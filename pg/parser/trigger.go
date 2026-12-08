@@ -111,7 +111,7 @@ func (p *Parser) parseCreateConstraintTrigger(replace bool) (*nodes.CreateTrigSt
 		}
 		constrrel = makeRangeVarFromAnyName(fromNames, nodes.Loc{Start: fromStart, End: p.prev.End})
 	}
-	casBits, err := p.parseKindAttributes("TRIGGER", true, false, false)
+	casBits, err := p.parseKindAttributes("TRIGGER", true, false, false, false)
 	if err != nil {
 		return nil, err
 	}

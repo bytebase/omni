@@ -480,6 +480,9 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 				// pg: src/backend/commands/typecmds.c — DefineDomain (deferrability rejection)
 				return &Error{Code: CodeFeatureNotSupported,
 					Message: "specifying constraint deferrability not supported for domains"}
+			case nodes.CONSTR_ATTR_ENFORCED, nodes.CONSTR_ATTR_NOT_ENFORCED:
+				// pg: src/backend/commands/typecmds.c — DefineDomain (enforceability rejection)
+				return errInvalidObjectDefinition("specifying constraint enforceability not supported for domains")
 			}
 		}
 	}

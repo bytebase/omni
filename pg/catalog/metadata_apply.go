@@ -2247,8 +2247,9 @@ func addConstraintToTable(tbl *metadatapb.TableMetadata, cat *Catalog, rel Relat
 		tbl.ForeignKeys = append(tbl.ForeignKeys, constraintToFKProto(cat, rel.To, con))
 	case ConstraintCheck:
 		tbl.CheckConstraints = append(tbl.CheckConstraints, &metadatapb.CheckConstraintMetadata{
-			Name:       con.Name,
-			Expression: checkConstraintProtoExpr(con),
+			Name:        con.Name,
+			Expression:  checkConstraintProtoExpr(con),
+			NotEnforced: con.NotEnforced,
 		})
 	case ConstraintExclude:
 		tbl.ExcludeConstraints = append(tbl.ExcludeConstraints, &metadatapb.ExcludeConstraintMetadata{
@@ -5128,16 +5129,14 @@ func isRecreatedConstraint(catBefore, catAfter *Catalog, schemaName, tableName, 
 }
 
 // checkConstraintProtoExpr writes a check as sync stores it, pg_get_constraintdef
-// without its CHECK keyword: the expression, then NO INHERIT and NOT VALID.
+// without its CHECK keyword: the expression, then NO INHERIT, and NOT
+// ENFORCED or NOT VALID.
 func checkConstraintProtoExpr(con *Constraint) string {
 	expr := con.CheckExpr
 	if con.ConNoInherit {
 		expr += " NO INHERIT"
 	}
-	if !con.Validated {
-		expr += " NOT VALID"
-	}
-	return expr
+	return expr + constraintValidityClause(con)
 }
 
 // qualifyNextvalDefault schema-qualifies the sequence a nextval('seq'::regclass)

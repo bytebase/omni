@@ -2673,6 +2673,8 @@ func checkExpressionForDependencies(expression string) string {
 			expression = trimmed[:len(trimmed)-len(" NO INHERIT")]
 		case strings.HasSuffix(upper, " NOT VALID"):
 			expression = trimmed[:len(trimmed)-len(" NOT VALID")]
+		case strings.HasSuffix(upper, " NOT ENFORCED"):
+			expression = trimmed[:len(trimmed)-len(" NOT ENFORCED")]
 		default:
 			return trimmed
 		}
@@ -3535,6 +3537,14 @@ func inheritedColumnProperties(parents []*metadatapb.DependencyTable, name strin
 // validates every constraint it declares, so such a CHECK is added after it.
 func isNotValidCheck(check *metadatapb.CheckConstraintMetadata) bool {
 	return strings.HasSuffix(strings.ToUpper(strings.TrimSpace(check.Expression)), " NOT VALID")
+}
+
+// isNotEnforcedCheck reports whether a CHECK is NOT ENFORCED (PostgreSQL
+// 18), which sync records both in its flag and at the end of its expression,
+// as pg_get_constraintdef writes it. Such a CHECK is not valid either, and
+// CREATE TABLE keeps it so.
+func isNotEnforcedCheck(check *metadatapb.CheckConstraintMetadata) bool {
+	return check.GetNotEnforced() || strings.HasSuffix(strings.ToUpper(strings.TrimSpace(check.GetExpression())), " NOT ENFORCED")
 }
 
 func writeNotValidChecks(out io.Writer, schema, table string, checks []*metadatapb.CheckConstraintMetadata) error {

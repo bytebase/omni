@@ -326,7 +326,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	// Use the target catalog's constraint expressions (which may reference the new type).
 	for _, oldCon := range checkConstraints {
 		checkExpr := oldCon.CheckExpr
-		validated := oldCon.Validated
+		shape := *oldCon
 		noInherit := oldCon.ConNoInherit
 		// Look up the constraint in the target catalog for the updated expression.
 		toRel := to.GetRelation(schemaName, relName)
@@ -334,7 +334,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 			for _, newCon := range to.ConstraintsOf(toRel.OID) {
 				if newCon.Type == ConstraintCheck && newCon.Name == oldCon.Name {
 					checkExpr = newCon.CheckExpr
-					validated = newCon.Validated
+					shape = *newCon
 					noInherit = newCon.ConNoInherit
 					break
 				}
@@ -344,9 +344,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 		if noInherit {
 			sql += " NO INHERIT"
 		}
-		if !validated {
-			sql += " NOT VALID"
-		}
+		sql += constraintValidityClause(&shape)
 		ops = append(ops, MigrationOp{
 			Type:          OpAddConstraint,
 			SchemaName:    schemaName,

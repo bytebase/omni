@@ -661,3 +661,32 @@ func TestCompleteSchemaQualifiedAndVirtualColumns(t *testing.T) {
 		t.Fatalf("unexpected orders.order_id for café$1 qualifier in %#v", prefUTF8Cands)
 	}
 }
+
+// TestCompleteConstraintEnforcement pins that ENFORCED (PostgreSQL 18) is
+// offered where the grammar takes a constraint attribute: after a table
+// constraint or ALTER CONSTRAINT, where NOT ENFORCED and the other attributes
+// may follow too, and after NOT there and in a column's constraint list.
+func TestCompleteConstraintEnforcement(t *testing.T) {
+	for _, tc := range []struct {
+		sql  string
+		want []string
+	}{
+		{"ALTER TABLE t ADD CHECK (a > 0) ", []string{"ENFORCED", "NOT", "NO"}},
+		{"ALTER TABLE t ADD CONSTRAINT c FOREIGN KEY (a) REFERENCES p ", []string{"ENFORCED", "NOT", "DEFERRABLE", "INITIALLY"}},
+		{"CREATE TABLE t (a int, CHECK (a > 0) ", []string{"ENFORCED", "NOT"}},
+		{"ALTER TABLE t ADD CHECK (a > 0) NOT ", []string{"ENFORCED", "VALID", "DEFERRABLE"}},
+		{"ALTER TABLE t ADD CHECK (a > 0) NOT ENFORCED ", []string{"ENFORCED", "NOT"}},
+		{"ALTER TABLE t ALTER CONSTRAINT c ", []string{"ENFORCED", "NOT", "DEFERRABLE"}},
+		{"ALTER TABLE t ALTER CONSTRAINT c NOT ", []string{"ENFORCED", "DEFERRABLE"}},
+		{"CREATE TABLE t (a int CHECK (a > 0) NOT ", []string{"ENFORCED", "NULL", "DEFERRABLE"}},
+		{"ALTER TABLE t ADD COLUMN b int REFERENCES p NOT ", []string{"ENFORCED", "NULL", "DEFERRABLE"}},
+		{"CREATE TABLE t (a int, CHECK (a > 0) EN", []string{"ENFORCED"}},
+	} {
+		candidates := Complete(tc.sql, len(tc.sql), nil)
+		for _, want := range tc.want {
+			if !hasCandidate(candidates, want, CandidateKeyword) {
+				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
+			}
+		}
+	}
+}

@@ -80,6 +80,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	isAtLeastPG12 := isAtLeastMajorVersion(engineVersion, 12)
 	isAtLeastPG13 := isAtLeastMajorVersion(engineVersion, 13)
 	isAtLeastPG14 := isAtLeastMajorVersion(engineVersion, 14)
+	isAtLeastPG18 := isAtLeastMajorVersion(engineVersion, 18)
 	searchPath, err := d.SearchPath(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get search path for database %q: %w", d.databaseName, err)
@@ -125,7 +126,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get triggers from database %q: %w", d.databaseName, err)
 	}
-	checksMap, err := getChecks(txn)
+	checksMap, err := getChecks(txn, isAtLeastPG18)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get checks from database %q: %w", d.databaseName, err)
 	}
@@ -307,10 +308,17 @@ func getExtensionDepend(txn *sql.Tx) (map[int]bool, error) {
 	return extensionDepend, nil
 }
 
-var listCheckQuery = `
+// listCheckQuery reads every table's CHECK constraints. On PostgreSQL 18
+// and later it also reads conenforced, which no earlier release has.
+func listCheckQuery(isAtLeastPG18 bool) string {
+	notEnforced := ""
+	if isAtLeastPG18 {
+		notEnforced = ", NOT con.conenforced"
+	}
+	return `
 SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-    NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+    NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition` + notEnforced + `
     FROM pg_catalog.pg_constraint con
         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -318,10 +326,15 @@ SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true
         AND nsp.nspname NOT LIKE 'pg_temp%%'
         AND nsp.nspname NOT LIKE 'pg_toast%%'
         ORDER BY nsp.nspname, rel.relname, con.conname`, pganalysis.SystemSchemaWhereClause)
+}
 
-func getChecks(txn *sql.Tx) (map[tableKey][]*metadatapb.CheckConstraintMetadata, error) {
+// getChecks reads every table's CHECK constraints. The expression is
+// pg_get_constraintdef's text after its CHECK keyword, so it ends in NO
+// INHERIT, NOT ENFORCED or NOT VALID as the constraint has them;
+// NotEnforced records the second as well.
+func getChecks(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb.CheckConstraintMetadata, error) {
 	checksMap := make(map[tableKey][]*metadatapb.CheckConstraintMetadata)
-	rows, err := txn.Query(listCheckQuery)
+	rows, err := txn.Query(listCheckQuery(isAtLeastPG18))
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +344,11 @@ func getChecks(txn *sql.Tx) (map[tableKey][]*metadatapb.CheckConstraintMetadata,
 		var checkMetadata metadatapb.CheckConstraintMetadata
 		var schemaName, tableName, checkDefinition string
 		var comment sql.NullString
-		if err := rows.Scan(&schemaName, &tableName, &checkMetadata.Name, &checkDefinition, &comment, &checkMetadata.Inherited); err != nil {
+		dest := []any{&schemaName, &tableName, &checkMetadata.Name, &checkDefinition, &comment, &checkMetadata.Inherited}
+		if isAtLeastPG18 {
+			dest = append(dest, &checkMetadata.NotEnforced)
+		}
+		if err := rows.Scan(dest...); err != nil {
 			return nil, err
 		}
 		checkMetadata.Expression = strings.TrimPrefix(checkDefinition, "CHECK ")

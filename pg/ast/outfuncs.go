@@ -656,6 +656,7 @@ func writeConstraint(sb *strings.Builder, n *Constraint) {
 	}
 	sb.WriteString(fmt.Sprintf(" :deferrable %t", n.Deferrable))
 	sb.WriteString(fmt.Sprintf(" :initdeferred %t", n.Initdeferred))
+	sb.WriteString(fmt.Sprintf(" :is_enforced %t", n.IsEnforced))
 	sb.WriteString(fmt.Sprintf(" :location %d %d", n.Loc.Start, n.Loc.End))
 	sb.WriteString(fmt.Sprintf(" :is_no_inherit %t", n.IsNoInherit))
 	if n.RawExpr != nil {

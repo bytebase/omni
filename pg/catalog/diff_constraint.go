@@ -114,6 +114,11 @@ func constraintsEqual(from, to *Catalog, a, b *Constraint) bool {
 	if a.Deferred != b.Deferred {
 		return false
 	}
+	// pg_get_constraintdef writes NOT ENFORCED; validity alone is not part
+	// of what the constraint is.
+	if a.NotEnforced != b.NotEnforced {
+		return false
+	}
 
 	// For FK constraints, compare referenced table by resolved name and referenced columns.
 	if a.Type == ConstraintFK {

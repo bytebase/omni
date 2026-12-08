@@ -154,6 +154,8 @@ const (
 	CONSTR_ATTR_NOT_DEFERRABLE
 	CONSTR_ATTR_DEFERRED
 	CONSTR_ATTR_IMMEDIATE
+	CONSTR_ATTR_ENFORCED
+	CONSTR_ATTR_NOT_ENFORCED
 )
 
 // CoercionForm represents how to display a node.
@@ -466,6 +468,8 @@ const (
 	CAS_INITIALLY_DEFERRED  = 1 << 3
 	CAS_NOT_VALID           = 1 << 4
 	CAS_NO_INHERIT          = 1 << 5
+	CAS_NOT_ENFORCED        = 1 << 6
+	CAS_ENFORCED            = 1 << 7
 )
 
 // ImportForeignSchemaType represents the type of foreign schema import.

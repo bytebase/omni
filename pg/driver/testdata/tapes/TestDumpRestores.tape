@@ -192919,7 +192919,7 @@
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
 |     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition, NOT con.conenforced
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -192934,6 +192934,7 @@
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -192944,6 +192945,7 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -192957,6 +192959,7 @@
 : string
 | named
 : bool false
+: bool false
 < row
 : string
 | app
@@ -192967,6 +192970,7 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -192979,6 +192983,7 @@
 | CHECK (legs >= 0)
 : null
 : bool true
+: bool false
 < row
 : string
 | app
@@ -192990,6 +192995,7 @@
 | CHECK (name <> ''::text)
 : null
 : bool true
+: bool false
 < row
 : string
 | app
@@ -193000,6 +193006,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -193013,6 +193020,7 @@
 : string
 | the name a customer is known by
 : bool false
+: bool false
 < row
 : string
 | app
@@ -193024,6 +193032,7 @@
 | CHECK (legs >= 0)
 : null
 : bool true
+: bool false
 < row
 : string
 | app
@@ -193035,6 +193044,7 @@
 | CHECK (name <> ''::text)
 : null
 : bool true
+: bool false
 < row
 : string
 | app
@@ -193047,6 +193057,7 @@
 : string
 | a peak is above the floor
 : bool false
+: bool false
 < row
 : string
 | app
@@ -193057,6 +193068,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -193069,6 +193081,7 @@
 | CHECK (peak > '-100'::integer)
 : null
 : bool false
+: bool false
 < row
 : string
 | app
@@ -193079,6 +193092,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -193092,6 +193106,7 @@
 : string
 | this year's peaks
 : bool false
+: bool false
 < row
 : string
 | app
@@ -193102,6 +193117,7 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
 : bool false
 < row
 : string
@@ -193114,6 +193130,7 @@
 | CHECK (legs >= 0)
 : null
 : bool false
+: bool false
 < row
 : string
 | audit
@@ -193124,6 +193141,7 @@
 : string
 | CHECK (name <> ''::text)
 : null
+: bool false
 : bool false
 > query
 |
@@ -209218,7 +209236,7 @@
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
 |     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition, NOT con.conenforced
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -209233,6 +209251,7 @@
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -209243,6 +209262,7 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -209256,6 +209276,7 @@
 : string
 | named
 : bool false
+: bool false
 < row
 : string
 | app
@@ -209266,6 +209287,7 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -209278,6 +209300,7 @@
 | CHECK (legs >= 0)
 : null
 : bool true
+: bool false
 < row
 : string
 | app
@@ -209289,6 +209312,7 @@
 | CHECK (name <> ''::text)
 : null
 : bool true
+: bool false
 < row
 : string
 | app
@@ -209299,6 +209323,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -209312,6 +209337,7 @@
 : string
 | the name a customer is known by
 : bool false
+: bool false
 < row
 : string
 | app
@@ -209323,6 +209349,7 @@
 | CHECK (legs >= 0)
 : null
 : bool true
+: bool false
 < row
 : string
 | app
@@ -209334,6 +209361,7 @@
 | CHECK (name <> ''::text)
 : null
 : bool true
+: bool false
 < row
 : string
 | app
@@ -209346,6 +209374,7 @@
 : string
 | a peak is above the floor
 : bool false
+: bool false
 < row
 : string
 | app
@@ -209356,6 +209385,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -209368,6 +209398,7 @@
 | CHECK (peak > '-100'::integer)
 : null
 : bool false
+: bool false
 < row
 : string
 | app
@@ -209378,6 +209409,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 : bool false
 < row
 : string
@@ -209391,6 +209423,7 @@
 : string
 | this year's peaks
 : bool false
+: bool false
 < row
 : string
 | app
@@ -209401,6 +209434,7 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
 : bool false
 < row
 : string
@@ -209413,6 +209447,7 @@
 | CHECK (legs >= 0)
 : null
 : bool false
+: bool false
 < row
 : string
 | audit
@@ -209423,6 +209458,7 @@
 : string
 | CHECK (name <> ''::text)
 : null
+: bool false
 : bool false
 > query
 |

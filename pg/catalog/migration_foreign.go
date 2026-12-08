@@ -495,8 +495,8 @@ func generateForeignTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp 
 
 func formatForeignCheckConstraint(con *Constraint) string {
 	sql := formatCheckConstraint(con)
-	if con != nil && !con.Validated {
-		sql += " NOT VALID"
+	if con != nil {
+		sql += constraintValidityClause(con)
 	}
 	return sql
 }

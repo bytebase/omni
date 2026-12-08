@@ -97,6 +97,7 @@ type PgConstraintRow struct {
 	ConFMatchType byte    // FK: match type
 	ConDeferrable bool
 	ConDeferred   bool
+	ConEnforced   bool // PostgreSQL 18; true before it
 	ConValidated  bool
 	ConIndexID    uint32 // backing index (PK/UNIQUE)
 	ConExpr       string // CHECK expression text
@@ -481,6 +482,7 @@ func (c *Catalog) QueryPgConstraint(relOID uint32) []PgConstraintRow {
 			ConValidated:  con.Validated,
 			ConDeferrable: con.Deferrable,
 			ConDeferred:   con.Deferred,
+			ConEnforced:   !con.NotEnforced,
 			ConParentID:   con.ConParentID,
 			ConIsLocal:    con.ConIsLocal,
 			ConInhCount:   con.ConInhCount,

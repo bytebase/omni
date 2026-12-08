@@ -53,7 +53,7 @@ var pg18SimulationFixtures = []string{
 // features beyond the generated compat.tsv statements (partitioned persistence
 // and attach/detach, named NOT NULL constraints, domain NOT NULL NO INHERIT,
 // generated expressions, identity on partitioned tables, NULLS NOT DISTINCT,
-// SQL/JSON constructors, and PG 18 built-in functions in DDL).
+// SQL/JSON constructors, PG 18 built-in functions in DDL, and [NOT] ENFORCED).
 var pg18FeatureRows = []simulate.Generated{
 	// PG 18 domain NOT NULL NO INHERIT rejection (named and unnamed).
 	{Fixture: "objects@domain", Rule: "pg18/domain_named_notnull_noinherit", Statement: "ALTER DOMAIN a ADD CONSTRAINT a_nn NOT NULL NO INHERIT"},
@@ -99,6 +99,34 @@ var pg18FeatureRows = []simulate.Generated{
 	{Fixture: "one_table@column", Rule: "pg18/security_invoker_view", Statement: "CREATE VIEW v_inv WITH (security_invoker = true, security_barrier = true) AS SELECT b, a FROM a"},
 	{Fixture: "one_table@missing", Rule: "pg18/sql_body_function", Statement: "CREATE FUNCTION f_atomic(x int) RETURNS int LANGUAGE sql IMMUTABLE RETURN x + 1"},
 	{Fixture: "one_table@column", Rule: "pg18/fk_on_delete_set_null_cols", Statement: "CREATE TABLE t_fk_setnull (id int PRIMARY KEY, ab int, d int, FOREIGN KEY (ab) REFERENCES a (b) ON DELETE SET NULL (ab))"},
+
+	// [NOT] ENFORCED: a check's and a foreign key's, in a column's list and
+	// a table's; ALTER CONSTRAINT on a key and on its partitions' copies;
+	// VALIDATE, inheritance, LIKE, and the forms parse analysis or the
+	// commands refuse.
+	{Fixture: "one_table@column", Rule: "pg18/enforced_create_table", Statement: "CREATE TABLE t_ne (x int CHECK (x > 0) NOT ENFORCED, y int REFERENCES a (b) NOT ENFORCED, CONSTRAINT y_pos CHECK (y > 0) NOT ENFORCED NO INHERIT)"},
+	{Fixture: "one_table@column", Rule: "pg18/enforced_misplaced", Statement: "CREATE TABLE t_ne (x int ENFORCED)"},
+	{Fixture: "one_table@column", Rule: "pg18/enforced_misplaced", Statement: "CREATE TABLE t_ne (x int NOT NULL NOT ENFORCED)"},
+	{Fixture: "one_table@column", Rule: "pg18/enforced_multiple", Statement: "CREATE TABLE t_ne (x int CHECK (x > 0) ENFORCED NOT ENFORCED)"},
+	{Fixture: "one_table@column", Rule: "pg18/enforced_add_column", Statement: "ALTER TABLE a ADD COLUMN x int CHECK (x > 0) NOT ENFORCED REFERENCES a (b) NOT ENFORCED"},
+	{Fixture: "one_table@column", Rule: "pg18/enforced_inherits", Statement: "ALTER TABLE a ADD CONSTRAINT c CHECK (d > 0) NOT ENFORCED; CREATE TABLE kid () INHERITS (a)"},
+	{Fixture: "one_table@column", Rule: "pg18/enforced_like", Statement: "ALTER TABLE a ADD CONSTRAINT c CHECK (d > 0) NOT ENFORCED; CREATE TABLE l (LIKE a INCLUDING CONSTRAINTS)"},
+	{Fixture: "objects@fk", Rule: "pg18/enforced_add_check", Statement: "ALTER TABLE a ADD CONSTRAINT a_ne CHECK (d < 100) NOT ENFORCED"},
+	{Fixture: "objects@fk", Rule: "pg18/enforced_validate", Statement: "ALTER TABLE a ADD CONSTRAINT a_ne CHECK (d < 100) NOT ENFORCED; ALTER TABLE a VALIDATE CONSTRAINT a_ne"},
+	{Fixture: "objects@fk", Rule: "pg18/enforced_alter_check", Statement: "ALTER TABLE a ALTER CONSTRAINT a_chk NOT ENFORCED"},
+	{Fixture: "objects@fk", Rule: "pg18/enforced_alter_check", Statement: "ALTER TABLE a ALTER CONSTRAINT a_chk"},
+	{Fixture: "objects@fk", Rule: "pg18/enforced_alter_fk", Statement: "ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED DEFERRABLE INITIALLY DEFERRED"},
+	{Fixture: "objects@fk", Rule: "pg18/enforced_alter_fk", Statement: "ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED; ALTER TABLE a ALTER CONSTRAINT a ENFORCED"},
+	{Fixture: "objects@fk", Rule: "pg18/enforced_validate", Statement: "ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED; ALTER TABLE a VALIDATE CONSTRAINT a"},
+	{Fixture: "objects@partitioned", Rule: "pg18/enforced_add_check", Statement: "ALTER TABLE a ADD CONSTRAINT a_ne CHECK (d > 0) NOT ENFORCED"},
+	{Fixture: "objects@partitioned", Rule: "pg18/enforced_add_fk", Statement: "ALTER TABLE a ADD CONSTRAINT a_fk FOREIGN KEY (d, b) REFERENCES a NOT ENFORCED"},
+	{Fixture: "objects@partitioned", Rule: "pg18/enforced_alter_fk", Statement: "ALTER TABLE a ADD CONSTRAINT a_fk FOREIGN KEY (d, b) REFERENCES a NOT ENFORCED; ALTER TABLE a ALTER CONSTRAINT a_fk ENFORCED"},
+	{Fixture: "objects@partitioned", Rule: "pg18/enforced_alter_only", Statement: "ALTER TABLE ONLY a ALTER CONSTRAINT a_pkey NOT ENFORCED"},
+	{Fixture: "one_table@missing", Rule: "pg18/enforced_domain", Statement: "CREATE DOMAIN d_ne AS int CHECK (VALUE > 0) NOT ENFORCED"},
+	{Fixture: "one_table@missing", Rule: "pg18/enforced_inherit", Statement: "CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0)); CREATE TABLE ch (a int, CONSTRAINT c CHECK (a > 0) NOT ENFORCED); ALTER TABLE ch INHERIT p"},
+	{Fixture: "one_table@missing", Rule: "pg18/enforced_inherit", Statement: "CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0) NOT ENFORCED); CREATE TABLE ch (a int, CONSTRAINT c CHECK (a > 0)); ALTER TABLE ch INHERIT p"},
+	{Fixture: "one_table@missing", Rule: "pg18/enforced_inherits", Statement: "CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0) NOT ENFORCED); CREATE TABLE ch (CONSTRAINT c CHECK (a > 0)) INHERITS (p)"},
+	{Fixture: "one_table@missing", Rule: "pg18/enforced_inherits", Statement: "CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0)); CREATE TABLE ch (CONSTRAINT c CHECK (a > 0) NOT ENFORCED) INHERITS (p)"},
 }
 
 func execCodeVersion(t *testing.T, v Version, setupSQL, stmt string) (string, *Catalog) {

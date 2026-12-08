@@ -2184,7 +2184,7 @@ func (b *builder) alterTableCmd(rv *ast.RangeVar, t walk.Key, cmd *ast.AlterTabl
 	case sub == ast.AT_ValidateConstraint:
 		b.constraintExists(rv, t, cmd.Name, rangeOf(cmd.Loc))
 	case sub == ast.AT_AlterConstraint:
-		con, ok := cmd.Def.(*ast.Constraint)
+		con, ok := cmd.Def.(*ast.ATAlterConstraint)
 		if !ok {
 			return false
 		}

@@ -1721,3 +1721,121 @@ CREATE SEQUENCE dom.ticket_seq;
 CREATE DOMAIN dom.ticket AS bigint DEFAULT nextval('dom.ticket_seq') CHECK (dom.is_even(VALUE));
 CREATE TABLE dom.ticketed (t dom.ticket);
 `
+
+// TestSyncNotEnforcedChecks syncs PostgreSQL 18's NOT ENFORCED checks: sync
+// reads conenforced into NotEnforced, and the expression ends as
+// pg_get_constraintdef writes it, in NOT ENFORCED for such a check and NOT
+// VALID for an enforced one not yet validated. A foreign key's
+// enforceability has no field in the metadata, so sync does not read it.
+func TestSyncNotEnforcedChecks(t *testing.T) {
+	d := openDriver(t, testcontainer.PG18)
+	mustExec(t, d.db, `
+CREATE TABLE parent (
+    id integer PRIMARY KEY,
+    a integer CONSTRAINT a_pos CHECK (a > 0) NOT ENFORCED,
+    b integer,
+    CONSTRAINT b_pos CHECK (b > 0),
+    CONSTRAINT b_small CHECK (b < 100) NOT ENFORCED NO INHERIT
+);
+ALTER TABLE parent ADD CONSTRAINT b_odd CHECK (b % 2 = 1) NOT VALID;
+ALTER TABLE parent ADD CONSTRAINT b_even CHECK (b % 2 = 0) NOT VALID NOT ENFORCED;
+CREATE TABLE child () INHERITS (parent);`)
+	m, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks := func(table *metadatapb.TableMetadata) []string {
+		var out []string
+		for _, check := range table.CheckConstraints {
+			out = append(out, fmt.Sprintf("%s: %s not_enforced=%t inherited=%t", check.Name, check.Expression, check.NotEnforced, check.Inherited))
+		}
+		return out
+	}
+	got := map[string][]string{
+		"parent": checks(findTable(t, m, "public", "parent")),
+		"child":  checks(findTable(t, m, "public", "child")),
+	}
+	want := map[string][]string{
+		"parent": {
+			"a_pos: (a > 0) NOT ENFORCED not_enforced=true inherited=false",
+			"b_even: ((b % 2) = 0) NOT ENFORCED not_enforced=true inherited=false",
+			"b_odd: ((b % 2) = 1) NOT VALID not_enforced=false inherited=false",
+			"b_pos: (b > 0) not_enforced=false inherited=false",
+			"b_small: (b < 100) NO INHERIT NOT ENFORCED not_enforced=true inherited=false",
+		},
+		// A table that inherits a CHECK takes it valid, and NOT ENFORCED
+		// when its parent's is.
+		"child": {
+			"a_pos: (a > 0) NOT ENFORCED not_enforced=true inherited=true",
+			"b_even: ((b % 2) = 0) NOT ENFORCED not_enforced=true inherited=true",
+			"b_odd: ((b % 2) = 1) not_enforced=false inherited=true",
+			"b_pos: (b > 0) not_enforced=false inherited=true",
+		},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("checks (-want +got):\n%s", diff)
+	}
+}
+
+// TestSyncedEnforcementMigrates migrates between two PostgreSQL 18 schemas
+// that differ in which CHECKs are NOT ENFORCED, through the metadata
+// migration. The migration must leave the server as the target is, and a
+// second migration to the target must find nothing to do. The SDL
+// migration builds its catalogs as PostgreSQL 17's, which has no ENFORCED,
+// and takes no version yet.
+func TestSyncedEnforcementMigrates(t *testing.T) {
+	ctx := context.Background()
+	for _, dir := range []struct{ name, from, to string }{
+		{"forward", enforcementSchema, enforcementSchema + enforcementChange},
+		{"reverse", enforcementSchema + enforcementChange, enforcementSchema},
+	} {
+		target := syncSetup(t, testcontainer.PG18, "omni_enforced_"+dir.name+"_target", dir.to)
+		migrations := map[string]func(*metadatapb.DatabaseSchemaMetadata) (string, error){
+			"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+				return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
+			},
+		}
+		for _, kind := range []string{"metadata"} {
+			source := syncSetup(t, testcontainer.PG18, "omni_enforced_"+dir.name+"_"+kind, dir.from)
+			migration, err := migrations[kind](source.meta)
+			if err != nil {
+				t.Fatalf("%s %s: %v", dir.name, kind, err)
+			}
+			if _, err := source.db.ExecContext(ctx, migration); err != nil {
+				t.Fatalf("%s %s migration failed: %v\n%s", dir.name, kind, err, migration)
+			}
+			migrated, err := source.SyncDatabase(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := restoreDiff(target.meta, migrated); diff != "" {
+				t.Errorf("%s %s migration leaves the database different from its target (-target +migrated):\n%s\n%s", dir.name, kind, diff, migration)
+			}
+			if again, err := migrations[kind](migrated); err != nil || again != "" {
+				t.Errorf("%s %s: a second migration is not empty (%v):\n%s", dir.name, kind, err, again)
+			}
+		}
+	}
+}
+
+// enforcementSchema and enforcementChange are the two sides
+// TestSyncedEnforcementMigrates migrates between: a CHECK becomes enforced,
+// another NOT ENFORCED, and a new table declares a NOT ENFORCED column CHECK.
+const enforcementSchema = `
+CREATE SCHEMA enf;
+CREATE TABLE enf.t (
+    id int PRIMARY KEY,
+    a int CONSTRAINT a_pos CHECK (a > 0) NOT ENFORCED,
+    b int,
+    CONSTRAINT b_pos CHECK (b > 0),
+    CONSTRAINT b_small CHECK (b < 100) NOT ENFORCED
+);
+`
+
+const enforcementChange = `
+ALTER TABLE enf.t DROP CONSTRAINT a_pos;
+ALTER TABLE enf.t ADD CONSTRAINT a_pos CHECK (a > 0);
+ALTER TABLE enf.t DROP CONSTRAINT b_pos;
+ALTER TABLE enf.t ADD CONSTRAINT b_pos CHECK (b > 0) NOT ENFORCED;
+CREATE TABLE enf.fresh (x int CONSTRAINT x_nonzero CHECK (x <> 0) NOT ENFORCED);
+`

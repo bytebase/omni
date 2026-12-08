@@ -280,3 +280,203 @@
 | CREATE DOMAIN d AS int NOT NULL NO INHERIT
 < error
 | 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, CHECK (id > 0) NOT ENFORCED)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, CHECK (id > 0) ENFORCED NOT VALID NO INHERIT)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, CHECK (id > 0) ENFORCED ENFORCED)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, CHECK (id > 0) NOT ENFORCED ENFORCED)
+< error
+| 42601 conflicting constraint properties
+| position: 65
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, CHECK (id > 0) ENFORCED NOT ENFORCED)
+< error
+| 42601 conflicting constraint properties
+| position: 61
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, CHECK (id > 0) NO INHERIT NOT ENFORCED DEFERRABLE)
+< error
+| 0A000 CHECK constraints cannot be marked DEFERRABLE
+| position: 52
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, CHECK (id > 0) NOT)
+< error
+| 42601 syntax error at or near ")"
+| position: 55
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, CONSTRAINT c CHECK (id > 0) NOT ENFORCED NOT VALID)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, FOREIGN KEY (id) REFERENCES t NOT ENFORCED DEFERRABLE)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| ALTER TABLE t ADD CONSTRAINT c FOREIGN KEY (a) REFERENCES p NOT VALID NOT ENFORCED
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, PRIMARY KEY (id) ENFORCED)
+< error
+| 0A000 PRIMARY KEY constraints cannot be marked ENFORCED
+| position: 54
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, UNIQUE (id) NOT ENFORCED)
+< error
+| 0A000 UNIQUE constraints cannot be marked NOT ENFORCED
+| position: 49
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int, EXCLUDE (id WITH =) ENFORCED)
+< error
+| 0A000 EXCLUDE constraints cannot be marked ENFORCED
+| position: 57
+> exec
+| SELECT 1/0;
+| ALTER TABLE t ADD CONSTRAINT k UNIQUE USING INDEX i ENFORCED
+< error
+| 0A000 UNIQUE constraints cannot be marked ENFORCED
+| position: 65
+> exec
+| SELECT 1/0;
+| CREATE FOREIGN TABLE n (id int, CHECK (id > 0) NOT ENFORCED) SERVER s
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n PARTITION OF t (CHECK (id > 0) NOT ENFORCED) DEFAULT
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0) NOT ENFORCED
+< error
+| 0A000 CHECK constraints cannot be marked NOT ENFORCED
+| position: 63
+> exec
+| SELECT 1/0;
+| ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0) ENFORCED
+< error
+| 0A000 CHECK constraints cannot be marked ENFORCED
+| position: 63
+> exec
+| SELECT 1/0;
+| ALTER DOMAIN d ADD CONSTRAINT c NOT NULL ENFORCED
+< error
+| 0A000 NOT NULL constraints cannot be marked ENFORCED
+| position: 54
+> exec
+| SELECT 1/0;
+| ALTER TABLE t ALTER CONSTRAINT c NOT ENFORCED
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| ALTER TABLE t ALTER CONSTRAINT c ENFORCED DEFERRABLE INITIALLY DEFERRED
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| ALTER TABLE t ALTER CONSTRAINT c ENFORCED NOT ENFORCED
+< error
+| 42601 conflicting constraint properties
+| position: 55
+> exec
+| SELECT 1/0;
+| ALTER TABLE t ALTER CONSTRAINT c NOT ENFORCED NOT VALID
+< error
+| 0A000 constraints cannot be altered to be NOT VALID
+| position: 46
+> exec
+| SELECT 1/0;
+| ALTER TABLE t ALTER CONSTRAINT c
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t ENFORCED FOR EACH ROW EXECUTE FUNCTION f()
+< error
+| 0A000 TRIGGER constraints cannot be marked ENFORCED
+| position: 60
+> exec
+| SELECT 1/0;
+| CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t NOT ENFORCED FOR EACH ROW EXECUTE FUNCTION f()
+< error
+| 0A000 TRIGGER constraints cannot be marked NOT ENFORCED
+| position: 60
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int CHECK (id > 0) NOT ENFORCED)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int REFERENCES t ENFORCED DEFERRABLE)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int REFERENCES t DEFERRABLE NOT ENFORCED)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int PRIMARY KEY NOT ENFORCED)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n (id int ENFORCED ENFORCED)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| ALTER TABLE t ADD COLUMN id int CHECK (id > 0) NOT ENFORCED
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE n OF ty (id WITH OPTIONS CHECK (id > 0) NOT ENFORCED)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE DOMAIN d AS int CHECK (VALUE > 0) NOT ENFORCED
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE DOMAIN d AS int ENFORCED
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| CREATE TABLE enforced (enforced int)
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| ALTER TABLE t ADD CONSTRAINT enforced CHECK (enforced) NOT ENFORCED
+< error
+| 22012 division by zero

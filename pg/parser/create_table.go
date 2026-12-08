@@ -414,7 +414,7 @@ func (p *Parser) parseColConstraintBody() (nodes.Node, error) {
 		c.(*nodes.Constraint).Conname = name
 		return c, nil
 	case NOT:
-		// NOT NULL or NOT DEFERRABLE
+		// NOT NULL, NOT DEFERRABLE or NOT ENFORCED
 		next := p.peekNext()
 		if next.Type == NULL_P {
 			p.advance() // NOT
@@ -432,12 +432,25 @@ func (p *Parser) parseColConstraintBody() (nodes.Node, error) {
 				Loc:     nodes.NoLoc(),
 			}, nil
 		}
+		if next.Type == ENFORCED {
+			// ConstraintAttr: NOT ENFORCED (gram.y:4143)
+			p.advance() // NOT
+			p.advance() // ENFORCED
+			return &nodes.Constraint{
+				Contype: nodes.CONSTR_ATTR_NOT_ENFORCED,
+				Loc:     nodes.NoLoc(),
+			}, nil
+		}
 		// Nothing else follows NOT in a column's constraint list, which
 		// takes no NOT VALID.
-		if !p.collectMode() {
-			return nil, p.syntaxErrorAtTok(next)
+		p.advance() // NOT
+		if p.collectMode() {
+			p.addTokenCandidate(NULL_P)
+			p.addTokenCandidate(DEFERRABLE)
+			p.addTokenCandidate(ENFORCED)
+			return nil, errCollecting
 		}
-		return nil, nil
+		return nil, p.syntaxErrorAtCur()
 	case NULL_P:
 		p.advance()
 		return &nodes.Constraint{
@@ -517,6 +530,13 @@ func (p *Parser) parseColConstraintBody() (nodes.Node, error) {
 		p.advance()
 		return &nodes.Constraint{
 			Contype: nodes.CONSTR_ATTR_DEFERRABLE,
+			Loc:     nodes.NoLoc(),
+		}, nil
+	case ENFORCED:
+		// ConstraintAttr: ENFORCED (gram.y:4135)
+		p.advance()
+		return &nodes.Constraint{
+			Contype: nodes.CONSTR_ATTR_ENFORCED,
 			Loc:     nodes.NoLoc(),
 		}, nil
 	case INITIALLY:
@@ -630,6 +650,7 @@ func (p *Parser) parseColConstraintElem() (nodes.Node, error) {
 			Contype:        nodes.CONSTR_CHECK,
 			RawExpr:        expr,
 			IsNoInherit:    noInherit,
+			IsEnforced:     true,
 			Loc:            nodes.NoLoc(),
 			InitiallyValid: true,
 		}, nil
@@ -672,8 +693,8 @@ func (p *Parser) parseColConstraintElem() (nodes.Node, error) {
 		}
 		// The column's DEFERRABLE and INITIALLY clauses that follow are
 		// kept on the key; NOT VALID and NO INHERIT do not follow a
-		// column's constraint.
-		attrs, err := p.parseConstraintAttrs(false)
+		// column's constraint, and [NOT] ENFORCED is left to the list.
+		attrs, _, err := p.parseConstraintAttrs(false)
 		if err != nil {
 			return nil, err
 		}
@@ -685,6 +706,7 @@ func (p *Parser) parseColConstraintElem() (nodes.Node, error) {
 			FkUpdaction:    updAction,
 			FkDelaction:    delAction,
 			FkDelsetcols:   delSetCols,
+			IsEnforced:     true,
 			Loc:            nodes.NoLoc(),
 			InitiallyValid: true,
 		}
@@ -883,7 +905,7 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 		if err != nil {
 			return nil, err
 		}
-		attrs, err := p.parseKindAttributes("UNIQUE", true, false, false)
+		attrs, err := p.parseKindAttributes("UNIQUE", true, false, false, false)
 		if err != nil {
 			return nil, err
 		}
@@ -922,7 +944,7 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 		if err != nil {
 			return nil, err
 		}
-		attrs, err := p.parseKindAttributes("PRIMARY KEY", true, false, false)
+		attrs, err := p.parseKindAttributes("PRIMARY KEY", true, false, false, false)
 		if err != nil {
 			return nil, err
 		}
@@ -955,7 +977,7 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 		if _, err := p.expect(')'); err != nil {
 			return nil, err
 		}
-		attrs, err := p.parseKindAttributes("CHECK", false, true, true)
+		attrs, err := p.parseKindAttributes("CHECK", false, true, true, true)
 		if err != nil {
 			return nil, err
 		}
@@ -998,7 +1020,7 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 		if err != nil {
 			return nil, err
 		}
-		attrs, err := p.parseKindAttributes("FOREIGN KEY", true, true, false)
+		attrs, err := p.parseKindAttributes("FOREIGN KEY", true, true, true, false)
 		if err != nil {
 			return nil, err
 		}
@@ -1058,7 +1080,7 @@ func (p *Parser) parseExclusionConstraint() (*nodes.Constraint, error) {
 	if err != nil {
 		return nil, err
 	}
-	attrs, err := p.parseKindAttributes("EXCLUDE", true, false, false)
+	attrs, err := p.parseKindAttributes("EXCLUDE", true, false, false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -1567,23 +1589,31 @@ func (p *Parser) parseKeyActionType(setCols **nodes.List) (byte, error) {
 }
 
 // parseConstraintAttributeSpec parses ConstraintAttributeSpec and returns
-// its CAS bits.
+// its CAS bits and the position of its first attribute, or -1 when it has
+// none.
 //
 //	ConstraintAttributeSpec: /* EMPTY */ | ConstraintAttributeSpec ConstraintAttributeElem
-func (p *Parser) parseConstraintAttributeSpec() (int64, error) {
+func (p *Parser) parseConstraintAttributeSpec() (int64, int, error) {
 	return p.parseConstraintAttrs(true)
 }
 
-// parseConstraintAttrs parses constraint attributes. validity tells whether
-// NOT VALID and NO INHERIT belong to the production; when they do not, they
-// end it; when they do, NOT and NO start nothing else. Like gram.y's
-// ConstraintAttributeSpec, it refuses INITIALLY DEFERRED with NOT
-// DEFERRABLE, and DEFERRABLE with NOT DEFERRABLE or INITIALLY IMMEDIATE
-// with INITIALLY DEFERRED, at the attribute that conflicts.
+// parseConstraintAttrs parses constraint attributes and returns their CAS
+// bits and the position of the first, or -1 when there are none. spec tells
+// whether they are a ConstraintAttributeSpec, which takes every
+// ConstraintAttributeElem and in which NOT starts nothing else. Otherwise
+// they follow a column's REFERENCES, where gram.y reads them as ConstraintAttr
+// items of the column's list: [NOT] DEFERRABLE and INITIALLY are kept on the
+// key here, and NOT VALID, NO INHERIT and [NOT] ENFORCED end the run. Like
+// gram.y's ConstraintAttributeSpec, it refuses INITIALLY DEFERRED with NOT
+// DEFERRABLE, and DEFERRABLE with NOT DEFERRABLE, INITIALLY IMMEDIATE with
+// INITIALLY DEFERRED or ENFORCED with NOT ENFORCED, at the attribute that
+// conflicts.
 //
-// pg: src/backend/parser/gram.y — ConstraintAttributeSpec
-func (p *Parser) parseConstraintAttrs(validity bool) (int64, error) {
+// pg: src/backend/parser/gram.y — ConstraintAttributeSpec (gram.y:6219),
+// ConstraintAttributeElem (gram.y:6243)
+func (p *Parser) parseConstraintAttrs(spec bool) (int64, int, error) {
 	var attrs int64
+	first := -1
 	for {
 		loc := p.cur.Loc
 		var bit int64
@@ -1593,23 +1623,29 @@ func (p *Parser) parseConstraintAttrs(validity bool) (int64, error) {
 			case DEFERRABLE:
 				bit = int64(nodes.CAS_NOT_DEFERRABLE)
 			case VALID:
-				if !validity {
-					return attrs, nil
+				if !spec {
+					return attrs, first, nil
 				}
 				bit = int64(nodes.CAS_NOT_VALID)
+			case ENFORCED:
+				if !spec {
+					return attrs, first, nil
+				}
+				bit = int64(nodes.CAS_NOT_ENFORCED)
 			default:
 				// In ConstraintAttributeSpec, NOT starts an attribute and
 				// nothing else, so the error is at the token after it.
-				if !validity {
-					return attrs, nil
+				if !spec {
+					return attrs, first, nil
 				}
 				p.advance()
 				if p.collectMode() {
 					p.addTokenCandidate(DEFERRABLE)
 					p.addTokenCandidate(VALID)
-					return attrs, nil
+					p.addTokenCandidate(ENFORCED)
+					return attrs, first, nil
 				}
-				return 0, p.syntaxErrorAtCur()
+				return 0, -1, p.syntaxErrorAtCur()
 			}
 			p.advance()
 			p.advance()
@@ -1625,68 +1661,104 @@ func (p *Parser) parseConstraintAttrs(validity bool) (int64, error) {
 				bit = int64(nodes.CAS_INITIALLY_DEFERRED)
 			default:
 				if p.collectMode() {
-					return attrs, nil
+					return attrs, first, nil
 				}
-				return 0, p.syntaxErrorAtCur()
+				return 0, -1, p.syntaxErrorAtCur()
 			}
 			p.advance()
 		case NO:
-			if !validity {
-				return attrs, nil
+			if !spec {
+				return attrs, first, nil
 			}
 			p.advance()
 			if _, err := p.expect(INHERIT); err != nil {
-				return 0, err
+				return 0, -1, err
 			}
 			bit = int64(nodes.CAS_NO_INHERIT)
+		case ENFORCED:
+			if !spec {
+				return attrs, first, nil
+			}
+			p.advance()
+			bit = int64(nodes.CAS_ENFORCED)
 		default:
-			return attrs, nil
+			if p.collectMode() && spec {
+				// The tokens a ConstraintAttributeElem starts with.
+				for _, t := range []int{NOT, DEFERRABLE, INITIALLY, NO, ENFORCED} {
+					p.addTokenCandidate(t)
+				}
+			}
+			return attrs, first, nil
+		}
+		if first < 0 {
+			first = loc
 		}
 		attrs |= bit
 		notDeferrable, deferrable := int64(nodes.CAS_NOT_DEFERRABLE), int64(nodes.CAS_DEFERRABLE)
 		immediate, deferred := int64(nodes.CAS_INITIALLY_IMMEDIATE), int64(nodes.CAS_INITIALLY_DEFERRED)
+		notEnforced, enforced := int64(nodes.CAS_NOT_ENFORCED), int64(nodes.CAS_ENFORCED)
 		switch {
 		case attrs&(notDeferrable|deferred) == notDeferrable|deferred:
-			return 0, &ParseError{Message: "constraint declared INITIALLY DEFERRED must be DEFERRABLE", Position: loc}
-		case attrs&(notDeferrable|deferrable) == notDeferrable|deferrable, attrs&(immediate|deferred) == immediate|deferred:
-			return 0, &ParseError{Message: "conflicting constraint properties", Position: loc}
+			return 0, -1, &ParseError{Message: "constraint declared INITIALLY DEFERRED must be DEFERRABLE", Position: loc}
+		case attrs&(notDeferrable|deferrable) == notDeferrable|deferrable,
+			attrs&(immediate|deferred) == immediate|deferred,
+			attrs&(notEnforced|enforced) == notEnforced|enforced:
+			return 0, -1, &ParseError{Message: "conflicting constraint properties", Position: loc}
 		}
 	}
 }
 
+// constraintKind is what a constraint of one kind takes of the attributes
+// gram.y's processCASbits handles: a kind refuses each attribute it does not
+// take.
+type constraintKind struct {
+	name       string // the kind as the refusals name it: CHECK, UNIQUE, ...
+	deferrable bool   // [NOT] DEFERRABLE and INITIALLY
+	enforced   bool   // [NOT] ENFORCED
+	notValid   bool   // NOT VALID
+	noInherit  bool   // NO INHERIT
+}
+
 // processCASbits refuses the attributes a constraint of the kind cannot
-// take: deferrable, notValid, and noInherit tell which it can. The server
-// reports no position for these: the location gram.y passes is
-// ConstraintAttributeSpec's, which begins with the empty alternative and so
-// is always -1.
+// take, at loc, the position of the first attribute: PostgreSQL 18 reports
+// these refusals there, as its YYLLOC_DEFAULT gives the attribute list the
+// location of its first attribute. It checks in gram.y's order: DEFERRABLE
+// (or INITIALLY DEFERRED), NOT VALID, NO INHERIT, NOT ENFORCED, ENFORCED.
 //
-// pg: src/backend/parser/gram.y — processCASbits
-func (p *Parser) processCASbits(attrs int64, constrType string, deferrable, notValid, noInherit bool) error {
+// pg: src/backend/parser/gram.y — processCASbits (gram.y:19447)
+func (p *Parser) processCASbits(attrs int64, loc int, kind constraintKind) error {
 	if p.collectMode() {
 		return nil
 	}
 	refuse := func(what string) error {
-		return &ParseError{Code: "0A000", Message: constrType + " constraints cannot be marked " + what, Position: -1}
+		return &ParseError{Code: "0A000", Message: kind.name + " constraints cannot be marked " + what, Position: loc}
 	}
 	switch {
-	case !deferrable && attrs&int64(nodes.CAS_DEFERRABLE|nodes.CAS_INITIALLY_DEFERRED) != 0:
+	case !kind.deferrable && attrs&int64(nodes.CAS_DEFERRABLE|nodes.CAS_INITIALLY_DEFERRED) != 0:
 		return refuse("DEFERRABLE")
-	case !notValid && attrs&int64(nodes.CAS_NOT_VALID) != 0:
+	case !kind.notValid && attrs&int64(nodes.CAS_NOT_VALID) != 0:
 		return refuse("NOT VALID")
-	case !noInherit && attrs&int64(nodes.CAS_NO_INHERIT) != 0:
+	case !kind.noInherit && attrs&int64(nodes.CAS_NO_INHERIT) != 0:
 		return refuse("NO INHERIT")
+	case !kind.enforced && attrs&int64(nodes.CAS_NOT_ENFORCED) != 0:
+		return refuse("NOT ENFORCED")
+	case !kind.enforced && attrs&int64(nodes.CAS_ENFORCED) != 0:
+		return refuse("ENFORCED")
 	}
 	return nil
 }
 
 // parseKindAttributes parses the ConstraintAttributeSpec of a constraint of
-// the kind and refuses the attributes the kind cannot take.
-func (p *Parser) parseKindAttributes(constrType string, deferrable, notValid, noInherit bool) (int64, error) {
-	attrs, err := p.parseConstraintAttributeSpec()
+// the kind and refuses the attributes the kind cannot take. deferrable,
+// enforced, notValid and noInherit tell which it takes, as the arguments
+// gram.y passes processCASbits do.
+func (p *Parser) parseKindAttributes(constrType string, deferrable, enforced, notValid, noInherit bool) (int64, error) {
+	attrs, loc, err := p.parseConstraintAttributeSpec()
 	if err != nil {
 		return 0, err
 	}
-	if err := p.processCASbits(attrs, constrType, deferrable, notValid, noInherit); err != nil {
+	kind := constraintKind{name: constrType, deferrable: deferrable, enforced: enforced, notValid: notValid, noInherit: noInherit}
+	if err := p.processCASbits(attrs, loc, kind); err != nil {
 		return 0, err
 	}
 	return attrs, nil
@@ -1712,7 +1784,7 @@ func (p *Parser) parseCreateAssertionStmt() error {
 	if _, err := p.parseParenRequiredAExpr(); err != nil {
 		return err
 	}
-	if _, err := p.parseConstraintAttributeSpec(); err != nil {
+	if _, _, err := p.parseConstraintAttributeSpec(); err != nil {
 		return err
 	}
 	if p.collectMode() {
@@ -1721,7 +1793,12 @@ func (p *Parser) parseCreateAssertionStmt() error {
 	return &ParseError{Code: "0A000", Message: "CREATE ASSERTION is not yet implemented", Position: -1}
 }
 
-// applyConstraintAttrs applies constraint attribute flags to a Constraint node.
+// applyConstraintAttrs applies the CAS bits processCASbits let through to a
+// Constraint node. A kind that takes [NOT] ENFORCED (CHECK, FOREIGN KEY) is
+// enforced unless NOT ENFORCED is written, and a NOT ENFORCED one is not
+// valid either; the other kinds leave IsEnforced unset, as gram.y does.
+//
+// pg: src/backend/parser/gram.y — processCASbits (gram.y:19447)
 func applyConstraintAttrs(n *nodes.Constraint, attrs int64) {
 	if attrs&int64(nodes.CAS_DEFERRABLE) != 0 {
 		n.Deferrable = true
@@ -1730,7 +1807,11 @@ func applyConstraintAttrs(n *nodes.Constraint, attrs int64) {
 		n.Initdeferred = true
 		n.Deferrable = true
 	}
-	if attrs&int64(nodes.CAS_NOT_VALID) != 0 {
+	if n.Contype == nodes.CONSTR_CHECK || n.Contype == nodes.CONSTR_FOREIGN {
+		n.IsEnforced = attrs&int64(nodes.CAS_NOT_ENFORCED) == 0
+		n.EnforcedSpecified = attrs&int64(nodes.CAS_ENFORCED|nodes.CAS_NOT_ENFORCED) != 0
+	}
+	if attrs&int64(nodes.CAS_NOT_VALID|nodes.CAS_NOT_ENFORCED) != 0 {
 		n.SkipValidation = true
 		n.InitiallyValid = false
 	}
@@ -1834,7 +1915,7 @@ func (p *Parser) parseExistingIndexConstraint(contype nodes.ConstrType, constrTy
 	if err != nil {
 		return nil, err
 	}
-	attrs, err := p.parseKindAttributes(constrType, true, false, false)
+	attrs, err := p.parseKindAttributes(constrType, true, false, false, false)
 	if err != nil {
 		return nil, err
 	}

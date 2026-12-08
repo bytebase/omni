@@ -3581,6 +3581,15 @@
 > begin
 < ok
 > exec
+| CREATE FUNCTION __omni_probe(dummy_name enforced) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
+< error
+| 42704 type enforced does not exist
+| position: 41
+> rollback
+< ok
+> begin
+< ok
+> exec
 | CREATE FUNCTION __omni_probe(dummy_name enum) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type enum does not exist

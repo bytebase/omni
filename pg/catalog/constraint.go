@@ -27,6 +27,7 @@ type Constraint struct {
 	Deferrable     bool         // condeferrable
 	Deferred       bool         // condeferred
 	Validated      bool         // convalidated
+	NotEnforced    bool         // NOT conenforced: NOT ENFORCED (CHECK/FK, PostgreSQL 18)
 	CheckExpr      string       // CHECK: opaque expression
 	CheckAnalyzed  AnalyzedExpr // CHECK: analyzed form (for Tier 2 deparse)
 	IndexOID       uint32       // PK/UNIQUE/EXCLUDE: backing index OID
@@ -547,7 +548,10 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		FKMatchType: fkMatch,
 		Deferrable:  def.Deferrable,
 		Deferred:    def.Deferred,
-		Validated:   !def.SkipValidation,
+		// pg: src/backend/parser/gram.y — processCASbits: a NOT ENFORCED
+		// constraint is not valid either.
+		Validated:   !def.SkipValidation && !def.NotEnforced,
+		NotEnforced: def.NotEnforced,
 		ConIsLocal:  true,
 		PFEqOp:      pfEqOp,
 		PPEqOp:      ppEqOp,
@@ -644,15 +648,25 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 			// pg: src/backend/catalog/heap.c — MergeWithExistingConstraint
 			// refuses a valid parent CHECK onto a NOT VALID child one.
 			// A local NO INHERIT declaration cannot take over an inherited one.
-			conflict := expr != existing.CheckExpr || def.Inherited && (existing.ConNoInherit || !def.SkipValidation && !existing.Validated) ||
+			conflict := expr != existing.CheckExpr || def.Inherited && (existing.ConNoInherit || !def.SkipValidation && !def.NotEnforced && !existing.NotEnforced && !existing.Validated) ||
 				!def.Inherited && def.NoInherit && existing.ConInhCount > 0
 			if conflict && !c.installingSnapshot {
 				return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
+			}
+			// An inherited enforced CHECK does not merge into a NOT ENFORCED
+			// one, nor a local NOT ENFORCED one into an enforced one; a local
+			// enforced one makes a NOT ENFORCED one enforced.
+			if (def.Inherited && !def.NotEnforced && existing.NotEnforced || !def.Inherited && def.NotEnforced && !existing.NotEnforced) && !c.installingSnapshot {
+				return &Error{Code: CodeInvalidObjectDefinition, Message: fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on relation %q", name, rel.Name)}
 			}
 			if def.Inherited {
 				existing.ConInhCount++
 			} else {
 				existing.ConIsLocal = true
+			}
+			if !def.NotEnforced && existing.NotEnforced {
+				existing.NotEnforced = false
+				existing.Validated = true
 			}
 			return nil
 		}
@@ -685,14 +699,16 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	}
 
 	con := &Constraint{
-		OID:        c.oidGen.Next(),
-		Name:       name,
-		Type:       ConstraintCheck,
-		RelOID:     rel.OID,
-		CheckExpr:  def.CheckExpr,
-		Columns:    cols,
-		Validated:  !def.SkipValidation,
-		ConIsLocal: !def.Inherited,
+		OID:       c.oidGen.Next(),
+		Name:      name,
+		Type:      ConstraintCheck,
+		RelOID:    rel.OID,
+		CheckExpr: def.CheckExpr,
+		Columns:   cols,
+		// A NOT ENFORCED constraint is not valid either.
+		Validated:   !def.SkipValidation && !def.NotEnforced,
+		NotEnforced: def.NotEnforced,
+		ConIsLocal:  !def.Inherited,
 		// pg: src/backend/catalog/heap.c — StoreRelCheck (is_no_inherit)
 		ConNoInherit: def.NoInherit,
 	}

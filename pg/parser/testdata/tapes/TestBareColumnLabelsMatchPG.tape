@@ -912,6 +912,13 @@
 > begin
 < ok
 > exec
+| SELECT 1 enforced
+< ok 1 -
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT 1 enum
 < ok 1 -
 > rollback

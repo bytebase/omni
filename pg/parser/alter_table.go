@@ -1026,19 +1026,7 @@ func (p *Parser) parseAlterTableAlter() (*nodes.AlterTableCmd, error) {
 			p.addRuleCandidate("qualified_name")
 			return nil, nil
 		}
-		name, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		// ConstraintAttributeSpec (we consume but don't store — matches
-		// yacc behavior). Only a foreign key's deferrability changes.
-		if _, err := p.parseKindAttributes("FOREIGN KEY", true, false, false); err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_AlterConstraint),
-			Name:    name,
-		}, nil
+		return p.parseAlterConstraint()
 	}
 
 	// ALTER opt_column Iconst SET STATISTICS set_statistics_value
@@ -1069,6 +1057,53 @@ func (p *Parser) parseAlterTableAlter() (*nodes.AlterTableCmd, error) {
 	}
 
 	return p.parseAlterColumnAction(colname)
+}
+
+// parseAlterConstraint parses the rest of ALTER TABLE ... ALTER CONSTRAINT.
+// The current token is the constraint's name.
+//
+//	alter_table_cmd: ALTER CONSTRAINT name ConstraintAttributeSpec
+//
+// The definition is an ATAlterConstraint naming the properties the statement
+// changes. Like gram.y's action, it refuses NOT VALID with a message of its
+// own and then the attributes processCASbits refuses for a foreign key, at
+// the first attribute. PostgreSQL 18 also takes NO INHERIT here, for a
+// not-null constraint, and INHERIT in an alternative of its own; this parser
+// does not read them yet and refuses NO INHERIT as a foreign key's.
+//
+// pg: src/backend/parser/gram.y — alter_table_cmd (gram.y:2655)
+func (p *Parser) parseAlterConstraint() (*nodes.AlterTableCmd, error) {
+	start := p.pos()
+	name, err := p.parseName()
+	if err != nil {
+		return nil, err
+	}
+	attrs, loc, err := p.parseConstraintAttributeSpec()
+	if err != nil {
+		return nil, err
+	}
+	if attrs&int64(nodes.CAS_NOT_VALID) != 0 && !p.collectMode() {
+		return nil, &ParseError{Code: "0A000", Message: "constraints cannot be altered to be NOT VALID", Position: loc}
+	}
+	kind := constraintKind{name: "FOREIGN KEY", deferrable: true, enforced: true}
+	if err := p.processCASbits(attrs, loc, kind); err != nil {
+		return nil, err
+	}
+	deferrability := int64(nodes.CAS_DEFERRABLE | nodes.CAS_NOT_DEFERRABLE | nodes.CAS_INITIALLY_DEFERRED | nodes.CAS_INITIALLY_IMMEDIATE)
+	def := &nodes.ATAlterConstraint{
+		Conname:             name,
+		AlterEnforceability: attrs&int64(nodes.CAS_ENFORCED|nodes.CAS_NOT_ENFORCED) != 0,
+		IsEnforced:          attrs&int64(nodes.CAS_NOT_ENFORCED) == 0,
+		AlterDeferrability:  attrs&deferrability != 0,
+		Deferrable:          attrs&int64(nodes.CAS_DEFERRABLE|nodes.CAS_INITIALLY_DEFERRED) != 0,
+		Initdeferred:        attrs&int64(nodes.CAS_INITIALLY_DEFERRED) != 0,
+		Loc:                 nodes.Loc{Start: start, End: p.prev.End},
+	}
+	return &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AlterConstraint),
+		Name:    name,
+		Def:     def,
+	}, nil
 }
 
 // parseAlterColumnAction parses the action after ALTER [COLUMN] colname.

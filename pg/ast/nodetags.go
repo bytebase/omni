@@ -169,6 +169,7 @@ const (
 	T_AlterTableStmt
 	T_ReplicaIdentityStmt
 	T_AlterTableCmd
+	T_ATAlterConstraint
 	T_AlterCollationStmt
 	T_AlterDomainStmt
 	T_GrantStmt

@@ -321,6 +321,8 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *ReplicaIdentityStmt:
 		return v.Loc
+	case *ATAlterConstraint:
+		return v.Loc
 	case *AlterSeqStmt:
 		return v.Loc
 	case *AlterTableMoveAllStmt:

@@ -398,11 +398,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			// pg: src/backend/commands/tablecmds.c — MergeAttributes (constraint copy)
 			for _, con := range c.consByRel[parent.OID] {
 				if con.Type == ConstraintCheck && !con.ConNoInherit {
+					// pg: src/backend/commands/tablecmds.c — MergeCheckConstraint
+					// copies the parent's enforceability.
 					constraintDefs = append(constraintDefs, ConstraintDef{
-						Name:      con.Name,
-						Type:      ConstraintCheck,
-						CheckExpr: con.CheckExpr,
-						Inherited: true,
+						Name:        con.Name,
+						Type:        ConstraintCheck,
+						CheckExpr:   con.CheckExpr,
+						Inherited:   true,
+						NotEnforced: con.NotEnforced,
 					})
 				}
 			}
@@ -1505,9 +1508,12 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 	}
 
 	// Process inline column constraints. A DEFERRABLE or INITIALLY clause
-	// applies to the key or foreign key before it, cons[last].
+	// applies to the key or foreign key before it, cons[last]; an ENFORCED
+	// or NOT ENFORCED one to the check or foreign key before it,
+	// cons[lastEnforceable].
 	var cons []ConstraintDef
 	last, sawDeferrability, sawInitially := -1, false, false
+	lastEnforceable, sawEnforced := -1, false
 	if cd.Constraints != nil {
 		for _, item := range cd.Constraints.Items {
 			con, ok := item.(*nodes.Constraint)
@@ -1524,8 +1530,18 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 					return ColumnDef{}, nil, err
 				}
 				continue
+			case nodes.CONSTR_ATTR_ENFORCED, nodes.CONSTR_ATTR_NOT_ENFORCED:
+				var target *ConstraintDef
+				if lastEnforceable >= 0 {
+					target = &cons[lastEnforceable]
+				}
+				if err := applyEnforcedAttr(target, con.Contype, &sawEnforced); err != nil {
+					return ColumnDef{}, nil, err
+				}
+				continue
 			}
 			last, sawDeferrability, sawInitially = -1, false, false
+			lastEnforceable, sawEnforced = -1, false
 			switch con.Contype {
 			case nodes.CONSTR_NOTNULL:
 				result.NotNull = true
@@ -1575,6 +1591,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 					CheckExpr:    checkExpr,
 					RawCheckExpr: con.RawExpr,
 				})
+				lastEnforceable = len(cons) - 1
 			case nodes.CONSTR_FOREIGN:
 				def := ConstraintDef{
 					Name:        con.Conname,
@@ -1593,6 +1610,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 				def.RefColumns = stringListItems(con.PkAttrs)
 				cons = append(cons, def)
 				last = len(cons) - 1
+				lastEnforceable = last
 			}
 		}
 	}
@@ -1646,6 +1664,32 @@ func applyConstraintAttr(con *ConstraintDef, attr nodes.ConstrType, sawDeferrabi
 				return mustBeDeferrable
 			}
 		}
+	}
+	return nil
+}
+
+// applyEnforcedAttr applies a column constraint's ENFORCED or NOT ENFORCED
+// clause to con, the check or foreign key before it, or refuses it when there
+// is none or when the constraint already has one. A NOT ENFORCED constraint is
+// not valid either.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformConstraintAttrs
+func applyEnforcedAttr(con *ConstraintDef, attr nodes.ConstrType, sawEnforced *bool) error {
+	notEnforced := attr == nodes.CONSTR_ATTR_NOT_ENFORCED
+	if con == nil {
+		clause := "ENFORCED"
+		if notEnforced {
+			clause = "NOT ENFORCED"
+		}
+		return &Error{Code: CodeSyntaxError, Message: "misplaced " + clause + " clause"}
+	}
+	if *sawEnforced {
+		return &Error{Code: CodeSyntaxError, Message: "multiple ENFORCED/NOT ENFORCED clauses not allowed"}
+	}
+	*sawEnforced = true
+	con.NotEnforced = notEnforced
+	if notEnforced {
+		con.SkipValidation = true
 	}
 	return nil
 }
@@ -1773,11 +1817,14 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 	if opts&tableLikeConstraints != 0 {
 		for _, con := range c.consByRel[srcRel.OID] {
 			if con.Type == ConstraintCheck {
+				// pg: src/backend/parser/parse_utilcmd.c —
+				// expandTableLikeClause copies ccenforced.
 				constraintDefs = append(constraintDefs, ConstraintDef{
 					Name:         con.Name,
 					Type:         ConstraintCheck,
 					CheckExpr:    con.CheckExpr,
 					RawCheckExpr: parseCheckExpr(con.CheckExpr),
+					NotEnforced:  con.NotEnforced,
 				})
 			}
 		}
@@ -2414,20 +2461,23 @@ func (c *Catalog) cloneForeignKeyConstraints(schema *Schema, parent, partition *
 		partConName := fmt.Sprintf("%s_%s", partition.Name, con.Name)
 
 		partCon := &Constraint{
-			OID:          c.oidGen.Next(),
-			Name:         partConName,
-			Type:         ConstraintFK,
-			RelOID:       partition.OID,
-			Namespace:    schema.OID,
-			Columns:      partLocalAttnums,
-			FRelOID:      con.FRelOID,
-			FColumns:     slices.Clone(con.FColumns),
-			FKUpdAction:  con.FKUpdAction,
-			FKDelAction:  con.FKDelAction,
-			FKMatchType:  con.FKMatchType,
-			Deferrable:   con.Deferrable,
-			Deferred:     con.Deferred,
-			Validated:    true,
+			OID:         c.oidGen.Next(),
+			Name:        partConName,
+			Type:        ConstraintFK,
+			RelOID:      partition.OID,
+			Namespace:   schema.OID,
+			Columns:     partLocalAttnums,
+			FRelOID:     con.FRelOID,
+			FColumns:    slices.Clone(con.FColumns),
+			FKUpdAction: con.FKUpdAction,
+			FKDelAction: con.FKDelAction,
+			FKMatchType: con.FKMatchType,
+			Deferrable:  con.Deferrable,
+			Deferred:    con.Deferred,
+			// pg: src/backend/commands/tablecmds.c — CloneFkReferencing
+			// copies conenforced and convalidated.
+			Validated:    con.Validated,
+			NotEnforced:  con.NotEnforced,
 			ConIsLocal:   true,
 			ConParentID:  con.OID,
 			PFEqOp:       slices.Clone(con.PFEqOp),

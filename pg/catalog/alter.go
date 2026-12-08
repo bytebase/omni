@@ -1595,8 +1595,11 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 
 	case nodes.AT_AlterConstraint:
 		// pg: src/backend/commands/tablecmds.c — ATExecAlterConstraint
-		if con, ok := atc.Def.(*nodes.Constraint); ok {
-			return c.atAlterConstraint(rel, con)
+		switch def := atc.Def.(type) {
+		case *nodes.ATAlterConstraint:
+			return c.atAlterConstraintCmd(rel, def, recurse)
+		case *nodes.Constraint:
+			return c.atAlterConstraint(rel, def)
 		}
 		return c.atAlterConstraintByName(rel, atc.Name)
 
@@ -3920,6 +3923,117 @@ func (c *Catalog) atAlterConstraint(rel *Relation, con *nodes.Constraint) error 
 	}
 }
 
+// atAlterConstraintCmd runs ALTER TABLE ... ALTER CONSTRAINT. PostgreSQL 17
+// sets a foreign key's deferrability to what the statement says, a clause it
+// leaves out to NOT DEFERRABLE and INITIALLY IMMEDIATE. PostgreSQL 18 changes
+// only the properties the statement names: a foreign key's enforceability,
+// which validates the key when it becomes enforced, and otherwise its
+// deferrability. Either passes the change on to the copies a partitioned
+// table's key has on its partitions, and refuses to alter such a copy.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecAlterConstraint,
+// ATExecAlterConstraintInternal, AlterConstrUpdateConstraintEntry
+func (c *Catalog) atAlterConstraintCmd(rel *Relation, cmd *nodes.ATAlterConstraint, recurse bool) error {
+	pg18 := c.Version() >= PG18
+	if pg18 && rel.RelKind == 'p' && !recurse {
+		return &Error{Code: CodeInvalidTableDefinition, Message: "constraint must be altered in child tables too"}
+	}
+	var con *Constraint
+	for _, existing := range c.consByRel[rel.OID] {
+		if existing.Name == cmd.Conname {
+			con = existing
+			break
+		}
+	}
+	if con == nil {
+		return &Error{
+			Code:    CodeUndefinedObject,
+			Message: fmt.Sprintf("constraint %q of relation %q does not exist", cmd.Conname, rel.Name),
+		}
+	}
+	if (!pg18 || cmd.AlterDeferrability) && con.Type != ConstraintFK {
+		return &Error{
+			Code:    CodeWrongObjectType,
+			Message: fmt.Sprintf("constraint %q of relation %q is not a foreign key constraint", cmd.Conname, rel.Name),
+		}
+	}
+	if pg18 && cmd.AlterEnforceability && con.Type != ConstraintFK {
+		return &Error{
+			Code:    CodeWrongObjectType,
+			Message: fmt.Sprintf("cannot alter enforceability of constraint %q of relation %q", cmd.Conname, rel.Name),
+		}
+	}
+	if con.ConParentID != 0 {
+		// PostgreSQL 17 raised it with no SQLSTATE of its own.
+		code := CodeObjectNotInPrerequisiteState
+		if !pg18 {
+			code = CodeInternalError
+		}
+		return &Error{
+			Code:    code,
+			Message: fmt.Sprintf("cannot alter constraint %q on relation %q", cmd.Conname, rel.Name),
+		}
+	}
+	tree := append([]*Constraint{con}, c.constraintCopies(con)...)
+	setDeferrability := func(k *Constraint) {
+		k.Deferrable, k.Deferred = cmd.Deferrable, cmd.Initdeferred
+	}
+	if !pg18 {
+		for _, k := range tree {
+			setDeferrability(k)
+		}
+		return nil
+	}
+	// A key that becomes enforced, or a copy of a NOT ENFORCED one that is
+	// still enforced, takes the new enforceability, and the deferrability
+	// the statement names with it.
+	if cmd.AlterEnforceability && (con.NotEnforced == cmd.IsEnforced || !cmd.IsEnforced) {
+		changed := con.NotEnforced == cmd.IsEnforced
+		for _, k := range tree {
+			if k.NotEnforced != cmd.IsEnforced {
+				continue
+			}
+			k.NotEnforced = !cmd.IsEnforced
+			k.Validated = cmd.IsEnforced
+			if cmd.AlterDeferrability {
+				setDeferrability(k)
+			}
+		}
+		if changed {
+			return nil
+		}
+	}
+	if cmd.AlterDeferrability {
+		for _, k := range tree {
+			setDeferrability(k)
+		}
+	}
+	return nil
+}
+
+// constraintCopies returns the constraints copied from con onto partitions,
+// at every level below it.
+func (c *Catalog) constraintCopies(con *Constraint) []*Constraint {
+	var out []*Constraint
+	queue := []uint32{con.OID}
+	for len(queue) > 0 {
+		parent := queue[0]
+		queue = queue[1:]
+		var level []*Constraint
+		for _, k := range c.constraints {
+			if k != nil && k.ConParentID == parent && k.OID != parent {
+				level = append(level, k)
+			}
+		}
+		sort.Slice(level, func(i, j int) bool { return level[i].OID < level[j].OID })
+		for _, k := range level {
+			out = append(out, k)
+			queue = append(queue, k.OID)
+		}
+	}
+	return out
+}
+
 func (c *Catalog) atAlterConstraintByName(rel *Relation, conName string) error {
 	for _, existing := range c.consByRel[rel.OID] {
 		if existing.Name == conName {
@@ -3977,6 +4091,9 @@ func (c *Catalog) atEnableDisableUserTriggers(rel *Relation, mode byte) error {
 func (c *Catalog) atValidateConstraint(rel *Relation, conName string) error {
 	for _, con := range c.consByRel[rel.OID] {
 		if con.Name == conName {
+			if con.NotEnforced {
+				return &Error{Code: CodeObjectNotInPrerequisiteState, Message: "cannot validate NOT ENFORCED constraint"}
+			}
 			con.Validated = true
 			return nil
 		}
@@ -5077,6 +5194,7 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 	}
 
 	// The child's CHECKs of the parent's names now come from the parent too.
+	// An enforced parent CHECK does not merge with a NOT ENFORCED one.
 	// pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting
 	for _, pcon := range c.consByRel[parent.OID] {
 		if pcon.Type != ConstraintCheck || pcon.ConNoInherit {
@@ -5084,6 +5202,10 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 		}
 		for _, con := range c.consByRel[rel.OID] {
 			if con.Type == ConstraintCheck && con.Name == pcon.Name {
+				if !pcon.NotEnforced && con.NotEnforced {
+					return &Error{Code: CodeInvalidObjectDefinition,
+						Message: fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on child table %q", con.Name, rel.Name)}
+				}
 				con.ConInhCount++
 				break
 			}

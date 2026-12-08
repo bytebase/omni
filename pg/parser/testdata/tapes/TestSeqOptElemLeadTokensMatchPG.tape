@@ -6802,6 +6802,60 @@
 > begin
 < ok
 > exec
+| CREATE SEQUENCE omni_probe_seq enforced
+< error
+| 42601 syntax error at or near "enforced"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq enforced 1
+< error
+| 42601 syntax error at or near "enforced"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq enforced int
+< error
+| 42601 syntax error at or near "enforced"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq enforced BY NONE
+< error
+| 42601 syntax error at or near "enforced"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq enforced NAME omni_probe_name
+< error
+| 42601 syntax error at or near "enforced"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq enforced CYCLE
+< error
+| 42601 syntax error at or near "enforced"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
 | CREATE SEQUENCE omni_probe_seq enum
 < error
 | 42601 syntax error at or near "enum"

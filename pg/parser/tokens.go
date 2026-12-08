@@ -514,4 +514,5 @@ const YEAR_P = 57854
 const YES_P = 57855
 const ZONE = 57856
 const UMINUS = 57857
+const ENFORCED = 57858
 const pgPrivate = 57344
