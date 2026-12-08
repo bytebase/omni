@@ -293,7 +293,7 @@ func TestNotNullConstraintVersions(t *testing.T) {
 // INHERIT, a NOT VALID constraint is added after its column exists, SET NOT
 // NULL gives way to ADD CONSTRAINT for either, and a kept constraint changes
 // in place with ALTER CONSTRAINT ... [NO] INHERIT or VALIDATE CONSTRAINT, or
-// is dropped and added again to become NOT VALID. Each migration was run on
+// is dropped and added again to become NOT VALID, with its comment. Each migration was run on
 // postgres:18.7-alpine after the source schema, and left its not-null
 // constraints and columns as the target schema has them.
 func TestNotNullMigration(t *testing.T) {
@@ -351,6 +351,35 @@ func TestNotNullMigration(t *testing.T) {
 			to:      "CREATE TABLE t (a int); CREATE TABLE c () INHERITS (t); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID;",
 			want:    []string{"ALTER TABLE public.t ADD CONSTRAINT ta NOT NULL a NOT VALID"},
 			notWant: []string{"public.c"},
+		},
+		{
+			name: "not_valid_keeps_comment",
+			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a; COMMENT ON CONSTRAINT ta ON t IS 'keep me';",
+			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID; COMMENT ON CONSTRAINT ta ON t IS 'keep me';",
+			want: []string{"ALTER TABLE public.t ADD CONSTRAINT ta NOT NULL a NOT VALID;\nCOMMENT ON CONSTRAINT ta ON public.t IS 'keep me'"},
+		},
+		{
+			name:    "child_validates_alone",
+			from:    "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID;",
+			to:      "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE ch VALIDATE CONSTRAINT nn;",
+			want:    []string{"ALTER TABLE public.ch VALIDATE CONSTRAINT nn"},
+			notWant: []string{"public.p "},
+		},
+		{
+			name:    "parent_validates_children",
+			from:    "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID;",
+			to:      "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE p VALIDATE CONSTRAINT nn;",
+			want:    []string{"ALTER TABLE public.p VALIDATE CONSTRAINT nn"},
+			notWant: []string{"public.ch", "public.gc"},
+		},
+		{
+			// The ADD takes the name SET NOT NULL on t2 would have taken,
+			// so PostgreSQL gives t2's the next one, as the target has it.
+			name:    "replacement_takes_a_name",
+			from:    "CREATE TABLE t1 (a int CONSTRAINT old NOT NULL); CREATE TABLE t2 (a int);",
+			to:      "CREATE TABLE t1 (a int); ALTER TABLE t1 ADD CONSTRAINT t2_a_not_null NOT NULL a NOT VALID; CREATE TABLE t2 (a int NOT NULL);",
+			want:    []string{"ALTER TABLE public.t1 ADD CONSTRAINT t2_a_not_null NOT NULL a NOT VALID;\nALTER TABLE public.t2 ALTER COLUMN a SET NOT NULL"},
+			notWant: []string{"RENAME CONSTRAINT"},
 		},
 		{
 			name: "no_inherit_and_validate",

@@ -138,7 +138,7 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					modOps[i].Priority = PriorityColumn
 				}
 				ops = append(ops, modOps...)
-				ops = append(ops, notNullConstraintChangeOps(from, to, tableName, rel, col, relOID)...)
+				ops = append(ops, notNullConstraintChangeOps(from, to, nnTracker, tableName, rel, col, relOID)...)
 			}
 		}
 	}

@@ -547,16 +547,17 @@ func ancestorInheritingNotNull(from, to *Catalog, diff *SchemaDiff, fromRel, toR
 // notNullConstraintChangeOps changes a not-null constraint a column keeps
 // across the migration in place, as PostgreSQL 18 alters one: ALTER
 // CONSTRAINT ... [NO] INHERIT, VALIDATE CONSTRAINT for one that becomes
-// valid, or a drop and an ADD ... NOT VALID for one that becomes NOT VALID.
-// A constraint the table only inherits follows its parent's change. NO
-// INHERIT runs before the column changes, so a child that drops the NOT
-// NULL it then holds as its own can.
-func notNullConstraintChangeOps(from, to *Catalog, tableName string, rel RelationDiffEntry, col ColumnDiffEntry, relOID uint32) []MigrationOp {
+// valid, or a drop and an ADD ... NOT VALID for one that becomes NOT VALID,
+// which takes its comment again and the name tracker hears of. A
+// constraint the table only inherits follows its parent's change, unless
+// it is validated on its own. NO INHERIT runs before the column changes, so
+// a child that drops the NOT NULL it then holds as its own can.
+func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, tableName string, rel RelationDiffEntry, col ColumnDiffEntry, relOID uint32) []MigrationOp {
 	if rel.From == nil || rel.To == nil || col.From == nil || col.To == nil || !notNullConstraintChanged(from, to, rel.From, rel.To, col.From, col.To) {
 		return nil
 	}
 	x, y := from.findNotNullConstraint(rel.From, col.From.AttNum), to.findNotNullConstraint(rel.To, col.To.AttNum)
-	if !y.ConIsLocal {
+	if !y.ConIsLocal && (x.Validated || !y.Validated || ancestorValidatingNotNull(from, to, rel.From, col.To.Name)) {
 		return nil
 	}
 	op := func(phase MigrationPhase, sql string) MigrationOp {
@@ -573,10 +574,20 @@ func notNullConstraintChangeOps(from, to *Catalog, tableName string, rel Relatio
 		}
 	}
 	if x.Validated && !y.Validated {
-		return []MigrationOp{
+		ops := []MigrationOp{
 			op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name))),
 			op(PhaseMain, notNullAddConstraintSQL("ALTER TABLE", tableName, y, col.To.Name)),
 		}
+		// The drop takes the comment with it; one the migration does not
+		// change gets no comment op of its own.
+		if text := to.comments[commentKey{ObjType: 'c', ObjOID: y.OID}]; text != "" && x.Name == y.Name && from.comments[commentKey{ObjType: 'c', ObjOID: x.OID}] == text {
+			ops = append(ops, op(PhaseMain, fmt.Sprintf("COMMENT ON CONSTRAINT %s ON %s IS %s", quoteIdentifier(y.Name), tableName, quoteLiteral(text))))
+		}
+		if nnTracker != nil && rel.From.Schema != nil {
+			nnTracker.remove(rel.From.Schema.OID, x.Name)
+			nnTracker.add(rel.From.Schema.OID, y.Name)
+		}
+		return ops
 	}
 	var ops []MigrationOp
 	switch {
@@ -641,4 +652,44 @@ func (c *Catalog) checkNotNullMerge(parent, child *Relation) error {
 		}
 	}
 	return nil
+}
+
+// ancestorValidatingNotNull reports whether a table above rel validates its
+// NOT VALID not-null constraint on the column in the migration: VALIDATE
+// CONSTRAINT validates the descendants' with it.
+func ancestorValidatingNotNull(from, to *Catalog, rel *Relation, colName string) bool {
+	seen := map[uint32]bool{}
+	var walk func(r *Relation) bool
+	walk = func(r *Relation) bool {
+		if r == nil || seen[r.OID] {
+			return false
+		}
+		seen[r.OID] = true
+		parents := slices.Clone(r.InhParents)
+		if r.PartitionOf != 0 && !slices.Contains(parents, r.PartitionOf) {
+			parents = append(parents, r.PartitionOf)
+		}
+		for _, poid := range parents {
+			parent := from.relationByOID[poid]
+			if parent == nil || parent.Schema == nil {
+				continue
+			}
+			if toParent := to.GetRelation(parent.Schema.Name, parent.Name); toParent != nil {
+				pi, ok := parent.colByName[colName]
+				ti, tok := toParent.colByName[colName]
+				if ok && tok {
+					x := from.findNotNullConstraint(parent, parent.Columns[pi].AttNum)
+					y := to.findNotNullConstraint(toParent, toParent.Columns[ti].AttNum)
+					if x != nil && y != nil && !x.Validated && y.Validated {
+						return true
+					}
+				}
+			}
+			if walk(parent) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(rel)
 }
