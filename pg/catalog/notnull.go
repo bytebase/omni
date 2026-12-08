@@ -1,0 +1,644 @@
+package catalog
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	nodes "github.com/bytebase/omni/pg/ast"
+)
+
+// notNullSpec is one not-null constraint a CREATE TABLE makes: a column's
+// NOT NULL, a table's NOT NULL col (PostgreSQL 18), one a LIKE copies, or the
+// one a key, serial or identity column needs. PostgreSQL 18 gathers them into
+// the statement's nnconstraints.
+type notNullSpec struct {
+	column    string
+	name      string // "" when the statement names none
+	noInherit bool
+	implicit  bool // a key's, serial's or identity's, which the statement does not write
+}
+
+// collectNotNullSpecs gathers the not-null constraints a CREATE TABLE
+// writes, in PostgreSQL 18's order: each column's and each table
+// constraint's in the order the elements stand, the ones a LIKE copies from
+// its table, then the ones a primary key gives its columns. It refuses what
+// parse analysis refuses while it gathers them: NO INHERIT on a partitioned
+// table, NO INHERIT on a column that is a key, serial or identity, and a
+// column's two not-null constraints that disagree.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition,
+// transformTableConstraint, transformTableLikeClause, transformIndexConstraint
+func (c *Catalog) collectNotNullSpecs(stmt *nodes.CreateStmt) ([]notNullSpec, error) {
+	partitioned := stmt.Partspec != nil
+	var specs []notNullSpec
+	var elts []nodes.Node
+	if stmt.TableElts != nil {
+		elts = append(elts, stmt.TableElts.Items...)
+	}
+	if stmt.Constraints != nil {
+		elts = append(elts, stmt.Constraints.Items...)
+	}
+	for _, elt := range elts {
+		switch n := elt.(type) {
+		case *nodes.ColumnDef:
+			colSpecs, err := columnNotNullSpecs(n, partitioned)
+			if err != nil {
+				return nil, err
+			}
+			specs = append(specs, colSpecs...)
+		case *nodes.Constraint:
+			if n.Contype != nodes.CONSTR_NOTNULL {
+				continue
+			}
+			if partitioned && n.IsNoInherit {
+				return nil, errPartitionedNoInheritNotNull()
+			}
+			specs = append(specs, notNullSpec{column: notNullColumn(n), name: n.Conname, noInherit: n.IsNoInherit})
+		case *nodes.TableLikeClause:
+			// A LIKE copies its table's not-null constraints whatever its
+			// options say, with their names, in name order. A table the
+			// LIKE cannot find is refused where the LIKE is read.
+			if n.Relation == nil {
+				continue
+			}
+			_, src, err := c.findRelation(n.Relation.Schemaname, n.Relation.Relname)
+			if err != nil {
+				continue
+			}
+			var copied []notNullSpec
+			for _, con := range c.consByRel[src.OID] {
+				if con.Type == ConstraintNotNull && len(con.Columns) == 1 && int(con.Columns[0]) <= len(src.Columns) {
+					copied = append(copied, notNullSpec{column: src.Columns[con.Columns[0]-1].Name, name: con.Name, noInherit: con.ConNoInherit})
+				}
+			}
+			slices.SortStableFunc(copied, func(a, b notNullSpec) int { return strings.Compare(a.name, b.name) })
+			specs = append(specs, copied...)
+		}
+	}
+	// A key column the statement already makes not-null keeps its first
+	// not-null constraint, which must not be NO INHERIT; any other takes
+	// one of its own.
+	for _, elt := range elts {
+		con, ok := elt.(*nodes.Constraint)
+		if !ok || con.Contype != nodes.CONSTR_PRIMARY {
+			continue
+		}
+		for _, key := range stringListItems(con.Keys) {
+			first := slices.IndexFunc(specs, func(s notNullSpec) bool { return s.column == key })
+			if first < 0 {
+				specs = append(specs, notNullSpec{column: key, implicit: true})
+				continue
+			}
+			if specs[first].noInherit {
+				return nil, &Error{Code: CodeSyntaxError,
+					Message: fmt.Sprintf("conflicting NO INHERIT declaration for not-null constraint on column %q", key)}
+			}
+		}
+	}
+	return specs, nil
+}
+
+// columnNotNullSpecs returns the not-null constraints a column definition
+// writes, and the one it needs for being a key, serial or identity when it
+// writes none, refusing what transformColumnDefinition refuses of them.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
+func columnNotNullSpecs(cd *nodes.ColumnDef, partitioned bool) ([]notNullSpec, error) {
+	serial := isSerialType(cd.TypeName) != 0
+	need, disallowNoInherit := serial, serial
+	var constraints []*nodes.Constraint
+	if cd.Constraints != nil {
+		for _, item := range cd.Constraints.Items {
+			if con, ok := item.(*nodes.Constraint); ok {
+				constraints = append(constraints, con)
+				if con.Contype == nodes.CONSTR_IDENTITY || con.Contype == nodes.CONSTR_PRIMARY {
+					disallowNoInherit = true
+				}
+			}
+		}
+	}
+	var specs []notNullSpec
+	for _, con := range constraints {
+		switch con.Contype {
+		case nodes.CONSTR_IDENTITY:
+			if len(specs) == 0 {
+				need = true
+			}
+		case nodes.CONSTR_PRIMARY:
+			need = true
+		case nodes.CONSTR_NOTNULL:
+			if partitioned && con.IsNoInherit {
+				return nil, errPartitionedNoInheritNotNull()
+			}
+			conflictingNoInherit := &Error{Code: CodeSyntaxError,
+				Message: fmt.Sprintf("conflicting NO INHERIT declarations for not-null constraints on column %q", cd.Colname)}
+			if disallowNoInherit && con.IsNoInherit {
+				return nil, conflictingNoInherit
+			}
+			if len(specs) == 0 {
+				need = false
+				specs = append(specs, notNullSpec{column: cd.Colname, name: con.Conname, noInherit: con.IsNoInherit})
+				continue
+			}
+			first := &specs[0]
+			if con.Conname != "" && first.name != "" && first.name != con.Conname {
+				// An elog, which carries no SQLSTATE of its own.
+				return nil, &Error{Code: CodeInternalError,
+					Message: fmt.Sprintf("conflicting not-null constraint names %q and %q", first.name, con.Conname)}
+			}
+			if first.noInherit != con.IsNoInherit {
+				return nil, conflictingNoInherit
+			}
+			if first.name == "" {
+				first.name = con.Conname
+			}
+		}
+	}
+	if need && len(specs) == 0 {
+		specs = append(specs, notNullSpec{column: cd.Colname, implicit: true})
+	}
+	return specs, nil
+}
+
+// notNullColumn returns the column a table's NOT NULL constraint names.
+func notNullColumn(con *nodes.Constraint) string {
+	if cols := stringListItems(con.Keys); len(cols) > 0 {
+		return cols[0]
+	}
+	return ""
+}
+
+// errPartitionedNoInheritNotNull is PostgreSQL 18's refusal of a NO INHERIT
+// not-null constraint on a partitioned table, which every partition must
+// share.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
+func errPartitionedNoInheritNotNull() error {
+	return &Error{Code: CodeFeatureNotSupported, Message: "not-null constraints on partitioned tables cannot be NO INHERIT"}
+}
+
+// mergeNotNullSpecs merges the not-null constraints a CREATE TABLE writes
+// into its columns, after the columns its parents give it are merged, as
+// PostgreSQL 18's AddRelationNotNullConstraints does: a column holds one
+// not-null constraint, which takes the name one of its specifications gives
+// and refuses two names or two NO INHERIT markings, and one a parent passes
+// on cannot be NO INHERIT. A merged constraint is local; its inheritance
+// count stays the number of parents that pass one on. It returns the
+// refusal, which PostgreSQL raises once the relation exists.
+//
+// pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
+func mergeNotNullSpecs(specs []notNullSpec, colDefs []ColumnDef, colIndex map[string]int, relName string) error {
+	specs = append([]notNullSpec(nil), specs...)
+	var givenNames []string
+	for outer := 0; outer < len(specs); outer++ {
+		spec := &specs[outer]
+		idx, ok := colIndex[spec.column]
+		if !ok {
+			if spec.implicit {
+				// The key's own check refuses a column it names that does
+				// not exist.
+				continue
+			}
+			return &Error{Code: CodeUndefinedColumn,
+				Message: fmt.Sprintf("column %q of relation %q does not exist", spec.column, relName)}
+		}
+		for rest := outer + 1; rest < len(specs); {
+			other := specs[rest]
+			if other.column != spec.column {
+				rest++
+				continue
+			}
+			if other.noInherit != spec.noInherit {
+				return &Error{Code: CodeSyntaxError,
+					Message: fmt.Sprintf("conflicting NO INHERIT declaration for not-null constraint on column %q", spec.column)}
+			}
+			if other.name != "" {
+				if spec.name == "" {
+					spec.name = other.name
+				} else if spec.name != other.name {
+					return &Error{Code: CodeSyntaxError,
+						Message: fmt.Sprintf("conflicting not-null constraint names %q and %q", spec.name, other.name)}
+				}
+			}
+			specs = append(specs[:rest], specs[rest+1:]...)
+		}
+		cd := &colDefs[idx]
+		if spec.noInherit && cd.NotNullInhCount > 0 {
+			return &Error{Code: CodeDatatypeMismatch,
+				Message: fmt.Sprintf("cannot define not-null constraint with NO INHERIT on column %q", spec.column)}
+		}
+		if spec.name != "" {
+			for _, given := range givenNames {
+				if given == spec.name {
+					return &Error{Code: CodeDuplicateObject,
+						Message: fmt.Sprintf("constraint %q for relation %q already exists", spec.name, relName)}
+				}
+			}
+			givenNames = append(givenNames, spec.name)
+		}
+		cd.NotNullLocal = true
+		if spec.implicit && spec.name == "" && !spec.noInherit {
+			// The key sets the column NOT NULL itself.
+			continue
+		}
+		cd.NotNull = true
+		cd.NotNullConName = spec.name
+		cd.NotNullNoInherit = spec.noInherit
+	}
+	return nil
+}
+
+// findNotNullConstraint returns rel's PostgreSQL 18 not-null constraint on
+// the column attnum, or nil.
+func (c *Catalog) findNotNullConstraint(rel *Relation, attnum int16) *Constraint {
+	if rel == nil {
+		return nil
+	}
+	for _, con := range c.consByRel[rel.OID] {
+		if con.Type == ConstraintNotNull && len(con.Columns) == 1 && con.Columns[0] == attnum {
+			return con
+		}
+	}
+	return nil
+}
+
+// setNotNullNoInherit marks rel's not-null constraint on attnum NO INHERIT,
+// when noInherit says so.
+func (c *Catalog) setNotNullNoInherit(rel *Relation, attnum int16, noInherit bool) {
+	if !noInherit {
+		return
+	}
+	if con := c.findNotNullConstraint(rel, attnum); con != nil {
+		con.ConNoInherit = true
+	}
+}
+
+// atAddNotNullConstraint runs ALTER TABLE ... ADD [CONSTRAINT name] NOT NULL
+// col (PostgreSQL 18). A column holds one not-null constraint: when it has
+// one, the statement merges with it, refusing another NO INHERIT marking, a
+// valid constraint over a NOT VALID one, or, at the table it names, another
+// name, and goes no further. Otherwise the column takes a new constraint,
+// NOT VALID when the statement says so, which every child takes under the
+// same name unless it is NO INHERIT; ONLY refuses a table with children.
+//
+// pg: src/backend/commands/tablecmds.c — ATAddCheckNNConstraint;
+// src/backend/catalog/heap.c — AddRelationNewConstraints;
+// src/backend/catalog/pg_constraint.c — AdjustNotNullInheritance
+func (c *Catalog) atAddNotNullConstraint(rel *Relation, con *nodes.Constraint, recurse, recursing bool) error {
+	if !recursing && rel.RelKind == 'p' && con.IsNoInherit {
+		// pg: src/backend/parser/parse_utilcmd.c — transformTableConstraint
+		return errPartitionedNoInheritNotNull()
+	}
+	colName := notNullColumn(con)
+	idx, ok := rel.colByName[colName]
+	if !ok {
+		return &Error{Code: CodeUndefinedColumn,
+			Message: fmt.Sprintf("column %q of relation %q does not exist", colName, rel.Name)}
+	}
+	col := rel.Columns[idx]
+	isLocal := !recursing
+	if existing := c.findNotNullConstraint(rel, col.AttNum); existing != nil {
+		if con.IsNoInherit != existing.ConNoInherit {
+			return &Error{Code: CodeObjectNotInPrerequisiteState,
+				Message: fmt.Sprintf("cannot change NO INHERIT status of NOT NULL constraint %q on relation %q", existing.Name, rel.Name)}
+		}
+		if !con.SkipValidation && !existing.Validated {
+			return &Error{Code: CodeObjectNotInPrerequisiteState,
+				Message: fmt.Sprintf("incompatible NOT VALID constraint %q on relation %q", existing.Name, rel.Name)}
+		}
+		if isLocal && con.Conname != "" && con.Conname != existing.Name {
+			return &Error{Code: CodeObjectNotInPrerequisiteState,
+				Message: fmt.Sprintf("cannot create not-null constraint %q on column %q of table %q", con.Conname, colName, rel.Name)}
+		}
+		if isLocal {
+			existing.ConIsLocal = true
+		} else {
+			existing.ConInhCount++
+		}
+		return nil
+	}
+	name := con.Conname
+	if name != "" {
+		if err := c.checkConstraintNameFree(rel.OID, name); err != nil {
+			return err
+		}
+	} else {
+		name = c.chooseNotNullConstraintName(rel, colName)
+	}
+	children := c.findChildRelations(rel.OID)
+	if !con.IsNoInherit && !recurse && len(children) > 0 {
+		return &Error{Code: CodeInvalidTableDefinition, Message: "constraint must be added to child tables too"}
+	}
+	var inhCount int16
+	if recursing {
+		inhCount = 1
+	}
+	col.NotNull = true
+	if err := c.ensureNotNullConstraintWithInh(rel.Schema, rel, col, name, isLocal, inhCount); err != nil {
+		return err
+	}
+	nn := c.findNotNullConstraint(rel, col.AttNum)
+	nn.ConNoInherit = con.IsNoInherit
+	nn.Validated = !con.SkipValidation
+	if con.IsNoInherit {
+		return nil
+	}
+	named := *con
+	named.Conname = name
+	for _, childOID := range children {
+		child := c.relationByOID[childOID]
+		if child == nil {
+			continue
+		}
+		if err := c.atAddNotNullConstraint(child, &named, recurse, true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// constraintNamed returns rel's constraint of the name, or nil.
+func (c *Catalog) constraintNamed(rel *Relation, name string) *Constraint {
+	for _, con := range c.consByRel[rel.OID] {
+		if con.Name == name {
+			return con
+		}
+	}
+	return nil
+}
+
+// alterNotNullInheritability runs ALTER CONSTRAINT ... [NO] INHERIT on a
+// not-null constraint, after ATExecAlterConstraint's checks. A constraint
+// already so marked changes nothing. NO INHERIT leaves each direct child's
+// constraint as its own, one parent fewer; INHERIT passes the constraint on
+// to the direct children as SET NOT NULL does, and through them to the
+// descendants that take a new one.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecAlterConstrInheritability
+func (c *Catalog) alterNotNullInheritability(rel *Relation, con *Constraint, noInherit bool) error {
+	if con.ConNoInherit == noInherit {
+		return nil
+	}
+	con.ConNoInherit = noInherit
+	if len(con.Columns) != 1 || int(con.Columns[0]) > len(rel.Columns) {
+		return nil
+	}
+	colName := rel.Columns[con.Columns[0]-1].Name
+	for _, childOID := range c.findChildRelations(rel.OID) {
+		child := c.relationByOID[childOID]
+		if child == nil {
+			continue
+		}
+		if noInherit {
+			if ci, ok := child.colByName[colName]; ok {
+				if childCon := c.findNotNullConstraint(child, child.Columns[ci].AttNum); childCon != nil && childCon.ConInhCount > 0 {
+					childCon.ConInhCount--
+					childCon.ConIsLocal = true
+				}
+			}
+			continue
+		}
+		if err := c.setNotNullTreeNamed(child, colName, con.Name, true, true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateNotNullConstraint runs VALIDATE CONSTRAINT on a not-null
+// constraint: a NOT VALID one becomes valid, and so does the constraint on
+// the column of every descendant it reaches, which ONLY refuses. A valid one
+// changes nothing.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecValidateConstraint,
+// QueueNNConstraintValidation
+func (c *Catalog) validateNotNullConstraint(rel *Relation, con *Constraint, recurse bool) error {
+	if con.Validated {
+		return nil
+	}
+	if !con.ConNoInherit && len(con.Columns) == 1 && int(con.Columns[0]) <= len(rel.Columns) {
+		colName := rel.Columns[con.Columns[0]-1].Name
+		var descendants []*Constraint
+		for _, oid := range c.findAllDescendants(rel.OID) {
+			child := c.relationByOID[oid]
+			if child == nil {
+				continue
+			}
+			if !recurse {
+				return &Error{Code: CodeInvalidTableDefinition, Message: "constraint must be validated on child tables too"}
+			}
+			if ci, ok := child.colByName[colName]; ok {
+				if childCon := c.findNotNullConstraint(child, child.Columns[ci].AttNum); childCon != nil {
+					descendants = append(descendants, childCon)
+				}
+			}
+		}
+		for _, childCon := range descendants {
+			childCon.Validated = true
+		}
+	}
+	con.Validated = true
+	return nil
+}
+
+// findAllDescendants returns the relations below rel in its inheritance or
+// partition tree, each once.
+func (c *Catalog) findAllDescendants(oid uint32) []uint32 {
+	seen := map[uint32]bool{oid: true}
+	var out []uint32
+	queue := []uint32{oid}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, child := range c.findChildRelations(cur) {
+			if !seen[child] {
+				seen[child] = true
+				out = append(out, child)
+				queue = append(queue, child)
+			}
+		}
+	}
+	return out
+}
+
+// notNullConstraintChanged reports whether a column NOT NULL in both
+// catalogs holds a not-null constraint whose NO INHERIT marking or validity
+// differs (PostgreSQL 18).
+func notNullConstraintChanged(from, to *Catalog, fromRel, toRel *Relation, a, b *Column) bool {
+	if !a.NotNull || !b.NotNull || from.Version() < PG18 || to.Version() < PG18 {
+		return false
+	}
+	x, y := from.findNotNullConstraint(fromRel, a.AttNum), to.findNotNullConstraint(toRel, b.AttNum)
+	return x != nil && y != nil && (x.ConNoInherit != y.ConNoInherit || x.Validated != y.Validated)
+}
+
+// notNullAddConstraintSQL writes the ALTER TABLE ... ADD CONSTRAINT that
+// makes con, as pg_get_constraintdef writes a not-null constraint: NOT NULL
+// col, NO INHERIT, NOT VALID.
+//
+// pg: src/backend/utils/adt/ruleutils.c — pg_get_constraintdef_worker
+func notNullAddConstraintSQL(alterStmt, tableName string, con *Constraint, colName string) string {
+	sql := fmt.Sprintf("%s %s ADD CONSTRAINT %s NOT NULL %s", alterStmt, tableName, quoteIdentifier(con.Name), quoteIdentifier(colName))
+	if con.ConNoInherit {
+		sql += " NO INHERIT"
+	}
+	return sql + constraintValidityClause(con)
+}
+
+// notNullAddedAfter returns the column's NOT VALID not-null constraint the
+// table declares, which no column clause writes, so the migration adds it
+// once the column exists.
+func notNullAddedAfter(c *Catalog, rel *Relation, col *Column) *Constraint {
+	if c == nil || c.Version() < PG18 || rel == nil || !col.NotNull {
+		return nil
+	}
+	if nn := c.findNotNullConstraint(rel, col.AttNum); nn != nil && !nn.Validated && nn.ConIsLocal {
+		return nn
+	}
+	return nil
+}
+
+// notNullAddedWithClauses returns the column's not-null constraint when the
+// table declares it NO INHERIT or NOT VALID, which SET NOT NULL does not
+// make.
+func notNullAddedWithClauses(c *Catalog, rel *Relation, col *Column) *Constraint {
+	if c == nil || c.Version() < PG18 || rel == nil || !col.NotNull {
+		return nil
+	}
+	if nn := c.findNotNullConstraint(rel, col.AttNum); nn != nil && nn.ConIsLocal && (nn.ConNoInherit || !nn.Validated) {
+		return nn
+	}
+	return nil
+}
+
+// ancestorInheritingNotNull reports whether the column takes its not-null
+// constraint only from a parent whose constraint on the column becomes
+// inheritable in the migration: ALTER CONSTRAINT ... INHERIT passes it on.
+func ancestorInheritingNotNull(from, to *Catalog, diff *SchemaDiff, fromRel, toRel *Relation, col *Column) bool {
+	if from == nil || to == nil || diff == nil || fromRel == nil || toRel == nil || to.Version() < PG18 {
+		return false
+	}
+	if nn := to.findNotNullConstraint(toRel, col.AttNum); nn == nil || nn.ConIsLocal {
+		return false
+	}
+	for _, poid := range fromRel.InhParents {
+		parent := from.relationByOID[poid]
+		if parent == nil || parent.Schema == nil {
+			continue
+		}
+		toParent := to.GetRelation(parent.Schema.Name, parent.Name)
+		pi, ok := parent.colByName[col.Name]
+		if toParent == nil || !ok {
+			continue
+		}
+		ti, ok := toParent.colByName[col.Name]
+		if !ok {
+			continue
+		}
+		x, y := from.findNotNullConstraint(parent, parent.Columns[pi].AttNum), to.findNotNullConstraint(toParent, toParent.Columns[ti].AttNum)
+		if x != nil && y != nil && x.ConNoInherit && !y.ConNoInherit {
+			return true
+		}
+	}
+	return false
+}
+
+// notNullConstraintChangeOps changes a not-null constraint a column keeps
+// across the migration in place, as PostgreSQL 18 alters one: ALTER
+// CONSTRAINT ... [NO] INHERIT, VALIDATE CONSTRAINT for one that becomes
+// valid, or a drop and an ADD ... NOT VALID for one that becomes NOT VALID.
+// A constraint the table only inherits follows its parent's change. NO
+// INHERIT runs before the column changes, so a child that drops the NOT
+// NULL it then holds as its own can.
+func notNullConstraintChangeOps(from, to *Catalog, tableName string, rel RelationDiffEntry, col ColumnDiffEntry, relOID uint32) []MigrationOp {
+	if rel.From == nil || rel.To == nil || col.From == nil || col.To == nil || !notNullConstraintChanged(from, to, rel.From, rel.To, col.From, col.To) {
+		return nil
+	}
+	x, y := from.findNotNullConstraint(rel.From, col.From.AttNum), to.findNotNullConstraint(rel.To, col.To.AttNum)
+	if !y.ConIsLocal {
+		return nil
+	}
+	op := func(phase MigrationPhase, sql string) MigrationOp {
+		return MigrationOp{
+			Type:          OpAlterTable,
+			SchemaName:    rel.SchemaName,
+			ObjectName:    rel.Name,
+			SQL:           sql,
+			Transactional: true,
+			Phase:         phase,
+			ObjType:       'r',
+			ObjOID:        relOID,
+			Priority:      PriorityColumn,
+		}
+	}
+	if x.Validated && !y.Validated {
+		return []MigrationOp{
+			op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name))),
+			op(PhaseMain, notNullAddConstraintSQL("ALTER TABLE", tableName, y, col.To.Name)),
+		}
+	}
+	var ops []MigrationOp
+	switch {
+	case !x.ConNoInherit && y.ConNoInherit:
+		ops = append(ops, op(PhasePre, fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(x.Name))))
+	case x.ConNoInherit && !y.ConNoInherit:
+		ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s INHERIT", tableName, quoteIdentifier(x.Name))))
+	}
+	if !x.Validated && y.Validated {
+		ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", tableName, quoteIdentifier(x.Name))))
+	}
+	return ops
+}
+
+// inheritedNotNullOnly reports whether the column's not-null constraint in
+// PostgreSQL 18 is one the table only inherits.
+func inheritedNotNullOnly(c *Catalog, rel *Relation, col *Column) bool {
+	if c == nil || c.Version() < PG18 || rel == nil {
+		return false
+	}
+	nn := c.findNotNullConstraint(rel, col.AttNum)
+	return nn != nil && !nn.ConIsLocal
+}
+
+// notNullConstraintLast reports whether an ALTER TABLE subcommand adds a
+// table's NOT NULL constraint, which PostgreSQL 18 runs after the other
+// column attribute subcommands: ATParseTransformCmd appends it to
+// AT_PASS_COL_ATTRS once it transforms the ADD CONSTRAINT, after SET and
+// DROP NOT NULL and the constraints a new primary key requires were queued.
+//
+// pg: src/backend/commands/tablecmds.c — ATParseTransformCmd
+func notNullConstraintLast(cmd *nodes.AlterTableCmd) bool {
+	con, ok := cmd.Def.(*nodes.Constraint)
+	return ok && nodes.AlterTableType(cmd.Subtype) == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_NOTNULL
+}
+
+// checkNotNullMerge refuses to merge a parent's inheritable not-null
+// constraints into a table that becomes its child, by INHERIT or ATTACH
+// PARTITION, when the table's constraint on the column is NO INHERIT, or NOT
+// VALID under a valid one (PostgreSQL 18).
+//
+// pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting
+func (c *Catalog) checkNotNullMerge(parent, child *Relation) error {
+	if c.Version() < PG18 {
+		return nil
+	}
+	for _, pcol := range parent.Columns {
+		pnn := c.findNotNullConstraint(parent, pcol.AttNum)
+		ci, ok := child.colByName[pcol.Name]
+		if pnn == nil || pnn.ConNoInherit || !ok {
+			continue
+		}
+		cnn := c.findNotNullConstraint(child, child.Columns[ci].AttNum)
+		switch {
+		case cnn == nil:
+		case cnn.ConNoInherit:
+			return &Error{Code: CodeInvalidObjectDefinition,
+				Message: fmt.Sprintf("constraint %q conflicts with non-inherited constraint on child table %q", cnn.Name, child.Name)}
+		case pnn.Validated && !cnn.Validated:
+			return &Error{Code: CodeInvalidObjectDefinition,
+				Message: fmt.Sprintf("constraint %q conflicts with NOT VALID constraint on child table %q", cnn.Name, child.Name)}
+		}
+	}
+	return nil
+}

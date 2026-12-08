@@ -62,7 +62,7 @@ func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					if con.ConParentID != 0 {
 						continue
 					}
-					if con.Type == ConstraintExclude || con.Type == ConstraintCheck && !con.Validated && con.ConIsLocal {
+					if con.Type == ConstraintExclude || (con.Type == ConstraintCheck || con.Type == ConstraintNotNull) && !con.Validated && con.ConIsLocal {
 						ops = append(ops, buildAddConstraintOp(to, rel.SchemaName, rel.Name, con))
 					}
 				}
@@ -348,12 +348,22 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 		sql = fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s %s",
 			qualifiedTable, quoteIdentifier(con.Name), formatExcludeConstraintExpr(to, con))
 
+	case ConstraintNotNull:
+		colNames := resolveAttnumsToNames(to, con.RelOID, con.Columns)
+		col := ""
+		if len(colNames) > 0 {
+			col = colNames[0]
+		}
+		sql = notNullAddConstraintSQL("ALTER TABLE", qualifiedTable, con, col)
+
 	default:
 		sql = fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s /* unsupported type %c */",
 			qualifiedTable, quoteIdentifier(con.Name), byte(con.Type))
 	}
 
-	sql += constraintValidityClause(con)
+	if con.Type != ConstraintNotNull {
+		sql += constraintValidityClause(con)
+	}
 
 	// FK constraints are deferred to PhasePost; all others are PhaseMain.
 	phase := PhaseMain

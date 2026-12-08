@@ -368,11 +368,23 @@ func catalogHasNonDefaultTableAM(c *Catalog) bool {
 }
 
 // formatColumnNotNullClause formats the NOT NULL clause for a column, preserving
-// a non-default PG 18 cataloged NOT NULL constraint name when present.
+// a non-default PG 18 cataloged NOT NULL constraint name when present, and its
+// NO INHERIT. It returns "" for a NOT VALID one, which no column clause
+// declares: notNullAddedAfter adds it once the column exists.
 func formatColumnNotNullClause(c *Catalog, rel *Relation, col *Column) string {
 	if c != nil && c.Version() >= PG18 && rel != nil {
-		if nnName := c.notNullConstraintName(rel, col.AttNum); nnName != "" && nnName != makePGObjectName(rel.Name, col.Name, "not_null") {
-			return "CONSTRAINT " + quoteIdentifier(nnName) + " NOT NULL"
+		if nn := c.findNotNullConstraint(rel, col.AttNum); nn != nil {
+			if !nn.Validated {
+				return ""
+			}
+			clause := "NOT NULL"
+			if nn.Name != makePGObjectName(rel.Name, col.Name, "not_null") {
+				clause = "CONSTRAINT " + quoteIdentifier(nn.Name) + " NOT NULL"
+			}
+			if nn.ConNoInherit {
+				clause += " NO INHERIT"
+			}
+			return clause
 		}
 	}
 	return "NOT NULL"
@@ -387,8 +399,8 @@ func formatColumnDef(c *Catalog, rel *Relation, col *Column) string {
 	// Output "serial"/"bigserial"/"smallserial" instead of "integer DEFAULT nextval(...)".
 	if serialType := detectSerialType(c, rel, col); serialType != "" {
 		parts = append(parts, serialType)
-		if col.NotNull {
-			parts = append(parts, formatColumnNotNullClause(c, rel, col))
+		if clause := formatColumnNotNullClause(c, rel, col); col.NotNull && clause != "" {
+			parts = append(parts, clause)
 		}
 		return strings.Join(parts, " ")
 	}
@@ -402,8 +414,8 @@ func formatColumnDef(c *Catalog, rel *Relation, col *Column) string {
 		parts = append(parts, "COMPRESSION "+comp)
 	}
 
-	if col.NotNull {
-		parts = append(parts, formatColumnNotNullClause(c, rel, col))
+	if clause := formatColumnNotNullClause(c, rel, col); col.NotNull && clause != "" {
+		parts = append(parts, clause)
 	}
 
 	if col.HasDefault && col.Default != "" && col.Identity == 0 && col.Generated == 0 {

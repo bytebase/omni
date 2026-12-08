@@ -145,6 +145,64 @@ var pg18FeatureRows = []simulate.Generated{
 	{Fixture: "one_table@missing", Rule: "pg18/enforced_inherit", Statement: "CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0) NOT ENFORCED); CREATE TABLE ch (a int, CONSTRAINT c CHECK (a > 0)); ALTER TABLE ch INHERIT p"},
 	{Fixture: "one_table@missing", Rule: "pg18/enforced_inherits", Statement: "CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0) NOT ENFORCED); CREATE TABLE ch (CONSTRAINT c CHECK (a > 0)) INHERITS (p)"},
 	{Fixture: "one_table@missing", Rule: "pg18/enforced_inherits", Statement: "CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0)); CREATE TABLE ch (CONSTRAINT c CHECK (a > 0) NOT ENFORCED) INHERITS (p)"},
+
+	// NOT NULL constraints and [NO] INHERIT: a table's NOT NULL col and a
+	// column's NOT NULL NO INHERIT in CREATE and ALTER TABLE, with NOT VALID;
+	// ALTER CONSTRAINT [NO] INHERIT; VALIDATE; how they meet inheritance,
+	// partitions, keys, LIKE and identity; and what parse analysis and the
+	// commands refuse. The forms write a column NOT NULL and not its
+	// constraint's NO INHERIT, so a statement that leaves a NO INHERIT
+	// parent above a nullable child is held by TestNotNullConstraintTree
+	// rather than here: the forms would give the child the parent's.
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_create_conflicts", Statement: "CREATE TABLE p (a int, NOT NULL a NO INHERIT) PARTITION BY LIST (a)"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_create_conflicts", Statement: "CREATE TABLE nn_t (a int GENERATED ALWAYS AS IDENTITY, NOT NULL a NO INHERIT)"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_create_conflicts", Statement: "CREATE TABLE nn_t (a int PRIMARY KEY NOT NULL NO INHERIT)"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_create_conflicts", Statement: "CREATE TABLE nn_t (a int, b int, CONSTRAINT x NOT NULL a, CONSTRAINT x NOT NULL b)"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_create_conflicts", Statement: "CREATE TABLE nn_t (a int CONSTRAINT x NOT NULL, CONSTRAINT y NOT NULL a)"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_create_conflicts", Statement: "CREATE TABLE c (x int NOT NULL, CONSTRAINT y NOT NULL x NO INHERIT)"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_create_table", Statement: "CREATE TABLE nn_t (a int, NOT NULL a NOT VALID NO INHERIT)"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_create_table", Statement: "CREATE FOREIGN TABLE f (a int, NOT NULL a NO INHERIT) SERVER s"},
+	{Fixture: "objects@domain", Rule: "pg18/notnull_create_table", Statement: "CREATE TABLE nn_t (x a, NOT NULL x NO INHERIT)"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_create_inherits", Statement: "CREATE TABLE c (NOT NULL b NO INHERIT) INHERITS (a)"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_create_like", Statement: "CREATE TABLE c (LIKE a, NOT NULL b NO INHERIT)"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_create_partition", Statement: "CREATE TABLE a_p2 PARTITION OF a (NOT NULL a NO INHERIT) FOR VALUES FROM (100) TO (200)"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_domain", Statement: "CREATE DOMAIN d AS int NOT NULL NOT NULL"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_domain", Statement: "CREATE DOMAIN d AS int NOT NULL NO INHERIT"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_add", Statement: "ALTER TABLE a ADD NOT NULL d"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_add", Statement: "ALTER TABLE a ADD CONSTRAINT dn NOT NULL d NOT VALID"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_add", Statement: "ALTER TABLE a ADD NOT NULL d NO INHERIT"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_add", Statement: "ALTER TABLE ONLY a ADD NOT NULL d"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_add", Statement: "ALTER TABLE a ADD CONSTRAINT x NOT NULL b"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_add", Statement: "ALTER TABLE a ADD NOT NULL b NO INHERIT"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_add", Statement: "ALTER TABLE a ADD CONSTRAINT a_pkey NOT NULL a"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_add", Statement: "ALTER TABLE a ADD CONSTRAINT x NOT NULL a NOT VALID, ALTER a SET NOT NULL"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_add", Statement: "ALTER TABLE a ADD CONSTRAINT x NOT NULL a NOT VALID, ADD NOT NULL a"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_add_inherits", Statement: "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_add_inherits", Statement: "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ONLY p ADD NOT NULL a"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_add_inherits", Statement: "CREATE TABLE p (a int); CREATE TABLE ch (a int NOT NULL NO INHERIT) INHERITS (p); ALTER TABLE p ADD NOT NULL a"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_add_column", Statement: "ALTER TABLE a ADD COLUMN x int NOT NULL NO INHERIT"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_add_column", Statement: "ALTER TABLE a ADD COLUMN x int NOT NULL NO INHERIT"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_not_valid", Statement: "CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE p ADD PRIMARY KEY (a)"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_not_valid", Statement: "CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE p ALTER a SET NOT NULL; ALTER TABLE p ADD PRIMARY KEY (a)"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_not_valid", Statement: "CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE p ADD NOT NULL a"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_validate", Statement: "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE ONLY p VALIDATE CONSTRAINT pa"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_validate", Statement: "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE p VALIDATE CONSTRAINT pa"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_validate", Statement: "ALTER TABLE a ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE a VALIDATE CONSTRAINT x"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_validate", Statement: "ALTER TABLE a VALIDATE CONSTRAINT a_b_not_null"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_alter_constraint", Statement: "ALTER TABLE a ALTER CONSTRAINT a_b_not_null NO INHERIT"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_alter_constraint", Statement: "ALTER TABLE a ALTER CONSTRAINT a_b_not_null INHERIT"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_alter_constraint", Statement: "ALTER TABLE a ALTER CONSTRAINT a_b_not_null DEFERRABLE"},
+	{Fixture: "one_table@column", Rule: "pg18/notnull_alter_constraint", Statement: "ALTER TABLE a ALTER CONSTRAINT a_pkey INHERIT"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_alter_constraint", Statement: "ALTER TABLE a_p1 ALTER CONSTRAINT a_a_not_null NO INHERIT"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_alter_constraint", Statement: "ALTER TABLE a ALTER CONSTRAINT a_a_not_null NO INHERIT"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_alter_constraint", Statement: "ALTER TABLE ONLY a ALTER CONSTRAINT a_a_not_null INHERIT"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_alter_constraint", Statement: "CREATE TABLE p (a int NOT NULL NO INHERIT); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null INHERIT"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_alter_constraint", Statement: "CREATE TABLE p (a int NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER CONSTRAINT p_a_not_null NO INHERIT"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_alter_constraint", Statement: "CREATE TABLE p (a int NOT NULL NO INHERIT); CREATE TABLE ch (a int CONSTRAINT x NOT NULL NO INHERIT) INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null INHERIT"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_inherit", Statement: "CREATE TABLE p (a int NOT NULL); CREATE TABLE ch (a int NOT NULL NO INHERIT); ALTER TABLE ch INHERIT p"},
+	{Fixture: "one_table@missing", Rule: "pg18/notnull_inherit", Statement: "CREATE TABLE p (a int NOT NULL); CREATE TABLE ch (a int); ALTER TABLE ch ADD CONSTRAINT ca NOT NULL a NOT VALID; ALTER TABLE ch INHERIT p"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_attach", Statement: "CREATE TABLE pt2 (b int NOT NULL, a int NOT NULL NO INHERIT, d int); ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)"},
+	{Fixture: "objects@partitioned", Rule: "pg18/notnull_attach", Statement: "CREATE TABLE pt2 (b int NOT NULL, a int, d int); ALTER TABLE pt2 ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)"},
 }
 
 func execCodeVersion(t *testing.T, v Version, setupSQL, stmt string) (string, *Catalog) {
@@ -197,8 +255,6 @@ func TestPG18CatalogVersionSemantics(t *testing.T) {
 CREATE TABLE a (b int, a int, d int, PRIMARY KEY (b, a)) PARTITION BY RANGE (a);
 CREATE TABLE a_p1 PARTITION OF a FOR VALUES FROM (0) TO (100);
 `
-	domainSetup := `CREATE DOMAIN a AS int DEFAULT 1 NOT NULL;`
-
 	cases := []struct {
 		name   string
 		setup  string
@@ -206,9 +262,10 @@ CREATE TABLE a_p1 PARTITION OF a FOR VALUES FROM (0) TO (100);
 		want17 string
 		want18 string
 	}{
-		{"domain_add_notnull_noinherit_missing", "", "ALTER DOMAIN a ADD NOT NULL NO INHERIT", CodeUndefinedObject, CodeFeatureNotSupported},
-		{"domain_add_notnull_noinherit_domain", domainSetup, "ALTER DOMAIN a ADD NOT NULL NO INHERIT", "", CodeFeatureNotSupported},
-		{"domain_add_named_notnull_noinherit", domainSetup, "ALTER DOMAIN a ADD CONSTRAINT a_nn NOT NULL NO INHERIT", "", CodeFeatureNotSupported},
+		// ALTER DOMAIN ... NOT NULL NO INHERIT, which 18's processCASbits
+		// refuses, is the parser's (TestNotNullConstraintsMatchPG).
+		{"create_domain_notnull_noinherit", "", "CREATE DOMAIN d AS int NOT NULL NO INHERIT", CodeSyntaxError, CodeInvalidObjectDefinition},
+		{"create_domain_redundant_notnull", "", "CREATE DOMAIN d AS int NOT NULL NOT NULL", "", CodeInvalidObjectDefinition},
 		{"attach_partition_on_plain_table", plainSetup, "ALTER TABLE a ATTACH PARTITION a DEFAULT", CodeInvalidObjectDefinition, CodeWrongObjectType},
 		{"detach_partition_on_plain_table", plainSetup, "ALTER TABLE a DETACH PARTITION a", CodeInvalidObjectDefinition, CodeWrongObjectType},
 		{"detach_partition_finalize_on_plain_table", plainSetup, "ALTER TABLE a DETACH PARTITION a FINALIZE", CodeUndefinedTable, CodeWrongObjectType},
@@ -775,7 +832,8 @@ CREATE TABLE p_os_1 PARTITION OF p_os FOR VALUES FROM (0) TO (100);
 	}
 
 	// ALTER TABLE ONLY SET NOT NULL on an ordinary inheritance parent with children marks the constraint
-	// NO INHERIT; a subsequent recursive SET NOT NULL is rejected with 42P16.
+	// NO INHERIT; a subsequent recursive SET NOT NULL is rejected with 0A000
+	// (ATExecSetNotNull; verified on 18.7).
 	inhOnlySetSetup := `
 CREATE TABLE p_ois (x int);
 CREATE TABLE c_ois () INHERITS (p_ois);
@@ -802,7 +860,7 @@ CREATE TABLE c_ois () INHERITS (p_ois);
 		} else if len(res) == 0 || res[0].Error == nil {
 			t.Fatalf("expected recursive SET NOT NULL on NO INHERIT constraint to fail")
 		} else {
-			assertErrorCode(t, res[0].Error, CodeInvalidTableDefinition)
+			assertErrorCode(t, res[0].Error, CodeFeatureNotSupported)
 		}
 	}
 
@@ -826,7 +884,7 @@ ALTER TABLE ONLY p_odni ALTER COLUMN x SET NOT NULL;
 		}
 	}
 
-	// Recursive SET NOT NULL on an ancestor fails with 42P16 and rolls back when a descendant
+	// Recursive SET NOT NULL on an ancestor fails with 0A000 and rolls back when a descendant
 	// holds a NO INHERIT NOT NULL constraint on the same column.
 	descNoInhSetup := `
 CREATE TABLE p_dni (x int);
@@ -834,8 +892,8 @@ CREATE TABLE c_dni () INHERITS (p_dni);
 CREATE TABLE g_dni () INHERITS (c_dni);
 ALTER TABLE ONLY c_dni ALTER COLUMN x SET NOT NULL;
 `
-	if got, c := execCodeVersion(t, PG18, descNoInhSetup, "ALTER TABLE p_dni ALTER COLUMN x SET NOT NULL"); got != CodeInvalidTableDefinition {
-		t.Fatalf("PG18 recursive SET NOT NULL with descendant NO INHERIT conflict: got %q, want %q", got, CodeInvalidTableDefinition)
+	if got, c := execCodeVersion(t, PG18, descNoInhSetup, "ALTER TABLE p_dni ALTER COLUMN x SET NOT NULL"); got != CodeFeatureNotSupported {
+		t.Fatalf("PG18 recursive SET NOT NULL with descendant NO INHERIT conflict: got %q, want %q", got, CodeFeatureNotSupported)
 	} else {
 		p := c.GetRelation("public", "p_dni")
 		ch := c.GetRelation("public", "c_dni")
@@ -1010,15 +1068,16 @@ ALTER TABLE p_ad ATTACH PARTITION c_ad FOR VALUES FROM (0) TO (100);
 	}
 
 	// ALTER TABLE c INHERIT p rejects merging an inheritable parent NOT NULL into
-	// a child's NO INHERIT NOT NULL constraint with 42P16 without mutating c.
+	// a child's NO INHERIT NOT NULL constraint with 42P17 (MergeConstraintsIntoExisting;
+	// verified on 18.7) without mutating c.
 	inhConflictSetup := `
 CREATE TABLE p_ic (x int NOT NULL);
 CREATE TABLE c_ic (x int);
 CREATE TABLE g_ic () INHERITS (c_ic);
 ALTER TABLE ONLY c_ic ALTER COLUMN x SET NOT NULL;
 `
-	if got, c := execCodeVersion(t, PG18, inhConflictSetup, "ALTER TABLE c_ic INHERIT p_ic"); got != CodeInvalidTableDefinition {
-		t.Fatalf("PG18 INHERIT with NO INHERIT NOT NULL conflict: got %q, want %q", got, CodeInvalidTableDefinition)
+	if got, c := execCodeVersion(t, PG18, inhConflictSetup, "ALTER TABLE c_ic INHERIT p_ic"); got != CodeInvalidObjectDefinition {
+		t.Fatalf("PG18 INHERIT with NO INHERIT NOT NULL conflict: got %q, want %q", got, CodeInvalidObjectDefinition)
 	} else {
 		ch := c.GetRelation("public", "c_ic")
 		if len(ch.InhParents) != 0 {

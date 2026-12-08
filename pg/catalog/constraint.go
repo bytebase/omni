@@ -187,12 +187,13 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 
 	isPrimary := typ == ConstraintPK
 	if isPrimary && c.Version() >= PG18 {
+		// A key column's not-null constraint must be inheritable and valid.
 		// pg: src/backend/commands/tablecmds.c — verifyNotNullPKCompatible (PG 18)
 		for _, attnum := range attnums {
-			if c.isNotNullNoInherit(rel, attnum) {
+			if nn := c.findNotNullConstraint(rel, attnum); nn != nil && (nn.ConNoInherit || !nn.Validated) {
 				return &Error{
 					Code:    CodeObjectNotInPrerequisiteState,
-					Message: fmt.Sprintf("cannot create primary key because column %q has a NO INHERIT NOT NULL constraint", rel.Columns[attnum-1].Name),
+					Message: fmt.Sprintf("cannot create primary key on column %q", rel.Columns[attnum-1].Name),
 				}
 			}
 		}

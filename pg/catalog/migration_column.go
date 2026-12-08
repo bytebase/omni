@@ -138,6 +138,7 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					modOps[i].Priority = PriorityColumn
 				}
 				ops = append(ops, modOps...)
+				ops = append(ops, notNullConstraintChangeOps(from, to, tableName, rel, col, relOID)...)
 			}
 		}
 	}
@@ -169,12 +170,12 @@ func columnAddOps(to *Catalog, tableName, schemaName, relName string, col Column
 		ddl += " COMPRESSION " + comp
 	}
 
-	if c.NotNull {
-		var toRel *Relation
-		if to != nil {
-			toRel = to.GetRelation(schemaName, relName)
-		}
-		ddl += " " + formatColumnNotNullClause(to, toRel, c)
+	var toRel *Relation
+	if to != nil {
+		toRel = to.GetRelation(schemaName, relName)
+	}
+	if clause := formatColumnNotNullClause(to, toRel, c); c.NotNull && clause != "" {
+		ddl += " " + clause
 	}
 	if c.Generated != 0 {
 		// A generated column takes GENERATED ALWAYS AS, not DEFAULT.
@@ -182,10 +183,6 @@ func columnAddOps(to *Catalog, tableName, schemaName, relName string, col Column
 			ddl += " " + clause
 		}
 	} else if c.Identity != 0 {
-		var toRel *Relation
-		if to != nil {
-			toRel = to.GetRelation(schemaName, relName)
-		}
 		switch c.Identity {
 		case 'a':
 			ddl += " GENERATED ALWAYS AS IDENTITY" + identitySequenceOptions(to, toRel, c)
@@ -196,13 +193,23 @@ func columnAddOps(to *Catalog, tableName, schemaName, relName string, col Column
 		ddl += " DEFAULT " + c.Default
 	}
 
-	return []MigrationOp{{
+	ops := []MigrationOp{{
 		Type:          OpAddColumn,
 		SchemaName:    schemaName,
 		ObjectName:    relName,
 		SQL:           ddl,
 		Transactional: true,
 	}}
+	if nn := notNullAddedAfter(to, toRel, c); nn != nil {
+		ops = append(ops, MigrationOp{
+			Type:          OpAddConstraint,
+			SchemaName:    schemaName,
+			ObjectName:    relName,
+			SQL:           notNullAddConstraintSQL("ALTER TABLE", tableName, nn, c.Name),
+			Transactional: true,
+		})
+	}
+	return ops
 }
 
 // generatedColumnRebuilt reports whether a column becomes to only by being
@@ -488,7 +495,24 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	// SET NOT NULL must come before ADD IDENTITY (PG requires NOT NULL for identity).
 	// DROP NOT NULL must come after DROP IDENTITY.
 	if oldCol.NotNull != newCol.NotNull {
-		if newCol.NotNull {
+		if nn := notNullAddedWithClauses(to, toRel, newCol); newCol.NotNull && nn != nil && alterStmt == "ALTER TABLE" {
+			// SET NOT NULL makes a valid constraint every child takes; a
+			// NO INHERIT or NOT VALID one is added as such, under its name.
+			ops = append(ops, MigrationOp{
+				Type:          OpAddConstraint,
+				SchemaName:    schemaName,
+				ObjectName:    relName,
+				SQL:           notNullAddConstraintSQL(alterStmt, tableName, nn, newCol.Name),
+				Transactional: true,
+			})
+			if nnTracker != nil && fromRel != nil && fromRel.Schema != nil {
+				nnTracker.add(fromRel.Schema.OID, nn.Name)
+			}
+		} else if newCol.NotNull && alterStmt == "ALTER TABLE" && (ancestorInheritingNotNull(from, to, diff, fromRel, toRel, newCol) ||
+			inheritedNotNullOnly(to, toRel, newCol) && ancestorSettingNotNull(from, diff, fromRel, newCol.Name)) {
+			// The parent's change gives the column the constraint it only
+			// inherits; SET NOT NULL here would make it the table's own.
+		} else if newCol.NotNull {
 			ops = append(ops, MigrationOp{
 				Type:          OpAlterColumn,
 				SchemaName:    schemaName,

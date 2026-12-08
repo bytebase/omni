@@ -44,7 +44,8 @@ func diffColumns(from, to *Catalog, fromRel, toRel *Relation) []ColumnDiffEntry 
 		}
 
 		// Both exist — compare fields.
-		if columnsChanged(from, to, fromCol, toCol) || identityOptionsChanged(from, to, fromRel, toRel, fromCol, toCol) {
+		if columnsChanged(from, to, fromCol, toCol) || identityOptionsChanged(from, to, fromRel, toRel, fromCol, toCol) ||
+			notNullConstraintChanged(from, to, fromRel, toRel, fromCol, toCol) {
 			result = append(result, ColumnDiffEntry{
 				Action: DiffModify,
 				Name:   name,

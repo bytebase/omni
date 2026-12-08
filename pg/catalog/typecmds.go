@@ -434,6 +434,16 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 					return &Error{Code: CodeSyntaxError,
 						Message: "conflicting NULL/NOT NULL constraints"}
 				}
+				// PostgreSQL 18 refuses a second NOT NULL, and NO INHERIT,
+				// which a domain has no children for.
+				if c.Version() >= PG18 {
+					if nullDefined {
+						return errInvalidObjectDefinition("redundant NOT NULL constraint definition")
+					}
+					if con.IsNoInherit {
+						return errInvalidObjectDefinition("not-null constraints for domains cannot be marked NO INHERIT")
+					}
+				}
 				typNotNull = true
 				nullDefined = true
 			case nodes.CONSTR_NULL:
@@ -640,18 +650,6 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 //
 // pg: src/backend/commands/typecmds.c — AlterDomainStmt
 func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
-	// PG 18 rejects NO INHERIT on domain NOT NULL constraints before domain
-	// lookup (0A000: NOT NULL constraints cannot be marked NO INHERIT).
-	// pg: src/backend/parser/gram.y — processCASbits
-	if c.Version() >= PG18 && stmt.Subtype == 'C' {
-		if con, ok := stmt.Def.(*nodes.Constraint); ok && con.Contype == nodes.CONSTR_NOTNULL && con.IsNoInherit {
-			return &Error{
-				Code:    CodeFeatureNotSupported,
-				Message: "NOT NULL constraints cannot be marked NO INHERIT",
-			}
-		}
-	}
-
 	schemaName, name := qualifiedName(stmt.Typname)
 
 	schema, err := c.resolveTargetSchema(schemaName)

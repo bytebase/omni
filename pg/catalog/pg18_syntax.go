@@ -17,6 +17,13 @@ import (
 // The forms it refuses:
 //   - a constraint's ENFORCED or NOT ENFORCED clause, which PostgreSQL 17's
 //     grammar has no ENFORCED keyword for;
+//   - a table's NOT NULL constraint (NOT NULL col), which 17's ConstraintElem
+//     has no alternative for;
+//   - NO INHERIT after a column's or a domain's NOT NULL, which 17's
+//     ColConstraintElem does not take;
+//   - ALTER CONSTRAINT ... INHERIT, which 17 has no alternative for, and
+//     ALTER CONSTRAINT ... NO INHERIT, which 17's processCASbits refuses as
+//     a foreign key's;
 //   - a generated column whose kind is VIRTUAL, written or left out, where
 //     PostgreSQL 17's ColConstraintElem requires STORED
 //     (opt_virtual_or_stored, gram.y:4081 at REL_18_7);
@@ -59,14 +66,30 @@ func refusePG18Syntax(stmt nodes.Node) error {
 			return false
 		case *nodes.Constraint:
 			switch {
-			case n.EnforcedSpecified || n.Contype == nodes.CONSTR_ATTR_ENFORCED || n.Contype == nodes.CONSTR_ATTR_NOT_ENFORCED:
+			case enforcedWritten(n):
 				refusal = enforcedSyntaxError()
 			case n.Contype == nodes.CONSTR_GENERATED && n.GeneratedKind == 'v':
 				refusal = virtualSyntaxError()
+			case n.Contype == nodes.CONSTR_NOTNULL && n.Keys != nil:
+				refusal = pg17SyntaxError("NOT")
+			case n.Contype == nodes.CONSTR_NOTNULL && n.IsNoInherit:
+				refusal = pg17SyntaxError("NO")
 			}
 			return false
 		case *nodes.ATAlterConstraint:
-			if n.AlterEnforceability {
+			switch {
+			case n.AlterEnforceability:
+				refusal = enforcedSyntaxError()
+			case n.AlterInheritability && n.Noinherit:
+				refusal = &Error{Code: CodeFeatureNotSupported, Message: "FOREIGN KEY constraints cannot be marked NO INHERIT"}
+			case n.AlterInheritability:
+				refusal = pg17SyntaxError("INHERIT")
+			}
+			return false
+		case *nodes.AlterDomainStmt:
+			// A domain's NOT NULL names its value in Keys, as gram.y's
+			// DomainConstraintElem does; 17 takes it.
+			if con, ok := n.Def.(*nodes.Constraint); ok && enforcedWritten(con) {
 				refusal = enforcedSyntaxError()
 			}
 			return false
@@ -75,7 +98,7 @@ func refusePG18Syntax(stmt nodes.Node) error {
 			refusal = refusePG18Syntax(&n.Base)
 			return false
 		case *nodes.List, *nodes.CreateStmt, *nodes.ColumnDef,
-			*nodes.AlterTableStmt, *nodes.AlterTableCmd, *nodes.CreateDomainStmt, *nodes.AlterDomainStmt,
+			*nodes.AlterTableStmt, *nodes.AlterTableCmd, *nodes.CreateDomainStmt,
 			*nodes.CreateSchemaStmt:
 			// The statements, and their parts, that hold constraints.
 			return true
@@ -106,10 +129,21 @@ func refuseExtendedVacuumRelation(stmt *nodes.VacuumStmt) error {
 	return nil
 }
 
+// enforcedWritten reports whether con, or the column constraint list item it
+// is, writes ENFORCED or NOT ENFORCED.
+func enforcedWritten(con *nodes.Constraint) bool {
+	return con.EnforcedSpecified || con.Contype == nodes.CONSTR_ATTR_ENFORCED || con.Contype == nodes.CONSTR_ATTR_NOT_ENFORCED
+}
+
 // enforcedSyntaxError is PostgreSQL 17's refusal of ENFORCED, an identifier
 // to its grammar wherever a constraint's attributes stand.
 func enforcedSyntaxError() error {
-	return &Error{Code: CodeSyntaxError, Message: `syntax error at or near "ENFORCED"`}
+	return pg17SyntaxError("ENFORCED")
+}
+
+// pg17SyntaxError is PostgreSQL 17's grammar refusing the token it names.
+func pg17SyntaxError(token string) error {
+	return &Error{Code: CodeSyntaxError, Message: `syntax error at or near "` + token + `"`}
 }
 
 // virtualSyntaxError is PostgreSQL 17's refusal of a generated column with no
