@@ -140,6 +140,34 @@ func TestLeakPin_ByNameOnMatchColumns(t *testing.T) {
 
 // TestQuerySpanSingleStatement: the span covers exactly one statement, and an
 // empty text yields an empty span rather than an error.
+// TestLeakPin_DeferredStarLineage: a name read from a set operation with a star
+// arm, or from a star with EXCEPT or REPLACE, may be any column metadata later
+// expands there, so it reads all of them: under-reporting a predicate or a
+// result's lineage would leave a masked column unchecked.
+func TestLeakPin_DeferredStarLineage(t *testing.T) {
+	schemas := pinTables(
+		&metadata.TableMetadata{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "phone"}}},
+		&metadata.TableMetadata{Name: "u", Columns: []*metadata.ColumnMetadata{{Name: "secret"}}},
+		&metadata.TableMetadata{Name: "v", Columns: []*metadata.ColumnMetadata{{Name: "id"}, {Name: "secret"}}},
+	)
+	for _, tc := range []struct {
+		statement string
+		want      []string
+	}{
+		{"WITH c AS (SELECT phone AS p FROM t UNION ALL SELECT * FROM u) SELECT 1 FROM c WHERE p = 'x'", []string{"t.phone", "u.secret"}},
+		{"WITH c AS (SELECT * FROM u UNION ALL SELECT phone FROM t) SELECT 1 FROM c WHERE secret = 'x'", []string{"t.phone", "u.secret"}},
+		{"SELECT 1 FROM (SELECT * FROM u UNION ALL SELECT * FROM t) s WHERE s.secret = 'x'", []string{"t.phone", "u.secret"}},
+		{"SELECT 1 FROM (SELECT * REPLACE (UPPER(secret) AS id) FROM v) s WHERE id = 'x'", []string{"v.id", "v.secret"}},
+		{"SELECT 1 FROM (SELECT phone FROM t UNION ALL BY NAME SELECT * FROM u) s WHERE phone = 'x'", []string{"t.phone", "u.secret"}},
+	} {
+		span := resolvePin(t, bigqueryResolveOptions(), tc.statement, "db", schemas)
+		require.Equal(t, tc.want, sourcesOf(ResolvedQuerySpanResult{SourceColumns: span.PredicateColumns}), tc.statement)
+	}
+	span := resolvePin(t, bigqueryResolveOptions(), "WITH c AS (SELECT phone AS p FROM t UNION ALL SELECT * FROM u) SELECT p FROM c", "db", schemas)
+	require.Len(t, span.Results, 1)
+	require.Equal(t, []string{"t.phone", "u.secret"}, sourcesOf(span.Results[0]))
+}
+
 func TestQuerySpanSingleStatement(t *testing.T) {
 	empty, err := ResolveQuerySpan("", bigqueryResolveOptions())
 	require.NoError(t, err)

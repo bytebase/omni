@@ -449,8 +449,41 @@ func (w *spanWalker) qualifierNamesBaseRelation(ref ColumnRef) bool {
 // (unqualified). A CTE/derived relation's column resolves to its stored lineage; a
 // base (or base-star-passthrough) relation's column resolves to a written ref the
 // consumer matches against metadata; an unresolved reference falls back to a
-// written ref (so the consumer can still match it by name).
+// written ref (so the consumer can still match it by name). A name may also
+// read a derived relation's deferred elements (deferredColumnSources).
 func (w *spanWalker) resolveColumn(relQualifier, column string) []ColumnRef {
+	refs := w.placeColumn(relQualifier, column)
+	deferred := w.deferredColumnSources(relQualifier, column)
+	if len(deferred) == 0 {
+		return refs
+	}
+	return append(append([]ColumnRef{}, refs...), deferred...)
+}
+
+// deferredColumnSources is what a column reference may read in a derived
+// relation's deferred elements (deferredSources) when it names none of the
+// relation's concrete columns, or names a set-operation merge with a star arm.
+func (w *spanWalker) deferredColumnSources(relQualifier, column string) []ColumnRef {
+	if relQualifier == "" {
+		if c, ok := w.leaves.derivedColumn(column); ok && c.starMerge == nil {
+			return nil
+		}
+		return w.leaves.deferredSources()
+	}
+	rel := w.leaves.find(relQualifier)
+	if rel == nil || rel.isBase {
+		return nil
+	}
+	if c, ok := projectionColumn(rel, column, false); ok && c.starMerge == nil {
+		return nil
+	}
+	var u refUnion
+	deferredSources(&u, rel.columns)
+	return u.refs
+}
+
+// placeColumn is resolveColumn without the deferred elements' lineage.
+func (w *spanWalker) placeColumn(relQualifier, column string) []ColumnRef {
 	if refs, ok := w.resolveColumnStrict(relQualifier, column); ok {
 		return refs
 	}
@@ -1305,6 +1338,18 @@ func subquerySources(u *refUnion, cols []projColumn) {
 		if c.setOpMerge != nil {
 			columnInfoSources(u, c.setOpMerge.left)
 			columnInfoSources(u, c.setOpMerge.right)
+		}
+	}
+}
+
+// deferredSources adds to u every source of the deferred elements of cols: a
+// set-operation merge with a star arm and a star with EXCEPT or REPLACE, whose
+// columns only metadata expansion places, so no name can be matched to them.
+// A base table's star stands as its column "*".
+func deferredSources(u *refUnion, cols []projColumn) {
+	for _, c := range cols {
+		if c.starMerge != nil || c.setOpMerge != nil || c.starGroup != nil {
+			subquerySources(u, []projColumn{c})
 		}
 	}
 }
