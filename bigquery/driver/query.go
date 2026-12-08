@@ -13,6 +13,7 @@ import (
 	"cloud.google.com/go/civil"
 
 	"github.com/bytebase/omni/bigquery/analysis"
+	"github.com/bytebase/omni/bigquery/ast"
 	"github.com/bytebase/omni/bigquery/parser"
 	"github.com/bytebase/omni/driver"
 )
@@ -75,18 +76,27 @@ func statements(script string) []string {
 	return texts
 }
 
-// returnsRows reports whether statement returns a result set, which
-// bigquery/analysis decides. A statement it does not
-// classify as a query is run as a job that reports rows affected, as Bytebase's
-// driver did; one it cannot classify at all takes that path too, and
-// session.command reads the result set when the service states one.
-func returnsRows(statement string) bool {
-	switch analysis.ClassifySQL(statement) {
-	case analysis.Select, analysis.SelectInfoSchema:
-		return true
-	default:
-		return false
+// returnsRows reports whether node is a query, whose rows the driver reads and
+// caps through bigquery/analysis. Every other statement runs as a job that
+// reports rows affected, as Bytebase's driver did, and session.command reads
+// the result set when the service states one.
+func returnsRows(node ast.Node) bool {
+	switch node.(type) {
+	case *ast.QueryStmt, *ast.SelectStmt, *ast.SetOperation, *ast.SubpipelineStmt:
+		t := analysis.Classify(node)
+		return t == analysis.Select || t == analysis.SelectInfoSchema
 	}
+	return false
+}
+
+// statementNode returns the parsed first statement of statement, or nil when it
+// does not parse.
+func statementNode(statement string) ast.Node {
+	file, err := parser.Parse(statement)
+	if err != nil || file == nil || len(file.Stmts) == 0 {
+		return nil
+	}
+	return file.Stmts[0]
 }
 
 // limitStatement wraps statement so BigQuery returns at most limit rows, through
@@ -99,8 +109,9 @@ func limitStatement(statement string, limit int) string {
 // run runs one statement: a query reads it, and anything else runs as a job whose
 // statistics report the rows it affected.
 func (s *session) run(ctx context.Context, statement string, opts driver.QueryOptions) (*driver.Result, error) {
-	if !returnsRows(statement) {
-		return s.command(ctx, statement, opts, unclassified(statement))
+	node := statementNode(statement)
+	if !returnsRows(node) {
+		return s.command(ctx, statement, opts, mayReturnRows(node))
 	}
 	text := statement
 	if opts.Limit > 0 {
@@ -194,12 +205,11 @@ func columnsOf(schema bigquery.Schema) []driver.Column {
 
 // command runs a statement that returns no rows and reports the rows it affected.
 //
-// A statement bigquery/analysis cannot read runs this way too, and omni's
-// parser has gaps a valid statement may hit (a pipe query is one). When the job
-// answered a result set, its rows are read rather than dropped; one that answered
-// none reports the rows it affected, and reading the job's result is what tells the
-// two apart.
-func (s *session) command(ctx context.Context, statement string, opts driver.QueryOptions, unclassified bool) (*driver.Result, error) {
+// A statement that is not a query but may return rows runs this way too, as
+// does one omni's parser does not read. When the job answered a result set, its
+// rows are read rather than dropped; one that answered none reports the rows it
+// affected, and reading the job's result is what tells the two apart.
+func (s *session) command(ctx context.Context, statement string, opts driver.QueryOptions, mayReturnRows bool) (*driver.Result, error) {
 	job, err := s.driver.client.Run(ctx, s.driver.databaseName, statement)
 	if err != nil {
 		return nil, err
@@ -221,7 +231,7 @@ func (s *session) command(ctx context.Context, statement string, opts driver.Que
 	if err != nil {
 		return nil, err
 	}
-	if jobReturnsRows(status.Stats.StatementType, len(it.Schema()) > 0, unclassified) {
+	if jobReturnsRows(status.Stats.StatementType, len(it.Schema()) > 0, mayReturnRows) {
 		return s.readRows(ctx, it, opts)
 	}
 	affected := status.Stats.NumDMLAffectedRows
@@ -232,12 +242,21 @@ func (s *session) command(ctx context.Context, statement string, opts driver.Que
 // answered rows.
 const selectStatementType = "SELECT"
 
-// unclassified reports whether bigquery/analysis could read nothing about
-// statement, which is when the service's own answer is what says whether it
-// returned rows: a pipe query, a CALL and a BEGIN block are all valid BigQuery
-// that omni's parser does not read yet.
-func unclassified(statement string) bool {
-	return analysis.ClassifySQL(statement) == analysis.Unknown
+// mayReturnRows reports whether a statement that is not a query can still
+// answer a result set, which only the service's answer then shows: one that
+// runs other statements (CALL, EXECUTE IMMEDIATE, a procedural block, a piped
+// statement), one that reads without being a query (SHOW, DESCRIBE, a graph
+// query, SET, DECLARE, ASSERT), and one omni's parser does not read. A DML or
+// DDL statement answers the rows it affected.
+func mayReturnRows(node ast.Node) bool {
+	switch node.(type) {
+	case nil, *ast.CallStmt, *ast.ExecuteImmediateStmt, *ast.PipeStatement,
+		*ast.BeginEndBlock, *ast.IfStmt, *ast.CaseStmt, *ast.WhileStmt,
+		*ast.LoopStmt, *ast.RepeatStmt, *ast.ForInStmt, *ast.LabeledStmt:
+		return true
+	}
+	t := analysis.Classify(node)
+	return t != analysis.DML && t != analysis.DDL
 }
 
 // jobReturnsRows reports whether a finished job answered a result set.
@@ -246,19 +265,19 @@ func unclassified(statement string) bool {
 // type is what says it is a query, which is the answer the client's own storage
 // read uses; it says so whether the query returned rows or none.
 //
-// A statement the analysis read as DDL or DML is a command: a DDL job states a
-// result schema of its own that no rows came back for (a CREATE TABLE stated one
-// column), and a DML states the count it affected, so neither is read as rows.
+// A DDL or DML statement is a command: a DDL job states a result schema of its
+// own that no rows came back for (a CREATE TABLE stated one column), and a DML
+// states the count it affected, so neither is read as rows.
 //
-// A statement the analysis could read nothing about is the service's to answer. Its
-// result schema is what says it answered a result set — one that came back with no
-// rows still reports its columns — and a statement that answered none, as an ASSERT
-// does, reports zero rows affected.
-func jobReturnsRows(statementType string, hasResultSchema bool, unclassified bool) bool {
+// A statement that may return rows (mayReturnRows) is the service's to answer.
+// Its result schema is what says it answered a result set — one that came back
+// with no rows still reports its columns — and a statement that answered none,
+// as an ASSERT does, reports zero rows affected.
+func jobReturnsRows(statementType string, hasResultSchema bool, mayReturnRows bool) bool {
 	if statementType == selectStatementType {
 		return true
 	}
-	return unclassified && hasResultSchema
+	return mayReturnRows && hasResultSchema
 }
 
 // dryRun answers what a statement would do without running it, which is what

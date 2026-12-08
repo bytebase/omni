@@ -245,6 +245,18 @@ func TestLeakPin_MixedUserSystemRejected(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, SelectInfoSchema, span.Type, "SPANNER_SYS is a system schema for the Spanner dialect")
 	require.Empty(t, span.Results)
+
+	// A write that names only system tables keeps its write type.
+	for statement, want := range map[string]QueryType{
+		"DELETE FROM INFORMATION_SCHEMA.TABLES WHERE TRUE": DML,
+		"CALL p(TABLE INFORMATION_SCHEMA.TABLES)":          DML,
+		"ASSERT (SELECT COUNT(*) FROM SPANNER_SYS.X) > 0":  SelectInfoSchema,
+		"EXPLAIN SELECT * FROM INFORMATION_SCHEMA.TABLES":  SelectInfoSchema,
+	} {
+		span, err := ResolveQuerySpan(statement, opts)
+		require.NoError(t, err, statement)
+		require.Equal(t, want, span.Type, statement)
+	}
 }
 
 // TestQuerySpanSingleStatement: the span covers exactly one statement, and an

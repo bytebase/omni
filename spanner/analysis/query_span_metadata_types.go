@@ -35,11 +35,6 @@ type ResolveOptions struct {
 	// keeps the system tables as table-level resources.
 	SystemOnlyEmptySpan bool
 
-	// SetStatementIsSelect classifies a SET statement as Select — both legacy
-	// query-type listeners treated SET as a select, and the access check would
-	// otherwise reject an allowed statement as an unknown query type.
-	SetStatementIsSelect bool
-
 	// UppercaseStarMergeName upper-cases a set-operation star-merge output name
 	// (the legacy BigQuery extractor's rendering). The legacy spanner extractor
 	// passed a LEFT-star-derived name through in the star column's metadata

@@ -102,11 +102,47 @@ func TestReturnsRows(t *testing.T) {
 		{name: "an EXPORT DATA", statement: "EXPORT DATA OPTIONS(uri='gs://bucket/*') AS SELECT 1"},
 		{name: "a SET", statement: "SET x = 1"},
 		{name: "a DECLARE", statement: "DECLARE x INT64"},
+		{name: "an ASSERT", statement: "ASSERT (SELECT COUNT(*) FROM t) > 0"},
+		{name: "a SHOW", statement: "SHOW TABLES"},
+		{name: "a graph query", statement: "GRAPH g MATCH (n) RETURN n"},
+		{name: "a CALL", statement: "CALL p()"},
 		{name: "an empty statement", statement: ""},
 		{name: "text that does not parse", statement: "SELEC 1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, returnsRows(tc.statement))
+			require.Equal(t, tc.want, returnsRows(statementNode(tc.statement)))
+		})
+	}
+}
+
+// TestMayReturnRows covers which statements that are not queries the driver
+// leaves to the service's answer: everything but a DML or DDL statement, and a
+// statement that runs others whatever it writes.
+func TestMayReturnRows(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		statement string
+		want      bool
+	}{
+		{name: "a CALL", statement: "CALL p()", want: true},
+		{name: "an EXECUTE IMMEDIATE", statement: "EXECUTE IMMEDIATE 'SELECT 1'", want: true},
+		{name: "a block", statement: "BEGIN SELECT 1; END", want: true},
+		{name: "a block that writes schema", statement: "BEGIN CREATE TEMP TABLE x AS SELECT 1; SELECT * FROM x; END", want: true},
+		{name: "an IF", statement: "IF TRUE THEN SELECT 1; END IF", want: true},
+		{name: "a loop", statement: "LOOP SELECT 1; BREAK; END LOOP", want: true},
+		{name: "a piped CALL", statement: "CALL p() |> WHERE true", want: true},
+		{name: "a SHOW", statement: "SHOW TABLES", want: true},
+		{name: "a graph query", statement: "GRAPH g MATCH (n) RETURN n", want: true},
+		{name: "an ASSERT", statement: "ASSERT TRUE", want: true},
+		{name: "a SET", statement: "SET x = 1", want: true},
+		{name: "text that does not parse", statement: "SELEC 1", want: true},
+		{name: "an INSERT", statement: "INSERT INTO t (a) VALUES (1)"},
+		{name: "a CREATE TABLE", statement: "CREATE TABLE t (a INT64)"},
+		{name: "an EXPORT DATA", statement: "EXPORT DATA OPTIONS(uri='gs://bucket/*') AS SELECT 1"},
+		{name: "a COMMIT", statement: "COMMIT"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, mayReturnRows(statementNode(tc.statement)))
 		})
 	}
 }
@@ -314,19 +350,19 @@ func TestJobReturnsRows(t *testing.T) {
 		name            string
 		statementType   string
 		hasResultSchema bool
-		unclassified    bool
+		mayReturnRows   bool
 		want            bool
 	}{
 		{name: "a plain SELECT, which states no schema and no rows", statementType: selectStatementType, want: true},
 		{name: "a plain SELECT that returned rows", statementType: selectStatementType, hasResultSchema: true, want: true},
 		{name: "a DDL, which states a schema and no rows", statementType: "CREATE_TABLE", hasResultSchema: true},
 		{name: "a DML, whose rows are the count it affected", statementType: "INSERT"},
-		{name: "a pipe query with rows", unclassified: true, hasResultSchema: true, want: true},
-		{name: "a pipe query or a CALL that returned no rows", unclassified: true, hasResultSchema: true, want: true},
-		{name: "an unclassified statement that answered no result set", unclassified: true},
+		{name: "a pipe query with rows", mayReturnRows: true, hasResultSchema: true, want: true},
+		{name: "a pipe query or a CALL that returned no rows", mayReturnRows: true, hasResultSchema: true, want: true},
+		{name: "a statement that may return rows and answered no result set", mayReturnRows: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, jobReturnsRows(tc.statementType, tc.hasResultSchema, tc.unclassified))
+			require.Equal(t, tc.want, jobReturnsRows(tc.statementType, tc.hasResultSchema, tc.mayReturnRows))
 		})
 	}
 }

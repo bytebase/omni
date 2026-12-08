@@ -469,6 +469,23 @@ func (w *spanWalker) analyzeStmt(node ast.Node) {
 		// Same for a table-returning statement followed by a pipe suffix.
 		w.visitPipe(n.Pipeline)
 		w.failClosed(fmt.Errorf("a statement followed by a pipe suffix does not expose resolved output columns (fail closed)"))
+	case *ast.GQLStmt:
+		// A graph query reads the tables behind the graph, which only the
+		// graph's definition names. Record what its embedded SQL subqueries
+		// read, and fail closed like a GRAPH_TABLE source.
+		ew := &exprWalk{w: w, followSub: true}
+		ew.walkGraphNodes(n.Blocks)
+		w.failClosed(fmt.Errorf("a graph query cannot be resolved to table/column lineage without graph catalog metadata (fail closed)"))
+	case *ast.SetStmt:
+		for _, target := range n.Targets {
+			w.walkSubqueriesOnly(target)
+		}
+		w.walkSubqueriesOnly(n.Value)
+	case *ast.DeclareStmt:
+		w.walkSubqueriesOnly(n.Default)
+	case *ast.AssertStmt:
+		w.walkSubqueriesOnly(n.Expr)
+		w.walkSubqueriesOnly(n.Description)
 	default:
 		// DDL and everything else: walk for table references generically. The
 		// generic table-discovery pass records every PathExpr that sits in a
@@ -2600,9 +2617,8 @@ func (ew *exprWalk) followSubquery(query ast.Node) {
 // tables it reads.
 //
 // A graph subquery's ROWS come from graph element patterns over a graph, not
-// from table paths, so — like a bare GQL statement
-// (TestGetQuerySpan_GQLEmptySpan) — the patterns and the graph name contribute
-// no access table.
+// from table paths, so the patterns and the graph name contribute no access
+// table.
 func (ew *exprWalk) walkGraph(node ast.Node) {
 	inner := &exprWalk{w: ew.w, followSub: true, onSubquery: ew.onSubquery}
 	inner.walkGraphNode(node)
