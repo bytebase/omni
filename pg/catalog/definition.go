@@ -465,7 +465,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	// Construct foreign keys.
 	tablesMissingColumns := collectTables(metadata.Schemas, tableMissingColumnMetadata)
 	for _, schema := range metadata.Schemas {
-		if err := writeSchemaForeignKeys(&buf, schema, tablesMissingColumns); err != nil {
+		if err := writeSchemaForeignKeys(&buf, schema, tablesMissingColumns, collectTableMap(metadata.Schemas)); err != nil {
 			return "", err
 		}
 	}
@@ -721,7 +721,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	}
 
 	// Construct foreign keys.
-	if err := writeSchemaForeignKeys(&buf, schema, collectTables([]*metadatapb.SchemaMetadata{schema}, tableMissingColumnMetadata)); err != nil {
+	if err := writeSchemaForeignKeys(&buf, schema, collectTables([]*metadatapb.SchemaMetadata{schema}, tableMissingColumnMetadata), collectTableMap([]*metadatapb.SchemaMetadata{schema})); err != nil {
 		return "", err
 	}
 	if err := writeSchemaRowSecurity(&buf, schema); err != nil {
@@ -758,7 +758,7 @@ func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences [
 	}
 	// Construct foreign keys.
 	for _, fk := range table.ForeignKeys {
-		if err := writeForeignKey(&buf, schema, table.Name, fk); err != nil {
+		if err := writeForeignKey(&buf, schema, table.Name, fk, metadataPeriodFK(fk, map[string]*metadatapb.TableMetadata{getObjectID(schema, table.Name): table})); err != nil {
 			return "", err
 		}
 	}
@@ -3752,7 +3752,7 @@ func writeSchemaRules(out io.Writer, schema *metadatapb.SchemaMetadata) error {
 // writeSchemaForeignKeys writes the foreign keys of every table in the
 // schema, skipping foreign keys touching a table without column metadata on
 // either side; they would reference columns absent from the dump.
-func writeSchemaForeignKeys(out io.Writer, schema *metadatapb.SchemaMetadata, tablesMissingColumns map[string]bool) error {
+func writeSchemaForeignKeys(out io.Writer, schema *metadatapb.SchemaMetadata, tablesMissingColumns map[string]bool, tables map[string]*metadatapb.TableMetadata) error {
 	for _, table := range schema.Tables {
 		if table.SkipDump || tablesMissingColumns[getObjectID(schema.Name, table.Name)] {
 			continue
@@ -3761,7 +3761,7 @@ func writeSchemaForeignKeys(out io.Writer, schema *metadatapb.SchemaMetadata, ta
 			if tablesMissingColumns[getObjectID(fk.ReferencedSchema, fk.ReferencedTable)] {
 				continue
 			}
-			if err := writeForeignKey(out, schema.Name, table.Name, fk); err != nil {
+			if err := writeForeignKey(out, schema.Name, table.Name, fk, metadataPeriodFK(fk, tables)); err != nil {
 				return err
 			}
 			if len(fk.Comment) > 0 {
@@ -4124,7 +4124,7 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 	return nil
 }
 
-func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.ForeignKeyMetadata) error {
+func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.ForeignKeyMetadata, period bool) error {
 	if _, err := io.WriteString(out, `ALTER TABLE "`); err != nil {
 		return err
 	}
@@ -4150,6 +4150,11 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 		if i > 0 {
 			if _, err := io.WriteString(out, ", "); err != nil {
 				return err
+			}
+			if period && i == len(fk.Columns)-1 {
+				if _, err := io.WriteString(out, "PERIOD "); err != nil {
+					return err
+				}
 			}
 		}
 		if _, err := io.WriteString(out, `"`); err != nil {
@@ -4181,6 +4186,11 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 		if i > 0 {
 			if _, err := io.WriteString(out, ", "); err != nil {
 				return err
+			}
+			if period && i == len(fk.ReferencedColumns)-1 {
+				if _, err := io.WriteString(out, "PERIOD "); err != nil {
+					return err
+				}
 			}
 		}
 		if _, err := io.WriteString(out, `"`); err != nil {
@@ -4553,7 +4563,7 @@ func writeUniqueKey(out io.Writer, schema string, table string, index *metadatap
 			return err
 		}
 	}
-	if _, err := io.WriteString(out, ")"+keyConstraintTail(index)+";\n\n"); err != nil {
+	if _, err := io.WriteString(out, metadataKeyColumnsEnd(index)+keyConstraintTail(index)+";\n\n"); err != nil {
 		return err
 	}
 
@@ -4616,7 +4626,7 @@ func writePrimaryKey(out io.Writer, schema string, table string, index *metadata
 			return err
 		}
 	}
-	if _, err := io.WriteString(out, ")"+keyConstraintTail(index)+";\n\n"); err != nil {
+	if _, err := io.WriteString(out, metadataKeyColumnsEnd(index)+keyConstraintTail(index)+";\n\n"); err != nil {
 		return err
 	}
 

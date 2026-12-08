@@ -119,6 +119,11 @@ func constraintsEqual(from, to *Catalog, a, b *Constraint) bool {
 	if a.NotEnforced != b.NotEnforced {
 		return false
 	}
+	// pg_get_constraintdef writes a temporal key's WITHOUT OVERLAPS and a
+	// temporal foreign key's PERIOD.
+	if a.Period != b.Period {
+		return false
+	}
 
 	// For FK constraints, compare referenced table by resolved name and referenced columns.
 	if a.Type == ConstraintFK {

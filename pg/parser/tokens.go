@@ -516,4 +516,5 @@ const UMINUS = 57857
 const ENFORCED = 57858
 const VIRTUAL = 57859
 const OBJECTS_P = 57860
+const PERIOD = 57861
 const pgPrivate = 57344

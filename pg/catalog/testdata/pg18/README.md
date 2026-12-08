@@ -7,27 +7,28 @@ judge revision 3: `postgres:18.7-alpine`, tag `REL_18_7`) and replayed offline f
 
 ## Coverage
 
-9,353 rows total (9,225 generated from `pg/parser/testdata/compat.tsv`, 1,025
-statements on each of 9 core fixtures in `../fixtures/`, + 128 curated `pg18/`
+9,382 rows total (9,225 generated from `pg/parser/testdata/compat.tsv`, 1,025
+statements on each of 9 core fixtures in `../fixtures/`, + 157 curated `pg18/`
 feature rows):
 
-- `one_table@missing` (1,074 rows) — object creation, missing targets, PG 18 built-ins (`uuidv7()`, `casefold()`, `array_sort()`), SQL/JSON views, `UNIQUE NULLS NOT DISTINCT`, unlogged sequences, SQL-body functions, named `NOT NULL` constraints, `NOT ENFORCED` checks under inheritance and on a domain, virtual generated columns with `VIRTUAL` written or left out, beside a `STORED` one and a default, and with `NOT NULL` and a check, the keys, exclusion constraint and foreign key PG 18 refuses on a virtual generated column, a table's `NOT NULL` constraints with `NO INHERIT` and `NOT VALID` under inheritance, `ALTER CONSTRAINT ... [NO] INHERIT`, `VALIDATE CONSTRAINT`, `INHERIT`, and a domain's `NOT NULL NO INHERIT` and second `NOT NULL`
+- `one_table@missing` (1,099 rows) — object creation, missing targets, PG 18 built-ins (`uuidv7()`, `casefold()`, `array_sort()`), SQL/JSON views, `UNIQUE NULLS NOT DISTINCT`, unlogged sequences, SQL-body functions, named `NOT NULL` constraints, `NOT ENFORCED` checks under inheritance and on a domain, virtual generated columns with `VIRTUAL` written or left out, beside a `STORED` one and a default, and with `NOT NULL` and a check, the keys, exclusion constraint and foreign key PG 18 refuses on a virtual generated column, a table's `NOT NULL` constraints with `NO INHERIT` and `NOT VALID` under inheritance, `ALTER CONSTRAINT ... [NO] INHERIT`, `VALIDATE CONSTRAINT`, `INHERIT`, a domain's `NOT NULL NO INHERIT` and second `NOT NULL`, temporal keys (`PRIMARY KEY` and `UNIQUE ... WITHOUT OVERLAPS`) stored, refused, copied by `LIKE`, cloned to a partition, and rebuilt by `ALTER COLUMN TYPE`, foreign keys that use `PERIOD` stored and refused, and foreign keys on enum, array and range columns
 - `one_table@table` (1,025 rows) — table DDL and PG 18 `ATTACH`/`DETACH PARTITION` `42809` checks on non-partitioned tables
-- `one_table@column` (1,070 rows) — column, constraint, generated expression, a virtual generated column added, given a new expression, retyped, copied by `LIKE` with and without `INCLUDING GENERATED`, inherited and read by a view, identity, `LIKE INCLUDING ALL`, inheritance, PG 18 cataloged `NOT NULL` constraints (`DROP`/`RENAME`/`COMMENT ON CONSTRAINT`), a column's and a table's `[NOT] ENFORCED`, `ADD [CONSTRAINT] NOT NULL`, `ALTER CONSTRAINT ... [NO] INHERIT` and `VALIDATE CONSTRAINT` on a key's `NOT NULL` constraint, and a view with an `OFFSET` outside a parenthesized `FETCH ... WITH TIES`
+- `one_table@column` (1,073 rows) — column, constraint, generated expression, a virtual generated column added, given a new expression, retyped, copied by `LIKE` with and without `INCLUDING GENERATED`, inherited and read by a view, identity, `LIKE INCLUDING ALL`, inheritance, PG 18 cataloged `NOT NULL` constraints (`DROP`/`RENAME`/`COMMENT ON CONSTRAINT`), a column's and a table's `[NOT] ENFORCED`, `ADD [CONSTRAINT] NOT NULL`, `ALTER CONSTRAINT ... [NO] INHERIT` and `VALIDATE CONSTRAINT` on a key's `NOT NULL` constraint, a view with an `OFFSET` outside a parenthesized `FETCH ... WITH TIES`, and temporal keys `ALTER TABLE ... ADD` stores and refuses
 - `objects@view` (1,025 rows) — view DDL
 - `objects@matview` (1,025 rows) — materialized view DDL
 - `objects@sequence` (1,025 rows) — sequence DDL
 - `objects@partitioned` (1,044 rows) — partitioned table DDL, a virtual generated column added to a partition tree, PG 18 `SET LOGGED`/`SET UNLOGGED` `42809` rejection, partition detach PK naming, identity and `NOT NULL` propagation, `NOT ENFORCED` checks and keys on a partition tree, and `NOT NULL` constraints on a partition tree (`NO INHERIT` refused, `ONLY`, `ATTACH PARTITION` of a table with a `NO INHERIT` or `NOT VALID` one)
-- `objects@fk` (1,033 rows) — foreign key and check constraints, `ALTER CONSTRAINT ... [NOT] ENFORCED`, and `VALIDATE CONSTRAINT` on a `NOT ENFORCED` one
+- `objects@fk` (1,034 rows) — foreign key and check constraints, `ALTER CONSTRAINT ... [NOT] ENFORCED`, `VALIDATE CONSTRAINT` on a `NOT ENFORCED` one, and a foreign key using `PERIOD` with no temporal key to reference
 - `objects@domain` (1,030 rows) — domain DDL, PG 18 `ALTER DOMAIN ... ADD [CONSTRAINT ...] NOT NULL NO INHERIT` `0A000` rejection, a virtual generated column of a domain type, and a table's `NOT NULL` constraint on a domain column
 - `objects@enum`, `objects@composite` (1 row each) — a virtual generated column of a user-defined type, and one whose expression reads a user-defined type
 
-**9,353 rows: 9,335 agree, 18 disagree (99.81%).** 1 row predates the
-parser pin's move to 18.7 (one code on `one_table@table`). The other 17 are
-the 2 statements PostgreSQL 18's grammar added that the compat judge now
-accepts and omni's parser still refuses (`WITHOUT OVERLAPS`, `PERIOD`):
-PostgreSQL 18 refuses each with an error past the parser, where omni refuses
-with 42601. They close as the parser learns each form.
+**9,382 rows: 9,381 agree, 1 disagrees (99.99%).** The row predates the
+parser pin's move to 18.7 (one code on `one_table@table`).
+
+A temporal key over btree_gist's operator classes is not a row here: the
+forms write no `CREATE EXTENSION`, so a catalog loaded from them has no GiST
+class for a scalar column. `TestTemporalConstraints` holds those, as
+pg_constraint states them.
 
 The forms write a column `NOT NULL` from `attnotnull`, not its constraint's
 `NO INHERIT` or validity, so the comparison leaves those out, and a statement
@@ -57,6 +58,7 @@ to more of both, by kind and expression.
 
 8. **`NOT NULL` constraints and `[NO] INHERIT`**: PG 18 takes a table's `[CONSTRAINT name] NOT NULL col [NO INHERIT] [NOT VALID]` and a column's `NOT NULL NO INHERIT`, which PG 17 refuses with `42601`. `CREATE TABLE` merges a column's, a table's, a key's and a `LIKE`'s constraints into one per column, refusing two names or two `NO INHERIT` markings (`42601`), a `NO INHERIT` one over a parent's (`42804`) or on a partitioned table (`0A000`), and stores `NOT VALID` as valid. `ALTER TABLE ... ADD NOT NULL` merges with the column's constraint, refusing another `NO INHERIT` marking, a valid one over a `NOT VALID` one, or another name (`55000`), or adds one every child takes, which `ONLY` refuses when there are children (`42P16`). `ALTER CONSTRAINT ... [NO] INHERIT` changes a not-null constraint's (`42809` for any other kind; `0A000` on a partitioned table, `55000` on an inherited one) and reaches the direct children; PG 17's processCASbits refuses `NO INHERIT` (`0A000`) and its grammar `INHERIT` (`42601`). `VALIDATE CONSTRAINT` and `SET NOT NULL` validate a `NOT VALID` one, which a primary key refuses (`55000`). `INHERIT` and `ATTACH PARTITION` refuse a child whose constraint is `NO INHERIT`, or `NOT VALID` under a valid parent's (`42P17`). `CREATE DOMAIN` refuses `NOT NULL NO INHERIT` and a second `NOT NULL` (`42P17`); PG 17 took the second.
 9. **An `OFFSET` outside a parenthesized `FETCH ... WITH TIES`**: PG 17 refuses `(SELECT ... FETCH FIRST n ROWS WITH TIES) OFFSET m` with `42601` ("multiple limit options not allowed"); PG 18 takes it and keeps the outer clause's limit option, a count, so a view of it reads back as `OFFSET m LIMIT n`, with no ties.
+10. **Temporal keys and foreign keys**: PG 18 takes `PRIMARY KEY` and `UNIQUE (..., col WITHOUT OVERLAPS)` and `FOREIGN KEY (..., PERIOD col) REFERENCES t [(..., PERIOD col)]`, which PG 17 refuses with `42601`. A temporal key needs a range or multirange last column, or a domain over one (`42804`), and another column (`42601`); it is a unique GiST index (`conperiod`, `indisexclusion`), so every column takes its type's default GiST class (`42704`; a scalar one needs btree_gist) that compares for equality (`42704` for point, box, tsvector and the like), and a partition key may not use its last column (`0A000`). `ALTER COLUMN TYPE` builds it again over the new type. A foreign key uses `PERIOD` on both sides or neither, and must when it references a temporal key (`42830`); it references a temporal key whose last column is its period's (`42830`), not a deferrable one (`55000`), takes no action but `NO ACTION` (`0A000`), and its columns' types must match the key's classes (`42804`; a B-tree key gives no overlaps operator, `42704`).
 
 ## Commands
 

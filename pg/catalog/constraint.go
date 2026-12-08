@@ -28,6 +28,7 @@ type Constraint struct {
 	Deferred       bool         // condeferred
 	Validated      bool         // convalidated
 	NotEnforced    bool         // NOT conenforced: NOT ENFORCED (CHECK/FK, PostgreSQL 18)
+	Period         bool         // conperiod: PK/UNIQUE ... WITHOUT OVERLAPS, or FK with PERIOD (PostgreSQL 18)
 	CheckExpr      string       // CHECK: opaque expression
 	CheckAnalyzed  AnalyzedExpr // CHECK: analyzed form (for Tier 2 deparse)
 	IndexOID       uint32       // PK/UNIQUE/EXCLUDE: backing index OID
@@ -108,9 +109,19 @@ func (c *Catalog) addConstraint(schema *Schema, rel *Relation, def ConstraintDef
 }
 
 func (c *Catalog) addPKConstraint(schema *Schema, rel *Relation, def ConstraintDef) error {
+	if def.WithoutOverlaps {
+		if err := c.checkWithoutOverlapsKey(rel, def); err != nil {
+			return err
+		}
+	}
 	attnums, existingIdx, err := c.resolveIndexConstraintAttnums(schema, rel, def)
 	if err != nil {
 		return err
+	}
+	if def.WithoutOverlaps && existingIdx == nil && !c.installingSnapshot {
+		if err := c.checkTemporalKeyOpClasses(rel, attnums); err != nil {
+			return err
+		}
 	}
 
 	// Verify no existing PK on this table.
@@ -128,9 +139,19 @@ func (c *Catalog) addPKConstraint(schema *Schema, rel *Relation, def ConstraintD
 }
 
 func (c *Catalog) addUniqueConstraint(schema *Schema, rel *Relation, def ConstraintDef) error {
+	if def.WithoutOverlaps {
+		if err := c.checkWithoutOverlapsKey(rel, def); err != nil {
+			return err
+		}
+	}
 	attnums, existingIdx, err := c.resolveIndexConstraintAttnums(schema, rel, def)
 	if err != nil {
 		return err
+	}
+	if def.WithoutOverlaps && existingIdx == nil && !c.installingSnapshot {
+		if err := c.checkTemporalKeyOpClasses(rel, attnums); err != nil {
+			return err
+		}
 	}
 
 	for _, con := range c.consByRel[rel.OID] {
@@ -147,6 +168,14 @@ func (c *Catalog) addUniqueConstraint(schema *Schema, rel *Relation, def Constra
 }
 
 func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def ConstraintDef, typ ConstraintType, attnums []int16, existingIdx *Index) error {
+	// A temporal key's index is GiST's, whatever default_index_type says.
+	// pg: src/backend/parser/parse_utilcmd.c:2848 (REL_18_7) — transformIndexConstraint
+	temporal := def.WithoutOverlaps && existingIdx == nil
+	if temporal && !c.installingSnapshot {
+		if err := c.checkTemporalPartitionKey(rel, attnums); err != nil {
+			return err
+		}
+	}
 	var includeAttnums []int16
 	if existingIdx == nil && len(def.IncludeColumns) > 0 {
 		// pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraint
@@ -225,7 +254,14 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 		allAttnums := make([]int16, 0, len(attnums)+len(includeAttnums))
 		allAttnums = append(allAttnums, attnums...)
 		allAttnums = append(allAttnums, includeAttnums...)
-		idx = c.createIndexInternal(schema, rel, idxName, allAttnums, len(attnums), true, isPrimary, conOID)
+		accessMethod := "btree"
+		if temporal {
+			accessMethod = "gist"
+		}
+		idx = c.createIndexInternal(schema, rel, idxName, allAttnums, len(attnums), accessMethod, true, isPrimary, conOID)
+		if temporal {
+			c.recordTemporalKeyOpClassDependencies(rel, idx, attnums)
+		}
 		idx.Tablespace = normalizeTablespace(effectiveTablespace)
 		idx.NullsNotDistinct = def.NullsNotDistinct
 		idx.Options = relOptionStrings(def.Options)
@@ -251,6 +287,7 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 		Deferred:       def.Deferred,
 		Validated:      true,
 		ConIsLocal:     true,
+		Period:         temporal,
 	}
 
 	c.registerConstraint(rel.OID, con)
@@ -307,7 +344,11 @@ func (c *Catalog) resolveIndexConstraintAttnums(schema *Schema, rel *Relation, d
 		if err := c.checkIndexTablespace(c.effectiveIndexTablespace(def.IndexSpace, rel), rel); err != nil {
 			return nil, nil, err
 		}
-		if err := c.validateRelOptions(def.Options, 'i', "btree"); err != nil {
+		accessMethod := "btree"
+		if def.WithoutOverlaps {
+			accessMethod = "gist"
+		}
+		if err := c.validateRelOptions(def.Options, 'i', accessMethod); err != nil {
 			return nil, nil, err
 		}
 		if attnums != nil {
@@ -356,7 +397,7 @@ func (c *Catalog) reusePartitionIndexConstraint(schema *Schema, rel *Relation, c
 	if rel.PartitionOf == 0 || con.ConParentID == 0 {
 		return false, nil
 	}
-	if !sameAttnums(con.Columns, attnums) {
+	if !sameAttnums(con.Columns, attnums) || con.Period != (def.WithoutOverlaps && existingIdx == nil) {
 		return false, nil
 	}
 	if existingIdx != nil && con.IndexOID != existingIdx.OID {
@@ -458,16 +499,41 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		return errInvalidFK("constraints on permanent tables may reference only permanent tables")
 	}
 
-	// Resolve referenced columns (or use PK if RefColumns empty).
+	// A foreign key that uses PERIOD, PostgreSQL 18's temporal one, uses it on
+	// both sides, and only one that does references a temporal key.
+	// pg: src/backend/commands/tablecmds.c:10810 (REL_18_7) — ATAddForeignKeyConstraint
+	if c.installingSnapshot && !def.FKWithPeriod && !def.PKWithPeriod && c.snapshotPeriodFK(refRel, def) {
+		def.FKWithPeriod, def.PKWithPeriod = true, true
+	}
+	withPeriod := def.FKWithPeriod || def.PKWithPeriod
+	if withPeriod && !def.FKWithPeriod {
+		return errInvalidFK("foreign key uses PERIOD on the referenced table but not the referencing table")
+	}
+
+	// Resolve referenced columns (or use PK if RefColumns empty). refIdxOID is
+	// the index the key references and depends on.
 	var refAttnums []int16
+	var periodIdx *Index
+	var refIdxOID uint32
 	if len(def.RefColumns) == 0 {
-		// Find PK of referenced table.
+		// Find PK of referenced table; its index is the key's target, as
+		// transformFkeyGetPrimaryKey takes it, which refuses a deferrable one.
+		// pg: src/backend/commands/tablecmds.c:14068 (REL_18_7) — transformFkeyGetPrimaryKey
 		pk := c.findPKConstraint(refRel.OID)
 		if pk == nil {
 			return errInvalidFK(fmt.Sprintf("there is no primary key for referenced table %q", def.RefTable))
 		}
+		if pk.Deferrable && !c.installingSnapshot {
+			return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("cannot use a deferrable primary key for referenced table %q", refRel.Name)}
+		}
 		refAttnums = pk.Columns
-		if len(localAttnums) != len(refAttnums) {
+		refIdxOID = pk.IndexOID
+		if pk.Period && !def.FKWithPeriod && !c.installingSnapshot {
+			return errInvalidFK("foreign key uses PERIOD on the referenced table but not the referencing table")
+		}
+		if withPeriod {
+			periodIdx = c.indexes[pk.IndexOID]
+		} else if len(localAttnums) != len(refAttnums) {
 			return errInvalidFK("number of referencing and referenced columns for foreign key disagree")
 		}
 	} else {
@@ -475,40 +541,42 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		if err != nil {
 			return err
 		}
-		if len(localAttnums) != len(refAttnums) {
+		if withPeriod {
+			if !def.PKWithPeriod {
+				return errInvalidFK("foreign key uses PERIOD on the referencing table but not the referenced table")
+			}
+			if periodIdx, err = c.lookupPeriodFKIndex(refRel, refAttnums); err != nil {
+				return err
+			}
+			refIdxOID = periodIdx.OID
+		} else if len(localAttnums) != len(refAttnums) {
 			return errInvalidFK("number of referencing and referenced columns for foreign key disagree")
 		}
 	}
 
-	// Verify PK/UNIQUE constraint or non-partial unique index on referenced columns.
-	// pg: src/backend/commands/tablecmds.c — transformFkeyCheckAttrs
-	// PostgreSQL accepts a unique index as a FK referential target even when
-	// no explicit UNIQUE constraint exists. pg_dump relies on this and emits
-	// CREATE UNIQUE INDEX as a separate statement after CREATE TABLE.
-	if c.lookupFKSupportingIndex(refRel.OID, refAttnums) == 0 {
-		return errInvalidFK(fmt.Sprintf("there is no unique constraint matching given keys for referenced table %q", def.RefTable))
-	}
-
-	// Verify type compatibility.
-	for i := range localAttnums {
-		localCol := rel.Columns[localAttnums[i]-1]
-		refCol := refRel.Columns[refAttnums[i]-1]
-		if c.findFKEqOp(refCol.TypeOID, localCol.TypeOID) == 0 {
-			localType := c.typeByOID[localCol.TypeOID]
-			refType := c.typeByOID[refCol.TypeOID]
-			localName := "unknown"
-			refName := "unknown"
-			if localType != nil {
-				localName = localType.TypeName
+	if !withPeriod && len(def.RefColumns) > 0 {
+		// Verify PK/UNIQUE constraint or non-partial unique index on referenced columns.
+		// pg: src/backend/commands/tablecmds.c — transformFkeyCheckAttrs
+		// PostgreSQL accepts a unique index as a FK referential target even when
+		// no explicit UNIQUE constraint exists. pg_dump relies on this and emits
+		// CREATE UNIQUE INDEX as a separate statement after CREATE TABLE.
+		refIdxOID = c.lookupFKSupportingIndex(refRel.OID, refAttnums)
+		if !c.installingSnapshot {
+			idx, err := c.lookupFKTargetIndex(refRel, refAttnums)
+			if err != nil {
+				return err
 			}
-			if refType != nil {
-				refName = refType.TypeName
-			}
-			return errDatatypeMismatch(fmt.Sprintf(
-				"foreign key constraint %q: column %q is type %s but references column %q of type %s",
-				def.Name, rel.Columns[localAttnums[i]-1].Name, localName,
-				refRel.Columns[refAttnums[i]-1].Name, refName,
-			))
+			refIdxOID = idx.OID
+		}
+		if refIdxOID == 0 {
+			return errInvalidFK(fmt.Sprintf("there is no unique constraint matching given keys for referenced table %q", def.RefTable))
+		}
+		// A temporal key's index is unique too, and a foreign key that
+		// finds it must use PERIOD.
+		// pg: src/backend/commands/tablecmds.c:10865 (REL_18_7) — ATAddForeignKeyConstraint
+		// A snapshot holds what its server took.
+		if c.isExclusionIndex(c.indexes[refIdxOID]) && !c.installingSnapshot {
+			return errInvalidFK("foreign key must use PERIOD when referencing a primary key using WITHOUT OVERLAPS")
 		}
 	}
 
@@ -529,6 +597,38 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		}
 		if generated == 'v' {
 			return &Error{Code: CodeFeatureNotSupported, Message: "foreign key constraints on virtual generated columns are not supported"}
+		}
+	}
+
+	if withPeriod {
+		if err := c.checkPeriodFK(rel, refRel, def, localAttnums, refAttnums, periodIdx); err != nil {
+			return err
+		}
+	}
+
+	// Verify type compatibility.
+	for i := range localAttnums {
+		if withPeriod {
+			break // checkPeriodFK compared the pairs with the key's operator classes.
+		}
+		localCol := rel.Columns[localAttnums[i]-1]
+		refCol := refRel.Columns[refAttnums[i]-1]
+		if c.findFKEqOp(refCol.TypeOID, localCol.TypeOID) == 0 {
+			localType := c.typeByOID[localCol.TypeOID]
+			refType := c.typeByOID[refCol.TypeOID]
+			localName := "unknown"
+			refName := "unknown"
+			if localType != nil {
+				localName = localType.TypeName
+			}
+			if refType != nil {
+				refName = refType.TypeName
+			}
+			return errDatatypeMismatch(fmt.Sprintf(
+				"foreign key constraint %q: column %q is type %s but references column %q of type %s",
+				def.Name, rel.Columns[localAttnums[i]-1].Name, localName,
+				refRel.Columns[refAttnums[i]-1].Name, refName,
+			))
 		}
 	}
 
@@ -564,6 +664,11 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		pfOp := c.findFKEqOp(refCol.TypeOID, localCol.TypeOID)
 		ppOp := c.findEqualityOp(refCol.TypeOID, refCol.TypeOID)
 		ffOp := c.findEqualityOp(localCol.TypeOID, localCol.TypeOID)
+		if withPeriod && i == len(localAttnums)-1 {
+			// A temporal foreign key compares its period with &&.
+			overlaps := c.resolveVisibleOperatorOID("&&", refCol.TypeOID, refCol.TypeOID)
+			pfOp, ppOp, ffOp = overlaps, overlaps, overlaps
+		}
 		pfEqOp = append(pfEqOp, pfOp)
 		ppEqOp = append(ppEqOp, ppOp)
 		ffEqOp = append(ffEqOp, ffOp)
@@ -588,6 +693,7 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		Validated:   !def.SkipValidation && !def.NotEnforced,
 		NotEnforced: def.NotEnforced,
 		ConIsLocal:  true,
+		Period:      withPeriod,
 		PFEqOp:      pfEqOp,
 		PPEqOp:      ppEqOp,
 		FFEqOp:      ffEqOp,
@@ -606,7 +712,7 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 
 	// FK depends on the supporting unique/PK index of the referenced table.
 	// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint
-	if refIdxOID := c.lookupFKSupportingIndex(refRel.OID, refAttnums); refIdxOID != 0 {
+	if refIdxOID != 0 {
 		c.recordDependency('c', con.OID, 0, 'r', refIdxOID, 0, DepNormal)
 	}
 	seenFKOp := map[uint32]bool{}
@@ -1522,6 +1628,17 @@ func (c *Catalog) findFKEqOp(refType, localType uint32) uint32 {
 		}
 	}
 
+	// A type whose B-tree class takes a polymorphic input type compares two
+	// columns of the same type with the class's =: enums with anyenum's,
+	// arrays with anyarray's, ranges and multiranges with theirs, as
+	// ATAddForeignKeyConstraint coerces both columns to the class's input.
+	// pg: src/backend/commands/tablecmds.c:11023 (REL_18_7) — ATAddForeignKeyConstraint
+	if refBase == localBase && c.samePolymorphicInput(refType, localType) {
+		if op := c.findExactEqualityOp(c.polymorphicBtreeInput(refBase), c.polymorphicBtreeInput(refBase)); op != 0 {
+			return op
+		}
+	}
+
 	refBT := c.typeByOID[refBase]
 	localBT := c.typeByOID[localBase]
 	if refBT != nil && localBT != nil && refBT.Category == 'S' && localBT.Category == 'S' {
@@ -1531,6 +1648,47 @@ func (c *Catalog) findFKEqOp(refType, localType uint32) uint32 {
 	}
 
 	return 0
+}
+
+// polymorphicBtreeInput returns the polymorphic input type of a type's
+// default B-tree class when it has one (enum_ops, array_ops, range_ops,
+// multirange_ops), or 0.
+func (c *Catalog) polymorphicBtreeInput(typeOID uint32) uint32 {
+	bt := c.typeByOID[typeOID]
+	if bt == nil {
+		return 0
+	}
+	switch {
+	case bt.Type == TYPTYPE_ENUM:
+		return ANYENUMOID
+	case bt.Type == TYPTYPE_RANGE:
+		return ANYRANGEOID
+	case bt.Type == TYPTYPE_MULTIRANGE:
+		return ANYMULTIRANGEOID
+	case c.typeIsArray(typeOID):
+		return ANYARRAYOID
+	}
+	return 0
+}
+
+// samePolymorphicInput reports whether two column types, of one base type
+// whose default class takes a polymorphic input, coerce to that input as the
+// same type: anyarray, anyrange and anymultirange see through a domain;
+// anyenum does not, so a domain over an enum never does.
+//
+// pg: src/backend/parser/parse_coerce.c — check_generic_type_consistency
+func (c *Catalog) samePolymorphicInput(a, b uint32) bool {
+	base := c.getBaseType(a)
+	if base != c.getBaseType(b) {
+		return false
+	}
+	switch c.polymorphicBtreeInput(base) {
+	case 0:
+		return false
+	case ANYENUMOID:
+		return a == base && b == base
+	}
+	return true
 }
 
 // findEqualityOp looks up the equality operator for two types.

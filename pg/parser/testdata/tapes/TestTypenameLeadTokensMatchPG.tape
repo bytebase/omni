@@ -9036,6 +9036,14 @@
 > begin
 < ok
 > exec
+| CREATE FUNCTION __omni_probe() RETURNS period AS $$ SELECT 1 $$ LANGUAGE sql
+< error
+| 42704 type "period" does not exist
+> rollback
+< ok
+> begin
+< ok
+> exec
 | CREATE FUNCTION __omni_probe() RETURNS placing AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42601 syntax error at or near "placing"

@@ -821,16 +821,62 @@ CREATE FUNCTION pgp_pub_decrypt(bytea, bytea) RETURNS text AS 'pgp_pub_decrypt_t
 CREATE FUNCTION pgp_pub_decrypt_bytea(bytea, bytea) RETURNS bytea AS 'pgp_pub_decrypt_bytea' LANGUAGE C STRICT VOLATILE PARALLEL SAFE;
 `
 
-// btreeGistSQL is the DDL subset for the btree_gist extension.
-// Derived from contrib/btree_gist/btree_gist--1.2.sql through btree_gist--1.7.sql.
+// btreeGistSQL is the DDL subset for the btree_gist extension: a consistent
+// function and the default GiST operator class of every type btree_gist 1.8
+// covers, PostgreSQL 18's, which a temporal key's scalar columns take.
+// Derived from contrib/btree_gist/btree_gist--1.2.sql through btree_gist--1.8.sql.
 const btreeGistSQL = `
+CREATE FUNCTION gbt_oid_consistent(internal, oid, smallint, oid, internal) RETURNS boolean AS 'gbt_oid_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_int2_consistent(internal, smallint, smallint, oid, internal) RETURNS boolean AS 'gbt_int2_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 CREATE FUNCTION gbt_int4_consistent(internal, integer, smallint, oid, internal) RETURNS boolean AS 'gbt_int4_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
-CREATE FUNCTION gbt_text_consistent(internal, text, smallint, oid, internal) RETURNS boolean AS 'gbt_text_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_int8_consistent(internal, bigint, smallint, oid, internal) RETURNS boolean AS 'gbt_int8_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_float4_consistent(internal, real, smallint, oid, internal) RETURNS boolean AS 'gbt_float4_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_float8_consistent(internal, double precision, smallint, oid, internal) RETURNS boolean AS 'gbt_float8_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 CREATE FUNCTION gbt_ts_consistent(internal, timestamp, smallint, oid, internal) RETURNS boolean AS 'gbt_ts_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_tstz_consistent(internal, timestamp with time zone, smallint, oid, internal) RETURNS boolean AS 'gbt_tstz_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_time_consistent(internal, time, smallint, oid, internal) RETURNS boolean AS 'gbt_time_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_timetz_consistent(internal, time with time zone, smallint, oid, internal) RETURNS boolean AS 'gbt_timetz_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_date_consistent(internal, date, smallint, oid, internal) RETURNS boolean AS 'gbt_date_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_intv_consistent(internal, interval, smallint, oid, internal) RETURNS boolean AS 'gbt_intv_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_cash_consistent(internal, money, smallint, oid, internal) RETURNS boolean AS 'gbt_cash_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_macad_consistent(internal, macaddr, smallint, oid, internal) RETURNS boolean AS 'gbt_macad_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_text_consistent(internal, text, smallint, oid, internal) RETURNS boolean AS 'gbt_text_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_bpchar_consistent(internal, bpchar, smallint, oid, internal) RETURNS boolean AS 'gbt_bpchar_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_bytea_consistent(internal, bytea, smallint, oid, internal) RETURNS boolean AS 'gbt_bytea_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_numeric_consistent(internal, numeric, smallint, oid, internal) RETURNS boolean AS 'gbt_numeric_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_bit_consistent(internal, bit, smallint, oid, internal) RETURNS boolean AS 'gbt_bit_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_inet_consistent(internal, inet, smallint, oid, internal) RETURNS boolean AS 'gbt_inet_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_uuid_consistent(internal, uuid, smallint, oid, internal) RETURNS boolean AS 'gbt_uuid_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_macad8_consistent(internal, macaddr8, smallint, oid, internal) RETURNS boolean AS 'gbt_macad8_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_enum_consistent(internal, anyenum, smallint, oid, internal) RETURNS boolean AS 'gbt_enum_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gbt_bool_consistent(internal, boolean, smallint, oid, internal) RETURNS boolean AS 'gbt_bool_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 
+CREATE OPERATOR CLASS gist_oid_ops DEFAULT FOR TYPE oid USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_oid_consistent(internal, oid, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_int2_ops DEFAULT FOR TYPE smallint USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_int2_consistent(internal, smallint, smallint, oid, internal);
 CREATE OPERATOR CLASS gist_int4_ops DEFAULT FOR TYPE integer USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_int4_consistent(internal, integer, smallint, oid, internal);
-CREATE OPERATOR CLASS gist_text_ops DEFAULT FOR TYPE text USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_text_consistent(internal, text, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_int8_ops DEFAULT FOR TYPE bigint USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_int8_consistent(internal, bigint, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_float4_ops DEFAULT FOR TYPE real USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_float4_consistent(internal, real, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_float8_ops DEFAULT FOR TYPE double precision USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_float8_consistent(internal, double precision, smallint, oid, internal);
 CREATE OPERATOR CLASS gist_timestamp_ops DEFAULT FOR TYPE timestamp USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_ts_consistent(internal, timestamp, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_timestamptz_ops DEFAULT FOR TYPE timestamp with time zone USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_tstz_consistent(internal, timestamp with time zone, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_time_ops DEFAULT FOR TYPE time USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_time_consistent(internal, time, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_timetz_ops DEFAULT FOR TYPE time with time zone USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_timetz_consistent(internal, time with time zone, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_date_ops DEFAULT FOR TYPE date USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_date_consistent(internal, date, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_interval_ops DEFAULT FOR TYPE interval USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_intv_consistent(internal, interval, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_cash_ops DEFAULT FOR TYPE money USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_cash_consistent(internal, money, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_macaddr_ops DEFAULT FOR TYPE macaddr USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_macad_consistent(internal, macaddr, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_text_ops DEFAULT FOR TYPE text USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_text_consistent(internal, text, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_bpchar_ops DEFAULT FOR TYPE bpchar USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_bpchar_consistent(internal, bpchar, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_bytea_ops DEFAULT FOR TYPE bytea USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_bytea_consistent(internal, bytea, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_numeric_ops DEFAULT FOR TYPE numeric USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_numeric_consistent(internal, numeric, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_bit_ops DEFAULT FOR TYPE bit USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_bit_consistent(internal, bit, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_vbit_ops DEFAULT FOR TYPE bit varying USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_bit_consistent(internal, bit, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_inet_ops DEFAULT FOR TYPE inet USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_inet_consistent(internal, inet, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_cidr_ops DEFAULT FOR TYPE cidr USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_inet_consistent(internal, inet, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_uuid_ops DEFAULT FOR TYPE uuid USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_uuid_consistent(internal, uuid, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_macaddr8_ops DEFAULT FOR TYPE macaddr8 USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_macad8_consistent(internal, macaddr8, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_enum_ops DEFAULT FOR TYPE anyenum USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_enum_consistent(internal, anyenum, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_bool_ops DEFAULT FOR TYPE boolean USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_bool_consistent(internal, boolean, smallint, oid, internal);
 `
 
 // btreeGinSQL is the DDL subset for the btree_gin extension.

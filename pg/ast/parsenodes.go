@@ -424,6 +424,7 @@ type Constraint struct {
 	GeneratedKind      byte       // STORED ('s') or VIRTUAL ('v')
 	NullsNotDistinct   bool       // UNIQUE nulls distinct?
 	Keys               *List      // PRIMARY KEY/UNIQUE column names
+	WithoutOverlaps    bool       // WITHOUT OVERLAPS specified
 	Including          *List      // PRIMARY KEY/UNIQUE INCLUDE column names
 	Exclusions         *List      // exclusion constraint
 	Options            *List      // WITH clause options
@@ -435,6 +436,8 @@ type Constraint struct {
 	Pktable            *RangeVar  // the table the constraint references
 	FkAttrs            *List      // FOREIGN KEY column names
 	PkAttrs            *List      // PRIMARY KEY column names
+	FkWithPeriod       bool       // Last attribute of FK uses PERIOD
+	PkWithPeriod       bool       // Last attribute of PK uses PERIOD
 	FkMatchtype        byte       // FULL, PARTIAL, SIMPLE
 	FkUpdaction        byte       // ON UPDATE action
 	FkDelaction        byte       // ON DELETE action

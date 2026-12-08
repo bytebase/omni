@@ -54,8 +54,8 @@ var pg18SimulationFixtures = []string{
 // and attach/detach, named NOT NULL constraints, domain NOT NULL NO INHERIT,
 // generated expressions, virtual generated columns stored and refused,
 // identity on partitioned tables, NULLS NOT DISTINCT, SQL/JSON constructors,
-// PG 18 built-in functions in DDL, [NOT] ENFORCED, and an OFFSET outside a
-// WITH TIES).
+// PG 18 built-in functions in DDL, [NOT] ENFORCED, an OFFSET outside a WITH
+// TIES, and temporal keys and foreign keys).
 var pg18FeatureRows = []simulate.Generated{
 	// PG 18 domain NOT NULL NO INHERIT rejection (named and unnamed).
 	{Fixture: "objects@domain", Rule: "pg18/domain_named_notnull_noinherit", Statement: "ALTER DOMAIN a ADD CONSTRAINT a_nn NOT NULL NO INHERIT"},
@@ -226,6 +226,41 @@ var pg18FeatureRows = []simulate.Generated{
 	// An OFFSET outside a parenthesized FETCH ... WITH TIES, which 17
 	// refuses: 18 stores the outer limit option, a count, over the WITH TIES.
 	{Fixture: "one_table@column", Rule: "pg18/outer_offset_with_ties", Statement: "CREATE VIEW v_ties AS (SELECT a FROM a ORDER BY a FETCH FIRST 1 ROW WITH TIES) OFFSET 1"},
+	// PostgreSQL 18's temporal keys (PRIMARY KEY and UNIQUE ... WITHOUT
+	// OVERLAPS) and foreign keys that use PERIOD: what CREATE and ALTER TABLE
+	// store and refuse, LIKE and partition copies, a key ALTER COLUMN TYPE
+	// rebuilds, and a foreign key's operators. A key over btree_gist's classes
+	// is held by TestTemporalConstraints rather than here: the forms do not
+	// write CREATE EXTENSION.
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key", Statement: "CREATE TABLE tp (id int4range, valid_at datemultirange, x int, CONSTRAINT k UNIQUE NULLS NOT DISTINCT (id, valid_at WITHOUT OVERLAPS) INCLUDE (x) DEFERRABLE INITIALLY DEFERRED)"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key", Statement: "CREATE DOMAIN dr AS daterange; CREATE TABLE tp (id int4range, valid_at dr, UNIQUE (id, valid_at WITHOUT OVERLAPS))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key", Statement: "CREATE TABLE tp (id int, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key", Statement: "CREATE TABLE tp (id point, valid_at daterange, UNIQUE (id, valid_at WITHOUT OVERLAPS))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key", Statement: "CREATE TABLE tp (valid_at daterange, PRIMARY KEY (valid_at WITHOUT OVERLAPS))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key", Statement: "CREATE TABLE tp (id int4range, valid_at int, UNIQUE (id, valid_at WITHOUT OVERLAPS))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at, valid_at WITHOUT OVERLAPS))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, nope WITHOUT OVERLAPS))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key_alter_type", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); ALTER TABLE tp ALTER COLUMN valid_at TYPE int USING 1"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key_alter_type", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); ALTER TABLE tp ALTER COLUMN valid_at TYPE datemultirange USING datemultirange(valid_at)"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key_replace", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at)); ALTER TABLE tp DROP CONSTRAINT tp_pkey, ADD PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key_like", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE lp (LIKE tp INCLUDING ALL)"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key_partition", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)) PARTITION BY LIST (id); CREATE TABLE tp1 PARTITION OF tp FOR VALUES IN ('[1,2)')"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_key_partition", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)) PARTITION BY RANGE (valid_at)"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_fk", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp)"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_fk", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange); ALTER TABLE rp ADD CONSTRAINT rp_fk FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp (id, PERIOD valid_at) NOT ENFORCED"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_fk", Statement: "CREATE TABLE sp (id int4range, valid_at daterange, parent_id int4range, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS), FOREIGN KEY (parent_id, PERIOD valid_at) REFERENCES sp (id, PERIOD valid_at))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_fk", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, valid_at) REFERENCES tp)"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_fk", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp (id, valid_at))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_fk", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp ON DELETE CASCADE)"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_fk", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int8range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp)"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_fk", Statement: "CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); ALTER TABLE tp DROP CONSTRAINT tp_pkey; CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp (id, PERIOD valid_at))"},
+	{Fixture: "one_table@missing", Rule: "pg18/temporal_fk", Statement: "CREATE EXTENSION btree_gist; CREATE TABLE tp (id int, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id bigint, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp)"},
+	{Fixture: "one_table@missing", Rule: "pg18/fk_polymorphic_equality", Statement: "CREATE TYPE e AS ENUM ('a'); CREATE TABLE tp (a e UNIQUE, b int[] UNIQUE, c int4range UNIQUE); CREATE TABLE rp (a e REFERENCES tp (a), b int[] REFERENCES tp (b), c int4range REFERENCES tp (c))"},
+	{Fixture: "one_table@column", Rule: "pg18/temporal_key_alter", Statement: "ALTER TABLE a ADD COLUMN r daterange, ADD COLUMN s int4range; ALTER TABLE a ADD UNIQUE (s, r WITHOUT OVERLAPS)"},
+	{Fixture: "one_table@column", Rule: "pg18/temporal_key_alter", Statement: "ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD PRIMARY KEY (b, r WITHOUT OVERLAPS)"},
+	{Fixture: "one_table@column", Rule: "pg18/temporal_key_alter", Statement: "ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD UNIQUE (a, r WITHOUT OVERLAPS)"},
+	{Fixture: "objects@fk", Rule: "pg18/temporal_fk", Statement: "ALTER TABLE a ADD FOREIGN KEY (a, PERIOD b) REFERENCES p (b, PERIOD d)"},
 }
 
 func execCodeVersion(t *testing.T, v Version, setupSQL, stmt string) (string, *Catalog) {

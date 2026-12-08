@@ -16719,6 +16719,60 @@
 > begin
 < ok
 > exec
+| CREATE SEQUENCE omni_probe_seq period
+< error
+| 42601 syntax error at or near "period"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq period 1
+< error
+| 42601 syntax error at or near "period"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq period int
+< error
+| 42601 syntax error at or near "period"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq period BY NONE
+< error
+| 42601 syntax error at or near "period"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq period NAME omni_probe_name
+< error
+| 42601 syntax error at or near "period"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq period CYCLE
+< error
+| 42601 syntax error at or near "period"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
 | CREATE SEQUENCE omni_probe_seq placing
 < error
 | 42601 syntax error at or near "placing"

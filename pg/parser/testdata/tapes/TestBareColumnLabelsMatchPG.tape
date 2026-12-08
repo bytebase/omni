@@ -2259,6 +2259,13 @@
 > begin
 < ok
 > exec
+| SELECT 1 period
+< ok 1 -
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT 1 placing
 < ok 1 -
 > rollback

@@ -387,8 +387,8 @@ ok:39ee3639ad11	ok:39ee3639ad11	engine	one_table@missing	OptTemp/UNLOGGED	CREATE
 42704	42704	engine	one_table@missing	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42704	42704	engine	one_table@missing	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 42704	42704	engine	one_table@missing	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
-42601	42P01	engine	one_table@missing	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
-42601	42P01	engine	one_table@missing	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+42P01	42P01	engine	one_table@missing	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+42P01	42P01	engine	one_table@missing	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42P01	42P01	engine	one_table@missing	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 42P01	42P01	engine	one_table@missing	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 42P01	42P01	engine	one_table@missing	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
@@ -1413,7 +1413,7 @@ ok:89dfe8890ac5	ok:89dfe8890ac5	engine	one_table@table	CreateStmt/CREATE_OptTemp
 42809	42809	engine	one_table@table	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 42710	42710	engine	one_table@table	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42601	engine	one_table@table	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
-42601	42703	engine	one_table@table	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+42703	42703	engine	one_table@table	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42703	42703	engine	one_table@table	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 42703	42703	engine	one_table@table	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 42703	42703	engine	one_table@table	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
@@ -2437,8 +2437,8 @@ ok:1462c2004a84	ok:1462c2004a84	engine	one_table@column	ConstraintElem/FOREIGN_K
 42809	42809	engine	one_table@column	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	one_table@column	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 42710	42710	engine	one_table@column	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
-42601	42804	engine	one_table@column	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
-42601	42830	engine	one_table@column	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+42804	42804	engine	one_table@column	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+42830	42830	engine	one_table@column	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42830	42830	engine	one_table@column	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 42703	42703	engine	one_table@column	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 42830	42830	engine	one_table@column	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
@@ -3462,8 +3462,8 @@ ok:72efe5c155eb	ok:72efe5c155eb	engine	objects@view	CreateStmt/CREATE_OptTemp_TA
 42809	42809	engine	objects@view	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	objects@view	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 42710	42710	engine	objects@view	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
-42601	42809	engine	objects@view	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
-42601	42809	engine	objects@view	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+42809	42809	engine	objects@view	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+42809	42809	engine	objects@view	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42809	42809	engine	objects@view	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 42809	42809	engine	objects@view	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 42809	42809	engine	objects@view	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
@@ -4487,8 +4487,8 @@ ok:f3ae96d7e3cd	ok:f3ae96d7e3cd	engine	objects@matview	CreateStmt/CREATE_OptTemp
 42809	42809	engine	objects@matview	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	objects@matview	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 42710	42710	engine	objects@matview	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
-42601	42809	engine	objects@matview	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
-42601	42809	engine	objects@matview	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+42809	42809	engine	objects@matview	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+42809	42809	engine	objects@matview	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42809	42809	engine	objects@matview	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 42809	42809	engine	objects@matview	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 42809	42809	engine	objects@matview	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
@@ -5512,8 +5512,8 @@ ok:f304186794cc	ok:f304186794cc	engine	objects@sequence	CreateStmt/CREATE_OptTem
 42704	42704	engine	objects@sequence	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42704	42704	engine	objects@sequence	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 42704	42704	engine	objects@sequence	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
-42601	42809	engine	objects@sequence	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
-42601	42809	engine	objects@sequence	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+42809	42809	engine	objects@sequence	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+42809	42809	engine	objects@sequence	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42809	42809	engine	objects@sequence	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 42809	42809	engine	objects@sequence	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 42809	42809	engine	objects@sequence	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
@@ -6537,8 +6537,8 @@ ok:9f6e18cb00c7	ok:9f6e18cb00c7	engine	objects@partitioned	ConstraintElem/UNIQUE
 42809	42809	engine	objects@partitioned	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	objects@partitioned	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 42710	42710	engine	objects@partitioned	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
-42601	42804	engine	objects@partitioned	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
-42601	42704	engine	objects@partitioned	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+42804	42804	engine	objects@partitioned	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+42704	42704	engine	objects@partitioned	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 ok:94bdd2002728	ok:94bdd2002728	engine	objects@partitioned	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 42703	42703	engine	objects@partitioned	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 42830	42830	engine	objects@partitioned	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
@@ -7562,8 +7562,8 @@ ok:247ccb860375	ok:247ccb860375	engine	objects@fk	ConstraintElem/FOREIGN_KEY_(_c
 42809	42809	engine	objects@fk	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	objects@fk	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 42710	42710	engine	objects@fk	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
-42601	42804	engine	objects@fk	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
-42601	42830	engine	objects@fk	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+42804	42804	engine	objects@fk	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+42830	42830	engine	objects@fk	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42830	42830	engine	objects@fk	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 42703	42703	engine	objects@fk	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 42830	42830	engine	objects@fk	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
@@ -8587,8 +8587,8 @@ ok:514cd1736e33	ok:514cd1736e33	engine	objects@domain	DomainConstraint/DomainCon
 42703	42703	engine	objects@domain	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42703	42703	engine	objects@domain	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 42710	42710	engine	objects@domain	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
-42601	42P01	engine	objects@domain	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
-42601	42P01	engine	objects@domain	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+42P01	42P01	engine	objects@domain	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+42P01	42P01	engine	objects@domain	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42P01	42P01	engine	objects@domain	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 42P01	42P01	engine	objects@domain	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 42P01	42P01	engine	objects@domain	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
@@ -9353,3 +9353,32 @@ ok:a1ed6d247224	ok:a1ed6d247224	engine	one_table@missing	pg18/notnull_alter_cons
 42P17	42P17	engine	objects@partitioned	pg18/notnull_attach	CREATE TABLE pt2 (b int NOT NULL, a int NOT NULL NO INHERIT, d int); ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)
 42P17	42P17	engine	objects@partitioned	pg18/notnull_attach	CREATE TABLE pt2 (b int NOT NULL, a int, d int); ALTER TABLE pt2 ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)
 ok:1e9cbb7654ad	ok:1e9cbb7654ad	engine	one_table@column	pg18/outer_offset_with_ties	CREATE VIEW v_ties AS (SELECT a FROM a ORDER BY a FETCH FIRST 1 ROW WITH TIES) OFFSET 1
+ok:c88ed92f70f6	ok:c88ed92f70f6	engine	one_table@missing	pg18/temporal_key	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS))
+ok:8455252d0489	ok:8455252d0489	engine	one_table@missing	pg18/temporal_key	CREATE TABLE tp (id int4range, valid_at datemultirange, x int, CONSTRAINT k UNIQUE NULLS NOT DISTINCT (id, valid_at WITHOUT OVERLAPS) INCLUDE (x) DEFERRABLE INITIALLY DEFERRED)
+ok:6dc352ec303b	ok:6dc352ec303b	engine	one_table@missing	pg18/temporal_key	CREATE DOMAIN dr AS daterange; CREATE TABLE tp (id int4range, valid_at dr, UNIQUE (id, valid_at WITHOUT OVERLAPS))
+42704	42704	engine	one_table@missing	pg18/temporal_key	CREATE TABLE tp (id int, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS))
+42704	42704	engine	one_table@missing	pg18/temporal_key	CREATE TABLE tp (id point, valid_at daterange, UNIQUE (id, valid_at WITHOUT OVERLAPS))
+42601	42601	engine	one_table@missing	pg18/temporal_key	CREATE TABLE tp (valid_at daterange, PRIMARY KEY (valid_at WITHOUT OVERLAPS))
+42804	42804	engine	one_table@missing	pg18/temporal_key	CREATE TABLE tp (id int4range, valid_at int, UNIQUE (id, valid_at WITHOUT OVERLAPS))
+42701	42701	engine	one_table@missing	pg18/temporal_key	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at, valid_at WITHOUT OVERLAPS))
+42703	42703	engine	one_table@missing	pg18/temporal_key	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, nope WITHOUT OVERLAPS))
+42804	42804	engine	one_table@missing	pg18/temporal_key_alter_type	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); ALTER TABLE tp ALTER COLUMN valid_at TYPE int USING 1
+ok:fcd47565922b	ok:fcd47565922b	engine	one_table@missing	pg18/temporal_key_alter_type	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); ALTER TABLE tp ALTER COLUMN valid_at TYPE datemultirange USING datemultirange(valid_at)
+ok:c88ed92f70f6	ok:c88ed92f70f6	engine	one_table@missing	pg18/temporal_key_replace	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at)); ALTER TABLE tp DROP CONSTRAINT tp_pkey, ADD PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)
+ok:ca8572e2c22f	ok:ca8572e2c22f	engine	one_table@missing	pg18/temporal_key_like	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE lp (LIKE tp INCLUDING ALL)
+ok:90763093db68	ok:90763093db68	engine	one_table@missing	pg18/temporal_key_partition	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)) PARTITION BY LIST (id); CREATE TABLE tp1 PARTITION OF tp FOR VALUES IN ('[1,2)')
+0A000	0A000	engine	one_table@missing	pg18/temporal_key_partition	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)) PARTITION BY RANGE (valid_at)
+ok:25d82187d6cf	ok:25d82187d6cf	engine	one_table@missing	pg18/temporal_fk	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp)
+ok:ca8d0f7e0671	ok:ca8d0f7e0671	engine	one_table@missing	pg18/temporal_fk	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange); ALTER TABLE rp ADD CONSTRAINT rp_fk FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp (id, PERIOD valid_at) NOT ENFORCED
+ok:b11326bc345c	ok:b11326bc345c	engine	one_table@missing	pg18/temporal_fk	CREATE TABLE sp (id int4range, valid_at daterange, parent_id int4range, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS), FOREIGN KEY (parent_id, PERIOD valid_at) REFERENCES sp (id, PERIOD valid_at))
+42830	42830	engine	one_table@missing	pg18/temporal_fk	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, valid_at) REFERENCES tp)
+42830	42830	engine	one_table@missing	pg18/temporal_fk	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp (id, valid_at))
+0A000	0A000	engine	one_table@missing	pg18/temporal_fk	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp ON DELETE CASCADE)
+42804	42804	engine	one_table@missing	pg18/temporal_fk	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id int8range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp)
+42830	42830	engine	one_table@missing	pg18/temporal_fk	CREATE TABLE tp (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); ALTER TABLE tp DROP CONSTRAINT tp_pkey; CREATE TABLE rp (id int4range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp (id, PERIOD valid_at))
+42804	42804	engine	one_table@missing	pg18/temporal_fk	CREATE EXTENSION btree_gist; CREATE TABLE tp (id int, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)); CREATE TABLE rp (id bigint, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES tp)
+ok:01d364b34059	ok:01d364b34059	engine	one_table@missing	pg18/fk_polymorphic_equality	CREATE TYPE e AS ENUM ('a'); CREATE TABLE tp (a e UNIQUE, b int[] UNIQUE, c int4range UNIQUE); CREATE TABLE rp (a e REFERENCES tp (a), b int[] REFERENCES tp (b), c int4range REFERENCES tp (c))
+ok:bba4e9029de8	ok:bba4e9029de8	engine	one_table@column	pg18/temporal_key_alter	ALTER TABLE a ADD COLUMN r daterange, ADD COLUMN s int4range; ALTER TABLE a ADD UNIQUE (s, r WITHOUT OVERLAPS)
+42704	42704	engine	one_table@column	pg18/temporal_key_alter	ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD PRIMARY KEY (b, r WITHOUT OVERLAPS)
+42704	42704	engine	one_table@column	pg18/temporal_key_alter	ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD UNIQUE (a, r WITHOUT OVERLAPS)
+42830	42830	engine	objects@fk	pg18/temporal_fk	ALTER TABLE a ADD FOREIGN KEY (a, PERIOD b) REFERENCES p (b, PERIOD d)

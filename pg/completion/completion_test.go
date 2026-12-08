@@ -869,3 +869,33 @@ func TestCompleteReturningOldNewColumns(t *testing.T) {
 		}
 	}
 }
+
+func TestCompleteTemporalConstraints(t *testing.T) {
+	for _, tc := range []struct {
+		sql  string
+		want []string
+	}{
+		{"ALTER TABLE t ADD UNIQUE (a ", []string{"WITHOUT"}},
+		{"ALTER TABLE t ADD PRIMARY KEY (a, b ", []string{"WITHOUT"}},
+		{"CREATE TABLE t (a int, b daterange, PRIMARY KEY (a, b ", []string{"WITHOUT"}},
+		{"ALTER TABLE t ADD UNIQUE (a, b WITHOUT ", []string{"OVERLAPS"}},
+		{"ALTER TABLE t ADD FOREIGN KEY (a, ", []string{"PERIOD"}},
+		{"ALTER TABLE t ADD CONSTRAINT c FOREIGN KEY (a, PERIOD b) REFERENCES p (a, ", []string{"PERIOD"}},
+		{"CREATE TABLE t (a int, b daterange, FOREIGN KEY (a, ", []string{"PERIOD"}},
+	} {
+		candidates := Complete(tc.sql, len(tc.sql), nil)
+		for _, want := range tc.want {
+			if !hasCandidate(candidates, want, CandidateKeyword) {
+				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
+			}
+		}
+	}
+	// WITHOUT ends a key's columns; it starts none.
+	for _, sql := range []string{"ALTER TABLE t ADD UNIQUE (", "ALTER TABLE t ADD FOREIGN KEY ("} {
+		for _, unwanted := range []string{"WITHOUT", "PERIOD"} {
+			if hasCandidate(Complete(sql, len(sql), nil), unwanted, CandidateKeyword) {
+				t.Errorf("Complete(%q) offers %s", sql, unwanted)
+			}
+		}
+	}
+}

@@ -33,7 +33,11 @@ import (
 //     PostgreSQL 18's vacuum_relation reads a relation_expr (gram.y:12021 at
 //     REL_18_7) where 17's read a qualified_name;
 //   - ALTER DEFAULT PRIVILEGES ... ON LARGE OBJECTS (defacl_privilege_target,
-//     gram.y:8176 at REL_18_7).
+//     gram.y:8176 at REL_18_7);
+//   - a key's WITHOUT OVERLAPS (opt_without_overlaps, gram.y:4411 at
+//     REL_18_7), which 17's grammar stops at, and a foreign key's PERIOD
+//     (optionalPeriodName, gram.y:4426), which 17 reads as a column's name
+//     and stops at the name after it.
 //
 // PostgreSQL 17 takes one form 18 refuses, an operator class item's RECHECK,
 // which parseSQL reads by the release's grammar.
@@ -66,6 +70,12 @@ func refusePG18Syntax(stmt nodes.Node) error {
 			return false
 		case *nodes.Constraint:
 			switch {
+			case n.WithoutOverlaps:
+				refusal = pg17SyntaxError("WITHOUT")
+			case n.FkWithPeriod:
+				refusal = pg17SyntaxError(periodColumnToken(n.FkAttrs))
+			case n.PkWithPeriod:
+				refusal = pg17SyntaxError(periodColumnToken(n.PkAttrs))
 			case enforcedWritten(n):
 				refusal = enforcedSyntaxError()
 			case n.Contype == nodes.CONSTR_GENERATED && n.GeneratedKind == 'v':
@@ -127,6 +137,16 @@ func refuseExtendedVacuumRelation(stmt *nodes.VacuumStmt) error {
 		return &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("syntax error at or near %q", near)}
 	}
 	return nil
+}
+
+// periodColumnToken is the token PostgreSQL 17 refuses after a foreign key's
+// PERIOD: the period's column, the last of the list, as an identifier writes
+// it.
+func periodColumnToken(cols *nodes.List) string {
+	if cols == nil || len(cols.Items) == 0 {
+		return "PERIOD"
+	}
+	return quoteIdentifier(stringVal(cols.Items[len(cols.Items)-1]))
 }
 
 // enforcedWritten reports whether con, or the column constraint list item it

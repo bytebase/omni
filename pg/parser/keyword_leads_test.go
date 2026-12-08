@@ -82,12 +82,14 @@ func TestClauseLeadPredicates(t *testing.T) {
 		"SELECT * FROM JSON_TABLE('[]', '$' COLUMNS (nested int))",
 		"SELECT count(*) OVER (ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)",
 		"SELECT count(*) OVER (ROWS current PRECEDING)",
+		"ALTER TABLE t ADD FOREIGN KEY (a, PERIOD b) REFERENCES p (a, PERIOD b)",
+		"ALTER TABLE t ADD FOREIGN KEY (a, period) REFERENCES p (a, period, PERIOD b)",
 	} {
 		if _, err := Parse(sql); err != nil {
 			t.Errorf("Parse(%q): %v", sql, err)
 		}
 	}
-	for _, sql := range []string{"SELECT JSON_SERIALIZE(a FORMAT)", "SELECT * FROM ROWS FROM f(1)"} {
+	for _, sql := range []string{"SELECT JSON_SERIALIZE(a FORMAT)", "SELECT * FROM ROWS FROM f(1)", "ALTER TABLE t ADD FOREIGN KEY (a, PERIOD 1) REFERENCES p"} {
 		if _, err := Parse(sql); err == nil {
 			t.Errorf("Parse(%q) accepted", sql)
 		}

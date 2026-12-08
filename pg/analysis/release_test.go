@@ -22,11 +22,13 @@ const (
 var pg18Forms = []struct {
 	name string
 	sdl  string
-	// columns, checks and function are what the synced public.t (a integer)
-	// and its schema gain.
-	columns  []*metadata.ColumnMetadata
-	checks   []*metadata.CheckConstraintMetadata
-	function *metadata.FunctionMetadata
+	// columns, checks, indexes, foreignKeys and function are what the synced
+	// public.t (a integer) and its schema gain.
+	columns     []*metadata.ColumnMetadata
+	checks      []*metadata.CheckConstraintMetadata
+	indexes     []*metadata.IndexMetadata
+	foreignKeys []*metadata.ForeignKeyMetadata
+	function    *metadata.FunctionMetadata
 	// want is in the migration to the form from public.t (a integer).
 	want string
 }{
@@ -56,7 +58,37 @@ var pg18Forms = []struct {
 			Definition: "CREATE OR REPLACE FUNCTION public.bump()\n RETURNS SETOF integer\n LANGUAGE sql\nAS $function$UPDATE public.t SET a = a + 1 RETURNING WITH (OLD AS o) o.a$function$\n"},
 		want: "RETURNING WITH (OLD AS o) o.a",
 	},
+	{
+		name:    "temporal key",
+		sdl:     "CREATE TABLE public.t (a integer, id int4range NOT NULL, valid_at daterange NOT NULL, CONSTRAINT t_pkey PRIMARY KEY (id, valid_at WITHOUT OVERLAPS));",
+		columns: temporalColumns,
+		indexes: []*metadata.IndexMetadata{temporalKey},
+		want:    "PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)",
+	},
+	{
+		// The metadata has no field for PERIOD; the migration infers it from
+		// the temporal key the foreign key references.
+		name: "foreign key using PERIOD",
+		sdl: "CREATE TABLE public.t (a integer, id int4range NOT NULL, valid_at daterange NOT NULL, parent int4range, CONSTRAINT t_pkey PRIMARY KEY (id, valid_at WITHOUT OVERLAPS), " +
+			"CONSTRAINT t_parent FOREIGN KEY (parent, PERIOD valid_at) REFERENCES public.t (id, PERIOD valid_at));",
+		columns: append(temporalColumns[:2:2], &metadata.ColumnMetadata{Name: "parent", Type: "int4range", Nullable: true, Position: 4}),
+		indexes: []*metadata.IndexMetadata{temporalKey},
+		foreignKeys: []*metadata.ForeignKeyMetadata{{Name: "t_parent", Columns: []string{"parent", "valid_at"}, ReferencedSchema: "public", ReferencedTable: "t",
+			ReferencedColumns: []string{"id", "valid_at"}, OnDelete: "NO ACTION", OnUpdate: "NO ACTION", MatchType: "SIMPLE"}},
+		want: "FOREIGN KEY (parent, PERIOD valid_at) REFERENCES public.t (id, PERIOD valid_at)",
+	},
 }
+
+// temporalColumns and temporalKey are a temporal key's columns and its
+// index as pg/driver syncs them from PostgreSQL 18: a unique GiST index.
+var (
+	temporalColumns = []*metadata.ColumnMetadata{
+		{Name: "id", Type: "int4range", Nullable: false, Position: 2},
+		{Name: "valid_at", Type: "daterange", Nullable: false, Position: 3},
+	}
+	temporalKey = &metadata.IndexMetadata{Name: "t_pkey", Type: "gist", Primary: true, Unique: true, IsConstraint: true,
+		Expressions: []string{"id", "valid_at"}, Definition: "CREATE UNIQUE INDEX t_pkey ON public.t USING gist (id, valid_at)"}
+)
 
 // pg18FormSchema is the synced public.t (a integer) with columns and checks
 // added, in a schema with function when it is not nil.
@@ -130,6 +162,8 @@ func TestPGMetadataMigrationEngineVersion(t *testing.T) {
 	from := pg18FormSchema(nil, nil, nil)
 	for _, form := range pg18Forms {
 		to := pg18FormSchema(form.columns, form.checks, form.function)
+		to.Metadata.Schemas[0].Tables[0].Indexes = form.indexes
+		to.Metadata.Schemas[0].Tables[0].ForeignKeys = form.foreignKeys
 		for _, version := range []string{pg18Version, ""} {
 			migration, err := Engine.MetadataMigration(context.Background(), analysis.MetadataMigrationRequest{From: from, To: to, EngineVersion: version})
 			if err != nil || !strings.Contains(migration, form.want) {

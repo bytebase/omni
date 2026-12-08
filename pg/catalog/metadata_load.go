@@ -1700,7 +1700,7 @@ func matViewStmt(schema, name string, sel *nodes.SelectStmt) *nodes.CreateTableA
 }
 
 func metadataKeyConstraint(idx *metadata.IndexMetadata) ConstraintDef {
-	def := ConstraintDef{Name: idx.GetName(), Type: ConstraintUnique, Deferrable: idx.GetDeferrable(), Deferred: idx.GetInitiallyDeferred()}
+	def := ConstraintDef{Name: idx.GetName(), Type: ConstraintUnique, Deferrable: idx.GetDeferrable(), Deferred: idx.GetInitiallyDeferred(), WithoutOverlaps: metadataTemporalKey(idx)}
 	if idx.GetPrimary() {
 		def.Type = ConstraintPK
 	}

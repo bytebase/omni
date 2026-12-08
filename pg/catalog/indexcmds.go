@@ -553,7 +553,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 }
 
 // createIndexInternal creates an index internally (shared by CreateIndex and constraint auto-creation).
-func (c *Catalog) createIndexInternal(schema *Schema, rel *Relation, name string, attnums []int16, nKeyCols int, isUnique, isPrimary bool, constraintOID uint32) *Index {
+func (c *Catalog) createIndexInternal(schema *Schema, rel *Relation, name string, attnums []int16, nKeyCols int, accessMethod string, isUnique, isPrimary bool, constraintOID uint32) *Index {
 	if nKeyCols <= 0 || nKeyCols > len(attnums) {
 		nKeyCols = len(attnums)
 	}
@@ -578,7 +578,7 @@ func (c *Catalog) createIndexInternal(schema *Schema, rel *Relation, name string
 		IsUnique:      isUnique,
 		IsPrimary:     isPrimary,
 		ConstraintOID: constraintOID,
-		AccessMethod:  "btree",
+		AccessMethod:  accessMethod,
 		OwnerName:     rel.OwnerName,
 		NKeyColumns:   nKeyCols,
 		IndOption:     indOption,
