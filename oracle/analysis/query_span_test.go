@@ -119,7 +119,7 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 	}, span.Results)
 
 	span = resolve(t, "SELECT H FROM T")
-	require.Equal(t, []QuerySpanResult{{Name: "H", SourceColumns: column("DB", "T", "H")}}, span.Results)
+	require.Equal(t, []QuerySpanResult{{Name: "H", SourceColumns: column("DB", "T", "H"), IsPlainField: true}}, span.Results)
 
 	span = resolve(t, "SELECT S FROM V")
 	require.Equal(t, "S", span.Results[0].Name)
@@ -156,7 +156,7 @@ func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 	span = resolve(t, "WITH AV ANALYTIC VIEW AS(USING V) SELECT A FROM AV")
 	require.Equal(t, ColumnSet{{Database: "DB", Table: "V"}: true}, span.SourceColumns)
 	require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true}, span.TablesBehindViews)
-	require.Equal(t, []QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A")}}, span.Results)
+	require.Equal(t, []QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true}}, span.Results)
 
 	// ADD MEASURES adds a column to the derived view, beside the base's, and
 	// keeps the base view's qualifier when no alias renames it.
@@ -189,7 +189,7 @@ func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 	// USING names a persistent analytic view in the schema, never a CTE of the
 	// same name.
 	span = resolve(t, "WITH V AS (SELECT 1 AS X FROM T) SELECT A FROM ANALYTIC VIEW(USING V)")
-	require.Equal(t, []QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A")}}, span.Results)
+	require.Equal(t, []QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true}}, span.Results)
 
 	span = resolve(t, "WITH NOPE AS (SELECT 1 AS X FROM T) SELECT X FROM NOPE WHERE EXISTS (SELECT 1 FROM ANALYTIC VIEW(USING NOPE))")
 	require.NotNil(t, span.NotFoundError)
@@ -202,7 +202,7 @@ func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 	require.Empty(t, span.Results)
 
 	span = resolve(t, "SELECT S FROM ANALYTIC VIEW(USING AV_COLS)")
-	require.Equal(t, []QuerySpanResult{{Name: "S", SourceColumns: column("DB", "AV_COLS", "S")}}, span.Results)
+	require.Equal(t, []QuerySpanResult{{Name: "S", SourceColumns: column("DB", "AV_COLS", "S"), IsPlainField: true}}, span.Results)
 
 	// USING DUAL names a persistent analytic view rather than the pseudo-table.
 	span = resolve(t, "SELECT * FROM ANALYTIC VIEW(USING DUAL)")
@@ -218,7 +218,7 @@ func TestResolveQuerySpanDatabaseLink(t *testing.T) {
 	// What the remote view reads is named through the link too.
 	require.Equal(t, ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RV"}: true}, span.SourceColumns)
 	require.Equal(t, ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RT"}: true}, span.TablesBehindViews)
-	require.Equal(t, []QuerySpanResult{{Name: "X", SourceColumns: column("R", "RT", "X")}}, span.Results)
+	require.Equal(t, []QuerySpanResult{{Name: "X", SourceColumns: column("R", "RT", "X"), IsPlainField: true}}, span.Results)
 
 	span = resolve(t, "SELECT * FROM T@NOWHERE")
 	require.Equal(t, ColumnSet{{Server: "NOWHERE", Table: "T"}: true}, span.SourceColumns)
@@ -273,7 +273,7 @@ func TestResolveQuerySpanSynonym(t *testing.T) {
 		span := resolve(statement)
 		require.Nil(t, span.NotFoundError, statement)
 		require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true}, span.SourceColumns, statement)
-		require.Equal(t, []QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A")}}, span.Results, statement)
+		require.Equal(t, []QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true}}, span.Results, statement)
 	}
 
 	span := resolve("SELECT S FROM SV")
@@ -286,7 +286,7 @@ func TestResolveQuerySpanSynonym(t *testing.T) {
 
 	span = resolve("SELECT X FROM REMOTE")
 	require.Equal(t, ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RT"}: true}, span.SourceColumns)
-	require.Equal(t, []QuerySpanResult{{Name: "X", SourceColumns: column("R", "RT", "X")}}, span.Results)
+	require.Equal(t, []QuerySpanResult{{Name: "X", SourceColumns: column("R", "RT", "X"), IsPlainField: true}}, span.Results)
 
 	// A statement that writes through a synonym over a link keeps its target.
 	span = resolve("UPDATE REMOTE SET X = 1")
@@ -313,6 +313,9 @@ func TestResolveQuerySpanJoinedColumn(t *testing.T) {
 		{Database: "DB", Table: "T", Column: "B"}: true,
 	}, span.Results[0].SourceColumns)
 	require.Equal(t, column("DB", "T", "B"), span.Results[1].SourceColumns)
+
+	span = resolve(t, "SELECT A FROM T JOIN (SELECT B + 1 AS A FROM T) X USING (A)")
+	require.False(t, span.Results[0].IsPlainField)
 
 	span = resolve(t, "SELECT A FROM (SELECT B AS A FROM T) X NATURAL JOIN T")
 	require.Equal(t, ColumnSet{

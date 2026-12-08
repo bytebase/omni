@@ -211,29 +211,29 @@ func TestOracleCTEScopeAndSetOperations(t *testing.T) {
 				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "A"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
-				})},
+				}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "cte name shadows physical table",
 			statement: "WITH T AS (SELECT C FROM T2) SELECT * FROM T",
 			want: []QuerySpanResult{
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "nested cte name shadows outer cte",
 			statement: "WITH C AS (WITH C AS (SELECT C FROM T2) SELECT C FROM C) SELECT * FROM C",
 			want: []QuerySpanResult{
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "multiple ctes join",
 			statement: "WITH C1 AS (SELECT A FROM T), C2 AS (SELECT C FROM T2) SELECT C1.A, C2.C FROM C1 JOIN C2 ON C1.A = C2.C",
 			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
+				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
+				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
 			},
 		},
 		{
@@ -243,7 +243,7 @@ func TestOracleCTEScopeAndSetOperations(t *testing.T) {
 				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "A"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
-				})},
+				}), IsPlainField: true},
 			},
 		},
 		{
@@ -253,7 +253,7 @@ func TestOracleCTEScopeAndSetOperations(t *testing.T) {
 				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "A"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
-				})},
+				}), IsPlainField: true},
 			},
 		},
 		{
@@ -263,7 +263,7 @@ func TestOracleCTEScopeAndSetOperations(t *testing.T) {
 				{Name: "X", SourceColumns: columnSetFromList([]ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "A"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
-				})},
+				}), IsPlainField: true},
 			},
 		},
 	}
@@ -387,7 +387,7 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 			name:      "pivot typed output",
 			statement: "SELECT * FROM (SELECT A, B FROM T) PIVOT (COUNT(*) AS CNT FOR B IN (1 AS ONE, 2 AS TWO))",
 			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
 				{Name: "ONE_CNT", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
 				{Name: "TWO_CNT", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
 			},
@@ -396,7 +396,7 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 			name:      "pivot trailing alias qualifies references",
 			statement: "SELECT P.A, P.ONE_CNT FROM (SELECT A, B FROM T) PIVOT (COUNT(*) AS CNT FOR B IN (1 AS ONE, 2 AS TWO)) P ORDER BY P.A",
 			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
 				{Name: "ONE_CNT", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
 			},
 		},
@@ -407,7 +407,7 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "C"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
-				})},
+				}), IsPlainField: true},
 			},
 		},
 		{
@@ -426,21 +426,21 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 			statement: "SELECT P.ONE_CNT, T2.C FROM (SELECT A, B FROM T) PIVOT (COUNT(*) AS CNT FOR B IN (1 AS ONE)) P JOIN T2 ON P.A = T2.C",
 			want: []QuerySpanResult{
 				{Name: "ONE_CNT", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "pivot explicit projection",
 			statement: "SELECT A FROM (SELECT A, B FROM T) PIVOT (COUNT(*) AS CNT FOR B IN (1 AS ONE, 2 AS TWO))",
 			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "pivot aggregate input is consumed",
 			statement: "SELECT * FROM (SELECT A, B, C FROM T) PIVOT (SUM(C) AS S FOR B IN (1 AS ONE))",
 			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
 				{Name: "ONE_S", SourceColumns: columnSetFromList([]ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "B"},
 					{Database: "PUBLIC", Table: "T", Column: "C"},
@@ -451,7 +451,7 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 			name:      "pivot aggregate projected alias input is consumed",
 			statement: "SELECT * FROM (SELECT A, B, C AS D FROM T) PIVOT (SUM(D) AS S FOR B IN (1 AS ONE))",
 			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
 				{Name: "ONE_S", SourceColumns: columnSetFromList([]ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "B"},
 					{Database: "PUBLIC", Table: "T", Column: "C"},
@@ -463,7 +463,7 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 			statement: "SELECT * FROM (SELECT A, B, C FROM T) UNPIVOT (VAL FOR COL IN (B AS 'B', C AS 'C'))",
 			want: []QuerySpanResult{
 				// Oracle puts the FOR column before the measure.
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
 				{Name: "COL", SourceColumns: columnSetFromList(nil)},
 				{Name: "VAL", SourceColumns: columnSetFromList([]ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "B"},
@@ -603,7 +603,7 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
   DEFINE B AS B.PRICE > A.PRICE
 ) MR`,
 			want: []QuerySpanResult{
-				{Name: "PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
+				{Name: "PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}}), IsPlainField: true},
 			},
 		},
 	}
