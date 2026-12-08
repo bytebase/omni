@@ -176,14 +176,10 @@ func columnAddOps(to *Catalog, tableName, schemaName, relName string, col Column
 		}
 		ddl += " " + formatColumnNotNullClause(to, toRel, c)
 	}
-	if c.Generated == 's' {
-		// Generated stored column — use GENERATED ALWAYS AS syntax, not DEFAULT.
-		expr := c.GenerationExpr
-		if expr == "" {
-			expr = c.Default // catalog sometimes stores it in Default
-		}
-		if expr != "" {
-			ddl += " GENERATED ALWAYS AS (" + expr + ") STORED"
+	if c.Generated != 0 {
+		// A generated column takes GENERATED ALWAYS AS, not DEFAULT.
+		if clause := generatedColumnClause(c); clause != "" {
+			ddl += " " + clause
 		}
 	} else if c.Identity != 0 {
 		var toRel *Relation
@@ -209,6 +205,52 @@ func columnAddOps(to *Catalog, tableName, schemaName, relName string, col Column
 	}}
 }
 
+// generatedColumnRebuilt reports whether a column becomes to only by being
+// dropped and added again. PostgreSQL alters no column into a generated one,
+// nor one kind into the other, and out of being generated only by DROP
+// EXPRESSION, which a VIRTUAL column refuses.
+func generatedColumnRebuilt(from, to *Column) bool {
+	return from.Generated != to.Generated && (from.Generated != 's' || to.Generated != 0)
+}
+
+// virtualExpressionChanges reports whether a VIRTUAL column of the table takes
+// a new expression from from to to.
+func virtualExpressionChanges(from, to *Relation) bool {
+	if from == nil || to == nil {
+		return false
+	}
+	for _, fromCol := range from.Columns {
+		if idx, ok := to.colByName[fromCol.Name]; ok {
+			toCol := to.Columns[idx]
+			if fromCol.Generated == 'v' && toCol.Generated == 'v' && fromCol.GenerationExpr != toCol.GenerationExpr {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// generatedColumnClause writes a generated column's GENERATED ALWAYS AS clause
+// with the kind PostgreSQL stores, STORED or VIRTUAL (PostgreSQL 18), or ""
+// for a column with no generation expression.
+func generatedColumnClause(col *Column) string {
+	if col.Generated == 0 {
+		return ""
+	}
+	expr := col.GenerationExpr
+	if expr == "" {
+		expr = col.Default // catalog sometimes stores it in Default
+	}
+	if expr == "" {
+		return ""
+	}
+	kind := "STORED"
+	if col.Generated == 'v' {
+		kind = "VIRTUAL"
+	}
+	return "GENERATED ALWAYS AS (" + expr + ") " + kind
+}
+
 // columnModifyOps generates ALTER TABLE … ALTER COLUMN statements for a
 // modified column. Multiple property changes on the same column produce
 // multiple ALTER statements; when a type change is combined with an existing
@@ -227,6 +269,13 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	var ops []MigrationOp
 
 	colRef := fmt.Sprintf("%s %s ALTER COLUMN %s", alterStmt, tableName, quoteIdentifier(newCol.Name))
+
+	// A column rebuilt for its generation is dropped and added again, with
+	// what depends on it, by wrapModifiedCollationDependents.
+	if generatedColumnRebuilt(oldCol, newCol) {
+		return nil
+	}
+	generatedChanged := oldCol.Generated != newCol.Generated
 
 	addingIdentity := oldCol.Identity == 0 && newCol.Identity != 0
 	droppingIdentity := oldCol.Identity != 0 && newCol.Identity == 0
@@ -249,12 +298,19 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 
 	// When type changes, find CHECK constraints on the table that reference
 	// the column. PG requires dropping CHECK constraints before ALTER TYPE.
+	// While a VIRTUAL column of the table takes a new expression, the table's
+	// own CHECK constraints are wrapModifiedCollationDependents', which drops
+	// them before every column change and adds them after SET EXPRESSION.
+	virtualExpressionChanged := virtualExpressionChanges(fromRel, toRel)
 	var checkConstraints []*Constraint
 	if typeChanged {
 		fromRel := from.GetRelation(schemaName, relName)
 		if fromRel != nil {
 			for _, con := range from.ConstraintsOf(fromRel.OID) {
 				if con.Type != ConstraintCheck || skipCheckNames[con.Name] {
+					continue
+				}
+				if virtualExpressionChanged && con.ConIsLocal && con.ConInhCount == 0 {
 					continue
 				}
 				// Check if the constraint expression references this column name.
@@ -365,7 +421,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				Transactional: true,
 			})
 		}
-	} else if !needDefaultSandwich && !typeChanged && !addingIdentity && !droppingIdentity {
+	} else if !needDefaultSandwich && !typeChanged && !addingIdentity && !droppingIdentity && oldCol.Generated == 0 && newCol.Generated == 0 {
 		// --- Default change (without type change) ---
 		// Skip default changes when identity is being added or dropped, because
 		// identity manages its own sequence-based default automatically.
@@ -378,6 +434,35 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				Transactional: true,
 			})
 		} else if newCol.HasDefault && newCol.Default != "" && (oldCol.Default != newCol.Default || !oldCol.HasDefault) {
+			ops = append(ops, MigrationOp{
+				Type:          OpAlterColumn,
+				SchemaName:    schemaName,
+				ObjectName:    relName,
+				SQL:           fmt.Sprintf("%s SET DEFAULT %s", defaultRef, newCol.Default),
+				Transactional: true,
+			})
+		}
+	}
+
+	// --- Generation expression: a new one, or a STORED column made plain ---
+	switch {
+	case oldCol.Generated != 0 && oldCol.Generated == newCol.Generated && oldCol.GenerationExpr != newCol.GenerationExpr:
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterColumn,
+			SchemaName:    schemaName,
+			ObjectName:    relName,
+			SQL:           fmt.Sprintf("%s SET EXPRESSION AS (%s)", colRef, newCol.GenerationExpr),
+			Transactional: true,
+		})
+	case generatedChanged:
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterColumn,
+			SchemaName:    schemaName,
+			ObjectName:    relName,
+			SQL:           fmt.Sprintf("%s DROP EXPRESSION", colRef),
+			Transactional: true,
+		})
+		if newCol.HasDefault && newCol.Default != "" {
 			ops = append(ops, MigrationOp{
 				Type:          OpAlterColumn,
 				SchemaName:    schemaName,

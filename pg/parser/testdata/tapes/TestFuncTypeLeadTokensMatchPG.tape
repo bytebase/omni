@@ -12354,6 +12354,15 @@
 > begin
 < ok
 > exec
+| CREATE FUNCTION __omni_probe(dummy_name virtual) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
+< error
+| 42704 type virtual does not exist
+| position: 41
+> rollback
+< ok
+> begin
+< ok
+> exec
 | CREATE FUNCTION __omni_probe(dummy_name volatile) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type volatile does not exist

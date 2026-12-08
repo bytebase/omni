@@ -927,7 +927,7 @@ func (c *Catalog) cascadeDropCollation(schema *Schema, name string, collOID uint
 		}
 		for _, col := range rel.Columns {
 			if col.AttNum == int16(dep.ObjSubID) {
-				if col.UserCollationOID == collOID || col.Generated == 's' {
+				if col.UserCollationOID == collOID || col.Generated != 0 {
 					ct := colTarget{relOID: rel.OID, colName: col.Name}
 					if !seenCol[ct] {
 						seenCol[ct] = true

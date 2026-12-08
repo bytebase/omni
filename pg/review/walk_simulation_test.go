@@ -43,13 +43,14 @@ func TestWalkSimulation(t *testing.T) {
 		// (from 0.909 and 0.9068): it added the statements 18's grammar
 		// takes that omni's parser does not read yet (NOT NULL table
 		// constraints, ALTER CONSTRAINT [NO] INHERIT, WITHOUT OVERLAPS,
-		// PERIOD, virtual generated columns), whose syntax finding counts as
-		// a miss, and the generator's shortest carrier of a table constraint
-		// moved from CHECK(a), which the walk judges, to NOT NULL a. The PRs
-		// that close those PostgreSQL 18 families raise the floors again;
-		// [NOT] ENFORCED raised them to 0.8923 and 0.8919.
-		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 0.8923},
-		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), 0.8919},
+		// PERIOD), whose syntax finding counts as a miss, and the
+		// generator's shortest carrier of a table constraint moved from
+		// CHECK(a), which the walk judges, to NOT NULL a. The PRs that close
+		// those PostgreSQL 18 families raise the floors again; [NOT]
+		// ENFORCED raised them to 0.8923 and 0.8919, and virtual generated
+		// columns to 0.8945 and 0.893.
+		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 0.8945},
+		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), 0.893},
 		// The view queries the walk misses are what pg/catalog refuses with a
 		// code catalogCodes leaves out: a missing type, function, tablesample
 		// method or schema, and a coercion a cast could allow.

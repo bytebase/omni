@@ -23,7 +23,7 @@ type ColumnDef struct {
 	Default          string               // opaque expression; empty = no default
 	RawDefault       nodes.Node           // raw AST node for default expression (for analysis)
 	IsSerial         byte                 // 0=none, 2=smallserial, 4=serial, 8=bigserial
-	Generated        byte                 // 's' = stored generated, 0 = none
+	Generated        byte                 // attgenerated: 's' = STORED, 'v' = VIRTUAL (PostgreSQL 18), 0 = none
 	GenerationExpr   string               // expression text for generated column
 	RawGenExpr       nodes.Node           // raw AST node for generated expression (for analysis)
 	Identity         byte                 // 'a' = ALWAYS, 'd' = BY DEFAULT, 0 = none

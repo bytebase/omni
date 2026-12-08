@@ -690,3 +690,29 @@ func TestCompleteConstraintEnforcement(t *testing.T) {
 		}
 	}
 }
+
+// TestCompleteGeneratedColumnKind offers STORED and VIRTUAL after a generated
+// column's expression, where PostgreSQL 18's opt_virtual_or_stored reads
+// either or neither (gram.y:4081), and still offers the ) that ends the
+// table's column list.
+func TestCompleteGeneratedColumnKind(t *testing.T) {
+	for _, tc := range []struct {
+		sql  string
+		want []string
+	}{
+		{"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) ", []string{"STORED", "VIRTUAL", ")"}},
+		{"ALTER TABLE t ADD COLUMN b int GENERATED ALWAYS AS (a + 1) ", []string{"STORED", "VIRTUAL"}},
+	} {
+		candidates := Complete(tc.sql, len(tc.sql), nil)
+		for _, want := range tc.want {
+			if !hasCandidateText(candidates, want) {
+				t.Errorf("%q: no %s candidate", tc.sql, want)
+			}
+		}
+		for _, kw := range []string{"STORED", "VIRTUAL"} {
+			if !hasCandidate(candidates, kw, CandidateKeyword) {
+				t.Errorf("%q: %s is not a keyword candidate", tc.sql, kw)
+			}
+		}
+	}
+}

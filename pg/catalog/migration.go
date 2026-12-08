@@ -3,6 +3,7 @@ package catalog
 import (
 	"container/heap"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -1834,7 +1835,34 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 		}
 	}
 	rebuiltRelOIDs, rebuiltRowTypeOIDs, rebuiltSeqOIDs := rebuiltTables(from, to, ops)
-	if len(modifiedCollOIDs) == 0 && len(collChangedDomainOIDs) == 0 && len(rebuiltRangeOIDs) == 0 && len(rebuiltFuncOIDs) == 0 && len(rebuiltRelOIDs) == 0 {
+	// A column whose generation changes so that only dropping it and adding
+	// it again makes it the target's, keyed by its table's OID in from; and
+	// the tables in from where a VIRTUAL column takes a new expression, which
+	// PostgreSQL 18's SET EXPRESSION refuses while the table has a CHECK
+	// constraint (tablecmds.c:9247 at REL_18_7).
+	generationRebuilt := make(map[uint32]map[string]bool)
+	virtualExpressionRels := make(map[uint32]bool)
+	for _, rel := range slices.Concat(diff.Relations, diff.ForeignTables) {
+		if rel.Action != DiffModify || rel.From == nil || rel.To == nil {
+			continue
+		}
+		for _, col := range rel.Columns {
+			if col.Action != DiffModify || col.From == nil || col.To == nil {
+				continue
+			}
+			switch {
+			case generatedColumnRebuilt(col.From, col.To) && col.From.InhCount == 0:
+				if generationRebuilt[rel.From.OID] == nil {
+					generationRebuilt[rel.From.OID] = make(map[string]bool)
+				}
+				generationRebuilt[rel.From.OID][col.From.Name] = true
+			case col.From.Generated == 'v' && col.To.Generated == 'v' && col.From.GenerationExpr != col.To.GenerationExpr:
+				virtualExpressionRels[rel.From.OID] = true
+			}
+		}
+	}
+	if len(modifiedCollOIDs) == 0 && len(collChangedDomainOIDs) == 0 && len(rebuiltRangeOIDs) == 0 && len(rebuiltFuncOIDs) == 0 && len(rebuiltRelOIDs) == 0 &&
+		len(generationRebuilt) == 0 && len(virtualExpressionRels) == 0 {
 		return ops, nil, nil
 	}
 
@@ -2310,9 +2338,10 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 			}
 		}
 
-		// Constraints on fromRel referencing the generated column.
+		// Constraints on fromRel referencing the generated column. One the
+		// table only inherits goes and comes back with its parent's.
 		for _, con := range from.ConstraintsOf(fromRel.OID) {
-			if con.ConParentID != 0 || con.Type == ConstraintTrigger {
+			if con.ConParentID != 0 || con.Type == ConstraintTrigger || !con.ConIsLocal {
 				continue
 			}
 			refsCol := attnumSliceContains(con.Columns, fromCol.AttNum) ||
@@ -2467,6 +2496,30 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				})
 			}
 		}
+
+		// The privileges granted on toCol: dropping the column took them,
+		// and a grant naming other columns too still holds for those.
+		objName := resolveGrantObjName(to, 'r', toRel.OID)
+		for _, g := range to.grants {
+			if g.ObjType != 'r' || g.ObjOID != toRel.OID || g.FromExtension || !slices.Contains(g.Columns, toCol.Name) {
+				continue
+			}
+			g.Columns = []string{toCol.Name}
+			gsql := formatGrantSQL(g, objName)
+			if !mainGrants[gsql] {
+				mainGrants[gsql] = true
+				mainExtra = append(mainExtra, MigrationOp{
+					Type:          OpGrant,
+					ObjectName:    objName,
+					SQL:           gsql,
+					Transactional: true,
+					Phase:         PhaseMain,
+					ObjType:       'r',
+					ObjOID:        toRel.OID,
+					Priority:      PriorityMetadata,
+				})
+			}
+		}
 	}
 
 	// 2. Detach or rebuild kept table columns and composite attributes.
@@ -2559,7 +2612,8 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				})
 				continue
 			}
-			if !colUsesModColl && !exprUsesModColl && !colUsesRebuiltDom {
+			rebuildGeneration := generationRebuilt[fromRel.OID][fromCol.Name]
+			if !colUsesModColl && !exprUsesModColl && !colUsesRebuiltDom && !rebuildGeneration {
 				continue
 			}
 
@@ -2597,10 +2651,41 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				continue
 			}
 
-			// Stored generated column: drop dependents and column in PhasePre, re-add in PhaseMain.
-			if fromCol.Generated == 's' {
+			// A generated column, or one whose generation changes: drop
+			// dependents and column in PhasePre, re-add in PhaseMain. Neither
+			// a STORED column's expression nor a VIRTUAL one's can be read
+			// across the change.
+			if fromCol.Generated != 0 || rebuildGeneration {
 				extraViewTables[fromRel.OID] = true
 				rebuildGenColDependents(fromRel, fromCol, toRel, toCol)
+				if rebuildGeneration {
+					// The DROP and ADD COLUMN recurse: a descendant that only
+					// inherits the column loses it, and what depends on it there,
+					// and gets it back. One that declares it too keeps it.
+					queue := from.findChildRelations(fromRel.OID)
+					for len(queue) > 0 {
+						child := from.GetRelationByOID(queue[0])
+						queue = queue[1:]
+						if child == nil || child.Schema == nil {
+							continue
+						}
+						ci, ok := child.colByName[fromCol.Name]
+						if !ok || child.Columns[ci].IsLocal {
+							continue
+						}
+						toChild := to.GetRelation(child.Schema.Name, child.Name)
+						if toChild == nil {
+							continue
+						}
+						tci, ok := toChild.colByName[toCol.Name]
+						if !ok {
+							continue
+						}
+						extraViewTables[child.OID] = true
+						rebuildGenColDependents(child, child.Columns[ci], toChild, toChild.Columns[tci])
+						queue = append(queue, from.findChildRelations(child.OID)...)
+					}
+				}
 				colRef := fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s", tableName, quoteIdentifier(fromCol.Name))
 				rebuiltGenColPrefix[colRef] = true
 				// generateColumnDDL names the table as it is quoted for display.
@@ -2738,6 +2823,20 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 						Priority:      PriorityColumn,
 					})
 				}
+			}
+		}
+	}
+
+	// A table's own CHECK constraints are dropped before a VIRTUAL column's
+	// SET EXPRESSION and added again after it. An inherited one can be
+	// dropped only from its parent, and is left to refuse the change.
+	for _, fromRel := range relList {
+		if !virtualExpressionRels[fromRel.OID] {
+			continue
+		}
+		for _, con := range from.ConstraintsOf(fromRel.OID) {
+			if con.Type == ConstraintCheck && con.ConIsLocal && con.ConInhCount == 0 {
+				dropAndRestoreConstraint(con)
 			}
 		}
 	}

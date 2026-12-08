@@ -440,6 +440,18 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		}
 	}
 
+	// A virtual generated column has no stored value to index, in a column
+	// or through an expression or the predicate.
+	if !c.installingSnapshot {
+		exprs := slices.Clone(analyzedExprs)
+		if analyzedWhere != nil {
+			exprs = append(exprs, analyzedWhere)
+		}
+		if err := virtualIndexRefusal(rel, attnums, exprs, stmt.Primary, stmt.Isconstraint); err != nil {
+			return err
+		}
+	}
+
 	// Deparse the WHERE clause analyzed above.
 	whereClause := ""
 	if analyzedWhere != nil {

@@ -159,6 +159,11 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 	} else if existingIdx != nil && existingIdx.NKeyColumns > 0 && existingIdx.NKeyColumns < len(existingIdx.Columns) {
 		includeAttnums = append([]int16(nil), existingIdx.Columns[existingIdx.NKeyColumns:]...)
 	}
+	if existingIdx == nil && !c.installingSnapshot {
+		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), nil, typ == ConstraintPK, true); err != nil {
+			return err
+		}
+	}
 
 	name := def.Name
 	if name != "" {
@@ -494,6 +499,26 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 				def.Name, rel.Columns[localAttnums[i]-1].Name, localName,
 				refRel.Columns[refAttnums[i]-1].Name, refName,
 			))
+		}
+	}
+
+	// The key's actions cannot write a generated referencing column, and
+	// PostgreSQL 18 takes no foreign key on a virtual one.
+	// pg: src/backend/commands/tablecmds.c:10879 (REL_18_7) — ATAddForeignKeyConstraint
+	for _, attnum := range localAttnums {
+		generated := rel.Columns[attnum-1].Generated
+		if generated != 0 {
+			switch def.FKUpdAction {
+			case 'n', 'd', 'c':
+				return &Error{Code: CodeSyntaxError, Message: "invalid ON UPDATE action for foreign key constraint containing generated column"}
+			}
+			switch def.FKDelAction {
+			case 'n', 'd':
+				return &Error{Code: CodeSyntaxError, Message: "invalid ON DELETE action for foreign key constraint containing generated column"}
+			}
+		}
+		if generated == 'v' {
+			return &Error{Code: CodeFeatureNotSupported, Message: "foreign key constraints on virtual generated columns are not supported"}
 		}
 	}
 
@@ -942,6 +967,12 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 			return err
 		}
 		resolvedExclOpOIDs[i] = opOID
+	}
+
+	if !c.installingSnapshot {
+		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), []AnalyzedExpr{analyzedWhere}, false, true); err != nil {
+			return err
+		}
 	}
 
 	name := def.Name

@@ -616,6 +616,17 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		return err
 	}
 
+	// heap_create_with_catalog checks each column's type before it finds the
+	// name taken; a virtual generated column's type is checked further.
+	// pg: src/backend/catalog/heap.c:1479 (REL_18_7) — heap_create_with_catalog
+	for i, cd := range colDefs {
+		if cd.Generated == 'v' && !c.installingSnapshot {
+			if err := c.checkVirtualColumnType(cd.Name, columns[i].TypeOID); err != nil {
+				return err
+			}
+		}
+	}
+
 	// PostgreSQL keeps indexes and sequences in the relation namespace, so a
 	// name one holds is not free. heap_create_with_catalog finds the name
 	// taken only after everything above: CREATE TABLE a(a a) on an index a is
@@ -833,8 +844,8 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			columns[i].HasDefault = true
 			columns[i].Default = cd.Default
 		}
-		if cd.Generated == 's' {
-			columns[i].Generated = 's'
+		if cd.Generated != 0 {
+			columns[i].Generated = cd.Generated
 			columns[i].HasDefault = true
 			columns[i].Default = cd.GenerationExpr
 			columns[i].GenerationExpr = cd.GenerationExpr
@@ -1123,13 +1134,19 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			rte := c.buildRelationRTE(rel)
 			columns[i].Default = c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, false)
 		}
-		if cd.RawGenExpr != nil && columns[i].Generated == 's' {
+		if cd.RawGenExpr != nil && columns[i].Generated != 0 {
 			if rawExprContainsSubLink(cd.RawGenExpr) {
 				rollbackRelation()
 				return &Error{Code: CodeFeatureNotSupported,
 					Message: "cannot use subquery in column generation expression"}
 			}
 			if analyzed, err := c.AnalyzeStandaloneExpr(cd.RawGenExpr, rel); err == nil && analyzed != nil {
+				if columns[i].Generated == 'v' && !c.installingSnapshot {
+					if err := c.checkVirtualGeneratedSecurity(analyzed); err != nil {
+						rollbackRelation()
+						return err
+					}
+				}
 				coerced, cerr := c.coerceToTargetType(analyzed, analyzed.exprType(), columns[i].TypeOID, 'i')
 				if cerr == nil && coerced != nil {
 					analyzed = coerced
@@ -1496,8 +1513,8 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 	}
 
 	// Handle generated column (ColumnDef.Generated field).
-	if cd.Generated == 's' {
-		result.Generated = 's'
+	if cd.Generated != 0 {
+		result.Generated = cd.Generated
 	}
 	if cd.Fdwoptions != nil && len(cd.Fdwoptions.Items) > 0 {
 		fdwOpts, err := applyForeignOptionChanges(nil, cd.Fdwoptions)
@@ -1559,7 +1576,14 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 				result.Identity = con.GeneratedWhen
 				result.IdentityOptions = con.Options
 			case nodes.CONSTR_GENERATED:
-				result.Generated = 's'
+				// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
+				// takes attgenerated from the constraint's generated_kind. A
+				// constraint built with no kind is the STORED one every
+				// release before PostgreSQL 18 meant.
+				result.Generated = con.GeneratedKind
+				if result.Generated == 0 {
+					result.Generated = 's'
+				}
 				if con.RawExpr != nil {
 					result.RawGenExpr = con.RawExpr
 				}
@@ -1799,8 +1823,8 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		}
 
 		// Copy generated column expression if INCLUDING GENERATED or INCLUDING ALL.
-		if opts&tableLikeGenerated != 0 && col.Generated == 's' {
-			cd.Generated = 's'
+		if opts&tableLikeGenerated != 0 && col.Generated != 0 {
+			cd.Generated = col.Generated
 			cd.GenerationExpr = col.GenerationExpr
 		}
 

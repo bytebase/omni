@@ -12689,6 +12689,15 @@
 > begin
 < ok
 > exec
+| SELECT CAST(NULL AS virtual)
+< error
+| 42704 type "virtual" does not exist
+| position: 21
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT CAST(NULL AS volatile)
 < error
 | 42704 type "volatile" does not exist

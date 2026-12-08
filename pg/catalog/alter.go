@@ -1104,7 +1104,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				addedCol.Default = c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, false)
 			}
 		}
-		if colDef.RawGenExpr != nil && colDef.Generated == 's' {
+		if colDef.RawGenExpr != nil && colDef.Generated != 0 {
 			if rawExprContainsSubLink(colDef.RawGenExpr) {
 				rollbackAddedCol(nil)
 				return &Error{Code: CodeFeatureNotSupported,
@@ -1117,6 +1117,12 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 					return err
 				}
 			} else if analyzed != nil {
+				if addedCol.Generated == 'v' && !c.installingSnapshot {
+					if err := c.checkVirtualGeneratedSecurity(analyzed); err != nil {
+						rollbackAddedCol(nil)
+						return err
+					}
+				}
 				coerced, cerr := c.coerceToTargetType(analyzed, analyzed.exprType(), addedCol.TypeOID, 'i')
 				if cerr != nil {
 					if !c.installingSnapshot {
@@ -1342,8 +1348,17 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				Message: "cannot refer to non-index column by number",
 			}
 		}
-		if _, exists := rel.colByName[atc.Name]; !exists {
+		idx, exists := rel.colByName[atc.Name]
+		if !exists {
 			return errUndefinedColumn(atc.Name)
+		}
+		// ANALYZE skips a virtual column, so it has no statistics target.
+		// pg: src/backend/commands/tablecmds.c:9597 (REL_18_7) — ATExecSetStatistics
+		if rel.Columns[idx].Generated == 'v' {
+			return &Error{
+				Code:    CodeFeatureNotSupported,
+				Message: fmt.Sprintf("cannot alter statistics on virtual generated column %q", atc.Name),
+			}
 		}
 		return nil
 
@@ -2643,6 +2658,12 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 	if err := c.checkCompositeSelfReference(rel.RowTypeOID, typeOID, rel.Name); err != nil {
 		return err
 	}
+	// pg: src/backend/commands/tablecmds.c:7965 (REL_18_7) — ATExecAddColumn
+	if colDef.Generated == 'v' && !c.installingSnapshot {
+		if err := c.checkVirtualColumnType(colDef.Name, typeOID); err != nil {
+			return err
+		}
+	}
 	if c.Version() >= PG18 && (colDef.NotNull || colDef.Identity == 'a' || colDef.Identity == 'd') && colDef.NotNullConName != "" {
 		if err := c.checkConstraintNameFree(rel.OID, colDef.NotNullConName); err != nil {
 			return err
@@ -2692,8 +2713,8 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 		col.HasDefault = true
 		col.Default = colDef.Default
 	}
-	if colDef.Generated == 's' {
-		col.Generated = 's'
+	if colDef.Generated != 0 {
+		col.Generated = colDef.Generated
 		col.HasDefault = true
 		col.Default = colDef.GenerationExpr
 	}
@@ -3577,6 +3598,12 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 
 	if err := c.checkCompositeSelfReference(rel.RowTypeOID, newOID, rel.Name); err != nil {
 		return err
+	}
+	// pg: src/backend/commands/tablecmds.c:15115 (REL_18_7) — ATPrepAlterColumnType
+	if col.Generated == 'v' {
+		if err := c.checkVirtualColumnType(col.Name, newOID); err != nil {
+			return err
+		}
 	}
 
 	if using != nil {
@@ -5574,10 +5601,19 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 		return errUndefinedColumn(colName)
 	}
 	col := rel.Columns[idx]
-	if col.Generated != 's' {
+	if col.Generated == 0 {
 		return &Error{
 			Code:    CodeObjectNotInPrerequisiteState,
 			Message: fmt.Sprintf("column %q of relation %q is not a generated column", colName, rel.Name),
+		}
+	}
+	// A virtual column's new expression would have to be checked against
+	// the table's CHECK constraints, which PostgreSQL 18 does not do yet.
+	// pg: src/backend/commands/tablecmds.c:9247 (REL_18_7) — ATExecSetExpression
+	if col.Generated == 'v' && !c.installingSnapshot && slices.ContainsFunc(c.consByRel[rel.OID], func(con *Constraint) bool { return con.Type == ConstraintCheck }) {
+		return &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: "ALTER TABLE / SET EXPRESSION is not supported for virtual generated columns in tables with check constraints",
 		}
 	}
 	analyzed, err := c.AnalyzeStandaloneExpr(expr, rel)
@@ -5586,6 +5622,11 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 			return err
 		}
 		return nil
+	}
+	if analyzed != nil && col.Generated == 'v' && !c.installingSnapshot {
+		if err := c.checkVirtualGeneratedSecurity(analyzed); err != nil {
+			return err
+		}
 	}
 	if analyzed != nil {
 		if coerced, cerr := c.coerceToTargetType(analyzed, analyzed.exprType(), col.TypeOID, 'i'); cerr == nil && coerced != nil {
@@ -5612,6 +5653,15 @@ func (c *Catalog) atDropExpression(rel *Relation, colName string, ifExists bool)
 		return errUndefinedColumn(colName)
 	}
 	col := rel.Columns[idx]
+	// Even with IF EXISTS: dropping a virtual column's expression would have
+	// to store its values, which PostgreSQL 18 does not do yet.
+	// pg: src/backend/commands/tablecmds.c:9433 (REL_18_7) — ATExecDropExpression
+	if col.Generated == 'v' {
+		return &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: "ALTER TABLE / DROP EXPRESSION is not supported for virtual generated columns",
+		}
+	}
 	if col.Generated != 's' {
 		if ifExists {
 			return nil

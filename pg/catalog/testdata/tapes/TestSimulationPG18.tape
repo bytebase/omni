@@ -320205,6 +320205,110 @@
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
 | CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE DOMAIN a AS int DEFAULT 1 NOT NULL CONSTRAINT a CHECK (VALUE > 0);
+< ok 0 -
+> exec
+| CREATE TABLE vg (x int, y a GENERATED ALWAYS AS (x) VIRTUAL)
+< error
+| 0A000 virtual generated column "y" cannot have a domain type
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE DOMAIN a AS int DEFAULT 1 NOT NULL CONSTRAINT a CHECK (VALUE > 0);
+< ok 0 -
+> exec
+| ALTER TABLE t ADD COLUMN y a GENERATED ALWAYS AS (c)
+< error
+| 0A000 virtual generated column "y" cannot have a domain type
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE TYPE a AS ENUM ('x', 'y');
+< ok 0 -
+> exec
+| CREATE TABLE vg (x int, y a GENERATED ALWAYS AS ('x'))
+< error
+| 0A000 virtual generated column "y" cannot have a user-defined type
+| detail: Virtual generated columns that make use of user-defined types are not yet supported.
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE TYPE a AS (b int, a int, d int);
+< ok 0 -
+> exec
+| CREATE TABLE vg (x a, y int GENERATED ALWAYS AS ((x).b))
+< error
+| 0A000 generation expression uses user-defined type
+| position: 51
+| detail: Virtual generated columns that make use of user-defined types are not yet supported.
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1) PRIMARY KEY)
+< error
+| 0A000 primary keys on virtual generated columns are not supported
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1) VIRTUAL UNIQUE)
+< error
+| 0A000 unique constraints on virtual generated columns are not supported
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1), EXCLUDE USING btree (y WITH =))
+< error
+| 0A000 unique constraints on virtual generated columns are not supported
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1) REFERENCES t (b))
+< error
+| 0A000 foreign key constraints on virtual generated columns are not supported
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1) STORED REFERENCES t (b) ON DELETE SET NULL)
+< error
+| 42601 invalid ON DELETE action for foreign key constraint containing generated column
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE DOMAIN dg AS int GENERATED ALWAYS AS (1)
+< error
+| 0A000 specifying GENERATED not supported for domains
+| position: 25
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
 | CREATE INDEX t_d_idx ON t (d);
 < ok 0 -
 > exec
