@@ -135,6 +135,7 @@ func TestSpanFollowsSessionDefaults(t *testing.T) {
 			sessionSpanCase{engine: engine, script: []string{"SELECT set_config('search_path', 's2', false)"}, switchType: unknown, reads: "db.public.t"},
 			sessionSpanCase{engine: engine, script: []string{"SELECT 1 WHERE (SELECT pg_catalog.set_config('search_path', 's2', false)) IS NOT NULL"}, switchType: unknown, reads: "db.public.t"},
 			sessionSpanCase{engine: engine, script: []string{`SELECT "set_config"('search_path', 's2', false)`}, switchType: unknown, reads: "db.public.t"},
+			sessionSpanCase{engine: engine, script: []string{"WITH c AS (SELECT set_config('search_path', 's2', false)) SELECT * FROM c"}, switchType: unknown, reads: "db.public.t"},
 			sessionSpanCase{engine: engine, script: []string{"SELECT 'set_config(search_path)'"}, switchType: selectType, reads: "db.public.t"},
 			sessionSpanCase{engine: engine, script: []string{"EXPLAIN SELECT set_config('search_path', 's2', false)"}, switchType: analysis.Explain, reads: "db.public.t"},
 		)
@@ -142,6 +143,8 @@ func TestSpanFollowsSessionDefaults(t *testing.T) {
 	cases = append(cases,
 		sessionSpanCase{engine: "pg", script: []string{"SELECT * FROM (VALUES (1)) AS set_config(id)"}, switchType: selectType, reads: "db.public.t"},
 		sessionSpanCase{engine: "cockroachdb", script: []string{"SELECT * FROM (VALUES (1)) AS set_config(id)"}, switchType: selectType, reads: "db.public.t"},
+		sessionSpanCase{engine: "pg", script: []string{"SELECT DISTINCT ON (1) set_config('search_path', 's2', false)"}, switchType: unknown, reads: "db.public.t"},
+		sessionSpanCase{engine: "cockroachdb", script: []string{"SELECT DISTINCT ON (1) set_config('search_path', 's2', false)"}, switchType: unknown, reads: "db.public.t"},
 		sessionSpanCase{engine: "pg", script: []string{"SELECT set_config('application_name', 'x', false)"}, switchType: selectType, reads: "db.public.t"},
 		sessionSpanCase{engine: "pg", script: []string{"SELECT set_config(current_setting('x'), 's2', false)"}, switchType: unknown, reads: "db.public.t"},
 	)

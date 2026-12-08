@@ -138,8 +138,9 @@ func (t *searchPathTracker) savepoint(name tree.Name) int {
 // callsSetConfig reports whether statement calls set_config, which can change
 // the database or search path of the statements after it through an
 // expression the tracker cannot follow. It reads tokens, so a string literal
-// that holds the name does not count, and neither does the name followed by a
-// column list where it names a relation: after AS, a name or a parenthesis.
+// that holds the name does not count, and neither does an alias written after
+// AS with a column list. Any other set_config followed by a parenthesis counts,
+// so an alias written without AS is refused too.
 func callsSetConfig(statement string) bool {
 	var sc scanner.SQLScanner
 	sc.Init(statement)
@@ -155,8 +156,7 @@ func callsSetConfig(statement string) bool {
 		if named && lval.id == '(' {
 			return true
 		}
-		named = lval.id == lexbase.IDENT && lval.str == "set_config" &&
-			previous != lexbase.AS && previous != lexbase.IDENT && previous != ')'
+		named = lval.id == lexbase.IDENT && lval.str == "set_config" && previous != lexbase.AS
 		previous = lval.id
 	}
 }
