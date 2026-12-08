@@ -320,7 +320,7 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 	case ConstraintPK:
 		colNames := resolveAttnumsToNames(to, con.RelOID, con.Columns)
 		clause := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s PRIMARY KEY (%s)",
-			qualifiedTable, quoteIdentifier(con.Name), joinQuoted(colNames))
+			qualifiedTable, quoteIdentifier(con.Name), keyColumnList(quotedNames(colNames), con.Period))
 		sql = clause + constraintIndexClauses(to, con) + deferrableClause(con.Deferrable, con.Deferred)
 
 	case ConstraintUnique:
@@ -330,7 +330,7 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 			nulls = " NULLS NOT DISTINCT"
 		}
 		clause := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s UNIQUE%s (%s)",
-			qualifiedTable, quoteIdentifier(con.Name), nulls, joinQuoted(colNames))
+			qualifiedTable, quoteIdentifier(con.Name), nulls, keyColumnList(quotedNames(colNames), con.Period))
 		sql = clause + constraintIndexClauses(to, con) + deferrableClause(con.Deferrable, con.Deferred)
 
 	case ConstraintCheck:
@@ -347,7 +347,7 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 
 		fkClause := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s)",
 			qualifiedTable, quoteIdentifier(con.Name),
-			joinQuoted(colNames), refTable, joinQuoted(refColNames))
+			fkColumnList(quotedNames(colNames), con.Period), refTable, fkColumnList(quotedNames(refColNames), con.Period))
 
 		// MATCH SIMPLE is the default; FULL and PARTIAL must be spelled out.
 		switch con.FKMatchType {
@@ -497,11 +497,16 @@ func fkActionString(action byte) string {
 
 // joinQuoted joins column names with double-quoting.
 func joinQuoted(names []string) string {
+	return strings.Join(quotedNames(names), ", ")
+}
+
+// quotedNames quotes each name as an identifier where it needs it.
+func quotedNames(names []string) []string {
 	quoted := make([]string, len(names))
 	for i, n := range names {
 		quoted[i] = quoteIdentifier(n)
 	}
-	return strings.Join(quoted, ", ")
+	return quoted
 }
 
 // formatExcludeConstraintExpr formats an EXCLUDE constraint definition from

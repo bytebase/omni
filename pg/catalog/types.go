@@ -66,10 +66,13 @@ type ConstraintDef struct {
 	Columns          []string   // PK/UNIQUE/FK local columns
 	IncludeColumns   []string   // PK/UNIQUE/EXCLUDE INCLUDE columns
 	NullsNotDistinct bool       // UNIQUE NULLS NOT DISTINCT
+	WithoutOverlaps  bool       // PK/UNIQUE: last column WITHOUT OVERLAPS (PostgreSQL 18)
 	IndexName        string     // PK/UNIQUE: user-specified USING INDEX name
 	RefSchema        string     // FK only
 	RefTable         string     // FK only
 	RefColumns       []string   // FK only (empty = use PK of target)
+	FKWithPeriod     bool       // FK only: last referencing column is PERIOD (PostgreSQL 18)
+	PKWithPeriod     bool       // FK only: last referenced column is PERIOD (PostgreSQL 18)
 	FKUpdAction      byte       // FK only: 'a', 'r', 'c', 'n', 'd'
 	FKDelAction      byte       // FK only: 'a', 'r', 'c', 'n', 'd'
 	FKMatchType      byte       // FK only: 's', 'f', 'p'

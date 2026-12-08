@@ -3457,11 +3457,11 @@ reject@29	reject@29	engine	opt_no_inherit/NO_INHERIT!drop-2	CREATE DOMAIN a a NO
 reject@38	reject@38	engine	opt_no_inherit/NO_INHERIT!insert	CREATE DOMAIN a a NOT NULL NO INHERIT zzz
 reject@27	reject@27	engine	opt_no_inherit/NO_INHERIT!swap	CREATE DOMAIN a a NOT NULL NONE INHERIT
 accept	accept	engine	opt_no_inherit/%empty	CREATE DOMAIN a a NOT NULL
-reject@27	accept	engine	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+accept	accept	engine	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 reject@27	reject@27	engine	opt_without_overlaps/WITHOUT_OVERLAPS!drop-1	ALTER TABLE a ADD UNIQUE(a OVERLAPS)
-reject@27	reject@34	engine	opt_without_overlaps/WITHOUT_OVERLAPS!drop-2	ALTER TABLE a ADD UNIQUE(a WITHOUT)
-reject@27	reject@34	engine	opt_without_overlaps/WITHOUT_OVERLAPS!truncate	ALTER TABLE a ADD UNIQUE(a WITHOUT
-reject@27	reject@44	engine	opt_without_overlaps/WITHOUT_OVERLAPS!insert	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS zzz)
+reject@34	reject@34	engine	opt_without_overlaps/WITHOUT_OVERLAPS!drop-2	ALTER TABLE a ADD UNIQUE(a WITHOUT)
+reject@34	reject@34	engine	opt_without_overlaps/WITHOUT_OVERLAPS!truncate	ALTER TABLE a ADD UNIQUE(a WITHOUT
+reject@44	reject@44	engine	opt_without_overlaps/WITHOUT_OVERLAPS!insert	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS zzz)
 reject@27	reject@27	engine	opt_without_overlaps/WITHOUT_OVERLAPS!swap	ALTER TABLE a ADD UNIQUE(a WORK OVERLAPS)
 accept	accept	engine	opt_without_overlaps/%empty	ALTER TABLE a ADD UNIQUE(a)
 reject@27	reject@27	engine	opt_without_overlaps/%empty!insert	ALTER TABLE a ADD UNIQUE(a zzz)
@@ -3482,12 +3482,12 @@ reject@9	reject@9	engine	columnList/columnList_,_columnElem!drop-2	COPY a(a a) F
 reject@9	reject@9	engine	columnList/columnList_,_columnElem!drop-3	COPY a(a,) FROM 's'
 reject@9	reject@9	engine	columnList/columnList_,_columnElem!truncate	COPY a(a,
 reject@12	reject@12	engine	columnList/columnList_,_columnElem!insert	COPY a(a, a zzz) FROM 's'
-reject@40	accept	engine	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+accept	accept	engine	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 reject@32	reject@32	engine	optionalPeriodName/,_PERIOD_columnElem!drop-1	ALTER TABLE a ADD FOREIGN KEY(a PERIOD a) REFERENCES a
 accept	accept	engine	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
 accept	accept	engine	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
 reject@39	reject@39	engine	optionalPeriodName/,_PERIOD_columnElem!truncate	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD
-reject@40	reject@42	engine	optionalPeriodName/,_PERIOD_columnElem!insert	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a zzz) REFERENCES a
+reject@42	reject@42	engine	optionalPeriodName/,_PERIOD_columnElem!insert	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a zzz) REFERENCES a
 reject@33	reject@33	engine	optionalPeriodName/,_PERIOD_columnElem!swap	ALTER TABLE a ADD FOREIGN KEY(a, PLACING a) REFERENCES a
 accept	accept	engine	optionalPeriodName/%empty	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
 reject@32	reject@32	engine	optionalPeriodName/%empty!insert	ALTER TABLE a ADD FOREIGN KEY(a zzz) REFERENCES a

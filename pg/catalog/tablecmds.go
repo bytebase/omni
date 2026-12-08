@@ -1065,6 +1065,21 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			var names []string
 			switch cd.Type {
 			case ConstraintPK, ConstraintUnique:
+				if cd.WithoutOverlaps {
+					// The key's columns, then what it asks of WITHOUT
+					// OVERLAPS, then its INCLUDE columns.
+					// pg: src/backend/parser/parse_utilcmd.c:2777 (REL_18_7) — transformIndexConstraint
+					if _, err := c.resolveColumnNames(rel, cd.Columns); err != nil {
+						rollbackRelation()
+						return err
+					}
+					if err := c.checkWithoutOverlapsKey(rel, cd); err != nil {
+						rollbackRelation()
+						return err
+					}
+					names = cd.IncludeColumns
+					break
+				}
 				names = append(slices.Clone(cd.Columns), cd.IncludeColumns...)
 			case ConstraintExclude:
 				names = cd.IncludeColumns
@@ -2181,6 +2196,7 @@ func (c *Catalog) cloneIndexConstraintToPartitionTree(parent *Relation, parentId
 				if existingPK := c.findPKConstraint(child.OID); existingPK != nil {
 					if !slices.Equal(existingPK.Columns, mappedCols) ||
 						!slices.Equal(existingPK.IncludeColumns, mappedIncl) ||
+						existingPK.Period != parentCon.Period ||
 						existingPK.Deferrable != parentCon.Deferrable ||
 						existingPK.Deferred != parentCon.Deferred {
 						return errDuplicatePKey(child.Name)
@@ -2364,6 +2380,7 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 				ConParentID:    parentCon.OID,
 				ExclOps:        slices.Clone(parentCon.ExclOps),
 				ExclOpSchemas:  slices.Clone(parentCon.ExclOpSchemas),
+				Period:         parentCon.Period,
 			}
 
 			partIdx.ConstraintOID = conOID
@@ -2536,6 +2553,7 @@ func (c *Catalog) cloneForeignKeyConstraints(schema *Schema, parent, partition *
 			NotEnforced:  con.NotEnforced,
 			ConIsLocal:   true,
 			ConParentID:  con.OID,
+			Period:       con.Period,
 			PFEqOp:       slices.Clone(con.PFEqOp),
 			PPEqOp:       slices.Clone(con.PPEqOp),
 			FFEqOp:       slices.Clone(con.FFEqOp),
@@ -2548,7 +2566,7 @@ func (c *Catalog) cloneForeignKeyConstraints(schema *Schema, parent, partition *
 		if con.FRelOID != 0 {
 			c.recordDependency('c', partCon.OID, 0, 'r', con.FRelOID, 0, DepNormal)
 			c.recordColumnDependencies('c', partCon.OID, con.FRelOID, con.FColumns, DepNormal)
-			if refIdxOID := c.lookupFKSupportingIndex(con.FRelOID, con.FColumns); refIdxOID != 0 {
+			if refIdxOID := c.fkReferencedIndexOID(con.FRelOID, con.FColumns, con.Period); refIdxOID != 0 {
 				c.recordDependency('c', partCon.OID, 0, 'r', refIdxOID, 0, DepNormal)
 			}
 		}
@@ -2704,6 +2722,7 @@ func (c *Catalog) cloneLikeIndexes(schema *Schema, src, dst *Relation) {
 				ConIsLocal:     true,
 				ExclOps:        slices.Clone(srcCon.ExclOps),
 				ExclOpSchemas:  slices.Clone(srcCon.ExclOpSchemas),
+				Period:         srcCon.Period,
 			}
 
 			newIdx.ConstraintOID = conOID

@@ -479,6 +479,16 @@ func (p *Parser) isJsonNestedColumnStart() bool {
 	return p.cur.Type == NESTED && p.keywordLeads(func(t Token) bool { return t.Type == PATH || t.Type == SCONST })
 }
 
+// isPeriodColumnStart reports whether optionalPeriodName's PERIOD columnElem
+// starts at the current token, after a comma of a foreign key's column list
+// (gram.y:4426 at REL_18_7). PERIOD is unreserved: before ',' or ')' it is the
+// name of a column of the list (FOREIGN KEY (a, period)); before any other
+// token it starts the period, and PostgreSQL refuses there a token that is no
+// ColId.
+func (p *Parser) isPeriodColumnStart() bool {
+	return p.cur.Type == PERIOD && p.keywordLeads(func(t Token) bool { return t.Type != ',' && t.Type != ')' })
+}
+
 // isFrameCurrentRowStart reports whether frame_bound's CURRENT_P ROW starts
 // at the current token. CURRENT is unreserved: before anything but ROW it
 // is a column name in the bound's a_expr (frame_bound: a_expr PRECEDING).

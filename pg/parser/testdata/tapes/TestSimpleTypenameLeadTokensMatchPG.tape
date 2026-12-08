@@ -9240,6 +9240,15 @@
 > begin
 < ok
 > exec
+| SELECT CAST(NULL AS period)
+< error
+| 42704 type "period" does not exist
+| position: 21
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT CAST(NULL AS placing)
 < error
 | 42601 syntax error at or near "placing"

@@ -37,7 +37,7 @@ func writePrimaryKeyConstraintSDL(out io.Writer, index *metadatapb.IndexMetadata
 			return err
 		}
 	}
-	_, err := io.WriteString(out, ")"+keyConstraintTail(index))
+	_, err := io.WriteString(out, metadataKeyColumnsEnd(index)+keyConstraintTail(index))
 	return err
 }
 
@@ -66,7 +66,7 @@ func writeUniqueKeyConstraintSDL(out io.Writer, index *metadatapb.IndexMetadata)
 			return err
 		}
 	}
-	_, err := io.WriteString(out, ")"+keyConstraintTail(index))
+	_, err := io.WriteString(out, metadataKeyColumnsEnd(index)+keyConstraintTail(index))
 	return err
 }
 
@@ -724,7 +724,7 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 	}
 
 	// Write table constraints
-	if err := writeTableConstraintsSDL(out, table, writeItemSep, tablesMissingColumns); err != nil {
+	if err := writeTableConstraintsSDL(out, table, writeItemSep, tablesMissingColumns, tables); err != nil {
 		return err
 	}
 
@@ -893,7 +893,7 @@ func collectTableMap(schemas []*metadatapb.SchemaMetadata) map[string]*metadatap
 	return tables
 }
 
-func writeTableConstraintsSDL(out io.Writer, table *metadatapb.TableMetadata, writeSep func() error, tablesMissingColumns map[string]bool) error {
+func writeTableConstraintsSDL(out io.Writer, table *metadatapb.TableMetadata, writeSep func() error, tablesMissingColumns map[string]bool, tables map[string]*metadatapb.TableMetadata) error {
 	if tableMissingColumnMetadata(table) {
 		// Constraints would reference columns absent from the dump.
 		return nil
@@ -953,7 +953,7 @@ func writeTableConstraintsSDL(out io.Writer, table *metadatapb.TableMetadata, wr
 		if err := writeSep(); err != nil {
 			return err
 		}
-		if err := writeForeignKeyConstraintSDL(out, fk); err != nil {
+		if err := writeForeignKeyConstraintSDL(out, fk, metadataPeriodFK(fk, tables)); err != nil {
 			return err
 		}
 	}
@@ -1383,7 +1383,7 @@ func writeExcludeConstraintSDL(out io.Writer, exclude *metadatapb.ExcludeConstra
 }
 
 // writeForeignKeyConstraintSDL writes a single foreign key constraint SDL
-func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetadata) error {
+func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetadata, period bool) error {
 	if _, err := io.WriteString(out, `CONSTRAINT "`); err != nil {
 		return err
 	}
@@ -1397,6 +1397,11 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 		if i > 0 {
 			if _, err := io.WriteString(out, ", "); err != nil {
 				return err
+			}
+			if period && i == len(fk.Columns)-1 {
+				if _, err := io.WriteString(out, "PERIOD "); err != nil {
+					return err
+				}
 			}
 		}
 		if _, err := io.WriteString(out, `"`); err != nil {
@@ -1439,6 +1444,11 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 		if i > 0 {
 			if _, err := io.WriteString(out, ", "); err != nil {
 				return err
+			}
+			if period && i == len(fk.ReferencedColumns)-1 {
+				if _, err := io.WriteString(out, "PERIOD "); err != nil {
+					return err
+				}
 			}
 		}
 		if _, err := io.WriteString(out, `"`); err != nil {

@@ -816,7 +816,7 @@ func columnExplicitCompression(col *Column) string {
 func formatPKConstraint(c *Catalog, rel *Relation, con *Constraint) string {
 	cols := columnAttnumsToQuotedNames(rel, con.Columns)
 	clause := fmt.Sprintf("CONSTRAINT %s PRIMARY KEY (%s)",
-		quoteIdentAlways(con.Name), strings.Join(cols, ", "))
+		quoteIdentAlways(con.Name), keyColumnList(cols, con.Period))
 	return clause + formatConstraintIndexClauses(c, con, columnAttnumsToQuotedNames(rel, con.IncludeColumns)) + deferrableClause(con.Deferrable, con.Deferred)
 }
 
@@ -828,7 +828,7 @@ func formatUniqueConstraint(c *Catalog, rel *Relation, con *Constraint) string {
 		nulls = " NULLS NOT DISTINCT"
 	}
 	clause := fmt.Sprintf("CONSTRAINT %s UNIQUE%s (%s)",
-		quoteIdentAlways(con.Name), nulls, strings.Join(cols, ", "))
+		quoteIdentAlways(con.Name), nulls, keyColumnList(cols, con.Period))
 	return clause + formatConstraintIndexClauses(c, con, columnAttnumsToQuotedNames(rel, con.IncludeColumns)) + deferrableClause(con.Deferrable, con.Deferred)
 }
 

@@ -338,6 +338,7 @@ var Keywords = []Keyword{
 	{"passing", PASSING, UnreservedKeyword},
 	{"password", PASSWORD, UnreservedKeyword},
 	{"path", PATH, UnreservedKeyword},
+	{"period", PERIOD, UnreservedKeyword},
 	{"placing", PLACING, ReservedKeyword},
 	{"plan", PLAN, UnreservedKeyword},
 	{"plans", PLANS, UnreservedKeyword},

@@ -2795,6 +2795,15 @@
 > begin
 < ok
 > exec
+| SELECT period
+< error
+| 42703 column "period" does not exist
+| position: 8
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT placing
 < error
 | 42601 syntax error at or near "placing"

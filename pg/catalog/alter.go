@@ -3710,7 +3710,17 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 		}
 	}
 
+	// A temporal key on the column is built again over the new type, and asks
+	// of it what WITHOUT OVERLAPS asks.
+	// pg: src/backend/commands/tablecmds.c — ATPostAlterTypeCleanup
 	oldTypeOID := col.TypeOID
+	col.TypeOID = newOID
+	err = c.recheckTemporalKeys(rel, col.AttNum)
+	col.TypeOID = oldTypeOID
+	if err != nil {
+		return err
+	}
+
 	oldUserCollOID := col.UserCollationOID
 	col.TypeOID = newOID
 	col.TypeMod = newMod

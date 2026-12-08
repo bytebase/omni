@@ -901,13 +901,13 @@ func (p *Parser) parseTableConstraint() (*nodes.Constraint, error) {
 // parseConstraintElem parses a ConstraintElem.
 //
 //	ConstraintElem:
-//	    UNIQUE opt_unique_null_treatment '(' columnList ')' opt_c_include opt_definition OptConsTableSpace ConstraintAttributeSpec
+//	    UNIQUE opt_unique_null_treatment '(' columnList opt_without_overlaps ')' opt_c_include opt_definition OptConsTableSpace ConstraintAttributeSpec
 //	    | UNIQUE ExistingIndex ConstraintAttributeSpec
-//	    | PRIMARY KEY '(' columnList ')' opt_c_include opt_definition OptConsTableSpace ConstraintAttributeSpec
+//	    | PRIMARY KEY '(' columnList opt_without_overlaps ')' opt_c_include opt_definition OptConsTableSpace ConstraintAttributeSpec
 //	    | PRIMARY KEY ExistingIndex ConstraintAttributeSpec
 //	    | CHECK '(' a_expr ')' ConstraintAttributeSpec
 //	    | NOT NULL_P ColId ConstraintAttributeSpec
-//	    | FOREIGN KEY '(' columnList ')' REFERENCES qualified_name opt_column_list key_match key_actions ConstraintAttributeSpec
+//	    | FOREIGN KEY '(' columnList optionalPeriodName ')' REFERENCES qualified_name opt_column_and_period_list key_match key_actions ConstraintAttributeSpec
 //	    | EXCLUDE ...
 func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 	switch p.cur.Type {
@@ -951,7 +951,7 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 			return p.parseExistingIndexConstraint(nodes.CONSTR_UNIQUE, "UNIQUE")
 		}
 
-		keys, err := p.parseParenColumnList()
+		keys, withoutOverlaps, err := p.parseKeyColumnList()
 		if err != nil {
 			return nil, err
 		}
@@ -971,6 +971,7 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 			Contype:          nodes.CONSTR_UNIQUE,
 			NullsNotDistinct: nullsNotDistinct,
 			Keys:             keys,
+			WithoutOverlaps:  withoutOverlaps,
 			Including:        including,
 			Options:          options,
 			Indexspace:       indexspace,
@@ -990,7 +991,7 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 			return p.parseExistingIndexConstraint(nodes.CONSTR_PRIMARY, "PRIMARY KEY")
 		}
 
-		keys, err := p.parseParenColumnList()
+		keys, withoutOverlaps, err := p.parseKeyColumnList()
 		if err != nil {
 			return nil, err
 		}
@@ -1007,13 +1008,14 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 			return nil, err
 		}
 		n := &nodes.Constraint{
-			Contype:        nodes.CONSTR_PRIMARY,
-			Keys:           keys,
-			Including:      including,
-			Options:        options,
-			Indexspace:     indexspace,
-			Loc:            nodes.NoLoc(),
-			InitiallyValid: true,
+			Contype:         nodes.CONSTR_PRIMARY,
+			Keys:            keys,
+			WithoutOverlaps: withoutOverlaps,
+			Including:       including,
+			Options:         options,
+			Indexspace:      indexspace,
+			Loc:             nodes.NoLoc(),
+			InitiallyValid:  true,
 		}
 		applyConstraintAttrs(n, attrs)
 		return n, nil
@@ -1053,8 +1055,14 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 		if _, err := p.expect(KEY); err != nil {
 			return nil, err
 		}
-		fkAttrs, err := p.parseParenColumnList()
+		if _, err := p.expect('('); err != nil {
+			return nil, err
+		}
+		fkAttrs, fkWithPeriod, err := p.parsePeriodColumnList()
 		if err != nil {
+			return nil, err
+		}
+		if _, err := p.expect(')'); err != nil {
 			return nil, err
 		}
 		if _, err := p.expect(REFERENCES); err != nil {
@@ -1066,7 +1074,7 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 			return nil, err
 		}
 		refRv := makeRangeVarFromNames(refNames, nodes.Loc{Start: refStart, End: p.prev.End})
-		pkAttrs, err := p.parseOptColumnList()
+		pkAttrs, pkWithPeriod, err := p.parseOptPeriodColumnList()
 		if err != nil {
 			return nil, err
 		}
@@ -1087,6 +1095,8 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 			FkAttrs:        fkAttrs,
 			Pktable:        refRv,
 			PkAttrs:        pkAttrs,
+			FkWithPeriod:   fkWithPeriod,
+			PkWithPeriod:   pkWithPeriod,
 			FkMatchtype:    matchType,
 			FkUpdaction:    updAction,
 			FkDelaction:    delAction,
@@ -1526,6 +1536,111 @@ func (p *Parser) parseColumnList() (*nodes.List, error) {
 		items = append(items, &nodes.String{Str: name})
 	}
 	return &nodes.List{Items: items}, nil
+}
+
+// parseKeyColumnList parses the key columns of a table's UNIQUE or PRIMARY
+// KEY constraint, '(' columnList opt_without_overlaps ')' (gram.y:4230 and
+// gram.y:4265 at REL_18_7), and reports whether the list ends in WITHOUT
+// OVERLAPS, PostgreSQL 18's temporal key.
+//
+//	opt_without_overlaps: WITHOUT OVERLAPS | /* EMPTY */   (gram.y:4411)
+//
+// WITHOUT is unreserved, so it names a column after a comma (UNIQUE (a,
+// without)); after a column name it can only start the clause. The lexer
+// makes WITHOUT before TIME a WITHOUT_LA, which the clause does not take, as
+// PostgreSQL's base_yylex does.
+func (p *Parser) parseKeyColumnList() (*nodes.List, bool, error) {
+	if _, err := p.expect('('); err != nil {
+		return nil, false, err
+	}
+	keys, err := p.parseColumnList()
+	if err != nil {
+		return nil, false, err
+	}
+	withoutOverlaps := false
+	if p.collectMode() {
+		if keys != nil {
+			p.addTokenCandidate(WITHOUT)
+		}
+	} else if p.cur.Type == WITHOUT {
+		p.advance()
+		if _, err := p.expect(OVERLAPS); err != nil {
+			return nil, false, err
+		}
+		withoutOverlaps = true
+	}
+	if _, err := p.expect(')'); err != nil {
+		return nil, false, err
+	}
+	return keys, withoutOverlaps, nil
+}
+
+// parsePeriodColumnList parses the columns of a FOREIGN KEY's referencing or
+// referenced list, columnList optionalPeriodName (gram.y:4319 and gram.y:4431
+// at REL_18_7), between the parentheses. It reports whether the list ends in
+// PERIOD col, PostgreSQL 18's temporal foreign key; the period's column is the
+// list's last, as gram.y appends it to fk_attrs and pk_attrs.
+//
+//	optionalPeriodName: ',' PERIOD columnElem | /* EMPTY */   (gram.y:4426)
+//
+// Every element is a name, as in parseColumnList. In collect mode it offers
+// column names, and PERIOD after a comma, and returns no list.
+func (p *Parser) parsePeriodColumnList() (*nodes.List, bool, error) {
+	if p.collectMode() {
+		p.addRuleCandidate("columnref")
+		return nil, false, nil
+	}
+	name, err := p.parseName()
+	if err != nil {
+		return nil, false, err
+	}
+	items := []nodes.Node{&nodes.String{Str: name}}
+	for p.cur.Type == ',' {
+		p.advance()
+		if p.collectMode() {
+			p.addTokenCandidate(PERIOD)
+			p.addRuleCandidate("columnref")
+			return nil, false, nil
+		}
+		if p.isPeriodColumnStart() {
+			p.advance() // PERIOD
+			if p.collectMode() {
+				p.addRuleCandidate("columnref")
+				return nil, false, nil
+			}
+			name, err = p.parseColId()
+			if err != nil {
+				return nil, false, err
+			}
+			items = append(items, &nodes.String{Str: name})
+			return &nodes.List{Items: items}, true, nil
+		}
+		name, err = p.parseName()
+		if err != nil {
+			return nil, false, err
+		}
+		items = append(items, &nodes.String{Str: name})
+	}
+	return &nodes.List{Items: items}, false, nil
+}
+
+// parseOptPeriodColumnList parses a FOREIGN KEY's referenced columns, if the
+// statement lists them (gram.y:4431 at REL_18_7).
+//
+//	opt_column_and_period_list: '(' columnList optionalPeriodName ')' | /* EMPTY */
+func (p *Parser) parseOptPeriodColumnList() (*nodes.List, bool, error) {
+	if p.cur.Type != '(' {
+		return nil, false, nil
+	}
+	p.advance()
+	list, withPeriod, err := p.parsePeriodColumnList()
+	if err != nil || list == nil {
+		return nil, false, err
+	}
+	if _, err := p.expect(')'); err != nil {
+		return nil, false, err
+	}
+	return list, withPeriod, nil
 }
 
 // parseKeyMatch parses key_match.

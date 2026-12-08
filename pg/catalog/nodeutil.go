@@ -398,9 +398,12 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 		def.IncludeColumns = constraintIncludeItems(con.Including)
 		def.NullsNotDistinct = con.NullsNotDistinct
 		def.IndexName = con.Indexname // user-specified USING INDEX name
+		def.WithoutOverlaps = con.WithoutOverlaps
 	case ConstraintFK:
 		def.Columns = stringListItems(con.FkAttrs)
 		def.RefColumns = stringListItems(con.PkAttrs)
+		def.FKWithPeriod = con.FkWithPeriod
+		def.PKWithPeriod = con.PkWithPeriod
 		if con.Pktable != nil {
 			def.RefSchema = con.Pktable.Schemaname
 			def.RefTable = con.Pktable.Relname
