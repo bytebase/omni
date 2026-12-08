@@ -335,7 +335,7 @@ func (ch *plChecker) sql(text string) error {
 	if strings.TrimSpace(text) == "" {
 		return nil
 	}
-	list, err := parser.Parse(text)
+	list, err := ch.c.parseSQL(text)
 	if err != nil {
 		var pe *parser.ParseError
 		if errors.As(err, &pe) {

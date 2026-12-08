@@ -2025,6 +2025,13 @@
 > begin
 < ok
 > exec
+| SELECT 1 objects
+< ok 1 -
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT 1 of
 < ok 1 -
 > rollback
@@ -2416,13 +2423,6 @@
 < ok
 > exec
 | SELECT 1 reassign
-< ok 1 -
-> rollback
-< ok
-> begin
-< ok
-> exec
-| SELECT 1 recheck
 < ok 1 -
 > rollback
 < ok

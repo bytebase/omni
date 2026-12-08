@@ -8387,6 +8387,15 @@
 > begin
 < ok
 > exec
+| SELECT CAST(NULL AS objects)
+< error
+| 42704 type "objects" does not exist
+| position: 21
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT CAST(NULL AS of)
 < error
 | 42704 type "of" does not exist
@@ -9763,15 +9772,6 @@
 | SELECT CAST(NULL AS reassign)
 < error
 | 42704 type "reassign" does not exist
-| position: 21
-> rollback
-< ok
-> begin
-< ok
-> exec
-| SELECT CAST(NULL AS recheck)
-< error
-| 42704 type "recheck" does not exist
 | position: 21
 > rollback
 < ok

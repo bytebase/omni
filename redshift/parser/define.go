@@ -1237,14 +1237,14 @@ func (p *Parser) parseDefACLGrantAction() (*nodes.GrantStmt, error) {
 		}
 		grantOption = true
 	}
-	grantor, err := p.parseOptGrantedBy()
-	if err != nil {
-		return nil, err
-	}
+	// DefACLAction has no opt_granted_by, unlike GrantStmt and RevokeStmt:
+	// neither PostgreSQL's gram.y nor Redshift's ALTER DEFAULT PRIVILEGES
+	// (https://docs.aws.amazon.com/redshift/latest/dg/r_ALTER_DEFAULT_PRIVILEGES.html)
+	// takes GRANTED BY.
 	return &nodes.GrantStmt{
 		IsGrant: true, Privileges: privs, Targtype: nodes.ACL_TARGET_DEFAULTS,
 		Objtype: nodes.ObjectType(objtype), Grantees: grantees,
-		GrantOption: grantOption, Grantor: grantor,
+		GrantOption: grantOption,
 	}, nil
 }
 
@@ -1278,15 +1278,11 @@ func (p *Parser) parseDefACLRevokeAction() (*nodes.GrantStmt, error) {
 	if err != nil {
 		return nil, err
 	}
-	grantor, err := p.parseOptGrantedBy()
-	if err != nil {
-		return nil, err
-	}
 	behavior := p.parseOptDropBehavior()
 	return &nodes.GrantStmt{
 		IsGrant: false, GrantOption: grantOption, Privileges: privs,
 		Targtype: nodes.ACL_TARGET_DEFAULTS, Objtype: nodes.ObjectType(objtype),
-		Grantees: grantees, Grantor: grantor, Behavior: nodes.DropBehavior(behavior),
+		Grantees: grantees, Behavior: nodes.DropBehavior(behavior),
 	}, nil
 }
 

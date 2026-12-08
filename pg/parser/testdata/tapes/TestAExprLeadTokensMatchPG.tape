@@ -2507,6 +2507,15 @@
 > begin
 < ok
 > exec
+| SELECT objects
+< error
+| 42703 column "objects" does not exist
+| position: 8
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT of
 < error
 | 42703 column "of" does not exist
@@ -2996,15 +3005,6 @@
 | SELECT reassign
 < error
 | 42703 column "reassign" does not exist
-| position: 8
-> rollback
-< ok
-> begin
-< ok
-> exec
-| SELECT recheck
-< error
-| 42703 column "recheck" does not exist
 | position: 8
 > rollback
 < ok

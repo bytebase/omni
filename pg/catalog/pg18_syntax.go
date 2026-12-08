@@ -1,7 +1,10 @@
 package catalog
 
 import (
+	"fmt"
+
 	nodes "github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // refusePG18Syntax refuses, in a catalog simulating a release before
@@ -11,12 +14,22 @@ import (
 // ProcessUtility does not ask it while LoadMetadata installs a snapshot,
 // which holds what its server took.
 //
-// The forms it refuses: a constraint's ENFORCED or NOT ENFORCED clause, which
-// PostgreSQL 17's grammar has no ENFORCED keyword for; a generated column
-// whose kind is VIRTUAL, written or left out, where PostgreSQL 17's
-// ColConstraintElem requires STORED (opt_virtual_or_stored, gram.y:4081 at
-// REL_18_7); and RETURNING WITH (...) (returning_with_clause, gram.y:12392 at
-// REL_18_7), wherever the statement holds an INSERT, UPDATE, DELETE or MERGE.
+// The forms it refuses:
+//   - a constraint's ENFORCED or NOT ENFORCED clause, which PostgreSQL 17's
+//     grammar has no ENFORCED keyword for;
+//   - a generated column whose kind is VIRTUAL, written or left out, where
+//     PostgreSQL 17's ColConstraintElem requires STORED
+//     (opt_virtual_or_stored, gram.y:4081 at REL_18_7);
+//   - RETURNING WITH (...) (returning_with_clause, gram.y:12392 at REL_18_7),
+//     wherever the statement holds an INSERT, UPDATE, DELETE or MERGE;
+//   - a VACUUM or ANALYZE relation written ONLY name, ONLY (name) or name *:
+//     PostgreSQL 18's vacuum_relation reads a relation_expr (gram.y:12021 at
+//     REL_18_7) where 17's read a qualified_name;
+//   - ALTER DEFAULT PRIVILEGES ... ON LARGE OBJECTS (defacl_privilege_target,
+//     gram.y:8176 at REL_18_7).
+//
+// PostgreSQL 17 takes one form 18 refuses, an operator class item's RECHECK,
+// which parseSQL reads by the release's grammar.
 func refusePG18Syntax(stmt nodes.Node) error {
 	if err := refuseReturningWith(stmt); err != nil {
 		return err
@@ -27,6 +40,23 @@ func refusePG18Syntax(stmt nodes.Node) error {
 			return false
 		}
 		switch n := n.(type) {
+		case *nodes.VacuumStmt:
+			refusal = refuseExtendedVacuumRelation(n)
+			return false
+		case *nodes.AlterDefaultPrivilegesStmt:
+			if n.Action != nil && n.Action.Objtype == nodes.OBJECT_LARGEOBJECT {
+				refusal = &Error{Code: CodeSyntaxError, Message: `syntax error at or near "LARGE"`}
+			}
+			return false
+		case *nodes.CreateFunctionStmt:
+			// A SQL-standard body (BEGIN ATOMIC ... END) is parsed with the
+			// CREATE FUNCTION that holds it, by 17's grammar too.
+			for _, st := range sqlBodyStmts(n.SqlBody) {
+				if refusal = refusePG18Syntax(unwrapRawStmt(st)); refusal != nil {
+					break
+				}
+			}
+			return false
 		case *nodes.Constraint:
 			switch {
 			case n.EnforcedSpecified || n.Contype == nodes.CONSTR_ATTR_ENFORCED || n.Contype == nodes.CONSTR_ATTR_NOT_ENFORCED:
@@ -53,6 +83,27 @@ func refusePG18Syntax(stmt nodes.Node) error {
 		return false
 	})
 	return refusal
+}
+
+// refuseExtendedVacuumRelation refuses the first relation of a VACUUM or
+// ANALYZE written as an extended_relation_expr, at the token PostgreSQL 17's
+// grammar stops at: ONLY, or the '*' after the name.
+func refuseExtendedVacuumRelation(stmt *nodes.VacuumStmt) error {
+	if stmt.Rels == nil {
+		return nil
+	}
+	for _, item := range stmt.Rels.Items {
+		rel, ok := item.(*nodes.VacuumRelation)
+		if !ok || !rel.Extended {
+			continue
+		}
+		near := "*"
+		if rel.Relation != nil && !rel.Relation.Inh {
+			near = "ONLY"
+		}
+		return &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("syntax error at or near %q", near)}
+	}
+	return nil
 }
 
 // enforcedSyntaxError is PostgreSQL 17's refusal of ENFORCED, an identifier
@@ -85,6 +136,13 @@ func refuseReturningWith(stmt nodes.Node) error {
 		return true
 	})
 	return refusal
+}
+
+// parseSQL parses statement text the catalog runs or validates as the
+// server's raw parser would, by the release's grammar: PostgreSQL 17 still
+// takes an operator class item's RECHECK, which 18 removed.
+func (c *Catalog) parseSQL(sql string) (*nodes.List, error) {
+	return parser.ParseRelease(sql, int(c.Version()))
 }
 
 // refuseReleaseSyntax refuses, in a catalog simulating a release before

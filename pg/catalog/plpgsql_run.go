@@ -67,7 +67,7 @@ func (c *Catalog) runPLpgSQL(body string) error {
 		case *plast.PLCall:
 			text = v.SQLText
 		}
-		list, err := parser.Parse(text)
+		list, err := c.parseSQL(text)
 		if err != nil || list == nil {
 			return fail(errNotRun)
 		}

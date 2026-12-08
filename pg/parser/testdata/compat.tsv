@@ -6671,9 +6671,9 @@ accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_F
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/SEQUENCES	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON SEQUENCES FROM a
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/TYPES_P	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON TYPES FROM a
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/SCHEMAS	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON SCHEMAS FROM a
-reject@42	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON LARGE OBJECTS FROM a
+accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON LARGE OBJECTS FROM a
 reject@42	reject@42	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-4	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON OBJECTS FROM a
-reject@42	reject@48	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-5	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON LARGE FROM a
+reject@48	reject@48	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-5	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON LARGE FROM a
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+opt_drop_behavior/CASCADE	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON TABLES FROM a CASCADE
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+opt_drop_behavior/RESTRICT	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON TABLES FROM a RESTRICT
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON TABLES FROM a
@@ -6693,9 +6693,9 @@ accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_p
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/SEQUENCES	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON SEQUENCES FROM a
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/TYPES_P	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON TYPES FROM a
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/SCHEMAS	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON SCHEMAS FROM a
-reject@59	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON LARGE OBJECTS FROM a
+accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON LARGE OBJECTS FROM a
 reject@59	reject@59	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-7	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON OBJECTS FROM a
-reject@59	reject@65	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-8	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON LARGE FROM a
+reject@65	reject@65	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-8	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON LARGE FROM a
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+opt_drop_behavior/CASCADE	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON TABLES FROM a CASCADE
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+opt_drop_behavior/RESTRICT	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON TABLES FROM a RESTRICT
 accept	accept	engine	defacl_privilege_target/TABLES	ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO a
@@ -6717,11 +6717,11 @@ reject@41	reject@41	engine	defacl_privilege_target/TYPES_P!swap	ALTER DEFAULT PR
 accept	accept	engine	defacl_privilege_target/SCHEMAS	ALTER DEFAULT PRIVILEGES GRANT SELECT ON SCHEMAS TO a
 reject@49	reject@49	engine	defacl_privilege_target/SCHEMAS!insert	ALTER DEFAULT PRIVILEGES GRANT SELECT ON SCHEMAS zzz TO a
 reject@41	reject@41	engine	defacl_privilege_target/SCHEMAS!swap	ALTER DEFAULT PRIVILEGES GRANT SELECT ON SCROLL TO a
-reject@41	accept	engine	defacl_privilege_target/LARGE_P_OBJECTS_P	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO a
+accept	accept	engine	defacl_privilege_target/LARGE_P_OBJECTS_P	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO a
 reject@41	reject@41	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!drop-1	ALTER DEFAULT PRIVILEGES GRANT SELECT ON OBJECTS TO a
-reject@41	reject@47	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!drop-2	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE TO a
-reject@41	reject@46	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!truncate	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE
-reject@41	reject@55	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!insert	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS zzz TO a
+reject@47	reject@47	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!drop-2	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE TO a
+reject@46	reject@46	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!truncate	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE
+reject@55	reject@55	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!insert	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS zzz TO a
 reject@41	reject@41	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!swap	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LAST OBJECTS TO a
 accept	accept	engine	IndexStmt/CREATE_opt_unique_INDEX_opt_concurrently_opt_single_name_ON_relation_expr_access_method_clause_(_index_params_)_opt_include_opt_unique_null_treatment_opt_reloptions_OptTableSpace_where_clause	CREATE INDEX ON a(a)
 accept	accept	engine	IndexStmt/CREATE_opt_unique_INDEX_opt_concurrently_opt_single_name_ON_relation_expr_access_method_clause_(_index_params_)_opt_include_opt_unique_null_treatment_opt_reloptions_OptTableSpace_where_clause+opt_concurrently	CREATE INDEX CONCURRENTLY ON a(a)
@@ -11201,19 +11201,19 @@ reject@30	reject@30	engine	join_qual/USING_(_name_list_)_opt_alias_clause_for_jo
 accept	accept	engine	join_qual/ON_a_expr	SELECT FROM a JOIN a ON a
 reject@21	reject@21	engine	join_qual/ON_a_expr!swap	SELECT FROM a JOIN a ONLY a
 accept	accept	engine	relation_expr/qualified_name	ANALYZE a
-reject@10	accept	engine	relation_expr/extended_relation_expr	ANALYZE a *
+accept	accept	engine	relation_expr/extended_relation_expr	ANALYZE a *
 reject@8	reject@8	engine	relation_expr/extended_relation_expr!drop-1	ANALYZE *
-reject@10	reject@12	engine	relation_expr/extended_relation_expr!insert	ANALYZE a * zzz
-reject@10	accept	engine	extended_relation_expr/qualified_name_*	ANALYZE a *
-reject@8	accept	engine	extended_relation_expr/ONLY_qualified_name	ANALYZE ONLY a
-reject@8	reject@12	engine	extended_relation_expr/ONLY_qualified_name!drop-2	ANALYZE ONLY
-reject@8	reject@15	engine	extended_relation_expr/ONLY_qualified_name!insert	ANALYZE ONLY a zzz
+reject@12	reject@12	engine	relation_expr/extended_relation_expr!insert	ANALYZE a * zzz
+accept	accept	engine	extended_relation_expr/qualified_name_*	ANALYZE a *
+accept	accept	engine	extended_relation_expr/ONLY_qualified_name	ANALYZE ONLY a
+reject@12	reject@12	engine	extended_relation_expr/ONLY_qualified_name!drop-2	ANALYZE ONLY
+reject@15	reject@15	engine	extended_relation_expr/ONLY_qualified_name!insert	ANALYZE ONLY a zzz
 reject@17	reject@17	engine	extended_relation_expr/ONLY_qualified_name!swap	ANALYZE OPERATOR a
-reject@8	accept	engine	extended_relation_expr/ONLY_(_qualified_name_)	ANALYZE ONLY(a)
-reject@8	reject@14	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-2	ANALYZE ONLY a)
-reject@8	reject@13	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-3	ANALYZE ONLY()
-reject@8	reject@14	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-4	ANALYZE ONLY(a
-reject@8	reject@16	engine	extended_relation_expr/ONLY_(_qualified_name_)!insert	ANALYZE ONLY(a) zzz
+accept	accept	engine	extended_relation_expr/ONLY_(_qualified_name_)	ANALYZE ONLY(a)
+reject@14	reject@14	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-2	ANALYZE ONLY a)
+reject@13	reject@13	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-3	ANALYZE ONLY()
+reject@14	reject@14	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-4	ANALYZE ONLY(a
+reject@16	reject@16	engine	extended_relation_expr/ONLY_(_qualified_name_)!insert	ANALYZE ONLY(a) zzz
 accept	accept	engine	extended_relation_expr/ONLY_(_qualified_name_)!swap	ANALYZE OPERATOR(a)
 accept	accept	engine	relation_expr_list/relation_expr	LOCK a
 accept	accept	engine	relation_expr_list/relation_expr_list_,_relation_expr	LOCK a, a
@@ -16290,7 +16290,7 @@ reject@10	reject@10	engine	suite:lexer	SELECT 1.2.3
 accept	accept	engine	suite:lexer	SELECT $0
 accept	accept	engine	suite:lexer	SELECT $01
 accept	accept	engine	suite:lexer	SELECT $2147483647
-accept	reject@7	engine	suite:lexer	SELECT $2147483648
+reject@7	reject@7	engine	suite:lexer	SELECT $2147483648
 reject@7	reject@7	engine	suite:lexer	SELECT $1a
 reject@9	reject@9	engine	suite:lexer	SELECT $1.5
 reject@7	reject@7	engine	suite:lexer	SELECT $ 1
@@ -16410,6 +16410,8 @@ reject@0	reject@0	engine	suite:lexer	SELECT 1
 reject@7	reject@7	engine	suite:lexer	SELECT 1 
 accept	accept	engine	suite:lexer	SELECT '	'
 reject@0	reject@0	engine	suite:lexer	SELECT　1
+reject@66	reject@66	engine	suite:pg18-removed	CREATE OPERATOR CLASS a FOR TYPE int4 USING btree AS OPERATOR 1 < RECHECK
+reject@62	reject@62	engine	suite:pg18-removed	ALTER OPERATOR FAMILY a USING btree ADD OPERATOR 1 <(int,int) RECHECK
 accept	accept	engine	suite:paren-fuzz	SELECT * FROM ((WITH w AS (SELECT 1, 2) SELECT * FROM w) UNION (TABLE V)) AS x
 reject@44	reject@44	engine	suite:paren-fuzz	SELECT * FROM ((W NATURAL FULL OUTER JOIN V USING (a, b)))
 accept	accept	engine	suite:paren-fuzz	SELECT * FROM (SELECT 1)

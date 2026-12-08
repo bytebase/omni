@@ -717,6 +717,67 @@ func TestCompleteGeneratedColumnKind(t *testing.T) {
 	}
 }
 
+// TestCompleteVacuumRelation offers ONLY and the tables where PostgreSQL 18's
+// vacuum_relation reads a relation_expr (gram.y:12021 at REL_18_7): after
+// VACUUM or ANALYZE and their options, and after a comma in the list; and the
+// tables after ONLY.
+func TestCompleteVacuumRelation(t *testing.T) {
+	cat := catalog.New()
+	if _, err := cat.Exec("CREATE TABLE users (id int);", nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		sql      string
+		wantOnly bool
+	}{
+		{"ANALYZE ", true},
+		{"ANALYZE VERBOSE ", true},
+		{"ANALYZE (VERBOSE) ", true},
+		{"ANALYZE users, ", true},
+		{"VACUUM ", true},
+		{"VACUUM FULL FREEZE ", true},
+		{"VACUUM (ANALYZE) ", true},
+		{"ANALYZE ONLY ", false},
+		{"VACUUM ONLY (", false},
+	} {
+		candidates := Complete(tc.sql, len(tc.sql), cat)
+		if got := hasCandidate(candidates, "ONLY", CandidateKeyword); got != tc.wantOnly {
+			t.Errorf("Complete(%q) offers ONLY = %v, want %v", tc.sql, got, tc.wantOnly)
+		}
+		if !hasCandidate(candidates, "users", CandidateTable) {
+			t.Errorf("Complete(%q) offers no table users; it offers %v", tc.sql, candidates)
+		}
+	}
+}
+
+// TestCompleteDefaultPrivilegesLargeObjects offers LARGE where PostgreSQL
+// 18's defacl_privilege_target is read (gram.y:8176 at REL_18_7), in both
+// actions, and OBJECTS after it.
+func TestCompleteDefaultPrivilegesLargeObjects(t *testing.T) {
+	for _, tc := range []struct {
+		sql  string
+		want []string
+	}{
+		{"ALTER DEFAULT PRIVILEGES GRANT SELECT ON ", []string{"LARGE", "TABLES", "SCHEMAS"}},
+		{"ALTER DEFAULT PRIVILEGES FOR ROLE r REVOKE SELECT ON ", []string{"LARGE", "TABLES"}},
+		{"ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON LA", []string{"LARGE"}},
+		{"ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE ", []string{"OBJECTS"}},
+		{"ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS ", []string{"TO"}},
+	} {
+		candidates := Complete(tc.sql, len(tc.sql), nil)
+		for _, want := range tc.want {
+			if !hasCandidate(candidates, want, CandidateKeyword) {
+				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
+			}
+		}
+	}
+	// DefACLAction has no GRANTED BY.
+	sql := "ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO r "
+	if hasCandidate(Complete(sql, len(sql), nil), "GRANTED", CandidateKeyword) {
+		t.Errorf("Complete(%q) offers GRANTED", sql)
+	}
+}
+
 // TestCompleteReturningWith offers WITH after RETURNING, OLD and NEW where
 // PostgreSQL 18's returning_options reads an option (gram.y:12397), and AS
 // after one's kind, in each statement that takes a RETURNING clause.

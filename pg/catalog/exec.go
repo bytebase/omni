@@ -31,7 +31,7 @@ type ExecResult struct {
 //
 // pg: src/backend/tcop/postgres.c — exec_simple_query
 func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
-	list, err := pgparser.Parse(sql)
+	list, err := c.parseSQL(sql)
 	if err != nil {
 		return nil, err
 	}

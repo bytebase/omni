@@ -13,6 +13,7 @@ columns and what passes, and starts no server.
 | Generated (`Rule/symbols`, near-misses `!drop-2`, `!swap`) | 16,153 | `../../testdata/gram.y` and `../../testdata/tokens.tsv` |
 | `suite:lexer` | 250 | the token forms `tokens.tsv` does not spell (below) |
 | `suite:psql` | 7 | psql-adjacent non-metacommand and variable forms rejected by both server and omni |
+| `suite:pg18-removed` | 2 | forms PostgreSQL 18's grammar removed, which the generator cannot write (below) |
 | `suite:paren-fuzz` | 2,827 | the paren dispatch fuzz (`../paren_oracle_fuzz_test.go`) |
 
 **Generated rows.** For each alternative of each rule in `gram.y`, the
@@ -50,6 +51,13 @@ metacommands (`\d`, `\dt`, `\copy`, `\restrict`, `\echo`, `\gset`, `\g`,
 `pg_dump` parse cleanly; those 8 forms are pinned directly in
 `../metacmd_test.go` rather than `compat.tsv`.
 
+**`suite:pg18-removed`** holds forms an older release's grammar took and
+PostgreSQL 18's has no token for, so no generated row can write them: an
+operator class item's `RECHECK`, in `CREATE OPERATOR CLASS` and in `ALTER
+OPERATOR FAMILY ... ADD` (17 took it with a NOTICE; `opt_recheck` and the
+keyword are gone at `REL_18_7`). `../opclass_recheck_test.go` probes its
+neighbours.
+
 **`suite:paren-fuzz`** is the statements `TestParenFuzzRows` generates: 10,000
 draws from a fixed seed over the template families, 2,827 distinct. The test
 fails when the rows are not what it generates, and checks the one thing a
@@ -86,22 +94,24 @@ What this cannot tell:
 
 ## Counts at `REL_18_7`
 
-PostgreSQL 18.7 server compatibility is **19,116 / 19,237 (99.37%)**
-(`16,153` PG 18 grammar rows + `250` `suite:lexer` + `7` `suite:psql` +
-`2,827` `suite:paren-fuzz`). At `REL_17_12` it was 19,095 / 19,095. The 121
-rows that differ are the PostgreSQL 18 forms omni's parser does not read yet,
-the error positions PostgreSQL 18 reports where 17 reported none, and three
-forms 18 refuses that omni accepts; `TestCompatibility` holds each to the
-verdict its omni cell records until a parser change closes it.
+PostgreSQL 18.7 server compatibility is **19,138 / 19,239 (99.48%)**
+(`16,153` PG 18 grammar rows + `250` `suite:lexer` + `7` `suite:psql` + `2`
+`suite:pg18-removed` + `2,827` `suite:paren-fuzz`). At `REL_17_12` it was
+19,095 / 19,095. The 101 rows that differ are the PostgreSQL 18 forms omni's
+parser does not read yet, the error positions PostgreSQL 18 reports where 17
+reported none, and one form 18 refuses that omni accepts (`ALTER DOMAIN a ADD
+NOT NULL NO INHERIT`); `TestCompatibility` holds each to the verdict its omni
+cell records until a parser change closes it.
 
 | Rows | Total | Same verdict | Same byte | Only PostgreSQL accepts | Only omni accepts |
 |---|---|---|---|---|---|
-| Alternatives | 4,654 | 4,631 | 4,591 | 22 | 1 |
-| Near-misses | 11,499 | 11,499 | 11,442 | 0 | 0 |
-| `suite:lexer` | 250 | 249 | 249 | 0 | 1 |
+| Alternatives | 4,654 | 4,638 | 4,598 | 15 | 1 |
+| Near-misses | 11,499 | 11,499 | 11,454 | 0 | 0 |
+| `suite:lexer` | 250 | 250 | 250 | 0 | 0 |
 | `suite:psql` | 7 | 7 | 7 | 0 | 0 |
+| `suite:pg18-removed` | 2 | 2 | 2 | 0 | 0 |
 | `suite:paren-fuzz` | 2,827 | 2,827 | 2,827 | 0 | 0 |
-| **All** | **19,237** | **19,213** | **19,116** | **22** | **2** |
+| **All** | **19,239** | **19,223** | **19,138** | **15** | **1** |
 
 Alternatives count each alternative and each form an `(every site)` or
 `(every alternative)` row of `tokens.tsv` writes out. PostgreSQL accepts
@@ -121,7 +131,7 @@ From `<repo root>`. Judge new rows, or every row after a pin bump:
 OMNI_RECORD=1 go test ./pg/parser/ -run '^TestCompatibility$'
 ```
 
-It starts the `parser` pin's image and judges all 19,237 rows in under ten
+It starts the `parser` pin's image and judges all 19,239 rows in under ten
 seconds.
 Commit rows a parser fix moved:
 
@@ -149,4 +159,4 @@ changing what a test sends, record it:
 OMNI_RECORD=1 go test ./pg/parser/ -run '^TestName$'
 ```
 
-The whole package records in about 15 seconds: 32 tapes, 27,014 requests.
+The whole package records in about 15 seconds: 37 tapes, 27,270 requests.

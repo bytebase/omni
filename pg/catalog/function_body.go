@@ -158,7 +158,7 @@ func (c *Catalog) bindSQLFunctionBody(stmts []nodes.Node, fn *sqlFnParams) (*rul
 //
 // pg: src/backend/executor/functions.c — fmgr_sql_validator
 func (c *Catalog) checkSQLFunctionBody(body string, fn *sqlFnParams, kind byte, retType uint32, outTypes []uint32) error {
-	list, err := parser.Parse(body)
+	list, err := c.parseSQL(body)
 	if err != nil {
 		var syntax *parser.ParseError
 		if errors.As(err, &syntax) {
