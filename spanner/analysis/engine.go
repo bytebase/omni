@@ -101,8 +101,8 @@ func (engine) ResultLimit(statement string, limit int, _ string) string {
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement in the default database; the default
-// schema and IgnoreCaseSensitive are not read. A statement's predicate columns
-// are not reported. A syntax error is the parser's own.
+// schema and IgnoreCaseSensitive are not read. A syntax error is the parser's
+// own.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	load := request.Catalog.MetadataLoader()
 	options := ResolveOptions{
@@ -127,7 +127,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		if err != nil {
 			return nil, err
 		}
-		resolved := &analysis.ResolvedSpan{Type: span.Type, SourceColumns: span.SourceColumns, TablesBehindViews: span.TablesBehindViews, Results: span.Results}
+		resolved := &analysis.ResolvedSpan{Type: span.Type, SourceColumns: span.SourceColumns, TablesBehindViews: span.TablesBehindViews, Results: span.Results, PredicateColumns: span.PredicateColumns}
 		errors.As(span.NotFoundError, &resolved.NotFoundError)
 		spans = append(spans, resolved)
 	}

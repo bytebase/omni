@@ -67,9 +67,9 @@ func TestLeakPin_LowercaseUsingCoalesce(t *testing.T) {
 // ARRAY subquery in the select list no source, so a masked column read through
 // one came back unmasked. Its value is its subquery's projection; a star there
 // reads every column of its table, and a correlated column the enclosing
-// query's. An unqualified name may be either query's column, so both are kept
-// (omni cannot list a base table's columns). An EXISTS reads no column into
-// its value.
+// query's. An unqualified name reads the subquery's table when metadata lists
+// it there, and the enclosing query's otherwise. An EXISTS reads no column
+// into its value.
 func TestLeakPin_ExpressionSubqueryLineage(t *testing.T) {
 	schemas := pinTables(
 		&metadata.TableMetadata{Name: "users", Columns: []*metadata.ColumnMetadata{{Name: "id"}, {Name: "ssn"}}},
@@ -97,7 +97,8 @@ func TestLeakPin_ExpressionSubqueryLineage(t *testing.T) {
 		{"SELECT (SELECT (SELECT u.ssn FROM orders LIMIT 1) FROM orders LIMIT 1) FROM users u", []string{"users.ssn"}},
 		{"SELECT (SELECT t.s FROM orders LIMIT 1) FROM (SELECT ssn AS s FROM users) t", []string{"users.ssn"}},
 		{"SELECT (SELECT s FROM orders LIMIT 1) FROM (SELECT ssn AS s FROM users) t", []string{"users.ssn"}},
-		{"SELECT (SELECT id FROM orders LIMIT 1) FROM users", []string{"orders.id", "users.id"}},
+		{"SELECT (SELECT id FROM orders LIMIT 1) FROM users", []string{"orders.id"}},
+		{"SELECT (SELECT ssn FROM orders LIMIT 1) FROM users", []string{"users.ssn"}},
 		{"SELECT EXISTS (SELECT ssn FROM users) FROM orders", []string{}},
 		{"SELECT (SELECT COUNT(*) FROM users)", []string{}},
 	} {

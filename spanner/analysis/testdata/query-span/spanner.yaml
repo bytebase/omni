@@ -46,7 +46,7 @@
             schema: MySchema
             table: Customers
             column: Id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: Name
@@ -56,7 +56,7 @@
             schema: MySchema
             table: Customers
             column: Name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: CustomerId
@@ -80,7 +80,17 @@
         schema: ""
         table: Orders
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: maskingdb
+        schema: MySchema
+        table: Customers
+        column: Id
+      - server: ""
+        database: maskingdb
+        schema: ""
+        table: Orders
+        column: CustomerId
 - description: Except and replace
   statement: SELECT * EXCEPT (ID) REPLACE (ID/2 AS NAME) FROM people;
   defaultDatabase: ds1
@@ -177,7 +187,7 @@
             schema: ""
             table: PEOPLE
             column: ID
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: NAME
@@ -192,7 +202,7 @@
             schema: ""
             table: PEOPLE
             column: NAME
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -253,7 +263,7 @@
             schema: ""
             table: PEOPLE
             column: ID
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: NAME
@@ -263,7 +273,7 @@
             schema: ""
             table: PEOPLE
             column: NAME
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: ADDRESS
@@ -287,7 +297,12 @@
         schema: ""
         table: PEOPLE
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: PEOPLE
+        column: ID
 - description: Join using (ON+USING legacy over-accept; ADDRESS deliberately has NO ID column — see the Parenthesized-join sibling note)
   statement: SELECT ID, NAME, ADDRESS FROM people JOIN address ON people.ID = address.PEOPLE_ID USING (ID);
   defaultDatabase: ds1
@@ -334,7 +349,7 @@
             schema: ""
             table: PEOPLE
             column: ID
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: NAME
@@ -344,7 +359,7 @@
             schema: ""
             table: PEOPLE
             column: NAME
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: ADDRESS
@@ -368,7 +383,12 @@
         schema: ""
         table: PEOPLE
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: PEOPLE
+        column: ID
 - description: Simple join
   statement: SELECT ID, NAME, ADDRESS FROM people JOIN address ON people.ID = address.PEOPLE_ID;
   defaultDatabase: maskingdb
@@ -415,7 +435,7 @@
             schema: ""
             table: People
             column: Id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: NAME
@@ -425,7 +445,7 @@
             schema: ""
             table: People
             column: Name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: ADDRESS
@@ -449,7 +469,12 @@
         schema: ""
         table: People
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: maskingdb
+        schema: ""
+        table: People
+        column: Id
 - description: Recursive cte
   statement: |-
     WITH RECURSIVE CTE_01 AS (
@@ -584,7 +609,7 @@
             schema: ""
             table: Customers
             column: Id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: Name
@@ -594,7 +619,7 @@
             schema: ""
             table: Customers
             column: Name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -656,7 +681,7 @@
             schema: ""
             table: GALLERIES
             column: CITY
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: total_paintings
@@ -675,7 +700,17 @@
         schema: ""
         table: PAINTINGS
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: GALLERIES
+        column: ID
+      - server: ""
+        database: ds1
+        schema: ""
+        table: PAINTINGS
+        column: GALLERY_ID
 - description: Expression subquery
   statement: SELECT (SELECT Name FROM Customers), ID FROM Customers;
   defaultDatabase: maskingdb
@@ -721,7 +756,7 @@
             schema: ""
             table: Customers
             column: Id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -766,7 +801,7 @@
             schema: ""
             table: Customers
             column: Id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: Id
@@ -886,7 +921,7 @@
             schema: ""
             table: Customers
             column: Id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: Name
@@ -896,7 +931,7 @@
             schema: ""
             table: Customers
             column: Name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1067,7 +1102,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -1082,7 +1117,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1134,7 +1169,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1185,7 +1220,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -1200,7 +1235,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: email
@@ -1215,7 +1250,7 @@
             schema: ""
             table: users
             column: email
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: ssn
@@ -1230,7 +1265,7 @@
             schema: ""
             table: users
             column: ssn
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1276,7 +1311,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1322,7 +1357,7 @@
             schema: ""
             table: users
             column: email
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1368,7 +1403,7 @@
             schema: ""
             table: profiles
             column: phone
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1414,7 +1449,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1460,7 +1495,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -1475,7 +1510,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1516,7 +1551,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: amount
@@ -1526,7 +1561,7 @@
             schema: ""
             table: orders
             column: amount
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1540,7 +1575,17 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: orders
+        column: user_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Join using uppercase identifier coalesces
   statement: SELECT * FROM users JOIN logins USING (ID);
   defaultDatabase: spannerdb
@@ -1582,7 +1627,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: email
@@ -1592,7 +1637,7 @@
             schema: ""
             table: users
             column: email
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: ssn
@@ -1602,7 +1647,7 @@
             schema: ""
             table: users
             column: ssn
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: device
@@ -1636,7 +1681,17 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: logins
+        column: id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Self join with aliases
   statement: SELECT a.full_name, b.salary FROM employees a JOIN employees b ON a.manager_id = b.emp_id;
   defaultDatabase: spannerdb
@@ -1662,7 +1717,7 @@
             schema: ""
             table: employees
             column: full_name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: salary
@@ -1672,7 +1727,7 @@
             schema: ""
             table: employees
             column: salary
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1681,7 +1736,17 @@
         schema: ""
         table: employees
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: employees
+        column: emp_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: employees
+        column: manager_id
 - description: Three table join chain
   statement: SELECT u.name, o.amount, p.iban FROM users u JOIN orders o ON u.id = o.user_id JOIN payments p ON o.order_id = p.order_id;
   defaultDatabase: spannerdb
@@ -1709,7 +1774,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: amount
@@ -1719,7 +1784,7 @@
             schema: ""
             table: orders
             column: amount
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: iban
@@ -1729,7 +1794,7 @@
             schema: ""
             table: payments
             column: iban
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1748,7 +1813,27 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: orders
+        column: order_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: orders
+        column: user_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: payments
+        column: order_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Select star over join
   statement: SELECT * FROM users u JOIN orders o ON u.id = o.user_id;
   defaultDatabase: spannerdb
@@ -1775,7 +1860,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -1785,7 +1870,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: email
@@ -1795,7 +1880,7 @@
             schema: ""
             table: users
             column: email
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: ssn
@@ -1805,7 +1890,7 @@
             schema: ""
             table: users
             column: ssn
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: order_id
@@ -1859,7 +1944,17 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: orders
+        column: user_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Left join with sensitive column on right side
   statement: SELECT u.name, o.card_number FROM users u LEFT JOIN orders o ON u.id = o.user_id;
   defaultDatabase: spannerdb
@@ -1886,7 +1981,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: card_number
@@ -1896,7 +1991,7 @@
             schema: ""
             table: orders
             column: card_number
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1910,7 +2005,17 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: orders
+        column: user_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Comma cross join
   statement: SELECT u.name, l.device FROM users u, logins l;
   defaultDatabase: spannerdb
@@ -1937,7 +2042,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: device
@@ -1947,7 +2052,7 @@
             schema: ""
             table: logins
             column: device
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1987,7 +2092,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -1997,7 +2102,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2038,7 +2143,7 @@
             schema: ""
             table: employees
             column: full_name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2047,7 +2152,17 @@
         schema: ""
         table: employees
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: employees
+        column: emp_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: employees
+        column: manager_id
 - description: Nested cte inside cte body
   statement: WITH outer_cte AS (WITH inner_cte AS (SELECT id, email FROM users) SELECT id FROM inner_cte) SELECT * FROM outer_cte;
   defaultDatabase: spannerdb
@@ -2073,7 +2188,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2108,7 +2223,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -2118,7 +2233,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2127,7 +2242,12 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Star over join of cte and base table
   statement: WITH safe AS (SELECT id, name FROM users) SELECT * FROM safe s JOIN orders o ON s.id = o.user_id;
   defaultDatabase: spannerdb
@@ -2154,7 +2274,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -2164,7 +2284,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: order_id
@@ -2218,7 +2338,17 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: orders
+        column: user_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Derived table select star with subset projection
   statement: SELECT * FROM (SELECT id, name FROM users) d;
   defaultDatabase: spannerdb
@@ -2244,7 +2374,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -2254,7 +2384,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2289,7 +2419,7 @@
             schema: ""
             table: users
             column: email
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2359,7 +2489,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: ssn
@@ -2369,7 +2499,7 @@
             schema: ""
             table: users
             column: ssn
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2414,7 +2544,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2450,7 +2580,7 @@
             schema: ""
             table: orders
             column: order_id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: owner_ssn
@@ -2474,7 +2604,17 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: orders
+        column: user_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Struct field path with table alias prefix
   statement: SELECT p.address.city FROM profiles p;
   defaultDatabase: spannerdb
@@ -2615,7 +2755,17 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: orders
+        column: user_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Named schema table joined with default schema table of same name
   statement: SELECT a.region, b.email FROM analytics.users a JOIN users b ON a.id = b.id;
   defaultDatabase: spannerdb
@@ -2647,7 +2797,7 @@
             schema: analytics
             table: users
             column: region
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: email
@@ -2657,7 +2807,7 @@
             schema: ""
             table: users
             column: email
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2671,7 +2821,17 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: analytics
+        table: users
+        column: id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id
 - description: Select star from named schema table
   statement: SELECT * FROM analytics.events;
   defaultDatabase: spannerdb
@@ -2764,7 +2924,7 @@
             schema: analytics
             table: events
             column: event_id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2805,7 +2965,7 @@
             schema: analytics
             table: events
             column: payload
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2877,7 +3037,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -2887,7 +3047,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: email
@@ -2897,7 +3057,7 @@
             schema: ""
             table: users
             column: email
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: order_id
@@ -2941,4 +3101,14 @@
         schema: ""
         table: users
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: orders
+        column: user_id
+      - server: ""
+        database: spannerdb
+        schema: ""
+        table: users
+        column: id

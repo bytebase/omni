@@ -76,11 +76,13 @@ func TestViewInNamedSchema(t *testing.T) {
 	require.Equal(t, []string{"Customers.Email", "sales.Contacts.Mail"}, sourcesOf(span.Results[0]))
 }
 
-// TestViewStarIsNoPlainField: a star over a view is not a plain field when
-// the view's query transforms the column.
+// TestViewStarIsNoPlainField: a star over a view is a plain field only where
+// the view's column is: the view's query passes Id through but transforms
+// Email.
 func TestViewStarIsNoPlainField(t *testing.T) {
 	span := resolvePin(t, spannerResolveOptions(), "SELECT * FROM BigOrders", "db", viewSchemas())
 	require.Len(t, span.Results, 2)
+	require.True(t, span.Results[0].IsPlainField)
 	require.False(t, span.Results[1].IsPlainField)
 	require.Equal(t, []string{"BigOrders.Shout", "CustomerOrders.Email", "Customers.Email"}, sourcesOf(span.Results[1]))
 }

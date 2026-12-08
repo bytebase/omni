@@ -91,6 +91,10 @@ type leafSet struct {
 	// order, up to the cursor (colRel, colPos).
 	columns        map[string]*projColumn
 	colRel, colPos int
+
+	// nonPlainStar caches hasNonPlainStar over rels[:starsScanned].
+	nonPlainStar bool
+	starsScanned int
 }
 
 // baseKey is a base table reference with each part folded by foldKey.
@@ -166,14 +170,14 @@ func (s *leafSet) soleBase() *relation {
 	return nil
 }
 
-// derivedColumn returns the sources of the first non-star column named
-// column (case-insensitive) of the derived relations, in FROM order: what
-// projectionColumnSources without base stars finds scanning each non-base
-// relation in turn.
-func (s *leafSet) derivedColumn(column string) ([]ColumnRef, bool) {
+// derivedColumn returns the first non-star column named column
+// (case-insensitive) of the derived relations, in FROM order: what
+// projectionColumn without base stars finds scanning each non-base relation
+// in turn.
+func (s *leafSet) derivedColumn(column string) (projColumn, bool) {
 	key := foldKey(column)
 	if c, ok := s.columns[key]; ok {
-		return c.sources, true
+		return *c, true
 	}
 	for ; s.colRel < len(s.rels); s.colRel, s.colPos = s.colRel+1, 0 {
 		rel := s.rels[s.colRel]
@@ -195,14 +199,29 @@ func (s *leafSet) derivedColumn(column string) ([]ColumnRef, bool) {
 			}
 			s.columns[k] = c
 			if k == key {
-				return c.sources, true
+				return *c, true
 			}
 		}
 	}
-	return nil, false
+	return projColumn{}, false
 }
 
-// relIndex indexes a relation's projection for projectionColumnSources over
+// hasNonPlainStar reports whether a derived relation holds a star or
+// set-operation element that is not plain. Omni does not list such an
+// element's column names, so an unqualified name no concrete column matches
+// may read it.
+func (s *leafSet) hasNonPlainStar() bool {
+	for ; s.starsScanned < len(s.rels); s.starsScanned++ {
+		for _, c := range s.rels[s.starsScanned].columns {
+			if !c.plain && (c.baseStar != nil || c.starGroup != nil || c.starMerge != nil || c.setOpMerge != nil) {
+				s.nonPlainStar = true
+			}
+		}
+	}
+	return s.nonPlainStar
+}
+
+// relIndex indexes a relation's projection for projectionColumn over
 // columns[:scanned].
 type relIndex struct {
 	first   map[string]int  // folded name → first non-star column with that name
@@ -211,8 +230,9 @@ type relIndex struct {
 	scanned int
 }
 
-// projectionColumnSources returns the base lineage of the column named `column`
-// in a relation's projection, or nil if the relation has no such named column.
+// projectionColumn returns the column named `column` in a relation's
+// projection, with its base lineage, or false if the relation has no such
+// named column.
 //
 // A concrete projection column matches by name. A baseStar element (a whole base
 // table whose columns omni cannot enumerate) matches ANY column name — but ONLY
@@ -221,7 +241,7 @@ type relIndex struct {
 // an UNQUALIFIED reference (omni cannot know which of several base relations — or
 // join arms — owns a bare `col`; that is left to the metadata-aware consumer to
 // match by name). The first column that matches wins.
-func projectionColumnSources(rel *relation, column string, allowBaseStar bool) ([]ColumnRef, bool) {
+func projectionColumn(rel *relation, column string, allowBaseStar bool) (projColumn, bool) {
 	if rel.index == nil {
 		rel.index = &relIndex{}
 	}
@@ -265,19 +285,19 @@ func projectionColumnSources(rel *relation, column string, allowBaseStar bool) (
 		}
 	}
 	if match < 0 {
-		return nil, false
+		return projColumn{}, false
 	}
 	c := rel.columns[match]
 	if c.baseStar != nil {
 		ref := *c.baseStar
 		ref.Column = column
-		return []ColumnRef{ref}, true
+		return projColumn{name: column, sources: []ColumnRef{ref}, plain: c.plain}, true
 	}
 	// Found — even when its lineage is empty (e.g. a CTE column projected from
 	// a literal like `1 AS n`); return found=true so the caller does NOT apply
 	// the unresolved-reference fallback (which would wrongly fabricate a bare
 	// column ref). Empty-but-resolved lineage is the legacy result.
-	return c.sources, true
+	return c, true
 }
 
 // starExcepts reports whether the base-star column p excludes the column

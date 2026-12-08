@@ -61,6 +61,11 @@ type QuerySpan struct {
 	// SourceColumns to reproduce that (a CTE reference surfaces as a
 	// {default-dataset, cteName} resource).
 	CTEReferences []TableAccess
+
+	// filterColumns is the lineage of the columns read by WHERE, JOIN ON and
+	// USING, HAVING and QUALIFY conditions, the value of a subquery in one
+	// included: ResolvedQuerySpan.PredicateColumns before metadata matching.
+	filterColumns refUnion
 }
 
 // TableAccess represents one physical table referenced in a statement. The
@@ -97,12 +102,10 @@ type ColumnInfo struct {
 	// against catalog metadata.
 	SourceColumns []ColumnRef
 
-	// IsPlain mirrors the legacy QuerySpanResult.IsPlainField: true when this output
-	// column is a direct base-table column passthrough (a `SELECT *` / `rel.*`
-	// expansion column that was not rewrapped by a join-left side, a set-operation
-	// merge, or an explicit select-list item). An explicit select item — even a
-	// bare `SELECT id` or a column resolved through a CTE/derived relation — is NOT
-	// plain. The consumer copies this onto base.QuerySpanResult.IsPlainField.
+	// IsPlain is true when this output column returns one column's values as
+	// stored: a column reference, a star's column, or either passed through a
+	// CTE or derived relation, and a set operation's column when every arm's
+	// is.
 	IsPlain bool
 
 	// BaseFieldName marks Name as a base-table FIELD passthrough rather than a
@@ -152,8 +155,8 @@ type ColumnInfo struct {
 	// EXCEPT/REPLACE star, or a nested merge). The metadata-aware consumer expands
 	// each arm's projection fully (recursively, reusing this same per-column
 	// expansion) and then position-merges the two expanded lists: output names from
-	// the LEFT arm, SourceColumns unioned per position, IsPlainField=false. This
-	// reproduces the legacy "fully resolve each arm, then zip"
+	// the LEFT arm, SourceColumns unioned per position, plain when both arms
+	// are. This reproduces the legacy "fully resolve each arm, then zip"
 	// (extractTableSourceFromQuerySetOperation) for the star-involving arm
 	// combinations a per-position StarMerge cannot express — a base-star UNION
 	// base-star (one merged output column per expanded position, not two
@@ -243,6 +246,12 @@ type ColumnRef struct {
 // error, never a silently smaller span. On empty input it returns a zero-valued
 // span with Type=Unknown.
 func GetQuerySpan(statement string) (*QuerySpan, error) {
+	return getQuerySpan(statement, nil)
+}
+
+// getQuerySpan is GetQuerySpan with a metadata lookup of base-table columns
+// (see spanWalker.columnsOf).
+func getQuerySpan(statement string, columnsOf func(ColumnRef) ([]string, bool)) (*QuerySpan, error) {
 	file, err := parseFile(statement)
 	if err != nil {
 		return nil, parser.FirstError(err)
@@ -253,6 +262,7 @@ func GetQuerySpan(statement string) (*QuerySpan, error) {
 	}
 
 	w := newSpanWalker(span)
+	w.columnsOf = columnsOf
 	w.analyzeStmt(file.Stmts[0])
 	// Fail closed (structural rule): a shape the walker accepted but could not
 	// resolve to CORRECT lineage (NATURAL JOIN, a USING join over a deferred
@@ -360,6 +370,11 @@ type spanWalker struct {
 	// for some shapes it is superlinear in the statement's size (a USING chain
 	// whose keys change gives every star a growing except list).
 	tablesOnly bool
+	// columnsOf lists a base table's columns from metadata, so an unqualified
+	// column inside a subquery that its sole base table has is not also read as
+	// an enclosing query's column. nil when the span is resolved without
+	// metadata.
+	columnsOf func(ColumnRef) ([]string, bool)
 	// fixpoints counts the recursive-CTE fixpoints started, so
 	// recursiveFixpoint can tell whether a recursive arm holds another one.
 	fixpoints int
@@ -967,7 +982,7 @@ func projectionsEqual(a, b []projColumn) bool {
 		return false
 	}
 	for i := range a {
-		if a[i].name != b[i].name || len(a[i].sources) != len(b[i].sources) {
+		if a[i].name != b[i].name || a[i].plain != b[i].plain || len(a[i].sources) != len(b[i].sources) {
 			return false
 		}
 		if !starShapeEqual(a[i], b[i]) {
@@ -1083,7 +1098,7 @@ func (w *spanWalker) visitBody(node ast.Node) []projColumn {
 		// A TVF's `TABLE u` argument names a table the call reads; buildFromItem
 		// walks a TVF's ordinary expressions only.
 		w.recordSourceTVFArgs(n.Table)
-		w.walkPredicate(n.Where)
+		w.walkFilter(n.Where)
 		w.fromAliases, w.leaves = prevFrom, prevLeaves
 		if w.tablesOnly {
 			return nil
@@ -1176,6 +1191,16 @@ type refUnion struct {
 	seen map[ColumnRef]bool // nil until the first non-empty addition
 }
 
+// truncate drops the refs after the first n and returns them.
+func (u *refUnion) truncate(n int) []ColumnRef {
+	dropped := append([]ColumnRef(nil), u.refs[n:]...)
+	for _, r := range dropped {
+		delete(u.seen, r)
+	}
+	u.refs = u.refs[:n]
+	return dropped
+}
+
 func (u *refUnion) add(more []ColumnRef) {
 	if len(more) == 0 {
 		return
@@ -1232,7 +1257,7 @@ func (w *spanWalker) visitSelect(stmt *ast.SelectStmt) []projColumn {
 	// is recorded, a subquery body walked, ON/USING predicates collected).
 	fromRels := w.buildFromRelations(stmt.From)
 
-	w.walkPredicate(stmt.Where)
+	w.walkFilter(stmt.Where)
 	if stmt.GroupBy != nil {
 		for _, item := range stmt.GroupBy.Items {
 			if item == nil {
@@ -1244,8 +1269,8 @@ func (w *spanWalker) visitSelect(stmt *ast.SelectStmt) []projColumn {
 			}
 		}
 	}
-	w.walkPredicate(stmt.Having)
-	w.walkPredicate(stmt.Qualify)
+	w.walkFilter(stmt.Having)
+	w.walkFilter(stmt.Qualify)
 	for _, win := range stmt.Window {
 		if win != nil {
 			w.walkWindowSpec(win.Spec)
@@ -1298,14 +1323,13 @@ func (w *spanWalker) buildFromRelations(from []ast.Node) []*relation {
 // buildFromItem resolves one FROM source (TableExpr / JoinExpr / UnnestExpr) into
 // a relation with its resolved projection, while performing the AccessTable /
 // predicate side-effects. A JoinExpr collapses its two sides into one combined
-// relation (the legacy joinTable): the left/anchor side's columns are rewrapped
-// as non-plain, the right side's columns keep their plainness, and a USING join
-// coalesces the key columns (fix F1 — see joinParts). An UNNEST source
-// builds a one-column value relation whose element carries the array argument's
-// resolved lineage (fix F2 — the legacy extractor errored on array sources;
-// dropping the relation here would shift `SELECT *` positions and resolve the
-// element alias to nothing, both fail-open); its argument columns remain
-// predicate references too.
+// relation (the legacy joinTable): both sides' columns keep their plainness,
+// and a USING join coalesces the key columns (fix F1 — see joinParts). An
+// UNNEST source builds a one-column value relation whose element carries the
+// array argument's resolved lineage (fix F2 — the legacy extractor errored on
+// array sources; dropping the relation here would shift `SELECT *` positions
+// and resolve the element alias to nothing, both fail-open); its argument
+// columns remain predicate references too.
 func (w *spanWalker) buildFromItem(node ast.Node) *relation {
 	switch n := node.(type) {
 	case *ast.TableExpr:
@@ -1346,10 +1370,8 @@ func (w *spanWalker) buildFromItem(node ast.Node) *relation {
 // The parser folds `a JOIN b JOIN c ...` (and `(a, b, c, ...)`) into a
 // left-deep tree. Combining the two sides into a new slice at every join
 // copied the whole accumulated left side again at each level, so a chain of
-// n joins cost O(n^2). Here the left spine is walked iteratively, a join
-// extends the range in place, and each column is rewrapped by the first join
-// that puts it on a left side and skipped by the later ones (see
-// joinPart.settled).
+// n joins cost O(n^2). Here the left spine is walked iteratively and a join
+// extends the range in place.
 type joinBuilder struct {
 	cols []projColumn
 }
@@ -1357,16 +1379,13 @@ type joinBuilder struct {
 // joinPart is one built join operand: the columns from cols[start] up to the
 // start of the next operand built (or the end of cols). present is false when
 // the operand resolved to no relation (a table-valued function, say), whose
-// range is then empty. cols[start:settled] are already non-plain. When using
-// is non-nil the operand is a USING coalesce on those keys, its first
-// len(using) columns are the coalesced keys, and cols[start:settled] are also
-// fully rewrapped (rewrapNonPlain). keys, when non-nil, holds the sources of
-// those key columns for a further USING join on the same keys to extend (see
-// sameKeyColumns).
+// range is then empty. When using is non-nil the operand is a USING coalesce
+// on those keys and its first len(using) columns are the coalesced keys. keys,
+// when non-nil, holds the sources of those key columns for a further USING
+// join on the same keys to extend (see sameKeyColumns).
 type joinPart struct {
 	start   int
 	present bool
-	settled int
 	using   []string
 	keys    []refUnion
 }
@@ -1391,7 +1410,7 @@ func (w *spanWalker) buildJoinPart(b *joinBuilder, top *ast.JoinExpr) joinPart {
 	for i := len(spine) - 1; i >= 0; i-- {
 		join := spine[i]
 		right := w.buildJoinOperand(b, join.Right)
-		w.walkPredicate(join.On)
+		w.walkFilter(join.On)
 		for _, col := range join.Using {
 			if col != "" {
 				w.addPredicateColumn(ColumnRef{Column: col})
@@ -1402,8 +1421,22 @@ func (w *spanWalker) buildJoinPart(b *joinBuilder, top *ast.JoinExpr) joinPart {
 			w.failClosed(fmt.Errorf("MATCH_RECOGNIZE changes a FROM source's output columns, which this walker does not resolve (fail closed)"))
 		}
 		acc = w.joinParts(b, acc, right, join)
+		w.addUsingFilters(join.Using, b.cols[acc.start:], acc.using != nil)
 	}
 	return acc
+}
+
+// addUsingFilters adds a USING join's keys to the filter columns: the lineage
+// of the coalesced key columns, which lead cols when coalesced, or else each
+// key by name, which the consumer matches in every table the statement reads.
+func (w *spanWalker) addUsingFilters(keys []string, cols []projColumn, coalesced bool) {
+	for i, key := range keys {
+		if coalesced {
+			w.span.filterColumns.add(cols[i].sources)
+		} else if key != "" && !w.tablesOnly {
+			w.span.filterColumns.add([]ColumnRef{{Column: key}})
+		}
+	}
 }
 
 // buildJoinOperand builds one join operand into b: a nested join through
@@ -1416,19 +1449,17 @@ func (w *spanWalker) buildJoinOperand(b *joinBuilder, node ast.Node) joinPart {
 	start := len(b.cols)
 	rel := w.buildFromItem(node)
 	if rel == nil {
-		return joinPart{start: start, settled: start}
+		return joinPart{start: start}
 	}
 	if !w.tablesOnly {
 		b.cols = append(b.cols, rel.columns...)
 	}
-	return joinPart{start: start, present: true, settled: start}
+	return joinPart{start: start, present: true}
 }
 
 // joinParts combines two adjacent join operands into one, mirroring the legacy
-// joinTable: the anchor (left) side's columns are rebuilt as NON-plain fields
-// (the legacy join rewraps them without IsPlainField), while the right side's
-// columns keep their plainness. The combined relation is unnamed (a `rel.*` /
-// column lookup uses the leaf relations, not the join wrapper).
+// joinTable; each column keeps its plainness. The combined relation is unnamed
+// (a `rel.*` / column lookup uses the leaf relations, not the join wrapper).
 //
 // A `USING (keys)` join coalesces the key columns (fix F1): the real GoogleSQL
 // `SELECT *` output is [each key ONCE (its value reads from BOTH sides), then
@@ -1448,7 +1479,7 @@ func (w *spanWalker) buildJoinOperand(b *joinBuilder, node ast.Node) joinPart {
 // set-op marker in its projection) likewise fails closed.
 func (w *spanWalker) joinParts(b *joinBuilder, left, right joinPart, join *ast.JoinExpr) joinPart {
 	if w.tablesOnly {
-		return joinPart{start: left.start, present: left.present || right.present, settled: left.start}
+		return joinPart{start: left.start, present: left.present || right.present}
 	}
 	if join.Natural {
 		w.failClosed(fmt.Errorf("NATURAL JOIN cannot be resolved to column lineage without catalog metadata (fail closed)"))
@@ -1464,10 +1495,7 @@ func (w *spanWalker) joinParts(b *joinBuilder, left, right joinPart, join *ast.J
 	if !right.present {
 		return left
 	}
-	for i := left.settled; i < right.start; i++ {
-		b.cols[i].plain = false
-	}
-	return joinPart{start: left.start, present: true, settled: right.settled}
+	return joinPart{start: left.start, present: true}
 }
 
 // coalesceUsing replaces two adjacent operands with their USING coalesce (see
@@ -1478,8 +1506,7 @@ func (w *spanWalker) joinParts(b *joinBuilder, left, right joinPart, join *ast.J
 // JOIN v USING (k) ...`, only its leading key columns and the right side need
 // work: that coalesce already stripped these keys from every other left
 // column, so stripping them again changes nothing and those columns contribute
-// no key lineage. The key columns are overwritten in place, and only the left
-// columns not yet rewrapped are rewrapped.
+// no key lineage. The key columns are overwritten in place.
 func (b *joinBuilder) coalesceUsing(left, right joinPart, keys []string) (joinPart, bool) {
 	leftCols := b.cols[left.start:right.start]
 	rightCols := b.cols[right.start:]
@@ -1489,19 +1516,16 @@ func (b *joinBuilder) coalesceUsing(left, right joinPart, keys []string) (joinPa
 			return joinPart{}, false
 		}
 		keyCols, keySources := sameKeyColumns(leftCols[:len(keys)], left, rightCols, keys)
-		for i := left.settled; i < right.start; i++ {
-			b.cols[i] = rewrapNonPlain(b.cols[i])
-		}
 		copy(leftCols, keyCols)
 		b.cols = append(b.cols[:right.start], rightRest...)
-		return joinPart{start: left.start, present: true, settled: right.start, using: keys, keys: keySources}, true
+		return joinPart{start: left.start, present: true, using: keys, keys: keySources}, true
 	}
-	cols, leftEnd, ok := coalesceUsingColumns(leftCols, rightCols, keys)
+	cols, ok := coalesceUsingColumns(leftCols, rightCols, keys)
 	if !ok {
 		return joinPart{}, false
 	}
 	b.cols = append(b.cols[:left.start], cols...)
-	return joinPart{start: left.start, present: true, settled: left.start + leftEnd, using: keys}, true
+	return joinPart{start: left.start, present: true, using: keys}, true
 }
 
 // buildTableExpr resolves a non-join FROM source into a relation: a base table
@@ -2179,6 +2203,15 @@ func (w *spanWalker) walkPredicate(expr ast.Node) {
 	}
 	ew := &exprWalk{w: w, followSub: true, onColumn: w.addPredicateColumn}
 	ew.walk(expr)
+}
+
+// walkFilter walks a WHERE, JOIN ON, HAVING or QUALIFY condition as
+// walkPredicate does, then adds the lineage of what it reads, a scalar, ARRAY
+// or IN subquery's value included, to the span's filter columns.
+func (w *spanWalker) walkFilter(expr ast.Node) {
+	w.walkPredicate(expr)
+	_, sources := w.resolveExprSources(expr)
+	w.span.filterColumns.add(sources)
 }
 
 // walkSubqueriesOnly walks an expression purely to discover the base tables

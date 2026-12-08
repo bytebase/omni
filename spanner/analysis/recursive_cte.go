@@ -60,21 +60,63 @@ func (w *spanWalker) recursiveFixpoint(arm ast.Node, anchor []projColumn, scope 
 	// of that depends on the CTE's sources, so it is the same on every pass.
 	// The names of CTEs the arm defines are appended on every pass: those of
 	// the second resolution are removed, and the loop's other passes add them
-	// below.
-	ctes, fixpoints := len(w.span.CTEs), w.fixpoints
+	// below. The filter columns the arm reads do depend on the CTE's sources:
+	// those of the first resolution are kept, and each placeholder among them
+	// is replaced by its column's sources at the end.
+	ctes, fixpoints, filters := len(w.span.CTEs), w.fixpoints, len(w.span.filterColumns.refs)
 	projA, phA := placeholderProjection(anchor, "a")
 	scope.columns[lower] = projA
 	armA := w.visitBody(arm)
-	perPass := len(w.span.CTEs) - ctes
+	perPass, filtersA := len(w.span.CTEs)-ctes, len(w.span.filterColumns.refs)
 	projB, phB := placeholderProjection(anchor, "b")
 	scope.columns[lower] = projB
 	armB := w.visitBody(arm)
 	w.span.CTEs = w.span.CTEs[:ctes+perPass]
+	armFilters := w.span.filterColumns.truncate(filters)[:filtersA-filters]
 	scope.columns[lower] = anchor
 	terms, ok := armTerms(armA, armB, phA, phB, n)
 	if !ok || w.fixpoints != fixpoints {
 		w.span.CTEs = w.span.CTEs[:ctes]
 		return nil, false
+	}
+	readers := make([][]int, n) // column j → the columns with a term reading j
+	for i, ts := range terms {
+		for _, t := range ts {
+			if t.col >= 0 {
+				readers[t.col] = append(readers[t.col], i)
+			}
+		}
+	}
+	// A column is plain when the anchor's and the arm's are; an arm column
+	// that passes a CTE column through is plain only while that column is.
+	plain := make([]bool, n)
+	var notPlain []int
+	for i := range anchor {
+		plain[i] = anchor[i].plain && armA[i].plain
+		if !plain[i] {
+			notPlain = append(notPlain, i)
+		}
+	}
+	plainKept := true
+	for len(notPlain) > 0 {
+		j := notPlain[len(notPlain)-1]
+		notPlain = notPlain[:len(notPlain)-1]
+		plainKept = plainKept && !anchor[j].plain
+		for _, i := range readers[j] {
+			if plain[i] {
+				plain[i] = false
+				notPlain = append(notPlain, i)
+			}
+		}
+	}
+	addFilters := func(cols []projColumn) {
+		for _, ref := range armFilters {
+			if j, ok := phA[ref]; ok {
+				w.span.filterColumns.add(cols[j].sources)
+			} else {
+				w.span.filterColumns.add([]ColumnRef{ref})
+			}
+		}
 	}
 
 	// The first pass: every column reads every term in full.
@@ -93,19 +135,12 @@ func (w *spanWalker) recursiveFixpoint(arm ast.Node, anchor []projColumn, scope 
 			last = append(last, gain{i, start, end})
 		}
 	}
-	if len(last) == 0 {
+	if len(last) == 0 && plainKept {
+		addFilters(anchor)
 		return anchor, true
 	}
 
 	// The later passes, up to the loop's bound.
-	readers := make([][]int, n) // column j → the columns with a term reading j
-	for i, ts := range terms {
-		for _, t := range ts {
-			if t.col >= 0 {
-				readers[t.col] = append(readers[t.col], i)
-			}
-		}
-	}
 	gained := make([]gain, n) // gained[j]: what column j gained in the last pass, if it did
 	inLast := make([]int, n)  // inLast[j] == pass when it did
 	queued := make([]int, n)  // queued[i] == pass when column i is to be recomputed
@@ -146,9 +181,10 @@ func (w *spanWalker) recursiveFixpoint(arm ast.Node, anchor []projColumn, scope 
 		if len(sources) == len(c.sources) {
 			sources = c.sources
 		}
-		cols[i] = projColumn{name: c.name, sources: sources}
+		cols[i] = projColumn{name: c.name, sources: sources, plain: plain[i]}
 	}
 	scope.columns[lower] = cols
+	addFilters(cols)
 	return cols, true
 }
 
