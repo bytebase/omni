@@ -42,6 +42,8 @@ var returningScripts = []struct{ name, sql string }{
 	{"from_alias_new", "CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE t SET a = 1 FROM u AS new RETURNING new.c; END"},
 	{"from_function_old", "CREATE FUNCTION old() RETURNS SETOF t LANGUAGE sql AS 'SELECT * FROM t'; CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM old() RETURNING old.b; END"},
 	{"alias_names_from_function", "CREATE FUNCTION old() RETURNS SETOF t LANGUAGE sql AS 'SELECT * FROM t'; CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM old() RETURNING WITH (OLD AS old) old.b; END"},
+	{"using_alias_old", "CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM t x JOIN t y USING (b) AS old RETURNING old.b; END"},
+	{"alias_names_using_alias", "CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM t x JOIN t y USING (b) AS old RETURNING WITH (OLD AS old) old.b; END"},
 	{"repeated_old", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC DELETE FROM t RETURNING WITH (OLD AS o, OLD AS p) o.a; END"},
 	{"repeated_new", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC DELETE FROM t RETURNING WITH (NEW AS o, NEW AS p) o.a; END"},
 	{"alias_twice", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC DELETE FROM t RETURNING WITH (OLD AS o, NEW AS o) o.a; END"},
@@ -82,6 +84,9 @@ var returningTextGaps = map[string]string{
 	// A whole-row reference prints bare, as the catalog prints the target's
 	// (RETURNING t, where ruleutils prints t.*::t AS t); it reads the same.
 	"whole_row": "function f RETURNING old;",
+	// A column of a JOIN's USING alias prints by the alias, as written,
+	// where ruleutils prints it through the join input it comes from (x.b).
+	"using_alias_old": "function f RETURNING old.b;",
 }
 
 // TestReturningOldNewMatchPostgres holds the catalog at PG18 to the pg18
@@ -105,7 +110,7 @@ func TestReturningOldNewMatchPostgres(t *testing.T) {
 				return
 			}
 			stored := o.returningLists(t)
-			checkReturningLists(t, tc.name, catalogReturningLists(c), stored)
+			checkReturningLists(t, returningTextGaps, tc.name, catalogReturningLists(c), stored)
 			migration := GenerateMigration(NewWithVersion(PG18), c, Diff(NewWithVersion(PG18), c)).SQL()
 			if err := o.run(t, migration); err != nil {
 				t.Fatalf("PostgreSQL refuses the catalog's DDL: %v\n%s", err, migration)
@@ -134,22 +139,22 @@ func TestReturningOldNewMatchPostgres17(t *testing.T) {
 				t.Fatalf("omni: %s (%v), postgres: %s (%v)", got, omniErr, want, pgErr)
 			}
 			if want == "ok" {
-				checkReturningLists(t, tc.name, catalogReturningLists(c), o.returningLists(t))
+				checkReturningLists(t, returningTextGaps, tc.name, catalogReturningLists(c), o.returningLists(t))
 			}
 		})
 	}
 }
 
 // checkReturningLists compares the catalog's RETURNING lists with those
-// PostgreSQL stores, unless returningTextGaps lists the script.
-func checkReturningLists(t *testing.T, name string, omni, stored []string) {
+// PostgreSQL stores, unless gaps lists the script.
+func checkReturningLists(t *testing.T, gaps map[string]string, name string, omni, stored []string) {
 	t.Helper()
-	if gap, ok := returningTextGaps[name]; ok {
+	if gap, ok := gaps[name]; ok {
 		switch {
 		case slices.Equal(omni, stored):
-			t.Errorf("returningTextGaps lists %s, and the catalog now prints what PostgreSQL stores: remove the entry", name)
+			t.Errorf("the text gaps list %s, and the catalog now prints what PostgreSQL stores: remove the entry", name)
 		case strings.Join(omni, "\n") != gap:
-			t.Errorf("returningTextGaps records the catalog printing %q, and it prints %q; PostgreSQL stores %q", gap, omni, stored)
+			t.Errorf("the text gaps record the catalog printing %q, and it prints %q; PostgreSQL stores %q", gap, omni, stored)
 		}
 		return
 	}

@@ -297,6 +297,46 @@
 | DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
+| CREATE TABLE t (a int, b text); CREATE TABLE u (a int, c text); CREATE VIEW v AS SELECT * FROM t; CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM t x JOIN t y USING (b) AS old RETURNING old.b; END
+< ok 0 -
+> query
+| SELECT 'function ' || p.proname, pg_catalog.pg_get_functiondef(p.oid)
+| 		FROM pg_catalog.pg_proc p
+| 		WHERE p.pronamespace = 'public'::pg_catalog.regnamespace AND p.prosqlbody IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'rule ' || r.rulename, pg_catalog.pg_get_ruledef(r.oid)
+| 		FROM pg_catalog.pg_rewrite r JOIN pg_catalog.pg_class c ON c.oid = r.ev_class
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND r.rulename <> '_RETURN'
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< column "pg_get_functiondef" "TEXT"
+< row
+: string
+| function f
+: string
+| CREATE OR REPLACE FUNCTION public.f()
+|  RETURNS text
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  UPDATE u SET a = 0
+|     FROM (t x
+|       JOIN t y USING (b) AS old)
+|    RETURNING x.b;
+| END
+|
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE t (a int, b text); CREATE TABLE u (a int, c text); CREATE VIEW v AS SELECT * FROM t; CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM t x JOIN t y USING (b) AS old RETURNING WITH (OLD AS old) old.b; END
+< error
+| 42601 syntax error at or near "WITH"
+| position: 209
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
 | CREATE TABLE t (a int, b text); CREATE TABLE u (a int, c text); CREATE VIEW v AS SELECT * FROM t; CREATE FUNCTION f() RETURNS int BEGIN ATOMIC DELETE FROM t RETURNING WITH (OLD AS o, OLD AS p) o.a; END
 < error
 | 42601 syntax error at or near "WITH"

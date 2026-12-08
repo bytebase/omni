@@ -238,7 +238,7 @@ func ReturningRowNames(stmt nodes.Node) []string {
 
 // fromItemNames returns the names the items of a FROM list, or one item,
 // are referred to by at the statement's level: each item's RangeRefname,
-// and the names inside an unaliased join.
+// and the names inside an unaliased join with its USING alias.
 func fromItemNames(n nodes.Node) []string {
 	switch v := n.(type) {
 	case *nodes.List:
@@ -252,7 +252,11 @@ func fromItemNames(n nodes.Node) []string {
 		return names
 	case *nodes.JoinExpr:
 		if v.Alias == nil {
-			return append(fromItemNames(v.Larg), fromItemNames(v.Rarg)...)
+			names := append(fromItemNames(v.Larg), fromItemNames(v.Rarg)...)
+			if v.JoinUsing != nil && v.JoinUsing.Aliasname != "" {
+				names = append(names, v.JoinUsing.Aliasname)
+			}
+			return names
 		}
 	case *nodes.RangeVar:
 		if v == nil {
