@@ -1,14 +1,17 @@
 package analysis
 
 import (
+	"strings"
+
 	"github.com/bytebase/omni/mariadb/ast"
 )
 
 // ValidateQuery reports whether parsed statements may run in the SQL editor's
 // read-only mode, and whether they return rows rather than only setting
-// session state. Only SELECT, EXPLAIN, SHOW, SET and DESCRIBE are allowed, and
-// an INSERT, REPLACE or DELETE when it carries RETURNING: the write answers with
-// a result set, which the editor reads like a query's.
+// session state. Only SELECT, EXPLAIN, SHOW, DESCRIBE and a SET of the
+// session's own state are allowed, and an INSERT, REPLACE or DELETE when it
+// carries RETURNING: the write answers with a result set, which the editor
+// reads like a query's.
 // EXPLAIN ANALYZE is treated as non-read-only since it actually executes the query.
 func ValidateQuery(nodes []ast.Node) (readOnly bool, returnsData bool) {
 	hasExecute := false
@@ -33,7 +36,10 @@ func ValidateQuery(nodes []ast.Node) (readOnly bool, returnsData bool) {
 			}
 		case *ast.ShowStmt:
 			// SHOW is always allowed.
-		case *ast.SetStmt, *ast.SetPasswordStmt, *ast.SetDefaultRoleStmt, *ast.SetRoleStmt, *ast.SetResourceGroupStmt, *ast.SetTransactionStmt:
+		case *ast.SetStmt, *ast.SetRoleStmt, *ast.SetResourceGroupStmt, *ast.SetTransactionStmt:
+			if setsBeyondSession(stmt) {
+				return false, false
+			}
 			hasExecute = true
 		case *ast.InsertStmt:
 			// INSERT and REPLACE share a node; Returning is set for both.
@@ -80,4 +86,40 @@ func selectIntoTargets(n *ast.SelectStmt) (writesFile, assignsVariables bool) {
 		return true
 	})
 	return writesFile, assignsVariables
+}
+
+// setsBeyondSession reports whether a SET statement changes state that outlives
+// or reaches past the session: a GLOBAL, PERSIST or PERSIST_ONLY variable,
+// written as a scope word or an @@scope. prefix, the global transaction
+// characteristics, or the resource group of other threads.
+func setsBeyondSession(node ast.Node) bool {
+	switch n := node.(type) {
+	case *ast.SetStmt:
+		for _, a := range n.Assignments {
+			if isServerScope(a.Scope) {
+				return true
+			}
+			if a.CharsetForm || a.Column == nil {
+				continue
+			}
+			if name, ok := strings.CutPrefix(a.Column.Column, "@@"); ok {
+				if scope, _, ok := strings.Cut(name, "."); ok && isServerScope(scope) {
+					return true
+				}
+			}
+		}
+	case *ast.SetTransactionStmt:
+		return isServerScope(n.Scope)
+	case *ast.SetResourceGroupStmt:
+		return len(n.ThreadIDs) > 0
+	}
+	return false
+}
+
+func isServerScope(scope string) bool {
+	switch strings.ToUpper(scope) {
+	case "GLOBAL", "PERSIST", "PERSIST_ONLY":
+		return true
+	}
+	return false
 }
