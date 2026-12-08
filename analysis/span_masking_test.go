@@ -26,7 +26,8 @@ import (
 )
 
 // maskingSpanEngine is one masking engine's catalog for TestSpanMaskingFields:
-// tables t(id, name, phone) and u(id, phone) in database db.
+// tables t(id, name, phone) and u(id, phone) in database db, view v(p) over
+// UPPER(t.phone) and view w(phone) over t.phone.
 type maskingSpanEngine struct {
 	resolver analysis.QuerySpanResolver
 	schema   string
@@ -35,6 +36,9 @@ type maskingSpanEngine struct {
 	upper bool
 	// text is the engine's character type, for {text} in a query.
 	text string
+	// createView stores a view's definition as its whole CREATE VIEW
+	// statement.
+	createView bool
 }
 
 // maskingSpanCase is a query, whether each of its result columns is plain, and
@@ -60,7 +64,7 @@ func TestSpanMaskingFields(t *testing.T) {
 		"spanner":   {resolver: spanner.Engine, text: "STRING"},
 		"pg":        {resolver: pg.Engine, schema: "public", text: "text"},
 		"redshift":  {resolver: redshift.Engine, schema: "public", text: "text"},
-		"mssql":     {resolver: mssql.Engine, schema: "dbo", text: "varchar(10)"},
+		"mssql":     {resolver: mssql.Engine, schema: "dbo", text: "varchar(10)", createView: true},
 		"oracle":    {resolver: oracle.Engine, upper: true, text: "VARCHAR2(10)"},
 		"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, text: "VARCHAR"},
 		"trino":     {resolver: trino.Engine, schema: "public", text: "varchar"},
@@ -69,6 +73,9 @@ func TestSpanMaskingFields(t *testing.T) {
 	// CQL reads one table, without joins, subqueries or set operations, and
 	// reads t.phone as a field of a user-defined type.
 	cql := []string{"cassandra"}
+	// Cassandra has only materialized views, and Snowflake's span resolves
+	// tables only.
+	noViews := []string{"cassandra", "snowflake"}
 	plain, expression := []bool{true}, []bool{false}
 	cases := []maskingSpanCase{
 		{query: "SELECT phone FROM t", plain: plain},
@@ -81,6 +88,7 @@ func TestSpanMaskingFields(t *testing.T) {
 		{query: "SELECT phone FROM (SELECT phone FROM t) s", plain: plain, skip: cql},
 		{query: "WITH c AS (SELECT phone FROM t) SELECT phone FROM c", plain: plain, skip: cql},
 		{query: "SELECT phone FROM t UNION ALL SELECT phone FROM u", plain: plain, skip: cql},
+		{query: "SELECT phone FROM w", plain: plain, skip: noViews},
 
 		{query: "SELECT id + 1 FROM t", plain: expression},
 		{query: "SELECT UPPER(phone) FROM t", plain: expression},
@@ -90,6 +98,8 @@ func TestSpanMaskingFields(t *testing.T) {
 		{query: "SELECT p FROM (SELECT UPPER(phone) AS p FROM t) s", plain: expression, skip: cql},
 		{query: "WITH c AS (SELECT UPPER(phone) AS p FROM t) SELECT p FROM c", plain: expression, skip: cql},
 		{query: "SELECT phone FROM t UNION ALL SELECT UPPER(phone) FROM u", plain: expression, skip: cql},
+		{query: "SELECT p FROM v", plain: expression, skip: noViews},
+		{query: "SELECT * FROM v", plain: expression, skip: noViews},
 
 		{query: "SELECT id FROM t WHERE phone = 'x'", plain: plain, predicates: []string{"t.phone"}},
 		{query: "SELECT t.id FROM t JOIN u ON t.phone = u.phone", plain: plain, predicates: []string{"t.phone", "u.phone"}, skip: cql},
@@ -144,9 +154,17 @@ func maskingSpanCatalog(e maskingSpanEngine) analysis.Catalog {
 		}
 		return table
 	}
+	view := func(name, column, selection string) *metadata.ViewMetadata {
+		definition := "SELECT " + selection + " FROM t"
+		if e.createView {
+			definition = "CREATE VIEW " + e.schema + "." + name + " AS " + definition
+		}
+		return &metadata.ViewMetadata{Name: maskingIdent(e, name), Definition: definition, Columns: []*metadata.ColumnMetadata{{Name: maskingIdent(e, column), Type: "text"}}}
+	}
 	db := &metadata.DatabaseSchemaMetadata{Name: maskingIdent(e, "db"), Schemas: []*metadata.SchemaMetadata{{
 		Name:   e.schema,
 		Tables: []*metadata.TableMetadata{table("t", "id", "name", "phone"), table("u", "id", "phone")},
+		Views:  []*metadata.ViewMetadata{view("v", "p", "UPPER(phone) AS p"), view("w", "phone", "phone")},
 	}}}
 	get := func(_ context.Context, name string) (*analysis.Database, error) {
 		if name != db.Name {
