@@ -575,7 +575,7 @@
           selectasterisk: false
         - name: col_2
           sourcecolumns: []
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: avg_a_b_c
