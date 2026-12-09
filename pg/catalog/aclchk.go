@@ -555,3 +555,184 @@ func grantObjTypeName(objTypeCode byte) string {
 		return "object"
 	}
 }
+
+// AclMode bits, as PostgreSQL numbers them.
+//
+// pg: src/include/nodes/parsenodes.h
+const (
+	aclInsert      = 1 << 0
+	aclSelect      = 1 << 1
+	aclUpdate      = 1 << 2
+	aclDelete      = 1 << 3
+	aclTruncate    = 1 << 4
+	aclReferences  = 1 << 5
+	aclTrigger     = 1 << 6
+	aclExecute     = 1 << 7
+	aclUsage       = 1 << 8
+	aclCreate      = 1 << 9
+	aclCreateTemp  = 1 << 10
+	aclConnect     = 1 << 11
+	aclSet         = 1 << 12
+	aclAlterSystem = 1 << 13
+	aclMaintain    = 1 << 14
+)
+
+// aclPrivileges are the privilege names string_to_privilege reads, in
+// AclMode bit order, as privilege_to_string writes them.
+//
+// pg: src/backend/catalog/aclchk.c — string_to_privilege, privilege_to_string
+var aclPrivileges = []struct {
+	names []string
+	mode  int
+	str   string
+}{
+	{[]string{"insert"}, aclInsert, "INSERT"},
+	{[]string{"select"}, aclSelect, "SELECT"},
+	{[]string{"update"}, aclUpdate, "UPDATE"},
+	{[]string{"delete"}, aclDelete, "DELETE"},
+	{[]string{"truncate"}, aclTruncate, "TRUNCATE"},
+	{[]string{"references"}, aclReferences, "REFERENCES"},
+	{[]string{"trigger"}, aclTrigger, "TRIGGER"},
+	{[]string{"execute"}, aclExecute, "EXECUTE"},
+	{[]string{"usage"}, aclUsage, "USAGE"},
+	{[]string{"create"}, aclCreate, "CREATE"},
+	{[]string{"temporary", "temp"}, aclCreateTemp, "TEMP"},
+	{[]string{"connect"}, aclConnect, "CONNECT"},
+	{[]string{"set"}, aclSet, "SET"},
+	{[]string{"alter system"}, aclAlterSystem, "ALTER SYSTEM"},
+	{[]string{"maintain"}, aclMaintain, "MAINTAIN"},
+}
+
+// stringToPrivilege reads a privilege name as GRANT writes it (lower case).
+//
+// pg: src/backend/catalog/aclchk.c — string_to_privilege, privilege_to_string
+func stringToPrivilege(name string) (mode int, str string, err error) {
+	for _, p := range aclPrivileges {
+		for _, n := range p.names {
+			if n == name {
+				return p.mode, p.str, nil
+			}
+		}
+	}
+	return 0, "", &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("unrecognized privilege type %q", name)}
+}
+
+// execAlterDefaultPrivileges checks an ALTER DEFAULT PRIVILEGES as
+// ExecAlterDefaultPrivilegesStmt does before it records the default ACL:
+// each privilege one the object type has, no column list, the schemas named
+// existing, IN SCHEMA left out for SCHEMAS and LARGE OBJECTS, and no grant
+// option given to PUBLIC. The catalog records no default ACL, and no role
+// it names is required, as GRANT requires none: roles are the cluster's.
+//
+// pg: src/backend/catalog/aclchk.c — ExecAlterDefaultPrivilegesStmt, SetDefaultACLsInSchemas, SetDefaultACL, merge_acl_with_grant
+func (c *Catalog) execAlterDefaultPrivileges(stmt *nodes.AlterDefaultPrivilegesStmt) error {
+	var schemas *nodes.List
+	var haveSchemas, haveRoles bool
+	if stmt.Options != nil {
+		for _, item := range stmt.Options.Items {
+			d, ok := item.(*nodes.DefElem)
+			if !ok {
+				continue
+			}
+			switch d.Defname {
+			case "schemas":
+				if haveSchemas {
+					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
+				}
+				haveSchemas = true
+				schemas, _ = d.Arg.(*nodes.List)
+			case "roles":
+				if haveRoles {
+					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
+				}
+				haveRoles = true
+			}
+		}
+	}
+	action := stmt.Action
+	if action == nil {
+		return nil
+	}
+	var allRights int
+	var what string
+	switch action.Objtype {
+	case nodes.OBJECT_TABLE:
+		allRights = aclInsert | aclSelect | aclUpdate | aclDelete | aclTruncate | aclReferences | aclTrigger | aclMaintain
+		what = "relation"
+	case nodes.OBJECT_SEQUENCE:
+		allRights = aclUsage | aclSelect | aclUpdate
+		what = "sequence"
+	case nodes.OBJECT_FUNCTION:
+		allRights = aclExecute
+		what = "function"
+	case nodes.OBJECT_PROCEDURE:
+		allRights = aclExecute
+		what = "procedure"
+	case nodes.OBJECT_ROUTINE:
+		allRights = aclExecute
+		what = "routine"
+	case nodes.OBJECT_TYPE:
+		allRights = aclUsage
+		what = "type"
+	case nodes.OBJECT_SCHEMA:
+		allRights = aclUsage | aclCreate
+		what = "schema"
+	case nodes.OBJECT_LARGEOBJECT:
+		allRights = aclSelect | aclUpdate
+		what = "large object"
+	default:
+		return nil
+	}
+	if action.Privileges != nil {
+		for _, item := range action.Privileges.Items {
+			ap, ok := item.(*nodes.AccessPriv)
+			if !ok {
+				continue
+			}
+			if ap.Cols != nil && len(ap.Cols.Items) > 0 {
+				return &Error{Code: CodeInvalidGrantOperation, Message: "default privileges cannot be set for columns"}
+			}
+			if ap.PrivName == "" {
+				continue
+			}
+			mode, str, err := stringToPrivilege(ap.PrivName)
+			if err != nil {
+				return err
+			}
+			if mode&^allRights != 0 {
+				return &Error{Code: CodeInvalidGrantOperation, Message: fmt.Sprintf("invalid privilege type %s for %s", str, what)}
+			}
+		}
+	}
+	setDefaultACL := func(inSchema bool) error {
+		if inSchema {
+			switch action.Objtype {
+			case nodes.OBJECT_SCHEMA:
+				return &Error{Code: CodeInvalidGrantOperation, Message: "cannot use IN SCHEMA clause when using GRANT/REVOKE ON SCHEMAS"}
+			case nodes.OBJECT_LARGEOBJECT:
+				return &Error{Code: CodeInvalidGrantOperation, Message: "cannot use IN SCHEMA clause when using GRANT/REVOKE ON LARGE OBJECTS"}
+			}
+		}
+		if action.IsGrant && action.GrantOption && action.Grantees != nil {
+			for _, item := range action.Grantees.Items {
+				if rs, ok := item.(*nodes.RoleSpec); ok && nodes.RoleSpecType(rs.Roletype) == nodes.ROLESPEC_PUBLIC {
+					return &Error{Code: CodeInvalidGrantOperation, Message: "grant options can only be granted to roles"}
+				}
+			}
+		}
+		return nil
+	}
+	if schemas == nil || len(schemas.Items) == 0 {
+		return setDefaultACL(false)
+	}
+	for _, item := range schemas.Items {
+		name := stringVal(item)
+		if c.schemaByName[name] == nil {
+			return errUndefinedSchema(name)
+		}
+		if err := setDefaultACL(true); err != nil {
+			return err
+		}
+	}
+	return nil
+}

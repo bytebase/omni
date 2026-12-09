@@ -33,6 +33,7 @@ func TestSimulation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	rows = append(rows, simulationFeatureRows...)
 	simulate.Check(t, simulate.Suite{
 		Path:     filepath.Join("testdata", "simulate.tsv"),
 		Pins:     testcontainer.Pins,
@@ -58,6 +59,106 @@ var simulationFixtures = []string{
 	"objects@view", "objects@matview", "objects@sequence", "objects@partitioned",
 	"objects@fk", "objects@enum", "objects@domain", "objects@composite",
 	"objects@function", "objects@trigger", "objects@policy",
+}
+
+// simulationFeatureRows are curated rows both DDL suites run, on PostgreSQL
+// 17 here and on 18 in TestSimulationPG18: statements the grammar's rows do
+// not reach, which hold the catalog to what PostgreSQL checks of them. They
+// cover a polymorphic function's result type, settled from a range's
+// subtype or a multirange's range; what a rule's WHERE and actions may read
+// of its OLD and NEW, and the namespace of an INSERT action's ON CONFLICT
+// and RETURNING; VACUUM's and ANALYZE's options, the relations they name
+// and ANALYZE's column list; and the privileges ALTER DEFAULT PRIVILEGES
+// gives an object type. A form PostgreSQL 18 added (ONLY, LARGE OBJECTS) is
+// a syntax error on 17. The forms state no rule and write a range type's
+// constructor functions, which the catalog does not make, so a rule or a
+// range type either takes is held by TestSimulationCausesOracle instead, as
+// is a view calling a variadic function, whose text the catalog writes
+// without VARIADIC.
+var simulationFeatureRows = []simulate.Generated{
+	// lower(anyrange) and upper(anyrange) return the subtype,
+	// range_merge(anymultirange) the range, multirange(anyrange) the
+	// multirange; a range constructor takes them through implicit casts.
+	// pg: src/backend/parser/parse_coerce.c — enforce_generic_type_consistency
+	{Fixture: "one_table@missing", Rule: "catalog/polymorphic_range_result", Statement: "CREATE TABLE r (v daterange, m datemultirange); CREATE VIEW rv AS SELECT lower(v) + 1 AS lo, upper(v) - 1 AS hi, tstzrange(lower(v), upper(v)) AS tz, range_merge(m) AS mr, lower(m) AS ml FROM r"},
+	{Fixture: "one_table@missing", Rule: "catalog/polymorphic_range_result", Statement: "CREATE TABLE r (v daterange); ALTER TABLE r ALTER COLUMN v TYPE daterange USING daterange(lower(v)::date, upper(v)::date)"},
+	{Fixture: "one_table@missing", Rule: "catalog/polymorphic_range_result", Statement: "CREATE TABLE r (v daterange); ALTER TABLE r ALTER COLUMN v TYPE tstzrange USING tstzrange(lower(v), upper(v))"},
+	{Fixture: "one_table@missing", Rule: "catalog/polymorphic_range_result", Statement: "CREATE VIEW rv AS SELECT lower(int4range(1, 2)) + 1 AS a, upper(numrange(1, 2)) * 2 AS b, multirange(int8range(1, 2)) AS c, tstzrange(current_date, current_date + 1) AS d"},
+
+	// A rule's action has its OLD and NEW in the namespace whatever the
+	// event, and then reads only what the event has (42P17); its WHERE has
+	// only those, with their columns. An INSERT action's ON CONFLICT and
+	// RETURNING see the target alone, and WITH may refer to neither.
+	// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
+	// pg: src/backend/parser/analyze.c — transformInsertStmt
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO ALSO INSERT INTO log VALUES (new.b, 1)"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log SET c = 1 WHERE b = old.b"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO (DELETE FROM log WHERE b = old.b; INSERT INTO log SELECT * FROM (SELECT new.b, 1) s)"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log VALUES (new.b, new.c) ON CONFLICT (b) DO UPDATE SET c = new.c"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log VALUES (new.b, new.c) ON CONFLICT (b) DO UPDATE SET c = 1 WHERE new.c > 0"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log VALUES (new.b, new.c) ON CONFLICT (b) WHERE new.c > 0 DO NOTHING"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO ALSO INSERT INTO log DEFAULT VALUES RETURNING new.b, new.c, new.d"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t WHERE new.b > 0 DO ALSO NOTIFY ch"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON UPDATE TO t WHERE c > 0 DO ALSO NOTIFY ch"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO WITH w AS (SELECT new.b) INSERT INTO log SELECT b, 1 FROM w"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t WHERE new.b > 0 DO ALSO INSERT INTO log SELECT 1, 1 UNION SELECT 2, 2"},
+	{Fixture: "objects@view", Rule: "catalog/rule_old_new", Statement: "CREATE OR REPLACE RULE \"_RETURN\" AS ON SELECT TO a DO INSTEAD SELECT new.b, new.a, new.d FROM t"},
+	// An action's own query holds OLD and NEW, so a FROM item there may not
+	// take their names (a DML target may); a nearer query's may.
+	// pg: src/backend/parser/parse_relation.c — checkNameSpaceConflicts
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO ALSO SELECT b FROM log AS new"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log SELECT b, c FROM log new"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO WITH new AS (SELECT 1 AS b) SELECT * FROM new"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log SET c = 1 FROM log AS old"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO SELECT * FROM log JOIN log AS new ON true"},
+
+	// VACUUM and ANALYZE check their options, look up every relation they
+	// name, and ANALYZE checks the column list of each it analyzes.
+	// pg: src/backend/commands/vacuum.c — ExecVacuum, expand_vacuum_rel
+	// pg: src/backend/commands/analyze.c — analyze_rel, do_analyze_rel
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "ANALYZE missing"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "ANALYZE ONLY missing"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "ANALYZE a, public.missing"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "ANALYZE nosuch.a"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "ANALYZE a (z)"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "ANALYZE a (a, A)"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "ANALYZE a (b, d)"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "ANALYZE a_d_idx (z)"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM missing"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM a (d)"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM (ANALYZE) a (z)"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM (ANALYZE, FULL) a (d)"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM (bogus) missing"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "ANALYZE (full) a"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM (analyze maybe) a"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM (FULL, PARALLEL 2) a"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM (FULL, DISABLE_PAGE_SKIPPING) a"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM (ONLY_DATABASE_STATS) a"},
+	{Fixture: "one_table@column", Rule: "catalog/vacuum", Statement: "VACUUM (BUFFER_USAGE_LIMIT 10) a"},
+	{Fixture: "objects@partitioned", Rule: "catalog/vacuum", Statement: "ANALYZE a (z)"},
+	{Fixture: "objects@view", Rule: "catalog/vacuum", Statement: "ANALYZE a (z)"},
+
+	// ALTER DEFAULT PRIVILEGES takes only the privileges an object type has,
+	// no column list, no IN SCHEMA for SCHEMAS or LARGE OBJECTS, and no
+	// grant option for PUBLIC.
+	// pg: src/backend/catalog/aclchk.c — ExecAlterDefaultPrivilegesStmt, SetDefaultACL
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON TABLES TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES REVOKE USAGE ON TABLES FROM PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES GRANT SELECT ON FUNCTIONS TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES GRANT INSERT ON SEQUENCES TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES GRANT SELECT ON TYPES TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES GRANT SELECT ON SCHEMAS TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES GRANT TEMPORARY ON TABLES TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES GRANT bogus ON TABLES TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES GRANT SELECT (b) ON TABLES TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE ON SCHEMAS TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES IN SCHEMA nosuch GRANT SELECT ON TABLES TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO PUBLIC WITH GRANT OPTION"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT MAINTAIN, TRUNCATE ON TABLES TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES GRANT INSERT ON LARGE OBJECTS TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES REVOKE ALL (b) ON LARGE OBJECTS FROM PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON LARGE OBJECTS TO PUBLIC"},
+	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES REVOKE SELECT, UPDATE ON LARGE OBJECTS FROM PUBLIC"},
 }
 
 // simulatedStatement matches the statements the file holds: DDL on tables,

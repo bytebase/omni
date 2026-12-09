@@ -117,14 +117,12 @@ func errReturningOptionRepeated(kind string) error {
 }
 
 // ruleOldNewVisible reports whether name, qualifying a column at ctx, is the
-// rule's OLD or NEW: the rule's event lets the action read it, no RETURNING
-// alias of that name is nearer, and no INSERT's RETURNING list hides it.
+// rule's OLD or NEW: a name there (ruleOldNewName), with no RETURNING alias
+// of that name nearer and no INSERT's RETURNING list or ON CONFLICT clause
+// hiding it. A reference it finds is recorded, for transformRuleStmt's check
+// that the action reads only what its event allows (checkRuleActionOldNew).
 func (b *ruleBindings) ruleOldNewVisible(ctx *ruleEvalContext, name string) bool {
-	if b == nil {
-		return false
-	}
-	isOld, isNew := strings.EqualFold(name, "old"), strings.EqualFold(name, "new")
-	if !(isOld && b.allowOld) && !(isNew && b.allowNew) {
+	if !b.ruleOldNewName(name) {
 		return false
 	}
 	for cur := ctx; cur != nil; cur = cur.outer {
@@ -135,7 +133,29 @@ func (b *ruleBindings) ruleOldNewVisible(ctx *ruleEvalContext, name string) bool
 			return false
 		}
 	}
+	if strings.EqualFold(name, "old") {
+		b.oldRefs++
+	} else {
+		b.newRefs++
+	}
 	return true
+}
+
+// ruleOldNewName reports whether name is the rule's OLD or NEW where the
+// bindings are: in an action both are in the namespace whatever the event,
+// and the event decides only afterwards which the action may read; in the
+// rule's WHERE only the ones the event has are.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
+func (b *ruleBindings) ruleOldNewName(name string) bool {
+	if b == nil || b.ownerRelOID == 0 {
+		return false
+	}
+	isOld, isNew := strings.EqualFold(name, "old"), strings.EqualFold(name, "new")
+	if b.inRuleAction {
+		return isOld || isNew
+	}
+	return (isOld && b.allowOld) || (isNew && b.allowNew)
 }
 
 // deparseReturningClause prints a RETURNING clause as get_returning_clause

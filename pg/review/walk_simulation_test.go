@@ -54,7 +54,8 @@ func TestWalkSimulation(t *testing.T) {
 		// columns to 0.8945 and 0.893, and NOT NULL constraints and [NO]
 		// INHERIT to 0.9024 and 0.897 (the pg18 suite's curated not-null
 		// rows add 36 refusals the walk does not judge), and WITHOUT
-		// OVERLAPS and PERIOD to 0.9041 and 0.8971.
+		// OVERLAPS and PERIOD to 0.9041 and 0.8971. A refused row of a kind
+		// the walk does not judge (walkUnjudged) counts toward neither.
 		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), pg17Version, 0.9041},
 		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), pg18Version, 0.8971},
 		// The view queries the walk misses are what pg/catalog refuses with a
@@ -82,9 +83,11 @@ func TestWalkSimulation(t *testing.T) {
 		// user routine may shadow (42803, 42P20, and a set-returning
 		// function's 0A000), a procedure's RETURNS clause, which the
 		// parser refuses (42601), and an identity sequence option out of
-		// its bounds (22023).
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), pg17Version, 0.672},
-		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), pg18Version, 0.672},
+		// its bounds (22023). The walk reports a utility statement in a
+		// SQL-standard body (0A000) through the catalog, which raised the
+		// floors from 0.672 to 0.7033 and, on 18, to 0.696.
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), pg17Version, 0.7033},
+		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), pg18Version, 0.696},
 	} {
 		t.Run(suite.name, func(t *testing.T) {
 			res := walktest.CheckSimulation(t, walktest.Simulation{
@@ -93,6 +96,7 @@ func TestWalkSimulation(t *testing.T) {
 				Setup:    pgSimFixture(suite.version),
 				Codes:    func(msg, _ string) []string { return walkStates(msg) },
 				Same:     func(claimed, stored walk.Key) bool { return claimed == stored },
+				Unjudged: walkUnjudged,
 			})
 			if res.Refused > 0 {
 				got := float64(res.Found) / float64(res.Refused)
@@ -102,6 +106,31 @@ func TestWalkSimulation(t *testing.T) {
 			}
 		})
 	}
+}
+
+// walkUnjudged reports whether stmt holds a statement of a kind
+// WALK_THROUGH does not judge, whose refusal TestWalkSimulation leaves out
+// of the recall: VACUUM, ANALYZE and ALTER DEFAULT PRIVILEGES, which the
+// walk lowers as changing no name it keeps (walk_lower.go), and CREATE
+// RULE, which it does not follow. pg/catalog's simulate suites refuse them
+// (simulationFeatureRows) for what PostgreSQL checks of their relations,
+// columns, options and privileges, and the rule's OLD and NEW.
+func walkUnjudged(stmt string) bool {
+	list, err := parser.Parse(stmt)
+	if err != nil || list == nil {
+		return false
+	}
+	for _, item := range list.Items {
+		raw, ok := item.(*ast.RawStmt)
+		if !ok {
+			continue
+		}
+		switch raw.Stmt.(type) {
+		case *ast.VacuumStmt, *ast.AlterDefaultPrivilegesStmt, *ast.RuleStmt:
+			return true
+		}
+	}
+	return false
 }
 
 // The versions pg/driver's SyncInstance records for the simulate suites'

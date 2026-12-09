@@ -151,6 +151,64 @@ func (c *Catalog) bindSQLFunctionBody(stmts []nodes.Node, fn *sqlFnParams) (*rul
 	return b, nil
 }
 
+// bindSQLStandardBody binds a SQL-standard body (RETURN, or BEGIN ATOMIC's
+// statements) as interpret_AS_clause analyzes it at CREATE: each statement
+// in turn by transformStmt, which refuses SELECT INTO and analyzes the query
+// a CALL, EXPLAIN, DECLARE CURSOR or CREATE TABLE AS holds, and then any
+// utility statement is refused.
+//
+// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
+func (c *Catalog) bindSQLStandardBody(stmts []nodes.Node, fn *sqlFnParams) (*ruleBindings, error) {
+	b := newRuleBindings(0, 0)
+	b.fn = fn
+	bindQuery := func(q nodes.Node) error {
+		switch q.(type) {
+		case *nodes.SelectStmt:
+			b.fnQualify = false
+		case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt:
+			b.fnQualify = true
+		default:
+			return nil
+		}
+		return c.bindRuleStmt(b, q, &ruleEvalContext{})
+	}
+	for _, s := range stmts {
+		if raw, ok := s.(*nodes.RawStmt); ok {
+			s = raw.Stmt
+		}
+		var err error
+		switch v := s.(type) {
+		case *nodes.SelectStmt, *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt:
+			err = bindQuery(v)
+		case *nodes.ReturnStmt:
+			b.fnQualify = false
+			err = c.bindRuleExpr(b, v.Returnval, &ruleEvalContext{})
+		default:
+			switch u := v.(type) {
+			case *nodes.CallStmt:
+				b.fnQualify = false
+				err = c.checkCall(b, u.Funccall, &ruleEvalContext{})
+			case *nodes.ExplainStmt:
+				err = bindQuery(u.Query)
+			case *nodes.DeclareCursorStmt:
+				err = bindQuery(u.Query)
+			case *nodes.CreateTableAsStmt:
+				err = bindQuery(u.Query)
+			}
+			if err == nil {
+				err = &Error{
+					Code:    CodeFeatureNotSupported,
+					Message: fmt.Sprintf("%s is not yet supported in unquoted SQL function body", commandTag(v)),
+				}
+			}
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return b, nil
+}
+
 // checkSQLFunctionBody runs what fmgr_sql_validator checks of a string body
 // when check_function_bodies is on: every statement parses and, unless an
 // argument is polymorphic, is analyzed, and the last one returns the

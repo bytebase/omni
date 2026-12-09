@@ -179,6 +179,28 @@ var programFeatures = []struct{ kind, statement string }{
 	{"function-atomic", "CREATE FUNCTION f() RETURNS SETOF int LANGUAGE sql BEGIN ATOMIC SELECT id FROM orders; END"},
 	{"function-atomic", "CREATE OR REPLACE FUNCTION f_item_qty(i int) RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT qty * 2 FROM items WHERE id = i; END"},
 
+	// A SQL-standard body takes no utility statement: interpret_AS_clause
+	// analyzes each statement in turn and refuses a utility one (0A000),
+	// after the query a CALL, EXPLAIN or DECLARE holds; SELECT INTO is not
+	// allowed there. ANALYZE ONLY is PostgreSQL 18's syntax.
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC ANALYZE items; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC ANALYZE ONLY items; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC VACUUM items; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC NOTIFY ch; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC CREATE TABLE made_in_f (x int); END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC TRUNCATE logs; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC SET search_path = public; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT 1; LOCK logs; SELECT 2; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT nope FROM items; ANALYZE items; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC EXPLAIN SELECT * FROM items; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC EXPLAIN SELECT * FROM missing_t; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC DECLARE c CURSOR FOR SELECT * FROM missing_t; END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC CALL p_log('x'); END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC CALL nope_proc(); END"},
+	{"function-atomic-utility", "CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC SELECT 1 INTO TEMP made_in_f; END"},
+	{"function-atomic-utility", "CREATE PROCEDURE p() BEGIN ATOMIC COMMIT; END"},
+	{"function-atomic-utility", "CREATE PROCEDURE p() BEGIN ATOMIC DISCARD ALL; END"},
+
 	// Procedures.
 	{"procedure", "CREATE PROCEDURE p(m text) LANGUAGE sql AS 'INSERT INTO logs (msg) VALUES (m)'"},
 	{"procedure", "CREATE PROCEDURE p() LANGUAGE sql AS 'INSERT INTO missing_t VALUES (1)'"},
@@ -234,6 +256,17 @@ var programFeatures = []struct{ kind, statement string }{
 	{"function-plpgsql", "CREATE FUNCTION f() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN RAISE NOTICE 'e'; END $$"},
 	{"function-plpgsql", "CREATE OR REPLACE FUNCTION f_total(c int) RETURNS numeric LANGUAGE plpgsql AS $$ BEGIN RETURN 0; END $$"},
 	{"function-plpgsql", "CREATE OR REPLACE FUNCTION f_total(c int) RETURNS numeric LANGUAGE plpgsql AS $$ BEGIN RETURN 0 END $$"},
+
+	// PL/pgSQL parses each SQL statement of a body at CREATE, RETURN QUERY's
+	// and a FOR loop's query among them, so PostgreSQL 17 refuses one in 18's
+	// syntax (42601), which 18 takes.
+	{"function-plpgsql-release", "CREATE FUNCTION f() RETURNS SETOF int LANGUAGE plpgsql AS $$ BEGIN RETURN QUERY UPDATE items SET qty = qty + 1 RETURNING WITH (OLD AS o) o.qty; END $$"},
+	{"function-plpgsql-release", "CREATE FUNCTION f() RETURNS SETOF int LANGUAGE plpgsql AS $$ BEGIN RETURN QUERY SELECT qty FROM items; END $$"},
+	{"function-plpgsql-release", "CREATE FUNCTION f() RETURNS SETOF int LANGUAGE plpgsql AS $$ BEGIN RETURN QUERY SELEC qty FROM items; END $$"},
+	{"function-plpgsql-release", "CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$ DECLARE r record; BEGIN FOR r IN WITH d AS (DELETE FROM logs RETURNING WITH (OLD AS o) o.id) SELECT * FROM d LOOP NULL; END LOOP; RETURN 1; END $$"},
+	{"function-plpgsql-release", "CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$ DECLARE n int; BEGIN UPDATE items SET qty = 1 RETURNING WITH (NEW AS n2) n2.qty INTO n; RETURN n; END $$"},
+	{"function-plpgsql-release", "CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$ BEGIN ALTER TABLE items ADD CONSTRAINT qty_pos CHECK (qty > 0) NOT ENFORCED; END $$"},
+	{"function-plpgsql-release", "CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$ BEGIN CREATE TABLE made_in_f (x int, y int GENERATED ALWAYS AS (x + 1) VIRTUAL); END $$"},
 
 	// ALTER FUNCTION, PROCEDURE and ROUTINE.
 	{"alter-routine", "ALTER FUNCTION f_double(int) RENAME TO f_twice"},

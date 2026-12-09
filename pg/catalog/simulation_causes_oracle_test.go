@@ -322,6 +322,18 @@ func TestSimulationCausesOracle(t *testing.T) {
 		{"ALTER ROUTINE on aggregate resolves before missing extension", "missing", "CREATE AGGREGATE agg_dep(int) (SFUNC = int4pl, STYPE = int);\nALTER ROUTINE agg_dep(int) DEPENDS ON EXTENSION a", CodeUndefinedObject},
 		{"ALTER FUNCTION on builtin resolves before missing extension", "missing", "ALTER FUNCTION pg_catalog.now() DEPENDS ON EXTENSION a", CodeUndefinedObject},
 
+		// What PostgreSQL takes of a rule's OLD and NEW and of a range type's
+		// subtype, which simulationFeatureRows cannot hold: the forms state
+		// no rule, and write a range type's constructor functions.
+		{"rule ON CONFLICT DO UPDATE reads EXCLUDED", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON UPDATE TO t DO ALSO INSERT INTO log VALUES (new.b, old.c) ON CONFLICT (b) DO UPDATE SET c = excluded.c", "0"},
+		{"rule WHERE reads its event's row by column name", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON INSERT TO t WHERE c > 0 DO ALSO DELETE FROM log WHERE b = new.b", "0"},
+		{"rule WHERE reads OLD by column name on DELETE", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON DELETE TO t WHERE c > 0 AND old.d IS NULL DO ALSO DELETE FROM log WHERE b = old.b", "0"},
+		{"rule subquery alias named NEW is found before the rule's NEW", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON DELETE TO t DO ALSO SELECT (SELECT new.c FROM log AS new LIMIT 1)", "0"},
+		{"rule derived table alias named OLD is found before the rule's OLD", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON INSERT TO t DO ALSO SELECT * FROM (SELECT old.c FROM log old) s", "0"},
+		{"rule UPDATE target may take NEW's name", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log AS new SET c = 1", "0"},
+		{"variadic polymorphic call without VARIADIC returns the element type", "missing", "CREATE FUNCTION first_elem(VARIADIC anyarray) RETURNS anyelement LANGUAGE sql AS 'SELECT $1[1]';\nCREATE VIEW fv AS SELECT first_elem(1, 2) + 1 AS a, first_elem(VARIADIC ARRAY[1, 2]) + 1 AS b", "0"},
+		{"lower and upper of a user-defined range return its subtype", "missing", "CREATE TYPE fr AS RANGE (subtype = float8);\nCREATE VIEW rv AS SELECT lower('[1,2)'::fr) + 1 AS a, upper('{[1,2)}'::fr_multirange) * 2 AS b, range_merge('{[1,2)}'::fr_multirange) AS c", "0"},
+
 		// AlterObjectDependsStmt: idempotency, lifecycle, DROP EXTENSION, direct DROP, and DROP OWNED.
 		{"ALTER DEPENDS and NO DEPENDS are idempotent on PG17", "missing", "CREATE EXTENSION hstore;\nCREATE FUNCTION fn_idem() RETURNS int LANGUAGE sql AS 'SELECT 1';\nALTER FUNCTION fn_idem() DEPENDS ON EXTENSION hstore;\nALTER FUNCTION fn_idem() DEPENDS ON EXTENSION hstore;\nALTER FUNCTION fn_idem() NO DEPENDS ON EXTENSION hstore;\nALTER FUNCTION fn_idem() NO DEPENDS ON EXTENSION hstore", "0"},
 		{"ALTER DEPENDS and NO DEPENDS on direct extension member keeps extension membership", "missing", "CREATE EXTENSION citext;\nALTER FUNCTION citext_eq(citext, citext) DEPENDS ON EXTENSION citext;\nALTER FUNCTION citext_eq(citext, citext) NO DEPENDS ON EXTENSION citext;\nDROP FUNCTION citext_eq(citext, citext)", CodeDependentObjects},
@@ -4794,7 +4806,9 @@ func TestSimulationCausesOracle(t *testing.T) {
 			"ALTER COLLATION c_own_r15 OWNER TO owner_r15",
 			"CREATE TABLE tree_r15 (id int, parent_id int)",
 			"CREATE TABLE log_r15 (id int, is_cycle boolean)",
-			"CREATE RULE r_cte_r15 AS ON INSERT TO tree_r15 DO ALSO WITH RECURSIVE w(id, parent_id) AS (SELECT NEW.id, NEW.parent_id UNION ALL SELECT t.id, t.parent_id FROM tree_r15 t JOIN w ON t.parent_id = w.id) SEARCH DEPTH FIRST BY id SET seq_col CYCLE id SET is_cycle USING path_col INSERT INTO log_r15 (id, is_cycle) SELECT id, is_cycle FROM w ORDER BY seq_col",
+			// NEW is read outside the WITH, which may not refer to it
+			// (transformRuleStmt).
+			"CREATE RULE r_cte_r15 AS ON INSERT TO tree_r15 DO ALSO WITH RECURSIVE w(id, parent_id) AS (SELECT t.id, t.parent_id FROM tree_r15 t UNION ALL SELECT t.id, t.parent_id FROM tree_r15 t JOIN w ON t.parent_id = w.id) SEARCH DEPTH FIRST BY id SET seq_col CYCLE id SET is_cycle USING path_col INSERT INTO log_r15 (id, is_cycle) SELECT id, is_cycle FROM w WHERE id = NEW.id ORDER BY seq_col",
 		} {
 			if code := simulationCatalogCode(t, c117To, stmt); code != "0" {
 				t.Fatalf("c117To %s: %s", stmt, code)

@@ -245,6 +245,9 @@ func (ch *plChecker) stmt(n plast.Node, s *plScope) error {
 		}
 		return ch.loop(v.Label, v.Body, s, v.Var)
 	case *plast.PLForS:
+		if err := ch.sql(v.Query); err != nil {
+			return err
+		}
 		return ch.loop(v.Label, v.Body, s, v.Var)
 	case *plast.PLForC:
 		return ch.loop(v.Label, v.Body, s, v.Var)
@@ -265,6 +268,7 @@ func (ch *plChecker) stmt(n plast.Node, s *plScope) error {
 		if !ch.r.retSet {
 			return &Error{Code: CodeDatatypeMismatch, Message: "cannot use RETURN QUERY in a non-SETOF function"}
 		}
+		return ch.sql(v.Query)
 	case *plast.PLRaise:
 		if v.CondName != "" && !plpgsqlConditions[strings.ToLower(v.CondName)] {
 			return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("unrecognized exception condition %q", strings.ToLower(v.CondName))}
@@ -506,4 +510,100 @@ func (c *Catalog) execDo(s *nodes.DoStmt) error {
 		return errNotRun
 	}
 	return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("language %q does not exist", language)}
+}
+
+// plpgsqlSQLTexts returns, in order, the SQL texts of a PL/pgSQL body that
+// checkPLpgSQL parses: each SQL statement, and each expression as the
+// SELECT PL/pgSQL parses it in. A release gate reads them where it does not
+// compile the body.
+//
+// pg: src/pl/plpgsql/src/pl_gram.y — check_sql_expr
+func plpgsqlSQLTexts(block *plast.PLBlock) []string {
+	var out []string
+	sql := func(text string) {
+		if strings.TrimSpace(text) != "" {
+			out = append(out, text)
+		}
+	}
+	expr := func(text string) {
+		if strings.TrimSpace(text) != "" {
+			out = append(out, "SELECT "+text)
+		}
+	}
+	var stmts func([]plast.Node)
+	var visitBlock func(*plast.PLBlock)
+	visitBlock = func(b *plast.PLBlock) {
+		for _, d := range b.Declarations {
+			if v, ok := d.(*plast.PLDeclare); ok {
+				expr(v.Default)
+			}
+		}
+		stmts(b.Body)
+		for _, e := range b.Exceptions {
+			if w, ok := e.(*plast.PLExceptionWhen); ok {
+				stmts(w.Body)
+			}
+		}
+	}
+	stmts = func(list []plast.Node) {
+		for _, n := range list {
+			switch v := n.(type) {
+			case *plast.PLBlock:
+				visitBlock(v)
+			case *plast.PLAssign:
+				expr(v.Expr)
+			case *plast.PLExecSQL:
+				sql(v.SQLText)
+			case *plast.PLPerform:
+				expr(v.Expr)
+			case *plast.PLIf:
+				expr(v.Condition)
+				stmts(v.ThenBody)
+				for _, e := range v.ElsIfs {
+					if ei, ok := e.(*plast.PLElsIf); ok {
+						expr(ei.Condition)
+						stmts(ei.Body)
+					}
+				}
+				stmts(v.ElseBody)
+			case *plast.PLCase:
+				if v.HasTest {
+					expr(v.TestExpr)
+				}
+				for _, w := range v.Whens {
+					if cw, ok := w.(*plast.PLCaseWhen); ok {
+						stmts(cw.Body)
+					}
+				}
+				stmts(v.ElseBody)
+			case *plast.PLLoop:
+				stmts(v.Body)
+			case *plast.PLWhile:
+				expr(v.Condition)
+				stmts(v.Body)
+			case *plast.PLForI:
+				expr(v.Lower)
+				expr(v.Upper)
+				expr(v.Step)
+				stmts(v.Body)
+			case *plast.PLForS:
+				sql(v.Query)
+				stmts(v.Body)
+			case *plast.PLForC:
+				stmts(v.Body)
+			case *plast.PLForDynS:
+				stmts(v.Body)
+			case *plast.PLForEachA:
+				stmts(v.Body)
+			case *plast.PLReturn:
+				expr(v.Expr)
+			case *plast.PLReturnNext:
+				expr(v.Expr)
+			case *plast.PLReturnQuery:
+				sql(v.Query)
+			}
+		}
+	}
+	visitBlock(block)
+	return out
 }

@@ -63,11 +63,29 @@ type ruleStarCol struct {
 }
 
 type ruleBindings struct {
-	ownerRelOID    uint32
-	isOnSelect     bool
-	allowOld       bool
-	allowNew       bool
-	inRuleWhere    bool
+	ownerRelOID uint32
+	isOnSelect  bool
+	allowOld    bool
+	allowNew    bool
+	inRuleWhere bool
+	// inRuleAction marks the binding of a rule's actions, where the rule's
+	// OLD and NEW are both names whatever its event; oldRefs and newRefs
+	// count the references to them the action being bound makes.
+	// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
+	inRuleAction bool
+	// oldNewVarNS marks the binding of a rule's WHERE, where a column name
+	// alone finds the OLD or NEW the event has.
+	oldNewVarNS bool
+	oldRefs     int
+	newRefs     int
+	// curAction is the action being bound, and resultListErr the refusal
+	// checkRuleResultList gives each action's RETURNING list, which
+	// validateRuleReturningClauses reports in DefineQueryRewrite's order.
+	curAction     nodes.Node
+	resultListErr map[nodes.Node]error
+	// withRefs counts the references to OLD and NEW inside each WITH clause
+	// at the top of an action, or of an INSERT action's source query.
+	withRefs       map[*nodes.WithClause][2]int
 	relByRV        map[*nodes.RangeVar]uint32
 	seqByRV        map[*nodes.RangeVar]uint32
 	tsmByRTS       map[*nodes.RangeTableSample]uint32
@@ -364,22 +382,13 @@ func (c *Catalog) CreateRuleStmt(s *nodes.RuleStmt) error {
 			}
 		}
 	}
-	if s.WhereClause != nil && s.Actions != nil {
-		for _, item := range s.Actions.Items {
-			if _, isNotify := item.(*nodes.NotifyStmt); isNotify {
-				return &Error{
-					Code:    CodeInvalidObjectDefinition,
-					Message: "rules with WHERE conditions can only have SELECT, INSERT, UPDATE, or DELETE actions",
-				}
-			}
-		}
-	}
-	if err := c.validateRuleReturningClauses(rel, s); err != nil {
-		return err
-	}
-
+	// Parse analysis of the WHERE and actions (transformRuleStmt) comes
+	// before DefineQueryRewrite's checks of the RETURNING lists.
 	bindings, err := c.buildRuleBindings(rel, s.Event, s.WhereClause, s.Actions)
 	if err != nil {
+		return err
+	}
+	if err := c.validateRuleReturningClauses(rel, s, bindings); err != nil {
 		return err
 	}
 
@@ -616,7 +625,7 @@ func ruleActionsHaveReturning(actions *nodes.List) bool {
 // on RETURNING clauses inside rule actions.
 //
 // pg: src/backend/rewrite/rewriteDefine.c — DefineQueryRewrite, checkRuleResultList
-func (c *Catalog) validateRuleReturningClauses(rel *Relation, s *nodes.RuleStmt) error {
+func (c *Catalog) validateRuleReturningClauses(rel *Relation, s *nodes.RuleStmt, b *ruleBindings) error {
 	if s.Actions == nil {
 		return nil
 	}
@@ -637,17 +646,26 @@ func (c *Catalog) validateRuleReturningClauses(rel *Relation, s *nodes.RuleStmt)
 			continue
 		}
 		returningCount++
-		if !s.Instead || s.WhereClause != nil {
-			return &Error{
-				Code:    CodeFeatureNotSupported,
-				Message: "RETURNING lists are not supported in conditional or non-INSTEAD rules",
-			}
-		}
 		if returningCount > 1 {
 			return &Error{
 				Code:    CodeFeatureNotSupported,
-				Message: "cannot have RETURNING lists in multiple rules",
+				Message: "cannot have multiple RETURNING lists in a rule",
 			}
+		}
+		if s.WhereClause != nil {
+			return &Error{
+				Code:    CodeFeatureNotSupported,
+				Message: "RETURNING lists are not supported in conditional rules",
+			}
+		}
+		if !s.Instead {
+			return &Error{
+				Code:    CodeFeatureNotSupported,
+				Message: "RETURNING lists are not supported in non-INSTEAD rules",
+			}
+		}
+		if err := b.resultListErr[item]; err != nil {
+			return err
 		}
 	}
 	if returningCount > 0 && rel != nil && rel.Rules != nil {
@@ -816,6 +834,14 @@ type ruleEvalContext struct {
 	// ruleAction marks the context a rule's action is bound in, at whose
 	// level the rule's OLD and NEW are names.
 	ruleAction bool
+	// ruleTopWith marks the context of a rule action, or of an INSERT
+	// action's source query, whose WITH clause transformRuleStmt holds to
+	// reading neither OLD nor NEW.
+	ruleTopWith bool
+	// holdsRuleOldNew marks the namespace of a rule action's query (an
+	// INSERT action's source, for an INSERT), which holds the rule's OLD and
+	// NEW, so no FROM item or DML target there may take their names.
+	holdsRuleOldNew bool
 }
 
 func (ctx *ruleEvalContext) setScope(name string, se ruleScopeEntry, snapshot bool) error {
@@ -825,38 +851,137 @@ func (ctx *ruleEvalContext) setScope(name string, se ruleScopeEntry, snapshot bo
 	if ctx.scope == nil {
 		ctx.scope = make(map[string]ruleScopeEntry)
 	}
-	if _, exists := ctx.scope[name]; exists {
+	_, exists := ctx.scope[name]
+	if !exists && ctx.holdsRuleOldNew && (name == "old" || name == "new") {
+		// The rule's OLD and NEW are in this namespace already.
+		// pg: src/backend/parser/parse_relation.c — checkNameSpaceConflicts
+		exists = true
+	}
+	if exists {
 		if !snapshot && !strings.HasPrefix(name, "\x00") {
 			return &Error{
 				Code:    CodeDuplicateAlias,
 				Message: fmt.Sprintf("table name %q specified more than once", name),
 			}
 		}
-	} else {
+	}
+	if _, listed := ctx.scope[name]; !listed {
 		ctx.scopeOrder = append(ctx.scopeOrder, name)
 	}
 	ctx.scope[name] = se
 	return nil
 }
 
+// buildRuleBindings binds a rule's WHERE and actions as transformRuleStmt
+// analyzes them: the WHERE first, with only the OLD and NEW the event has in
+// its namespace, then each action, with both, followed by the checks of what
+// the action may hold and read.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
 func (c *Catalog) buildRuleBindings(ownerRel *Relation, event nodes.CmdType, whereClause nodes.Node, actions *nodes.List) (*ruleBindings, error) {
 	b := newRuleBindings(ownerRel.OID, event)
 	if whereClause != nil {
-		b.inRuleWhere = true
+		b.inRuleWhere, b.oldNewVarNS = true, true
 		err := c.bindRuleBoolExpr(b, whereClause, &ruleEvalContext{}, "WHERE")
-		b.inRuleWhere = false
+		b.inRuleWhere, b.oldNewVarNS = false, false
 		if err != nil {
 			return nil, err
 		}
 	}
+	whereOld, whereNew := b.oldRefs, b.newRefs
 	if actions != nil {
+		b.inRuleAction = true
+		defer func() { b.inRuleAction, b.curAction = false, nil }()
 		for _, item := range actions.Items {
-			if err := c.bindRuleStmt(b, item, &ruleEvalContext{ruleAction: true}); err != nil {
+			b.oldRefs, b.newRefs, b.withRefs = whereOld, whereNew, nil
+			b.curAction = item
+			if err := c.bindRuleStmt(b, item, &ruleEvalContext{ruleAction: true, ruleTopWith: true}); err != nil {
+				return nil, err
+			}
+			if c.snapshot {
+				continue
+			}
+			if err := b.checkRuleAction(event, whereClause, item); err != nil {
 				return nil, err
 			}
 		}
 	}
 	return b, nil
+}
+
+// holdsRuleOldNew reports whether a query bound under parent is a rule
+// action's own, or an INSERT action's source, whose namespace holds the
+// rule's OLD and NEW (transformInsertStmt moves them down to the source).
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
+func (b *ruleBindings) holdsRuleOldNew(parent *ruleEvalContext) bool {
+	return b != nil && b.inRuleAction && parent != nil && (parent.ruleAction || parent.insertSource && parent.ruleTopWith)
+}
+
+// checkRuleAction makes transformRuleStmt's checks of one bound action: a
+// rule with a WHERE takes no utility action and no set operation; the action
+// reads only the OLD and NEW its event has; and no WITH at its top, or at its
+// INSERT source's, reads either.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
+func (b *ruleBindings) checkRuleAction(event nodes.CmdType, whereClause nodes.Node, action nodes.Node) error {
+	if _, ok := action.(*nodes.NotifyStmt); ok && whereClause != nil {
+		return &Error{
+			Code:    CodeInvalidObjectDefinition,
+			Message: "rules with WHERE conditions can only have SELECT, INSERT, UPDATE, or DELETE actions",
+		}
+	}
+	// An INSERT from a general SELECT moves OLD and NEW down into it, so the
+	// SELECT is the query whose use of them counts, and the INSERT's own WITH
+	// is outside it (getInsertSelectQuery).
+	sub := action
+	var insertWith *nodes.WithClause
+	if ins, ok := action.(*nodes.InsertStmt); ok {
+		if sel, ok := ins.SelectStmt.(*nodes.SelectStmt); ok && (sel.ValuesLists == nil || len(sel.ValuesLists.Items) != 1 || sel.Op != nodes.SETOP_NONE) {
+			sub = sel
+			insertWith = ins.WithClause
+		}
+	}
+	if sel, ok := sub.(*nodes.SelectStmt); ok && sel.Op != nodes.SETOP_NONE && whereClause != nil {
+		return &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: "conditional UNION/INTERSECT/EXCEPT statements are not implemented",
+		}
+	}
+	oldRefs, newRefs := b.oldRefs, b.newRefs
+	if insertWith != nil {
+		oldRefs -= b.withRefs[insertWith][0]
+		newRefs -= b.withRefs[insertWith][1]
+	}
+	switch event {
+	case nodes.CMD_SELECT:
+		if oldRefs > 0 {
+			return &Error{Code: CodeInvalidObjectDefinition, Message: "ON SELECT rule cannot use OLD"}
+		}
+		if newRefs > 0 {
+			return &Error{Code: CodeInvalidObjectDefinition, Message: "ON SELECT rule cannot use NEW"}
+		}
+	case nodes.CMD_INSERT:
+		if oldRefs > 0 {
+			return &Error{Code: CodeInvalidObjectDefinition, Message: "ON INSERT rule cannot use OLD"}
+		}
+	case nodes.CMD_DELETE:
+		if newRefs > 0 {
+			return &Error{Code: CodeInvalidObjectDefinition, Message: "ON DELETE rule cannot use NEW"}
+		}
+	}
+	var withOld, withNew bool
+	for _, refs := range b.withRefs {
+		withOld = withOld || refs[0] > 0
+		withNew = withNew || refs[1] > 0
+	}
+	if withOld {
+		return &Error{Code: CodeFeatureNotSupported, Message: "cannot refer to OLD within WITH query"}
+	}
+	if withNew {
+		return &Error{Code: CodeFeatureNotSupported, Message: "cannot refer to NEW within WITH query"}
+	}
+	return nil
 }
 
 func (c *Catalog) bindRuleBoolExpr(b *ruleBindings, n nodes.Node, ctx *ruleEvalContext, construct string) error {
@@ -2113,6 +2238,15 @@ func (c *Catalog) bindWithClause(b *ruleBindings, w *nodes.WithClause, parent *r
 	if w == nil || w.Ctes == nil {
 		return cteNames, cteCols, cteColTypes, cteAny, nil
 	}
+	if b != nil && b.inRuleAction && parent != nil && parent.ruleTopWith {
+		oldBefore, newBefore := b.oldRefs, b.newRefs
+		defer func() {
+			if b.withRefs == nil {
+				b.withRefs = make(map[*nodes.WithClause][2]int)
+			}
+			b.withRefs[w] = [2]int{b.oldRefs - oldBefore, b.newRefs - newBefore}
+		}()
+	}
 	if w.Recursive && !c.snapshot {
 		if err := checkRuleRecursiveWith(w); err != nil {
 			return nil, nil, nil, nil, err
@@ -2815,14 +2949,15 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 			}
 		}
 		ctx := &ruleEvalContext{
-			scope:       make(map[string]ruleScopeEntry),
-			outer:       outer,
-			cteNames:    cteNames,
-			cteCols:     cteCols,
-			cteColTypes: cteColTypes,
-			cteAny:      cteAny,
-			windowNames: windowNames,
-			windowDefs:  windowDefs,
+			scope:           make(map[string]ruleScopeEntry),
+			outer:           outer,
+			cteNames:        cteNames,
+			cteCols:         cteCols,
+			cteColTypes:     cteColTypes,
+			cteAny:          cteAny,
+			windowNames:     windowNames,
+			windowDefs:      windowDefs,
+			holdsRuleOldNew: b.holdsRuleOldNew(parent),
 		}
 		if err := c.collectFromScope(b, s.FromClause, ctx); err != nil {
 			return err
@@ -2938,7 +3073,7 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 			return err
 		}
 		if s.SelectStmt != nil {
-			if err := c.bindRuleStmt(b, s.SelectStmt, &ruleEvalContext{cteNames: cteNames, cteCols: cteCols, cteColTypes: cteColTypes, cteAny: cteAny, insertSource: true}); err != nil {
+			if err := c.bindRuleStmt(b, s.SelectStmt, &ruleEvalContext{cteNames: cteNames, cteCols: cteCols, cteColTypes: cteColTypes, cteAny: cteAny, insertSource: true, ruleTopWith: parent != nil && parent.ruleTopWith}); err != nil {
 				return err
 			}
 			if s.Cols == nil {
@@ -3012,12 +3147,16 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 				}
 			}
 		}
+		// ON CONFLICT's namespace holds the target alone (and EXCLUDED in
+		// DO UPDATE), so a rule's OLD and NEW are not there.
+		// pg: src/backend/parser/analyze.c — transformInsertStmt
 		ctx := &ruleEvalContext{
-			scope:       make(map[string]ruleScopeEntry),
-			cteNames:    cteNames,
-			cteCols:     cteCols,
-			cteColTypes: cteColTypes,
-			cteAny:      cteAny,
+			scope:          make(map[string]ruleScopeEntry),
+			cteNames:       cteNames,
+			cteCols:        cteCols,
+			cteColTypes:    cteColTypes,
+			cteAny:         cteAny,
+			hideRuleOldNew: true,
 		}
 		if targetOID != 0 && s.Relation != nil {
 			if s.Relation.Alias != nil && s.Relation.Alias.Aliasname != "" {
@@ -3184,6 +3323,9 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 		if err != nil {
 			return err
 		}
+		// The target may take OLD's or NEW's name; a FROM or USING item
+		// may not (transformFromClause checks it, setTargetTable does not).
+		ctx.holdsRuleOldNew = b.holdsRuleOldNew(parent)
 		if err := c.collectFromScope(b, s.FromClause, ctx); err != nil {
 			return err
 		}
@@ -3226,6 +3368,9 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 		if err != nil {
 			return err
 		}
+		// The target may take OLD's or NEW's name; a FROM or USING item
+		// may not (transformFromClause checks it, setTargetTable does not).
+		ctx.holdsRuleOldNew = b.holdsRuleOldNew(parent)
 		if err := c.collectFromScope(b, s.UsingClause, ctx); err != nil {
 			return err
 		}
@@ -3384,33 +3529,55 @@ func (c *Catalog) bindAndValidateReturningList(b *ruleBindings, list *nodes.List
 		retTypMods = append(retTypMods, c.inferRuleExprTypMod(b, rt.Val, ctx))
 	}
 	if b.ownerRelOID != 0 && !unknownCount && !c.snapshot {
-		if ownerRel := c.relationByOID[b.ownerRelOID]; ownerRel != nil {
-			if expandedCols > len(ownerRel.Columns) {
-				return &Error{
-					Code:    CodeInvalidObjectDefinition,
-					Message: "RETURNING list has too many entries",
-				}
+		err := c.checkRuleResultList(b, expandedCols, retTypes, retTypMods)
+		if err != nil && b.inRuleAction && b.curAction != nil {
+			// DefineQueryRewrite checks the list after the rule's other
+			// RETURNING checks (validateRuleReturningClauses).
+			if b.resultListErr == nil {
+				b.resultListErr = make(map[nodes.Node]error)
 			}
-			if expandedCols < len(ownerRel.Columns) {
-				return &Error{
-					Code:    CodeInvalidObjectDefinition,
-					Message: "RETURNING list has too few entries",
-				}
+			if b.resultListErr[b.curAction] == nil {
+				b.resultListErr[b.curAction] = err
 			}
-			// pg: src/backend/rewrite/rewriteDefine.c — checkRuleResultList
-			for i, col := range ownerRel.Columns {
-				if i < len(retTypes) && retTypes[i] != 0 && retTypes[i] != UNKNOWNOID && retTypes[i] != col.TypeOID {
-					return &Error{
-						Code:    CodeInvalidObjectDefinition,
-						Message: fmt.Sprintf("RETURNING list's entry %d has different type from column %q", i+1, col.Name),
-					}
-				}
-				if i < len(retTypMods) && col.TypeMod >= 0 && retTypMods[i] >= 0 && retTypMods[i] != col.TypeMod {
-					return &Error{
-						Code:    CodeInvalidObjectDefinition,
-						Message: fmt.Sprintf("RETURNING list's entry %d has different size from column %q", i+1, col.Name),
-					}
-				}
+			return nil
+		}
+		return err
+	}
+	return nil
+}
+
+// checkRuleResultList checks a rule action's RETURNING list against the
+// rule's relation: as many entries as it has columns, of their types.
+//
+// pg: src/backend/rewrite/rewriteDefine.c — checkRuleResultList
+func (c *Catalog) checkRuleResultList(b *ruleBindings, expandedCols int, retTypes []uint32, retTypMods []int32) error {
+	ownerRel := c.relationByOID[b.ownerRelOID]
+	if ownerRel == nil {
+		return nil
+	}
+	if expandedCols > len(ownerRel.Columns) {
+		return &Error{
+			Code:    CodeInvalidObjectDefinition,
+			Message: "RETURNING list has too many entries",
+		}
+	}
+	if expandedCols < len(ownerRel.Columns) {
+		return &Error{
+			Code:    CodeInvalidObjectDefinition,
+			Message: "RETURNING list has too few entries",
+		}
+	}
+	for i, col := range ownerRel.Columns {
+		if i < len(retTypes) && retTypes[i] != 0 && retTypes[i] != UNKNOWNOID && retTypes[i] != col.TypeOID {
+			return &Error{
+				Code:    CodeInvalidObjectDefinition,
+				Message: fmt.Sprintf("RETURNING list's entry %d has different type from column %q", i+1, col.Name),
+			}
+		}
+		if i < len(retTypMods) && col.TypeMod >= 0 && retTypMods[i] >= 0 && retTypMods[i] != col.TypeMod {
+			return &Error{
+				Code:    CodeInvalidObjectDefinition,
+				Message: fmt.Sprintf("RETURNING list's entry %d has different size from column %q", i+1, col.Name),
 			}
 		}
 	}
@@ -3595,7 +3762,7 @@ func (c *Catalog) expandRuleStarTarget(b *ruleBindings, cr *nodes.ColumnRef, fro
 	}
 
 	qual := stringVal(fields[len(fields)-2])
-	if b.ruleOldNewVisible(ctx, qual) {
+	if _, near := lookupScopeEntry(ctx, qual); !near && b.ruleOldNewVisible(ctx, qual) {
 		ownerRel := c.relationByOID[b.ownerRelOID]
 		if ownerRel == nil {
 			return nil, true
@@ -4973,7 +5140,7 @@ func (c *Catalog) checkRuleUngroupedColumns(b *ruleBindings, s *nodes.SelectStmt
 		case 2:
 			qual := stringVal(items[0])
 			colName := stringVal(items[1])
-			if (strings.EqualFold(qual, "old") && b != nil && b.allowOld) || (strings.EqualFold(qual, "new") && b != nil && b.allowNew) {
+			if b.ruleOldNewName(qual) {
 				return nil
 			}
 			if _, ok := ctx.scope[qual]; !ok {
@@ -5729,6 +5896,40 @@ func (c *Catalog) bindRuleExpr(b *ruleBindings, n nodes.Node, ctx *ruleEvalConte
 				b.bindFnParam(v, num, ctx)
 				return nil
 			}
+			if b.oldNewVarNS {
+				// The rule's WHERE has its OLD and NEW in the namespace a
+				// column name is looked up in, so a column of the relation
+				// is NEW's in an INSERT rule, OLD's in a DELETE rule, and
+				// ambiguous in an UPDATE rule.
+				// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
+				if ownerRel := c.relationByOID[b.ownerRelOID]; ownerRel != nil {
+					if idx, ok := ownerRel.colByName[colName]; ok {
+						if b.allowOld && b.allowNew {
+							if c.snapshot {
+								return nil
+							}
+							return &Error{
+								Code:    CodeAmbiguousColumn,
+								Message: fmt.Sprintf("column reference %q is ambiguous", colName),
+							}
+						}
+						prefix := "old"
+						if b.allowNew {
+							prefix = "new"
+							b.newRefs++
+						} else {
+							b.oldRefs++
+						}
+						col := ownerRel.Columns[idx]
+						b.colByRef[v] = ruleColBinding{relOID: b.ownerRelOID, attNum: col.AttNum, prefix: prefix}
+						if b.exprTypeByNode != nil {
+							b.exprTypeByNode[v] = col.TypeOID
+						}
+						b.addColDep(b.ownerRelOID, col.AttNum)
+						return nil
+					}
+				}
+			}
 			if b.ruleOldNewVisible(ctx, colName) {
 				b.colByRef[v] = ruleColBinding{
 					relOID: b.ownerRelOID,
@@ -5752,7 +5953,10 @@ func (c *Catalog) bindRuleExpr(b *ruleBindings, n nodes.Node, ctx *ruleEvalConte
 			colName := stringVal(items[1])
 			isOld := strings.EqualFold(qual, "old")
 			isNew := strings.EqualFold(qual, "new")
-			if b.ruleOldNewVisible(ctx, qual) {
+			// A query's own alias of that name, at its level or a nearer
+			// one, is found before the rule's OLD and NEW.
+			// pg: src/backend/parser/parse_relation.c — refnameNamespaceItem
+			if _, near := lookupScopeEntry(ctx, qual); !near && b.ruleOldNewVisible(ctx, qual) {
 				ownerRel := c.relationByOID[b.ownerRelOID]
 				if ownerRel == nil {
 					return nil
@@ -7192,7 +7396,7 @@ func (c *Catalog) bindRuleFuncCall(b *ruleBindings, v *nodes.FuncCall, argCount 
 				}
 			}
 		}
-		retType := c.resolveReturnType(matchedProc, c.withDefaultArgTypes(matchedProc, retArgs))
+		retType := c.resolveReturnType(matchedProc, c.withDefaultArgTypes(matchedProc, retArgs), !v.FuncVariadic && len(argTypes) >= int(matchedProc.NArgs))
 		if b != nil && b.exprTypeByNode != nil && retType != 0 {
 			b.exprTypeByNode[v] = retType
 		}

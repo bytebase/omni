@@ -9409,3 +9409,62 @@ ok:bba4e9029de8	ok:bba4e9029de8	engine	one_table@column	pg18/temporal_key_alter	
 42704	42704	engine	one_table@column	pg18/temporal_key_alter	ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD PRIMARY KEY (b, r WITHOUT OVERLAPS)
 42704	42704	engine	one_table@column	pg18/temporal_key_alter	ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD UNIQUE (a, r WITHOUT OVERLAPS)
 42830	42830	engine	objects@fk	pg18/temporal_fk	ALTER TABLE a ADD FOREIGN KEY (a, PERIOD b) REFERENCES p (b, PERIOD d)
+ok:c7fadd79a5ed	ok:c7fadd79a5ed	engine	one_table@missing	catalog/polymorphic_range_result	CREATE TABLE r (v daterange, m datemultirange); CREATE VIEW rv AS SELECT lower(v) + 1 AS lo, upper(v) - 1 AS hi, tstzrange(lower(v), upper(v)) AS tz, range_merge(m) AS mr, lower(m) AS ml FROM r
+ok:1bfa6b7b0ef8	ok:1bfa6b7b0ef8	engine	one_table@missing	catalog/polymorphic_range_result	CREATE TABLE r (v daterange); ALTER TABLE r ALTER COLUMN v TYPE daterange USING daterange(lower(v)::date, upper(v)::date)
+ok:6b2ad0571287	ok:6b2ad0571287	engine	one_table@missing	catalog/polymorphic_range_result	CREATE TABLE r (v daterange); ALTER TABLE r ALTER COLUMN v TYPE tstzrange USING tstzrange(lower(v), upper(v))
+ok:9edf81794025	ok:9edf81794025	engine	one_table@missing	catalog/polymorphic_range_result	CREATE VIEW rv AS SELECT lower(int4range(1, 2)) + 1 AS a, upper(numrange(1, 2)) * 2 AS b, multirange(int8range(1, 2)) AS c, tstzrange(current_date, current_date + 1) AS d
+42P17	42P17	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO ALSO INSERT INTO log VALUES (new.b, 1)
+42P17	42P17	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log SET c = 1 WHERE b = old.b
+42P17	42P17	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO (DELETE FROM log WHERE b = old.b; INSERT INTO log SELECT * FROM (SELECT new.b, 1) s)
+42P01	42P01	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log VALUES (new.b, new.c) ON CONFLICT (b) DO UPDATE SET c = new.c
+42P01	42P01	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log VALUES (new.b, new.c) ON CONFLICT (b) DO UPDATE SET c = 1 WHERE new.c > 0
+42P01	42P01	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log VALUES (new.b, new.c) ON CONFLICT (b) WHERE new.c > 0 DO NOTHING
+42703	42703	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO ALSO INSERT INTO log DEFAULT VALUES RETURNING new.b, new.c, new.d
+42P01	42P01	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t WHERE new.b > 0 DO ALSO NOTIFY ch
+42702	42702	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON UPDATE TO t WHERE c > 0 DO ALSO NOTIFY ch
+0A000	0A000	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO WITH w AS (SELECT new.b) INSERT INTO log SELECT b, 1 FROM w
+0A000	0A000	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t WHERE new.b > 0 DO ALSO INSERT INTO log SELECT 1, 1 UNION SELECT 2, 2
+42P17	42P17	engine	objects@view	catalog/rule_old_new	CREATE OR REPLACE RULE "_RETURN" AS ON SELECT TO a DO INSTEAD SELECT new.b, new.a, new.d FROM t
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO ALSO SELECT b FROM log AS new
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log SELECT b, c FROM log new
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO WITH new AS (SELECT 1 AS b) SELECT * FROM new
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log SET c = 1 FROM log AS old
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO SELECT * FROM log JOIN log AS new ON true
+42P01	42P01	engine	one_table@column	catalog/vacuum	ANALYZE missing
+42P01	42P01	engine	one_table@column	catalog/vacuum	ANALYZE ONLY missing
+42P01	42P01	engine	one_table@column	catalog/vacuum	ANALYZE a, public.missing
+3F000	3F000	engine	one_table@column	catalog/vacuum	ANALYZE nosuch.a
+42703	42703	engine	one_table@column	catalog/vacuum	ANALYZE a (z)
+42701	42701	engine	one_table@column	catalog/vacuum	ANALYZE a (a, A)
+ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	catalog/vacuum	ANALYZE a (b, d)
+ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	catalog/vacuum	ANALYZE a_d_idx (z)
+42P01	42P01	engine	one_table@column	catalog/vacuum	VACUUM missing
+0A000	0A000	engine	one_table@column	catalog/vacuum	VACUUM a (d)
+42703	42703	engine	one_table@column	catalog/vacuum	VACUUM (ANALYZE) a (z)
+ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	catalog/vacuum	VACUUM (ANALYZE, FULL) a (d)
+42601	42601	engine	one_table@column	catalog/vacuum	VACUUM (bogus) missing
+42601	42601	engine	one_table@column	catalog/vacuum	ANALYZE (full) a
+42601	42601	engine	one_table@column	catalog/vacuum	VACUUM (analyze maybe) a
+0A000	0A000	engine	one_table@column	catalog/vacuum	VACUUM (FULL, PARALLEL 2) a
+0A000	0A000	engine	one_table@column	catalog/vacuum	VACUUM (FULL, DISABLE_PAGE_SKIPPING) a
+0A000	0A000	engine	one_table@column	catalog/vacuum	VACUUM (ONLY_DATABASE_STATS) a
+22023	22023	engine	one_table@column	catalog/vacuum	VACUUM (BUFFER_USAGE_LIMIT 10) a
+42703	42703	engine	objects@partitioned	catalog/vacuum	ANALYZE a (z)
+ok:72efe5c155eb	ok:72efe5c155eb	engine	objects@view	catalog/vacuum	ANALYZE a (z)
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON TABLES TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES REVOKE USAGE ON TABLES FROM PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES GRANT SELECT ON FUNCTIONS TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES GRANT INSERT ON SEQUENCES TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES GRANT SELECT ON TYPES TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES GRANT SELECT ON SCHEMAS TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES GRANT TEMPORARY ON TABLES TO PUBLIC
+42601	42601	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES GRANT bogus ON TABLES TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES GRANT SELECT (b) ON TABLES TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE ON SCHEMAS TO PUBLIC
+3F000	3F000	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES IN SCHEMA nosuch GRANT SELECT ON TABLES TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO PUBLIC WITH GRANT OPTION
+ok:4c5642ff08a4	ok:4c5642ff08a4	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT MAINTAIN, TRUNCATE ON TABLES TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES GRANT INSERT ON LARGE OBJECTS TO PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES REVOKE ALL (b) ON LARGE OBJECTS FROM PUBLIC
+0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON LARGE OBJECTS TO PUBLIC
+ok:4c5642ff08a4	ok:4c5642ff08a4	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES REVOKE SELECT, UPDATE ON LARGE OBJECTS FROM PUBLIC

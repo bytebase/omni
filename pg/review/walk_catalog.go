@@ -21,8 +21,8 @@ import (
 // body, 42P01; a type, role, language or event trigger, 42704, which only a
 // PL/pgSQL condition name escapes; a coercion a cast could allow, or a call
 // an aggregate or a domain could answer, curable), privileges (42501), and
-// 0A000 but unsupportedEverywhere, which the catalog also raises for what
-// it does not model.
+// 0A000 but unsupportedEverywhere and a utility statement in a SQL-standard
+// body, since the catalog also raises 0A000 for what it does not model.
 var catalogCodes = map[string]review.FindingCode{
 	"22005": review.UnsupportedForm, // error in assignment
 	"22023": review.UnsupportedForm, // invalid parameter value: an unrecognized storage parameter
@@ -41,7 +41,7 @@ var catalogCodes = map[string]review.FindingCode{
 	"42809": review.WrongObjectKind, // wrong object type
 	"42883": review.ObjectNotFound,  // undefined function, by its signature
 	"42830": review.UnsupportedForm, // invalid foreign key: no unique key matches
-	"0A000": review.UnsupportedForm, // feature not supported, where unsupportedEverywhere names it
+	"0A000": review.UnsupportedForm, // feature not supported, where unsupportedEverywhere names it or in a SQL-standard body
 	"42704": review.ObjectNotFound,  // undefined object: a PL/pgSQL condition name
 	"42P01": review.ObjectNotFound,  // undefined table, in a SQL function's body
 	"42P02": review.UnsupportedForm, // undefined parameter
@@ -230,11 +230,19 @@ func setsOwnSettings(node ast.Node) bool {
 func curable(err *pgcatalog.Error, node ast.Node, snap *pgSnapshot, path []string) bool {
 	switch err.Code {
 	case "0A000":
-		switch node.(type) {
+		switch v := node.(type) {
 		case *ast.CallStmt:
 			return true
 		case *ast.DoStmt:
 			return !strings.HasSuffix(err.Message, " does not support inline code execution")
+		case *ast.CreateFunctionStmt:
+			// A SQL-standard body takes no utility statement, whatever the
+			// database holds; a statement before it that PostgreSQL refuses
+			// refuses the routine too.
+			// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
+			if v.SqlBody != nil && strings.HasSuffix(err.Message, " is not yet supported in unquoted SQL function body") {
+				return false
+			}
 		}
 		return !slices.Contains(unsupportedEverywhere, err.Message) && !strings.HasPrefix(err.Message, "event triggers are not supported for ")
 	case "42704":
