@@ -15,16 +15,16 @@ func TestCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{Name: "a`b", CharacterSet: "utf8mb4", Collation: "utf8mb4_bin"}, "CREATE DATABASE `a``b` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"},
 	}
 	for _, tt := range tests {
-		if got := Engine.CreateDatabase(tt.request); got != tt.want {
+		if _, got := Engine.CreateDatabase(tt.request); got != tt.want {
 			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.want)
 		}
 	}
 }
 
-func TestCreatedDatabaseName(t *testing.T) {
+func TestCreateDatabaseName(t *testing.T) {
 	request := analysis.CreateDatabaseRequest{Name: "MyDb", LowerCaseTableNames: 2}
-	if got := analysis.CreatedDatabaseName(Engine, request); got != "MyDb" {
-		t.Errorf("CreatedDatabaseName(%+v) = %q, want %q", request, got, "MyDb")
+	if got, _ := Engine.CreateDatabase(request); got != "MyDb" {
+		t.Errorf("CreateDatabase(%+v) database = %q, want %q", request, got, "MyDb")
 	}
 }
 

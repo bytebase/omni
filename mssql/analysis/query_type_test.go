@@ -116,7 +116,7 @@ func TestQueryTypeCompatCorpus(t *testing.T) {
 		if _, err := Engine.Parse(row.Statement); err != nil {
 			continue
 		}
-		for _, segment := range Engine.Split(row.Statement) {
+		for _, segment := range splitScript(row.Statement) {
 			if segment.Empty {
 				continue
 			}

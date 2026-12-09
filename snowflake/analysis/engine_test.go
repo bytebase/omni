@@ -12,7 +12,7 @@ import (
 
 func TestEngineSplitKeepsEmptySegments(t *testing.T) {
 	script := "SELECT 1;;SELECT 2"
-	segments := Engine.Split(script)
+	segments := SplitStatements(script)
 	if len(segments) != 3 || segments[0].Text != "SELECT 1;" || !segments[1].Empty || segments[2].Text != "SELECT 2" {
 		t.Fatalf("Split = %+v", segments)
 	}

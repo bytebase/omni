@@ -9,13 +9,14 @@ import (
 )
 
 var (
-	_ analysis.DatabaseCreator   = Engine
-	_ analysis.InCreatedDatabase = Engine
+	_ analysis.DatabaseCreator    = Engine
+	_ analysis.ExecutionDescriber = Engine
 )
 
-// RunsInCreatedDatabase marks that CreateDatabase's script runs in the
-// database it creates.
-func (engine) RunsInCreatedDatabase() {}
+// Execution runs CreateDatabase's script in the database it creates.
+func (engine) Execution() analysis.Execution {
+	return analysis.Execution{CreateDatabaseInDatabase: true}
+}
 
 // CheckCreateDatabase requires the collection CreateDatabase creates, and
 // accepts any character set, collation and owner.
@@ -28,7 +29,7 @@ func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error 
 
 // CreateDatabase creates request.Collection: MongoDB has no CREATE
 // DATABASE, and creating a database's first collection creates the database.
-func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
+func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string) {
 	name := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`).Replace(request.Collection)
-	return fmt.Sprintf(`db.createCollection("%s");`, name)
+	return request.Name, fmt.Sprintf(`db.createCollection("%s");`, name)
 }

@@ -31,7 +31,11 @@ var (
 
 // Split cuts the script lexically; a segment's text runs through the ";" that
 // follows it.
-func (engine) Split(script string) []analysis.Statement {
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return splitScript(script), nil
+}
+
+func splitScript(script string) []analysis.Statement {
 	segments := parser.Split(script)
 	if len(segments) == 0 {
 		return nil
@@ -61,10 +65,10 @@ func withSemicolon(script string, end int) int {
 // before it leave, and returns one statement per node a segment holds, each
 // carrying its segment; a segment holding no node is returned
 // empty. A syntax error is positioned as syntaxError positions it.
-func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
 	session := catalog.NewParseSession()
-	for _, segment := range e.Split(script) {
+	for _, segment := range splitScript(script) {
 		var nodes []ast.Node
 		if !segment.Empty {
 			list, err := parser.ParseInSession(segment.Text, session)
@@ -141,9 +145,9 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 
 // ValidateQuery parses each non-empty segment. A syntax error is positioned in
 // the script.
-func (e engine) ValidateQuery(script string) (bool, bool, error) {
+func (engine) ValidateQuery(script string) (bool, bool, error) {
 	var nodes []ast.Node
-	for _, segment := range e.Split(script) {
+	for _, segment := range splitScript(script) {
 		if segment.Empty {
 			continue
 		}
@@ -260,11 +264,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 	return &changes, nil
 }
 
-var (
-	_ analysis.BackupGenerator  = Engine
-	_ analysis.RestoreGenerator = Engine
-	_ analysis.BackupCommenter  = Engine
-)
+var _ analysis.BackupGenerator = Engine
 
 // Backups backs up the script's UPDATE and DELETE statements, an unqualified
 // table being in the source database. A backup starts where its first
@@ -368,7 +368,7 @@ func (engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (
 // or before start up to the first one starting at or after end, which it
 // leaves out.
 func statementsInRange(script string, start, end analysis.Position) []analysis.Statement {
-	statements := Engine.Split(script)
+	statements := splitScript(script)
 	positions := analysis.NewPositions(script)
 	first, last, ended := 0, len(statements)-1, false
 	for i, statement := range statements {

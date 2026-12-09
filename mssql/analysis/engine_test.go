@@ -18,7 +18,7 @@ import (
 
 func TestEngineSplitAndParse(t *testing.T) {
 	script := "SELECT 1;\nGO\nSELECT 2;"
-	segments := Engine.Split(script)
+	segments := splitScript(script)
 	if len(segments) != 3 || segments[0].Text != "SELECT 1;" || !segments[1].Empty || segments[2].Text != "\nSELECT 2;" {
 		t.Fatalf("Split = %+v", segments)
 	}
@@ -102,7 +102,7 @@ func TestEngineReadsAGoLineAsTheEndOfItsBatch(t *testing.T) {
 		"BEGIN TRAN\nGO":          "BEGIN TRAN",
 		"COMMIT\nGO 2":            "COMMIT",
 	} {
-		segments := Engine.Split(script)
+		segments := splitScript(script)
 		if len(segments) < 2 || segments[0].Text != text || !segments[1].Empty || !segments[len(segments)-1].Empty {
 			t.Fatalf("Split(%q) = %+v", script, segments)
 		}
@@ -145,9 +145,9 @@ func TestEngineReadsAGoBeforeALoneCarriageReturnAsAName(t *testing.T) {
 		if err != nil || len(list.Items) != 2 || list.Items[0].(*ast.SelectStmt).TargetList.Items[0].(*ast.ResTarget).Name != "GO" {
 			t.Fatalf("Parse(%q) = %v, %v", script, list, err)
 		}
-		for _, segment := range Engine.Split(script) {
+		for _, segment := range splitScript(script) {
 			if segment.Empty {
-				t.Fatalf("Split(%q) = %+v", script, Engine.Split(script))
+				t.Fatalf("Split(%q) = %+v", script, splitScript(script))
 			}
 		}
 		if diagnostics := Engine.Diagnose(script); len(diagnostics) != 0 {
@@ -201,7 +201,7 @@ func TestEngineRefusesAStatementThatMustBeginItsBatch(t *testing.T) {
 	if _, _, err := Engine.ValidateQuery(script); err == nil {
 		t.Fatal("ValidateQuery accepted")
 	}
-	if segments := Engine.Split(script); len(segments) != 2 || segments[1].Empty {
+	if segments := splitScript(script); len(segments) != 2 || segments[1].Empty {
 		t.Fatalf("Split = %+v", segments)
 	}
 	separated := "SELECT 1\nGO\nCREATE VIEW v AS SELECT 1 AS a"
@@ -241,9 +241,9 @@ func TestEngineReadsCommentsAsTheServerDoes(t *testing.T) {
 		t.Fatalf("Parse = %+v, %v", parsed, err)
 	}
 	for _, script := range []string{"SELECT 1\n/* a /* b */\nGO\n*/\nSELECT 2", "SELECT 1 --c\r/* a\nGO\n*/\nSELECT 2"} {
-		for _, segment := range Engine.Split(script) {
+		for _, segment := range splitScript(script) {
 			if segment.Empty {
-				t.Fatalf("Split(%q) = %+v", script, Engine.Split(script))
+				t.Fatalf("Split(%q) = %+v", script, splitScript(script))
 			}
 		}
 		if parsed, err := Engine.Parse(script); err != nil || len(parsed) != 2 {

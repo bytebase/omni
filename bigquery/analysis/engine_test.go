@@ -13,7 +13,7 @@ import (
 
 func TestEngineSplitEndsAtTheFollowingSemicolon(t *testing.T) {
 	script := "SELECT 1;\n;\nSELECT 2"
-	segments := Engine.Split(script)
+	segments := splitScript(script)
 	if len(segments) != 3 || segments[0].Text != "SELECT 1;" || !segments[1].Empty || segments[2].Text != "\nSELECT 2" {
 		t.Fatalf("Split = %+v", segments)
 	}

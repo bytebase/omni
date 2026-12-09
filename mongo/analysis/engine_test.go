@@ -13,18 +13,18 @@ import (
 	"github.com/bytebase/omni/mongo/parser"
 )
 
-func TestEngineSplitStrict(t *testing.T) {
-	if segments, err := Engine.SplitStrict("// comment\n"); segments != nil || err != nil {
-		t.Fatalf("SplitStrict(comment) = %#v, %v", segments, err)
+func TestEngineSplit(t *testing.T) {
+	if segments, err := Engine.Split("// comment\n"); segments != nil || err != nil {
+		t.Fatalf("Split(comment) = %#v, %v", segments, err)
 	}
-	segments, err := Engine.SplitStrict("show dbs;\ndb.a.find({})\n")
+	segments, err := Engine.Split("show dbs;\ndb.a.find({})\n")
 	want := []analysis.Statement{{Text: "show dbs;", Start: 0, End: 9}, {Text: "db.a.find({})", Start: 10, End: 23}}
 	if err != nil || len(segments) != 2 || segments[0] != want[0] || segments[1] != want[1] {
-		t.Fatalf("SplitStrict = %+v, %v", segments, err)
+		t.Fatalf("Split = %+v, %v", segments, err)
 	}
 	var parseErr *parser.ParseError
-	if _, err := Engine.SplitStrict("db.a.find();\nthis is not mongosh"); !errors.As(err, &parseErr) {
-		t.Fatalf("SplitStrict(invalid) error = %v", err)
+	if _, err := Engine.Split("db.a.find();\nthis is not mongosh"); !errors.As(err, &parseErr) {
+		t.Fatalf("Split(invalid) error = %v", err)
 	}
 }
 
@@ -122,9 +122,9 @@ func TestEngineQuerySpansTypeCorpus(t *testing.T) {
 			continue
 		}
 		accepted++
-		segments, err := Engine.SplitStrict(row.Statement)
+		segments, err := Engine.Split(row.Statement)
 		if err != nil {
-			t.Errorf("SplitStrict(%q): %v", row.Statement, err)
+			t.Errorf("Split(%q): %v", row.Statement, err)
 			continue
 		}
 		statements := make([]analysis.QuerySpanStatement, 0, len(segments))

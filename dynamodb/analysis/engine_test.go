@@ -9,7 +9,7 @@ import (
 
 func TestEngineSplit(t *testing.T) {
 	script := "SELECT * FROM Music;\n-- c\n;\n\tSELECT * FROM Books"
-	segments := Engine.Split(script)
+	segments := splitScript(script)
 	if len(segments) != 3 || segments[0].Text != "SELECT * FROM Music;" || !segments[1].Empty || segments[2].Text != "\n\tSELECT * FROM Books" {
 		t.Fatalf("Split = %+v", segments)
 	}

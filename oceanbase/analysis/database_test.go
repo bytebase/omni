@@ -15,13 +15,13 @@ func TestCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{Name: "a`b", CharacterSet: "utf8mb4", Collation: "utf8mb4_bin"}, "CREATE DATABASE `a``b` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"},
 	}
 	for _, tt := range tests {
-		if got := Engine.CreateDatabase(tt.request); got != tt.want {
+		if _, got := Engine.CreateDatabase(tt.request); got != tt.want {
 			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.want)
 		}
 	}
 }
 
-func TestCreatedDatabaseName(t *testing.T) {
+func TestCreateDatabaseName(t *testing.T) {
 	tests := []struct {
 		request analysis.CreateDatabaseRequest
 		want    string
@@ -32,11 +32,8 @@ func TestCreatedDatabaseName(t *testing.T) {
 		{analysis.CreateDatabaseRequest{Name: "MyDb", CharacterSet: "utf8mb4", Collation: "utf8mb4_bin", LowerCaseTableNames: 2}, "mydb", "CREATE DATABASE `mydb` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"},
 	}
 	for _, tt := range tests {
-		if got := analysis.CreatedDatabaseName(Engine, tt.request); got != tt.want {
-			t.Errorf("CreatedDatabaseName(%+v) = %q, want %q", tt.request, got, tt.want)
-		}
-		if got := Engine.CreateDatabase(tt.request); got != tt.script {
-			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.script)
+		if database, script := Engine.CreateDatabase(tt.request); database != tt.want || script != tt.script {
+			t.Errorf("CreateDatabase(%+v) = %q, %q, want %q, %q", tt.request, database, script, tt.want, tt.script)
 		}
 	}
 }

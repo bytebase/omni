@@ -16,7 +16,7 @@ import (
 
 func TestEngineSplitKeepsSemicolonsAndEmptySegments(t *testing.T) {
 	script := "SELECT 1;\n;"
-	segments := Engine.Split(script)
+	segments := SplitStatements(script)
 	if len(segments) != 2 || segments[0].Text != "SELECT 1;" || !segments[1].Empty {
 		t.Fatalf("Split = %+v", segments)
 	}
@@ -258,7 +258,7 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 			continue
 		}
 		var statements []analysis.QuerySpanStatement
-		for _, segment := range Engine.Split(row.Statement) {
+		for _, segment := range SplitStatements(row.Statement) {
 			if !segment.Empty {
 				statements = append(statements, analysis.QuerySpanStatement{Text: segment.Text})
 			}

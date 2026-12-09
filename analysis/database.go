@@ -28,32 +28,10 @@ type DatabaseCreator interface {
 	// a character set, collation or owner the engine does not take, or one it
 	// requires and request lacks.
 	CheckCreateDatabase(request CreateDatabaseRequest) error
-	// CreateDatabase returns the script that creates the database named by
-	// CreatedDatabaseName.
-	CreateDatabase(request CreateDatabaseRequest) string
-}
-
-// DatabaseNameFolder is a DatabaseCreator whose engine stores a database name
-// in another case than the request gives it.
-type DatabaseNameFolder interface {
-	// DatabaseName returns the name the engine stores request.Name under.
-	DatabaseName(request CreateDatabaseRequest) string
-}
-
-// InCreatedDatabase is a DatabaseCreator whose script runs connected to the
-// database it creates, as MongoDB creates a database by creating its first
-// collection there.
-type InCreatedDatabase interface {
-	RunsInCreatedDatabase()
-}
-
-// CreatedDatabaseName returns the name of the database creator creates for
-// request.
-func CreatedDatabaseName(creator DatabaseCreator, request CreateDatabaseRequest) string {
-	if folder, ok := creator.(DatabaseNameFolder); ok {
-		return folder.DatabaseName(request)
-	}
-	return request.Name
+	// CreateDatabase returns the name the engine stores the database under,
+	// which may differ from request.Name in case, and the script that creates
+	// it. Execution.CreateDatabaseInDatabase says where the script runs.
+	CreateDatabase(request CreateDatabaseRequest) (database, script string)
 }
 
 // RequireCharacterSetAndCollation is the check of an engine whose database

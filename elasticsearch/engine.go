@@ -13,15 +13,15 @@ var Engine engine
 type engine struct{}
 
 var (
-	_ analysis.StrictSplitter    = Engine
+	_ analysis.Splitter          = Engine
 	_ analysis.StatementRanger   = Engine
 	_ analysis.Diagnoser         = Engine
 	_ analysis.QuerySpanResolver = Engine
 )
 
-// SplitStrict returns no statement for a script that holds no request, and
+// Split returns no statement for a script that holds no request, and
 // fails only on a script the console parser cannot decode.
-func (engine) SplitStrict(script string) ([]analysis.Statement, error) {
+func (engine) Split(script string) ([]analysis.Statement, error) {
 	return splitRequests(script)
 }
 

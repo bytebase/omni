@@ -7,15 +7,15 @@ import (
 )
 
 var (
-	_ analysis.DatabaseDefiner         = Engine
-	_ analysis.MultiFileDefiner        = Engine
-	_ analysis.SchemaDefiner           = Engine
-	_ analysis.TableDefiner            = Engine
-	_ analysis.ViewDefiner             = Engine
-	_ analysis.MaterializedViewDefiner = Engine
-	_ analysis.FunctionDefiner         = Engine
-	_ analysis.SequenceDefiner         = Engine
+	_ analysis.DatabaseDefiner  = Engine
+	_ analysis.MultiFileDefiner = Engine
+	_ analysis.SchemaDefiner    = Engine
+	_ analysis.ObjectDefiner    = Engine
 )
+
+func (engine) ObjectDefinitions() analysis.ObjectDefinitions {
+	return analysis.ObjectDefinitions{Table: catalog.TableDefinition, View: catalog.ViewDefinition, MaterializedView: catalog.MaterializedViewDefinition, Function: catalog.FunctionDefinition, Sequence: catalog.SequenceDefinition}
+}
 
 func (engine) DatabaseDefinition(database *metadata.DatabaseSchemaMetadata, options analysis.DefinitionOptions) (string, error) {
 	return catalog.DatabaseDefinition(database, catalog.DefinitionOptions{SDLFormat: options.SDLFormat})
@@ -27,24 +27,4 @@ func (engine) MultiFileDefinition(database *metadata.DatabaseSchemaMetadata) ([]
 
 func (engine) SchemaDefinition(schema *metadata.SchemaMetadata) (string, error) {
 	return catalog.SchemaDefinition(schema)
-}
-
-func (engine) TableDefinition(schema string, table *metadata.TableMetadata, sequences []*metadata.SequenceMetadata) (string, error) {
-	return catalog.TableDefinition(schema, table, sequences)
-}
-
-func (engine) ViewDefinition(schema string, view *metadata.ViewMetadata) (string, error) {
-	return catalog.ViewDefinition(schema, view)
-}
-
-func (engine) MaterializedViewDefinition(schema string, view *metadata.MaterializedViewMetadata) (string, error) {
-	return catalog.MaterializedViewDefinition(schema, view)
-}
-
-func (engine) FunctionDefinition(schema string, function *metadata.FunctionMetadata) (string, error) {
-	return catalog.FunctionDefinition(schema, function)
-}
-
-func (engine) SequenceDefinition(schema string, sequence *metadata.SequenceMetadata) (string, error) {
-	return catalog.SequenceDefinition(schema, sequence)
 }

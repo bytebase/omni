@@ -32,37 +32,22 @@ type SchemaDefiner interface {
 	SchemaDefinition(schema *metadata.SchemaMetadata) (string, error)
 }
 
-// The object definers below write the DDL of one object of the schema named
-// schema, which an engine without schemas ignores.
-
-// TableDefiner writes a table's DDL with the sequences it owns.
-type TableDefiner interface {
-	TableDefinition(schema string, table *metadata.TableMetadata, sequences []*metadata.SequenceMetadata) (string, error)
+// ObjectDefinitions are an engine's renderers of one object of a synced
+// schema, nil for a kind the engine does not render. Each takes the name of
+// the object's schema first, which an engine without schemas ignores.
+type ObjectDefinitions struct {
+	// Table also takes the sequences the table owns.
+	Table            func(string, *metadata.TableMetadata, []*metadata.SequenceMetadata) (string, error)
+	View             func(string, *metadata.ViewMetadata) (string, error)
+	MaterializedView func(string, *metadata.MaterializedViewMetadata) (string, error)
+	Function         func(string, *metadata.FunctionMetadata) (string, error)
+	Procedure        func(string, *metadata.ProcedureMetadata) (string, error)
+	Sequence         func(string, *metadata.SequenceMetadata) (string, error)
 }
 
-// ViewDefiner writes a view's DDL.
-type ViewDefiner interface {
-	ViewDefinition(schema string, view *metadata.ViewMetadata) (string, error)
-}
-
-// MaterializedViewDefiner writes a materialized view's DDL.
-type MaterializedViewDefiner interface {
-	MaterializedViewDefinition(schema string, view *metadata.MaterializedViewMetadata) (string, error)
-}
-
-// FunctionDefiner writes a function's DDL.
-type FunctionDefiner interface {
-	FunctionDefinition(schema string, function *metadata.FunctionMetadata) (string, error)
-}
-
-// ProcedureDefiner writes a procedure's DDL.
-type ProcedureDefiner interface {
-	ProcedureDefinition(schema string, procedure *metadata.ProcedureMetadata) (string, error)
-}
-
-// SequenceDefiner writes a sequence's DDL.
-type SequenceDefiner interface {
-	SequenceDefinition(schema string, sequence *metadata.SequenceMetadata) (string, error)
+// ObjectDefiner writes the DDL of one object of a synced schema.
+type ObjectDefiner interface {
+	ObjectDefinitions() ObjectDefinitions
 }
 
 // DefinitionFiles converts the files a catalog writes, and passes err through.

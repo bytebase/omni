@@ -1647,7 +1647,7 @@ func TestQueryTypeOfEveryAcceptedStatement(t *testing.T) {
 		if row.Expected != compat.Accept {
 			continue
 		}
-		for _, statement := range Engine.Split(row.Statement) {
+		for _, statement := range splitScript(row.Statement) {
 			if statement.Empty {
 				continue
 			}

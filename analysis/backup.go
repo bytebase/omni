@@ -48,9 +48,16 @@ type Backup struct {
 	End   Position
 }
 
-// BackupGenerator returns the backups a script's DML statements need.
+// BackupGenerator backs up the rows a script's DML statements change, and
+// restores them.
 type BackupGenerator interface {
+	// Backups returns the backups the script's DML statements need.
 	Backups(ctx context.Context, request BackupRequest, script string) ([]Backup, error)
+	// BackupComment returns the statement that sets the backup table's
+	// comment to BackupCommentText of the request's label and source names.
+	BackupComment(request BackupCommentRequest) (string, error)
+	// RestoreSQL returns the SQL that restores a backup's rows.
+	RestoreSQL(ctx context.Context, request RestoreRequest) (string, error)
 }
 
 // BackupCommentRequest is a backup table that Backups wrote and the source
@@ -65,14 +72,6 @@ type BackupCommentRequest struct {
 	// default schema.
 	SourceSchema string
 	SourceTable  string
-}
-
-// BackupCommenter writes the statement that records a backup table's source
-// in the table's comment.
-type BackupCommenter interface {
-	// BackupComment returns the statement that sets the backup table's
-	// comment to BackupCommentText of the request's label and source names.
-	BackupComment(request BackupCommentRequest) (string, error)
 }
 
 // BackupCommentText is a backup table's comment: the label, then the source's
@@ -114,11 +113,6 @@ type RestoreRequest struct {
 	End           Position
 	CaseSensitive bool
 	Catalog       Catalog
-}
-
-// RestoreGenerator returns the SQL that restores a backup's rows.
-type RestoreGenerator interface {
-	RestoreSQL(ctx context.Context, request RestoreRequest) (string, error)
 }
 
 // RestoreTable is the synced table a restore writes rows back into.

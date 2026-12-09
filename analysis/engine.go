@@ -80,20 +80,15 @@ const (
 	ExplainFormatYAML
 )
 
-// Splitter cuts a script into statements, valid SQL or not. It never fails.
+// Splitter cuts a script into statements.
 type Splitter interface {
-	// Split returns the script's segments in order. Each segment's text is
-	// script[Start:End].
-	Split(script string) []Statement
-}
-
-// StrictSplitter cuts a script into statements for an engine that finds them
-// by parsing, so a script it cannot parse has none. An engine implements it or
-// Splitter, not both.
-type StrictSplitter interface {
-	// SplitStrict returns the script's statements in order, each segment's
-	// text script[Start:End], or the error the engine's parse fails with.
-	SplitStrict(script string) ([]Statement, error)
+	// Split returns the script's segments in order, each segment's text
+	// script[Start:End]. A SQL engine splits lexically, so its Split never
+	// fails and its segments tile the script, a segment holding no statement
+	// marked Empty. An engine that finds statements by parsing (MongoDB,
+	// Cosmos DB, Elasticsearch) returns the error its parse fails with, and no
+	// segment for a script holding no statement.
+	Split(script string) ([]Statement, error)
 }
 
 // Parser parses a script into statements.

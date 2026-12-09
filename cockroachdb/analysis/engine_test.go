@@ -14,7 +14,7 @@ import (
 
 func TestEngineSplit(t *testing.T) {
 	script := "SELECT 1;\nCREATE FUNCTION f() RETURNS INT LANGUAGE SQL BEGIN ATOMIC SELECT 1; SELECT 2; END;\n;"
-	segments := Engine.Split(script)
+	segments := splitScript(script)
 	if len(segments) != 3 || segments[0].Text != "SELECT 1;" || segments[1].Text != "\nCREATE FUNCTION f() RETURNS INT LANGUAGE SQL BEGIN ATOMIC SELECT 1; SELECT 2; END;" || !segments[2].Empty {
 		t.Fatalf("Split = %+v", segments)
 	}

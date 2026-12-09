@@ -15,7 +15,7 @@ import (
 
 func TestEngineSplitAndParse(t *testing.T) {
 	script := "SELECT * FROM a;\n;\n  SELECT * FROM b;"
-	segments := Engine.Split(script)
+	segments := splitScript(script)
 	if len(segments) != 3 || segments[0].Text != "SELECT * FROM a" || !segments[1].Empty || segments[2].Text != "SELECT * FROM b" {
 		t.Fatalf("Split = %+v", segments)
 	}
@@ -133,7 +133,7 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 			continue
 		}
 		var statements []analysis.QuerySpanStatement
-		for _, segment := range Engine.Split(row.Statement) {
+		for _, segment := range splitScript(row.Statement) {
 			if !segment.Empty {
 				statements = append(statements, analysis.QuerySpanStatement{Text: segment.Text})
 			}

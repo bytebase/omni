@@ -25,7 +25,11 @@ var (
 )
 
 // Split cuts the script lexically; a segment's text excludes its semicolon.
-func (engine) Split(script string) []analysis.Statement {
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return splitScript(script), nil
+}
+
+func splitScript(script string) []analysis.Statement {
 	segments := cassandra.Split(script)
 	if len(segments) == 0 {
 		return nil
@@ -44,9 +48,9 @@ func (engine) Split(script string) []analysis.Statement {
 
 // Parse parses each non-empty segment and returns one statement per node it
 // holds, each carrying its segment. A syntax error is positioned in the script.
-func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
-	for _, segment := range e.Split(script) {
+	for _, segment := range splitScript(script) {
 		if segment.Empty {
 			continue
 		}

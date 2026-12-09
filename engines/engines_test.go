@@ -109,8 +109,7 @@ func TestCapabilityKinds(t *testing.T) {
 			has:  has[analysis.SessionSchemaResolver],
 			want: []engine.Kind{engine.MariaDB, engine.MySQL, engine.OceanBase, engine.Oracle, engine.Postgres, engine.TiDB},
 		},
-		"ExecutionDescriber": {has: has[analysis.ExecutionDescriber], want: []engine.Kind{engine.Elasticsearch, engine.MSSQL}},
-		"InCreatedDatabase":  {has: has[analysis.InCreatedDatabase], want: []engine.Kind{engine.MongoDB}},
+		"ExecutionDescriber": {has: has[analysis.ExecutionDescriber], want: []engine.Kind{engine.Elasticsearch, engine.MongoDB, engine.MSSQL}},
 	} {
 		var got []engine.Kind
 		for _, kind := range kinds() {
@@ -156,6 +155,7 @@ func TestExecution(t *testing.T) {
 	for kind, want := range map[engine.Kind]analysis.Execution{
 		engine.MSSQL:         {ScriptScoped: true},
 		engine.Elasticsearch: {ExplainRuns: true},
+		engine.MongoDB:       {CreateDatabaseInDatabase: true},
 	} {
 		describer, _ := Capability[analysis.ExecutionDescriber](kind)
 		if got := describer.Execution(); got != want {

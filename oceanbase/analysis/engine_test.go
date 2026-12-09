@@ -13,7 +13,7 @@ import (
 
 func TestEngineSplitAndParse(t *testing.T) {
 	script := "SELECT 1;\n-- lead\nSELECT 2;\n;/*! */"
-	segments := Engine.Split(script)
+	segments := splitScript(script)
 	if len(segments) != 4 || segments[0].Text != "SELECT 1;" || segments[1].Text != "\n-- lead\nSELECT 2;" || !segments[2].Empty || segments[3].Text != "/*! */" || segments[3].Empty {
 		t.Fatalf("Split = %+v", segments)
 	}
@@ -22,7 +22,7 @@ func TestEngineSplitAndParse(t *testing.T) {
 			t.Fatalf("segment %+v does not tile the script", s)
 		}
 	}
-	if segments := Engine.Split(""); segments != nil {
+	if segments := splitScript(""); segments != nil {
 		t.Fatalf("Split(\"\") = %#v", segments)
 	}
 
