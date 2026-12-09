@@ -440,6 +440,39 @@ CREATE TABLE other.cross_schema_a PARTITION OF app.cross_schema FOR VALUES IN ('
 COMMENT ON TABLE other.cross_schema_a IS 'remote';
 `
 
+// TestSDLRestoresForeignKeys restores from its SDL a schema whose tables
+// reference tables that sort after them. SDL writes a foreign key inside its
+// table and allows no ALTER TABLE that adds one, so a table must come after
+// every table it references.
+func TestSDLRestoresForeignKeys(t *testing.T) {
+	for _, role := range versions {
+		t.Run(role, func(t *testing.T) {
+			source, restored := restoreDefinition(t, role, "omni_sdl_fk", foreignKeySchema, sdlDefinition)
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("the schema the SDL restores differs from the source (-source +restored):\n%s", diff)
+			}
+		})
+	}
+}
+
+// foreignKeySchema is the schema the SDL restore of foreign keys is held to:
+// a chain whose referencing table sorts first, a table referencing two
+// others, a self-reference, a key onto a unique index rather than a
+// constraint, and a table referencing one in a schema that sorts after its
+// own.
+const foreignKeySchema = `
+CREATE TABLE public.zeta (id integer PRIMARY KEY);
+CREATE TABLE public.mid (id integer PRIMARY KEY, z integer REFERENCES public.zeta (id));
+CREATE TABLE public.alpha (id integer PRIMARY KEY, m integer REFERENCES public.mid (id), z integer REFERENCES public.zeta (id) ON DELETE CASCADE);
+CREATE TABLE public.self_ref (id integer PRIMARY KEY, parent integer REFERENCES public.self_ref (id));
+CREATE TABLE public.uix (k integer);
+CREATE UNIQUE INDEX uix_k ON public.uix (k);
+CREATE TABLE public.a_uix (k integer REFERENCES public.uix (k));
+CREATE SCHEMA app;
+CREATE TABLE app.a_ref (id integer, z integer REFERENCES public.zeta (id));
+CREATE TABLE public.b_ref (id integer, a integer REFERENCES public.alpha (id));
+`
+
 // gapMarker ends a corpus line whose objects a dump cannot faithfully
 // restore yet, so TestDumpRestores leaves it out; TestDumpGaps holds each
 // such gap and why.

@@ -266,6 +266,134 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 		}
 	}
 
+	dumpedTables := make(map[string]bool)
+	for _, schema := range metadata.Schemas {
+		if schema.SkipDump {
+			continue
+		}
+		for _, table := range schema.Tables {
+			if !table.SkipDump {
+				dumpedTables[getObjectID(schema.Name, table.Name)] = true
+			}
+		}
+	}
+
+	// writeTable writes a table and everything declared on it.
+	writeTable := func(schemaName string, table *metadatapb.TableMetadata) error {
+		// Get sequences for this table
+		tableKey := schemaName + "." + table.Name
+		tableSequences := tableSequencesMap[tableKey]
+
+		// Write CREATE TABLE statement
+		if err := writeCreateTableSDL(&buf, schemaName, table, tableSequences, tablesMissingColumns, tables); err != nil {
+			return err
+		}
+
+		if _, err := buf.WriteString(";\n\n"); err != nil {
+			return err
+		}
+
+		// Write the table's partitions before its indexes: a partition takes
+		// the parent's indexes at its own creation, under names of the
+		// server's making rather than the snapshot's.
+		if err := writePartitionTablesSDL(&buf, schemaName, table); err != nil {
+			return err
+		}
+
+		// Write table comment if present
+		if len(table.Comment) > 0 {
+			if err := writeTableCommentSDL(&buf, schemaName, table); err != nil {
+				return err
+			}
+		}
+
+		// Write column comments if present
+		for _, column := range table.Columns {
+			if len(column.Comment) > 0 {
+				if err := writeColumnCommentSDL(&buf, schemaName, table.Name, column); err != nil {
+					return err
+				}
+			}
+		}
+
+		if err := writeTableConstraintCommentsSDL(&buf, schemaName, table, tablesMissingColumns); err != nil {
+			return err
+		}
+
+		// Write CREATE INDEX statements for non-constraint indexes
+		if err := writeIndexesSDL(&buf, schemaName, table); err != nil {
+			return err
+		}
+
+		// Write each partition's own indexes, attached to the parent's.
+		if err := writePartitionIndexesSDL(&buf, schemaName, table); err != nil {
+			return err
+		}
+
+		// Write index comments if present. Skip when the table has no
+		// column metadata — its indexes were not emitted, so a COMMENT ON
+		// INDEX would target a nonexistent index.
+		if !tableMissingColumnMetadata(table) {
+			for _, index := range table.Indexes {
+				// A key constraint's comment is the constraint's, written above.
+				if !index.Primary && !(index.Unique && index.IsConstraint) {
+					if len(index.Comment) > 0 {
+						if err := writeIndexCommentSDL(&buf, schemaName, index); err != nil {
+							return err
+						}
+					}
+				}
+			}
+		}
+
+		// Write CREATE TRIGGER statements
+		if err := writeTriggersSDL(&buf, schemaName, table); err != nil {
+			return err
+		}
+
+		if err := writeRowSecurity(&buf, schemaName, table); err != nil {
+			return err
+		}
+
+		// Write trigger comments if present. Skip when the table has no
+		// column metadata — its triggers were not emitted.
+		if !tableMissingColumnMetadata(table) {
+			for _, trigger := range table.Triggers {
+				if len(trigger.Comment) > 0 {
+					if err := writeTriggerCommentSDL(&buf, schemaName, table.Name, trigger); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		return nil
+	}
+
+	// A table comes after each table its foreign keys reference, from any
+	// schema: SDL writes a foreign key inside its table and allows no ALTER
+	// TABLE that adds one. A table pulls each such table not written yet
+	// into its place, so the order is the snapshot's wherever no reference
+	// asks otherwise. A cycle of references cannot be ordered, and such a
+	// snapshot does not restore from its SDL.
+	written := make(map[string]bool)
+	var writeTableAfterReferenced func(schemaName string, table *metadatapb.TableMetadata) error
+	writeTableAfterReferenced = func(schemaName string, table *metadatapb.TableMetadata) error {
+		id := getObjectID(schemaName, table.Name)
+		if written[id] {
+			return nil
+		}
+		written[id] = true
+		for _, ref := range sdlReferencedTables(table, tablesMissingColumns) {
+			if !dumpedTables[ref.id] || written[ref.id] {
+				continue
+			}
+			if err := writeTableAfterReferenced(ref.schema, tables[ref.id]); err != nil {
+				return err
+			}
+		}
+		return writeTable(schemaName, table)
+	}
+
 	for _, schema := range metadata.Schemas {
 		if schema.SkipDump {
 			continue
@@ -276,92 +404,8 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 			if table.SkipDump {
 				continue
 			}
-
-			// Get sequences for this table
-			tableKey := schema.Name + "." + table.Name
-			tableSequences := tableSequencesMap[tableKey]
-
-			// Write CREATE TABLE statement
-			if err := writeCreateTableSDL(&buf, schema.Name, table, tableSequences, tablesMissingColumns, tables); err != nil {
+			if err := writeTableAfterReferenced(schema.Name, table); err != nil {
 				return "", err
-			}
-
-			if _, err := buf.WriteString(";\n\n"); err != nil {
-				return "", err
-			}
-
-			// Write the table's partitions before its indexes: a partition takes
-			// the parent's indexes at its own creation, under names of the
-			// server's making rather than the snapshot's.
-			if err := writePartitionTablesSDL(&buf, schema.Name, table); err != nil {
-				return "", err
-			}
-
-			// Write table comment if present
-			if len(table.Comment) > 0 {
-				if err := writeTableCommentSDL(&buf, schema.Name, table); err != nil {
-					return "", err
-				}
-			}
-
-			// Write column comments if present
-			for _, column := range table.Columns {
-				if len(column.Comment) > 0 {
-					if err := writeColumnCommentSDL(&buf, schema.Name, table.Name, column); err != nil {
-						return "", err
-					}
-				}
-			}
-
-			if err := writeTableConstraintCommentsSDL(&buf, schema.Name, table, tablesMissingColumns); err != nil {
-				return "", err
-			}
-
-			// Write CREATE INDEX statements for non-constraint indexes
-			if err := writeIndexesSDL(&buf, schema.Name, table); err != nil {
-				return "", err
-			}
-
-			// Write each partition's own indexes, attached to the parent's.
-			if err := writePartitionIndexesSDL(&buf, schema.Name, table); err != nil {
-				return "", err
-			}
-
-			// Write index comments if present. Skip when the table has no
-			// column metadata — its indexes were not emitted, so a COMMENT ON
-			// INDEX would target a nonexistent index.
-			if !tableMissingColumnMetadata(table) {
-				for _, index := range table.Indexes {
-					// A key constraint's comment is the constraint's, written above.
-					if !index.Primary && !(index.Unique && index.IsConstraint) {
-						if len(index.Comment) > 0 {
-							if err := writeIndexCommentSDL(&buf, schema.Name, index); err != nil {
-								return "", err
-							}
-						}
-					}
-				}
-			}
-
-			// Write CREATE TRIGGER statements
-			if err := writeTriggersSDL(&buf, schema.Name, table); err != nil {
-				return "", err
-			}
-
-			if err := writeRowSecurity(&buf, schema.Name, table); err != nil {
-				return "", err
-			}
-
-			// Write trigger comments if present. Skip when the table has no
-			// column metadata — its triggers were not emitted.
-			if !tableMissingColumnMetadata(table) {
-				for _, trigger := range table.Triggers {
-					if len(trigger.Comment) > 0 {
-						if err := writeTriggerCommentSDL(&buf, schema.Name, table.Name, trigger); err != nil {
-							return "", err
-						}
-					}
-				}
 			}
 		}
 
@@ -891,6 +935,28 @@ func collectTableMap(schemas []*metadatapb.SchemaMetadata) map[string]*metadatap
 		}
 	}
 	return tables
+}
+
+// sdlTableRef names a table by its schema and its getObjectID.
+type sdlTableRef struct {
+	schema, id string
+}
+
+// sdlReferencedTables returns the other tables referenced by the foreign keys
+// writeTableConstraintsSDL writes for table, in the order of its keys.
+func sdlReferencedTables(table *metadatapb.TableMetadata, tablesMissingColumns map[string]bool) []sdlTableRef {
+	if tableMissingColumnMetadata(table) {
+		return nil
+	}
+	var refs []sdlTableRef
+	for _, fk := range table.ForeignKeys {
+		id := getObjectID(fk.ReferencedSchema, fk.ReferencedTable)
+		if tablesMissingColumns[id] {
+			continue
+		}
+		refs = append(refs, sdlTableRef{schema: fk.ReferencedSchema, id: id})
+	}
+	return refs
 }
 
 func writeTableConstraintsSDL(out io.Writer, table *metadatapb.TableMetadata, writeSep func() error, tablesMissingColumns map[string]bool, tables map[string]*metadatapb.TableMetadata) error {
