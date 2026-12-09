@@ -97,86 +97,118 @@ const analyzeOracleSchema = `
 	CREATE TABLE v3 (k varchar(20), c int);
 `
 
+// variadicOracleSchema holds variadic functions of each kind the parser
+// treats apart: an array of a type, anyarray, anycompatiblearray, one after a
+// fixed parameter, and a set-returning one; and a table whose columns are
+// named by keywords quote_identifier quotes and a name it quotes for its "$".
+const variadicOracleSchema = `
+	CREATE FUNCTION vf(VARIADIC a int[]) RETURNS int LANGUAGE sql AS 'select 1';
+	CREATE FUNCTION fe(VARIADIC anyarray) RETURNS anyelement LANGUAGE sql AS 'select $1[1]';
+	CREATE FUNCTION fcv(VARIADIC anycompatiblearray) RETURNS anycompatible LANGUAGE sql AS 'select $1[1]';
+	CREATE FUNCTION tv(a int, VARIADIC b text[]) RETURNS int LANGUAGE sql AS 'select 1';
+	CREATE FUNCTION srfv(VARIADIC int[]) RETURNS SETOF int LANGUAGE sql AS 'select unnest($1)';
+	CREATE TABLE kw ("system_user" int, "a$b" int, "between" int, "left" int, name int);
+`
+
 // TestAnalyzeViewsMatchPostgres creates each view in PostgreSQL and in omni
-// and compares pg_get_viewdef(v, true) and the view's columns.
+// and compares pg_get_viewdef(v, true) and the view's columns. A case's setup
+// runs after analyzeOracleSchema.
 func TestAnalyzeViewsMatchPostgres(t *testing.T) {
 	o := startAnalyzeOracle(t)
-	for _, tc := range []struct{ name, query string }{
-		{"agg_filter", `SELECT sum(id) FILTER (WHERE masked = 'a') AS s, count(*) FILTER (WHERE x IS NULL) AS c FROM t`},
-		{"agg_order", `SELECT string_agg(x, ',' ORDER BY masked DESC NULLS LAST) AS s, array_agg(DISTINCT x ORDER BY x) AS a FROM t`},
-		{"agg_order_nulls_first", `SELECT array_agg(id ORDER BY x NULLS FIRST, masked DESC NULLS FIRST) AS a FROM t`},
-		{"agg_order_using", `SELECT array_agg(x ORDER BY masked USING >, id USING <) AS a FROM t`},
-		{"agg_order_qualified_op", `SELECT array_agg(x ORDER BY masked USING OPERATOR(pg_catalog.>)) AS a FROM t`},
-		{"agg_order_expr", `SELECT string_agg(x, ',' ORDER BY lower(masked), id + 1) AS s FROM t`},
-		{"agg_order_filter", `SELECT string_agg(x, ',' ORDER BY masked) FILTER (WHERE id > 0) AS s FROM t`},
-		{"within_group", `SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY id) AS p, mode() WITHIN GROUP (ORDER BY x) AS m FROM t`},
-		{"within_group_filter", `SELECT percentile_disc(0.5) WITHIN GROUP (ORDER BY x DESC) FILTER (WHERE id > 0) AS p FROM t`},
-		{"hypothetical", `SELECT rank(3) WITHIN GROUP (ORDER BY id) AS r FROM t`},
-		{"natural", `SELECT * FROM t NATURAL JOIN u`},
-		{"natural_two_columns", `SELECT * FROM p NATURAL JOIN q`},
-		{"natural_left", `SELECT * FROM t NATURAL LEFT JOIN w`},
-		{"natural_right", `SELECT * FROM t NATURAL RIGHT JOIN w`},
-		{"natural_full", `SELECT * FROM t NATURAL FULL JOIN w`},
-		{"natural_no_common", `SELECT * FROM u NATURAL JOIN (SELECT 1 AS k) s`},
-		{"natural_left_no_common", `SELECT * FROM u NATURAL LEFT JOIN (SELECT 1 AS k) s`},
-		{"natural_chain", `SELECT * FROM t NATURAL JOIN u NATURAL JOIN w`},
-		{"natural_nested", `SELECT * FROM (p NATURAL JOIN q) NATURAL JOIN u`},
-		{"natural_columns", `SELECT id, masked, y FROM t NATURAL JOIN u WHERE id > 1`},
-		{"natural_then_on", `SELECT masked, y, z FROM t NATURAL JOIN u JOIN w ON y = w.x`},
-		{"using_order", `SELECT * FROM p JOIN (SELECT b, d FROM q) s USING (b)`},
-		{"using_full", `SELECT * FROM p FULL JOIN q USING (b, c)`},
-		{"using_right", `SELECT c, a, d FROM p RIGHT JOIN q USING (c)`},
-		{"join_unqualified", `SELECT y, masked FROM t JOIN u ON t.id = u.id`},
-		{"using_unqualified", `SELECT y, id FROM t JOIN u USING (id)`},
-		{"setop", `SELECT id, x FROM t UNION SELECT id, y FROM u`},
-		{"builtin_defaults", `SELECT jsonb_path_exists('{}'::jsonb, '$."a"') AS e, jsonb_set('{}'::jsonb, '{a}', '1') AS s, random_normal() AS r`},
-		{"named_args", `SELECT make_interval(days => 1) AS a, jsonb_path_exists('{}'::jsonb, '$."a"', silent => true) AS b, make_interval(1, mins => id) AS c FROM t`},
-		{"named_args_reordered", `SELECT jsonb_path_exists(path => '$."a"', target => '{}'::jsonb) AS e`},
-		{"user_ordered_set", `SELECT my_os(0.5) WITHIN GROUP (ORDER BY id) AS m FROM t`},
-		{"setop_collation_nondefault", `SELECT c FROM cc UNION SELECT d FROM cc`},
-		{"setop_collation_default_first", `SELECT d FROM cc UNION SELECT c FROM cc`},
-		{"setop_collation_explicit", `SELECT c COLLATE "POSIX" AS c FROM cc UNION SELECT p FROM cp`},
-		{"setop_collation_nested", `(SELECT c FROM cc UNION ALL SELECT p FROM cp) UNION ALL SELECT d FROM cc`},
-		{"setop_collation_explicit_expr", `SELECT (d COLLATE "C") || '' AS d FROM cc UNION SELECT p FROM cp`},
-		{"setop_collation_implicit_expr", `SELECT d || '' AS d FROM cc UNION SELECT p FROM cp`},
-		{"natural_coerced", `SELECT * FROM t NATURAL JOIN b8`},
-		{"using_coerced_left", `SELECT * FROM t LEFT JOIN b8 USING (id)`},
-		{"using_coerced_right", `SELECT * FROM b8 RIGHT JOIN t USING (id)`},
-		{"using_coerced_full", `SELECT * FROM t FULL JOIN b8 USING (id)`},
-		{"distinct_agg_order", `SELECT array_agg(DISTINCT x ORDER BY x DESC) AS a, array_agg(DISTINCT lower(x) ORDER BY lower(x)) AS l, array_agg(DISTINCT id::text ORDER BY id::text) AS i FROM t`},
-		{"distinct_agg_order_coerced", `SELECT string_agg(DISTINCT v, ',' ORDER BY v) AS s FROM vc`},
-		{"hypothetical_two_columns", `SELECT rank(1, 'a') WITHIN GROUP (ORDER BY id, x) AS r FROM t`},
-		{"hypothetical_coerced", `SELECT rank(1.5) WITHIN GROUP (ORDER BY id) AS r, percent_rank('5') WITHIN GROUP (ORDER BY x) AS p FROM t`},
-		{"coldeflist", `SELECT * FROM json_to_record('{"a":1}') AS x(a int, b text)`},
-		{"coldeflist_typmod", `SELECT x.a, x.b, x.c FROM json_to_recordset('[]') AS x(a int, b varchar(5), c numeric(10, 2))`},
-		{"coldeflist_rows_from", `SELECT * FROM ROWS FROM (json_to_record('{}') AS (a int), generate_series(1, 2)) AS z(a, g)`},
-		{"coldeflist_collate", `SELECT * FROM json_to_record('{}') AS x(a text COLLATE "C", b text COLLATE "default", c text COLLATE "POSIX", d int)`},
-		{"coldeflist_no_alias", `SELECT a FROM json_to_record('{"a":1}') AS (a int)`},
-		{"polymorphic_default", `SELECT poly_def(1) AS r, poly_def(1, 'x'::text) AS s, poly_def(a => 2) AS n`},
-		{"full_using_same_typmod", `SELECT * FROM v1 FULL JOIN v2 USING (k)`},
-		{"full_using_typmod_differs", `SELECT * FROM v1 FULL JOIN v3 USING (k)`},
-		{"inner_using_typmod_differs", `SELECT * FROM v1 JOIN v3 USING (k)`},
-		{"coalesce_typmod", `SELECT coalesce(v1.k, v2.k) AS k FROM v1, v2`},
-		{"filter_unknown_literal", `SELECT sum(id) FILTER (WHERE 'true') AS s, count(*) FILTER (WHERE NULL) AS c FROM t`},
-		{"agg_order_unknown_literal", `SELECT array_agg(1 ORDER BY 'a') AS a FROM t`},
-		{"agg_order_matches_arg", `SELECT string_agg(v, ',' ORDER BY v) AS s, string_agg(v, ',' ORDER BY v || '') AS s2, array_agg(id ORDER BY id + 1) AS a FROM vc, t`},
-		{"subquery_column_alias", `SELECT s.a, masked FROM (SELECT id, masked FROM t) s(a)`},
-		{"subquery_column_alias_star", `SELECT * FROM (SELECT id, masked FROM t) s(a)`},
-		{"subquery_column_alias_unchanged", `SELECT id FROM (SELECT id FROM t) s(id)`},
-		{"subquery_column_alias_lateral", `SELECT t.id, s.n FROM t, LATERAL (SELECT t.id + 1) s(n)`},
-		{"subquery_column_alias_where", `SELECT s.a FROM (SELECT masked FROM t) s(a) WHERE s.a = 'x'`},
-		{"table_column_alias", `SELECT a, masked FROM t AS s(a)`},
-		{"table_column_alias_star", `SELECT * FROM t AS s(a, b)`},
-		{"table_column_alias_unchanged", `SELECT id FROM t AS s(id)`},
-		{"table_column_alias_join", `SELECT s.a, u.y FROM t AS s(a) JOIN u ON s.a = u.id`},
-		{"table_column_alias_quoted", `SELECT "A b" FROM t AS s("A b")`},
-		{"cte_column_alias", `WITH c AS (SELECT id, masked FROM t) SELECT a FROM c AS s(a)`},
-		{"cte_column_alias_star", `WITH c AS (SELECT id, masked FROM t) SELECT * FROM c AS s(a)`},
-		{"cte_column_alias_own_name", `WITH c AS (SELECT id, masked FROM t) SELECT a FROM c AS c(a)`},
-		{"table_column_alias_own_name", `SELECT a FROM t AS t(a)`},
+	for _, tc := range []struct{ name, query, setup string }{
+		{"agg_filter", `SELECT sum(id) FILTER (WHERE masked = 'a') AS s, count(*) FILTER (WHERE x IS NULL) AS c FROM t`, ""},
+		{"agg_order", `SELECT string_agg(x, ',' ORDER BY masked DESC NULLS LAST) AS s, array_agg(DISTINCT x ORDER BY x) AS a FROM t`, ""},
+		{"agg_order_nulls_first", `SELECT array_agg(id ORDER BY x NULLS FIRST, masked DESC NULLS FIRST) AS a FROM t`, ""},
+		{"agg_order_using", `SELECT array_agg(x ORDER BY masked USING >, id USING <) AS a FROM t`, ""},
+		{"agg_order_qualified_op", `SELECT array_agg(x ORDER BY masked USING OPERATOR(pg_catalog.>)) AS a FROM t`, ""},
+		{"agg_order_expr", `SELECT string_agg(x, ',' ORDER BY lower(masked), id + 1) AS s FROM t`, ""},
+		{"agg_order_filter", `SELECT string_agg(x, ',' ORDER BY masked) FILTER (WHERE id > 0) AS s FROM t`, ""},
+		{"within_group", `SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY id) AS p, mode() WITHIN GROUP (ORDER BY x) AS m FROM t`, ""},
+		{"within_group_filter", `SELECT percentile_disc(0.5) WITHIN GROUP (ORDER BY x DESC) FILTER (WHERE id > 0) AS p FROM t`, ""},
+		{"hypothetical", `SELECT rank(3) WITHIN GROUP (ORDER BY id) AS r FROM t`, ""},
+		{"natural", `SELECT * FROM t NATURAL JOIN u`, ""},
+		{"natural_two_columns", `SELECT * FROM p NATURAL JOIN q`, ""},
+		{"natural_left", `SELECT * FROM t NATURAL LEFT JOIN w`, ""},
+		{"natural_right", `SELECT * FROM t NATURAL RIGHT JOIN w`, ""},
+		{"natural_full", `SELECT * FROM t NATURAL FULL JOIN w`, ""},
+		{"natural_no_common", `SELECT * FROM u NATURAL JOIN (SELECT 1 AS k) s`, ""},
+		{"natural_left_no_common", `SELECT * FROM u NATURAL LEFT JOIN (SELECT 1 AS k) s`, ""},
+		{"natural_chain", `SELECT * FROM t NATURAL JOIN u NATURAL JOIN w`, ""},
+		{"natural_nested", `SELECT * FROM (p NATURAL JOIN q) NATURAL JOIN u`, ""},
+		{"natural_columns", `SELECT id, masked, y FROM t NATURAL JOIN u WHERE id > 1`, ""},
+		{"natural_then_on", `SELECT masked, y, z FROM t NATURAL JOIN u JOIN w ON y = w.x`, ""},
+		{"using_order", `SELECT * FROM p JOIN (SELECT b, d FROM q) s USING (b)`, ""},
+		{"using_full", `SELECT * FROM p FULL JOIN q USING (b, c)`, ""},
+		{"using_right", `SELECT c, a, d FROM p RIGHT JOIN q USING (c)`, ""},
+		{"join_unqualified", `SELECT y, masked FROM t JOIN u ON t.id = u.id`, ""},
+		{"using_unqualified", `SELECT y, id FROM t JOIN u USING (id)`, ""},
+		{"setop", `SELECT id, x FROM t UNION SELECT id, y FROM u`, ""},
+		{"builtin_defaults", `SELECT jsonb_path_exists('{}'::jsonb, '$."a"') AS e, jsonb_set('{}'::jsonb, '{a}', '1') AS s, random_normal() AS r`, ""},
+		{"named_args", `SELECT make_interval(days => 1) AS a, jsonb_path_exists('{}'::jsonb, '$."a"', silent => true) AS b, make_interval(1, mins => id) AS c FROM t`, ""},
+		{"named_args_reordered", `SELECT jsonb_path_exists(path => '$."a"', target => '{}'::jsonb) AS e`, ""},
+		{"user_ordered_set", `SELECT my_os(0.5) WITHIN GROUP (ORDER BY id) AS m FROM t`, ""},
+		{"setop_collation_nondefault", `SELECT c FROM cc UNION SELECT d FROM cc`, ""},
+		{"setop_collation_default_first", `SELECT d FROM cc UNION SELECT c FROM cc`, ""},
+		{"setop_collation_explicit", `SELECT c COLLATE "POSIX" AS c FROM cc UNION SELECT p FROM cp`, ""},
+		{"setop_collation_nested", `(SELECT c FROM cc UNION ALL SELECT p FROM cp) UNION ALL SELECT d FROM cc`, ""},
+		{"setop_collation_explicit_expr", `SELECT (d COLLATE "C") || '' AS d FROM cc UNION SELECT p FROM cp`, ""},
+		{"setop_collation_implicit_expr", `SELECT d || '' AS d FROM cc UNION SELECT p FROM cp`, ""},
+		{"natural_coerced", `SELECT * FROM t NATURAL JOIN b8`, ""},
+		{"using_coerced_left", `SELECT * FROM t LEFT JOIN b8 USING (id)`, ""},
+		{"using_coerced_right", `SELECT * FROM b8 RIGHT JOIN t USING (id)`, ""},
+		{"using_coerced_full", `SELECT * FROM t FULL JOIN b8 USING (id)`, ""},
+		{"distinct_agg_order", `SELECT array_agg(DISTINCT x ORDER BY x DESC) AS a, array_agg(DISTINCT lower(x) ORDER BY lower(x)) AS l, array_agg(DISTINCT id::text ORDER BY id::text) AS i FROM t`, ""},
+		{"distinct_agg_order_coerced", `SELECT string_agg(DISTINCT v, ',' ORDER BY v) AS s FROM vc`, ""},
+		{"hypothetical_two_columns", `SELECT rank(1, 'a') WITHIN GROUP (ORDER BY id, x) AS r FROM t`, ""},
+		{"hypothetical_coerced", `SELECT rank(1.5) WITHIN GROUP (ORDER BY id) AS r, percent_rank('5') WITHIN GROUP (ORDER BY x) AS p FROM t`, ""},
+		{"coldeflist", `SELECT * FROM json_to_record('{"a":1}') AS x(a int, b text)`, ""},
+		{"coldeflist_typmod", `SELECT x.a, x.b, x.c FROM json_to_recordset('[]') AS x(a int, b varchar(5), c numeric(10, 2))`, ""},
+		{"coldeflist_rows_from", `SELECT * FROM ROWS FROM (json_to_record('{}') AS (a int), generate_series(1, 2)) AS z(a, g)`, ""},
+		{"coldeflist_collate", `SELECT * FROM json_to_record('{}') AS x(a text COLLATE "C", b text COLLATE "default", c text COLLATE "POSIX", d int)`, ""},
+		{"coldeflist_no_alias", `SELECT a FROM json_to_record('{"a":1}') AS (a int)`, ""},
+		{"polymorphic_default", `SELECT poly_def(1) AS r, poly_def(1, 'x'::text) AS s, poly_def(a => 2) AS n`, ""},
+		{"full_using_same_typmod", `SELECT * FROM v1 FULL JOIN v2 USING (k)`, ""},
+		{"full_using_typmod_differs", `SELECT * FROM v1 FULL JOIN v3 USING (k)`, ""},
+		{"inner_using_typmod_differs", `SELECT * FROM v1 JOIN v3 USING (k)`, ""},
+		{"coalesce_typmod", `SELECT coalesce(v1.k, v2.k) AS k FROM v1, v2`, ""},
+		{"filter_unknown_literal", `SELECT sum(id) FILTER (WHERE 'true') AS s, count(*) FILTER (WHERE NULL) AS c FROM t`, ""},
+		{"agg_order_unknown_literal", `SELECT array_agg(1 ORDER BY 'a') AS a FROM t`, ""},
+		{"agg_order_matches_arg", `SELECT string_agg(v, ',' ORDER BY v) AS s, string_agg(v, ',' ORDER BY v || '') AS s2, array_agg(id ORDER BY id + 1) AS a FROM vc, t`, ""},
+		{"subquery_column_alias", `SELECT s.a, masked FROM (SELECT id, masked FROM t) s(a)`, ""},
+		{"subquery_column_alias_star", `SELECT * FROM (SELECT id, masked FROM t) s(a)`, ""},
+		{"subquery_column_alias_unchanged", `SELECT id FROM (SELECT id FROM t) s(id)`, ""},
+		{"subquery_column_alias_lateral", `SELECT t.id, s.n FROM t, LATERAL (SELECT t.id + 1) s(n)`, ""},
+		{"subquery_column_alias_where", `SELECT s.a FROM (SELECT masked FROM t) s(a) WHERE s.a = 'x'`, ""},
+		{"table_column_alias", `SELECT a, masked FROM t AS s(a)`, ""},
+		{"table_column_alias_star", `SELECT * FROM t AS s(a, b)`, ""},
+		{"table_column_alias_unchanged", `SELECT id FROM t AS s(id)`, ""},
+		{"table_column_alias_join", `SELECT s.a, u.y FROM t AS s(a) JOIN u ON s.a = u.id`, ""},
+		{"table_column_alias_quoted", `SELECT "A b" FROM t AS s("A b")`, ""},
+		{"cte_column_alias", `WITH c AS (SELECT id, masked FROM t) SELECT a FROM c AS s(a)`, ""},
+		{"cte_column_alias_star", `WITH c AS (SELECT id, masked FROM t) SELECT * FROM c AS s(a)`, ""},
+		{"cte_column_alias_own_name", `WITH c AS (SELECT id, masked FROM t) SELECT a FROM c AS c(a)`, ""},
+		{"table_column_alias_own_name", `SELECT a FROM t AS t(a)`, ""},
+		// A variadic call written without VARIADIC has its trailing
+		// arguments gathered into the array and is written as a VARIADIC
+		// call (ParseFuncOrColumn, generate_function_name).
+		{"variadic_expanded", `SELECT vf(1, 2) AS a, vf(id) AS b, vf(1, id::smallint) AS c, jsonb_extract_path('{}'::jsonb, 'a', x) AS d, tv(1, 'x', x) AS e FROM t`, variadicOracleSchema},
+		{"variadic_explicit", `SELECT vf(VARIADIC ARRAY[1, 2]) AS a, jsonb_extract_path('{}'::jsonb, VARIADIC ARRAY['a']) AS b, tv(1, VARIADIC b => ARRAY['x']) AS c, format('%s', VARIADIC ARRAY[id]) AS d FROM t`, variadicOracleSchema},
+		{"variadic_any", `SELECT format('%s %s', id, x) AS a, concat(id, x) AS b FROM t`, variadicOracleSchema},
+		{"variadic_polymorphic", `SELECT fe(1, 2) AS a, fe(id, id) AS b, fcv(1, 2.5) AS c FROM t`, variadicOracleSchema},
+		{"variadic_from", `SELECT * FROM srfv(1, 2)`, variadicOracleSchema},
+		{"keyword_column_names", `SELECT "system_user", "a$b", "between", "left", name, kw."system_user" AS su FROM kw`, variadicOracleSchema},
+		// A type's name is quoted as quote_identifier quotes it, unless
+		// format_type writes it as SQL syntax (json, character varying). The
+		// columns are of built-in types, whose OIDs the two share.
+		{"quoted_type_names", `SELECT 'a'::"user"::text AS a, 'a'::"MyType"::text AS b, 'a'::"left"::text AS c, 'a'::"system_user"::text AS d, 'x'::"char" AS e, '{}'::json AS f`, `
+	CREATE TYPE "user" AS ENUM ('a');
+	CREATE TYPE "MyType" AS ENUM ('a');
+	CREATE TYPE "left" AS ENUM ('a');
+	CREATE TYPE "system_user" AS ENUM ('a');
+`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ddl := analyzeOracleSchema + "CREATE VIEW v AS " + tc.query + ";"
+			ddl := analyzeOracleSchema + tc.setup + "CREATE VIEW v AS " + tc.query + ";"
 			conn := o.session(t, ddl)
 			var pgDef string
 			if err := conn.QueryRowContext(o.ctx, "SELECT pg_get_viewdef('v'::regclass, true)").Scan(&pgDef); err != nil {

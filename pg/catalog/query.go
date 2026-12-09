@@ -153,6 +153,10 @@ type FuncCallExpr struct {
 	Collation    uint32 // result collation
 	Args         []AnalyzedExpr
 	CoerceFormat byte // 0=normal func, 'e'=explicit cast, 'i'=implicit cast
+	// FuncVariadic is set when the last argument is the variadic array:
+	// written with VARIADIC, or gathered from the trailing arguments of a
+	// call written without it (funcvariadic).
+	FuncVariadic bool
 }
 
 func (f *FuncCallExpr) exprType() uint32      { return f.ResultType }
@@ -931,7 +935,12 @@ func (c *Catalog) typeName(oid uint32) string {
 // pg: src/backend/parser/parse_coerce.c — enforce_generic_type_consistency
 // pg: src/backend/parser/parse_func.c — func_get_detail
 func (c *Catalog) resolveReturnType(proc *BuiltinProc, argTypes []uint32, expandedVariadic bool) uint32 {
-	retType := proc.RetType
+	return c.resolvePolymorphicType(proc, argTypes, expandedVariadic, proc.RetType)
+}
+
+// resolvePolymorphicType is resolveReturnType for any type of proc's
+// polymorphic families, such as the element type of its variadic array.
+func (c *Catalog) resolvePolymorphicType(proc *BuiltinProc, argTypes []uint32, expandedVariadic bool, retType uint32) uint32 {
 	if !isPolymorphic(retType) {
 		return retType
 	}
