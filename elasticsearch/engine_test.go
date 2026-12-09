@@ -31,19 +31,19 @@ func TestEngineStatementRanges(t *testing.T) {
 	}
 }
 
-func TestEngineSplitStrict(t *testing.T) {
+func TestEngineSplit(t *testing.T) {
 	for _, script := range []string{"", " \n", "# comment\n"} {
-		if segments, err := Engine.SplitStrict(script); segments != nil || err != nil {
-			t.Fatalf("SplitStrict(%q) = %#v, %v", script, segments, err)
+		if segments, err := Engine.Split(script); segments != nil || err != nil {
+			t.Fatalf("Split(%q) = %#v, %v", script, segments, err)
 		}
 	}
-	segments, err := Engine.SplitStrict("GET /a/_search\n{}\n\nGET /b/_doc/1")
+	segments, err := Engine.Split("GET /a/_search\n{}\n\nGET /b/_doc/1")
 	want := []analysis.Statement{{Text: "GET /a/_search\n{}", Start: 0, End: 17}, {Text: "GET /b/_doc/1", Start: 19, End: 32}}
 	if err != nil || len(segments) != 2 || segments[0] != want[0] || segments[1] != want[1] {
-		t.Fatalf("SplitStrict = %+v, %v", segments, err)
+		t.Fatalf("Split = %+v, %v", segments, err)
 	}
-	if _, err := Engine.SplitStrict("\xffGET /"); err == nil {
-		t.Fatal("SplitStrict(invalid UTF-8) succeeded")
+	if _, err := Engine.Split("\xffGET /"); err == nil {
+		t.Fatal("Split(invalid UTF-8) succeeded")
 	}
 }
 
@@ -118,9 +118,9 @@ func TestEngineQuerySpansTypeCorpus(t *testing.T) {
 		if row.Omni != compat.Accept || row.Expected != compat.Accept {
 			continue
 		}
-		segments, err := Engine.SplitStrict(row.Statement)
+		segments, err := Engine.Split(row.Statement)
 		if err != nil || len(segments) != 1 {
-			t.Errorf("SplitStrict(%q) = %v, %v", row.Statement, segments, err)
+			t.Errorf("Split(%q) = %v, %v", row.Statement, segments, err)
 			continue
 		}
 		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: segments[0].Text}})

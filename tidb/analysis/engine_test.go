@@ -17,7 +17,7 @@ import (
 
 func TestEngineSplit(t *testing.T) {
 	script := "SELECT 1;\n-- lead\nSELECT 2;\n;"
-	segments := Engine.Split(script)
+	segments := splitScript(script)
 	if len(segments) != 3 || segments[0].Text != "SELECT 1;" || segments[1].Text != "\n-- lead\nSELECT 2;" || !segments[2].Empty {
 		t.Fatalf("Split = %+v", segments)
 	}
@@ -26,7 +26,7 @@ func TestEngineSplit(t *testing.T) {
 			t.Fatalf("segment %+v does not tile the script", s)
 		}
 	}
-	if segments := Engine.Split(""); segments != nil {
+	if segments := splitScript(""); segments != nil {
 		t.Fatalf("Split(\"\") = %#v", segments)
 	}
 }

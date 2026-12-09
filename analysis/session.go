@@ -11,8 +11,8 @@ type SessionSchemaResolver interface {
 }
 
 // Execution is how an engine runs what a caller sends, where that differs
-// from running a script statement by statement and planning a statement
-// without running it.
+// from running a script statement by statement, planning a statement without
+// running it, and creating a database while connected to another.
 type Execution struct {
 	// ScriptScoped is set when a script's statements share one scope, as a
 	// SQL Server variable lives as long as its batch, so a script runs whole.
@@ -21,6 +21,10 @@ type Execution struct {
 	// it, as Elasticsearch profiles a search, so an explain reads what the
 	// statement reads.
 	ExplainRuns bool
+	// CreateDatabaseInDatabase is set when the script DatabaseCreator writes
+	// runs connected to the database it creates, as MongoDB creates a database
+	// by creating its first collection there.
+	CreateDatabaseInDatabase bool
 }
 
 // ExecutionDescriber is an engine whose Execution is not the zero one.

@@ -98,15 +98,15 @@ func sdlMigrationPlan(request omnianalysis.SDLMigrationRequest) (*MigrationPlan,
 }
 
 var (
-	_ omnianalysis.DatabaseDefiner         = Engine
-	_ omnianalysis.MultiFileDefiner        = Engine
-	_ omnianalysis.SchemaDefiner           = Engine
-	_ omnianalysis.TableDefiner            = Engine
-	_ omnianalysis.ViewDefiner             = Engine
-	_ omnianalysis.MaterializedViewDefiner = Engine
-	_ omnianalysis.FunctionDefiner         = Engine
-	_ omnianalysis.SequenceDefiner         = Engine
+	_ omnianalysis.DatabaseDefiner  = Engine
+	_ omnianalysis.MultiFileDefiner = Engine
+	_ omnianalysis.SchemaDefiner    = Engine
+	_ omnianalysis.ObjectDefiner    = Engine
 )
+
+func (engine) ObjectDefinitions() omnianalysis.ObjectDefinitions {
+	return omnianalysis.ObjectDefinitions{Table: TableDefinition, View: ViewDefinition, MaterializedView: MaterializedViewDefinition, Function: FunctionDefinition, Sequence: SequenceDefinition}
+}
 
 func (engine) DatabaseDefinition(database *metadatapb.DatabaseSchemaMetadata, options omnianalysis.DefinitionOptions) (string, error) {
 	return DatabaseDefinition(database, DefinitionOptions{SDLFormat: options.SDLFormat})
@@ -118,24 +118,4 @@ func (engine) MultiFileDefinition(database *metadatapb.DatabaseSchemaMetadata) (
 
 func (engine) SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	return SchemaDefinition(schema)
-}
-
-func (engine) TableDefinition(schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata) (string, error) {
-	return TableDefinition(schema, table, sequences)
-}
-
-func (engine) ViewDefinition(schema string, view *metadatapb.ViewMetadata) (string, error) {
-	return ViewDefinition(schema, view)
-}
-
-func (engine) MaterializedViewDefinition(schema string, view *metadatapb.MaterializedViewMetadata) (string, error) {
-	return MaterializedViewDefinition(schema, view)
-}
-
-func (engine) FunctionDefinition(schema string, function *metadatapb.FunctionMetadata) (string, error) {
-	return FunctionDefinition(schema, function)
-}
-
-func (engine) SequenceDefinition(schema string, sequence *metadatapb.SequenceMetadata) (string, error) {
-	return SequenceDefinition(schema, sequence)
 }

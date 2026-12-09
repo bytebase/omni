@@ -26,7 +26,11 @@ var (
 
 // Split keeps empty segments; a segment's text ends at the semicolon that
 // follows it.
-func (engine) Split(script string) []analysis.Statement {
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return splitScript(script), nil
+}
+
+func splitScript(script string) []analysis.Statement {
 	segments := parser.Split(script)
 	if len(segments) == 0 {
 		return nil
@@ -51,7 +55,7 @@ func (engine) Split(script string) []analysis.Statement {
 // one into its first node. A syntax error is positioned in the script.
 func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	parsed := []analysis.ParsedStatement{}
-	for _, segment := range e.Split(script) {
+	for _, segment := range splitScript(script) {
 		statement := analysis.ParsedStatement{Statement: segment}
 		if !segment.Empty {
 			file, err := parser.Parse(segment.Text)

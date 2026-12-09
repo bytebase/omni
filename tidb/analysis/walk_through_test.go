@@ -221,7 +221,7 @@ func TestIsCreateTableAs(t *testing.T) {
 func parseTiDBForWalkThrough(t *testing.T, script string) []analysis.ParsedStatement {
 	t.Helper()
 	var statements []analysis.ParsedStatement
-	for _, segment := range Engine.Split(script) {
+	for _, segment := range splitScript(script) {
 		if segment.Empty {
 			continue
 		}

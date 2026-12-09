@@ -16,7 +16,7 @@ func TestCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{Collection: "a\\b\r\n"}, "db.createCollection(\"a\\\\b\\r\\n\");"},
 	}
 	for _, tt := range tests {
-		if got := Engine.CreateDatabase(tt.request); got != tt.want {
+		if _, got := Engine.CreateDatabase(tt.request); got != tt.want {
 			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.want)
 		}
 	}

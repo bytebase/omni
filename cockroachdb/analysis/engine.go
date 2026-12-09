@@ -31,7 +31,11 @@ var (
 
 // Split cuts the script lexically; a segment's text ends at its own
 // semicolon.
-func (engine) Split(script string) []analysis.Statement {
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return splitScript(script), nil
+}
+
+func splitScript(script string) []analysis.Statement {
 	segments := SplitSegments(script)
 	if len(segments) == 0 {
 		return nil
@@ -72,7 +76,7 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	}
 	var parsed []analysis.ParsedStatement
 	next := 0
-	for _, segment := range Engine.Split(script) {
+	for _, segment := range splitScript(script) {
 		if segment.Empty {
 			parsed = append(parsed, analysis.ParsedStatement{Statement: segment})
 			continue

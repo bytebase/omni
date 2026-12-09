@@ -9,7 +9,7 @@ import (
 
 func TestEngineSplitKeepsEmptySegments(t *testing.T) {
 	script := "SELECT 1;\n;"
-	segments := Engine.Split(script)
+	segments := splitScript(script)
 	if len(segments) != 2 || segments[0].Text != "SELECT 1;" || !segments[1].Empty {
 		t.Fatalf("Split = %+v", segments)
 	}
@@ -18,7 +18,7 @@ func TestEngineSplitKeepsEmptySegments(t *testing.T) {
 			t.Fatalf("segment %+v does not tile the script", s)
 		}
 	}
-	if segments := Engine.Split(""); segments != nil {
+	if segments := splitScript(""); segments != nil {
 		t.Fatalf("Split of nothing = %+v", segments)
 	}
 }

@@ -18,7 +18,7 @@ var Engine engine
 type engine struct{}
 
 var (
-	_ analysis.StrictSplitter    = Engine
+	_ analysis.Splitter          = Engine
 	_ analysis.Parser            = Engine
 	_ analysis.StatementRanger   = Engine
 	_ analysis.Diagnoser         = Engine
@@ -26,9 +26,9 @@ var (
 	_ analysis.QuerySpanResolver = Engine
 )
 
-// SplitStrict fails the whole script on a statement it cannot parse, so no
+// Split fails the whole script on a statement it cannot parse, so no
 // statement is silently dropped (BYT-9950). The error is mongo.Parse's.
-func (engine) SplitStrict(script string) ([]analysis.Statement, error) {
+func (engine) Split(script string) ([]analysis.Statement, error) {
 	statements, err := mongo.Parse(script)
 	if err != nil {
 		return nil, err
@@ -42,7 +42,7 @@ func (engine) SplitStrict(script string) ([]analysis.Statement, error) {
 	return segments, nil
 }
 
-// Parse is strict like SplitStrict. Its *SyntaxError reads as mongo.Parse's
+// Parse is strict like Split. Its *SyntaxError reads as mongo.Parse's
 // error does.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	statements, err := mongo.Parse(script)

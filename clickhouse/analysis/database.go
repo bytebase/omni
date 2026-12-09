@@ -15,12 +15,12 @@ func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error 
 }
 
 // CreateDatabase creates the database on request.Cluster when one is named.
-func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
+func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string) {
 	cluster := ""
 	if request.Cluster != "" {
 		cluster = " ON CLUSTER " + quoteIdentifier(request.Cluster)
 	}
-	return fmt.Sprintf("CREATE DATABASE %s%s;", quoteIdentifier(request.Name), cluster)
+	return request.Name, fmt.Sprintf("CREATE DATABASE %s%s;", quoteIdentifier(request.Name), cluster)
 }
 
 // quoteIdentifier writes name as a ClickHouse backquoted identifier, in which a

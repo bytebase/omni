@@ -26,16 +26,16 @@ var (
 	_ analysis.ResultLimiter   = Engine
 )
 
-func (engine) Split(script string) []analysis.Statement {
-	return SplitStatements(script)
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return SplitStatements(script), nil
 }
 
 // Parse keeps every segment and parses each non-empty one into its first node,
 // if it holds one. A segment holding only white space the lexer does not skip,
 // such as U+00A0, is returned empty. A syntax error is positioned in the script.
-func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	parsed := []analysis.ParsedStatement{}
-	for _, segment := range e.Split(script) {
+	for _, segment := range SplitStatements(script) {
 		statement := analysis.ParsedStatement{Statement: segment}
 		statement.Empty = segment.Empty || strings.TrimSpace(segment.Text) == ""
 		if !statement.Empty {

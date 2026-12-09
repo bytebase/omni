@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/metadata"
 )
@@ -47,22 +48,9 @@ type Statistics struct {
 	IndexBytes *int64
 }
 
-// Renderers are the engine's catalog functions, which take the schema's name
-// first. An object whose renderer is nil, fails, or writes nothing gets a plain
-// listing.
-type Renderers struct {
-	// Table also takes the sequences the table owns.
-	Table            func(string, *metadata.TableMetadata, []*metadata.SequenceMetadata) (string, error)
-	View             func(string, *metadata.ViewMetadata) (string, error)
-	MaterializedView func(string, *metadata.MaterializedViewMetadata) (string, error)
-	Function         func(string, *metadata.FunctionMetadata) (string, error)
-	Procedure        func(string, *metadata.ProcedureMetadata) (string, error)
-	Sequence         func(string, *metadata.SequenceMetadata) (string, error)
-}
-
 // Objects lists the objects of the kinds Object names in database, a
 // database of engine e.
-func Objects(e engine.Kind, database *metadata.DatabaseSchemaMetadata, renderers Renderers) []*Object {
+func Objects(e engine.Kind, database *metadata.DatabaseSchemaMetadata, renderers analysis.ObjectDefinitions) []*Object {
 	d := &describer{engine: e, database: database, renderers: renderers}
 	for _, schema := range database.GetSchemas() {
 		d.addSchema(schema)
@@ -74,7 +62,7 @@ func Objects(e engine.Kind, database *metadata.DatabaseSchemaMetadata, renderers
 type describer struct {
 	engine    engine.Kind
 	database  *metadata.DatabaseSchemaMetadata
-	renderers Renderers
+	renderers analysis.ObjectDefinitions
 	objects   []*Object
 }
 

@@ -7,52 +7,26 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/engine"
+	"github.com/bytebase/omni/engines"
 	"github.com/bytebase/omni/metadata"
-	mssqlcatalog "github.com/bytebase/omni/mssql/catalog"
-	mysqlcatalog "github.com/bytebase/omni/mysql/catalog"
-	oraclecatalog "github.com/bytebase/omni/oracle/catalog"
-	pgcatalog "github.com/bytebase/omni/pg/catalog"
 )
 
-// renderers holds the catalogs the tests complete. An engine absent here gets
-// the plain listing.
-var renderers = map[engine.Kind]Renderers{
-	engine.Postgres: {
-		Table:            pgcatalog.TableDefinition,
-		View:             pgcatalog.ViewDefinition,
-		MaterializedView: pgcatalog.MaterializedViewDefinition,
-		Function:         pgcatalog.FunctionDefinition,
-		Sequence:         pgcatalog.SequenceDefinition,
-	},
-	engine.MySQL: {
-		Table: func(_ string, table *metadata.TableMetadata, _ []*metadata.SequenceMetadata) (string, error) {
-			return mysqlcatalog.TableDefinition(table)
-		},
-		View: func(_ string, view *metadata.ViewMetadata) (string, error) {
-			return mysqlcatalog.ViewDefinition(view)
-		},
-		Function: func(_ string, function *metadata.FunctionMetadata) (string, error) {
-			return mysqlcatalog.FunctionDefinition(function)
-		},
-		Procedure: func(_ string, procedure *metadata.ProcedureMetadata) (string, error) {
-			return mysqlcatalog.ProcedureDefinition(procedure)
-		},
-	},
-	engine.Oracle: {Table: oraclecatalog.GetTableDefinition, View: oraclecatalog.GetViewDefinition},
-	engine.MSSQL: {
-		Table: mssqlcatalog.GetTableDefinition,
-		View: func(_ string, view *metadata.ViewMetadata) (string, error) {
-			return view.GetDefinition() + ";\n\nGO\n\n", nil
-		},
-	},
+// renderers are the engine's own. An engine without them gets the plain
+// listing.
+func renderers(e engine.Kind) analysis.ObjectDefinitions {
+	if definer, ok := engines.Capability[analysis.ObjectDefiner](e); ok {
+		return definer.ObjectDefinitions()
+	}
+	return analysis.ObjectDefinitions{}
 }
 
 // definitions returns the text of every object by its schema, name, and
 // signature.
 func definitions(e engine.Kind, database *metadata.DatabaseSchemaMetadata) map[string]string {
 	text := make(map[string]string)
-	for _, object := range Objects(e, database, renderers[e]) {
+	for _, object := range Objects(e, database, renderers(e)) {
 		text[object.Schema+"."+object.Name+object.Signature] = object.Definition()
 	}
 	return text
@@ -707,7 +681,7 @@ func TestShowsOnlyTheStatisticsTheSyncReads(t *testing.T) {
 		return &metadata.TableMetadata{Name: "t", RowCount: rows, Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "int"}}}
 	}
 	statisticsOn := func(e engine.Kind, database *metadata.DatabaseSchemaMetadata) *Statistics {
-		return Objects(e, database, Renderers{})[0].Statistics
+		return Objects(e, database, analysis.ObjectDefinitions{})[0].Statistics
 	}
 	database := func(rows int64) *metadata.DatabaseSchemaMetadata {
 		return &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "s", Tables: []*metadata.TableMetadata{table(rows)}}}}
@@ -852,7 +826,7 @@ func TestObjects(t *testing.T) {
 			{Name: "total", Signature: "total(int)", Definition: "CREATE FUNCTION total(int)"},
 			{Name: "total", Signature: "total(text)", Definition: "CREATE FUNCTION total(text)"},
 		},
-	}}}, Renderers{Function: func(_ string, function *metadata.FunctionMetadata) (string, error) {
+	}}}, analysis.ObjectDefinitions{Function: func(_ string, function *metadata.FunctionMetadata) (string, error) {
 		rendered++
 		return function.GetDefinition(), nil
 	}})

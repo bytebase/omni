@@ -232,7 +232,7 @@ var walkThrough = analysis.MySQLWalkThrough{
 		return ClassifyWalkThroughStatement(n), true
 	},
 	IsCreateTableAs: IsCreateTableAs,
-	Split:           Engine.Split,
+	Split:           splitScript,
 	NewCatalog:      func() analysis.MySQLCatalog { return walkThroughCatalog{catalog.New()} },
 	ErrorNumber:     catalogErrorNumber,
 }

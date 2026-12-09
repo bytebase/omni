@@ -28,7 +28,11 @@ var (
 
 // Split cuts the script lexically; a segment's text runs through the ";" that
 // follows it.
-func (engine) Split(script string) []analysis.Statement {
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return splitScript(script), nil
+}
+
+func splitScript(script string) []analysis.Statement {
 	segments := parser.Split(script)
 	if len(segments) == 0 {
 		return nil
@@ -53,10 +57,10 @@ func (engine) Split(script string) []analysis.Statement {
 // before it leave, and returns one statement per node it holds, each carrying
 // its segment; a segment holding no node is dropped. A
 // syntax error is positioned in the script.
-func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
 	session := catalog.NewParseSession()
-	for _, segment := range e.Split(script) {
+	for _, segment := range splitScript(script) {
 		if segment.Empty {
 			continue
 		}
