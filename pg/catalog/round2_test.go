@@ -952,11 +952,19 @@ func TestCreateCastStmt_EmptyErrors(t *testing.T) {
 	}
 }
 
-func TestCreateStatsStmtNoOp(t *testing.T) {
+// TestCreateStatsStmtStoresNothing: CREATE STATISTICS is checked against its
+// table and leaves the catalog's schema as it was.
+func TestCreateStatsStmtStoresNothing(t *testing.T) {
 	c := New()
-	err := c.ProcessUtility(&nodes.CreateStatsStmt{})
-	if err != nil {
-		t.Fatalf("CreateStatsStmt should be no-op, got: %v", err)
+	if err := execAll(c, "CREATE TABLE t (a int, b int)"); err != nil {
+		t.Fatal(err)
+	}
+	before := c.Clone()
+	if err := execAll(c, "CREATE STATISTICS s ON a, b FROM t"); err != nil {
+		t.Fatalf("CREATE STATISTICS: %v", err)
+	}
+	if diff := Diff(before, c); !diff.IsEmpty() {
+		t.Errorf("CREATE STATISTICS changed the schema: %+v", diff)
 	}
 }
 

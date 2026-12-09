@@ -440,6 +440,11 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		if err := c.checkAlterTableCmdRelKind(rel, relName, nodes.AlterTableType(atc.Subtype)); err != nil {
 			return err
 		}
+		// A typed table's columns are its type's.
+		// pg: src/backend/commands/tablecmds.c:7773 (REL_18_7) — ATPrepAddColumn
+		if nodes.AlterTableType(atc.Subtype) == nodes.AT_AddColumn && rel.OfTypeOID != 0 {
+			return &Error{Code: CodeWrongObjectType, Message: "cannot add column to typed table"}
+		}
 		transformed, identityOptions, err := c.transformAlterTableCmd(atc)
 		if err != nil {
 			return err
@@ -1358,20 +1363,26 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				return &Error{Code: CodeFeatureNotSupported,
 					Message: "cannot use subquery in column generation expression"}
 			}
-			analyzed, err := c.AnalyzeStandaloneExpr(colDef.RawGenExpr, rel)
+			analyzed, err := c.analyzeGenerationExpr(colDef.RawGenExpr, rel)
 			if err != nil {
 				if !c.installingSnapshot {
 					rollbackAddedCol(nil)
 					return err
 				}
 			} else if analyzed != nil {
+				if !c.installingSnapshot {
+					if err := c.checkGenerationExpr(rel, analyzed); err != nil {
+						rollbackAddedCol(nil)
+						return err
+					}
+				}
 				if addedCol.Generated == 'v' && !c.installingSnapshot {
 					if err := c.checkVirtualGeneratedSecurity(analyzed); err != nil {
 						rollbackAddedCol(nil)
 						return err
 					}
 				}
-				coerced, cerr := c.coerceToTargetType(analyzed, analyzed.exprType(), addedCol.TypeOID, 'i')
+				coerced, cerr := c.coerceToTargetTypeWithFormat(analyzed, analyzed.exprType(), addedCol.TypeOID, 'a', 'i')
 				if cerr != nil {
 					if !c.installingSnapshot {
 						rollbackAddedCol(nil)
@@ -6098,12 +6109,17 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 			Message: "ALTER TABLE / SET EXPRESSION is not supported for virtual generated columns in tables with check constraints",
 		}
 	}
-	analyzed, err := c.AnalyzeStandaloneExpr(expr, rel)
+	analyzed, err := c.analyzeGenerationExpr(expr, rel)
 	if err != nil {
 		if !c.installingSnapshot {
 			return err
 		}
 		return nil
+	}
+	if analyzed != nil && !c.installingSnapshot {
+		if err := c.checkGenerationExpr(rel, analyzed); err != nil {
+			return err
+		}
 	}
 	if analyzed != nil && col.Generated == 'v' && !c.installingSnapshot {
 		if err := c.checkVirtualGeneratedSecurity(analyzed); err != nil {
@@ -6111,7 +6127,7 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 		}
 	}
 	if analyzed != nil {
-		if coerced, cerr := c.coerceToTargetType(analyzed, analyzed.exprType(), col.TypeOID, 'i'); cerr == nil && coerced != nil {
+		if coerced, cerr := c.coerceToTargetTypeWithFormat(analyzed, analyzed.exprType(), col.TypeOID, 'a', 'i'); cerr == nil && coerced != nil {
 			analyzed = coerced
 		} else if cerr != nil && !c.installingSnapshot {
 			return cerr

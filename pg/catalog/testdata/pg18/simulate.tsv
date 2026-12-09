@@ -9409,6 +9409,16 @@ ok:bba4e9029de8	ok:bba4e9029de8	engine	one_table@column	pg18/temporal_key_alter	
 42704	42704	engine	one_table@column	pg18/temporal_key_alter	ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD PRIMARY KEY (b, r WITHOUT OVERLAPS)
 42704	42704	engine	one_table@column	pg18/temporal_key_alter	ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD UNIQUE (a, r WITHOUT OVERLAPS)
 42830	42830	engine	objects@fk	pg18/temporal_fk	ALTER TABLE a ADD FOREIGN KEY (a, PERIOD b) REFERENCES p (b, PERIOD d)
+42P17	42P17	engine	one_table@missing	pg18/generated_virtual_checks	CREATE TABLE g (a int, b timestamptz GENERATED ALWAYS AS (now()) VIRTUAL)
+42P17	42P17	engine	one_table@missing	pg18/generated_virtual_checks	CREATE FUNCTION gf(int) RETURNS int VOLATILE LANGUAGE plpgsql AS 'begin return $1; end'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) VIRTUAL)
+42P17	42P17	engine	one_table@missing	pg18/generated_virtual_checks	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL) PARTITION BY HASH ((b + 1))
+0A000	0A000	engine	one_table@missing	pg18/generated_virtual_checks	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE STATISTICS gs ON (b * 2), a FROM g
+0A000	0A000	engine	one_table@missing	pg18/generated_virtual_checks	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE STATISTICS gs ON (b), a FROM g
+42611	42611	engine	one_table@missing	pg18/generated_virtual_checks	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 2) VIRTUAL) INHERITS (gp)
+42611	42611	engine	one_table@missing	pg18/generated_virtual_checks	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (gp)
+ok:b2cb9daf700b	ok:b2cb9daf700b	engine	one_table@missing	pg18/generated_virtual_checks	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE gc (b int) INHERITS (gp)
+42804	42804	engine	one_table@missing	pg18/generated_virtual_checks	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE gc () INHERITS (gp, gq)
+42P17	42P17	engine	one_table@missing	pg18/generated_virtual_checks	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL, c int GENERATED ALWAYS AS (b * 2) VIRTUAL)
 ok:c7fadd79a5ed	ok:c7fadd79a5ed	engine	one_table@missing	catalog/polymorphic_range_result	CREATE TABLE r (v daterange, m datemultirange); CREATE VIEW rv AS SELECT lower(v) + 1 AS lo, upper(v) - 1 AS hi, tstzrange(lower(v), upper(v)) AS tz, range_merge(m) AS mr, lower(m) AS ml FROM r
 ok:1bfa6b7b0ef8	ok:1bfa6b7b0ef8	engine	one_table@missing	catalog/polymorphic_range_result	CREATE TABLE r (v daterange); ALTER TABLE r ALTER COLUMN v TYPE daterange USING daterange(lower(v)::date, upper(v)::date)
 ok:6b2ad0571287	ok:6b2ad0571287	engine	one_table@missing	catalog/polymorphic_range_result	CREATE TABLE r (v daterange); ALTER TABLE r ALTER COLUMN v TYPE tstzrange USING tstzrange(lower(v), upper(v))
@@ -9468,3 +9478,91 @@ ok:4c5642ff08a4	ok:4c5642ff08a4	engine	one_table@missing	catalog/default_privile
 0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES REVOKE ALL (b) ON LARGE OBJECTS FROM PUBLIC
 0LP01	0LP01	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON LARGE OBJECTS TO PUBLIC
 ok:4c5642ff08a4	ok:4c5642ff08a4	engine	one_table@missing	catalog/default_privileges	ALTER DEFAULT PRIVILEGES REVOKE SELECT, UPDATE ON LARGE OBJECTS FROM PUBLIC
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b timestamptz GENERATED ALWAYS AS (now()) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE FUNCTION gf(int) RETURNS int STABLE LANGUAGE plpgsql AS 'begin return $1; end'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a date, b text GENERATED ALWAYS AS (a::text) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TYPE ge AS ENUM ('x'); CREATE TABLE g (a ge, b text GENERATED ALWAYS AS (a::text) STORED)
+ok:127d35e0c26b	ok:127d35e0c26b	engine	one_table@missing	catalog/generated_immutable	CREATE FUNCTION gf(int) RETURNS int VOLATILE LANGUAGE sql AS 'select $1'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)
+ok:8eb10be9f2ee	ok:8eb10be9f2ee	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b text GENERATED ALWAYS AS (a || 'x') STORED)
+ok:5f4c155350fb	ok:5f4c155350fb	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (CASE WHEN false THEN random() ELSE a END) STORED)
+ok:0f54993b9a9a	ok:0f54993b9a9a	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a timestamptz, b text GENERATED ALWAYS AS (a) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	ALTER TABLE t ADD COLUMN g float8 GENERATED ALWAYS AS (random()) STORED
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (a) STORED); ALTER TABLE g ALTER b SET EXPRESSION AS (random())
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (COALESCE(a, random())) STORED)
+ok:2d790a310422	ok:2d790a310422	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a text, b int GENERATED ALWAYS AS (a::int) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_nested	CREATE TABLE g (a int, c int GENERATED ALWAYS AS (b + 1) STORED, b int GENERATED ALWAYS AS (a + 1) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_nested	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (b + 1) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_nested	CREATE TABLE g (a int, b bool GENERATED ALWAYS AS (g IS NULL) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_nested	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED); ALTER TABLE g ADD COLUMN c int GENERATED ALWAYS AS (b * 2) STORED
+42P17	42P17	engine	one_table@missing	catalog/generated_nested	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED, c int GENERATED ALWAYS AS (a + 2) STORED); ALTER TABLE g ALTER c SET EXPRESSION AS (b + 1)
+42P17	42P17	engine	one_table@missing	catalog/generated_nested	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (d int GENERATED ALWAYS AS (b + 1) STORED) INHERITS (gp)
+ok:9e9537b841bf	ok:9e9537b841bf	engine	one_table@missing	catalog/generated_immutable	CREATE FUNCTION gf(int) RETURNS int STABLE LANGUAGE sql AS 'select $1'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)
+ok:acc162a0c22b	ok:acc162a0c22b	engine	one_table@missing	catalog/generated_immutable	CREATE FUNCTION gf(a int) RETURNS int VOLATILE LANGUAGE sql RETURN a; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE FUNCTION gf(int) RETURNS int VOLATILE SECURITY DEFINER LANGUAGE sql AS 'select $1'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE FUNCTION gf(int) RETURNS int VOLATILE SET search_path = public LANGUAGE sql AS 'select $1'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)
+ok:9da2c838baea	ok:9da2c838baea	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (COALESCE(1, random())) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (COALESCE(NULL, random())) STORED)
+ok:aa9be0975c6b	ok:aa9be0975c6b	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b bool GENERATED ALWAYS AS (false AND random() > 0.5) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b bool GENERATED ALWAYS AS (random() > 0.5 AND true) STORED)
+ok:5d66cdf5cd1c	ok:5d66cdf5cd1c	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b bool GENERATED ALWAYS AS (random() > 0.5 OR 1 = 1) STORED)
+ok:31b4c4f06082	ok:31b4c4f06082	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (CASE WHEN a = 1 THEN 1 WHEN true THEN 2 ELSE random() END) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (CASE WHEN random() > 0.5 THEN 1 ELSE 1 END) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b timestamptz GENERATED ALWAYS AS (CASE WHEN a > 0 THEN now() ELSE now() END) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a timestamptz, b bool GENERATED ALWAYS AS (ROW(a, 1) < ROW(now(), 2)) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a text, b regclass GENERATED ALWAYS AS (a::regclass) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TYPE gty AS (x int); CREATE TABLE g (a gty, b text GENERATED ALWAYS AS (a::text) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TYPE grg AS RANGE (subtype = int4); CREATE TABLE g (a grg, b text GENERATED ALWAYS AS (a::text) STORED)
+ok:296a4451edd0	ok:296a4451edd0	engine	one_table@missing	catalog/generated_immutable	CREATE DOMAIN gdm AS int; CREATE TABLE g (a gdm, b text GENERATED ALWAYS AS (a::text) STORED)
+ok:91b40c27f53e	ok:91b40c27f53e	engine	one_table@missing	catalog/generated_immutable	CREATE DOMAIN gdm AS int; CREATE TABLE g (a text, b gdm GENERATED ALWAYS AS (a::gdm) STORED)
+ok:0f54993b9a9a	ok:0f54993b9a9a	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a timestamptz); ALTER TABLE g ADD COLUMN b text GENERATED ALWAYS AS (a) STORED
+ok:0f54993b9a9a	ok:0f54993b9a9a	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a timestamptz, b text GENERATED ALWAYS AS ('x') STORED); ALTER TABLE g ALTER b SET EXPRESSION AS (a)
+42804	42804	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a text, b int GENERATED ALWAYS AS (a) STORED)
+42883	42883	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (nosuch(a)) STORED)
+42703	42703	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (zz + 1) STORED)
+42803	42803	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (sum(a)) STORED)
+0A000	0A000	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (generate_series(1, a)) STORED)
+42P20	42P20	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (row_number() OVER ()) STORED)
+ok:8b0c99d7f58e	ok:8b0c99d7f58e	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int, b oid GENERATED ALWAYS AS (tableoid) STORED)
+42P10	42P10	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int, b xid GENERATED ALWAYS AS (xmin) STORED)
+0A000	0A000	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED); ALTER TABLE g ALTER b SET EXPRESSION AS ((SELECT 1))
+ok:8b0c99d7f58e	ok:8b0c99d7f58e	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int); ALTER TABLE g ADD COLUMN b oid GENERATED ALWAYS AS (tableoid) STORED
+42803	42803	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED); ALTER TABLE g ALTER b SET EXPRESSION AS (sum(a))
+42P17	42P17	engine	one_table@missing	catalog/generated_partition_key	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE (b)
+42P17	42P17	engine	one_table@missing	catalog/generated_partition_key	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE ((b))
+42P17	42P17	engine	one_table@missing	catalog/generated_partition_key	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY HASH ((b * 2))
+42P17	42P17	engine	one_table@missing	catalog/generated_partition_key	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY LIST ((gp IS NULL))
+42P17	42P17	engine	one_table@missing	catalog/generated_partition_key	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE (a); CREATE TABLE gp1 PARTITION OF gp FOR VALUES FROM (1) TO (10) PARTITION BY RANGE (b)
+42P17	42P17	engine	one_table@missing	catalog/generated_partition_key	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE (a, b)
+0A000	0A000	engine	one_table@missing	catalog/typed_table_columns	CREATE TYPE gt AS (x int, y int); CREATE TABLE g OF gt (y WITH OPTIONS GENERATED ALWAYS AS (x + 1) STORED)
+0A000	0A000	engine	one_table@missing	catalog/typed_table_columns	CREATE TYPE gt AS (x int, y int); CREATE TABLE g OF gt (y WITH OPTIONS GENERATED ALWAYS AS IDENTITY)
+0A000	0A000	engine	one_table@missing	catalog/typed_table_columns	CREATE TYPE gt AS (x int, y int); CREATE TABLE g OF gt (z WITH OPTIONS GENERATED ALWAYS AS (x + 1) STORED)
+42809	42809	engine	one_table@missing	catalog/typed_table_columns	CREATE TYPE gt AS (x int, y int); CREATE TABLE g OF gt; ALTER TABLE g ADD COLUMN z int
+0A000	0A000	engine	one_table@missing	catalog/typed_table_columns	CREATE TABLE gp (a int, b int) PARTITION BY RANGE (a); CREATE TABLE gp1 PARTITION OF gp (b GENERATED ALWAYS AS IDENTITY) FOR VALUES FROM (1) TO (10)
+ok:bda653d6ea69	ok:bda653d6ea69	engine	one_table@missing	catalog/create_statistics	CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE STATISTICS gs ON a, b FROM g
+42703	42703	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON b, zz FROM t
+0A000	0A000	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON b, xmin FROM t
+0A000	0A000	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON (t IS NULL), b FROM t
+42P01	42P01	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON b, c FROM nope
+42P17	42P17	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON b FROM t
+42701	42701	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON b, b FROM t
+42601	42601	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs (foo) ON b, c FROM t
+42809	42809	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON b, c FROM t_d_idx
+0A000	0A000	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON b, c FROM t, t
+54011	54011	engine	one_table@missing	catalog/create_statistics	CREATE TABLE g (a1 int, a2 int, a3 int, a4 int, a5 int, a6 int, a7 int, a8 int, a9 int); CREATE STATISTICS gs ON a1, a2, a3, a4, a5, a6, a7, a8, a9 FROM g
+42703	42703	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON (zz + 1), b FROM t
+0A000	0A000	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs (ndistinct) ON (b + c) FROM t
+ok:4c5642ff08a4	ok:4c5642ff08a4	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs ON (b + c) FROM t
+ok:4c5642ff08a4	ok:4c5642ff08a4	engine	one_table@missing	catalog/create_statistics	CREATE STATISTICS gs (dependencies) ON b, c FROM t
+ok:05ca87cebc7c	ok:05ca87cebc7c	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int) INHERITS (gp)
+ok:fc974b0feb6f	ok:fc974b0feb6f	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (gp)
+42611	42611	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int DEFAULT 5) INHERITS (gp)
+42611	42611	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int GENERATED ALWAYS AS IDENTITY) INHERITS (gp)
+42611	42611	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 1) STORED) INHERITS (gp)
+42804	42804	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int); CREATE TABLE gc () INHERITS (gp, gq)
+42804	42804	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int DEFAULT 7); CREATE TABLE gc () INHERITS (gp, gq)
+42611	42611	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int GENERATED ALWAYS AS (a + 2) STORED); CREATE TABLE gc (b int) INHERITS (gp, gq)
+ok:57152fe248ab	ok:57152fe248ab	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int GENERATED ALWAYS AS (a + 2) STORED); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 3) STORED) INHERITS (gp, gq)
+ok:4dc6874f5f10	ok:4dc6874f5f10	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int NOT NULL) INHERITS (gp)
+42611	42611	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int DEFAULT 1); CREATE TABLE gq (a int DEFAULT 2); CREATE TABLE gc (a int) INHERITS (gp, gq)
+ok:6f74719ff9bb	ok:6f74719ff9bb	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int DEFAULT 1); CREATE TABLE gq (a int DEFAULT 2); CREATE TABLE gc (a int DEFAULT 3) INHERITS (gp, gq)
+ok:33686f29170c	ok:33686f29170c	engine	one_table@missing	catalog/generated_inheritance	CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc () INHERITS (gp, gq)

@@ -77,15 +77,9 @@ var virtualGeneratedScripts = []struct{ name, sql string }{
 }
 
 // virtualGeneratedGaps are the scripts where the catalog does not yet
-// refuse what PostgreSQL 18 refuses, with the catalog's answer. Each is a
-// check stored and virtual columns share, which the catalog has not modelled
-// for either. An entry fails once the catalog answers otherwise.
-var virtualGeneratedGaps = map[string]string{
-	"partition_key":    "ok", // 42P17: cannot use generated column in partition key
-	"nested_generated": "ok", // 42P17: cannot use generated column "b" in column generation expression
-	"typed_table":      "ok", // 0A000: generated columns are not supported on typed tables
-	"statistics":       "ok", // 0A000: statistics creation on virtual generated columns is not supported (CREATE STATISTICS is a no-op)
-}
+// answer what PostgreSQL 18 answers, with the catalog's answer. An entry
+// fails once the catalog answers otherwise.
+var virtualGeneratedGaps = map[string]string{}
 
 // virtualGeneratedMigrations are schema changes whose migration the oracle
 // runs on PostgreSQL 18: a generated column's kind, expression, or being

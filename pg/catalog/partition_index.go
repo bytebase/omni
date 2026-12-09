@@ -662,26 +662,7 @@ func (c *Catalog) mergePartitionColumnOptions(cd *ColumnDef, pcol *Column) error
 	cd.CollationSchema = columnCollationSchema(c, pcol)
 	cd.CollationName = pcol.CollationName
 	cd.UserCollationOID = pcol.UserCollationOID
-	if pcol.Generated == 0 {
-		if cd.Generated != 0 {
-			return &Error{Code: CodeInvalidColumnDefinition, Message: fmt.Sprintf(
-				"child column %q specifies generation expression\nHint: A child table column cannot be generated unless its parent column is.", cd.Name)}
-		}
-		return nil
-	}
-	switch {
-	case cd.Generated == 0 && (cd.RawDefault != nil || cd.Default != ""):
-		return &Error{Code: CodeInvalidColumnDefinition, Message: fmt.Sprintf("column %q inherits from generated column but specifies default", cd.Name)}
-	case cd.Identity != 0:
-		return &Error{Code: CodeInvalidColumnDefinition, Message: fmt.Sprintf("column %q inherits from generated column but specifies identity", cd.Name)}
-	case cd.Generated != 0 && cd.Generated != pcol.Generated:
-		return &Error{Code: CodeInvalidColumnDefinition, Message: fmt.Sprintf(
-			"column %q inherits from generated column of different kind\nDetail: Parent column is %s, child column is %s.",
-			cd.Name, generatedKindName(pcol.Generated), generatedKindName(cd.Generated))}
-	case cd.Generated == 0:
-		cd.Generated, cd.GenerationExpr = pcol.Generated, pcol.GenerationExpr
-	}
-	return nil
+	return mergeChildGeneration(cd, pcol.Generated, pcol.GenerationExpr, cd.Generated == 0 && (cd.RawDefault != nil || cd.Default != ""))
 }
 
 // attachesPartition reports whether an ALTER TABLE attaches a partition,
