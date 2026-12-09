@@ -46,6 +46,17 @@ virtual-column rows now hold the columns PostgreSQL 18 stores as well as the
 ones it refuses; `TestVirtualGeneratedColumnsMatchPostgres` holds the catalog
 to more of both, by kind and expression.
 
+The forms write only a table's own constraints and its indexes that are not
+attached to a parent's, so a partition's copies of its parent's keys, indexes
+and foreign keys, and their names, are not read here.
+`TestPartitionedTablesMatchPostgres` (this pin) and
+`TestPartitionedTablesMatchPostgres17` (the default pin) hold them, each
+statement's answer and then pg_constraint, pg_index and pg_attribute as they
+state them: keys that must hold the partition key, the indexes and foreign keys
+`ATTACH PARTITION` reuses and copies, what `TRUNCATE` empties, and a
+partition's column options. They leave out the rows PostgreSQL keeps for a
+foreign key's referenced partitions, which the catalog does not model.
+
 ## PG 17 vs PG 18 catalog differences verified
 
 1. **`ALTER DOMAIN ... ADD [CONSTRAINT name] NOT NULL NO INHERIT`**: rejected with `0A000` before domain lookup in PG 18 (PG 17 accepted it on domains).
@@ -59,6 +70,8 @@ to more of both, by kind and expression.
 8. **`NOT NULL` constraints and `[NO] INHERIT`**: PG 18 takes a table's `[CONSTRAINT name] NOT NULL col [NO INHERIT] [NOT VALID]` and a column's `NOT NULL NO INHERIT`, which PG 17 refuses with `42601`. `CREATE TABLE` merges a column's, a table's, a key's and a `LIKE`'s constraints into one per column, refusing two names or two `NO INHERIT` markings (`42601`), a `NO INHERIT` one over a parent's (`42804`) or on a partitioned table (`0A000`), and stores `NOT VALID` as valid. `ALTER TABLE ... ADD NOT NULL` merges with the column's constraint, refusing another `NO INHERIT` marking, a valid one over a `NOT VALID` one, or another name (`55000`), or adds one every child takes, which `ONLY` refuses when there are children (`42P16`). `ALTER CONSTRAINT ... [NO] INHERIT` changes a not-null constraint's (`42809` for any other kind; `0A000` on a partitioned table, `55000` on an inherited one) and reaches the direct children; PG 17's processCASbits refuses `NO INHERIT` (`0A000`) and its grammar `INHERIT` (`42601`). `VALIDATE CONSTRAINT` and `SET NOT NULL` validate a `NOT VALID` one, which a primary key refuses (`55000`). `INHERIT` and `ATTACH PARTITION` refuse a child whose constraint is `NO INHERIT`, or `NOT VALID` under a valid parent's (`42P17`). `CREATE DOMAIN` refuses `NOT NULL NO INHERIT` and a second `NOT NULL` (`42P17`); PG 17 took the second.
 9. **An `OFFSET` outside a parenthesized `FETCH ... WITH TIES`**: PG 17 refuses `(SELECT ... FETCH FIRST n ROWS WITH TIES) OFFSET m` with `42601` ("multiple limit options not allowed"); PG 18 takes it and keeps the outer clause's limit option, a count, so a view of it reads back as `OFFSET m LIMIT n`, with no ties.
 10. **Temporal keys and foreign keys**: PG 18 takes `PRIMARY KEY` and `UNIQUE (..., col WITHOUT OVERLAPS)` and `FOREIGN KEY (..., PERIOD col) REFERENCES t [(..., PERIOD col)]`, which PG 17 refuses with `42601`. A temporal key needs a range or multirange last column, or a domain over one (`42804`), and another column (`42601`); it is a unique GiST index (`conperiod`, `indisexclusion`), so every column takes its type's default GiST class (`42704`; a scalar one needs btree_gist) that compares for equality (`42704` for point, box, tsvector and the like), and a partition key may not use its last column (`0A000`). `ALTER COLUMN TYPE` builds it again over the new type. A foreign key uses `PERIOD` on both sides or neither, and must when it references a temporal key (`42830`); it references a temporal key whose last column is its period's (`42830`), not a deferrable one (`55000`), takes no action but `NO ACTION` (`0A000`), and its columns' types must match the key's classes (`42804`; a B-tree key gives no overlaps operator, `42704`).
+
+11. **A partition's copy of a foreign key**: a partition takes its parent's foreign key under the parent's name. When the partition has a constraint of that name, PG 18 appends `_1`, `_2`, ... to it, and PG 17 names it from the partition and its columns (`<partition>_<cols>_fkey`). `ATTACH PARTITION` makes an equivalent foreign key of the partition the copy: PG 17 only a valid one, where PG 18 also takes a `NOT VALID` one and validates it, and refuses one whose enforceability differs (`42P17`).
 
 ## Commands
 

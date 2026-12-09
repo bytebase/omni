@@ -171,11 +171,6 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 	// A temporal key's index is GiST's, whatever default_index_type says.
 	// pg: src/backend/parser/parse_utilcmd.c:2848 (REL_18_7) — transformIndexConstraint
 	temporal := def.WithoutOverlaps && existingIdx == nil
-	if temporal && !c.installingSnapshot {
-		if err := c.checkTemporalPartitionKey(rel, attnums); err != nil {
-			return err
-		}
-	}
 	var includeAttnums []int16
 	if existingIdx == nil && len(def.IncludeColumns) > 0 {
 		// pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraint
@@ -199,6 +194,16 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 	}
 	if existingIdx == nil && !c.installingSnapshot {
 		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), nil, typ == ConstraintPK, true); err != nil {
+			return err
+		}
+		// A key on a partitioned table holds every partition key column,
+		// a temporal key's compared with equality.
+		// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
+		var ops []string
+		if temporal {
+			ops = temporalKeyOps(len(attnums))
+		}
+		if err := c.checkPartitionKeyIndex(rel, partitionKeyConstraintType(typ == ConstraintPK, false), attnums, ops); err != nil {
 			return err
 		}
 	}
@@ -362,6 +367,11 @@ func (c *Catalog) resolveIndexConstraintAttnums(schema *Schema, rel *Relation, d
 	if err != nil {
 		return nil, nil, err
 	}
+	// pg: src/backend/parser/parse_utilcmd.c:2450 (REL_18_7) — transformIndexConstraint
+	if idx.ConstraintOID != 0 && !c.installingSnapshot {
+		return nil, nil, &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("index %q is already associated with a constraint", def.IndexName)}
+	}
 	if idx.RelOID != rel.OID {
 		return nil, nil, errInvalidObjectDefinition(fmt.Sprintf("index %q does not belong to table %q", def.IndexName, rel.Name))
 	}
@@ -393,8 +403,12 @@ func indexConstraintAttnums(idx *Index) []int16 {
 	return out
 }
 
+// reusePartitionIndexConstraint lets a snapshot name a partition's key: the
+// key the partition took from its parent takes the name the snapshot gives
+// it, where PostgreSQL refuses a second primary key (42P16) and adds a second
+// unique constraint.
 func (c *Catalog) reusePartitionIndexConstraint(schema *Schema, rel *Relation, con *Constraint, def ConstraintDef, attnums []int16, existingIdx *Index) (bool, error) {
-	if rel.PartitionOf == 0 || con.ConParentID == 0 {
+	if !c.installingSnapshot || rel.PartitionOf == 0 || con.ConParentID == 0 {
 		return false, nil
 	}
 	if !sameAttnums(con.Columns, attnums) || con.Period != (def.WithoutOverlaps && existingIdx == nil) {
@@ -416,7 +430,6 @@ func (c *Catalog) reusePartitionIndexConstraint(schema *Schema, rel *Relation, c
 		}
 		con.Name = name
 	}
-	con.ConIsLocal = true
 	con.Validated = true
 
 	if con.IndexOID != 0 {
@@ -632,9 +645,12 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		}
 	}
 
+	// A name the statement gives is the table's only constraint of it, a
+	// partition's copy of its parent's foreign key's among them.
+	// pg: src/backend/commands/tablecmds.c:10468 (REL_18_7) — ATExecAddConstraint
 	name := def.Name
 	if name != "" {
-		if err := c.checkNotNullConstraintNameFree(rel.OID, name); err != nil {
+		if err := c.checkExplicitConstraintNameFree(rel.OID, name); err != nil {
 			return err
 		}
 	} else {
@@ -1087,6 +1103,10 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 
 	if !c.installingSnapshot {
 		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), []AnalyzedExpr{analyzedWhere}, false, true); err != nil {
+			return err
+		}
+		// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
+		if err := c.checkPartitionKeyIndex(rel, partitionKeyConstraintType(false, true), attnums, def.ExclOps); err != nil {
 			return err
 		}
 	}

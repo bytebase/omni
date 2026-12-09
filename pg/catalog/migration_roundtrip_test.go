@@ -95,8 +95,11 @@ func TestMigrationRoundtrip(t *testing.T) {
 
 	t.Run("roundtrip partitioned table from empty", func(t *testing.T) {
 		fromSQL := ``
+		// The key holds region, which partitions measure_2025: PostgreSQL
+		// refuses a key on a partitioned table that leaves out a partition key
+		// column (0A000).
 		toSQL := `
-			CREATE TABLE measure (city int NOT NULL, day date NOT NULL, region text NOT NULL, PRIMARY KEY (city, day))
+			CREATE TABLE measure (city int NOT NULL, day date NOT NULL, region text NOT NULL, PRIMARY KEY (city, day, region))
 				PARTITION BY RANGE (day);
 			CREATE TABLE measure_2025 PARTITION OF measure
 				FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') PARTITION BY LIST (region);
