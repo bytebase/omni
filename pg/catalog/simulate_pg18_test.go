@@ -516,26 +516,13 @@ CREATE TABLE p_pk_1 PARTITION OF p_pk FOR VALUES FROM (0) TO (100);
 		}
 	}
 
-	// An explicit PK named <rel>_<col>_not_null reserves that name; the implicit NOT NULL picks <rel>_<col>_not_null1.
-	if got, c := execCodeVersion(t, PG18, `CREATE TABLE t_pk_res (id int);`,
-		"ALTER TABLE t_pk_res ADD CONSTRAINT t_pk_res_id_not_null PRIMARY KEY (id)"); got != "" {
-		t.Fatalf("PG18 ADD CONSTRAINT t_pk_res_id_not_null PRIMARY KEY: got %q, want ok", got)
-	} else {
-		rel := c.GetRelation("public", "t_pk_res")
-		var nnName string
-		for _, con := range c.ConstraintsOf(rel.OID) {
-			if con.Type == ConstraintNotNull {
-				nnName = con.Name
-			}
-		}
-		if nnName != "t_pk_res_id_not_null1" {
-			t.Fatalf("implicit NOT NULL name = %q, want %q", nnName, "t_pk_res_id_not_null1")
-		}
-		if res, err := c.Exec("ALTER TABLE t_pk_res DROP CONSTRAINT t_pk_res_id_not_null", nil); err != nil {
-			t.Fatal(err)
-		} else if len(res) > 0 && res[0].Error != nil {
-			t.Fatalf("PG18 DROP CONSTRAINT t_pk_res_id_not_null (PK): %v", res[0].Error)
-		}
+	// A primary key's column takes its not-null constraint, named
+	// <rel>_<col>_not_null, before the key's index is built, so a key of
+	// that name is a second constraint of it (postgres:18.7-alpine: 42710).
+	// pg: src/backend/commands/tablecmds.c — ATPrepAddPrimaryKey
+	if got, _ := execCodeVersion(t, PG18, `CREATE TABLE t_pk_res (id int);`,
+		"ALTER TABLE t_pk_res ADD CONSTRAINT t_pk_res_id_not_null PRIMARY KEY (id)"); got != CodeDuplicateObject {
+		t.Fatalf("PG18 ADD CONSTRAINT t_pk_res_id_not_null PRIMARY KEY: got %q, want %q", got, CodeDuplicateObject)
 	}
 
 	// Dropping a NOT NULL constraint on an ordinary inheritance parent propagates to children by column name.
@@ -558,20 +545,12 @@ CREATE TABLE c_inh () INHERITS (p_inh);
 		}
 	}
 
-	// Explicit NOT NULL names are reserved before unnamed columns pick implicit names, regardless of column order.
-	if c, err := LoadSQLWithVersion(`CREATE TABLE t_ord (a int NOT NULL, b int CONSTRAINT t_ord_a_not_null NOT NULL);`, PG18); err != nil {
-		t.Fatalf("PG18 CREATE TABLE with colliding explicit NOT NULL after implicit column: %v", err)
-	} else {
-		rel := c.GetRelation("public", "t_ord")
-		got := map[int16]string{}
-		for _, con := range c.ConstraintsOf(rel.OID) {
-			if con.Type == ConstraintNotNull && len(con.Columns) == 1 {
-				got[con.Columns[0]] = con.Name
-			}
-		}
-		if got[2] != "t_ord_a_not_null" || got[1] != "t_ord_a_not_null1" {
-			t.Fatalf("NOT NULL names = %v, want col1=t_ord_a_not_null1 col2=t_ord_a_not_null", got)
-		}
+	// The not-null constraints are made in column order, so a name the
+	// statement gives a later column's that an earlier column's took is
+	// refused as pg_constraint stores it (postgres:18.7-alpine: 23505).
+	// pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
+	if got, _ := execCodeVersion(t, PG18, "", `CREATE TABLE t_ord (a int NOT NULL, b int CONSTRAINT t_ord_a_not_null NOT NULL)`); got != CodeUniqueViolation {
+		t.Fatalf("PG18 CREATE TABLE with colliding explicit NOT NULL after implicit column: got %q, want %q", got, CodeUniqueViolation)
 	}
 
 	// Dropping parent NOT NULL preserves child's own locally declared NOT NULL constraint.
@@ -835,9 +814,12 @@ CREATE TABLE c_np () INHERITS (p1_np, p2_np);
 		}
 	}
 
-	// Explicit table constraint colliding with an explicit NOT NULL constraint name is rejected.
-	if got, _ := execCodeVersion(t, PG18, "", "CREATE TABLE t_dup_chk (x int CONSTRAINT nn NOT NULL, CONSTRAINT nn CHECK (x > 0))"); got != CodeDuplicateObject {
-		t.Fatalf("PG18 CREATE TABLE duplicate explicit NOT NULL and CHECK name: got %q, want %q", got, CodeDuplicateObject)
+	// A CHECK constraint is stored before the not-null constraints, and
+	// pg_constraint's unique index refuses a not-null constraint of its name
+	// (postgres:18.7-alpine: 23505).
+	// pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
+	if got, _ := execCodeVersion(t, PG18, "", "CREATE TABLE t_dup_chk (x int CONSTRAINT nn NOT NULL, CONSTRAINT nn CHECK (x > 0))"); got != CodeUniqueViolation {
+		t.Fatalf("PG18 CREATE TABLE duplicate explicit NOT NULL and CHECK name: got %q, want %q", got, CodeUniqueViolation)
 	}
 
 	// ALTER TABLE ONLY DROP COLUMN on parent updates child's NOT NULL inheritance metadata so child can drop NOT NULL.

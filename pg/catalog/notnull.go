@@ -185,12 +185,15 @@ func errPartitionedNoInheritNotNull() error {
 // and refuses two names or two NO INHERIT markings, and one a parent passes
 // on cannot be NO INHERIT. A merged constraint is local; its inheritance
 // count stays the number of parents that pass one on. It returns the
-// refusal, which PostgreSQL raises once the relation exists.
+// columns of colDefs whose constraints the statement writes, in the order
+// PostgreSQL makes them, a key column's last, and the refusal, which
+// PostgreSQL raises once the relation exists.
 //
 // pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
-func mergeNotNullSpecs(specs []notNullSpec, colDefs []ColumnDef, colIndex map[string]int, relName string) error {
+func mergeNotNullSpecs(specs []notNullSpec, colDefs []ColumnDef, colIndex map[string]int, relName string) ([]int, error) {
 	specs = append([]notNullSpec(nil), specs...)
 	var givenNames []string
+	var order []int
 	for outer := 0; outer < len(specs); outer++ {
 		spec := &specs[outer]
 		idx, ok := colIndex[spec.column]
@@ -200,7 +203,7 @@ func mergeNotNullSpecs(specs []notNullSpec, colDefs []ColumnDef, colIndex map[st
 				// not exist.
 				continue
 			}
-			return &Error{Code: CodeUndefinedColumn,
+			return order, &Error{Code: CodeUndefinedColumn,
 				Message: fmt.Sprintf("column %q of relation %q does not exist", spec.column, relName)}
 		}
 		for rest := outer + 1; rest < len(specs); {
@@ -210,14 +213,14 @@ func mergeNotNullSpecs(specs []notNullSpec, colDefs []ColumnDef, colIndex map[st
 				continue
 			}
 			if other.noInherit != spec.noInherit {
-				return &Error{Code: CodeSyntaxError,
+				return order, &Error{Code: CodeSyntaxError,
 					Message: fmt.Sprintf("conflicting NO INHERIT declaration for not-null constraint on column %q", spec.column)}
 			}
 			if other.name != "" {
 				if spec.name == "" {
 					spec.name = other.name
 				} else if spec.name != other.name {
-					return &Error{Code: CodeSyntaxError,
+					return order, &Error{Code: CodeSyntaxError,
 						Message: fmt.Sprintf("conflicting not-null constraint names %q and %q", spec.name, other.name)}
 				}
 			}
@@ -225,19 +228,20 @@ func mergeNotNullSpecs(specs []notNullSpec, colDefs []ColumnDef, colIndex map[st
 		}
 		cd := &colDefs[idx]
 		if spec.noInherit && cd.NotNullInhCount > 0 {
-			return &Error{Code: CodeDatatypeMismatch,
+			return order, &Error{Code: CodeDatatypeMismatch,
 				Message: fmt.Sprintf("cannot define not-null constraint with NO INHERIT on column %q", spec.column)}
 		}
 		if spec.name != "" {
 			for _, given := range givenNames {
 				if given == spec.name {
-					return &Error{Code: CodeDuplicateObject,
+					return order, &Error{Code: CodeDuplicateObject,
 						Message: fmt.Sprintf("constraint %q for relation %q already exists", spec.name, relName)}
 				}
 			}
 			givenNames = append(givenNames, spec.name)
 		}
 		cd.NotNullLocal = true
+		order = append(order, idx)
 		if spec.implicit && spec.name == "" && !spec.noInherit {
 			// The key sets the column NOT NULL itself.
 			continue
@@ -246,7 +250,7 @@ func mergeNotNullSpecs(specs []notNullSpec, colDefs []ColumnDef, colIndex map[st
 		cd.NotNullConName = spec.name
 		cd.NotNullNoInherit = spec.noInherit
 	}
-	return nil
+	return order, nil
 }
 
 // findNotNullConstraint returns rel's PostgreSQL 18 not-null constraint on
@@ -804,18 +808,6 @@ func inheritedNotNullOnly(c *Catalog, rel *Relation, col *Column) bool {
 	}
 	nn := c.findNotNullConstraint(rel, col.AttNum)
 	return nn != nil && !nn.ConIsLocal
-}
-
-// notNullConstraintLast reports whether an ALTER TABLE subcommand adds a
-// table's NOT NULL constraint, which PostgreSQL 18 runs after the other
-// column attribute subcommands: ATParseTransformCmd appends it to
-// AT_PASS_COL_ATTRS once it transforms the ADD CONSTRAINT, after SET and
-// DROP NOT NULL and the constraints a new primary key requires were queued.
-//
-// pg: src/backend/commands/tablecmds.c — ATParseTransformCmd
-func notNullConstraintLast(cmd *nodes.AlterTableCmd) bool {
-	con, ok := cmd.Def.(*nodes.Constraint)
-	return ok && nodes.AlterTableType(cmd.Subtype) == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_NOTNULL
 }
 
 // checkNotNullMerge refuses to merge a parent's inheritable not-null

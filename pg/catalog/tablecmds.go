@@ -518,8 +518,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// as AddRelationNotNullConstraints does once the relation exists; its
 	// refusals wait for that point below.
 	var notNullErr error
+	var notNullOrder []int
 	if notNulls != nil {
-		notNullErr = mergeNotNullSpecs(notNulls, colDefs, childColMap, relName)
+		notNullOrder, notNullErr = mergeNotNullSpecs(notNulls, colDefs, childColMap, relName)
 	}
 
 	// Expand SERIAL columns (not applicable to composite types).
@@ -1073,19 +1074,6 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			rollbackRelation()
 			return notNullErr
 		}
-		// Pass 1: reserve all explicitly named column NOT NULL constraints
-		// before table constraints and unnamed NOT NULL constraints so column
-		// order never causes an implicit name to collide with an explicit one.
-		for i, col := range columns {
-			if col.NotNull && i < len(colDefs) && colDefs[i].NotNullConName != "" {
-				if err := c.ensureNotNullConstraintWithInh(schema, rel, col, colDefs[i].NotNullConName, colDefs[i].NotNullLocal, colDefs[i].NotNullInhCount); err != nil {
-					rollbackRelation()
-					return err
-				}
-				c.setNotNullNoInherit(rel, col.AttNum, colDefs[i].NotNullNoInherit)
-			}
-		}
-
 		// transformIndexConstraint finds every key and INCLUDE column of a
 		// CREATE TABLE constraint before DefineIndex checks the index's
 		// tablespace and storage parameters; only ALTER TABLE leaves the
@@ -1141,48 +1129,55 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				return err
 			}
 		}
-		for _, cd := range constraintDefs {
-			if err := c.addConstraint(schema, rel, cd); err != nil {
-				c.deferImplicitNotNull = false
-				rollbackRelation()
-				return err
+		// DefineRelation stores the CHECK constraints, then
+		// AddRelationNotNullConstraints the not-null ones; the key, unique
+		// and exclusion constraints follow as indexes, the primary key's
+		// first, and the foreign keys last. Each takes its name in that
+		// order.
+		// pg: src/backend/commands/tablecmds.c:1357 (REL_18_7) — DefineRelation
+		// pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraints, transformFKConstraints
+		ordered := createTableConstraintOrder(constraintDefs)
+		addConstraints := func(defs []ConstraintDef) error {
+			for _, cd := range defs {
+				if err := c.addConstraint(schema, rel, cd); err != nil {
+					c.deferImplicitNotNull = false
+					rollbackRelation()
+					return err
+				}
 			}
+			return nil
+		}
+		checks := 0
+		for checks < len(ordered) && ordered[checks].Type == ConstraintCheck {
+			checks++
+		}
+		if err := addConstraints(ordered[:checks]); err != nil {
+			return err
+		}
+		if err := c.addCreateTableNotNulls(schema, rel, columns, colDefs, notNullOrder); err != nil {
+			c.deferImplicitNotNull = false
+			rollbackRelation()
+			return err
+		}
+		if err := addConstraints(ordered[checks:]); err != nil {
+			return err
 		}
 		c.deferImplicitNotNull = false
 
-		// Pass 2: register remaining (unnamed) PG 18 cataloged NOT NULL
-		// constraints (including implicit PK NOT NULLs) after all explicit
-		// constraint names are reserved.
-		pk := c.findPKConstraint(rel.OID)
+		// A key a LIKE copies makes its columns not-null too.
 		for i, col := range columns {
-			if !col.NotNull {
+			if !col.NotNull || c.findNotNullConstraint(rel, col.AttNum) != nil {
 				continue
 			}
 			isLocal := col.IsLocal
 			var inhCount int16
-			var conName string
 			if i < len(colDefs) {
-				if colDefs[i].NotNullConName != "" {
-					continue
-				}
-				isLocal = colDefs[i].NotNullLocal
+				isLocal = colDefs[i].NotNullLocal || colDefs[i].IsLocal
 				inhCount = colDefs[i].NotNullInhCount
-				// A constraint the statement writes takes a name of its
-				// own; only a purely inherited one takes its parent's.
-				// pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
-				if !isLocal && colDefs[i].InheritedNNName != "" && c.checkConstraintNameFree(rel.OID, colDefs[i].InheritedNNName) == nil {
-					conName = colDefs[i].InheritedNNName
-				}
 			}
-			if !isLocal && pk != nil && slices.Contains(pk.Columns, col.AttNum) {
-				isLocal = true
-			}
-			if err := c.ensureNotNullConstraintWithInh(schema, rel, col, conName, isLocal, inhCount); err != nil {
+			if err := c.ensureNotNullConstraintWithInh(schema, rel, col, "", isLocal, inhCount); err != nil {
 				rollbackRelation()
 				return err
-			}
-			if i < len(colDefs) {
-				c.setNotNullNoInherit(rel, col.AttNum, colDefs[i].NotNullNoInherit)
 			}
 		}
 
@@ -2727,4 +2722,85 @@ func (c *Catalog) recordInheritedDefaultDeps(rel, parent *Relation) {
 			c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(col.AttNum), pcol.DefaultAnalyzed, rel.OID, DepNormal, DepNormal)
 		}
 	}
+}
+
+// createTableConstraintOrder orders a CREATE TABLE's constraints as
+// PostgreSQL makes them: the CHECK constraints its parents pass on, its own,
+// then its primary key, its other key, unique and exclusion constraints in
+// the order written, and its foreign keys.
+//
+// pg: src/backend/commands/tablecmds.c — DefineRelation
+// pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraints
+func createTableConstraintOrder(defs []ConstraintDef) []ConstraintDef {
+	rank := func(d ConstraintDef) int {
+		switch d.Type {
+		case ConstraintCheck:
+			if d.Inherited {
+				return 0
+			}
+			return 1
+		case ConstraintPK:
+			return 2
+		case ConstraintUnique, ConstraintExclude:
+			return 3
+		case ConstraintFK:
+			return 4
+		}
+		return 5
+	}
+	ordered := slices.Clone(defs)
+	slices.SortStableFunc(ordered, func(a, b ConstraintDef) int { return rank(a) - rank(b) })
+	return ordered
+}
+
+// addCreateTableNotNulls makes a new table's PostgreSQL 18 not-null
+// constraints once its CHECK constraints exist: first those the statement
+// writes, in order, a primary key column's last, then those only its
+// parents pass on. A name the statement gives that a constraint of the
+// table holds already is refused when the constraint is stored, as
+// pg_constraint's unique index refuses it (23505); one only a parent gives
+// is kept unless taken.
+//
+// pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
+func (c *Catalog) addCreateTableNotNulls(schema *Schema, rel *Relation, columns []*Column, colDefs []ColumnDef, order []int) error {
+	if c.Version() < PG18 {
+		return nil
+	}
+	made := make(map[int]bool, len(columns))
+	make1 := func(i int) error {
+		col, cd := columns[i], colDefs[i]
+		made[i] = true
+		// A primary key's column becomes not-null with it.
+		col.NotNull = true
+		name := cd.NotNullConName
+		if name != "" {
+			c.yieldGuessedName(rel.OID, name)
+			if c.constraintNamed(rel, name) != nil {
+				return &Error{Code: CodeUniqueViolation,
+					Message: `duplicate key value violates unique constraint "pg_constraint_conrelid_contypid_conname_index"`}
+			}
+		} else if !cd.NotNullLocal && cd.InheritedNNName != "" && c.checkConstraintNameFree(rel.OID, cd.InheritedNNName) == nil {
+			name = cd.InheritedNNName
+		}
+		if err := c.ensureNotNullConstraintWithInh(schema, rel, col, name, cd.NotNullLocal, cd.NotNullInhCount); err != nil {
+			return err
+		}
+		c.setNotNullNoInherit(rel, col.AttNum, cd.NotNullNoInherit)
+		return nil
+	}
+	for _, i := range order {
+		if i < len(columns) && i < len(colDefs) && !made[i] {
+			if err := make1(i); err != nil {
+				return err
+			}
+		}
+	}
+	for i, col := range columns {
+		if i < len(colDefs) && col.NotNull && !made[i] {
+			if err := make1(i); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

@@ -210,7 +210,7 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 
 	name := def.Name
 	if name != "" {
-		if err := c.checkNotNullConstraintNameFree(rel.OID, name); err != nil {
+		if err := c.checkIndexConstraintNameFree(schema, rel, name, existingIdx); err != nil {
 			return err
 		}
 	} else {
@@ -307,14 +307,15 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 	// Index depends on its constraint (internal).
 	c.recordDependency('i', idx.OID, 0, 'c', con.OID, 0, DepInternal)
 
-	// Register PG 18 cataloged NOT NULL constraints after registering the PK
-	// itself so an explicit PK named <rel>_<col>_not_null reserves that name
-	// and the implicit NOT NULL constraint chooses a non-colliding suffix.
-	// DefineRelation defers this to Pass 2 so later explicit CHECK/UNIQUE/FK
-	// constraints also reserve their names first.
+	// A key column without a PostgreSQL 18 not-null constraint takes one; a
+	// constraint it has, its own or inherited, stays as it is. CREATE TABLE
+	// and ALTER TABLE make them before the key (addCreateTableNotNulls,
+	// primaryKeyNotNulls), so this serves the other ways a key is added.
 	if isPrimary && !c.deferImplicitNotNull {
 		for _, attnum := range attnums {
-			_ = c.ensureNotNullConstraint(schema, rel, rel.Columns[attnum-1], "")
+			if c.findNotNullConstraint(rel, attnum) == nil {
+				_ = c.ensureNotNullConstraint(schema, rel, rel.Columns[attnum-1], "")
+			}
 		}
 	}
 
@@ -363,31 +364,92 @@ func (c *Catalog) resolveIndexConstraintAttnums(schema *Schema, rel *Relation, d
 		return attnums, nil, err
 	}
 
-	idx, err := c.findNamedIndex(schema, def.IndexName)
+	idx, err := c.usingIndex(schema, rel, def.IndexName)
 	if err != nil {
 		return nil, nil, err
-	}
-	// pg: src/backend/parser/parse_utilcmd.c:2450 (REL_18_7) — transformIndexConstraint
-	if idx.ConstraintOID != 0 && !c.installingSnapshot {
-		return nil, nil, &Error{Code: CodeObjectNotInPrerequisiteState,
-			Message: fmt.Sprintf("index %q is already associated with a constraint", def.IndexName)}
-	}
-	if idx.RelOID != rel.OID {
-		return nil, nil, errInvalidObjectDefinition(fmt.Sprintf("index %q does not belong to table %q", def.IndexName, rel.Name))
-	}
-	if !idx.IsUnique {
-		return nil, nil, errInvalidObjectDefinition(fmt.Sprintf("index %q is not unique", def.IndexName))
 	}
 	attnums := indexConstraintAttnums(idx)
 	if len(attnums) == 0 {
 		return nil, nil, errInvalidParameterValue("constraint index must specify at least one column")
 	}
-	for _, attnum := range attnums {
-		if attnum == 0 {
-			return nil, nil, errInvalidObjectDefinition("constraints cannot use expression indexes")
+	return attnums, idx, nil
+}
+
+// usingIndex finds the index a key or unique constraint USING INDEX names,
+// in the table's schema, and refuses one that cannot back the constraint as
+// it stands: one that backs a constraint already, or another table's, or
+// one that is not unique, has an expression or a predicate, is not a btree,
+// or orders, collates or compares a key column other than its column's
+// default way. A snapshot installs the index's own constraint.
+//
+// pg: src/backend/parser/parse_utilcmd.c:2412 (REL_18_7) — transformIndexConstraint
+func (c *Catalog) usingIndex(schema *Schema, rel *Relation, name string) (*Index, error) {
+	idx, err := c.findNamedIndex(schema, name)
+	if err != nil {
+		return nil, err
+	}
+	if c.installingSnapshot {
+		return idx, nil
+	}
+	if idx.ConstraintOID != 0 {
+		return nil, &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("index %q is already associated with a constraint", name)}
+	}
+	if idx.RelOID != rel.OID {
+		return nil, &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("index %q does not belong to table %q", name, rel.Name)}
+	}
+	if !idx.IsUnique {
+		return nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not a unique index", name)}
+	}
+	if len(idx.Exprs) > 0 || slices.Contains(idx.Columns, 0) {
+		return nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("index %q contains expressions", name)}
+	}
+	if idx.WhereClause != "" {
+		return nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is a partial index", name)}
+	}
+	if idx.AccessMethod != "" && idx.AccessMethod != "btree" {
+		return nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("index %q is not a btree", name)}
+	}
+	nKey := indexKeyCount(idx)
+	am := c.accessMethodByName["btree"]
+	named := c.indexOpClassRefs(rel, idx.Columns, nKey, idx.OpClasses)
+	defaults := c.indexOpClassRefs(rel, idx.Columns, nKey, nil)
+	for i := range nKey {
+		sorted := i < len(idx.IndOption) && idx.IndOption[i] != 0
+		options := i < len(idx.OpClassOptions) && idx.OpClassOptions[i] != ""
+		collated := indexKeyCollation(rel, idx, i) != indexKeyCollation(rel, &Index{Columns: idx.Columns}, i)
+		opClass := i < len(idx.OpClasses) && idx.OpClasses[i] != "" && !c.isDefaultBtreeOpClass(named[i], defaults[i], am)
+		if sorted || options || collated || opClass {
+			return nil, &Error{Code: CodeWrongObjectType,
+				Message: fmt.Sprintf("index %q column number %d does not have default sorting behavior", name, i+1)}
 		}
 	}
-	return attnums, idx, nil
+	return idx, nil
+}
+
+// isDefaultBtreeOpClass reports whether the operator class an index column
+// names is the default btree class of its column's type, which dflt (the
+// column's reference with no class named) resolves to.
+//
+// pg: src/backend/commands/indexcmds.c — GetDefaultOpClass
+func (c *Catalog) isDefaultBtreeOpClass(named, dflt opClassRef, am *AccessMethod) bool {
+	if am == nil {
+		return false
+	}
+	if oid := c.resolveOpClassOID(named, am.OID); oid != 0 {
+		return oid == c.resolveOpClassOID(dflt, am.OID)
+	}
+	if c.resolveOpClassOID(dflt, am.OID) != 0 || named.schema != "" && named.schema != "pg_catalog" {
+		return false
+	}
+	// A built-in type's default btree class is the one of its type that
+	// pg_opclass does not mark otherwise.
+	switch named.name {
+	case "text_pattern_ops", "varchar_ops", "varchar_pattern_ops", "bpchar_pattern_ops", "cidr_ops", "record_image_ops":
+		return false
+	}
+	return true
 }
 
 func indexConstraintAttnums(idx *Index) []int16 {
@@ -486,6 +548,16 @@ func sameAttnums(a, b []int16) bool {
 }
 
 func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintDef) error {
+	// A name the statement gives is the table's only constraint of it, a
+	// partition's copy of its parent's foreign key's among them. It is
+	// checked before the foreign key is read.
+	// pg: src/backend/commands/tablecmds.c:10468 (REL_18_7) — ATExecAddConstraint
+	if def.Name != "" {
+		if err := c.checkExplicitConstraintNameFree(rel.OID, def.Name); err != nil {
+			return err
+		}
+	}
+
 	// Resolve local columns.
 	localAttnums, err := c.resolveColumnNames(rel, def.Columns)
 	if err != nil {
@@ -645,15 +717,8 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		}
 	}
 
-	// A name the statement gives is the table's only constraint of it, a
-	// partition's copy of its parent's foreign key's among them.
-	// pg: src/backend/commands/tablecmds.c:10468 (REL_18_7) — ATExecAddConstraint
 	name := def.Name
-	if name != "" {
-		if err := c.checkExplicitConstraintNameFree(rel.OID, name); err != nil {
-			return err
-		}
-	} else {
+	if name == "" {
 		name = c.chooseFKConstraintName(rel, def.Columns)
 	}
 
@@ -793,10 +858,17 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 		// A CHECK of a name the table holds merges with it when either is
 		// inherited: an inherited copy counts one more parent, and a local
 		// declaration makes an inherited constraint the table's own too.
-		// pg: src/backend/catalog/heap.c — MergeWithExistingConstraint
+		// Any other constraint of the name refuses it.
+		// pg: src/backend/catalog/heap.c — AddRelationNewConstraints, MergeWithExistingConstraint
 		for _, existing := range c.consByRel[rel.OID] {
-			if existing.Type != ConstraintCheck || existing.Name != name || (!def.Inherited && existing.ConIsLocal) {
+			if existing.Name != name {
 				continue
+			}
+			if existing.Type != ConstraintCheck || !def.Inherited && existing.ConIsLocal {
+				if c.installingSnapshot {
+					continue
+				}
+				return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
 			}
 			expr := def.CheckExpr
 			if analyzed != nil {
@@ -1117,7 +1189,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	allRawCols = append(allRawCols, def.IncludeColumns...)
 	chosenCols := chooseIndexColumnNames(allRawCols)
 	if name != "" {
-		if err := c.checkNotNullConstraintNameFree(rel.OID, name); err != nil {
+		if err := c.checkIndexConstraintNameFree(schema, rel, name, nil); err != nil {
 			return err
 		}
 	} else {
@@ -1427,6 +1499,34 @@ func (c *Catalog) checkNotNullConstraintNameFree(relOID uint32, name string) err
 		if con.Type == ConstraintNotNull && con.Name == name {
 			return errDuplicateObject("constraint", name)
 		}
+	}
+	return nil
+}
+
+// checkIndexConstraintNameFree refuses the name a statement gives a key,
+// unique or exclusion constraint when another relation of the schema holds
+// it, as the index would (42P07), or a constraint of the table does (42710).
+// A constraint USING INDEX renames the index to it first and then stores
+// the constraint, which pg_constraint's unique index refuses (23505).
+//
+// pg: src/backend/catalog/index.c — index_create
+// pg: src/backend/commands/tablecmds.c — ATExecAddIndexConstraint
+func (c *Catalog) checkIndexConstraintNameFree(schema *Schema, rel *Relation, name string, existingIdx *Index) error {
+	if c.installingSnapshot {
+		return c.checkNotNullConstraintNameFree(rel.OID, name)
+	}
+	c.yieldGuessedName(rel.OID, name)
+	if existingIdx == nil || existingIdx.Name != name {
+		if _, held := relationNamespaceKind(schema, name); held {
+			return errDuplicateTable(name)
+		}
+	}
+	if c.constraintNamed(rel, name) != nil {
+		if existingIdx != nil {
+			return &Error{Code: CodeUniqueViolation,
+				Message: `duplicate key value violates unique constraint "pg_constraint_conrelid_contypid_conname_index"`}
+		}
+		return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
 	}
 	return nil
 }
