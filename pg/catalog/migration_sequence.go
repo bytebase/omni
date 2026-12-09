@@ -259,15 +259,15 @@ func sequenceOwnedByOp(schemaName string, seq *Sequence, owner string, phase Mig
 		objType = preSequenceObjType
 	}
 	return MigrationOp{
-		Type:          OpAlterSequence,
-		SchemaName:    schemaName,
-		ObjectName:    seq.Name,
-		SQL:           fmt.Sprintf("ALTER SEQUENCE %s OWNED BY %s", formatSequenceTargetName(schemaName, seq), owner),
-		Transactional: true,
-		Phase:         phase,
-		ObjType:       objType,
-		ObjOID:        seq.OID,
-		Priority:      PrioritySequence,
+		Type:             OpAlterSequence,
+		SchemaName:       schemaName,
+		ObjectName:       seq.Name,
+		SQL:              fmt.Sprintf("ALTER SEQUENCE %s OWNED BY %s", formatSequenceTargetName(schemaName, seq), owner),
+		Transactional:    true,
+		Phase:            phase,
+		ObjType:          objType,
+		ObjOID:           seq.OID,
+		Priority:         PrioritySequence,
 		releasesSequence: phase == PhasePre && owner == "NONE",
 	}
 }
