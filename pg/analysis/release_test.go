@@ -312,7 +312,10 @@ func TestPGMigrationsNameNotNullConstraints(t *testing.T) {
 		// added.
 		{"check changed", "CREATE TABLE public.t (a integer, CONSTRAINT t_b_not_null CHECK (a > 0));", "CREATE TABLE public.t (a integer, b integer NOT NULL, CONSTRAINT t_b_not_null CHECK (b > 0));",
 			"ALTER TABLE public.t DROP CONSTRAINT t_b_not_null;\nALTER TABLE public.t ADD COLUMN b integer CONSTRAINT t_b_not_null1 NOT NULL;\nALTER TABLE public.t ADD CONSTRAINT t_b_not_null CHECK ((b > 0))"},
-		{"unique changed", "CREATE TABLE public.t (a integer, CONSTRAINT t_b_not_null UNIQUE (a));", "CREATE TABLE public.t (a integer, b integer NOT NULL, CONSTRAINT t_b_not_null UNIQUE (b));",
+		// The target names b's not-null constraint: unnamed, it would take
+		// t_b_not_null before the key is built, which PostgreSQL 18 then
+		// refuses (42710).
+		{"unique changed", "CREATE TABLE public.t (a integer, CONSTRAINT t_b_not_null UNIQUE (a));", "CREATE TABLE public.t (a integer, b integer CONSTRAINT t_b_not_null1 NOT NULL, CONSTRAINT t_b_not_null UNIQUE (b));",
 			"ALTER TABLE public.t DROP CONSTRAINT t_b_not_null;\nALTER TABLE public.t ADD COLUMN b integer CONSTRAINT t_b_not_null1 NOT NULL;\nALTER TABLE public.t ADD CONSTRAINT t_b_not_null UNIQUE (b)"},
 		// The plan drops the CHECK around a's type change and restores it
 		// before adding the column, which then finds the default held.

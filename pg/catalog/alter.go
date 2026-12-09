@@ -48,51 +48,193 @@ func applyForeignOptionChanges(existing []string, opts *nodes.List) ([]string, e
 	return updated, nil
 }
 
-// atCmdPass maps AlterTableType to execution pass.
-// PG executes ALTER TABLE subcommands in pass order, not statement order.
-// Mirrors PG's AT_PASS_* constants:
+// The passes ALTER TABLE runs its subcommands in, in PostgreSQL's order.
 //
-//	0: AT_PASS_DROP      — drops (AT_DropColumn, AT_DropConstraint)
-//	1: AT_PASS_ALTER_TYPE — type changes (AT_AlterColumnType)
-//	3: AT_PASS_ADD_COL   — add column
-//	5: AT_PASS_ADD_CONSTR — add constraint
-//	6: AT_PASS_COL_ATTRS  — column attributes (NOT NULL, DEFAULT, etc.)
-//	7: AT_PASS_ADD_INDEXCONSTR — add index constraint (PK/UNIQUE via index)
-//	8: AT_PASS_ADD_INDEX — add index
-//	10: AT_PASS_MISC      — miscellaneous
+// pg: src/backend/commands/tablecmds.c — AlterTablePass
+const (
+	atPassDrop           = iota // DROP (all flavors)
+	atPassAlterType             // ALTER COLUMN TYPE
+	atPassAddCol                // ADD COLUMN
+	atPassSetExpression         // ALTER COLUMN SET EXPRESSION
+	atPassOldIndex              // re-add existing indexes
+	atPassOldConstr             // re-add existing constraints
+	atPassAddConstr             // ADD CONSTRAINT, transformed and queued again
+	atPassColAttrs              // column attributes, NOT NULL
+	atPassAddIndexConstr        // key, unique and exclusion constraints
+	atPassAddIndex              // indexes
+	atPassAddOtherConstr        // CHECK and foreign key constraints, defaults
+	atPassMisc                  // everything else
+	atNumPasses
+)
+
+// atCmdPass is the pass a subcommand of ALTER TABLE runs in. An ADD
+// CONSTRAINT runs in atPassAddConstr only to be transformed into the pass
+// its kind takes (transformAddConstraint).
 //
-// pg: src/backend/commands/tablecmds.c — ATRewriteTables pass ordering
+// pg: src/backend/commands/tablecmds.c — ATPrepCmd
 func atCmdPass(cmd *nodes.AlterTableCmd) int {
-	switch subtype := nodes.AlterTableType(cmd.Subtype); subtype {
-	case nodes.AT_DropColumn, nodes.AT_DropConstraint:
-		return 0 // AT_PASS_DROP
+	switch nodes.AlterTableType(cmd.Subtype) {
+	case nodes.AT_DropColumn, nodes.AT_DropConstraint, nodes.AT_DropNotNull,
+		nodes.AT_DropIdentity, nodes.AT_DropExpression:
+		return atPassDrop
 	case nodes.AT_ColumnDefault:
-		// pg: src/backend/commands/tablecmds.c — ATPrepCmd
-		// (pass = cmd->def ? AT_PASS_ADD_OTHERCONSTR : AT_PASS_DROP)
 		if cmd.Def == nil {
-			return 0 // AT_PASS_DROP
+			return atPassDrop
 		}
-		return 6
+		return atPassAddOtherConstr
 	case nodes.AT_AlterColumnType:
-		return 1 // AT_PASS_ALTER_TYPE
+		return atPassAlterType
 	case nodes.AT_AddColumn:
-		return 3 // AT_PASS_ADD_COL
+		return atPassAddCol
+	case nodes.AT_SetExpression:
+		return atPassSetExpression
 	case nodes.AT_AddConstraint:
-		if con, ok := cmd.Def.(*nodes.Constraint); ok && con.Contype == nodes.CONSTR_NOTNULL {
-			// ATParseTransformCmd queues a NOT NULL constraint at the end
-			// of AT_PASS_COL_ATTRS (notNullConstraintLast).
-			return 6
-		}
-		return 5 // AT_PASS_ADD_CONSTR
-	case nodes.AT_SetNotNull, nodes.AT_DropNotNull:
-		return 6 // AT_PASS_COL_ATTRS
+		return atPassAddConstr
+	case nodes.AT_SetNotNull:
+		return atPassColAttrs
 	case nodes.AT_AddIndexConstraint:
-		return 7 // AT_PASS_ADD_INDEXCONSTR
+		return atPassAddIndexConstr
 	case nodes.AT_AddIndex:
-		return 8 // AT_PASS_ADD_INDEX
+		return atPassAddIndex
+	case nodes.AT_AddIdentity:
+		return atPassAddOtherConstr
 	default:
-		return 10 // AT_PASS_MISC
+		return atPassMisc
 	}
+}
+
+// transformAddConstraint queues an ADD CONSTRAINT in the pass its kind
+// runs in, as ATParseTransformCmd does once transformAlterTableStmt has read
+// it: a not-null constraint sets a column attribute, a key, unique or
+// exclusion constraint builds an index, and a CHECK or foreign key comes
+// last. Reading a key that USING INDEX names checks the index there. A
+// primary key's columns become not-null first: PostgreSQL 17 queues SET NOT
+// NULL on each, and PostgreSQL 18 a not-null constraint on each column of
+// the index USING INDEX names (primaryKeyNotNulls queues the others').
+//
+// pg: src/backend/commands/tablecmds.c — ATParseTransformCmd
+// pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraint
+func (c *Catalog) transformAddConstraint(schema *Schema, rel *Relation, p pendingATCmd, recurse bool) ([]pendingATCmd, error) {
+	con, ok := p.cmd.Def.(*nodes.Constraint)
+	if !ok {
+		p.pass = atPassAddOtherConstr
+		return []pendingATCmd{p}, nil
+	}
+	switch con.Contype {
+	case nodes.CONSTR_NOTNULL:
+		p.pass = atPassColAttrs
+		return []pendingATCmd{p}, nil
+	case nodes.CONSTR_PRIMARY, nodes.CONSTR_UNIQUE, nodes.CONSTR_EXCLUSION:
+	default:
+		p.pass = atPassAddOtherConstr
+		return []pendingATCmd{p}, nil
+	}
+	var out []pendingATCmd
+	keys := stringListItems(con.Keys)
+	if con.Indexname != "" {
+		idx, err := c.usingIndex(schema, rel, con.Indexname)
+		if err != nil {
+			return nil, err
+		}
+		keys = nil
+		for _, attnum := range indexConstraintAttnums(idx) {
+			if ci := indexOfAttNum(rel, attnum); ci >= 0 {
+				keys = append(keys, rel.Columns[ci].Name)
+			}
+		}
+	}
+	if con.Contype == nodes.CONSTR_PRIMARY && (c.Version() < PG18 || con.Indexname != "") {
+		for _, key := range keys {
+			out = append(out, primaryKeyNotNullCmd(c.Version(), key, false))
+		}
+	}
+	p.pass = atPassAddIndexConstr
+	return append(out, p), nil
+}
+
+// primaryKeyNotNullCmd is the subcommand that makes a primary key's column
+// not-null: SET NOT NULL at PostgreSQL 17, an unnamed not-null constraint at
+// 18, run in atPassColAttrs.
+func primaryKeyNotNullCmd(v Version, column string, forceRecurse bool) pendingATCmd {
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_SetNotNull), Name: column, Loc: nodes.NoLoc()}
+	if v >= PG18 {
+		cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_AddConstraint), Loc: nodes.NoLoc(), Def: &nodes.Constraint{
+			Contype:        nodes.CONSTR_NOTNULL,
+			Keys:           &nodes.List{Items: []nodes.Node{&nodes.String{Str: column}}},
+			InitiallyValid: true,
+			Loc:            nodes.NoLoc(),
+		}}
+	}
+	return pendingATCmd{pass: atPassColAttrs, cmd: cmd, forceRecurse: forceRecurse}
+}
+
+// primaryKeyNotNulls is PostgreSQL 18's ATPrepAddPrimaryKey, run once the
+// ADD CONSTRAINT pass has transformed every subcommand: each column of a
+// primary key (not one USING INDEX takes) without a not-null constraint
+// gets one, which reaches the children even under ONLY. A column's own
+// constraint must be inheritable and valid, and under ONLY each child must
+// have one already.
+//
+// pg: src/backend/commands/tablecmds.c — ATPrepAddPrimaryKey, verifyNotNullPKCompatible
+func (c *Catalog) primaryKeyNotNulls(rel *Relation, cmds []pendingATCmd, recurse bool) ([]pendingATCmd, error) {
+	if c.Version() < PG18 {
+		return nil, nil
+	}
+	var out []pendingATCmd
+	for _, p := range cmds {
+		con, ok := p.cmd.Def.(*nodes.Constraint)
+		if !ok || nodes.AlterTableType(p.cmd.Subtype) != nodes.AT_AddConstraint || con.Contype != nodes.CONSTR_PRIMARY || con.Indexname != "" {
+			continue
+		}
+		for _, key := range stringListItems(con.Keys) {
+			if nn := c.notNullConstraintOn(rel, key); nn != nil {
+				if err := verifyNotNullPKCompatible(nn, key); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			if !recurse {
+				for _, childOID := range c.findChildRelations(rel.OID) {
+					child := c.relationByOID[childOID]
+					if child == nil {
+						continue
+					}
+					nn := c.notNullConstraintOn(child, key)
+					if nn == nil {
+						return nil, &Error{Code: CodeInternalError,
+							Message: fmt.Sprintf("column %q of table %q is not marked NOT NULL", key, child.Name)}
+					}
+					if err := verifyNotNullPKCompatible(nn, key); err != nil {
+						return nil, err
+					}
+				}
+			}
+			out = append(out, primaryKeyNotNullCmd(PG18, key, true))
+		}
+	}
+	return out, nil
+}
+
+// notNullConstraintOn returns rel's not-null constraint on the column named
+// column, or nil.
+func (c *Catalog) notNullConstraintOn(rel *Relation, column string) *Constraint {
+	idx, ok := rel.colByName[column]
+	if !ok {
+		return nil
+	}
+	return c.findNotNullConstraint(rel, rel.Columns[idx].AttNum)
+}
+
+// verifyNotNullPKCompatible refuses a not-null constraint a primary key
+// cannot rest on: a NO INHERIT or a NOT VALID one.
+//
+// pg: src/backend/commands/tablecmds.c — verifyNotNullPKCompatible
+func verifyNotNullPKCompatible(nn *Constraint, column string) error {
+	if nn.ConNoInherit || !nn.Validated {
+		return &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("cannot create primary key on column %q", column)}
+	}
+	return nil
 }
 
 // pendingATCmd holds an ALTER TABLE subcommand with its execution pass and original order.
@@ -102,6 +244,20 @@ type pendingATCmd struct {
 	cmd             *nodes.AlterTableCmd
 	identityOptions *nodes.List
 	// using is the analyzed USING expression of ALTER COLUMN TYPE.
+	using AnalyzedExpr
+	// forceRecurse makes the subcommand reach the descendants under ONLY
+	// too, as a primary key's not-null constraint does.
+	forceRecurse bool
+	// descendants are the tables an ALTER COLUMN TYPE reaches below the
+	// table it names, each with its USING analyzed against it.
+	descendants []alterTypeTarget
+}
+
+// alterTypeTarget is a descendant an ALTER COLUMN TYPE reaches: the table,
+// the number of its parents inside the tree, and the USING expression
+// analyzed against it.
+type alterTypeTarget struct {
+	inheritor
 	using AnalyzedExpr
 }
 
@@ -327,16 +483,6 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		}
 	}
 
-	// Sort by pass, preserving original order within each pass, except that
-	// a NOT NULL constraint follows the pass's other commands: PostgreSQL 18
-	// queues it there only when it transforms the ADD CONSTRAINT.
-	sort.SliceStable(pending, func(i, j int) bool {
-		if pending[i].pass != pending[j].pass {
-			return pending[i].pass < pending[j].pass
-		}
-		return !notNullConstraintLast(pending[i].cmd) && notNullConstraintLast(pending[j].cmd)
-	})
-
 	// Check for duplicate ALTER TYPE on the same column.
 	// pg: src/backend/commands/tablecmds.c:13197-13203
 	typeChangeCols := make(map[string]bool)
@@ -363,172 +509,225 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 			return err
 		}
 		pending[i].using = using
+		if !recurse {
+			continue
+		}
+		// ATPrepAlterColumnType queues the command for each descendant,
+		// with the USING expression read against that table.
+		for _, inh := range c.findAllInheritors(rel) {
+			using, err := c.prepAlterColumnUsing(inh.rel, inh.rel.Name, p.cmd)
+			if err != nil {
+				return err
+			}
+			pending[i].descendants = append(pending[i].descendants, alterTypeTarget{inh, using})
+		}
 	}
 
 	// A failed subcommand leaves PostgreSQL's ALTER wholly undone. Snapshot
 	// catalog state (preserving pre-existing object pointer identities on
 	// restore) whenever multiple subcommands run or a command recurses to
 	// child relations.
-	needsRollback := len(pending) > 1 || (recurse && len(c.findChildRelations(rel.OID)) > 0) || retypesIdentity(rel, pending) ||
-		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending)
+	needsRollback := len(pending) > 1 || len(c.findChildRelations(rel.OID)) > 0 && (recurse || retypesColumn(pending)) || retypesIdentity(rel, pending) ||
+		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending) || addsPrimaryKey(pending)
 	restore := func() {}
 	if needsRollback {
 		restore = c.snapshotForAlterRollback()
 	}
 
-	// Execute in pass order.
+	// Execute pass by pass, each pass's subcommands in the order they were
+	// queued. Transforming an ADD CONSTRAINT queues it again in the pass
+	// its kind runs in, and a primary key queues its columns' not-null
+	// constraints once every ADD CONSTRAINT is transformed.
+	// pg: src/backend/commands/tablecmds.c — ATRewriteCatalogs, ATParseTransformCmd
+	var queues [atNumPasses][]pendingATCmd
 	for _, p := range pending {
-		subtype := nodes.AlterTableType(p.cmd.Subtype)
-		beforeCons := len(c.consByRel[rel.OID])
-		dropNotNull := false
-		dropColWasNotNull := false
-		if subtype == nodes.AT_DropConstraint {
-			for _, con := range c.consByRel[rel.OID] {
-				if con.Name == p.cmd.Name && con.Type == ConstraintNotNull {
-					dropNotNull = true
+		queues[p.pass] = append(queues[p.pass], p)
+	}
+	for pass := range atNumPasses {
+		for i := 0; i < len(queues[pass]); i++ {
+			p := queues[pass][i]
+			if pass == atPassAddConstr && nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AddConstraint {
+				queued, err := c.transformAddConstraint(schema, rel, p, recurse)
+				if err != nil {
+					restore()
+					return err
+				}
+				for _, q := range queued {
+					queues[q.pass] = append(queues[q.pass], q)
+				}
+				continue
+			}
+			if err := c.runAlterTableCmd(schema, rel, relName, p, recurse || p.forceRecurse); err != nil {
+				restore()
+				return err
+			}
+		}
+		if pass == atPassAddConstr {
+			notNulls, err := c.primaryKeyNotNulls(rel, queues[pass], recurse)
+			if err != nil {
+				restore()
+				return err
+			}
+			queues[atPassColAttrs] = append(queues[atPassColAttrs], notNulls...)
+		}
+	}
+	return nil
+}
+
+// runAlterTableCmd runs one subcommand of an ALTER TABLE on rel, and passes
+// it on to the descendants it reaches.
+func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string, p pendingATCmd, recurse bool) error {
+	subtype := nodes.AlterTableType(p.cmd.Subtype)
+	beforeCons := len(c.consByRel[rel.OID])
+	dropNotNull := false
+	dropColWasNotNull := false
+	if subtype == nodes.AT_DropConstraint {
+		for _, con := range c.consByRel[rel.OID] {
+			if con.Name == p.cmd.Name && con.Type == ConstraintNotNull {
+				dropNotNull = true
+				break
+			}
+		}
+	} else if subtype == nodes.AT_DropColumn {
+		if ci, ok := rel.colByName[p.cmd.Name]; ok && rel.Columns[ci].NotNull && !c.isNotNullNoInherit(rel, rel.Columns[ci].AttNum) {
+			dropColWasNotNull = true
+		}
+	}
+	if subtype == nodes.AT_AlterColumnType {
+		return c.alterColumnTypeTree(schema, rel, relName, p, recurse)
+	}
+	if err := c.execAlterTableCmd(schema, rel, relName, p.cmd, p.identityOptions, p.using, recurse, false); err != nil {
+		return err
+	}
+	if recurse && shouldRecurse(subtype) {
+		if subtype == nodes.AT_AddConstraint && rel.RelKind == 'p' && len(c.consByRel[rel.OID]) > beforeCons {
+			// A partitioned table's new key, unique or exclusion
+			// constraint, or foreign key, reaches each partition as
+			// DefineIndex and addFkRecurseReferencing take it there.
+			var parentIdx *Index
+			var parentFK *Constraint
+			for _, parentCon := range c.consByRel[rel.OID][beforeCons:] {
+				if parentCon.IndexOID != 0 && parentCon.Type != ConstraintFK {
+					parentIdx = c.indexes[parentCon.IndexOID]
+					break
+				}
+				if parentCon.Type == ConstraintFK {
+					parentFK = parentCon
 					break
 				}
 			}
-		} else if subtype == nodes.AT_DropColumn {
-			if ci, ok := rel.colByName[p.cmd.Name]; ok && rel.Columns[ci].NotNull && !c.isNotNullNoInherit(rel, rel.Columns[ci].AttNum) {
-				dropColWasNotNull = true
-			}
-		}
-		if err := c.execAlterTableCmd(schema, rel, relName, p.cmd, p.identityOptions, p.using, recurse, false); err != nil {
-			restore()
-			return err
-		}
-		if recurse && shouldRecurse(subtype) {
-			if subtype == nodes.AT_AddConstraint && rel.RelKind == 'p' && len(c.consByRel[rel.OID]) > beforeCons {
-				// A partitioned table's new key, unique or exclusion
-				// constraint, or foreign key, reaches each partition as
-				// DefineIndex and addFkRecurseReferencing take it there.
-				var parentIdx *Index
-				var parentFK *Constraint
-				for _, parentCon := range c.consByRel[rel.OID][beforeCons:] {
-					if parentCon.IndexOID != 0 && parentCon.Type != ConstraintFK {
-						parentIdx = c.indexes[parentCon.IndexOID]
-						break
-					}
-					if parentCon.Type == ConstraintFK {
-						parentFK = parentCon
-						break
-					}
-				}
-				if parentIdx != nil || parentFK != nil {
-					for _, childOID := range c.findPartitionChildRelations(rel.OID) {
-						child := c.relationByOID[childOID]
-						if child == nil {
-							continue
-						}
-						var err error
-						if parentIdx != nil {
-							err = c.ensurePartitionIndex(rel, parentIdx, child, false)
-						} else {
-							err = c.cloneForeignKeyToPartition(rel, parentFK, child)
-						}
-						if err != nil {
-							restore()
-							return err
-						}
-					}
-					continue
-				}
-			}
-			if subtype == nodes.AT_DropConstraint && (rel.RelKind == 'p' || dropNotNull) {
-				// atDropConstraint already follows ConParentID links for partition
-				// constraints and propagates NOT NULL drops to descendants by column.
-				continue
-			}
-			if (subtype == nodes.AT_SetNotNull || subtype == nodes.AT_DropNotNull) && c.Version() >= PG18 {
-				// PG 18 SET/DROP NOT NULL propagates through setNotNullTree /
-				// dropNotNullConstraintTree with ConIsLocal and ConInhCount tracking.
-				continue
-			}
-			if con, ok := p.cmd.Def.(*nodes.Constraint); ok && subtype == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_NOTNULL {
-				// atAddNotNullConstraint passed it on.
-				continue
-			}
-			if subtype == nodes.AT_DropColumn {
-				cascade := p.cmd.Behavior == int(nodes.DROP_CASCADE)
-				for _, childOID := range c.findChildRelations(rel.OID) {
-					childRel := c.relationByOID[childOID]
-					if childRel == nil {
+			if parentIdx != nil || parentFK != nil {
+				for _, childOID := range c.findPartitionChildRelations(rel.OID) {
+					child := c.relationByOID[childOID]
+					if child == nil {
 						continue
 					}
-					if err := c.atDropColumnWithParentNotNull(childRel.Schema, childRel, p.cmd.Name, cascade, p.cmd.Missing_ok, true, dropColWasNotNull); err != nil {
-						restore()
-						return err
+					var err error
+					if parentIdx != nil {
+						err = c.ensurePartitionIndex(rel, parentIdx, child, false)
+					} else {
+						err = c.cloneForeignKeyToPartition(rel, parentFK, child)
 					}
-				}
-				continue
-			}
-			// Each child runs the command and passes it on to its own
-			// children, as PostgreSQL's recursion reaches every descendant.
-			// SET and DROP NOT NULL change a table the same way however often
-			// they reach it, so each table runs them once.
-			visited := make(map[uint32]bool)
-			var recurseFrom func(parent *Relation, parentBeforeCons int) error
-			recurseFrom = func(parent *Relation, parentBeforeCons int) error {
-				for _, childOID := range c.findChildRelations(parent.OID) {
-					childRel := c.relationByOID[childOID]
-					if childRel == nil {
-						continue
-					}
-					if subtype == nodes.AT_SetNotNull || subtype == nodes.AT_DropNotNull {
-						if visited[childOID] {
-							continue
-						}
-						visited[childOID] = true
-					}
-					childBeforeCons := len(c.consByRel[childRel.OID])
-					hadIt := c.relationHasCommandTarget(childRel, p.cmd)
-					if err := c.execAlterTableCmd(childRel.Schema, childRel, childRel.Name, p.cmd, p.identityOptions, p.using, recurse, true); err != nil {
-						return err
-					}
-					if subtype == nodes.AT_AddConstraint && parent.RelKind == 'p' && childRel.PartitionOf == parent.OID &&
-						len(c.consByRel[parent.OID]) > parentBeforeCons && len(c.consByRel[childRel.OID]) > childBeforeCons {
-						parentCon := c.consByRel[parent.OID][len(c.consByRel[parent.OID])-1]
-						childCon := c.consByRel[childRel.OID][len(c.consByRel[childRel.OID])-1]
-						childCon.ConParentID = parentCon.OID
-					}
-					// A child that merged an added column or CHECK with its own,
-					// or kept or never had a dropped CHECK, does not pass the
-					// command on.
-					hasIt := c.relationHasCommandTarget(childRel, p.cmd)
-					if (subtype == nodes.AT_AddColumn || subtype == nodes.AT_AddConstraint) && hadIt || subtype == nodes.AT_DropConstraint && (hasIt || !hadIt) {
-						continue
-					}
-					if err := recurseFrom(childRel, childBeforeCons); err != nil {
+					if err != nil {
 						return err
 					}
 				}
 				return nil
 			}
-			// A NO INHERIT CHECK reaches no child; an unnamed one reaches each
-			// under the name the parent's took, so shared descendants merge it.
-			if con, ok := p.cmd.Def.(*nodes.Constraint); ok && subtype == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_CHECK {
-				if con.IsNoInherit {
+		}
+		if subtype == nodes.AT_DropConstraint && (rel.RelKind == 'p' || dropNotNull) {
+			// atDropConstraint already follows ConParentID links for partition
+			// constraints and propagates NOT NULL drops to descendants by column.
+			return nil
+		}
+		if (subtype == nodes.AT_SetNotNull || subtype == nodes.AT_DropNotNull) && c.Version() >= PG18 {
+			// PG 18 SET/DROP NOT NULL propagates through setNotNullTree /
+			// dropNotNullConstraintTree with ConIsLocal and ConInhCount tracking.
+			return nil
+		}
+		if con, ok := p.cmd.Def.(*nodes.Constraint); ok && subtype == nodes.AT_AddConstraint && con.Contype != nodes.CONSTR_CHECK {
+			// atAddNotNullConstraint passed a not-null constraint on. A key,
+			// unique or exclusion constraint reaches only partitions
+			// (DefineIndex), and so does a foreign key
+			// (addFkRecurseReferencing): an inheritance child takes none.
+			return nil
+		}
+		if subtype == nodes.AT_DropColumn {
+			cascade := p.cmd.Behavior == int(nodes.DROP_CASCADE)
+			for _, childOID := range c.findChildRelations(rel.OID) {
+				childRel := c.relationByOID[childOID]
+				if childRel == nil {
 					continue
 				}
-				if con.Conname == "" && len(c.consByRel[rel.OID]) > beforeCons {
-					named := *con
-					named.Conname = c.consByRel[rel.OID][len(c.consByRel[rel.OID])-1].Name
-					cmd := *p.cmd
-					cmd.Def = &named
-					p.cmd = &cmd
+				if err := c.atDropColumnWithParentNotNull(childRel.Schema, childRel, p.cmd.Name, cascade, p.cmd.Missing_ok, true, dropColWasNotNull); err != nil {
+					return err
 				}
 			}
-			if subtype == nodes.AT_AddColumn {
-				p.cmd = c.nameInlineChecks(rel, beforeCons, p.cmd)
+			return nil
+		}
+		// Each child runs the command and passes it on to its own
+		// children, as PostgreSQL's recursion reaches every descendant.
+		// SET and DROP NOT NULL change a table the same way however often
+		// they reach it, so each table runs them once.
+		visited := make(map[uint32]bool)
+		var recurseFrom func(parent *Relation, parentBeforeCons int) error
+		recurseFrom = func(parent *Relation, parentBeforeCons int) error {
+			for _, childOID := range c.findChildRelations(parent.OID) {
+				childRel := c.relationByOID[childOID]
+				if childRel == nil {
+					continue
+				}
+				if subtype == nodes.AT_SetNotNull || subtype == nodes.AT_DropNotNull {
+					if visited[childOID] {
+						continue
+					}
+					visited[childOID] = true
+				}
+				childBeforeCons := len(c.consByRel[childRel.OID])
+				hadIt := c.relationHasCommandTarget(childRel, p.cmd)
+				if err := c.execAlterTableCmd(childRel.Schema, childRel, childRel.Name, p.cmd, p.identityOptions, p.using, recurse, true); err != nil {
+					return err
+				}
+				if subtype == nodes.AT_AddConstraint && parent.RelKind == 'p' && childRel.PartitionOf == parent.OID &&
+					len(c.consByRel[parent.OID]) > parentBeforeCons && len(c.consByRel[childRel.OID]) > childBeforeCons {
+					parentCon := c.consByRel[parent.OID][len(c.consByRel[parent.OID])-1]
+					childCon := c.consByRel[childRel.OID][len(c.consByRel[childRel.OID])-1]
+					childCon.ConParentID = parentCon.OID
+				}
+				// A child that merged an added column or CHECK with its own,
+				// or kept or never had a dropped CHECK, does not pass the
+				// command on.
+				hasIt := c.relationHasCommandTarget(childRel, p.cmd)
+				if (subtype == nodes.AT_AddColumn || subtype == nodes.AT_AddConstraint) && hadIt || subtype == nodes.AT_DropConstraint && (hasIt || !hadIt) {
+					continue
+				}
+				if err := recurseFrom(childRel, childBeforeCons); err != nil {
+					return err
+				}
 			}
-			if err := recurseFrom(rel, beforeCons); err != nil {
-				restore()
-				return err
+			return nil
+		}
+		// A NO INHERIT CHECK reaches no child; an unnamed one reaches each
+		// under the name the parent's took, so shared descendants merge it.
+		if con, ok := p.cmd.Def.(*nodes.Constraint); ok && subtype == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_CHECK {
+			if con.IsNoInherit {
+				return nil
+			}
+			if con.Conname == "" && len(c.consByRel[rel.OID]) > beforeCons {
+				named := *con
+				named.Conname = c.consByRel[rel.OID][len(c.consByRel[rel.OID])-1].Name
+				cmd := *p.cmd
+				cmd.Def = &named
+				p.cmd = &cmd
 			}
 		}
+		if subtype == nodes.AT_AddColumn {
+			p.cmd = c.nameInlineChecks(rel, beforeCons, p.cmd)
+		}
+		if err := recurseFrom(rel, beforeCons); err != nil {
+			return err
+		}
 	}
-
 	return nil
 }
 
@@ -1278,6 +1477,23 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if c.Version() >= PG18 && !recursing {
 			return c.setNotNullTree(rel, atc.Name, recurse, false)
 		}
+		if !recurse && !recursing && rel.RelKind == 'p' {
+			// ONLY on a partitioned table checks that every partition's
+			// column is NOT NULL already, unless the table's is.
+			// pg: src/backend/commands/tablecmds.c (REL_17_12) — ATPrepSetNotNull, ATExecCheckNotNull
+			if idx, ok := rel.colByName[atc.Name]; ok && !rel.Columns[idx].NotNull {
+				for _, inh := range c.findAllInheritors(rel) {
+					ci, ok := inh.rel.colByName[atc.Name]
+					if !ok {
+						return &Error{Code: CodeUndefinedColumn,
+							Message: fmt.Sprintf("column %q of relation %q does not exist", atc.Name, inh.rel.Name)}
+					}
+					if !inh.rel.Columns[ci].NotNull {
+						return &Error{Code: CodeInvalidTableDefinition, Message: "constraint must be added to child tables too"}
+					}
+				}
+			}
+		}
 		return c.atSetNotNull(rel, atc.Name)
 
 	case nodes.AT_DropColumn:
@@ -1333,6 +1549,28 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				return nil
 			}
 			return c.atAddNotNullConstraint(rel, con, recurse, false)
+		}
+		if con.Contype == nodes.CONSTR_FOREIGN && rel.RelKind == 'p' && !recursing {
+			// pg: src/backend/commands/tablecmds.c:10750 (REL_18_7) — ATAddForeignKeyConstraint
+			if con.Conname != "" {
+				if err := c.checkExplicitConstraintNameFree(rel.OID, con.Conname); err != nil {
+					return err
+				}
+			}
+			if con.Pktable != nil {
+				if _, _, err := c.findRelation(con.Pktable.Schemaname, con.Pktable.Relname); err != nil {
+					return err
+				}
+			}
+			if !recurse {
+				return &Error{Code: CodeWrongObjectType,
+					Message: fmt.Sprintf("cannot use ONLY for foreign key on partitioned table %q referencing relation %q", rel.Name, con.Pktable.Relname)}
+			}
+			// pg: src/backend/commands/tablecmds.c:10286 (REL_17_12) — ATAddForeignKeyConstraint
+			if c.Version() < PG18 && con.SkipValidation && !con.InitiallyValid {
+				return &Error{Code: CodeWrongObjectType,
+					Message: fmt.Sprintf("cannot add NOT VALID foreign key on partitioned table %q referencing relation %q", rel.Name, con.Pktable.Relname)}
+			}
 		}
 		cdef, valid := convertConstraintNode(con)
 		if !valid {
@@ -1969,7 +2207,7 @@ func (c *Catalog) ExecRenameStmt(stmt *nodes.RenameStmt) error {
 		if stmt.RelationType == nodes.OBJECT_FOREIGN_TABLE && rel.RelKind != 'f' {
 			return errWrongObjectType(relName, "a foreign table")
 		}
-		return c.atRenameColumn(rel, stmt.Subname, stmt.Newname)
+		return c.renameColumnTree(rel, stmt.Subname, stmt.Newname, alterTableRecurse(stmt.Relation))
 
 	default:
 		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("unsupported RENAME type %d", stmt.RenameType)}
@@ -3096,6 +3334,52 @@ func (c *Catalog) atDropConstraint(schema *Schema, rel *Relation, conName string
 	}
 }
 
+// renameColumnTree renames a table's column, and with recurse the column of
+// every descendant first, as renameatt_internal does: a typed table's column
+// is refused, ONLY refuses a table with children, and a column is refused
+// when it is inherited from a parent outside the tree being renamed. Every
+// check runs before any table changes.
+//
+// pg: src/backend/commands/tablecmds.c — renameatt_check, renameatt_internal
+func (c *Catalog) renameColumnTree(rel *Relation, oldName, newName string, recurse bool) error {
+	if rel.OfTypeOID != 0 {
+		return &Error{Code: CodeWrongObjectType, Message: "cannot rename column of typed table"}
+	}
+	type target struct {
+		rel             *Relation
+		expectedParents int
+	}
+	var targets []target
+	if recurse {
+		for _, inh := range c.findAllInheritors(rel) {
+			targets = append(targets, target{inh.rel, inh.numParents})
+		}
+	} else if len(c.findChildRelations(rel.OID)) > 0 {
+		return &Error{Code: CodeInvalidTableDefinition,
+			Message: fmt.Sprintf("inherited column %q must be renamed in child tables too", oldName)}
+	}
+	targets = append(targets, target{rel, 0})
+	for _, t := range targets {
+		idx, exists := t.rel.colByName[oldName]
+		if !exists {
+			return errUndefinedColumn(oldName)
+		}
+		if int(t.rel.Columns[idx].InhCount) > t.expectedParents {
+			return &Error{Code: CodeInvalidTableDefinition,
+				Message: fmt.Sprintf("cannot rename inherited column %q", oldName)}
+		}
+		if _, dup := t.rel.colByName[newName]; dup {
+			return errColumnAlreadyExists(newName, t.rel.Name)
+		}
+	}
+	for _, t := range targets {
+		if err := c.atRenameColumn(t.rel, oldName, newName); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (c *Catalog) atRenameColumn(rel *Relation, oldName, newName string) error {
 	idx, exists := rel.colByName[oldName]
 	if !exists {
@@ -3577,6 +3861,68 @@ func (c *Catalog) prepAlterColumnUsing(rel *Relation, relName string, atc *nodes
 		return nil, errWrongObjectType(relName, "a table")
 	}
 	return c.analyzeAlterColumnTransform(cd.RawDefault, rel)
+}
+
+// addsPrimaryKey reports whether one of pending adds a primary key, whose
+// columns become not-null in a pass of their own before the key's index
+// is built.
+func addsPrimaryKey(pending []pendingATCmd) bool {
+	return slices.ContainsFunc(pending, func(p pendingATCmd) bool {
+		con, ok := p.cmd.Def.(*nodes.Constraint)
+		return ok && nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_PRIMARY
+	})
+}
+
+// retypesColumn reports whether one of pending is an ALTER COLUMN TYPE.
+func retypesColumn(pending []pendingATCmd) bool {
+	return slices.ContainsFunc(pending, func(p pendingATCmd) bool {
+		return nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AlterColumnType
+	})
+}
+
+// alterColumnTypeTree runs ALTER COLUMN TYPE on rel and the descendants
+// prepared for it, as ATPrepAlterColumnType queues it: a typed table's
+// column and a column rel inherits are refused, ONLY refuses a table with
+// children, and a descendant's column must exist and come from no parent
+// outside the tree.
+//
+// pg: src/backend/commands/tablecmds.c — ATPrepAlterColumnType
+func (c *Catalog) alterColumnTypeTree(schema *Schema, rel *Relation, relName string, p pendingATCmd, recurse bool) error {
+	colName := p.cmd.Name
+	if rel.OfTypeOID != 0 {
+		return &Error{Code: CodeWrongObjectType, Message: "cannot alter column type of typed table"}
+	}
+	if idx, ok := rel.colByName[colName]; ok && rel.Columns[idx].InhCount > 0 {
+		return &Error{Code: CodeInvalidTableDefinition,
+			Message: fmt.Sprintf("cannot alter inherited column %q", colName)}
+	}
+	if err := c.execAlterTableCmd(schema, rel, relName, p.cmd, p.identityOptions, p.using, recurse, false); err != nil {
+		return err
+	}
+	if !recurse {
+		if len(c.findChildRelations(rel.OID)) > 0 {
+			return &Error{Code: CodeInvalidTableDefinition,
+				Message: fmt.Sprintf("type of inherited column %q must be changed in child tables too", colName)}
+		}
+		return nil
+	}
+	for _, d := range p.descendants {
+		idx, ok := d.rel.colByName[colName]
+		if !ok {
+			return &Error{Code: CodeUndefinedColumn,
+				Message: fmt.Sprintf("column %q of relation %q does not exist", colName, d.rel.Name)}
+		}
+		if int(d.rel.Columns[idx].InhCount) > d.numParents {
+			return &Error{Code: CodeInvalidTableDefinition,
+				Message: fmt.Sprintf("cannot alter inherited column %q of relation %q", colName, d.rel.Name)}
+		}
+	}
+	for _, d := range p.descendants {
+		if err := c.execAlterTableCmd(d.rel.Schema, d.rel, d.rel.Name, p.cmd, p.identityOptions, d.using, false, true); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // retypesIdentity reports whether one of pending changes the type of an
@@ -5281,6 +5627,13 @@ func (c *Catalog) transferACLs(objType byte, objOID uint32, oldOwner, newOwner s
 //
 // pg: src/backend/commands/tablecmds.c — ATExecAddInherit
 func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
+	// pg: src/backend/commands/tablecmds.c — ATPrepAddInherit
+	if rel.OfTypeOID != 0 {
+		return &Error{Code: CodeWrongObjectType, Message: "cannot change inheritance of typed table"}
+	}
+	if rel.PartitionOf != 0 {
+		return &Error{Code: CodeWrongObjectType, Message: "cannot change inheritance of a partition"}
+	}
 	if rel.RelKind == 'p' {
 		return &Error{Code: CodeWrongObjectType, Message: "cannot change inheritance of partitioned table"}
 	}
@@ -5288,14 +5641,26 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 	if err != nil {
 		return err
 	}
-	if parent.RelKind != 'r' && parent.RelKind != 'p' {
+	// pg: src/backend/commands/tablecmds.c — ATExecAddInherit
+	if parent.RelKind != 'r' && parent.RelKind != 'p' && parent.RelKind != 'f' {
 		return errWrongObjectType(rv.Relname, "a table")
+	}
+	if parent.RelKind == 'p' {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot inherit from partitioned table %q", rv.Relname)}
+	}
+	if parent.PartitionOf != 0 {
+		return &Error{Code: CodeWrongObjectType, Message: "cannot inherit from a partition"}
 	}
 
 	// Circularity check: an inherited table is already a child of itself,
 	// and a parent that already has this child makes a cycle.
 	if parent.OID == rel.OID || c.isAncestor(parent.OID, rel.OID) {
 		return &Error{Code: CodeDuplicateTable, Message: "circular inheritance not allowed"}
+	}
+	// pg: src/backend/commands/tablecmds.c — CreateInheritance
+	if slices.Contains(rel.InhParents, parent.OID) {
+		return &Error{Code: CodeDuplicateTable,
+			Message: fmt.Sprintf("relation %q would be inherited from more than once", parent.Name)}
 	}
 
 	// Validate the columns and PG 18 NO INHERIT NOT NULL compatibility before mutating rel.
@@ -5380,9 +5745,8 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 //
 // pg: src/backend/commands/tablecmds.c — ATExecDropInherit
 func (c *Catalog) atDropInherit(rel *Relation, rv *nodes.RangeVar) error {
-	// Cannot use on partitions (must DETACH instead).
 	if rel.PartitionOf != 0 {
-		return errInvalidObjectDefinition("cannot drop inheritance from a partition; use DETACH PARTITION instead")
+		return &Error{Code: CodeWrongObjectType, Message: "cannot change inheritance of a partition"}
 	}
 
 	_, parent, err := c.findRelation(rv.Schemaname, rv.Relname)
@@ -5809,6 +6173,46 @@ func (c *Catalog) findChildRelations(parentOID uint32) []uint32 {
 		}
 	}
 	return children
+}
+
+// inheritor is a descendant of a table and the number of its parents that
+// lie in the table's inheritance tree.
+type inheritor struct {
+	rel        *Relation
+	numParents int
+}
+
+// findAllInheritors returns every descendant of rel, partitions and
+// inheritance children alike, breadth first with each table's children in
+// OID order, and for each the number of its parents inside rel's tree.
+//
+// pg: src/backend/catalog/pg_inherits.c — find_all_inheritors
+func (c *Catalog) findAllInheritors(rel *Relation) []inheritor {
+	var out []inheritor
+	pos := map[uint32]int{rel.OID: -1}
+	queue := []uint32{rel.OID}
+	for len(queue) > 0 {
+		parentOID := queue[0]
+		queue = queue[1:]
+		children := c.findChildRelations(parentOID)
+		slices.Sort(children)
+		for _, childOID := range children {
+			if i, seen := pos[childOID]; seen {
+				if i >= 0 {
+					out[i].numParents++
+				}
+				continue
+			}
+			child := c.relationByOID[childOID]
+			if child == nil {
+				continue
+			}
+			pos[childOID] = len(out)
+			out = append(out, inheritor{rel: child, numParents: 1})
+			queue = append(queue, childOID)
+		}
+	}
+	return out
 }
 
 func (c *Catalog) findPartitionChildRelations(parentOID uint32) []uint32 {

@@ -437,8 +437,8 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 						if !ok || len(pair.Items) < 2 {
 							continue
 						}
-						if elem, ok := pair.Items[0].(*nodes.IndexElem); ok && elem.Name != "" {
-							def.Columns = append(def.Columns, elem.Name)
+						if elem, ok := pair.Items[0].(*nodes.IndexElem); ok && exclusionElemColumn(elem) != "" {
+							def.Columns = append(def.Columns, exclusionElemColumn(elem))
 							def.ExclOpClasses = append(def.ExclOpClasses, indexElemOpClass(elem))
 						}
 						if opList, ok := pair.Items[1].(*nodes.List); ok {
@@ -450,8 +450,8 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 				} else {
 					// Flat alternating format (manual construction).
 					for i := 0; i < len(items)-1; i += 2 {
-						if elem, ok := items[i].(*nodes.IndexElem); ok && elem.Name != "" {
-							def.Columns = append(def.Columns, elem.Name)
+						if elem, ok := items[i].(*nodes.IndexElem); ok && exclusionElemColumn(elem) != "" {
+							def.Columns = append(def.Columns, exclusionElemColumn(elem))
 							def.ExclOpClasses = append(def.ExclOpClasses, indexElemOpClass(elem))
 						}
 						if opList, ok := items[i+1].(*nodes.List); ok {
@@ -466,6 +466,23 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 	}
 
 	return def, true
+}
+
+// exclusionElemColumn is the column an exclusion constraint's element
+// names: its column, or a column written as an expression in parentheses,
+// which ComputeIndexAttrs takes as the column; "" for any other expression.
+//
+// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs
+func exclusionElemColumn(elem *nodes.IndexElem) string {
+	if elem.Name != "" {
+		return elem.Name
+	}
+	if ref, ok := elem.Expr.(*nodes.ColumnRef); ok && ref.Fields != nil && len(ref.Fields.Items) == 1 {
+		if s, ok := ref.Fields.Items[0].(*nodes.String); ok {
+			return s.Str
+		}
+	}
+	return ""
 }
 
 func constraintIncludeItems(list *nodes.List) []string {

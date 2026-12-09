@@ -63,6 +63,15 @@ state them: keys that must hold the partition key, the indexes and foreign keys
 partition's column options. They leave out the rows PostgreSQL keeps for a
 foreign key's referenced partitions, which the catalog does not model.
 
+The forms leave out a table's not-null and CHECK constraint names, its
+children and its indexes' columns too. `TestTableConstraintsMatchPostgres`
+(this pin) and `TestTableConstraintsMatchPostgres17` (the default pin) hold
+them the same way, with every constraint's name: `RENAME COLUMN` and `ALTER
+COLUMN TYPE` down an inheritance tree, what `INHERIT` refuses, which
+constraints a parent passes on, the names constraints take and refuse in
+`CREATE TABLE` and `ALTER TABLE`, what `USING INDEX` takes, a parenthesized
+column in `EXCLUDE`, and the order of `ALTER TABLE`'s passes.
+
 ## PG 17 vs PG 18 catalog differences verified
 
 1. **`ALTER DOMAIN ... ADD [CONSTRAINT name] NOT NULL NO INHERIT`**: rejected with `0A000` before domain lookup in PG 18 (PG 17 accepted it on domains).
@@ -78,6 +87,8 @@ foreign key's referenced partitions, which the catalog does not model.
 10. **Temporal keys and foreign keys**: PG 18 takes `PRIMARY KEY` and `UNIQUE (..., col WITHOUT OVERLAPS)` and `FOREIGN KEY (..., PERIOD col) REFERENCES t [(..., PERIOD col)]`, which PG 17 refuses with `42601`. A temporal key needs a range or multirange last column, or a domain over one (`42804`), and another column (`42601`); it is a unique GiST index (`conperiod`, `indisexclusion`), so every column takes its type's default GiST class (`42704`; a scalar one needs btree_gist) that compares for equality (`42704` for point, box, tsvector and the like), and a partition key may not use its last column (`0A000`). `ALTER COLUMN TYPE` builds it again over the new type. A foreign key uses `PERIOD` on both sides or neither, and must when it references a temporal key (`42830`); it references a temporal key whose last column is its period's (`42830`), not a deferrable one (`55000`), takes no action but `NO ACTION` (`0A000`), and its columns' types must match the key's classes (`42804`; a B-tree key gives no overlaps operator, `42704`).
 
 11. **A partition's copy of a foreign key**: a partition takes its parent's foreign key under the parent's name. When the partition has a constraint of that name, PG 18 appends `_1`, `_2`, ... to it, and PG 17 names it from the partition and its columns (`<partition>_<cols>_fkey`). `ATTACH PARTITION` makes an equivalent foreign key of the partition the copy: PG 17 only a valid one, where PG 18 also takes a `NOT VALID` one and validates it, and refuses one whose enforceability differs (`42P17`).
+
+12. **A primary key's not-null constraints and constraint names**: PG 18 gives a new primary key's columns their not-null constraints before it builds the key's index, after the not-null constraints the statement names (`ATPrepAddPrimaryKey`); under `ONLY` each child must have one already (`XX000`, "is not marked NOT NULL"), and a key named like the constraint a column takes is refused (`42710`). PG 17 sets the columns `NOT NULL` in the same pass, and under `ONLY` takes an inheritance parent's key and refuses a partitioned table's when a partition's column is nullable (`42P16`). `CREATE TABLE` stores the CHECK constraints before the not-null ones, so PG 18 refuses a not-null constraint named like a CHECK, or like one an earlier column's took, as `pg_constraint` stores it (`23505`). PG 17 refuses a `NOT VALID` foreign key on a partitioned table (`42809`); PG 18 takes it.
 
 ## Commands
 
