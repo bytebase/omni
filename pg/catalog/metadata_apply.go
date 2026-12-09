@@ -2658,10 +2658,10 @@ func buildUserProcDDL(cat *Catalog, up *UserProc) string {
 		b.WriteString("CREATE OR REPLACE FUNCTION ")
 	}
 	if up.Schema != nil && up.Schema.Name != "" {
-		b.WriteString(quoteWalkThroughIdent(up.Schema.Name))
+		b.WriteString(quoteIdentifier(up.Schema.Name))
 		b.WriteByte('.')
 	}
-	b.WriteString(quoteWalkThroughIdent(up.Name))
+	b.WriteString(quoteIdentifier(up.Name))
 	b.WriteByte('(')
 	// Qualify user types whatever the search path, as pg_get_functiondef does
 	// under the empty search_path a restored definition runs with.
@@ -2683,7 +2683,7 @@ func buildUserProcDDL(cat *Catalog, up *UserProc) string {
 		b.WriteByte('\n')
 	}
 	b.WriteString(" LANGUAGE ")
-	b.WriteString(quoteWalkThroughIdent(up.Language))
+	b.WriteString(quoteIdentifier(up.Language))
 	b.WriteByte('\n')
 	switch up.Volatile {
 	case 'i':
@@ -3101,29 +3101,12 @@ func qualifyWalkThroughAttributeType(cat *Catalog, typeOID uint32, formatted str
 	if schemaName == "" || wtIsSystemSchema(schemaName) {
 		return formatted
 	}
-	prefix := quoteWalkThroughIdent(schemaName) + "."
+	prefix := quoteIdentifier(schemaName) + "."
 	quotedPrefix := `"` + strings.ReplaceAll(schemaName, `"`, `""`) + `".`
 	if strings.HasPrefix(formatted, prefix) || strings.HasPrefix(formatted, quotedPrefix) {
 		return formatted
 	}
 	return prefix + formatted
-}
-
-// quoteWalkThroughIdent mirrors quote_ident: quote when the name needs it,
-// including reserved keywords.
-func quoteWalkThroughIdent(name string) string {
-	simple := name != ""
-	for i, r := range name {
-		if (r >= 'a' && r <= 'z') || r == '_' || (i > 0 && ((r >= '0' && r <= '9') || r == '$')) {
-			continue
-		}
-		simple = false
-		break
-	}
-	if simple && !pgparser.IsReservedKeyword(name) {
-		return name
-	}
-	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }
 
 func wtIsSystemSchema(s string) bool {
@@ -3302,7 +3285,7 @@ func domainToProto(cat *Catalog, name string, d *DomainType) *metadatapb.DomainM
 		NotNull:  d.NotNull,
 	}
 	if ns := domainCollationResolvedNamespace(cat, d); ns != "" {
-		domain.Collation = quoteWalkThroughIdent(ns) + "." + quoteWalkThroughIdent(d.CollationName)
+		domain.Collation = quoteIdentifier(ns) + "." + quoteIdentifier(d.CollationName)
 	}
 	constraints := slices.Clone(d.Constraints)
 	slices.SortFunc(constraints, func(a, b *DomainConstraint) int { return strings.Compare(a.Name, b.Name) })
@@ -5179,7 +5162,7 @@ func qualifyNextvalDefault(cat *Catalog, def string) string {
 	if err != nil || seq == nil || seq.Schema == nil {
 		return def
 	}
-	return prefix + quoteWalkThroughIdent(seq.Schema.Name) + "." + quoteWalkThroughIdent(seq.Name) + suffix
+	return prefix + quoteIdentifier(seq.Schema.Name) + "." + quoteIdentifier(seq.Name) + suffix
 }
 
 func findMaterializedView(sm *metadatapb.SchemaMetadata, name string) *metadatapb.MaterializedViewMetadata {

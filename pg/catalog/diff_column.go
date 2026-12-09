@@ -95,7 +95,7 @@ func nextvalDefaultKey(c *Catalog, def string) string {
 	if !ok || schema == "" {
 		return def
 	}
-	return prefix + quoteWalkThroughIdent(schema) + "." + quoteWalkThroughIdent(name) + suffix
+	return prefix + quoteIdentifier(schema) + "." + quoteIdentifier(name) + suffix
 }
 
 // identityOptionsChanged reports whether a kept identity column's sequence

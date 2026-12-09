@@ -408,10 +408,17 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// ---------------------------------------------------------------
 			if fpmode == nodes.FUNC_PARAM_VARIADIC {
 				varCount++
+				// provariadic is the element type the expanded arguments
+				// take: anyelement for anyarray, anycompatible for
+				// anycompatiblearray.
+				// pg: src/backend/catalog/pg_proc.c — ProcedureCreate
 				switch toid {
-				case ANYARRAYOID, ANYCOMPATIBLEARRAYOID, ANYOID:
-					// These pseudo-types are okay for VARIADIC.
+				case ANYOID:
 					variadicOID = ANYOID
+				case ANYARRAYOID:
+					variadicOID = ANYELEMENTOID
+				case ANYCOMPATIBLEARRAYOID:
+					variadicOID = ANYCOMPATIBLEOID
 				default:
 					bt := c.typeByOID[toid]
 					if bt == nil || bt.Elem == 0 {

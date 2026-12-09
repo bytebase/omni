@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
+	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
 // GetViewDefinition returns the SQL definition of a view,
@@ -1362,12 +1363,17 @@ func (d *deparseCtx) getFuncExpr(f *FuncCallExpr, showImplicit bool) {
 		}
 	}
 
-	// Normal function call.
+	// Normal function call. A call whose last argument is the variadic
+	// array names it VARIADIC, so that it cannot match another function
+	// when it is read back.
 	d.buf.WriteString(d.generateFuncName(f))
 	d.buf.WriteByte('(')
 	for i, arg := range f.Args {
 		if i > 0 {
 			d.buf.WriteString(", ")
+		}
+		if f.FuncVariadic && i == len(f.Args)-1 {
+			d.buf.WriteString("VARIADIC ")
 		}
 		d.getRuleExpr(arg, true)
 	}
@@ -2962,7 +2968,9 @@ func (c *Catalog) formatType(typeOID uint32, typmod int32) string {
 		if t.Category == 'A' && t.Elem != 0 {
 			return c.formatType(t.Elem, -1) + "[]"
 		}
-		// pg: format_type_with_typemod — schema-qualify if not visible
+		// pg: format_type_with_typemod — schema-qualify if not visible, and
+		// quote the name as quote_qualified_identifier does: "MyType",
+		// "user", and "char", which unquoted is character(1).
 		if !c.TypeIsVisible(typeOID) {
 			for _, s := range c.schemaByName {
 				if s.OID == t.Namespace {
@@ -2970,7 +2978,7 @@ func (c *Catalog) formatType(typeOID uint32, typmod int32) string {
 				}
 			}
 		}
-		return t.TypeName
+		return quoteIdentifier(t.TypeName)
 	}
 
 	return fmt.Sprintf("oid(%d)", typeOID)
@@ -3071,7 +3079,12 @@ func trimBufTrailingSpaces(buf *bytes.Buffer) {
 	buf.Truncate(n)
 }
 
-// quoteIdentifier quotes an identifier if needed.
+// quoteIdentifier quotes an identifier unless it starts with a lowercase
+// ASCII letter or an underscore, holds only those and digits, and is no
+// keyword but an unreserved one. The keyword categories are the parser's
+// table, which TestKeywordsMatchKwlist holds to kwlist.h, so a keyword a
+// release reserves (SYSTEM_USER in 16) is quoted as the server quotes it.
+// An empty name stays empty.
 //
 // pg: src/backend/utils/adt/ruleutils.c — quote_identifier
 func quoteIdentifier(name string) string {
@@ -3084,88 +3097,22 @@ func quoteIdentifier(name string) string {
 	return name
 }
 
-// needsQuoting checks if an identifier needs quoting.
+// needsQuoting reports whether quote_identifier quotes name.
 func needsQuoting(name string) bool {
-	if len(name) == 0 {
-		return true
-	}
-	if !isIdentStart(name[0]) {
+	if name == "" || !(name[0] >= 'a' && name[0] <= 'z' || name[0] == '_') {
 		return true
 	}
 	for i := 1; i < len(name); i++ {
-		if !isIdentCont(name[i]) {
+		if c := name[i]; !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_') {
 			return true
 		}
 	}
-	if isReservedWord(name) {
-		return true
-	}
-	for _, c := range name {
-		if c >= 'A' && c <= 'Z' {
-			return true
-		}
-	}
-	return false
+	kw := pgparser.LookupKeyword(name)
+	return kw != nil && kw.Category != pgparser.UnreservedKeyword
 }
 
 func isIdentStart(c byte) bool {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'
-}
-
-func isIdentCont(c byte) bool {
-	return isIdentStart(c) || (c >= '0' && c <= '9') || c == '$'
-}
-
-// isReservedWord checks if an identifier needs quoting per PG's quote_identifier.
-// PG quotes everything that is not UNRESERVED_KEYWORD. This includes
-// RESERVED_KEYWORD, COL_NAME_KEYWORD, and TYPE_FUNC_NAME_KEYWORD.
-//
-// pg: src/include/parser/kwlist.h
-func isReservedWord(name string) bool {
-	switch strings.ToLower(name) {
-	// RESERVED_KEYWORD
-	case "all", "analyse", "analyze", "and", "any", "array", "as", "asc",
-		"asymmetric", "both", "case", "cast", "check", "collate",
-		"column", "constraint", "create", "current_catalog",
-		"current_date", "current_role", "current_time",
-		"current_timestamp", "current_user", "default", "deferrable",
-		"desc", "distinct", "do", "else", "end", "except", "false",
-		"fetch", "for", "foreign", "from", "grant", "group",
-		"having", "in", "initially", "intersect", "into",
-		"lateral", "leading", "limit",
-		"localtime", "localtimestamp", "not", "null",
-		"offset", "on", "only", "or", "order",
-		"placing", "primary", "references", "returning",
-		"select", "session_user", "some", "symmetric",
-		"table", "then", "to", "trailing", "true",
-		"union", "unique", "user", "using", "variadic",
-		"when", "where", "window", "with":
-		return true
-	// COL_NAME_KEYWORD
-	case "between", "bigint", "bit", "boolean", "char", "character",
-		"coalesce", "dec", "decimal", "exists", "extract",
-		"float", "greatest", "grouping", "inout", "int", "integer",
-		"interval", "json",
-		"json_array", "json_arrayagg", "json_exists",
-		"json_object", "json_objectagg", "json_query",
-		"json_scalar", "json_serialize", "json_table", "json_value",
-		"least", "merge_action", "national", "nchar", "none", "normalize", "nullif",
-		"numeric", "out", "overlay", "position", "precision",
-		"real", "row", "setof", "smallint", "substring", "time",
-		"timestamp", "treat", "trim", "values", "varchar",
-		"xmlattributes", "xmlconcat", "xmlelement", "xmlexists",
-		"xmlforest", "xmlnamespaces", "xmlparse", "xmlpi",
-		"xmlroot", "xmlserialize", "xmltable":
-		return true
-	// TYPE_FUNC_NAME_KEYWORD
-	case "authorization", "binary", "collation", "concurrently",
-		"cross", "current_schema", "freeze", "full", "ilike",
-		"inner", "is", "isnull", "join", "left", "like",
-		"natural", "notnull", "outer", "overlaps", "right",
-		"similar", "tablesample", "verbose":
-		return true
-	}
-	return false
 }
 
 // getTableFunc deparses an XMLTABLE(...) FROM clause item.

@@ -3057,11 +3057,12 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		}
 	}
 
-	// Insert coercions for mismatched argument types.
+	// Insert coercions for mismatched argument types, the trailing arguments
+	// of an expanded variadic call included, as make_fn_arguments does.
 	// Skip coercion when the target type is polymorphic — polymorphic types
 	// accept any actual type without coercion.
 	for i := range args {
-		if i < int(proc.NArgs) && argTypes[i] != matchedArgTypes[i] && !isPolymorphic(matchedArgTypes[i]) {
+		if i < len(matchedArgTypes) && argTypes[i] != matchedArgTypes[i] && !isPolymorphic(matchedArgTypes[i]) {
 			if na, ok := args[i].(*NamedArgExprQ); ok {
 				na.Arg, err = ac.catalog.coerceToTargetType(na.Arg, argTypes[i], matchedArgTypes[i], 'i')
 			} else {
@@ -3172,6 +3173,16 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		}
 	}
 
+	// VARIADIC on a function that is not variadic is forgotten.
+	funcVariadic := fc.FuncVariadic && proc.Variadic != 0
+	if !fc.FuncVariadic && argNames == nil {
+		var folded bool
+		if args, folded, err = ac.catalog.foldVariadicArgs(proc, args, argTypes); err != nil {
+			return nil, err
+		}
+		funcVariadic = funcVariadic || folded
+	}
+
 	return &FuncCallExpr{
 		FuncOID:      proc.OID,
 		FuncName:     funcName,
@@ -3179,7 +3190,41 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		ResultTypMod: -1,
 		Collation:    funcColl,
 		Args:         args,
+		FuncVariadic: funcVariadic,
 	}, nil
+}
+
+// foldVariadicArgs gathers the trailing arguments of a variadic call written
+// without VARIADIC into the array its variadic parameter takes, unless the
+// parameter is VARIADIC "any", and reports whether it did. Such a call is
+// then a VARIADIC call, so its text names the array: vf(1, 2) is written
+// vf(VARIADIC ARRAY[1, 2]), as pg_get_viewdef writes it. The elements are
+// the arguments coerced to the element type; a polymorphic one is settled
+// from the arguments as the result type is.
+//
+// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn
+func (c *Catalog) foldVariadicArgs(proc *BuiltinProc, args []AnalyzedExpr, argTypes []uint32) ([]AnalyzedExpr, bool, error) {
+	n := int(proc.NArgs)
+	if proc.Variadic == 0 || proc.Variadic == ANYOID || n == 0 || len(args) < n {
+		return args, false, nil
+	}
+	vargs := slices.Clone(args[n-1:])
+	elem := c.resolvePolymorphicType(proc, argTypes, true, proc.Variadic)
+	for i, arg := range vargs {
+		if typ := arg.exprType(); typ != elem {
+			coerced, err := c.coerceToTargetType(arg, typ, elem, 'i')
+			if err != nil {
+				return nil, false, err
+			}
+			vargs[i] = coerced
+		}
+	}
+	arrayType := c.arrayTypeOf(elem)
+	if arrayType == 0 {
+		return nil, false, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("could not find array type for data type %s", c.formatType(elem, -1))}
+	}
+	folded := append(slices.Clone(args[:n-1]), &ArrayExprQ{ElementType: elem, ArrayType: arrayType, Elements: vargs})
+	return folded, true, nil
 }
 
 // newAggExpr builds the AggExpr of an aggregate call. For WITHIN GROUP, args
@@ -6637,8 +6682,11 @@ func (ac *analyzeCtx) assignSortGroupRef(tle *TargetEntry, tlist []*TargetEntry)
 
 // exprEqual checks if two analyzed expressions are structurally equal.
 // Used for matching ORDER BY/GROUP BY expressions to target list entries.
+// As in equal(), how a coercion was written (its format) does not count.
 //
 // (pgddl helper — PG uses equal() on stripped expression nodes)
+//
+// pg: src/backend/nodes/equalfuncs.c — equal
 func exprEqual(a, b AnalyzedExpr) bool {
 	if a == nil || b == nil {
 		return a == b
@@ -6652,7 +6700,7 @@ func exprEqual(a, b AnalyzedExpr) bool {
 		return ok && va.TypeOID == cb.TypeOID && va.Value == cb.Value && va.IsNull == cb.IsNull
 	case *FuncCallExpr:
 		fb, ok := b.(*FuncCallExpr)
-		if !ok || va.FuncOID != fb.FuncOID || len(va.Args) != len(fb.Args) {
+		if !ok || va.FuncOID != fb.FuncOID || va.FuncVariadic != fb.FuncVariadic || len(va.Args) != len(fb.Args) {
 			return false
 		}
 		for i := range va.Args {
@@ -6661,6 +6709,23 @@ func exprEqual(a, b AnalyzedExpr) bool {
 			}
 		}
 		return true
+	case *ArrayExprQ:
+		ab, ok := b.(*ArrayExprQ)
+		if !ok || va.ArrayType != ab.ArrayType || va.ElementType != ab.ElementType || len(va.Elements) != len(ab.Elements) {
+			return false
+		}
+		for i := range va.Elements {
+			if !exprEqual(va.Elements[i], ab.Elements[i]) {
+				return false
+			}
+		}
+		return true
+	case *RelabelExpr:
+		rb, ok := b.(*RelabelExpr)
+		return ok && va.ResultType == rb.ResultType && va.TypeMod == rb.TypeMod && va.Collation == rb.Collation && exprEqual(va.Arg, rb.Arg)
+	case *CoerceViaIOExpr:
+		cb, ok := b.(*CoerceViaIOExpr)
+		return ok && va.ResultType == cb.ResultType && va.Collation == cb.Collation && exprEqual(va.Arg, cb.Arg)
 	case *OpExpr:
 		ob, ok := b.(*OpExpr)
 		if !ok || va.OpOID != ob.OpOID {

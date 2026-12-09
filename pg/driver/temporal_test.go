@@ -52,8 +52,7 @@ CREATE TABLE public.r (
 // it is, the only kind of unique index GiST builds, and restores the keys
 // and the foreign keys that use PERIOD from the dump and from the SDL
 // definition. The metadata has no field for PERIOD: the definitions write it
-// where the referenced key is a temporal one. The referenced table's name
-// sorts first, as the SDL definition writes foreign keys in their tables.
+// where the referenced key is a temporal one.
 func TestSyncTemporalConstraints(t *testing.T) {
 	for _, r := range []struct {
 		name   string

@@ -109,6 +109,11 @@ func TestGetQuerySpanPredicateColumnsOfFunctionBodies(t *testing.T) {
 		{Name: "probe_for", Definition: "CREATE FUNCTION public.probe_for() RETURNS SETOF int LANGUAGE plpgsql AS $$ BEGIN FOR i IN 1..(SELECT ascii(ssn) FROM t LIMIT 1) LOOP RETURN NEXT i; END LOOP; END; $$"},
 		{Name: "probe_join", Definition: "CREATE FUNCTION public.probe_join(guess text) RETURNS TABLE(id int) LANGUAGE plpgsql AS $$ BEGIN RETURN QUERY SELECT o.id FROM " + unanalyzable + "; END; $$"},
 		{Name: "probe_join_sql", Definition: "CREATE FUNCTION public.probe_join_sql(guess text) RETURNS SETOF int LANGUAGE sql AS $$ SELECT o.id FROM " + unanalyzable + " $$"},
+		// SQL-standard bodies: their statements run as a string body's do.
+		{Name: "probe_atomic", Definition: "CREATE FUNCTION public.probe_atomic(guess text) RETURNS SETOF int LANGUAGE sql BEGIN ATOMIC SELECT id FROM t WHERE ssn = guess; END"},
+		{Name: "probe_atomic_multi", Definition: "CREATE FUNCTION public.probe_atomic_multi() RETURNS int LANGUAGE sql BEGIN ATOMIC UPDATE t SET id = id WHERE ssn = 'guess'; SELECT 1; END"},
+		{Name: "probe_return", Definition: "CREATE FUNCTION public.probe_return() RETURNS boolean LANGUAGE sql RETURN EXISTS (SELECT 1 FROM t WHERE ssn = 'guess')"},
+		{Name: "probe_stand_in_atomic", Definition: "CREATE FUNCTION public.probe_stand_in_atomic(x text) RETURNS SETOF missing_tbl LANGUAGE sql BEGIN ATOMIC SELECT * FROM t WHERE ssn = x; END"},
 	}
 	testCases := []struct {
 		statement string
@@ -145,6 +150,10 @@ func TestGetQuerySpanPredicateColumnsOfFunctionBodies(t *testing.T) {
 		{"SELECT * FROM probe_table() p CROSS JOIN unknown_rows() u", []string{"t.ssn"}},
 		{"SELECT count(*) AS c FROM probe_join('guess')", []string{"o.id", "t.id", "t.ssn"}},
 		{"SELECT count(*) AS c FROM probe_join_sql('guess')", []string{"o.id", "t.id", "t.ssn"}},
+		{"SELECT count(*) AS c FROM probe_atomic('guess')", []string{"t.ssn"}},
+		{"SELECT probe_atomic_multi() AS x", []string{"t.ssn"}},
+		{"SELECT probe_return() AS x", []string{"t.ssn"}},
+		{"SELECT count(*) AS c FROM probe_stand_in_atomic('guess')", []string{"t.ssn"}},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.statement, func(t *testing.T) {

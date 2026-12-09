@@ -2367,3 +2367,50 @@ func TestExtractSequenceNameFromNextval(t *testing.T) {
 		})
 	}
 }
+
+// TestDatabaseDefinitionSDLOrdersTablesByForeignKeys holds the order SDL
+// writes tables in: each after the tables its foreign keys reference, from
+// any schema, and otherwise the snapshot's. pg/driver's
+// TestSDLRestoresForeignKeys restores such an order on every release. A
+// cycle of references cannot be ordered; its tables come as the walk from
+// the first of them reaches them.
+func TestDatabaseDefinitionSDLOrdersTablesByForeignKeys(t *testing.T) {
+	table := func(name string, refs ...[2]string) *metadatapb.TableMetadata {
+		tbl := &metadatapb.TableMetadata{Name: name, Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer"}}}
+		for _, ref := range refs {
+			tbl.ForeignKeys = append(tbl.ForeignKeys, &metadatapb.ForeignKeyMetadata{
+				Name: name + "_" + ref[1] + "_fk", Columns: []string{"id"},
+				ReferencedSchema: ref[0], ReferencedTable: ref[1], ReferencedColumns: []string{"id"},
+			})
+		}
+		return tbl
+	}
+	metadata := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{
+		{Name: "app", Tables: []*metadatapb.TableMetadata{
+			table("a_ref", [2]string{"public", "zeta"}),
+			table("b_plain"),
+		}},
+		{Name: "public", Tables: []*metadatapb.TableMetadata{
+			table("alpha", [2]string{"public", "mid"}, [2]string{"public", "zeta"}),
+			table("cycle_a", [2]string{"public", "cycle_b"}),
+			table("cycle_b", [2]string{"public", "cycle_a"}),
+			table("mid", [2]string{"public", "zeta"}),
+			table("self_ref", [2]string{"public", "self_ref"}),
+			table("zeta"),
+		}},
+	}}
+	sdl, err := DatabaseDefinition(metadata, DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	var order []string
+	for _, line := range strings.Split(sdl, "\n") {
+		if name, ok := strings.CutPrefix(line, "CREATE TABLE "); ok {
+			order = append(order, strings.TrimSuffix(name, " ("))
+		}
+	}
+	require.Equal(t, []string{
+		`"public"."zeta"`, `"app"."a_ref"`, `"app"."b_plain"`,
+		`"public"."mid"`, `"public"."alpha"`,
+		`"public"."cycle_b"`, `"public"."cycle_a"`,
+		`"public"."self_ref"`,
+	}, order)
+}

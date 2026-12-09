@@ -10,6 +10,7 @@ import (
 	"time"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/pg/parser"
 	"github.com/stretchr/testify/require"
 )
 
@@ -175,6 +176,27 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 
 	require.Equal(t, "order", QuoteIdentifierIfNeeded("order", true))
 	require.Equal(t, `a""b`, QuoteIdentifierIfNeeded(`a"b`, true))
+}
+
+// TestQuoteIdentifierIfNeededQuotesKeywords holds completion to the keywords
+// quote_identifier quotes, every one but the unreserved: a type_func_name
+// keyword such as left is no table name unquoted (SELECT * FROM left is a
+// syntax error), nor a col_name keyword such as between a function name.
+// pg/catalog's TestQuoteIdentifierMatchesPostgres holds the same rule to the
+// server's quote_ident, and TestKeywordsMatchKwlist the categories to
+// kwlist.h.
+func TestQuoteIdentifierIfNeededQuotesKeywords(t *testing.T) {
+	for _, kw := range parser.Keywords {
+		want := kw.Name
+		if kw.Category != parser.UnreservedKeyword {
+			want = `"` + kw.Name + `"`
+		}
+		require.Equal(t, want, QuoteIdentifierIfNeeded(kw.Name, false), "keyword %s", kw.Name)
+	}
+	require.Equal(t, `"system_user"`, QuoteIdentifierIfNeeded("system_user", false))
+	require.Equal(t, `"left"`, QuoteIdentifierIfNeeded("left", false))
+	require.Equal(t, `"between"`, QuoteIdentifierIfNeeded("between", false))
+	require.Equal(t, "name", QuoteIdentifierIfNeeded("name", false))
 }
 
 func TestCompleteSession_QuotingSequencesAndSearchPath(t *testing.T) {

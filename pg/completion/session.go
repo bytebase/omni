@@ -72,14 +72,23 @@ func CaretInsideDoubleQuotes(sql string, byteOffset int) bool {
 }
 
 // QuoteIdentifierIfNeeded double-quotes a PostgreSQL identifier when it is not
-// a valid lowercase unquoted identifier or collides with a reserved keyword.
-// When caretInQuotes is true, outer delimiters are omitted while embedded
-// double quotes are still doubled.
+// a valid lowercase unquoted identifier or is a keyword other than an
+// unreserved one. quote_identifier quotes the same keywords: a
+// type_func_name keyword such as LEFT is no table or column name unquoted,
+// and a col_name keyword such as BETWEEN no function name, so the inserted
+// name reads back as the name wherever it goes. When caretInQuotes is true,
+// outer delimiters are omitted while embedded double quotes are still
+// doubled.
+//
+// pg: src/backend/utils/adt/ruleutils.c — quote_identifier
 func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	if caretInQuotes {
 		return strings.ReplaceAll(name, `"`, `""`)
 	}
-	if strings.ToLower(name) != name || parser.IsReservedKeyword(strings.ToUpper(name)) || !isValidUnquotedIdentifier(name) {
+	if strings.ToLower(name) != name || !isValidUnquotedIdentifier(name) {
+		return quoteIdent(name)
+	}
+	if kw := parser.LookupKeyword(name); kw != nil && kw.Category != parser.UnreservedKeyword {
 		return quoteIdent(name)
 	}
 	return name
