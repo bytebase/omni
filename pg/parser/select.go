@@ -817,7 +817,7 @@ func (p *Parser) parseOffsetClause(l *selectLimit) error {
 		}
 		fetchValue = signed && (operand.Type == ICONST || operand.Type == FCONST) && p.prev.Loc == operand.Loc
 	default:
-		if offset, err = p.parseFetchFirstCExpr(); err != nil {
+		if offset, err = p.parseCExpr(); err != nil {
 			return err
 		}
 		// The a_expr tail also runs in collect mode, where it offers the
@@ -844,32 +844,6 @@ func (p *Parser) parseOffsetClause(l *selectLimit) error {
 	}
 	l.offset = offset
 	return nil
-}
-
-// parseFetchFirstCExpr parses the c_expr of a select_fetch_first_value.
-// Of the c_expr productions (gram.y:15355) only columnref (ColId
-// indirection), PARAM opt_indirection, '(' a_expr ')' opt_indirection,
-// and select_with_parens indirection take subscripts; a constant, an
-// ARRAY constructor, CASE, or a function call takes none, so
-// ARRAY[1][1] is a syntax error at the second '['. parseCExpr reads the
-// subscripts of all of them but columnref, which omni's a_expr applies as
-// a postfix operator, so a columnref's are applied here.
-func (p *Parser) parseFetchFirstCExpr() (nodes.Node, error) {
-	start := p.pos()
-	n, err := p.parseCExpr()
-	if err != nil || n == nil {
-		return n, err
-	}
-	if _, ok := n.(*nodes.ColumnRef); !ok {
-		return n, nil
-	}
-	for p.cur.Type == '[' {
-		if n, err = p.parseAExprInfix(n, precTypecast); err != nil {
-			return nil, err
-		}
-		setNodeLoc(n, start, p.prev.End)
-	}
-	return n, nil
 }
 
 // parseFetchClause parses the FETCH forms of limit_clause.
@@ -927,7 +901,7 @@ func (p *Parser) parseFetchClause(l *selectLimit) error {
 			}
 			l.count = count
 		default:
-			if count, err = p.parseFetchFirstCExpr(); err != nil {
+			if count, err = p.parseCExpr(); err != nil {
 				return err
 			}
 			if count == nil {

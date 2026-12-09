@@ -18,10 +18,7 @@ func (p *Parser) parseCreatedbStmt(stmtLoc int) (nodes.Node, error) {
 		return nil, err
 	}
 
-	// opt_with: WITH | EMPTY
-	if p.cur.Type == WITH {
-		p.advance()
-	}
+	p.skipOptWith()
 
 	options, err := p.parseCreatedbOptList()
 	if err != nil {
@@ -356,10 +353,8 @@ func (p *Parser) parseDropdbStmt(stmtLoc int) (nodes.Node, error) {
 
 	// Optional: opt_with '(' drop_option_list ')'
 	var options *nodes.List
-	if p.cur.Type == WITH || p.cur.Type == '(' {
-		if p.cur.Type == WITH {
-			p.advance() // consume WITH
-		}
+	if p.isAnyWithStart() || p.cur.Type == '(' {
+		p.skipOptWith()
 		if _, err := p.expect('('); err != nil {
 			return nil, err
 		}

@@ -26,10 +26,7 @@ func (p *Parser) parseCreatedbStmt(stmtLoc int) (nodes.Node, error) {
 		return p.parseRedshiftCreateDatabaseSource(name, stmtLoc)
 	}
 
-	// opt_with: WITH | EMPTY
-	if p.cur.Type == WITH {
-		p.advance()
-	}
+	p.skipOptWith()
 
 	options, err := p.parseCreatedbOptList()
 	if err != nil {
@@ -804,10 +801,8 @@ func (p *Parser) parseDropdbStmt(stmtLoc int) (nodes.Node, error) {
 	case p.cur.Type == FORCE:
 		p.advance()
 		options = appendToList(options, makeDefElem("force", nil))
-	case p.cur.Type == WITH || p.cur.Type == '(':
-		if p.cur.Type == WITH {
-			p.advance() // consume WITH
-		}
+	case p.isAnyWithStart() || p.cur.Type == '(':
+		p.skipOptWith()
 		if _, err := p.expect('('); err != nil {
 			return nil, err
 		}

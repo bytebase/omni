@@ -2090,7 +2090,7 @@ func (p *Parser) parseAlterIdentityColumnOption() (nodes.Node, error) {
 	case RESTART:
 		p.advance()
 		// opt_with NumericOnly: after WITH the number is required.
-		hasWith := p.cur.Type == WITH_LA || p.cur.Type == WITH
+		hasWith := p.isAnyWithStart()
 		if hasWith {
 			p.advance()
 		}

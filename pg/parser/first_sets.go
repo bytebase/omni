@@ -310,6 +310,74 @@ func (p *Parser) isSelectLimitStart() bool {
 	return selectLimitLeadSet[p.cur.Type]
 }
 
+// anyWithLeadTokens is gram.y's any_with: WITH, and WITH_LA, which the
+// lexer makes of a WITH before TIME or ORDINALITY (parser.c base_yylex).
+// opt_with's non-empty forms are the same two tokens, and so is the FIRST
+// set of with_clause (WITH cte_list | WITH_LA cte_list | WITH RECURSIVE
+// cte_list), which takes WITH_LA so that a CTE may be named TIME or
+// ORDINALITY.
+//
+// Grammar reference: any_with (gram.y:11799), opt_with (gram.y:1178) and
+// with_clause (gram.y:13010) at REL_18_7.
+//
+// DO NOT extend this list: WITH_LA is the only token the lexer makes of a
+// WITH.
+var anyWithLeadTokens = []int{WITH, WITH_LA}
+
+var anyWithLeadSet = func() map[int]bool {
+	m := make(map[int]bool, len(anyWithLeadTokens))
+	for _, t := range anyWithLeadTokens {
+		m[t] = true
+	}
+	return m
+}()
+
+// isAnyWithStart reports whether the current token is an any_with, or the
+// WITH of an opt_with: a WITH whatever the lexer made of it.
+//
+// No PG oracle test: WITH is reserved and WITH_LA a lookahead token, so
+// TestAnyWithLeadPredicates checks the predicate against the whole Keywords
+// table and WITH_LA instead.
+func (p *Parser) isAnyWithStart() bool {
+	return anyWithLeadSet[p.cur.Type]
+}
+
+// isWithClauseStart reports whether the current token starts a with_clause.
+// FIRST(with_clause) is any_with's, so it is a thin alias for
+// isAnyWithStart; the name says what the call site decides.
+func (p *Parser) isWithClauseStart() bool {
+	return p.isAnyWithStart()
+}
+
+// subTypeLeadTokens is the FIRST set of sub_type, the quantifier after a
+// subquery_Op in a_expr subquery_Op sub_type select_with_parens and a_expr
+// subquery_Op sub_type '(' a_expr ')'.
+//
+// Grammar reference: sub_type (gram.y:16635 at REL_18_7).
+//
+// DO NOT extend this list without also extending parseSubqueryOp's
+// dispatch in expr.go, and vice versa.
+var subTypeLeadTokens = []int{ANY, SOME, ALL}
+
+var subTypeLeadSet = func() map[int]bool {
+	m := make(map[int]bool, len(subTypeLeadTokens))
+	for _, t := range subTypeLeadTokens {
+		m[t] = true
+	}
+	return m
+}()
+
+// isSubTypeStart reports whether the current token starts a sub_type, where
+// the operand after a subquery_Op (a MathOp, OPERATOR(...), [NOT] LIKE or
+// [NOT] ILIKE) is decided.
+//
+// No PG oracle test: the three tokens are reserved keywords, none of which
+// starts an a_expr, so TestIsSubTypeStartMatchesSlice checks the predicate
+// against the whole Keywords table instead.
+func (p *Parser) isSubTypeStart() bool {
+	return subTypeLeadSet[p.cur.Type]
+}
+
 // isRelationExprStart reports whether the current token starts a
 // relation_expr: ONLY, which leads extended_relation_expr's ONLY forms, or the
 // ColId that starts qualified_name. vacuum_relation_list asks it, where

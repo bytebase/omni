@@ -2192,7 +2192,7 @@ func (p *Parser) parseCreateRoleStmt() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.parseGrantOptWith()
+	p.skipOptWith()
 	options, err := p.parseOptRoleList(true)
 	if err != nil {
 		return nil, err
@@ -2208,7 +2208,7 @@ func (p *Parser) parseCreateUserStmt() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.parseGrantOptWith()
+	p.skipOptWith()
 	options, err := p.parseOptRoleList(true)
 	if err != nil {
 		return nil, err
@@ -2230,8 +2230,8 @@ func (p *Parser) parseCreateGroupStmt() (nodes.Node, error) {
 	//
 	// The commas belong to that WITH block, so a statement with no WITH has
 	// none of them.
-	with := p.cur.Type == WITH
-	p.parseGrantOptWith()
+	with := p.isAnyWithStart()
+	p.skipOptWith()
 	savedInCreateGroup := p.inCreateGroup
 	// The whole WITH block keeps CREATE GROUP's context, repeated lists included.
 	p.inCreateGroup = with
@@ -2291,12 +2291,6 @@ func (p *Parser) parseRedshiftUserSpec() (*nodes.RoleSpec, error) {
 		Rolename: name,
 		Loc:      nodes.Loc{Start: loc, End: p.prev.End},
 	}, nil
-}
-
-func (p *Parser) parseGrantOptWith() {
-	if p.cur.Type == WITH {
-		p.advance()
-	}
 }
 
 func (p *Parser) parseOptRoleList(isCreate bool) (*nodes.List, error) {
@@ -2523,7 +2517,7 @@ func (p *Parser) parseAlterRoleStmt() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.parseGrantOptWith()
+	p.skipOptWith()
 	// OWNER TO is an alterRole production; r_ALTER_USER's options have RENAME TO
 	// and no OWNER.
 	if p.cur.Type == RENAME || (!isUser && p.cur.Type == OWNER) {

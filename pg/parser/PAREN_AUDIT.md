@@ -82,10 +82,10 @@ All previously attention-listed sites are resolved (Phase 1 BATCH 1 §§1.1–1.
 | expr.go:831 | firstTokenPastParens | select_with_parens / expr_list / a_expr | yes | T3+T8 | yes | high | 2026-10-14: lookaheadParenContentIsSubquery's single-element probe; keeps the last run of '(' it walked. Tests: paren_in_expr_test.go, nested_paren_test.go TestNestedParensStayLinear. |
 | expr.go:1695 | parseParenExprOrRow | select_with_parens / a_expr / implicit_row | yes | T3+T8 | yes | high | P1: expression parens now accept parenthesized set-op subqueries without misclassifying scalar-subquery arithmetic. |
 | expr.go:2053 | parseInExpr | in_expr | yes | T3+T8 | yes | high | §1.1 landed, refreshed P1: fast-path T8 plus shared lookaheadParenContentIsSubquery scanner for the `IN ((...))` ambiguous case. Tests: paren_in_expr_test.go TestParenInExprDispatch (20 scenarios) + AST-shape tests. |
+| expr.go:1147 | parseSubqueryOp | select_with_parens / a_expr | yes | T3+T8 | yes | high | 2026-12-09: after ANY/SOME/ALL, the same dispatch as parseInExpr: T8 fast path, then lookaheadParenContentIsSubquery for `ANY ((...))`, so `ANY ((SELECT 1))` is a sub-SELECT as in PostgreSQL. Tests: compat.tsv suite:subquery-op, subquery_op_test.go. |
 | expr.go:2112 | parseSubqueryExprList | IN_SUBLINK | no | none | yes | med | After IN; unconditional |
 | expr.go:2404 | parseSVFWithOptionalPrecision | sql_value_function | no | T1 | yes | med | Optional precision; T1 peek sufficient |
-| expr.go:2452 | parseColumnRefOrFuncCall | func_application | no | T1 | yes | med | After column ID; '(' always func_call |
-| expr.go:2494 | parseColumnRefOrFuncCall | func_application | no | T1 | yes | med | After schema.attr; '(' always func_call |
+| expr.go:2452 | parseColumnRefOrFuncCall | func_application | no | T1 | yes | med | After ColId and its indirection (shared by columnref and func_name); '(' always func_call, after check_func_name |
 | expr.go:2577 | parseFuncApplication | func_application | no | none | yes | low | After '('; check for empty/*/DISTINCT/ALL |
 | expr.go:2797 | parseArraySubscript | array_subscript | no | none | yes | low | Inside brackets; array subscript/slice |
 

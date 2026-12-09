@@ -120,8 +120,9 @@ func (p *Parser) aExprInfixPrec() int {
 		return precCollate
 	case TYPECAST:
 		return precTypecast
-	case '[':
-		return precTypecast // subscript binds same as typecast
+	case '[', '.':
+		// SUPER navigation after any operand (parseRedshiftNavigation).
+		return precTypecast
 	default:
 		return precNone
 	}
@@ -379,11 +380,12 @@ func (p *Parser) parseAExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 		p.advance()
 		return &nodes.NullTest{Arg: left, Nulltesttype: nodes.IS_NOT_NULL}, nil
 
-	// --- Comparison operators ---
-	case '<', '>', '=':
-		tok := p.advance()
-		opStr := string(rune(tok.Type))
-		if p.cur.Type == ANY || p.cur.Type == SOME || p.cur.Type == ALL {
+	// --- MathOp: comparison and arithmetic operators ---
+	case '<', '>', '=', LESS_EQUALS, GREATER_EQUALS, NOT_EQUALS, '+', '-', '*', '/', '%', '^':
+		opStr := mathOpName(p.advance().Type)
+		// a_expr subquery_Op sub_type ...: subquery_Op takes every MathOp
+		// (gram.y:16671 subquery_Op: all_Op, all_Op: Op | MathOp).
+		if p.isSubTypeStart() {
 			opName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: opStr}}}
 			return p.parseSubqueryOp(left, opName)
 		}
@@ -395,48 +397,6 @@ func (p *Parser) parseAExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 			return nil, p.syntaxErrorAtCur()
 		}
 		return makeSimpleAExpr(nodes.AEXPR_OP, opStr, left, right), nil
-	case LESS_EQUALS:
-		p.advance()
-		if p.cur.Type == ANY || p.cur.Type == SOME || p.cur.Type == ALL {
-			opName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: "<="}}}
-			return p.parseSubqueryOp(left, opName)
-		}
-		right, err := p.parseAExpr(prec + 1)
-		if err != nil {
-			return nil, err
-		}
-		if right == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return makeSimpleAExpr(nodes.AEXPR_OP, "<=", left, right), nil
-	case GREATER_EQUALS:
-		p.advance()
-		if p.cur.Type == ANY || p.cur.Type == SOME || p.cur.Type == ALL {
-			opName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: ">="}}}
-			return p.parseSubqueryOp(left, opName)
-		}
-		right, err := p.parseAExpr(prec + 1)
-		if err != nil {
-			return nil, err
-		}
-		if right == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return makeSimpleAExpr(nodes.AEXPR_OP, ">=", left, right), nil
-	case NOT_EQUALS:
-		p.advance()
-		if p.cur.Type == ANY || p.cur.Type == SOME || p.cur.Type == ALL {
-			opName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: "<>"}}}
-			return p.parseSubqueryOp(left, opName)
-		}
-		right, err := p.parseAExpr(prec + 1)
-		if err != nil {
-			return nil, err
-		}
-		if right == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return makeSimpleAExpr(nodes.AEXPR_OP, "<>", left, right), nil
 
 	// --- BETWEEN, IN, LIKE, ILIKE, SIMILAR ---
 	case BETWEEN:
@@ -472,7 +432,7 @@ func (p *Parser) parseAExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 		tok := p.advance()
 		opName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: tok.Str}}}
 		// Check for subquery_Op sub_type pattern: expr Op ANY/ALL/SOME (subquery_or_expr)
-		if p.cur.Type == ANY || p.cur.Type == SOME || p.cur.Type == ALL {
+		if p.isSubTypeStart() {
 			return p.parseSubqueryOp(left, opName)
 		}
 		right, err := p.parseAExpr(prec + 1)
@@ -498,7 +458,7 @@ func (p *Parser) parseAExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 			return nil, err
 		}
 		// Check for subquery_Op sub_type
-		if p.cur.Type == ANY || p.cur.Type == SOME || p.cur.Type == ALL {
+		if p.isSubTypeStart() {
 			return p.parseSubqueryOp(left, opName)
 		}
 		right, err := p.parseAExpr(prec + 1)
@@ -509,44 +469,6 @@ func (p *Parser) parseAExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 			return nil, p.syntaxErrorAtCur()
 		}
 		return &nodes.A_Expr{Kind: nodes.AEXPR_OP, Name: opName, Lexpr: left, Rexpr: right}, nil
-
-	// --- Arithmetic ---
-	case '+', '-':
-		tok := p.advance()
-		opStr := string(rune(tok.Type))
-		// Check for subquery_Op sub_type
-		if p.cur.Type == ANY || p.cur.Type == SOME || p.cur.Type == ALL {
-			opName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: opStr}}}
-			return p.parseSubqueryOp(left, opName)
-		}
-		right, err := p.parseAExpr(prec + 1)
-		if err != nil {
-			return nil, err
-		}
-		if right == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return makeSimpleAExpr(nodes.AEXPR_OP, opStr, left, right), nil
-	case '*', '/', '%':
-		tok := p.advance()
-		right, err := p.parseAExpr(prec + 1)
-		if err != nil {
-			return nil, err
-		}
-		if right == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return makeSimpleAExpr(nodes.AEXPR_OP, string(rune(tok.Type)), left, right), nil
-	case '^':
-		p.advance()
-		right, err := p.parseAExpr(prec + 1) // left-assoc in PostgreSQL
-		if err != nil {
-			return nil, err
-		}
-		if right == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return makeSimpleAExpr(nodes.AEXPR_OP, "^", left, right), nil
 
 	// --- AT TIME ZONE ---
 	case AT:
@@ -570,12 +492,82 @@ func (p *Parser) parseAExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 		}
 		return &nodes.TypeCast{Arg: left, TypeName: tn, Loc: nodes.NoLoc()}, nil
 
-	// --- Array subscript ---
-	case '[':
-		return p.parseSubscript(left)
+	// --- SUPER navigation ---
+	case '[', '.':
+		return p.parseRedshiftNavigation(left)
 	}
 
 	return left, nil
+}
+
+// mathOpName returns the operator name of a MathOp token (gram.y:16644
+// MathOp).
+func mathOpName(tok int) string {
+	switch tok {
+	case LESS_EQUALS:
+		return "<="
+	case GREATER_EQUALS:
+		return ">="
+	case NOT_EQUALS:
+		return "<>"
+	}
+	return string(rune(tok))
+}
+
+// parseRedshiftNavigation reads the SUPER navigation that follows left, an
+// operand that is not a column reference, PARAM or parenthesized expression
+// (those read their own indirection): subscripts and fields in any order,
+// as in json_parse('{"a":[1]}').a[0]. Redshift navigates with PartiQL's
+// bracket and dot notation "anywhere in a query where there are normally
+// column references" (https://docs.aws.amazon.com/redshift/latest/dg/query-super.html),
+// and its docs show no form refused, so a function result, a constant, a
+// CASE or a cast takes it too; PostgreSQL's grammar takes it after none of
+// them. After a '*' (t.*[1]) it takes subscripts only, as it did before a
+// field could follow an operand: t.*.b stays the syntax error at the '.'
+// that PostgreSQL reports too.
+func (p *Parser) parseRedshiftNavigation(left nodes.Node) (nodes.Node, error) {
+	afterStar := endsInStar(left)
+	var items []nodes.Node
+	for p.cur.Type == '[' || p.cur.Type == '.' {
+		if p.cur.Type == '[' {
+			el, err := p.parseIndirectionEl()
+			if err != nil {
+				return nil, err
+			}
+			items = append(items, el)
+			continue
+		}
+		if afterStar {
+			return nil, p.syntaxErrorAtCur()
+		}
+		p.advance() // '.'
+		attr, err := p.parseAttrName()
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, &nodes.String{Str: attr})
+	}
+	return &nodes.A_Indirection{
+		Arg:         left,
+		Indirection: &nodes.List{Items: items},
+		Loc:         nodes.Loc{Start: nodes.NodeLoc(left).Start, End: p.prev.End},
+	}, nil
+}
+
+// endsInStar reports whether n, a columnref, ends in '*': t.* or a[1].*.
+func endsInStar(n nodes.Node) bool {
+	var items *nodes.List
+	switch v := n.(type) {
+	case *nodes.ColumnRef:
+		items = v.Fields
+	case *nodes.A_Indirection:
+		items = v.Indirection
+	}
+	if items == nil || len(items.Items) == 0 {
+		return false
+	}
+	_, star := items.Items[len(items.Items)-1].(*nodes.A_Star)
+	return star
 }
 
 // parseIsPostfix handles IS ... postfix expressions on left.
@@ -1013,13 +1005,15 @@ func (p *Parser) firstTokenPastParens() Token {
 	return p.cur
 }
 
-// isSelectStartToken returns true for SELECT / VALUES / WITH / TABLE —
-// the FIRST set of select_with_parens's body. Mirrors isSelectStart
+// isSelectStartToken returns true for SELECT / VALUES / WITH / WITH_LA /
+// TABLE — the FIRST set of select_with_parens's body. with_clause starts
+// with WITH_LA when the lexer has made one of a WITH before TIME or
+// ORDINALITY, so that a CTE may be so named. Mirrors isSelectStart
 // but for a bare token type rather than p.cur (used from
 // lookaheadParenContentIsSubquery on a token it looked ahead to).
 func isSelectStartToken(tok int) bool {
 	switch tok {
-	case SELECT, VALUES, WITH, TABLE:
+	case SELECT, VALUES, WITH, WITH_LA, TABLE:
 		return true
 	}
 	return false
@@ -1032,7 +1026,7 @@ func (p *Parser) parseLikeExpr(left nodes.Node, negated bool) (nodes.Node, error
 	if negated {
 		op = "!~~"
 	}
-	if p.cur.Type == ANY || p.cur.Type == SOME || p.cur.Type == ALL {
+	if p.isSubTypeStart() {
 		opName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: op}}}
 		return p.parseSubqueryOp(left, opName)
 	}
@@ -1083,7 +1077,7 @@ func (p *Parser) parseIlikeExpr(left nodes.Node, negated bool) (nodes.Node, erro
 	if negated {
 		op = "!~~*"
 	}
-	if p.cur.Type == ANY || p.cur.Type == SOME || p.cur.Type == ALL {
+	if p.isSubTypeStart() {
 		opName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: op}}}
 		return p.parseSubqueryOp(left, opName)
 	}
@@ -1230,7 +1224,10 @@ func (p *Parser) parseSubqueryOp(left nodes.Node, opName *nodes.List) (nodes.Nod
 	}
 	p.advance()
 
-	if p.isSelectStart() {
+	// select_with_parens takes as many parentheses as there are, so a
+	// parenthesized sub-SELECT, ((SELECT 1) UNION SELECT 2) included, is
+	// the select_with_parens form and not '(' a_expr ')', as in IN.
+	if p.isSelectStart() || (p.cur.Type == '(' && p.lookaheadParenContentIsSubquery()) {
 		subquery, err := p.parseSelectStmtForExpr()
 		if err != nil {
 			return nil, err
@@ -1308,71 +1305,6 @@ func (p *Parser) parseAtTimeZone(left nodes.Node) (nodes.Node, error) {
 		Args:       &nodes.List{Items: []nodes.Node{tz, left}},
 		FuncFormat: int(nodes.COERCE_SQL_SYNTAX),
 		Loc:        nodes.NoLoc(),
-	}, nil
-}
-
-// parseSubscript handles array subscript and slice: expr[idx] or expr[lo:hi].
-func (p *Parser) parseSubscript(left nodes.Node) (nodes.Node, error) {
-	bracketLoc := p.pos()
-	p.advance() // consume '['
-
-	// Check for empty lower bound followed by ':'
-	if p.cur.Type == ':' {
-		p.advance()
-		var uidx nodes.Node
-		if p.cur.Type != ']' {
-			var err error
-			uidx, err = p.parseAExpr(0)
-			if err != nil {
-				return nil, err
-			}
-		}
-		if _, err := p.expect(']'); err != nil {
-			return nil, err
-		}
-		indLoc := nodes.Loc{Start: bracketLoc, End: p.prev.End}
-		return &nodes.A_Indirection{
-			Arg:         left,
-			Indirection: &nodes.List{Items: []nodes.Node{&nodes.A_Indices{IsSlice: true, Uidx: uidx, Loc: indLoc}}},
-			Loc:         nodes.Loc{Start: nodes.NodeLoc(left).Start, End: p.prev.End},
-		}, nil
-	}
-
-	idx, err := p.parseRequiredAExpr(0)
-	if err != nil {
-		return nil, err
-	}
-
-	if p.cur.Type == ':' {
-		// Slice
-		p.advance()
-		var uidx nodes.Node
-		if p.cur.Type != ']' {
-			uidx, err = p.parseAExpr(0)
-			if err != nil {
-				return nil, err
-			}
-		}
-		if _, err := p.expect(']'); err != nil {
-			return nil, err
-		}
-		indLoc := nodes.Loc{Start: bracketLoc, End: p.prev.End}
-		return &nodes.A_Indirection{
-			Arg:         left,
-			Indirection: &nodes.List{Items: []nodes.Node{&nodes.A_Indices{IsSlice: true, Lidx: idx, Uidx: uidx, Loc: indLoc}}},
-			Loc:         nodes.Loc{Start: nodes.NodeLoc(left).Start, End: p.prev.End},
-		}, nil
-	}
-
-	// Simple subscript
-	if _, err := p.expect(']'); err != nil {
-		return nil, err
-	}
-	indLoc := nodes.Loc{Start: bracketLoc, End: p.prev.End}
-	return &nodes.A_Indirection{
-		Arg:         left,
-		Indirection: &nodes.List{Items: []nodes.Node{&nodes.A_Indices{Uidx: idx, Loc: indLoc}}},
-		Loc:         nodes.Loc{Start: nodes.NodeLoc(left).Start, End: p.prev.End},
 	}, nil
 }
 
@@ -2940,12 +2872,19 @@ func (p *Parser) parseSVFWithOptionalPrecision(noArgOp, withArgOp nodes.SVFOp) (
 // ---------------------------------------------------------------------------
 // Function call parsing (minimal for batch 3, expanded in batch 4)
 
-// parseColumnRefOrFuncCall disambiguates between column reference and function call.
-// If followed by '(', it's a function call. Otherwise, column reference.
+// parseColumnRefOrFuncCall parses what a ColId starts in a c_expr: a
+// columnref, a func_application, or an AexprConst whose type is a func_name.
+// columnref and func_name share their head (gram.y:15521 c_expr, func_name):
+//
+//	columnref:  ColId | ColId indirection
+//	func_name:  type_function_name | ColId indirection
+//
+// so the indirection is read whole, subscripts and fields in any order
+// ('.' attr_name, '.' '*', '[' ... ']'), and what follows it decides: a '('
+// or a string constant makes it a func_name, which check_func_name holds to
+// names only, and anything else a columnref, which makeColumnRef splits at
+// its first subscript.
 func (p *Parser) parseColumnRefOrFuncCall() (nodes.Node, error) {
-	// Check for AexprConst: func_name Sconst (type-casted literal)
-	// This is handled by isAExprConstTypeCast / parseTypeCastedConst above.
-
 	if p.peekNext().Type == '(' && p.isColNameKeyword() {
 		return p.parseColNameKeywordCall()
 	}
@@ -2956,123 +2895,67 @@ func (p *Parser) parseColumnRefOrFuncCall() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	// Check for func_name Sconst (type-casted constant like: jsonb '[]', text 'hello')
-	if p.cur.Type == SCONST {
-		tok := p.advance()
-		tn := &nodes.TypeName{
-			Names:   &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}}},
-			TypeOid: 0,
-			Loc:     nodes.NoLoc(),
+	fields := []nodes.Node{&nodes.String{Str: name}}
+	// fieldsEnd is where the fields before the first subscript end: the
+	// ColumnRef's end when the indirection holds a subscript.
+	fieldsEnd := p.prev.End
+	subscripted := false
+	for p.cur.Type == '.' || p.cur.Type == '[' {
+		if p.cur.Type == '[' {
+			el, err := p.parseIndirectionEl()
+			if err != nil {
+				return nil, err
+			}
+			fields = append(fields, el)
+			subscripted = true
+			continue
 		}
-		return &nodes.TypeCast{
-			Arg:      &nodes.A_Const{Val: &nodes.String{Str: tok.Str}},
-			TypeName: tn,
-			Loc:      nodes.NoLoc(),
-		}, nil
-	}
-
-	// Check for function call
-	if p.cur.Type == '(' {
-		funcName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}}}
-		return p.parseFuncApplicationOrConst(funcName, loc)
-	}
-
-	// Check for qualified name: schema.func(...) or schema.table.column
-	if p.cur.Type == '.' {
-		p.advance()
-		// After "name.", we're in a column reference context.
-		if p.collectMode() {
+		p.advance() // '.'
+		// After "name." and "name.attr.", a column of a table or of a
+		// schema-qualified table may follow.
+		if p.collectMode() && !subscripted && len(fields) <= 2 {
 			p.addRuleCandidate("columnref")
 		}
 		if p.cur.Type == '*' {
-			// schema.*
+			// '*' ends the columnref, as it did before navigation could
+			// follow any operand: t.*[1] is navigation on t.*.
 			starLoc := p.pos()
 			p.advance()
-			return &nodes.ColumnRef{
-				Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}, &nodes.A_Star{Loc: nodes.Loc{Start: starLoc, End: p.prev.End}}}},
-			}, nil
+			fields = append(fields, &nodes.A_Star{Loc: nodes.Loc{Start: starLoc, End: p.prev.End}})
+			if !subscripted {
+				fieldsEnd = p.prev.End
+			}
+			break
 		}
-
 		attr, err := p.parseAttrName()
 		if err != nil {
 			return nil, err
 		}
-
-		// schema.typename Sconst (e.g., pg_catalog.int4 '42')
-		if p.cur.Type == SCONST {
-			tok := p.advance()
-			tn := &nodes.TypeName{
-				Names:   &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}, &nodes.String{Str: attr}}},
-				TypeOid: 0,
-				Loc:     nodes.NoLoc(),
-			}
-			return &nodes.TypeCast{
-				Arg:      &nodes.A_Const{Val: &nodes.String{Str: tok.Str}},
-				TypeName: tn,
-				Loc:      nodes.NoLoc(),
-			}, nil
+		fields = append(fields, &nodes.String{Str: attr})
+		if !subscripted {
+			fieldsEnd = p.prev.End
 		}
-
-		// schema.func(...)
-		if p.cur.Type == '(' {
-			funcName := &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}, &nodes.String{Str: attr}}}
-			return p.parseFuncApplicationOrConst(funcName, loc)
-		}
-
-		// schema.table.column or schema.column
-		if p.cur.Type == '.' {
-			p.advance()
-			// After "name.attr.", emit columnref for 3+ part references.
-			if p.collectMode() {
-				p.addRuleCandidate("columnref")
-			}
-			if p.cur.Type == '*' {
-				starLoc := p.pos()
-				p.advance()
-				return &nodes.ColumnRef{
-					Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}, &nodes.String{Str: attr}, &nodes.A_Star{Loc: nodes.Loc{Start: starLoc, End: p.prev.End}}}},
-				}, nil
-			}
-			attr2, err := p.parseAttrName()
-			if err != nil {
-				return nil, err
-			}
-			// Support 4+ part column references (e.g. db.schema.table.column)
-			// by continuing to consume dot-separated names, matching PostgreSQL's
-			// columnref: ColId indirection rule which allows arbitrary depth.
-			fields := []nodes.Node{&nodes.String{Str: name}, &nodes.String{Str: attr}, &nodes.String{Str: attr2}}
-			for p.cur.Type == '.' {
-				p.advance()
-				if p.cur.Type == '*' {
-					starLoc := p.pos()
-					p.advance()
-					fields = append(fields, &nodes.A_Star{Loc: nodes.Loc{Start: starLoc, End: p.prev.End}})
-					return &nodes.ColumnRef{
-						Fields: &nodes.List{Items: fields},
-					}, nil
-				}
-				attrN, err := p.parseAttrName()
-				if err != nil {
-					return nil, err
-				}
-				fields = append(fields, &nodes.String{Str: attrN})
-			}
-			return &nodes.ColumnRef{
-				Fields: &nodes.List{Items: fields},
-			}, nil
-		}
-
-		return &nodes.ColumnRef{
-			Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}, &nodes.String{Str: attr}}},
-		}, nil
 	}
 
-	// Simple column reference
-	return &nodes.ColumnRef{
-		Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}}},
-		Quoted: quoted,
-	}, nil
+	switch p.cur.Type {
+	case SCONST, '(':
+		// func_name, before a string constant (AexprConst: func_name
+		// Sconst, a type-casted constant like jsonb '[]') or a '('.
+		if err := p.checkFuncName(fields); err != nil {
+			return nil, err
+		}
+		funcName := &nodes.List{Items: fields}
+		if p.cur.Type == '(' {
+			return p.parseFuncApplicationOrConst(funcName, loc)
+		}
+		tok := p.advance()
+		return &nodes.TypeCast{
+			Arg:      &nodes.A_Const{Val: &nodes.String{Str: tok.Str}},
+			TypeName: &nodes.TypeName{Names: funcName, Loc: nodes.NoLoc()},
+			Loc:      nodes.NoLoc(),
+		}, nil
+	}
+	return p.makeColumnRef(fields, loc, fieldsEnd, quoted)
 }
 
 // parseColNameKeywordCall parses a c_expr that a col_name_keyword followed
@@ -3872,10 +3755,11 @@ func (p *Parser) parseFuncArgListFull() (*nodes.List, error) {
 // ---------------------------------------------------------------------------
 // Subquery helpers - delegates to select.go
 
-// isSelectStart returns true if the current token could start a SELECT statement.
+// isSelectStart returns true if the current token could start a SELECT
+// statement: SELECT, VALUES, TABLE, or the WITH or WITH_LA of a with_clause.
 func (p *Parser) isSelectStart() bool {
 	switch p.cur.Type {
-	case SELECT, VALUES, WITH, TABLE:
+	case SELECT, VALUES, WITH, WITH_LA, TABLE:
 		return true
 	}
 	return false

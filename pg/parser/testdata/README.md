@@ -20,6 +20,9 @@ columns and what passes, and starts no server.
 | `suite:column-number` | 17 | the range gram.y's action holds a column number to in `ALTER ... ALTER [COLUMN] <number> SET STATISTICS` (below) |
 | `suite:set-with-oids` | 13 | `SET WITH OIDS`, which PostgreSQL 12 removed, and the OIDS forms left (below) |
 | `suite:json-table-exists` | 12 | the clauses a `JSON_TABLE` EXISTS column takes (below) |
+| `suite:indirection` | 50 | a column's subscripts with fields after them, and what takes no subscript (below) |
+| `suite:subquery-op` | 31 | every operator `subquery_Op` takes before `ANY`, `SOME` or `ALL` (below) |
+| `suite:with-la` | 41 | a `WITH` before `TIME` or `ORDINALITY` that is not a type's or a function's (below) |
 
 **Generated rows.** For each alternative of each rule in `gram.y`, the
 shortest statement that reaches it, then its near-misses: the statement with
@@ -98,6 +101,43 @@ OIDS`, which `gram.y` keeps, and `CREATE TABLE ... WITH OIDS`.
 ERROR` alone and no `FORMAT JSON` before `EXISTS`, beside the regular and
 formatted columns, which take `ON EMPTY`.
 
+**`suite:indirection`** holds a column reference's indirection with a field,
+`.*` or a quoted or reserved label after a subscript, in a select list,
+`UPDATE ... SET`, an `INSERT` column list, `ON CONFLICT`, `RETURNING`,
+`FETCH FIRST` and a `b_expr` (`BETWEEN`'s bound), a func_name of three and four
+parts, then what gram.y refuses: a subscript or a field after a constant, a
+function call, `ARRAY[]`, `ROW()`, `CASE` or `COLLATE`, a `*` that is not
+last, a func_name holding a subscript or a `*`, and a subscripted column as an
+index element. `columnref` is `ColId indirection` and
+`indirection_el` takes `.attr_name` after `[ ]` (`gram.y:16938`); `Parse`
+applied a subscript as a postfix operator on any expression, so it read no
+field after one and took a subscript where no `c_expr` does, until the fix
+that added these rows. `../columnref_indirection_test.go` checks the tree.
+
+**`suite:subquery-op`** holds each `MathOp` before `ANY`, `SOME` or `ALL`,
+over an array and over a sub-SELECT, a parenthesized sub-SELECT and one that
+continues with `UNION`, with the operators around them, then the operators
+`subquery_Op` does not take (`SIMILAR TO`, `IS DISTINCT FROM`, `AT TIME ZONE`,
+`::`), a list, an empty pair of parentheses and a `b_expr`, which has no
+`sub_type`. `subquery_Op` is `all_Op`, `Op` or any `MathOp`
+(`gram.y:16671`); `Parse` took a comparison, `+`, `-` or an `Op` there and
+refused `*`, `/`, `%` and `^`, and read `ANY ((SELECT 1))` as an array, until
+the fix that added these rows.
+`../subquery_op_test.go` checks the tree.
+
+**`suite:with-la`** holds a CTE named `time` or `ordinality` before each
+statement a `with_clause` leads, at the start of a statement, inside an
+expression, after `EXPLAIN`, in `COPY`, `PREPARE` and a rule action, and
+`ALTER TEXT SEARCH CONFIGURATION`'s `any_with`, then the positions where the
+name cannot stand (`WITH time zone AS`) and each `opt_with` that a `TIME` or
+an `ORDINALITY` cannot follow, which PostgreSQL refuses at that word.
+`base_yylex` makes a `WITH` before `TIME` or `ORDINALITY` a `WITH_LA`, which
+`with_clause`, `opt_with` and `any_with` take (`gram.y:13010`, `gram.y:1178`,
+`gram.y:11799`); `Parse` read a `WITH_LA` only where it parsed a SELECT
+without looking at its first token, and refused it at the `WITH` wherever it
+dispatched on that token, until the fix that added these rows.
+`../with_la_test.go` checks the tree.
+
 **`suite:paren-fuzz`** is the statements `TestParenFuzzRows` generates: 10,000
 draws from a fixed seed over the template families, 2,827 distinct. The test
 fails when the rows are not what it generates, and checks the one thing a
@@ -134,13 +174,14 @@ What this cannot tell:
 
 ## Counts at `REL_18_7`
 
-PostgreSQL 18.7 server compatibility is **19,359 / 19,359 (100.00%)**
+PostgreSQL 18.7 server compatibility is **19,481 / 19,481 (100.00%)**
 (`16,153` PG 18 grammar rows + `250` `suite:lexer` + `7` `suite:psql` + `2`
 `suite:pg18-removed` + `2,827` `suite:paren-fuzz` + `22` `suite:merge-values`
 + `56` `suite:insert-paren-source` + `17` `suite:column-number` + `13`
-`suite:set-with-oids` + `12` `suite:json-table-exists`). At `REL_17_12` it was
-19,095 / 19,095. Every row agrees; `TestCompatibility` fails a row whose
-verdict moves.
+`suite:set-with-oids` + `12` `suite:json-table-exists` + `50`
+`suite:indirection` + `31` `suite:subquery-op` + `41` `suite:with-la`). At
+`REL_17_12` it was 19,095 / 19,095. Every row agrees; `TestCompatibility`
+fails a row whose verdict moves.
 
 | Rows | Total | Same verdict | Same byte | Only PostgreSQL accepts | Only omni accepts |
 |---|---|---|---|---|---|
@@ -155,7 +196,10 @@ verdict moves.
 | `suite:column-number` | 17 | 17 | 17 | 0 | 0 |
 | `suite:set-with-oids` | 13 | 13 | 13 | 0 | 0 |
 | `suite:json-table-exists` | 12 | 12 | 12 | 0 | 0 |
-| **All** | **19,359** | **19,359** | **19,359** | **0** | **0** |
+| `suite:indirection` | 50 | 50 | 50 | 0 | 0 |
+| `suite:subquery-op` | 31 | 31 | 31 | 0 | 0 |
+| `suite:with-la` | 41 | 41 | 41 | 0 | 0 |
+| **All** | **19,481** | **19,481** | **19,481** | **0** | **0** |
 
 Alternatives count each alternative and each form an `(every site)` or
 `(every alternative)` row of `tokens.tsv` writes out. PostgreSQL accepts
@@ -175,7 +219,7 @@ From `<repo root>`. Judge new rows, or every row after a pin bump:
 OMNI_RECORD=1 go test ./pg/parser/ -run '^TestCompatibility$'
 ```
 
-It starts the `parser` pin's image and judges all 19,359 rows in under ten
+It starts the `parser` pin's image and judges all 19,481 rows in under ten
 seconds.
 Commit rows a parser fix moved:
 
