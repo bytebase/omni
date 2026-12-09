@@ -131,19 +131,26 @@ func indexKeyCount(idx *Index) int {
 	return idx.NKeyColumns
 }
 
-// indexKeyCollation names the collation of an index's key column i: the
-// one it names, or else its column's ("" for the default).
+// indexKeyCollation identifies the collation of an index's key column i:
+// the one it names, or else its column's; a user collation by its OID, a
+// built-in one by its name ("" for the default).
 func indexKeyCollation(rel *Relation, idx *Index, i int) string {
 	if i < len(idx.Collations) && len(idx.Collations[i]) > 0 {
-		name := idx.Collations[i][len(idx.Collations[i])-1]
-		if name == "default" {
-			return ""
+		if i < len(idx.UserCollationOIDs) && idx.UserCollationOIDs[i] != 0 {
+			return strconv.FormatUint(uint64(idx.UserCollationOIDs[i]), 10)
 		}
-		return name
+		if name := idx.Collations[i][len(idx.Collations[i])-1]; name != "default" {
+			return name
+		}
+		return ""
 	}
 	if attnum := idx.Columns[i]; attnum > 0 {
 		if ci := indexOfAttNum(rel, attnum); ci >= 0 {
-			return rel.Columns[ci].CollationName
+			if col := rel.Columns[ci]; col.UserCollationOID != 0 {
+				return strconv.FormatUint(uint64(col.UserCollationOID), 10)
+			} else if col.CollationName != "default" {
+				return col.CollationName
+			}
 		}
 	}
 	return ""
@@ -546,6 +553,15 @@ func (c *Catalog) checkAttachReferencedPartition(parent, part *Relation) error {
 	return nil
 }
 
+// appendPartitionDescendants appends the partitions of rel, and theirs, to
+// oids.
+func (c *Catalog) appendPartitionDescendants(oids []uint32, rel uint32) []uint32 {
+	for _, child := range c.findPartitionChildRelations(rel) {
+		oids = c.appendPartitionDescendants(append(oids, child), child)
+	}
+	return oids
+}
+
 // truncateTargets is the set of relations a TRUNCATE empties: each it names,
 // and, unless it says ONLY, each of that one's descendants.
 //
@@ -565,8 +581,9 @@ func (c *Catalog) truncateTargets(rels []*Relation, inh []bool) map[uint32]bool 
 
 // truncateReferencedBy reports the first foreign key that references a
 // relation of targets from a relation outside it, as a pair of names. A
-// foreign key on a partitioned table's referencing side reaches each of the
-// referenced table's partitions too, where PostgreSQL keeps a row for each.
+// foreign key onto a partitioned table reaches each of its partitions too,
+// where PostgreSQL keeps a row for each; one onto an inheritance parent
+// references the parent's rows alone.
 //
 // pg: src/backend/catalog/heap.c — heap_truncate_check_FKs, heap_truncate_find_FKs
 func (c *Catalog) truncateReferencedBy(targets map[uint32]bool) (referencing, referenced string, found bool) {
@@ -581,7 +598,7 @@ func (c *Catalog) truncateReferencedBy(targets map[uint32]bool) (referencing, re
 		con := c.constraints[oid]
 		reached := []uint32{con.FRelOID}
 		if con.ConParentID == 0 {
-			reached = append(reached, c.findAllDescendants(con.FRelOID)...)
+			reached = c.appendPartitionDescendants(reached, con.FRelOID)
 		}
 		for _, ref := range reached {
 			if !targets[ref] {

@@ -2,7 +2,7 @@
 
 == TestPartitionedTablesMatchPostgres pg18#1
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE p (a int, b int, c int) PARTITION BY RANGE (a)
@@ -254,7 +254,7 @@
 : string
 | index p.p_c_a_idx primary=false unique=true
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE pp (id integer NOT NULL, bucket integer NOT NULL, PRIMARY KEY (id, bucket)) PARTITION BY RANGE (bucket)
@@ -382,7 +382,7 @@
 : string
 | index pp.pp_pkey primary=true unique=true
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE p (a int, b int, c int, PRIMARY KEY (a, b), UNIQUE (a, c)) PARTITION BY RANGE (a)
@@ -681,7 +681,7 @@
 : string
 | index p.p_pkey primary=true unique=true
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE p (a int, b int, c int) PARTITION BY RANGE (a)
@@ -922,7 +922,7 @@
 : string
 | index p4.p4_pkey primary=true unique=true parent=p_pkey
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE r (id int PRIMARY KEY)
@@ -1108,7 +1108,7 @@
 : string
 | index r.r_pkey primary=true unique=true
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE r (id int PRIMARY KEY, k int UNIQUE)
@@ -1339,7 +1339,7 @@
 : string
 | index r.r_pkey primary=true unique=true
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE r (id int PRIMARY KEY, k int UNIQUE)
@@ -1528,7 +1528,7 @@
 : string
 | index r.r_pkey primary=true unique=true
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE r (id int PRIMARY KEY)
@@ -1638,6 +1638,45 @@
 | 0A000 cannot truncate a table referenced in a foreign key constraint
 | detail: Table "ihr" references "ihc".
 | hint: Truncate table "ihr" at the same time, or use TRUNCATE ... CASCADE.
+> exec
+| CREATE TABLE ip (id int PRIMARY KEY)
+< ok 0 -
+> exec
+| CREATE TABLE ipc (id int PRIMARY KEY) INHERITS (ip)
+< ok 0 -
+> exec
+| CREATE TABLE ipr (x int REFERENCES ip)
+< ok 0 -
+> exec
+| TRUNCATE ipc
+< ok 0 -
+> exec
+| TRUNCATE ONLY ip
+< error
+| 0A000 cannot truncate a table referenced in a foreign key constraint
+| detail: Table "ipr" references "ip".
+| hint: Truncate table "ipr" at the same time, or use TRUNCATE ... CASCADE.
+> exec
+| TRUNCATE ip, ipr
+< ok 0 -
+> exec
+| CREATE TABLE rq (id int PRIMARY KEY) PARTITION BY RANGE (id)
+< ok 0 -
+> exec
+| CREATE TABLE rq1 PARTITION OF rq FOR VALUES FROM (0) TO (10) PARTITION BY RANGE (id)
+< ok 0 -
+> exec
+| CREATE TABLE rq11 PARTITION OF rq1 FOR VALUES FROM (0) TO (5)
+< ok 0 -
+> exec
+| CREATE TABLE rqr (x int REFERENCES rq)
+< ok 0 -
+> exec
+| TRUNCATE rq11
+< error
+| 0A000 cannot truncate a table referenced in a foreign key constraint
+| detail: Table "rqr" references "rq11".
+| hint: Truncate table "rqr" at the same time, or use TRUNCATE ... CASCADE.
 > query
 | SELECT line FROM (SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || k.contype::text
 | 			|| ' local=' || k.conislocal || ' inh=' || k.coninhcount
@@ -1701,6 +1740,15 @@
 | column ihr.x integer notnull=false local=true inh=0
 < row
 : string
+| column ip.id integer notnull=true local=true inh=0
+< row
+: string
+| column ipc.id integer notnull=true local=true inh=1
+< row
+: string
+| column ipr.x integer notnull=false local=true inh=0
+< row
+: string
 | column r.id integer notnull=true local=true inh=0
 < row
 : string
@@ -1711,6 +1759,18 @@
 < row
 : string
 | column rp2.id integer notnull=true local=false inh=1
+< row
+: string
+| column rq.id integer notnull=true local=true inh=0
+< row
+: string
+| column rq1.id integer notnull=true local=false inh=1
+< row
+: string
+| column rq11.id integer notnull=true local=false inh=1
+< row
+: string
+| column rqr.x integer notnull=false local=true inh=0
 < row
 : string
 | column t.x integer notnull=false local=true inh=0
@@ -1743,6 +1803,15 @@
 | constraint ihr.ihr_x_fkey f local=true inh=0 references=ihc valid=true
 < row
 : string
+| constraint ip.ip_pkey p local=true inh=0
+< row
+: string
+| constraint ipc.ipc_pkey p local=true inh=0
+< row
+: string
+| constraint ipr.ipr_x_fkey f local=true inh=0 references=ip valid=true
+< row
+: string
 | constraint r.r_pkey p local=true inh=0
 < row
 : string
@@ -1753,6 +1822,18 @@
 < row
 : string
 | constraint rp2.rp2_pkey p local=false inh=1 parent=rp.rp_pkey
+< row
+: string
+| constraint rq.rq_pkey p local=true inh=0
+< row
+: string
+| constraint rq1.rq1_pkey p local=false inh=1 parent=rq.rq_pkey
+< row
+: string
+| constraint rq11.rq11_pkey p local=false inh=1 parent=rq1.rq1_pkey
+< row
+: string
+| constraint rqr.rqr_x_fkey f local=true inh=0 references=rq valid=true
 < row
 : string
 | constraint t.t_x_fkey f local=true inh=0 references=rp valid=true
@@ -1770,6 +1851,12 @@
 | index ihc.ihc_pkey primary=true unique=true
 < row
 : string
+| index ip.ip_pkey primary=true unique=true
+< row
+: string
+| index ipc.ipc_pkey primary=true unique=true
+< row
+: string
 | index r.r_pkey primary=true unique=true
 < row
 : string
@@ -1780,8 +1867,162 @@
 < row
 : string
 | index rp2.rp2_pkey primary=true unique=true parent=rp_pkey
+< row
+: string
+| index rq.rq_pkey primary=true unique=true
+< row
+: string
+| index rq1.rq1_pkey primary=true unique=true parent=rq_pkey
+< row
+: string
+| index rq11.rq11_pkey primary=true unique=true parent=rq1_pkey
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE SCHEMA s1
+< ok 0 -
+> exec
+| CREATE SCHEMA s2
+< ok 0 -
+> exec
+| CREATE COLLATION s1.c FROM "C"
+< ok 0 -
+> exec
+| CREATE COLLATION s2.c FROM "C"
+< ok 0 -
+> exec
+| CREATE TABLE p (a int, b text) PARTITION BY RANGE (a)
+< ok 0 -
+> exec
+| CREATE INDEX p_b ON p (b COLLATE s1.c)
+< ok 0 -
+> exec
+| CREATE TABLE p1 (a int, b text)
+< ok 0 -
+> exec
+| CREATE INDEX p1_b ON p1 (b COLLATE s2.c)
+< ok 0 -
+> exec
+| CREATE INDEX p1_b2 ON p1 (b COLLATE s1.c)
+< ok 0 -
+> exec
+| ALTER TABLE p ATTACH PARTITION p1 FOR VALUES FROM (0) TO (10)
+< ok 0 -
+> exec
+| CREATE TABLE q (a int, b text COLLATE s1.c) PARTITION BY RANGE (a)
+< ok 0 -
+> exec
+| CREATE TABLE q1 PARTITION OF q FOR VALUES FROM (0) TO (10)
+< ok 0 -
+> exec
+| CREATE TABLE q2 PARTITION OF q FOR VALUES FROM (10) TO (20)
+< ok 0 -
+> exec
+| CREATE INDEX q1_b ON q1 (b COLLATE s2.c)
+< ok 0 -
+> exec
+| CREATE INDEX q2_b ON q2 (b)
+< ok 0 -
+> exec
+| CREATE INDEX q_b ON q (b COLLATE s1.c)
+< ok 0 -
+> exec
+| CREATE INDEX q1_bc ON q1 (b COLLATE "C")
+< ok 0 -
+> exec
+| CREATE INDEX q_bc ON q (b COLLATE "C")
+< ok 0 -
+> query
+| SELECT line FROM (SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || k.contype::text
+| 			|| ' local=' || k.conislocal || ' inh=' || k.coninhcount
+| 			|| coalesce(' parent=' || (SELECT pc.relname || '.' || pk.conname FROM pg_catalog.pg_constraint pk
+| 				JOIN pg_catalog.pg_class pc ON pc.oid = pk.conrelid WHERE pk.oid = k.conparentid), '')
+| 			|| CASE WHEN k.contype = 'f' THEN ' references=' || (SELECT f.relname FROM pg_catalog.pg_class f WHERE f.oid = k.confrelid)
+| 				|| ' valid=' || k.convalidated ELSE '' END
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND k.contype IN ('p', 'u', 'x', 'f')
+| 			AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint pk WHERE pk.oid = k.conparentid AND pk.conrelid = k.conrelid)
+| 		UNION ALL
+| 		SELECT 'index ' || t.relname || '.' || i.relname || ' primary=' || x.indisprimary || ' unique=' || x.indisunique
+| 			|| coalesce(' parent=' || (SELECT p.relname FROM pg_catalog.pg_inherits h JOIN pg_catalog.pg_class p ON p.oid = h.inhparent
+| 				WHERE h.inhrelid = i.oid), '')
+| 		FROM pg_catalog.pg_index x JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid JOIN pg_catalog.pg_class t ON t.oid = x.indrelid
+| 		WHERE t.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 			|| ' notnull=' || a.attnotnull || ' local=' || a.attislocal || ' inh=' || a.attinhcount
+| 			|| CASE WHEN a.attcollation <> y.typcollation
+| 				THEN ' collate=' || (SELECT l.collname FROM pg_catalog.pg_collation l WHERE l.oid = a.attcollation) ELSE '' END
+| 			|| coalesce(CASE WHEN a.attgenerated <> '' THEN ' generated=' ELSE ' default=' END || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+| 		FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid JOIN pg_catalog.pg_type y ON y.oid = a.atttypid
+| 		LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind IN ('r', 'p') AND a.attnum > 0 AND NOT a.attisdropped
+| 		) s(line) ORDER BY line COLLATE "C"
+< result
+< column "line" "TEXT"
+< row
+: string
+| column p.a integer notnull=false local=true inh=0
+< row
+: string
+| column p.b text notnull=false local=true inh=0
+< row
+: string
+| column p1.a integer notnull=false local=false inh=1
+< row
+: string
+| column p1.b text notnull=false local=false inh=1
+< row
+: string
+| column q.a integer notnull=false local=true inh=0
+< row
+: string
+| column q.b text notnull=false local=true inh=0 collate=c
+< row
+: string
+| column q1.a integer notnull=false local=false inh=1
+< row
+: string
+| column q1.b text notnull=false local=false inh=1 collate=c
+< row
+: string
+| column q2.a integer notnull=false local=false inh=1
+< row
+: string
+| column q2.b text notnull=false local=false inh=1 collate=c
+< row
+: string
+| index p.p_b primary=false unique=false
+< row
+: string
+| index p1.p1_b primary=false unique=false
+< row
+: string
+| index p1.p1_b2 primary=false unique=false parent=p_b
+< row
+: string
+| index q.q_b primary=false unique=false
+< row
+: string
+| index q.q_bc primary=false unique=false
+< row
+: string
+| index q1.q1_b primary=false unique=false
+< row
+: string
+| index q1.q1_b_idx primary=false unique=false parent=q_b
+< row
+: string
+| index q1.q1_bc primary=false unique=false parent=q_bc
+< row
+: string
+| index q2.q2_b primary=false unique=false parent=q_b
+< row
+: string
+| index q2.q2_b_idx primary=false unique=false parent=q_bc
+> exec
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE p (a int, b int) PARTITION BY RANGE (a)
@@ -2068,7 +2309,7 @@
 : string
 | index pk.pk_pkey primary=true unique=true
 > exec
-| DROP SCHEMA public CASCADE; CREATE SCHEMA public
+| DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
 | CREATE TABLE p (a int NOT NULL, b text, c int) PARTITION BY RANGE (a)

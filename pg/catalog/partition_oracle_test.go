@@ -12,7 +12,8 @@ import (
 )
 
 // partitionScripts are the scripts the partitioned-table oracles run, each on
-// an empty schema public and one statement at a time: keys that must hold the
+// an empty schema public (with no schemas s1 and s2) and one statement at a
+// time: keys that must hold the
 // partition key, what ATTACH PARTITION reuses, refuses and copies, how a
 // partition's copy of a foreign key is named, what TRUNCATE empties, and a
 // partition's column options.
@@ -223,6 +224,41 @@ var partitionScripts = []struct {
 		"CREATE TABLE ihr (x int REFERENCES ihc)",
 		"TRUNCATE ONLY ih",
 		"TRUNCATE ih",
+		// A foreign key onto an inheritance parent references the parent's
+		// rows alone.
+		"CREATE TABLE ip (id int PRIMARY KEY)",
+		"CREATE TABLE ipc (id int PRIMARY KEY) INHERITS (ip)",
+		"CREATE TABLE ipr (x int REFERENCES ip)",
+		"TRUNCATE ipc",
+		"TRUNCATE ONLY ip",
+		"TRUNCATE ip, ipr",
+		"CREATE TABLE rq (id int PRIMARY KEY) PARTITION BY RANGE (id)",
+		"CREATE TABLE rq1 PARTITION OF rq FOR VALUES FROM (0) TO (10) PARTITION BY RANGE (id)",
+		"CREATE TABLE rq11 PARTITION OF rq1 FOR VALUES FROM (0) TO (5)",
+		"CREATE TABLE rqr (x int REFERENCES rq)",
+		"TRUNCATE rq11",
+	}},
+	{"index_collations", []string{
+		// CompareIndexInfo compares collations by identity: s1.c and s2.c
+		// differ though both are named c.
+		"CREATE SCHEMA s1",
+		"CREATE SCHEMA s2",
+		"CREATE COLLATION s1.c FROM \"C\"",
+		"CREATE COLLATION s2.c FROM \"C\"",
+		"CREATE TABLE p (a int, b text) PARTITION BY RANGE (a)",
+		"CREATE INDEX p_b ON p (b COLLATE s1.c)",
+		"CREATE TABLE p1 (a int, b text)",
+		"CREATE INDEX p1_b ON p1 (b COLLATE s2.c)",
+		"CREATE INDEX p1_b2 ON p1 (b COLLATE s1.c)",
+		"ALTER TABLE p ATTACH PARTITION p1 FOR VALUES FROM (0) TO (10)",
+		"CREATE TABLE q (a int, b text COLLATE s1.c) PARTITION BY RANGE (a)",
+		"CREATE TABLE q1 PARTITION OF q FOR VALUES FROM (0) TO (10)",
+		"CREATE TABLE q2 PARTITION OF q FOR VALUES FROM (10) TO (20)",
+		"CREATE INDEX q1_b ON q1 (b COLLATE s2.c)",
+		"CREATE INDEX q2_b ON q2 (b)",
+		"CREATE INDEX q_b ON q (b COLLATE s1.c)",
+		"CREATE INDEX q1_bc ON q1 (b COLLATE \"C\")",
+		"CREATE INDEX q_bc ON q (b COLLATE \"C\")",
 	}},
 	{"attach_columns", []string{
 		// MergeAttributesIntoExisting: a child of a table, by ATTACH PARTITION
@@ -308,7 +344,7 @@ func testPartitionedTablesMatchPostgres(t *testing.T, role string, v Version) {
 	o := newGeneratedOracle(t, role)
 	for _, tc := range partitionScripts {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := o.conn.ExecContext(o.ctx, "DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
+			if _, err := o.conn.ExecContext(o.ctx, "DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
 				t.Fatal(err)
 			}
 			c := NewWithVersion(v)
