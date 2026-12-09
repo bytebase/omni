@@ -142,6 +142,19 @@ type relation struct {
 	columns []projColumn
 	// index answers lookups of columns by name (see projectionColumn).
 	index *relIndex
+	// deferred caches deferredSources over columns once deferredDone.
+	deferred     []ColumnRef
+	deferredDone bool
+}
+
+// deferredSources returns deferredSources over the relation's columns.
+func (r *relation) deferredSources() []ColumnRef {
+	if !r.deferredDone {
+		var u refUnion
+		deferredSources(&u, r.columns)
+		r.deferred, r.deferredDone = u.refs, true
+	}
+	return r.deferred
 }
 
 // resolveSelectProjection resolves a SELECT block to its output projection,
@@ -477,9 +490,7 @@ func (w *spanWalker) deferredColumnSources(relQualifier, column string) []Column
 	if c, ok := projectionColumn(rel, column, false); ok && c.starMerge == nil {
 		return nil
 	}
-	var u refUnion
-	deferredSources(&u, rel.columns)
-	return u.refs
+	return rel.deferredSources()
 }
 
 // placeColumn is resolveColumn without the deferred elements' lineage.
