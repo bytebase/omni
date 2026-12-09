@@ -17,6 +17,9 @@ columns and what passes, and starts no server.
 | `suite:paren-fuzz` | 2,827 | the paren dispatch fuzz (`../paren_oracle_fuzz_test.go`) |
 | `suite:merge-values` | 22 | MERGE's `INSERT VALUES` with an expression in a value (below) |
 | `suite:insert-paren-source` | 56 | a parenthesized INSERT source with clauses after it (below) |
+| `suite:column-number` | 17 | the range gram.y's action holds a column number to in `ALTER ... ALTER [COLUMN] <number> SET STATISTICS` (below) |
+| `suite:set-with-oids` | 13 | `SET WITH OIDS`, which PostgreSQL 12 removed, and the OIDS forms left (below) |
+| `suite:json-table-exists` | 12 | the clauses a `JSON_TABLE` EXISTS column takes (below) |
 
 **Generated rows.** For each alternative of each rule in `gram.y`, the
 shortest statement that reaches it, then its near-misses: the statement with
@@ -78,6 +81,23 @@ select_no_parens whose select_clause is the parenthesized select
 (`gram.y:12843`); `Parse` stopped at its `)` until the fix that added these
 rows. `../insert_parenthesized_select_test.go` checks the tree.
 
+**`suite:column-number`**, **`suite:set-with-oids`** and
+**`suite:json-table-exists`** hold forms `Parse` accepted and PostgreSQL
+refuses, found by `../../pgregress` (`regressGaps`), with the neighbours that
+share each cause. No generated row writes them: the generator writes a
+column number as 1, which the action accepts, and the other two forms have
+no alternative of their own. `suite:column-number`
+is `ALTER opt_column Iconst SET STATISTICS` with a column number outside 1 to
+32767, which `gram.y`'s action refuses (22023) at the number once the command
+is read, before the token after it: 0, 32768, 65537, `0x8000`, after a
+syntax error in the command and before one after it, and in the other
+`ALTER` statements that share `alter_table_cmd`. `suite:set-with-oids` is
+`SET WITH OIDS` in those statements, refused at `WITH`, beside `SET WITHOUT
+OIDS`, which `gram.y` keeps, and `CREATE TABLE ... WITH OIDS`.
+`suite:json-table-exists` is an EXISTS column, which takes `json_behavior ON
+ERROR` alone and no `FORMAT JSON` before `EXISTS`, beside the regular and
+formatted columns, which take `ON EMPTY`.
+
 **`suite:paren-fuzz`** is the statements `TestParenFuzzRows` generates: 10,000
 draws from a fixed seed over the template families, 2,827 distinct. The test
 fails when the rows are not what it generates, and checks the one thing a
@@ -114,10 +134,11 @@ What this cannot tell:
 
 ## Counts at `REL_18_7`
 
-PostgreSQL 18.7 server compatibility is **19,317 / 19,317 (100.00%)**
+PostgreSQL 18.7 server compatibility is **19,359 / 19,359 (100.00%)**
 (`16,153` PG 18 grammar rows + `250` `suite:lexer` + `7` `suite:psql` + `2`
 `suite:pg18-removed` + `2,827` `suite:paren-fuzz` + `22` `suite:merge-values`
-+ `56` `suite:insert-paren-source`). At `REL_17_12` it was
++ `56` `suite:insert-paren-source` + `17` `suite:column-number` + `13`
+`suite:set-with-oids` + `12` `suite:json-table-exists`). At `REL_17_12` it was
 19,095 / 19,095. Every row agrees; `TestCompatibility` fails a row whose
 verdict moves.
 
@@ -131,7 +152,10 @@ verdict moves.
 | `suite:paren-fuzz` | 2,827 | 2,827 | 2,827 | 0 | 0 |
 | `suite:merge-values` | 22 | 22 | 22 | 0 | 0 |
 | `suite:insert-paren-source` | 56 | 56 | 56 | 0 | 0 |
-| **All** | **19,317** | **19,317** | **19,317** | **0** | **0** |
+| `suite:column-number` | 17 | 17 | 17 | 0 | 0 |
+| `suite:set-with-oids` | 13 | 13 | 13 | 0 | 0 |
+| `suite:json-table-exists` | 12 | 12 | 12 | 0 | 0 |
+| **All** | **19,359** | **19,359** | **19,359** | **0** | **0** |
 
 Alternatives count each alternative and each form an `(every site)` or
 `(every alternative)` row of `tokens.tsv` writes out. PostgreSQL accepts
@@ -151,7 +175,7 @@ From `<repo root>`. Judge new rows, or every row after a pin bump:
 OMNI_RECORD=1 go test ./pg/parser/ -run '^TestCompatibility$'
 ```
 
-It starts the `parser` pin's image and judges all 19,317 rows in under ten
+It starts the `parser` pin's image and judges all 19,359 rows in under ten
 seconds.
 Commit rows a parser fix moved:
 

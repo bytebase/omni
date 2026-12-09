@@ -28198,6 +28198,36 @@
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42P01 relation "a" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42P01 relation "a" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42P01 relation "a" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
 | CREATE TABLE a (b int PRIMARY KEY, c int, d int);
 | CREATE INDEX a_d_idx ON a (d);
 < ok 0 -
@@ -61100,6 +61130,36 @@
 | DROP TYPE BACKWARD
 < error
 | 42704 type "backward" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
@@ -105635,6 +105695,36 @@
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
 | CREATE TABLE t (b int PRIMARY KEY, a int, d int);
 | CREATE INDEX a ON t (d);
 < ok 0 -
@@ -131666,6 +131756,37 @@
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
 | CREATE TABLE t (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a ON t (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 0A000 cannot alter statistics on non-expression column "d" of index "a"
+| hint: Alter statistics on table column instead.
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a ON t (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42703 column number 32767 of relation "a" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a ON t (d);
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, a int, d int);
 | CREATE VIEW a AS SELECT b, a, d FROM t;
 < ok 0 -
 > exec
@@ -157672,6 +157793,36 @@
 | DROP TYPE BACKWARD
 < error
 | 42704 type "backward" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, a int, d int);
+| CREATE VIEW a AS SELECT b, a, d FROM t;
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, a int, d int);
+| CREATE VIEW a AS SELECT b, a, d FROM t;
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, a int, d int);
+| CREATE VIEW a AS SELECT b, a, d FROM t;
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
@@ -190863,6 +191014,40 @@
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, a int, d int);
+| CREATE MATERIALIZED VIEW a AS SELECT b, a, d FROM t;
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, a int, d int);
+| CREATE MATERIALIZED VIEW a AS SELECT b, a, d FROM t;
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, a int, d int);
+| CREATE MATERIALIZED VIEW a AS SELECT b, a, d FROM t;
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 ALTER action SET WITHOUT OIDS cannot be performed on relation "a"
+| detail: This operation is not supported for materialized views.
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
 | CREATE TABLE t (b int PRIMARY KEY, c int, d int);
 | CREATE SEQUENCE a;
 < ok 0 -
@@ -219937,6 +220122,36 @@
 | DROP TYPE BACKWARD
 < error
 | 42704 type "backward" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE SEQUENCE a;
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE SEQUENCE a;
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE SEQUENCE a;
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
@@ -261935,6 +262150,36 @@
 | DROP TYPE BACKWARD
 < error
 | 42704 type "backward" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int, a int, d int, PRIMARY KEY (b, a)) PARTITION BY RANGE (a);
+| CREATE TABLE a_p1 PARTITION OF a FOR VALUES FROM (0) TO (100);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int, a int, d int, PRIMARY KEY (b, a)) PARTITION BY RANGE (a);
+| CREATE TABLE a_p1 PARTITION OF a FOR VALUES FROM (0) TO (100);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int, a int, d int, PRIMARY KEY (b, a)) PARTITION BY RANGE (a);
+| CREATE TABLE a_p1 PARTITION OF a FOR VALUES FROM (0) TO (100);
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
@@ -310850,6 +311095,39 @@
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
+| CREATE TABLE p (b int PRIMARY KEY, d int);
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int, CONSTRAINT a FOREIGN KEY (a) REFERENCES p (b), CONSTRAINT a_chk CHECK (d > 0));
+| CREATE TABLE ch (b int PRIMARY KEY, a_b int REFERENCES a (b));
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE p (b int PRIMARY KEY, d int);
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int, CONSTRAINT a FOREIGN KEY (a) REFERENCES p (b), CONSTRAINT a_chk CHECK (d > 0));
+| CREATE TABLE ch (b int PRIMARY KEY, a_b int REFERENCES a (b));
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE p (b int PRIMARY KEY, d int);
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int, CONSTRAINT a FOREIGN KEY (a) REFERENCES p (b), CONSTRAINT a_chk CHECK (d > 0));
+| CREATE TABLE ch (b int PRIMARY KEY, a_b int REFERENCES a (b));
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
 | CREATE TABLE t (b int PRIMARY KEY, c int, d int);
 | CREATE TYPE a AS ENUM ('x', 'y');
 < ok 0 -
@@ -334209,6 +334487,36 @@
 | DROP TYPE BACKWARD
 < error
 | 42704 type "backward" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE TYPE a AS ENUM ('x', 'y');
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42P01 relation "a" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE TYPE a AS ENUM ('x', 'y');
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42P01 relation "a" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE TYPE a AS ENUM ('x', 'y');
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42P01 relation "a" does not exist
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
@@ -362945,6 +363253,36 @@
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
 | CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE DOMAIN a AS int DEFAULT 1 NOT NULL CONSTRAINT a CHECK (VALUE > 0);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42P01 relation "a" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE DOMAIN a AS int DEFAULT 1 NOT NULL CONSTRAINT a CHECK (VALUE > 0);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42P01 relation "a" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE DOMAIN a AS int DEFAULT 1 NOT NULL CONSTRAINT a CHECK (VALUE > 0);
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42P01 relation "a" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
 | CREATE TYPE a AS (b int, a int, d int);
 < ok 0 -
 > exec
@@ -389184,6 +389522,36 @@
 | DROP TYPE BACKWARD
 < error
 | 42704 type "backward" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE TYPE a AS (b int, a int, d int);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE TYPE a AS (b int, a int, d int);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE TYPE a AS (b int, a int, d int);
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
@@ -452215,6 +452583,39 @@
 | CREATE SCHEMA public;
 | CREATE TABLE a (b int PRIMARY KEY, a int, d int);
 | CREATE FUNCTION a() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+| CREATE FUNCTION "authorization"() RETURNS int LANGUAGE sql AS 'SELECT 1';
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE FUNCTION a() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+| CREATE FUNCTION "authorization"() RETURNS int LANGUAGE sql AS 'SELECT 1';
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE FUNCTION a() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+| CREATE FUNCTION "authorization"() RETURNS int LANGUAGE sql AS 'SELECT 1';
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE FUNCTION a() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
 | CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW EXECUTE FUNCTION a();
 < ok 0 -
 > exec
@@ -501104,6 +501505,39 @@
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE FUNCTION a() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+| CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW EXECUTE FUNCTION a();
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE FUNCTION a() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+| CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW EXECUTE FUNCTION a();
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE FUNCTION a() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+| CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW EXECUTE FUNCTION a();
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
 | CREATE TABLE a (b int PRIMARY KEY, a boolean, d int);
 | ALTER TABLE a ENABLE ROW LEVEL SECURITY;
 | CREATE POLICY a ON a USING (a);
@@ -545573,3 +546007,36 @@
 | DROP TYPE BACKWARD
 < error
 | 42704 type "backward" does not exist
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a boolean, d int);
+| ALTER TABLE a ENABLE ROW LEVEL SECURITY;
+| CREATE POLICY a ON a USING (a);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a boolean, d int);
+| ALTER TABLE a ENABLE ROW LEVEL SECURITY;
+| CREATE POLICY a ON a USING (a);
+< ok 0 -
+> exec
+| ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+< error
+| 42809 "a" is not an index
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a boolean, d int);
+| ALTER TABLE a ENABLE ROW LEVEL SECURITY;
+| CREATE POLICY a ON a USING (a);
+< ok 0 -
+> exec
+| ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+< error
+| 42809 "a" is not a materialized view

@@ -1262,7 +1262,8 @@ func (p *Parser) parseJsonTableColumnDefinitionList() (*nodes.List, error) {
 // parseJsonTableColumnDefinition parses a single JSON_TABLE column definition.
 //
 //	ColId FOR ORDINALITY
-//	| ColId Typename [FORMAT JSON] [EXISTS] [PATH Sconst] [wrapper] [quotes] [behavior]
+//	| ColId Typename [FORMAT JSON] [PATH Sconst] [wrapper] [quotes] [behavior]
+//	| ColId Typename EXISTS [PATH Sconst] [json_behavior ON ERROR]
 //	| NESTED [PATH] Sconst [AS name] COLUMNS '(' column_list ')'
 func (p *Parser) parseJsonTableColumnDefinition() (*nodes.JsonTableColumn, error) {
 	if err := p.enterNesting(); err != nil {
@@ -1357,20 +1358,21 @@ func (p *Parser) parseJsonTableColumnDefinition() (*nodes.JsonTableColumn, error
 		}
 	}
 
-	// Check for EXISTS
-	isExists := false
-	if p.cur.Type == EXISTS {
-		p.advance()
-		isExists = true
-	}
-
-	if isExists {
-		// EXISTS column: ColId Typename EXISTS [PATH Sconst] [behavior]
+	// EXISTS column (gram.y:14393, json_table_column_definition):
+	//
+	//	ColId Typename EXISTS json_table_column_path_clause_opt
+	//	    json_on_error_clause_opt
+	//
+	// No json_format_clause comes before EXISTS, so after FORMAT JSON the
+	// formatted column's reading below refuses it, and the column takes ON
+	// ERROR alone, so ON EMPTY is refused at EMPTY.
+	if format == nil && p.cur.Type == EXISTS {
+		p.advance() // consume EXISTS
 		pathspec, err := p.parseJsonTableColumnPathClauseOpt()
 		if err != nil {
 			return nil, err
 		}
-		onEmpty, onError, err := p.parseJsonBehaviorClauseOpt()
+		onError, err := p.parseJsonOnErrorClauseOpt()
 		if err != nil {
 			return nil, err
 		}
@@ -1379,7 +1381,6 @@ func (p *Parser) parseJsonTableColumnDefinition() (*nodes.JsonTableColumn, error
 			Name:     colName,
 			TypeName: tn,
 			Pathspec: pathspec,
-			OnEmpty:  onEmpty,
 			OnError:  onError,
 			Loc:      nodes.NoLoc(),
 		}, nil
