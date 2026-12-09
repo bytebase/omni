@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -15,6 +16,7 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	if to != nil && to.Version() >= PG18 {
 		nnTracker = newNNMigrationNameTracker(from, to, diff)
 	}
+	rebuilds := generatedRebuilds(from, to, diff)
 
 	// Process modified relations in the exact deterministic (SchemaName, Name)
 	// order that PhaseMain executes them so nnTracker reflects earlier column
@@ -92,13 +94,15 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				}
 				for i := range colOps {
 					colOps[i].Phase = PhaseMain
-					colOps[i].ObjType = 'r'
-					colOps[i].ObjOID = relOID
+					if colOps[i].ObjOID == 0 {
+						colOps[i].ObjType = 'r'
+						colOps[i].ObjOID = relOID
+					}
 					colOps[i].Priority = PriorityColumn
 				}
 				ops = append(ops, colOps...)
 				if rel.To != nil && col.To != nil && col.To.NotNull && notNullNoInheritAfter(to, rel.To, col.To) {
-					ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false))
+					ops = append(ops, notNullNoInheritAfterOps(from, to, rel.SchemaName, rel.To, col.To)...)
 				}
 			case DiffDrop:
 				dropRelOID := relOID
@@ -115,8 +119,18 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					ObjType:       'r',
 					ObjOID:        dropRelOID,
 					Priority:      PriorityColumn,
+					generatedDrop: col.From.Generated != 0,
 				})
 			case DiffModify:
+				// A column dropped and added again is wrapModifiedCollationDependents':
+				// its ADD COLUMN writes what it becomes, but a NO INHERIT its
+				// clause cannot write once its key is back.
+				if rel.From != nil && rebuilds[rel.From.OID][col.Name] {
+					if rel.To != nil && col.To.NotNull && notNullNoInheritAfter(to, rel.To, col.To) {
+						ops = append(ops, notNullNoInheritAfterOps(from, to, rel.SchemaName, rel.To, col.To)...)
+					}
+					continue
+				}
 				// A parent's recursing TYPE change converts the column but not
 				// its default, so the table drops it first; columnModify sets
 				// the target default again.
@@ -134,11 +148,22 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					})
 				}
 				modOps := columnModifyOpsForStmtWithDiff(from, to, diff, nnTracker, "ALTER TABLE", tableName, rel.SchemaName, rel.Name, col, nil)
+				// A STORED column that becomes plain keeps its values through
+				// DROP EXPRESSION, which goes among the drops when a column it
+				// reads is retyped, dropped or rebuilt: PostgreSQL refuses those
+				// while it reads it.
+				earlyDropExpression := col.From.Generated == 's' && col.To.Generated == 0 && rel.From != nil && rel.To != nil &&
+					generatedReadsChanged(from, to, rel.From, rel.To, col.From)
 				for i := range modOps {
 					modOps[i].Phase = PhaseMain
-					modOps[i].ObjType = 'r'
-					modOps[i].ObjOID = relOID
+					if modOps[i].ObjOID == 0 {
+						modOps[i].ObjType = 'r'
+						modOps[i].ObjOID = relOID
+					}
 					modOps[i].Priority = PriorityColumn
+					if earlyDropExpression && strings.HasSuffix(modOps[i].SQL, " DROP EXPRESSION") {
+						modOps[i].Phase, modOps[i].ObjOID, modOps[i].generatedDrop = PhasePre, rel.From.OID, true
+					}
 				}
 				// A constraint's change goes before the column's own: ADD
 				// IDENTITY refuses a NOT VALID one, which VALIDATE CONSTRAINT
@@ -152,11 +177,10 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					ops = append(ops, changeOps...)
 					ops = append(ops, modOps...)
 				}
-				// A column that becomes NOT NULL, or is rebuilt as generated,
-				// takes a NO INHERIT its clause cannot write once its key is
-				// back.
-				if rel.To != nil && col.To.NotNull && (!col.From.NotNull || generatedColumnRebuilt(col.From, col.To)) && notNullNoInheritAfter(to, rel.To, col.To) {
-					ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false))
+				// A column that becomes NOT NULL takes a NO INHERIT its clause
+				// cannot write once its key is back.
+				if rel.To != nil && col.To.NotNull && !col.From.NotNull && notNullNoInheritAfter(to, rel.To, col.To) {
+					ops = append(ops, notNullNoInheritAfterOps(from, to, rel.SchemaName, rel.To, col.To)...)
 				}
 			}
 		}
@@ -233,15 +257,28 @@ func columnAddOps(from, to *Catalog, tableName, schemaName, relName string, col 
 	}
 	ops := []MigrationOp{op}
 	if nn := notNullAddedAfter(to, toRel, c); nn != nil {
-		ops = append(ops, MigrationOp{
+		ops = append(ops, notNullAfterChildrenKey(MigrationOp{
 			Type:          OpAddConstraint,
 			SchemaName:    schemaName,
 			ObjectName:    relName,
 			SQL:           notNullAddConstraintSQL("ALTER TABLE", tableName, nn, c.Name),
 			Transactional: true,
-		})
+		}, nn))
 	}
 	return ops
+}
+
+// notNullAfterChildrenKey keys a kept table's ADD of an inheritable NOT VALID
+// not-null constraint to the constraint, not the table, so it sorts after
+// the CREATE TABLE of each child the migration makes. ADD CONSTRAINT gives
+// the children it reaches a NOT VALID copy, where CREATE TABLE ... INHERITS
+// after it would make a valid one; a new child the target holds valid is
+// validated after (generateConstraintDDL).
+func notNullAfterChildrenKey(op MigrationOp, nn *Constraint) MigrationOp {
+	if !nn.Validated && !nn.ConNoInherit {
+		op.ObjType, op.ObjOID = 'c', nn.OID
+	}
+	return op
 }
 
 // generatedColumnRebuilt reports whether a column becomes to only by being
@@ -250,6 +287,75 @@ func columnAddOps(from, to *Catalog, tableName, schemaName, relName string, col 
 // EXPRESSION, which a VIRTUAL column refuses.
 func generatedColumnRebuilt(from, to *Column) bool {
 	return from.Generated != to.Generated && (from.Generated != 's' || to.Generated != 0)
+}
+
+// generatedRebuilds returns, by table OID in from, the generated columns the
+// migration drops and adds again (generatedRebuild). A column a table
+// inherits is listed too, though its parent's DROP and ADD COLUMN rebuild it.
+func generatedRebuilds(from, to *Catalog, diff *SchemaDiff) map[uint32]map[string]bool {
+	out := make(map[uint32]map[string]bool)
+	for _, rel := range slices.Concat(diff.Relations, diff.ForeignTables) {
+		if rel.Action != DiffModify || rel.From == nil || rel.To == nil {
+			continue
+		}
+		for _, col := range rel.From.Columns {
+			if generatedRebuild(from, to, rel.From, rel.To, col) {
+				if out[rel.From.OID] == nil {
+					out[rel.From.OID] = make(map[string]bool)
+				}
+				out[rel.From.OID][col.Name] = true
+			}
+		}
+	}
+	return out
+}
+
+// generatedRebuild reports whether the migration drops col, a column of
+// fromRel that toRel keeps, and adds it again: generatedColumnRebuilt says so,
+// or it is generated and reads a column the migration retypes, drops or
+// rebuilds. PostgreSQL refuses ALTER COLUMN TYPE on a column a generated
+// column reads (0A000) and DROP COLUMN of one (2BP01), and SET EXPRESSION
+// cannot first stop the reading where the new expression reads a column the
+// migration adds. A STORED column that becomes plain keeps its values
+// through DROP EXPRESSION instead, which runs before (generatedReadsChanged).
+//
+// pg: src/backend/commands/tablecmds.c — RememberAllDependentForRebuilding
+func generatedRebuild(from, to *Catalog, fromRel, toRel *Relation, col *Column) bool {
+	idx, ok := toRel.colByName[col.Name]
+	if !ok {
+		return false
+	}
+	toCol := toRel.Columns[idx]
+	if generatedColumnRebuilt(col, toCol) {
+		return true
+	}
+	return col.Generated != 0 && toCol.Generated != 0 && generatedReadsChanged(from, to, fromRel, toRel, col)
+}
+
+// generatedReadsChanged reports whether col, a generated column of fromRel,
+// reads a column the migration retypes, gives another collation, drops, or
+// rebuilds for its generation.
+func generatedReadsChanged(from, to *Catalog, fromRel, toRel *Relation, col *Column) bool {
+	for _, d := range from.deps {
+		if d.ObjType != 'r' || d.ObjOID != fromRel.OID || d.ObjSubID != int32(col.AttNum) || d.RefType != 'r' || d.RefOID != fromRel.OID || d.RefSubID <= 0 {
+			continue
+		}
+		fi, ok := fromRel.colByName[resolveAttNum(fromRel, int16(d.RefSubID))]
+		if !ok {
+			continue
+		}
+		read := fromRel.Columns[fi]
+		idx, ok := toRel.colByName[read.Name]
+		if !ok {
+			return true
+		}
+		now := toRel.Columns[idx]
+		if generatedColumnRebuilt(read, now) || from.FormatType(read.TypeOID, read.TypeMod) != to.FormatType(now.TypeOID, now.TypeMod) ||
+			columnCollationKey(from, read) != columnCollationKey(to, now) {
+			return true
+		}
+	}
+	return false
 }
 
 // virtualExpressionChanges reports whether a VIRTUAL column of the table takes
@@ -267,6 +373,76 @@ func virtualExpressionChanges(from, to *Relation) bool {
 		}
 	}
 	return false
+}
+
+// descendantExpressionOps gives back their own generation expressions to the
+// descendants of rel that keep one: SET EXPRESSION recurses and gives every
+// descendant the new one, and a descendant's own is set again with ALTER
+// TABLE ONLY. A descendant whose own expression changes is left to its own
+// SET EXPRESSION, which does the same below it.
+func descendantExpressionOps(from, to *Catalog, rel *Relation, col *Column) []MigrationOp {
+	if rel == nil {
+		return nil
+	}
+	var ops []MigrationOp
+	queue := from.findChildRelations(rel.OID)
+	seen := make(map[uint32]bool)
+	for len(queue) > 0 {
+		child := from.GetRelationByOID(queue[0])
+		queue = queue[1:]
+		if child == nil || child.Schema == nil || seen[child.OID] {
+			continue
+		}
+		seen[child.OID] = true
+		toChild := to.GetRelation(child.Schema.Name, child.Name)
+		fi, ok := child.colByName[col.Name]
+		if toChild == nil || !ok {
+			continue
+		}
+		ti, ok := toChild.colByName[col.Name]
+		if !ok {
+			continue
+		}
+		was, now := child.Columns[fi], toChild.Columns[ti]
+		if was.Generated != now.Generated || was.GenerationExpr != now.GenerationExpr {
+			continue
+		}
+		if now.Generated == col.Generated && now.GenerationExpr != col.GenerationExpr {
+			ops = append(ops, MigrationOp{
+				Type:          OpAlterColumn,
+				SchemaName:    child.Schema.Name,
+				ObjectName:    child.Name,
+				SQL:           fmt.Sprintf("ALTER TABLE ONLY %s ALTER COLUMN %s SET EXPRESSION AS (%s)", migrationTableName(child), quoteIdentifier(now.Name), now.GenerationExpr),
+				Transactional: true,
+			})
+		}
+		queue = append(queue, from.findChildRelations(child.OID)...)
+	}
+	return ops
+}
+
+// virtualExpressionReaches reports whether a SET EXPRESSION on a VIRTUAL
+// column reaches rel: a column of rel or of a table above it takes a new
+// expression, and the ancestor's SET EXPRESSION recurses.
+func virtualExpressionReaches(from, to *Catalog, rel *Relation) bool {
+	seen := make(map[uint32]bool)
+	var walk func(r *Relation) bool
+	walk = func(r *Relation) bool {
+		if r == nil || r.Schema == nil || seen[r.OID] {
+			return false
+		}
+		seen[r.OID] = true
+		if virtualExpressionChanges(r, to.GetRelation(r.Schema.Name, r.Name)) {
+			return true
+		}
+		for _, parentOID := range relationParents(r) {
+			if walk(from.GetRelationByOID(parentOID)) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(rel)
 }
 
 // generatedColumnClause writes a generated column's GENERATED ALWAYS AS clause
@@ -340,7 +516,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	// While a VIRTUAL column of the table takes a new expression, the table's
 	// own CHECK constraints are wrapModifiedCollationDependents', which drops
 	// them before every column change and adds them after SET EXPRESSION.
-	virtualExpressionChanged := virtualExpressionChanges(fromRel, toRel)
+	virtualExpressionChanged := virtualExpressionReaches(from, to, fromRel)
 	var checkConstraints []*Constraint
 	if typeChanged {
 		fromRel := from.GetRelation(schemaName, relName)
@@ -349,7 +525,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				if con.Type != ConstraintCheck || skipCheckNames[con.Name] {
 					continue
 				}
-				if virtualExpressionChanged && con.ConIsLocal && con.ConInhCount == 0 {
+				if virtualExpressionChanged {
 					continue
 				}
 				// Check if the constraint expression references this column name.
@@ -493,6 +669,11 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 			SQL:           fmt.Sprintf("%s SET EXPRESSION AS (%s)", colRef, newCol.GenerationExpr),
 			Transactional: true,
 		})
+		for _, op := range descendantExpressionOps(from, to, fromRel, newCol) {
+			// It runs with the table's own, after its SET EXPRESSION.
+			op.SchemaName, op.ObjectName = schemaName, relName
+			ops = append(ops, op)
+		}
 	case generatedChanged:
 		ops = append(ops, MigrationOp{
 			Type:          OpAlterColumn,
@@ -513,7 +694,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	}
 
 	// --- DROP IDENTITY (must come before DROP NOT NULL) ---
-	if droppingIdentity {
+	if droppingIdentity && (alterStmt != "ALTER TABLE" || !identityDropMoved(from, to, fromRel, newCol.Name)) {
 		ops = append(ops, MigrationOp{
 			Type:          OpAlterColumn,
 			SchemaName:    schemaName,
@@ -526,17 +707,40 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	// --- NOT NULL change (between DROP IDENTITY and ADD IDENTITY) ---
 	// SET NOT NULL must come before ADD IDENTITY (PG requires NOT NULL for identity).
 	// DROP NOT NULL must come after DROP IDENTITY.
+	// A descendant that gains a constraint of its own on the column while
+	// the table gains one adds it first, under its name: the table's then
+	// merges with it, where the descendant's would find the table's copy and
+	// be refused (55000) or merge into it under the table's name.
+	descendantAdds := func() []MigrationOp {
+		if alterStmt != "ALTER TABLE" || to.Version() < PG18 {
+			return nil
+		}
+		return descendantNotNullAddOps(from, to, nnTracker, fromRel, newCol.Name)
+	}
 	if oldCol.NotNull != newCol.NotNull {
-		if nn := notNullAddedWithClauses(to, toRel, newCol); newCol.NotNull && nn != nil && alterStmt == "ALTER TABLE" {
+		if newCol.NotNull && alterStmt == "ALTER TABLE" && notNullAddedForAncestor(from, to, diff, fromRel, toRel, newCol) {
+			// The ancestor's descendantNotNullAddOps add it.
+		} else if nn := notNullAddedWithClauses(to, toRel, newCol); newCol.NotNull && nn != nil && (alterStmt == "ALTER TABLE" || alterStmt == "ALTER FOREIGN TABLE") {
 			// SET NOT NULL makes a valid constraint every child takes; a
 			// NO INHERIT or NOT VALID one is added as such, under its name.
-			ops = append(ops, MigrationOp{
+			add := notNullAfterChildrenKey(MigrationOp{
 				Type:          OpAddConstraint,
 				SchemaName:    schemaName,
 				ObjectName:    relName,
 				SQL:           notNullAddConstraintSQL(alterStmt, tableName, notNullAsAdded(to, toRel, newCol, nn), newCol.Name),
 				Transactional: true,
-			})
+			}, nn)
+			for _, d := range descendantAdds() {
+				d.SchemaName, d.ObjectName, d.ObjType, d.ObjOID = schemaName, relName, add.ObjType, add.ObjOID
+				ops = append(ops, d)
+			}
+			ops = append(ops, add)
+			if alterStmt == "ALTER TABLE" && !nn.Validated && !nn.ConNoInherit {
+				for _, v := range descendantNotNullValidateOps(from, to, fromRel, newCol.Name) {
+					v.SchemaName, v.ObjectName, v.ObjType, v.ObjOID = schemaName, relName, add.ObjType, add.ObjOID
+					ops = append(ops, v)
+				}
+			}
 			if nnTracker != nil && fromRel != nil && fromRel.Schema != nil {
 				nnTracker.add(fromRel.Schema.OID, nn.Name)
 			}
@@ -546,7 +750,8 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 			// inherits; SET NOT NULL here would make it the table's own. A
 			// parent's NOT VALID one reaches it NOT VALID, so one the table
 			// holds valid is validated after it.
-			if nn := to.findNotNullConstraint(toRel, newCol.AttNum); nn.Validated && parentNotNullNotValid(to, toRel, newCol.Name) {
+			if nn := to.findNotNullConstraint(toRel, newCol.AttNum); nn.Validated && parentNotNullNotValid(to, toRel, newCol.Name) &&
+				!ancestorAddsNotValidNotNull(from, to, diff, fromRel, newCol.Name) {
 				ops = append(ops, MigrationOp{
 					Type:          OpAlterTable,
 					SchemaName:    schemaName,
@@ -556,6 +761,10 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				})
 			}
 		} else if newCol.NotNull {
+			for _, d := range descendantAdds() {
+				d.SchemaName, d.ObjectName = schemaName, relName
+				ops = append(ops, d)
+			}
 			ops = append(ops, MigrationOp{
 				Type:          OpAlterColumn,
 				SchemaName:    schemaName,
@@ -599,7 +808,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 					}
 				}
 			}
-		} else {
+		} else if alterStmt != "ALTER TABLE" || !noInheritDeferredAbove(from, to, fromRel, newCol.Name) {
 			ops = append(ops, MigrationOp{
 				Type:          OpAlterColumn,
 				SchemaName:    schemaName,
@@ -714,6 +923,145 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	return ops
 }
 
+// notNullAddedForAncestor reports whether a column that becomes NOT NULL
+// under a constraint of the table's own takes it from an ancestor's
+// descendantNotNullAddOps: an ancestor gains a constraint on the column too,
+// and adds the table's before its own (PostgreSQL 18).
+func notNullAddedForAncestor(from, to *Catalog, diff *SchemaDiff, fromRel, toRel *Relation, col *Column) bool {
+	if to.Version() < PG18 {
+		return false
+	}
+	nn := to.findNotNullConstraint(toRel, col.AttNum)
+	return nn != nil && nn.ConIsLocal && ancestorSettingNotNull(from, diff, fromRel, col.Name)
+}
+
+// descendantNotNullAddOps adds the not-null constraints the descendants of
+// rel gain as their own on the column, each under its name, the deepest
+// first, so that each table's add merges with those below it. They run in
+// rel's sequence, before rel's own, which merges with them too
+// (notNullAddedForAncestor).
+//
+// pg: src/backend/catalog/heap.c — AdjustNotNullInheritance
+func descendantNotNullAddOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, rel *Relation, colName string) []MigrationOp {
+	var ops []MigrationOp
+	seen := make(map[uint32]bool)
+	var walk func(r *Relation)
+	walk = func(r *Relation) {
+		for _, childOID := range from.findChildRelations(r.OID) {
+			child := from.relationByOID[childOID]
+			if child == nil || child.Schema == nil || seen[child.OID] {
+				continue
+			}
+			seen[child.OID] = true
+			walk(child)
+			fi, ok := child.colByName[colName]
+			toChild := to.GetRelation(child.Schema.Name, child.Name)
+			if !ok || toChild == nil || child.Columns[fi].NotNull {
+				continue
+			}
+			ti, ok := toChild.colByName[colName]
+			if !ok {
+				continue
+			}
+			nn := to.findNotNullConstraint(toChild, toChild.Columns[ti].AttNum)
+			if nn == nil || !nn.ConIsLocal {
+				continue
+			}
+			if nnTracker != nil {
+				key := fmt.Sprintf("%d.%s", child.OID, colName)
+				if nnTracker.descendantAdded[key] {
+					continue
+				}
+				nnTracker.descendantAdded[key] = true
+			}
+			ops = append(ops, MigrationOp{
+				Type:          OpAddConstraint,
+				SchemaName:    child.Schema.Name,
+				ObjectName:    child.Name,
+				SQL:           notNullAddConstraintSQL("ALTER TABLE", migrationTableName(child), nn, colName),
+				Transactional: true,
+			})
+			if nnTracker != nil {
+				nnTracker.add(child.Schema.OID, nn.Name)
+			}
+		}
+	}
+	walk(rel)
+	return ops
+}
+
+// descendantNotNullValidateOps validates, after rel's ADD of an inheritable
+// NOT VALID not-null constraint, the descendants it reaches that the target
+// holds valid: the ADD gives them NOT VALID copies, and their VALIDATE
+// validates those below them too. The ADD sorts after the new tables
+// (notNullAfterChildrenKey), so the VALIDATEs run in its sequence.
+func descendantNotNullValidateOps(from, to *Catalog, rel *Relation, colName string) []MigrationOp {
+	var ops []MigrationOp
+	seen := make(map[uint32]bool)
+	var walk func(r *Relation)
+	walk = func(r *Relation) {
+		for _, childOID := range from.findChildRelations(r.OID) {
+			child := from.relationByOID[childOID]
+			if child == nil || child.Schema == nil || seen[child.OID] {
+				continue
+			}
+			seen[child.OID] = true
+			cx, cy := notNullConstraintPair(from, to, child, colName)
+			if cx != nil || cy == nil || cy.ConIsLocal {
+				continue
+			}
+			if !cy.Validated {
+				walk(child)
+				continue
+			}
+			ops = append(ops, MigrationOp{
+				Type:          OpAlterTable,
+				SQL:           fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", migrationTableName(child), quoteIdentifier(cy.Name)),
+				Transactional: true,
+			})
+		}
+	}
+	walk(rel)
+	return ops
+}
+
+// ancestorAddsNotValidNotNull reports whether a table above rel adds an
+// inheritable NOT VALID not-null constraint on the column in the migration,
+// whose descendantNotNullValidateOps validate rel's copy.
+func ancestorAddsNotValidNotNull(from, to *Catalog, diff *SchemaDiff, rel *Relation, colName string) bool {
+	if diff == nil || rel == nil {
+		return false
+	}
+	adding := make(map[uint32]bool)
+	for _, entry := range diff.Relations {
+		if entry.Action != DiffModify || entry.From == nil || entry.To == nil {
+			continue
+		}
+		for _, c := range entry.Columns {
+			if c.Action == DiffModify && c.Name == colName && c.From != nil && c.To != nil && !c.From.NotNull && c.To.NotNull {
+				if nn := to.findNotNullConstraint(entry.To, c.To.AttNum); nn != nil && nn.ConIsLocal && !nn.Validated && !nn.ConNoInherit {
+					adding[entry.From.OID] = true
+				}
+			}
+		}
+	}
+	seen := make(map[uint32]bool)
+	var walk func(r *Relation) bool
+	walk = func(r *Relation) bool {
+		for _, parentOID := range relationParents(r) {
+			if seen[parentOID] {
+				continue
+			}
+			seen[parentOID] = true
+			if adding[parentOID] || walk(from.relationByOID[parentOID]) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(rel)
+}
+
 // ancestorSettingNotNull reports whether any ancestor of fromRel is also
 // transitioning colName from nullable to NOT NULL in diff (in which case
 // recursive SET NOT NULL from the parent already creates the child's constraint).
@@ -769,12 +1117,17 @@ func ancestorSettingNotNull(from *Catalog, diff *SchemaDiff, fromRel *Relation, 
 type nnMigrationNameTracker struct {
 	from   *Catalog
 	counts map[uint32]map[string]int
+	// descendantAdded holds the descendant columns, by table OID in from
+	// and name, whose not-null constraint descendantNotNullAddOps has added:
+	// a descendant of several parents that gain one is added once.
+	descendantAdded map[string]bool
 }
 
 func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigrationNameTracker {
 	t := &nnMigrationNameTracker{
-		from:   from,
-		counts: make(map[uint32]map[string]int),
+		from:            from,
+		counts:          make(map[uint32]map[string]int),
+		descendantAdded: make(map[string]bool),
 	}
 	if from == nil {
 		return t

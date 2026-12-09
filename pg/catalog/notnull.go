@@ -593,7 +593,36 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 		if notNullReplacedAbove(from, to, rel.From, col.To.Name) {
 			return nil
 		}
-		return notNullReplacementOps(from, to, nnTracker, rel.From, rel.To, col.To.Name, op)
+		// Tables whose descendants inherit from more than one of them
+		// replace theirs together, written by the first.
+		group := []*Relation{rel.From}
+		if !y.ConNoInherit {
+			group = notNullReplacedCoParents(from, to, rel.From, col.To.Name)
+			if group[0] != rel.From {
+				return nil
+			}
+		}
+		// A descendant's identity column needs its NOT NULL, which the
+		// drop takes from it, so its DROP IDENTITY goes first.
+		// A descendant several of the group reach drops it once.
+		var ops []MigrationOp
+		identityDropped := make(map[uint32]bool)
+		for _, m := range group {
+			for _, d := range identityDroppedBelow(from, to, m, col.To.Name) {
+				if !identityDropped[d.OID] {
+					identityDropped[d.OID] = true
+					ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s DROP IDENTITY", migrationTableName(d), quoteIdentifier(col.To.Name))))
+				}
+			}
+		}
+		if len(group) > 1 {
+			locals := make([]bool, len(group))
+			for i := range locals {
+				locals[i] = true
+			}
+			return append(ops, notNullGroupReplacementOps(from, to, nnTracker, group, locals, col.To.Name, op)...)
+		}
+		return append(ops, notNullReplacementOps(from, to, nnTracker, rel.From, rel.To, col.To.Name, x.ConIsLocal, op)...)
 	}
 	if !y.ConIsLocal && (x.Validated || !y.Validated || ancestorValidatingNotNull(from, to, rel.From, col.To.Name)) {
 		return nil
@@ -604,9 +633,9 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 		// A primary key the migration adds refuses a NO INHERIT one, so the
 		// change waits for the end; the table names the constraint as the
 		// source does unless a comment renamed it.
-		deferred := notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false)
-		deferred.SQL = fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(keptNotNullName(to, x, y)))
-		ops = append(ops, deferred)
+		deferred := notNullNoInheritAfterOps(from, to, rel.SchemaName, rel.To, col.To)
+		deferred[0].SQL = fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(keptNotNullName(to, x, y)))
+		ops = append(ops, deferred...)
 	case !x.ConNoInherit && y.ConNoInherit:
 		// PhaseMain orders the tables parent first, so a parent's change
 		// makes a child's constraint its own before the child changes it.
@@ -655,16 +684,25 @@ func notNullReplacedAbove(from, to *Catalog, rel *Relation, colName string) bool
 // goes first, then each such descendant's is dropped and added again, and
 // rel's add comes last, merging with theirs. A table that only inherits the
 // constraint is dropped and added with its parent's. Each op keeps the
-// table's unchanged comment, and the name tracker hears of the names.
-func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, fromRel, toRel *Relation, colName string, op func(MigrationPhase, string) MigrationOp) []MigrationOp {
+// table's unchanged comment, and the name tracker hears of the names. local
+// says whether rel holds its constraint as its own when the ops run; one it
+// only inherits is gone with its parent's drop.
+func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, fromRel, toRel *Relation, colName string, local bool, op func(MigrationPhase, string) MigrationOp) []MigrationOp {
 	x, y := notNullConstraintPair(from, to, fromRel, colName)
 	tableName := migrationTableName(fromRel)
 	if y.ConNoInherit {
 		// The target reaches no child: NO INHERIT first leaves each child
 		// its copy as its own, and the drop and add touch only this table.
-		var ops []MigrationOp
+		// A child the target holds NOT VALID replaces its copy then.
+		var ops, children []MigrationOp
 		if !x.ConNoInherit {
 			ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(x.Name))))
+			for _, childOID := range from.findChildRelations(fromRel.OID) {
+				child := from.relationByOID[childOID]
+				if cx, cy := notNullConstraintPair(from, to, child, colName); notNullReplaced(cx, cy) {
+					children = append(children, notNullReplacementOps(from, to, nnTracker, child, to.GetRelation(child.Schema.Name, child.Name), colName, true, op)...)
+				}
+			}
 		}
 		ops = append(ops,
 			op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name))),
@@ -674,21 +712,46 @@ func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker,
 			nnTracker.remove(fromRel.Schema.OID, x.Name)
 			nnTracker.add(fromRel.Schema.OID, y.Name)
 		}
-		return ops
+		return append(ops, children...)
 	}
-	ops := []MigrationOp{op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name)))}
+	return notNullGroupReplacementOps(from, to, nnTracker, []*Relation{fromRel}, []bool{local}, colName, op)
+}
+
+// notNullGroupReplacementOps replaces the inheritable constraints on the
+// column of tables whose descendants inherit from more than one of them, as
+// notNullReplacementOps does one table's: a child's copy survives while any
+// parent holds the constraint and keeps its validity, so every table's
+// constraint is dropped before any is added again. locals[i] is
+// notNullReplacementOps' local for members[i].
+func notNullGroupReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, members []*Relation, locals []bool, colName string, op func(MigrationPhase, string) MigrationOp) []MigrationOp {
+	var ops []MigrationOp
+	for i, m := range members {
+		// A descendant's constraint it only inherits went with its
+		// parent's, unless its parent's NO INHERIT has made it its own.
+		if x, _ := notNullConstraintPair(from, to, m, colName); locals[i] {
+			ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", migrationTableName(m), quoteIdentifier(x.Name))))
+		}
+	}
 	// What follows the add: the descendants it brings back take their
 	// unchanged comments again, and the valid ones are validated.
 	var after []MigrationOp
+	seen := make(map[uint32]bool)
+	for _, m := range members {
+		seen[m.OID] = true
+	}
 	var walk func(r *Relation)
 	walk = func(r *Relation) {
 		for _, childOID := range from.findChildRelations(r.OID) {
 			child := from.relationByOID[childOID]
+			if child == nil || seen[child.OID] {
+				continue
+			}
+			seen[child.OID] = true
 			cx, cy := notNullConstraintPair(from, to, child, colName)
 			switch {
 			case notNullReplaced(cx, cy):
 				if toChild := to.GetRelation(child.Schema.Name, child.Name); toChild != nil {
-					ops = append(ops, notNullReplacementOps(from, to, nnTracker, child, toChild, colName, op)...)
+					ops = append(ops, notNullReplacementOps(from, to, nnTracker, child, toChild, colName, cx.ConIsLocal, op)...)
 				}
 			case notNullPassedDown(cx, cy):
 				after = append(after, keptNotNullComment(from, to, child, cx, cy, op)...)
@@ -713,15 +776,117 @@ func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker,
 			}
 		}
 	}
-	walk(fromRel)
-	ops = append(ops, op(PhaseMain, notNullAddConstraintSQL("ALTER TABLE", tableName, y, colName)))
-	ops = append(ops, keptNotNullComment(from, to, fromRel, x, y, op)...)
-	ops = append(ops, after...)
-	if nnTracker != nil && fromRel.Schema != nil {
-		nnTracker.remove(fromRel.Schema.OID, x.Name)
-		nnTracker.add(fromRel.Schema.OID, y.Name)
+	for _, m := range members {
+		walk(m)
 	}
-	return ops
+	for _, m := range members {
+		x, y := notNullConstraintPair(from, to, m, colName)
+		ops = append(ops, op(PhaseMain, notNullAddConstraintSQL("ALTER TABLE", migrationTableName(m), y, colName)))
+		ops = append(ops, keptNotNullComment(from, to, m, x, y, op)...)
+		if nnTracker != nil && m.Schema != nil {
+			nnTracker.remove(m.Schema.OID, x.Name)
+			nnTracker.add(m.Schema.OID, y.Name)
+		}
+	}
+	return append(ops, after...)
+}
+
+// notNullReplacedCoParents returns rel and the tables whose inheritable
+// not-null constraint on the column notNullConstraintChangeOps replaces with
+// rel's because a descendant the replacement reaches inherits from both, in
+// name order: the first writes the group's ops.
+func notNullReplacedCoParents(from, to *Catalog, rel *Relation, colName string) []*Relation {
+	group := map[uint32]*Relation{rel.OID: rel}
+	queue := []*Relation{rel}
+	for len(queue) > 0 {
+		r := queue[0]
+		queue = queue[1:]
+		var visit func(t *Relation)
+		visit = func(t *Relation) {
+			for _, childOID := range from.findChildRelations(t.OID) {
+				child := from.relationByOID[childOID]
+				if child == nil {
+					continue
+				}
+				cx, cy := notNullConstraintPair(from, to, child, colName)
+				if !notNullPassedDown(cx, cy) && !notNullReplaced(cx, cy) {
+					continue
+				}
+				for _, parentOID := range relationParents(child) {
+					parent := from.relationByOID[parentOID]
+					if parent == nil || group[parent.OID] != nil {
+						continue
+					}
+					if px, py := notNullConstraintPair(from, to, parent, colName); notNullReplaced(px, py) && !py.ConNoInherit && !notNullReplacedAbove(from, to, parent, colName) {
+						group[parent.OID] = parent
+						queue = append(queue, parent)
+					}
+				}
+				if notNullPassedDown(cx, cy) {
+					visit(child)
+				}
+			}
+		}
+		visit(r)
+	}
+	members := make([]*Relation, 0, len(group))
+	for _, m := range group {
+		members = append(members, m)
+	}
+	slices.SortFunc(members, func(a, b *Relation) int {
+		if c := strings.Compare(a.Schema.Name, b.Schema.Name); c != 0 {
+			return c
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
+	return members
+}
+
+// identityDroppedBelow returns the descendants of rel whose constraint on the
+// column notNullReplacementOps drops and adds again with rel's, and whose
+// column stops being an identity column.
+func identityDroppedBelow(from, to *Catalog, rel *Relation, colName string) []*Relation {
+	var out []*Relation
+	seen := make(map[uint32]bool)
+	var walk func(r *Relation)
+	walk = func(r *Relation) {
+		for _, childOID := range from.findChildRelations(r.OID) {
+			child := from.relationByOID[childOID]
+			if child == nil || seen[child.OID] {
+				continue
+			}
+			seen[child.OID] = true
+			if identityDropMoved(from, to, child, colName) {
+				out = append(out, child)
+			}
+			if cx, cy := notNullConstraintPair(from, to, child, colName); notNullReplaced(cx, cy) || notNullPassedDown(cx, cy) {
+				walk(child)
+			}
+		}
+	}
+	walk(rel)
+	return out
+}
+
+// identityDropMoved reports whether rel's column stops being an identity
+// column while a table above it drops and adds again the not-null constraint
+// rel holds with it: the DROP IDENTITY runs before that table's drop
+// (identityDroppedBelow), not with rel's own changes.
+func identityDropMoved(from, to *Catalog, rel *Relation, colName string) bool {
+	if rel == nil || rel.Schema == nil {
+		return false
+	}
+	toRel := to.GetRelation(rel.Schema.Name, rel.Name)
+	fi, ok := rel.colByName[colName]
+	if toRel == nil || !ok {
+		return false
+	}
+	ti, ok := toRel.colByName[colName]
+	if !ok || rel.Columns[fi].Identity == 0 || toRel.Columns[ti].Identity != 0 {
+		return false
+	}
+	cx, cy := notNullConstraintPair(from, to, rel, colName)
+	return (notNullReplaced(cx, cy) || notNullPassedDown(cx, cy)) && notNullReplacedAbove(from, to, rel, colName)
 }
 
 // notNullConstraintPair returns a table's not-null constraint on the column
@@ -898,6 +1063,83 @@ func notNullNoInheritAfterOp(c *Catalog, schemaName string, rel *Relation, col *
 	return op
 }
 
+// notNullNoInheritAfterOps is a kept table's notNullNoInheritAfterOp, with
+// the drops of the copies it leaves the table's children: until it runs the
+// constraint is inheritable, so each child, kept or new, holds it, and NO
+// INHERIT makes each direct child's copy its own. A child the target holds
+// nullable drops it after; noInheritDeferredAbove keeps the child's own DROP
+// NOT NULL from running first, and one that held a constraint of its own
+// drops it with its own changes.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecAlterConstrInheritability
+func notNullNoInheritAfterOps(from, to *Catalog, schemaName string, rel *Relation, col *Column) []MigrationOp {
+	after := notNullNoInheritAfterOp(to, schemaName, rel, col, false)
+	ops := []MigrationOp{after}
+	for _, child := range inheritsTo(to, rel) {
+		idx, ok := child.colByName[col.Name]
+		if !ok || child.Columns[idx].NotNull {
+			continue
+		}
+		if fromChild := from.GetRelation(child.Schema.Name, child.Name); fromChild != nil {
+			if fi, ok := fromChild.colByName[col.Name]; ok && fromChild.Columns[fi].NotNull {
+				if nn := from.findNotNullConstraint(fromChild, fromChild.Columns[fi].AttNum); nn == nil || nn.ConIsLocal {
+					continue
+				}
+			}
+		}
+		drop := after
+		drop.Type = OpAlterColumn
+		drop.SQL = fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s DROP NOT NULL", migrationTableName(child), quoteIdentifier(col.Name))
+		ops = append(ops, drop)
+	}
+	return ops
+}
+
+// noInheritDeferredAbove reports whether a parent of rel makes its
+// inheritable not-null constraint on the column NO INHERIT only at the end of
+// the migration (notNullNoInheritAfter), so a constraint rel only inherits
+// from it cannot be dropped before: notNullNoInheritAfterOps drops it after.
+func noInheritDeferredAbove(from, to *Catalog, rel *Relation, colName string) bool {
+	if nn := notNullOf(from, rel, colName); nn == nil || nn.ConIsLocal {
+		return false
+	}
+	for _, parent := range inheritsFrom(from, rel) {
+		x, y := notNullConstraintPair(from, to, parent, colName)
+		if x == nil || y == nil || x.ConNoInherit || !y.ConNoInherit {
+			continue
+		}
+		toParent := to.GetRelation(parent.Schema.Name, parent.Name)
+		if notNullNoInheritAfter(to, toParent, toParent.Columns[toParent.colByName[colName]]) {
+			return true
+		}
+	}
+	return false
+}
+
+// notNullOf returns rel's not-null constraint on the named column.
+func notNullOf(c *Catalog, rel *Relation, colName string) *Constraint {
+	if rel == nil {
+		return nil
+	}
+	idx, ok := rel.colByName[colName]
+	if !ok {
+		return nil
+	}
+	return c.findNotNullConstraint(rel, rel.Columns[idx].AttNum)
+}
+
+// inheritsTo returns the tables that inherit from rel with INHERITS: a
+// partition is not one.
+func inheritsTo(c *Catalog, rel *Relation) []*Relation {
+	var children []*Relation
+	for _, oid := range c.findChildRelations(rel.OID) {
+		if child := c.relationByOID[oid]; child != nil && child.Schema != nil && !isPartitionRelation(child) {
+			children = append(children, child)
+		}
+	}
+	return children
+}
+
 // keptNotNullComment writes again the comment a dropped and added not-null
 // constraint keeps: the drop takes it with it, and diffComments writes
 // nothing for a comment the migration does not change.
@@ -947,8 +1189,8 @@ func keyOverNoInheritNotNullOps(from, to *Catalog, rel RelationDiffEntry, key *C
 			continue
 		}
 		tableName := migrationTableName(rel.From)
-		restore := notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col, false)
-		restore.SQL = fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(keptNotNullName(to, x, y)))
+		restore := notNullNoInheritAfterOps(from, to, rel.SchemaName, rel.To, col)
+		restore[0].SQL = fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(keptNotNullName(to, x, y)))
 		ops = append(ops, MigrationOp{
 			Type:          OpAlterTable,
 			SchemaName:    rel.SchemaName,
@@ -959,7 +1201,8 @@ func keyOverNoInheritNotNullOps(from, to *Catalog, rel RelationDiffEntry, key *C
 			ObjType:       'r',
 			ObjOID:        rel.To.OID,
 			Priority:      PriorityColumn,
-		}, restore)
+		})
+		ops = append(ops, restore...)
 	}
 	return ops
 }

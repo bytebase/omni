@@ -3042,8 +3042,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("y" integer)
@@ -5887,8 +5887,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("y" integer)
@@ -8750,8 +8750,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("y" integer)
@@ -13081,8 +13081,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("x" integer)
@@ -15998,8 +15998,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("x" integer)
@@ -18933,8 +18933,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("x" integer)
@@ -22042,13 +22042,13 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -25337,12 +25337,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -28646,12 +28646,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -33641,13 +33641,13 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -37008,12 +37008,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -40389,12 +40389,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -46534,8 +46534,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("y" integer)
@@ -49379,8 +49379,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("y" integer)
@@ -52242,8 +52242,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("y" integer)
@@ -56573,8 +56573,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("x" integer)
@@ -59490,8 +59490,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("x" integer)
@@ -62425,8 +62425,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("x" integer)
@@ -65534,13 +65534,13 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -68829,12 +68829,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -72138,12 +72138,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -77133,13 +77133,13 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -80500,12 +80500,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -83881,12 +83881,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -90034,8 +90034,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("y" integer)
@@ -92887,8 +92887,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("y" integer)
@@ -95758,8 +95758,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("y" integer)
@@ -100101,8 +100101,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("x" integer)
@@ -103026,8 +103026,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("x" integer)
@@ -105969,8 +105969,8 @@
 | DROP INDEX fr.t_a;
 | ALTER DOMAIN "fr"."even" DROP CONSTRAINT "even_check";
 | ALTER TABLE fr.t DROP CONSTRAINT t_b_check;
-| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | ALTER TABLE "fr"."t" DROP COLUMN g;
+| ALTER TABLE "fr"."t" ALTER COLUMN a DROP DEFAULT;
 | DROP FUNCTION "fr"."quad"(integer);
 | DROP FUNCTION "fr"."dbl"(integer);
 | CREATE FUNCTION "fr"."dbl"("x" integer)
@@ -109086,13 +109086,13 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -112389,12 +112389,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -115706,12 +115706,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -120713,13 +120713,13 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -124088,12 +124088,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
@@ -127477,12 +127477,12 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."u" DROP COLUMN g;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN r TYPE text;
 | ALTER TABLE "rb"."u" ALTER COLUMN ra TYPE text;
-| ALTER TABLE "rb"."u" DROP COLUMN g;
 | DROP FUNCTION "rb"."cnt"();
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;

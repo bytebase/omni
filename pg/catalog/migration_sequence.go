@@ -201,14 +201,40 @@ func ownerDropped(from, to *Catalog, seq *Sequence) bool {
 		return true
 	}
 	name := resolveAttNum(rel, seq.OwnerAttNum)
-	toIdx, kept := toRel.colByName[name]
-	if !kept {
+	if _, kept := toRel.colByName[name]; !kept {
 		return true
 	}
-	// A column rebuilt for its generation is dropped too, and takes the
-	// sequence with it.
-	fromIdx, ok := rel.colByName[name]
-	return ok && rel.Columns[fromIdx].InhCount == 0 && generatedColumnRebuilt(rel.Columns[fromIdx], toRel.Columns[toIdx])
+	// A column rebuilt for its generation, or for the columns it reads, is
+	// dropped too, and takes the sequence with it; so is a descendant's
+	// copy, which its parent's DROP COLUMN removes.
+	return columnRebuiltFrom(from, to, rel, name)
+}
+
+// columnRebuiltFrom reports whether the migration drops rel's column name
+// and adds it again for its generation (generatedRebuild), itself or, where
+// rel only inherits it, through a parent's.
+func columnRebuiltFrom(from, to *Catalog, rel *Relation, name string) bool {
+	idx, ok := rel.colByName[name]
+	if !ok || rel.Schema == nil {
+		return false
+	}
+	toRel := to.GetRelation(rel.Schema.Name, rel.Name)
+	if toRel == nil {
+		return false
+	}
+	col := rel.Columns[idx]
+	if generatedRebuild(from, to, rel, toRel, col) {
+		return true
+	}
+	if !inheritedOnlyColumn(col) {
+		return false
+	}
+	for _, parentOID := range relationParents(rel) {
+		if parent := from.GetRelationByOID(parentOID); parent != nil && columnRebuiltFrom(from, to, parent, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // preSequenceObjType is the ObjType of a sequence op among the drops: 's',
@@ -233,15 +259,16 @@ func sequenceOwnedByOp(schemaName string, seq *Sequence, owner string, phase Mig
 		objType = preSequenceObjType
 	}
 	return MigrationOp{
-		Type:          OpAlterSequence,
-		SchemaName:    schemaName,
-		ObjectName:    seq.Name,
-		SQL:           fmt.Sprintf("ALTER SEQUENCE %s OWNED BY %s", formatSequenceTargetName(schemaName, seq), owner),
-		Transactional: true,
-		Phase:         phase,
-		ObjType:       objType,
-		ObjOID:        seq.OID,
-		Priority:      PrioritySequence,
+		Type:             OpAlterSequence,
+		SchemaName:       schemaName,
+		ObjectName:       seq.Name,
+		SQL:              fmt.Sprintf("ALTER SEQUENCE %s OWNED BY %s", formatSequenceTargetName(schemaName, seq), owner),
+		Transactional:    true,
+		Phase:            phase,
+		ObjType:          objType,
+		ObjOID:           seq.OID,
+		Priority:         PrioritySequence,
+		releasesSequence: phase == PhasePre && owner == "NONE",
 	}
 }
 

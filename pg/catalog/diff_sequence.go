@@ -134,10 +134,26 @@ func sequenceLeftToColumn(from, to *Catalog, seq *Sequence, cat *Catalog) bool {
 		}
 	}
 	if cat == from {
-		return ownerDropped(from, to, seq)
+		// A sequence to keeps on its own under the name outlives its column:
+		// the migration releases it before the drop.
+		return ownerDropped(from, to, seq) && !keptStandalone(from, to, seq)
 	}
 	fromRel := from.GetRelation(rel.Schema.Name, rel.Name)
 	return fromRel == nil || tableRebuilt(from, to, fromRel, rel)
+}
+
+// keptStandalone reports whether to has a sequence of seq's schema and name
+// that no column makes or removes.
+func keptStandalone(from, to *Catalog, seq *Sequence) bool {
+	if seq.Schema == nil {
+		return false
+	}
+	toSchema := to.GetSchema(seq.Schema.Name)
+	if toSchema == nil {
+		return false
+	}
+	toSeq, ok := toSchema.Sequences[seq.Name]
+	return ok && !sequenceLeftToColumn(from, to, toSeq, to)
 }
 
 // sequenceOwner returns "schema.table.column" for the column that owns seq,

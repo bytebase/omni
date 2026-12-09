@@ -39,6 +39,16 @@ func keptParents(from, to *Catalog, fromRel, toRel *Relation) []*Relation {
 	return kept
 }
 
+// inheritorRelations returns every descendant of rel, inheritance children
+// and partitions alike, breadth first.
+func inheritorRelations(c *Catalog, rel *Relation) []*Relation {
+	var out []*Relation
+	for _, in := range c.findAllInheritors(rel) {
+		out = append(out, in.rel)
+	}
+	return out
+}
+
 func inheritedOnlyColumn(col *Column) bool {
 	return col != nil && !col.IsLocal && col.InhCount > 0
 }
@@ -252,7 +262,15 @@ func inheritedColumnOverride(c *Catalog, schemaName string, rel *Relation, col *
 		sqls = append(sqls, colRef+" DROP DEFAULT")
 	}
 	if col.NotNull && !parentNotNull {
-		sqls = append(sqls, colRef+" SET NOT NULL")
+		// In PostgreSQL 18, SET NOT NULL makes a valid constraint under the
+		// default name, NO INHERIT under ONLY where the table has children;
+		// any other the table holds is added as it is.
+		if nn := c.findNotNullConstraint(rel, col.AttNum); c.Version() >= PG18 && nn != nil && nn.ConIsLocal &&
+			(nn.Name != makePGObjectName(rel.Name, col.Name, "not_null") || nn.ConNoInherit || !nn.Validated || hasInheritanceChildren(c, rel)) {
+			sqls = append(sqls, notNullAddConstraintSQL("ALTER TABLE", formatRelationTargetName(schemaName, rel), nn, col.Name))
+		} else {
+			sqls = append(sqls, colRef+" SET NOT NULL")
+		}
 	}
 	var ops []MigrationOp
 	for _, sql := range sqls {
@@ -269,4 +287,108 @@ func inheritedColumnOverride(c *Catalog, schemaName string, rel *Relation, col *
 		})
 	}
 	return ops
+}
+
+// inheritedColumnRestore is a table that only inherits a column its
+// parent's DROP and ADD COLUMN rebuild, with that parent and its column, in
+// to.
+type inheritedColumnRestore struct {
+	rel          *Relation
+	col          *Column
+	parent       *Relation
+	parentColumn *Column
+}
+
+// deferredRootNotNull returns the not-null constraint a rebuilt column's ADD
+// COLUMN would give its descendants when one of them holds a constraint of
+// its own on the column under another name: the copy cannot be renamed
+// (42P16) and a second constraint is refused (55000), so the parent's is
+// added after the descendants' (PostgreSQL 18). It returns nil otherwise.
+func deferredRootNotNull(to *Catalog, rel *Relation, col *Column, restores []inheritedColumnRestore) *Constraint {
+	if to.Version() < PG18 || !col.NotNull {
+		return nil
+	}
+	root := to.findNotNullConstraint(rel, col.AttNum)
+	if root == nil || root.ConNoInherit {
+		return nil
+	}
+	for _, r := range restores {
+		if nn := to.findNotNullConstraint(r.rel, r.col.AttNum); nn != nil && nn.ConIsLocal && nn.Name != root.Name {
+			return root
+		}
+	}
+	return nil
+}
+
+// inheritedColumnRestoreOps sets again what a table sets on a column it only
+// inherits, once its parent's ADD COLUMN has given the column back as the
+// parent has it: its own generation expression, storage, compression and,
+// for a foreign table, column options, and apart from them its NOT NULL. Each runs on the table alone where
+// PostgreSQL takes ONLY; a not-null constraint reaches its children, which
+// inherit it from the table in the target too. In PostgreSQL 18, SET NOT NULL
+// makes the copy the parent gives the table its own, and ADD CONSTRAINT adds
+// one under the target's name where parentGives is false: the parent gives
+// none, or gives it only after (deferredRootNotNull). A copy the table only
+// inherits and validated on its own is validated again, after the parent's
+// constraint is back.
+func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGives bool) (other, notNull, validate []MigrationOp) {
+	rel, col, parent, parentCol := r.rel, r.col, r.parent, r.parentColumn
+	tableName := migrationTableName(rel)
+	colRef := fmt.Sprintf("ALTER TABLE ONLY %s ALTER COLUMN %s", tableName, quoteIdentifier(col.Name))
+	op := func(sql string) MigrationOp {
+		return MigrationOp{
+			Type:          OpAlterColumn,
+			SchemaName:    rel.Schema.Name,
+			ObjectName:    rel.Name,
+			SQL:           sql,
+			Transactional: true,
+			Phase:         PhaseMain,
+			ObjType:       'r',
+			ObjOID:        rel.OID,
+			Priority:      PriorityColumn,
+		}
+	}
+	if col.Generated != 0 && col.GenerationExpr != parentCol.GenerationExpr {
+		other = append(other, op(fmt.Sprintf("%s SET EXPRESSION AS (%s)", colRef, col.GenerationExpr)))
+	}
+	if col.NotNull {
+		if to.Version() >= PG18 {
+			pnn := to.findNotNullConstraint(parent, parentCol.AttNum)
+			given := parentGives && pnn != nil && !pnn.ConNoInherit
+			switch nn := to.findNotNullConstraint(rel, col.AttNum); {
+			case nn == nil:
+			case !nn.ConIsLocal:
+				// A copy the table validated on its own comes back NOT VALID
+				// from a parent that holds it so.
+				if nn.Validated && pnn != nil && !pnn.Validated {
+					validate = append(validate, op(fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", tableName, quoteIdentifier(nn.Name))))
+				}
+			case given:
+				notNull = append(notNull, op(fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name))))
+			default:
+				notNull = append(notNull, op(notNullAddConstraintSQL("ALTER TABLE", tableName, nn, col.Name)))
+			}
+		} else if !parentCol.NotNull {
+			notNull = append(notNull, op(fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name))))
+		}
+	}
+	if storage := columnExplicitStorage(to, col); storage != columnExplicitStorage(to, parentCol) {
+		if storage == "" {
+			storage = "DEFAULT"
+		}
+		other = append(other, op(fmt.Sprintf("%s SET STORAGE %s", colRef, storage)))
+	}
+	if col.Compression != parentCol.Compression {
+		compression := columnExplicitCompression(col)
+		if compression == "" {
+			compression = "DEFAULT"
+		}
+		other = append(other, op(fmt.Sprintf("%s SET COMPRESSION %s", colRef, compression)))
+	}
+	if rel.RelKind == 'f' {
+		if clause := formatForeignOptionsAlterClause(nil, col.ForeignOptions); clause != "" {
+			other = append(other, op(fmt.Sprintf("ALTER FOREIGN TABLE %s ALTER COLUMN %s %s", tableName, quoteIdentifier(col.Name), clause)))
+		}
+	}
+	return other, notNull, validate
 }

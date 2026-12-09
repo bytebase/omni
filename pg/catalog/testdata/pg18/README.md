@@ -72,6 +72,17 @@ constraints a parent passes on, the names constraints take and refuse in
 `CREATE TABLE` and `ALTER TABLE`, what `USING INDEX` takes, a parenthesized
 column in `EXCLUDE`, and the order of `ALTER TABLE`'s passes.
 
+The rows are statements, not the migrations `GenerateMigration` writes
+between two schemas. `TestMigrationPlannerMatchesPostgres` (this pin) and
+`TestMigrationPlannerMatchesPostgres17` (the default pin) run such a
+migration on the server after its source schema and hold what it leaves to
+what the target schema makes there, by every column's attributes and every
+constraint's inheritance and validity: a generated column around the columns
+it reads, a column rebuilt for its generation under descendants that set
+their own copy, and PostgreSQL 18's not-null constraints across inheritance
+and foreign tables. `migrationPlannerGaps` records the migrations the planner
+cannot make PostgreSQL's yet.
+
 ## PG 17 vs PG 18 catalog differences verified
 
 1. **`ALTER DOMAIN ... ADD [CONSTRAINT name] NOT NULL NO INHERIT`**: rejected with `0A000` before domain lookup in PG 18 (PG 17 accepted it on domains).
