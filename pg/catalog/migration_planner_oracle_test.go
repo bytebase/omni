@@ -77,6 +77,17 @@ var migrationPlannerCases = []struct {
 	{"child_expression_kind_change",
 		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (p)",
 		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) VIRTUAL) INHERITS (p)", false},
+	// A descendant of several rebuilt tables is rebuilt once: dropped after
+	// the last of them, added before the first.
+	{"two_parents_child_declares",
+		"CREATE TABLE p1 (a int, b int); CREATE TABLE p2 (a int, b int); CREATE TABLE ch (b int) INHERITS (p1, p2)",
+		"CREATE TABLE p1 (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE p2 (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE ch (b int GENERATED ALWAYS AS (a + 1) STORED) INHERITS (p1, p2)", true},
+	{"two_parents_child_inherits_storage",
+		"CREATE TABLE p1 (a int, b text); CREATE TABLE p2 (a int, b text); CREATE TABLE ch () INHERITS (p1, p2); ALTER TABLE ONLY ch ALTER b SET STORAGE EXTERNAL",
+		"CREATE TABLE p1 (a int, b text GENERATED ALWAYS AS (a::text) STORED); CREATE TABLE p2 (a int, b text GENERATED ALWAYS AS (a::text) STORED); CREATE TABLE ch () INHERITS (p1, p2); ALTER TABLE ONLY ch ALTER b SET STORAGE EXTERNAL", true},
+	{"two_parents_child_declares_grandchild_storage",
+		"CREATE TABLE p1 (a int, b text); CREATE TABLE p2 (a int, b text); CREATE TABLE ch (b text) INHERITS (p1, p2); CREATE TABLE gc () INHERITS (ch); ALTER TABLE ONLY gc ALTER b SET STORAGE MAIN",
+		"CREATE TABLE p1 (a int, b text GENERATED ALWAYS AS (a::text) STORED); CREATE TABLE p2 (a int, b text GENERATED ALWAYS AS (a::text) STORED); CREATE TABLE ch (b text GENERATED ALWAYS AS (a::text) STORED) INHERITS (p1, p2); CREATE TABLE gc () INHERITS (ch); ALTER TABLE ONLY gc ALTER b SET STORAGE MAIN", true},
 	{"child_expression_parent_expression",
 		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (p)",
 		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 3) STORED); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (p)", true},

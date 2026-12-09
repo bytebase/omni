@@ -2636,16 +2636,53 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 			relList = append(relList, r)
 		}
 	}
-	sort.Slice(relList, func(i, j int) bool {
-		if relList[i].Schema.Name != relList[j].Schema.Name {
-			return relList[i].Schema.Name < relList[j].Schema.Name
-		}
-		return relList[i].Name < relList[j].Name
-	})
+	sort.Slice(relList, func(i, j int) bool { return relationOrder(relList[i], relList[j]) < 0 })
 
 	skipMainDropDefaultSQL := make(map[string]bool)
 	rebuiltGenColPrefix := make(map[string]bool)
 	flipCompDropAttrSQL := make(map[string]uint32)
+	// rebuildRoots returns the first and the last, in relList's order, of the
+	// tables above rel whose column name generationRebuilt rebuilds.
+	rebuildRoots := func(rel *Relation, name string) (first, last *Relation) {
+		seen := make(map[uint32]bool)
+		var walk func(r *Relation)
+		walk = func(r *Relation) {
+			for _, parentOID := range relationParents(r) {
+				parent := from.GetRelationByOID(parentOID)
+				if parent == nil || parent.Schema == nil || seen[parent.OID] {
+					continue
+				}
+				seen[parent.OID] = true
+				if generationRebuilt[parent.OID][name] {
+					if first == nil || relationOrder(parent, first) < 0 {
+						first = parent
+					}
+					if last == nil || relationOrder(parent, last) > 0 {
+						last = parent
+					}
+				}
+				walk(parent)
+			}
+		}
+		walk(rel)
+		return first, last
+	}
+	// dropRebuiltColumnOp drops a descendant's declared column with root's
+	// rebuild.
+	dropRebuiltColumnOp := func(rel *Relation, col *Column, root *Relation) MigrationOp {
+		return MigrationOp{
+			Type:          OpDropColumn,
+			SchemaName:    rel.Schema.Name,
+			ObjectName:    rel.Name,
+			SQL:           fmt.Sprintf("ALTER TABLE %s DROP COLUMN %s", formatRelationName(rel.Schema.Name, rel.Name, rel), quoteIdentifier(col.Name)),
+			Transactional: true,
+			Phase:         PhasePre,
+			ObjType:       'r',
+			ObjOID:        root.OID,
+			Priority:      PriorityColumn,
+			generatedDrop: col.Generated != 0,
+		}
+	}
 
 	for _, fromRel := range relList {
 		scName := fromRel.Schema.Name
@@ -2813,6 +2850,18 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 						if childCol.IsLocal && !rebuilds[child.OID][childCol.Name] {
 							continue
 						}
+						// A descendant of several rebuilt tables is rebuilt
+						// with the first of them, which adds it before its own
+						// ADD COLUMN; one that declares the column is dropped
+						// after the last of them, once no parent's copy is
+						// left for it to inherit.
+						first, last := rebuildRoots(child, childCol.Name)
+						if first != fromRel {
+							if childCol.IsLocal && last == fromRel {
+								childDrops = append(childDrops, dropRebuiltColumnOp(child, childCol, fromRel))
+							}
+							continue
+						}
 						extraViewTables[child.OID] = true
 						rebuildGenColDependents(child, childCol, toChild, toChildCol)
 						for _, oid := range from.findChildRelations(child.OID) {
@@ -2827,18 +2876,9 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 						rebuiltGenColPrefix[fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s", quoteIdentifier(child.Schema.Name), quoteIdentifier(child.Name), quoteIdentifier(childCol.Name))] = true
 						// Both run with the parent's, which PostgreSQL needs in
 						// this order and the tables' order would reverse.
-						childDrops = append(childDrops, MigrationOp{
-							Type:          OpDropColumn,
-							SchemaName:    child.Schema.Name,
-							ObjectName:    child.Name,
-							SQL:           fmt.Sprintf("ALTER TABLE %s DROP COLUMN %s", childTable, quoteIdentifier(childCol.Name)),
-							Transactional: true,
-							Phase:         PhasePre,
-							ObjType:       'r',
-							ObjOID:        fromRel.OID,
-							Priority:      PriorityColumn,
-							generatedDrop: childCol.Generated != 0,
-						})
+						if last == fromRel {
+							childDrops = append(childDrops, dropRebuiltColumnOp(child, childCol, fromRel))
+						}
 						addOps := columnAddOps(from, to, childTable, child.Schema.Name, child.Name, ColumnDiffEntry{Action: DiffAdd, Name: toChildCol.Name, To: toChildCol})
 						for i := range addOps {
 							addOps[i].Phase = PhaseMain
@@ -3342,4 +3382,12 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 	ops = append(ops, preExtra...)
 	ops = append(ops, mainExtra...)
 	return ops, extraViewTables, directViews
+}
+
+// relationOrder orders relations by schema and name.
+func relationOrder(a, b *Relation) int {
+	if c := strings.Compare(a.Schema.Name, b.Schema.Name); c != 0 {
+		return c
+	}
+	return strings.Compare(a.Name, b.Name)
 }
