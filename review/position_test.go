@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestPosition(t *testing.T) {
@@ -19,12 +21,14 @@ func TestPosition(t *testing.T) {
 		{"newline byte itself", 9, 1, 10},
 		{"first byte of second line", 10, 2, 1},
 		{"before the first multi-byte rune", 13, 2, 4},
-		{"second byte of a multi-byte rune counts it once", 14, 2, 5},
-		{"third byte of the same rune gives the same column", 15, 2, 5},
+		{"second byte of a multi-byte rune stops before it", 14, 2, 4},
+		{"third byte of the same rune gives the same column", 15, 2, 4},
 		{"after the first multi-byte rune", 16, 2, 5},
 		{"after two multi-byte runes", 19, 2, 6},
-		{"carriage return is a column", 28, 2, 15},
+		{"carriage return ends the line", 27, 2, 14},
+		{"newline after a carriage return starts the next line", 28, 3, 1},
 		{"third line", 29, 3, 1},
+		{"after the first rune of the third line", 30, 3, 2},
 		{"end of input", len(sql), 3, 15},
 		{"past the end clamps", len(sql) + 10, 3, 15},
 		{"negative clamps", -1, 1, 1},
@@ -49,12 +53,16 @@ func TestPositionEmpty(t *testing.T) {
 	}
 }
 
-// TestIndexMatchesScan checks the indexed conversion against a single
-// forward scan at every byte offset: many short lines with blank lines
-// and CRLF, then one line far longer than a checkpoint interval whose
-// 9-byte period puts checkpoint thresholds inside multi-byte runes.
+// TestIndexMatchesScan checks the indexed conversion against
+// analysis.PositionAt at every byte offset: many short lines with blank
+// lines, CRLF and lone CR, then one line far longer than a checkpoint
+// interval whose 9-byte period puts checkpoint thresholds inside
+// multi-byte runes.
 func TestIndexMatchesScan(t *testing.T) {
-	sql := strings.Repeat("a\n\nб𝄞\r\nSELECT '你好';\n", 20) + "\n\n" +
+	for _, sql := range []string{"", "\r", "\n", "\r\n", "\r\r\n\n\r", "a\r\n\r\nb𝄞\rc", "\xff\xfe\r\n\xe2\x82"} {
+		assertScan(t, sql, Index(sql))
+	}
+	sql := strings.Repeat("a\n\nб𝄞\r\nSELECT '你好';\r\r", 20) + "\n\n" +
 		strings.Repeat("你好abc", 4*checkpointBytes/9) + "\n" +
 		strings.Repeat("𝄞", checkpointBytes)
 	if n := 4 * checkpointBytes / 9 * 9; n <= 3*checkpointBytes {
@@ -74,25 +82,10 @@ func TestIndexMatchesScan(t *testing.T) {
 
 func assertScan(t *testing.T, sql string, index *Text) {
 	t.Helper()
-	line, column := 1, 1
-	for offset := 0; offset <= len(sql); {
-		if l, c := index.Position(offset); l != line || c != column {
-			t.Fatalf("offset %d: index gives %d:%d, scan gives %d:%d", offset, l, c, line, column)
-		}
-		if offset == len(sql) {
-			break
-		}
-		r, size := utf8.DecodeRuneInString(sql[offset:])
-		for k := 1; k < size; k++ {
-			if l, c := index.Position(offset + k); l != line || c != column+1 {
-				t.Fatalf("offset %d inside rune at %d: got %d:%d, want %d:%d", offset+k, offset, l, c, line, column+1)
-			}
-		}
-		offset += size
-		if r == '\n' {
-			line, column = line+1, 1
-		} else {
-			column++
+	for offset := 0; offset <= len(sql); offset++ {
+		want := analysis.PositionAt(sql, offset)
+		if l, c := index.Position(offset); l != want.Line || c != want.Column {
+			t.Fatalf("%q offset %d: index gives %d:%d, analysis.PositionAt gives %d:%d", sql, offset, l, c, want.Line, want.Column)
 		}
 	}
 }

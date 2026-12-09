@@ -18,8 +18,8 @@ func Position(sql string, offset int) (line, column int) {
 const checkpointBytes = 512
 
 // Text is an index over one SQL text for converting byte offsets to
-// positions. Lines end at '\n'; a '\r' before it counts as a column like
-// any other rune.
+// positions by the rules of analysis.PositionAt: "\r", "\n" and "\r\n" each
+// end a line, and neither byte is a column.
 type Text struct {
 	sql        string
 	lineStarts []int // byte offset of each line's first byte; lineStarts[0] == 0
@@ -41,8 +41,10 @@ func Index(sql string) *Text {
 			t.checkpointRunes = append(t.checkpointRunes, runes)
 			next = pos + checkpointBytes
 		}
-		if sql[pos] == '\n' {
-			t.lineStarts = append(t.lineStarts, pos+1)
+		if c := sql[pos]; c == '\r' || c == '\n' {
+			if c == '\r' || pos == 0 || sql[pos-1] != '\r' {
+				t.lineStarts = append(t.lineStarts, pos+1)
+			}
 			pos++
 			continue
 		}
@@ -58,7 +60,7 @@ func Index(sql string) *Text {
 // Position converts a byte offset into a 1-based line and a 1-based column
 // counted in code points. An offset outside [0, len(sql)] is clamped, so
 // len(sql) is the position just past the last rune. An offset inside a
-// multi-byte rune counts that rune as reached.
+// multi-byte rune stops before it.
 func (t *Text) Position(offset int) (line, column int) {
 	if offset < 0 {
 		offset = 0
@@ -68,21 +70,26 @@ func (t *Text) Position(offset int) (line, column int) {
 	}
 	// The line is the last start at or before offset.
 	i := sort.Search(len(t.lineStarts), func(i int) bool { return t.lineStarts[i] > offset }) - 1
-	line = i + 1
-	column = t.runesBefore(offset) - t.runesBefore(t.lineStarts[i]) + 1
-	return line, column
+	start := t.lineStarts[i]
+	if offset > start && t.sql[start] == '\n' {
+		// The '\n' of a "\r\n" starts the line after the '\r' but is no column.
+		start++
+	}
+	return i + 1, t.runesBefore(offset) - t.runesBefore(start) + 1
 }
 
-// runesBefore returns the number of runes that start before the byte
-// offset, so an offset inside a multi-byte rune counts that rune. It
-// decodes from the nearest checkpoint at or before offset, which is a
-// rune boundary, so partial leading bytes are never counted separately.
+// runesBefore returns the number of runes that end at or before the byte
+// offset, so an offset inside a multi-byte rune does not count that rune.
+// It decodes from the nearest checkpoint at or before offset, which is a
+// rune boundary.
 func (t *Text) runesBefore(offset int) int {
 	k := sort.Search(len(t.checkpointAt), func(k int) bool { return t.checkpointAt[k] > offset }) - 1
 	runes := t.checkpointRunes[k]
 	for pos := t.checkpointAt[k]; pos < offset; runes++ {
 		_, size := utf8.DecodeRuneInString(t.sql[pos:])
-		pos += size
+		if pos += size; pos > offset {
+			break
+		}
 	}
 	return runes
 }
