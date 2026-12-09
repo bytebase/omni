@@ -15436,6 +15436,11 @@ ok:9edf81794025	ok:9edf81794025	engine	one_table@missing	catalog/polymorphic_ran
 0A000	0A000	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO WITH w AS (SELECT new.b) INSERT INTO log SELECT b, 1 FROM w
 0A000	0A000	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t WHERE new.b > 0 DO ALSO INSERT INTO log SELECT 1, 1 UNION SELECT 2, 2
 42P17	42P17	engine	objects@view	catalog/rule_old_new	CREATE OR REPLACE RULE "_RETURN" AS ON SELECT TO a DO INSTEAD SELECT new.b, new.a, new.d FROM t
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO ALSO SELECT b FROM log AS new
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log SELECT b, c FROM log new
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO WITH new AS (SELECT 1 AS b) SELECT * FROM new
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log SET c = 1 FROM log AS old
+42712	42712	engine	one_table@missing	catalog/rule_old_new	CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO SELECT * FROM log JOIN log AS new ON true
 42P01	42P01	engine	one_table@column	catalog/vacuum	ANALYZE missing
 42601	42601	engine	one_table@column	catalog/vacuum	ANALYZE ONLY missing
 42P01	42P01	engine	one_table@column	catalog/vacuum	ANALYZE a, public.missing

@@ -838,6 +838,10 @@ type ruleEvalContext struct {
 	// action's source query, whose WITH clause transformRuleStmt holds to
 	// reading neither OLD nor NEW.
 	ruleTopWith bool
+	// holdsRuleOldNew marks the namespace of a rule action's query (an
+	// INSERT action's source, for an INSERT), which holds the rule's OLD and
+	// NEW, so no FROM item or DML target there may take their names.
+	holdsRuleOldNew bool
 }
 
 func (ctx *ruleEvalContext) setScope(name string, se ruleScopeEntry, snapshot bool) error {
@@ -847,14 +851,21 @@ func (ctx *ruleEvalContext) setScope(name string, se ruleScopeEntry, snapshot bo
 	if ctx.scope == nil {
 		ctx.scope = make(map[string]ruleScopeEntry)
 	}
-	if _, exists := ctx.scope[name]; exists {
+	_, exists := ctx.scope[name]
+	if !exists && ctx.holdsRuleOldNew && (name == "old" || name == "new") {
+		// The rule's OLD and NEW are in this namespace already.
+		// pg: src/backend/parser/parse_relation.c — checkNameSpaceConflicts
+		exists = true
+	}
+	if exists {
 		if !snapshot && !strings.HasPrefix(name, "\x00") {
 			return &Error{
 				Code:    CodeDuplicateAlias,
 				Message: fmt.Sprintf("table name %q specified more than once", name),
 			}
 		}
-	} else {
+	}
+	if _, listed := ctx.scope[name]; !listed {
 		ctx.scopeOrder = append(ctx.scopeOrder, name)
 	}
 	ctx.scope[name] = se
@@ -896,6 +907,15 @@ func (c *Catalog) buildRuleBindings(ownerRel *Relation, event nodes.CmdType, whe
 		}
 	}
 	return b, nil
+}
+
+// holdsRuleOldNew reports whether a query bound under parent is a rule
+// action's own, or an INSERT action's source, whose namespace holds the
+// rule's OLD and NEW (transformInsertStmt moves them down to the source).
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
+func (b *ruleBindings) holdsRuleOldNew(parent *ruleEvalContext) bool {
+	return b != nil && b.inRuleAction && parent != nil && (parent.ruleAction || parent.insertSource && parent.ruleTopWith)
 }
 
 // checkRuleAction makes transformRuleStmt's checks of one bound action: a
@@ -2929,14 +2949,15 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 			}
 		}
 		ctx := &ruleEvalContext{
-			scope:       make(map[string]ruleScopeEntry),
-			outer:       outer,
-			cteNames:    cteNames,
-			cteCols:     cteCols,
-			cteColTypes: cteColTypes,
-			cteAny:      cteAny,
-			windowNames: windowNames,
-			windowDefs:  windowDefs,
+			scope:           make(map[string]ruleScopeEntry),
+			outer:           outer,
+			cteNames:        cteNames,
+			cteCols:         cteCols,
+			cteColTypes:     cteColTypes,
+			cteAny:          cteAny,
+			windowNames:     windowNames,
+			windowDefs:      windowDefs,
+			holdsRuleOldNew: b.holdsRuleOldNew(parent),
 		}
 		if err := c.collectFromScope(b, s.FromClause, ctx); err != nil {
 			return err
@@ -3302,6 +3323,9 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 		if err != nil {
 			return err
 		}
+		// The target may take OLD's or NEW's name; a FROM or USING item
+		// may not (transformFromClause checks it, setTargetTable does not).
+		ctx.holdsRuleOldNew = b.holdsRuleOldNew(parent)
 		if err := c.collectFromScope(b, s.FromClause, ctx); err != nil {
 			return err
 		}
@@ -3344,6 +3368,9 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 		if err != nil {
 			return err
 		}
+		// The target may take OLD's or NEW's name; a FROM or USING item
+		// may not (transformFromClause checks it, setTargetTable does not).
+		ctx.holdsRuleOldNew = b.holdsRuleOldNew(parent)
 		if err := c.collectFromScope(b, s.UsingClause, ctx); err != nil {
 			return err
 		}
@@ -3735,7 +3762,7 @@ func (c *Catalog) expandRuleStarTarget(b *ruleBindings, cr *nodes.ColumnRef, fro
 	}
 
 	qual := stringVal(fields[len(fields)-2])
-	if b.ruleOldNewVisible(ctx, qual) {
+	if _, near := lookupScopeEntry(ctx, qual); !near && b.ruleOldNewVisible(ctx, qual) {
 		ownerRel := c.relationByOID[b.ownerRelOID]
 		if ownerRel == nil {
 			return nil, true
@@ -5926,7 +5953,10 @@ func (c *Catalog) bindRuleExpr(b *ruleBindings, n nodes.Node, ctx *ruleEvalConte
 			colName := stringVal(items[1])
 			isOld := strings.EqualFold(qual, "old")
 			isNew := strings.EqualFold(qual, "new")
-			if b.ruleOldNewVisible(ctx, qual) {
+			// A query's own alias of that name, at its level or a nearer
+			// one, is found before the rule's OLD and NEW.
+			// pg: src/backend/parser/parse_relation.c — refnameNamespaceItem
+			if _, near := lookupScopeEntry(ctx, qual); !near && b.ruleOldNewVisible(ctx, qual) {
 				ownerRel := c.relationByOID[b.ownerRelOID]
 				if ownerRel == nil {
 					return nil
@@ -7366,7 +7396,7 @@ func (c *Catalog) bindRuleFuncCall(b *ruleBindings, v *nodes.FuncCall, argCount 
 				}
 			}
 		}
-		retType := c.resolveReturnType(matchedProc, c.withDefaultArgTypes(matchedProc, retArgs))
+		retType := c.resolveReturnType(matchedProc, c.withDefaultArgTypes(matchedProc, retArgs), !v.FuncVariadic && len(argTypes) >= int(matchedProc.NArgs))
 		if b != nil && b.exprTypeByNode != nil && retType != 0 {
 			b.exprTypeByNode[v] = retType
 		}

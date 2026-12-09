@@ -2673,6 +2673,46 @@
 | CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
 < ok 0 -
 > exec
+| CREATE TABLE log (b int PRIMARY KEY, c int);
+| CREATE RULE r AS ON DELETE TO t DO ALSO SELECT (SELECT new.c FROM log AS new LIMIT 1)
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| RESET default_tablespace;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
+< ok 0 -
+> exec
+| CREATE TABLE log (b int PRIMARY KEY, c int);
+| CREATE RULE r AS ON INSERT TO t DO ALSO SELECT * FROM (SELECT old.c FROM log old) s
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| RESET default_tablespace;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
+< ok 0 -
+> exec
+| CREATE TABLE log (b int PRIMARY KEY, c int);
+| CREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log AS new SET c = 1
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| RESET default_tablespace;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
+< ok 0 -
+> exec
+| CREATE FUNCTION first_elem(VARIADIC anyarray) RETURNS anyelement LANGUAGE sql AS 'SELECT $1[1]';
+| CREATE VIEW fv AS SELECT first_elem(1, 2) + 1 AS a, first_elem(VARIADIC ARRAY[1, 2]) + 1 AS b
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| RESET default_tablespace;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
+< ok 0 -
+> exec
 | CREATE TYPE fr AS RANGE (subtype = float8);
 | CREATE VIEW rv AS SELECT lower('[1,2)'::fr) + 1 AS a, upper('{[1,2)}'::fr_multirange) * 2 AS b, range_merge('{[1,2)}'::fr_multirange) AS c
 < ok 0 -

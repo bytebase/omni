@@ -337409,6 +337409,56 @@
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO ALSO SELECT b FROM log AS new
+< error
+| 42712 table name "new" specified more than once
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log SELECT b, c FROM log new
+< error
+| 42712 table name "new" specified more than once
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO WITH new AS (SELECT 1 AS b) SELECT * FROM new
+< error
+| 42712 table name "new" specified more than once
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log SET c = 1 FROM log AS old
+< error
+| 42712 table name "old" specified more than once
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int);
+| CREATE INDEX t_d_idx ON t (d);
+< ok 0 -
+> exec
+| CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO SELECT * FROM log JOIN log AS new ON true
+< error
+| 42712 table name "new" specified more than once
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
 | CREATE TABLE a (b int PRIMARY KEY, a int, d int);
 | CREATE INDEX a_d_idx ON a (d);
 < ok 0 -

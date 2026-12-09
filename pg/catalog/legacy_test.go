@@ -630,7 +630,7 @@ func (c *Catalog) resolveFunc(name string, argTypes []uint32, hasStar bool) (uin
 		}
 	}
 
-	return c.resolveReturnType(best.proc, argTypes), nil
+	return c.resolveReturnType(best.proc, argTypes, false), nil
 }
 
 // inferSelect infers result column types from a SELECT statement.

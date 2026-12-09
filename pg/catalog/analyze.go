@@ -3088,7 +3088,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 			}
 		}
 	}
-	retType := ac.catalog.resolveReturnType(proc, ac.catalog.withDefaultArgTypes(proc, retArgTypes))
+	retType := ac.catalog.resolveReturnType(proc, ac.catalog.withDefaultArgTypes(proc, retArgTypes), !fc.FuncVariadic && len(args) >= int(proc.NArgs))
 
 	if err := checkFuncCallClauses(fc, funcName, proc, ac.catalog.aggKind(proc), aggOrder, aggFilter); err != nil {
 		return nil, err

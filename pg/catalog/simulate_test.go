@@ -72,7 +72,9 @@ var simulationFixtures = []string{
 // gives an object type. A form PostgreSQL 18 added (ONLY, LARGE OBJECTS) is
 // a syntax error on 17. The forms state no rule and write a range type's
 // constructor functions, which the catalog does not make, so a rule or a
-// range type either takes is held by TestSimulationCausesOracle instead.
+// range type either takes is held by TestSimulationCausesOracle instead, as
+// is a view calling a variadic function, whose text the catalog writes
+// without VARIADIC.
 var simulationFeatureRows = []simulate.Generated{
 	// lower(anyrange) and upper(anyrange) return the subtype,
 	// range_merge(anymultirange) the range, multirange(anyrange) the
@@ -101,6 +103,14 @@ var simulationFeatureRows = []simulate.Generated{
 	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO WITH w AS (SELECT new.b) INSERT INTO log SELECT b, 1 FROM w"},
 	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t WHERE new.b > 0 DO ALSO INSERT INTO log SELECT 1, 1 UNION SELECT 2, 2"},
 	{Fixture: "objects@view", Rule: "catalog/rule_old_new", Statement: "CREATE OR REPLACE RULE \"_RETURN\" AS ON SELECT TO a DO INSTEAD SELECT new.b, new.a, new.d FROM t"},
+	// An action's own query holds OLD and NEW, so a FROM item there may not
+	// take their names (a DML target may); a nearer query's may.
+	// pg: src/backend/parser/parse_relation.c — checkNameSpaceConflicts
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON DELETE TO t DO ALSO SELECT b FROM log AS new"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO INSERT INTO log SELECT b, c FROM log new"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO WITH new AS (SELECT 1 AS b) SELECT * FROM new"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log SET c = 1 FROM log AS old"},
+	{Fixture: "one_table@missing", Rule: "catalog/rule_old_new", Statement: "CREATE TABLE log (b int PRIMARY KEY, c int); CREATE RULE r AS ON INSERT TO t DO ALSO SELECT * FROM log JOIN log AS new ON true"},
 
 	// VACUUM and ANALYZE check their options, look up every relation they
 	// name, and ANALYZE checks the column list of each it analyzes.

@@ -328,6 +328,10 @@ func TestSimulationCausesOracle(t *testing.T) {
 		{"rule ON CONFLICT DO UPDATE reads EXCLUDED", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON UPDATE TO t DO ALSO INSERT INTO log VALUES (new.b, old.c) ON CONFLICT (b) DO UPDATE SET c = excluded.c", "0"},
 		{"rule WHERE reads its event's row by column name", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON INSERT TO t WHERE c > 0 DO ALSO DELETE FROM log WHERE b = new.b", "0"},
 		{"rule WHERE reads OLD by column name on DELETE", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON DELETE TO t WHERE c > 0 AND old.d IS NULL DO ALSO DELETE FROM log WHERE b = old.b", "0"},
+		{"rule subquery alias named NEW is found before the rule's NEW", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON DELETE TO t DO ALSO SELECT (SELECT new.c FROM log AS new LIMIT 1)", "0"},
+		{"rule derived table alias named OLD is found before the rule's OLD", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON INSERT TO t DO ALSO SELECT * FROM (SELECT old.c FROM log old) s", "0"},
+		{"rule UPDATE target may take NEW's name", "missing", "CREATE TABLE log (b int PRIMARY KEY, c int);\nCREATE RULE r AS ON INSERT TO t DO ALSO UPDATE log AS new SET c = 1", "0"},
+		{"variadic polymorphic call without VARIADIC returns the element type", "missing", "CREATE FUNCTION first_elem(VARIADIC anyarray) RETURNS anyelement LANGUAGE sql AS 'SELECT $1[1]';\nCREATE VIEW fv AS SELECT first_elem(1, 2) + 1 AS a, first_elem(VARIADIC ARRAY[1, 2]) + 1 AS b", "0"},
 		{"lower and upper of a user-defined range return its subtype", "missing", "CREATE TYPE fr AS RANGE (subtype = float8);\nCREATE VIEW rv AS SELECT lower('[1,2)'::fr) + 1 AS a, upper('{[1,2)}'::fr_multirange) * 2 AS b, range_merge('{[1,2)}'::fr_multirange) AS c", "0"},
 
 		// AlterObjectDependsStmt: idempotency, lifecycle, DROP EXTENSION, direct DROP, and DROP OWNED.

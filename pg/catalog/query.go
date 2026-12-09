@@ -923,17 +923,47 @@ func (c *Catalog) typeName(oid uint32) string {
 // arguments are known, so lower(daterange) returns date and
 // range_merge(datemultirange) daterange.
 //
+// A variadic call written without VARIADIC passes its trailing arguments
+// one by one (expandedVariadic): each fills the variadic array's element
+// type, anyelement for anyarray, as func_get_detail expands the declared
+// types.
+//
 // pg: src/backend/parser/parse_coerce.c — enforce_generic_type_consistency
-func (c *Catalog) resolveReturnType(proc *BuiltinProc, argTypes []uint32) uint32 {
+// pg: src/backend/parser/parse_func.c — func_get_detail
+func (c *Catalog) resolveReturnType(proc *BuiltinProc, argTypes []uint32, expandedVariadic bool) uint32 {
 	retType := proc.RetType
 	if !isPolymorphic(retType) {
 		return retType
 	}
 
+	declared := proc.ArgTypes
+	if n := int(proc.NArgs); expandedVariadic && proc.Variadic != 0 && n > 0 && n <= len(proc.ArgTypes) && len(argTypes) >= n {
+		var elemParam uint32
+		switch vt := proc.ArgTypes[n-1]; vt {
+		case ANYARRAYOID:
+			elemParam = ANYELEMENTOID
+		case ANYCOMPATIBLEARRAYOID:
+			elemParam = ANYCOMPATIBLEOID
+		case ANYOID:
+			elemParam = ANYOID
+		default:
+			// A declared array type: its element is no polymorphic
+			// parameter.
+			if t := c.typeByOID[vt]; t != nil {
+				elemParam = t.Elem
+			}
+		}
+		declared = make([]uint32, len(argTypes))
+		copy(declared, proc.ArgTypes[:n-1])
+		for i := n - 1; i < len(argTypes); i++ {
+			declared[i] = elemParam
+		}
+	}
+
 	var elem, array, rng, mrng, anyType uint32
 	var compat []uint32
 	var compatArray, compatRange, compatMrng uint32
-	for i, paramOID := range proc.ArgTypes {
+	for i, paramOID := range declared {
 		if i >= len(argTypes) {
 			// The remaining parameters take their defaults.
 			break
