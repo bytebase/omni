@@ -15,10 +15,77 @@ import (
 )
 
 // snapshotFunc is a function's language and body as the schema snapshot
-// defines it.
+// defines it. A SQL-standard body (BEGIN ATOMIC ... END, or RETURN expr) is
+// held as the text of a CREATE FUNCTION that ends with it (sqlStandard).
 type snapshotFunc struct {
-	language string
-	body     string
+	language    string
+	body        string
+	sqlStandard bool
+}
+
+// sqlStandardBodyPrefix completes a SQL-standard body as the catalog stores
+// it (UserProc.Body) into a statement that parses.
+const sqlStandardBodyPrefix = "CREATE FUNCTION f() RETURNS void LANGUAGE sql "
+
+// procBody is the body the catalog holds for proc.
+func procBody(proc *catalog.UserProc) snapshotFunc {
+	if proc.HasSqlBody {
+		return snapshotFunc{language: proc.Language, body: sqlStandardBodyPrefix + proc.Body, sqlStandard: true}
+	}
+	return snapshotFunc{language: proc.Language, body: proc.Body}
+}
+
+// sqlStandardBody returns the statements of the SQL-standard body that ends
+// the CREATE FUNCTION in text, each with its own text, or nil when text holds
+// none. A RETURN statement is the SELECT of its expression, as
+// transformReturnStmt makes it.
+//
+// pg: src/backend/parser/analyze.c — transformReturnStmt
+func sqlStandardBody(text string) ([]omnipg.Statement, error) {
+	parsed, err := omnipg.Parse(text)
+	if err != nil {
+		return nil, err
+	}
+	if len(parsed) != 1 {
+		return nil, nil
+	}
+	fn, ok := parsed[0].AST.(*ast.CreateFunctionStmt)
+	if !ok || fn.SqlBody == nil {
+		return nil, nil
+	}
+	var items []ast.Node
+	switch body := fn.SqlBody.(type) {
+	case *ast.List:
+		items = body.Items
+		if len(items) == 1 {
+			if inner, ok := items[0].(*ast.List); ok {
+				items = inner.Items
+			}
+		}
+	default:
+		items = []ast.Node{body}
+	}
+	stmts := make([]omnipg.Statement, 0, len(items))
+	for _, item := range items {
+		if ret, ok := item.(*ast.ReturnStmt); ok {
+			loc := ast.NodeLoc(ret.Returnval)
+			if loc.Start < 0 || loc.End > len(text) {
+				return nil, fmt.Errorf("RETURN expression without a position")
+			}
+			sel, err := omnipg.Parse("SELECT " + text[loc.Start:loc.End])
+			if err != nil {
+				return nil, err
+			}
+			stmts = append(stmts, sel...)
+			continue
+		}
+		loc := ast.NodeLoc(item)
+		if loc.Start < 0 || loc.End > len(text) {
+			return nil, fmt.Errorf("%T without a position", item)
+		}
+		stmts = append(stmts, omnipg.Statement{Text: text[loc.Start:loc.End], AST: item, ByteStart: loc.Start, ByteEnd: loc.End})
+	}
+	return stmts, nil
 }
 
 type funcBodyAnalysis struct {
@@ -63,7 +130,7 @@ func (e *querySpanExtractor) analyzeFunctionBodyForProc(proc *catalog.UserProc) 
 	// install is a stand-in with a placeholder body, and the snapshot cannot
 	// tell which overload it stands for, so every overload's body is analyzed
 	// and merged.
-	defs := []snapshotFunc{{language: proc.Language, body: proc.Body}}
+	defs := []snapshotFunc{procBody(proc)}
 	if proc.Schema != nil {
 		key := strings.ToLower(proc.Schema.Name + "." + proc.Name)
 		if e.standInFuncs[key] && len(e.snapshotFuncs[key]) > 0 {
@@ -113,6 +180,13 @@ func (e *querySpanExtractor) analyzeBodyAs(proc *catalog.UserProc, def snapshotF
 	case "plpgsql":
 		return e.analyzePLpgSQLBody(proc, def.body)
 	case "sql":
+		if def.sqlStandard {
+			stmts, err := sqlStandardBody(def.body)
+			if err != nil {
+				return nil, fmt.Errorf("failed to parse SQL function body: %w", err)
+			}
+			return e.analyzeSQLStatements(stmts)
+		}
 		return e.analyzeSQLBody(def.body)
 	default:
 		// Unsupported language (C, internal, etc.) — unknown lineage.
@@ -177,7 +251,12 @@ func (e *querySpanExtractor) analyzeSQLBody(body string) ([]ColumnSet, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse SQL function body: %w", err)
 	}
+	return e.analyzeSQLStatements(stmts)
+}
 
+// analyzeSQLStatements returns the lineage of a SQL function's result: the
+// output columns of its last statement.
+func (e *querySpanExtractor) analyzeSQLStatements(stmts []omnipg.Statement) ([]ColumnSet, error) {
 	// Every statement in the body runs, so each one's conditions count; the
 	// last one returns the function's result.
 	last := -1

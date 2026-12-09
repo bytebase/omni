@@ -157,9 +157,16 @@ func (e *querySpanExtractor) initCatalog() error {
 				continue
 			}
 			_, body, language := parseFuncDefForLineage(f.Definition)
-			if body != "" {
-				key := strings.ToLower(s.Name + "." + f.Name)
+			key := strings.ToLower(s.Name + "." + f.Name)
+			switch {
+			case body != "":
 				e.snapshotFuncs[key] = append(e.snapshotFuncs[key], snapshotFunc{language: language, body: body})
+			case language == "sql":
+				// pg_get_functiondef dollar-quotes a string body, so a
+				// definition without one ends with a SQL-standard body.
+				if stmts, err := sqlStandardBody(f.Definition); err == nil && len(stmts) > 0 {
+					e.snapshotFuncs[key] = append(e.snapshotFuncs[key], snapshotFunc{language: language, body: f.Definition, sqlStandard: true})
+				}
 			}
 		}
 	}
