@@ -322,8 +322,8 @@ func deferredRootNotNull(to *Catalog, rel *Relation, col *Column, restores []inh
 
 // inheritedColumnRestoreOps sets again what a table sets on a column it only
 // inherits, once its parent's ADD COLUMN has given the column back as the
-// parent has it: its own generation expression, storage and compression, and
-// apart from them its NOT NULL. Each runs on the table alone where
+// parent has it: its own generation expression, storage, compression and,
+// for a foreign table, column options, and apart from them its NOT NULL. Each runs on the table alone where
 // PostgreSQL takes ONLY; a not-null constraint reaches its children, which
 // inherit it from the table in the target too. In PostgreSQL 18, SET NOT NULL
 // makes the copy the parent gives the table its own, and ADD CONSTRAINT adds
@@ -384,6 +384,11 @@ func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGive
 			compression = "DEFAULT"
 		}
 		other = append(other, op(fmt.Sprintf("%s SET COMPRESSION %s", colRef, compression)))
+	}
+	if rel.RelKind == 'f' {
+		if clause := formatForeignOptionsAlterClause(nil, col.ForeignOptions); clause != "" {
+			other = append(other, op(fmt.Sprintf("ALTER FOREIGN TABLE %s ALTER COLUMN %s %s", tableName, quoteIdentifier(col.Name), clause)))
+		}
 	}
 	return other, notNull, validate
 }

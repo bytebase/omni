@@ -2893,7 +2893,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 						if last == fromRel {
 							childDrops = append(childDrops, dropRebuiltColumnOp(child, childCol, fromRel))
 						}
-						addOps := columnAddOps(from, to, childTable, child.Schema.Name, child.Name, ColumnDiffEntry{Action: DiffAdd, Name: toChildCol.Name, To: toChildCol})
+						addOps := rebuiltColumnAddOps(from, to, childTable, child, toChildCol, toChildCol)
 						for i := range addOps {
 							addOps[i].Phase = PhaseMain
 							addOps[i].ObjType = 'r'
@@ -2931,7 +2931,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					withoutNotNull.NotNull = false
 					addedCol = &withoutNotNull
 				}
-				addOps := columnAddOps(from, to, tableName, scName, fromRel.Name, ColumnDiffEntry{Action: DiffAdd, Name: toCol.Name, To: addedCol})
+				addOps := rebuiltColumnAddOps(from, to, tableName, fromRel, addedCol, toCol)
 				for i := range addOps {
 					addOps[i].Phase = PhaseMain
 					addOps[i].ObjType = 'r'
@@ -3407,4 +3407,24 @@ func relationOrder(a, b *Relation) int {
 		return c
 	}
 	return strings.Compare(a.Name, b.Name)
+}
+
+// rebuiltColumnAddOps adds again a column rebuilt for its generation, as
+// added (which may leave out its NOT NULL, deferredRootNotNull) and as the
+// target holds it: a foreign table's column options, which ADD COLUMN does
+// not write, are set after.
+func rebuiltColumnAddOps(from, to *Catalog, tableName string, rel *Relation, added, col *Column) []MigrationOp {
+	ops := columnAddOps(from, to, tableName, rel.Schema.Name, rel.Name, ColumnDiffEntry{Action: DiffAdd, Name: col.Name, To: added})
+	if rel.RelKind == 'f' {
+		if clause := formatForeignOptionsAlterClause(nil, col.ForeignOptions); clause != "" {
+			ops = append(ops, MigrationOp{
+				Type:          OpAlterColumn,
+				SchemaName:    rel.Schema.Name,
+				ObjectName:    rel.Name,
+				SQL:           fmt.Sprintf("ALTER FOREIGN TABLE %s ALTER COLUMN %s %s", tableName, quoteIdentifier(col.Name), clause),
+				Transactional: true,
+			})
+		}
+	}
+	return ops
 }

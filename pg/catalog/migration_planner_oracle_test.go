@@ -47,6 +47,12 @@ var migrationPlannerCases = []struct {
 		foreignServer + "CREATE FOREIGN TABLE ft (a bigint, b int GENERATED ALWAYS AS (a + 2) VIRTUAL) SERVER s", false},
 	{"foreign_retype_read_and_expression_stored", foreignServer + "CREATE FOREIGN TABLE ft (a int, b int GENERATED ALWAYS AS (a + 1) STORED) SERVER s",
 		foreignServer + "CREATE FOREIGN TABLE ft (a bigint, b int GENERATED ALWAYS AS (a + 2) STORED) SERVER s", true},
+	{"foreign_retype_read_options", foreignServer + "CREATE FOREIGN TABLE ft (a int, b int OPTIONS (column_name 'remote_b') GENERATED ALWAYS AS (a + 1) STORED) SERVER s",
+		foreignServer + "CREATE FOREIGN TABLE ft (a bigint, b int OPTIONS (column_name 'remote_b') GENERATED ALWAYS AS (a + 1) STORED) SERVER s", true},
+	{"foreign_retype_read_new_options", foreignServer + "CREATE FOREIGN TABLE ft (a int, b int OPTIONS (column_name 'remote_b') GENERATED ALWAYS AS (a + 1) STORED) SERVER s",
+		foreignServer + "CREATE FOREIGN TABLE ft (a bigint, b int OPTIONS (column_name 'rb2') GENERATED ALWAYS AS (a + 1) STORED) SERVER s", true},
+	{"foreign_stored_to_virtual_options", foreignServer + "CREATE FOREIGN TABLE ft (a int, b int OPTIONS (column_name 'remote_b') GENERATED ALWAYS AS (a + 1) STORED) SERVER s",
+		foreignServer + "CREATE FOREIGN TABLE ft (a int, b int OPTIONS (column_name 'remote_b') GENERATED ALWAYS AS (a + 1) VIRTUAL) SERVER s", false},
 	{"rebuilt_three_levels_declared", "CREATE TABLE p (a int, b int); CREATE TABLE c (b int) INHERITS (p); CREATE TABLE gc (b int) INHERITS (c)",
 		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c (b int GENERATED ALWAYS AS (a + 1) STORED) INHERITS (p); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 1) STORED) INHERITS (c)", true},
 	// A STORED column that becomes plain keeps its values through DROP
@@ -380,7 +386,7 @@ func migrationPlannerRows(t *testing.T, o *generatedOracle, query string) []stri
 // migrationPlannerState reads schema public as the migrations change it,
 // each object a line, in order: every column with its type, NOT NULL,
 // generation, identity, default or expression, storage, compression,
-// collation and inheritance counts; every constraint with its definition,
+// collation, foreign options and inheritance counts; every constraint with its definition,
 // inheritance counts, NO INHERIT and validity; indexes, views, sequences and
 // their owners, triggers, inheritance, and column and constraint comments.
 func migrationPlannerState(t *testing.T, o *generatedOracle) []string {
@@ -394,6 +400,7 @@ SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_ty
   || ' storage ' || a.attstorage::text
   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+  || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
 LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
