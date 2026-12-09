@@ -205,6 +205,13 @@ var simulationFeatureRows = []simulate.Generated{
 	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TYPE grg AS RANGE (subtype = int4); CREATE TABLE g (a grg, b text GENERATED ALWAYS AS (a::text) STORED)"},
 	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE DOMAIN gdm AS int; CREATE TABLE g (a gdm, b text GENERATED ALWAYS AS (a::text) STORED)"},
 	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE DOMAIN gdm AS int; CREATE TABLE g (a text, b gdm GENERATED ALWAYS AS (a::gdm) STORED)"},
+	// A strict call whose argument folds to NULL folds to NULL first.
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + abs(NULL::float8)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + (NULL::float8 + 1)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + COALESCE(NULL::float8, NULL)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + NULLIF(1, 1)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b text GENERATED ALWAYS AS (now()::text || NULL::text) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + CASE WHEN a > 0 THEN NULL::float8 END) STORED)"},
 	// cookDefault reads a generation expression as EXPR_KIND_GENERATED_COLUMN,
 	// in CREATE TABLE as in ADD COLUMN and SET EXPRESSION: what it names must
 	// exist, it reads tableoid but no other system column, holds no

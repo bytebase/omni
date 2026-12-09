@@ -15515,6 +15515,12 @@ ok:31b4c4f06082	ok:31b4c4f06082	engine	one_table@missing	catalog/generated_immut
 42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TYPE grg AS RANGE (subtype = int4); CREATE TABLE g (a grg, b text GENERATED ALWAYS AS (a::text) STORED)
 ok:296a4451edd0	ok:296a4451edd0	engine	one_table@missing	catalog/generated_immutable	CREATE DOMAIN gdm AS int; CREATE TABLE g (a gdm, b text GENERATED ALWAYS AS (a::text) STORED)
 ok:91b40c27f53e	ok:91b40c27f53e	engine	one_table@missing	catalog/generated_immutable	CREATE DOMAIN gdm AS int; CREATE TABLE g (a text, b gdm GENERATED ALWAYS AS (a::gdm) STORED)
+ok:97c6c82188f3	ok:97c6c82188f3	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + abs(NULL::float8)) STORED)
+ok:29b000c1a188	ok:29b000c1a188	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + (NULL::float8 + 1)) STORED)
+ok:d86be2844ac3	ok:d86be2844ac3	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + COALESCE(NULL::float8, NULL)) STORED)
+ok:aee307de48d7	ok:aee307de48d7	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + NULLIF(1, 1)) STORED)
+ok:c611e7ade280	ok:c611e7ade280	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b text GENERATED ALWAYS AS (now()::text || NULL::text) STORED)
+42P17	42P17	engine	one_table@missing	catalog/generated_immutable	CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + CASE WHEN a > 0 THEN NULL::float8 END) STORED)
 ok:0f54993b9a9a	ok:0f54993b9a9a	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a timestamptz); ALTER TABLE g ADD COLUMN b text GENERATED ALWAYS AS (a) STORED
 ok:0f54993b9a9a	ok:0f54993b9a9a	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a timestamptz, b text GENERATED ALWAYS AS ('x') STORED); ALTER TABLE g ALTER b SET EXPRESSION AS (a)
 42804	42804	engine	one_table@missing	catalog/generated_expression	CREATE TABLE g (a text, b int GENERATED ALWAYS AS (a) STORED)

@@ -127,19 +127,44 @@ func checkNestedGenerated(rel *Relation, expr AnalyzedExpr) error {
 // asks. Planning inlines a SQL function and folds constants, either of which
 // can remove a mutable call, so an expression whose answer depends on them
 // counts as immutable: a SQL function the planner may inline, a strict call
-// with a NULL argument, which folds to NULL, a CASE arm, COALESCE argument
-// or AND/OR argument beside one that may fold to a constant, and a field
-// taken from a ROW(...). What is left is checked as contain_mutable_functions
-// does.
+// with an argument that may fold to NULL, which folds to NULL, a CASE arm,
+// COALESCE argument or AND/OR argument beside one that may fold to a
+// constant, and a field taken from a ROW(...). What is left is checked as
+// contain_mutable_functions does.
 //
 // pg: src/backend/optimizer/util/clauses.c — contain_mutable_functions_after_planning
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
-func (c *Catalog) plannedMutable(e AnalyzedExpr) bool {
-	switch v := e.(type) {
-	case nil:
+func (c *Catalog) plannedMutable(expr AnalyzedExpr) bool {
+	m := &mutability{c: c, mutable: map[AnalyzedExpr]bool{}, variable: map[AnalyzedExpr]bool{}}
+	return m.mutable1(expr)
+}
+
+// mutability answers plannedMutable for each node of one expression once,
+// so a node is read in time linear in the expression however deeply the
+// questions nest.
+type mutability struct {
+	c        *Catalog
+	mutable  map[AnalyzedExpr]bool
+	variable map[AnalyzedExpr]bool
+}
+
+func (m *mutability) mutable1(e AnalyzedExpr) bool {
+	if e == nil {
 		return false
+	}
+	if got, ok := m.mutable[e]; ok {
+		return got
+	}
+	got := m.compute(e)
+	m.mutable[e] = got
+	return got
+}
+
+func (m *mutability) compute(e AnalyzedExpr) bool {
+	c := m.c
+	switch v := e.(type) {
 	case *FuncCallExpr:
-		if c.mayInlineFunction(v.FuncOID) || c.foldsToNull(v.FuncOID, v.Args...) {
+		if c.mayInlineFunction(v.FuncOID) || m.foldsToNull(v.FuncOID, v.Args...) {
 			return false
 		}
 		if c.isProcMutable(v.FuncOID) {
@@ -147,7 +172,7 @@ func (c *Catalog) plannedMutable(e AnalyzedExpr) bool {
 		}
 	case *OpExpr:
 		fn := c.operatorFunction(v.OpOID)
-		if c.mayInlineFunction(fn) || c.foldsToNull(fn, v.Left, v.Right) {
+		if c.mayInlineFunction(fn) || m.foldsToNull(fn, v.Left, v.Right) {
 			return false
 		}
 		if c.isProcMutable(fn) {
@@ -172,7 +197,7 @@ func (c *Catalog) plannedMutable(e AnalyzedExpr) bool {
 			}
 		}
 	case *CoerceViaIOExpr:
-		if isNullConst(v.Arg) {
+		if m.mayFoldToNull(v.Arg) {
 			return false
 		}
 		var inType uint32
@@ -186,26 +211,26 @@ func (c *Catalog) plannedMutable(e AnalyzedExpr) bool {
 		return true
 	case *CaseExprQ:
 		if v.Arg != nil {
-			if c.mayFold(v.Arg) {
+			if m.mayFold(v.Arg) {
 				return false
 			}
 		} else {
 			for _, w := range v.When {
-				if w != nil && c.mayFold(w.Condition) {
+				if w != nil && m.mayFold(w.Condition) {
 					return false
 				}
 			}
 		}
 	case *CoalesceExprQ:
 		for _, arg := range v.Args {
-			if !isNullConst(arg) && c.mayFold(arg) {
+			if !isNullConst(arg) && m.mayFold(arg) {
 				return false
 			}
 		}
 	case *BoolExprQ:
 		if v.Op != BoolNot {
 			for _, arg := range v.Args {
-				if !isNeutralBoolConst(v.Op, arg) && c.mayFold(arg) {
+				if !isNeutralBoolConst(v.Op, arg) && m.mayFold(arg) {
 					return false
 				}
 			}
@@ -216,7 +241,7 @@ func (c *Catalog) plannedMutable(e AnalyzedExpr) bool {
 		}
 	}
 	for _, child := range AnalyzedExprChildren(e) {
-		if c.plannedMutable(child) {
+		if m.mutable1(child) {
 			return true
 		}
 	}
@@ -225,16 +250,30 @@ func (c *Catalog) plannedMutable(e AnalyzedExpr) bool {
 
 // mayFold reports whether planning may reduce e to a constant: it reads no
 // column and calls nothing mutable.
-func (c *Catalog) mayFold(e AnalyzedExpr) bool {
-	variable := false
-	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
-		switch n.(type) {
-		case *VarExpr, *CaseTestExprQ:
-			variable = true
+func (m *mutability) mayFold(e AnalyzedExpr) bool {
+	return !m.readsVariable(e) && !m.mutable1(e)
+}
+
+// readsVariable reports whether e reads a column, or the CASE operand a
+// WHEN compares, which is no constant once its CASE's operand is none.
+func (m *mutability) readsVariable(e AnalyzedExpr) bool {
+	if got, ok := m.variable[e]; ok {
+		return got
+	}
+	got := false
+	switch e.(type) {
+	case *VarExpr, *CaseTestExprQ:
+		got = true
+	default:
+		for _, child := range AnalyzedExprChildren(e) {
+			if m.readsVariable(child) {
+				got = true
+				break
+			}
 		}
-		return !variable
-	})
-	return !variable && !c.plannedMutable(e)
+	}
+	m.variable[e] = got
+	return got
 }
 
 // mayInlineFunction reports whether the planner may replace a call of fn by
@@ -253,20 +292,44 @@ func (c *Catalog) mayInlineFunction(fn uint32) bool {
 	return bp != nil && bp.Lang == SQLlanguageId && bp.Kind == 'f' && !bp.SecDef && !bp.RetSet && bp.RetType != RECORDOID
 }
 
-// foldsToNull reports whether a call of the strict function fn with args is
-// replaced by NULL, as the planner does when one argument is a NULL
-// constant, whatever the function's volatility.
+// foldsToNull reports whether a call of the strict function fn with args
+// may be replaced by NULL, as the planner does, whatever the function's
+// volatility, once an argument has folded to a NULL constant: abs(NULL) in
+// random() + abs(NULL::float8) folds first. An argument that may fold to a
+// constant other than a written one may fold to NULL.
 //
 // pg: src/backend/optimizer/util/clauses.c — evaluate_function
-func (c *Catalog) foldsToNull(fn uint32, args ...AnalyzedExpr) bool {
-	bp := c.procByOID[fn]
+func (m *mutability) foldsToNull(fn uint32, args ...AnalyzedExpr) bool {
+	bp := m.c.procByOID[fn]
 	if bp == nil || !bp.IsStrict || bp.RetSet || bp.RetType == RECORDOID {
 		return false
 	}
 	for _, arg := range args {
-		if isNullConst(arg) {
+		if m.mayFoldToNull(arg) {
 			return true
 		}
+	}
+	return false
+}
+
+// mayFoldToNull reports whether planning may reduce e to a NULL constant: it
+// may fold to a constant, and is no non-NULL constant written as one.
+func (m *mutability) mayFoldToNull(e AnalyzedExpr) bool {
+	return e != nil && !isNonNullConst(e) && m.mayFold(e)
+}
+
+// isNonNullConst reports whether e is a constant other than NULL, cast or
+// not.
+func isNonNullConst(e AnalyzedExpr) bool {
+	switch v := e.(type) {
+	case *ConstExpr:
+		return !v.IsNull
+	case *RelabelExpr:
+		return isNonNullConst(v.Arg)
+	case *CoerceViaIOExpr:
+		return isNonNullConst(v.Arg)
+	case *FuncCallExpr:
+		return v.CoerceFormat != 0 && len(v.Args) > 0 && isNonNullConst(v.Args[0])
 	}
 	return false
 }
