@@ -125,6 +125,11 @@ func (p *Parser) parseInsertRest() (*nodes.InsertStmt, error) {
 		return &nodes.InsertStmt{}, nil
 
 	case '(':
+		// A '(' starts the column list or a select_with_parens. The column
+		// list starts with a ColId, which is never '(' and never SELECT,
+		// VALUES, WITH or TABLE (all reserved), so the token after '('
+		// decides. The select_with_parens may go on after its ')'
+		// (parseSelectStmt).
 		if next := p.peekNext(); next.Type == '(' || isSelectStartToken(next.Type) {
 			selectStmt, err := p.parseSelectStmt()
 			if err != nil {
@@ -218,28 +223,16 @@ func (p *Parser) parseOverriding() (nodes.OverridingKind, error) {
 	return kind, nil
 }
 
-// parseSelectStmt parses SelectStmt: select_no_parens | select_with_parens.
-// insert_rest requires one, so a token that starts neither is a syntax
-// error, except in collect mode.
+// parseSelectStmt parses SelectStmt: select_no_parens | select_with_parens
+// (gram.y:12823). insert_rest requires one, so a token that starts neither
+// is a syntax error, except in collect mode. A select_with_parens needs no
+// branch of its own: it is also the select_clause of a select_no_parens
+// (gram.y:12843), which may go on after the ')' with a set operation, ORDER
+// BY, LIMIT/OFFSET/FETCH or a locking clause, as in
+// INSERT INTO t (SELECT 1) LIMIT 1. parseSelectNoParens reads a
+// parenthesized select as that select_clause.
 func (p *Parser) parseSelectStmt() (nodes.Node, error) {
-	if p.cur.Type != '(' {
-		stmt, err := p.parseRequiredSelectNoParens()
-		if err != nil || stmt == nil {
-			return nil, err
-		}
-		return stmt, nil
-	}
-	stmt, err := p.parseSelectWithParens()
-	if err != nil {
-		return nil, err
-	}
-	if stmt == nil {
-		if p.collectMode() {
-			return nil, nil
-		}
-		return nil, p.syntaxErrorAtTok(p.prev)
-	}
-	return stmt, nil
+	return p.parseRequiredSelectNoParens()
 }
 
 // parseInsertColumnList parses a comma-separated list of insert columns.

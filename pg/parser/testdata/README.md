@@ -15,6 +15,8 @@ columns and what passes, and starts no server.
 | `suite:psql` | 7 | psql-adjacent non-metacommand and variable forms rejected by both server and omni |
 | `suite:pg18-removed` | 2 | forms PostgreSQL 18's grammar removed, which the generator cannot write (below) |
 | `suite:paren-fuzz` | 2,827 | the paren dispatch fuzz (`../paren_oracle_fuzz_test.go`) |
+| `suite:merge-values` | 22 | MERGE's `INSERT VALUES` with an expression in a value (below) |
+| `suite:insert-paren-source` | 56 | a parenthesized INSERT source with clauses after it (below) |
 
 **Generated rows.** For each alternative of each rule in `gram.y`, the
 shortest statement that reaches it, then its near-misses: the statement with
@@ -58,6 +60,24 @@ OPERATOR FAMILY ... ADD` (17 took it with a NOTICE; `opt_recheck` and the
 keyword are gone at `REL_18_7`). `../opclass_recheck_test.go` probes its
 neighbours.
 
+**`suite:merge-values`** holds MERGE's `INSERT VALUES` with an operator, a
+cast, `IS`, `BETWEEN` or `COLLATE` in a value, with and without a column list
+and `OVERRIDING`, followed by another `WHEN` or `RETURNING`, and their
+near-misses: an empty list, a dangling operator or comma, a second row, no
+parentheses. `merge_values_clause` takes an `expr_list` (`gram.y:12737`);
+`Parse` read each value as a type modifier's, a constant alone, until the fix
+that added these rows. `../merge_values_test.go` checks the tree.
+
+**`suite:insert-paren-source`** holds a parenthesized INSERT source followed
+by a set operation, `ORDER BY`, `LIMIT`/`OFFSET`/`FETCH` or a locking clause,
+with a column list, `OVERRIDING`, an alias, a nested paren, and `VALUES`,
+`TABLE` and `WITH` inside, then their near-misses: what a select_no_parens
+cannot continue with (`WHERE`, `FROM`, an alias, a second select, `WITH TIES`
+alone) and a clause given twice. `insert_rest`'s `SelectStmt` is a
+select_no_parens whose select_clause is the parenthesized select
+(`gram.y:12843`); `Parse` stopped at its `)` until the fix that added these
+rows. `../insert_parenthesized_select_test.go` checks the tree.
+
 **`suite:paren-fuzz`** is the statements `TestParenFuzzRows` generates: 10,000
 draws from a fixed seed over the template families, 2,827 distinct. The test
 fails when the rows are not what it generates, and checks the one thing a
@@ -94,9 +114,10 @@ What this cannot tell:
 
 ## Counts at `REL_18_7`
 
-PostgreSQL 18.7 server compatibility is **19,239 / 19,239 (100.00%)**
+PostgreSQL 18.7 server compatibility is **19,317 / 19,317 (100.00%)**
 (`16,153` PG 18 grammar rows + `250` `suite:lexer` + `7` `suite:psql` + `2`
-`suite:pg18-removed` + `2,827` `suite:paren-fuzz`). At `REL_17_12` it was
+`suite:pg18-removed` + `2,827` `suite:paren-fuzz` + `22` `suite:merge-values`
++ `56` `suite:insert-paren-source`). At `REL_17_12` it was
 19,095 / 19,095. Every row agrees; `TestCompatibility` fails a row whose
 verdict moves.
 
@@ -108,7 +129,9 @@ verdict moves.
 | `suite:psql` | 7 | 7 | 7 | 0 | 0 |
 | `suite:pg18-removed` | 2 | 2 | 2 | 0 | 0 |
 | `suite:paren-fuzz` | 2,827 | 2,827 | 2,827 | 0 | 0 |
-| **All** | **19,239** | **19,239** | **19,239** | **0** | **0** |
+| `suite:merge-values` | 22 | 22 | 22 | 0 | 0 |
+| `suite:insert-paren-source` | 56 | 56 | 56 | 0 | 0 |
+| **All** | **19,317** | **19,317** | **19,317** | **0** | **0** |
 
 Alternatives count each alternative and each form an `(every site)` or
 `(every alternative)` row of `tokens.tsv` writes out. PostgreSQL accepts
@@ -128,7 +151,7 @@ From `<repo root>`. Judge new rows, or every row after a pin bump:
 OMNI_RECORD=1 go test ./pg/parser/ -run '^TestCompatibility$'
 ```
 
-It starts the `parser` pin's image and judges all 19,239 rows in under ten
+It starts the `parser` pin's image and judges all 19,317 rows in under ten
 seconds.
 Commit rows a parser fix moved:
 
