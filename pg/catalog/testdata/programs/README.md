@@ -19,17 +19,24 @@ types that columns, defaults, generated columns, checks and indexes in
 `TestProgramSimulation` replays it from `../tapes/TestProgramSimulation.tape`
 (postgres:17.12), and `TestProgramSimulationPG18` replays the same rows in
 `../pg18/programs/simulate.tsv` from postgres:18.7. Both pins answer every row
-alike. The readout adds the database's event triggers to `../simulate.tsv`'s.
+alike but six: a body in PostgreSQL 18's syntax (`ANALYZE ONLY` in
+`BEGIN ATOMIC`, and `RETURNING WITH`, `NOT ENFORCED` and a `VIRTUAL` column in
+a PL/pgSQL body, `RETURN QUERY`'s and a `FOR` loop's query among them), which 17
+refuses with 42601. The readout adds the database's event triggers to
+`../simulate.tsv`'s.
 `pg/review`'s `TestWalkSimulation` checks WALK_THROUGH on these rows
 (`programs` subtest).
 
-**377 rows: all agree, on both pins.**
+**401 rows: all agree, on both pins.**
 
 The catalog checks what PostgreSQL checks at `CREATE` with
 `check_function_bodies` on: a SQL body is parsed and analyzed, and its last
 statement must return the declared result; a PL/pgSQL body is compiled (syntax,
 assigned variables, declared types, condition names, `RETURN`), with the tables
-it names left to run time. A quoted literal takes the type it is assigned or
+it names left to run time, and every SQL statement in it, `RETURN QUERY`'s
+and a `FOR` loop's query among them, parsed by the release's grammar. A
+SQL-standard body takes no utility statement (0A000, named by its command
+tag) and no `SELECT INTO` (42601), as `interpret_AS_clause` analyzes it. A quoted literal takes the type it is assigned or
 compared to, so an enum refuses a label it lacks (22P02), and a SQL-standard
 body (`RETURN`, `BEGIN ATOMIC`) prints it with that type, as PostgreSQL stores
 it. Such a body records what it uses, so dropping or retyping it fails with

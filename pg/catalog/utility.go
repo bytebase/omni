@@ -174,8 +174,7 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 		// ALTER STATISTICS: no-op for pgddl (planner hint)
 		return nil
 	case *nodes.AlterDefaultPrivilegesStmt:
-		// ALTER DEFAULT PRIVILEGES: no-op for pgddl (no ACL tracking)
-		return nil
+		return c.execAlterDefaultPrivileges(s)
 	case *nodes.AlterTSDictionaryStmt:
 		// ALTER TEXT SEARCH DICTIONARY: no-op for pgddl
 		return nil
@@ -332,8 +331,7 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 		// EXPLAIN: no-op for pgddl
 		return nil
 	case *nodes.VacuumStmt:
-		// VACUUM/ANALYZE: no-op for pgddl
-		return nil
+		return c.execVacuum(s)
 	case *nodes.ClusterStmt:
 		// CLUSTER: no-op for pgddl
 		return nil

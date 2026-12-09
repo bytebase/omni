@@ -916,46 +916,163 @@ func (c *Catalog) typeName(oid uint32) string {
 	return fmt.Sprintf("oid(%d)", oid)
 }
 
-// resolveReturnType resolves polymorphic return types.
+// resolveReturnType resolves a polymorphic return type from the actual
+// argument types, as enforce_generic_type_consistency does once the call has
+// matched: each family (anyelement, anyarray, anyrange, anymultirange, and
+// their anycompatible counterparts) settles one type from whichever of its
+// arguments are known, so lower(daterange) returns date and
+// range_merge(datemultirange) daterange.
+//
+// pg: src/backend/parser/parse_coerce.c — enforce_generic_type_consistency
 func (c *Catalog) resolveReturnType(proc *BuiltinProc, argTypes []uint32) uint32 {
 	retType := proc.RetType
 	if !isPolymorphic(retType) {
 		return retType
 	}
 
-	// Find the actual type from polymorphic parameter matching.
+	var elem, array, rng, mrng, anyType uint32
+	var compat []uint32
+	var compatArray, compatRange, compatMrng uint32
 	for i, paramOID := range proc.ArgTypes {
 		if i >= len(argTypes) {
 			// The remaining parameters take their defaults.
 			break
 		}
-		if !isPolymorphic(paramOID) {
+		actual := argTypes[i]
+		if actual == UNKNOWNOID || actual == 0 {
 			continue
 		}
-		actualType := argTypes[i]
-		if actualType == UNKNOWNOID || actualType == 0 {
-			continue
-		}
-
-		switch retType {
-		case ANYELEMENTOID, ANYOID, ANYNONARRAYOID, ANYCOMPATIBLEOID:
-			if paramOID == ANYARRAYOID || paramOID == ANYCOMPATIBLEARRAYOID {
-				if t := c.typeByOID[actualType]; t != nil && t.Elem != 0 {
-					return t.Elem
-				}
+		switch paramOID {
+		case ANYOID:
+			if anyType == 0 {
+				anyType = actual
 			}
-			return actualType
-		case ANYARRAYOID, ANYCOMPATIBLEARRAYOID:
-			// Return the array type of the actual arg type.
-			if t := c.typeByOID[actualType]; t != nil && t.Array != 0 {
-				return t.Array
+		case ANYELEMENTOID, ANYNONARRAYOID, ANYENUMOID:
+			if elem == 0 {
+				elem = actual
 			}
-			return actualType
+		case ANYARRAYOID:
+			if array == 0 {
+				array = c.getBaseType(actual)
+			}
+		case ANYRANGEOID:
+			if rng == 0 {
+				rng = c.getBaseType(actual)
+			}
+		case ANYMULTIRANGEOID:
+			if mrng == 0 {
+				mrng = c.getBaseType(actual)
+			}
+		case ANYCOMPATIBLEOID, ANYCOMPATIBLENONARRAYOID:
+			compat = append(compat, actual)
+		case ANYCOMPATIBLEARRAYOID:
+			base := c.getBaseType(actual)
+			if compatArray == 0 {
+				compatArray = base
+			}
+			if c.typeIsArray(base) {
+				compat = append(compat, c.typeByOID[base].Elem)
+			}
+		case ANYCOMPATIBLERANGEOID:
+			base := c.getBaseType(actual)
+			if compatRange == 0 {
+				compatRange = base
+			}
+			if sub := c.rangeSubtype(base); sub != 0 {
+				compat = append(compat, sub)
+			}
+		case ANYCOMPATIBLEMULTIRANGEOID:
+			base := c.getBaseType(actual)
+			if compatMrng == 0 {
+				compatMrng = base
+			}
+			if sub := c.rangeSubtype(c.multirangeRange(base)); sub != 0 {
+				compat = append(compat, sub)
+			}
 		}
 	}
 
-	// Fallback: if return type is ANYELEMENTOID/ANYOID and we couldn't resolve, return TEXTOID.
+	// The element type follows from a known array, range or multirange.
+	if mrng != 0 && rng == 0 {
+		rng = c.multirangeRange(mrng)
+	}
+	if elem == 0 && array != 0 && c.typeIsArray(array) {
+		elem = c.typeByOID[array].Elem
+	}
+	if elem == 0 && rng != 0 {
+		elem = c.rangeSubtype(rng)
+	}
+
+	var resolved uint32
+	switch retType {
+	case ANYOID:
+		resolved = anyType
+	case ANYELEMENTOID, ANYNONARRAYOID, ANYENUMOID:
+		resolved = elem
+	case ANYARRAYOID:
+		resolved = array
+		if resolved == 0 && elem != 0 {
+			resolved = c.arrayTypeOf(elem)
+		}
+	case ANYRANGEOID:
+		resolved = rng
+	case ANYMULTIRANGEOID:
+		resolved = mrng
+		if resolved == 0 && rng != 0 {
+			resolved = c.rangeMultirange(rng)
+		}
+	case ANYCOMPATIBLEOID, ANYCOMPATIBLENONARRAYOID, ANYCOMPATIBLEARRAYOID,
+		ANYCOMPATIBLERANGEOID, ANYCOMPATIBLEMULTIRANGEOID:
+		var common uint32
+		switch {
+		case compatRange != 0:
+			// A range cannot be coerced, so its subtype is the common type.
+			common = c.rangeSubtype(compatRange)
+		case compatMrng != 0:
+			common = c.rangeSubtype(c.multirangeRange(compatMrng))
+		case len(compat) > 0:
+			common, _ = c.selectCommonTypeCore(compat, "")
+			if common == 0 {
+				common = compat[0]
+			}
+		}
+		switch retType {
+		case ANYCOMPATIBLEOID, ANYCOMPATIBLENONARRAYOID:
+			resolved = common
+		case ANYCOMPATIBLEARRAYOID:
+			if common != 0 {
+				resolved = c.arrayTypeOf(common)
+			}
+			if resolved == 0 {
+				resolved = compatArray
+			}
+		case ANYCOMPATIBLERANGEOID:
+			resolved = compatRange
+			if resolved == 0 && compatMrng != 0 {
+				resolved = c.multirangeRange(compatMrng)
+			}
+		case ANYCOMPATIBLEMULTIRANGEOID:
+			resolved = compatMrng
+			if resolved == 0 && compatRange != 0 {
+				resolved = c.rangeMultirange(compatRange)
+			}
+		}
+	}
+	if resolved != 0 {
+		return resolved
+	}
+	// Fallback: no argument settled the type (all unknown literals).
 	return TEXTOID
+}
+
+// arrayTypeOf returns the array type of a type, or 0.
+//
+// pg: src/backend/utils/cache/lsyscache.c — get_array_type
+func (c *Catalog) arrayTypeOf(typeOID uint32) uint32 {
+	if t := c.typeByOID[typeOID]; t != nil {
+		return t.Array
+	}
+	return 0
 }
 
 // SubscriptingRefExpr represents an array subscript expression (arr[1]).

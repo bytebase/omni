@@ -54,9 +54,14 @@ func TestWalkSimulation(t *testing.T) {
 		// columns to 0.8945 and 0.893, and NOT NULL constraints and [NO]
 		// INHERIT to 0.9024 and 0.897 (the pg18 suite's curated not-null
 		// rows add 36 refusals the walk does not judge), and WITHOUT
-		// OVERLAPS and PERIOD to 0.9041 and 0.8971.
-		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), pg17Version, 0.9041},
-		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), pg18Version, 0.8971},
+		// OVERLAPS and PERIOD to 0.9041 and 0.8971. Both suites' curated
+		// rows (simulationFeatureRows) then added refusals of statements the
+		// walk does not judge, 45 on 17 and 44 on 18: VACUUM, ANALYZE and
+		// ALTER DEFAULT PRIVILEGES, which change no name it keeps, and
+		// CREATE RULE, whose actions it does not replay. That lowered the
+		// floors to 0.9014 and 0.8927.
+		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), pg17Version, 0.9014},
+		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), pg18Version, 0.8927},
 		// The view queries the walk misses are what pg/catalog refuses with a
 		// code catalogCodes leaves out: a missing type, function, tablesample
 		// method or schema, and a coercion a cast could allow.
@@ -82,9 +87,12 @@ func TestWalkSimulation(t *testing.T) {
 		// user routine may shadow (42803, 42P20, and a set-returning
 		// function's 0A000), a procedure's RETURNS clause, which the
 		// parser refuses (42601), and an identity sequence option out of
-		// its bounds (22023).
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), pg17Version, 0.672},
-		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), pg18Version, 0.672},
+		// its bounds (22023). So is a utility statement a SQL-standard body
+		// holds (0A000): the 11 rows that hold one lowered the floors from
+		// 0.672 to 0.6507 and, on 18, which takes the bodies in its syntax
+		// that 17 refuses (42601, which the walk finds), to 0.6372.
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), pg17Version, 0.6507},
+		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), pg18Version, 0.6372},
 	} {
 		t.Run(suite.name, func(t *testing.T) {
 			res := walktest.CheckSimulation(t, walktest.Simulation{

@@ -2643,6 +2643,46 @@
 | CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
 < ok 0 -
 > exec
+| CREATE TABLE log (b int PRIMARY KEY, c int);
+| CREATE RULE r AS ON UPDATE TO t DO ALSO INSERT INTO log VALUES (new.b, old.c) ON CONFLICT (b) DO UPDATE SET c = excluded.c
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| RESET default_tablespace;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
+< ok 0 -
+> exec
+| CREATE TABLE log (b int PRIMARY KEY, c int);
+| CREATE RULE r AS ON INSERT TO t WHERE c > 0 DO ALSO DELETE FROM log WHERE b = new.b
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| RESET default_tablespace;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
+< ok 0 -
+> exec
+| CREATE TABLE log (b int PRIMARY KEY, c int);
+| CREATE RULE r AS ON DELETE TO t WHERE c > 0 AND old.d IS NULL DO ALSO DELETE FROM log WHERE b = old.b
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| RESET default_tablespace;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
+< ok 0 -
+> exec
+| CREATE TYPE fr AS RANGE (subtype = float8);
+| CREATE VIEW rv AS SELECT lower('[1,2)'::fr) + 1 AS a, upper('{[1,2)}'::fr_multirange) * 2 AS b, range_merge('{[1,2)}'::fr_multirange) AS c
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| RESET default_tablespace;
+| CREATE TABLE t (b int PRIMARY KEY, c int, d int); CREATE INDEX t_d_idx ON t (d)
+< ok 0 -
+> exec
 | CREATE EXTENSION hstore;
 | CREATE FUNCTION fn_idem() RETURNS int LANGUAGE sql AS 'SELECT 1';
 | ALTER FUNCTION fn_idem() DEPENDS ON EXTENSION hstore;

@@ -21,6 +21,7 @@ func TestSimulationPG18(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows = append(rows, pg18FeatureRows...)
+	rows = append(rows, simulationFeatureRows...)
 	simulate.Check(t, simulate.Suite{
 		Path:     filepath.Join("testdata", "pg18", "simulate.tsv"),
 		Pins:     testcontainer.Pins,

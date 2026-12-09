@@ -14,6 +14,7 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 	nodes "github.com/bytebase/omni/pg/ast"
 	pgparser "github.com/bytebase/omni/pg/parser"
+	plparser "github.com/bytebase/omni/pg/plpgsql/parser"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -135,9 +136,8 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 // refusePG18Migration refuses a migration for release v, before PostgreSQL
 // 18, whose statements write syntax 18 added, which v refuses: the target
 // snapshot holds an object only PostgreSQL 18 defines, such as a virtual
-// generated column, a NOT ENFORCED constraint, or a SQL function whose body
-// writes RETURNING WITH. A PL/pgSQL body is not read; v refuses it when the
-// migration creates the function.
+// generated column, a NOT ENFORCED constraint, or a SQL or PL/pgSQL routine
+// whose body writes RETURNING WITH.
 func refusePG18Migration(plan *MigrationPlan, v Version) error {
 	for _, op := range plan.Ops {
 		list, err := pgparser.ParseRelease(op.SQL, int(v))
@@ -158,11 +158,13 @@ func refusePG18Migration(plan *MigrationPlan, v Version) error {
 	return nil
 }
 
-// refusePG18SQLBody refuses a LANGUAGE sql function's string body that
-// writes syntax PostgreSQL 18 added, which release v's validator parses at
-// CREATE FUNCTION.
+// refusePG18SQLBody refuses a LANGUAGE sql or plpgsql routine's string body
+// that writes syntax PostgreSQL 18 added, which release v's validator parses
+// at CREATE FUNCTION: each statement of a SQL body, and each SQL statement
+// and expression of a PL/pgSQL body (plpgsqlSQLTexts).
 //
 // pg: src/backend/executor/functions.c — fmgr_sql_validator
+// pg: src/pl/plpgsql/src/pl_handler.c — plpgsql_validator
 func refusePG18SQLBody(stmt nodes.Node, v Version) error {
 	fn, ok := stmt.(*nodes.CreateFunctionStmt)
 	if !ok || fn.SqlBody != nil || fn.Options == nil {
@@ -183,16 +185,28 @@ func refusePG18SQLBody(stmt nodes.Node, v Version) error {
 			}
 		}
 	}
-	if language != "sql" {
+	var texts []string
+	switch language {
+	case "sql":
+		texts = []string{body}
+	case "plpgsql":
+		block, err := plparser.Parse(body)
+		if err != nil {
+			return nil
+		}
+		texts = plpgsqlSQLTexts(block)
+	default:
 		return nil
 	}
-	list, err := pgparser.ParseRelease(body, int(v))
-	if err != nil || list == nil {
-		return nil
-	}
-	for _, item := range list.Items {
-		if err := refusePG18Syntax(unwrapRawStmt(item)); err != nil {
-			return err
+	for _, text := range texts {
+		list, err := pgparser.ParseRelease(text, int(v))
+		if err != nil || list == nil {
+			continue
+		}
+		for _, item := range list.Items {
+			if err := refusePG18Syntax(unwrapRawStmt(item)); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

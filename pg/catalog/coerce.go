@@ -201,6 +201,56 @@ func (c *Catalog) typeIsRange(typeOID uint32) bool {
 	return false
 }
 
+// builtinRanges holds pg_range's rows for the built-in range types: each
+// range's subtype and multirange.
+//
+// pg: src/include/catalog/pg_range.dat
+var builtinRanges = map[uint32]struct{ subtype, multirange uint32 }{
+	INT4RANGEOID: {INT4OID, INT4MULTIRANGEOID},
+	NUMRANGEOID:  {NUMERICOID, NUMMULTIRANGEOID},
+	TSRANGEOID:   {TIMESTAMPOID, TSMULTIRANGEOID},
+	TSTZRANGEOID: {TIMESTAMPTZOID, TSTZMULTIRANGEOID},
+	DATERANGEOID: {DATEOID, DATEMULTIRANGEOID},
+	INT8RANGEOID: {INT8OID, INT8MULTIRANGEOID},
+}
+
+// rangeSubtype returns a range type's subtype, or 0.
+//
+// pg: src/backend/utils/cache/lsyscache.c — get_range_subtype
+func (c *Catalog) rangeSubtype(rangeOID uint32) uint32 {
+	if rt := c.rangeTypes[rangeOID]; rt != nil {
+		return rt.SubTypeOID
+	}
+	return builtinRanges[rangeOID].subtype
+}
+
+// rangeMultirange returns a range type's multirange type, or 0.
+//
+// pg: src/backend/utils/cache/lsyscache.c — get_range_multirange
+func (c *Catalog) rangeMultirange(rangeOID uint32) uint32 {
+	if rt := c.rangeTypes[rangeOID]; rt != nil {
+		return rt.MultirangeOID
+	}
+	return builtinRanges[rangeOID].multirange
+}
+
+// multirangeRange returns the range type of a multirange type, or 0.
+//
+// pg: src/backend/utils/cache/lsyscache.c — get_multirange_range
+func (c *Catalog) multirangeRange(multirangeOID uint32) uint32 {
+	for oid, r := range builtinRanges {
+		if r.multirange == multirangeOID {
+			return oid
+		}
+	}
+	for _, rt := range c.rangeTypes {
+		if rt.MultirangeOID == multirangeOID {
+			return rt.OID
+		}
+	}
+	return 0
+}
+
 // typeIsMultirange returns true if the given OID is a multirange type.
 //
 // pg: src/backend/utils/cache/lsyscache.c — type_is_multirange

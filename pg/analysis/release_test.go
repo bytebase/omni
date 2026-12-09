@@ -59,6 +59,15 @@ var pg18Forms = []struct {
 		want: "RETURNING WITH (OLD AS o) o.a",
 	},
 	{
+		// PL/pgSQL compiles every SQL statement of the body at CREATE
+		// FUNCTION, RETURN QUERY's among them.
+		name: "RETURNING WITH in a PL/pgSQL body",
+		sdl:  "CREATE TABLE public.t (a integer);\nCREATE FUNCTION public.bump() RETURNS SETOF integer LANGUAGE plpgsql AS $$BEGIN RETURN QUERY UPDATE public.t SET a = a + 1 RETURNING WITH (OLD AS o) o.a; END$$;",
+		function: &metadata.FunctionMetadata{Name: "bump", Signature: "bump()",
+			Definition: "CREATE OR REPLACE FUNCTION public.bump()\n RETURNS SETOF integer\n LANGUAGE plpgsql\nAS $function$BEGIN RETURN QUERY UPDATE public.t SET a = a + 1 RETURNING WITH (OLD AS o) o.a; END$function$\n"},
+		want: "RETURNING WITH (OLD AS o) o.a",
+	},
+	{
 		name:    "temporal key",
 		sdl:     "CREATE TABLE public.t (a integer, id int4range NOT NULL, valid_at daterange NOT NULL, CONSTRAINT t_pkey PRIMARY KEY (id, valid_at WITHOUT OVERLAPS));",
 		columns: temporalColumns,

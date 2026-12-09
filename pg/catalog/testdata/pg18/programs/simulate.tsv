@@ -71,6 +71,23 @@ ok:356dbe43233e	ok:356dbe43233e	engine	programs@objects	program:function-atomic	
 42P13	42P13	engine	programs@objects	program:function-atomic	CREATE FUNCTION f() RETURNS int RETURN 'a'
 ok:f58f112b20fa	ok:f58f112b20fa	engine	programs@objects	program:function-atomic	CREATE FUNCTION f() RETURNS SETOF int LANGUAGE sql BEGIN ATOMIC SELECT id FROM orders; END
 ok:daafda76c8fb	ok:daafda76c8fb	engine	programs@objects	program:function-atomic	CREATE OR REPLACE FUNCTION f_item_qty(i int) RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT qty * 2 FROM items WHERE id = i; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC ANALYZE items; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC ANALYZE ONLY items; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC VACUUM items; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC NOTIFY ch; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC CREATE TABLE made_in_f (x int); END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC TRUNCATE logs; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC SET search_path = public; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT 1; LOCK logs; SELECT 2; END
+42703	42703	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT nope FROM items; ANALYZE items; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC EXPLAIN SELECT * FROM items; END
+42P01	42P01	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC EXPLAIN SELECT * FROM missing_t; END
+42P01	42P01	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC DECLARE c CURSOR FOR SELECT * FROM missing_t; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC CALL p_log('x'); END
+42883	42883	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC CALL nope_proc(); END
+42601	42601	engine	programs@objects	program:function-atomic-utility	CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC SELECT 1 INTO TEMP made_in_f; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE PROCEDURE p() BEGIN ATOMIC COMMIT; END
+0A000	0A000	engine	programs@objects	program:function-atomic-utility	CREATE PROCEDURE p() BEGIN ATOMIC DISCARD ALL; END
 ok:2b998f3e8dab	ok:2b998f3e8dab	engine	programs@objects	program:procedure	CREATE PROCEDURE p(m text) LANGUAGE sql AS 'INSERT INTO logs (msg) VALUES (m)'
 42P01	42P01	engine	programs@objects	program:procedure	CREATE PROCEDURE p() LANGUAGE sql AS 'INSERT INTO missing_t VALUES (1)'
 42703	42703	engine	programs@objects	program:procedure	CREATE PROCEDURE p() LANGUAGE sql AS 'SELECT nope FROM logs'
@@ -121,6 +138,13 @@ ok:7950e844862e	ok:7950e844862e	engine	programs@objects	program:function-plpgsql
 ok:f805d77e7232	ok:f805d77e7232	engine	programs@objects	program:function-plpgsql	CREATE FUNCTION f() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN RAISE NOTICE 'e'; END $$
 ok:06e5cda57913	ok:06e5cda57913	engine	programs@objects	program:function-plpgsql	CREATE OR REPLACE FUNCTION f_total(c int) RETURNS numeric LANGUAGE plpgsql AS $$ BEGIN RETURN 0; END $$
 42601	42601	engine	programs@objects	program:function-plpgsql	CREATE OR REPLACE FUNCTION f_total(c int) RETURNS numeric LANGUAGE plpgsql AS $$ BEGIN RETURN 0 END $$
+ok:818a0386e4fb	ok:818a0386e4fb	engine	programs@objects	program:function-plpgsql-release	CREATE FUNCTION f() RETURNS SETOF int LANGUAGE plpgsql AS $$ BEGIN RETURN QUERY UPDATE items SET qty = qty + 1 RETURNING WITH (OLD AS o) o.qty; END $$
+ok:c90226950bde	ok:c90226950bde	engine	programs@objects	program:function-plpgsql-release	CREATE FUNCTION f() RETURNS SETOF int LANGUAGE plpgsql AS $$ BEGIN RETURN QUERY SELECT qty FROM items; END $$
+42601	42601	engine	programs@objects	program:function-plpgsql-release	CREATE FUNCTION f() RETURNS SETOF int LANGUAGE plpgsql AS $$ BEGIN RETURN QUERY SELEC qty FROM items; END $$
+ok:dee7f6ef01c4	ok:dee7f6ef01c4	engine	programs@objects	program:function-plpgsql-release	CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$ DECLARE r record; BEGIN FOR r IN WITH d AS (DELETE FROM logs RETURNING WITH (OLD AS o) o.id) SELECT * FROM d LOOP NULL; END LOOP; RETURN 1; END $$
+ok:dd38574208c9	ok:dd38574208c9	engine	programs@objects	program:function-plpgsql-release	CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$ DECLARE n int; BEGIN UPDATE items SET qty = 1 RETURNING WITH (NEW AS n2) n2.qty INTO n; RETURN n; END $$
+ok:771ced0e3244	ok:771ced0e3244	engine	programs@objects	program:function-plpgsql-release	CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$ BEGIN ALTER TABLE items ADD CONSTRAINT qty_pos CHECK (qty > 0) NOT ENFORCED; END $$
+ok:0681a0e3abad	ok:0681a0e3abad	engine	programs@objects	program:function-plpgsql-release	CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$ BEGIN CREATE TABLE made_in_f (x int, y int GENERATED ALWAYS AS (x + 1) VIRTUAL); END $$
 ok:de8a7212f0ff	ok:de8a7212f0ff	engine	programs@objects	program:alter-routine	ALTER FUNCTION f_double(int) RENAME TO f_twice
 42723	42723	engine	programs@objects	program:alter-routine	ALTER FUNCTION f_double(int) RENAME TO f_quad
 42883	42883	engine	programs@objects	program:alter-routine	ALTER FUNCTION nope(int) RENAME TO f_twice
