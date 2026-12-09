@@ -879,7 +879,7 @@ func (p *Parser) parseRuleActionStmt() (nodes.Node, error) {
 		// inside the isSelectStart() gate.
 		var stmt nodes.Node
 		var err error
-		if p.cur.Type == WITH {
+		if p.isWithClauseStart() {
 			stmt, err = p.parseRuleActionWithStmt()
 		} else {
 			stmt, err = p.parseSelectNoParens()

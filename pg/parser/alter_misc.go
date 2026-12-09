@@ -1200,7 +1200,7 @@ func (p *Parser) parseAlterTSConfiguration(loc int) (nodes.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		if _, err := p.expect(WITH); err != nil {
+		if err := p.expectAnyWith(); err != nil {
 			return nil, err
 		}
 		dicts, err := p.parseAnyNameList()
@@ -1227,7 +1227,7 @@ func (p *Parser) parseAlterTSConfiguration(loc int) (nodes.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			if p.cur.Type == WITH {
+			if p.isAnyWithStart() {
 				p.advance()
 				dicts, err := p.parseAnyNameList()
 				if err != nil {
@@ -1250,7 +1250,7 @@ func (p *Parser) parseAlterTSConfiguration(loc int) (nodes.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			if _, err := p.expect(WITH); err != nil {
+			if err := p.expectAnyWith(); err != nil {
 				return nil, err
 			}
 			newDict, err := p.parseAnyName()
@@ -1274,7 +1274,7 @@ func (p *Parser) parseAlterTSConfiguration(loc int) (nodes.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		if _, err := p.expect(WITH); err != nil {
+		if err := p.expectAnyWith(); err != nil {
 			return nil, err
 		}
 		newDict, err := p.parseAnyName()

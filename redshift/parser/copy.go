@@ -52,7 +52,7 @@ func (p *Parser) parseCopyStmt() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.parseCopyOptWith()
+	p.skipOptWith()
 	options, err := p.parseCopyOptions()
 	if err != nil {
 		return nil, err
@@ -116,7 +116,7 @@ func (p *Parser) parseCopyQueryStmt(loc int) (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.parseCopyOptWith()
+	p.skipOptWith()
 	options, err := p.parseCopyOptions()
 	if err != nil {
 		return nil, err
@@ -151,7 +151,7 @@ func (p *Parser) parsePreparableStmt() (nodes.Node, error) {
 		return p.parseDeleteStmt(nil)
 	case MERGE:
 		return p.parseMergeStmt(nil)
-	case WITH:
+	case WITH, WITH_LA:
 		// opt_with_clause leads InsertStmt, UpdateStmt, DeleteStmt and
 		// MergeStmt as well as a SelectStmt. A CTE's body is a
 		// PreparableStmt, so this recursion cycle passes through here.
@@ -237,13 +237,6 @@ func (p *Parser) parseCopyFileName() (string, error) {
 		return "", errCollecting
 	}
 	return "", p.syntaxErrorAtCur()
-}
-
-// parseCopyOptWith: WITH | EMPTY
-func (p *Parser) parseCopyOptWith() {
-	if p.cur.Type == WITH {
-		p.advance()
-	}
 }
 
 // parseCopyOptions: copy_opt_list | '(' utility_option_list ')'

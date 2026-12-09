@@ -128,7 +128,6 @@ var chainShapes = []struct {
 	{"OR", func(n int) string { return "SELECT 1 WHERE " + strings.Repeat("a OR ", n) + "a" }},
 	{"AND", func(n int) string { return "SELECT 1 WHERE " + strings.Repeat("a AND ", n) + "a" }},
 	{"casts", func(n int) string { return "SELECT 1" + strings.Repeat("::int", n) }},
-	{"subscripts", func(n int) string { return "SELECT a" + strings.Repeat("[1]", n) }},
 	{"IS NULL", func(n int) string { return "SELECT a" + strings.Repeat(" IS NULL", n) }},
 	{"UNION ALL", func(n int) string { return strings.Repeat("SELECT 1 UNION ALL ", n) + "SELECT 1" }},
 	{"joins", func(n int) string { return "SELECT * FROM t" + strings.Repeat(" JOIN t ON true", n) }},
@@ -148,6 +147,29 @@ func TestTreeHeightLimit(t *testing.T) {
 		if !errors.As(err, &pe) || pe.Code != "54001" || pe.Position != 0 {
 			t.Errorf("%s: %d terms: err = %v, want the nesting error at the statement", tc.name, maxTreeHeight+1, err)
 		}
+	}
+}
+
+// TestSubscriptsAreOneList: a column's subscripts are one indirection list
+// (gram.y makeColumnRef), not a chain, so a run of them longer than
+// maxTreeHeight parses, as PostgreSQL parses it, into one A_Indirection
+// whose height does not grow with the run.
+func TestSubscriptsAreOneList(t *testing.T) {
+	n := maxTreeHeight + 1
+	list, err := Parse("SELECT a" + strings.Repeat("[1]", n) + ".f")
+	if err != nil {
+		t.Fatalf("%d subscripts: %v", n, err)
+	}
+	sel := list.Items[0].(*nodes.RawStmt).Stmt.(*nodes.SelectStmt)
+	ind, ok := sel.TargetList.Items[0].(*nodes.ResTarget).Val.(*nodes.A_Indirection)
+	if !ok {
+		t.Fatalf("target is %T, want *A_Indirection", sel.TargetList.Items[0].(*nodes.ResTarget).Val)
+	}
+	if got := len(ind.Indirection.Items); got != n+1 {
+		t.Errorf("indirection holds %d items, want %d subscripts and the field", got, n+1)
+	}
+	if h := treeHeight(list.Items[0]); h > 16 {
+		t.Errorf("tree %d deep, want the subscripts side by side", h)
 	}
 }
 

@@ -259,7 +259,7 @@ func (p *Parser) addInfixCandidates(minPrec int) {
 		{precExp, '^'},
 		{precAt, AT},
 		{precCollate, COLLATE},
-		{precTypecast, TYPECAST}, {precTypecast, '['},
+		{precTypecast, TYPECAST},
 	}
 	for _, o := range ops {
 		if o.prec >= minPrec {

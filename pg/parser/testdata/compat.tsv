@@ -19359,125 +19359,125 @@ reject@67	reject@67	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(json
 reject@83	reject@83	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a jsonb format json encoding utf8 exists))
 accept	accept	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int format json error on empty error on error))
 accept	accept	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int true on empty))
-reject@12	accept	engine	suite:indirection	SELECT c2[2].f2 FROM comptable
-reject@13	accept	engine	suite:indirection	SELECT a.b[1].c[2].d FROM t
-reject@11	accept	engine	suite:indirection	SELECT a[1].b.c FROM t
-reject@11	accept	engine	suite:indirection	SELECT a[1]."B" FROM t
-reject@11	accept	engine	suite:indirection	SELECT a[1].select FROM t
-reject@11	accept	engine	suite:indirection	SELECT a[1].* FROM t
-reject@11	accept	engine	suite:indirection	SELECT a[1].b.* FROM t
-reject@13	accept	engine	suite:indirection	SELECT a[1:2].f FROM t
-reject@11	accept	engine	suite:indirection	SELECT a[:].f FROM t
-reject@14	accept	engine	suite:indirection	SELECT a[1][2].f FROM t
-reject@15	accept	engine	suite:indirection	SELECT s.t.a[1].b FROM t
-reject@13	accept	engine	suite:indirection	SELECT a [1] . b FROM t
+accept	accept	engine	suite:indirection	SELECT c2[2].f2 FROM comptable
+accept	accept	engine	suite:indirection	SELECT a.b[1].c[2].d FROM t
+accept	accept	engine	suite:indirection	SELECT a[1].b.c FROM t
+accept	accept	engine	suite:indirection	SELECT a[1]."B" FROM t
+accept	accept	engine	suite:indirection	SELECT a[1].select FROM t
+accept	accept	engine	suite:indirection	SELECT a[1].* FROM t
+accept	accept	engine	suite:indirection	SELECT a[1].b.* FROM t
+accept	accept	engine	suite:indirection	SELECT a[1:2].f FROM t
+accept	accept	engine	suite:indirection	SELECT a[:].f FROM t
+accept	accept	engine	suite:indirection	SELECT a[1][2].f FROM t
+accept	accept	engine	suite:indirection	SELECT s.t.a[1].b FROM t
+accept	accept	engine	suite:indirection	SELECT a [1] . b FROM t
 accept	accept	engine	suite:indirection	SELECT $1[1].f
 accept	accept	engine	suite:indirection	SELECT (a).b[1].c FROM t
 accept	accept	engine	suite:indirection	SELECT (SELECT a)[1].f
-reject@12	accept	engine	suite:indirection	SELECT -a[1].b FROM t
-reject@11	accept	engine	suite:indirection	SELECT a[1].b::int[] FROM t
-reject@18	accept	engine	suite:indirection	SELECT 1 BETWEEN a[1].b AND a[2].b FROM t
-reject@12	accept	engine	suite:indirection	SELECT a.b.c(1)
-reject@14	accept	engine	suite:indirection	SELECT a.b.c.d(1)
-reject@13	accept	engine	suite:indirection	SELECT a.b.c 'x'
-reject@12	accept	engine	suite:indirection	SELECT a.b.c(1) OVER () FROM t
-reject@32	accept	engine	suite:indirection	SELECT 1 FROM t FETCH FIRST a[1].b ROWS ONLY
-reject@28	accept	engine	suite:indirection	UPDATE t SET d1[1].r = d1[1].r + 1 WHERE d1[1].i > 0
+accept	accept	engine	suite:indirection	SELECT -a[1].b FROM t
+accept	accept	engine	suite:indirection	SELECT a[1].b::int[] FROM t
+accept	accept	engine	suite:indirection	SELECT 1 BETWEEN a[1].b AND a[2].b FROM t
+accept	accept	engine	suite:indirection	SELECT a.b.c(1)
+accept	accept	engine	suite:indirection	SELECT a.b.c.d(1)
+accept	accept	engine	suite:indirection	SELECT a.b.c 'x'
+accept	accept	engine	suite:indirection	SELECT a.b.c(1) OVER () FROM t
+accept	accept	engine	suite:indirection	SELECT 1 FROM t FETCH FIRST a[1].b ROWS ONLY
+accept	accept	engine	suite:indirection	UPDATE t SET d1[1].r = d1[1].r + 1 WHERE d1[1].i > 0
 accept	accept	engine	suite:indirection	UPDATE t SET (a[1].b, c) = (1, 2)
 accept	accept	engine	suite:indirection	INSERT INTO t (a[1].b, c[2]) VALUES (1, 2)
-reject@77	accept	engine	suite:indirection	INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET b[1].c = excluded.b[1].c
-reject@28	accept	engine	suite:indirection	DELETE FROM t RETURNING a[1].b
-accept	reject@11	engine	suite:indirection	SELECT f(x)[1]
-reject@14	reject@11	engine	suite:indirection	SELECT f(x)[1].a
-accept	reject@18	engine	suite:indirection	SELECT ARRAY[1, 2][1]
-accept	reject@8	engine	suite:indirection	SELECT 1[1]
-accept	reject@12	engine	suite:indirection	SELECT '{1}'[1]
+accept	accept	engine	suite:indirection	INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET b[1].c = excluded.b[1].c
+accept	accept	engine	suite:indirection	DELETE FROM t RETURNING a[1].b
+reject@11	reject@11	engine	suite:indirection	SELECT f(x)[1]
+reject@11	reject@11	engine	suite:indirection	SELECT f(x)[1].a
+reject@18	reject@18	engine	suite:indirection	SELECT ARRAY[1, 2][1]
+reject@8	reject@8	engine	suite:indirection	SELECT 1[1]
+reject@12	reject@12	engine	suite:indirection	SELECT '{1}'[1]
 reject@16	reject@16	engine	suite:indirection	SELECT ROW(1, 2).f1
-accept	reject@32	engine	suite:indirection	SELECT CASE WHEN true THEN a END[1] FROM t
-accept	reject@20	engine	suite:indirection	SELECT a COLLATE "C"[1] FROM t
-accept	reject@13	engine	suite:indirection	SELECT a.b(1)[1] FROM t
-reject@11	reject@13	engine	suite:indirection	SELECT a[1].b(1) FROM t
+reject@32	reject@32	engine	suite:indirection	SELECT CASE WHEN true THEN a END[1] FROM t
+reject@20	reject@20	engine	suite:indirection	SELECT a COLLATE "C"[1] FROM t
+reject@13	reject@13	engine	suite:indirection	SELECT a.b(1)[1] FROM t
+reject@13	reject@13	engine	suite:indirection	SELECT a[1].b(1) FROM t
 reject@11	reject@11	engine	suite:indirection	SELECT a[1](1) FROM t
-reject@11	reject@14	engine	suite:indirection	SELECT a[1].b 'x' FROM t
+reject@14	reject@14	engine	suite:indirection	SELECT a[1].b 'x' FROM t
 reject@10	reject@10	engine	suite:indirection	SELECT a.*(1) FROM t
-accept	reject@14	engine	suite:indirection	SELECT t.*[1] FROM t
-reject@10	reject@13	engine	suite:indirection	SELECT a.*.b FROM t
-reject@11	reject@16	engine	suite:indirection	SELECT a[1].*.b FROM t
-accept	reject@13	engine	suite:indirection	SELECT $1.*.a
-accept	reject@15	engine	suite:indirection	SELECT (a).*.b FROM t
-reject@11	reject@14	engine	suite:indirection	SELECT a[1].b OVER () FROM t
+reject@14	reject@14	engine	suite:indirection	SELECT t.*[1] FROM t
+reject@13	reject@13	engine	suite:indirection	SELECT a.*.b FROM t
+reject@16	reject@16	engine	suite:indirection	SELECT a[1].*.b FROM t
+reject@13	reject@13	engine	suite:indirection	SELECT $1.*.a
+reject@15	reject@15	engine	suite:indirection	SELECT (a).*.b FROM t
+reject@14	reject@14	engine	suite:indirection	SELECT a[1].b OVER () FROM t
 reject@36	reject@36	engine	suite:indirection	SELECT 1 FROM t FETCH FIRST ARRAY[1][1] ROWS ONLY
 reject@12	reject@12	engine	suite:indirection	SELECT a[1:2:3].b FROM t
 reject@25	reject@25	engine	suite:indirection	CREATE INDEX i ON t (a[1])
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ANY ('{1,2,3}')
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ANY (44)
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ALL ('{1,2,3}')
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * SOME ('{1,2,3}')
-reject@12	accept	engine	suite:subquery-op	SELECT 33 / ANY ('{1,2,3}')
-reject@12	accept	engine	suite:subquery-op	SELECT 33 % ANY ('{1,2,3}')
-reject@12	accept	engine	suite:subquery-op	SELECT 33 ^ ANY ('{1,2,3}')
+accept	accept	engine	suite:subquery-op	SELECT 33 * ANY ('{1,2,3}')
+accept	accept	engine	suite:subquery-op	SELECT 33 * ANY (44)
+accept	accept	engine	suite:subquery-op	SELECT 33 * ALL ('{1,2,3}')
+accept	accept	engine	suite:subquery-op	SELECT 33 * SOME ('{1,2,3}')
+accept	accept	engine	suite:subquery-op	SELECT 33 / ANY ('{1,2,3}')
+accept	accept	engine	suite:subquery-op	SELECT 33 % ANY ('{1,2,3}')
+accept	accept	engine	suite:subquery-op	SELECT 33 ^ ANY ('{1,2,3}')
 accept	accept	engine	suite:subquery-op	SELECT 33 + ANY ('{1,2,3}')
 accept	accept	engine	suite:subquery-op	SELECT 33 <= ALL ('{1,2,3}')
 accept	accept	engine	suite:subquery-op	SELECT 33 || ANY ('{1,2,3}')
 accept	accept	engine	suite:subquery-op	SELECT 33 OPERATOR(pg_catalog.*) ANY ('{1,2,3}')
 accept	accept	engine	suite:subquery-op	SELECT 'a' NOT ILIKE ANY ('{a}')
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ANY (SELECT 1)
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ANY ((SELECT 1))
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ANY ((SELECT 1) UNION SELECT 2)
-reject@28	accept	engine	suite:subquery-op	SELECT 33 = ANY ((SELECT 1) UNION SELECT 2)
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ANY (VALUES (1))
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ANY (ARRAY[1]) * 2
-reject@15	accept	engine	suite:subquery-op	SELECT 1 + 2 * ANY (ARRAY[1])
-reject@16	accept	engine	suite:subquery-op	SELECT 2 ^ 33 * ANY (ARRAY[1])
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ANY (ARRAY[1])::int
-reject@12	accept	engine	suite:subquery-op	SELECT 33 * ANY (ARRAY[1]) IS NULL
+accept	accept	engine	suite:subquery-op	SELECT 33 * ANY (SELECT 1)
+accept	accept	engine	suite:subquery-op	SELECT 33 * ANY ((SELECT 1))
+accept	accept	engine	suite:subquery-op	SELECT 33 * ANY ((SELECT 1) UNION SELECT 2)
+accept	accept	engine	suite:subquery-op	SELECT 33 = ANY ((SELECT 1) UNION SELECT 2)
+accept	accept	engine	suite:subquery-op	SELECT 33 * ANY (VALUES (1))
+accept	accept	engine	suite:subquery-op	SELECT 33 * ANY (ARRAY[1]) * 2
+accept	accept	engine	suite:subquery-op	SELECT 1 + 2 * ANY (ARRAY[1])
+accept	accept	engine	suite:subquery-op	SELECT 2 ^ 33 * ANY (ARRAY[1])
+accept	accept	engine	suite:subquery-op	SELECT 33 * ANY (ARRAY[1])::int
+accept	accept	engine	suite:subquery-op	SELECT 33 * ANY (ARRAY[1]) IS NULL
 reject@22	reject@22	engine	suite:subquery-op	SELECT 'a' SIMILAR TO ANY ('{a}')
-reject@12	reject@18	engine	suite:subquery-op	SELECT 33 * ANY (1, 2)
-reject@12	reject@16	engine	suite:subquery-op	SELECT 33 * ANY ARRAY[1]
-reject@12	reject@17	engine	suite:subquery-op	SELECT 33 * ANY ()
+reject@18	reject@18	engine	suite:subquery-op	SELECT 33 * ANY (1, 2)
+reject@16	reject@16	engine	suite:subquery-op	SELECT 33 * ANY ARRAY[1]
+reject@17	reject@17	engine	suite:subquery-op	SELECT 33 * ANY ()
 reject@27	reject@27	engine	suite:subquery-op	SELECT 33 IS DISTINCT FROM ANY (ARRAY[1])
 reject@23	reject@23	engine	suite:subquery-op	SELECT 33 AT TIME ZONE ANY (ARRAY['utc'])
 reject@11	reject@11	engine	suite:subquery-op	SELECT 33::ANY (ARRAY[1])
 reject@21	reject@21	engine	suite:subquery-op	SELECT 1 BETWEEN 1 * ANY (ARRAY[1]) AND 2
 reject@34	reject@34	engine	suite:subquery-op	CREATE TABLE a (a int DEFAULT 1 * ANY (ARRAY[1]))
-reject@0	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1 AS x) SELECT * FROM ordinality
-reject@0	accept	engine	suite:with-la	WITH time AS (SELECT 1 AS x) SELECT * FROM time
-reject@0	accept	engine	suite:with-la	WITH time (a) AS (SELECT 1) SELECT a FROM time
-reject@0	accept	engine	suite:with-la	WITH ordinality AS MATERIALIZED (SELECT 1) SELECT 1
-reject@0	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1), b AS (SELECT 2) SELECT 1
-reject@0	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1) VALUES (1)
-reject@0	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1) TABLE ordinality
-reject@0	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1) INSERT INTO t SELECT * FROM ordinality
-reject@0	accept	engine	suite:with-la	WITH time AS (SELECT 1) UPDATE t SET a = 1
-reject@0	accept	engine	suite:with-la	WITH time AS (SELECT 1) DELETE FROM t
-reject@0	accept	engine	suite:with-la	WITH time AS (SELECT 1) MERGE INTO t USING time ON true WHEN MATCHED THEN DO NOTHING
-reject@8	accept	engine	suite:with-la	SELECT (WITH time AS (SELECT 1 x) SELECT x FROM time)
-reject@13	accept	engine	suite:with-la	SELECT 1 IN (WITH time AS (SELECT 1 x) SELECT x FROM time)
-reject@16	accept	engine	suite:with-la	SELECT 1 = ANY (WITH time AS (SELECT 1 x) SELECT x FROM time)
-reject@8	accept	engine	suite:with-la	EXPLAIN WITH ordinality AS (SELECT 1) SELECT * FROM ordinality
-reject@20	accept	engine	suite:with-la	EXPLAIN (COSTS OFF) WITH ordinality AS (SELECT 1) SELECT * FROM ordinality
-reject@36	accept	engine	suite:with-la	COPY (WITH ordinality AS (SELECT 1) INSERT INTO t SELECT 1 RETURNING *) TO STDOUT
-reject@43	accept	engine	suite:with-la	PREPARE p AS WITH ordinality AS (SELECT 1) INSERT INTO t SELECT 1
-reject@43	accept	engine	suite:with-la	CREATE RULE r AS ON INSERT TO t DO INSTEAD WITH ordinality AS (SELECT 1) SELECT * FROM ordinality
-reject@43	accept	engine	suite:with-la	CREATE RULE r AS ON INSERT TO t DO INSTEAD WITH ordinality AS (SELECT 1) INSERT INTO u SELECT 1
-reject@43	reject@73	engine	suite:with-la	CREATE RULE r AS ON INSERT TO t DO INSTEAD WITH ordinality AS (SELECT 1) MERGE INTO u USING ordinality ON true WHEN MATCHED THEN DO NOTHING
-reject@52	accept	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ADD MAPPING FOR a WITH time, ordinality
-reject@54	accept	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ALTER MAPPING FOR a WITH ordinality
-reject@58	accept	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ALTER MAPPING REPLACE a WITH time
-reject@64	accept	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ALTER MAPPING FOR a REPLACE b WITH time
-reject@0	reject@10	engine	suite:with-la	WITH time zone AS (SELECT 1) SELECT 1
+accept	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1 AS x) SELECT * FROM ordinality
+accept	accept	engine	suite:with-la	WITH time AS (SELECT 1 AS x) SELECT * FROM time
+accept	accept	engine	suite:with-la	WITH time (a) AS (SELECT 1) SELECT a FROM time
+accept	accept	engine	suite:with-la	WITH ordinality AS MATERIALIZED (SELECT 1) SELECT 1
+accept	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1), b AS (SELECT 2) SELECT 1
+accept	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1) VALUES (1)
+accept	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1) TABLE ordinality
+accept	accept	engine	suite:with-la	WITH ordinality AS (SELECT 1) INSERT INTO t SELECT * FROM ordinality
+accept	accept	engine	suite:with-la	WITH time AS (SELECT 1) UPDATE t SET a = 1
+accept	accept	engine	suite:with-la	WITH time AS (SELECT 1) DELETE FROM t
+accept	accept	engine	suite:with-la	WITH time AS (SELECT 1) MERGE INTO t USING time ON true WHEN MATCHED THEN DO NOTHING
+accept	accept	engine	suite:with-la	SELECT (WITH time AS (SELECT 1 x) SELECT x FROM time)
+accept	accept	engine	suite:with-la	SELECT 1 IN (WITH time AS (SELECT 1 x) SELECT x FROM time)
+accept	accept	engine	suite:with-la	SELECT 1 = ANY (WITH time AS (SELECT 1 x) SELECT x FROM time)
+accept	accept	engine	suite:with-la	EXPLAIN WITH ordinality AS (SELECT 1) SELECT * FROM ordinality
+accept	accept	engine	suite:with-la	EXPLAIN (COSTS OFF) WITH ordinality AS (SELECT 1) SELECT * FROM ordinality
+accept	accept	engine	suite:with-la	COPY (WITH ordinality AS (SELECT 1) INSERT INTO t SELECT 1 RETURNING *) TO STDOUT
+accept	accept	engine	suite:with-la	PREPARE p AS WITH ordinality AS (SELECT 1) INSERT INTO t SELECT 1
+accept	accept	engine	suite:with-la	CREATE RULE r AS ON INSERT TO t DO INSTEAD WITH ordinality AS (SELECT 1) SELECT * FROM ordinality
+accept	accept	engine	suite:with-la	CREATE RULE r AS ON INSERT TO t DO INSTEAD WITH ordinality AS (SELECT 1) INSERT INTO u SELECT 1
+reject@73	reject@73	engine	suite:with-la	CREATE RULE r AS ON INSERT TO t DO INSTEAD WITH ordinality AS (SELECT 1) MERGE INTO u USING ordinality ON true WHEN MATCHED THEN DO NOTHING
+accept	accept	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ADD MAPPING FOR a WITH time, ordinality
+accept	accept	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ALTER MAPPING FOR a WITH ordinality
+accept	accept	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ALTER MAPPING REPLACE a WITH time
+accept	accept	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ALTER MAPPING FOR a REPLACE b WITH time
+reject@10	reject@10	engine	suite:with-la	WITH time zone AS (SELECT 1) SELECT 1
 reject@15	reject@15	engine	suite:with-la	SELECT 1 UNION WITH ordinality AS (SELECT 1) SELECT 1
-reject@54	reject@64	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ALTER MAPPING FOR a WITH time zone
-reject@14	reject@19	engine	suite:with-la	CREATE ROLE r WITH ordinality
-reject@14	reject@19	engine	suite:with-la	CREATE USER r WITH time
-reject@15	reject@20	engine	suite:with-la	CREATE GROUP r WITH time
-reject@13	reject@18	engine	suite:with-la	ALTER ROLE r WITH time
-reject@19	reject@24	engine	suite:with-la	CREATE EXTENSION e WITH time
-reject@18	reject@23	engine	suite:with-la	CREATE DATABASE d WITH time
-reject@16	reject@21	engine	suite:with-la	DROP DATABASE d WITH time
-reject@24	reject@29	engine	suite:with-la	CREATE SEQUENCE s START WITH time
-reject@25	reject@30	engine	suite:with-la	ALTER SEQUENCE s RESTART WITH time
+reject@64	reject@64	engine	suite:with-la	ALTER TEXT SEARCH CONFIGURATION c ALTER MAPPING FOR a WITH time zone
+reject@19	reject@19	engine	suite:with-la	CREATE ROLE r WITH ordinality
+reject@19	reject@19	engine	suite:with-la	CREATE USER r WITH time
+reject@20	reject@20	engine	suite:with-la	CREATE GROUP r WITH time
+reject@18	reject@18	engine	suite:with-la	ALTER ROLE r WITH time
+reject@24	reject@24	engine	suite:with-la	CREATE EXTENSION e WITH time
+reject@23	reject@23	engine	suite:with-la	CREATE DATABASE d WITH time
+reject@21	reject@21	engine	suite:with-la	DROP DATABASE d WITH time
+reject@29	reject@29	engine	suite:with-la	CREATE SEQUENCE s START WITH time
+reject@30	reject@30	engine	suite:with-la	ALTER SEQUENCE s RESTART WITH time
 reject@42	reject@42	engine	suite:with-la	ALTER TABLE t ALTER COLUMN a RESTART WITH time
-reject@18	reject@23	engine	suite:with-la	COPY t FROM STDIN WITH time
-reject@26	reject@31	engine	suite:with-la	COPY (SELECT 1) TO STDOUT WITH ordinality
+reject@23	reject@23	engine	suite:with-la	COPY t FROM STDIN WITH time
+reject@31	reject@31	engine	suite:with-la	COPY (SELECT 1) TO STDOUT WITH ordinality
 reject@17	reject@17	engine	suite:with-la	ALTER DATABASE d WITH time

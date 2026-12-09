@@ -371,79 +371,56 @@ func (p *Parser) parseNameList() (*nodes.List, error) {
 	return &nodes.List{Items: items}, nil
 }
 
-// parseColumnRef parses a column reference with optional indirection.
+// makeColumnRef builds the columnref ColId indirection, whose elements are
+// fields (the ColId first), as gram.y's makeColumnRef does: the fields
+// before the first subscript are the ColumnRef's, and the subscript and all
+// after it an A_Indirection over it. loc is where the ColId starts and
+// fieldsEnd where the ColumnRef's fields end. quoted records that the ColId
+// was a delimited identifier, which a ColumnRef of that one name keeps
+// (Quoted).
 //
-// Ref: gram.y columnref rule
-//
-//	columnref:
-//	    ColId
-//	    | ColId indirection
-func (p *Parser) parseColumnRef() (nodes.Node, error) {
-	if p.collectMode() {
-		p.addRuleCandidate("columnref")
-		return nil, errCollecting
-	}
-	id, err := p.parseColId()
-	if err != nil {
+// A '*' anywhere but last is refused at the token after the columnref
+// (makeColumnRef's and check_indirection's parser_yyerror).
+func (p *Parser) makeColumnRef(fields []nodes.Node, loc, fieldsEnd int, quoted bool) (nodes.Node, error) {
+	if err := p.checkIndirection(fields); err != nil {
 		return nil, err
 	}
-
-	// Check for indirection (starts with '.' or '[')
-	if p.cur.Type != '.' && p.cur.Type != '[' {
-		return &nodes.ColumnRef{
-			Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: id}}},
+	for i, f := range fields {
+		if _, ok := f.(*nodes.A_Indices); !ok {
+			continue
+		}
+		cr := &nodes.ColumnRef{Fields: &nodes.List{Items: fields[:i]}, Quoted: quoted && i == 1, Loc: nodes.Loc{Start: loc, End: fieldsEnd}}
+		return &nodes.A_Indirection{
+			Arg:         cr,
+			Indirection: &nodes.List{Items: fields[i:]},
+			Loc:         nodes.Loc{Start: loc, End: p.prev.End},
 		}, nil
 	}
+	return &nodes.ColumnRef{Fields: &nodes.List{Items: fields}, Quoted: quoted && len(fields) == 1, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
+}
 
-	// Parse indirection
-	indirStart := p.pos()
-	indir, err := p.parseIndirection()
-	if err != nil {
-		return nil, err
-	}
-
-	// Replicate PostgreSQL's makeColumnRef() logic from gram.y:
-	// If indirection contains A_Indices (subscripts), split the list.
-	cr := &nodes.ColumnRef{}
-
-	// Find first A_Indices in indirection
-	firstSubscript := -1
-	if indir != nil {
-		for i, item := range indir.Items {
-			if _, ok := item.(*nodes.A_Indices); ok {
-				firstSubscript = i
-				break
-			}
+// checkIndirection refuses an indirection holding '*' anywhere but last,
+// as gram.y's check_indirection does: its parser_yyerror reports the token
+// after the indirection, which bison has read to see that it ends.
+func (p *Parser) checkIndirection(items []nodes.Node) error {
+	for i, item := range items {
+		if _, ok := item.(*nodes.A_Star); ok && i < len(items)-1 {
+			return p.yyErrorAtTok(`improper use of "*"`, p.cur)
 		}
 	}
+	return nil
+}
 
-	if firstSubscript == -1 {
-		// No subscripting: all indirection gets added to field list
-		fieldItems := []nodes.Node{&nodes.String{Str: id}}
-		if indir != nil {
-			fieldItems = append(fieldItems, indir.Items...)
+// checkFuncName refuses a func_name whose indirection holds a subscript or
+// '*', as gram.y's check_func_name does, with a syntax error at the token
+// after the name: the '(' or the string constant that made it a func_name.
+func (p *Parser) checkFuncName(names []nodes.Node) error {
+	for _, n := range names {
+		if _, ok := n.(*nodes.String); !ok {
+			return p.syntaxErrorAtCur()
 		}
-		cr.Fields = &nodes.List{Items: fieldItems}
-		return cr, nil
 	}
-
-	// Split: field selections before subscript go to ColumnRef.Fields,
-	// subscript and after go to A_Indirection.Indirection
-	ind := &nodes.A_Indirection{Loc: nodes.Loc{Start: indirStart, End: p.prev.End}}
-	if firstSubscript == 0 {
-		cr.Fields = &nodes.List{Items: []nodes.Node{&nodes.String{Str: id}}}
-		ind.Indirection = indir
-	} else {
-		fieldItems := make([]nodes.Node, 0, firstSubscript+1)
-		fieldItems = append(fieldItems, &nodes.String{Str: id})
-		fieldItems = append(fieldItems, indir.Items[:firstSubscript]...)
-		cr.Fields = &nodes.List{Items: fieldItems}
-		remaining := make([]nodes.Node, len(indir.Items)-firstSubscript)
-		copy(remaining, indir.Items[firstSubscript:])
-		ind.Indirection = &nodes.List{Items: remaining}
-	}
-	ind.Arg = cr
-	return ind, nil
+	return nil
 }
 
 // parseIndirection parses one or more indirection elements.

@@ -224,7 +224,7 @@ func (p *Parser) parseStmt() (nodes.Node, error) {
 		return p.parseSelectNoParens()
 	case SELECT, VALUES, TABLE:
 		return p.parseSelectNoParens()
-	case WITH:
+	case WITH, WITH_LA:
 		return p.parseWithStmt()
 	case INSERT:
 		return p.parseInsertStmt(nil)
@@ -1455,6 +1455,28 @@ func (p *Parser) expect(tokenType int) (Token, error) {
 	return Token{}, p.syntaxErrorAtCur()
 }
 
+// skipOptWith reads an opt_with: WITH, WITH_LA, or nothing (gram.y:1178).
+func (p *Parser) skipOptWith() {
+	if p.isAnyWithStart() {
+		p.advance()
+	}
+}
+
+// expectAnyWith reads an any_with: WITH or WITH_LA, which the lexer makes
+// of a WITH before TIME or ORDINALITY (gram.y:11799), so that a TIME or an
+// ORDINALITY after it is a name.
+func (p *Parser) expectAnyWith() error {
+	if p.collectMode() {
+		p.addTokenCandidate(WITH)
+		return errCollecting
+	}
+	if !p.isAnyWithStart() {
+		return p.syntaxErrorAtCur()
+	}
+	p.advance()
+	return nil
+}
+
 // pos returns the byte position of the current token.
 func (p *Parser) pos() int {
 	return p.cur.Loc
@@ -1485,14 +1507,17 @@ func (p *Parser) syntaxErrorAtCur() *ParseError {
 }
 
 func (p *Parser) syntaxErrorAtTok(tok Token) *ParseError {
-	text := p.tokenText(tok)
-	var msg string
-	if text == "" {
-		msg = "syntax error at end of input"
-	} else {
-		msg = fmt.Sprintf("syntax error at or near \"%s\"", text)
+	return p.yyErrorAtTok("syntax error", tok)
+}
+
+// yyErrorAtTok returns the error gram.y's parser_yyerror(msg) raises with
+// tok as the token last read: msg at or near the token's text, or at end of
+// input (scanner_yyerror).
+func (p *Parser) yyErrorAtTok(msg string, tok Token) *ParseError {
+	if text := p.tokenText(tok); text != "" {
+		return &ParseError{Message: fmt.Sprintf("%s at or near \"%s\"", msg, text), Position: tok.Loc}
 	}
-	return &ParseError{Message: msg, Position: tok.Loc}
+	return &ParseError{Message: msg + " at end of input", Position: tok.Loc}
 }
 
 func (p *Parser) tokenText(tok Token) string {

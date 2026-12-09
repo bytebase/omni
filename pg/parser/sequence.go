@@ -246,15 +246,12 @@ func (p *Parser) parseSeqOptElem() (*nodes.DefElem, error) {
 		return makeDefElem("sequence_name", name), nil
 	case START:
 		p.advance()
-		// opt_with: WITH | EMPTY
-		if p.cur.Type == WITH {
-			p.advance()
-		}
+		p.skipOptWith()
 		return numeric("start")
 	case RESTART:
 		p.advance()
 		// After WITH the number is required; bare RESTART takes none.
-		if p.cur.Type == WITH {
+		if p.isAnyWithStart() {
 			p.advance()
 			return numeric("restart")
 		}

@@ -708,7 +708,7 @@ func (p *Parser) parseCreateRoleStmt() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.parseGrantOptWith()
+	p.skipOptWith()
 	options, err := p.parseOptRoleList(true)
 	if err != nil {
 		return nil, err
@@ -724,7 +724,7 @@ func (p *Parser) parseCreateUserStmt() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.parseGrantOptWith()
+	p.skipOptWith()
 	options, err := p.parseOptRoleList(true)
 	if err != nil {
 		return nil, err
@@ -740,7 +740,7 @@ func (p *Parser) parseCreateGroupStmt() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.parseGrantOptWith()
+	p.skipOptWith()
 	options, err := p.parseOptRoleList(true)
 	if err != nil {
 		return nil, err
@@ -751,12 +751,6 @@ func (p *Parser) parseCreateGroupStmt() (nodes.Node, error) {
 
 func (p *Parser) parseRoleId() (string, error) {
 	return p.parseNonReservedWord()
-}
-
-func (p *Parser) parseGrantOptWith() {
-	if p.cur.Type == WITH {
-		p.advance()
-	}
 }
 
 func (p *Parser) parseOptRoleList(isCreate bool) (*nodes.List, error) {
@@ -997,7 +991,7 @@ func (p *Parser) parseAlterRoleStmt() (nodes.Node, error) {
 	if p.cur.Type == SET || p.cur.Type == RESET || p.cur.Type == IN_P {
 		return p.parseAlterRoleSetStmtSuffix(loc, role)
 	}
-	p.parseGrantOptWith()
+	p.skipOptWith()
 	options, err := p.parseOptRoleList(false)
 	if err != nil {
 		return nil, err

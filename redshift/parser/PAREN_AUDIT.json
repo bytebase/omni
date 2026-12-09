@@ -287,28 +287,12 @@
     ],
     "ambiguity_present": false,
     "current_technique": "T1",
-    "pg_reference": "gram.y:14756-14780",
+    "pg_reference": "gram.y:15521, func_name, columnref",
     "aligned": "yes",
     "blocked_by": null,
     "cluster": "C2",
     "priority": "med",
-    "proof_notes": "After column ID: '(' signals func_call. Same as parseRelationExpr sites (already aligned C1). Exercised by pgregress `select.sql`, `functional_deps.sql`, `expressions.sql` \u2014 any unqualified function call; also double_precision_test.go TestParseCreateFunctionDoublePrecisionAllArgClasses.",
-    "suspicion_notes": null
-  },
-  {
-    "site": "expr.go:2494",
-    "function": "parseColumnRefOrFuncCall",
-    "nonterminals": [
-      "func_application"
-    ],
-    "ambiguity_present": false,
-    "current_technique": "T1",
-    "pg_reference": "gram.y:14756-14780",
-    "aligned": "yes",
-    "blocked_by": null,
-    "cluster": "C2",
-    "priority": "med",
-    "proof_notes": "After schema.attr: '(' signals func_call (qualified function). Exercised by pgregress `rangefuncs.sql`, `create_function_sql.sql` \u2014 schema-qualified function calls (pg_catalog.count etc.).",
+    "proof_notes": "After ColId and its indirection, which columnref and func_name share (columnref: ColId indirection; func_name: ColId indirection): '(' signals func_application, once check_func_name has held the indirection to names (a subscript or '*' there is a syntax error at the '('). 2026-12-09: the two sites after a ColId and after schema.attr became this one, read after the whole indirection, ported from pg/parser. Exercised by pgregress `select.sql`, `functional_deps.sql`, `expressions.sql`, `rangefuncs.sql`, `create_function_sql.sql` \u2014 unqualified and schema-qualified function calls; columnref_indirection_test.go TestColumnRefIndirectionShape (a.b.c(1), a.b.c.d()) and TestIndirectionErrors (a[1].b(1), a.*(1)).",
     "suspicion_notes": null
   },
   {
@@ -1682,6 +1666,23 @@
     "cluster": "C5.n",
     "priority": "low",
     "proof_notes": "Redshift-only EXCLUDE clause of SELECT. After consuming EXCLUDE, '(' unambiguously starts the parenthesized column list; any other token starts the one-name form the docs write as EXCLUDE column_name. Exercised by TestRedshiftSelectExcludeParse in redshift_select_view_doc_test.go, which pins both forms and the SELECT and SELECT INTO statements of compat.tsv.",
+    "suspicion_notes": null
+  },
+  {
+    "site": "expr.go:1167",
+    "function": "parseSubqueryOp",
+    "nonterminals": [
+      "select_with_parens",
+      "a_expr"
+    ],
+    "ambiguity_present": true,
+    "current_technique": "T3+T8",
+    "pg_reference": "gram.y:15318-15340",
+    "aligned": "yes",
+    "blocked_by": null,
+    "cluster": "C2",
+    "priority": "high",
+    "proof_notes": "2026-12-09: a_expr subquery_Op sub_type select_with_parens and a_expr subquery_Op sub_type '(' a_expr ')' share the '(' after ANY, SOME or ALL, and select_with_parens takes as many parentheses as there are, so PostgreSQL reads ANY ((SELECT 1)) as a sub-SELECT (ANY_SUBLINK; 1 = ANY ((SELECT ARRAY[1])) compares an integer with an integer[] and fails) and takes ANY ((SELECT 1) UNION SELECT 2). The site decides as parseInExpr and parseParenExprOrRow do: the T8 FIRST-set probe (isSelectStart) on the token after '(', and when that token is another '(' the T3 lookahead lookaheadParenContentIsSubquery (row expr.go:813). Caller-context: parseAExprInfix after a MathOp or OPERATOR(...), and parseLikeExpr/parseIlikeExpr after [NOT] LIKE/ILIKE, once isSubTypeStart has seen ANY, SOME or ALL. Proof: ported from pg/parser with the parent's change; subquery_op_test.go TestSubqueryOpParenthesizedSubSelect pins the ANY_SUBLINK and A_Expr shapes (pg/parser's compat.tsv suite:subquery-op holds the parent to PostgreSQL).",
     "suspicion_notes": null
   }
 ]

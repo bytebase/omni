@@ -130,7 +130,7 @@ FunctionSetResetClause	pg/parser/database.go	parseSetResetClause
 GenericType	pg/parser/type.go	parseGenericType
 GrantRoleStmt	pg/parser/grant.go	parseGrantStmt
 GrantStmt	pg/parser/grant.go	parseGrantStmt
-I_or_F_const	pg/parser/select.go	parseFetchFirstCExpr
+I_or_F_const	pg/parser/select.go	parseFetchClause
 Iconst	pg/parser/alter_table.go	parseSignedIconst
 ImportForeignSchemaStmt	pg/parser/fdw.go	parseImportForeignSchemaStmt
 IndexStmt	pg/parser/create_index.go	parseIndexStmt
@@ -290,7 +290,7 @@ columnList	pg/parser/create_table.go	parseColumnList
 columnOptions	pg/parser/create_table.go	parseColumnOptions
 column_compression	pg/parser/create_table.go	parseColConstraintBody
 column_storage	pg/parser/create_table.go	parseColConstraintBody
-columnref	pg/parser/name.go	parseColumnRef
+columnref	pg/parser/expr.go	parseColumnRefOrFuncCall
 comment_text	pg/parser/schema.go	parseCommentText
 common_func_opt_item	pg/parser/create_function.go	parseCommonFuncOptItem
 common_table_expr	pg/parser/select.go	parseCommonTableExpr
@@ -643,7 +643,7 @@ rowsfrom_list	pg/parser/select.go	parseRowsFromTable
 schema_stmt	pg/parser/schema.go	parseSchemaStmt
 security_label	pg/parser/schema.go	parseSecurityLabel
 select_clause	pg/parser/select.go	parseSelectClause
-select_fetch_first_value	pg/parser/select.go	parseFetchFirstCExpr
+select_fetch_first_value	pg/parser/select.go	parseFetchClause
 select_limit	pg/parser/select.go	parseSelectLimit
 select_limit_value	pg/parser/select.go	parseSelectLimit
 select_no_parens	pg/parser/select.go	parseSelectNoParens

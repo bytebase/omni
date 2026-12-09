@@ -48,6 +48,8 @@ All defined in `first_sets.go` and documented inline. Read the doc comment on ea
 | `isJsonFormatStart`, `isRowsFromStart`, `isBareAliasStart` | FORMAT before JSON; ROWS before FROM; a ColId that leads no clause or join after a table_ref | `keywordLeads` and the ColId category | No — each is one keyword or a category; `TestClauseLeadPredicates` checks them on the statements that decide |
 | `isXmlRootNoValueStart`, `isJsonNestedColumnStart`, `isFrameCurrentRowStart`, `isPeriodColumnStart` | NO before VALUE; NESTED before PATH or a string; CURRENT before ROW; PERIOD before anything but `,` or `)` in a foreign key's column list | `keywordLeads` | No — one keyword each; `TestClauseLeadPredicates` checks them on the statements that decide; `TestTemporalConstraintsMatchPG` holds PERIOD to PostgreSQL |
 | `isCreateStmtTailStart` | `createStmtTailLeadTokens` (3) | set only | No — `(`, OF and PARTITION start nothing else after CREATE TABLE's name; `TestIsCreateStmtTailStartMatchesSlice` checks the whole `Keywords` table |
+| `isSubTypeStart` | `subTypeLeadTokens` (3) | set only | No — ANY, SOME and ALL are reserved and start no a_expr; `TestIsSubTypeStartMatchesSlice` checks the whole `Keywords` table |
+| `isAnyWithStart`, `isWithClauseStart` | `anyWithLeadTokens` (2: WITH, WITH_LA) | set only; `isWithClauseStart` is a thin alias | No — WITH is reserved and WITH_LA a lookahead token; `TestAnyWithLeadPredicates` checks the whole `Keywords` table and WITH_LA |
 | `isRelationExprStart` | ONLY or a ColId | `isColId` | No — one keyword and a category; `TestIsRelationExprStart` checks the whole `Keywords` table |
 | `startsIndirectFuncName`, `isColIdElemStart` | a ColId before `.` or `[`; a ColId before none of `(`, `.`, `[` | `isColId` and the token after it | Yes — `TestFuncExprWindowlessMatchesPG` via index, partition, statistics and FROM elements |
 | `isBareColLabelStart` | `asLabelOnlyKeywords` (39, the complement) | IDENT, or a keyword not in the set | Yes — `TestBareColumnLabelsMatchPG` via `SELECT 1 X`; `TestKeywordsMatchKwlist` holds the set to `kwlist.h`'s `AS_LABEL` entries |
@@ -201,6 +203,8 @@ PRs that introduce hand-written multi-token clusters in probe positions without 
 - `create_table.go` — `parseTableElement` and `parseTypedTableElement` use `startsTableConstraint`
 - `alter_table.go` — `parseAlterTableAdd` uses `startsTableConstraint`
 - `parser.go` — `isCreateTableElement` delegates to `startsTableConstraint`
+- `expr.go` — `parseAExprInfix`, `parseLikeExpr` and `parseIlikeExpr` use `isSubTypeStart` after a subquery_Op; `isSelectStart` and `isSelectStartToken` take WITH_LA
+- `parser.go`, `utility.go`, `copy.go`, `publication.go` — a statement, EXPLAIN's, a PreparableStmt and a rule action start a with_clause on WITH or WITH_LA (`isWithClauseStart`); `skipOptWith` and `expectAnyWith` read opt_with and any_with through `isAnyWithStart`
 - `select.go` — `parseSelectOptions` uses `isSelectLimitStart`; `parseOptTempTableName` uses `isOptTableQualifiedNameStart` and `isTempStart` through `keywordLeads`
 - `parser.go` — `startsCreateAsTail` (CREATE TABLE vs CREATE TABLE ... AS) uses `isCreateStmtTailStart`
 - `maintenance.go` — `parseOptVacuumRelationList` uses `isRelationExprStart`

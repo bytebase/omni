@@ -26,9 +26,7 @@ func (p *Parser) parseCreateExtensionStmt() (nodes.Node, error) {
 		return nil, err
 	}
 
-	if p.cur.Type == WITH {
-		p.advance()
-	}
+	p.skipOptWith()
 
 	opts, err := p.parseCreateExtensionOptList()
 	if err != nil {

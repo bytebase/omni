@@ -74,7 +74,7 @@ func (p *Parser) parseExplainableStmt() (nodes.Node, error) {
 	switch p.cur.Type {
 	case SELECT, VALUES, TABLE, '(':
 		return p.parseSelectNoParens()
-	case WITH:
+	case WITH, WITH_LA:
 		return p.parseWithStmt()
 	case INSERT:
 		return p.parseInsertStmt(nil)
