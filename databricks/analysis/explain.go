@@ -5,7 +5,7 @@ import "github.com/bytebase/omni/databricks/parser"
 // ExplainStatement returns the Databricks EXPLAIN statement for statement.
 // Databricks prints Spark's FORMATTED plan regardless of the requested format;
 // a statement that already asks for a plan is returned unchanged.
-func ExplainStatement(statement, _ string) string {
+func ExplainStatement(statement string) string {
 	if StartsWithExplain(statement) {
 		return statement
 	}

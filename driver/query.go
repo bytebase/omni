@@ -2,8 +2,10 @@ package driver
 
 import (
 	"context"
-	"strings"
+	"slices"
 	"time"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 // Querier opens sessions for interactive queries.
@@ -36,10 +38,10 @@ type QueryOptions struct {
 	// Limit caps the rows a statement returns by rewriting it; 0 is no cap.
 	Limit int
 	// Explain runs each statement's plan instead of the statement, in
-	// ExplainFormat when the engine offers more than one: one of the names
-	// its package's ExplainFormats returns.
+	// ExplainFormat when its package's ExplainFormats lists it, and otherwise
+	// in the engine's default.
 	Explain       bool
-	ExplainFormat string
+	ExplainFormat analysis.ExplainFormat
 	// MaxResultBytes stops reading a statement's rows once their size
 	// passes it, and sets Result.Truncated; 0 is no cap.
 	MaxResultBytes int64
@@ -105,14 +107,12 @@ type Plan struct {
 // ExplainPlanFormat is the format an Explain request's plans come back in:
 // format when formats, the engine's ExplainFormats, lists it, and otherwise the
 // first of formats, which is the engine's default.
-func ExplainPlanFormat(format string, formats []string) string {
-	for _, f := range formats {
-		if strings.EqualFold(f, format) {
-			return f
-		}
+func ExplainPlanFormat(format analysis.ExplainFormat, formats []analysis.ExplainFormat) analysis.ExplainFormat {
+	if slices.Contains(formats, format) {
+		return format
 	}
 	if len(formats) == 0 {
-		return ""
+		return analysis.ExplainFormatDefault
 	}
 	return formats[0]
 }
@@ -120,14 +120,14 @@ func ExplainPlanFormat(format string, formats []string) string {
 // ExplainPlan is the Plan of result, which an Explain request returned in
 // format: the plan the driver described from the statement it ran, if any,
 // and none when the statement failed or its rows were cut short.
-func ExplainPlan(result *Result, format string) *Plan {
+func ExplainPlan(result *Result, format analysis.ExplainFormat) *Plan {
 	if result.Err != nil || result.Truncated {
 		return nil
 	}
 	if result.Plan != nil {
 		return result.Plan
 	}
-	return &Plan{Format: format}
+	return &Plan{Format: format.String()}
 }
 
 // Kind says which field of a Value holds it.

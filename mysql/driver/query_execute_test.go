@@ -16,6 +16,7 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	mysqlanalysis "github.com/bytebase/omni/mysql/analysis"
 	"github.com/bytebase/omni/mysql/internal/testcontainer"
@@ -212,7 +213,7 @@ func TestQueryCorpus(t *testing.T) {
 			// or one that ANALYZE would run fail the call before anything runs.
 			jsonPlan, err := sess.Query(ctx, "SELECT note FROM qitems WHERE id > 1;", driver.QueryOptions{
 				Explain:       true,
-				ExplainFormat: "JSON",
+				ExplainFormat: analysis.ExplainFormatJSON,
 			})
 			if err != nil || len(jsonPlan) != 1 || jsonPlan[0].Err != nil {
 				t.Fatalf("JSON explain = %+v, %v", jsonPlan, err)
@@ -585,7 +586,7 @@ func TestQueryExplainTableDescription(t *testing.T) {
 		traditionalRows: [][]sqldriver.Value{{"id", "int"}},
 	})
 	defer sqlDB.Close()
-	for format, want := range map[string]string{"": "", "TEXT": "", "JSON": "JSON"} {
+	for format, want := range map[analysis.ExplainFormat]string{analysis.ExplainFormatDefault: "", analysis.ExplainFormatText: "", analysis.ExplainFormatJSON: "JSON"} {
 		conn, err := sqlDB.Conn(context.Background())
 		if err != nil {
 			t.Fatal(err)

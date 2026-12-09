@@ -15,7 +15,7 @@ func TestEngineRules(t *testing.T) {
 	want := []string{
 		"TABLE_DROP_NAMING_CONVENTION",
 	}
-	if got := slices.Sorted(maps.Keys(Engine.Rules)); !slices.Equal(got, want) {
+	if got := slices.Sorted(maps.Keys(Engine.Rules())); !slices.Equal(got, want) {
 		t.Errorf("rules = %q, want %q", got, want)
 	}
 
@@ -29,7 +29,7 @@ func TestEngineRules(t *testing.T) {
 	for _, node := range nodes {
 		in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql, BaseLine: 2, Start: &v1review.Position{Line: 3, Column: 1}})
 	}
-	got, err := Engine.Rules["TABLE_DROP_NAMING_CONVENTION"](in)
+	got, err := Engine.Rules()["TABLE_DROP_NAMING_CONVENTION"](in)
 	if err != nil {
 		t.Fatal(err)
 	}

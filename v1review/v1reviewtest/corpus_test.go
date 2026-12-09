@@ -52,7 +52,7 @@ func (fakeAnalysis) WalkThrough(_ context.Context, request analysis.WalkThroughR
 func fakeCorpus() Corpus[string] {
 	e := v1review.NewEngine(v1review.EngineOptions[string]{})
 	// FAKE advises each statement with what the rule saw, and warns on "warn".
-	e.Rules["FAKE"] = func(in *v1review.Input[string]) ([]v1review.Advice, error) {
+	fake := func(in *v1review.Input[string]) ([]v1review.Advice, error) {
 		var list []v1review.Advice
 		for _, s := range in.Statements {
 			if s.Node == "fail" {
@@ -67,6 +67,7 @@ func fakeCorpus() Corpus[string] {
 		}
 		return list, nil
 	}
+	e.AddRules(map[string]v1review.Rule[string]{"FAKE": fake})
 	return Corpus[string]{
 		Engine:      engine.MySQL,
 		Rules:       e,

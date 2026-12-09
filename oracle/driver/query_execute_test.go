@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/bytebase/omni/analysis"
 	omnidriver "github.com/bytebase/omni/driver"
 	oracleparser "github.com/bytebase/omni/oracle/parser"
 )
@@ -518,7 +519,7 @@ func TestQueryExplain(t *testing.T) {
 		t.Errorf("text plan = %+v, want the printed rows", res.Columns)
 	}
 
-	results, err = s.Query(ctx, "SELECT ID FROM OMNI_APP.Q", omnidriver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+	results, err = s.Query(ctx, "SELECT ID FROM OMNI_APP.Q", omnidriver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 	if err != nil {
 		t.Fatal(err)
 	}

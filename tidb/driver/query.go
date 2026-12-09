@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	tidbanalysis "github.com/bytebase/omni/tidb/analysis"
 	tidbparser "github.com/bytebase/omni/tidb/parser"
@@ -120,7 +121,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, cmd := range rawStmts {
 		statement := cmd.Text
 		if opts.Explain {
-			explained, err := tidbanalysis.ExplainStatement(statement, strings.EqualFold(opts.ExplainFormat, "JSON"))
+			explained, err := tidbanalysis.ExplainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
 			if err != nil {
 				return nil, err
 			}

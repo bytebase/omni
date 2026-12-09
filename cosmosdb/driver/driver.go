@@ -85,6 +85,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 	"github.com/Azure/azure-sdk-for-go/sdk/data/azcosmos"
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -130,8 +131,8 @@ type Driver struct {
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them. The gateway states its plan
 // only as JSON.
-func ExplainFormats() []string {
-	return []string{"JSON"}
+func ExplainFormats() []analysis.ExplainFormat {
+	return []analysis.ExplainFormat{analysis.ExplainFormatJSON}
 }
 
 // Engine is Cosmos DB's driver.Engine.

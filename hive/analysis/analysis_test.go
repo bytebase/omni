@@ -192,32 +192,31 @@ func TestSplit(t *testing.T) {
 func TestExplainStatement(t *testing.T) {
 	cases := []struct {
 		statement string
-		format    string
+		format    analysis.ExplainFormat
 		want      string
 	}{
-		{"SELECT 1", "", "EXPLAIN SELECT 1"},
-		{"SELECT 1;", "", "EXPLAIN SELECT 1;"},
-		{"SELECT 1", "TEXT", "EXPLAIN SELECT 1"},
-		{"SELECT 1", "XML", "EXPLAIN SELECT 1"},
-		{"SELECT 1", "JSON", "EXPLAIN FORMATTED SELECT 1"},
-		{"select 1", "json", "EXPLAIN FORMATTED select 1"},
-		{"EXPLAIN SELECT 1", "JSON", "EXPLAIN SELECT 1"},
-		{"EXPLAIN EXTENDED SELECT 1", "JSON", "EXPLAIN EXTENDED SELECT 1"},
-		{"EXPLAIN DEPENDENCY SELECT 1", "JSON", "EXPLAIN DEPENDENCY SELECT 1"},
-		{"EXPLAIN AUTHORIZATION SELECT 1", "JSON", "EXPLAIN AUTHORIZATION SELECT 1"},
-		{"explain formatted select 1", "", "explain formatted select 1"},
-		{"/* a comment */\nEXPLAIN SELECT 1", "JSON", "/* a comment */\nEXPLAIN SELECT 1"},
-		{"/* outer /* inner */ outer */\nEXPLAIN SELECT 1", "JSON", "/* outer /* inner */ outer */\nEXPLAIN SELECT 1"},
-		{"-- plan it\nEXPLAIN SELECT 1", "", "-- plan it\nEXPLAIN SELECT 1"},
-		{"EXPLAINED", "", "EXPLAIN EXPLAINED"},
-		{"explained_view_query()", "", "EXPLAIN explained_view_query()"},
-		{"`EXPLAIN` SELECT 1", "JSON", "EXPLAIN FORMATTED `EXPLAIN` SELECT 1"},
-		{"/* /* */ EXPLAIN */ SELECT 1", "JSON", "EXPLAIN FORMATTED /* /* */ EXPLAIN */ SELECT 1"},
-		{"/* unclosed EXPLAIN SELECT 1", "JSON", "EXPLAIN FORMATTED /* unclosed EXPLAIN SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatDefault, "EXPLAIN SELECT 1"},
+		{"SELECT 1;", analysis.ExplainFormatDefault, "EXPLAIN SELECT 1;"},
+		{"SELECT 1", analysis.ExplainFormatText, "EXPLAIN SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatXML, "EXPLAIN SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN FORMATTED SELECT 1"},
+		{"EXPLAIN SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN SELECT 1"},
+		{"EXPLAIN EXTENDED SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN EXTENDED SELECT 1"},
+		{"EXPLAIN DEPENDENCY SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN DEPENDENCY SELECT 1"},
+		{"EXPLAIN AUTHORIZATION SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN AUTHORIZATION SELECT 1"},
+		{"explain formatted select 1", analysis.ExplainFormatDefault, "explain formatted select 1"},
+		{"/* a comment */\nEXPLAIN SELECT 1", analysis.ExplainFormatJSON, "/* a comment */\nEXPLAIN SELECT 1"},
+		{"/* outer /* inner */ outer */\nEXPLAIN SELECT 1", analysis.ExplainFormatJSON, "/* outer /* inner */ outer */\nEXPLAIN SELECT 1"},
+		{"-- plan it\nEXPLAIN SELECT 1", analysis.ExplainFormatDefault, "-- plan it\nEXPLAIN SELECT 1"},
+		{"EXPLAINED", analysis.ExplainFormatDefault, "EXPLAIN EXPLAINED"},
+		{"explained_view_query()", analysis.ExplainFormatDefault, "EXPLAIN explained_view_query()"},
+		{"`EXPLAIN` SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN FORMATTED `EXPLAIN` SELECT 1"},
+		{"/* /* */ EXPLAIN */ SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN FORMATTED /* /* */ EXPLAIN */ SELECT 1"},
+		{"/* unclosed EXPLAIN SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN FORMATTED /* unclosed EXPLAIN SELECT 1"},
 	}
 	for _, tc := range cases {
 		if got := ExplainStatement(tc.statement, tc.format); got != tc.want {
-			t.Errorf("ExplainStatement(%q, %q) = %q, want %q", tc.statement, tc.format, got, tc.want)
+			t.Errorf("ExplainStatement(%q, %v) = %q, want %q", tc.statement, tc.format, got, tc.want)
 		}
 	}
 }

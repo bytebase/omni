@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/hive/internal/testcontainer"
 )
@@ -89,7 +90,7 @@ func TestQueryExplain(t *testing.T) {
 	require.Equal(t, []string{"Explain", "STRING"}, columnAndTypes(results[0]))
 	require.NotEmpty(t, results[0].Rows)
 
-	results, err = sess.Query(context.Background(), "SELECT id FROM orders", driver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+	results, err = sess.Query(context.Background(), "SELECT id FROM orders", driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	require.NoError(t, results[0].Err)

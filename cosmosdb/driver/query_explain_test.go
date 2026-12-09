@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cosmosdb/internal/testcontainer"
 	"github.com/bytebase/omni/driver"
 	"github.com/stretchr/testify/assert"
@@ -100,7 +101,7 @@ func TestQueryExplain(t *testing.T) {
 	t.Run("format_names_no_second_plan", func(t *testing.T) {
 		// The gateway states one plan format, so a caller that names another
 		// gets that plan, and its Result.Plan says what it is.
-		plan := explainPlan(t, session, `SELECT c.seq FROM c ORDER BY c.seq`, driver.QueryOptions{ExplainFormat: "TEXT"})
+		plan := explainPlan(t, session, `SELECT c.seq FROM c ORDER BY c.seq`, driver.QueryOptions{ExplainFormat: analysis.ExplainFormatText})
 		assert.Equal(t, []string{"Ascending"}, plan.Query.OrderBy)
 	})
 }

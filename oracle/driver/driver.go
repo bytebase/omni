@@ -39,6 +39,7 @@ import (
 
 	goora "github.com/sijms/go-ora/v2"
 
+	"github.com/bytebase/omni/analysis"
 	omnidriver "github.com/bytebase/omni/driver"
 	oracleanalysis "github.com/bytebase/omni/oracle/analysis"
 )
@@ -94,8 +95,8 @@ const (
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them.
-func ExplainFormats() []string {
-	return []string{"TEXT", "JSON"}
+func ExplainFormats() []analysis.ExplainFormat {
+	return []analysis.ExplainFormat{analysis.ExplainFormatText, analysis.ExplainFormatJSON}
 }
 
 // Options are Oracle's own settings, passed as driver.Config.Options.

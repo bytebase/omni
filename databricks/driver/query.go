@@ -51,7 +51,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, command := range commands {
 		statement := dbxanalysis.TrimStatement(command.Text)
 		if opts.Explain {
-			statement = dbxanalysis.ExplainStatement(statement, opts.ExplainFormat)
+			statement = dbxanalysis.ExplainStatement(statement)
 		}
 
 		start := time.Now()

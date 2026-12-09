@@ -2,7 +2,6 @@ package v1review
 
 import (
 	"fmt"
-	"maps"
 
 	"github.com/bytebase/omni/snowflake/ast"
 	"github.com/bytebase/omni/v1review"
@@ -28,7 +27,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 		v1review.IncompatibleDropColumn:           compat(code.CompatibilityDropColumn, "column", false),
 	}
 
-	maps.Copy(e.Rules, map[string]v1review.Rule[ast.Node]{
+	e.AddRules(map[string]v1review.Rule[ast.Node]{
 		"COLUMN_MAXIMUM_VARCHAR_LENGTH": e.NumberStmt(ColumnMaximumVarcharLength, true, code.VarcharLengthExceedsLimit,
 			e.FmtLimit("The maximum varchar length is %d.")),
 		"COLUMN_NO_NULL": e.SimpleStmt(ColumnNoNull, code.ColumnCannotNull,

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/clickhouse/parser"
 )
 
@@ -183,25 +184,26 @@ func TestSplit(t *testing.T) {
 
 func TestExplainStatement(t *testing.T) {
 	for _, tc := range []struct {
-		statement, format, want string
+		statement string
+		format    analysis.ExplainFormat
+		want      string
 	}{
-		{"SELECT 1", "", "EXPLAIN SELECT 1"},
-		{"SELECT 1", "TEXT", "EXPLAIN SELECT 1"},
-		{"SELECT 1", "XML", "EXPLAIN SELECT 1"},
-		{"SELECT 1", "JSON", "EXPLAIN json = 1, indexes = 1 SELECT 1"},
-		{"SELECT 1", "json", "EXPLAIN json = 1, indexes = 1 SELECT 1"},
-		{"EXPLAIN SELECT 1", "JSON", "EXPLAIN SELECT 1"},
-		{"EXPLAIN PIPELINE SELECT 1", "JSON", "EXPLAIN PIPELINE SELECT 1"},
-		{"/* c */ explain json = 1 SELECT 1", "JSON", "/* c */ explain json = 1 SELECT 1"},
-		{"/* outer /* inner */ outer */ EXPLAIN SELECT 1", "JSON", "/* outer /* inner */ outer */ EXPLAIN SELECT 1"},
-		{"# comment\nEXPLAIN SELECT 1", "JSON", "# comment\nEXPLAIN SELECT 1"},
-		{"explained_view_query()", "", "EXPLAIN explained_view_query()"},
-		{"`EXPLAIN` SELECT 1", "JSON", "EXPLAIN json = 1, indexes = 1 `EXPLAIN` SELECT 1"},
-		{"/* a /* b */ EXPLAIN */ SELECT 1", "JSON", "EXPLAIN json = 1, indexes = 1 /* a /* b */ EXPLAIN */ SELECT 1"},
-		{"/* unclosed EXPLAIN SELECT 1", "JSON", "EXPLAIN json = 1, indexes = 1 /* unclosed EXPLAIN SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatDefault, "EXPLAIN SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatText, "EXPLAIN SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatXML, "EXPLAIN SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN json = 1, indexes = 1 SELECT 1"},
+		{"EXPLAIN SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN SELECT 1"},
+		{"EXPLAIN PIPELINE SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN PIPELINE SELECT 1"},
+		{"/* c */ explain json = 1 SELECT 1", analysis.ExplainFormatJSON, "/* c */ explain json = 1 SELECT 1"},
+		{"/* outer /* inner */ outer */ EXPLAIN SELECT 1", analysis.ExplainFormatJSON, "/* outer /* inner */ outer */ EXPLAIN SELECT 1"},
+		{"# comment\nEXPLAIN SELECT 1", analysis.ExplainFormatJSON, "# comment\nEXPLAIN SELECT 1"},
+		{"explained_view_query()", analysis.ExplainFormatDefault, "EXPLAIN explained_view_query()"},
+		{"`EXPLAIN` SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN json = 1, indexes = 1 `EXPLAIN` SELECT 1"},
+		{"/* a /* b */ EXPLAIN */ SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN json = 1, indexes = 1 /* a /* b */ EXPLAIN */ SELECT 1"},
+		{"/* unclosed EXPLAIN SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN json = 1, indexes = 1 /* unclosed EXPLAIN SELECT 1"},
 	} {
 		if got := ExplainStatement(tc.statement, tc.format); got != tc.want {
-			t.Errorf("ExplainStatement(%q, %q) = %q, want %q", tc.statement, tc.format, got, tc.want)
+			t.Errorf("ExplainStatement(%q, %v) = %q, want %q", tc.statement, tc.format, got, tc.want)
 		}
 	}
 }

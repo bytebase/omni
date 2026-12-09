@@ -19,9 +19,9 @@
 // server; Ping does. A Driver is safe for concurrent use. The package also
 // exposes
 //
-//	func ExplainFormats() []string
+//	func ExplainFormats() []analysis.ExplainFormat
 //
-// the QueryOptions.ExplainFormat names its Explain plans in, the default
+// the QueryOptions.ExplainFormat values its Explain plans in, the default
 // first; none means a caller must not set Explain, and
 //
 //	var Engine = driver.NewEngine[Options](Open, ExplainFormats)
@@ -51,6 +51,7 @@ import (
 	"io"
 	"net"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -158,7 +159,7 @@ type NoOptions struct{}
 // Engine is an engine package's Open and ExplainFormats as one value.
 type Engine interface {
 	Open(ctx context.Context, cfg Config) (Driver, error)
-	ExplainFormats() []string
+	ExplainFormats() []analysis.ExplainFormat
 }
 
 // ParamsValidator is an Engine that refuses some Config.Params, such as a
@@ -171,13 +172,13 @@ type ParamsValidator interface {
 // NewEngine returns the Engine whose Open and ExplainFormats are open and
 // explainFormats. O is the engine's Options type: Open refuses a Config whose
 // Options is neither nil nor an O before calling open.
-func NewEngine[O any, D Driver](open func(context.Context, Config) (D, error), explainFormats func() []string) Engine {
+func NewEngine[O any, D Driver](open func(context.Context, Config) (D, error), explainFormats func() []analysis.ExplainFormat) Engine {
 	return engine[O, D]{open: open, explainFormats: explainFormats}
 }
 
 type engine[O any, D Driver] struct {
 	open           func(context.Context, Config) (D, error)
-	explainFormats func() []string
+	explainFormats func() []analysis.ExplainFormat
 }
 
 func (e engine[O, D]) Open(ctx context.Context, cfg Config) (Driver, error) {
@@ -192,7 +193,7 @@ func (e engine[O, D]) Open(ctx context.Context, cfg Config) (Driver, error) {
 	return d, nil
 }
 
-func (e engine[O, D]) ExplainFormats() []string {
+func (e engine[O, D]) ExplainFormats() []analysis.ExplainFormat {
 	return e.explainFormats()
 }
 

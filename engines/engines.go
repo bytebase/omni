@@ -7,6 +7,8 @@
 package engines
 
 import (
+	"slices"
+
 	bigqueryanalysis "github.com/bytebase/omni/bigquery/analysis"
 	bigqueryv1review "github.com/bytebase/omni/bigquery/v1review"
 	cassandraanalysis "github.com/bytebase/omni/cassandra/analysis"
@@ -99,9 +101,9 @@ var values = map[engine.Kind][]any{
 	engine.Trino:         {trinoanalysis.Engine, trinocompletion.Engine, trinodeparse.Engine},
 }
 
-// Values returns kind's capability values, none for the zero Kind.
+// Values returns a copy of kind's capability values, none for the zero Kind.
 func Values(kind engine.Kind) []any {
-	return values[kind]
+	return slices.Clone(values[kind])
 }
 
 // Capability returns kind's value implementing T, the contract interface of a

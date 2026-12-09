@@ -80,6 +80,23 @@ const (
 	ExplainFormatYAML
 )
 
+// String returns the format's name, such as "JSON"; ExplainFormatDefault has
+// none.
+func (f ExplainFormat) String() string {
+	switch f {
+	case ExplainFormatText:
+		return "TEXT"
+	case ExplainFormatJSON:
+		return "JSON"
+	case ExplainFormatXML:
+		return "XML"
+	case ExplainFormatYAML:
+		return "YAML"
+	default:
+		return ""
+	}
+}
+
 // Splitter cuts a script into statements.
 type Splitter interface {
 	// Split returns the script's segments in order, each segment's text

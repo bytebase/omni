@@ -9,6 +9,7 @@ import (
 
 	trinodb "github.com/trinodb/trino-go-client/trino"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	trinoanalysis "github.com/bytebase/omni/trino/analysis"
 	"github.com/bytebase/omni/trino/parser"
@@ -202,8 +203,8 @@ func readRows(rows *sql.Rows, maxResultBytes int64) (*driver.Result, error) {
 // explainStatement returns the statement that plans statement. Trino spells
 // its structured plan (FORMAT JSON); any other format gets the engine's own
 // text plan.
-func explainStatement(statement string, format string) (string, error) {
-	return trinoanalysis.ExplainStatement(statement, strings.EqualFold(format, "JSON"))
+func explainStatement(statement string, format analysis.ExplainFormat) (string, error) {
+	return trinoanalysis.ExplainStatement(statement, format == analysis.ExplainFormatJSON)
 }
 
 // describeExplain reports the plan a statement answered with, when it is one:

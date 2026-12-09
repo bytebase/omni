@@ -181,7 +181,7 @@ func TestEngineNilSchemaPanics(t *testing.T) {
 			t.Error("COLUMN_NO_NULL without a final snapshot did not fail")
 		}
 	}()
-	_, _ = e.Rules["COLUMN_NO_NULL"](testInput(Payload{}, "CREATE TABLE t (a INT);"))
+	_, _ = e.rules["COLUMN_NO_NULL"](testInput(Payload{}, "CREATE TABLE t (a INT);"))
 }
 
 func TestEnginePriorBackup(t *testing.T) {

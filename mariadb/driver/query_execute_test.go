@@ -14,6 +14,7 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	mariadbanalysis "github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/mariadb/internal/testcontainer"
@@ -151,7 +152,7 @@ func TestQueryExecuteAndStats(t *testing.T) {
 
 			jsonPlan, err := sess.Query(ctx, "SELECT note FROM items WHERE id > 1", driver.QueryOptions{
 				Explain:       true,
-				ExplainFormat: "JSON",
+				ExplainFormat: analysis.ExplainFormatJSON,
 			})
 			if err != nil || len(jsonPlan) != 1 || jsonPlan[0].Plan == nil || jsonPlan[0].Plan.Format != "JSON" {
 				t.Fatalf("json explain = %+v, %v", jsonPlan, err)

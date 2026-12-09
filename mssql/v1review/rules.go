@@ -2,7 +2,6 @@ package v1review
 
 import (
 	"fmt"
-	"maps"
 	"strings"
 
 	"github.com/bytebase/omni/mssql/ast"
@@ -35,7 +34,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 	}
 
 	line1 := &v1review.Position{Line: 1}
-	maps.Copy(e.Rules, map[string]v1review.Rule[ast.Node]{
+	e.AddRules(map[string]v1review.Rule[ast.Node]{
 		"BUILTIN_PRIOR_BACKUP_CHECK": e.PriorBackup(v1review.PriorBackupConfig[ast.Node]{
 			DefaultPos: line1,
 			Check: func(in *v1review.Input[ast.Node], facts v1review.PriorBackupFacts) ([]v1review.Finding, error) {

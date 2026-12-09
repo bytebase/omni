@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	omnidriver "github.com/bytebase/omni/driver"
 	omnioracle "github.com/bytebase/omni/oracle"
 	oracleanalysis "github.com/bytebase/omni/oracle/analysis"
@@ -244,8 +245,8 @@ func zoneOffset(zone string) (int, bool) {
 // isJSONExplainFormat reports whether format asks for the plan as a document.
 // Oracle states its plan as rows, as SQL*Plus prints it, so the default and
 // TEXT keep those rows and only JSON renders them as one document.
-func isJSONExplainFormat(format string) bool {
-	return strings.EqualFold(format, "JSON")
+func isJSONExplainFormat(format analysis.ExplainFormat) bool {
+	return format == analysis.ExplainFormatJSON
 }
 
 // planStepsQuery reads the plan Oracle recorded for one EXPLAIN PLAN: a row per

@@ -97,7 +97,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	prepared := make([]preparedStmt, 0, len(statements))
 	for _, statement := range statements {
 		if opts.Explain {
-			explained, err := pganalysis.ExplainStatement(statement, strings.ToLower(opts.ExplainFormat))
+			explained, err := pganalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
 				return nil, err
 			}

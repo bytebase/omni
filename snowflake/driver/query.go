@@ -12,6 +12,7 @@ import (
 
 	"github.com/snowflakedb/gosnowflake/v2"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	snowflakeanalysis "github.com/bytebase/omni/snowflake/analysis"
 )
@@ -71,7 +72,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	prepared := make([]preparedStatement, 0, len(statements))
 	for _, statement := range statements {
 		if opts.Explain {
-			explained, err := snowflakeanalysis.ExplainStatement(statement, strings.EqualFold(opts.ExplainFormat, "JSON"))
+			explained, err := snowflakeanalysis.ExplainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
 			if err != nil {
 				return nil, err
 			}

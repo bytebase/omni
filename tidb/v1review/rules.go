@@ -67,15 +67,17 @@ func newEngine() *v1review.Engine[ast.Node] {
 		TableNoForeignKey:                   TableNoForeignKey,
 		TableRequirePK:                      TableRequirePK,
 	})
-	e.Rules["BUILTIN_PRIOR_BACKUP_CHECK"] = e.PriorBackup(v1review.PriorBackupConfig[ast.Node]{
-		Check: func(in *v1review.Input[ast.Node], facts v1review.PriorBackupFacts) ([]v1review.Finding, error) {
-			defaultDB := in.DBSchema.GetName()
-			if defaultDB == "" {
-				defaultDB = in.CurrentDatabase
-			}
-			return PriorBackupCheck(in.Nodes, defaultDB, in.DB(), facts), nil
-		},
-		MixedLine: e.FirstTokenLine,
+	e.AddRules(map[string]v1review.Rule[ast.Node]{
+		"BUILTIN_PRIOR_BACKUP_CHECK": e.PriorBackup(v1review.PriorBackupConfig[ast.Node]{
+			Check: func(in *v1review.Input[ast.Node], facts v1review.PriorBackupFacts) ([]v1review.Finding, error) {
+				defaultDB := in.DBSchema.GetName()
+				if defaultDB == "" {
+					defaultDB = in.CurrentDatabase
+				}
+				return PriorBackupCheck(in.Nodes, defaultDB, in.DB(), facts), nil
+			},
+			MixedLine: e.FirstTokenLine,
+		}),
 	})
 	addLive(e)
 	return e

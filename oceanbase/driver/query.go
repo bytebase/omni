@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	oceanbaseanalysis "github.com/bytebase/omni/oceanbase/analysis"
 	"github.com/bytebase/omni/oceanbase/ast"
@@ -130,7 +131,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, cmd := range rawStmts {
 		statement := cmd.Text
 		if opts.Explain {
-			explained, err := oceanbaseanalysis.ExplainStatement(statement, strings.EqualFold(opts.ExplainFormat, "JSON"))
+			explained, err := oceanbaseanalysis.ExplainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
 			if err != nil {
 				return nil, err
 			}

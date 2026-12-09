@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -261,10 +262,12 @@ SET SESSION query_max_run_time = '1m';`, driver.QueryOptions{})
 		d := openDriver(t)
 		session := openSession(t, d)
 		for _, tc := range []struct {
-			name, format, wantPrefix string
+			name       string
+			format     analysis.ExplainFormat
+			wantPrefix string
 		}{
-			{"text", "TEXT", "EXPLAIN SELECT"},
-			{"json", "JSON", "EXPLAIN (FORMAT JSON) SELECT"},
+			{"text", analysis.ExplainFormatText, "EXPLAIN SELECT"},
+			{"json", analysis.ExplainFormatJSON, "EXPLAIN (FORMAT JSON) SELECT"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				results, err := session.Query(ctx, "SELECT 1", driver.QueryOptions{Explain: true, ExplainFormat: tc.format, Limit: 10})
@@ -283,7 +286,7 @@ SET SESSION query_max_run_time = '1m';`, driver.QueryOptions{})
 				if len(results[0].Rows) == 0 {
 					t.Error("the plan returned no rows")
 				}
-				if results[0].Plan == nil || results[0].Plan.Format != tc.format || results[0].Plan.Executed || results[0].Plan.Content != "" {
+				if results[0].Plan == nil || results[0].Plan.Format != tc.format.String() || results[0].Plan.Executed || results[0].Plan.Content != "" {
 					t.Errorf("Plan = %+v, want a %s plan in the rows that did not run the statement", results[0].Plan, tc.format)
 				}
 			})
@@ -736,21 +739,21 @@ func TestWithFunctionRowCapAndExplain(t *testing.T) {
 		t.Errorf("limitable(EXPLAIN ANALYZE ...) = true, want false")
 	}
 
-	explained, err := explainStatement(baseSQL, "JSON")
+	explained, err := explainStatement(baseSQL, analysis.ExplainFormatJSON)
 	if err != nil {
 		t.Fatalf("explainStatement: %v", err)
 	}
 	if explained != "EXPLAIN (FORMAT JSON) "+baseSQL {
 		t.Errorf("explainStatement = %q", explained)
 	}
-	reexplained, err := explainStatement("EXPLAIN "+baseSQL, "TEXT")
+	reexplained, err := explainStatement("EXPLAIN "+baseSQL, analysis.ExplainFormatText)
 	if err != nil {
 		t.Fatalf("explainStatement(EXPLAIN ...): %v", err)
 	}
 	if reexplained != "EXPLAIN "+baseSQL {
 		t.Errorf("explainStatement(EXPLAIN ...) = %q", reexplained)
 	}
-	if _, err := explainStatement("EXPLAIN ANALYZE "+baseSQL, "TEXT"); err == nil {
+	if _, err := explainStatement("EXPLAIN ANALYZE "+baseSQL, analysis.ExplainFormatText); err == nil {
 		t.Errorf("explainStatement(EXPLAIN ANALYZE ...) succeeded, want error")
 	}
 }

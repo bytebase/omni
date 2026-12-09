@@ -59,7 +59,7 @@ func scriptOf[N any](s *Script) typedScript[N] {
 
 // HasRule reports whether e has a rule, live or not, of ruleType.
 func (e *Engine[N]) HasRule(ruleType string) bool {
-	return e.Rules[ruleType] != nil || e.LiveRules[ruleType] != nil
+	return e.rules[ruleType] != nil || e.liveRules[ruleType] != nil
 }
 
 // CheckRule runs e's rule of req.Type, preferring a live rule, over the
@@ -67,10 +67,10 @@ func (e *Engine[N]) HasRule(ruleType string) bool {
 func (e *Engine[N]) CheckRule(ctx context.Context, script *Script, req *Request, live *Live) ([]Advice, error) {
 	t := scriptOf[N](script)
 	in := &Input[N]{Statements: t.statements, Nodes: t.nodes, Request: *req}
-	if rule := e.LiveRules[req.Type]; rule != nil {
+	if rule := e.liveRules[req.Type]; rule != nil {
 		return rule(ctx, in, live)
 	}
-	if rule := e.Rules[req.Type]; rule != nil {
+	if rule := e.rules[req.Type]; rule != nil {
 		return rule(in)
 	}
 	return nil, fmt.Errorf("v1review: no rule %s", req.Type)

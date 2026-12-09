@@ -3,23 +3,25 @@ package driver
 import (
 	"errors"
 	"testing"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestExplainPlanFormat(t *testing.T) {
+	text, json, xml := analysis.ExplainFormatText, analysis.ExplainFormatJSON, analysis.ExplainFormatXML
 	for _, tc := range []struct {
-		format  string
-		formats []string
-		want    string
+		format  analysis.ExplainFormat
+		formats []analysis.ExplainFormat
+		want    analysis.ExplainFormat
 	}{
-		{"", []string{"TEXT", "JSON"}, "TEXT"},
-		{"JSON", []string{"TEXT", "JSON"}, "JSON"},
-		{"json", []string{"TEXT", "JSON"}, "JSON"},
-		{"XML", []string{"TEXT", "JSON"}, "TEXT"},
-		{"", []string{"JSON"}, "JSON"},
-		{"TEXT", nil, ""},
+		{analysis.ExplainFormatDefault, []analysis.ExplainFormat{text, json}, text},
+		{json, []analysis.ExplainFormat{text, json}, json},
+		{xml, []analysis.ExplainFormat{text, json}, text},
+		{analysis.ExplainFormatDefault, []analysis.ExplainFormat{json}, json},
+		{text, nil, analysis.ExplainFormatDefault},
 	} {
 		if got := ExplainPlanFormat(tc.format, tc.formats); got != tc.want {
-			t.Errorf("ExplainPlanFormat(%q, %v) = %q, want %q", tc.format, tc.formats, got, tc.want)
+			t.Errorf("ExplainPlanFormat(%v, %v) = %v, want %v", tc.format, tc.formats, got, tc.want)
 		}
 	}
 }
@@ -36,7 +38,7 @@ func TestExplainPlan(t *testing.T) {
 		{"failed", Result{Err: errors.New("boom"), Plan: described}, nil},
 		{"cut short", Result{Truncated: true, Plan: described}, nil},
 	} {
-		got := ExplainPlan(&tc.result, "JSON")
+		got := ExplainPlan(&tc.result, analysis.ExplainFormatJSON)
 		if (got == nil) != (tc.want == nil) || got != nil && *got != *tc.want {
 			t.Errorf("%s: ExplainPlan = %+v, want %+v", tc.name, got, tc.want)
 		}

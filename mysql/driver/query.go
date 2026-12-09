@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	mysqlanalysis "github.com/bytebase/omni/mysql/analysis"
 	"github.com/bytebase/omni/mysql/ast"
@@ -152,7 +153,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 
 		statement := cmd.Text
 		if opts.Explain {
-			explained, err := mysqlanalysis.ExplainStatement(statement, strings.EqualFold(opts.ExplainFormat, "JSON"))
+			explained, err := mysqlanalysis.ExplainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
 			if err != nil {
 				return nil, scriptParseError(script, cmd.ByteStart, err)
 			}
@@ -203,9 +204,9 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	if opts.Explain {
 		// A plain EXPLAIN follows the session's explain_format from 8.0.32, so
 		// only the JSON asked for outright has a format to name.
-		format := ""
-		if strings.EqualFold(opts.ExplainFormat, "JSON") {
-			format = "JSON"
+		format := analysis.ExplainFormatDefault
+		if opts.ExplainFormat == analysis.ExplainFormatJSON {
+			format = analysis.ExplainFormatJSON
 		}
 		for _, res := range results {
 			res.Plan = driver.ExplainPlan(res, format)

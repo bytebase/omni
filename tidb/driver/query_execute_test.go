@@ -11,6 +11,7 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	tidbanalysis "github.com/bytebase/omni/tidb/analysis"
 	"github.com/bytebase/omni/tidb/internal/testcontainer"
@@ -143,7 +144,7 @@ func TestQueryExecuteAndStats(t *testing.T) {
 
 	jsonPlan, err := sess.Query(ctx, "SELECT note FROM items WHERE id > 1", driver.QueryOptions{
 		Explain:       true,
-		ExplainFormat: "JSON",
+		ExplainFormat: analysis.ExplainFormatJSON,
 	})
 	if err != nil || len(jsonPlan) != 1 || jsonPlan[0].Plan == nil || jsonPlan[0].Plan.Format != "JSON" {
 		t.Fatalf("json explain = %+v, %v", jsonPlan, err)
@@ -294,7 +295,7 @@ func TestQueryExplainAndSessionState(t *testing.T) {
 	}
 
 	// JSON explain rewrite.
-	jsonPlan := explain(stmt, driver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+	jsonPlan := explain(stmt, driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 	if jsonPlan.Statement != "EXPLAIN FORMAT=tidb_json "+stmt {
 		t.Errorf("json explain statement = %q", jsonPlan.Statement)
 	}
@@ -310,7 +311,7 @@ func TestQueryExplainAndSessionState(t *testing.T) {
 	}
 
 	// Existing EXPLAIN is replanned in the requested format rather than wrapped.
-	replanned := explain("EXPLAIN FORMAT=brief "+stmt, driver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+	replanned := explain("EXPLAIN FORMAT=brief "+stmt, driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 	if replanned.Statement != "EXPLAIN FORMAT=tidb_json "+stmt {
 		t.Errorf("replanned statement = %q", replanned.Statement)
 	}

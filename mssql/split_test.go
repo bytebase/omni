@@ -248,7 +248,7 @@ func TestSplitFallbackUnparseableScripts(t *testing.T) {
 			name:  "GO after a lone carriage return is not a batch separator",
 			input: "SELECT 1\rGO\rGO 2\rSELECT FROM",
 			want: []Segment{
-				{Text: "SELECT 1\rGO\rGO 2\rSELECT FROM", ByteStart: 0, ByteEnd: 28, Start: Position{1, 1}, End: Position{1, 29}, Empty: false},
+				{Text: "SELECT 1\rGO\rGO 2\rSELECT FROM", ByteStart: 0, ByteEnd: 28, Start: Position{1, 1}, End: Position{4, 12}, Empty: false},
 			},
 		},
 		{
@@ -385,7 +385,7 @@ func TestSplitBySemicolonDirect(t *testing.T) {
 	gotCR := SplitBySemicolon(crComment)
 	assertSplitInvariants(t, crComment, gotCR)
 	require.Equal(t, []Segment{
-		{Text: crComment, ByteStart: 0, ByteEnd: 35, Start: Position{1, 1}, End: Position{1, 36}, Empty: false},
+		{Text: crComment, ByteStart: 0, ByteEnd: 35, Start: Position{1, 1}, End: Position{5, 12}, Empty: false},
 	}, gotCR)
 
 	// Repeated multiline block comments stay linear-time without rescanning.

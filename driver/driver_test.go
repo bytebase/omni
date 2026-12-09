@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 type fakeOptions struct{ On bool }
@@ -29,12 +31,12 @@ func (*fakeDriver) Close() error               { return nil }
 
 func TestNewEngineFailedOpenIsNil(t *testing.T) {
 	boom := errors.New("boom")
-	engine := NewEngine[NoOptions](func(context.Context, Config) (*fakeDriver, error) { return nil, boom }, func() []string { return []string{"JSON"} })
+	engine := NewEngine[NoOptions](func(context.Context, Config) (*fakeDriver, error) { return nil, boom }, func() []analysis.ExplainFormat { return []analysis.ExplainFormat{analysis.ExplainFormatJSON} })
 	d, err := engine.Open(context.Background(), Config{})
 	if d != nil || !errors.Is(err, boom) {
 		t.Errorf("Open = %v, %v; want nil, boom", d, err)
 	}
-	if got := engine.ExplainFormats(); len(got) != 1 || got[0] != "JSON" {
+	if got := engine.ExplainFormats(); len(got) != 1 || got[0] != analysis.ExplainFormatJSON {
 		t.Errorf("ExplainFormats = %v", got)
 	}
 }
@@ -44,7 +46,7 @@ func TestNewEngineRefusesOtherOptions(t *testing.T) {
 	engine := NewEngine[fakeOptions](func(context.Context, Config) (*fakeDriver, error) {
 		opened = true
 		return &fakeDriver{}, nil
-	}, func() []string { return nil })
+	}, func() []analysis.ExplainFormat { return nil })
 	if _, err := engine.Open(context.Background(), Config{Options: NoOptions{}}); !errors.Is(err, ErrWrongOptions) || opened {
 		t.Errorf("Open(NoOptions) = %v, opened %v; want ErrWrongOptions before opening", err, opened)
 	}

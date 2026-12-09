@@ -1,7 +1,6 @@
 package v1review
 
 import (
-	"maps"
 	"strings"
 
 	"github.com/bytebase/omni/bigquery/ast"
@@ -24,7 +23,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 	}
 	e := v1review.NewEngine(v1review.EngineOptions[ast.Node]{Mode: v1review.PosFindingOrFirstLine, ByteOffsetLine: byteOffsetLine})
 
-	maps.Copy(e.Rules, map[string]v1review.Rule[ast.Node]{
+	e.AddRules(map[string]v1review.Rule[ast.Node]{
 		"STATEMENT_WHERE_REQUIRE_UPDATE_DELETE": e.SimpleStmt(
 			StatementWhereRequireUpdateDelete,
 			code.StatementNoWhere,

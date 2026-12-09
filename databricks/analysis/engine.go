@@ -42,7 +42,7 @@ func splitScript(script string) []analysis.Statement {
 
 // Explain plans with EXPLAIN FORMATTED whatever format the caller asks for.
 func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
-	return ExplainStatement(statement, ""), nil
+	return ExplainStatement(statement), nil
 }
 
 func (engine) ValidateQuery(script string) (bool, bool, error) {

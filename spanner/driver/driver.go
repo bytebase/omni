@@ -144,6 +144,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -182,8 +183,8 @@ type Driver struct {
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them. Spanner states a plan only as
 // its JSON query plan.
-func ExplainFormats() []string {
-	return []string{"JSON"}
+func ExplainFormats() []analysis.ExplainFormat {
+	return []analysis.ExplainFormat{analysis.ExplainFormatJSON}
 }
 
 // Engine is Spanner's driver.Engine.
