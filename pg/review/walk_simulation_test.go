@@ -54,10 +54,14 @@ func TestWalkSimulation(t *testing.T) {
 		// columns to 0.8945 and 0.893, and NOT NULL constraints and [NO]
 		// INHERIT to 0.9024 and 0.897 (the pg18 suite's curated not-null
 		// rows add 36 refusals the walk does not judge), and WITHOUT
-		// OVERLAPS and PERIOD to 0.9041 and 0.8971. A refused row of a kind
+		// OVERLAPS and PERIOD to 0.9041 and 0.8971. The curated
+		// generated-column rows lowered them to 0.9003 and 0.8897: they add
+		// 63 refusals on 17 and 72 on 18 of CREATE TABLE, ALTER TABLE ADD
+		// COLUMN and SET EXPRESSION, and CREATE STATISTICS, whose catalog
+		// refusals catalogJudges does not report. A refused row of a kind
 		// the walk does not judge (walkUnjudged) counts toward neither.
-		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), pg17Version, 0.9041},
-		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), pg18Version, 0.8971},
+		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), pg17Version, 0.9003},
+		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), pg18Version, 0.8897},
 		// The view queries the walk misses are what pg/catalog refuses with a
 		// code catalogCodes leaves out: a missing type, function, tablesample
 		// method or schema, and a coercion a cast could allow.

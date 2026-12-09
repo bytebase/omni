@@ -68,9 +68,13 @@ var simulationFixtures = []string{
 // subtype or a multirange's range; what a rule's WHERE and actions may read
 // of its OLD and NEW, and the namespace of an INSERT action's ON CONFLICT
 // and RETURNING; VACUUM's and ANALYZE's options, the relations they name
-// and ANALYZE's column list; and the privileges ALTER DEFAULT PRIVILEGES
-// gives an object type. A form PostgreSQL 18 added (ONLY, LARGE OBJECTS) is
-// a syntax error on 17. The forms state no rule and write a range type's
+// and ANALYZE's column list; the privileges ALTER DEFAULT PRIVILEGES gives
+// an object type; and what PostgreSQL checks of a generated column, STORED
+// here and VIRTUAL in pg18FeatureRows: its expression's analysis, that it
+// reads no generated column and is immutable once planned, that it is no
+// partition key, a typed table's columns, CREATE STATISTICS, and an
+// inheritance child's columns against its parents'. A form PostgreSQL 18
+// added (ONLY, LARGE OBJECTS) is a syntax error on 17. The forms state no rule and write a range type's
 // constructor functions, which the catalog does not make, so a rule or a
 // range type either takes is held by TestSimulationCausesOracle instead, as
 // is a view calling a variadic function, whose text the catalog writes
@@ -159,6 +163,130 @@ var simulationFeatureRows = []simulate.Generated{
 	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES REVOKE ALL (b) ON LARGE OBJECTS FROM PUBLIC"},
 	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON LARGE OBJECTS TO PUBLIC"},
 	{Fixture: "one_table@missing", Rule: "catalog/default_privileges", Statement: "ALTER DEFAULT PRIVILEGES REVOKE SELECT, UPDATE ON LARGE OBJECTS FROM PUBLIC"},
+	// A generation expression, STORED or VIRTUAL, reads no generated column
+	// and no whole row, and is immutable once planned: inlining a SQL
+	// function or folding a constant branch can remove a mutable call, and a
+	// cast to the column's type is not checked. ADD COLUMN and SET EXPRESSION
+	// check it as CREATE TABLE does.
+	// pg: src/backend/catalog/heap.c:3736 (REL_18_7) — cookDefault
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b timestamptz GENERATED ALWAYS AS (now()) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE FUNCTION gf(int) RETURNS int STABLE LANGUAGE plpgsql AS 'begin return $1; end'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a date, b text GENERATED ALWAYS AS (a::text) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TYPE ge AS ENUM ('x'); CREATE TABLE g (a ge, b text GENERATED ALWAYS AS (a::text) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE FUNCTION gf(int) RETURNS int VOLATILE LANGUAGE sql AS 'select $1'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b text GENERATED ALWAYS AS (a || 'x') STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (CASE WHEN false THEN random() ELSE a END) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a timestamptz, b text GENERATED ALWAYS AS (a) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "ALTER TABLE t ADD COLUMN g float8 GENERATED ALWAYS AS (random()) STORED"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (a) STORED); ALTER TABLE g ALTER b SET EXPRESSION AS (random())"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (COALESCE(a, random())) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a text, b int GENERATED ALWAYS AS (a::int) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_nested", Statement: "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (b + 1) STORED, b int GENERATED ALWAYS AS (a + 1) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_nested", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (b + 1) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_nested", Statement: "CREATE TABLE g (a int, b bool GENERATED ALWAYS AS (g IS NULL) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_nested", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED); ALTER TABLE g ADD COLUMN c int GENERATED ALWAYS AS (b * 2) STORED"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_nested", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED, c int GENERATED ALWAYS AS (a + 2) STORED); ALTER TABLE g ALTER c SET EXPRESSION AS (b + 1)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_nested", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (d int GENERATED ALWAYS AS (b + 1) STORED) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE FUNCTION gf(int) RETURNS int STABLE LANGUAGE sql AS 'select $1'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE FUNCTION gf(a int) RETURNS int VOLATILE LANGUAGE sql RETURN a; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE FUNCTION gf(int) RETURNS int VOLATILE SECURITY DEFINER LANGUAGE sql AS 'select $1'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE FUNCTION gf(int) RETURNS int VOLATILE SET search_path = public LANGUAGE sql AS 'select $1'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (COALESCE(1, random())) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (COALESCE(NULL, random())) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b bool GENERATED ALWAYS AS (false AND random() > 0.5) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b bool GENERATED ALWAYS AS (random() > 0.5 AND true) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b bool GENERATED ALWAYS AS (random() > 0.5 OR 1 = 1) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (CASE WHEN a = 1 THEN 1 WHEN true THEN 2 ELSE random() END) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (CASE WHEN random() > 0.5 THEN 1 ELSE 1 END) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b timestamptz GENERATED ALWAYS AS (CASE WHEN a > 0 THEN now() ELSE now() END) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a timestamptz, b bool GENERATED ALWAYS AS (ROW(a, 1) < ROW(now(), 2)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a text, b regclass GENERATED ALWAYS AS (a::regclass) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TYPE gty AS (x int); CREATE TABLE g (a gty, b text GENERATED ALWAYS AS (a::text) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TYPE grg AS RANGE (subtype = int4); CREATE TABLE g (a grg, b text GENERATED ALWAYS AS (a::text) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE DOMAIN gdm AS int; CREATE TABLE g (a gdm, b text GENERATED ALWAYS AS (a::text) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE DOMAIN gdm AS int; CREATE TABLE g (a text, b gdm GENERATED ALWAYS AS (a::gdm) STORED)"},
+	// A strict call whose argument folds to NULL folds to NULL first.
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + abs(NULL::float8)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + (NULL::float8 + 1)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + COALESCE(NULL::float8, NULL)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + NULLIF(1, 1)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b text GENERATED ALWAYS AS (now()::text || NULL::text) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_immutable", Statement: "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + CASE WHEN a > 0 THEN NULL::float8 END) STORED)"},
+	// cookDefault reads a generation expression as EXPR_KIND_GENERATED_COLUMN,
+	// in CREATE TABLE as in ADD COLUMN and SET EXPRESSION: what it names must
+	// exist, it reads tableoid but no other system column, holds no
+	// aggregate, window function, set-returning function or subquery, and is
+	// coerced to the column's type as an assignment.
+	// pg: src/backend/catalog/heap.c:3717 (REL_18_7) — cookDefault
+	// pg: src/backend/parser/parse_relation.c:752 (REL_18_7) — scanNSItemForColumn
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a timestamptz); ALTER TABLE g ADD COLUMN b text GENERATED ALWAYS AS (a) STORED"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a timestamptz, b text GENERATED ALWAYS AS ('x') STORED); ALTER TABLE g ALTER b SET EXPRESSION AS (a)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a text, b int GENERATED ALWAYS AS (a) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (nosuch(a)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (zz + 1) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (sum(a)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (generate_series(1, a)) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (row_number() OVER ()) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int, b oid GENERATED ALWAYS AS (tableoid) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int, b xid GENERATED ALWAYS AS (xmin) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED); ALTER TABLE g ALTER b SET EXPRESSION AS ((SELECT 1))"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int); ALTER TABLE g ADD COLUMN b oid GENERATED ALWAYS AS (tableoid) STORED"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_expression", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED); ALTER TABLE g ALTER b SET EXPRESSION AS (sum(a))"},
+	// A generated column is no partition key, named or read by a key
+	// expression or the whole row.
+	// pg: src/backend/commands/tablecmds.c:20580 (REL_18_7) — ComputePartitionAttrs
+	{Fixture: "one_table@missing", Rule: "catalog/generated_partition_key", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE (b)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_partition_key", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE ((b))"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_partition_key", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY HASH ((b * 2))"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_partition_key", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY LIST ((gp IS NULL))"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_partition_key", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE (a); CREATE TABLE gp1 PARTITION OF gp FOR VALUES FROM (1) TO (10) PARTITION BY RANGE (b)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_partition_key", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE (a, b)"},
+	// A typed table takes no generated or identity column and no added
+	// column, and a partition no identity column.
+	// pg: src/backend/parser/parse_utilcmd.c:830 (REL_18_7) — transformColumnDefinition
+	// pg: src/backend/commands/tablecmds.c:7773 (REL_18_7) — ATPrepAddColumn
+	{Fixture: "one_table@missing", Rule: "catalog/typed_table_columns", Statement: "CREATE TYPE gt AS (x int, y int); CREATE TABLE g OF gt (y WITH OPTIONS GENERATED ALWAYS AS (x + 1) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/typed_table_columns", Statement: "CREATE TYPE gt AS (x int, y int); CREATE TABLE g OF gt (y WITH OPTIONS GENERATED ALWAYS AS IDENTITY)"},
+	{Fixture: "one_table@missing", Rule: "catalog/typed_table_columns", Statement: "CREATE TYPE gt AS (x int, y int); CREATE TABLE g OF gt (z WITH OPTIONS GENERATED ALWAYS AS (x + 1) STORED)"},
+	{Fixture: "one_table@missing", Rule: "catalog/typed_table_columns", Statement: "CREATE TYPE gt AS (x int, y int); CREATE TABLE g OF gt; ALTER TABLE g ADD COLUMN z int"},
+	{Fixture: "one_table@missing", Rule: "catalog/typed_table_columns", Statement: "CREATE TABLE gp (a int, b int) PARTITION BY RANGE (a); CREATE TABLE gp1 PARTITION OF gp (b GENERATED ALWAYS AS IDENTITY) FOR VALUES FROM (1) TO (10)"},
+	// CREATE STATISTICS reads one table, and the columns and expressions it
+	// is defined on.
+	// pg: src/backend/commands/statscmds.c:69 (REL_18_7) — CreateStatistics
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE STATISTICS gs ON a, b FROM g"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON b, zz FROM t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON b, xmin FROM t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON (t IS NULL), b FROM t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON b, c FROM nope"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON b FROM t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON b, b FROM t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs (foo) ON b, c FROM t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON b, c FROM t_d_idx"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON b, c FROM t, t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE TABLE g (a1 int, a2 int, a3 int, a4 int, a5 int, a6 int, a7 int, a8 int, a9 int); CREATE STATISTICS gs ON a1, a2, a3, a4, a5, a6, a7, a8, a9 FROM g"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON (zz + 1), b FROM t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs (ndistinct) ON (b + c) FROM t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs ON (b + c) FROM t"},
+	{Fixture: "one_table@missing", Rule: "catalog/create_statistics", Statement: "CREATE STATISTICS gs (dependencies) ON b, c FROM t"},
+	// An inheritance child's column is generated as its parents' are: a
+	// column it declares becomes generated, takes no default or identity, and
+	// may give its own expression; parents agree on being generated, and two
+	// different defaults or expressions need the child's own.
+	// pg: src/backend/commands/tablecmds.c:3359 (REL_18_7) — MergeChildAttribute
+	// pg: src/backend/commands/tablecmds.c:3438 (REL_18_7) — MergeInheritedAttribute
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int DEFAULT 5) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int GENERATED ALWAYS AS IDENTITY) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 1) STORED) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int); CREATE TABLE gc () INHERITS (gp, gq)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int DEFAULT 7); CREATE TABLE gc () INHERITS (gp, gq)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int GENERATED ALWAYS AS (a + 2) STORED); CREATE TABLE gc (b int) INHERITS (gp, gq)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int GENERATED ALWAYS AS (a + 2) STORED); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 3) STORED) INHERITS (gp, gq)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int NOT NULL) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int DEFAULT 1); CREATE TABLE gq (a int DEFAULT 2); CREATE TABLE gc (a int) INHERITS (gp, gq)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int DEFAULT 1); CREATE TABLE gq (a int DEFAULT 2); CREATE TABLE gc (a int DEFAULT 3) INHERITS (gp, gq)"},
+	{Fixture: "one_table@missing", Rule: "catalog/generated_inheritance", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc () INHERITS (gp, gq)"},
 }
 
 // simulatedStatement matches the statements the file holds: DDL on tables,

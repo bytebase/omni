@@ -53,7 +53,8 @@ var pg18SimulationFixtures = []string{
 // pg18FeatureRows exercises PostgreSQL 18-specific DDL behavior and catalog
 // features beyond the generated compat.tsv statements (partitioned persistence
 // and attach/detach, named NOT NULL constraints, domain NOT NULL NO INHERIT,
-// generated expressions, virtual generated columns stored and refused,
+// generated expressions, virtual generated columns stored and refused, the
+// generated-column checks STORED columns share (simulationFeatureRows),
 // identity on partitioned tables, NULLS NOT DISTINCT, SQL/JSON constructors,
 // PG 18 built-in functions in DDL, [NOT] ENFORCED, an OFFSET outside a WITH
 // TIES, and temporal keys and foreign keys).
@@ -262,6 +263,23 @@ var pg18FeatureRows = []simulate.Generated{
 	{Fixture: "one_table@column", Rule: "pg18/temporal_key_alter", Statement: "ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD PRIMARY KEY (b, r WITHOUT OVERLAPS)"},
 	{Fixture: "one_table@column", Rule: "pg18/temporal_key_alter", Statement: "ALTER TABLE a ADD COLUMN r daterange; ALTER TABLE a ADD UNIQUE (a, r WITHOUT OVERLAPS)"},
 	{Fixture: "objects@fk", Rule: "pg18/temporal_fk", Statement: "ALTER TABLE a ADD FOREIGN KEY (a, PERIOD b) REFERENCES p (b, PERIOD d)"},
+
+	// The generated-column checks shared with STORED, on a VIRTUAL column:
+	// immutability before the security check, a partition key, CREATE
+	// STATISTICS, and an inheritance child's kind.
+	// pg: src/backend/catalog/heap.c:3736 (REL_18_7) — cookDefault
+	// pg: src/backend/commands/statscmds.c:267 (REL_18_7) — CreateStatistics
+	// pg: src/backend/commands/tablecmds.c:3359 (REL_18_7) — MergeChildAttribute
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE TABLE g (a int, b timestamptz GENERATED ALWAYS AS (now()) VIRTUAL)"},
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE FUNCTION gf(int) RETURNS int VOLATILE LANGUAGE plpgsql AS 'begin return $1; end'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (gf(a)) VIRTUAL)"},
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL) PARTITION BY HASH ((b + 1))"},
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE STATISTICS gs ON (b * 2), a FROM g"},
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE STATISTICS gs ON (b), a FROM g"},
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 2) VIRTUAL) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE gc (b int) INHERITS (gp)"},
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE TABLE gp (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE gq (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE gc () INHERITS (gp, gq)"},
+	{Fixture: "one_table@missing", Rule: "pg18/generated_virtual_checks", Statement: "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL, c int GENERATED ALWAYS AS (b * 2) VIRTUAL)"},
 }
 
 func execCodeVersion(t *testing.T, v Version, setupSQL, stmt string) (string, *Catalog) {

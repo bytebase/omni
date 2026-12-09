@@ -64,6 +64,21 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 	}
 
+	// transformCreateStmt resolves the OF type after its IF NOT EXISTS skip
+	// and before it reads a column.
+	// pg: src/backend/parser/parse_utilcmd.c:258 (REL_18_7) — transformCreateStmt
+	if stmt.OfTypename != nil && stmt.IfNotExists {
+		if _, held := relationNamespaceKind(schema, relName); !held {
+			oid, _, err := c.resolveTypeName(stmt.OfTypename)
+			if err != nil {
+				return err
+			}
+			if _, err := c.checkOfType(oid); err != nil {
+				return err
+			}
+		}
+	}
+
 	// Collect column definitions and inline constraints from TableElts.
 	var colDefs []ColumnDef
 	var constraintDefs []ConstraintDef
@@ -73,6 +88,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		for _, elt := range stmt.TableElts.Items {
 			switch n := elt.(type) {
 			case *nodes.ColumnDef:
+				if err := checkColumnKindAllowed(n, stmt); err != nil {
+					return err
+				}
 				cd, inlineCons, err := c.convertColumnDef(n, relName, schema)
 				if err != nil {
 					return err
@@ -239,6 +257,20 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// pg: src/backend/commands/tablecmds.c — MergeAttributes
 	var parentOIDs []uint32
 	var conflictDefaults map[string]bool // column name → has conflicting defaults
+	// What the parents give each column, apart from what the statement
+	// declares: the first parent's default or generation expression that is
+	// not empty, and the generated kind they all must share. ownDefault holds
+	// the declared columns that give a default or generation expression of
+	// their own, which replaces the parents'.
+	inhDefault := make(map[string]string)
+	inhGenerated := make(map[string]byte)
+	inhGenerationExpr := make(map[string]string)
+	ownDefault := make(map[string]bool)
+	for _, cd := range colDefs {
+		if cd.RawDefault != nil || cd.Default != "" || cd.RawGenExpr != nil || cd.GenerationExpr != "" {
+			ownDefault[cd.Name] = true
+		}
+	}
 	if stmt.InhRelations != nil {
 		for _, item := range stmt.InhRelations.Items {
 			rv, ok := item.(*nodes.RangeVar)
@@ -351,6 +383,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						existCD.CollationName = pcol.CollationName
 						existCD.UserCollationOID = pcol.UserCollationOID
 					}
+					// Every parent's column is generated, of one kind, or none is.
+					// pg: src/backend/commands/tablecmds.c:3515 (REL_18_7) — MergeInheritedAttribute
+					if existCD.InhCount > 0 && inhGenerated[pcol.Name] != pcol.Generated && !c.installingSnapshot {
+						return errDatatypeMismatch(fmt.Sprintf("inherited column %q has a generation conflict", pcol.Name))
+					}
+					if existCD.InhCount == 0 {
+						inhGenerated[pcol.Name], inhGenerationExpr[pcol.Name] = pcol.Generated, pcol.GenerationExpr
+					}
 					// Merge NOT NULL from parent (skip NO INHERIT NOT NULL constraints).
 					if pcol.NotNull && !c.isNotNullNoInherit(parent, pcol.AttNum) {
 						existCD.NotNull = true
@@ -359,18 +399,20 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 							existCD.InheritedNNName = c.notNullConstraintName(parent, pcol.AttNum)
 						}
 					}
-					// Merge default from parent if child has no default.
-					// pg: src/backend/commands/tablecmds.c — MergeAttributes (default conflict detection)
+					// Merge default from parent if child has no default. Two
+					// parents' defaults that differ conflict, unless the child
+					// gives its own; that is checked below.
+					// pg: src/backend/commands/tablecmds.c:2912 (REL_18_7) — MergeAttributes
 					if existCD.Default == "" && pcol.Default != "" {
 						existCD.Default = pcol.Default
-					} else if existCD.Default != "" && pcol.Default != "" && existCD.Default != pcol.Default {
-						// Mark as conflicting — error unless child locally overrides.
-						if !existCD.IsLocal {
-							if conflictDefaults == nil {
-								conflictDefaults = make(map[string]bool)
-							}
-							conflictDefaults[pcol.Name] = true
+					}
+					if inh := inhDefault[pcol.Name]; inh == "" {
+						inhDefault[pcol.Name] = pcol.Default
+					} else if pcol.Default != "" && pcol.Default != inh {
+						if conflictDefaults == nil {
+							conflictDefaults = make(map[string]bool)
 						}
+						conflictDefaults[pcol.Name] = true
 					}
 					// Partitions inherit identity from parent.
 					// pg: src/backend/commands/tablecmds.c — MergeAttributes (identity merge)
@@ -410,6 +452,8 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					if isPartition {
 						newCD.Identity = pcol.Identity
 					}
+					inhDefault[pcol.Name] = pcol.Default
+					inhGenerated[pcol.Name], inhGenerationExpr[pcol.Name] = pcol.Generated, pcol.GenerationExpr
 					childColMap[pcol.Name] = len(colDefs)
 					colDefs = append(colDefs, newCD)
 				}
@@ -474,12 +518,32 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 	}
 
-	// Validate no conflicting defaults from multiple parents.
-	// pg: src/backend/commands/tablecmds.c — MergeAttributes (bogus default detection)
+	// A column the statement declares and a parent gives too is generated as
+	// the parent's is. A partition's column options were merged above. A
+	// synced snapshot keeps the columns as the server holds them: ALTER TABLE
+	// ADD COLUMN leaves a child's own column as it was, and a release before
+	// PostgreSQL 16 let a child's column be generated alone.
+	// pg: src/backend/commands/tablecmds.c:3359 (REL_18_7) — MergeChildAttribute
+	if !isPartition && !c.installingSnapshot {
+		for i := range colDefs {
+			cd := &colDefs[i]
+			if !cd.IsLocal || cd.InhCount == 0 {
+				continue
+			}
+			plainDefault := ownDefault[cd.Name] && cd.Generated == 0
+			if err := mergeChildGeneration(cd, inhGenerated[cd.Name], inhGenerationExpr[cd.Name], plainDefault); err != nil {
+				return err
+			}
+		}
+	}
+
+	// Validate no conflicting defaults from multiple parents: a child column
+	// that gives its own default or generation expression resolves it.
+	// pg: src/backend/commands/tablecmds.c:3142 (REL_18_7) — MergeAttributes
 	for name := range conflictDefaults {
 		idx := childColMap[name]
 		cd := colDefs[idx]
-		if cd.IsLocal {
+		if cd.IsLocal && (ownDefault[name] || c.installingSnapshot) {
 			continue // child overrides, OK
 		}
 		if cd.Generated != 0 {
@@ -791,6 +855,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					if ref, ok := pe.Expr.(*nodes.ColumnRef); ok && ref.Fields != nil && len(ref.Fields.Items) == 1 {
 						if name, ok := ref.Fields.Items[0].(*nodes.String); ok {
 							if idx, exists := colByName[name.Str]; exists {
+								if err := checkPartitionKeyColumn(colDefs[idx]); err != nil {
+									return err
+								}
 								keyAttNums = append(keyAttNums, int16(idx+1))
 								continue
 							}
@@ -804,6 +871,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				idx, exists := colByName[pe.Name]
 				if !exists {
 					return errUndefinedColumn(pe.Name)
+				}
+				if err := checkPartitionKeyColumn(colDefs[idx]); err != nil {
+					return err
 				}
 				keyAttNums = append(keyAttNums, int16(idx+1))
 			}
@@ -956,6 +1026,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		if err != nil {
 			partInfo.KeyExprs = nil
 			break
+		}
+		if err := checkPartitionKeyExpr(rel, analyzed); err != nil {
+			rollbackRelation()
+			return err
 		}
 		partInfo.KeyExprs = append(partInfo.KeyExprs, c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, true))
 	}
@@ -1231,14 +1305,33 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				return &Error{Code: CodeFeatureNotSupported,
 					Message: "cannot use subquery in column generation expression"}
 			}
-			if analyzed, err := c.AnalyzeStandaloneExpr(cd.RawGenExpr, rel); err == nil && analyzed != nil {
+			// cookDefault's refusals of the expression stand, as ADD COLUMN's
+			// do; a synced snapshot keeps a column whose expression the
+			// analyzer cannot read.
+			// pg: src/backend/catalog/heap.c:3717 (REL_18_7) — cookDefault
+			analyzed, err := c.analyzeGenerationExpr(cd.RawGenExpr, rel)
+			if err != nil && !c.installingSnapshot {
+				rollbackRelation()
+				return err
+			}
+			if err == nil && analyzed != nil {
+				if !c.installingSnapshot {
+					if err := c.checkGenerationExpr(rel, analyzed); err != nil {
+						rollbackRelation()
+						return err
+					}
+				}
 				if columns[i].Generated == 'v' && !c.installingSnapshot {
 					if err := c.checkVirtualGeneratedSecurity(analyzed); err != nil {
 						rollbackRelation()
 						return err
 					}
 				}
-				coerced, cerr := c.coerceToTargetType(analyzed, analyzed.exprType(), columns[i].TypeOID, 'i')
+				coerced, cerr := c.coerceToTargetTypeWithFormat(analyzed, analyzed.exprType(), columns[i].TypeOID, 'a', 'i')
+				if cerr != nil && !c.installingSnapshot {
+					rollbackRelation()
+					return cerr
+				}
 				if cerr == nil && coerced != nil {
 					analyzed = coerced
 				}
@@ -1264,6 +1357,32 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 	}
 
+	return nil
+}
+
+// checkColumnKindAllowed refuses a column of a typed table that is generated
+// or an identity column, and an identity column of a partition, as
+// transformColumnDefinition does before it reads the column's other clauses.
+//
+// pg: src/backend/parser/parse_utilcmd.c:830 and :880 (REL_18_7) — transformColumnDefinition
+func checkColumnKindAllowed(cd *nodes.ColumnDef, stmt *nodes.CreateStmt) error {
+	if (stmt.OfTypename == nil && stmt.Partbound == nil) || cd.Constraints == nil {
+		return nil
+	}
+	for _, item := range cd.Constraints.Items {
+		con, ok := item.(*nodes.Constraint)
+		if !ok {
+			continue
+		}
+		switch {
+		case con.Contype == nodes.CONSTR_IDENTITY && stmt.OfTypename != nil:
+			return &Error{Code: CodeFeatureNotSupported, Message: "identity columns are not supported on typed tables"}
+		case con.Contype == nodes.CONSTR_IDENTITY:
+			return &Error{Code: CodeFeatureNotSupported, Message: "identity columns are not supported on partitions"}
+		case con.Contype == nodes.CONSTR_GENERATED && stmt.OfTypename != nil:
+			return &Error{Code: CodeFeatureNotSupported, Message: "generated columns are not supported on typed tables"}
+		}
+	}
 	return nil
 }
 

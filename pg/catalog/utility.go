@@ -168,8 +168,8 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 		}
 		return nil
 	case *nodes.CreateStatsStmt:
-		// CREATE STATISTICS: no-op for pgddl (planner hint)
-		return nil
+		// The catalog checks CREATE STATISTICS and keeps no object.
+		return c.CreateStatistics(s)
 	case *nodes.AlterStatsStmt:
 		// ALTER STATISTICS: no-op for pgddl (planner hint)
 		return nil
