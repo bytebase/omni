@@ -15,6 +15,7 @@ import (
 
 	gomssqldb "github.com/microsoft/go-mssqldb"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	omnimssql "github.com/bytebase/omni/mssql"
 )
@@ -245,7 +246,7 @@ END;
 	if len(physicalOps) == 0 {
 		t.Errorf("explain plan names no operator: %+v", plan[0].Rows)
 	}
-	xmlPlan, err := sess.Query(ctx, "SELECT note FROM q_items WHERE id > 1;", driver.QueryOptions{Explain: true, ExplainFormat: "XML"})
+	xmlPlan, err := sess.Query(ctx, "SELECT note FROM q_items WHERE id > 1;", driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatXML})
 	if err != nil || len(xmlPlan) != 1 || xmlPlan[0].Err != nil || len(xmlPlan[0].Rows) != 1 {
 		t.Fatalf("xml explain = %+v, %v", xmlPlan, err)
 	}

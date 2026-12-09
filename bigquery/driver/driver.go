@@ -163,6 +163,7 @@ import (
 	"cloud.google.com/go/bigquery"
 	"google.golang.org/api/googleapi"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -189,8 +190,8 @@ type Driver struct {
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them. Explain is a dry run, which
 // has no format of its own.
-func ExplainFormats() []string {
-	return []string{"TEXT"}
+func ExplainFormats() []analysis.ExplainFormat {
+	return []analysis.ExplainFormat{analysis.ExplainFormatText}
 }
 
 // Engine is BigQuery's driver.Engine.

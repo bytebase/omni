@@ -62,11 +62,7 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 
 // Explain plans in JSON when asked for it and in text otherwise.
 func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
-	name := ""
-	if format == analysis.ExplainFormatJSON {
-		name = "JSON"
-	}
-	return ExplainStatement(statement, name), nil
+	return ExplainStatement(statement, format), nil
 }
 
 // ResultLimit wraps the statement in a CTE.

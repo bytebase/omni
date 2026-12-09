@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -214,7 +215,7 @@ func TestQueryExplain(t *testing.T) {
 
 	explain := func(statement string, asExplain bool) *driver.Result {
 		t.Helper()
-		results := query(t, d, statement, driver.QueryOptions{Explain: asExplain, ExplainFormat: "JSON"})
+		results := query(t, d, statement, driver.QueryOptions{Explain: asExplain, ExplainFormat: analysis.ExplainFormatJSON})
 		require.Len(t, results, 1)
 		require.NoError(t, results[0].Err)
 		return results[0]
@@ -244,7 +245,7 @@ func TestQueryExplain(t *testing.T) {
 	// statement, so a script is planned a statement at a time rather than
 	// refused for holding two.
 	const second = `db.orders.find({total: {$lt: 500}})`
-	scripted := query(t, d, statement+"; "+second, driver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+	scripted := query(t, d, statement+"; "+second, driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 	require.Len(t, scripted, 2)
 	require.Equal(t, statement+`.explain("queryPlanner")`, scripted[0].Statement)
 	require.Equal(t, second+`.explain("queryPlanner")`, scripted[1].Statement)
@@ -266,7 +267,7 @@ func TestQueryExplain(t *testing.T) {
 	require.Nil(t, explain(statement, false).Plan)
 
 	// A write has no plan, and planning it would mean running it.
-	results := query(t, d, `db.orders.insertOne({a: 1})`, driver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+	results := query(t, d, `db.orders.insertOne({a: 1})`, driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 	require.Len(t, results, 1)
 	require.ErrorContains(t, results[0].Err, "insertOne")
 }

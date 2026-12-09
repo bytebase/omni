@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/stdlib"
 
+	"github.com/bytebase/omni/analysis"
 	crrawanalysis "github.com/bytebase/omni/cockroachdb/analysis"
 	"github.com/bytebase/omni/driver"
 )
@@ -64,11 +65,11 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		statement := single.Text
 		planAsJSON := false
 		if opts.Explain {
-			explained, err := explainStatement(statement, strings.EqualFold(opts.ExplainFormat, "JSON"))
+			explained, err := explainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
 			if err != nil {
 				return nil, err
 			}
-			planAsJSON = strings.EqualFold(opts.ExplainFormat, "JSON")
+			planAsJSON = opts.ExplainFormat == analysis.ExplainFormatJSON
 			statement = explained
 		} else if opts.Limit > 0 {
 			statement = statementWithResultLimit(statement, opts.Limit)

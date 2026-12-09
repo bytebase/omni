@@ -11,6 +11,7 @@ import (
 
 	gomssqldb "github.com/microsoft/go-mssqldb"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	omnimssql "github.com/bytebase/omni/mssql"
 	mssqlanalysis "github.com/bytebase/omni/mssql/analysis"
@@ -177,8 +178,8 @@ func (s *session) explainBatch(ctx context.Context, statements []omnimssql.State
 // showplanStatistic picks the session option that turns on the requested plan
 // output. SQL Server has no JSON showplan, so anything but XML takes the
 // tabular plan.
-func showplanStatistic(format string) string {
-	if strings.EqualFold(format, "XML") {
+func showplanStatistic(format analysis.ExplainFormat) string {
+	if format == analysis.ExplainFormatXML {
 		return "SHOWPLAN_XML"
 	}
 	return "SHOWPLAN_ALL"
@@ -186,8 +187,8 @@ func showplanStatistic(format string) string {
 
 // showplanFormat names the plan showplanStatistic asks for: SHOWPLAN_XML answers
 // one XML document, and SHOWPLAN_ALL a row per operator.
-func showplanFormat(format string) string {
-	if strings.EqualFold(format, "XML") {
+func showplanFormat(format analysis.ExplainFormat) string {
+	if format == analysis.ExplainFormatXML {
 		return "XML"
 	}
 	return "TEXT"

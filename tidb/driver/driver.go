@@ -21,6 +21,7 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -48,8 +49,8 @@ type Driver struct {
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them.
-func ExplainFormats() []string {
-	return []string{"TEXT", "JSON"}
+func ExplainFormats() []analysis.ExplainFormat {
+	return []analysis.ExplainFormat{analysis.ExplainFormatText, analysis.ExplainFormatJSON}
 }
 
 // Engine is TiDB's driver.Engine.

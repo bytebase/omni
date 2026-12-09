@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -212,7 +213,7 @@ func TestQueryExplain(t *testing.T) {
 
 func TestQueryExplainJSON(t *testing.T) {
 	d := setupQuery(t)
-	results := query(t, d, "SELECT id FROM q", driver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+	results := query(t, d, "SELECT id FROM q", driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 	if len(results) != 1 {
 		t.Fatalf("results = %d, want 1", len(results))
 	}
@@ -236,7 +237,7 @@ func TestQueryExplainJSON(t *testing.T) {
 func TestQueryExplainPreserved(t *testing.T) {
 	d := setupQuery(t)
 	results := query(t, d, "EXPLAIN SELECT id FROM q;\nEXPLAIN json = 1, indexes = 1 SELECT id FROM q;\nEXPLAIN PLAN json = 1 SELECT id FROM q;\nEXPLAIN json = 0 SELECT id FROM q",
-		driver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+		driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 	if len(results) != 4 {
 		t.Fatalf("results = %d, want 4", len(results))
 	}

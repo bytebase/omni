@@ -200,10 +200,8 @@ func TestExplainStatement(t *testing.T) {
 		{name: "line comment before non-nested block comment", statement: "-- /* a\n/* b */ EXPLAIN SELECT 1", want: "-- /* a\n/* b */ EXPLAIN SELECT 1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			for _, format := range []string{"", "TEXT", "JSON", "XML"} {
-				if got := ExplainStatement(tc.statement, format); got != tc.want {
-					t.Errorf("ExplainStatement(%q, %q) = %q, want %q", tc.statement, format, got, tc.want)
-				}
+			if got := ExplainStatement(tc.statement); got != tc.want {
+				t.Errorf("ExplainStatement(%q) = %q, want %q", tc.statement, got, tc.want)
 			}
 		})
 	}

@@ -68,6 +68,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/elasticsearch"
 )
@@ -105,8 +106,8 @@ type Driver struct {
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them. A search's profile is its
 // one plan, and it is JSON.
-func ExplainFormats() []string {
-	return []string{"JSON"}
+func ExplainFormats() []analysis.ExplainFormat {
+	return []analysis.ExplainFormat{analysis.ExplainFormatJSON}
 }
 
 // Engine is Elasticsearch's driver.Engine.

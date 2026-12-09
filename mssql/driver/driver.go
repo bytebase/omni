@@ -58,6 +58,7 @@ import (
 	gomssqldb "github.com/microsoft/go-mssqldb"
 	"github.com/microsoft/go-mssqldb/msdsn"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -92,8 +93,8 @@ type Driver struct {
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them. TEXT is SHOWPLAN_ALL's row per
 // operator and XML is SHOWPLAN_XML.
-func ExplainFormats() []string {
-	return []string{"TEXT", "XML"}
+func ExplainFormats() []analysis.ExplainFormat {
+	return []analysis.ExplainFormat{analysis.ExplainFormatText, analysis.ExplainFormatXML}
 }
 
 // Options are SQL Server's own settings, passed as driver.Config.Options.

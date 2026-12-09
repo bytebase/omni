@@ -115,6 +115,7 @@ import (
 	sdkconfig "github.com/databricks/databricks-sdk-go/config"
 	"github.com/databricks/databricks-sdk-go/service/workspace"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -142,8 +143,8 @@ type Driver struct {
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them.
-func ExplainFormats() []string {
-	return []string{"TEXT"}
+func ExplainFormats() []analysis.ExplainFormat {
+	return []analysis.ExplainFormat{analysis.ExplainFormatText}
 }
 
 // Engine is Databricks's driver.Engine.

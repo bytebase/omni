@@ -51,6 +51,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -160,8 +161,8 @@ func endpoint(host, port string) (string, error) {
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them. MongoDB states a plan only as
 // the JSON of explain.
-func ExplainFormats() []string {
-	return []string{"JSON"}
+func ExplainFormats() []analysis.ExplainFormat {
+	return []analysis.ExplainFormat{analysis.ExplainFormatJSON}
 }
 
 // Engine is MongoDB's driver.Engine.

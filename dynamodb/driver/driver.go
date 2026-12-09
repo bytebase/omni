@@ -89,6 +89,7 @@ package driver
 import (
 	"context"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -126,7 +127,7 @@ type Driver struct {
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them. It returns none: Session.Query
 // refuses Explain.
-func ExplainFormats() []string {
+func ExplainFormats() []analysis.ExplainFormat {
 	return nil
 }
 

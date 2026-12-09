@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	pganalysis "github.com/bytebase/omni/pg/analysis"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
@@ -312,7 +313,7 @@ func TestQuery(t *testing.T) {
 
 			jsonPlan, err := sess.Query(ctx, "EXPLAIN (FORMAT TEXT) SELECT note FROM plan_target WHERE id > 50;", driver.QueryOptions{
 				Explain:       true,
-				ExplainFormat: "JSON",
+				ExplainFormat: analysis.ExplainFormatJSON,
 			})
 			if err != nil || len(jsonPlan) != 1 || jsonPlan[0].Plan == nil || jsonPlan[0].Plan.Format != "JSON" {
 				t.Fatalf("json explain = %+v, %v", jsonPlan, err)

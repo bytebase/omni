@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/bytebase/omni/analysis"
 	crrawanalysis "github.com/bytebase/omni/cockroachdb/analysis"
 	"github.com/bytebase/omni/driver"
 )
@@ -99,7 +100,7 @@ INSERT INTO other.thing VALUES (7);`)
 	})
 
 	t.Run("explain json", func(t *testing.T) {
-		results, err := session.Query(ctx, "SELECT id FROM app.people;", driver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+		results, err := session.Query(ctx, "SELECT id FROM app.people;", driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -214,7 +215,7 @@ INSERT INTO other.thing VALUES (7);`)
 	})
 
 	t.Run("native explain", func(t *testing.T) {
-		results, err := session.Query(ctx, "SELECT 1:::INT8;", driver.QueryOptions{Explain: true, ExplainFormat: "JSON"})
+		results, err := session.Query(ctx, "SELECT 1:::INT8;", driver.QueryOptions{Explain: true, ExplainFormat: analysis.ExplainFormatJSON})
 		if err != nil {
 			t.Fatal(err)
 		}

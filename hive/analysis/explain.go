@@ -1,20 +1,19 @@
 package analysis
 
 import (
-	"strings"
-
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/hive/parser"
 )
 
 // ExplainStatement returns the Hive EXPLAIN statement for statement:
-// EXPLAIN FORMATTED when format is "JSON" (case-insensitive), which Hive
-// answers as one JSON object, and EXPLAIN otherwise. A statement that already
+// EXPLAIN FORMATTED when format is JSON, which Hive answers as one JSON
+// object, and EXPLAIN otherwise. A statement that already
 // starts with EXPLAIN is returned unchanged.
-func ExplainStatement(statement, format string) string {
+func ExplainStatement(statement string, format analysis.ExplainFormat) string {
 	if _, ok := PlanFormat(statement); ok {
 		return statement
 	}
-	if strings.EqualFold(format, "JSON") {
+	if format == analysis.ExplainFormatJSON {
 		return "EXPLAIN FORMATTED " + statement
 	}
 	return "EXPLAIN " + statement

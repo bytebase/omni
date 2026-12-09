@@ -3,18 +3,19 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/clickhouse/parser"
 )
 
 // ExplainStatement returns the ClickHouse EXPLAIN statement for statement.
-// When format is "JSON" (case-insensitive), it requests `json = 1, indexes = 1`
+// When format is JSON, it requests `json = 1, indexes = 1`
 // so reads report part and granule index pruning. A statement that already
 // begins with EXPLAIN is returned unchanged so a typed EXPLAIN keeps its kind.
-func ExplainStatement(statement, format string) string {
+func ExplainStatement(statement string, format analysis.ExplainFormat) string {
 	if StartsWithExplain(statement) {
 		return statement
 	}
-	if strings.EqualFold(format, "JSON") {
+	if format == analysis.ExplainFormatJSON {
 		return "EXPLAIN json = 1, indexes = 1 " + statement
 	}
 	return "EXPLAIN " + statement
