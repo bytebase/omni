@@ -96,7 +96,7 @@ type testCase struct {
 func (c Corpus[N]) Run(t *testing.T, rules []Rule) {
 	t.Helper()
 	for _, rule := range rules {
-		if c.Rules.Rules[rule.Type] == nil && c.Rules.LiveRules[rule.Type] == nil {
+		if !c.Rules.HasRule(rule.Type) {
 			t.Fatalf("%s has no rule %s", c.Engine, rule.Type)
 		}
 		path := filepath.Join("testdata", strings.ToLower(rule.Type)+".yaml")
@@ -198,10 +198,10 @@ func (c Corpus[N]) ReviewLive(rule Rule, script string, live *v1review.Live) []*
 	}
 
 	var advices []v1review.Advice
-	if run, ok := c.Rules.LiveRules[rule.Type]; ok {
+	if run, ok := c.Rules.LiveRules()[rule.Type]; ok {
 		advices, err = run(context.Background(), in, live)
 	} else {
-		advices, err = c.Rules.Rules[rule.Type](in)
+		advices, err = c.Rules.Rules()[rule.Type](in)
 	}
 	if err != nil {
 		var unsupported *v1review.UnsupportedError

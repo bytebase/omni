@@ -1,8 +1,6 @@
 package v1review
 
 import (
-	"maps"
-
 	"github.com/bytebase/omni/redshift/ast"
 	"github.com/bytebase/omni/v1review"
 	"github.com/bytebase/omni/v1review/code"
@@ -16,7 +14,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 
 	// V1 anchored every finding on where the splitter starts the statement,
 	// which can include leading whitespace or comments before the node.
-	maps.Copy(e.Rules, map[string]v1review.Rule[ast.Node]{
+	e.AddRules(map[string]v1review.Rule[ast.Node]{
 		"TABLE_DROP_NAMING_CONVENTION": e.NamingRule(
 			TableDropNaming,
 			code.TableDropNamingConventionMismatch,

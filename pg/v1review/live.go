@@ -13,16 +13,18 @@ import (
 )
 
 func addLive(e *v1review.Engine[ast.Node]) {
-	e.LiveRules["STATEMENT_INSERT_ROW_LIMIT"] = rowLimit(e, StatementInsertRowLimitProbes, analysis.EstimatedInsertedRowsFromExplainJSON, StatementInsertRowLimit, code.InsertTooManyRows, "inserts")
-	e.LiveRules["STATEMENT_AFFECTED_ROW_LIMIT"] = rowLimit(e, StatementAffectedRowLimitProbes, analysis.EstimatedAffectedRowsFromExplainJSON, StatementAffectedRowLimit, code.StatementAffectedRowExceedsLimit, "affected")
-	e.LiveRules["STATEMENT_DML_DRY_RUN"] = e.DMLDryRun(v1review.DMLDryRunConfig[ast.Node]{
-		Probes:        StatementDMLDryRunProbes,
-		Judge:         StatementDMLDryRun,
-		Classifier:    analysis.Engine,
-		StatementText: func(stmt v1review.Statement[ast.Node]) string { return probeText(stmt, stmt.Node) },
-		PreExecutions: probeEach,
+	e.AddLiveRules(map[string]v1review.LiveRule[ast.Node]{
+		"STATEMENT_INSERT_ROW_LIMIT":   rowLimit(e, StatementInsertRowLimitProbes, analysis.EstimatedInsertedRowsFromExplainJSON, StatementInsertRowLimit, code.InsertTooManyRows, "inserts"),
+		"STATEMENT_AFFECTED_ROW_LIMIT": rowLimit(e, StatementAffectedRowLimitProbes, analysis.EstimatedAffectedRowsFromExplainJSON, StatementAffectedRowLimit, code.StatementAffectedRowExceedsLimit, "affected"),
+		"STATEMENT_DML_DRY_RUN": e.DMLDryRun(v1review.DMLDryRunConfig[ast.Node]{
+			Probes:        StatementDMLDryRunProbes,
+			Judge:         StatementDMLDryRun,
+			Classifier:    analysis.Engine,
+			StatementText: func(stmt v1review.Statement[ast.Node]) string { return probeText(stmt, stmt.Node) },
+			PreExecutions: probeEach,
+		}),
+		"STATEMENT_OBJECT_OWNER_CHECK": objectOwnerCheck(e),
 	})
-	e.LiveRules["STATEMENT_OBJECT_OWNER_CHECK"] = objectOwnerCheck(e)
 }
 
 // rowLimit estimates a statement's rows from its JSON EXPLAIN plan, run

@@ -207,5 +207,5 @@ func TestObjectOwnerCheckWithoutSchema(t *testing.T) {
 			t.Error("no panic")
 		}
 	}()
-	_, _ = pgv1review.Engine.LiveRules["STATEMENT_OBJECT_OWNER_CHECK"](context.Background(), &v1review.Input[ast.Node]{}, &v1review.Live{TenantMode: true})
+	_, _ = pgv1review.Engine.LiveRules()["STATEMENT_OBJECT_OWNER_CHECK"](context.Background(), &v1review.Input[ast.Node]{}, &v1review.Live{TenantMode: true})
 }

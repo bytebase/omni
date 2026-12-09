@@ -3,6 +3,7 @@ package v1review
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"regexp"
 	"slices"
@@ -48,10 +49,10 @@ type EngineOptions[N any] struct {
 // Engine renders one engine's findings as V1 advice and holds the engine's
 // rules by rule type name.
 type Engine[N any] struct {
-	// Rules and LiveRules are the engine's rules by rule type name; a
+	// rules and liveRules are the engine's rules by rule type name; a
 	// LiveRule reads the live database.
-	Rules     map[string]Rule[N]
-	LiveRules map[string]LiveRule[N]
+	rules     map[string]Rule[N]
+	liveRules map[string]LiveRule[N]
 
 	byteOffsetLine      func(sql string, byteOffset int) int32
 	defaultPos          PosFunc[N]
@@ -63,8 +64,8 @@ type Engine[N any] struct {
 // NewEngine returns an Engine with no rules.
 func NewEngine[N any](opt EngineOptions[N]) *Engine[N] {
 	e := &Engine[N]{
-		Rules:               make(map[string]Rule[N]),
-		LiveRules:           make(map[string]LiveRule[N]),
+		rules:               make(map[string]Rule[N]),
+		liveRules:           make(map[string]LiveRule[N]),
 		byteOffsetLine:      opt.ByteOffsetLine,
 		tidbQuirks:          opt.TiDBQuirks,
 		isAlterTable:        opt.IsAlterTable,
@@ -82,6 +83,28 @@ func NewEngine[N any](opt EngineOptions[N]) *Engine[N] {
 		e.defaultPos = e.PosFinding
 	}
 	return e
+}
+
+// AddRules adds rules, by rule type name, to e. An engine package calls it
+// while building its Engine.
+func (e *Engine[N]) AddRules(rules map[string]Rule[N]) {
+	maps.Copy(e.rules, rules)
+}
+
+// AddLiveRules adds live rules, by rule type name, to e. An engine package
+// calls it while building its Engine.
+func (e *Engine[N]) AddLiveRules(rules map[string]LiveRule[N]) {
+	maps.Copy(e.liveRules, rules)
+}
+
+// Rules returns a copy of e's rules by rule type name.
+func (e *Engine[N]) Rules() map[string]Rule[N] {
+	return maps.Clone(e.rules)
+}
+
+// LiveRules returns a copy of e's live rules by rule type name.
+func (e *Engine[N]) LiveRules() map[string]LiveRule[N] {
+	return maps.Clone(e.liveRules)
 }
 
 func (e *Engine[N]) pos(posFn []PosFunc[N]) PosFunc[N] {

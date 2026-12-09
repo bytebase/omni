@@ -402,13 +402,13 @@ type MySQLLiveRules[N any] struct {
 	DMLDryRun              func([]N, map[int]Probe) []Finding
 }
 
-// AddMySQLLive adds every non-nil rule of rules to e.LiveRules.
+// AddMySQLLive adds every non-nil rule of rules to e's live rules.
 func (e *Engine[N]) AddMySQLLive(rules MySQLLiveRules[N]) {
 	if rules.OnlineMigration != nil {
-		e.LiveRules["ADVICE_ONLINE_MIGRATION"] = e.onlineMigration(rules.OnlineMigration)
+		e.liveRules["ADVICE_ONLINE_MIGRATION"] = e.onlineMigration(rules.OnlineMigration)
 	}
 	if rules.InsertRowLimit != nil {
-		e.LiveRules["STATEMENT_INSERT_ROW_LIMIT"] = e.RowLimit(RowLimitConfig[N]{
+		e.liveRules["STATEMENT_INSERT_ROW_LIMIT"] = e.RowLimit(RowLimitConfig[N]{
 			Probes:       rules.InsertRowLimitProbes,
 			Judge:        rules.InsertRowLimit,
 			ExceededCode: code.InsertTooManyRows,
@@ -417,7 +417,7 @@ func (e *Engine[N]) AddMySQLLive(rules MySQLLiveRules[N]) {
 		})
 	}
 	if rules.AffectedRowLimit != nil {
-		e.LiveRules["STATEMENT_AFFECTED_ROW_LIMIT"] = e.RowLimit(RowLimitConfig[N]{
+		e.liveRules["STATEMENT_AFFECTED_ROW_LIMIT"] = e.RowLimit(RowLimitConfig[N]{
 			Probes:       rules.AffectedRowLimitProbes,
 			Judge:        rules.AffectedRowLimit,
 			ExceededCode: code.StatementAffectedRowExceedsLimit,
@@ -425,7 +425,7 @@ func (e *Engine[N]) AddMySQLLive(rules MySQLLiveRules[N]) {
 		})
 	}
 	if rules.DMLDryRun != nil {
-		e.LiveRules["STATEMENT_DML_DRY_RUN"] = e.DMLDryRun(DMLDryRunConfig[N]{
+		e.liveRules["STATEMENT_DML_DRY_RUN"] = e.DMLDryRun(DMLDryRunConfig[N]{
 			Probes:     rules.DMLDryRunProbes,
 			Judge:      rules.DMLDryRun,
 			Classifier: rules.Classifier,

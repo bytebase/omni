@@ -11,15 +11,17 @@ import (
 )
 
 func addLive(e *v1review.Engine[ast.Node]) {
-	e.LiveRules["STATEMENT_DML_DRY_RUN"] = e.DMLDryRun(v1review.DMLDryRunConfig[ast.Node]{
-		Probes:        StatementDMLDryRunProbes,
-		Judge:         StatementDMLDryRun,
-		Classifier:    analysis.Engine,
-		StatementText: func(stmt v1review.Statement[ast.Node]) string { return strings.TrimSpace(stmt.Text) },
-		Probe: func(ctx context.Context, prober driver.Prober, stmt v1review.Statement[ast.Node], _ []string) v1review.Probe {
-			return probeDML(ctx, prober, stmt)
-		},
-		Pos: e.PosStatement,
+	e.AddLiveRules(map[string]v1review.LiveRule[ast.Node]{
+		"STATEMENT_DML_DRY_RUN": e.DMLDryRun(v1review.DMLDryRunConfig[ast.Node]{
+			Probes:        StatementDMLDryRunProbes,
+			Judge:         StatementDMLDryRun,
+			Classifier:    analysis.Engine,
+			StatementText: func(stmt v1review.Statement[ast.Node]) string { return strings.TrimSpace(stmt.Text) },
+			Probe: func(ctx context.Context, prober driver.Prober, stmt v1review.Statement[ast.Node], _ []string) v1review.Probe {
+				return probeDML(ctx, prober, stmt)
+			},
+			Pos: e.PosStatement,
+		}),
 	})
 }
 

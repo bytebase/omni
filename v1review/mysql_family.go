@@ -108,9 +108,9 @@ var (
 	dmlOrderByCodes = map[string]code.Code{"UPDATE": code.UpdateUseOrderBy, "DELETE": code.DeleteUseOrderBy}
 )
 
-// AddMySQLFamily adds every non-nil rule of rules to e.Rules.
+// AddMySQLFamily adds every non-nil rule of rules to e's rules.
 func (e *Engine[N]) AddMySQLFamily(rules MySQLFamilyRules[N]) {
-	add := func(ruleType string, rule Rule[N]) { e.Rules[ruleType] = rule }
+	add := func(ruleType string, rule Rule[N]) { e.rules[ruleType] = rule }
 	addSimple := func(ruleType string, fn func([]N) []Finding, c code.Code, pos PosFunc[N], content func(Statement[N], Finding) string) {
 		if fn != nil {
 			add(ruleType, e.SimpleStmt(fn, c, content, pos))

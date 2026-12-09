@@ -16,9 +16,11 @@ func addLive(e *v1review.Engine[ast.Node]) {
 		DMLDryRunProbes: StatementDMLDryRunProbes,
 		DMLDryRun:       StatementDMLDryRun,
 	})
-	e.LiveRules["STATEMENT_INSERT_ROW_LIMIT"] = rowLimit(e, StatementInsertRowLimitProbes, StatementInsertRowLimit, code.InsertTooManyRows, "inserts")
-	e.LiveRules["STATEMENT_AFFECTED_ROW_LIMIT"] = rowLimit(e, StatementAffectedRowLimitProbes, StatementAffectedRowLimit, code.StatementAffectedRowExceedsLimit, "affected")
-	e.LiveRules["STATEMENT_DISALLOW_OFFLINE_DDL"] = disallowOfflineDDL(e)
+	e.AddLiveRules(map[string]v1review.LiveRule[ast.Node]{
+		"STATEMENT_INSERT_ROW_LIMIT":     rowLimit(e, StatementInsertRowLimitProbes, StatementInsertRowLimit, code.InsertTooManyRows, "inserts"),
+		"STATEMENT_AFFECTED_ROW_LIMIT":   rowLimit(e, StatementAffectedRowLimitProbes, StatementAffectedRowLimit, code.StatementAffectedRowExceedsLimit, "affected"),
+		"STATEMENT_DISALLOW_OFFLINE_DDL": disallowOfflineDDL(e),
+	})
 }
 
 // rowLimit estimates a statement's rows from its JSON EXPLAIN plan and quotes

@@ -9,12 +9,12 @@ import (
 func TestEngineCheckRule(t *testing.T) {
 	e := NewEngine(EngineOptions[int]{})
 	var got []*Input[int]
-	e.Rules["RULE"] = func(in *Input[int]) ([]Advice, error) {
+	e.rules["RULE"] = func(in *Input[int]) ([]Advice, error) {
 		got = append(got, in)
 		return []Advice{{Content: "rule"}}, nil
 	}
-	e.Rules["BOTH"] = func(*Input[int]) ([]Advice, error) { return []Advice{{Content: "rule"}}, nil }
-	e.LiveRules["BOTH"] = func(_ context.Context, _ *Input[int], live *Live) ([]Advice, error) {
+	e.rules["BOTH"] = func(*Input[int]) ([]Advice, error) { return []Advice{{Content: "rule"}}, nil }
+	e.liveRules["BOTH"] = func(_ context.Context, _ *Input[int], live *Live) ([]Advice, error) {
 		return []Advice{{Content: live.GhostDatabase}}, nil
 	}
 	var r Reviewer = e

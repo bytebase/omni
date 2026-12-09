@@ -3,7 +3,6 @@ package v1review
 import (
 	"cmp"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -18,7 +17,7 @@ var Engine = newEngine()
 
 func newEngine() *v1review.Engine[ast.Node] {
 	e := v1review.NewEngine(v1review.EngineOptions[ast.Node]{Mode: v1review.PosContentStart})
-	maps.Copy(e.Rules, map[string]v1review.Rule[ast.Node]{
+	e.AddRules(map[string]v1review.Rule[ast.Node]{
 		"BUILTIN_PRIOR_BACKUP_CHECK": e.PriorBackup(v1review.PriorBackupConfig[ast.Node]{
 			Check: func(in *v1review.Input[ast.Node], facts v1review.PriorBackupFacts) ([]v1review.Finding, error) {
 				return PriorBackupCheck(in.Nodes, facts), nil

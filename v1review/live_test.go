@@ -55,7 +55,7 @@ func judge(nodes []int, probes map[int]v1review.Probe, maxRow int) []v1review.Fi
 func liveEngine(cfg v1review.RowLimitConfig[int]) *v1review.Engine[int] {
 	e := v1review.NewEngine(v1review.EngineOptions[int]{Mode: v1review.PosContentStart})
 	cfg.Probes, cfg.Judge = all, judge
-	e.LiveRules["RULE"] = e.RowLimit(cfg)
+	e.AddLiveRules(map[string]v1review.LiveRule[int]{"RULE": e.RowLimit(cfg)})
 	return e
 }
 
@@ -76,7 +76,7 @@ func limit(n int) v1review.Payload {
 
 func run(t *testing.T, e *v1review.Engine[int], rule string, in *v1review.Input[int], live *v1review.Live) []v1review.Advice {
 	t.Helper()
-	advices, err := e.LiveRules[rule](context.Background(), in, live)
+	advices, err := e.LiveRules()[rule](context.Background(), in, live)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestRowLimit(t *testing.T) {
 		t.Errorf("got %+v, want %+v", got[10], want)
 	}
 
-	if _, err := e.LiveRules["RULE"](context.Background(), input(v1review.Payload{}, texts...), p.Live()); err == nil || err.Error() != "number_payload is required for this rule" {
+	if _, err := e.LiveRules()["RULE"](context.Background(), input(v1review.Payload{}, texts...), p.Live()); err == nil || err.Error() != "number_payload is required for this rule" {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -161,9 +161,9 @@ func TestRowLimitEstimates(t *testing.T) {
 		`failed to get row count for "INSERT INTO t SELECT 1;": no table`)
 
 	in := input(limit(5), "INSERT INTO t SELECT 1")
-	_, err := e.LiveRules["RULE"](context.Background(), in, &v1review.Live{MaxProbes: 10})
+	_, err := e.LiveRules()["RULE"](context.Background(), in, &v1review.Live{MaxProbes: 10})
 	wantErr(t, err, "the live connection cannot probe the database, so this rule did not run")
-	_, err = e.LiveRules["RULE"](context.Background(), in, &v1review.Live{Prober: p, MaxProbes: 10})
+	_, err = e.LiveRules()["RULE"](context.Background(), in, &v1review.Live{Prober: p, MaxProbes: 10})
 	wantErr(t, err, "the live connection cannot estimate affected rows, so this rule did not run")
 	var unsupported *v1review.UnsupportedError
 	if !errors.As(err, &unsupported) || unsupported.Need != "estimate affected rows" {
@@ -173,17 +173,17 @@ func TestRowLimitEstimates(t *testing.T) {
 
 func TestDMLDryRun(t *testing.T) {
 	e := v1review.NewEngine(v1review.EngineOptions[int]{Mode: v1review.PosContentStart})
-	e.LiveRules["RULE"] = e.DMLDryRun(v1review.DMLDryRunConfig[int]{
+	e.AddLiveRules(map[string]v1review.LiveRule[int]{"RULE": e.DMLDryRun(v1review.DMLDryRunConfig[int]{
 		Probes: all,
 		Judge: func(nodes []int, probes map[int]v1review.Probe) []v1review.Finding {
 			return judge(nodes, probes, 0)
 		},
 		Classifier:    dmlOnly{},
 		StatementText: func(stmt v1review.Statement[int]) string { return v1review.TrimmedText(stmt.Text) },
-	})
+	})})
 	in := input(v1review.Payload{}, "UPDATE t SET a = 1;", "DELETE FROM t;")
 
-	_, err := e.LiveRules["RULE"](context.Background(), in, &v1review.Live{MaxProbes: 10})
+	_, err := e.LiveRules()["RULE"](context.Background(), in, &v1review.Live{MaxProbes: 10})
 	wantErr(t, err, "the live connection cannot probe the database, so this rule did not run")
 
 	p := &v1reviewtest.Prober{ProbeErr: errors.New("boom")}
@@ -293,7 +293,7 @@ func TestOnlineMigration(t *testing.T) {
 	} {
 		wantContents(t, run(t, newEngine(0), rule, one, live), `Needs database "archive" to save temporary data for online migration but it does not exist`)
 	}
-	if _, err := newEngine(0).LiveRules[rule](context.Background(), input(v1review.Payload{}, "x"), &v1review.Live{}); err == nil || err.Error() != "number_payload is required for this rule" {
+	if _, err := newEngine(0).LiveRules()[rule](context.Background(), input(v1review.Payload{}, "x"), &v1review.Live{}); err == nil || err.Error() != "number_payload is required for this rule" {
 		t.Errorf("err = %v", err)
 	}
 }
