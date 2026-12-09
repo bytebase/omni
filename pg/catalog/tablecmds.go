@@ -783,6 +783,18 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						return &Error{Code: CodeSyntaxError,
 							Message: "syntax error at or near \")\""}
 					}
+					// A parenthesized column, (a), is a column key. The catalog
+					// records no key collation, so (a COLLATE c) stays an
+					// expression.
+					// pg: src/backend/commands/tablecmds.c:20676 (REL_18_7) — ComputePartitionAttrs
+					if ref, ok := pe.Expr.(*nodes.ColumnRef); ok && ref.Fields != nil && len(ref.Fields.Items) == 1 {
+						if name, ok := ref.Fields.Items[0].(*nodes.String); ok {
+							if idx, exists := colByName[name.Str]; exists {
+								keyAttNums = append(keyAttNums, int16(idx+1))
+								continue
+							}
+						}
+					}
 					// Expression partition key — store attnum=0 (PG convention).
 					keyAttNums = append(keyAttNums, 0)
 					keyExprs = append(keyExprs, pe.Expr)

@@ -198,7 +198,25 @@ func (c *Catalog) partitionIndexesMatch(child *Relation, cidx *Index, parent *Re
 	if !slices.Equal(cidx.Exprs, pidx.Exprs) || cidx.WhereClause != pidx.WhereClause {
 		return false
 	}
+	// The text names a function or operator as the search path finds it, so
+	// two indexes written alike may call different ones.
+	if (len(pidx.Exprs) > 0 || pidx.WhereClause != "") && !slices.Equal(c.indexRoutines(cidx), c.indexRoutines(pidx)) {
+		return false
+	}
 	return slices.Equal(c.indexExclusionOps(cidx), c.indexExclusionOps(pidx))
+}
+
+// indexRoutines lists the user functions and operators an index's
+// expressions and predicate call, as it depends on them.
+func (c *Catalog) indexRoutines(idx *Index) []string {
+	var out []string
+	for _, d := range c.deps {
+		if d.ObjType == 'i' && d.ObjOID == idx.OID && (d.RefType == 'f' || d.RefType == 'O') {
+			out = append(out, fmt.Sprintf("%c%d", d.RefType, d.RefOID))
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // indexExclusionOps names the operator each key column of an index that
@@ -280,7 +298,7 @@ func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Rel
 		}
 		c.attachPartitionIndex(cidx, pidx)
 		if pidx.IsPrimary {
-			c.forcePartitionKeyNotNull(child.Schema, parent, child, indexKeyAttnums(cidx, cidx.Columns))
+			c.forcePartitionTreeKeyNotNull(parent, child, indexKeyAttnums(cidx, cidx.Columns))
 		}
 		return nil
 	}
@@ -296,6 +314,22 @@ func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Rel
 		}
 	}
 	return nil
+}
+
+// forcePartitionTreeKeyNotNull marks a partition's primary key columns NOT
+// NULL, and its partitions' in turn: a primary key's columns are NOT NULL
+// throughout the partition tree, also below an index it attached.
+//
+// pg: src/backend/commands/tablecmds.c:10135 (REL_18_7) — ATPrepAddPrimaryKey
+func (c *Catalog) forcePartitionTreeKeyNotNull(parent, partition *Relation, keys []int16) {
+	c.forcePartitionKeyNotNull(partition.Schema, parent, partition, keys)
+	for _, oid := range c.findPartitionChildRelations(partition.OID) {
+		if child := c.relationByOID[oid]; child != nil {
+			if mapped := c.mapColumnAttnums(partition, child, keys); mapped != nil {
+				c.forcePartitionTreeKeyNotNull(partition, child, mapped)
+			}
+		}
+	}
 }
 
 // forcePartitionKeyNotNull marks a partition's primary key columns NOT

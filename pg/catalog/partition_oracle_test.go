@@ -12,8 +12,8 @@ import (
 )
 
 // partitionScripts are the scripts the partitioned-table oracles run, each on
-// an empty schema public (with no schemas s1 and s2) and one statement at a
-// time: keys that must hold the
+// an empty schema public (with no schemas s1 and s2, and the default
+// search path) and one statement at a time: keys that must hold the
 // partition key, what ATTACH PARTITION reuses, refuses and copies, how a
 // partition's copy of a foreign key is named, what TRUNCATE empties, and a
 // partition's column options.
@@ -40,6 +40,10 @@ var partitionScripts = []struct {
 		"CREATE UNIQUE INDEX ON e (a)",
 		"CREATE TABLE ee (a int, b int) PARTITION BY RANGE (a, (b + 1))",
 		"ALTER TABLE ee ADD UNIQUE (a, b)",
+		// A parenthesized column is a column key; (a + 0) is an expression.
+		"CREATE TABLE k (a int PRIMARY KEY, b text) PARTITION BY RANGE ((a))",
+		"CREATE TABLE k2 (a int, b text, UNIQUE (a)) PARTITION BY RANGE ((a))",
+		"CREATE TABLE k4 (a int, b text, PRIMARY KEY (a)) PARTITION BY RANGE ((a + 0))",
 		"CREATE TABLE ex (a int, b int4range) PARTITION BY RANGE (a)",
 		"ALTER TABLE ex ADD EXCLUDE USING gist (b WITH &&)",
 		"ALTER TABLE ex ADD EXCLUDE USING btree (a WITH =)",
@@ -121,6 +125,33 @@ var partitionScripts = []struct {
 		"CREATE INDEX p3_ac ON p3 (a, c)",
 		"CREATE INDEX pac ON ONLY p (a, c)",
 		"CREATE TABLE p4 PARTITION OF p FOR VALUES FROM (30) TO (40)",
+	}},
+	{"primary_key_not_null", []string{
+		// A primary key's columns are NOT NULL throughout the partition tree,
+		// below an index it attached too.
+		"CREATE TABLE p (a int, b int) PARTITION BY RANGE (a)",
+		"CREATE TABLE q PARTITION OF p FOR VALUES FROM (0) TO (100) PARTITION BY RANGE (a)",
+		"CREATE TABLE q1 PARTITION OF q FOR VALUES FROM (0) TO (10)",
+		"CREATE TABLE q2 PARTITION OF q FOR VALUES FROM (10) TO (20) PARTITION BY RANGE (a)",
+		"CREATE TABLE q21 PARTITION OF q2 FOR VALUES FROM (10) TO (15)",
+		"ALTER TABLE q ADD UNIQUE (a)",
+		"ALTER TABLE p ADD PRIMARY KEY (a)",
+	}},
+	{"index_routines", []string{
+		// The functions an index's expressions and predicate call decide a
+		// match, not how the search path lets them be written.
+		"CREATE SCHEMA s1",
+		"CREATE SCHEMA s2",
+		"CREATE FUNCTION s1.f(int) RETURNS int IMMUTABLE LANGUAGE sql AS 'SELECT $1'",
+		"CREATE FUNCTION s2.f(int) RETURNS int IMMUTABLE LANGUAGE sql AS 'SELECT $1 + 1'",
+		"CREATE TABLE p (a int, b int) PARTITION BY RANGE (a)",
+		"CREATE TABLE p1 (a int, b int)",
+		"CREATE TABLE p2 (a int, b int)",
+		"SET search_path = s2, public; CREATE INDEX p1_f ON public.p1 (f(b)); CREATE INDEX p2_w ON public.p2 (b) WHERE f(b) > 0",
+		"SET search_path = s1, public; CREATE INDEX p1_g ON public.p1 (f(b)); CREATE INDEX p_f ON public.p (f(b)); CREATE INDEX p_w ON public.p (b) WHERE f(b) > 0",
+		"RESET search_path",
+		"ALTER TABLE p ATTACH PARTITION p1 FOR VALUES FROM (0) TO (10)",
+		"ALTER TABLE p ATTACH PARTITION p2 FOR VALUES FROM (10) TO (20)",
 	}},
 	{"attach_partitioned", []string{
 		// Attaching a partitioned table copies the parent's indexes and foreign
@@ -344,7 +375,7 @@ func testPartitionedTablesMatchPostgres(t *testing.T, role string, v Version) {
 	o := newGeneratedOracle(t, role)
 	for _, tc := range partitionScripts {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := o.conn.ExecContext(o.ctx, "DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
+			if _, err := o.conn.ExecContext(o.ctx, "RESET search_path; DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
 				t.Fatal(err)
 			}
 			c := NewWithVersion(v)
