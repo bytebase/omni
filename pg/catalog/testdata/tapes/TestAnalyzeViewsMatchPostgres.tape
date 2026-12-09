@@ -5246,3 +5246,186 @@
 > exec
 | DROP SCHEMA analyze_79 CASCADE
 < ok 0 -
+> exec
+| CREATE SCHEMA analyze_80; SET search_path TO analyze_80
+< ok 0 -
+> exec
+|
+| 	CREATE TABLE t (id int, masked text, x text);
+| 	CREATE TABLE u (id int, y text);
+| 	CREATE TABLE w (id int, x text, z int);
+| 	CREATE TABLE p (a int, b text, c int);
+| 	CREATE TABLE q (c int, b text, d int);
+| 	CREATE VIEW cc AS SELECT x COLLATE "C" AS c, y AS d FROM t, u;
+| 	CREATE VIEW cp AS SELECT y COLLATE "POSIX" AS p FROM u;
+| 	CREATE FUNCTION os_sfunc(int, int) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE AGGREGATE my_os(float8 ORDER BY int) (sfunc = os_sfunc, stype = int);
+| 	CREATE FUNCTION two_sfunc(int, int, int) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE AGGREGATE two_arg(int, int) (sfunc = two_sfunc, stype = int);
+| 	CREATE FUNCTION poly_def(a int, b anyelement DEFAULT NULL::int) RETURNS anyelement LANGUAGE sql AS 'select $2';
+| 	CREATE FUNCTION f2(a int, b int DEFAULT 1) RETURNS int LANGUAGE sql AS 'select $1';
+| 	CREATE FUNCTION f3(a int, b int) RETURNS int LANGUAGE sql AS 'select $1';
+| 	CREATE TABLE tt (id text);
+| 	CREATE TABLE b8 (id bigint, q text);
+| 	CREATE TABLE js1 (j json);
+| 	CREATE TABLE js2 (j json);
+| 	CREATE TABLE vc (v varchar);
+| 	CREATE TABLE bx (b box);
+| 	CREATE TABLE v1 (k varchar(10), a int);
+| 	CREATE TABLE v2 (k varchar(10), b int);
+| 	CREATE TABLE v3 (k varchar(20), c int);
+|
+| 	CREATE FUNCTION vf(VARIADIC a int[]) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE FUNCTION fe(VARIADIC anyarray) RETURNS anyelement LANGUAGE sql AS 'select $1[1]';
+| 	CREATE FUNCTION fcv(VARIADIC anycompatiblearray) RETURNS anycompatible LANGUAGE sql AS 'select $1[1]';
+| 	CREATE FUNCTION tv(a int, VARIADIC b text[]) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE FUNCTION srfv(VARIADIC int[]) RETURNS SETOF int LANGUAGE sql AS 'select unnest($1)';
+| 	CREATE TABLE kw ("system_user" int, "a$b" int, "between" int, "left" int, name int);
+| CREATE VIEW v AS SELECT DISTINCT ON (vf(id)) vf(id) AS a FROM t ORDER BY vf(id);
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('v'::regclass, true)
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT DISTINCT ON ((vf(VARIADIC ARRAY[id]))) vf(VARIADIC ARRAY[id]) AS a
+|    FROM t
+|   ORDER BY (vf(VARIADIC ARRAY[id]));
+> query
+| SELECT attname, atttypid, atttypmod, attcollation FROM pg_attribute
+| 				WHERE attrelid = 'v'::regclass AND attnum > 0 ORDER BY attnum
+< result
+< column "attname" "NAME"
+< column "atttypid" "OID"
+< column "atttypmod" "INT4"
+< column "attcollation" "OID"
+< row
+: string
+| a
+: int64 23
+: int64 -1
+: int64 0
+> exec
+| DROP SCHEMA analyze_80 CASCADE
+< ok 0 -
+> exec
+| CREATE SCHEMA analyze_81; SET search_path TO analyze_81
+< ok 0 -
+> exec
+|
+| 	CREATE TABLE t (id int, masked text, x text);
+| 	CREATE TABLE u (id int, y text);
+| 	CREATE TABLE w (id int, x text, z int);
+| 	CREATE TABLE p (a int, b text, c int);
+| 	CREATE TABLE q (c int, b text, d int);
+| 	CREATE VIEW cc AS SELECT x COLLATE "C" AS c, y AS d FROM t, u;
+| 	CREATE VIEW cp AS SELECT y COLLATE "POSIX" AS p FROM u;
+| 	CREATE FUNCTION os_sfunc(int, int) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE AGGREGATE my_os(float8 ORDER BY int) (sfunc = os_sfunc, stype = int);
+| 	CREATE FUNCTION two_sfunc(int, int, int) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE AGGREGATE two_arg(int, int) (sfunc = two_sfunc, stype = int);
+| 	CREATE FUNCTION poly_def(a int, b anyelement DEFAULT NULL::int) RETURNS anyelement LANGUAGE sql AS 'select $2';
+| 	CREATE FUNCTION f2(a int, b int DEFAULT 1) RETURNS int LANGUAGE sql AS 'select $1';
+| 	CREATE FUNCTION f3(a int, b int) RETURNS int LANGUAGE sql AS 'select $1';
+| 	CREATE TABLE tt (id text);
+| 	CREATE TABLE b8 (id bigint, q text);
+| 	CREATE TABLE js1 (j json);
+| 	CREATE TABLE js2 (j json);
+| 	CREATE TABLE vc (v varchar);
+| 	CREATE TABLE bx (b box);
+| 	CREATE TABLE v1 (k varchar(10), a int);
+| 	CREATE TABLE v2 (k varchar(10), b int);
+| 	CREATE TABLE v3 (k varchar(20), c int);
+|
+| 	CREATE FUNCTION vf(VARIADIC a int[]) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE FUNCTION fe(VARIADIC anyarray) RETURNS anyelement LANGUAGE sql AS 'select $1[1]';
+| 	CREATE FUNCTION fcv(VARIADIC anycompatiblearray) RETURNS anycompatible LANGUAGE sql AS 'select $1[1]';
+| 	CREATE FUNCTION tv(a int, VARIADIC b text[]) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE FUNCTION srfv(VARIADIC int[]) RETURNS SETOF int LANGUAGE sql AS 'select unnest($1)';
+| 	CREATE TABLE kw ("system_user" int, "a$b" int, "between" int, "left" int, name int);
+| CREATE VIEW v AS SELECT DISTINCT ON (vf(1, id::smallint), jsonb_extract_path('{}'::jsonb, 'a', x::varchar)) id FROM t ORDER BY vf(1, id::smallint), jsonb_extract_path('{}'::jsonb, 'a', x::varchar);
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('v'::regclass, true)
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT DISTINCT ON ((vf(VARIADIC ARRAY[1, id::smallint::integer])), (jsonb_extract_path('{}'::jsonb, VARIADIC ARRAY['a'::text, x::character varying::text]))) id
+|    FROM t
+|   ORDER BY (vf(VARIADIC ARRAY[1, id::smallint::integer])), (jsonb_extract_path('{}'::jsonb, VARIADIC ARRAY['a'::text, x::character varying::text]));
+> query
+| SELECT attname, atttypid, atttypmod, attcollation FROM pg_attribute
+| 				WHERE attrelid = 'v'::regclass AND attnum > 0 ORDER BY attnum
+< result
+< column "attname" "NAME"
+< column "atttypid" "OID"
+< column "atttypmod" "INT4"
+< column "attcollation" "OID"
+< row
+: string
+| id
+: int64 23
+: int64 -1
+: int64 0
+> exec
+| DROP SCHEMA analyze_81 CASCADE
+< ok 0 -
+> exec
+| CREATE SCHEMA analyze_82; SET search_path TO analyze_82
+< ok 0 -
+> exec
+|
+| 	CREATE TABLE t (id int, masked text, x text);
+| 	CREATE TABLE u (id int, y text);
+| 	CREATE TABLE w (id int, x text, z int);
+| 	CREATE TABLE p (a int, b text, c int);
+| 	CREATE TABLE q (c int, b text, d int);
+| 	CREATE VIEW cc AS SELECT x COLLATE "C" AS c, y AS d FROM t, u;
+| 	CREATE VIEW cp AS SELECT y COLLATE "POSIX" AS p FROM u;
+| 	CREATE FUNCTION os_sfunc(int, int) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE AGGREGATE my_os(float8 ORDER BY int) (sfunc = os_sfunc, stype = int);
+| 	CREATE FUNCTION two_sfunc(int, int, int) RETURNS int LANGUAGE sql AS 'select 1';
+| 	CREATE AGGREGATE two_arg(int, int) (sfunc = two_sfunc, stype = int);
+| 	CREATE FUNCTION poly_def(a int, b anyelement DEFAULT NULL::int) RETURNS anyelement LANGUAGE sql AS 'select $2';
+| 	CREATE FUNCTION f2(a int, b int DEFAULT 1) RETURNS int LANGUAGE sql AS 'select $1';
+| 	CREATE FUNCTION f3(a int, b int) RETURNS int LANGUAGE sql AS 'select $1';
+| 	CREATE TABLE tt (id text);
+| 	CREATE TABLE b8 (id bigint, q text);
+| 	CREATE TABLE js1 (j json);
+| 	CREATE TABLE js2 (j json);
+| 	CREATE TABLE vc (v varchar);
+| 	CREATE TABLE bx (b box);
+| 	CREATE TABLE v1 (k varchar(10), a int);
+| 	CREATE TABLE v2 (k varchar(10), b int);
+| 	CREATE TABLE v3 (k varchar(20), c int);
+| CREATE VIEW v AS SELECT DISTINCT ON (ARRAY[t.id], v::text, t.id::text) t.id FROM t, vc ORDER BY ARRAY[t.id], v::text, t.id::text;
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('v'::regclass, true)
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT DISTINCT ON ((ARRAY[t.id]), (vc.v::text), (t.id::text)) t.id
+|    FROM t,
+|     vc
+|   ORDER BY (ARRAY[t.id]), (vc.v::text), (t.id::text);
+> query
+| SELECT attname, atttypid, atttypmod, attcollation FROM pg_attribute
+| 				WHERE attrelid = 'v'::regclass AND attnum > 0 ORDER BY attnum
+< result
+< column "attname" "NAME"
+< column "atttypid" "OID"
+< column "atttypmod" "INT4"
+< column "attcollation" "OID"
+< row
+: string
+| id
+: int64 23
+: int64 -1
+: int64 0
+> exec
+| DROP SCHEMA analyze_82 CASCADE
+< ok 0 -

@@ -6682,8 +6682,11 @@ func (ac *analyzeCtx) assignSortGroupRef(tle *TargetEntry, tlist []*TargetEntry)
 
 // exprEqual checks if two analyzed expressions are structurally equal.
 // Used for matching ORDER BY/GROUP BY expressions to target list entries.
+// As in equal(), how a coercion was written (its format) does not count.
 //
 // (pgddl helper — PG uses equal() on stripped expression nodes)
+//
+// pg: src/backend/nodes/equalfuncs.c — equal
 func exprEqual(a, b AnalyzedExpr) bool {
 	if a == nil || b == nil {
 		return a == b
@@ -6697,7 +6700,7 @@ func exprEqual(a, b AnalyzedExpr) bool {
 		return ok && va.TypeOID == cb.TypeOID && va.Value == cb.Value && va.IsNull == cb.IsNull
 	case *FuncCallExpr:
 		fb, ok := b.(*FuncCallExpr)
-		if !ok || va.FuncOID != fb.FuncOID || len(va.Args) != len(fb.Args) {
+		if !ok || va.FuncOID != fb.FuncOID || va.FuncVariadic != fb.FuncVariadic || len(va.Args) != len(fb.Args) {
 			return false
 		}
 		for i := range va.Args {
@@ -6706,6 +6709,23 @@ func exprEqual(a, b AnalyzedExpr) bool {
 			}
 		}
 		return true
+	case *ArrayExprQ:
+		ab, ok := b.(*ArrayExprQ)
+		if !ok || va.ArrayType != ab.ArrayType || va.ElementType != ab.ElementType || len(va.Elements) != len(ab.Elements) {
+			return false
+		}
+		for i := range va.Elements {
+			if !exprEqual(va.Elements[i], ab.Elements[i]) {
+				return false
+			}
+		}
+		return true
+	case *RelabelExpr:
+		rb, ok := b.(*RelabelExpr)
+		return ok && va.ResultType == rb.ResultType && va.TypeMod == rb.TypeMod && va.Collation == rb.Collation && exprEqual(va.Arg, rb.Arg)
+	case *CoerceViaIOExpr:
+		cb, ok := b.(*CoerceViaIOExpr)
+		return ok && va.ResultType == cb.ResultType && va.Collation == cb.Collation && exprEqual(va.Arg, cb.Arg)
 	case *OpExpr:
 		ob, ok := b.(*OpExpr)
 		if !ok || va.OpOID != ob.OpOID {

@@ -206,6 +206,12 @@ func TestAnalyzeViewsMatchPostgres(t *testing.T) {
 	CREATE TYPE "left" AS ENUM ('a');
 	CREATE TYPE "system_user" AS ENUM ('a');
 `},
+		// An ORDER BY expression matches the DISTINCT ON one it repeats when
+		// the two are equal() whatever their coercions and arrays, the
+		// array a variadic call's arguments are gathered into included.
+		{"distinct_on_variadic", `SELECT DISTINCT ON (vf(id)) vf(id) AS a FROM t ORDER BY vf(id)`, variadicOracleSchema},
+		{"distinct_on_variadic_coerced", `SELECT DISTINCT ON (vf(1, id::smallint), jsonb_extract_path('{}'::jsonb, 'a', x::varchar)) id FROM t ORDER BY vf(1, id::smallint), jsonb_extract_path('{}'::jsonb, 'a', x::varchar)`, variadicOracleSchema},
+		{"distinct_on_array_and_coercions", `SELECT DISTINCT ON (ARRAY[t.id], v::text, t.id::text) t.id FROM t, vc ORDER BY ARRAY[t.id], v::text, t.id::text`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ddl := analyzeOracleSchema + tc.setup + "CREATE VIEW v AS " + tc.query + ";"
