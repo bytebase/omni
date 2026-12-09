@@ -303,6 +303,15 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			for _, pcol := range parent.Columns {
 				if existIdx, exists := childColMap[pcol.Name]; exists {
 					existCD := &colDefs[existIdx]
+					// A partition's column list gives its parent's columns
+					// options, with no type: the column keeps the parent's
+					// type and collation, and a generated column stays one.
+					// pg: src/backend/commands/tablecmds.c:3051 (REL_18_7) — MergeAttributes
+					if isPartition {
+						if err := c.mergePartitionColumnOptions(existCD, pcol); err != nil {
+							return err
+						}
+					}
 					// Column exists in child — types must match.
 					childOID, _, err := c.ResolveType(existCD.Type)
 					if err != nil {
@@ -425,6 +434,16 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			// The inheritance entry is recorded only once the relation is
 			// registered, so a later error leaves no row for a child that
 			// does not exist.
+		}
+	}
+
+	// A partition's column list names only its parent's columns.
+	// pg: src/backend/commands/tablecmds.c:3129 (REL_18_7) — MergeAttributes
+	if isPartition {
+		for _, cd := range colDefs {
+			if cd.IsLocal && cd.InhCount == 0 {
+				return errUndefinedColumn(cd.Name)
+			}
 		}
 	}
 
@@ -598,6 +617,8 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		// pg: src/backend/catalog/heap.c — InsertPgAttributeTuples
 		// attcollation uses the explicit COLLATE OID when specified, else the type's collation.
 		coll := c.effectiveColumnCollation(typeOID, cd.CollationName, colUserCollOIDs[i])
+		// A partition's columns are all its parent's, none its own.
+		// pg: src/backend/commands/tablecmds.c:3051 (REL_18_7) — MergeAttributes
 		columns[i] = &Column{
 			AttNum:           int16(i + 1),
 			Name:             cd.Name,
@@ -610,7 +631,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			Storage:          stor,
 			Compression:      comp,
 			Collation:        coll,
-			IsLocal:          cd.IsLocal,
+			IsLocal:          cd.IsLocal && !isPartition,
 			InhCount:         cd.InhCount,
 			CollationSchema:  collSchema,
 			CollationName:    cd.CollationName,
@@ -1091,6 +1112,23 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 
 		c.deferImplicitNotNull = true
+		// A partition takes its parent's indexes, row triggers and foreign
+		// keys before the statement's own constraints: a primary key it
+		// declares as well as its parent's is a second one.
+		// pg: src/backend/commands/tablecmds.c:1273 (REL_18_7) — DefineRelation
+		if parent := c.relationByOID[rel.PartitionOf]; parent != nil {
+			if err := c.cloneIndexesToPartition(parent, rel, false); err != nil {
+				c.deferImplicitNotNull = false
+				rollbackRelation()
+				return err
+			}
+			c.cloneRowTriggersToPartition(parent, rel)
+			if err := c.cloneForeignKeysToPartition(parent, rel); err != nil {
+				c.deferImplicitNotNull = false
+				rollbackRelation()
+				return err
+			}
+		}
 		for _, cd := range constraintDefs {
 			if err := c.addConstraint(schema, rel, cd); err != nil {
 				c.deferImplicitNotNull = false
@@ -1216,17 +1254,6 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 		if ls.opts&tableLikeComments != 0 {
 			c.cloneLikeComments(ls.rel, rel)
-		}
-	}
-
-	// Clone parent's indexes, triggers, and FK constraints to partition.
-	// pg: src/backend/commands/tablecmds.c — DefineRelation (CloneRowTriggersToPartition etc.)
-	if rel.PartitionOf != 0 {
-		parent := c.relationByOID[rel.PartitionOf]
-		if parent != nil {
-			c.cloneIndexesToPartition(schema, parent, rel)
-			c.cloneRowTriggersToPartition(parent, rel)
-			c.cloneForeignKeyConstraints(schema, parent, rel)
 		}
 	}
 
@@ -2091,162 +2118,66 @@ func (c *Catalog) ExecuteTruncate(stmt *nodes.TruncateStmt) error {
 		}
 	}
 
-	// FK validation: check tables referenced by FK constraints.
-	// pg: src/backend/commands/tablecmds.c — ExecuteTruncateGuts (heap_truncate_check_FKs)
-	// Collect OIDs of all truncated tables.
-	truncatedOIDs := make(map[uint32]bool)
+	// A table that a foreign key from outside the tables TRUNCATE empties
+	// references is refused, without CASCADE. Unless ONLY, TRUNCATE empties
+	// a named table's partitions and inheritance children too.
+	// pg: src/backend/commands/tablecmds.c:1883 (REL_18_7) — ExecuteTruncate
+	// pg: src/backend/catalog/heap.c — heap_truncate_check_FKs
+	if stmt.Behavior == nodes.DROP_CASCADE {
+		return nil
+	}
+	var rels []*Relation
+	var inh []bool
 	for _, item := range stmt.Relations.Items {
 		rv, ok := item.(*nodes.RangeVar)
 		if !ok {
 			continue
 		}
-		_, rel, err := c.findRelation(rv.Schemaname, rv.Relname)
-		if err != nil {
-			continue // already validated above
+		if _, rel, err := c.findRelation(rv.Schemaname, rv.Relname); err == nil {
+			rels = append(rels, rel)
+			inh = append(inh, rv.Inh)
 		}
-		truncatedOIDs[rel.OID] = true
 	}
-
-	// Find FK constraints where the referenced table is being truncated
-	// but the referencing table is not.
-	for _, con := range c.constraints {
-		if con.Type != ConstraintFK {
-			continue
+	if referencing, referenced, found := c.truncateReferencedBy(c.truncateTargets(rels, inh)); found {
+		return &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: fmt.Sprintf("cannot truncate a table referenced in a foreign key constraint\nDetail: Table %q references %q.", referencing, referenced),
 		}
-		if !truncatedOIDs[con.FRelOID] {
-			continue
-		}
-		// The referencing table is also being truncated — no issue.
-		if truncatedOIDs[con.RelOID] {
-			continue
-		}
-		refRel := c.relationByOID[con.RelOID]
-		if refRel == nil {
-			continue
-		}
-		// RESTRICT: error if any referencing table is not in the truncation set.
-		// pg: src/backend/commands/tablecmds.c — heap_truncate_check_FKs
-		if stmt.Behavior != nodes.DROP_CASCADE {
-			fRel := c.relationByOID[con.FRelOID]
-			fRelName := ""
-			if fRel != nil {
-				fRelName = fRel.Name
-			}
-			return &Error{
-				Code:    CodeFeatureNotSupported,
-				Message: fmt.Sprintf("cannot truncate a table referenced in a foreign key constraint\nDetail: Table %q references %q.", refRel.Name, fRelName),
-			}
-		}
-		// CASCADE: in PG, the referencing table would be added to the truncation set.
-		// For pgddl, we just validate — no physical data to truncate.
 	}
-
 	return nil
 }
 
-// cloneIndexesToPartition clones parent's indexes to a partition.
-// For PK/UNIQUE indexes backed by constraints, the constraint is also cloned.
-// For PK indexes, NOT NULL is forced on the partition's corresponding columns.
+// cloneIndexesToPartition gives a partition an index for each of its
+// partitioned parent's: one of its own that matches, attached, or a copy.
+// ATTACH PARTITION attaches only a match that backs a constraint of the type
+// the parent's index backs (sameConstraintType).
 //
-// pg: src/backend/commands/tablecmds.c — CloneRowTriggersToPartition/DefineIndex (partition path)
-// (pgddl helper — combines CloneIndexesToPartition + DefineIndexForPartition)
-func (c *Catalog) cloneIndexesToPartition(schema *Schema, parent, partition *Relation) {
-	for _, idx := range c.indexesByRel[parent.OID] {
-		c.cloneIndexToPartition(schema, parent, partition, idx)
-	}
-}
-
-// cloneIndexToPartitionTree recursively clones a single parent index (and any
-// backing PK/UNIQUE/EXCLUDE constraint) down to all existing partitions.
-func (c *Catalog) cloneIndexToPartitionTree(parent *Relation, idx *Index) {
-	if parent == nil || idx == nil {
-		return
-	}
-	for _, childOID := range c.findPartitionChildRelations(parent.OID) {
-		child := c.relationByOID[childOID]
-		if child == nil {
-			continue
-		}
-		partIdx := c.cloneIndexToPartition(child.Schema, parent, child, idx)
-		if partIdx != nil && child.RelKind == 'p' {
-			c.cloneIndexToPartitionTree(child, partIdx)
-		}
-	}
-}
-
-// cloneIndexConstraintToPartitionTree propagates an index-backed constraint
-// (PK/UNIQUE/EXCLUDE) added to a partitioned table down to existing partitions.
-// For PRIMARY KEY, it first validates that no partition has an incompatible
-// existing primary key, reusing and attaching any compatible existing PK.
-func (c *Catalog) cloneIndexConstraintToPartitionTree(parent *Relation, parentIdx *Index) error {
-	if parent == nil || parentIdx == nil {
-		return nil
-	}
-	parentCon := c.constraints[parentIdx.ConstraintOID]
-	if parentCon != nil && parentCon.Type == ConstraintPK {
-		var validate func(curParent *Relation, curCols, curIncl []int16) error
-		validate = func(curParent *Relation, curCols, curIncl []int16) error {
-			for _, childOID := range c.findPartitionChildRelations(curParent.OID) {
-				child := c.relationByOID[childOID]
-				if child == nil {
-					continue
-				}
-				mappedCols := c.mapColumnAttnums(curParent, child, curCols)
-				mappedIncl := c.mapColumnAttnums(curParent, child, curIncl)
-				if existingPK := c.findPKConstraint(child.OID); existingPK != nil {
-					if !slices.Equal(existingPK.Columns, mappedCols) ||
-						!slices.Equal(existingPK.IncludeColumns, mappedIncl) ||
-						existingPK.Period != parentCon.Period ||
-						existingPK.Deferrable != parentCon.Deferrable ||
-						existingPK.Deferred != parentCon.Deferred {
-						return errDuplicatePKey(child.Name)
-					}
-				}
-				if child.RelKind == 'p' {
-					if err := validate(child, mappedCols, mappedIncl); err != nil {
-						return err
-					}
-				}
-			}
-			return nil
-		}
-		if err := validate(parent, parentCon.Columns, parentCon.IncludeColumns); err != nil {
+// pg: src/backend/commands/tablecmds.c:1273 (REL_18_7) — DefineRelation
+// pg: src/backend/commands/tablecmds.c:21323 (REL_18_7) — AttachPartitionEnsureIndexes
+func (c *Catalog) cloneIndexesToPartition(parent, partition *Relation, sameConstraintType bool) error {
+	for _, idx := range slices.Clone(c.indexesByRel[parent.OID]) {
+		if err := c.ensurePartitionIndex(parent, idx, partition, sameConstraintType); err != nil {
 			return err
 		}
 	}
+	return nil
+}
 
-	var propagate func(curParent *Relation, curIdx *Index)
-	propagate = func(curParent *Relation, curIdx *Index) {
-		curCon := c.constraints[curIdx.ConstraintOID]
-		for _, childOID := range c.findPartitionChildRelations(curParent.OID) {
-			child := c.relationByOID[childOID]
-			if child == nil {
-				continue
-			}
-			if curCon != nil && curCon.Type == ConstraintPK {
-				if existingPK := c.findPKConstraint(child.OID); existingPK != nil {
-					existingPK.ConParentID = curCon.OID
-					var existingIdx *Index
-					if existingPK.IndexOID != 0 {
-						existingIdx = c.indexes[existingPK.IndexOID]
-					}
-					if existingIdx != nil {
-						existingIdx.ParentIndexOID = curIdx.OID
-						c.recordDependency('i', existingIdx.OID, 0, 'i', curIdx.OID, 0, DepInternal)
-						if child.RelKind == 'p' {
-							propagate(child, existingIdx)
-						}
-					}
-					continue
-				}
-			}
-			partIdx := c.cloneIndexToPartition(child.Schema, curParent, child, curIdx)
-			if partIdx != nil && child.RelKind == 'p' {
-				propagate(child, partIdx)
+// cloneIndexToPartitionTree gives each partition of parent an index for
+// parent's new index idx, and so on down the partition tree.
+//
+// pg: src/backend/commands/indexcmds.c:1380 (REL_18_7) — DefineIndex
+func (c *Catalog) cloneIndexToPartitionTree(parent *Relation, idx *Index) error {
+	if parent == nil || idx == nil {
+		return nil
+	}
+	for _, childOID := range c.findPartitionChildRelations(parent.OID) {
+		if child := c.relationByOID[childOID]; child != nil {
+			if err := c.ensurePartitionIndex(parent, idx, child, false); err != nil {
+				return err
 			}
 		}
 	}
-	propagate(parent, parentIdx)
 	return nil
 }
 
@@ -2269,11 +2200,26 @@ func (c *Catalog) clonedIndexName(partition *Relation, idx *Index) string {
 	}
 }
 
-func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relation, idx *Index) *Index {
+func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relation, idx *Index) (*Index, error) {
 	// Map parent attnums to partition attnums by column name.
 	partAttnums := c.mapColumnAttnums(parent, partition, idx.Columns)
 	if partAttnums == nil {
-		return nil // column not found in partition (shouldn't happen for valid partition)
+		return nil, nil // column not found in partition (shouldn't happen for valid partition)
+	}
+
+	// DefineIndex refuses the copy as it would the index: a second primary
+	// key, and on a partitioned partition, a unique one that leaves out a
+	// column of its partition key.
+	// pg: src/backend/commands/indexcmds.c:970 (REL_18_7) — DefineIndex
+	parentCon := c.constraints[idx.ConstraintOID]
+	if idx.IsPrimary && c.findPKConstraint(partition.OID) != nil {
+		return nil, errDuplicatePKey(partition.Name)
+	}
+	if exclusion := c.isExclusionIndex(idx); idx.IsUnique || exclusion {
+		kind := partitionKeyConstraintType(idx.IsPrimary, parentCon != nil && parentCon.Type == ConstraintExclude)
+		if err := c.checkPartitionKeyIndex(partition, kind, indexKeyAttnums(idx, partAttnums), partitionKeyOps(parentCon)); err != nil {
+			return nil, err
+		}
 	}
 
 	partIdxName := c.clonedIndexName(partition, idx)
@@ -2355,7 +2301,6 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 
 	// If the parent index backs a constraint, clone the constraint too.
 	if idx.ConstraintOID != 0 {
-		parentCon := c.constraints[idx.ConstraintOID]
 		if parentCon != nil {
 			conOID := c.oidGen.Next()
 			partConAttnums := c.mapColumnAttnums(parent, partition, parentCon.Columns)
@@ -2376,12 +2321,11 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 				Deferrable:     parentCon.Deferrable,
 				Deferred:       parentCon.Deferred,
 				Validated:      true,
-				ConIsLocal:     true,
-				ConParentID:    parentCon.OID,
 				ExclOps:        slices.Clone(parentCon.ExclOps),
 				ExclOpSchemas:  slices.Clone(parentCon.ExclOpSchemas),
 				Period:         parentCon.Period,
 			}
+			setParentConstraint(partCon, parentCon)
 
 			partIdx.ConstraintOID = conOID
 			c.registerConstraint(partition.OID, partCon)
@@ -2420,21 +2364,9 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 
 	// Force NOT NULL on PK key columns; INCLUDE columns keep their nullability.
 	if idx.IsPrimary {
-		for _, attnum := range indexKeyAttnums(idx, partAttnums) {
-			if int(attnum) > 0 && int(attnum) <= len(partition.Columns) {
-				partCol := partition.Columns[attnum-1]
-				partCol.NotNull = true
-				conName := ""
-				if pIdx, ok := parent.colByName[partCol.Name]; ok {
-					if parentName := c.notNullConstraintName(parent, parent.Columns[pIdx].AttNum); parentName != "" && c.checkConstraintNameFree(partition.OID, parentName) == nil {
-						conName = parentName
-					}
-				}
-				_ = c.ensureNotNullConstraintWithInh(schema, partition, partCol, conName, false, 1)
-			}
-		}
+		c.forcePartitionKeyNotNull(schema, parent, partition, indexKeyAttnums(idx, partAttnums))
 	}
-	return partIdx
+	return partIdx, nil
 }
 
 // cloneRowTriggersToPartition clones FOR EACH ROW triggers from parent to partition.
@@ -2510,74 +2442,6 @@ func (c *Catalog) cloneRowTriggersToPartition(parent, partition *Relation) {
 		}
 		for _, d := range extDeps {
 			c.recordDependency('g', partTrig.OID, 0, d.RefType, d.RefOID, d.RefSubID, DepNormal)
-		}
-	}
-}
-
-// cloneForeignKeyConstraints clones FK constraints from parent to partition.
-//
-// pg: src/backend/commands/tablecmds.c — CloneForeignKeyConstraints
-// (pgddl helper)
-func (c *Catalog) cloneForeignKeyConstraints(schema *Schema, parent, partition *Relation) {
-	for _, con := range c.consByRel[parent.OID] {
-		if con.Type != ConstraintFK {
-			continue
-		}
-
-		// Map local columns.
-		partLocalAttnums := c.mapColumnAttnums(parent, partition, con.Columns)
-		if partLocalAttnums == nil {
-			continue
-		}
-
-		// Generate partition constraint name.
-		partConName := fmt.Sprintf("%s_%s", partition.Name, con.Name)
-
-		partCon := &Constraint{
-			OID:         c.oidGen.Next(),
-			Name:        partConName,
-			Type:        ConstraintFK,
-			RelOID:      partition.OID,
-			Namespace:   schema.OID,
-			Columns:     partLocalAttnums,
-			FRelOID:     con.FRelOID,
-			FColumns:    slices.Clone(con.FColumns),
-			FKUpdAction: con.FKUpdAction,
-			FKDelAction: con.FKDelAction,
-			FKMatchType: con.FKMatchType,
-			Deferrable:  con.Deferrable,
-			Deferred:    con.Deferred,
-			// pg: src/backend/commands/tablecmds.c — CloneFkReferencing
-			// copies conenforced and convalidated.
-			Validated:    con.Validated,
-			NotEnforced:  con.NotEnforced,
-			ConIsLocal:   true,
-			ConParentID:  con.OID,
-			Period:       con.Period,
-			PFEqOp:       slices.Clone(con.PFEqOp),
-			PPEqOp:       slices.Clone(con.PPEqOp),
-			FFEqOp:       slices.Clone(con.FFEqOp),
-			FKDelSetCols: slices.Clone(con.FKDelSetCols),
-		}
-
-		c.registerConstraint(partition.OID, partCon)
-		c.recordDependency('c', partCon.OID, 0, 'r', partition.OID, 0, DepAuto)
-		c.recordColumnDependencies('c', partCon.OID, partition.OID, partLocalAttnums, DepAuto)
-		if con.FRelOID != 0 {
-			c.recordDependency('c', partCon.OID, 0, 'r', con.FRelOID, 0, DepNormal)
-			c.recordColumnDependencies('c', partCon.OID, con.FRelOID, con.FColumns, DepNormal)
-			if refIdxOID := c.fkReferencedIndexOID(con.FRelOID, con.FColumns, con.Period); refIdxOID != 0 {
-				c.recordDependency('c', partCon.OID, 0, 'r', refIdxOID, 0, DepNormal)
-			}
-		}
-		seenFKOp := map[uint32]bool{}
-		for _, opGroup := range [][]uint32{con.PFEqOp, con.PPEqOp, con.FFEqOp} {
-			for _, opOID := range opGroup {
-				if opOID >= FirstNormalObjectId && !seenFKOp[opOID] {
-					seenFKOp[opOID] = true
-					c.recordDependency('c', partCon.OID, 0, 'O', opOID, 0, DepNormal)
-				}
-			}
 		}
 	}
 }

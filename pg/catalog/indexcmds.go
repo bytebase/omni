@@ -410,32 +410,17 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 
 	chosenColNames := chooseIndexColumnNames(rawColNames)
 
-	// For unique indexes on partitioned tables, all partition key columns
-	// must be included in the index key (INCLUDE columns do not enforce uniqueness).
-	// pg: src/backend/commands/indexcmds.c — DefineIndex (line 709-756)
-	if stmt.Unique && rel.RelKind == 'p' && rel.PartitionInfo != nil {
-		for _, keyAttNum := range rel.PartitionInfo.KeyAttNums {
-			if keyAttNum == 0 {
-				continue // expression key, skip (can't validate without expression evaluation)
-			}
-			found := false
-			for _, idxAttNum := range attnums[:nKeyColumns] {
-				if idxAttNum == keyAttNum {
-					found = true
-					break
-				}
-			}
-			if !found {
-				// Find column name for error message.
-				colName := "unknown"
-				for _, col := range rel.Columns {
-					if col.AttNum == keyAttNum {
-						colName = col.Name
-						break
-					}
-				}
-				return &Error{Code: CodeFeatureNotSupported,
-					Message: fmt.Sprintf("unique constraint on partitioned table must include all partitioning columns\n  Detail: %s is not included in the constraint definition", colName)}
+	// A unique index on a partitioned table holds every partition key column,
+	// and so do the copies it makes on partitioned partitions.
+	// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
+	if stmt.Unique && rel.RelKind == 'p' && !c.installingSnapshot {
+		kind := partitionKeyConstraintType(stmt.Primary, false)
+		if err := c.checkPartitionKeyIndex(rel, kind, attnums[:nKeyColumns], nil); err != nil {
+			return err
+		}
+		if alterTableRecurse(rv) {
+			if err := c.checkPartitionTreeKeyIndex(rel, kind, attnums[:nKeyColumns], nil); err != nil {
+				return err
 			}
 		}
 	}
@@ -546,7 +531,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// Propagate index to existing partitions unless ON ONLY was specified.
 	// pg: src/backend/commands/indexcmds.c — DefineIndex (partition recursion)
 	if rel.RelKind == 'p' && alterTableRecurse(rv) {
-		c.cloneIndexToPartitionTree(rel, idx)
+		return c.cloneIndexToPartitionTree(rel, idx)
 	}
 
 	return nil

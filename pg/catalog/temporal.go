@@ -67,7 +67,7 @@ func (c *Catalog) recheckTemporalKeys(rel *Relation, attnum int16) error {
 		if err := c.checkTemporalKeyOpClasses(rel, con.Columns); err != nil {
 			return err
 		}
-		if err := c.checkTemporalPartitionKey(rel, con.Columns); err != nil {
+		if err := c.checkPartitionKeyIndex(rel, partitionKeyConstraintType(con.Type == ConstraintPK, false), con.Columns, temporalKeyOps(len(con.Columns))); err != nil {
 			return err
 		}
 	}
@@ -190,22 +190,6 @@ func (c *Catalog) checkTemporalKeyOpClasses(rel *Relation, attnums []int16) erro
 		}
 		if i < len(attnums)-1 && !equality {
 			return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("could not identify an equality operator for type %s", c.formatType(c.getBaseType(typeOID), -1))}
-		}
-	}
-	return nil
-}
-
-// checkTemporalPartitionKey refuses a temporal key on a partitioned table
-// whose partition key uses the WITHOUT OVERLAPS column: the key compares it
-// with &&, which is no equality.
-//
-// pg: src/backend/commands/indexcmds.c:1063 (REL_18_7) — DefineIndex
-func (c *Catalog) checkTemporalPartitionKey(rel *Relation, attnums []int16) error {
-	if rel.RelKind == 'p' && rel.PartitionInfo != nil && len(attnums) > 0 {
-		period := attnums[len(attnums)-1]
-		if slices.Contains(rel.PartitionInfo.KeyAttNums, period) {
-			name := rel.Columns[indexOfAttNum(rel, period)].Name
-			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("cannot match partition key to index on column %q using non-equal operator \"&&\"", name)}
 		}
 	}
 	return nil

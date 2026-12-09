@@ -35,16 +35,18 @@ func partitionedMetadata() *metadatapb.DatabaseSchemaMetadata {
 		}
 	}
 	// primaryKey is a partitioned table's primary key: the parent's index, or
-	// the copy a partition inherits, which is attached to the parent's.
+	// the copy a partition inherits, which is attached to the parent's. It
+	// holds "Region", which partitions "Measure 2025": PostgreSQL refuses a key
+	// on a partitioned table that leaves out a partition key column (0A000).
 	primaryKey := func(name, parentName string) *metadatapb.IndexMetadata {
 		index := &metadatapb.IndexMetadata{
 			Name:         name,
-			Expressions:  []string{`"City"`, `"Day"`},
+			Expressions:  []string{`"City"`, `"Day"`, `"Region"`},
 			Type:         "btree",
 			Primary:      true,
 			Unique:       true,
 			IsConstraint: true,
-			OpclassNames: []string{"int4_ops", "date_ops"},
+			OpclassNames: []string{"int4_ops", "date_ops", "text_ops"},
 		}
 		if parentName != "" {
 			index.ParentIndexName = parentName

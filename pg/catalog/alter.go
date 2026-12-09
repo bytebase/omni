@@ -370,7 +370,7 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	// restore) whenever multiple subcommands run or a command recurses to
 	// child relations.
 	needsRollback := len(pending) > 1 || (recurse && len(c.findChildRelations(rel.OID)) > 0) || retypesIdentity(rel, pending) ||
-		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0
+		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending)
 	restore := func() {}
 	if needsRollback {
 		restore = c.snapshotForAlterRollback()
@@ -400,17 +400,37 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		}
 		if recurse && shouldRecurse(subtype) {
 			if subtype == nodes.AT_AddConstraint && rel.RelKind == 'p' && len(c.consByRel[rel.OID]) > beforeCons {
+				// A partitioned table's new key, unique or exclusion
+				// constraint, or foreign key, reaches each partition as
+				// DefineIndex and addFkRecurseReferencing take it there.
 				var parentIdx *Index
+				var parentFK *Constraint
 				for _, parentCon := range c.consByRel[rel.OID][beforeCons:] {
-					if parentCon.IndexOID != 0 {
+					if parentCon.IndexOID != 0 && parentCon.Type != ConstraintFK {
 						parentIdx = c.indexes[parentCon.IndexOID]
 						break
 					}
+					if parentCon.Type == ConstraintFK {
+						parentFK = parentCon
+						break
+					}
 				}
-				if parentIdx != nil {
-					if err := c.cloneIndexConstraintToPartitionTree(rel, parentIdx); err != nil {
-						restore()
-						return err
+				if parentIdx != nil || parentFK != nil {
+					for _, childOID := range c.findPartitionChildRelations(rel.OID) {
+						child := c.relationByOID[childOID]
+						if child == nil {
+							continue
+						}
+						var err error
+						if parentIdx != nil {
+							err = c.ensurePartitionIndex(rel, parentIdx, child, false)
+						} else {
+							err = c.cloneForeignKeyToPartition(rel, parentFK, child)
+						}
+						if err != nil {
+							restore()
+							return err
+						}
 					}
 					continue
 				}
@@ -1329,6 +1349,17 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		return c.addConstraint(schema, rel, cdef)
 
 	case nodes.AT_DropConstraint:
+		if !recursing {
+			// A partition's copy of its parent's key, unique, exclusion or
+			// foreign key constraint goes only with the parent's.
+			// pg: src/backend/commands/tablecmds.c:14756 (REL_18_7) — dropconstraint_internal
+			for _, con := range c.consByRel[rel.OID] {
+				if con.Name == atc.Name && con.ConInhCount > 0 && con.Type != ConstraintCheck && con.Type != ConstraintNotNull {
+					return &Error{Code: CodeInvalidTableDefinition,
+						Message: fmt.Sprintf("cannot drop inherited constraint %q of relation %q", con.Name, rel.Name)}
+				}
+			}
+		}
 		if recursing {
 			// A child keeps a CHECK it has of its own or from another parent,
 			// with one parent fewer.
@@ -4268,6 +4299,11 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 		}
 	}
 
+	// The partition's columns must be its parent's: CreateInheritance's
+	// MergeAttributesIntoExisting runs before MergeConstraintsIntoExisting.
+	if err := c.checkAttachColumns(parent, part, true); err != nil {
+		return err
+	}
 	if err := c.checkNotNullMerge(parent, part); err != nil {
 		return err
 	}
@@ -4354,13 +4390,26 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 		}
 	}
 
-	// Clone parent's indexes, triggers, and FK constraints to the attached partition.
-	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
-	c.cloneIndexesToPartition(schema, parent, part)
-	c.cloneRowTriggersToPartition(parent, part)
-	c.cloneForeignKeyConstraints(schema, parent, part)
+	// Each column now comes from the parent, and from nowhere else.
+	// pg: src/backend/commands/tablecmds.c:18309 (REL_18_7) — MergeAttributesIntoExisting
+	for _, pcol := range parent.Columns {
+		if ci, ok := part.colByName[pcol.Name]; ok {
+			part.Columns[ci].InhCount++
+			part.Columns[ci].IsLocal = false
+		}
+	}
 
-	return nil
+	// The partition's matching indexes and foreign keys become copies of the
+	// parent's, and it gets a copy of each the parent has that it lacks.
+	// pg: src/backend/commands/tablecmds.c:21204 (REL_18_7) — ATExecAttachPartition
+	if err := c.checkAttachReferencedPartition(parent, part); err != nil {
+		return err
+	}
+	if err := c.cloneIndexesToPartition(parent, part, true); err != nil {
+		return err
+	}
+	c.cloneRowTriggersToPartition(parent, part)
+	return c.cloneForeignKeysToPartition(parent, part)
 }
 
 // atExecDetachPartition detaches a partition from a partitioned table.
@@ -4398,7 +4447,11 @@ func (c *Catalog) atExecDetachPartition(parent *Relation, pc *nodes.PartitionCmd
 	}
 	for _, con := range c.consByRel[part.OID] {
 		if parentCon := c.constraints[con.ConParentID]; parentCon != nil && parentCon.RelOID == parent.OID {
+			// The detached partition's copy is its own.
+			// pg: src/backend/commands/tablecmds.c — DetachPartitionFinalize
 			con.ConParentID = 0
+			con.ConIsLocal = true
+			con.ConInhCount = 0
 		}
 		if con.Type == ConstraintNotNull && con.ConInhCount > 0 {
 			con.ConIsLocal = true
@@ -4415,6 +4468,17 @@ func (c *Catalog) atExecDetachPartition(parent *Relation, pc *nodes.PartitionCmd
 	}
 	for _, trig := range clonedTrigs {
 		c.removeTrigger(trig)
+	}
+
+	// The parent's columns are the detached table's own.
+	// pg: src/backend/commands/tablecmds.c:18735 (REL_18_7) — RemoveInheritance
+	for _, pcol := range parent.Columns {
+		if ci, ok := part.colByName[pcol.Name]; ok && part.Columns[ci].InhCount > 0 {
+			part.Columns[ci].InhCount--
+			if part.Columns[ci].InhCount == 0 {
+				part.Columns[ci].IsLocal = true
+			}
+		}
 	}
 
 	// Remove inheritance entry between part and parent.
@@ -5234,19 +5298,10 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 		return &Error{Code: CodeDuplicateTable, Message: "circular inheritance not allowed"}
 	}
 
-	// Validate column types and PG 18 NO INHERIT NOT NULL compatibility before mutating rel.
+	// Validate the columns and PG 18 NO INHERIT NOT NULL compatibility before mutating rel.
 	// pg: src/backend/commands/tablecmds.c — MergeAttributesIntoExisting / MergeConstraintsIntoExisting
-	for _, pcol := range parent.Columns {
-		existIdx, exists := rel.colByName[pcol.Name]
-		if !exists {
-			continue
-		}
-		childCol := rel.Columns[existIdx]
-		if childCol.TypeOID != pcol.TypeOID {
-			return errDatatypeMismatch(fmt.Sprintf(
-				"column %q has a type conflict", pcol.Name,
-			))
-		}
+	if err := c.checkAttachColumns(parent, rel, false); err != nil {
+		return err
 	}
 	if err := c.checkNotNullMerge(parent, rel); err != nil {
 		return err
@@ -5262,7 +5317,8 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 		}
 	}
 
-	// Merge parent columns into child (increment InhCount).
+	// Merge parent columns into child (increment InhCount); checkAttachColumns
+	// found each of them there.
 	for _, pcol := range parent.Columns {
 		if existIdx, exists := rel.colByName[pcol.Name]; exists {
 			childCol := rel.Columns[existIdx]
@@ -5289,36 +5345,6 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 				}
 			}
 			childCol.InhCount++
-		} else {
-			pcolInheritableNN := pcol.NotNull && !c.isNotNullNoInherit(parent, pcol.AttNum)
-			// Add inherited column.
-			col := &Column{
-				AttNum:    int16(len(rel.Columns) + 1),
-				Name:      pcol.Name,
-				TypeOID:   pcol.TypeOID,
-				TypeMod:   pcol.TypeMod,
-				NotNull:   pcolInheritableNN,
-				Len:       pcol.Len,
-				ByVal:     pcol.ByVal,
-				Align:     pcol.Align,
-				Storage:   pcol.Storage,
-				Collation: pcol.Collation,
-				IsLocal:   false,
-				InhCount:  1,
-			}
-			if pcol.HasDefault {
-				col.HasDefault = true
-				col.Default = pcol.Default
-			}
-			rel.Columns = append(rel.Columns, col)
-			rel.colByName[col.Name] = len(rel.Columns) - 1
-			if col.NotNull {
-				conName := ""
-				if parentName := c.notNullConstraintName(parent, pcol.AttNum); parentName != "" && c.checkConstraintNameFree(rel.OID, parentName) == nil {
-					conName = parentName
-				}
-				_ = c.ensureNotNullConstraintWithInh(rel.Schema, rel, col, conName, false, 1)
-			}
 		}
 	}
 

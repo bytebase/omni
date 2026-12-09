@@ -53,19 +53,34 @@ func TestATAddInherit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Create child with column (a int4) only.
+	// A child with column (a int4) only lacks b: MergeAttributesIntoExisting
+	// refuses it (42804) and adds no column.
+	err = c.DefineRelation(makeCreateTableStmt("", "partial", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AddInherit),
+		Def:     &nodes.RangeVar{Relname: "parent"},
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "partial", cmd))
+	assertErrorCode(t, err, CodeDatatypeMismatch)
+	if partial := c.GetRelation("", "partial"); len(partial.Columns) != 1 || partial.InhCount != 0 {
+		t.Fatalf("refused INHERIT changed partial: %d columns, InhCount %d", len(partial.Columns), partial.InhCount)
+	}
+
+	// Create child with both of the parent's columns.
 	err = c.DefineRelation(makeCreateTableStmt("", "child", []ColumnDef{
 		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}},
 	}, nil, false), 'r')
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// ALTER TABLE child INHERIT parent.
-	cmd := &nodes.AlterTableCmd{
-		Subtype: int(nodes.AT_AddInherit),
-		Def:     &nodes.RangeVar{Relname: "parent"},
-	}
 	err = c.AlterTableStmt(makeAlterTableStmt("", "child", cmd))
 	if err != nil {
 		t.Fatal(err)
@@ -76,24 +91,15 @@ func TestATAddInherit(t *testing.T) {
 		t.Fatal("child relation not found")
 	}
 
-	// Child should now have 2 columns: "a" (existing, InhCount incremented) and "b" (added).
+	// Each column stays the child's own and is inherited once.
 	if len(child.Columns) != 2 {
 		t.Fatalf("child columns: got %d, want 2", len(child.Columns))
 	}
-	if child.Columns[0].Name != "a" {
-		t.Errorf("child column 0: got %q, want %q", child.Columns[0].Name, "a")
-	}
-	if child.Columns[0].InhCount != 1 {
-		t.Errorf("child column 'a' InhCount: got %d, want 1", child.Columns[0].InhCount)
-	}
-	if child.Columns[1].Name != "b" {
-		t.Errorf("child column 1: got %q, want %q", child.Columns[1].Name, "b")
-	}
-	if child.Columns[1].InhCount != 1 {
-		t.Errorf("child column 'b' InhCount: got %d, want 1", child.Columns[1].InhCount)
-	}
-	if child.Columns[1].IsLocal {
-		t.Error("inherited column 'b' should not be IsLocal")
+	for i, name := range []string{"a", "b"} {
+		col := child.Columns[i]
+		if col.Name != name || col.InhCount != 1 || !col.IsLocal {
+			t.Errorf("child column %d: got %q InhCount %d IsLocal %t, want %q InhCount 1 IsLocal true", i, col.Name, col.InhCount, col.IsLocal, name)
+		}
 	}
 
 	// InhCount on the relation should be incremented.
@@ -147,6 +153,7 @@ func TestATDropInherit(t *testing.T) {
 
 	err = c.DefineRelation(makeCreateTableStmt("", "child", []ColumnDef{
 		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}},
 	}, nil, false), 'r')
 	if err != nil {
 		t.Fatal(err)

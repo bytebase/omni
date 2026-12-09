@@ -1108,10 +1108,13 @@ func TestApplyDiffToMetadataRound6Fixes(t *testing.T) {
 	p2 := findPartitionInSchema(attachedMeta, "public", "events_p2")
 	require.NotNil(t, p2)
 	require.Equal(t, "p2 doc", p2.Comment)
-	require.Len(t, p2.Indexes, 2)
+	// ATTACH PARTITION attaches events_p2_idx, which matches events_id_idx,
+	// rather than copying it (AttachPartitionEnsureIndexes).
+	require.Len(t, p2.Indexes, 1)
+	require.Equal(t, "events_p2_idx", p2.Indexes[0].Name)
 	require.Equal(t, "p2 idx doc", p2.Indexes[0].Comment)
-	require.Equal(t, "public", p2.Indexes[1].ParentIndexSchema)
-	require.Equal(t, "events_id_idx", p2.Indexes[1].ParentIndexName)
+	require.Equal(t, "public", p2.Indexes[0].ParentIndexSchema)
+	require.Equal(t, "events_id_idx", p2.Indexes[0].ParentIndexName)
 
 	p3 := findPartitionInSchema(attachedMeta, "archive", "events_p3")
 	require.NotNil(t, p3)
