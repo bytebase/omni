@@ -473,6 +473,47 @@ func TestCheckSimulationSoundness(t *testing.T) {
 		}
 	})
 
+	t.Run("unjudged refused rows leave the recall, and a finding on one is still held", func(t *testing.T) {
+		tsv := strings.Join([]string{
+			"1146\t1146\tengine\tfx_b\tr/unjudged\tVACUUM missing",
+			"1146\t1146\tengine\tfx_b\tr/unjudged-found\tVACUUM other",
+			"ok:0123456789ab\tok:0123456789ab\tengine\tfx_b\tr/unjudged-ok\tVACUUM t",
+			"1146\t1146\tengine\tfx_b\tr/judged\tDROP TABLE missing",
+		}, "\n") + "\n"
+		tsvPath, fxDir := writeSimFiles(t, tsv, fixtures)
+
+		r, res := runCheckSimulation(t, Simulation{
+			Path:     tsvPath,
+			Fixtures: fxDir,
+			Setup: func(_ testing.TB, _ simulate.Fixture) SimFixture {
+				return SimFixture{
+					Report: func(_ testing.TB, stmt string) *Finding {
+						if stmt == "VACUUM other" {
+							return &Finding{Statement: 0, Message: "missing"}
+						}
+						return nil
+					},
+					Violation: func(_ testing.TB, _ string) *walk.Violation { return nil },
+				}
+			},
+			Codes: func(msg, _ string) []string {
+				if msg == "missing" {
+					return []string{"1146"}
+				}
+				return nil
+			},
+			Same:     same,
+			Unjudged: func(stmt string) bool { return strings.HasPrefix(stmt, "VACUUM") },
+		})
+		if r.fatal != "" || len(r.errors) != 0 {
+			t.Fatalf("unexpected failure: fatal=%q errors=%q", r.fatal, r.errors)
+		}
+		want := SimulationResult{Total: 4, OK: 1, Refused: 1, Found: 0, Unjudged: 2}
+		if res != want {
+			t.Errorf("result = %+v, want %+v", res, want)
+		}
+	})
+
 	t.Run("any finding on an ok row fails", func(t *testing.T) {
 		tsv := "ok:0123456789ab\tok:0123456789ab\tengine\tfx_a\tr/ok\tALTER TABLE a ADD COLUMN y INT\n"
 		tsvPath, fxDir := writeSimFiles(t, tsv, fixtures)

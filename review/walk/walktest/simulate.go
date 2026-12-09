@@ -29,6 +29,11 @@ type Simulation struct {
 	// Same reports whether a key the walk claims names a stored object's
 	// key, as the engine folds names.
 	Same func(claimed, stored walk.Key) bool
+	// Unjudged, when set, reports a statement of a kind the engine's walk
+	// does not judge. A refused row of one is left out of Refused and
+	// Found, so it does not count against recall; a finding on it is
+	// still held to the engine's error, and an accepted row to silence.
+	Unjudged func(stmt string) bool
 }
 
 // SimFixture is one prepared simulation fixture: its starting object
@@ -51,6 +56,8 @@ type SimulationResult struct {
 	OK      int
 	Refused int
 	Found   int
+	// Unjudged counts the refused rows Simulation.Unjudged left out.
+	Unjudged int
 }
 
 // CheckSimulation holds an engine's WALK_THROUGH to its simulate.tsv
@@ -103,12 +110,19 @@ func CheckSimulation(t testing.TB, s Simulation) SimulationResult {
 			}
 			continue
 		}
-		res.Refused++
+		unjudged := s.Unjudged != nil && s.Unjudged(r.Statement)
+		if unjudged {
+			res.Unjudged++
+		} else {
+			res.Refused++
+		}
 		finding := fx.Report(t, r.Statement)
 		if finding == nil {
 			continue
 		}
-		res.Found++
+		if !unjudged {
+			res.Found++
+		}
 		if s.Codes != nil && slices.Contains(s.Codes(finding.Message, r.Statement), r.Expected) {
 			continue
 		}
@@ -130,8 +144,12 @@ func CheckSimulation(t testing.TB, s Simulation) SimulationResult {
 	if res.Refused > 0 {
 		pct = 100 * float64(res.Found) / float64(res.Refused)
 	}
-	t.Logf("%s: %d rows (%d ok, %d refused); WALK_THROUGH found %d/%d refusals (%.1f%%)",
-		s.Path, res.Total, res.OK, res.Refused, res.Found, res.Refused, pct)
+	unjudged := ""
+	if res.Unjudged > 0 {
+		unjudged = fmt.Sprintf(", %d more of kinds it does not judge", res.Unjudged)
+	}
+	t.Logf("%s: %d rows (%d ok, %d refused%s); WALK_THROUGH found %d/%d refusals (%.1f%%)",
+		s.Path, res.Total, res.OK, res.Refused, unjudged, res.Found, res.Refused, pct)
 	return res
 }
 
