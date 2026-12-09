@@ -36,15 +36,11 @@ func TestSQLJSONQueryFunctionPassingArguments(t *testing.T) {
 	}
 }
 
+// TestSQLJSONTableExistsColumnBehaviorClauses: a JSON_TABLE EXISTS column
+// takes json_on_error_clause_opt (gram.y:14393), so ON ERROR parses and ON
+// EMPTY is refused at EMPTY. compat.tsv's suite:json-table-exists holds
+// PostgreSQL's verdicts on these and their neighbours.
 func TestSQLJSONTableExistsColumnBehaviorClauses(t *testing.T) {
-	tests := []string{
-		`SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int EXISTS EMPTY OBJECT ON EMPTY))`,
-		`SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int EXISTS EMPTY OBJECT ON ERROR))`,
-	}
-
-	for _, sql := range tests {
-		t.Run(sql, func(t *testing.T) {
-			parseOK(t, sql)
-		})
-	}
+	parseOK(t, `SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int EXISTS EMPTY OBJECT ON ERROR))`)
+	parseFailsAt(t, `SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int EXISTS EMPTY OBJECT ON EMPTY))`, 78)
 }

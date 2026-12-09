@@ -1,6 +1,9 @@
 package parser
 
 import (
+	"fmt"
+	"math"
+
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
@@ -1029,8 +1032,13 @@ func (p *Parser) parseAlterTableAlter() (*nodes.AlterTableCmd, error) {
 	}
 
 	// ALTER opt_column Iconst SET STATISTICS set_statistics_value
+	//
+	// gram.y's action refuses a column number outside 1 to PG_INT16_MAX
+	// with 22023 at the number (gram.y:2493). It runs once the command is
+	// read, so a syntax error inside the command comes first, and before
+	// the token after it is read, so nothing after the command does.
 	if p.cur.Type == ICONST {
-		num := int16(p.cur.Ival)
+		numTok := p.cur
 		p.advance()
 		if _, err := p.expect(SET); err != nil {
 			return nil, err
@@ -1042,9 +1050,16 @@ func (p *Parser) parseAlterTableAlter() (*nodes.AlterTableCmd, error) {
 		if err != nil {
 			return nil, err
 		}
+		if numTok.Ival <= 0 || numTok.Ival > math.MaxInt16 {
+			return nil, &ParseError{
+				Code:     "22023",
+				Message:  fmt.Sprintf("column number must be in range from 1 to %d", math.MaxInt16),
+				Position: numTok.Loc,
+			}
+		}
 		return &nodes.AlterTableCmd{
 			Subtype: int(nodes.AT_SetStatistics),
-			Num:     num,
+			Num:     int16(numTok.Ival),
 			Def:     val,
 		}, nil
 	}
@@ -1736,6 +1751,10 @@ func (p *Parser) parseAlterTableCluster() (*nodes.AlterTableCmd, error) {
 }
 
 // parseAlterTableSet handles SET ... subcommands at the table level.
+//
+// WITHOUT OIDS is the one OIDS form left (gram.y:2732), kept for backward
+// compatibility; PostgreSQL 12 removed SET WITH OIDS from the grammar, so
+// WITH starts no subcommand here.
 func (p *Parser) parseAlterTableSet() (*nodes.AlterTableCmd, error) {
 	p.advance() // consume SET
 
@@ -1790,14 +1809,6 @@ func (p *Parser) parseAlterTableSet() (*nodes.AlterTableCmd, error) {
 			Subtype: int(nodes.AT_SetRelOptions),
 			Def:     opts,
 		}, nil
-	case WITH:
-		p.advance() // consume WITH
-		if p.cur.Type == OIDS {
-			p.advance()
-			return &nodes.AlterTableCmd{Subtype: int(nodes.AT_DropOids)}, nil
-		}
-		// exhaustive-gap fix: SET WITH <unknown>. Only OIDS legal.
-		return nil, p.syntaxErrorAtCur()
 	case TABLESPACE:
 		p.advance()
 		return p.parseAlterTableNamedCmd(nodes.AT_SetTableSpace)

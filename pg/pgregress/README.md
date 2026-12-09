@@ -82,7 +82,7 @@ add, and a closed gap fails until its entry is removed.
 | | Statements |
 |---|---:|
 | Statements (distinct) | 52,002 (40,305) |
-| Agree with PostgreSQL 18.7 | 51,986 |
+| Agree with PostgreSQL 18.7 | 51,989 |
 | False refusals (PostgreSQL accepts, `Parse` refuses) | 13 |
-| False accepts (`Parse` accepts, PostgreSQL refuses) | 3 |
+| False accepts (`Parse` accepts, PostgreSQL refuses) | 0 |
 | Shared rejections at another byte | 0 |

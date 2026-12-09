@@ -19317,3 +19317,45 @@ reject@28	reject@28	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) FO
 reject@30	reject@30	engine	suite:insert-paren-source	INSERT INTO t (id) (SELECT 1) WHERE true
 reject@30	reject@30	engine	suite:insert-paren-source	INSERT INTO t (id) (SELECT 1) (SELECT 2)
 reject@48	reject@48	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) UNION SELECT 2 LIMIT 1 LIMIT 2
+reject@35	reject@35	engine	suite:column-number	ALTER INDEX attmp_idx ALTER COLUMN 0 SET STATISTICS 1000
+reject@20	reject@20	engine	suite:column-number	ALTER INDEX a ALTER 0 SET STATISTICS 1
+reject@27	reject@27	engine	suite:column-number	ALTER TABLE a ALTER COLUMN 0 SET STATISTICS DEFAULT
+accept	accept	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+accept	accept	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+reject@27	reject@27	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 32768 SET STATISTICS 1
+reject@27	reject@27	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 65537 SET STATISTICS 1
+reject@27	reject@27	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 2147483647 SET STATISTICS 1
+reject@27	reject@27	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 0x8000 SET STATISTICS 1
+reject@27	reject@27	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 0 SET STATISTICS -1
+reject@44	reject@44	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 0 SET STATISTICS foo
+reject@27	reject@27	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 0 SET STATISTICS 1 garbage
+reject@60	reject@60	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1, ALTER COLUMN 0 SET STATISTICS 2
+reject@33	reject@33	engine	suite:column-number	ALTER INDEX a ALTER COLUMN 0 SET (n_distinct = 1)
+reject@39	reject@39	engine	suite:column-number	ALTER MATERIALIZED VIEW a ALTER COLUMN 0 SET STATISTICS 1
+reject@35	reject@35	engine	suite:column-number	ALTER FOREIGN TABLE a ALTER COLUMN 0 SET STATISTICS 1
+reject@26	reject@26	engine	suite:column-number	ALTER VIEW a ALTER COLUMN 0 SET STATISTICS 1
+reject@23	reject@23	engine	suite:set-with-oids	alter table atacc1 SET WITH OIDS
+reject@18	reject@18	engine	suite:set-with-oids	ALTER TABLE a SET WITH (fillfactor = 10)
+reject@18	reject@18	engine	suite:set-with-oids	ALTER TABLE a SET WITH
+reject@36	reject@36	engine	suite:set-with-oids	ALTER TABLE a SET WITHOUT OIDS, SET WITH OIDS
+reject@28	reject@28	engine	suite:set-with-oids	ALTER TABLE IF EXISTS a SET WITH OIDS
+reject@30	reject@30	engine	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITH OIDS
+reject@26	reject@26	engine	suite:set-with-oids	ALTER FOREIGN TABLE a SET WITH OIDS
+reject@18	reject@18	engine	suite:set-with-oids	ALTER INDEX a SET WITH OIDS
+reject@17	reject@17	engine	suite:set-with-oids	ALTER VIEW a SET WITH OIDS
+accept	accept	engine	suite:set-with-oids	ALTER TABLE a SET WITHOUT OIDS
+accept	accept	engine	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
+reject@28	reject@28	engine	suite:set-with-oids	CREATE TABLE a (a int) WITH OIDS
+reject@20	reject@20	engine	suite:set-with-oids	CREATE TABLE a WITH OIDS AS SELECT 1
+reject@78	reject@78	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int exists empty object on empty))
+accept	accept	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int exists empty object on error))
+reject@71	reject@71	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int exists error on empty error on error))
+reject@79	reject@79	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int exists path '$' true on empty))
+reject@84	reject@84	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int exists path '$' default 1 on empty))
+reject@76	reject@76	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int exists true on error true on error))
+reject@90	reject@90	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (NESTED '$' COLUMNS (a int exists null on empty)))
+reject@67	reject@67	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int format json exists))
+reject@67	reject@67	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int format json exists path '$'))
+reject@83	reject@83	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a jsonb format json encoding utf8 exists))
+accept	accept	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int format json error on empty error on error))
+accept	accept	engine	suite:json-table-exists	SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (a int true on empty))

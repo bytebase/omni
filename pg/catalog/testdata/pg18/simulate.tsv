@@ -1025,6 +1025,9 @@ ok:0654bfe5f6df	ok:0654bfe5f6df	engine	one_table@missing	ViewStmt/CREATE_OR_REPL
 42704	42704	engine	one_table@missing	type_function_name/unreserved_keyword!swap	DROP TYPE ABSENT
 42704	42704	engine	one_table@missing	type_function_name/type_func_name_keyword	DROP TYPE AUTHORIZATION
 42704	42704	engine	one_table@missing	type_function_name/type_func_name_keyword!swap	DROP TYPE BACKWARD
+42P01	42P01	engine	one_table@missing	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+42P01	42P01	engine	one_table@missing	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+42P01	42P01	engine	one_table@missing	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
 42809	42809	engine	one_table@table	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42809	42809	engine	one_table@table	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
 42883	42883	engine	one_table@table	stmt/AlterFunctionStmt	ALTER FUNCTION AUTHORIZATION STRICT
@@ -2050,6 +2053,9 @@ ok:89dfe8890ac5	ok:89dfe8890ac5	engine	one_table@table	ExecuteStmt/CREATE_OptTem
 42704	42704	engine	one_table@table	type_function_name/unreserved_keyword!swap	DROP TYPE ABSENT
 42704	42704	engine	one_table@table	type_function_name/type_func_name_keyword	DROP TYPE AUTHORIZATION
 42704	42704	engine	one_table@table	type_function_name/type_func_name_keyword!swap	DROP TYPE BACKWARD
+42809	42809	engine	one_table@table	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+42809	42809	engine	one_table@table	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+42809	42809	engine	one_table@table	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
 42809	42809	engine	one_table@column	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42809	42809	engine	one_table@column	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
 42883	42883	engine	one_table@column	stmt/AlterFunctionStmt	ALTER FUNCTION AUTHORIZATION STRICT
@@ -3075,6 +3081,9 @@ ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	ExecuteStmt/CREATE_OptTe
 42704	42704	engine	one_table@column	type_function_name/unreserved_keyword!swap	DROP TYPE ABSENT
 42704	42704	engine	one_table@column	type_function_name/type_func_name_keyword	DROP TYPE AUTHORIZATION
 42704	42704	engine	one_table@column	type_function_name/type_func_name_keyword!swap	DROP TYPE BACKWARD
+42809	42809	engine	one_table@column	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+42809	42809	engine	one_table@column	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+42809	42809	engine	one_table@column	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
 42809	42809	engine	objects@view	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42809	42809	engine	objects@view	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
 42883	42883	engine	objects@view	stmt/AlterFunctionStmt	ALTER FUNCTION AUTHORIZATION STRICT
@@ -4100,6 +4109,9 @@ ok:72efe5c155eb	ok:72efe5c155eb	engine	objects@view	ExecuteStmt/CREATE_OptTemp_T
 42704	42704	engine	objects@view	type_function_name/unreserved_keyword!swap	DROP TYPE ABSENT
 42704	42704	engine	objects@view	type_function_name/type_func_name_keyword	DROP TYPE AUTHORIZATION
 42704	42704	engine	objects@view	type_function_name/type_func_name_keyword!swap	DROP TYPE BACKWARD
+42809	42809	engine	objects@view	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+42809	42809	engine	objects@view	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+42809	42809	engine	objects@view	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
 42809	42809	engine	objects@matview	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42809	42809	engine	objects@matview	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
 42883	42883	engine	objects@matview	stmt/AlterFunctionStmt	ALTER FUNCTION AUTHORIZATION STRICT
@@ -5125,6 +5137,9 @@ ok:f3ae96d7e3cd	ok:f3ae96d7e3cd	engine	objects@matview	ExecuteStmt/CREATE_OptTem
 42704	42704	engine	objects@matview	type_function_name/unreserved_keyword!swap	DROP TYPE ABSENT
 42704	42704	engine	objects@matview	type_function_name/type_func_name_keyword	DROP TYPE AUTHORIZATION
 42704	42704	engine	objects@matview	type_function_name/type_func_name_keyword!swap	DROP TYPE BACKWARD
+42809	42809	engine	objects@matview	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+42809	42809	engine	objects@matview	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+42809	42809	engine	objects@matview	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
 42704	42704	engine	objects@sequence	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42704	42704	engine	objects@sequence	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
 42883	42883	engine	objects@sequence	stmt/AlterFunctionStmt	ALTER FUNCTION AUTHORIZATION STRICT
@@ -6150,6 +6165,9 @@ ok:f304186794cc	ok:f304186794cc	engine	objects@sequence	ExecuteStmt/CREATE_OptTe
 42704	42704	engine	objects@sequence	type_function_name/unreserved_keyword!swap	DROP TYPE ABSENT
 42704	42704	engine	objects@sequence	type_function_name/type_func_name_keyword	DROP TYPE AUTHORIZATION
 42704	42704	engine	objects@sequence	type_function_name/type_func_name_keyword!swap	DROP TYPE BACKWARD
+42809	42809	engine	objects@sequence	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+42809	42809	engine	objects@sequence	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+42809	42809	engine	objects@sequence	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
 42809	42809	engine	objects@partitioned	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42809	42809	engine	objects@partitioned	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
 42883	42883	engine	objects@partitioned	stmt/AlterFunctionStmt	ALTER FUNCTION AUTHORIZATION STRICT
@@ -7175,6 +7193,9 @@ ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	ExecuteStmt/CREATE_Op
 42704	42704	engine	objects@partitioned	type_function_name/unreserved_keyword!swap	DROP TYPE ABSENT
 42704	42704	engine	objects@partitioned	type_function_name/type_func_name_keyword	DROP TYPE AUTHORIZATION
 42704	42704	engine	objects@partitioned	type_function_name/type_func_name_keyword!swap	DROP TYPE BACKWARD
+42809	42809	engine	objects@partitioned	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+42809	42809	engine	objects@partitioned	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+42809	42809	engine	objects@partitioned	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
 42809	42809	engine	objects@fk	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42809	42809	engine	objects@fk	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
 42883	42883	engine	objects@fk	stmt/AlterFunctionStmt	ALTER FUNCTION AUTHORIZATION STRICT
@@ -8200,6 +8221,9 @@ ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	ExecuteStmt/CREATE_OptTemp_TAB
 42704	42704	engine	objects@fk	type_function_name/unreserved_keyword!swap	DROP TYPE ABSENT
 42704	42704	engine	objects@fk	type_function_name/type_func_name_keyword	DROP TYPE AUTHORIZATION
 42704	42704	engine	objects@fk	type_function_name/type_func_name_keyword!swap	DROP TYPE BACKWARD
+42809	42809	engine	objects@fk	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+42809	42809	engine	objects@fk	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+42809	42809	engine	objects@fk	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
 ok:37ac74952dfa	ok:37ac74952dfa	engine	objects@domain	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42809	42809	engine	objects@domain	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
 42883	42883	engine	objects@domain	stmt/AlterFunctionStmt	ALTER FUNCTION AUTHORIZATION STRICT
@@ -9225,6 +9249,9 @@ ok:8f7606b84e1b	ok:8f7606b84e1b	engine	objects@domain	Typename/SETOF_SimpleTypen
 42704	42704	engine	objects@domain	type_function_name/unreserved_keyword!swap	DROP TYPE ABSENT
 42704	42704	engine	objects@domain	type_function_name/type_func_name_keyword	DROP TYPE AUTHORIZATION
 42704	42704	engine	objects@domain	type_function_name/type_func_name_keyword!swap	DROP TYPE BACKWARD
+42P01	42P01	engine	objects@domain	suite:column-number	ALTER INDEX a ALTER COLUMN 1 SET STATISTICS 1
+42P01	42P01	engine	objects@domain	suite:column-number	ALTER INDEX a ALTER COLUMN 32767 SET STATISTICS 1
+42P01	42P01	engine	objects@domain	suite:set-with-oids	ALTER MATERIALIZED VIEW a SET WITHOUT OIDS
 0A000	0A000	engine	objects@domain	pg18/domain_named_notnull_noinherit	ALTER DOMAIN a ADD CONSTRAINT a_nn NOT NULL NO INHERIT
 0A000	0A000	engine	one_table@missing	pg18/domain_named_notnull_noinherit	ALTER DOMAIN a ADD CONSTRAINT a_nn NOT NULL NO INHERIT
 ok:3e84efaa6822	ok:3e84efaa6822	engine	one_table@missing	pg18/create_domain_named_notnull	CREATE DOMAIN d_nn AS int CONSTRAINT d_nn_c NOT NULL
