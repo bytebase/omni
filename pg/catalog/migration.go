@@ -2336,6 +2336,21 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					if toCon.Name == con.Name && toCon.ConParentID == 0 && toCon.Type != ConstraintTrigger && toCon.Type != ConstraintNotNull {
 						mainAddedCon[conKey] = true
 						mainExtra = append(mainExtra, buildAddConstraintOp(to, cSc, cRel.Name, toCon))
+						// A CHECK's drop takes the copies its descendants only
+						// inherit, and their comments; the add brings the
+						// copies back.
+						if con.Type == ConstraintCheck && !con.ConNoInherit {
+							for _, d := range inheritorRelations(from, cRel) {
+								dc := from.checkConstraintNamed(d, con.Name)
+								toD := to.GetRelation(d.Schema.Name, d.Name)
+								if dc == nil || dc.ConIsLocal || toD == nil {
+									continue
+								}
+								if tc := to.checkConstraintNamed(toD, con.Name); tc != nil {
+									appendCommentRestoreOp('c', tc.OID, 0, d.Schema.Name+"."+d.Name+"."+tc.Name)
+								}
+							}
+						}
 						if txt, ok := to.GetComment('c', toCon.OID, 0); ok && txt != "" {
 							desc := cSc + "." + cRel.Name + "." + toCon.Name
 							if csql := formatCommentSQL(to, 'c', desc, 0, txt); csql != "" && !mainComments[csql] {

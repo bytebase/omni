@@ -967,6 +967,13 @@ func descendantNotNullAddOps(from, to *Catalog, nnTracker *nnMigrationNameTracke
 			if nn == nil || !nn.ConIsLocal {
 				continue
 			}
+			if nnTracker != nil {
+				key := fmt.Sprintf("%d.%s", child.OID, colName)
+				if nnTracker.descendantAdded[key] {
+					continue
+				}
+				nnTracker.descendantAdded[key] = true
+			}
 			ops = append(ops, MigrationOp{
 				Type:          OpAddConstraint,
 				SchemaName:    child.Schema.Name,
@@ -1110,12 +1117,17 @@ func ancestorSettingNotNull(from *Catalog, diff *SchemaDiff, fromRel *Relation, 
 type nnMigrationNameTracker struct {
 	from   *Catalog
 	counts map[uint32]map[string]int
+	// descendantAdded holds the descendant columns, by table OID in from
+	// and name, whose not-null constraint descendantNotNullAddOps has added:
+	// a descendant of several parents that gain one is added once.
+	descendantAdded map[string]bool
 }
 
 func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigrationNameTracker {
 	t := &nnMigrationNameTracker{
-		from:   from,
-		counts: make(map[uint32]map[string]int),
+		from:            from,
+		counts:          make(map[uint32]map[string]int),
+		descendantAdded: make(map[string]bool),
 	}
 	if from == nil {
 		return t
