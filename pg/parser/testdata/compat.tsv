@@ -19239,3 +19239,81 @@ accept	accept	engine	suite:paren-fuzz	SELECT * FROM ((foo LEFT OUTER JOIN W ON T
 accept	accept	engine	suite:paren-fuzz	SELECT * FROM (SELECT a, b FROM U UNION TABLE V) AS sub
 accept	accept	engine	suite:paren-fuzz	SELECT * FROM T, LATERAL (VALUES (1, 2), (3, 4)) AS sub (c1)
 accept	accept	engine	suite:paren-fuzz	SELECT * FROM ((SELECT 1 UNION SELECT 2) UNION (SELECT 1)) AS alias
+reject@75	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1 + 2)
+reject@85	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES ('inserted ' || s.id)
+reject@77	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1.5 * 2, '1'::int, 3 IS NULL)
+reject@75	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (2 BETWEEN 1 AND 3, 'a' COLLATE "C", -1)
+accept	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (DEFAULT, s.a + 1)
+reject@81	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1, 2, 3 + 4)
+reject@93	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT (id, a) VALUES (s.id + 1, 3 - 1)
+reject@97	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT (id, c.x, arr[1 + 1]) VALUES (1 + 2, 3 + 4, 5 + 6)
+reject@102	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT (id) OVERRIDING USER VALUE VALUES (1 + 2)
+reject@99	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT OVERRIDING SYSTEM VALUE VALUES (1 + 2)
+reject@75	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1 + 2) WHEN MATCHED THEN DELETE
+reject@75	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1 + 2) RETURNING *
+reject@73	reject@73	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES ()
+reject@75	reject@76	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1 +)
+reject@75	reject@75	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1 2)
+reject@75	reject@79	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1 + 2,)
+reject@75	reject@79	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1 + 2), (3)
+reject@72	reject@72	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES 1 + 2
+reject@75	reject@78	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES (1 + 2
+reject@77	reject@79	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN NOT MATCHED THEN INSERT VALUES ('a' ||)
+accept	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET a = 1 + 2, b = 'x' || s.b
+accept	accept	engine	suite:merge-values	MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET (a, b) = (1 + 2, 3 * 4)
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) LIMIT 1
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) OFFSET 1
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) FETCH FIRST 1 ROW ONLY
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) ORDER BY 1
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) ORDER BY 1 LIMIT 1 OFFSET 0
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) UNION SELECT 2
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) UNION (SELECT 2)
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) UNION ALL (SELECT 2) ORDER BY 1
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) INTERSECT SELECT 2
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) EXCEPT SELECT 2
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) FOR UPDATE
+reject@32	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1 FROM s) FOR UPDATE OF s
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) FOR UPDATE LIMIT 1
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) LIMIT 1 FOR UPDATE
+reject@33	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1 LIMIT 1) OFFSET 2
+reject@27	accept	engine	suite:insert-paren-source	INSERT INTO t (VALUES (1)) LIMIT 1
+reject@27	accept	engine	suite:insert-paren-source	INSERT INTO t (VALUES (1)) UNION VALUES (2)
+reject@27	accept	engine	suite:insert-paren-source	INSERT INTO t ((SELECT 1)) LIMIT 1
+reject@27	accept	engine	suite:insert-paren-source	INSERT INTO t ((SELECT 1)) UNION SELECT 2
+reject@44	accept	engine	suite:insert-paren-source	INSERT INTO t ((SELECT 1) UNION (SELECT 2)) ORDER BY 1
+reject@24	accept	engine	suite:insert-paren-source	INSERT INTO t (TABLE s) LIMIT 1
+reject@53	accept	engine	suite:insert-paren-source	INSERT INTO t (WITH x AS (SELECT 1) SELECT * FROM x) LIMIT 1
+reject@30	accept	engine	suite:insert-paren-source	INSERT INTO t (id) (SELECT 1) LIMIT 1
+reject@30	accept	engine	suite:insert-paren-source	INSERT INTO t (id) (SELECT 1) UNION SELECT 2
+reject@32	accept	engine	suite:insert-paren-source	INSERT INTO t (id) (VALUES (1)) ORDER BY 1
+reject@32	accept	engine	suite:insert-paren-source	INSERT INTO t (id) ((SELECT 1)) LIMIT 1
+reject@52	accept	engine	suite:insert-paren-source	INSERT INTO t (id) OVERRIDING USER VALUE (SELECT 1) LIMIT 1
+reject@47	accept	engine	suite:insert-paren-source	INSERT INTO t OVERRIDING USER VALUE (SELECT 1) UNION SELECT 2
+reject@30	accept	engine	suite:insert-paren-source	INSERT INTO t AS x (SELECT 1) LIMIT 1
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) LIMIT 1 ON CONFLICT DO NOTHING
+reject@25	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) UNION SELECT 2 RETURNING *
+reject@53	accept	engine	suite:insert-paren-source	WITH w AS (SELECT 1) INSERT INTO t (SELECT * FROM w) LIMIT 1
+accept	accept	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1)
+accept	accept	engine	suite:insert-paren-source	INSERT INTO t ((SELECT 1))
+accept	accept	engine	suite:insert-paren-source	INSERT INTO t (id) (VALUES (1))
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) WITH TIES
+reject@36	reject@45	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1 ORDER BY 1) ORDER BY 1
+reject@33	reject@33	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1 LIMIT 1) LIMIT 2
+reject@25	reject@33	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) LIMIT 1 LIMIT 2
+reject@25	reject@36	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) ORDER BY 1 ORDER BY 1
+reject@25	reject@30	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) LIMIT
+reject@25	reject@30	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) UNION
+reject@25	reject@31	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) ORDER 1
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) (SELECT 2)
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) SELECT 2
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) WHERE true
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) FROM s
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) GROUP BY 1
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) AS x
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) x
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) DEFAULT VALUES
+reject@25	reject@25	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) VALUES (1)
+reject@25	reject@28	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) FOR
+reject@30	reject@30	engine	suite:insert-paren-source	INSERT INTO t (id) (SELECT 1) WHERE true
+reject@30	reject@30	engine	suite:insert-paren-source	INSERT INTO t (id) (SELECT 1) (SELECT 2)
+reject@25	reject@48	engine	suite:insert-paren-source	INSERT INTO t (SELECT 1) UNION SELECT 2 LIMIT 1 LIMIT 2
