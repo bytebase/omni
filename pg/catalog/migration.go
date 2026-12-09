@@ -2756,8 +2756,11 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				// it sets on its own copy is set again after. One that declares
 				// the column too keeps it through the parent's DROP, so where
 				// it is rebuilt as well, it is dropped after the parent's and
-				// added before it, and the parent's ADD COLUMN merges with it.
-				var childDrops, childAdds, childRestores []MigrationOp
+				// added before it, the deepest first, and each ADD COLUMN above
+				// merges with it.
+				var childDrops []MigrationOp
+				var childAdds [][]MigrationOp
+				var restores []inheritedColumnRestore
 				if rebuildGeneration {
 					// Each descendant with the parent, in to, whose ADD COLUMN
 					// gives it the column.
@@ -2802,7 +2805,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 						}
 						childTable := formatRelationName(child.Schema.Name, child.Name, child)
 						if !childCol.IsLocal {
-							childRestores = append(childRestores, inheritedColumnRestoreOps(to, toChild, toChildCol, item.parent, item.parentColumn)...)
+							restores = append(restores, inheritedColumnRestore{toChild, toChildCol, item.parent, item.parentColumn})
 							continue
 						}
 						rebuiltGenColPrefix[fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s", childTable, quoteIdentifier(childCol.Name))] = true
@@ -2828,7 +2831,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 							addOps[i].ObjOID = toRel.OID
 							addOps[i].Priority = PriorityColumn
 						}
-						childAdds = append(childAdds, addOps...)
+						childAdds = append(childAdds, addOps)
 					}
 				}
 				colRef := fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s", tableName, quoteIdentifier(fromCol.Name))
@@ -2848,16 +2851,56 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					generatedDrop: fromCol.Generated != 0,
 				})
 				preExtra = append(preExtra, childDrops...)
-				addOps := columnAddOps(from, to, tableName, scName, fromRel.Name, ColumnDiffEntry{Action: DiffAdd, Name: toCol.Name, To: toCol})
+				// A descendant's not-null constraint of its own under another
+				// name than the parent's cannot be made from the copy the
+				// parent's ADD COLUMN gives it, which cannot be renamed
+				// (42P16), so the parent's is added after the descendants'.
+				addedCol := toCol
+				rootNotNull := deferredRootNotNull(to, toRel, toCol, restores)
+				if rootNotNull != nil {
+					withoutNotNull := *toCol
+					withoutNotNull.NotNull = false
+					addedCol = &withoutNotNull
+				}
+				addOps := columnAddOps(from, to, tableName, scName, fromRel.Name, ColumnDiffEntry{Action: DiffAdd, Name: toCol.Name, To: addedCol})
 				for i := range addOps {
 					addOps[i].Phase = PhaseMain
 					addOps[i].ObjType = 'r'
 					addOps[i].ObjOID = toRel.OID
 					addOps[i].Priority = PriorityColumn
 				}
-				mainExtra = append(mainExtra, childAdds...)
+				for i := len(childAdds) - 1; i >= 0; i-- {
+					mainExtra = append(mainExtra, childAdds[i]...)
+				}
 				mainExtra = append(mainExtra, addOps...)
-				mainExtra = append(mainExtra, childRestores...)
+				var notNullRestores []MigrationOp
+				for _, r := range restores {
+					other, notNull := inheritedColumnRestoreOps(to, r, rootNotNull == nil)
+					mainExtra = append(mainExtra, other...)
+					notNullRestores = append(notNullRestores, notNull...)
+				}
+				if rootNotNull == nil {
+					mainExtra = append(mainExtra, notNullRestores...)
+					continue
+				}
+				// The deepest first, each merging with those below it, and the
+				// parent's last, all with the parent's ADD COLUMN.
+				for i := len(notNullRestores) - 1; i >= 0; i-- {
+					op := notNullRestores[i]
+					op.ObjType, op.ObjOID = 'r', toRel.OID
+					mainExtra = append(mainExtra, op)
+				}
+				mainExtra = append(mainExtra, MigrationOp{
+					Type:          OpAddConstraint,
+					SchemaName:    scName,
+					ObjectName:    fromRel.Name,
+					SQL:           notNullAddConstraintSQL("ALTER TABLE", tableName, rootNotNull, toCol.Name),
+					Transactional: true,
+					Phase:         PhaseMain,
+					ObjType:       'r',
+					ObjOID:        toRel.OID,
+					Priority:      PriorityColumn,
+				})
 				continue
 			}
 

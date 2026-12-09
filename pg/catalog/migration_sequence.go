@@ -201,14 +201,13 @@ func ownerDropped(from, to *Catalog, seq *Sequence) bool {
 		return true
 	}
 	name := resolveAttNum(rel, seq.OwnerAttNum)
-	toIdx, kept := toRel.colByName[name]
-	if !kept {
+	if _, kept := toRel.colByName[name]; !kept {
 		return true
 	}
-	// A column rebuilt for its generation is dropped too, and takes the
-	// sequence with it.
+	// A column rebuilt for its generation, or for the columns it reads, is
+	// dropped too, and takes the sequence with it.
 	fromIdx, ok := rel.colByName[name]
-	return ok && rel.Columns[fromIdx].InhCount == 0 && generatedColumnRebuilt(rel.Columns[fromIdx], toRel.Columns[toIdx])
+	return ok && rel.Columns[fromIdx].InhCount == 0 && generatedRebuild(from, to, rel, toRel, rel.Columns[fromIdx])
 }
 
 // preSequenceObjType is the ObjType of a sequence op among the drops: 's',

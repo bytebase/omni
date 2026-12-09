@@ -148,6 +148,12 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					})
 				}
 				modOps := columnModifyOpsForStmtWithDiff(from, to, diff, nnTracker, "ALTER TABLE", tableName, rel.SchemaName, rel.Name, col, nil)
+				// A STORED column that becomes plain keeps its values through
+				// DROP EXPRESSION, which goes among the drops when a column it
+				// reads is retyped, dropped or rebuilt: PostgreSQL refuses those
+				// while it reads it.
+				earlyDropExpression := col.From.Generated == 's' && col.To.Generated == 0 && rel.From != nil && rel.To != nil &&
+					generatedReadsChanged(from, to, rel.From, rel.To, col.From)
 				for i := range modOps {
 					modOps[i].Phase = PhaseMain
 					if modOps[i].ObjOID == 0 {
@@ -155,6 +161,9 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						modOps[i].ObjOID = relOID
 					}
 					modOps[i].Priority = PriorityColumn
+					if earlyDropExpression && strings.HasSuffix(modOps[i].SQL, " DROP EXPRESSION") {
+						modOps[i].Phase, modOps[i].ObjOID, modOps[i].generatedDrop = PhasePre, rel.From.OID, true
+					}
 				}
 				// A constraint's change goes before the column's own: ADD
 				// IDENTITY refuses a NOT VALID one, which VALIDATE CONSTRAINT
@@ -281,58 +290,72 @@ func generatedColumnRebuilt(from, to *Column) bool {
 }
 
 // generatedRebuilds returns, by table OID in from, the generated columns the
-// migration drops and adds again: those generatedColumnRebuilt names, and
-// those that read a column the migration retypes, drops or rebuilds.
-// PostgreSQL refuses ALTER COLUMN TYPE on a column a generated column reads
-// (0A000) and DROP COLUMN of one (2BP01); SET EXPRESSION cannot first stop the
-// reading where the new expression reads a column the migration adds. A
-// column a table inherits is listed too, though its parent's DROP and ADD
-// COLUMN rebuild it.
-//
-// pg: src/backend/commands/tablecmds.c — RememberAllDependentForRebuilding
+// migration drops and adds again (generatedRebuild). A column a table
+// inherits is listed too, though its parent's DROP and ADD COLUMN rebuild it.
 func generatedRebuilds(from, to *Catalog, diff *SchemaDiff) map[uint32]map[string]bool {
 	out := make(map[uint32]map[string]bool)
-	mark := func(rel *Relation, name string) {
-		if out[rel.OID] == nil {
-			out[rel.OID] = make(map[string]bool)
-		}
-		out[rel.OID][name] = true
-	}
 	for _, rel := range slices.Concat(diff.Relations, diff.ForeignTables) {
 		if rel.Action != DiffModify || rel.From == nil || rel.To == nil {
 			continue
 		}
-		changed := make(map[int16]bool)
-		for _, col := range rel.Columns {
-			switch {
-			case col.Action == DiffDrop && col.From != nil:
-				changed[col.From.AttNum] = true
-			case col.Action != DiffModify || col.From == nil || col.To == nil:
-			case generatedColumnRebuilt(col.From, col.To):
-				changed[col.From.AttNum] = true
-				mark(rel.From, col.From.Name)
-			case from.FormatType(col.From.TypeOID, col.From.TypeMod) != to.FormatType(col.To.TypeOID, col.To.TypeMod) ||
-				columnCollationKey(from, col.From) != columnCollationKey(to, col.To):
-				changed[col.From.AttNum] = true
-			}
-		}
-		if len(changed) == 0 {
-			continue
-		}
-		for _, g := range rel.From.Columns {
-			if g.Generated == 0 || !relationHasColumn(rel.To, g.Name) {
-				continue
-			}
-			for _, d := range from.deps {
-				if d.ObjType == 'r' && d.ObjOID == rel.From.OID && d.ObjSubID == int32(g.AttNum) &&
-					d.RefType == 'r' && d.RefOID == rel.From.OID && changed[int16(d.RefSubID)] {
-					mark(rel.From, g.Name)
-					break
+		for _, col := range rel.From.Columns {
+			if generatedRebuild(from, to, rel.From, rel.To, col) {
+				if out[rel.From.OID] == nil {
+					out[rel.From.OID] = make(map[string]bool)
 				}
+				out[rel.From.OID][col.Name] = true
 			}
 		}
 	}
 	return out
+}
+
+// generatedRebuild reports whether the migration drops col, a column of
+// fromRel that toRel keeps, and adds it again: generatedColumnRebuilt says so,
+// or it is generated and reads a column the migration retypes, drops or
+// rebuilds. PostgreSQL refuses ALTER COLUMN TYPE on a column a generated
+// column reads (0A000) and DROP COLUMN of one (2BP01), and SET EXPRESSION
+// cannot first stop the reading where the new expression reads a column the
+// migration adds. A STORED column that becomes plain keeps its values
+// through DROP EXPRESSION instead, which runs before (generatedReadsChanged).
+//
+// pg: src/backend/commands/tablecmds.c — RememberAllDependentForRebuilding
+func generatedRebuild(from, to *Catalog, fromRel, toRel *Relation, col *Column) bool {
+	idx, ok := toRel.colByName[col.Name]
+	if !ok {
+		return false
+	}
+	toCol := toRel.Columns[idx]
+	if generatedColumnRebuilt(col, toCol) {
+		return true
+	}
+	return col.Generated != 0 && toCol.Generated != 0 && generatedReadsChanged(from, to, fromRel, toRel, col)
+}
+
+// generatedReadsChanged reports whether col, a generated column of fromRel,
+// reads a column the migration retypes, gives another collation, drops, or
+// rebuilds for its generation.
+func generatedReadsChanged(from, to *Catalog, fromRel, toRel *Relation, col *Column) bool {
+	for _, d := range from.deps {
+		if d.ObjType != 'r' || d.ObjOID != fromRel.OID || d.ObjSubID != int32(col.AttNum) || d.RefType != 'r' || d.RefOID != fromRel.OID || d.RefSubID <= 0 {
+			continue
+		}
+		fi, ok := fromRel.colByName[resolveAttNum(fromRel, int16(d.RefSubID))]
+		if !ok {
+			continue
+		}
+		read := fromRel.Columns[fi]
+		idx, ok := toRel.colByName[read.Name]
+		if !ok {
+			return true
+		}
+		now := toRel.Columns[idx]
+		if generatedColumnRebuilt(read, now) || from.FormatType(read.TypeOID, read.TypeMod) != to.FormatType(now.TypeOID, now.TypeMod) ||
+			columnCollationKey(from, read) != columnCollationKey(to, now) {
+			return true
+		}
+	}
+	return false
 }
 
 // virtualExpressionChanges reports whether a VIRTUAL column of the table takes

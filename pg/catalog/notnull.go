@@ -604,10 +604,15 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 		}
 		// A descendant's identity column needs its NOT NULL, which the
 		// drop takes from it, so its DROP IDENTITY goes first.
+		// A descendant several of the group reach drops it once.
 		var ops []MigrationOp
+		identityDropped := make(map[uint32]bool)
 		for _, m := range group {
 			for _, d := range identityDroppedBelow(from, to, m, col.To.Name) {
-				ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s DROP IDENTITY", migrationTableName(d), quoteIdentifier(col.To.Name))))
+				if !identityDropped[d.OID] {
+					identityDropped[d.OID] = true
+					ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s DROP IDENTITY", migrationTableName(d), quoteIdentifier(col.To.Name))))
+				}
 			}
 		}
 		if len(group) > 1 {

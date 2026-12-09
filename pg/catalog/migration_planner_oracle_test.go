@@ -38,6 +38,13 @@ var migrationPlannerCases = []struct {
 	{"rebuilt_read_stops_reading", "CREATE TABLE t (a int, b int, c int GENERATED ALWAYS AS (b + 1) STORED)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED, c int GENERATED ALWAYS AS (a + 2) STORED)", true},
 	{"rebuilt_read_stops_reading_virtual", "CREATE TABLE t (a int, b int, c int GENERATED ALWAYS AS (b + 1) VIRTUAL)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL, c int GENERATED ALWAYS AS (a + 2) VIRTUAL)", false},
 	{"rebuilt_read_reads_new_column", "CREATE TABLE t (a int, b int, c int GENERATED ALWAYS AS (b + 1) STORED)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED, c int GENERATED ALWAYS AS (d + 2) STORED, d int)", true},
+	{"retype_read_sequence_owner", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE SEQUENCE s OWNED BY t.b", "CREATE TABLE t (a bigint, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE SEQUENCE s OWNED BY t.b", true},
+	{"rebuilt_three_levels_declared", "CREATE TABLE p (a int, b int); CREATE TABLE c (b int) INHERITS (p); CREATE TABLE gc (b int) INHERITS (c)",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c (b int GENERATED ALWAYS AS (a + 1) STORED) INHERITS (p); CREATE TABLE gc (b int GENERATED ALWAYS AS (a + 1) STORED) INHERITS (c)", true},
+	// A STORED column that becomes plain keeps its values through DROP
+	// EXPRESSION, before what it reads changes (migrationPlannerData).
+	{"stored_to_plain_retype_read", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); INSERT INTO t (a) VALUES (1)", "CREATE TABLE t (a bigint, b int); INSERT INTO t VALUES (1, 2)", true},
+	{"stored_to_plain_drop_read", "CREATE TABLE t (a int, c int, b int GENERATED ALWAYS AS (a + 1) STORED); INSERT INTO t (a, c) VALUES (1, 5)", "CREATE TABLE t (c int, b int); INSERT INTO t VALUES (5, 2)", true},
 	// A SERIAL column rebuilt as generated drops its sequence with it; one
 	// the target keeps under the name is released first.
 	{"serial_to_generated_keeps_sequence", "CREATE TABLE t (a int, b serial)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE SEQUENCE t_b_seq", true},
@@ -52,6 +59,12 @@ var migrationPlannerCases = []struct {
 	{"child_not_null_parent_too",
 		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED NOT NULL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL",
 		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL NOT NULL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL", false},
+	{"child_not_null_other_name",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ADD CONSTRAINT cn NOT NULL b; ALTER TABLE p ADD CONSTRAINT pn NOT NULL b; COMMENT ON CONSTRAINT cn ON c IS 'k'",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ADD CONSTRAINT cn NOT NULL b; ALTER TABLE p ADD CONSTRAINT pn NOT NULL b; COMMENT ON CONSTRAINT cn ON c IS 'k'", false},
+	{"grandchild_not_null_other_names",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p); CREATE TABLE gc () INHERITS (c); ALTER TABLE gc ADD CONSTRAINT gn NOT NULL b; ALTER TABLE c ADD CONSTRAINT cn NOT NULL b; ALTER TABLE p ADD CONSTRAINT pn NOT NULL b",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE c () INHERITS (p); CREATE TABLE gc () INHERITS (c); ALTER TABLE gc ADD CONSTRAINT gn NOT NULL b; ALTER TABLE c ADD CONSTRAINT cn NOT NULL b; ALTER TABLE p ADD CONSTRAINT pn NOT NULL b", false},
 	{"child_storage",
 		"CREATE TABLE p (a int, b text GENERATED ALWAYS AS (a::text) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET STORAGE EXTERNAL",
 		"CREATE TABLE p (a int, b text GENERATED ALWAYS AS (a::text) VIRTUAL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET STORAGE EXTERNAL", false},
@@ -150,6 +163,8 @@ var migrationPlannerCases = []struct {
 	// IDENTITY goes before its parent drops the constraint.
 	{"child_identity_not_valid", "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER a ADD GENERATED ALWAYS AS IDENTITY",
 		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"two_parents_child_identity_not_valid", "CREATE TABLE p1 (a int CONSTRAINT nn NOT NULL); CREATE TABLE p2 (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p1, p2); ALTER TABLE ch ALTER a ADD GENERATED ALWAYS AS IDENTITY",
+		"CREATE TABLE p1 (a int); CREATE TABLE p2 (a int); CREATE TABLE ch () INHERITS (p1, p2); ALTER TABLE p1 ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE p2 ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
 	{"grandchild_identity_not_valid", "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ALTER a ADD GENERATED ALWAYS AS IDENTITY",
 		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
 	{"child_identity_not_valid_own", "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER a ADD GENERATED ALWAYS AS IDENTITY",
@@ -184,6 +199,13 @@ var migrationPlannerCases = []struct {
 		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t",
 		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 2)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t", false},
 	{"rename_not_null", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL)", false},
+}
+
+// migrationPlannerData are the queries whose rows a case's migration keeps:
+// they read the same after the migration as in its to schema.
+var migrationPlannerData = map[string]string{
+	"stored_to_plain_retype_read": "SELECT a, b FROM t",
+	"stored_to_plain_drop_read":   "SELECT c, b FROM t",
 }
 
 // foreignServer is the wrapper and server the foreign table cases use.
@@ -232,7 +254,7 @@ func testMigrationPlanner(t *testing.T, role string, version Version) {
 			if err := o.run(t, tc.to); err != nil {
 				t.Fatal(err)
 			}
-			want := migrationPlannerState(t, o)
+			want := append(migrationPlannerState(t, o), migrationPlannerRows(t, o, migrationPlannerData[tc.name])...)
 			from, err := LoadSQLWithVersion(tc.from, version)
 			if err != nil {
 				t.Fatal(err)
@@ -256,7 +278,7 @@ func testMigrationPlanner(t *testing.T, role string, version Version) {
 			}
 			var got []string
 			if outcome == "ok" {
-				if got = migrationPlannerState(t, o); !slices.Equal(got, want) {
+				if got = append(migrationPlannerState(t, o), migrationPlannerRows(t, o, migrationPlannerData[tc.name])...); !slices.Equal(got, want) {
 					outcome = "differs"
 				}
 			}
@@ -285,6 +307,32 @@ func testMigrationPlanner(t *testing.T, role string, version Version) {
 			}
 		})
 	}
+}
+
+// migrationPlannerRows reads the rows query returns, each a line, or none
+// for no query.
+func migrationPlannerRows(t *testing.T, o *generatedOracle, query string) []string {
+	t.Helper()
+	if query == "" {
+		return nil
+	}
+	rows, err := o.conn.QueryContext(o.ctx, "SELECT row_to_json(q)::text FROM ("+query+") q")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var line string
+		if err := rows.Scan(&line); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, "row "+line)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
 
 // migrationPlannerState reads schema public as the migrations change it,

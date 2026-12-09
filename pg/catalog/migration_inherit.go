@@ -289,53 +289,52 @@ func inheritedColumnOverride(c *Catalog, schemaName string, rel *Relation, col *
 	return ops
 }
 
+// inheritedColumnRestore is a table that only inherits a column its
+// parent's DROP and ADD COLUMN rebuild, with that parent and its column, in
+// to.
+type inheritedColumnRestore struct {
+	rel          *Relation
+	col          *Column
+	parent       *Relation
+	parentColumn *Column
+}
+
+// deferredRootNotNull returns the not-null constraint a rebuilt column's ADD
+// COLUMN would give its descendants when one of them holds a constraint of
+// its own on the column under another name: the copy cannot be renamed
+// (42P16) and a second constraint is refused (55000), so the parent's is
+// added after the descendants' (PostgreSQL 18). It returns nil otherwise.
+func deferredRootNotNull(to *Catalog, rel *Relation, col *Column, restores []inheritedColumnRestore) *Constraint {
+	if to.Version() < PG18 || !col.NotNull {
+		return nil
+	}
+	root := to.findNotNullConstraint(rel, col.AttNum)
+	if root == nil || root.ConNoInherit {
+		return nil
+	}
+	for _, r := range restores {
+		if nn := to.findNotNullConstraint(r.rel, r.col.AttNum); nn != nil && nn.ConIsLocal && nn.Name != root.Name {
+			return root
+		}
+	}
+	return nil
+}
+
 // inheritedColumnRestoreOps sets again what a table sets on a column it only
 // inherits, once its parent's ADD COLUMN has given the column back as the
-// parent has it: its own generation expression, NOT NULL, storage and
-// compression. Each runs on the table alone where PostgreSQL takes ONLY; a
-// not-null constraint reaches its children, which inherit it from the table
-// in the target too. In PostgreSQL 18, SET NOT NULL makes an inherited
-// constraint the table's own, and ADD CONSTRAINT adds one under the target's
-// name.
-func inheritedColumnRestoreOps(to *Catalog, rel *Relation, col *Column, parent *Relation, parentCol *Column) []MigrationOp {
+// parent has it: its own generation expression, storage and compression, and
+// apart from them its NOT NULL. Each runs on the table alone where
+// PostgreSQL takes ONLY; a not-null constraint reaches its children, which
+// inherit it from the table in the target too. In PostgreSQL 18, SET NOT NULL
+// makes the copy the parent gives the table its own, and ADD CONSTRAINT adds
+// one under the target's name where parentGives is false: the parent gives
+// none, or gives it only after (deferredRootNotNull).
+func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGives bool) (other, notNull []MigrationOp) {
+	rel, col, parent, parentCol := r.rel, r.col, r.parent, r.parentColumn
 	tableName := migrationTableName(rel)
 	colRef := fmt.Sprintf("ALTER TABLE ONLY %s ALTER COLUMN %s", tableName, quoteIdentifier(col.Name))
-	var sqls []string
-	if col.Generated != 0 && col.GenerationExpr != parentCol.GenerationExpr {
-		sqls = append(sqls, fmt.Sprintf("%s SET EXPRESSION AS (%s)", colRef, col.GenerationExpr))
-	}
-	if col.NotNull {
-		given := parentCol.NotNull
-		if to.Version() >= PG18 {
-			pnn := to.findNotNullConstraint(parent, parentCol.AttNum)
-			given = pnn != nil && !pnn.ConNoInherit
-			switch nn := to.findNotNullConstraint(rel, col.AttNum); {
-			case nn == nil || !nn.ConIsLocal:
-			case given:
-				sqls = append(sqls, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name)))
-			default:
-				sqls = append(sqls, notNullAddConstraintSQL("ALTER TABLE", tableName, nn, col.Name))
-			}
-		} else if !given {
-			sqls = append(sqls, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name)))
-		}
-	}
-	if storage := columnExplicitStorage(to, col); storage != columnExplicitStorage(to, parentCol) {
-		if storage == "" {
-			storage = "DEFAULT"
-		}
-		sqls = append(sqls, fmt.Sprintf("%s SET STORAGE %s", colRef, storage))
-	}
-	if col.Compression != parentCol.Compression {
-		compression := columnExplicitCompression(col)
-		if compression == "" {
-			compression = "DEFAULT"
-		}
-		sqls = append(sqls, fmt.Sprintf("%s SET COMPRESSION %s", colRef, compression))
-	}
-	ops := make([]MigrationOp, 0, len(sqls))
-	for _, sql := range sqls {
-		ops = append(ops, MigrationOp{
+	op := func(sql string) MigrationOp {
+		return MigrationOp{
 			Type:          OpAlterColumn,
 			SchemaName:    rel.Schema.Name,
 			ObjectName:    rel.Name,
@@ -345,7 +344,38 @@ func inheritedColumnRestoreOps(to *Catalog, rel *Relation, col *Column, parent *
 			ObjType:       'r',
 			ObjOID:        rel.OID,
 			Priority:      PriorityColumn,
-		})
+		}
 	}
-	return ops
+	if col.Generated != 0 && col.GenerationExpr != parentCol.GenerationExpr {
+		other = append(other, op(fmt.Sprintf("%s SET EXPRESSION AS (%s)", colRef, col.GenerationExpr)))
+	}
+	if col.NotNull {
+		if to.Version() >= PG18 {
+			pnn := to.findNotNullConstraint(parent, parentCol.AttNum)
+			given := parentGives && pnn != nil && !pnn.ConNoInherit
+			switch nn := to.findNotNullConstraint(rel, col.AttNum); {
+			case nn == nil || !nn.ConIsLocal:
+			case given:
+				notNull = append(notNull, op(fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name))))
+			default:
+				notNull = append(notNull, op(notNullAddConstraintSQL("ALTER TABLE", tableName, nn, col.Name)))
+			}
+		} else if !parentCol.NotNull {
+			notNull = append(notNull, op(fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name))))
+		}
+	}
+	if storage := columnExplicitStorage(to, col); storage != columnExplicitStorage(to, parentCol) {
+		if storage == "" {
+			storage = "DEFAULT"
+		}
+		other = append(other, op(fmt.Sprintf("%s SET STORAGE %s", colRef, storage)))
+	}
+	if col.Compression != parentCol.Compression {
+		compression := columnExplicitCompression(col)
+		if compression == "" {
+			compression = "DEFAULT"
+		}
+		other = append(other, op(fmt.Sprintf("%s SET COMPRESSION %s", colRef, compression)))
+	}
+	return other, notNull
 }
