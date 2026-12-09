@@ -1,4 +1,8 @@
-// Code generated from goyacc parser constants. DO NOT EDIT.
+// The token constants, copied from pg/parser's when this fork began (first
+// written there from goyacc's output for PostgreSQL's gram.y) and edited by
+// hand since; QUALIFY is the one constant added for Redshift. No generator
+// writes this file. A keyword's constant is the one its entry in keywords.go
+// names.
 
 package parser
 
