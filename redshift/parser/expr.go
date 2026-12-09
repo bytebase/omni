@@ -120,6 +120,9 @@ func (p *Parser) aExprInfixPrec() int {
 		return precCollate
 	case TYPECAST:
 		return precTypecast
+	case '[', '.':
+		// SUPER navigation after any operand (parseRedshiftNavigation).
+		return precTypecast
 	default:
 		return precNone
 	}
@@ -488,6 +491,10 @@ func (p *Parser) parseAExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 			return nil, err
 		}
 		return &nodes.TypeCast{Arg: left, TypeName: tn, Loc: nodes.NoLoc()}, nil
+
+	// --- SUPER navigation ---
+	case '[', '.':
+		return p.parseRedshiftNavigation(left)
 	}
 
 	return left, nil
@@ -505,6 +512,62 @@ func mathOpName(tok int) string {
 		return "<>"
 	}
 	return string(rune(tok))
+}
+
+// parseRedshiftNavigation reads the SUPER navigation that follows left, an
+// operand that is not a column reference, PARAM or parenthesized expression
+// (those read their own indirection): subscripts and fields in any order,
+// as in json_parse('{"a":[1]}').a[0]. Redshift navigates with PartiQL's
+// bracket and dot notation "anywhere in a query where there are normally
+// column references" (https://docs.aws.amazon.com/redshift/latest/dg/query-super.html),
+// and its docs show no form refused, so a function result, a constant, a
+// CASE or a cast takes it too; PostgreSQL's grammar takes it after none of
+// them. After a '*' (t.*[1]) it takes subscripts only, as it did before a
+// field could follow an operand: t.*.b stays the syntax error at the '.'
+// that PostgreSQL reports too.
+func (p *Parser) parseRedshiftNavigation(left nodes.Node) (nodes.Node, error) {
+	afterStar := endsInStar(left)
+	var items []nodes.Node
+	for p.cur.Type == '[' || p.cur.Type == '.' {
+		if p.cur.Type == '[' {
+			el, err := p.parseIndirectionEl()
+			if err != nil {
+				return nil, err
+			}
+			items = append(items, el)
+			continue
+		}
+		if afterStar {
+			return nil, p.syntaxErrorAtCur()
+		}
+		p.advance() // '.'
+		attr, err := p.parseAttrName()
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, &nodes.String{Str: attr})
+	}
+	return &nodes.A_Indirection{
+		Arg:         left,
+		Indirection: &nodes.List{Items: items},
+		Loc:         nodes.Loc{Start: nodes.NodeLoc(left).Start, End: p.prev.End},
+	}, nil
+}
+
+// endsInStar reports whether n, a columnref, ends in '*': t.* or a[1].*.
+func endsInStar(n nodes.Node) bool {
+	var items *nodes.List
+	switch v := n.(type) {
+	case *nodes.ColumnRef:
+		items = v.Fields
+	case *nodes.A_Indirection:
+		items = v.Indirection
+	}
+	if items == nil || len(items.Items) == 0 {
+		return false
+	}
+	_, star := items.Items[len(items.Items)-1].(*nodes.A_Star)
+	return star
 }
 
 // parseIsPostfix handles IS ... postfix expressions on left.
@@ -1629,9 +1692,6 @@ func (p *Parser) parseCExprInner() (nodes.Node, error) {
 			return nil, err
 		}
 		if indir != nil && len(indir.Items) > 0 {
-			if err := p.checkIndirection(indir.Items); err != nil {
-				return nil, err
-			}
 			return &nodes.A_Indirection{Arg: ref, Indirection: indir, Loc: nodes.Loc{Start: indirStart, End: p.prev.End}}, nil
 		}
 		return ref, nil
@@ -1854,9 +1914,6 @@ func (p *Parser) parseParenExprOrRow() (nodes.Node, error) {
 				return nil, err
 			}
 			if indir != nil && len(indir.Items) > 0 {
-				if err := p.checkIndirection(indir.Items); err != nil {
-					return nil, err
-				}
 				sub := &nodes.SubLink{
 					SubLinkType: int(nodes.EXPR_SUBLINK),
 					Subselect:   subquery,
@@ -1915,9 +1972,6 @@ func (p *Parser) parseParenExprOrRow() (nodes.Node, error) {
 		return nil, err
 	}
 	if indir != nil && len(indir.Items) > 0 {
-		if err := p.checkIndirection(indir.Items); err != nil {
-			return nil, err
-		}
 		return &nodes.A_Indirection{Arg: first, Indirection: indir, Loc: nodes.Loc{Start: indirStart, End: p.prev.End}}, nil
 	}
 	return first, nil
@@ -2863,16 +2917,21 @@ func (p *Parser) parseColumnRefOrFuncCall() (nodes.Node, error) {
 			p.addRuleCandidate("columnref")
 		}
 		if p.cur.Type == '*' {
+			// '*' ends the columnref, as it did before navigation could
+			// follow any operand: t.*[1] is navigation on t.*.
 			starLoc := p.pos()
 			p.advance()
 			fields = append(fields, &nodes.A_Star{Loc: nodes.Loc{Start: starLoc, End: p.prev.End}})
-		} else {
-			attr, err := p.parseAttrName()
-			if err != nil {
-				return nil, err
+			if !subscripted {
+				fieldsEnd = p.prev.End
 			}
-			fields = append(fields, &nodes.String{Str: attr})
+			break
 		}
+		attr, err := p.parseAttrName()
+		if err != nil {
+			return nil, err
+		}
+		fields = append(fields, &nodes.String{Str: attr})
 		if !subscripted {
 			fieldsEnd = p.prev.End
 		}

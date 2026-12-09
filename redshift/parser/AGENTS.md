@@ -54,3 +54,13 @@ is the docs' `NUMBER`, which `testdata/tokens.tsv` samples as an integer:
 where it sits: `Parser.inConnectBy` is true only while the clause's condition
 is parsed, and `parseAExprAtom` reads `PRIOR` as
 `A_Expr{AEXPR_OP, "prior"}` there and as a column name everywhere else.
+
+SUPER navigation follows any operand. A column reference, `PARAM`, a
+parenthesized expression and a sub-SELECT read their own indirection as in
+the parent (`gram.y`'s `columnref: ColId indirection`), and `parseAExprInfix`
+applies `parseRedshiftNavigation` to every other operand, a function result
+or a constant included: `json_parse(s)[0].a`. PostgreSQL's grammar refuses
+those, and `pg/parser` follows it. AWS places navigation "anywhere in a query
+where there are normally column references" and documents no form refused,
+so this package keeps them. A column reference ends at its `*`, and the
+navigation after it takes subscripts only (`t.*[1]`, not `t.*.b`).

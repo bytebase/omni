@@ -125,30 +125,23 @@ func TestColumnRefIndirectionLoc(t *testing.T) {
 	}
 }
 
-// TestIndirectionErrors: what gram.y's grammar actions refuse in an
-// indirection, with their messages. makeColumnRef and check_indirection
-// refuse a '*' anywhere but last, and check_func_name a func_name holding a
-// subscript or '*'; parser_yyerror reports the token after the indirection.
-// A subscript is part of a columnref, PARAM, '(' a_expr ')' or sub-SELECT
-// c_expr and of nothing else. compat.tsv's suite:indirection holds the
-// positions; this pins the messages.
+// TestIndirectionErrors: what Redshift's parser refuses in an indirection,
+// with the message. check_func_name refuses a func_name holding a subscript
+// or '*', at the '(' or the string constant after it; a field after a '*'
+// is refused at its '.' (parseRedshiftNavigation).
 func TestIndirectionErrors(t *testing.T) {
 	tests := []struct {
 		sql  string
 		want string
 	}{
-		{"SELECT a.*.b FROM t", `improper use of "*" at or near "FROM"`},
-		{"SELECT a[1].*.b FROM t", `improper use of "*" at or near "FROM"`},
-		{"SELECT t.*[1] FROM t", `improper use of "*" at or near "FROM"`},
-		{"SELECT $1.*.a", `improper use of "*" at end of input`},
-		{"SELECT (a).*.b FROM t", `improper use of "*" at or near "FROM"`},
-		{"SELECT (SELECT a).*.b", `improper use of "*" at end of input`},
+		{"SELECT a.*.b FROM t", `syntax error at or near "."`},
+		{"SELECT a[1].*.b FROM t", `syntax error at or near "."`},
+		{"SELECT t.*[1].b FROM t", `syntax error at or near "."`},
 		{"SELECT a[1].b(1) FROM t", `syntax error at or near "("`},
 		{"SELECT a.*(1) FROM t", `syntax error at or near "("`},
 		{"SELECT a[1].b 'x' FROM t", `syntax error at or near "'x'"`},
-		{"SELECT 1[1]", `syntax error at or near "["`},
-		{"SELECT f(x)[1]", `syntax error at or near "["`},
-		{"SELECT ARRAY[1, 2][1]", `syntax error at or near "["`},
+		{"SELECT json_parse('[1]')[0](1)", `syntax error at or near "("`},
+		{"SELECT f(x).*", `syntax error at or near "*"`},
 	}
 	for _, tc := range tests {
 		_, err := Parse(tc.sql)
@@ -159,6 +152,52 @@ func TestIndirectionErrors(t *testing.T) {
 		}
 		if pe.Message != tc.want {
 			t.Errorf("%s: message %q, want %q", tc.sql, pe.Message, tc.want)
+		}
+	}
+}
+
+// TestNavigationAfterAnyOperand: SUPER navigation, subscripts and fields in
+// any order, follows any operand, a function result included. AWS places it
+// "anywhere in a query where there are normally column references" and
+// shows no form refused, so the parser keeps every subscript it took before
+// a field could follow a subscript (a constant's, an ARRAY's, a CASE's,
+// t.*[1], $1.*.a) and reads a field after a function result
+// (json_parse(...).a), which PostgreSQL's grammar refuses.
+func TestNavigationAfterAnyOperand(t *testing.T) {
+	tests := []struct {
+		sql  string
+		want string
+	}{
+		{`SELECT json_parse('[1,2]')[0]`, "Ind(Func(json_parse); [0])"},
+		{`SELECT json_parse('{"a":1}').a`, "Ind(Func(json_parse); a)"},
+		{`SELECT json_parse('{"a":[1]}').a[0]`, "Ind(Func(json_parse); a, [0])"},
+		{`SELECT json_parse('{"a":{"b":1}}').a.b`, "Ind(Func(json_parse); a, b)"},
+		{`SELECT json_parse('[[1]]')[0][0]`, "Ind(Func(json_parse); [0], [0])"},
+		{`SELECT (json_parse('[1,2]'))[0]`, "Ind(Func(json_parse); [0])"},
+		{`SELECT (json_parse('{"a":1}')).a`, "Ind(Func(json_parse); a)"},
+		{`SELECT f(x)[1].a`, "Ind(Func(f); [1], a)"},
+		{`SELECT ARRAY[1, 2][1]`, "Ind(*ast.A_ArrayExpr; [1])"},
+		{`SELECT 1[1]`, "Ind(1; [1])"},
+		{`SELECT CASE WHEN true THEN a END[1] FROM t`, "Ind(*ast.CaseExpr; [1])"},
+		{`SELECT t.*[1] FROM t`, "Ind(Col(t.*); [1])"},
+		{`SELECT $1.*.a`, "Ind($1; *, a)"},
+		{`SELECT json_table.data.ITEMS.Name FROM (SELECT json_parse('{"ITEMS":{"Name":"TV"}}') AS data) AS json_table`, "Col(json_table.data.items.name)"},
+	}
+	for _, tc := range tests {
+		if got := indirectionShape(firstTarget(t, tc.sql)); got != tc.want {
+			t.Errorf("%s: got %s, want %s", tc.sql, got, tc.want)
+		}
+	}
+	// Navigation binds as a cast does: before a unary minus, an operator or
+	// a cast after it.
+	for _, sql := range []string{
+		`SELECT -json_parse('[1,2]')[0]`,
+		`SELECT json_parse('{"a":1}').a::varchar`,
+		`SELECT x FROM t WHERE json_parse(s).a = 1`,
+		`SELECT json_typeof(json_parse('[1,2]')[0])`,
+	} {
+		if _, err := Parse(sql); err != nil {
+			t.Errorf("%s: %v", sql, err)
 		}
 	}
 }

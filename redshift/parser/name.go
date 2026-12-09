@@ -379,12 +379,9 @@ func (p *Parser) parseNameList() (*nodes.List, error) {
 // was a delimited identifier, which a ColumnRef of that one name keeps
 // (Quoted).
 //
-// A '*' anywhere but last is refused at the token after the columnref
-// (makeColumnRef's and check_indirection's parser_yyerror).
+// The columnref ends at a '*' (parseColumnRefOrFuncCall), so a '*' is
+// always last here; what follows it is navigation.
 func (p *Parser) makeColumnRef(fields []nodes.Node, loc, fieldsEnd int, quoted bool) (nodes.Node, error) {
-	if err := p.checkIndirection(fields); err != nil {
-		return nil, err
-	}
 	for i, f := range fields {
 		if _, ok := f.(*nodes.A_Indices); !ok {
 			continue
@@ -397,18 +394,6 @@ func (p *Parser) makeColumnRef(fields []nodes.Node, loc, fieldsEnd int, quoted b
 		}, nil
 	}
 	return &nodes.ColumnRef{Fields: &nodes.List{Items: fields}, Quoted: quoted && len(fields) == 1, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
-}
-
-// checkIndirection refuses an indirection holding '*' anywhere but last,
-// as gram.y's check_indirection does: its parser_yyerror reports the token
-// after the indirection, which bison has read to see that it ends.
-func (p *Parser) checkIndirection(items []nodes.Node) error {
-	for i, item := range items {
-		if _, ok := item.(*nodes.A_Star); ok && i < len(items)-1 {
-			return p.yyErrorAtTok(`improper use of "*"`, p.cur)
-		}
-	}
-	return nil
 }
 
 // checkFuncName refuses a func_name whose indirection holds a subscript or
