@@ -31,7 +31,11 @@ var (
 
 // Split cuts the script lexically; a segment's text ends at its own
 // semicolon.
-func (engine) Split(script string) []analysis.Statement {
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return splitScript(script), nil
+}
+
+func splitScript(script string) []analysis.Statement {
 	segments := redshift.Split(script)
 	if len(segments) == 0 {
 		return nil
@@ -51,9 +55,9 @@ func (engine) Split(script string) []analysis.Statement {
 // Parse returns the script's segments: an empty one without a node, and a
 // non-empty one once per statement it holds, which drops one holding none. A
 // syntax error is positioned in the script.
-func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
-	for _, segment := range e.Split(script) {
+	for _, segment := range splitScript(script) {
 		if segment.Empty {
 			parsed = append(parsed, analysis.ParsedStatement{Statement: segment})
 			continue

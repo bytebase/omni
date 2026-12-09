@@ -18,7 +18,7 @@ func TestCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{Name: "a\"b", Owner: "o\"w", Collation: "c\"\\"}, "CREATE DATABASE \"a\"\"b\" ENCODING \"\" LC_COLLATE \"c\"\"\\\";\nALTER DATABASE \"a\"\"b\" OWNER TO \"o\"\"w\";"},
 	}
 	for _, tt := range tests {
-		if got := Engine.CreateDatabase(tt.request); got != tt.want {
+		if _, got := Engine.CreateDatabase(tt.request); got != tt.want {
 			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.want)
 		}
 	}
@@ -59,7 +59,7 @@ func TestCreateDatabaseOnEngine(t *testing.T) {
 	if err := db.QueryRow("SELECT datcollate FROM pg_database WHERE datname = 'template1'").Scan(&collation); err != nil {
 		t.Fatal(err)
 	}
-	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: createdName, CharacterSet: "UTF8", Collation: collation, Owner: `created"owner`})
+	_, script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: createdName, CharacterSet: "UTF8", Collation: collation, Owner: `created"owner`})
 	for _, statement := range strings.Split(script, "\n") {
 		if _, err := db.Exec(statement); err != nil {
 			t.Fatalf("%s: %v", statement, err)

@@ -15,6 +15,6 @@ func (engine) CheckCreateDatabase(_ analysis.CreateDatabaseRequest) error {
 }
 
 // CreateDatabase names the database alone.
-func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
-	return fmt.Sprintf(`CREATE DATABASE "%s";`, strings.ReplaceAll(request.Name, `"`, `""`))
+func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string) {
+	return request.Name, fmt.Sprintf(`CREATE DATABASE "%s";`, strings.ReplaceAll(request.Name, `"`, `""`))
 }

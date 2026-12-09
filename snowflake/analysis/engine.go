@@ -30,16 +30,16 @@ var (
 
 // Split returns SplitStatements: a segment's text ends at the semicolon that
 // follows it.
-func (engine) Split(script string) []analysis.Statement {
-	return SplitStatements(script)
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return SplitStatements(script), nil
 }
 
 // Parse parses each non-empty segment Split returns into the segment's first
 // node. A syntax error is positioned in the script, and its message names that
 // position.
-func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	parsed := []analysis.ParsedStatement{}
-	for _, segment := range e.Split(script) {
+	for _, segment := range SplitStatements(script) {
 		if segment.Empty {
 			continue
 		}

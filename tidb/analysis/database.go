@@ -14,6 +14,6 @@ func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error 
 }
 
 // CreateDatabase creates the database with its character set and collation.
-func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
-	return fmt.Sprintf("CREATE DATABASE %s CHARACTER SET %s COLLATE %s;", quoteIdentifier(request.Name), request.CharacterSet, request.Collation)
+func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string) {
+	return request.Name, fmt.Sprintf("CREATE DATABASE %s CHARACTER SET %s COLLATE %s;", quoteIdentifier(request.Name), request.CharacterSet, request.Collation)
 }

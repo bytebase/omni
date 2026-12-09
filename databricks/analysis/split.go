@@ -23,7 +23,7 @@ type Statement = analysis.Statement
 // contiguous with script[Start:End]. Empty segments (lone semicolons,
 // whitespace, or comment-only chunks) are retained with Empty set to true.
 func Split(script string) ([]Statement, error) {
-	return Engine.Split(script), nil
+	return Engine.Split(script)
 }
 
 // TrimStatement drops surrounding whitespace and trailing semicolons from

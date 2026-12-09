@@ -29,7 +29,11 @@ var (
 )
 
 // Split returns mssql.Split's segments; a GO separator is an empty segment.
-func (engine) Split(script string) []analysis.Statement {
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return splitScript(script), nil
+}
+
+func splitScript(script string) []analysis.Statement {
 	segments := mssql.Split(script)
 	if len(segments) == 0 {
 		return nil
@@ -49,12 +53,12 @@ func (engine) Split(script string) []analysis.Statement {
 // Parse parses each non-empty segment and returns one statement per node it
 // holds, each carrying its segment and positioned in its text. A syntax error
 // is positioned in the script.
-func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	if err := parseBatches(script); err != nil {
 		return nil, err
 	}
 	var parsed []analysis.ParsedStatement
-	for _, segment := range e.Split(script) {
+	for _, segment := range splitScript(script) {
 		if segment.Empty {
 			continue
 		}
@@ -304,11 +308,7 @@ func appendChanges(changes *analysis.Changes, statement StatementChanges) {
 	changes.InsertCount += statement.InsertCount
 }
 
-var (
-	_ analysis.BackupGenerator  = Engine
-	_ analysis.RestoreGenerator = Engine
-	_ analysis.BackupCommenter  = Engine
-)
+var _ analysis.BackupGenerator = Engine
 
 // Backups backs up the script's UPDATE and DELETE statements, whose
 // unqualified tables are in the source database, into the backup database.

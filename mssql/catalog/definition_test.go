@@ -63,13 +63,14 @@ func TestEngineDefinitionKeepsStoredModuleText(t *testing.T) {
 	require.Contains(t, got, "ALTER VIEW [dbo].[v] AS SELECT 1;;")
 	require.Contains(t, got, "ALTER PROCEDURE [dbo].[p] AS SELECT 1;")
 
-	view, err := Engine.ViewDefinition("dbo", &metadata.ViewMetadata{Name: "v", Definition: "CREATE VIEW [dbo].[v] AS SELECT 1;"})
+	renderers := Engine.ObjectDefinitions()
+	view, err := renderers.View("dbo", &metadata.ViewMetadata{Name: "v", Definition: "CREATE VIEW [dbo].[v] AS SELECT 1;"})
 	require.NoError(t, err)
 	require.Equal(t, "CREATE VIEW [dbo].[v] AS SELECT 1;;\n\nGO\n\n", view)
-	function, err := Engine.FunctionDefinition("dbo", &metadata.FunctionMetadata{Name: "f", Definition: "ALTER FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END"})
+	function, err := renderers.Function("dbo", &metadata.FunctionMetadata{Name: "f", Definition: "ALTER FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END"})
 	require.NoError(t, err)
 	require.Equal(t, "ALTER FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END\n\nGO\n\n", function)
-	procedure, err := Engine.ProcedureDefinition("dbo", &metadata.ProcedureMetadata{Name: "p", Definition: "CREATE PROCEDURE [dbo].[p] AS SELECT 1"})
+	procedure, err := renderers.Procedure("dbo", &metadata.ProcedureMetadata{Name: "p", Definition: "CREATE PROCEDURE [dbo].[p] AS SELECT 1"})
 	require.NoError(t, err)
 	require.Equal(t, "CREATE PROCEDURE [dbo].[p] AS SELECT 1\n\nGO\n\n", procedure)
 }

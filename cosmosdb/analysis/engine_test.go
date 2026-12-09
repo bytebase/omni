@@ -16,18 +16,18 @@ import (
 	"github.com/bytebase/omni/enginetest/compat"
 )
 
-func TestEngineSplitStrict(t *testing.T) {
-	if segments, err := Engine.SplitStrict(" \n\t"); segments != nil || err != nil {
-		t.Fatalf("SplitStrict(blank) = %#v, %v", segments, err)
+func TestEngineSplit(t *testing.T) {
+	if segments, err := Engine.Split(" \n\t"); segments != nil || err != nil {
+		t.Fatalf("Split(blank) = %#v, %v", segments, err)
 	}
-	segments, err := Engine.SplitStrict("\n  SELECT 1 \n")
+	segments, err := Engine.Split("\n  SELECT 1 \n")
 	want := []analysis.Statement{{Text: "SELECT 1", Start: 3, End: 11}}
 	if err != nil || len(segments) != 1 || segments[0] != want[0] {
-		t.Fatalf("SplitStrict = %+v, %v", segments, err)
+		t.Fatalf("Split = %+v, %v", segments, err)
 	}
 	var parseErr *parser.ParseError
-	if _, err := Engine.SplitStrict("SELECT 1; SELECT 2"); !errors.As(err, &parseErr) {
-		t.Fatalf("SplitStrict(two queries) error = %v", err)
+	if _, err := Engine.Split("SELECT 1; SELECT 2"); !errors.As(err, &parseErr) {
+		t.Fatalf("Split(two queries) error = %v", err)
 	}
 }
 
@@ -80,9 +80,9 @@ func TestEngineQuerySpansTypeCorpus(t *testing.T) {
 			continue
 		}
 		accepted++
-		segments, err := Engine.SplitStrict(row.Statement)
+		segments, err := Engine.Split(row.Statement)
 		if err != nil {
-			t.Errorf("SplitStrict(%q): %v", row.Statement, err)
+			t.Errorf("Split(%q): %v", row.Statement, err)
 			continue
 		}
 		statements := make([]analysis.QuerySpanStatement, 0, len(segments))

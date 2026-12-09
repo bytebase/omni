@@ -15,14 +15,14 @@ var Engine engine
 type engine struct{}
 
 var (
-	_ analysis.StrictSplitter    = Engine
+	_ analysis.Splitter          = Engine
 	_ analysis.QueryValidator    = Engine
 	_ analysis.QuerySpanResolver = Engine
 )
 
-// SplitStrict returns the one query cosmosdb.Parse accepts, and its error for
+// Split returns the one query cosmosdb.Parse accepts, and its error for
 // a script it rejects.
-func (engine) SplitStrict(script string) ([]analysis.Statement, error) {
+func (engine) Split(script string) ([]analysis.Statement, error) {
 	statements, err := cosmosdb.Parse(script)
 	if err != nil {
 		return nil, err

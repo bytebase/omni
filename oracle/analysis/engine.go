@@ -27,16 +27,16 @@ var (
 	_ analysis.ResultLimiter  = Engine
 )
 
-func (engine) Split(script string) []analysis.Statement {
-	return SplitStatements(script)
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return SplitStatements(script), nil
 }
 
 // Parse parses each non-empty segment and returns one statement per node it
 // holds, each carrying its segment; a segment holding no statement is dropped.
 // A syntax error is positioned in the script.
-func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
-	for _, segment := range e.Split(script) {
+	for _, segment := range SplitStatements(script) {
 		if segment.Empty {
 			continue
 		}
@@ -264,11 +264,7 @@ func appendChanges(changes *analysis.Changes, statement StatementChanges) {
 	changes.InsertCount += statement.InsertCount
 }
 
-var (
-	_ analysis.BackupGenerator  = Engine
-	_ analysis.RestoreGenerator = Engine
-	_ analysis.BackupCommenter  = Engine
-)
+var _ analysis.BackupGenerator = Engine
 
 // Backups backs up the script's UPDATE and DELETE statements, whose
 // unqualified tables are in the source database, into the backup database, a
@@ -323,8 +319,8 @@ func (e engine) BackupComment(request analysis.BackupCommentRequest) (string, er
 // RestoreSQL restores the rows the statements in the backup's range that
 // change the source table changed. A statement starting at or before the
 // range's start begins it, and one starting at or after its end ends it.
-func (e engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (string, error) {
-	statements := e.Split(request.Script)
+func (engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (string, error) {
+	statements := SplitStatements(request.Script)
 	positions := analysis.NewPositions(request.Script)
 	starts := make([]analysis.Position, 0, len(statements))
 	for _, statement := range statements {

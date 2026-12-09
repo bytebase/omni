@@ -1742,12 +1742,13 @@ func buildStorageParams(storage *metadata.StorageConfig) []string {
 }
 
 var (
-	_ omnianalysis.DatabaseDefiner  = Engine
-	_ omnianalysis.TableDefiner     = Engine
-	_ omnianalysis.ViewDefiner      = Engine
-	_ omnianalysis.FunctionDefiner  = Engine
-	_ omnianalysis.ProcedureDefiner = Engine
+	_ omnianalysis.DatabaseDefiner = Engine
+	_ omnianalysis.ObjectDefiner   = Engine
 )
+
+func (engine) ObjectDefinitions() omnianalysis.ObjectDefinitions {
+	return omnianalysis.ObjectDefinitions{Table: GetTableDefinition, View: viewDefinition, Function: functionDefinition, Procedure: procedureDefinition}
+}
 
 // DatabaseDefinition writes the restore script with each module's stored text:
 // SQL Server has no declarative form.
@@ -1755,21 +1756,17 @@ func (engine) DatabaseDefinition(database *metadata.DatabaseSchemaMetadata, _ om
 	return DatabaseDefinition(database, DefinitionOptions{StoredModuleText: true})
 }
 
-func (engine) TableDefinition(schema string, table *metadata.TableMetadata, sequences []*metadata.SequenceMetadata) (string, error) {
-	return GetTableDefinition(schema, table, sequences)
-}
-
-// ViewDefinition, FunctionDefinition and ProcedureDefinition write the module's
+// viewDefinition, functionDefinition and procedureDefinition write the module's
 // stored text as the sync read it, a view with a semicolon appended, and end
 // it with a GO batch separator.
-func (engine) ViewDefinition(_ string, view *metadata.ViewMetadata) (string, error) {
+func viewDefinition(_ string, view *metadata.ViewMetadata) (string, error) {
 	return view.GetDefinition() + ";\n\nGO\n\n", nil
 }
 
-func (engine) FunctionDefinition(_ string, function *metadata.FunctionMetadata) (string, error) {
+func functionDefinition(_ string, function *metadata.FunctionMetadata) (string, error) {
 	return function.GetDefinition() + "\n\nGO\n\n", nil
 }
 
-func (engine) ProcedureDefinition(_ string, procedure *metadata.ProcedureMetadata) (string, error) {
+func procedureDefinition(_ string, procedure *metadata.ProcedureMetadata) (string, error) {
 	return procedure.GetDefinition() + "\n\nGO\n\n", nil
 }
