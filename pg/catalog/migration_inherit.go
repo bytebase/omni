@@ -328,8 +328,10 @@ func deferredRootNotNull(to *Catalog, rel *Relation, col *Column, restores []inh
 // inherit it from the table in the target too. In PostgreSQL 18, SET NOT NULL
 // makes the copy the parent gives the table its own, and ADD CONSTRAINT adds
 // one under the target's name where parentGives is false: the parent gives
-// none, or gives it only after (deferredRootNotNull).
-func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGives bool) (other, notNull []MigrationOp) {
+// none, or gives it only after (deferredRootNotNull). A copy the table only
+// inherits and validated on its own is validated again, after the parent's
+// constraint is back.
+func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGives bool) (other, notNull, validate []MigrationOp) {
 	rel, col, parent, parentCol := r.rel, r.col, r.parent, r.parentColumn
 	tableName := migrationTableName(rel)
 	colRef := fmt.Sprintf("ALTER TABLE ONLY %s ALTER COLUMN %s", tableName, quoteIdentifier(col.Name))
@@ -354,7 +356,13 @@ func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGive
 			pnn := to.findNotNullConstraint(parent, parentCol.AttNum)
 			given := parentGives && pnn != nil && !pnn.ConNoInherit
 			switch nn := to.findNotNullConstraint(rel, col.AttNum); {
-			case nn == nil || !nn.ConIsLocal:
+			case nn == nil:
+			case !nn.ConIsLocal:
+				// A copy the table validated on its own comes back NOT VALID
+				// from a parent that holds it so.
+				if nn.Validated && pnn != nil && !pnn.Validated {
+					validate = append(validate, op(fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", tableName, quoteIdentifier(nn.Name))))
+				}
 			case given:
 				notNull = append(notNull, op(fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name))))
 			default:
@@ -377,5 +385,5 @@ func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGive
 		}
 		other = append(other, op(fmt.Sprintf("%s SET COMPRESSION %s", colRef, compression)))
 	}
-	return other, notNull
+	return other, notNull, validate
 }

@@ -285,6 +285,7 @@ func formatCatalogIdentRef(ref string) string {
 
 func generateForeignTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	renamedServers := renamedForeignServerNames(diff)
+	rebuilds := generatedRebuilds(from, to, diff)
 	var ops []MigrationOp
 
 	for _, entry := range diff.ForeignTables {
@@ -405,6 +406,11 @@ func generateForeignTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp 
 					})
 				case DiffModify:
 					if col.From == nil || col.To == nil {
+						continue
+					}
+					// A column dropped and added again is
+					// wrapModifiedCollationDependents'.
+					if rebuilds[entry.From.OID][col.Name] {
 						continue
 					}
 					modOps := columnModifyOpsForStmt(from, to, "ALTER FOREIGN TABLE", qn, entry.SchemaName, entry.Name, col, skipCheckDrops)

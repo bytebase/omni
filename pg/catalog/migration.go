@@ -124,6 +124,9 @@ type MigrationOp struct {
 	// column reads it, so it can go before the drops of the columns it
 	// reads, which PostgreSQL refuses while it does (sortMigrationOps).
 	generatedDrop bool
+	// releasesSequence marks an OWNED BY NONE among the drops, which goes
+	// before them all (sortMigrationOps).
+	releasesSequence bool
 }
 
 // MigrationPlan holds an ordered list of DDL operations that transform
@@ -1194,6 +1197,17 @@ func sortMigrationOps(from, to *Catalog, ops []MigrationOp) []MigrationOp {
 		return 1
 	})
 	preOps, _ = topoSortOps(from, preOps, true)
+	// A release needs nothing before it, and must come before a parent's DROP
+	// COLUMN that removes the sequence's owner, which no dependency names.
+	slices.SortStableFunc(preOps, func(a, b MigrationOp) int {
+		switch {
+		case a.releasesSequence == b.releasesSequence:
+			return 0
+		case a.releasesSequence:
+			return -1
+		}
+		return 1
+	})
 
 	// PhaseMain: topological sort using to catalog deps.
 	// topoSortOps returns deferred ops (cycle-breaking) separately.
@@ -2928,14 +2942,16 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					mainExtra = append(mainExtra, childAdds[i]...)
 				}
 				mainExtra = append(mainExtra, addOps...)
-				var notNullRestores []MigrationOp
+				var notNullRestores, validates []MigrationOp
 				for _, r := range restores {
-					other, notNull := inheritedColumnRestoreOps(to, r, rootNotNull == nil)
+					other, notNull, validate := inheritedColumnRestoreOps(to, r, rootNotNull == nil)
 					mainExtra = append(mainExtra, other...)
 					notNullRestores = append(notNullRestores, notNull...)
+					validates = append(validates, validate...)
 				}
 				if rootNotNull == nil {
 					mainExtra = append(mainExtra, notNullRestores...)
+					mainExtra = append(mainExtra, validates...)
 					continue
 				}
 				// The deepest first, each merging with those below it, and the
@@ -2956,6 +2972,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					ObjOID:        toRel.OID,
 					Priority:      PriorityColumn,
 				})
+				mainExtra = append(mainExtra, validates...)
 				continue
 			}
 
