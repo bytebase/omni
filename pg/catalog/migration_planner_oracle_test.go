@@ -1,0 +1,361 @@
+package catalog
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/bytebase/omni/pg/internal/testcontainer"
+)
+
+// migrationPlannerCases are schema changes whose migration PostgreSQL refused,
+// or ran into another schema than the target, before the planner learned
+// them: a generated column around the columns it reads, a column rebuilt for
+// its generation under the descendants that set their own copy, the
+// sequence a SERIAL column leaves standing, and PostgreSQL 18's not-null
+// constraints across inheritance and foreign tables. pg17 marks a case
+// whose forms PostgreSQL 17 has too.
+var migrationPlannerCases = []struct {
+	name, from, to string
+	pg17           bool
+}{
+	// ALTER COLUMN TYPE is refused on a column a generated column reads
+	// (0A000), and DROP COLUMN of one (2BP01): the reader is rebuilt.
+	{"retype_read_stored", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED)", "CREATE TABLE t (a bigint, b int GENERATED ALWAYS AS (a + 1) STORED)", true},
+	{"retype_read_stored_both", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED)", "CREATE TABLE t (a bigint, b bigint GENERATED ALWAYS AS (a + 1) STORED)", true},
+	{"retype_read_virtual", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL)", "CREATE TABLE t (a bigint, b int GENERATED ALWAYS AS (a + 1) VIRTUAL)", false},
+	{"retype_read_virtual_expression", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL)", "CREATE TABLE t (a bigint, b int GENERATED ALWAYS AS (a + 2) VIRTUAL)", false},
+	{"retype_read_index_child_comment",
+		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE INDEX t_b ON t (b); CREATE TABLE c () INHERITS (t); COMMENT ON COLUMN c.b IS 'cb'",
+		"CREATE TABLE t (a bigint, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE INDEX t_b ON t (b); CREATE TABLE c () INHERITS (t); COMMENT ON COLUMN c.b IS 'cb'", true},
+	{"recollate_read", "CREATE TABLE t (a text, b text GENERATED ALWAYS AS (a || 'x') STORED)", `CREATE TABLE t (a text COLLATE "C", b text GENERATED ALWAYS AS (a || 'x') STORED)`, true},
+	{"retype_read_by_child_column", "CREATE TABLE p (a int); CREATE TABLE c (g int GENERATED ALWAYS AS (a * 2) STORED) INHERITS (p)", "CREATE TABLE p (a bigint); CREATE TABLE c (g int GENERATED ALWAYS AS (a * 2) STORED) INHERITS (p)", true},
+	{"drop_read", "CREATE TABLE t (a int, c int, b int GENERATED ALWAYS AS (a + 1) STORED)", "CREATE TABLE t (c int, b int GENERATED ALWAYS AS (c + 1) STORED)", true},
+	{"drop_read_and_reader", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED, z int)", "CREATE TABLE t (z int)", true},
+	{"rebuilt_read_stops_reading", "CREATE TABLE t (a int, b int, c int GENERATED ALWAYS AS (b + 1) STORED)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED, c int GENERATED ALWAYS AS (a + 2) STORED)", true},
+	{"rebuilt_read_stops_reading_virtual", "CREATE TABLE t (a int, b int, c int GENERATED ALWAYS AS (b + 1) VIRTUAL)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL, c int GENERATED ALWAYS AS (a + 2) VIRTUAL)", false},
+	{"rebuilt_read_reads_new_column", "CREATE TABLE t (a int, b int, c int GENERATED ALWAYS AS (b + 1) STORED)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED, c int GENERATED ALWAYS AS (d + 2) STORED, d int)", true},
+	// A SERIAL column rebuilt as generated drops its sequence with it; one
+	// the target keeps under the name is released first.
+	{"serial_to_generated_keeps_sequence", "CREATE TABLE t (a int, b serial)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE SEQUENCE t_b_seq", true},
+	// A descendant's own NOT NULL, storage and expression on a column its
+	// parent's DROP and ADD COLUMN rebuild.
+	{"child_not_null",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL", false},
+	{"child_not_null_named",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ADD CONSTRAINT cn NOT NULL b",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ADD CONSTRAINT cn NOT NULL b", false},
+	{"child_not_null_parent_too",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED NOT NULL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL NOT NULL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL", false},
+	{"child_storage",
+		"CREATE TABLE p (a int, b text GENERATED ALWAYS AS (a::text) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET STORAGE EXTERNAL",
+		"CREATE TABLE p (a int, b text GENERATED ALWAYS AS (a::text) VIRTUAL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET STORAGE EXTERNAL", false},
+	{"child_not_null_plain_to_stored",
+		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL", true},
+	{"grandchild_storage",
+		"CREATE TABLE p (a int, b text); CREATE TABLE c () INHERITS (p); CREATE TABLE gc () INHERITS (c); ALTER TABLE ONLY gc ALTER b SET STORAGE MAIN",
+		"CREATE TABLE p (a int, b text GENERATED ALWAYS AS (a::text) STORED); CREATE TABLE c () INHERITS (p); CREATE TABLE gc () INHERITS (c); ALTER TABLE ONLY gc ALTER b SET STORAGE MAIN", true},
+	{"child_expression_kind_change",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (p)",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) VIRTUAL) INHERITS (p)", false},
+	{"child_expression_parent_expression",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (p)",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 3) STORED); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (p)", true},
+	{"grandchild_expression",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p); CREATE TABLE gc (a int, b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (c)",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 3) STORED); CREATE TABLE c () INHERITS (p); CREATE TABLE gc (a int, b int GENERATED ALWAYS AS (a + 2) STORED) INHERITS (c)", true},
+	{"child_expression_virtual_check",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1)); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2), CHECK (a > 0)) INHERITS (p)",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 3)); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2), CHECK (a > 0)) INHERITS (p)", false},
+	// VIRTUAL SET EXPRESSION is refused while the table has a CHECK
+	// constraint, one it inherits too, which only its parent can drop.
+	{"child_virtual_expression_inherited_check",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL CHECK (b > 0)); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) VIRTUAL) INHERITS (p)",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL CHECK (b > 0)); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 3) VIRTUAL) INHERITS (p)", false},
+	{"child_virtual_expression_inherited_and_local_check",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL, CONSTRAINT k CHECK (a > 0)); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2) VIRTUAL, CONSTRAINT k CHECK (a > 0)) INHERITS (p)",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) VIRTUAL, CONSTRAINT k CHECK (a > 0)); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 3) VIRTUAL, CONSTRAINT k CHECK (a > 0)) INHERITS (p)", false},
+	{"child_virtual_expression_parent_other_check",
+		"CREATE TABLE p (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 1)); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 2)) INHERITS (p)",
+		"CREATE TABLE p (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 1)); CREATE TABLE c (a int, b int GENERATED ALWAYS AS (a + 3)) INHERITS (p)", false},
+	{"partition_virtual_expression_check",
+		"CREATE TABLE p (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 1)) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10)",
+		"CREATE TABLE p (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 2)) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10)", false},
+
+	// PostgreSQL 18's not-null constraints. A child's copy survives while
+	// any parent holds the constraint, so parents sharing it replace theirs
+	// together.
+	{"not_valid_two_parents",
+		"CREATE TABLE p1 (a int CONSTRAINT nn NOT NULL); CREATE TABLE p2 (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p1, p2)",
+		"CREATE TABLE p1 (a int); CREATE TABLE p2 (a int); CREATE TABLE ch () INHERITS (p1, p2); ALTER TABLE p1 ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE p2 ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"not_valid_two_parents_local_child",
+		"CREATE TABLE p1 (a int CONSTRAINT nn NOT NULL); CREATE TABLE p2 (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch (a int CONSTRAINT nn NOT NULL) INHERITS (p1, p2)",
+		"CREATE TABLE p1 (a int); CREATE TABLE p2 (a int); CREATE TABLE ch (a int) INHERITS (p1, p2); ALTER TABLE ch ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE p1 ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE p2 ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"not_valid_two_parents_grandchild",
+		"CREATE TABLE p1 (a int CONSTRAINT nn NOT NULL); CREATE TABLE p2 (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p1, p2); CREATE TABLE gc () INHERITS (ch)",
+		"CREATE TABLE p1 (a int); CREATE TABLE p2 (a int); CREATE TABLE ch () INHERITS (p1, p2); CREATE TABLE gc () INHERITS (ch); ALTER TABLE p1 ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE p2 ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	// ALTER CONSTRAINT refuses a foreign table (42809).
+	{"foreign_no_inherit", foreignServer + "CREATE FOREIGN TABLE ft (a int NOT NULL) SERVER s", foreignServer + "CREATE FOREIGN TABLE ft (a int NOT NULL NO INHERIT) SERVER s", false},
+	{"foreign_inherit", foreignServer + "CREATE FOREIGN TABLE ft (a int NOT NULL NO INHERIT) SERVER s", foreignServer + "CREATE FOREIGN TABLE ft (a int NOT NULL) SERVER s", false},
+	{"foreign_not_valid", foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT nn NOT NULL) SERVER s",
+		foreignServer + "CREATE FOREIGN TABLE ft (a int) SERVER s; ALTER FOREIGN TABLE ft ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"foreign_validate", foreignServer + "CREATE FOREIGN TABLE ft (a int) SERVER s; ALTER FOREIGN TABLE ft ADD CONSTRAINT nn NOT NULL a NOT VALID",
+		foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT nn NOT NULL) SERVER s", false},
+	{"foreign_comment", foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT nn NOT NULL) SERVER s; COMMENT ON CONSTRAINT nn ON ft IS 'k'",
+		foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT nn NOT NULL NO INHERIT) SERVER s; COMMENT ON CONSTRAINT nn ON ft IS 'k'", false},
+	{"foreign_becomes_not_valid", foreignServer + "CREATE FOREIGN TABLE ft (a int) SERVER s",
+		foreignServer + "CREATE FOREIGN TABLE ft (a int) SERVER s; ALTER FOREIGN TABLE ft ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"foreign_becomes_no_inherit", foreignServer + "CREATE FOREIGN TABLE ft (a int) SERVER s", foreignServer + "CREATE FOREIGN TABLE ft (a int NOT NULL NO INHERIT) SERVER s", false},
+	{"foreign_create", foreignServer, foreignServer + "CREATE FOREIGN TABLE ft (a int NOT NULL NO INHERIT, b int) SERVER s; ALTER FOREIGN TABLE ft ADD CONSTRAINT bn NOT NULL b NOT VALID", false},
+	// A child's own constraint is added before its parent's, which merges
+	// with it; the other way the child's is refused (55000) or takes the
+	// parent's name.
+	{"parent_and_child_not_valid",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ADD CONSTRAINT chn NOT NULL a NOT VALID; ALTER TABLE p ADD CONSTRAINT pn NOT NULL a NOT VALID", false},
+	{"parent_and_child_not_valid_names_reversed",
+		"CREATE TABLE a (x int); CREATE TABLE b () INHERITS (a)",
+		"CREATE TABLE a (x int); CREATE TABLE b () INHERITS (a); ALTER TABLE b ADD CONSTRAINT bn NOT NULL x NOT VALID; ALTER TABLE a ADD CONSTRAINT an NOT NULL x NOT VALID", false},
+	{"parent_not_valid_child_valid",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ADD CONSTRAINT chn NOT NULL a; ALTER TABLE p ADD CONSTRAINT pn NOT NULL a NOT VALID", false},
+	{"parent_valid_child_named",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ADD CONSTRAINT chn NOT NULL a; ALTER TABLE p ALTER a SET NOT NULL", false},
+	{"parent_valid_child_default_name",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER a SET NOT NULL; ALTER TABLE p ALTER a SET NOT NULL", false},
+	// A child's override of a column its parent's ADD COLUMN brings.
+	{"child_override_not_valid", "CREATE TABLE p (x int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (x int, a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ADD CONSTRAINT chn NOT NULL a NOT VALID", false},
+	{"child_override_no_inherit", "CREATE TABLE p (x int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (x int, a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ADD CONSTRAINT chn NOT NULL a NO INHERIT", false},
+	{"child_override_named", "CREATE TABLE p (x int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (x int, a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ADD CONSTRAINT chn NOT NULL a", false},
+	// A parent's NO INHERIT leaves each child its copy as its own, which a
+	// child the target holds NOT VALID then replaces.
+	{"parent_no_inherit_not_valid_child_not_valid", "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NO INHERIT NOT VALID; ALTER TABLE ch ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"parent_no_inherit_not_valid_child_renamed", "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NO INHERIT NOT VALID; ALTER TABLE ch ADD CONSTRAINT cn NOT NULL a NOT VALID", false},
+	{"parent_no_inherit_not_valid_grandchild", "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NO INHERIT NOT VALID; ALTER TABLE ch ADD CONSTRAINT cn NOT NULL a NOT VALID", false},
+	// An identity column needs its NOT NULL, so a descendant's DROP
+	// IDENTITY goes before its parent drops the constraint.
+	{"child_identity_not_valid", "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER a ADD GENERATED ALWAYS AS IDENTITY",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"grandchild_identity_not_valid", "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ALTER a ADD GENERATED ALWAYS AS IDENTITY",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"child_identity_not_valid_own", "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER a ADD GENERATED ALWAYS AS IDENTITY",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE ch ALTER a SET NOT NULL", false},
+	// A child the migration creates takes a NOT VALID copy when its parent
+	// adds the constraint after it.
+	{"new_child_not_valid", "CREATE TABLE p (a int)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"new_grandchild_not_valid", "CREATE TABLE p (a int)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE ch2 () INHERITS (ch); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID", false},
+	{"new_children_not_valid_and_valid", "CREATE TABLE p (a int)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; CREATE TABLE ch2 () INHERITS (p)", false},
+	{"kept_children_not_valid_and_valid", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE gc VALIDATE CONSTRAINT nn", false},
+	// A constraint a primary key needs inheritable until NO INHERIT gives
+	// each child its copy, which a child the target holds nullable drops.
+	{"key_no_inherit_child_nullable", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int PRIMARY KEY); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null NO INHERIT; ALTER TABLE ch ALTER a DROP NOT NULL", false},
+	{"key_no_inherit_new_child", "CREATE TABLE p (a int)",
+		"CREATE TABLE p (a int PRIMARY KEY); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null NO INHERIT; ALTER TABLE ch ALTER a DROP NOT NULL", false},
+	{"key_no_inherit_added_column", "CREATE TABLE p (x int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (x int, a int PRIMARY KEY); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null NO INHERIT; ALTER TABLE ch ALTER a DROP NOT NULL", false},
+	{"key_over_no_inherit_child_nullable", "CREATE TABLE p (a int NOT NULL NO INHERIT); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int PRIMARY KEY); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null NO INHERIT; ALTER TABLE ch ALTER a DROP NOT NULL", false},
+	{"key_kept_constraint_no_inherit_child_nullable", "CREATE TABLE p (a int NOT NULL); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int PRIMARY KEY); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null NO INHERIT; ALTER TABLE ch ALTER a DROP NOT NULL", false},
+	{"key_no_inherit_child_keeps_copy", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int PRIMARY KEY); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null NO INHERIT", false},
+
+	// Recorded as gaps (migrationPlannerGaps).
+	{"publication_virtual_expression",
+		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t",
+		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 2)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t", false},
+	{"rename_not_null", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL)", false},
+}
+
+// foreignServer is the wrapper and server the foreign table cases use.
+const foreignServer = "CREATE FOREIGN DATA WRAPPER w; CREATE SERVER s FOREIGN DATA WRAPPER w; "
+
+// migrationPlannerGaps are the cases whose migration the planner cannot make
+// PostgreSQL's yet, with what PostgreSQL does with it: the SQLSTATE it
+// refuses it with, or "differs" for a schema other than the target. An entry
+// fails once that changes.
+var migrationPlannerGaps = map[string]string{
+	// The catalog does not model publications, and PostgreSQL 18 refuses a
+	// VIRTUAL column's SET EXPRESSION in a table one publishes.
+	"publication_virtual_expression": "0A000",
+	// The metadata Bytebase syncs names no not-null constraint, so the diff
+	// compares none of their names and the migration renames none.
+	"rename_not_null": "differs",
+}
+
+// TestMigrationPlannerMatchesPostgres runs each migrationPlannerCases
+// migration GenerateMigration writes at PG18 on the pg18 pin, after its from
+// schema, and holds what it leaves to what its to schema makes there
+// (migrationPlannerState); the catalog the migration leaves holds no
+// difference from the target either.
+func TestMigrationPlannerMatchesPostgres(t *testing.T) {
+	testMigrationPlanner(t, testcontainer.PG18, PG18)
+}
+
+// TestMigrationPlannerMatchesPostgres17 is TestMigrationPlannerMatchesPostgres
+// at PG17 on the default pin, for the cases whose forms PostgreSQL 17 has.
+func TestMigrationPlannerMatchesPostgres17(t *testing.T) {
+	testMigrationPlanner(t, testcontainer.Default, PG17)
+}
+
+func testMigrationPlanner(t *testing.T, role string, version Version) {
+	o := newGeneratedOracle(t, role)
+	t.Cleanup(func() {
+		if _, err := o.conn.ExecContext(o.ctx, "DROP PUBLICATION IF EXISTS pub"); err != nil {
+			t.Error(err)
+		}
+	})
+	for _, tc := range migrationPlannerCases {
+		if version == PG17 && !tc.pg17 {
+			continue
+		}
+		t.Run(tc.name, func(t *testing.T) {
+			if err := o.run(t, tc.to); err != nil {
+				t.Fatal(err)
+			}
+			want := migrationPlannerState(t, o)
+			from, err := LoadSQLWithVersion(tc.from, version)
+			if err != nil {
+				t.Fatal(err)
+			}
+			to, err := LoadSQLWithVersion(tc.to, version)
+			if err != nil {
+				t.Fatal(err)
+			}
+			migration := GenerateMigration(from, to, Diff(from, to)).SQL()
+			if err := o.run(t, tc.from); err != nil {
+				t.Fatal(err)
+			}
+			outcome := "ok"
+			var refusal error
+			if _, err := o.conn.ExecContext(o.ctx, migration); err != nil {
+				var pgErr *pgconn.PgError
+				if !errors.As(err, &pgErr) {
+					t.Fatal(err)
+				}
+				outcome, refusal = pgErr.Code, err
+			}
+			var got []string
+			if outcome == "ok" {
+				if got = migrationPlannerState(t, o); !slices.Equal(got, want) {
+					outcome = "differs"
+				}
+			}
+			if gap, ok := migrationPlannerGaps[tc.name]; ok {
+				switch {
+				case outcome == "ok":
+					t.Errorf("migrationPlannerGaps lists %s, and PostgreSQL now reaches the target with its migration: remove the entry\n%s", tc.name, migration)
+				case outcome != gap:
+					t.Errorf("migrationPlannerGaps records %s for %s, and PostgreSQL answers %s\n%s", gap, tc.name, outcome, migration)
+				}
+				return
+			}
+			switch outcome {
+			case "ok":
+			case "differs":
+				t.Fatalf("after the migration:\ngot:  %q\nwant: %q\n%s", got, want, migration)
+			default:
+				t.Fatalf("PostgreSQL refuses the migration: %v\n%s", refusal, migration)
+			}
+			after, err := LoadSQLWithVersion(tc.from+";\n"+migration, version)
+			if err != nil {
+				t.Fatalf("the catalog refuses the migration: %v\n%s", err, migration)
+			}
+			if again := Diff(after, to); !again.IsEmpty() {
+				t.Errorf("the migrated catalog differs from the target:\n%s", GenerateMigration(after, to, again).SQL())
+			}
+		})
+	}
+}
+
+// migrationPlannerState reads schema public as the migrations change it,
+// each object a line, in order: every column with its type, NOT NULL,
+// generation, identity, default or expression, storage, compression,
+// collation and inheritance counts; every constraint with its definition,
+// inheritance counts, NO INHERIT and validity; indexes, views, sequences and
+// their owners, triggers, inheritance, and column and constraint comments.
+func migrationPlannerState(t *testing.T, o *generatedOracle) []string {
+	t.Helper()
+	rows, err := o.conn.QueryContext(o.ctx, `
+SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+  || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+  || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+  || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+  || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+  || ' storage ' || a.attstorage::text
+  || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+  || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+  || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+UNION ALL
+SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+  || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+WHERE c.relnamespace = 'public'::regnamespace
+UNION ALL
+SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+WHERE c.relnamespace = 'public'::regnamespace
+UNION ALL
+SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+UNION ALL
+SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+  || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+     JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+     JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+     WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+UNION ALL
+SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+UNION ALL
+SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+WHERE c.relnamespace = 'public'::regnamespace
+UNION ALL
+SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+UNION ALL
+SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var line string
+		if err := rows.Scan(&line); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, strings.TrimSpace(line))
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}

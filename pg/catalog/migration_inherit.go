@@ -39,6 +39,16 @@ func keptParents(from, to *Catalog, fromRel, toRel *Relation) []*Relation {
 	return kept
 }
 
+// inheritorRelations returns every descendant of rel, inheritance children
+// and partitions alike, breadth first.
+func inheritorRelations(c *Catalog, rel *Relation) []*Relation {
+	var out []*Relation
+	for _, in := range c.findAllInheritors(rel) {
+		out = append(out, in.rel)
+	}
+	return out
+}
+
 func inheritedOnlyColumn(col *Column) bool {
 	return col != nil && !col.IsLocal && col.InhCount > 0
 }
@@ -252,13 +262,82 @@ func inheritedColumnOverride(c *Catalog, schemaName string, rel *Relation, col *
 		sqls = append(sqls, colRef+" DROP DEFAULT")
 	}
 	if col.NotNull && !parentNotNull {
-		sqls = append(sqls, colRef+" SET NOT NULL")
+		// In PostgreSQL 18, SET NOT NULL makes a valid constraint under the
+		// default name, NO INHERIT under ONLY where the table has children;
+		// any other the table holds is added as it is.
+		if nn := c.findNotNullConstraint(rel, col.AttNum); c.Version() >= PG18 && nn != nil && nn.ConIsLocal &&
+			(nn.Name != makePGObjectName(rel.Name, col.Name, "not_null") || nn.ConNoInherit || !nn.Validated || hasInheritanceChildren(c, rel)) {
+			sqls = append(sqls, notNullAddConstraintSQL("ALTER TABLE", formatRelationTargetName(schemaName, rel), nn, col.Name))
+		} else {
+			sqls = append(sqls, colRef+" SET NOT NULL")
+		}
 	}
 	var ops []MigrationOp
 	for _, sql := range sqls {
 		ops = append(ops, MigrationOp{
 			Type:          OpAlterColumn,
 			SchemaName:    schemaName,
+			ObjectName:    rel.Name,
+			SQL:           sql,
+			Transactional: true,
+			Phase:         PhaseMain,
+			ObjType:       'r',
+			ObjOID:        rel.OID,
+			Priority:      PriorityColumn,
+		})
+	}
+	return ops
+}
+
+// inheritedColumnRestoreOps sets again what a table sets on a column it only
+// inherits, once its parent's ADD COLUMN has given the column back as the
+// parent has it: its own generation expression, NOT NULL, storage and
+// compression. Each runs on the table alone where PostgreSQL takes ONLY; a
+// not-null constraint reaches its children, which inherit it from the table
+// in the target too. In PostgreSQL 18, SET NOT NULL makes an inherited
+// constraint the table's own, and ADD CONSTRAINT adds one under the target's
+// name.
+func inheritedColumnRestoreOps(to *Catalog, rel *Relation, col *Column, parent *Relation, parentCol *Column) []MigrationOp {
+	tableName := migrationTableName(rel)
+	colRef := fmt.Sprintf("ALTER TABLE ONLY %s ALTER COLUMN %s", tableName, quoteIdentifier(col.Name))
+	var sqls []string
+	if col.Generated != 0 && col.GenerationExpr != parentCol.GenerationExpr {
+		sqls = append(sqls, fmt.Sprintf("%s SET EXPRESSION AS (%s)", colRef, col.GenerationExpr))
+	}
+	if col.NotNull {
+		given := parentCol.NotNull
+		if to.Version() >= PG18 {
+			pnn := to.findNotNullConstraint(parent, parentCol.AttNum)
+			given = pnn != nil && !pnn.ConNoInherit
+			switch nn := to.findNotNullConstraint(rel, col.AttNum); {
+			case nn == nil || !nn.ConIsLocal:
+			case given:
+				sqls = append(sqls, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name)))
+			default:
+				sqls = append(sqls, notNullAddConstraintSQL("ALTER TABLE", tableName, nn, col.Name))
+			}
+		} else if !given {
+			sqls = append(sqls, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name)))
+		}
+	}
+	if storage := columnExplicitStorage(to, col); storage != columnExplicitStorage(to, parentCol) {
+		if storage == "" {
+			storage = "DEFAULT"
+		}
+		sqls = append(sqls, fmt.Sprintf("%s SET STORAGE %s", colRef, storage))
+	}
+	if col.Compression != parentCol.Compression {
+		compression := columnExplicitCompression(col)
+		if compression == "" {
+			compression = "DEFAULT"
+		}
+		sqls = append(sqls, fmt.Sprintf("%s SET COMPRESSION %s", colRef, compression))
+	}
+	ops := make([]MigrationOp, 0, len(sqls))
+	for _, sql := range sqls {
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterColumn,
+			SchemaName:    rel.Schema.Name,
 			ObjectName:    rel.Name,
 			SQL:           sql,
 			Transactional: true,

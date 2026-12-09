@@ -368,13 +368,26 @@ func generateForeignTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp 
 						Type:          OpAddColumn,
 						SchemaName:    entry.SchemaName,
 						ObjectName:    entry.Name,
-						SQL:           fmt.Sprintf("ALTER FOREIGN TABLE %s ADD COLUMN %s", qn, formatForeignColumnDef(to, col.To)),
+						SQL:           fmt.Sprintf("ALTER FOREIGN TABLE %s ADD COLUMN %s", qn, formatForeignColumnDef(to, entry.To, col.To)),
 						Transactional: true,
 						Phase:         PhaseMain,
 						ObjType:       'r',
 						ObjOID:        entry.To.OID,
 						Priority:      PriorityColumn,
 					})
+					if nn := notNullAddedAfter(to, entry.To, col.To); nn != nil {
+						ops = append(ops, MigrationOp{
+							Type:          OpAddConstraint,
+							SchemaName:    entry.SchemaName,
+							ObjectName:    entry.Name,
+							SQL:           notNullAddConstraintSQL("ALTER FOREIGN TABLE", qn, nn, col.To.Name),
+							Transactional: true,
+							Phase:         PhaseMain,
+							ObjType:       'r',
+							ObjOID:        entry.To.OID,
+							Priority:      PriorityColumn,
+						})
+					}
 				case DiffDrop:
 					if col.From == nil {
 						continue
@@ -402,6 +415,7 @@ func generateForeignTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp 
 						modOps[i].Priority = PriorityColumn
 					}
 					ops = append(ops, modOps...)
+					ops = append(ops, foreignNotNullConstraintChangeOps(from, to, qn, entry, col)...)
 					if !foreignOptionsEqual(col.From.ForeignOptions, col.To.ForeignOptions) {
 						if clause := formatForeignOptionsAlterClause(col.From.ForeignOptions, col.To.ForeignOptions); clause != "" {
 							ops = append(ops, MigrationOp{
@@ -493,6 +507,45 @@ func generateForeignTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp 
 	return ops
 }
 
+// foreignNotNullConstraintChangeOps changes the NO INHERIT marking or the
+// validity of a not-null constraint a foreign table keeps on a column. ALTER
+// CONSTRAINT refuses a foreign table (42809), so the constraint is dropped and
+// added again, unless it only becomes valid, which VALIDATE CONSTRAINT does.
+// One the table only inherits follows its parent's change.
+//
+// pg: src/backend/commands/tablecmds.c — ATSimplePermissions (ATT_TABLE |
+// ATT_PARTITIONED_TABLE for AT_AlterConstraint)
+func foreignNotNullConstraintChangeOps(from, to *Catalog, qn string, entry RelationDiffEntry, col ColumnDiffEntry) []MigrationOp {
+	if !notNullConstraintChanged(from, to, entry.From, entry.To, col.From, col.To) {
+		return nil
+	}
+	x, y := from.findNotNullConstraint(entry.From, col.From.AttNum), to.findNotNullConstraint(entry.To, col.To.AttNum)
+	if !x.ConIsLocal || x.ConInhCount > 0 || !y.ConIsLocal {
+		return nil
+	}
+	op := func(_ MigrationPhase, sql string) MigrationOp {
+		return MigrationOp{
+			Type:          OpAlterTable,
+			SchemaName:    entry.SchemaName,
+			ObjectName:    entry.Name,
+			SQL:           sql,
+			Transactional: true,
+			Phase:         PhaseMain,
+			ObjType:       'r',
+			ObjOID:        entry.To.OID,
+			Priority:      PriorityColumn,
+		}
+	}
+	if x.ConNoInherit == y.ConNoInherit && !x.Validated && y.Validated {
+		return []MigrationOp{op(PhaseMain, fmt.Sprintf("ALTER FOREIGN TABLE %s VALIDATE CONSTRAINT %s", qn, quoteIdentifier(x.Name)))}
+	}
+	ops := []MigrationOp{
+		op(PhaseMain, fmt.Sprintf("ALTER FOREIGN TABLE %s DROP CONSTRAINT %s", qn, quoteIdentifier(x.Name))),
+		op(PhaseMain, notNullAddConstraintSQL("ALTER FOREIGN TABLE", qn, y, col.To.Name)),
+	}
+	return append(ops, keptNotNullComment(from, to, entry.From, x, y, op)...)
+}
+
 func formatForeignCheckConstraint(con *Constraint) string {
 	sql := formatCheckConstraint(con)
 	if con != nil {
@@ -527,7 +580,7 @@ func buildCreateForeignTableOps(to *Catalog, schemaName, tableName string, rel *
 			}
 			first = false
 			b.WriteString("    ")
-			b.WriteString(formatForeignColumnDef(to, col))
+			b.WriteString(formatForeignColumnDef(to, rel, col))
 		}
 		for _, chk := range checks {
 			if !first {
@@ -557,6 +610,22 @@ func buildCreateForeignTableOps(to *Catalog, schemaName, tableName string, rel *
 		ObjOID:        rel.OID,
 		Priority:      PriorityTable,
 	}}
+	// A NOT VALID not-null constraint is added once the table exists.
+	for _, col := range rel.Columns {
+		if nn := notNullAddedAfter(to, rel, col); nn != nil {
+			ops = append(ops, MigrationOp{
+				Type:          OpAddConstraint,
+				SchemaName:    schemaName,
+				ObjectName:    tableName,
+				SQL:           notNullAddConstraintSQL("ALTER FOREIGN TABLE", qn, nn, col.Name),
+				Transactional: true,
+				Phase:         PhaseMain,
+				ObjType:       'r',
+				ObjOID:        rel.OID,
+				Priority:      PriorityColumn,
+			})
+		}
+	}
 	if ownerOp, ok := buildForeignTableOwnerOp(schemaName, tableName, rel); ok {
 		ops = append(ops, ownerOp)
 	}
@@ -656,7 +725,7 @@ func restoreForeignTableDependents(to *Catalog, diff *SchemaDiff, entry Relation
 	return ops
 }
 
-func formatForeignColumnDef(c *Catalog, col *Column) string {
+func formatForeignColumnDef(c *Catalog, rel *Relation, col *Column) string {
 	var parts []string
 	parts = append(parts, quoteIdentAlways(col.Name))
 	parts = append(parts, c.FormatType(col.TypeOID, col.TypeMod)+formatColumnCollate(c, col))
@@ -664,7 +733,9 @@ func formatForeignColumnDef(c *Catalog, col *Column) string {
 		parts = append(parts, opts)
 	}
 	if col.NotNull {
-		parts = append(parts, "NOT NULL")
+		if clause := formatColumnNotNullClause(c, rel, col); clause != "" {
+			parts = append(parts, clause)
+		}
 	}
 	if col.Generated != 0 {
 		if clause := generatedColumnClause(col); clause != "" {

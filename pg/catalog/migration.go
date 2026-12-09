@@ -119,6 +119,11 @@ type MigrationOp struct {
 	// added (nameNotNullWhereDefaultDropped).
 	notNullHeld     string
 	notNullNamedSQL string
+
+	// generatedDrop marks the DROP COLUMN of a generated column. No generated
+	// column reads it, so it can go before the drops of the columns it
+	// reads, which PostgreSQL refuses while it does (sortMigrationOps).
+	generatedDrop bool
 }
 
 // MigrationPlan holds an ordered list of DDL operations that transform
@@ -1176,7 +1181,18 @@ func sortMigrationOps(from, to *Catalog, ops []MigrationOp) []MigrationOp {
 	}
 
 	// PhasePre: reverse topological sort using from catalog deps.
-	// Dependents are dropped before the objects they depend on.
+	// Dependents are dropped before the objects they depend on, and a
+	// generated column before the columns of its table: the dependencies
+	// between columns of a table make no edge.
+	slices.SortStableFunc(preOps, func(a, b MigrationOp) int {
+		switch {
+		case a.generatedDrop == b.generatedDrop:
+			return 0
+		case a.generatedDrop:
+			return -1
+		}
+		return 1
+	})
 	preOps, _ = topoSortOps(from, preOps, true)
 
 	// PhaseMain: topological sort using to catalog deps.
@@ -1905,29 +1921,35 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 		}
 	}
 	rebuiltRelOIDs, rebuiltRowTypeOIDs, rebuiltSeqOIDs := rebuiltTables(from, to, ops)
-	// A column whose generation changes so that only dropping it and adding
-	// it again makes it the target's, keyed by its table's OID in from; and
-	// the tables in from where a VIRTUAL column takes a new expression, which
-	// PostgreSQL 18's SET EXPRESSION refuses while the table has a CHECK
-	// constraint (tablecmds.c:9247 at REL_18_7).
+	// The columns dropped and added again for their generation, keyed by
+	// their table's OID in from (generatedRebuilds); those a table only
+	// inherits go with their parent's. And the tables in from where a VIRTUAL
+	// column takes a new expression, which PostgreSQL 18's SET EXPRESSION
+	// refuses while the table has a CHECK constraint (tablecmds.c:9247 at
+	// REL_18_7); a descendant's own expression does not stop the parent's
+	// SET EXPRESSION from reaching it.
+	rebuilds := generatedRebuilds(from, to, diff)
 	generationRebuilt := make(map[uint32]map[string]bool)
+	for relOID, cols := range rebuilds {
+		rel := from.GetRelationByOID(relOID)
+		for name := range cols {
+			if idx, ok := rel.colByName[name]; ok && rel.Columns[idx].InhCount == 0 {
+				if generationRebuilt[relOID] == nil {
+					generationRebuilt[relOID] = make(map[string]bool)
+				}
+				generationRebuilt[relOID][name] = true
+			}
+		}
+	}
 	virtualExpressionRels := make(map[uint32]bool)
 	for _, rel := range slices.Concat(diff.Relations, diff.ForeignTables) {
 		if rel.Action != DiffModify || rel.From == nil || rel.To == nil {
 			continue
 		}
-		for _, col := range rel.Columns {
-			if col.Action != DiffModify || col.From == nil || col.To == nil {
-				continue
-			}
-			switch {
-			case generatedColumnRebuilt(col.From, col.To) && col.From.InhCount == 0:
-				if generationRebuilt[rel.From.OID] == nil {
-					generationRebuilt[rel.From.OID] = make(map[string]bool)
-				}
-				generationRebuilt[rel.From.OID][col.From.Name] = true
-			case col.From.Generated == 'v' && col.To.Generated == 'v' && col.From.GenerationExpr != col.To.GenerationExpr:
-				virtualExpressionRels[rel.From.OID] = true
+		if virtualExpressionChanges(rel.From, rel.To) {
+			virtualExpressionRels[rel.From.OID] = true
+			for _, r := range inheritorRelations(from, rel.From) {
+				virtualExpressionRels[r.OID] = true
 			}
 		}
 	}
@@ -2728,19 +2750,37 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 			if fromCol.Generated != 0 || rebuildGeneration {
 				extraViewTables[fromRel.OID] = true
 				rebuildGenColDependents(fromRel, fromCol, toRel, toCol)
+				// The DROP and ADD COLUMN recurse: a descendant that only
+				// inherits the column loses it, and what depends on it there,
+				// and gets it back as its parent's ADD COLUMN writes it; what
+				// it sets on its own copy is set again after. One that declares
+				// the column too keeps it through the parent's DROP, so where
+				// it is rebuilt as well, it is dropped after the parent's and
+				// added before it, and the parent's ADD COLUMN merges with it.
+				var childDrops, childAdds, childRestores []MigrationOp
 				if rebuildGeneration {
-					// The DROP and ADD COLUMN recurse: a descendant that only
-					// inherits the column loses it, and what depends on it there,
-					// and gets it back. One that declares it too keeps it.
-					queue := from.findChildRelations(fromRel.OID)
+					// Each descendant with the parent, in to, whose ADD COLUMN
+					// gives it the column.
+					type inheritorCol struct {
+						oid          uint32
+						parent       *Relation
+						parentColumn *Column
+					}
+					var queue []inheritorCol
+					for _, oid := range from.findChildRelations(fromRel.OID) {
+						queue = append(queue, inheritorCol{oid, toRel, toCol})
+					}
+					seen := make(map[uint32]bool)
 					for len(queue) > 0 {
-						child := from.GetRelationByOID(queue[0])
+						item := queue[0]
 						queue = queue[1:]
-						if child == nil || child.Schema == nil {
+						child := from.GetRelationByOID(item.oid)
+						if child == nil || child.Schema == nil || seen[child.OID] {
 							continue
 						}
+						seen[child.OID] = true
 						ci, ok := child.colByName[fromCol.Name]
-						if !ok || child.Columns[ci].IsLocal {
+						if !ok {
 							continue
 						}
 						toChild := to.GetRelation(child.Schema.Name, child.Name)
@@ -2751,9 +2791,44 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 						if !ok {
 							continue
 						}
+						childCol, toChildCol := child.Columns[ci], toChild.Columns[tci]
+						if childCol.IsLocal && !rebuilds[child.OID][childCol.Name] {
+							continue
+						}
 						extraViewTables[child.OID] = true
-						rebuildGenColDependents(child, child.Columns[ci], toChild, toChild.Columns[tci])
-						queue = append(queue, from.findChildRelations(child.OID)...)
+						rebuildGenColDependents(child, childCol, toChild, toChildCol)
+						for _, oid := range from.findChildRelations(child.OID) {
+							queue = append(queue, inheritorCol{oid, toChild, toChildCol})
+						}
+						childTable := formatRelationName(child.Schema.Name, child.Name, child)
+						if !childCol.IsLocal {
+							childRestores = append(childRestores, inheritedColumnRestoreOps(to, toChild, toChildCol, item.parent, item.parentColumn)...)
+							continue
+						}
+						rebuiltGenColPrefix[fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s", childTable, quoteIdentifier(childCol.Name))] = true
+						rebuiltGenColPrefix[fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s", quoteIdentifier(child.Schema.Name), quoteIdentifier(child.Name), quoteIdentifier(childCol.Name))] = true
+						// Both run with the parent's, which PostgreSQL needs in
+						// this order and the tables' order would reverse.
+						childDrops = append(childDrops, MigrationOp{
+							Type:          OpDropColumn,
+							SchemaName:    child.Schema.Name,
+							ObjectName:    child.Name,
+							SQL:           fmt.Sprintf("ALTER TABLE %s DROP COLUMN %s", childTable, quoteIdentifier(childCol.Name)),
+							Transactional: true,
+							Phase:         PhasePre,
+							ObjType:       'r',
+							ObjOID:        fromRel.OID,
+							Priority:      PriorityColumn,
+							generatedDrop: childCol.Generated != 0,
+						})
+						addOps := columnAddOps(from, to, childTable, child.Schema.Name, child.Name, ColumnDiffEntry{Action: DiffAdd, Name: toChildCol.Name, To: toChildCol})
+						for i := range addOps {
+							addOps[i].Phase = PhaseMain
+							addOps[i].ObjType = 'r'
+							addOps[i].ObjOID = toRel.OID
+							addOps[i].Priority = PriorityColumn
+						}
+						childAdds = append(childAdds, addOps...)
 					}
 				}
 				colRef := fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s", tableName, quoteIdentifier(fromCol.Name))
@@ -2770,7 +2845,9 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					ObjType:       'r',
 					ObjOID:        fromRel.OID,
 					Priority:      PriorityColumn,
+					generatedDrop: fromCol.Generated != 0,
 				})
+				preExtra = append(preExtra, childDrops...)
 				addOps := columnAddOps(from, to, tableName, scName, fromRel.Name, ColumnDiffEntry{Action: DiffAdd, Name: toCol.Name, To: toCol})
 				for i := range addOps {
 					addOps[i].Phase = PhaseMain
@@ -2778,7 +2855,9 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					addOps[i].ObjOID = toRel.OID
 					addOps[i].Priority = PriorityColumn
 				}
+				mainExtra = append(mainExtra, childAdds...)
 				mainExtra = append(mainExtra, addOps...)
+				mainExtra = append(mainExtra, childRestores...)
 				continue
 			}
 
@@ -2897,16 +2976,33 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 		}
 	}
 
-	// A table's own CHECK constraints are dropped before a VIRTUAL column's
-	// SET EXPRESSION and added again after it. An inherited one can be
-	// dropped only from its parent, and is left to refuse the change.
+	// A table's CHECK constraints are dropped before a VIRTUAL column's SET
+	// EXPRESSION and added again after it. One the table inherits can be
+	// dropped only from the tables that declare it, top down, so each
+	// ancestor's goes first; the table's own copy, if it declares one too,
+	// is dropped once its parents' are gone.
+	var dropCheck func(rel *Relation, con *Constraint)
+	dropCheck = func(rel *Relation, con *Constraint) {
+		if con.ConInhCount > 0 {
+			for _, parentOID := range relationParents(rel) {
+				if parent := from.GetRelationByOID(parentOID); parent != nil {
+					if pcon := from.checkConstraintNamed(parent, con.Name); pcon != nil && !pcon.ConNoInherit {
+						dropCheck(parent, pcon)
+					}
+				}
+			}
+		}
+		if con.ConIsLocal {
+			dropAndRestoreConstraint(con)
+		}
+	}
 	for _, fromRel := range relList {
 		if !virtualExpressionRels[fromRel.OID] {
 			continue
 		}
 		for _, con := range from.ConstraintsOf(fromRel.OID) {
-			if con.Type == ConstraintCheck && con.ConIsLocal && con.ConInhCount == 0 {
-				dropAndRestoreConstraint(con)
+			if con.Type == ConstraintCheck {
+				dropCheck(fromRel, con)
 			}
 		}
 	}
