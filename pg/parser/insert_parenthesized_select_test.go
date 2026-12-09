@@ -36,3 +36,54 @@ func TestParseInsertParenthesizedSelectDoesNotBecomeColumnList(t *testing.T) {
 		t.Fatalf("expected SelectStmt rest, got %T", insert.SelectStmt)
 	}
 }
+
+// TestInsertParenthesizedSourceTakesSelectClauses holds the tree of a
+// parenthesized INSERT source followed by the clauses of select_no_parens
+// (gram.y:12843): the select_with_parens is its select_clause, and the
+// clauses after the ')' belong to the same SelectStmt, which spans them.
+// compat.tsv's suite:insert-paren-source pins the verdicts.
+func TestInsertParenthesizedSourceTakesSelectClauses(t *testing.T) {
+	tests := []struct {
+		sql   string
+		cols  int
+		span  string
+		check func(*nodes.SelectStmt) bool
+	}{
+		{sql: `INSERT INTO t (SELECT 1) LIMIT 1`, span: `(SELECT 1) LIMIT 1`, check: func(s *nodes.SelectStmt) bool { return s.LimitCount != nil }},
+		{sql: `INSERT INTO t (SELECT 1) OFFSET 1`, span: `(SELECT 1) OFFSET 1`, check: func(s *nodes.SelectStmt) bool { return s.LimitOffset != nil }},
+		{sql: `INSERT INTO t (SELECT 1) ORDER BY 1`, span: `(SELECT 1) ORDER BY 1`, check: func(s *nodes.SelectStmt) bool { return s.SortClause != nil }},
+		{sql: `INSERT INTO t (SELECT 1) FOR UPDATE`, span: `(SELECT 1) FOR UPDATE`, check: func(s *nodes.SelectStmt) bool { return s.LockingClause != nil }},
+		{sql: `INSERT INTO t (SELECT 1) UNION SELECT 2 RETURNING *`, span: `(SELECT 1) UNION SELECT 2`, check: func(s *nodes.SelectStmt) bool { return s.Op == nodes.SETOP_UNION }},
+		{sql: `INSERT INTO t ((SELECT 1)) LIMIT 1`, span: `((SELECT 1)) LIMIT 1`, check: func(s *nodes.SelectStmt) bool { return s.LimitCount != nil }},
+		{sql: `INSERT INTO t (VALUES (1)) LIMIT 1`, span: `(VALUES (1)) LIMIT 1`, check: func(s *nodes.SelectStmt) bool { return s.ValuesLists != nil && s.LimitCount != nil }},
+		{sql: `INSERT INTO t (id) (SELECT 1) EXCEPT (SELECT 2)`, cols: 1, span: `(SELECT 1) EXCEPT (SELECT 2)`, check: func(s *nodes.SelectStmt) bool { return s.Op == nodes.SETOP_EXCEPT }},
+		{sql: `INSERT INTO t (id) OVERRIDING USER VALUE (SELECT 1) LIMIT 1 ON CONFLICT DO NOTHING`, cols: 1, span: `(SELECT 1) LIMIT 1`, check: func(s *nodes.SelectStmt) bool { return s.LimitCount != nil }},
+		{sql: `INSERT INTO t (SELECT 1)`, span: `(SELECT 1)`, check: func(s *nodes.SelectStmt) bool { return s.LimitCount == nil && s.Op == nodes.SETOP_NONE }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.sql, func(t *testing.T) {
+			stmts, err := Parse(tt.sql)
+			if err != nil {
+				t.Fatalf("parse failed: %v", err)
+			}
+			insert := stmts.Items[0].(*nodes.RawStmt).Stmt.(*nodes.InsertStmt)
+			gotCols := 0
+			if insert.Cols != nil {
+				gotCols = len(insert.Cols.Items)
+			}
+			if gotCols != tt.cols {
+				t.Fatalf("got %d columns, want %d", gotCols, tt.cols)
+			}
+			sel, ok := insert.SelectStmt.(*nodes.SelectStmt)
+			if !ok {
+				t.Fatalf("SelectStmt is %T", insert.SelectStmt)
+			}
+			if !tt.check(sel) {
+				t.Fatalf("the clauses after the parenthesized source are not on its SelectStmt: %+v", sel)
+			}
+			if got := tt.sql[sel.Loc.Start:sel.Loc.End]; got != tt.span {
+				t.Fatalf("SelectStmt spans %q, want %q", got, tt.span)
+			}
+		})
+	}
+}

@@ -531,6 +531,9 @@ func (p *Parser) parseMergeInsert(whenLoc int, kind nodes.MergeMatchKind, condit
 }
 
 // parseMergeValuesClause parses VALUES '(' expr_list ')' in a MERGE INSERT.
+// Each element is a full a_expr (gram.y:12737 expr_list), not a type
+// modifier's: parseExprList reads a lone constant and stops before an
+// operator after it.
 //
 //	merge_values_clause:
 //	    VALUES '(' expr_list ')'
@@ -541,7 +544,7 @@ func (p *Parser) parseMergeValuesClause() (*nodes.List, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-	list, err := p.parseExprList()
+	list, err := p.parseExprListFull()
 	if err != nil {
 		return nil, err
 	}

@@ -16,7 +16,6 @@ const (
 	// False refusals.
 	gapFieldAfterSubscript = "a field selected after a subscript, c[1].f: Parse ends a column reference's indirection at the subscript (gram.y:16938 indirection_el)"
 	gapSubqueryOp          = "an arithmetic operator before ANY or ALL, 33 * any (...): Parse reads only comparison operators there (gram.y:16671 subquery_Op takes all_Op)"
-	gapMergeValues         = "an operator in MERGE's INSERT VALUES, ('a' || b): Parse refuses any operator in a value there (gram.y:12737 merge_values_clause takes expr_list)"
 	gapWithLA              = "WITH ORDINALITY or WITH TIME starting a statement, a CTE so named: the lexer makes WITH WITH_LA there, and Parse has no WITH_LA cte_list (gram.y:13019 with_clause)"
 
 	// False accepts.
@@ -49,7 +48,6 @@ var regressGaps = map[string]regressGap{
 	"domain.sql#146":            {omni: "reject@37", pg: "accept", cause: gapFieldAfterSubscript},
 	"domain.sql#148":            {omni: "reject@68", pg: "accept", cause: gapFieldAfterSubscript},
 	"domain.sql#149":            {omni: "reject@95", pg: "accept", cause: gapFieldAfterSubscript},
-	"merge.sql#490":             {omni: "reject@200", pg: "accept", cause: gapMergeValues},
 	"sqljson_jsontable.sql#118": {omni: "accept", pg: "reject@78", cause: gapExistsOnEmpty},
 	"with.sql#301":              {omni: "reject@0", pg: "accept", cause: gapWithLA},
 }
