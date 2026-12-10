@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 
@@ -295,5 +296,99 @@ func TestEngineWalkThroughReturnsTheSchemaAfter(t *testing.T) {
 	}
 	if !reflect.DeepEqual(tables, []string{"t2"}) {
 		t.Fatalf("tables = %v, want [t2]", tables)
+	}
+}
+
+func TestWalkThroughStatementKindString(t *testing.T) {
+	tests := []struct {
+		kind WalkThroughStatementKind
+		want string
+	}{
+		{WalkThroughStatementOther, "OTHER"},
+		{WalkThroughStatementCreateDatabase, "CREATE_DATABASE"},
+		{WalkThroughStatementAlterDatabase, "ALTER_DATABASE"},
+		{WalkThroughStatementDropDatabase, "DROP_DATABASE"},
+		{WalkThroughStatementCreateTable, "CREATE_TABLE"},
+		{WalkThroughStatementDropTable, "DROP_TABLE"},
+		{WalkThroughStatementTableRefCheck, "TABLE_REF_CHECK"},
+		{WalkThroughStatementRenameTable, "RENAME_TABLE"},
+		{WalkThroughStatementKind(99), "OTHER"},
+	}
+
+	for _, tt := range tests {
+		if got := tt.kind.String(); got != tt.want {
+			t.Errorf("WalkThroughStatementKind(%d).String() = %q, want %q", tt.kind, got, tt.want)
+		}
+	}
+}
+
+// fakeSimulationCatalog accepts every statement unless told to fail.
+type fakeSimulationCatalog struct {
+	loadErr, runErr error
+	scripts         *[]string
+}
+
+func (c fakeSimulationCatalog) Load(context.Context, *metadata.DatabaseSchemaMetadata) error {
+	return c.loadErr
+}
+
+func (c fakeSimulationCatalog) Run(script string) ([]catalogResult, error) {
+	*c.scripts = append(*c.scripts, script)
+	if c.runErr != nil && len(*c.scripts) > 1 {
+		return nil, c.runErr
+	}
+	return nil, nil
+}
+
+func (fakeSimulationCatalog) DatabaseMetadata(database string) *metadata.DatabaseSchemaMetadata {
+	return &metadata.DatabaseSchemaMetadata{Name: database}
+}
+
+func TestWalkThroughWithAFakeCatalog(t *testing.T) {
+	database := &analysis.Database{Name: "test", Metadata: &metadata.DatabaseSchemaMetadata{Name: "test"}}
+	run := func(c fakeSimulationCatalog, script string) analysis.WalkThroughResult {
+		t.Helper()
+		statements, err := Engine.Parse(script)
+		if err != nil {
+			t.Fatalf("Parse(%q): %v", script, err)
+		}
+		w := walkThroughSimulation{newCatalog: func() simulationCatalog { return c }}
+		return w.walkThrough(context.Background(), analysis.WalkThroughRequest{Database: database, Script: script}, statements)
+	}
+
+	var scripts []string
+	script := "RENAME TABLE t TO `b``x`.t; RENAME TABLE u TO `b``x`.u;"
+	got := run(fakeSimulationCatalog{scripts: &scripts}, script)
+	if got.Finding != nil || got.Database == nil || got.Database.Name != "test" || !got.Database.ObjectCaseSensitive {
+		t.Fatalf("renames = %+v", got)
+	}
+	if want := []string{"SET foreign_key_checks = 0;\nCREATE DATABASE IF NOT EXISTS `b``x`;", script}; !reflect.DeepEqual(scripts, want) {
+		t.Fatalf("scripts = %q, want %q", scripts, want)
+	}
+
+	// A table an earlier statement created does not excuse a later
+	// CREATE TABLE IF NOT EXISTS ... AS.
+	scripts = nil
+	got = run(fakeSimulationCatalog{scripts: &scripts}, "CREATE TABLE t (id INT); CREATE TABLE IF NOT EXISTS t AS SELECT 1;")
+	if got.Finding == nil || got.Finding.Code != analysis.WalkThroughCreateTableAs {
+		t.Fatalf("created then CTAS = %+v", got.Finding)
+	}
+
+	// A failure of the whole script sorts after a precheck.
+	scripts = nil
+	got = run(fakeSimulationCatalog{scripts: &scripts, runErr: errors.New("boom")}, "CREATE TABLE IF NOT EXISTS t AS SELECT 1;")
+	if got.Finding == nil || got.Finding.Code != analysis.WalkThroughCreateTableAs {
+		t.Fatalf("precheck and script failure = %+v", got.Finding)
+	}
+	scripts = nil
+	got = run(fakeSimulationCatalog{scripts: &scripts, runErr: errors.New("boom")}, "SELECT 1;")
+	if want := (&analysis.WalkThroughFinding{Code: analysis.WalkThroughDDLSimulationFailed, Error: true, Title: "boom", Content: "boom", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
+		t.Fatalf("script failure = %+v, want %+v", got.Finding, want)
+	}
+
+	scripts = nil
+	got = run(fakeSimulationCatalog{scripts: &scripts, loadErr: errors.New("bad schema")}, "SELECT 1;")
+	if want := (&analysis.WalkThroughFinding{Code: analysis.WalkThroughDDLSimulationFailed, Error: true, Title: "Failed to load schema", Content: "bad schema", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
+		t.Fatalf("load failure = %+v, want %+v", got.Finding, want)
 	}
 }
