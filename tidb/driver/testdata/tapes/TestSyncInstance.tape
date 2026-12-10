@@ -94,6 +94,16 @@
 | utf8mb4_bin
 : bytes
 |
+> query
+| SHOW VARIABLES LIKE 'foreign_key_checks'
+< result
+< column "Variable_name" "VARCHAR"
+< column "Value" "VARCHAR"
+< row
+: bytes
+| foreign_key_checks
+: bytes
+| ON
 > exec
 | SET SESSION sql_mode = @omni_saved_sql_mode
 < ok 0 0

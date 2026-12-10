@@ -124,6 +124,16 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
+> query
+| SHOW VARIABLES LIKE 'foreign_key_checks'
+< result
+< column "Variable_name" "VARCHAR" "string"
+< column "Value" "VARCHAR" "string"
+< row
+: bytes
+| foreign_key_checks
+: bytes
+| ON
 > exec
 | SET SESSION sql_mode = @omni_saved_sql_mode
 < ok 0 0
@@ -249,6 +259,16 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> query
+| SHOW VARIABLES LIKE 'foreign_key_checks'
+< result
+< column "Variable_name" "VARCHAR" "string"
+< column "Value" "VARCHAR" "string"
+< row
+: bytes
+| foreign_key_checks
+: bytes
+| ON
 > exec
 | SET SESSION sql_mode = @omni_saved_sql_mode
 < ok 0 0
@@ -371,6 +391,16 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> query
+| SHOW VARIABLES LIKE 'foreign_key_checks'
+< result
+< column "Variable_name" "VARCHAR" "string"
+< column "Value" "VARCHAR" "string"
+< row
+: bytes
+| foreign_key_checks
+: bytes
+| ON
 > exec
 | SET SESSION sql_mode = @omni_saved_sql_mode
 < ok 0 0
@@ -496,6 +526,16 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
+> query
+| SHOW VARIABLES LIKE 'foreign_key_checks'
+< result
+< column "Variable_name" "VARCHAR" "string"
+< column "Value" "VARCHAR" "string"
+< row
+: bytes
+| foreign_key_checks
+: bytes
+| ON
 > exec
 | SET SESSION sql_mode = @omni_saved_sql_mode
 < ok 0 0

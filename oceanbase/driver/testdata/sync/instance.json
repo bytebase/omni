@@ -1,5 +1,6 @@
 {
   "database": "sync_inst_db utf8mb4 utf8mb4_general_ci",
+  "foreignKeyChecks": true,
   "lowerCaseTableNames": 1,
   "roles": [
     "'sync_reader'@'%': GRANT USAGE ON *.* TO 'sync_reader'\nGRANT SELECT ON `sync_inst_db`.* TO 'sync_reader'"

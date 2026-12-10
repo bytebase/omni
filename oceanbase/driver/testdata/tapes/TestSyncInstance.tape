@@ -69,9 +69,6 @@
 < row
 : bytes
 | GRANT ALL PRIVILEGES ON `__public`.* TO 'root'
-< row
-: bytes
-| GRANT EXECUTE, ALTER ROUTINE ON PROCEDURE `omni_ansi_quotes_programs`.`p_new` TO 'root'
 > query
 | SHOW GRANTS FOR 'sync_reader'@'%'
 < result
@@ -109,6 +106,16 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> query
+| SHOW VARIABLES LIKE 'foreign_key_checks'
+< result
+< column "Variable_name" "VARCHAR" "string"
+< column "Value" "VARCHAR"
+< row
+: bytes
+| foreign_key_checks
+: bytes
+| ON
 > exec
 | SET SESSION sql_mode = @omni_saved_sql_mode
 < ok 0 0

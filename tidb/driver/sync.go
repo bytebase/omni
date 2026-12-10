@@ -163,7 +163,19 @@ func (d *Driver) syncInstance(ctx context.Context) (*driver.Instance, error) {
 		Databases:           databases,
 		Roles:               roles,
 		LowerCaseTableNames: lowerCaseTableNames,
+		ForeignKeyChecks:    d.foreignKeyChecks(ctx),
 	}, nil
+}
+
+// foreignKeyChecks reads foreign_key_checks on the syncing connection, nil
+// when the server does not report it.
+func (d *Driver) foreignKeyChecks(ctx context.Context) *bool {
+	text, err := d.getServerVariable(ctx, "foreign_key_checks")
+	if err != nil {
+		return nil
+	}
+	on := strings.EqualFold(text, "ON") || text == "1"
+	return &on
 }
 
 // SyncDatabase reads the full schema metadata of Config.Database, returning

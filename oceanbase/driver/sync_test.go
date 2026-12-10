@@ -202,6 +202,7 @@ func TestSyncInstance(t *testing.T) {
 	b, err := json.MarshalIndent(map[string]any{
 		"version":             inst.Version,
 		"lowerCaseTableNames": inst.LowerCaseTableNames,
+		"foreignKeyChecks":    inst.ForeignKeyChecks,
 		"database":            foundDB,
 		"roles":               roleList,
 	}, "", "  ")

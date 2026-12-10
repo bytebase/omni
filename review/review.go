@@ -129,9 +129,9 @@ type Target struct {
 	LowerCaseTableNames int
 	// ForeignKeyChecks is the MySQL family's foreign_key_checks as the
 	// admin connection that runs the change reads it: the server default
-	// or what the data source's connection parameters set. WalkThrough
-	// checks a foreign key's target only while it is on. Other engines
-	// ignore it.
+	// or what the data source's connection parameters set, which
+	// driver.Instance.ForeignKeyChecks reports. WalkThrough checks a
+	// foreign key's target only while it is on. Other engines ignore it.
 	ForeignKeyChecks Switch
 	// DefaultSchema is the default schema of the login that runs the
 	// change, as SQL Server's SCHEMA_NAME() returns it over the admin

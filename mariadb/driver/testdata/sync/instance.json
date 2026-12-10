@@ -1,6 +1,7 @@
 {
   "mariadb107": {
     "database": "sync_inst_db utf8mb4 utf8mb4_unicode_ci",
+    "foreignKeyChecks": true,
     "lowerCaseTableNames": 0,
     "roles": [
       "'sync_reader'@'%': GRANT USAGE ON *.* TO `sync_reader`@`%` IDENTIFIED BY PASSWORD '*0EB931DD0E0457476ABFBD89F6B34EA17B7C84C5'\nGRANT SELECT ON `sync_inst_db`.* TO `sync_reader`@`%`"
@@ -9,6 +10,7 @@
   },
   "mariadb1011": {
     "database": "sync_inst_db utf8mb4 utf8mb4_unicode_ci",
+    "foreignKeyChecks": true,
     "lowerCaseTableNames": 0,
     "roles": [
       "'sync_reader'@'%': GRANT USAGE ON *.* TO `sync_reader`@`%` IDENTIFIED BY PASSWORD '*0EB931DD0E0457476ABFBD89F6B34EA17B7C84C5'\nGRANT SELECT ON `sync_inst_db`.* TO `sync_reader`@`%`"
@@ -17,6 +19,7 @@
   },
   "mariadb114": {
     "database": "sync_inst_db utf8mb4 utf8mb4_unicode_ci",
+    "foreignKeyChecks": true,
     "lowerCaseTableNames": 0,
     "roles": [
       "'sync_reader'@'%': GRANT USAGE ON *.* TO `sync_reader`@`%` IDENTIFIED BY PASSWORD '*0EB931DD0E0457476ABFBD89F6B34EA17B7C84C5'\nGRANT SELECT ON `sync_inst_db`.* TO `sync_reader`@`%`"
@@ -25,6 +28,7 @@
   },
   "default": {
     "database": "sync_inst_db utf8mb4 utf8mb4_unicode_ci",
+    "foreignKeyChecks": true,
     "lowerCaseTableNames": 0,
     "roles": [
       "'sync_reader'@'%': GRANT USAGE ON *.* TO `sync_reader`@`%` IDENTIFIED BY PASSWORD '*0EB931DD0E0457476ABFBD89F6B34EA17B7C84C5'\nGRANT SELECT ON `sync_inst_db`.* TO `sync_reader`@`%`"
