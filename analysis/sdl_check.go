@@ -9,6 +9,7 @@ import (
 
 // SDLFile is one file of a declarative schema.
 type SDLFile struct {
+	// Path is the file's path, such as "schemas/public/tables/users.sql".
 	Path string
 	Text string
 }

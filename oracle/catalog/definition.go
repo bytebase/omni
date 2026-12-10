@@ -2059,16 +2059,18 @@ func writeTablePartitions(buf *strings.Builder, partitions []*metadatapb.TablePa
 	return err
 }
 
-var (
-	_ analysis.DatabaseDefiner = Engine
-	_ analysis.ObjectDefiner   = Engine
-)
+var _ analysis.Definer = Engine
 
-func (engine) ObjectDefinitions() analysis.ObjectDefinitions {
-	return analysis.ObjectDefinitions{Table: GetTableDefinition, View: GetViewDefinition, MaterializedView: GetMaterializedViewDefinition, Function: GetFunctionDefinition, Procedure: GetProcedureDefinition}
-}
-
-// DatabaseDefinition writes the restore script: Oracle has no declarative form.
-func (engine) DatabaseDefinition(database *metadatapb.DatabaseSchemaMetadata, _ analysis.DefinitionOptions) (string, error) {
-	return DatabaseDefinition(database)
+func (engine) Definitions() analysis.Definitions {
+	return analysis.Definitions{
+		// The database's restore script: Oracle has no declarative form.
+		Database: func(database *metadatapb.DatabaseSchemaMetadata, _ analysis.DefinitionOptions) (string, error) {
+			return DatabaseDefinition(database)
+		},
+		Table:            GetTableDefinition,
+		View:             GetViewDefinition,
+		MaterializedView: GetMaterializedViewDefinition,
+		Function:         GetFunctionDefinition,
+		Procedure:        GetProcedureDefinition,
+	}
 }

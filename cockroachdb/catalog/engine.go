@@ -97,25 +97,21 @@ func sdlMigrationPlan(request omnianalysis.SDLMigrationRequest) (*MigrationPlan,
 	return BuildSDLMigrationPlan(request.Source, request.Target, SDLMigrationOptions{SkipSchemas: request.SkipSchemas})
 }
 
-var (
-	_ omnianalysis.DatabaseDefiner  = Engine
-	_ omnianalysis.MultiFileDefiner = Engine
-	_ omnianalysis.SchemaDefiner    = Engine
-	_ omnianalysis.ObjectDefiner    = Engine
-)
+var _ omnianalysis.Definer = Engine
 
-func (engine) ObjectDefinitions() omnianalysis.ObjectDefinitions {
-	return omnianalysis.ObjectDefinitions{Table: TableDefinition, View: ViewDefinition, MaterializedView: MaterializedViewDefinition, Function: FunctionDefinition, Sequence: SequenceDefinition}
-}
-
-func (engine) DatabaseDefinition(database *metadatapb.DatabaseSchemaMetadata, options omnianalysis.DefinitionOptions) (string, error) {
-	return DatabaseDefinition(database, DefinitionOptions{SDLFormat: options.SDLFormat})
-}
-
-func (engine) MultiFileDefinition(database *metadatapb.DatabaseSchemaMetadata) ([]omnianalysis.DefinitionFile, error) {
-	return omnianalysis.DefinitionFiles(MultiFileDefinition(database))
-}
-
-func (engine) SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
-	return SchemaDefinition(schema)
+func (engine) Definitions() omnianalysis.Definitions {
+	return omnianalysis.Definitions{
+		Database: func(database *metadatapb.DatabaseSchemaMetadata, options omnianalysis.DefinitionOptions) (string, error) {
+			return DatabaseDefinition(database, DefinitionOptions{SDLFormat: options.SDLFormat})
+		},
+		MultiFile: func(database *metadatapb.DatabaseSchemaMetadata) ([]omnianalysis.SDLFile, error) {
+			return omnianalysis.SDLFiles(MultiFileDefinition(database))
+		},
+		Schema:           SchemaDefinition,
+		Table:            TableDefinition,
+		View:             ViewDefinition,
+		MaterializedView: MaterializedViewDefinition,
+		Function:         FunctionDefinition,
+		Sequence:         SequenceDefinition,
+	}
 }

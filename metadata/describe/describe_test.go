@@ -15,11 +15,11 @@ import (
 
 // renderers are the engine's own. An engine without them gets the plain
 // listing.
-func renderers(e engine.Kind) analysis.ObjectDefinitions {
-	if definer, ok := engines.Capability[analysis.ObjectDefiner](e); ok {
-		return definer.ObjectDefinitions()
+func renderers(e engine.Kind) analysis.Definitions {
+	if definer, ok := engines.Capability[analysis.Definer](e); ok {
+		return definer.Definitions()
 	}
-	return analysis.ObjectDefinitions{}
+	return analysis.Definitions{}
 }
 
 // definitions returns the text of every object by its schema, name, and
@@ -681,7 +681,7 @@ func TestShowsOnlyTheStatisticsTheSyncReads(t *testing.T) {
 		return &metadata.TableMetadata{Name: "t", RowCount: rows, Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "int"}}}
 	}
 	statisticsOn := func(e engine.Kind, database *metadata.DatabaseSchemaMetadata) *Statistics {
-		return Objects(e, database, analysis.ObjectDefinitions{})[0].Statistics
+		return Objects(e, database, analysis.Definitions{})[0].Statistics
 	}
 	database := func(rows int64) *metadata.DatabaseSchemaMetadata {
 		return &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "s", Tables: []*metadata.TableMetadata{table(rows)}}}}
@@ -826,7 +826,7 @@ func TestObjects(t *testing.T) {
 			{Name: "total", Signature: "total(int)", Definition: "CREATE FUNCTION total(int)"},
 			{Name: "total", Signature: "total(text)", Definition: "CREATE FUNCTION total(text)"},
 		},
-	}}}, analysis.ObjectDefinitions{Function: func(_ string, function *metadata.FunctionMetadata) (string, error) {
+	}}}, analysis.Definitions{Function: func(_ string, function *metadata.FunctionMetadata) (string, error) {
 		rendered++
 		return function.GetDefinition(), nil
 	}})

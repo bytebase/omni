@@ -6,25 +6,25 @@ import (
 	"github.com/bytebase/omni/pg/catalog"
 )
 
-var (
-	_ analysis.DatabaseDefiner  = Engine
-	_ analysis.MultiFileDefiner = Engine
-	_ analysis.SchemaDefiner    = Engine
-	_ analysis.ObjectDefiner    = Engine
-)
+var _ analysis.Definer = Engine
 
-func (engine) ObjectDefinitions() analysis.ObjectDefinitions {
-	return analysis.ObjectDefinitions{Table: catalog.TableDefinition, View: catalog.ViewDefinition, MaterializedView: catalog.MaterializedViewDefinition, Function: catalog.FunctionDefinition, Sequence: catalog.SequenceDefinition}
+func (engine) Definitions() analysis.Definitions {
+	return analysis.Definitions{
+		Database:         databaseDefinition,
+		MultiFile:        multiFileDefinition,
+		Schema:           catalog.SchemaDefinition,
+		Table:            catalog.TableDefinition,
+		View:             catalog.ViewDefinition,
+		MaterializedView: catalog.MaterializedViewDefinition,
+		Function:         catalog.FunctionDefinition,
+		Sequence:         catalog.SequenceDefinition,
+	}
 }
 
-func (engine) DatabaseDefinition(database *metadata.DatabaseSchemaMetadata, options analysis.DefinitionOptions) (string, error) {
+func databaseDefinition(database *metadata.DatabaseSchemaMetadata, options analysis.DefinitionOptions) (string, error) {
 	return catalog.DatabaseDefinition(database, catalog.DefinitionOptions{SDLFormat: options.SDLFormat})
 }
 
-func (engine) MultiFileDefinition(database *metadata.DatabaseSchemaMetadata) ([]analysis.DefinitionFile, error) {
-	return analysis.DefinitionFiles(catalog.MultiFileDefinition(database))
-}
-
-func (engine) SchemaDefinition(schema *metadata.SchemaMetadata) (string, error) {
-	return catalog.SchemaDefinition(schema)
+func multiFileDefinition(database *metadata.DatabaseSchemaMetadata) ([]analysis.SDLFile, error) {
+	return analysis.SDLFiles(catalog.MultiFileDefinition(database))
 }

@@ -1741,19 +1741,20 @@ func buildStorageParams(storage *metadata.StorageConfig) []string {
 	return params
 }
 
-var (
-	_ omnianalysis.DatabaseDefiner = Engine
-	_ omnianalysis.ObjectDefiner   = Engine
-)
+var _ omnianalysis.Definer = Engine
 
-func (engine) ObjectDefinitions() omnianalysis.ObjectDefinitions {
-	return omnianalysis.ObjectDefinitions{Table: GetTableDefinition, View: viewDefinition, Function: functionDefinition, Procedure: procedureDefinition}
-}
-
-// DatabaseDefinition writes the restore script with each module's stored text:
-// SQL Server has no declarative form.
-func (engine) DatabaseDefinition(database *metadata.DatabaseSchemaMetadata, _ omnianalysis.DefinitionOptions) (string, error) {
-	return DatabaseDefinition(database, DefinitionOptions{StoredModuleText: true})
+func (engine) Definitions() omnianalysis.Definitions {
+	return omnianalysis.Definitions{
+		// The database's restore script with each module's stored text: SQL
+		// Server has no declarative form.
+		Database: func(database *metadata.DatabaseSchemaMetadata, _ omnianalysis.DefinitionOptions) (string, error) {
+			return DatabaseDefinition(database, DefinitionOptions{StoredModuleText: true})
+		},
+		Table:     GetTableDefinition,
+		View:      viewDefinition,
+		Function:  functionDefinition,
+		Procedure: procedureDefinition,
+	}
 }
 
 // viewDefinition, functionDefinition and procedureDefinition write the module's

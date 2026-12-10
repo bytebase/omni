@@ -9,33 +9,21 @@ type DefinitionOptions struct {
 	SDLFormat bool
 }
 
-// DefinitionFile is one file of a database's declarative definition.
-type DefinitionFile struct {
-	// Name is the file's path, such as "schemas/public/tables/users.sql".
-	Name    string
-	Content string
-}
+// Definitions are an engine's writers of the DDL of a synced database and its
+// objects, nil for one the engine does not offer.
+type Definitions struct {
+	// Database writes the DDL that recreates the database.
+	Database func(*metadata.DatabaseSchemaMetadata, DefinitionOptions) (string, error)
+	// MultiFile writes the database's declarative definition as a file per
+	// object.
+	MultiFile func(*metadata.DatabaseSchemaMetadata) ([]SDLFile, error)
+	// Schema writes the DDL that creates a schema.
+	Schema func(*metadata.SchemaMetadata) (string, error)
 
-// DatabaseDefiner writes the DDL that recreates a synced database.
-type DatabaseDefiner interface {
-	DatabaseDefinition(database *metadata.DatabaseSchemaMetadata, options DefinitionOptions) (string, error)
-}
+	// The writers below render one object of a synced schema. Each takes the
+	// name of the object's schema first, which an engine without schemas
+	// ignores.
 
-// MultiFileDefiner writes a synced database's declarative definition as a
-// file per object.
-type MultiFileDefiner interface {
-	MultiFileDefinition(database *metadata.DatabaseSchemaMetadata) ([]DefinitionFile, error)
-}
-
-// SchemaDefiner writes the DDL that creates a schema.
-type SchemaDefiner interface {
-	SchemaDefinition(schema *metadata.SchemaMetadata) (string, error)
-}
-
-// ObjectDefinitions are an engine's renderers of one object of a synced
-// schema, nil for a kind the engine does not render. Each takes the name of
-// the object's schema first, which an engine without schemas ignores.
-type ObjectDefinitions struct {
 	// Table also takes the sequences the table owns.
 	Table            func(string, *metadata.TableMetadata, []*metadata.SequenceMetadata) (string, error)
 	View             func(string, *metadata.ViewMetadata) (string, error)
@@ -45,19 +33,20 @@ type ObjectDefinitions struct {
 	Sequence         func(string, *metadata.SequenceMetadata) (string, error)
 }
 
-// ObjectDefiner writes the DDL of one object of a synced schema.
-type ObjectDefiner interface {
-	ObjectDefinitions() ObjectDefinitions
+// Definer writes the DDL of a synced database and its objects.
+type Definer interface {
+	Definitions() Definitions
 }
 
-// DefinitionFiles converts the files a catalog writes, and passes err through.
-func DefinitionFiles[F ~struct {
+// SDLFiles converts the files a catalog writes, and passes err through.
+func SDLFiles[F ~struct {
 	Name    string
 	Content string
-}](files []F, err error) ([]DefinitionFile, error) {
-	var out []DefinitionFile
+}](files []F, err error) ([]SDLFile, error) {
+	var out []SDLFile
 	for _, file := range files {
-		out = append(out, DefinitionFile(file))
+		f := struct{ Name, Content string }(file)
+		out = append(out, SDLFile{Path: f.Name, Text: f.Content})
 	}
 	return out, err
 }
