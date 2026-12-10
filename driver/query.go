@@ -43,6 +43,10 @@ type QueryOptions struct {
 	// does not trace to columns (such as a SQL Server procedure call or
 	// OUTPUT clause).
 	MaskingEnabled bool
+	// AllNodes runs each statement on every node of a cluster, its rows every
+	// node's answers, where the engine routes each command to one node
+	// (Redis); a session of one server refuses it, and other engines ignore it.
+	AllNodes bool
 }
 
 // Result is what one statement returned.
