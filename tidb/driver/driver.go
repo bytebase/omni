@@ -27,9 +27,6 @@ import (
 
 var (
 	_ driver.Driver       = (*Driver)(nil)
-	_ driver.Syncer       = (*Driver)(nil)
-	_ driver.Dumper       = (*Driver)(nil)
-	_ driver.Querier      = (*Driver)(nil)
 	_ driver.Executor     = (*Driver)(nil)
 	_ driver.Prober       = (*Driver)(nil)
 	_ driver.RowEstimator = (*Driver)(nil)

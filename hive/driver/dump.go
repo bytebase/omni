@@ -10,11 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
-
-var _ driver.Dumper = (*Driver)(nil)
 
 // dumpNullPartition is the directory name Hive gives a partition whose value is
 // null. The server refuses both statements that would state it — the literal

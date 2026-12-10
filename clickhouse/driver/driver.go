@@ -4,7 +4,7 @@
 // data-skipping indexes into omni/metadata, dumps a database's DDL as the
 // server states it, runs interactive queries, and executes change scripts.
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. Dump asks the
+// It implements Driver and Executor. Dump asks the
 // server to state each object with SHOW CREATE TABLE, which answers a
 // dictionary's CREATE DICTIONARY and a view's or a materialized view's own
 // statement, because omni's clickhouse tree has no catalog, so nothing renders

@@ -3,7 +3,7 @@
 // schema's metadata into omni/metadata, and runs interactive queries and change
 // scripts.
 //
-// It implements Driver, Syncer, Dumper, Querier, Executor, planner row
+// It implements Driver, Executor, planner row
 // estimates, and the live probes the reviews run. Dump is metadata-rendered:
 // oracle/catalog renders a table's, sequence's, index's or constraint's DDL from
 // the snapshot's fields, and writes a view's, materialized view's, routine's or
@@ -46,9 +46,6 @@ import (
 
 var (
 	_ omnidriver.Driver       = (*Driver)(nil)
-	_ omnidriver.Syncer       = (*Driver)(nil)
-	_ omnidriver.Dumper       = (*Driver)(nil)
-	_ omnidriver.Querier      = (*Driver)(nil)
 	_ omnidriver.Executor     = (*Driver)(nil)
 	_ omnidriver.Prober       = (*Driver)(nil)
 	_ omnidriver.RowEstimator = (*Driver)(nil)

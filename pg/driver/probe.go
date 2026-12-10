@@ -8,6 +8,11 @@ import (
 	"github.com/bytebase/omni/driver"
 )
 
+// sessionOpener is the part of a Driver that probe uses.
+type sessionOpener interface {
+	Session(ctx context.Context) (driver.Session, error)
+}
+
 // Probe implements driver.Prober. Without opts.Autocommit the pre-executions
 // and the statement run between BEGIN and ROLLBACK, and in tenant mode they run
 // as the database's owner, the role the statement would run as. A
@@ -17,7 +22,7 @@ func (d *Driver) Probe(ctx context.Context, statement string, opts driver.ProbeO
 	return probe(ctx, d, d.tenantMode, statement, opts)
 }
 
-func probe(ctx context.Context, querier driver.Querier, tenantMode bool, statement string, opts driver.ProbeOptions) (*driver.Result, error) {
+func probe(ctx context.Context, querier sessionOpener, tenantMode bool, statement string, opts driver.ProbeOptions) (*driver.Result, error) {
 	if opts.Autocommit && len(opts.PreExecutions) > 0 {
 		return nil, errors.New("a probe with pre-executions cannot run outside a transaction")
 	}

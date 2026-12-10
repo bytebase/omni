@@ -8,13 +8,6 @@ import (
 	"github.com/bytebase/omni/analysis"
 )
 
-// Querier opens sessions for interactive queries.
-type Querier interface {
-	// Session returns one server session, held until Close, so that what a
-	// statement sets (search_path, a temporary table) holds for the next.
-	Session(ctx context.Context) (Session, error)
-}
-
 // Session runs queries on one server session.
 type Session interface {
 	// Query runs each statement of a script in order and returns one Result

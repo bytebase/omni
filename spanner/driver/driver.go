@@ -4,7 +4,7 @@
 // database's INFORMATION_SCHEMA into omni/metadata, and runs a script as
 // queries and change scripts.
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. The statements are
+// It implements Driver and Executor. The statements are
 // GoogleSQL, which spanner/parser parses and spanner/analysis analyses. This
 // package is the conversation with a Spanner service, beside the grammar in
 // the same tree.
@@ -152,9 +152,6 @@ var dsnRegExp = regexp.MustCompile("projects/(?P<PROJECTGROUP>([a-z]|[-.:]|[0-9]
 
 var (
 	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
 	_ driver.Executor = (*Driver)(nil)
 )
 

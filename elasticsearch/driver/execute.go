@@ -19,7 +19,7 @@ import (
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
 	// The splitter keeps a request whose body fails to parse, and drops a
 	// script's syntax errors; a script the console parser cannot read is an
-	// error before any request runs, as it is through Querier.
+	// error before any request runs, as it is through Session.Query.
 	parsed, err := elasticsearch.ParseElasticsearchREST(script)
 	if err != nil {
 		return 0, err

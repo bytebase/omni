@@ -7,6 +7,11 @@ import (
 	omnidriver "github.com/bytebase/omni/driver"
 )
 
+// sessionOpener is the part of a Driver that probe uses.
+type sessionOpener interface {
+	Session(ctx context.Context) (omnidriver.Session, error)
+}
+
 // Probe implements omnidriver.Prober for a statement run alone with
 // opts.Autocommit, and refuses any other probe: BEGIN opens a PL/SQL block, so
 // EXPLAIN PLAN FOR cannot be wrapped in a transaction, and the session has no
@@ -16,7 +21,7 @@ func (d *Driver) Probe(ctx context.Context, statement string, opts omnidriver.Pr
 	return probe(ctx, d, statement, opts)
 }
 
-func probe(ctx context.Context, querier omnidriver.Querier, statement string, opts omnidriver.ProbeOptions) (*omnidriver.Result, error) {
+func probe(ctx context.Context, querier sessionOpener, statement string, opts omnidriver.ProbeOptions) (*omnidriver.Result, error) {
 	if !opts.Autocommit || len(opts.PreExecutions) > 0 {
 		return nil, errors.New("an autocommit-only probe runs alone without pre-executions")
 	}

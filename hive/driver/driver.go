@@ -3,7 +3,7 @@
 // v2, syncs a server's metadata into omni/metadata, dumps a database's DDL as
 // the server states it, and runs interactive queries and change scripts.
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. Dump asks the
+// It implements Driver and Executor. Dump asks the
 // server to state each object with SHOW CREATE TABLE, because omni's hive tree
 // has no catalog, so nothing renders a synced schema as HiveQL. The metadata it
 // is given is not read: a caller that edits a synced schema changes nothing in
@@ -70,8 +70,6 @@ import (
 
 var (
 	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
 	_ driver.Executor = (*Driver)(nil)
 )
 

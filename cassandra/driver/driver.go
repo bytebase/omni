@@ -3,7 +3,7 @@
 // keyspaces and one keyspace's tables, indexes and columns into
 // omni/metadata, and runs interactive queries and change scripts.
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. Dump writes
+// It implements Driver and Executor. Dump writes
 // nothing: a synced keyspace carries its tables, columns, primary key and
 // secondary indexes, but not the keyspace's replication strategy, so a dump of
 // the metadata could not create the keyspace it describes, and Bytebase's Dump
@@ -68,9 +68,6 @@ import (
 
 var (
 	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
 	_ driver.Executor = (*Driver)(nil)
 )
 

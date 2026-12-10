@@ -15,7 +15,7 @@
 //	func Open(ctx context.Context, cfg driver.Config) (*Driver, error)
 //
 // whose *Driver implements Driver and each capability interface the engine
-// supports (Syncer, Dumper, Querier, Executor). Open does not reach the
+// supports, such as Executor. Open does not reach the
 // server; Ping does. A Driver is safe for concurrent use. The package also
 // exposes
 //
@@ -34,7 +34,7 @@
 //
 // A capability only some engines have, or one that a session rather than the
 // driver answers, is a probe interface in probe.go: a caller that must know it
-// asks the driver, or the session it got from Querier.Session, for the
+// asks the driver, or the session it got from Driver.Session, for the
 // interface by name.
 //
 // Identifiers that a caller maps onto its own enums cross as strings equal
@@ -65,7 +65,7 @@ type Config struct {
 	// them empty.
 	Host string
 	Port string
-	// Database is the database the driver connects to and Syncer.SyncDatabase
+	// Database is the database the driver connects to and Driver.SyncDatabase
 	// reads. Empty means the engine's default (pg: postgres).
 	Database string
 
@@ -198,7 +198,7 @@ func (e engine[O, D]) ExplainFormats() []analysis.ExplainFormat {
 }
 
 // ErrNotFound reports that an object the call names does not exist on the
-// server, such as the database a Syncer was opened on.
+// server, such as the database a Driver was opened on.
 var ErrNotFound = errors.New("not found")
 
 // Driver is one open driver. Close releases what Open acquired; Ping
@@ -206,26 +206,21 @@ var ErrNotFound = errors.New("not found")
 type Driver interface {
 	Ping(ctx context.Context) error
 	Close() error
-}
-
-// Syncer reads metadata from the server.
-type Syncer interface {
 	// SyncInstance returns the server version, its databases without their
 	// schemas, and its roles.
 	SyncInstance(ctx context.Context) (*Instance, error)
 	// SyncDatabase returns the full schema of Config.Database.
 	SyncDatabase(ctx context.Context) (*metadata.DatabaseSchemaMetadata, error)
-}
-
-// Dumper renders a synced schema as the engine's DDL. An implementation falls
-// into one of the three cases below.
-//
-// A metadata-rendered dump renders the metadata it is given and nothing else: a
-// caller that leaves schemas out removes them first. A server-DDL dump states
-// the server's own definition of every object in the database the driver is
-// open on and ignores the argument, so an edited or narrowed metadata changes
-// nothing in what it writes. A no-op dump writes nothing and returns no error,
-// and its package doc says why the engine has no DDL to render.
-type Dumper interface {
+	// Dump renders a synced schema as the engine's DDL, in one of three ways.
+	// A metadata-rendered dump renders the metadata it is given and nothing
+	// else: a caller that leaves schemas out removes them first. A server-DDL
+	// dump states the server's own definition of every object in the database
+	// the driver is open on and ignores the argument, so an edited or narrowed
+	// metadata changes nothing in what it writes. A no-op dump writes nothing
+	// and returns no error, and its package doc says why the engine has no DDL
+	// to render.
 	Dump(ctx context.Context, w io.Writer, db *metadata.DatabaseSchemaMetadata) error
+	// Session returns one server session, held until Close, so that what a
+	// statement sets (search_path, a temporary table) holds for the next.
+	Session(ctx context.Context) (Session, error)
 }

@@ -14,7 +14,6 @@ import (
 )
 
 var (
-	_ driver.Querier = (*Driver)(nil)
 	_ driver.Session = (*session)(nil)
 )
 

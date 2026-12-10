@@ -4,7 +4,7 @@
 // omni/metadata, and runs the container query language for interactive
 // queries.
 //
-// It implements Driver, Syncer, Dumper and Querier. Dump writes nothing: a
+// It implements Driver alone. Dump writes nothing: a
 // synced container carries its name alone, not the partition key, indexing
 // policy, unique keys or default TTL that recreate it, so a dump of the
 // metadata could not create the container it describes, and Bytebase's driver
@@ -90,10 +90,7 @@ import (
 )
 
 var (
-	_ driver.Driver  = (*Driver)(nil)
-	_ driver.Syncer  = (*Driver)(nil)
-	_ driver.Dumper  = (*Driver)(nil)
-	_ driver.Querier = (*Driver)(nil)
+	_ driver.Driver = (*Driver)(nil)
 )
 
 // Options are Cosmos DB's own settings, passed as driver.Config.Options.

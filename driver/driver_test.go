@@ -24,7 +24,7 @@ func TestOptionsOf(t *testing.T) {
 	}
 }
 
-type fakeDriver struct{}
+type fakeDriver struct{ Driver }
 
 func (*fakeDriver) Ping(context.Context) error { return nil }
 func (*fakeDriver) Close() error               { return nil }

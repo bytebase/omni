@@ -21,12 +21,12 @@
 //
 // # What it implements
 //
-// It implements Driver, Syncer, Querier and Executor, and the row estimate
-// CountAffectedRows that a review's affected-row limit reads. There is no
-// Dumper: although redshift/catalog provides DatabaseDefinition for rendering
-// synced snapshots, SyncDatabase here only populates tables and ordinary views
-// (not functions, procedures, materialized views, or storage attributes such as
-// DISTSTYLE/DISTKEY/SORTKEY/ENCODE), so advertising driver.Dumper before sync is
+// It implements Driver and Executor, and the row estimate CountAffectedRows
+// that a review's affected-row limit reads. Dump writes nothing: although
+// redshift/catalog provides DatabaseDefinition for rendering synced snapshots,
+// SyncDatabase here only populates tables and ordinary views (not functions,
+// procedures, materialized views, or storage attributes such as
+// DISTSTYLE/DISTKEY/SORTKEY/ENCODE), so rendering a dump before sync is
 // extended and re-recorded against Redshift would produce incomplete dumps.
 //
 // # The connection
@@ -100,8 +100,6 @@ import (
 
 var (
 	_ driver.Driver       = (*Driver)(nil)
-	_ driver.Syncer       = (*Driver)(nil)
-	_ driver.Querier      = (*Driver)(nil)
 	_ driver.Executor     = (*Driver)(nil)
 	_ driver.RowEstimator = (*Driver)(nil)
 )

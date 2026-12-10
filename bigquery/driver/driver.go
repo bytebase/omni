@@ -33,7 +33,7 @@
 //
 // # What it implements
 //
-// It implements Driver, Syncer, Querier and Executor, and Dumper as a no-op.
+// It implements Driver and Executor, with a no-op Dump.
 // Dump writes nothing: bigquery has no catalog that turns a synced schema back
 // into DDL, and Bytebase's BigQuery Dump wrote nothing either, so a caller that
 // dumps a BigQuery database writes an empty dump, which is what the product does
@@ -170,9 +170,6 @@ import (
 
 var (
 	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
 	_ driver.Executor = (*Driver)(nil)
 )
 

@@ -28,7 +28,6 @@ import (
 const aggregateFunctionErrMarker = `unsupported column type "AggregateFunction(`
 
 var (
-	_ driver.Querier        = (*Driver)(nil)
 	_ driver.Session        = (*session)(nil)
 	_ driver.SessionChecker = (*session)(nil)
 )

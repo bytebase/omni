@@ -2,7 +2,7 @@ package driver
 
 import "github.com/bytebase/omni/metadata"
 
-// Instance is what Syncer.SyncInstance reads from a server.
+// Instance is what Driver.SyncInstance reads from a server.
 type Instance struct {
 	// Version is the server version, such as 17.12.0.
 	Version string
