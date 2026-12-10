@@ -20,13 +20,13 @@ func TestEngineSplit(t *testing.T) {
 	}
 }
 
-func TestEngineParseCountsASegmentOfWhitespaceAsEmpty(t *testing.T) {
+func TestEngineParseDropsASegmentOfWhitespace(t *testing.T) {
 	// The splitter takes only ASCII blanks for whitespace, so it keeps "\f" as a segment.
 	parsed, err := Engine.Parse("SELECT * FROM Music;\n;\f")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(parsed) != 3 || parsed[0].Node == nil || !parsed[1].Empty || parsed[2].Text != "\f" || !parsed[2].Empty || parsed[2].Node != nil {
+	if len(parsed) != 1 || parsed[0].Node == nil {
 		t.Fatalf("Parse = %+v", parsed)
 	}
 }

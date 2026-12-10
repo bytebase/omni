@@ -3,6 +3,7 @@ package parser
 import (
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/bytebase/omni/snowflake/ast"
 )
@@ -608,11 +609,12 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 		l.pos++
 		return Token{Type: int('?'), Loc: ast.Loc{Start: start, End: l.pos}}
 	}
-	// Unknown byte.
+	// An unknown character is one error, whatever its bytes.
+	_, size := utf8.DecodeRuneInString(l.input[start:])
+	l.pos = start + size
 	l.errors = append(l.errors, LexError{
-		Loc: ast.Loc{Start: start, End: start + 1},
+		Loc: ast.Loc{Start: start, End: l.pos},
 		Msg: errInvalidByte,
 	})
-	l.pos++
 	return Token{Type: tokInvalid, Loc: ast.Loc{Start: start, End: l.pos}}
 }

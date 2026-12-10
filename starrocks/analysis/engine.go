@@ -28,22 +28,22 @@ func (engine) Split(script string) ([]analysis.Statement, error) {
 	return SplitStatements(script), nil
 }
 
-// Parse keeps every segment and parses each non-empty one into its first node,
-// if it holds one. A segment holding only white space the lexer does not skip,
-// such as U+00A0, is returned empty. A syntax error is positioned in the script.
+// Parse parses each non-empty segment into its first node, if it holds one. A
+// segment holding only white space the lexer does not skip, such as U+00A0, is
+// empty. A syntax error is positioned in the script.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
-	parsed := []analysis.ParsedStatement{}
+	var parsed []analysis.ParsedStatement
 	for _, segment := range SplitStatements(script) {
+		if segment.Empty || strings.TrimSpace(segment.Text) == "" {
+			continue
+		}
 		statement := analysis.ParsedStatement{Statement: segment}
-		statement.Empty = segment.Empty || strings.TrimSpace(segment.Text) == ""
-		if !statement.Empty {
-			file, err := parser.Parse(segment.Text)
-			if err != nil {
-				return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
-			}
-			if file != nil && len(file.Stmts) > 0 {
-				statement.Node = file.Stmts[0]
-			}
+		file, err := parser.Parse(segment.Text)
+		if err != nil {
+			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
+		}
+		if file != nil && len(file.Stmts) > 0 {
+			statement.Node = file.Stmts[0]
 		}
 		parsed = append(parsed, statement)
 	}

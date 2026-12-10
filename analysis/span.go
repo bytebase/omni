@@ -38,6 +38,8 @@ type QuerySpanResolver interface {
 	// setting driver.QueryOptions.Schema, the request's DefaultSchema, before
 	// each. A statement that changes them in a way the resolver cannot follow
 	// is QueryTypeUnknown. A statement that cannot be resolved returns its
-	// error and ends the script.
+	// error and ends the script: a *SyntaxError positioned from the
+	// statement's Start for one the engine rejects, and any other error
+	// without the statement's text, which the caller has.
 	QuerySpans(ctx context.Context, request QuerySpanRequest, statements []QuerySpanStatement) ([]*ResolvedSpan, error)
 }

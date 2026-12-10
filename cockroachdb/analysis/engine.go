@@ -51,21 +51,14 @@ func splitScript(script string) []analysis.Statement {
 	return statements
 }
 
-// Parse returns the script's segments: an empty one without a node, and a
-// non-empty one once per statement CockroachDB's parser reads from it in the
-// whole script, which drops one it reads none from. A syntax error is
-// positioned in the script.
+// Parse returns each non-empty segment once per statement CockroachDB's parser
+// reads from it in the whole script, which drops one it reads none from. A
+// syntax error is positioned in the script.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	text := parseText(script)
 	stmts, err := crrawparser.Parse(text)
 	if err != nil {
-		info := extractParseErrorInfo(text, err)
-		position := analysis.PositionAt(script, info.Position)
-		return nil, &analysis.SyntaxError{
-			Position:   position,
-			Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, info.Message),
-			RawMessage: info.Message,
-		}
+		return nil, syntaxError(script, err)
 	}
 	// The parser reads one statement per span, so a statement belongs to the
 	// segment its span starts in.
@@ -77,7 +70,6 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	next := 0
 	for _, segment := range splitScript(script) {
 		if segment.Empty {
-			parsed = append(parsed, analysis.ParsedStatement{Statement: segment})
 			continue
 		}
 		for ; next < len(spans) && spans[next].start < segment.End; next++ {
@@ -100,9 +92,23 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	})
 }
 
-// ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
-	return ValidateQuery(script)
+	readOnly, returnsData, err := ValidateQuery(script)
+	if err != nil {
+		return false, false, syntaxError(script, err)
+	}
+	return readOnly, returnsData, nil
+}
+
+// syntaxError positions the parser's error for script in the script.
+func syntaxError(script string, err error) *analysis.SyntaxError {
+	info := extractParseErrorInfo(parseText(script), err)
+	position := analysis.PositionAt(script, info.Position)
+	return &analysis.SyntaxError{
+		Position:   position,
+		Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, info.Message),
+		RawMessage: info.Message,
+	}
 }
 
 // Explain plans with EXPLAIN, or EXPLAIN (DISTSQL) for JSON, whose diagram link
@@ -114,8 +120,7 @@ func (engine) Explain(statement string, format analysis.ExplainFormat) (string, 
 // QuerySpans resolves each statement in the default database, or the one an
 // earlier statement switched to, against the default database's search path,
 // with a selected schema other than public before public, and then, when no
-// schema is selected, as the script's earlier statements changed it. A syntax
-// error is positioned in its statement's own text.
+// schema is selected, as the script's earlier statements changed it.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	if request.Catalog.GetDatabase == nil {
 		return nil, errors.New("the catalog cannot look databases up")
@@ -147,9 +152,9 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		if request.DefaultSchema != "" {
 			paths.current, paths.session = paths.initial, paths.initial
 		}
-		span, err := querySpan(ctx, request, statement.Text, paths)
+		span, err := querySpan(ctx, request, statement, paths)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
+			return nil, err
 		}
 		spans = append(spans, span)
 	}
@@ -158,8 +163,8 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 
 // querySpan resolves statement under paths' current database and search path,
 // then records the change it makes to them.
-func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement string, paths *searchPathTracker) (*analysis.ResolvedSpan, error) {
-	stmt, err := parseSpanStatement(statement)
+func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement analysis.QuerySpanStatement, paths *searchPathTracker) (*analysis.ResolvedSpan, error) {
+	stmt, err := parseSpanStatement(statement.Text)
 	if err != nil {
 		var syntaxErr *SyntaxError
 		if errors.As(err, &syntaxErr) {
@@ -190,7 +195,7 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 	}
 	// A plain EXPLAIN runs nothing, so it calls nothing.
 	_, explain := stmt.(*tree.Explain)
-	if !paths.apply(stmt) || (!explain && callsSetConfig(statement)) {
+	if !paths.apply(stmt) || (!explain && callsSetConfig(statement.Text)) {
 		span.Type = analysis.QueryTypeUnknown
 	}
 	return span, nil
@@ -198,11 +203,11 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 
 // spanSyntaxError positions a span's syntax error at the parser's offset in the
 // statement, or at its start when the parser did not locate it.
-func spanSyntaxError(statement string, err *SyntaxError) *analysis.SyntaxError {
+func spanSyntaxError(statement analysis.QuerySpanStatement, err *SyntaxError) *analysis.SyntaxError {
 	if err.Position < 0 {
-		return &analysis.SyntaxError{Position: analysis.Position{Line: 1, Column: 1}, Message: err.Error()}
+		return &analysis.SyntaxError{Position: statement.Start, Message: err.Error()}
 	}
-	return &analysis.SyntaxError{Position: analysis.PositionAt(statement, err.Position), Message: err.Error(), RawMessage: err.Error()}
+	return &analysis.SyntaxError{Position: analysis.PositionAt(statement.Text, err.Position).Shift(statement.Start), Message: err.Error(), RawMessage: err.Error()}
 }
 
 // lookupDatabase is a synced database's Database, through the caller's name

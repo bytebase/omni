@@ -37,14 +37,14 @@ func (engine) Split(script string) ([]analysis.Statement, error) {
 // node. A syntax error is positioned in the script, and its message names that
 // position.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
-	parsed := []analysis.ParsedStatement{}
+	var parsed []analysis.ParsedStatement
 	for _, segment := range SplitStatements(script) {
 		if segment.Empty {
 			continue
 		}
 		file, err := parser.Parse(segment.Text)
 		if err != nil {
-			return nil, segmentSyntaxError(script, segment, err)
+			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
 		}
 		if file == nil || len(file.Stmts) == 0 {
 			return nil, errors.New("statement yielded no parse tree")
@@ -54,12 +54,14 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	return parsed, nil
 }
 
-func segmentSyntaxError(script string, segment analysis.Statement, err error) error {
+// syntaxError converts a parse error in text, which starts at base in the
+// script, into a *analysis.SyntaxError. Any other error is returned as is.
+func syntaxError(text string, err error, base analysis.Position) error {
 	var parseErr *parser.ParseError
 	if !errors.As(err, &parseErr) {
 		return err
 	}
-	position := analysis.PositionAt(segment.Text, parseErr.Position).Shift(analysis.PositionAt(script, segment.Start))
+	position := analysis.PositionAt(text, parseErr.Position).Shift(base)
 	return &analysis.SyntaxError{
 		Position:   position,
 		Message:    fmt.Sprintf("Syntax error at line %d:%d \n%s", position.Line, position.Column, parseErr.Message),
@@ -84,7 +86,6 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	return result
 }
 
-// ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
 	return ValidateQuery(script)
 }
@@ -105,7 +106,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	for _, statement := range statements {
 		span, use, err := querySpan(ctx, request, database, statement.Text)
 		if err != nil {
-			return nil, err
+			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
 		if span != nil && database != request.DefaultDatabase {
 			span.Database = database

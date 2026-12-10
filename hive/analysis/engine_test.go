@@ -25,8 +25,8 @@ func TestEngineValidateAndExplain(t *testing.T) {
 		t.Fatalf("ValidateQuery = %v %v %v", readOnly, returnsData, err)
 	}
 	var syntaxErr *analysis.SyntaxError
-	if _, _, err := Engine.ValidateQuery("SELECT * FROM"); err == nil || errors.As(err, &syntaxErr) {
-		t.Fatalf("ValidateQuery returns the parser's own error, got %v", err)
+	if _, _, err := Engine.ValidateQuery("SELECT * FROM"); !errors.As(err, &syntaxErr) {
+		t.Fatalf("ValidateQuery err = %v, want a *analysis.SyntaxError", err)
 	}
 	for format, want := range map[analysis.ExplainFormat]string{
 		analysis.ExplainFormatDefault: "EXPLAIN SELECT 1",

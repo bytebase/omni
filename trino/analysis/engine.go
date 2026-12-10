@@ -3,7 +3,6 @@ package analysis
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
@@ -51,20 +50,21 @@ func splitScript(script string) []analysis.Statement {
 	return statements
 }
 
-// Parse keeps every segment, an empty one with no node, and parses each other
-// one into its first node. A syntax error is positioned in the script.
+// Parse parses each non-empty segment into its first node. A syntax error is
+// positioned in the script.
 func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
-	parsed := []analysis.ParsedStatement{}
+	var parsed []analysis.ParsedStatement
 	for _, segment := range splitScript(script) {
+		if segment.Empty {
+			continue
+		}
 		statement := analysis.ParsedStatement{Statement: segment}
-		if !segment.Empty {
-			file, err := parser.Parse(segment.Text)
-			if err != nil {
-				return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
-			}
-			if file != nil && len(file.Stmts) > 0 {
-				statement.Node = file.Stmts[0]
-			}
+		file, err := parser.Parse(segment.Text)
+		if err != nil {
+			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
+		}
+		if file != nil && len(file.Stmts) > 0 {
+			statement.Node = file.Stmts[0]
 		}
 		parsed = append(parsed, statement)
 	}
@@ -121,8 +121,7 @@ var _ analysis.QuerySpanResolver = Engine
 // QuerySpans resolves each statement in the default catalog and schema, or in
 // those an earlier USE switched to. The driver sets the default schema, when
 // there is one, before each statement, so a USE then carries only its catalog
-// to the next. A syntax error is the parser's own, positioned in its
-// statement's text.
+// to the next.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	options := ResolveOptions{
 		DefaultDatabase:     request.DefaultDatabase,
@@ -139,7 +138,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	for _, statement := range statements {
 		span, use, err := resolveQuerySpan(statement.Text, options)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
+			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
 		var database string
 		if options.DefaultDatabase != request.DefaultDatabase {

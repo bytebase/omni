@@ -76,6 +76,8 @@ type ChangeRequest struct {
 
 // ChangeExtractor reports what a script's parsed statements write.
 type ChangeExtractor interface {
+	// ExtractChanges reads a request whose Database is nil as one for a
+	// database not yet synced, resolving names without its metadata.
 	ExtractChanges(request ChangeRequest, statements []ParsedStatement) (*Changes, error)
 }
 

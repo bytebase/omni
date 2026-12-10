@@ -3,13 +3,15 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/snowflake/ast"
 	"github.com/bytebase/omni/snowflake/parser"
 )
 
 // ValidateQuery reports whether every statement in a script may run in a
 // read-only SQL editor, and whether every statement returns data. The error is
-// the parse error of the first statement that does not parse.
+// a *analysis.SyntaxError, positioned in the script, for the first statement
+// that does not parse.
 //
 // SELECT, set operations, SHOW, DESCRIBE, LIST, EXPLAIN, SET and UNSET are
 // read-only; SET and UNSET return no data. EXPLAIN is accepted whatever it
@@ -26,7 +28,7 @@ func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error
 
 		file, perr := parser.Parse(stmt.Text)
 		if perr != nil {
-			return false, false, perr
+			return false, false, syntaxError(stmt.Text, perr, analysis.PositionAt(statement, stmt.Start))
 		}
 		if file == nil || len(file.Stmts) == 0 {
 			continue

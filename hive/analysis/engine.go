@@ -1,6 +1,8 @@
 package analysis
 
 import (
+	"errors"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/hive/parser"
 )
@@ -37,9 +39,23 @@ func splitScript(script string) []analysis.Statement {
 	return statements
 }
 
-// ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
-	return ValidateQuery(script)
+	readOnly, returnsData, err := ValidateQuery(script)
+	return readOnly, returnsData, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
+}
+
+// syntaxError converts a parse error in text, which starts at base in the
+// script, into a *analysis.SyntaxError. Any other error is returned as is.
+func syntaxError(text string, err error, base analysis.Position) error {
+	var parseErr *parser.ParseError
+	if !errors.As(err, &parseErr) {
+		return err
+	}
+	return &analysis.SyntaxError{
+		Position:   analysis.PositionAt(text, parseErr.Position).Shift(base),
+		Message:    parseErr.Error(),
+		RawMessage: parseErr.Message,
+	}
 }
 
 // Explain plans with EXPLAIN FORMATTED when asked for JSON and with EXPLAIN

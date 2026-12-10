@@ -29,23 +29,23 @@ func TestEngineParsePairsEachStatementWithItsSegment(t *testing.T) {
 	nbsp := string(rune(0xa0))
 	for _, tc := range []struct {
 		script string
-		// want holds each returned segment's text and its node's text, "" for
-		// an empty segment.
+		// want holds each returned statement's segment text and its node's
+		// text.
 		want [][2]string
 	}{
 		{
 			script: "CREATE TABLE t (id INT); ; UPSERT INTO t VALUES (1);",
-			want:   [][2]string{{"CREATE TABLE t (id INT);", "CREATE TABLE t (id INT)"}, {" ;", ""}, {" UPSERT INTO t VALUES (1);", "UPSERT INTO t VALUES (1)"}},
+			want:   [][2]string{{"CREATE TABLE t (id INT);", "CREATE TABLE t (id INT)"}, {" UPSERT INTO t VALUES (1);", "UPSERT INTO t VALUES (1)"}},
 		},
 		{
 			script: "-- a\n;/* b */;SELECT 1;\n-- c\n;SELECT 2",
-			want:   [][2]string{{"-- a\n;", ""}, {"/* b */;", ""}, {"SELECT 1;", "SELECT 1"}, {"\n-- c\n;", ""}, {"SELECT 2", "SELECT 2"}},
+			want:   [][2]string{{"SELECT 1;", "SELECT 1"}, {"SELECT 2", "SELECT 2"}},
 		},
 		{
 			// The parser reads no statement from the no-break space it
 			// trims from the script's end.
 			script: "SELECT 1;" + nbsp + ";;",
-			want:   [][2]string{{"SELECT 1;", "SELECT 1"}, {";", ""}},
+			want:   [][2]string{{"SELECT 1;", "SELECT 1"}},
 		},
 		{
 			// Inside a statement a no-break space is an identifier.
@@ -59,14 +59,7 @@ func TestEngineParsePairsEachStatementWithItsSegment(t *testing.T) {
 		}
 		var got [][2]string
 		for _, p := range parsed {
-			if p.Empty != (p.Node == nil) {
-				t.Fatalf("Parse(%q) segment %+v", tc.script, p)
-			}
-			var node string
-			if p.Node != nil {
-				node = p.Node.(ParsedStatement).Text()
-			}
-			got = append(got, [2]string{p.Text, node})
+			got = append(got, [2]string{p.Text, p.Node.(ParsedStatement).Text()})
 		}
 		if !slices.Equal(got, tc.want) {
 			t.Fatalf("Parse(%q) = %q, want %q", tc.script, got, tc.want)
@@ -123,7 +116,7 @@ func TestEngineValidateExplainAndLimit(t *testing.T) {
 		t.Fatalf("ValidateQuery = %v %v %v", readOnly, returnsData, err)
 	}
 	var syntaxErr *analysis.SyntaxError
-	if _, _, err := Engine.ValidateQuery("SELECT FROM WHERE"); err == nil || errors.As(err, &syntaxErr) {
+	if _, _, err := Engine.ValidateQuery("SELECT FROM WHERE"); !errors.As(err, &syntaxErr) {
 		t.Fatalf("ValidateQuery(SELECT FROM WHERE) err = %v", err)
 	}
 	for format, want := range map[analysis.ExplainFormat]string{
@@ -242,7 +235,7 @@ func TestEngineQuerySpansPositionASyntaxErrorInItsStatement(t *testing.T) {
 	if !errors.As(err, &syntaxErr) {
 		t.Fatalf("err = %v", err)
 	}
-	if syntaxErr.Position != analysis.PositionAt(text, strings.Index(text, "WHERE")) || syntaxErr.RawMessage != syntaxErr.Message || !strings.HasPrefix(err.Error(), "failed to get query span from statement: "+text+": ") {
+	if err != error(syntaxErr) || syntaxErr.Position != analysis.PositionAt(text, strings.Index(text, "WHERE")).Shift(analysis.Position{Line: 5, Column: 3}) || syntaxErr.RawMessage != syntaxErr.Message {
 		t.Fatalf("err = %v at %+v", err, syntaxErr.Position)
 	}
 }

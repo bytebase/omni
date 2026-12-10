@@ -83,6 +83,31 @@ func TestEngineDiagnose(t *testing.T) {
 	}
 }
 
+func TestEngineStatementRanges(t *testing.T) {
+	r := func(sl, sc, el, ec uint32) analysis.LSPRange {
+		return analysis.LSPRange{Start: analysis.LSPPosition{Line: sl, Character: sc}, End: analysis.LSPPosition{Line: el, Character: ec}}
+	}
+	for _, tc := range []struct {
+		script string
+		want   []analysis.LSPRange
+	}{
+		{"", nil},
+		{"  \n -- c\n", nil},
+		{"SELECT 1", []analysis.LSPRange{r(0, 0, 0, 8)}},
+		{"  SELECT 1;\n\n  SELECT 2;  ", []analysis.LSPRange{r(0, 2, 0, 11), r(2, 2, 2, 11)}},
+		// An astral character counts two UTF-16 code units.
+		{"SELECT '😀'; SELECT 2", []analysis.LSPRange{r(0, 0, 0, 12), r(0, 13, 0, 21)}},
+		{"SELECT ';', $$a;b$$ /* ; */ -- ;\n;", []analysis.LSPRange{r(0, 0, 1, 1)}},
+		{"CREATE FUNCTION f() RETURNS int AS $$\nBEGIN\n  RETURN 1;\nEND;\n$$ LANGUAGE plpgsql;\nSELECT f();", []analysis.LSPRange{r(0, 0, 4, 20), r(5, 0, 5, 11)}},
+		// A statement that does not parse still has its range.
+		{"SELECT FROM WHERE;\nSELECT 'unterminated", []analysis.LSPRange{r(0, 0, 0, 18), r(1, 0, 1, 20)}},
+	} {
+		if got := Engine.StatementRanges(tc.script); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("StatementRanges(%q) = %v, want %v", tc.script, got, tc.want)
+		}
+	}
+}
+
 func TestEngineValidateExplainAndLimit(t *testing.T) {
 	if readOnly, returnsData, err := Engine.ValidateQuery("SELECT 1; SELECT 2"); err != nil || !readOnly || !returnsData {
 		t.Fatalf("ValidateQuery = %v %v %v", readOnly, returnsData, err)
@@ -217,7 +242,7 @@ func TestEngineQuerySpansPositionASyntaxErrorInItsStatement(t *testing.T) {
 	if !errors.As(err, &syntaxErr) {
 		t.Fatalf("err = %v", err)
 	}
-	if syntaxErr.Position != analysis.PositionAt(text, len(text)-1) || !strings.HasPrefix(err.Error(), "failed to get query span from statement: "+text+": ") {
+	if err != error(syntaxErr) || syntaxErr.Position != analysis.PositionAt(text, len(text)).Shift(analysis.Position{Line: 5, Column: 1}) {
 		t.Fatalf("err = %v at %+v", err, syntaxErr.Position)
 	}
 }
@@ -264,12 +289,19 @@ func TestEngineExtractChangesFindTheTableOfAnIndex(t *testing.T) {
 	}
 }
 
-func TestEngineExtractChangesNeedSyncedMetadataAndPostgreSQLNodes(t *testing.T) {
+func TestEngineExtractChangesWithoutSyncedMetadataResolveInPublic(t *testing.T) {
 	request := changeEngineRequest("")
 	request.Database = nil
-	if _, err := Engine.ExtractChanges(request, nil); err == nil || err.Error() != `database metadata for database "db" not found (database not synced)` {
-		t.Fatalf("err = %v", err)
+	changes, err := Engine.ExtractChanges(request, parseForChanges(t, "UPDATE t SET a = 1;"))
+	if err != nil {
+		t.Fatal(err)
 	}
+	if want := (analysis.ChangedResource{Database: "db", Schema: "public", Table: "t"}); len(changes.Resources) != 1 || changes.Resources[0] != want {
+		t.Fatalf("changes = %+v", changes.Resources)
+	}
+}
+
+func TestEngineExtractChangesNeedPostgreSQLNodes(t *testing.T) {
 	for _, node := range []any{nil, "not a node"} {
 		_, err := Engine.ExtractChanges(changeEngineRequest(""), []analysis.ParsedStatement{{Node: node}})
 		if err == nil || err.Error() != "expected AST for PostgreSQL" {

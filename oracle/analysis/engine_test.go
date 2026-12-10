@@ -11,7 +11,6 @@ import (
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oracle/ast"
 	"github.com/bytebase/omni/oracle/internal/testcontainer"
-	"github.com/bytebase/omni/oracle/parser"
 )
 
 func TestEngineSplitAndParse(t *testing.T) {
@@ -166,10 +165,10 @@ func TestEngineQuerySpansKeepAnUnresolvedLinkAsWritten(t *testing.T) {
 	}
 }
 
-func TestEngineQuerySpansWrapTheStatementsError(t *testing.T) {
+func TestEngineQuerySpansPositionASyntaxError(t *testing.T) {
 	_, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{Instance: "i", DefaultDatabase: "APP", Catalog: oracleSpanCatalog(map[string]int{})}, []analysis.QuerySpanStatement{{Text: "SELECT * FROM", Start: analysis.Position{Line: 3, Column: 1}}})
-	var parseErr *parser.ParseError
-	if !errors.As(err, &parseErr) || !strings.HasPrefix(err.Error(), "failed to get query span from statement: SELECT * FROM: failed to parse statement: ") {
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) || syntaxErr.Position != (analysis.Position{Line: 3, Column: 14}) {
 		t.Fatalf("err = %T %v", err, err)
 	}
 }

@@ -60,28 +60,22 @@ func withSemicolon(script string, end int) int {
 	return end
 }
 
-// Parse keeps every segment, parses it under the sql_mode the SET statements
-// before it leave, and returns one statement per node a segment holds, each
-// carrying its segment; a segment holding no node is returned
-// empty. A syntax error is positioned as syntaxError positions it.
+// Parse parses each non-empty segment, under the sql_mode the SET statements
+// before it leave, and returns one statement per node it holds, each carrying
+// its segment; a segment holding no node is dropped. A syntax error is
+// positioned as syntaxError positions it.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
 	session := catalog.NewParseSession()
 	for _, segment := range splitScript(script) {
-		var nodes []ast.Node
-		if !segment.Empty {
-			list, err := parser.ParseInSession(segment.Text, session)
-			if err != nil {
-				return nil, syntaxError(err, segment.Text, analysis.PositionAt(script, segment.Start))
-			}
-			nodes = list.Items
-		}
-		if len(nodes) == 0 {
-			segment.Empty = true
-			parsed = append(parsed, analysis.ParsedStatement{Statement: segment})
+		if segment.Empty {
 			continue
 		}
-		for _, node := range nodes {
+		list, err := parser.ParseInSession(segment.Text, session)
+		if err != nil {
+			return nil, syntaxError(err, segment.Text, analysis.PositionAt(script, segment.Start))
+		}
+		for _, node := range list.Items {
 			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: node})
 		}
 	}
@@ -172,8 +166,7 @@ var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement in the default database, or in the one
 // an earlier USE switched to, matching names as TiDB does whatever
-// IgnoreCaseSensitive asks. A parse error is the
-// parser's own, unpositioned in the script.
+// IgnoreCaseSensitive asks.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	catalog := unnamedSchemaCatalog(ctx, request.Catalog)
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
@@ -181,7 +174,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	for _, statement := range statements {
 		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{DefaultDatabase: database, Catalog: catalog})
 		if err != nil {
-			return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
+			return nil, syntaxError(err, statement.Text, statement.Start)
 		}
 		if database != request.DefaultDatabase {
 			span.Database = database

@@ -24,25 +24,26 @@ var (
 	_ analysis.QuerySpanResolver = Engine
 )
 
-// Split cuts the script lexically; a segment's text excludes its semicolon.
+// Split cuts the script lexically; a segment's text excludes its semicolon,
+// which an empty segment holds with the whitespace around it.
 func (engine) Split(script string) ([]analysis.Statement, error) {
 	return splitScript(script), nil
 }
 
 func splitScript(script string) []analysis.Statement {
-	segments := cassandra.Split(script)
-	if len(segments) == 0 {
-		return nil
+	var statements []analysis.Statement
+	end := 0
+	gap := func(start int) {
+		if start > end {
+			statements = append(statements, analysis.Statement{Text: script[end:start], Empty: true, Start: end, End: start})
+		}
 	}
-	statements := make([]analysis.Statement, 0, len(segments))
-	for _, s := range segments {
-		statements = append(statements, analysis.Statement{
-			Text:  s.Text,
-			Empty: s.Empty,
-			Start: s.ByteStart,
-			End:   s.ByteEnd,
-		})
+	for _, s := range cassandra.Split(script) {
+		gap(s.ByteStart)
+		statements = append(statements, analysis.Statement{Text: s.Text, Empty: s.Empty, Start: s.ByteStart, End: s.ByteEnd})
+		end = s.ByteEnd
 	}
+	gap(len(script))
 	return statements
 }
 
@@ -80,14 +81,13 @@ func syntaxError(text string, err error, start analysis.Position) error {
 	}
 }
 
-// ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
-	return ValidateQuery(script)
+	readOnly, returnsData, err := ValidateQuery(script)
+	return readOnly, returnsData, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 }
 
 // QuerySpans resolves each statement in the default keyspace, expanding a star
-// from the keyspace's synced metadata as stored. A syntax error is positioned
-// in its statement's own text.
+// from the keyspace's synced metadata as stored.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	opts := ResolveOptions{DefaultKeyspace: request.DefaultDatabase}
 	if load := request.Catalog.MetadataLoader(); load != nil {
@@ -99,7 +99,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	for _, statement := range statements {
 		span, err := ResolveQuerySpan(statement.Text, opts)
 		if err != nil {
-			return nil, syntaxError(statement.Text, err, analysis.Position{Line: 1, Column: 1})
+			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
 		spans = append(spans, span)
 	}

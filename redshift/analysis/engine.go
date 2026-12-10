@@ -51,14 +51,12 @@ func splitScript(script string) []analysis.Statement {
 	return statements
 }
 
-// Parse returns the script's segments: an empty one without a node, and a
-// non-empty one once per statement it holds, which drops one holding none. A
-// syntax error is positioned in the script.
+// Parse returns each non-empty segment once per statement it holds, which drops
+// one holding none. A syntax error is positioned in the script.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
 	for _, segment := range splitScript(script) {
 		if segment.Empty {
-			parsed = append(parsed, analysis.ParsedStatement{Statement: segment})
 			continue
 		}
 		statements, err := redshift.Parse(segment.Text)
@@ -206,7 +204,7 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 				RawMessage: parseErr.Message,
 			}
 		}
-		return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
+		return nil, err
 	}
 	span := &analysis.ResolvedSpan{
 		Type:             resolved.Type,

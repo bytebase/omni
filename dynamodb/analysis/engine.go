@@ -44,26 +44,23 @@ func splitScript(script string) []analysis.Statement {
 	return statements
 }
 
-// Parse returns every segment of the script, a segment of whitespace alone
-// counting as empty, and parses each non-empty one on its own; its node is the
-// segment's first statement. A syntax error is positioned in the script, and
-// its Message is the parser's, which names the error's byte offset in the
-// segment.
+// Parse parses each non-empty segment on its own, a segment of whitespace
+// alone counting as empty; its node is the segment's first statement. A syntax
+// error is positioned in the script, and its Message is the parser's, which
+// names the error's byte offset in the segment.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
 	for _, segment := range splitScript(script) {
-		if strings.TrimSpace(segment.Text) == "" {
-			segment.Empty = true
+		if segment.Empty || strings.TrimSpace(segment.Text) == "" {
+			continue
 		}
 		statement := analysis.ParsedStatement{Statement: segment}
-		if !segment.Empty {
-			list, err := parser.Parse(segment.Text)
-			if err != nil {
-				return nil, segmentSyntaxError(script, segment, err)
-			}
-			if len(list.Items) > 0 {
-				statement.Node = list.Items[0]
-			}
+		list, err := parser.Parse(segment.Text)
+		if err != nil {
+			return nil, segmentSyntaxError(script, segment, err)
+		}
+		if len(list.Items) > 0 {
+			statement.Node = list.Items[0]
 		}
 		parsed = append(parsed, statement)
 	}
