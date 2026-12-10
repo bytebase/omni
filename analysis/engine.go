@@ -35,23 +35,12 @@ type ParsedStatement struct {
 	Node any
 }
 
-// DiagnosticSeverity mirrors the LSP severities.
-type DiagnosticSeverity int
-
-const (
-	SeverityError       DiagnosticSeverity = 1
-	SeverityWarning     DiagnosticSeverity = 2
-	SeverityInformation DiagnosticSeverity = 3
-	SeverityHint        DiagnosticSeverity = 4
-)
-
-// Diagnostic is one problem the editor marks in a script.
+// Diagnostic is one error the editor marks in a script.
 type Diagnostic struct {
 	Start Position
 	// End is exclusive. A zero End marks the one character at Start.
-	End      Position
-	Severity DiagnosticSeverity
-	Message  string
+	End     Position
+	Message string
 }
 
 // LSPPosition is a 0-based line and a 0-based character offset counted in

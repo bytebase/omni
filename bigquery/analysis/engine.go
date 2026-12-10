@@ -81,9 +81,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 			continue
 		}
 		result = append(result, analysis.Diagnostic{
-			Start:    positions.At(d.Range.Start.Offset),
-			Severity: analysis.SeverityError,
-			Message:  d.Message,
+			Start:   positions.At(d.Range.Start.Offset),
+			Message: d.Message,
 		})
 	}
 	return result

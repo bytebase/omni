@@ -88,7 +88,7 @@ func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
 			t.Fatalf("ValidateQuery(%q) err = %#v", script, err)
 		}
 		diagnostics := Engine.Diagnose(script)
-		if len(diagnostics) != 1 || diagnostics[0].Start != want.Position || diagnostics[0].Severity != analysis.SeverityError || diagnostics[0].Message != want.RawMessage {
+		if len(diagnostics) != 1 || diagnostics[0].Start != want.Position || diagnostics[0].Message != want.RawMessage {
 			t.Fatalf("Diagnose(%q) = %+v", script, diagnostics)
 		}
 	}

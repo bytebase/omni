@@ -88,9 +88,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	var diagnostics []analysis.Diagnostic
 	for _, parseErr := range mongo.ParseBestEffort(script).Errors {
 		diagnostics = append(diagnostics, analysis.Diagnostic{
-			Start:    analysis.Position{Line: parseErr.Line, Column: parseErr.Column},
-			Severity: analysis.SeverityError,
-			Message:  parseErr.Message,
+			Start:   analysis.Position{Line: parseErr.Line, Column: parseErr.Column},
+			Message: parseErr.Message,
 		})
 	}
 	return diagnostics

@@ -100,9 +100,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		return diagnostics
 	}
 	return append(diagnostics, analysis.Diagnostic{
-		Start:    analysis.PositionAt(script, diag.Offset),
-		Severity: analysis.SeverityError,
-		Message:  diag.Message,
+		Start:   analysis.PositionAt(script, diag.Offset),
+		Message: diag.Message,
 	})
 }
 

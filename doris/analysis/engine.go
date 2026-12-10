@@ -65,9 +65,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	diagnostics := make([]analysis.Diagnostic, 0, len(syntaxErrors))
 	for _, e := range syntaxErrors {
 		diagnostics = append(diagnostics, analysis.Diagnostic{
-			Start:    positions.At(e.Offset),
-			Severity: analysis.SeverityError,
-			Message:  e.Message,
+			Start:   positions.At(e.Offset),
+			Message: e.Message,
 		})
 	}
 	return diagnostics

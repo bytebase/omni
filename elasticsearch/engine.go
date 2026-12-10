@@ -48,9 +48,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	var converted []analysis.Diagnostic
 	for _, d := range diagnostics {
 		converted = append(converted, analysis.Diagnostic{
-			Start:    analysis.Position{Line: d.Range.Start.Line + 1, Column: d.Range.Start.Column},
-			Severity: analysis.DiagnosticSeverity(d.Severity),
-			Message:  d.Message,
+			Start:   analysis.Position{Line: d.Range.Start.Line + 1, Column: d.Range.Start.Column},
+			Message: d.Message,
 		})
 	}
 	return converted

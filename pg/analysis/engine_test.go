@@ -78,7 +78,7 @@ func TestEngineDiagnose(t *testing.T) {
 		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)
 	}
 	diagnostics := Engine.Diagnose("SELECT 1;\nSELECT * FROM")
-	if len(diagnostics) != 1 || diagnostics[0].Start.Line != 2 || diagnostics[0].Severity != analysis.SeverityError {
+	if len(diagnostics) != 1 || diagnostics[0].Start.Line != 2 {
 		t.Fatalf("Diagnose = %+v", diagnostics)
 	}
 }
