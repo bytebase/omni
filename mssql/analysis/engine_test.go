@@ -270,12 +270,6 @@ func TestEngineValidateQueryAndLimit(t *testing.T) {
 	if _, _, err := Engine.ValidateQuery("SELECT FROM ;"); !errors.As(err, &parseErr) {
 		t.Fatalf("ValidateQuery err = %#v, want the parser's own error", err)
 	}
-	if got := Engine.ResultLimit("SELECT * FROM dbo.t;", 10, ""); got != "SELECT TOP 10 * FROM dbo.t;" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT FROM ;", 10, ""); got != "WITH result AS (SELECT FROM) SELECT TOP 10 * FROM result;" {
-		t.Fatalf("ResultLimit fallback = %q", got)
-	}
 }
 
 func mssqlSpanCatalog() analysis.Catalog {

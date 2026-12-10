@@ -57,12 +57,6 @@ func TestEngineValidateAndLimit(t *testing.T) {
 	if readOnly, _, err := Engine.ValidateQuery("DELETE FROM t WHERE true"); err != nil || readOnly {
 		t.Fatalf("ValidateQuery(DELETE) = %v %v", readOnly, err)
 	}
-	if got := Engine.ResultLimit(" SELECT 1 ;\n", 10, ""); got != "WITH result AS (SELECT 1) SELECT * FROM result LIMIT 10;" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT 1", 0, ""); got != "WITH result AS (SELECT 1) SELECT * FROM result;" {
-		t.Fatalf("ResultLimit(0) = %q", got)
-	}
 }
 
 func bigquerySpanCatalog() analysis.Catalog {

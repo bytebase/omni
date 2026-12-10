@@ -104,12 +104,6 @@ func TestEngineExplainAndLimit(t *testing.T) {
 	if _, err := Engine.Explain("EXPLAIN ANALYZE SELECT 1", analysis.ExplainFormatDefault); !errors.Is(err, analysis.ErrExplainAnalyzeExecutes) {
 		t.Fatalf("Explain(EXPLAIN ANALYZE) err = %v", err)
 	}
-	if got := Engine.ResultLimit("SELECT 1", 10, ""); got != "SELECT 1 LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT 1; SELECT 2;", 10, ""); got != "WITH result AS (\nSELECT 1; SELECT 2\n) SELECT * FROM result LIMIT 10;" {
-		t.Fatalf("ResultLimit fallback = %q", got)
-	}
 }
 
 func TestEngineExtractChangesReadTheScript(t *testing.T) {

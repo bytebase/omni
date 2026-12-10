@@ -137,13 +137,6 @@ func TestEngineExplainLimitAndRanges(t *testing.T) {
 		t.Fatalf("Explain(SELEC 1) err = %v", err)
 	}
 
-	if got := Engine.ResultLimit("SELECT 1", 10, ""); got != "SELECT 1 LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT 1; SELECT 2;", 10, ""); got != "WITH result AS (SELECT 1; SELECT 2) SELECT * FROM result LIMIT 10;" {
-		t.Fatalf("ResultLimit fallback = %q", got)
-	}
-
 	ranges := Engine.StatementRanges("SELECT 1;\n  SELECT '🎉';")
 	if len(ranges) != 2 || ranges[1].Start != (analysis.LSPPosition{Line: 1, Character: 2}) || ranges[1].End != (analysis.LSPPosition{Line: 1, Character: 14}) {
 		t.Fatalf("StatementRanges = %+v", ranges)

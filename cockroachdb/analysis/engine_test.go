@@ -139,12 +139,6 @@ func TestEngineValidateExplainAndLimit(t *testing.T) {
 	if _, err := Engine.Explain("EXPLAIN ANALYZE SELECT 1", analysis.ExplainFormatJSON); !errors.Is(err, analysis.ErrExplainAnalyzeExecutes) {
 		t.Fatalf("Explain(EXPLAIN ANALYZE) err = %v", err)
 	}
-	if got := Engine.ResultLimit("SELECT * FROM t AS OF SYSTEM TIME '-10s'", 10, ""); got != "SELECT * FROM t AS OF SYSTEM TIME '-10s' LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT 1; SELECT 2;", 10, ""); got != "WITH result AS (\nSELECT 1; SELECT 2\n) SELECT * FROM result LIMIT 10;" {
-		t.Fatalf("ResultLimit fallback = %q", got)
-	}
 }
 
 func cockroachSpanCatalog() analysis.Catalog {

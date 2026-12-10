@@ -21,13 +21,6 @@ func StatementWithResultLimit(statement string, limit int) string {
 	return fmt.Sprintf("WITH result AS (%s) SELECT * FROM result LIMIT %d;", wrapped, limit)
 }
 
-// WrapResultLimit trims whitespace, trailing semicolons, and trailing comments
-// from statement and unconditionally wraps it in ClickHouse's result-limit CTE.
-func WrapResultLimit(statement string, limit int) string {
-	wrapped := trimStatementForWrapper(statement)
-	return fmt.Sprintf("WITH result AS (%s) SELECT * FROM result LIMIT %d;", wrapped, limit)
-}
-
 // trimStatementForWrapper strips leading whitespace and trailing whitespace,
 // semicolons, and comments (line, `#`, and nested block comments) using
 // clickhouse/parser's lexer so the statement can sit cleanly inside a CTE.

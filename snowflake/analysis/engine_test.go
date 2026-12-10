@@ -94,12 +94,6 @@ func TestEngineValidateExplainAndLimit(t *testing.T) {
 			t.Fatalf("Explain(%d) = %q, %v", format, got, err)
 		}
 	}
-	if got := Engine.ResultLimit("SELECT * FROM t LIMIT 15;", 10, ""); got != "SELECT * FROM t LIMIT 10\n;" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT * FROM t OFFSET 2;", 10, ""); got != "SELECT * FROM (SELECT * FROM t OFFSET 2) LIMIT 10" {
-		t.Fatalf("ResultLimit fallback = %q", got)
-	}
 	if ranges := Engine.StatementRanges("SELECT 1;\nSELECT 2;"); len(ranges) != 2 || ranges[1].Start.Line != 1 {
 		t.Fatalf("StatementRanges = %+v", ranges)
 	}

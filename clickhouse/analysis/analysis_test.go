@@ -292,24 +292,6 @@ func TestStatementWithResultLimit(t *testing.T) {
 	}
 }
 
-func TestWrapResultLimit(t *testing.T) {
-	for _, tc := range []struct {
-		statement string
-		limit     int
-		want      string
-	}{
-		{"SELECT * FROM t", 10, "WITH result AS (SELECT * FROM t) SELECT * FROM result LIMIT 10;"},
-		{"SELECT * FROM t;", 10, "WITH result AS (SELECT * FROM t) SELECT * FROM result LIMIT 10;"},
-		{"DELETE FROM t", 5, "WITH result AS (DELETE FROM t) SELECT * FROM result LIMIT 5;"},
-		{"SELECT 1; -- note", 5, "WITH result AS (SELECT 1) SELECT * FROM result LIMIT 5;"},
-		{"SELECT 1; /* outer /* inner */ */", 5, "WITH result AS (SELECT 1) SELECT * FROM result LIMIT 5;"},
-	} {
-		if got := WrapResultLimit(tc.statement, tc.limit); got != tc.want {
-			t.Errorf("WrapResultLimit(%q, %d) = %q, want %q", tc.statement, tc.limit, got, tc.want)
-		}
-	}
-}
-
 func TestValidateQuery(t *testing.T) {
 	for _, tc := range []struct {
 		statement string

@@ -22,7 +22,6 @@ var (
 	_ analysis.Diagnoser       = Engine
 	_ analysis.QueryValidator  = Engine
 	_ analysis.Explainer       = Engine
-	_ analysis.ResultLimiter   = Engine
 )
 
 func (engine) Split(script string) ([]analysis.Statement, error) {
@@ -88,10 +87,6 @@ func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error
 		return "", syntaxError(statement, err, analysis.Position{Line: 1, Column: 1})
 	}
 	return planned, nil
-}
-
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	return RewriteResultLimit(statement, limit)
 }
 
 var _ analysis.QuerySpanResolver = Engine

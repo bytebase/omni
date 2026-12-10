@@ -22,7 +22,6 @@ var (
 	_ analysis.Parser         = Engine
 	_ analysis.Diagnoser      = Engine
 	_ analysis.QueryValidator = Engine
-	_ analysis.ResultLimiter  = Engine
 )
 
 // Split keeps empty segments. A segment starts where the one before it ends, so
@@ -96,10 +95,6 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 // ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
 	return ValidateQuery(script)
-}
-
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	return RewriteResultLimit(statement, limit)
 }
 
 var _ analysis.QuerySpanResolver = Engine

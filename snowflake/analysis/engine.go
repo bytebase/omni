@@ -24,7 +24,6 @@ var (
 	_ analysis.Diagnoser         = Engine
 	_ analysis.QueryValidator    = Engine
 	_ analysis.Explainer         = Engine
-	_ analysis.ResultLimiter     = Engine
 	_ analysis.QuerySpanResolver = Engine
 )
 
@@ -95,16 +94,6 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 // for any other. Its errors are the parser's own.
 func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	return ExplainStatement(statement, format == analysis.ExplainFormatJSON)
-}
-
-// ResultLimit rewrites the statement's own LIMIT, or wraps a statement it
-// cannot rewrite in a subquery.
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	rewritten, err := RewriteResultLimit(statement, limit)
-	if err != nil {
-		return fmt.Sprintf("SELECT * FROM (%s) LIMIT %d", analysis.TrimStatement(statement), limit)
-	}
-	return rewritten
 }
 
 // QuerySpans resolves each statement in the default database, or the one an

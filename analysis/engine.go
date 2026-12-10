@@ -4,8 +4,7 @@ package analysis
 // capability interface below that the engine supports. Bytebase registers that
 // value per engine and converts these types once, so every engine-specific
 // decision behind a capability (where a statement's text ends, which segments a
-// parse keeps, how a syntax error reads, the fallback a result limit takes) is
-// the engine package's.
+// parse keeps, how a syntax error reads) is the engine package's.
 
 // Position is a 1-based line and column in a script, the column counted in
 // code points.
@@ -148,11 +147,4 @@ type Explainer interface {
 	// ErrExplainAnalyzeExecutes for a statement that would execute what it
 	// plans, and a *SyntaxError for one the engine rejects.
 	Explain(statement string, format ExplainFormat) (string, error)
-}
-
-// ResultLimiter caps the rows a query returns.
-type ResultLimiter interface {
-	// ResultLimit returns statement rewritten to return at most limit rows.
-	// engineVersion is the server version the caller last recorded, or empty.
-	ResultLimit(statement string, limit int, engineVersion string) string
 }

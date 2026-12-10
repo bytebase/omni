@@ -51,7 +51,4 @@ func TestEngineValidateExplainAndLimit(t *testing.T) {
 			t.Fatalf("Explain(%d) = %q, %v", format, got, err)
 		}
 	}
-	if got := Engine.ResultLimit("SELECT * FROM t;", 10, ""); got != "WITH result AS (SELECT * FROM t) SELECT * FROM result LIMIT 10;" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
 }

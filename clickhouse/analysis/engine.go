@@ -16,7 +16,6 @@ var (
 	_ analysis.Diagnoser      = Engine
 	_ analysis.QueryValidator = Engine
 	_ analysis.Explainer      = Engine
-	_ analysis.ResultLimiter  = Engine
 )
 
 func (engine) Split(script string) ([]analysis.Statement, error) {
@@ -67,9 +66,4 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 // Explain plans in JSON when asked for it and in text otherwise.
 func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	return ExplainStatement(statement, format), nil
-}
-
-// ResultLimit wraps the statement in a CTE.
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	return WrapResultLimit(statement, limit)
 }

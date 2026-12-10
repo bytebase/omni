@@ -137,9 +137,6 @@ func TestEngineExplainIgnoresFormatAndLimit(t *testing.T) {
 	if got, err := Engine.Explain("TRACE ALL SELECT 1", analysis.ExplainFormatJSON); err != nil || got != "EXPLAIN SELECT 1" {
 		t.Fatalf("Explain(TRACE) = %q, %v", got, err)
 	}
-	if got := Engine.ResultLimit("SELECT * FROM t", 10, ""); got != "SELECT * FROM t LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
 }
 
 func TestEngineQuerySpansReadTablesInTheDefaultDatabaseWithoutTheCatalog(t *testing.T) {

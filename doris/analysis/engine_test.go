@@ -116,9 +116,6 @@ func TestEngineExplainIgnoresFormatAndLimit(t *testing.T) {
 			t.Fatalf("Explain(%d) = %q, %v", format, got, err)
 		}
 	}
-	if got := Engine.ResultLimit("SELECT * FROM t", 10, ""); got != "SELECT * FROM t LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
 }
 
 func TestEngineQuerySpansReadTablesInTheDefaultDatabaseWithoutTheCatalog(t *testing.T) {

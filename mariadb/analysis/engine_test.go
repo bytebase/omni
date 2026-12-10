@@ -111,12 +111,6 @@ func TestEngineValidateExplainAndLimit(t *testing.T) {
 		t.Fatalf("Explain(SELEC 1) err = %v", err)
 	}
 
-	if got := Engine.ResultLimit("SELECT 1", 10, ""); got != "SELECT 1 LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT 1; SELECT 2;", 10, ""); got != "SELECT * FROM (SELECT 1; SELECT 2) result LIMIT 10;" {
-		t.Fatalf("ResultLimit fallback = %q", got)
-	}
 }
 
 func mariadbSpanCatalog() analysis.Catalog {
