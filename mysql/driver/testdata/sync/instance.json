@@ -4,6 +4,7 @@
       "sync_extra utf8mb4 utf8mb4_general_ci",
       "test utf8mb4 utf8mb4_0900_ai_ci"
     ],
+    "foreignKeyChecks": true,
     "lowerCaseTableNames": 0,
     "roles": [
       "'sync'quote'@'%': GRANT USAGE ON *.* TO `sync'quote`@`%`",
@@ -16,6 +17,7 @@
       "sync_extra utf8mb4 utf8mb4_general_ci",
       "test utf8mb4 utf8mb4_0900_ai_ci"
     ],
+    "foreignKeyChecks": true,
     "lowerCaseTableNames": 1,
     "roles": [
       "'sync'quote'@'%': GRANT USAGE ON *.* TO `sync'quote`@`%`",
@@ -28,6 +30,7 @@
       "sync_extra utf8mb4 utf8mb4_general_ci",
       "test utf8mb4 utf8mb4_0900_ai_ci"
     ],
+    "foreignKeyChecks": true,
     "lowerCaseTableNames": 0,
     "roles": [
       "'sync'quote'@'%': GRANT USAGE ON *.* TO `sync'quote`@`%`",

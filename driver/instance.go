@@ -15,6 +15,11 @@ type Instance struct {
 	// LowerCaseTableNames is MySQL's lower_case_table_names and its forks':
 	// 0, 1 or 2. Other engines leave it 0.
 	LowerCaseTableNames int32
+	// ForeignKeyChecks is the MySQL family's foreign_key_checks as the syncing
+	// connection reads it: the server default or what the connection's
+	// parameters set. It is nil for other engines and when the server does
+	// not report it.
+	ForeignKeyChecks *bool
 	// CaseSensitiveDatabaseNames reports that SQL Server's server collation
 	// compares database names as written. Other engines leave it false.
 	CaseSensitiveDatabaseNames bool
