@@ -3,6 +3,8 @@ package analysis
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
@@ -11,30 +13,75 @@ import (
 	"github.com/bytebase/omni/oceanbase/parser"
 )
 
-// TableRef is an engine-neutral schema-qualified table or object reference.
-type TableRef = analysis.TableRef
+// TableRef is a database-qualified table or object reference.
+type TableRef struct {
+	Schema string
+	Name   string
+}
 
 // RenamePair captures the source and destination tables of a rename statement.
-type RenamePair = analysis.RenamePair
+type RenamePair struct {
+	Old TableRef
+	New TableRef
+}
 
 // WalkThroughStatementKind classifies a statement for DDL walk-through precheck.
-type WalkThroughStatementKind = analysis.WalkThroughStatementKind
+type WalkThroughStatementKind int
 
 const (
-	WalkThroughStatementOther          = analysis.WalkThroughStatementOther
-	WalkThroughStatementCreateDatabase = analysis.WalkThroughStatementCreateDatabase
-	WalkThroughStatementAlterDatabase  = analysis.WalkThroughStatementAlterDatabase
-	WalkThroughStatementDropDatabase   = analysis.WalkThroughStatementDropDatabase
-	WalkThroughStatementCreateTable    = analysis.WalkThroughStatementCreateTable
-	WalkThroughStatementDropTable      = analysis.WalkThroughStatementDropTable
-	WalkThroughStatementTableRefCheck  = analysis.WalkThroughStatementTableRefCheck
-	WalkThroughStatementRenameTable    = analysis.WalkThroughStatementRenameTable
+	// WalkThroughStatementOther is any statement not needing walk-through precheck.
+	WalkThroughStatementOther WalkThroughStatementKind = iota
+	// WalkThroughStatementCreateDatabase is a CREATE DATABASE / CREATE SCHEMA statement.
+	WalkThroughStatementCreateDatabase
+	// WalkThroughStatementAlterDatabase is an ALTER DATABASE / ALTER SCHEMA statement.
+	WalkThroughStatementAlterDatabase
+	// WalkThroughStatementDropDatabase is a DROP DATABASE / DROP SCHEMA statement.
+	WalkThroughStatementDropDatabase
+	// WalkThroughStatementCreateTable is a CREATE TABLE statement.
+	WalkThroughStatementCreateTable
+	// WalkThroughStatementDropTable is a DROP TABLE statement.
+	WalkThroughStatementDropTable
+	// WalkThroughStatementTableRefCheck is a DDL statement whose table or object
+	// references must belong to the current database.
+	WalkThroughStatementTableRefCheck
+	// WalkThroughStatementRenameTable is a RENAME TABLE statement.
+	WalkThroughStatementRenameTable
 )
 
-// WalkThroughStatement holds the fields extracted from an OceanBase AST
-// statement for DDL walk-through precheck and cross-database rename target
-// discovery.
-type WalkThroughStatement = analysis.WalkThroughStatement
+// String returns the canonical name of the walk-through statement kind.
+func (k WalkThroughStatementKind) String() string {
+	switch k {
+	case WalkThroughStatementCreateDatabase:
+		return "CREATE_DATABASE"
+	case WalkThroughStatementAlterDatabase:
+		return "ALTER_DATABASE"
+	case WalkThroughStatementDropDatabase:
+		return "DROP_DATABASE"
+	case WalkThroughStatementCreateTable:
+		return "CREATE_TABLE"
+	case WalkThroughStatementDropTable:
+		return "DROP_TABLE"
+	case WalkThroughStatementTableRefCheck:
+		return "TABLE_REF_CHECK"
+	case WalkThroughStatementRenameTable:
+		return "RENAME_TABLE"
+	default:
+		return "OTHER"
+	}
+}
+
+// WalkThroughStatement holds the fields extracted from an OceanBase AST statement
+// for DDL walk-through precheck and cross-database rename target discovery.
+// Source is the statement's text, for diagnostic formatting.
+type WalkThroughStatement struct {
+	Kind        WalkThroughStatementKind
+	Source      string
+	Database    string
+	IfNotExists bool
+	IsCTAS      bool
+	TableRefs   []TableRef
+	RenamePairs []RenamePair
+}
 
 // ClassifyWalkThroughStatement inspects a parsed OceanBase AST node and
 // extracts its engine-neutral walk-through classification and referenced
@@ -226,24 +273,362 @@ func IsCreateTableAs(statement string) bool {
 
 var _ analysis.WalkThrougher = Engine
 
-var walkThrough = analysis.MySQLWalkThrough{
-	Classify: func(node any) (WalkThroughStatement, bool) {
-		n, ok := node.(ast.Node)
-		if !ok {
-			return WalkThroughStatement{}, false
-		}
-		return ClassifyWalkThroughStatement(n), true
-	},
-	IsCreateTableAs: IsCreateTableAs,
-	Split:           splitScript,
-	NewCatalog:      func() analysis.MySQLCatalog { return walkThroughCatalog{catalog.New()} },
-	ErrorNumber:     catalogErrorNumber,
+var walkThrough = walkThroughSimulation{
+	newCatalog: func() simulationCatalog { return walkThroughCatalog{catalog.New()} },
 }
 
 // WalkThrough runs the script on a catalog loaded with the database's schema,
-// after the checks omni/analysis.MySQLWalkThrough documents.
+// after the checks walkThroughSimulation.walkThrough documents.
 func (engine) WalkThrough(ctx context.Context, request analysis.WalkThroughRequest, statements []analysis.ParsedStatement) analysis.WalkThroughResult {
-	return walkThrough.WalkThrough(ctx, request, statements)
+	return walkThrough.walkThrough(ctx, request, statements)
+}
+
+// walkThroughSimulation runs a walk-through on the catalog newCatalog returns.
+type walkThroughSimulation struct {
+	newCatalog func() simulationCatalog
+}
+
+// simulationCatalog is the catalog a walk-through runs on.
+type simulationCatalog interface {
+	Load(ctx context.Context, database *metadata.DatabaseSchemaMetadata) error
+	// Run executes a script, continuing past a statement that fails.
+	Run(script string) ([]catalogResult, error)
+	DatabaseMetadata(database string) *metadata.DatabaseSchemaMetadata
+}
+
+// catalogResult is the outcome of one statement a catalog ran.
+type catalogResult struct {
+	// Index is the statement's index in the script.
+	Index int
+	// Line is the 1-based line the statement starts on.
+	Line  int
+	Error error
+}
+
+// orderedFinding is a finding with the statement index it sorts by, -1 when
+// it has none.
+type orderedFinding struct {
+	order   int
+	finding *analysis.WalkThroughFinding
+}
+
+// beforeOrSame reports whether f wins over g: the earlier statement, then the
+// error over the warning, then f. A finding with no statement index sorts last.
+func (f orderedFinding) beforeOrSame(g orderedFinding) bool {
+	if f.finding == nil {
+		return false
+	}
+	if g.finding == nil {
+		return true
+	}
+	if f.order < 0 || g.order < 0 {
+		return f.order >= 0 || g.order < 0
+	}
+	if f.order != g.order {
+		return f.order < g.order
+	}
+	if f.finding.Error != g.finding.Error {
+		return f.finding.Error
+	}
+	return true
+}
+
+// walkThrough prechecks what the catalog would accept silently, then runs the
+// script on a catalog loaded with the database's schema. A catalog failure is
+// placed by its line.
+func (w walkThroughSimulation) walkThrough(ctx context.Context, request analysis.WalkThroughRequest, statements []analysis.ParsedStatement) analysis.WalkThroughResult {
+	script := request.Script
+	if strings.TrimSpace(script) == "" {
+		return analysis.WalkThroughResult{}
+	}
+	db := walkThroughDatabase{request.Database}
+	infos := make([]*WalkThroughStatement, len(statements))
+	for i, statement := range statements {
+		if n, ok := statement.Node.(ast.Node); ok {
+			info := ClassifyWalkThroughStatement(n)
+			info.Source = strings.TrimSpace(statement.Text)
+			infos[i] = &info
+		}
+	}
+
+	precheck := db.precheck(infos)
+	if raw := db.precheckRawCreateTableAs(script, infos); raw.beforeOrSame(precheck) {
+		precheck = raw
+	}
+
+	c := w.newCatalog()
+	setup := "SET foreign_key_checks = 0;"
+	for _, target := range db.renameTargetDatabases(infos) {
+		setup += fmt.Sprintf("\nCREATE DATABASE IF NOT EXISTS `%s`;", strings.ReplaceAll(target, "`", "``"))
+	}
+	if _, err := c.Run(setup); err != nil {
+		return walkThroughFailure("Failed to initialize catalog", err)
+	}
+	if err := c.Load(ctx, db.Metadata); err != nil {
+		return walkThroughFailure("Failed to load schema", err)
+	}
+
+	results, err := c.Run(script)
+	var failure orderedFinding
+	if err != nil {
+		failure = db.catalogFailure(-1, analysis.Position{}, err)
+	}
+	for _, r := range results {
+		if r.Error == nil {
+			continue
+		}
+		failure = db.catalogFailure(r.Index, analysis.Position{Line: r.Line}, r.Error)
+		break
+	}
+	if precheck.beforeOrSame(failure) {
+		return analysis.WalkThroughResult{Finding: precheck.finding}
+	}
+	if failure.finding != nil {
+		return analysis.WalkThroughResult{Finding: failure.finding}
+	}
+	return analysis.WalkThroughResult{Database: &analysis.Database{
+		Name:                db.Name,
+		Metadata:            c.DatabaseMetadata(db.Name),
+		ObjectCaseSensitive: true,
+	}}
+}
+
+func walkThroughFailure(title string, err error) analysis.WalkThroughResult {
+	return analysis.WalkThroughResult{Finding: &analysis.WalkThroughFinding{
+		Code:      analysis.WalkThroughDDLSimulationFailed,
+		Error:     true,
+		Title:     title,
+		Content:   err.Error(),
+		Statement: -1,
+	}}
+}
+
+func walkThroughWarning(code analysis.WalkThroughCode, content string) *analysis.WalkThroughFinding {
+	return &analysis.WalkThroughFinding{Code: code, Title: content, Content: content, Statement: -1}
+}
+
+// walkThroughDatabase is the reviewed database of a walk-through.
+type walkThroughDatabase struct{ *analysis.Database }
+
+func (db walkThroughDatabase) isCurrent(database string) bool {
+	if !db.ObjectCaseSensitive {
+		return strings.EqualFold(db.Name, database)
+	}
+	return db.Name == database
+}
+
+// inCurrent reports whether table names a table of the reviewed database.
+func (db walkThroughDatabase) inCurrent(table TableRef) bool {
+	return table.Name != "" && (table.Schema == "" || db.isCurrent(table.Schema))
+}
+
+func (db walkThroughDatabase) tableExists(table TableRef) bool {
+	return db.inCurrent(table) && db.Lookup(false).Schema("").Table(table.Name) != nil
+}
+
+// renameTargetDatabases lists, once each, the other databases that a rename of
+// a table of the reviewed database moves it into.
+func (db walkThroughDatabase) renameTargetDatabases(infos []*WalkThroughStatement) []string {
+	seen := make(map[string]bool)
+	var targets []string
+	for _, info := range infos {
+		if info == nil {
+			continue
+		}
+		for _, pair := range info.RenamePairs {
+			if pair.Old.Schema != "" && !db.isCurrent(pair.Old.Schema) {
+				continue
+			}
+			if pair.New.Schema == "" || db.isCurrent(pair.New.Schema) || seen[pair.New.Schema] {
+				continue
+			}
+			seen[pair.New.Schema] = true
+			targets = append(targets, pair.New.Schema)
+		}
+	}
+	return targets
+}
+
+// precheck reports the first statement the catalog would accept silently but
+// a review warns on: a reference to another database, a dropped database, or a
+// CREATE TABLE ... AS SELECT.
+func (db walkThroughDatabase) precheck(infos []*WalkThroughStatement) orderedFinding {
+	for i, info := range infos {
+		if info == nil {
+			continue
+		}
+		if finding := db.precheckStatement(*info); finding != nil {
+			finding.Statement = i
+			return orderedFinding{order: i, finding: finding}
+		}
+	}
+	return orderedFinding{}
+}
+
+func (db walkThroughDatabase) precheckStatement(info WalkThroughStatement) *analysis.WalkThroughFinding {
+	switch info.Kind {
+	case WalkThroughStatementCreateDatabase, WalkThroughStatementAlterDatabase:
+		if info.Database != "" && !db.isCurrent(info.Database) {
+			return db.notCurrent(info.Database)
+		}
+	case WalkThroughStatementDropDatabase:
+		if info.Database != "" && !db.isCurrent(info.Database) {
+			return db.notCurrent(info.Database)
+		}
+		if info.Database != "" {
+			return walkThroughWarning(analysis.WalkThroughDatabaseIsDeleted, fmt.Sprintf("Database `%s` is deleted", info.Database))
+		}
+	case WalkThroughStatementCreateTable:
+		if len(info.TableRefs) > 0 {
+			table := info.TableRefs[0]
+			if table.Schema != "" && !db.isCurrent(table.Schema) {
+				return db.notCurrent(table.Schema)
+			}
+			if info.IfNotExists && db.tableExists(table) {
+				return nil
+			}
+		}
+		if info.IsCTAS {
+			return walkThroughWarning(analysis.WalkThroughCreateTableAs, fmt.Sprintf("CREATE TABLE AS statement is used in \"%s\"", info.Source))
+		}
+	case WalkThroughStatementDropTable, WalkThroughStatementTableRefCheck, WalkThroughStatementRenameTable:
+		for _, ref := range info.TableRefs {
+			if ref.Schema != "" && !db.isCurrent(ref.Schema) {
+				return db.notCurrent(ref.Schema)
+			}
+		}
+	default:
+	}
+	return nil
+}
+
+func (db walkThroughDatabase) notCurrent(database string) *analysis.WalkThroughFinding {
+	return walkThroughWarning(analysis.WalkThroughNotCurrentDatabase, fmt.Sprintf("Database `%s` is not the current database `%s`", database, db.Name))
+}
+
+// precheckRawCreateTableAs finds a CREATE TABLE ... AS by its text, for a form
+// the parser builds no node for. The n-th non-empty segment pairs with the
+// n-th statement.
+func (db walkThroughDatabase) precheckRawCreateTableAs(script string, infos []*WalkThroughStatement) orderedFinding {
+	index := 0
+	for _, segment := range splitScript(script) {
+		if segment.Empty {
+			continue
+		}
+		current := index
+		index++
+		text := strings.TrimSpace(segment.Text)
+		if !IsCreateTableAs(text) {
+			continue
+		}
+		if current < len(infos) {
+			if info := infos[current]; info != nil && info.Kind == WalkThroughStatementCreateTable && info.IsCTAS && info.IfNotExists && len(info.TableRefs) > 0 && db.tableExists(info.TableRefs[0]) {
+				continue
+			}
+		}
+		finding := walkThroughWarning(analysis.WalkThroughCreateTableAs, fmt.Sprintf("CREATE TABLE AS statement is used in \"%s\"", text))
+		finding.Start = analysis.PositionAt(script, segment.Start)
+		return orderedFinding{order: current, finding: finding}
+	}
+	return orderedFinding{}
+}
+
+// MySQL error numbers the walk-through maps to a code.
+const (
+	errUnknownDatabase          = 1049
+	errDupTable                 = 1050
+	errUnknownTable             = 1051
+	errNoSuchColumn             = 1054
+	errDupColumn                = 1060
+	errDupKeyName               = 1061
+	errDupEntry                 = 1062
+	errInvalidDefault           = 1067
+	errMultiplePriKey           = 1068
+	errIncorrectTableDefinition = 1075
+	errCantDropKey              = 1091
+	errNoSuchTable              = 1146
+	errSpatialIndexKeyNullable  = 1252
+	errInvalidOnUpdate          = 1294
+	errFKMissingIndex           = 1822
+	errFKNoRefTable             = 1824
+	errDupIndex                 = 1831
+	errFKCannotDropParent       = 3730
+	errFKIncompatibleColumns    = 3780
+)
+
+// catalogFailure is the error finding for a statement the catalog refused,
+// sorting by order.
+func (db walkThroughDatabase) catalogFailure(order int, start analysis.Position, err error) orderedFinding {
+	code, content := analysis.WalkThroughDDLSimulationFailed, err.Error()
+	if number, message, ok := catalogErrorNumber(err); ok {
+		code, content = db.mapErrorNumber(number, message)
+	}
+	if strings.Contains(content, "BLOB, TEXT, GEOMETRY or JSON column ") {
+		code = analysis.WalkThroughInvalidColumnDefault
+		content = fmt.Sprintf("BLOB, TEXT, GEOMETRY or JSON column `%s` can't have a default value", quotedName(content))
+	}
+	return orderedFinding{order: order, finding: &analysis.WalkThroughFinding{
+		Code:      code,
+		Error:     true,
+		Title:     content,
+		Content:   content,
+		Statement: -1,
+		Start:     start,
+	}}
+}
+
+func (db walkThroughDatabase) mapErrorNumber(number int, message string) (analysis.WalkThroughCode, string) {
+	name := quotedName(message)
+	switch number {
+	case errUnknownDatabase:
+		return analysis.WalkThroughNotCurrentDatabase, fmt.Sprintf("Database `%s` is not the current database `%s`", name, db.Name)
+	case errDupTable:
+		return analysis.WalkThroughTableExists, fmt.Sprintf("Table `%s` already exists", unqualifiedName(name))
+	case errUnknownTable, errNoSuchTable:
+		return analysis.WalkThroughTableNotExists, fmt.Sprintf("Table `%s` does not exist", unqualifiedName(name))
+	case errDupColumn:
+		return analysis.WalkThroughColumnExists, fmt.Sprintf("Column `%s` already exists", unqualifiedName(name))
+	case errNoSuchColumn:
+		return analysis.WalkThroughColumnNotExists, fmt.Sprintf("Column `%s` does not exist", unqualifiedName(name))
+	case errInvalidDefault:
+		return analysis.WalkThroughInvalidColumnDefault, fmt.Sprintf("Invalid default value for column `%s`", unqualifiedName(name))
+	case errDupKeyName, errDupIndex, errDupEntry:
+		return analysis.WalkThroughIndexExists, fmt.Sprintf("Index `%s` already exists", unqualifiedName(name))
+	case errMultiplePriKey:
+		return analysis.WalkThroughPrimaryKeyExists, message
+	case errSpatialIndexKeyNullable:
+		return analysis.WalkThroughSpatialIndexKeyNullable, message
+	case errCantDropKey:
+		return analysis.WalkThroughIndexNotExists, fmt.Sprintf("Index `%s` does not exist", unqualifiedName(name))
+	case errIncorrectTableDefinition:
+		return analysis.WalkThroughAutoIncrementExists, message
+	case errInvalidOnUpdate:
+		return analysis.WalkThroughOnUpdateColumnNotDatetimeOrTimestamp, message
+	case errFKNoRefTable, errFKCannotDropParent, errFKMissingIndex, errFKIncompatibleColumns:
+		return analysis.WalkThroughTableHasFK, message
+	default:
+	}
+	return analysis.WalkThroughDDLSimulationFailed, message
+}
+
+// quotedName returns the first '...' quoted text of a message, or the message.
+func quotedName(message string) string {
+	start := strings.Index(message, "'")
+	if start < 0 {
+		return message
+	}
+	end := strings.Index(message[start+1:], "'")
+	if end < 0 {
+		return message[start+1:]
+	}
+	return message[start+1 : start+1+end]
+}
+
+func unqualifiedName(name string) string {
+	if i := strings.LastIndex(name, "."); i >= 0 {
+		return name[i+1:]
+	}
+	return name
 }
 
 type walkThroughCatalog struct{ *catalog.Catalog }
@@ -253,14 +638,14 @@ func (c walkThroughCatalog) Load(ctx context.Context, database *metadata.Databas
 	return err
 }
 
-func (c walkThroughCatalog) Run(script string) ([]analysis.CatalogResult, error) {
+func (c walkThroughCatalog) Run(script string) ([]catalogResult, error) {
 	results, err := c.Exec(script, &catalog.ExecOptions{ContinueOnError: true})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]analysis.CatalogResult, len(results))
+	out := make([]catalogResult, len(results))
 	for i, r := range results {
-		out[i] = analysis.CatalogResult{Index: r.Index, Line: r.Line, Error: r.Error}
+		out[i] = catalogResult{Index: r.Index, Line: r.Line, Error: r.Error}
 	}
 	return out, nil
 }
