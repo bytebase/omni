@@ -8,13 +8,6 @@ import (
 	"github.com/bytebase/omni/analysis"
 )
 
-// Querier opens sessions for interactive queries.
-type Querier interface {
-	// Session returns one server session, held until Close, so that what a
-	// statement sets (search_path, a temporary table) holds for the next.
-	Session(ctx context.Context) (Session, error)
-}
-
 // Session runs queries on one server session.
 type Session interface {
 	// Query runs each statement of a script in order and returns one Result
@@ -50,6 +43,10 @@ type QueryOptions struct {
 	// does not trace to columns (such as a SQL Server procedure call or
 	// OUTPUT clause).
 	MaskingEnabled bool
+	// AllNodes runs each statement on every node of a cluster, its rows every
+	// node's answers, where the engine routes each command to one node
+	// (Redis); a session of one server refuses it, and other engines ignore it.
+	AllNodes bool
 }
 
 // Result is what one statement returned.

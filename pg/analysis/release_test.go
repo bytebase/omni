@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
@@ -213,7 +215,7 @@ func TestPGWalkThroughEngineVersion(t *testing.T) {
 	}
 	for _, version := range []string{pg17Version, ""} {
 		result := walkThroughPG(t, analysis.WalkThroughRequest{Script: script, EngineVersion: version})
-		if result.Finding == nil || result.Finding.Code != analysis.WalkThroughSyntaxError {
+		if result.Finding == nil || result.Finding.Code != code.StatementSyntaxError {
 			t.Errorf("at %q: %+v, want a syntax error", version, result.Finding)
 		}
 	}

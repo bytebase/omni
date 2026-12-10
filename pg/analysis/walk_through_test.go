@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
@@ -41,20 +43,20 @@ func pgTables(database *analysis.Database) map[string][]string {
 func TestEngineWalkThroughMapsSQLStatesByLine(t *testing.T) {
 	tests := []struct {
 		script string
-		code   analysis.WalkThroughCode
+		code   code.Code
 	}{
-		{"CREATE TABLE t1 (a integer);", analysis.WalkThroughTableExists},
-		{"DROP TABLE missing;", analysis.WalkThroughTableNotExists},
-		{"ALTER TABLE t1 ADD COLUMN a integer;", analysis.WalkThroughColumnExists},
-		{"ALTER TABLE t1 DROP COLUMN nope;", analysis.WalkThroughColumnNotExists},
-		{"CREATE SCHEMA s1;", analysis.WalkThroughRelationExists},
-		{"CREATE TABLE nosuch.t (a integer);", analysis.WalkThroughSchemaNotExists},
-		{"DROP INDEX nope;", analysis.WalkThroughIndexNotExists},
-		{"CREATE TABLE t2 (a integer PRIMARY KEY, b integer PRIMARY KEY);", analysis.WalkThroughPrimaryKeyExists},
-		{"CREATE SCHEMA pg_mine;", analysis.WalkThroughNameIsKeywordIdentifier},
-		{"CREATE TABLE t2 (a nosuchtype);", analysis.WalkThroughIndexNotExists},
-		{"ALTER TABLE t1 ALTER COLUMN a TYPE uuid;", analysis.WalkThroughChangeColumnType},
-		{"CREATE TABLE t2 (a integer DEFAULT nofunc());", analysis.WalkThroughDDLSimulationFailed},
+		{"CREATE TABLE t1 (a integer);", code.TableExists},
+		{"DROP TABLE missing;", code.TableNotExists},
+		{"ALTER TABLE t1 ADD COLUMN a integer;", code.ColumnExists},
+		{"ALTER TABLE t1 DROP COLUMN nope;", code.ColumnNotExists},
+		{"CREATE SCHEMA s1;", code.RelationExists},
+		{"CREATE TABLE nosuch.t (a integer);", code.SchemaNotExists},
+		{"DROP INDEX nope;", code.IndexNotExists},
+		{"CREATE TABLE t2 (a integer PRIMARY KEY, b integer PRIMARY KEY);", code.PrimaryKeyExists},
+		{"CREATE SCHEMA pg_mine;", code.NameIsKeywordIdentifier},
+		{"CREATE TABLE t2 (a nosuchtype);", code.IndexNotExists},
+		{"ALTER TABLE t1 ALTER COLUMN a TYPE uuid;", code.ChangeColumnType},
+		{"CREATE TABLE t2 (a integer DEFAULT nofunc());", code.DDLSimulationFailed},
 	}
 	for _, tt := range tests {
 		got := walkThroughPG(t, analysis.WalkThroughRequest{Script: "SELECT 1;\n" + tt.script})
@@ -70,7 +72,7 @@ func TestEngineWalkThroughMapsSQLStatesByLine(t *testing.T) {
 
 func TestEngineWalkThroughReportsAScriptTheCatalogCannotParse(t *testing.T) {
 	got := walkThroughPG(t, analysis.WalkThroughRequest{Script: "CREATE TABLE t2 ("})
-	if got.Finding == nil || got.Finding.Code != analysis.WalkThroughDDLSimulationFailed || got.Finding.Title != "DDL simulation failed" || got.Finding.Start != (analysis.Position{}) {
+	if got.Finding == nil || got.Finding.Code != code.DDLSimulationFailed || got.Finding.Title != "DDL simulation failed" || got.Finding.Start != (analysis.Position{}) {
 		t.Fatalf("finding = %+v", got.Finding)
 	}
 }

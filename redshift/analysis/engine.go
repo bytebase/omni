@@ -24,7 +24,6 @@ var (
 	_ analysis.Diagnoser         = Engine
 	_ analysis.QueryValidator    = Engine
 	_ analysis.Explainer         = Engine
-	_ analysis.ResultLimiter     = Engine
 	_ analysis.ChangeExtractor   = Engine
 	_ analysis.QuerySpanResolver = Engine
 )
@@ -101,9 +100,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		return diagnostics
 	}
 	return append(diagnostics, analysis.Diagnostic{
-		Start:    analysis.PositionAt(script, diag.Offset),
-		Severity: analysis.SeverityError,
-		Message:  diag.Message,
+		Start:   analysis.PositionAt(script, diag.Offset),
+		Message: diag.Message,
 	})
 }
 
@@ -124,10 +122,6 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 // Explain ignores format: Redshift's EXPLAIN has no machine-readable form.
 func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
 	return ExplainStatement(statement)
-}
-
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	return StatementWithResultLimit(statement, limit)
 }
 
 // ExtractChanges reports what the request's script writes, re-parsing the

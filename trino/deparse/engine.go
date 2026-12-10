@@ -11,10 +11,13 @@ var Engine engine
 
 type engine struct{}
 
-var _ omnianalysis.DatabaseDefiner = Engine
+var _ omnianalysis.Definer = Engine
 
-// DatabaseDefinition writes the SDL DatabaseDefinitionFromProto renders, Trino's
-// only form.
-func (engine) DatabaseDefinition(database *metadatapb.DatabaseSchemaMetadata, _ omnianalysis.DefinitionOptions) (string, error) {
-	return DatabaseDefinitionFromProto(database)
+func (engine) Definitions() omnianalysis.Definitions {
+	return omnianalysis.Definitions{
+		// The SDL DatabaseDefinitionFromProto renders, Trino's only form.
+		Database: func(database *metadatapb.DatabaseSchemaMetadata, _ omnianalysis.DefinitionOptions) (string, error) {
+			return DatabaseDefinitionFromProto(database)
+		},
+	}
 }

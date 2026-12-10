@@ -401,7 +401,7 @@ func (e *Engine[N]) AddMySQLFamily(rules MySQLFamilyRules[N]) {
 				if e.tidbQuirks {
 					return e.PosStatement(stmt, f)
 				}
-				return &Position{Line: int32(stmt.BaseLine) + e.FindingLine(stmt.Text, f)}
+				return &Position{Line: int32(stmt.BaseLine()) + e.FindingLine(stmt.Text, f)}
 			},
 		}))
 	}
@@ -496,7 +496,7 @@ func (e *Engine[N]) AddMySQLFamily(rules MySQLFamilyRules[N]) {
 				return adviceCode, fmt.Sprintf("Table %q total text column length (%s) exceeds the limit (%d).", f.Name, f.Value, in.Payload.Number.Number), true
 			},
 			func(stmt Statement[N], f Finding) *Position {
-				return &Position{Line: int32(stmt.BaseLine) + e.FindingLine(stmt.Text, f)}
+				return &Position{Line: int32(stmt.BaseLine()) + e.FindingLine(stmt.Text, f)}
 			},
 		))
 	}

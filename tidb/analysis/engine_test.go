@@ -88,7 +88,7 @@ func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
 			t.Fatalf("ValidateQuery(%q) err = %#v", script, err)
 		}
 		diagnostics := Engine.Diagnose(script)
-		if len(diagnostics) != 1 || diagnostics[0].Start != want.Position || diagnostics[0].Severity != analysis.SeverityError || diagnostics[0].Message != want.RawMessage {
+		if len(diagnostics) != 1 || diagnostics[0].Start != want.Position || diagnostics[0].Message != want.RawMessage {
 			t.Fatalf("Diagnose(%q) = %+v", script, diagnostics)
 		}
 	}
@@ -135,13 +135,6 @@ func TestEngineExplainLimitAndRanges(t *testing.T) {
 	var syntaxErr *analysis.SyntaxError
 	if _, err := Engine.Explain("SELEC 1", analysis.ExplainFormatDefault); !errors.As(err, &syntaxErr) {
 		t.Fatalf("Explain(SELEC 1) err = %v", err)
-	}
-
-	if got := Engine.ResultLimit("SELECT 1", 10, ""); got != "SELECT 1 LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT 1; SELECT 2;", 10, ""); got != "WITH result AS (SELECT 1; SELECT 2) SELECT * FROM result LIMIT 10;" {
-		t.Fatalf("ResultLimit fallback = %q", got)
 	}
 
 	ranges := Engine.StatementRanges("SELECT 1;\n  SELECT '🎉';")

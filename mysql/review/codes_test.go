@@ -19,7 +19,9 @@ type codeCase struct {
 	want   []review.FindingCode
 }
 
-func runCodeCases(t *testing.T, rev review.ReviewFunc, cases []codeCase) {
+type reviewFunc func(context.Context, string, review.Options, []review.Target) (*review.Result, error)
+
+func runCodeCases(t *testing.T, rev reviewFunc, cases []codeCase) {
 	t.Helper()
 	for _, tt := range cases {
 		t.Run(string(tt.want[0])+" "+tt.sql, func(t *testing.T) {

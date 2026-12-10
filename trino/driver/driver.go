@@ -6,7 +6,7 @@
 // Config.Database is the catalog the driver connects to and syncs; empty means
 // Trino's default catalog, system.
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. It has no planner
+// It implements Driver and Executor. It has no planner
 // row estimate and no live probe for the reviews: Trino offers no engine-side
 // estimate to read, and Bytebase runs no review rule against a Trino instance.
 //
@@ -24,7 +24,7 @@
 //
 // A statement's update count reaches the caller only on the client's exec path,
 // so the driver sends a statement that returns no rows through Executor.
-// Querier decides which statements return rows from their leading keyword;
+// Session.Query decides which statements return rows from their leading keyword;
 // see session.Query. Result.AffectedRows is set only for a statement Trino
 // states a count for: INSERT, UPDATE, DELETE, MERGE and CREATE TABLE AS answer
 // with updateCount, and a statement that reports none (DDL, SET, GRANT) leaves
@@ -60,9 +60,6 @@ import (
 
 var (
 	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
 	_ driver.Executor = (*Driver)(nil)
 )
 
@@ -201,7 +198,7 @@ func buildURL(cfg driver.Config) (*url.URL, error) {
 	return u, nil
 }
 
-// catalogName returns the catalog the connection and Syncer.SyncDatabase read:
+// catalogName returns the catalog the connection and Driver.SyncDatabase read:
 // Config.Database, or Trino's default catalog. SyncDatabase reads it so an empty
 // Config.Database syncs the catalog the driver connected to, not nothing.
 func catalogName(cfg driver.Config) string {

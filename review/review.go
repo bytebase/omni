@@ -67,9 +67,6 @@ const (
 	RequirePrimaryKey Rule = "REQUIRE_PRIMARY_KEY"
 )
 
-// ReviewFunc is the signature of every engine package's Review.
-type ReviewFunc func(ctx context.Context, sql string, opts Options, targets []Target) (*Result, error)
-
 // Reviewer is an engine package's review as one value: its Engine.
 type Reviewer interface {
 	Review(ctx context.Context, sql string, opts Options, targets []Target) (*Result, error)

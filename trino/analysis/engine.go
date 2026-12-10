@@ -91,9 +91,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	result := make([]analysis.Diagnostic, 0, len(found))
 	for _, d := range found {
 		result = append(result, analysis.Diagnostic{
-			Start:    positions.At(d.Loc.Start),
-			Severity: analysis.SeverityError,
-			Message:  d.Msg,
+			Start:   positions.At(d.Loc.Start),
+			Message: d.Msg,
 		})
 	}
 	return result

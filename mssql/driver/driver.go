@@ -3,7 +3,7 @@
 // server's metadata into omni/metadata, and runs interactive queries and
 // change scripts.
 //
-// It implements Driver, Syncer, Dumper, Querier, Executor, planner row estimates,
+// It implements Driver, Executor, planner row estimates,
 // and the live probes the reviews run. The catalog owns SQL Server DDL
 // rendering; Dump passes synced metadata through it.
 //
@@ -65,9 +65,6 @@ import (
 
 var (
 	_ driver.Driver       = (*Driver)(nil)
-	_ driver.Syncer       = (*Driver)(nil)
-	_ driver.Dumper       = (*Driver)(nil)
-	_ driver.Querier      = (*Driver)(nil)
 	_ driver.Executor     = (*Driver)(nil)
 	_ driver.RowEstimator = (*Driver)(nil)
 )

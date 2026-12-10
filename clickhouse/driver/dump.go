@@ -10,11 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
-
-var _ driver.Dumper = (*Driver)(nil)
 
 // The object kinds a dump names in its headers.
 const (

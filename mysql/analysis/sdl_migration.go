@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mysql/catalog"
 )
@@ -34,7 +36,7 @@ func (engine) SDLMigration(_ context.Context, request analysis.SDLMigrationReque
 func (engine) SDLChanges(_ context.Context, request analysis.SDLMigrationRequest) ([]analysis.SDLFinding, error) {
 	if reason := unsupportedSDLVersion(request.EngineVersion); reason != "" {
 		return []analysis.SDLFinding{{
-			Code:    analysis.SDLUnsupportedVersion,
+			Code:    code.Unsupported,
 			Error:   true,
 			Title:   "MySQL version not supported",
 			Content: reason,

@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mysql/ast"
@@ -229,10 +231,10 @@ func walkThroughMySQL(t *testing.T, database *analysis.Database, script string) 
 }
 
 func TestEngineWalkThroughFindings(t *testing.T) {
-	warning := func(code analysis.WalkThroughCode, content string, statement int) *analysis.WalkThroughFinding {
+	warning := func(code code.Code, content string, statement int) *analysis.WalkThroughFinding {
 		return &analysis.WalkThroughFinding{Code: code, Title: content, Content: content, Statement: statement}
 	}
-	failure := func(code analysis.WalkThroughCode, content string, line int) *analysis.WalkThroughFinding {
+	failure := func(code code.Code, content string, line int) *analysis.WalkThroughFinding {
 		return &analysis.WalkThroughFinding{Code: code, Error: true, Title: content, Content: content, Statement: -1, Start: analysis.Position{Line: line}}
 	}
 	tests := []struct {
@@ -240,19 +242,19 @@ func TestEngineWalkThroughFindings(t *testing.T) {
 		script string
 		want   *analysis.WalkThroughFinding
 	}{
-		{"another database", "CREATE TABLE t2 (a INT);\nCREATE DATABASE other;", warning(analysis.WalkThroughNotCurrentDatabase, "Database `other` is not the current database `test`", 1)},
-		{"a precheck before a later catalog error", "CREATE DATABASE other;\nDROP TABLE missing;", warning(analysis.WalkThroughNotCurrentDatabase, "Database `other` is not the current database `test`", 0)},
-		{"a catalog error over a precheck on one statement", "ALTER TABLE other.t1 ADD COLUMN b INT;", failure(analysis.WalkThroughNotCurrentDatabase, "Database `other` is not the current database `test`", 1)},
-		{"the current database dropped", "-- c\nDROP DATABASE TEST;", warning(analysis.WalkThroughDatabaseIsDeleted, "Database `TEST` is deleted", 0)},
-		{"a catalog error by its line", "CREATE TABLE t2 (a INT);\nDROP TABLE missing;", failure(analysis.WalkThroughTableNotExists, "Table `missing` does not exist", 2)},
-		{"an earlier catalog error before a later precheck", "DROP TABLE missing; CREATE DATABASE other;", failure(analysis.WalkThroughTableNotExists, "Table `missing` does not exist", 1)},
-		{"an error over a warning on one statement", "CREATE TABLE t1 AS SELECT 1;", failure(analysis.WalkThroughTableExists, "Table `t1` already exists", 1)},
-		{"a blob default", "CREATE TABLE t2 (a BLOB DEFAULT 'x');", failure(analysis.WalkThroughInvalidColumnDefault, "BLOB, TEXT, GEOMETRY or JSON column `a` can't have a default value", 1)},
-		{"a null default", "CREATE TABLE t2 (a INT NOT NULL DEFAULT NULL);", failure(analysis.WalkThroughInvalidColumnDefault, "Invalid default value for column `a`", 1)},
-		{"two auto columns", "CREATE TABLE t2 (a INT AUTO_INCREMENT, b INT AUTO_INCREMENT);", failure(analysis.WalkThroughAutoIncrementExists, "Incorrect table definition; there can be only one auto column and it must be defined as a key", 1)},
-		{"ON UPDATE of an int", "CREATE TABLE t2 (a INT ON UPDATE NOW());", failure(analysis.WalkThroughOnUpdateColumnNotDatetimeOrTimestamp, "Invalid ON UPDATE clause for 'a' column", 1)},
-		{"a nullable spatial key", "CREATE TABLE t2 (a GEOMETRY); CREATE SPATIAL INDEX s ON t2 (a);", failure(analysis.WalkThroughSpatialIndexKeyNullable, "All parts of a SPATIAL index must be NOT NULL", 1)},
-		{"an unmapped error", "CREATE TABLE t2 (a INT, KEY k (nope));", failure(analysis.WalkThroughDDLSimulationFailed, "Key column 'nope' doesn't exist in table", 1)},
+		{"another database", "CREATE TABLE t2 (a INT);\nCREATE DATABASE other;", warning(code.NotCurrentDatabase, "Database `other` is not the current database `test`", 1)},
+		{"a precheck before a later catalog error", "CREATE DATABASE other;\nDROP TABLE missing;", warning(code.NotCurrentDatabase, "Database `other` is not the current database `test`", 0)},
+		{"a catalog error over a precheck on one statement", "ALTER TABLE other.t1 ADD COLUMN b INT;", failure(code.NotCurrentDatabase, "Database `other` is not the current database `test`", 1)},
+		{"the current database dropped", "-- c\nDROP DATABASE TEST;", warning(code.DatabaseIsDeleted, "Database `TEST` is deleted", 0)},
+		{"a catalog error by its line", "CREATE TABLE t2 (a INT);\nDROP TABLE missing;", failure(code.TableNotExists, "Table `missing` does not exist", 2)},
+		{"an earlier catalog error before a later precheck", "DROP TABLE missing; CREATE DATABASE other;", failure(code.TableNotExists, "Table `missing` does not exist", 1)},
+		{"an error over a warning on one statement", "CREATE TABLE t1 AS SELECT 1;", failure(code.TableExists, "Table `t1` already exists", 1)},
+		{"a blob default", "CREATE TABLE t2 (a BLOB DEFAULT 'x');", failure(code.InvalidColumnDefault, "BLOB, TEXT, GEOMETRY or JSON column `a` can't have a default value", 1)},
+		{"a null default", "CREATE TABLE t2 (a INT NOT NULL DEFAULT NULL);", failure(code.InvalidColumnDefault, "Invalid default value for column `a`", 1)},
+		{"two auto columns", "CREATE TABLE t2 (a INT AUTO_INCREMENT, b INT AUTO_INCREMENT);", failure(code.AutoIncrementExists, "Incorrect table definition; there can be only one auto column and it must be defined as a key", 1)},
+		{"ON UPDATE of an int", "CREATE TABLE t2 (a INT ON UPDATE NOW());", failure(code.OnUpdateColumnNotDatetimeOrTimestamp, "Invalid ON UPDATE clause for 'a' column", 1)},
+		{"a nullable spatial key", "CREATE TABLE t2 (a GEOMETRY); CREATE SPATIAL INDEX s ON t2 (a);", failure(code.SpatialIndexKeyNullable, "All parts of a SPATIAL index must be NOT NULL", 1)},
+		{"an unmapped error", "CREATE TABLE t2 (a INT, KEY k (nope));", failure(code.DDLSimulationFailed, "Key column 'nope' doesn't exist in table", 1)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -268,7 +270,7 @@ func TestEngineWalkThroughPlacesCreateTableAsByItsSegment(t *testing.T) {
 	script := "CREATE TABLE t2 (a INT);\n  /* 日本 */ CREATE TABLE t3 AS SELECT 1;"
 	got := walkThroughMySQL(t, mysqlWalkThroughDatabase(true), script)
 	want := &analysis.WalkThroughFinding{
-		Code:      analysis.WalkThroughCreateTableAs,
+		Code:      code.StatementCreateTableAs,
 		Title:     `CREATE TABLE AS statement is used in "/* 日本 */ CREATE TABLE t3 AS SELECT 1;"`,
 		Content:   `CREATE TABLE AS statement is used in "/* 日本 */ CREATE TABLE t3 AS SELECT 1;"`,
 		Statement: -1,
@@ -370,25 +372,25 @@ func TestWalkThroughWithAFakeCatalog(t *testing.T) {
 	// CREATE TABLE IF NOT EXISTS ... AS.
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts}, "CREATE TABLE t (id INT); CREATE TABLE IF NOT EXISTS t AS SELECT 1;")
-	if got.Finding == nil || got.Finding.Code != analysis.WalkThroughCreateTableAs {
+	if got.Finding == nil || got.Finding.Code != code.StatementCreateTableAs {
 		t.Fatalf("created then CTAS = %+v", got.Finding)
 	}
 
 	// A failure of the whole script sorts after a precheck.
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts, runErr: errors.New("boom")}, "CREATE TABLE IF NOT EXISTS t AS SELECT 1;")
-	if got.Finding == nil || got.Finding.Code != analysis.WalkThroughCreateTableAs {
+	if got.Finding == nil || got.Finding.Code != code.StatementCreateTableAs {
 		t.Fatalf("precheck and script failure = %+v", got.Finding)
 	}
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts, runErr: errors.New("boom")}, "SELECT 1;")
-	if want := (&analysis.WalkThroughFinding{Code: analysis.WalkThroughDDLSimulationFailed, Error: true, Title: "boom", Content: "boom", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
+	if want := (&analysis.WalkThroughFinding{Code: code.DDLSimulationFailed, Error: true, Title: "boom", Content: "boom", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
 		t.Fatalf("script failure = %+v, want %+v", got.Finding, want)
 	}
 
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts, loadErr: errors.New("bad schema")}, "SELECT 1;")
-	if want := (&analysis.WalkThroughFinding{Code: analysis.WalkThroughDDLSimulationFailed, Error: true, Title: "Failed to load schema", Content: "bad schema", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
+	if want := (&analysis.WalkThroughFinding{Code: code.DDLSimulationFailed, Error: true, Title: "Failed to load schema", Content: "bad schema", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
 		t.Fatalf("load failure = %+v, want %+v", got.Finding, want)
 	}
 }

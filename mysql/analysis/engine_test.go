@@ -78,7 +78,7 @@ func TestEngineDiagnose(t *testing.T) {
 		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)
 	}
 	diagnostics := Engine.Diagnose("SELECT 1;\nSELECT * FROM")
-	if len(diagnostics) != 1 || diagnostics[0].Start != (analysis.Position{Line: 2, Column: 14}) || diagnostics[0].Severity != analysis.SeverityError || diagnostics[0].Message != "syntax error at end of input" {
+	if len(diagnostics) != 1 || diagnostics[0].Start != (analysis.Position{Line: 2, Column: 14}) || diagnostics[0].Message != "syntax error at end of input" {
 		t.Fatalf("Diagnose = %+v", diagnostics)
 	}
 }
@@ -116,12 +116,6 @@ func TestEngineValidateExplainAndLimit(t *testing.T) {
 		t.Fatalf("Explain(SELEC 1) err = %v", err)
 	}
 
-	if got := Engine.ResultLimit("SELECT 1", 10, ""); got != "SELECT 1 LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT 1; SELECT 2;", 10, ""); got != "SELECT * FROM (SELECT 1; SELECT 2) result LIMIT 10;" {
-		t.Fatalf("ResultLimit fallback = %q", got)
-	}
 }
 
 func mysqlSpanCatalog() analysis.Catalog {

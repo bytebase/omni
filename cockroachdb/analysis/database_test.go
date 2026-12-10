@@ -18,13 +18,13 @@ func TestCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{Name: "a\"b", Owner: "o\"w", Collation: "c\"\\"}, "CREATE DATABASE \"a\"\"b\" ENCODING \"\" LC_COLLATE \"c\"\"\\\";\nALTER DATABASE \"a\"\"b\" OWNER TO \"o\"\"w\";"},
 	}
 	for _, tt := range tests {
-		if _, got := Engine.CreateDatabase(tt.request); got != tt.want {
-			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.want)
+		if _, got, err := Engine.CreateDatabase(tt.request); err != nil || got != tt.want {
+			t.Errorf("CreateDatabase(%+v) = %q, %v, want %q", tt.request, got, err, tt.want)
 		}
 	}
 }
 
-func TestCheckCreateDatabase(t *testing.T) {
+func TestCreateDatabaseRefuses(t *testing.T) {
 	tests := []struct {
 		request analysis.CreateDatabaseRequest
 		wantErr string
@@ -33,13 +33,13 @@ func TestCheckCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{CharacterSet: "UTF8", Collation: "C"}, "database owner is required for CockroachDB"},
 	}
 	for _, tt := range tests {
-		err := Engine.CheckCreateDatabase(tt.request)
+		_, _, err := Engine.CreateDatabase(tt.request)
 		got := ""
 		if err != nil {
 			got = err.Error()
 		}
 		if got != tt.wantErr {
-			t.Errorf("CheckCreateDatabase(%+v) = %q, want %q", tt.request, got, tt.wantErr)
+			t.Errorf("CreateDatabase(%+v) err = %q, want %q", tt.request, got, tt.wantErr)
 		}
 	}
 }
@@ -54,7 +54,10 @@ func TestCreateDatabaseOnEngine(t *testing.T) {
 	if _, err := db.Exec("CREATE ROLE created_owner"); err != nil {
 		t.Fatal(err)
 	}
-	_, script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: createdName, CharacterSet: "UTF8", Owner: "created_owner"})
+	_, script, err := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: createdName, CharacterSet: "UTF8", Owner: "created_owner"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, statement := range strings.Split(script, "\n") {
 		if _, err := db.Exec(statement); err != nil {
 			t.Fatalf("%s: %v", statement, err)

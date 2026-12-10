@@ -3,15 +3,14 @@
 // syncs an instance's version and its database numbers, and runs Redis
 // commands as interactive queries and change scripts.
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. Dump writes
+// It implements Driver and Executor. Dump writes
 // nothing: Redis keeps keys and no schema to render, so a synced database is its
 // number alone, and Bytebase's Dump wrote nothing either. Of the contract's
-// probes, its sessions implement AllNodesQuerier, since Bytebase offers a
-// cluster-wide query; PrivateDatabaseLinkOwner does not apply, because Redis has
-// no private database link. The Executor's DDL, transaction and retry settings
+// probes, PrivateDatabaseLinkOwner does not apply, because Redis has no private
+// database link. The Executor's DDL, transaction and retry settings
 // do not apply: Redis creates no database and runs no transaction, so Execute
 // runs a script's commands one after another and nothing rolls back.
-// Syncer.SyncInstance reports no roles, as Bytebase's did not read any, and a
+// Driver.SyncInstance reports no roles, as Bytebase's did not read any, and a
 // database's keys are not a schema, so SyncDatabase is the database number
 // alone.
 //
@@ -68,9 +67,8 @@
 // the cap from the flag. QueryOptions.Schema, Limit, ExplainFormat and
 // MaskingEnabled do nothing, and Explain is refused: Redis states no plan and
 // Redis commands are not statements a row limit or a column trace rewrites.
-// Session's own QueryAllNodes, the contract's AllNodesQuerier probe, runs a
-// command on every cluster node, which QueryOptions has no field for; a session
-// of one server answers it with Bytebase's error text.
+// QueryOptions.AllNodes runs a command on every cluster node; a session of one
+// server answers it with Bytebase's error text.
 //
 // Execute runs every command of a script as its own request and returns the rows
 // affected, which is 0: a Redis command reports no row count. A command the
@@ -98,9 +96,6 @@ import (
 
 var (
 	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
 	_ driver.Executor = (*Driver)(nil)
 )
 

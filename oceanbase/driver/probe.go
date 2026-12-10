@@ -9,6 +9,11 @@ import (
 	"github.com/bytebase/omni/driver"
 )
 
+// sessionOpener is the part of a Driver that probe uses.
+type sessionOpener interface {
+	Session(ctx context.Context) (driver.Session, error)
+}
+
 // Probe implements driver.Prober. Without opts.Autocommit the pre-executions
 // and the statement run between START TRANSACTION and ROLLBACK, and the
 // rollback runs even when ctx is canceled, for at most five seconds, so the
@@ -20,7 +25,7 @@ func (d *Driver) Probe(ctx context.Context, statement string, opts driver.ProbeO
 	return probe(ctx, d, statement, opts)
 }
 
-func probe(ctx context.Context, querier driver.Querier, statement string, opts driver.ProbeOptions) (*driver.Result, error) {
+func probe(ctx context.Context, querier sessionOpener, statement string, opts driver.ProbeOptions) (*driver.Result, error) {
 	if opts.Autocommit && len(opts.PreExecutions) > 0 {
 		return nil, errors.New("a probe with pre-executions cannot run outside a transaction")
 	}

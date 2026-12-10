@@ -23,7 +23,7 @@
 // showed Bytebase wrong: a materialized view is the server's own
 // SHOW CREATE TABLE.
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. SyncDatabase reads
+// It implements Driver and Executor. SyncDatabase reads
 // a catalog's schemas and tables through Unity Catalog. SyncInstance reads the
 // SQL version and the catalog names. Dump asks the server to state each object
 // with SHOW CREATE TABLE, because omni has no databricks catalog to render a
@@ -121,9 +121,6 @@ import (
 
 var (
 	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
 	_ driver.Executor = (*Driver)(nil)
 )
 

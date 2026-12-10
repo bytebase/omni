@@ -24,7 +24,6 @@ var (
 	_ analysis.Diagnoser         = Engine
 	_ analysis.QueryValidator    = Engine
 	_ analysis.Explainer         = Engine
-	_ analysis.ResultLimiter     = Engine
 	_ analysis.QuerySpanResolver = Engine
 	_ analysis.ChangeExtractor   = Engine
 )
@@ -96,9 +95,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		return diagnostics
 	}
 	return append(diagnostics, analysis.Diagnostic{
-		Start:    analysis.PositionAt(script, err.Offset),
-		Severity: analysis.SeverityError,
-		Message:  err.Message,
+		Start:   analysis.PositionAt(script, err.Offset),
+		Message: err.Message,
 	})
 }
 
@@ -111,16 +109,6 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 // is the one machine-readable plan CockroachDB returns.
 func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	return ExplainStatement(statement, format == analysis.ExplainFormatJSON)
-}
-
-// ResultLimit wraps in a CTE only what RewriteResultLimit refuses: an empty
-// script, one it cannot parse, or several statements.
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	rewritten, err := RewriteResultLimit(statement, limit)
-	if err != nil {
-		return fmt.Sprintf("WITH result AS (\n%s\n) SELECT * FROM result LIMIT %d;", analysis.TrimStatement(statement), limit)
-	}
-	return rewritten
 }
 
 // QuerySpans resolves each statement in the default database, or the one an

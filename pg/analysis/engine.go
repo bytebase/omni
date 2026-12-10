@@ -27,7 +27,6 @@ var (
 	_ analysis.Diagnoser           = Engine
 	_ analysis.QueryValidator      = Engine
 	_ analysis.Explainer           = Engine
-	_ analysis.ResultLimiter       = Engine
 )
 
 // Split cuts the script lexically; a segment's text ends at its own
@@ -122,9 +121,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		position = analysis.PositionAt(err.Text, err.Offset)
 	}
 	return append(diagnostics, analysis.Diagnostic{
-		Start:    position,
-		Severity: analysis.SeverityError,
-		Message:  err.Message,
+		Start:   position,
+		Message: err.Message,
 	})
 }
 
@@ -154,16 +152,6 @@ func (engine) Explain(statement string, format analysis.ExplainFormat) (string, 
 	default:
 	}
 	return ExplainStatement(statement, name)
-}
-
-// ResultLimit rewrites the statement's own LIMIT, or wraps a statement it
-// cannot rewrite in a CTE.
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	rewritten, err := RewriteResultLimit(statement, limit)
-	if err != nil {
-		return fmt.Sprintf("WITH result AS (\n%s\n) SELECT * FROM result LIMIT %d;", analysis.TrimStatement(statement), limit)
-	}
-	return rewritten
 }
 
 var _ analysis.QuerySpanResolver = Engine

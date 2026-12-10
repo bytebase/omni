@@ -36,19 +36,15 @@ func TestPosition(t *testing.T) {
 	index := Index(sql)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			line, column := Position(sql, tt.offset)
-			if line != tt.line || column != tt.column {
+			if line, column := index.Position(tt.offset); line != tt.line || column != tt.column {
 				t.Fatalf("Position(%d) = %d:%d, want %d:%d", tt.offset, line, column, tt.line, tt.column)
-			}
-			if l, c := index.Position(tt.offset); l != line || c != column {
-				t.Fatalf("Index.Position(%d) = %d:%d, Position = %d:%d", tt.offset, l, c, line, column)
 			}
 		})
 	}
 }
 
 func TestPositionEmpty(t *testing.T) {
-	if line, column := Position("", 0); line != 1 || column != 1 {
+	if line, column := Index("").Position(0); line != 1 || column != 1 {
 		t.Fatalf("Position(\"\", 0) = %d:%d, want 1:1", line, column)
 	}
 }

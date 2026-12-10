@@ -3,7 +3,6 @@ package analysis
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
@@ -23,7 +22,6 @@ var (
 	_ analysis.Parser         = Engine
 	_ analysis.Diagnoser      = Engine
 	_ analysis.QueryValidator = Engine
-	_ analysis.ResultLimiter  = Engine
 )
 
 // Split keeps empty segments; a segment's text ends at the semicolon that
@@ -83,9 +81,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 			continue
 		}
 		result = append(result, analysis.Diagnostic{
-			Start:    positions.At(d.Range.Start.Offset),
-			Severity: analysis.SeverityError,
-			Message:  d.Message,
+			Start:   positions.At(d.Range.Start.Offset),
+			Message: d.Message,
 		})
 	}
 	return result
@@ -94,16 +91,6 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 // ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
 	return ValidateQuery(script)
-}
-
-// ResultLimit wraps the statement in a CTE, adding no LIMIT for a limit of zero
-// or less. The caller has already confirmed the statement is a query.
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	limitPart := ""
-	if limit > 0 {
-		limitPart = fmt.Sprintf(" LIMIT %d", limit)
-	}
-	return fmt.Sprintf("WITH result AS (%s) SELECT * FROM result%s;", analysis.TrimStatement(statement), limitPart)
 }
 
 var _ analysis.QuerySpanResolver = Engine

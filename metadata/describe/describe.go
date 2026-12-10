@@ -50,7 +50,7 @@ type Statistics struct {
 
 // Objects lists the objects of the kinds Object names in database, a
 // database of engine e.
-func Objects(e engine.Kind, database *metadata.DatabaseSchemaMetadata, renderers analysis.ObjectDefinitions) []*Object {
+func Objects(e engine.Kind, database *metadata.DatabaseSchemaMetadata, renderers analysis.Definitions) []*Object {
 	d := &describer{engine: e, database: database, renderers: renderers}
 	for _, schema := range database.GetSchemas() {
 		d.addSchema(schema)
@@ -62,7 +62,7 @@ func Objects(e engine.Kind, database *metadata.DatabaseSchemaMetadata, renderers
 type describer struct {
 	engine    engine.Kind
 	database  *metadata.DatabaseSchemaMetadata
-	renderers analysis.ObjectDefinitions
+	renderers analysis.Definitions
 	objects   []*Object
 }
 

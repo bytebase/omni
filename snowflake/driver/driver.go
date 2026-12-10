@@ -28,7 +28,7 @@
 //
 // # What it implements
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. There is no row
+// It implements Driver and Executor. There is no row
 // estimate: Snowflake's EXPLAIN states the operations of a plan and no
 // cardinality for any of them, so CountAffectedRows has nothing to read and
 // Bytebase's driver never answered one either.
@@ -145,9 +145,6 @@ import (
 
 var (
 	_ driver.Driver         = (*Driver)(nil)
-	_ driver.Syncer         = (*Driver)(nil)
-	_ driver.Dumper         = (*Driver)(nil)
-	_ driver.Querier        = (*Driver)(nil)
 	_ driver.Executor       = (*Driver)(nil)
 	_ driver.SessionChecker = (*session)(nil)
 )

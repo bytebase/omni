@@ -27,7 +27,7 @@ func TestEngineRules(t *testing.T) {
 	nodes := []ast.Node(list.Items)
 	in := &v1review.Input[ast.Node]{Nodes: nodes, Request: v1review.Request{Type: "TABLE_DROP_NAMING_CONVENTION", Payload: v1review.Payload{Naming: &v1review.NamingPayload{Format: "_delete$"}}}}
 	for _, node := range nodes {
-		in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql, BaseLine: 2, Start: &v1review.Position{Line: 3, Column: 1}})
+		in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql, Start: &v1review.Position{Line: 3, Column: 1}})
 	}
 	got, err := Engine.Rules()["TABLE_DROP_NAMING_CONVENTION"](in)
 	if err != nil {

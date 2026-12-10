@@ -6,17 +6,15 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-var (
-	_ analysis.DatabaseDefiner = Engine
-	_ analysis.ObjectDefiner   = Engine
-)
+var _ analysis.Definer = Engine
 
-func (engine) ObjectDefinitions() analysis.ObjectDefinitions {
-	return analysis.ObjectDefinitions{Table: tableDefinition, View: deparse.GetViewDefinition}
+func (engine) Definitions() analysis.Definitions {
+	return analysis.Definitions{Database: databaseDefinition, Table: tableDefinition, View: deparse.GetViewDefinition}
 }
 
-// DatabaseDefinition writes the restore script: ClickHouse has no declarative form.
-func (engine) DatabaseDefinition(database *metadata.DatabaseSchemaMetadata, _ analysis.DefinitionOptions) (string, error) {
+// databaseDefinition writes the restore script: ClickHouse has no declarative
+// form.
+func databaseDefinition(database *metadata.DatabaseSchemaMetadata, _ analysis.DefinitionOptions) (string, error) {
 	return deparse.DatabaseDefinition(database)
 }
 

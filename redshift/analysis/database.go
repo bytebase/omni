@@ -9,19 +9,17 @@ import (
 
 var _ analysis.DatabaseCreator = Engine
 
-// CheckCreateDatabase requires an owner.
-func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error {
-	return analysis.RequireOwner("Redshift", request)
-}
-
-// CreateDatabase names an owner only when it is not the connected user,
-// who owns the database by default.
-func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string) {
+// CreateDatabase names an owner only when it is not the connected user, who
+// owns the database by default. It requires an owner.
+func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string, err error) {
+	if err = analysis.RequireOwner("Redshift", request); err != nil {
+		return "", "", err
+	}
 	name := quoteDatabaseIdentifier(request.Name)
 	if request.ConnectedUser != "" && request.Owner != request.ConnectedUser {
-		return request.Name, fmt.Sprintf("CREATE DATABASE %s WITH\n\tOWNER=%s;", name, quoteDatabaseIdentifier(request.Owner))
+		return request.Name, fmt.Sprintf("CREATE DATABASE %s WITH\n\tOWNER=%s;", name, quoteDatabaseIdentifier(request.Owner)), nil
 	}
-	return request.Name, fmt.Sprintf("CREATE DATABASE %s;", name)
+	return request.Name, fmt.Sprintf("CREATE DATABASE %s;", name), nil
 }
 
 // quoteDatabaseIdentifier quotes name in double quotes, doubling any '"' in it.

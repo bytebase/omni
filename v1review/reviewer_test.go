@@ -23,7 +23,7 @@ func TestEngineCheckRule(t *testing.T) {
 	}
 
 	script := NewScript([]Statement[any]{
-		{Node: 1, Text: "a", BaseLine: 2, Start: &Position{Line: 3, Column: 4}},
+		{Node: 1, Text: "a", Start: &Position{Line: 3, Column: 4}},
 		{Node: "another engine's", Text: "b"},
 		{Text: "empty"},
 		{Node: 2, Text: "c"},
@@ -35,7 +35,7 @@ func TestEngineCheckRule(t *testing.T) {
 			t.Fatalf("CheckRule = %v, %v", advices, err)
 		}
 	}
-	want := []Statement[int]{{Node: 1, Text: "a", BaseLine: 2, Start: &Position{Line: 3, Column: 4}}, {Node: 2, Text: "c"}}
+	want := []Statement[int]{{Node: 1, Text: "a", Start: &Position{Line: 3, Column: 4}}, {Node: 2, Text: "c"}}
 	if !reflect.DeepEqual(got[0].Statements, want) || !reflect.DeepEqual(got[0].Nodes, []int{1, 2}) || got[0].CurrentDatabase != "db" {
 		t.Fatalf("input = %+v", got[0])
 	}

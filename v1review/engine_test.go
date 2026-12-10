@@ -11,7 +11,7 @@ func testInput(payload Payload, texts ...string) *Input[int] {
 	in := &Input[int]{Request: Request{Type: "RULE", Payload: payload}}
 	line := 0
 	for i, text := range texts {
-		in.Statements = append(in.Statements, Statement[int]{Node: i, Text: text, BaseLine: line})
+		in.Statements = append(in.Statements, Statement[int]{Node: i, Text: text, Start: &Position{Line: int32(line + 1)}})
 		in.Nodes = append(in.Nodes, i)
 		line += strings.Count(text, "\n")
 	}
@@ -42,7 +42,7 @@ func TestRuneLine(t *testing.T) {
 
 func TestEnginePositions(t *testing.T) {
 	e := NewEngine(EngineOptions[int]{Mode: PosContentStart})
-	stmt := Statement[int]{Text: "\n\n  SELECT 1\nFROM t;\n", BaseLine: 4}
+	stmt := Statement[int]{Text: "\n\n  SELECT 1\nFROM t;\n", Start: &Position{Line: 5}}
 	f := Finding{Start: 15, End: 19, Search: "FROM", Name: "t"}
 	for name, tc := range map[string]struct {
 		got  *Position
@@ -202,7 +202,7 @@ func TestEnginePriorBackup(t *testing.T) {
 			return 0, "", nil, false
 		},
 		DefaultPos: line1,
-		MixedLine:  func(stmt Statement[int]) int { return stmt.BaseLine },
+		MixedLine:  func(stmt Statement[int]) int { return stmt.BaseLine() },
 	})
 	in := testInput(Payload{}, "CREATE TABLE t (a INT);\n", "\n\nDELETE FROM t;")
 	in.PriorBackup = &PriorBackupFacts{Database: "bbdataarchive"}

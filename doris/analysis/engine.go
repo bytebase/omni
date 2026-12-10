@@ -23,7 +23,6 @@ var (
 	_ analysis.Diagnoser       = Engine
 	_ analysis.QueryValidator  = Engine
 	_ analysis.Explainer       = Engine
-	_ analysis.ResultLimiter   = Engine
 )
 
 func (engine) Split(script string) ([]analysis.Statement, error) {
@@ -66,9 +65,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	diagnostics := make([]analysis.Diagnostic, 0, len(syntaxErrors))
 	for _, e := range syntaxErrors {
 		diagnostics = append(diagnostics, analysis.Diagnostic{
-			Start:    positions.At(e.Offset),
-			Severity: analysis.SeverityError,
-			Message:  e.Message,
+			Start:   positions.At(e.Offset),
+			Message: e.Message,
 		})
 	}
 	return diagnostics
@@ -89,10 +87,6 @@ func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error
 		return "", syntaxError(statement, err, analysis.Position{Line: 1, Column: 1})
 	}
 	return planned, nil
-}
-
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	return RewriteResultLimit(statement, limit)
 }
 
 var _ analysis.QuerySpanResolver = Engine

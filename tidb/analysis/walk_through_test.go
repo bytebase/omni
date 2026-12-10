@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/tidb/parser"
@@ -252,22 +254,22 @@ func walkThroughTiDB(t *testing.T, caseSensitive bool, script string, statements
 func TestEngineWalkThroughWordsErrorsAsTiDBAtTheirStatement(t *testing.T) {
 	tests := []struct {
 		script  string
-		code    analysis.WalkThroughCode
+		code    code.Code
 		content string
 	}{
-		{"ALTER TABLE t1 DROP INDEX nope;", analysis.WalkThroughIndexNotExists, "Index `nope` does not exist"},
-		{"ALTER TABLE t1 ADD COLUMN a INT, ADD COLUMN a INT;", analysis.WalkThroughColumnExists, "Column `a` already exists"},
-		{"ALTER TABLE t1 ADD INDEX i (a), ADD INDEX i (a);", analysis.WalkThroughIndexExists, "Index `i` already exists"},
-		{"DROP TABLE missing, t2;", analysis.WalkThroughTableNotExists, "Table `missing` does not exist"},
-		{"CREATE TABLE t2 (a INT NOT NULL DEFAULT NULL);", analysis.WalkThroughInvalidColumnDefault, "Invalid default value for column `a`"},
-		{"CREATE FULLTEXT INDEX i ON t1 (a);", analysis.WalkThroughDDLSimulationFailed, "FULLTEXT and SPATIAL index is not supported"},
-		{"CREATE TABLE t2 AS SELECT 1;", analysis.WalkThroughDDLSimulationFailed, "'CREATE TABLE ... SELECT' is not implemented yet"},
-		{"ALTER TABLE t1 DROP COLUMN nope;", analysis.WalkThroughColumnNotExists, "Column `nope` does not exist"},
-		{"CREATE INDEX i ON t1 (nope);", analysis.WalkThroughColumnNotExists, "Column `nope` does not exist"},
-		{"CREATE TABLE t2 (a BLOB DEFAULT 'x');", analysis.WalkThroughInvalidColumnDefault, "BLOB, TEXT or JSON column `a` can't have a default value"},
-		{"CREATE TABLE t2 (a INT PRIMARY KEY, b INT PRIMARY KEY);", analysis.WalkThroughPrimaryKeyExists, "Multiple primary key defined"},
-		{"CREATE TABLE t2 (a INT AUTO_INCREMENT, b INT AUTO_INCREMENT);", analysis.WalkThroughAutoIncrementExists, "There can be only one auto column and it must be defined as a key"},
-		{"CREATE TABLE t2 (a INT ON UPDATE NOW());", analysis.WalkThroughOnUpdateColumnNotDatetimeOrTimestamp, "Column `a` use ON UPDATE but is not DATETIME or TIMESTAMP"},
+		{"ALTER TABLE t1 DROP INDEX nope;", code.IndexNotExists, "Index `nope` does not exist"},
+		{"ALTER TABLE t1 ADD COLUMN a INT, ADD COLUMN a INT;", code.ColumnExists, "Column `a` already exists"},
+		{"ALTER TABLE t1 ADD INDEX i (a), ADD INDEX i (a);", code.IndexExists, "Index `i` already exists"},
+		{"DROP TABLE missing, t2;", code.TableNotExists, "Table `missing` does not exist"},
+		{"CREATE TABLE t2 (a INT NOT NULL DEFAULT NULL);", code.InvalidColumnDefault, "Invalid default value for column `a`"},
+		{"CREATE FULLTEXT INDEX i ON t1 (a);", code.DDLSimulationFailed, "FULLTEXT and SPATIAL index is not supported"},
+		{"CREATE TABLE t2 AS SELECT 1;", code.DDLSimulationFailed, "'CREATE TABLE ... SELECT' is not implemented yet"},
+		{"ALTER TABLE t1 DROP COLUMN nope;", code.ColumnNotExists, "Column `nope` does not exist"},
+		{"CREATE INDEX i ON t1 (nope);", code.ColumnNotExists, "Column `nope` does not exist"},
+		{"CREATE TABLE t2 (a BLOB DEFAULT 'x');", code.InvalidColumnDefault, "BLOB, TEXT or JSON column `a` can't have a default value"},
+		{"CREATE TABLE t2 (a INT PRIMARY KEY, b INT PRIMARY KEY);", code.PrimaryKeyExists, "Multiple primary key defined"},
+		{"CREATE TABLE t2 (a INT AUTO_INCREMENT, b INT AUTO_INCREMENT);", code.AutoIncrementExists, "There can be only one auto column and it must be defined as a key"},
+		{"CREATE TABLE t2 (a INT ON UPDATE NOW());", code.OnUpdateColumnNotDatetimeOrTimestamp, "Column `a` use ON UPDATE but is not DATETIME or TIMESTAMP"},
 	}
 	for _, tt := range tests {
 		// A statement the catalog skips comes first, so the finding's index is
@@ -286,7 +288,7 @@ func TestEngineWalkThroughRunsOnlyTiDBStatements(t *testing.T) {
 	statements := parseTiDBForWalkThrough(t, script)
 	statements = append([]analysis.ParsedStatement{{Statement: analysis.Statement{Text: "DROP TABLE t1;"}, Node: "foreign"}}, statements...)
 	got := walkThroughTiDB(t, true, script, statements)
-	want := &analysis.WalkThroughFinding{Code: analysis.WalkThroughTableNotExists, Error: true, Title: "Table `missing` does not exist", Content: "Table `missing` does not exist", Statement: 2}
+	want := &analysis.WalkThroughFinding{Code: code.TableNotExists, Error: true, Title: "Table `missing` does not exist", Content: "Table `missing` does not exist", Statement: 2}
 	if !reflect.DeepEqual(got.Finding, want) {
 		t.Fatalf("finding = %+v, want %+v", got.Finding, want)
 	}
@@ -384,18 +386,18 @@ func TestWalkThroughWithAFakeCatalog(t *testing.T) {
 	// A failure of the whole script sorts after a precheck.
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts, runErr: errors.New("boom")}, "CREATE TABLE IF NOT EXISTS t AS SELECT 1;")
-	if got.Finding == nil || got.Finding.Code != analysis.WalkThroughCreateTableAs {
+	if got.Finding == nil || got.Finding.Code != code.StatementCreateTableAs {
 		t.Fatalf("precheck and script failure = %+v", got.Finding)
 	}
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts, runErr: errors.New("boom")}, "SELECT 1;")
-	if want := (&analysis.WalkThroughFinding{Code: analysis.WalkThroughDDLSimulationFailed, Error: true, Title: "boom", Content: "boom", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
+	if want := (&analysis.WalkThroughFinding{Code: code.DDLSimulationFailed, Error: true, Title: "boom", Content: "boom", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
 		t.Fatalf("script failure = %+v, want %+v", got.Finding, want)
 	}
 
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts, loadErr: errors.New("bad schema")}, "SELECT 1;")
-	if want := (&analysis.WalkThroughFinding{Code: analysis.WalkThroughDDLSimulationFailed, Error: true, Title: "Failed to load schema", Content: "bad schema", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
+	if want := (&analysis.WalkThroughFinding{Code: code.DDLSimulationFailed, Error: true, Title: "Failed to load schema", Content: "bad schema", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
 		t.Fatalf("load failure = %+v, want %+v", got.Finding, want)
 	}
 }

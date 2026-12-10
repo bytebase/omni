@@ -63,7 +63,7 @@ func input(payload v1review.Payload, texts ...string) *v1review.Input[int] {
 	in := &v1review.Input[int]{Request: v1review.Request{Type: "RULE", Payload: payload}}
 	line := 0
 	for i, text := range texts {
-		in.Statements = append(in.Statements, v1review.Statement[int]{Node: i, Text: text, BaseLine: line})
+		in.Statements = append(in.Statements, v1review.Statement[int]{Node: i, Text: text, Start: &v1review.Position{Line: int32(line + 1)}})
 		in.Nodes = append(in.Nodes, i)
 		line += strings.Count(text, "\n") + 1
 	}

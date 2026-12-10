@@ -80,7 +80,7 @@ func TestEngineDiagnoseAndRanges(t *testing.T) {
 		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)
 	}
 	diagnostics := Engine.Diagnose("SELECT 1;\nSELECT * FROM")
-	if len(diagnostics) != 1 || diagnostics[0].Start.Line != 2 || diagnostics[0].Severity != analysis.SeverityError || diagnostics[0].Message != "syntax error at end of input" {
+	if len(diagnostics) != 1 || diagnostics[0].Start.Line != 2 || diagnostics[0].Message != "syntax error at end of input" {
 		t.Fatalf("Diagnose = %+v", diagnostics)
 	}
 	if ranges := Engine.StatementRanges("SELECT 1;\n  SELECT 2;"); len(ranges) != 2 || ranges[1].Start != (analysis.LSPPosition{Line: 1, Character: 2}) {
@@ -103,12 +103,6 @@ func TestEngineExplainAndLimit(t *testing.T) {
 	}
 	if _, err := Engine.Explain("EXPLAIN ANALYZE SELECT 1", analysis.ExplainFormatDefault); !errors.Is(err, analysis.ErrExplainAnalyzeExecutes) {
 		t.Fatalf("Explain(EXPLAIN ANALYZE) err = %v", err)
-	}
-	if got := Engine.ResultLimit("SELECT 1", 10, ""); got != "SELECT 1 LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT 1; SELECT 2;", 10, ""); got != "WITH result AS (\nSELECT 1; SELECT 2\n) SELECT * FROM result LIMIT 10;" {
-		t.Fatalf("ResultLimit fallback = %q", got)
 	}
 }
 

@@ -64,7 +64,7 @@ func TestEngineDiagnose(t *testing.T) {
 		t.Fatalf("Diagnose reported %d errors: %+v", len(diagnostics), diagnostics)
 	}
 	for _, d := range diagnostics {
-		if d.Start.Line < 1 || d.Start.Column < 1 || d.End != (analysis.Position{}) || d.Severity != analysis.SeverityError || d.Message == "" {
+		if d.Start.Line < 1 || d.Start.Column < 1 || d.End != (analysis.Position{}) || d.Message == "" {
 			t.Fatalf("diagnostic = %+v", d)
 		}
 	}

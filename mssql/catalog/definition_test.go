@@ -58,12 +58,12 @@ func TestEngineDefinitionKeepsStoredModuleText(t *testing.T) {
 		Views:      []*metadata.ViewMetadata{{Name: "v", Definition: "ALTER VIEW [dbo].[v] AS SELECT 1;"}},
 		Procedures: []*metadata.ProcedureMetadata{{Name: "p", Definition: "ALTER PROCEDURE [dbo].[p] AS SELECT 1;"}},
 	}}}
-	got, err := Engine.DatabaseDefinition(meta, omnianalysis.DefinitionOptions{SDLFormat: true})
+	renderers := Engine.Definitions()
+	got, err := renderers.Database(meta, omnianalysis.DefinitionOptions{SDLFormat: true})
 	require.NoError(t, err)
 	require.Contains(t, got, "ALTER VIEW [dbo].[v] AS SELECT 1;;")
 	require.Contains(t, got, "ALTER PROCEDURE [dbo].[p] AS SELECT 1;")
 
-	renderers := Engine.ObjectDefinitions()
 	view, err := renderers.View("dbo", &metadata.ViewMetadata{Name: "v", Definition: "CREATE VIEW [dbo].[v] AS SELECT 1;"})
 	require.NoError(t, err)
 	require.Equal(t, "CREATE VIEW [dbo].[v] AS SELECT 1;;\n\nGO\n\n", view)

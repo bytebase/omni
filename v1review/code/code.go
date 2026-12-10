@@ -8,10 +8,9 @@ type Code int32
 
 // V1 advice codes.
 const (
-	Ok          Code = 0
 	Internal    Code = 1
-	NotFound    Code = 2
 	Unsupported Code = 3
+	// 0 is no code, and 2 is retired.
 
 	// 101 ~ 199 compatibility error code.
 	CompatibilityDropDatabase  Code = 101
@@ -41,20 +40,11 @@ const (
 	StatementAddCheckWithValidation           Code = 211
 	StatementAddNotNull                       Code = 212
 	StatementDisallowCascade                  Code = 213
-	StatementCheckSelectFullTableScanFailed   Code = 214
-	StatementHasTableFullScan                 Code = 215
 	StatementCreateWithoutSchemaName          Code = 216
 	StatementCheckSetRoleVariable             Code = 217
 	StatementExplainQueryFailed               Code = 218
-	StatementHasUsingFilesort                 Code = 219
-	StatementHasUsingTemporary                Code = 220
 	StatementWhereNoEqualNull                 Code = 221
-	StatementExceedMaximumLimitValue          Code = 222
-	StatementMaximumJoinTableCount            Code = 223
-	StatementUnwantedQueryPlanLevel           Code = 224
 	StatementWhereMaximumLogicalOperatorCount Code = 225
-	StatementJoinColumnAttrsNotMatch          Code = 226
-	StatementDisallowMixDDLDML                Code = 227
 	// 228 is deprecated.
 	StatementAddFKWithValidation              Code = 229
 	StatementNonTransactional                 Code = 230
@@ -73,9 +63,6 @@ const (
 	SDLRequireIndexName                       Code = 243
 	SDLForeignKeyTableNotFound                Code = 244
 	SDLForeignKeyColumnNotFound               Code = 245
-	SDLForeignKeyTypeMismatch                 Code = 246
-	SDLCheckConstraintInvalidColumn           Code = 247
-	SDLCheckConstraintCrossTableReference     Code = 248
 	SDLDuplicateTableName                     Code = 249
 	SDLDuplicateIndexName                     Code = 250
 	SDLDuplicateConstraintName                Code = 251
@@ -86,6 +73,7 @@ const (
 	SDLReplaceOperation                       Code = 256
 	StatementDisallowTruncate                 Code = 257
 	StatementExceedMaximumSQLSize             Code = 258
+	// 214, 215, 219, 220, 222, 223, 224, 226, 227, 246, 247 and 248 are retired.
 
 	// 260 DDL simulation error code.
 	DDLSimulationFailed Code = 260
@@ -123,7 +111,6 @@ const (
 	AutoIncrementColumnNotInteger              Code = 410
 	DisabledColumnType                         Code = 411
 	ColumnExists                               Code = 412
-	DropAllColumns                             Code = 413
 	SetColumnCharset                           Code = 414
 	CharLengthExceedsLimit                     Code = 415
 	AutoIncrementColumnInitialValueNotMatch    Code = 416
@@ -131,14 +118,13 @@ const (
 	DefaultCurrentTimeColumnCountExceedsLimit  Code = 418
 	OnUpdateCurrentTimeColumnCountExceedsLimit Code = 419
 	NoDefault                                  Code = 420
-	ColumnIsReferencedByView                   Code = 421
 	VarcharLengthExceedsLimit                  Code = 422
 	InvalidColumnDefault                       Code = 423
 	DropIndexColumn                            Code = 424
 	DropColumn                                 Code = 425
 	AutoIncrementExists                        Code = 426
 	OnUpdateColumnNotDatetimeOrTimestamp       Code = 427
-	SetNullDefaultForNotNullColumn             Code = 428
+	// 413, 421 and 428 are retired.
 
 	// 501 engine error code.
 	NotInnoDBEngine Code = 501
@@ -150,7 +136,6 @@ const (
 	TableNotExists                    Code = 604
 	TableExists                       Code = 607
 	CreateTablePartition              Code = 608
-	TableIsReferencedByView           Code = 609
 	CreateTableTrigger                Code = 610
 	TotalTextLengthExceedsLimit       Code = 611
 	DisallowSetCharset                Code = 612
@@ -159,25 +144,22 @@ const (
 	TableExceedLimitSize              Code = 615
 	NoCharset                         Code = 616
 	NoCollation                       Code = 617
+	// 609 is retired.
 
 	// 701 ~ 799 database advisor error code.
-	DatabaseNotEmpty       Code = 701
-	NotCurrentDatabase     Code = 702
-	DatabaseIsDeleted      Code = 703
-	DatabaseNotExists      Code = 704
-	ReferenceOtherDatabase Code = 705
+	DatabaseNotEmpty   Code = 701
+	NotCurrentDatabase Code = 702
+	DatabaseIsDeleted  Code = 703
+	DatabaseNotExists  Code = 704
+	// 705 is retired.
 
 	// 801 ~ 899 index error code.
-	NotUseIndex                Code = 801
 	IndexKeyNumberExceedsLimit Code = 802
 	IndexPKType                Code = 803
 	IndexTypeNoBlob            Code = 804
 	IndexExists                Code = 805
 	PrimaryKeyExists           Code = 806
-	IndexEmptyKeys             Code = 807
-	PrimaryKeyNotExists        Code = 808
 	IndexNotExists             Code = 809
-	IncorrectIndexName         Code = 810
 	SpatialIndexKeyNullable    Code = 811
 	DuplicateColumnInIndex     Code = 812
 	IndexCountExceedsLimit     Code = 813
@@ -186,6 +168,7 @@ const (
 	IndexTypeNotAllowed        Code = 816
 	RedundantIndex             Code = 817
 	DropIndexUnconcurrently    Code = 818
+	// 801, 807, 808 and 810 are retired.
 
 	// 1001 ~ 1099 charset error code.
 	DisabledCharset Code = 1001
@@ -204,9 +187,9 @@ const (
 	DisabledCollation Code = 1201
 
 	// 1301 ~ 1399 comment error code.
-	CommentTooLong               Code = 1301
-	CommentEmpty                 Code = 1032
-	CommentMissingClassification Code = 1303
+	CommentTooLong Code = 1301
+	CommentEmpty   Code = 1032
+	// 1303 is retired.
 
 	// 1401 ~ 1499 procedure error code.
 	DisallowCreateProcedure Code = 1401
@@ -237,9 +220,8 @@ const (
 	BuiltinPriorBackupCheck Code = 2001
 
 	// 2101 ~ 2199 constraint error code.
-	ConstraintNotExists Code = 2101
+	// 2101 is retired.
 
 	// 2201 ~ 2299 view error code.
-	ViewNotExists Code = 2201
-	ViewExists    Code = 2202
+	// 2201 and 2202 are retired.
 )

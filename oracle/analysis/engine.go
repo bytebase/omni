@@ -24,7 +24,6 @@ var (
 	_ analysis.Parser         = Engine
 	_ analysis.Diagnoser      = Engine
 	_ analysis.QueryValidator = Engine
-	_ analysis.ResultLimiter  = Engine
 )
 
 func (engine) Split(script string) ([]analysis.Statement, error) {
@@ -83,9 +82,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		position = analysis.PositionAt(err.Text, err.Offset)
 	}
 	return append(diagnostics, analysis.Diagnostic{
-		Start:    position,
-		Severity: analysis.SeverityError,
-		Message:  err.Message,
+		Start:   position,
+		Message: err.Message,
 	})
 }
 
@@ -95,15 +93,6 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 		return false, false, syntaxError(script, analysis.Position{Line: 1, Column: 1}, err)
 	}
 	return readOnly, returnsData, nil
-}
-
-// ResultLimit falls back to ROWNUM when the FETCH NEXT rewrite fails.
-func (engine) ResultLimit(statement string, limit int, engineVersion string) string {
-	rewritten, err := RewriteResultLimit(statement, limit, engineVersion)
-	if err != nil {
-		return RowNumResultLimit(statement, limit)
-	}
-	return rewritten
 }
 
 var _ analysis.QuerySpanResolver = Engine

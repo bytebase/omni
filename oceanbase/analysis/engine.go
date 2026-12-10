@@ -23,7 +23,6 @@ var (
 	_ analysis.Diagnoser      = Engine
 	_ analysis.QueryValidator = Engine
 	_ analysis.Explainer      = Engine
-	_ analysis.ResultLimiter  = Engine
 )
 
 // Split cuts the script lexically; a segment's text runs through the ";" that
@@ -103,9 +102,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		position = analysis.PositionAt(err.Text, err.Offset)
 	}
 	return append(diagnostics, analysis.Diagnostic{
-		Start:    position,
-		Severity: analysis.SeverityError,
-		Message:  err.Message,
+		Start:   position,
+		Message: err.Message,
 	})
 }
 
@@ -126,10 +124,6 @@ func (engine) Explain(statement string, format analysis.ExplainFormat) (string, 
 		return "", syntaxError(err, statement, analysis.Position{Line: 1, Column: 1})
 	}
 	return explain, nil
-}
-
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	return StatementWithResultLimit(statement, limit)
 }
 
 var _ analysis.QuerySpanResolver = Engine

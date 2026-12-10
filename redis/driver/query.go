@@ -23,10 +23,8 @@ func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 	return &Session{driver: d, session: number}, nil
 }
 
-// Session runs a Redis script's commands on one connection. It implements
-// driver.Session, and driver.AllNodesQuerier for the all-nodes choice Bytebase's
-// query API offers per request, which the contract's QueryOptions has no field
-// for.
+// Session runs a Redis script's commands on one connection, or on every node
+// of a cluster when QueryOptions.AllNodes asks.
 type Session struct {
 	driver  *Driver
 	session int
@@ -34,8 +32,6 @@ type Session struct {
 	// for concurrent use.
 	mu sync.Mutex
 }
-
-var _ driver.AllNodesQuerier = (*Session)(nil)
 
 // Close returns the session's connection to the pool.
 func (s *Session) Close() error {
@@ -47,7 +43,9 @@ func (s *Session) Close() error {
 // refuses ends the script and the commands after it do not run; the error
 // returned is nil, since the script ran as far as it could. Only text whose
 // quoting cannot be read at all is an error for the call, since then there is no
-// command to send.
+// command to send. With opts.AllNodes each command runs on every node of the
+// cluster, its rows every node's answers in node address order, and a command
+// that fails on any node ends the script on its Result.
 func (s *Session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
 	if opts.Explain {
 		return nil, errors.New("Redis does not support EXPLAIN")
@@ -61,82 +59,73 @@ func (s *Session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	defer s.mu.Unlock()
 	results := make([]*driver.Result, 0, len(commands))
 	for _, command := range commands {
-		startTime := time.Now()
-		cmds, err := s.driver.client.Do(ctx, s.session, [][]any{command.args})
+		var result *driver.Result
+		if opts.AllNodes {
+			result, err = s.queryAllNodes(ctx, command, opts.MaxResultBytes)
+		} else {
+			result, err = s.queryNode(ctx, command, opts.MaxResultBytes)
+		}
 		if err != nil {
 			// The commands before this one ran, so their results stand beside the
 			// error that kept the rest from being sent.
 			return results, err
 		}
-		result := newResult(command.text)
-		result.Latency = time.Since(startTime)
-		if len(cmds) == 0 {
-			results = append(results, result)
-			continue
-		}
-		if cmds[0].Err() != nil && cmds[0].Err() != redis.Nil {
-			result.Err = cmds[0].Err()
-			results = append(results, result)
-			break
-		}
-		appendReplyRows(result, cmds[0], opts.MaxResultBytes, driver.HeaderByteSize(result.Columns))
-		results = append(results, result)
-	}
-	return results, nil
-}
-
-// QueryAllNodes runs each command of script on every node of the cluster and
-// returns one Result per command, whose rows are every node's answers in node
-// address order. A command that fails on any node ends the script on its Result,
-// as it does in Query.
-func (s *Session) QueryAllNodes(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
-	if opts.Explain {
-		return nil, errors.New("Redis does not support EXPLAIN")
-	}
-	commands, err := splitCommands(script)
-	if err != nil {
-		return nil, err
-	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	results := make([]*driver.Result, 0, len(commands))
-	for _, command := range commands {
-		startTime := time.Now()
-		shards, err := s.driver.client.DoEachShard(ctx, [][]any{command.args})
-		if err != nil {
-			// The commands before this one ran, so their results stand beside the
-			// error that kept the rest from being sent. A client of one server
-			// says so itself, without the wrap a failure of the cluster's own
-			// state takes.
-			var notCluster *notClusterError
-			if errors.As(err, &notCluster) {
-				return results, err
-			}
-			return results, fmt.Errorf("failed to query for each shard: %w", err)
-		}
-		// One command's rows are every node's answers, in node order, before the
-		// next command is sent, so a command that fails on one node leaves the
-		// earlier commands whole and the commands after it unsent.
-		result := newResult(command.text)
-		size := driver.HeaderByteSize(result.Columns)
-		for _, shard := range shards {
-			if len(shard) == 0 {
-				continue
-			}
-			if shard[0].Err() != nil && shard[0].Err() != redis.Nil {
-				result.Err = shard[0].Err()
-				break
-			}
-			size = appendReplyRows(result, shard[0], opts.MaxResultBytes, size)
-		}
-		result.Latency = time.Since(startTime)
 		results = append(results, result)
 		if result.Err != nil {
 			break
 		}
 	}
 	return results, nil
+}
+
+// queryNode runs command on the session's connection.
+func (s *Session) queryNode(ctx context.Context, command command, maxResultBytes int64) (*driver.Result, error) {
+	startTime := time.Now()
+	cmds, err := s.driver.client.Do(ctx, s.session, [][]any{command.args})
+	if err != nil {
+		return nil, err
+	}
+	result := newResult(command.text)
+	result.Latency = time.Since(startTime)
+	if len(cmds) == 0 {
+		return result, nil
+	}
+	if cmds[0].Err() != nil && cmds[0].Err() != redis.Nil {
+		result.Err = cmds[0].Err()
+		return result, nil
+	}
+	appendReplyRows(result, cmds[0], maxResultBytes, driver.HeaderByteSize(result.Columns))
+	return result, nil
+}
+
+// queryAllNodes runs command on every node of the cluster, reading every node's
+// answer before the next command is sent.
+func (s *Session) queryAllNodes(ctx context.Context, command command, maxResultBytes int64) (*driver.Result, error) {
+	startTime := time.Now()
+	shards, err := s.driver.client.DoEachShard(ctx, [][]any{command.args})
+	if err != nil {
+		// A client of one server says so itself, without the wrap a failure of
+		// the cluster's own state takes.
+		var notCluster *notClusterError
+		if errors.As(err, &notCluster) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("failed to query for each shard: %w", err)
+	}
+	result := newResult(command.text)
+	size := driver.HeaderByteSize(result.Columns)
+	for _, shard := range shards {
+		if len(shard) == 0 {
+			continue
+		}
+		if shard[0].Err() != nil && shard[0].Err() != redis.Nil {
+			result.Err = shard[0].Err()
+			break
+		}
+		size = appendReplyRows(result, shard[0], maxResultBytes, size)
+	}
+	result.Latency = time.Since(startTime)
+	return result, nil
 }
 
 // newResult is the empty result of one command: the two columns Bytebase showed

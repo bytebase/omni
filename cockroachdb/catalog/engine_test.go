@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/stretchr/testify/require"
 
 	omnianalysis "github.com/bytebase/omni/analysis"
@@ -52,9 +54,9 @@ CREATE FUNCTION public.calc() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 2 $$;
 	var drops, replaces []string
 	for _, finding := range findings {
 		switch finding.Code {
-		case omnianalysis.SDLDropOperation:
+		case code.SDLDropOperation:
 			drops = append(drops, finding.Content)
-		case omnianalysis.SDLReplaceOperation:
+		case code.SDLReplaceOperation:
 			replaces = append(replaces, finding.Content)
 		default:
 			t.Fatalf("unexpected finding %+v", finding)

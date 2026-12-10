@@ -60,7 +60,7 @@ func fakeCorpus() Corpus[string] {
 			}
 			list = append(list, v1review.Advice{
 				Code:    code.Internal,
-				Content: fmt.Sprintf("%s base=%d final=%d cs=%v db=%s", s.Node, s.BaseLine, len(in.Final.Metadata.Schemas[0].Tables), in.Final.ObjectCaseSensitive, in.CurrentDatabase),
+				Content: fmt.Sprintf("%s base=%d final=%d cs=%v db=%s", s.Node, s.BaseLine(), len(in.Final.Metadata.Schemas[0].Tables), in.Final.ObjectCaseSensitive, in.CurrentDatabase),
 				Start:   s.Start,
 				Warning: s.Node == "warn",
 			})

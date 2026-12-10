@@ -21,10 +21,10 @@ func addLive(e *v1review.Engine[ast.Node]) {
 				return v1review.ExplainProbe(ctx, prober, driver.ProbeOptions{Autocommit: true}, "EXPLAIN PLAN FOR "+stmt.Text)
 			},
 			FormatContent: func(stmt v1review.Statement[ast.Node], f v1review.Finding) string {
-				return fmt.Sprintf("Failed to dry run statement at line %d: %v", stmt.BaseLine+1, f.Value)
+				return fmt.Sprintf("Failed to dry run statement at line %d: %v", stmt.BaseLine()+1, f.Value)
 			},
 			Pos: func(stmt v1review.Statement[ast.Node], _ v1review.Finding) *v1review.Position {
-				return v1review.LinePosition(stmt.BaseLine + 1)
+				return v1review.LinePosition(stmt.BaseLine() + 1)
 			},
 		}),
 	})

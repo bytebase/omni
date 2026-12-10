@@ -15,20 +15,20 @@ func TestCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{Name: "my db"}, "CREATE DATABASE MY DB;"},
 	}
 	for _, tt := range tests {
-		if _, got := Engine.CreateDatabase(tt.request); got != tt.want {
-			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.want)
+		if _, got, err := Engine.CreateDatabase(tt.request); err != nil || got != tt.want {
+			t.Errorf("CreateDatabase(%+v) = %q, %v, want %q", tt.request, got, err, tt.want)
 		}
 	}
 }
 
 func TestCreateDatabaseName(t *testing.T) {
 	request := analysis.CreateDatabaseRequest{Name: "MyDb"}
-	if got, _ := Engine.CreateDatabase(request); got != "MYDB" {
-		t.Errorf("CreateDatabase(%+v) database = %q, want %q", request, got, "MYDB")
+	if got, _, err := Engine.CreateDatabase(request); err != nil || got != "MYDB" {
+		t.Errorf("CreateDatabase(%+v) database = %q, %v, want %q", request, got, err, "MYDB")
 	}
 }
 
-func TestCheckCreateDatabase(t *testing.T) {
+func TestCreateDatabaseRefuses(t *testing.T) {
 	tests := []struct {
 		request analysis.CreateDatabaseRequest
 		wantErr string
@@ -38,13 +38,13 @@ func TestCheckCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{Collation: "c"}, "Snowflake does not support collation, but got c"},
 	}
 	for _, tt := range tests {
-		err := Engine.CheckCreateDatabase(tt.request)
+		_, _, err := Engine.CreateDatabase(tt.request)
 		got := ""
 		if err != nil {
 			got = err.Error()
 		}
 		if got != tt.wantErr {
-			t.Errorf("CheckCreateDatabase(%+v) = %q, want %q", tt.request, got, tt.wantErr)
+			t.Errorf("CreateDatabase(%+v) err = %q, want %q", tt.request, got, tt.wantErr)
 		}
 	}
 }

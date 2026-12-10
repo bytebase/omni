@@ -50,7 +50,7 @@ func scriptOf[N any](s *Script) typedScript[N] {
 		if !ok {
 			continue
 		}
-		t.statements = append(t.statements, Statement[N]{Node: node, Text: stmt.Text, BaseLine: stmt.BaseLine, Start: stmt.Start})
+		t.statements = append(t.statements, Statement[N]{Node: node, Text: stmt.Text, Start: stmt.Start})
 		t.nodes = append(t.nodes, node)
 	}
 	s.typed = t

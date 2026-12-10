@@ -6,17 +6,15 @@ import (
 	"github.com/bytebase/omni/redshift/catalog"
 )
 
-var (
-	_ analysis.DatabaseDefiner = Engine
-	_ analysis.ObjectDefiner   = Engine
-)
+var _ analysis.Definer = Engine
 
-func (engine) ObjectDefinitions() analysis.ObjectDefinitions {
-	return analysis.ObjectDefinitions{Table: tableDefinition, View: catalog.GetViewDefinition}
+func (engine) Definitions() analysis.Definitions {
+	return analysis.Definitions{Database: databaseDefinition, Table: tableDefinition, View: catalog.GetViewDefinition}
 }
 
-// DatabaseDefinition writes the restore script: Redshift has no declarative form.
-func (engine) DatabaseDefinition(database *metadata.DatabaseSchemaMetadata, _ analysis.DefinitionOptions) (string, error) {
+// databaseDefinition writes the restore script: Redshift has no declarative
+// form.
+func databaseDefinition(database *metadata.DatabaseSchemaMetadata, _ analysis.DefinitionOptions) (string, error) {
 	return catalog.DatabaseDefinition(database)
 }
 

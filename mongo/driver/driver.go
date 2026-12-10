@@ -4,7 +4,7 @@
 // collections and indexes into omni/metadata, dumps them as mongosh, and runs
 // interactive queries and change scripts.
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. Bytebase's
+// It implements Driver and Executor. Bytebase's
 // driver had no live probe of its own, so there is none here.
 //
 // Config.Host is the endpoint's authority as a MongoDB connection URI writes
@@ -57,9 +57,6 @@ import (
 
 var (
 	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
 	_ driver.Executor = (*Driver)(nil)
 )
 

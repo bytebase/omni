@@ -3,7 +3,7 @@
 // AWS SDK, syncs the region's tables into omni/metadata, and runs PartiQL for
 // interactive queries and change scripts.
 //
-// It implements Driver, Syncer, Dumper, Querier and Executor. Dump writes
+// It implements Driver and Executor. Dump writes
 // nothing: a synced table carries its key attributes and its secondary
 // indexes' key attributes, but not the attribute types, billing mode or
 // throughput a create takes, so a dump of the metadata could not create the
@@ -95,9 +95,6 @@ import (
 
 var (
 	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
 	_ driver.Executor = (*Driver)(nil)
 )
 

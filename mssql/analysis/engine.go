@@ -25,7 +25,6 @@ var (
 	_ analysis.Parser         = Engine
 	_ analysis.Diagnoser      = Engine
 	_ analysis.QueryValidator = Engine
-	_ analysis.ResultLimiter  = Engine
 )
 
 // Split returns mssql.Split's segments; a GO separator is an empty segment.
@@ -127,9 +126,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		position = analysis.PositionAt(err.Text, err.Offset)
 	}
 	return append(diagnostics, analysis.Diagnostic{
-		Start:    position,
-		Severity: analysis.SeverityError,
-		Message:  err.Message,
+		Start:   position,
+		Message: err.Message,
 	})
 }
 
@@ -141,15 +139,6 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 	}
 	valid, allQuery := ValidateQuery(statements)
 	return valid, allQuery, nil
-}
-
-// ResultLimit wraps a statement it cannot rewrite in a CTE.
-func (engine) ResultLimit(statement string, limit int, _ string) string {
-	rewritten, err := mssql.StatementWithResultLimit(statement, limit)
-	if err != nil {
-		return fmt.Sprintf("WITH result AS (%s) SELECT TOP %d * FROM result;", analysis.TrimStatement(statement), limit)
-	}
-	return rewritten
 }
 
 var _ analysis.QuerySpanResolver = Engine

@@ -81,22 +81,6 @@ func TestEngineValidateQuery(t *testing.T) {
 	}
 }
 
-func TestEngineResultLimit(t *testing.T) {
-	for _, tc := range []struct {
-		statement, version, want string
-	}{
-		{"SELECT * FROM t;", "19.3.0.0.0", "SELECT * FROM t FETCH NEXT 10 ROWS ONLY"},
-		{"SELECT * FROM t;", "11.2.0.4.0", "SELECT * FROM (SELECT * FROM t) WHERE ROWNUM <= 10"},
-		{"SELECT * FROM t", "", "SELECT * FROM (SELECT * FROM t) WHERE ROWNUM <= 10"},
-		// A FETCH NEXT rewrite that fails falls back to ROWNUM.
-		{"SELECT * FROM t FETCH FIRST 50 PERCENT ROWS ONLY", "19.3.0.0.0", "SELECT * FROM (SELECT * FROM t FETCH FIRST 50 PERCENT ROWS ONLY) WHERE ROWNUM <= 10"},
-	} {
-		if got := Engine.ResultLimit(tc.statement, 10, tc.version); got != tc.want {
-			t.Fatalf("ResultLimit(%q, %q) = %q", tc.statement, tc.version, got)
-		}
-	}
-}
-
 func oracleChangeStatements(t *testing.T, script string) []analysis.ParsedStatement {
 	t.Helper()
 	statements, err := Engine.Parse(script)

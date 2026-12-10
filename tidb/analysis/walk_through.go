@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/tidb/ast"
@@ -439,7 +441,7 @@ func (w walkThroughSimulation) walkThrough(ctx context.Context, request analysis
 
 func walkThroughFailure(title string, err error) analysis.WalkThroughResult {
 	return analysis.WalkThroughResult{Finding: &analysis.WalkThroughFinding{
-		Code:      analysis.WalkThroughDDLSimulationFailed,
+		Code:      code.DDLSimulationFailed,
 		Error:     true,
 		Title:     title,
 		Content:   err.Error(),
@@ -447,7 +449,7 @@ func walkThroughFailure(title string, err error) analysis.WalkThroughResult {
 	}}
 }
 
-func walkThroughWarning(code analysis.WalkThroughCode, content string) *analysis.WalkThroughFinding {
+func walkThroughWarning(code code.Code, content string) *analysis.WalkThroughFinding {
 	return &analysis.WalkThroughFinding{Code: code, Title: content, Content: content, Statement: -1}
 }
 
@@ -542,7 +544,7 @@ func (db walkThroughDatabase) precheckStatement(info WalkThroughStatement, creat
 			return db.notCurrent(info.Database)
 		}
 		if info.Database != "" {
-			return walkThroughWarning(analysis.WalkThroughDatabaseIsDeleted, fmt.Sprintf("Database `%s` is deleted", info.Database))
+			return walkThroughWarning(code.DatabaseIsDeleted, fmt.Sprintf("Database `%s` is deleted", info.Database))
 		}
 	case WalkThroughStatementCreateTable:
 		if len(info.TableRefs) > 0 {
@@ -555,7 +557,7 @@ func (db walkThroughDatabase) precheckStatement(info WalkThroughStatement, creat
 			}
 		}
 		if info.IsCTAS {
-			return walkThroughWarning(analysis.WalkThroughCreateTableAs, fmt.Sprintf("CREATE TABLE AS statement is used in \"%s\"", info.Source))
+			return walkThroughWarning(code.StatementCreateTableAs, fmt.Sprintf("CREATE TABLE AS statement is used in \"%s\"", info.Source))
 		}
 	case WalkThroughStatementDropTable, WalkThroughStatementTableRefCheck, WalkThroughStatementRenameTable:
 		for _, ref := range info.TableRefs {
@@ -569,7 +571,7 @@ func (db walkThroughDatabase) precheckStatement(info WalkThroughStatement, creat
 }
 
 func (db walkThroughDatabase) notCurrent(database string) *analysis.WalkThroughFinding {
-	return walkThroughWarning(analysis.WalkThroughNotCurrentDatabase, fmt.Sprintf("Database `%s` is not the current database `%s`", database, db.Name))
+	return walkThroughWarning(code.NotCurrentDatabase, fmt.Sprintf("Database `%s` is not the current database `%s`", database, db.Name))
 }
 
 // MySQL error numbers the walk-through maps to a code.
@@ -595,12 +597,12 @@ const (
 // catalogFailure is the error finding for a statement the catalog refused,
 // sorting by order.
 func (db walkThroughDatabase) catalogFailure(order, statement int, err error) orderedFinding {
-	code, content := analysis.WalkThroughDDLSimulationFailed, err.Error()
+	findingCode, content := code.DDLSimulationFailed, err.Error()
 	if number, message, ok := catalogErrorNumber(err); ok {
-		code, content = db.mapErrorNumber(number, message)
+		findingCode, content = db.mapErrorNumber(number, message)
 	}
 	return orderedFinding{order: order, finding: &analysis.WalkThroughFinding{
-		Code:      code,
+		Code:      findingCode,
 		Error:     true,
 		Title:     content,
 		Content:   content,
@@ -609,41 +611,41 @@ func (db walkThroughDatabase) catalogFailure(order, statement int, err error) or
 }
 
 // mapErrorNumber words a catalog error as TiDB does.
-func (db walkThroughDatabase) mapErrorNumber(number int, message string) (analysis.WalkThroughCode, string) {
+func (db walkThroughDatabase) mapErrorNumber(number int, message string) (code.Code, string) {
 	name := quotedName(message)
 	switch number {
 	case errUnknownDatabase:
-		return analysis.WalkThroughNotCurrentDatabase, fmt.Sprintf("Database `%s` is not the current database `%s`", name, db.Name)
+		return code.NotCurrentDatabase, fmt.Sprintf("Database `%s` is not the current database `%s`", name, db.Name)
 	case errDupTable:
-		return analysis.WalkThroughTableExists, fmt.Sprintf("Table `%s` already exists", unqualifiedName(name))
+		return code.TableExists, fmt.Sprintf("Table `%s` already exists", unqualifiedName(name))
 	case errUnknownTable, errNoSuchTable:
-		return analysis.WalkThroughTableNotExists, fmt.Sprintf("Table `%s` does not exist", unqualifiedName(name))
+		return code.TableNotExists, fmt.Sprintf("Table `%s` does not exist", unqualifiedName(name))
 	case errDupColumn:
-		return analysis.WalkThroughColumnExists, fmt.Sprintf("Column `%s` already exists", unqualifiedName(name))
+		return code.ColumnExists, fmt.Sprintf("Column `%s` already exists", unqualifiedName(name))
 	case errNoSuchColumn:
-		return analysis.WalkThroughColumnNotExists, fmt.Sprintf("Column `%s` does not exist", unqualifiedName(name))
+		return code.ColumnNotExists, fmt.Sprintf("Column `%s` does not exist", unqualifiedName(name))
 	case errKeyColumnDoesNotExist:
-		return analysis.WalkThroughColumnNotExists, fmt.Sprintf("Column `%s` does not exist", strings.TrimPrefix(message, "column does not exist: "))
+		return code.ColumnNotExists, fmt.Sprintf("Column `%s` does not exist", strings.TrimPrefix(message, "column does not exist: "))
 	case errInvalidDefault:
-		return analysis.WalkThroughInvalidColumnDefault, fmt.Sprintf("Invalid default value for column `%s`", unqualifiedName(name))
+		return code.InvalidColumnDefault, fmt.Sprintf("Invalid default value for column `%s`", unqualifiedName(name))
 	case errBlobCantHaveDefault:
-		return analysis.WalkThroughInvalidColumnDefault, fmt.Sprintf("BLOB, TEXT or JSON column `%s` can't have a default value", unqualifiedName(name))
+		return code.InvalidColumnDefault, fmt.Sprintf("BLOB, TEXT or JSON column `%s` can't have a default value", unqualifiedName(name))
 	case errDupKeyName, errDupIndex, errDupEntry:
-		return analysis.WalkThroughIndexExists, fmt.Sprintf("Index `%s` already exists", unqualifiedName(name))
+		return code.IndexExists, fmt.Sprintf("Index `%s` already exists", unqualifiedName(name))
 	case errMultiplePriKey:
-		return analysis.WalkThroughPrimaryKeyExists, "Multiple primary key defined"
+		return code.PrimaryKeyExists, "Multiple primary key defined"
 	case errCantDropKey:
 		if strings.HasPrefix(message, "Can't DROP") {
-			return analysis.WalkThroughColumnNotExists, fmt.Sprintf("Column `%s` does not exist", cantDropName(message))
+			return code.ColumnNotExists, fmt.Sprintf("Column `%s` does not exist", cantDropName(message))
 		}
-		return analysis.WalkThroughIndexNotExists, fmt.Sprintf("Index `%s` does not exist", strings.TrimSuffix(strings.TrimPrefix(message, "index "), " doesn't exist"))
+		return code.IndexNotExists, fmt.Sprintf("Index `%s` does not exist", strings.TrimSuffix(strings.TrimPrefix(message, "index "), " doesn't exist"))
 	case errIncorrectTableDefinition:
-		return analysis.WalkThroughAutoIncrementExists, "There can be only one auto column and it must be defined as a key"
+		return code.AutoIncrementExists, "There can be only one auto column and it must be defined as a key"
 	case errInvalidOnUpdate:
-		return analysis.WalkThroughOnUpdateColumnNotDatetimeOrTimestamp, fmt.Sprintf("Column `%s` use ON UPDATE but is not DATETIME or TIMESTAMP", unqualifiedName(name))
+		return code.OnUpdateColumnNotDatetimeOrTimestamp, fmt.Sprintf("Column `%s` use ON UPDATE but is not DATETIME or TIMESTAMP", unqualifiedName(name))
 	default:
 	}
-	return analysis.WalkThroughDDLSimulationFailed, message
+	return code.DDLSimulationFailed, message
 }
 
 // quotedName returns the first '...' quoted text of a message, or the message.

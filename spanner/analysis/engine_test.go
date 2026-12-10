@@ -45,7 +45,7 @@ func TestEngineDiagnoseDropsNotYetSupportedStubs(t *testing.T) {
 		t.Fatalf("Diagnose of a stub = %#v", diagnostics)
 	}
 	diagnostics := Engine.Diagnose("SELECT 1;\nSELECT FROM")
-	if len(diagnostics) == 0 || diagnostics[0].Start.Line != 2 || diagnostics[0].Severity != analysis.SeverityError {
+	if len(diagnostics) == 0 || diagnostics[0].Start.Line != 2 {
 		t.Fatalf("Diagnose = %+v", diagnostics)
 	}
 }
@@ -56,12 +56,6 @@ func TestEngineValidateAndLimit(t *testing.T) {
 	}
 	if readOnly, _, err := Engine.ValidateQuery("DELETE FROM t WHERE true"); err != nil || readOnly {
 		t.Fatalf("ValidateQuery(DELETE) = %v %v", readOnly, err)
-	}
-	if got := Engine.ResultLimit("SELECT 1 LIMIT 50", 10, ""); got != "SELECT 1 LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
-	}
-	if got := Engine.ResultLimit("SELECT 1 FOR UPDATE", 10, ""); got != "SELECT 1 FOR UPDATE" {
-		t.Fatalf("ResultLimit(FOR UPDATE) = %q", got)
 	}
 }
 

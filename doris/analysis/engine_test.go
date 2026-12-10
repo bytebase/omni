@@ -58,7 +58,7 @@ func TestEngineRangesAndDiagnose(t *testing.T) {
 		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)
 	}
 	diagnostics := Engine.Diagnose("SELECT 1;\nSELECT * FROM")
-	if len(diagnostics) != 1 || diagnostics[0].Start.Line != 2 || diagnostics[0].Severity != analysis.SeverityError {
+	if len(diagnostics) != 1 || diagnostics[0].Start.Line != 2 {
 		t.Fatalf("Diagnose = %+v", diagnostics)
 	}
 }
@@ -115,9 +115,6 @@ func TestEngineExplainIgnoresFormatAndLimit(t *testing.T) {
 		if got, err := Engine.Explain("SELECT 1", format); err != nil || got != "EXPLAIN SELECT 1" {
 			t.Fatalf("Explain(%d) = %q, %v", format, got, err)
 		}
-	}
-	if got := Engine.ResultLimit("SELECT * FROM t", 10, ""); got != "SELECT * FROM t LIMIT 10" {
-		t.Fatalf("ResultLimit = %q", got)
 	}
 }
 

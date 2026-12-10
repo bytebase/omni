@@ -40,8 +40,6 @@ const (
 	dumpMaterializedViewsQuery = `SELECT TABLE_NAME FROM information_schema.materialized_views WHERE TABLE_SCHEMA = ? AND IFNULL(REFRESH_TYPE, '') <> 'ROLLUP' ORDER BY TABLE_NAME`
 )
 
-var _ driver.Dumper = (*Driver)(nil)
-
 // dumpObject is one object a dump writes: the statement the server states, and
 // the objects in the same database that statement reads, so the dump can order
 // definitions whose creation depends on another definition.
