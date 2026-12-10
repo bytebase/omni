@@ -21,7 +21,7 @@ type ExecuteOptions struct {
 	// first (pg, Redshift), or through the engine's admin API (Spanner).
 	CreateDatabase bool
 	// MaxRetries is how many times a script that failed on a lock timeout
-	// runs again; 0 never retries.
+	// runs again; 0 never retries. Only pg retries; other engines ignore it.
 	MaxRetries int
 	// Log receives each step. Nil logs nothing.
 	Log ExecuteLogger
