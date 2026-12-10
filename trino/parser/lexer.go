@@ -4,6 +4,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/bytebase/omni/trino/ast"
 )
@@ -563,6 +564,9 @@ func (l *Lexer) scanOperator(ch byte) Token {
 		return l.op(int(ch), start)
 	}
 
+	// An unknown character is one error, whatever its bytes.
+	_, size := utf8.DecodeRuneInString(l.input[start:])
+	l.pos = start + size
 	l.addError(errUnknownChar, start, l.pos)
 	return Token{Kind: tokInvalid, Loc: ast.Loc{Start: start, End: l.pos}}
 }

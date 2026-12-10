@@ -8,7 +8,6 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/spanner/ast"
-	"github.com/bytebase/omni/spanner/parser"
 )
 
 func TestEngineSplitEndsAtTheFollowingSemicolon(t *testing.T) {
@@ -100,10 +99,10 @@ func TestEngineQuerySpansWithoutAGetterReportTheDatabaseNotFound(t *testing.T) {
 	}
 }
 
-func TestEngineQuerySpansReturnTheParserErrorAsIs(t *testing.T) {
+func TestEngineQuerySpansPositionASyntaxError(t *testing.T) {
 	_, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "ds", Catalog: spannerSpanCatalog()}, []analysis.QuerySpanStatement{{Text: "SELECT * FROM", Start: analysis.Position{Line: 5, Column: 1}}})
-	var parseErr *parser.ParseError
-	if !errors.As(err, &parseErr) || err != error(parseErr) {
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) || syntaxErr.Position != (analysis.Position{Line: 5, Column: 14}) {
 		t.Fatalf("err = %#v", err)
 	}
 }

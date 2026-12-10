@@ -88,17 +88,30 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	return result
 }
 
-// ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
-	return ValidateQuery(script)
+	readOnly, returnsData, err := ValidateQuery(script)
+	return readOnly, returnsData, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
+}
+
+// syntaxError converts a parse error in text, which starts at base in the
+// script, into a *analysis.SyntaxError. Any other error is returned as is.
+func syntaxError(text string, err error, base analysis.Position) error {
+	var parseErr *parser.ParseError
+	if !errors.As(err, &parseErr) {
+		return err
+	}
+	return &analysis.SyntaxError{
+		Position:   analysis.PositionAt(text, parseErr.Position).Shift(base),
+		Message:    parseErr.Error(),
+		RawMessage: parseErr.Message,
+	}
 }
 
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement with its written dataset as the
 // database, the default one filling in, and a SET statement as a select. The
-// default schema and IgnoreCaseSensitive are not read. A syntax error is the
-// parser's own.
+// default schema and IgnoreCaseSensitive are not read.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	load := request.Catalog.MetadataLoader()
 	options := ResolveOptions{
@@ -114,7 +127,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	for _, statement := range statements {
 		span, err := ResolveQuerySpan(statement.Text, options)
 		if err != nil {
-			return nil, err
+			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
 		resolved := &analysis.ResolvedSpan{Type: span.Type, SourceColumns: span.SourceColumns, TablesBehindViews: span.TablesBehindViews, Results: span.Results, PredicateColumns: span.PredicateColumns}
 		errors.As(span.NotFoundError, &resolved.NotFoundError)

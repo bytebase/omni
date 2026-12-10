@@ -14,7 +14,8 @@ type Position struct {
 }
 
 // SyntaxError is a statement the engine rejects, positioned in the script the
-// caller passed.
+// caller passed. A capability returns it as is, never wrapped, wherever the
+// engine rejects a statement.
 type SyntaxError struct {
 	Position Position
 	// Message is the error as a user reads it.
@@ -29,9 +30,9 @@ func (e *SyntaxError) Error() string { return e.Message }
 // ParsedStatement is one statement of a parsed script.
 type ParsedStatement struct {
 	Statement
-	// Node is the engine's AST node for the statement. It is nil for an empty
-	// segment, and an engine whose parse tolerates a statement it cannot parse
-	// says so in its Parse documentation.
+	// Node is the engine's AST node for the statement. It is nil only where
+	// the engine's Parse documentation says its parse tolerates a statement
+	// it cannot read.
 	Node any
 }
 
@@ -89,17 +90,21 @@ func (f ExplainFormat) String() string {
 type Splitter interface {
 	// Split returns the script's segments in order, each segment's text
 	// script[Start:End]. A SQL engine splits lexically, so its Split never
-	// fails and its segments tile the script, a segment holding no statement
-	// marked Empty. An engine that finds statements by parsing (MongoDB,
-	// Cosmos DB, Elasticsearch) returns the error its parse fails with, and no
-	// segment for a script holding no statement.
+	// fails, a delimiter in a string, comment or body ends no segment, and its
+	// segments tile the script: each starts where the one before it ends, the
+	// first at 0 and the last ending at len(script). A segment holding no
+	// statement (whitespace, comments, a lone delimiter) is marked Empty. An
+	// engine that finds statements by parsing (MongoDB, Cosmos DB,
+	// Elasticsearch) returns the error its parse fails with, and no segment
+	// for a script holding no statement.
 	Split(script string) ([]Statement, error)
 }
 
 // Parser parses a script into statements.
 type Parser interface {
-	// Parse returns the script's statements, or a *SyntaxError for the first
-	// statement the engine rejects.
+	// Parse returns the script's statements, none of them Empty, so a script
+	// holding no statement returns none. The first statement the engine
+	// rejects returns a *SyntaxError.
 	Parse(script string) ([]ParsedStatement, error)
 }
 
@@ -113,11 +118,16 @@ type StatementClassifier interface {
 
 // StatementRanger finds the statements an editor highlights.
 type StatementRanger interface {
+	// StatementRanges returns the range of each statement in order. A SQL
+	// engine finds them lexically, as its Split does, so a script that does
+	// not parse still has its ranges.
 	StatementRanges(script string) []LSPRange
 }
 
 // Diagnoser reports the problems an editor marks in a script.
 type Diagnoser interface {
+	// Diagnose reports each problem once, where it is in the script, and
+	// none for a script holding no statement.
 	Diagnose(script string) []Diagnostic
 }
 

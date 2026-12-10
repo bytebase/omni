@@ -26,8 +26,24 @@ var (
 	_ analysis.QueryValidator = Engine
 )
 
+// Split returns SplitStatements's segments, whose text leaves out the ";"
+// Oracle rejects. An empty segment holds what lies between them: a ";", the
+// comments before it, or an SQL*Plus command.
 func (engine) Split(script string) ([]analysis.Statement, error) {
-	return SplitStatements(script), nil
+	var statements []analysis.Statement
+	end := 0
+	gap := func(start int) {
+		if start > end {
+			statements = append(statements, analysis.Statement{Text: script[end:start], Empty: true, Start: end, End: start})
+		}
+	}
+	for _, s := range SplitStatements(script) {
+		gap(s.Start)
+		statements = append(statements, s)
+		end = s.End
+	}
+	gap(len(script))
+	return statements, nil
 }
 
 // Parse parses each non-empty segment and returns one statement per node it
@@ -101,14 +117,14 @@ var _ analysis.QuerySpanResolver = Engine
 // database being the schema of unqualified names until an ALTER SESSION SET
 // CURRENT_SCHEMA switches it. The driver sets the default schema, when there is
 // one, before each statement, so a switch then lasts for its own statement
-// alone. A parse error is wrapped without a position.
+// alone.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	opts := ResolveOptions{Instance: request.Instance, DefaultDatabase: request.DefaultDatabase, Catalog: spanCatalog(ctx, request.Catalog)}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	for _, statement := range statements {
 		span, use, err := resolveQuerySpan(statement.Text, opts)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
+			return nil, syntaxError(statement.Text, statement.Start, err)
 		}
 		if span != nil && opts.DefaultDatabase != request.DefaultDatabase {
 			span.Database = opts.DefaultDatabase

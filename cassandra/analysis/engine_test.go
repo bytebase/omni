@@ -16,7 +16,7 @@ import (
 func TestEngineSplitAndParse(t *testing.T) {
 	script := "SELECT * FROM a;\n;\n  SELECT * FROM b;"
 	segments := splitScript(script)
-	if len(segments) != 3 || segments[0].Text != "SELECT * FROM a" || !segments[1].Empty || segments[2].Text != "SELECT * FROM b" {
+	if len(segments) != 6 || segments[0].Text != "SELECT * FROM a" || !segments[1].Empty || segments[4].Text != "SELECT * FROM b" || segments[5].Text != ";" {
 		t.Fatalf("Split = %+v", segments)
 	}
 	for _, s := range segments {
@@ -51,13 +51,13 @@ func TestEngineSyntaxErrorShiftsLineAndColumn(t *testing.T) {
 	}
 }
 
-func TestEngineValidateQueryReturnsTheParsersError(t *testing.T) {
+func TestEngineValidateQueryPositionsASyntaxError(t *testing.T) {
 	if readOnly, returnsData, err := Engine.ValidateQuery("SELECT * FROM t"); err != nil || !readOnly || !returnsData {
 		t.Fatalf("ValidateQuery = %v %v %v", readOnly, returnsData, err)
 	}
 	var syntaxErr *analysis.SyntaxError
-	if _, _, err := Engine.ValidateQuery("SELECT FROM"); err == nil || errors.As(err, &syntaxErr) {
-		t.Fatalf("ValidateQuery(SELECT FROM) err = %v", err)
+	if _, _, err := Engine.ValidateQuery("SELECT * FROM t;\nSELECT FROM"); !errors.As(err, &syntaxErr) || syntaxErr.Position != (analysis.Position{Line: 2, Column: 8}) {
+		t.Fatalf("ValidateQuery err = %v", err)
 	}
 }
 
@@ -113,7 +113,7 @@ func TestEngineQuerySpansPositionASyntaxErrorInItsStatement(t *testing.T) {
 	if !errors.As(err, &syntaxErr) {
 		t.Fatalf("err = %v", err)
 	}
-	if syntaxErr.Position != (analysis.Position{Line: 2, Column: 3}) || !strings.HasPrefix(syntaxErr.Message, "Syntax error at line 2: ") {
+	if syntaxErr.Position != (analysis.Position{Line: 6, Column: 3}) || !strings.HasPrefix(syntaxErr.Message, "Syntax error at line 6: ") {
 		t.Fatalf("err = %+v", syntaxErr)
 	}
 }

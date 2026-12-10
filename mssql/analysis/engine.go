@@ -27,25 +27,26 @@ var (
 	_ analysis.QueryValidator = Engine
 )
 
-// Split returns mssql.Split's segments; a GO separator is an empty segment.
+// Split returns mssql.Split's segments; a GO separator is an empty segment,
+// and so is the whitespace mssql.Split leaves out.
 func (engine) Split(script string) ([]analysis.Statement, error) {
 	return splitScript(script), nil
 }
 
 func splitScript(script string) []analysis.Statement {
-	segments := mssql.Split(script)
-	if len(segments) == 0 {
-		return nil
+	var statements []analysis.Statement
+	end := 0
+	gap := func(start int) {
+		if start > end {
+			statements = append(statements, analysis.Statement{Text: script[end:start], Empty: true, Start: end, End: start})
+		}
 	}
-	statements := make([]analysis.Statement, 0, len(segments))
-	for _, s := range segments {
-		statements = append(statements, analysis.Statement{
-			Text:  script[s.ByteStart:s.ByteEnd],
-			Empty: s.Empty,
-			Start: s.ByteStart,
-			End:   s.ByteEnd,
-		})
+	for _, s := range mssql.Split(script) {
+		gap(s.ByteStart)
+		statements = append(statements, analysis.Statement{Text: script[s.ByteStart:s.ByteEnd], Empty: s.Empty, Start: s.ByteStart, End: s.ByteEnd})
+		end = s.ByteEnd
 	}
+	gap(len(script))
 	return statements
 }
 
@@ -63,7 +64,7 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		}
 		list, err := parser.ParseStatement(segment.Text)
 		if err != nil {
-			return nil, segmentSyntaxError(script, segment, err)
+			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
 		}
 		for _, node := range list.Items {
 			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: node})
@@ -90,7 +91,7 @@ func parseBatches(script string) error {
 		batch := batcher.Batch()
 		if batch.Text != "" {
 			if _, parseErr := mssql.ParseScript(batch.Text); parseErr != nil {
-				return segmentSyntaxError(script, analysis.Statement{Text: batch.Text, Start: batch.Start}, parseErr)
+				return syntaxError(batch.Text, parseErr, analysis.PositionAt(script, batch.Start))
 			}
 		}
 		if err != nil {
@@ -100,12 +101,14 @@ func parseBatches(script string) error {
 	}
 }
 
-func segmentSyntaxError(script string, segment analysis.Statement, err error) error {
+// syntaxError converts a parse error in text, which starts at base in the
+// script, into a *analysis.SyntaxError. Any other error is returned as is.
+func syntaxError(text string, err error, base analysis.Position) error {
 	var parseErr *parser.ParseError
 	if !errors.As(err, &parseErr) {
 		return err
 	}
-	position := analysis.PositionAt(segment.Text, parseErr.Position).Shift(analysis.PositionAt(script, segment.Start))
+	position := analysis.PositionAt(text, parseErr.Position).Shift(base)
 	return &analysis.SyntaxError{
 		Position:   position,
 		Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, parseErr.Message),
@@ -131,11 +134,10 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	})
 }
 
-// ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
 	statements, err := mssql.ParseScript(script)
 	if err != nil {
-		return false, false, err
+		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
 	valid, allQuery := ValidateQuery(statements)
 	return valid, allQuery, nil
@@ -162,7 +164,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	for _, statement := range statements {
 		span, use, err := resolveQuerySpan(statement.Text, opts)
 		if err != nil {
-			return nil, err
+			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
 		var database string
 		if opts.DefaultDatabase != request.DefaultDatabase {

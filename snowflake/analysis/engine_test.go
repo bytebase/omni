@@ -34,7 +34,7 @@ func TestEngineParse(t *testing.T) {
 	if _, ok := parsed[0].Node.(*ast.CreateTableStmt); !ok {
 		t.Fatalf("node = %T", parsed[0].Node)
 	}
-	if parsed, err := Engine.Parse(";; -- c\n"); err != nil || parsed == nil || len(parsed) != 0 {
+	if parsed, err := Engine.Parse(";; -- c\n"); err != nil || parsed != nil {
 		t.Fatalf("Parse of no statement = %#v, %v", parsed, err)
 	}
 	parsed, err = Engine.Parse("-- c\nSELECT 1;;SELECT 2;")
@@ -81,7 +81,7 @@ func TestEngineValidateExplainAndLimit(t *testing.T) {
 	if readOnly, returnsData, err := Engine.ValidateQuery("SET x = 1; SELECT 1"); err != nil || !readOnly || returnsData {
 		t.Fatalf("ValidateQuery = %v %v %v", readOnly, returnsData, err)
 	}
-	if _, _, err := Engine.ValidateQuery("SELEC 1"); err == nil || errors.As(err, new(*analysis.SyntaxError)) {
+	if _, _, err := Engine.ValidateQuery("SELEC 1"); !errors.As(err, new(*analysis.SyntaxError)) {
 		t.Fatalf("ValidateQuery error = %T %v", err, err)
 	}
 	for format, want := range map[analysis.ExplainFormat]string{

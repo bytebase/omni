@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
@@ -63,7 +64,7 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		}
 		statements, err := pg.Parse(segment.Text)
 		if err != nil {
-			return nil, segmentSyntaxError(script, segment, err)
+			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
 		}
 		for _, statement := range statements {
 			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: statement.AST})
@@ -72,12 +73,14 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	return parsed, nil
 }
 
-func segmentSyntaxError(script string, segment analysis.Statement, err error) error {
+// syntaxError converts a parse error in text, which starts at base in the
+// script, into a *analysis.SyntaxError. Any other error is returned as is.
+func syntaxError(text string, err error, base analysis.Position) error {
 	var parseErr *parser.ParseError
 	if !errors.As(err, &parseErr) {
 		return err
 	}
-	position := analysis.PositionAt(segment.Text, parseErr.Position).Shift(analysis.PositionAt(script, segment.Start))
+	position := analysis.PositionAt(text, parseErr.Position).Shift(base)
 	return &analysis.SyntaxError{
 		Position:   position,
 		Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, parseErr.Message),
@@ -93,19 +96,18 @@ func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.Stat
 	return StatementTypes(node)
 }
 
+// StatementRanges returns each statement's range from its first
+// non-whitespace character through its ";". It splits lexically, so a ";" in
+// a string, comment or dollar-quoted body ends nothing, and a script that does
+// not parse still has ranges.
 func (engine) StatementRanges(script string) []analysis.LSPRange {
-	ranges := StatementRanges(script)
-	if ranges == nil {
-		return nil
+	var ranges []analysis.ByteRange
+	for _, s := range splitScript(script) {
+		if !s.Empty {
+			ranges = append(ranges, analysis.ByteRange{Start: s.End - len(strings.TrimLeftFunc(s.Text, unicode.IsSpace)), End: s.End})
+		}
 	}
-	converted := make([]analysis.LSPRange, 0, len(ranges))
-	for _, r := range ranges {
-		converted = append(converted, analysis.LSPRange{
-			Start: analysis.LSPPosition{Line: r.Start.Line, Character: r.Start.Character},
-			End:   analysis.LSPPosition{Line: r.End.Line, Character: r.End.Character},
-		})
-	}
-	return converted
+	return analysis.LSPRanges(script, ranges)
 }
 
 // Diagnose reports the script's first syntax error. An error the parser did
@@ -126,11 +128,10 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	})
 }
 
-// ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
 	statements, err := pg.Parse(script)
 	if err != nil {
-		return false, false, err
+		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
 	nodes := make([]ast.Node, 0, len(statements))
 	for _, statement := range statements {
@@ -159,8 +160,7 @@ var _ analysis.QuerySpanResolver = Engine
 // QuerySpans resolves each statement against the default database's search
 // path, narrowed to the default schema when one is set, and then, when none
 // is, as the script's earlier statements changed it. A column read from a
-// view also names the columns behind it. A syntax error is positioned in its
-// statement's own text.
+// view also names the columns behind it.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	if request.Catalog.GetDatabase == nil {
 		return nil, errors.New("the catalog cannot look databases up")
@@ -189,7 +189,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 			scriptSearchPath = newSearchPathTracker(searchPath)
 			scriptSearchPath.autocommit = true
 		}
-		span, err := querySpan(ctx, request, statement.Text, scriptSearchPath)
+		span, err := querySpan(ctx, request, statement, scriptSearchPath)
 		if err != nil {
 			return nil, err
 		}
@@ -198,7 +198,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	return spans, nil
 }
 
-func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement string, scriptSearchPath *searchPathTracker) (*analysis.ResolvedSpan, error) {
+func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement analysis.QuerySpanStatement, scriptSearchPath *searchPathTracker) (*analysis.ResolvedSpan, error) {
 	e := newQuerySpanExtractor(request.DefaultDatabase, scriptSearchPath.current, Catalog{GetDatabase: func(name string) (Database, error) {
 		database, err := request.Catalog.GetDatabase(ctx, name)
 		if err != nil || database == nil {
@@ -207,26 +207,11 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 		return lookupDatabase{database.Lookup(true)}, nil
 	}})
 	e.scriptSearchPath = scriptSearchPath
-	span, err := e.getQuerySpan(ctx, statement)
+	span, err := e.getQuerySpan(ctx, statement.Text)
 	if err != nil {
-		var syntaxErr *SyntaxError
-		if errors.As(err, &syntaxErr) {
-			err = spanSyntaxError(statement, syntaxErr)
-		}
-		return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement, err)
+		return nil, syntaxError(statement.Text, err, statement.Start)
 	}
 	return e.throughViews(span), nil
-}
-
-// spanSyntaxError positions a span's syntax error one byte before the parser's
-// offset in the statement, or at its start when the parser did not locate it.
-func spanSyntaxError(statement string, err *SyntaxError) *analysis.SyntaxError {
-	position := analysis.Position{Line: 1, Column: 1}
-	var parseErr *parser.ParseError
-	if errors.As(err.Err, &parseErr) && parseErr.Position > 0 {
-		position = analysis.PositionAt(statement, parseErr.Position-1)
-	}
-	return &analysis.SyntaxError{Position: position, Message: err.Error()}
 }
 
 // lookupDatabase is a synced database's Database, through the caller's name
@@ -251,13 +236,16 @@ func (d lookupDatabase) SearchFunctions(searchPath []string, name string) []*met
 var _ analysis.ChangeExtractor = Engine
 
 // ExtractChanges reports what the statements write, resolving unqualified
-// names along the default database's search path, narrowed to the default
-// schema when one is set.
+// names along the default database's search path, or public when it is not
+// synced, narrowed to the default schema when one is set.
 func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analysis.ParsedStatement) (*analysis.Changes, error) {
-	if request.Database == nil {
-		return nil, fmt.Errorf("database metadata for database %q not found (database not synced)", request.DefaultDatabase)
+	var setting string
+	var lookup *analysis.Lookup
+	if request.Database != nil {
+		setting = request.Database.Metadata.GetSearchPath()
+		lookup = request.Database.Lookup(true)
 	}
-	searchPath := analysis.SearchPath(request.Database.Metadata.GetSearchPath())
+	searchPath := analysis.SearchPath(setting)
 	if request.DefaultSchema != "" {
 		searchPath = SearchPathForSelectedSchema(request.DefaultSchema, searchPath)
 	}
@@ -269,12 +257,12 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		}
 		stmts = append(stmts, ChangeStatement{Node: node, Text: statement.Text})
 	}
-	changes := ExtractChangedResources(stmts, request.DefaultDatabase, searchPath, changeLookup{request.Database.Lookup(true)})
+	changes := ExtractChangedResources(stmts, request.DefaultDatabase, searchPath, changeLookup{lookup})
 	return &changes, nil
 }
 
 // changeLookup is a synced database's ChangeMetadata, through the caller's
-// name matching.
+// name matching; a nil lookup finds nothing.
 type changeLookup struct{ lookup *analysis.Lookup }
 
 func (m changeLookup) HasSchema(name string) bool { return m.lookup.Schema(name) != nil }

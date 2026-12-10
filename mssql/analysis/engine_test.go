@@ -266,9 +266,9 @@ func TestEngineValidateQueryAndLimit(t *testing.T) {
 	if valid, allQuery, err := Engine.ValidateQuery("SET NOCOUNT ON; SELECT 1;"); err != nil || !valid || allQuery {
 		t.Fatalf("ValidateQuery = %v %v %v", valid, allQuery, err)
 	}
-	var parseErr *parser.ParseError
-	if _, _, err := Engine.ValidateQuery("SELECT FROM ;"); !errors.As(err, &parseErr) {
-		t.Fatalf("ValidateQuery err = %#v, want the parser's own error", err)
+	var syntaxErr *analysis.SyntaxError
+	if _, _, err := Engine.ValidateQuery("SELECT 1;\nSELECT FROM ;"); !errors.As(err, &syntaxErr) || syntaxErr.Position.Line != 2 {
+		t.Fatalf("ValidateQuery err = %#v, want a syntax error on line 2", err)
 	}
 }
 
@@ -498,10 +498,10 @@ func TestEngineQuerySpansFollowTheServersDatabaseNameCase(t *testing.T) {
 	}
 }
 
-func TestEngineQuerySpansReturnTheParsersError(t *testing.T) {
+func TestEngineQuerySpansPositionASyntaxError(t *testing.T) {
 	_, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: mssqlSpanCatalog()}, []analysis.QuerySpanStatement{{Text: "SELECT * FROM", Start: analysis.Position{Line: 3, Column: 1}}})
-	var parseErr *parser.ParseError
-	if !errors.As(err, &parseErr) || err != error(parseErr) {
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) || syntaxErr.Position.Line != 3 {
 		t.Fatalf("err = %T %v", err, err)
 	}
 }

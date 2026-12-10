@@ -31,12 +31,12 @@ func TestEngineSplit(t *testing.T) {
 	}
 }
 
-func TestEngineParseKeepsEverySegment(t *testing.T) {
+func TestEngineParseDropsSegmentsHoldingNoStatement(t *testing.T) {
 	parsed, err := Engine.Parse("SELECT 1;\n;/*! */;")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(parsed) != 3 || parsed[0].Text != "SELECT 1;" || !parsed[1].Empty || parsed[1].Node != nil || parsed[2].Text != "/*! */;" || !parsed[2].Empty || parsed[2].Node != nil {
+	if len(parsed) != 1 || parsed[0].Text != "SELECT 1;" {
 		t.Fatalf("Parse = %+v", parsed)
 	}
 	if _, ok := parsed[0].Node.(*ast.SelectStmt); !ok {
@@ -173,12 +173,11 @@ func TestEngineQuerySpansResolveInTheDefaultDatabase(t *testing.T) {
 	}
 }
 
-func TestEngineQuerySpansWrapTheParseError(t *testing.T) {
+func TestEngineQuerySpansPositionASyntaxError(t *testing.T) {
 	text := "SELECT * FORM t"
 	_, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: tidbSpanCatalog()}, []analysis.QuerySpanStatement{{Text: text, Start: analysis.Position{Line: 3, Column: 5}}})
-	var parseErr *parser.ParseError
 	var syntaxErr *analysis.SyntaxError
-	if !errors.As(err, &parseErr) || errors.As(err, &syntaxErr) || !strings.HasPrefix(err.Error(), "failed to get query span from statement: "+text+": ") {
+	if !errors.As(err, &syntaxErr) || err != error(syntaxErr) || syntaxErr.Position != (analysis.Position{Line: 3, Column: 14}) {
 		t.Fatalf("err = %v", err)
 	}
 }

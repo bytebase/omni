@@ -26,13 +26,13 @@ func TestEngineSplit(t *testing.T) {
 	}
 }
 
-func TestEngineParseKeepsEmptySegmentsAndDropsOneHoldingNoStatement(t *testing.T) {
+func TestEngineParseDropsSegmentsHoldingNoStatement(t *testing.T) {
 	// The lexer stops at a NUL byte, so the last segment holds no statement.
 	parsed, err := Engine.Parse("SELECT 1; ;\nSELECT 2; \x00")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(parsed) != 3 || parsed[1].Text != " ;" || !parsed[1].Empty || parsed[1].Node != nil || parsed[2].Text != "\nSELECT 2;" {
+	if len(parsed) != 2 || parsed[1].Text != "\nSELECT 2;" {
 		t.Fatalf("Parse = %+v", parsed)
 	}
 	if _, ok := parsed[0].Node.(*ast.SelectStmt); !ok {
@@ -254,7 +254,7 @@ func TestEngineQuerySpansPositionASyntaxErrorInTheScript(t *testing.T) {
 	if !errors.As(err, &syntaxErr) {
 		t.Fatalf("err = %v", err)
 	}
-	if syntaxErr.Position != (analysis.Position{Line: 5, Column: 24}) || syntaxErr.Message != "Syntax error at line 5: syntax error at end of input" || err.Error() != "failed to get query span from statement: "+text+": "+syntaxErr.Message {
+	if syntaxErr.Position != (analysis.Position{Line: 5, Column: 24}) || syntaxErr.Message != "Syntax error at line 5: syntax error at end of input" || err != error(syntaxErr) {
 		t.Fatalf("err = %v at %+v", err, syntaxErr.Position)
 	}
 }

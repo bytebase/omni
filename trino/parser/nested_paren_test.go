@@ -135,14 +135,12 @@ func TestInPlaceBodyErrors(t *testing.T) {
 	}{
 		{"SELECT EXISTS (SELECT (SELECT 1 FROM t WHERE a IN (SELECT \u0085))), (SELECT ! 1)", []ParseError{
 			{Position: 57, End: 57, Message: "expected expression, found end of input"},
-			{Position: 58, End: 59, Message: "unrecognized character"},
-			{Position: 59, End: 60, Message: "unrecognized character"},
+			{Position: 58, End: 60, Message: "unrecognized character"},
 			{Position: 73, End: 74, Message: "expected expression, found INVALID"},
 			{Position: 73, End: 74, Message: "unrecognized character"},
 		}},
 		{"SELECT (SELECT (SELECT 1  )), (SELECT # 1)", []ParseError{
-			{Position: 25, End: 26, Message: "unrecognized character"},
-			{Position: 26, End: 27, Message: "unrecognized character"},
+			{Position: 25, End: 27, Message: "unrecognized character"},
 			{Position: 39, End: 40, Message: "expected expression, found INVALID"},
 			{Position: 39, End: 40, Message: "unrecognized character"},
 		}},
@@ -167,18 +165,15 @@ func TestInPlaceBodyErrors(t *testing.T) {
 		}},
 		{"PREPARE p FROM  PREPARE q FROM SELECT 1 1", []ParseError{
 			{Position: 41, End: 42, Message: strings.Repeat(prepareInvalid, 2) + "syntax error at or near 1"},
-			{Position: 15, End: 16, Message: "unrecognized character"},
-			{Position: 16, End: 17, Message: "unrecognized character"},
+			{Position: 15, End: 17, Message: "unrecognized character"},
 		}},
 		{"PREPARE p FROM SELECT 'ab  ", []ParseError{
 			{Position: 22, End: 25, Message: prepareInvalid + "expected expression, found INVALID"},
 			{Position: 22, End: 28, Message: "unterminated string literal"},
 		}},
 		{"PREPARE p FROM  /* c */ ", []ParseError{
-			{Position: 15, End: 16, Message: "unrecognized character"},
-			{Position: 16, End: 17, Message: "unrecognized character"},
-			{Position: 24, End: 25, Message: "unrecognized character"},
-			{Position: 25, End: 26, Message: "unrecognized character"},
+			{Position: 15, End: 17, Message: "unrecognized character"},
+			{Position: 24, End: 26, Message: "unrecognized character"},
 		}},
 	} {
 		_, err := Parse(tc.sql)

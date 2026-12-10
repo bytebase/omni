@@ -3,7 +3,6 @@ package analysis
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
@@ -11,7 +10,7 @@ import (
 	"github.com/bytebase/omni/trino/parser"
 )
 
-func TestEngineSplitAndParseKeepEmptySegments(t *testing.T) {
+func TestEngineSplitKeepsAndParseDropsEmptySegments(t *testing.T) {
 	script := "SELECT 1;\n;\nSELECT 2"
 	segments := splitScript(script)
 	if len(segments) != 3 || segments[0].Text != "SELECT 1;" || !segments[1].Empty || segments[2].Text != "\nSELECT 2" {
@@ -21,13 +20,13 @@ func TestEngineSplitAndParseKeepEmptySegments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(parsed) != 3 || parsed[1].Node != nil || !parsed[1].Empty {
+	if len(parsed) != 2 {
 		t.Fatalf("Parse = %+v", parsed)
 	}
-	if _, ok := parsed[2].Node.(*parser.QueryStmt); !ok {
-		t.Fatalf("node = %T", parsed[2].Node)
+	if _, ok := parsed[1].Node.(*parser.QueryStmt); !ok {
+		t.Fatalf("node = %T", parsed[1].Node)
 	}
-	if parsed, err := Engine.Parse(""); err != nil || parsed == nil || len(parsed) != 0 {
+	if parsed, err := Engine.Parse(""); err != nil || parsed != nil {
 		t.Fatalf("Parse of no statement = %#v, %v", parsed, err)
 	}
 }
@@ -134,12 +133,11 @@ func TestEngineQuerySpansReportAMissingTableOnTheSpan(t *testing.T) {
 	}
 }
 
-func TestEngineQuerySpansKeepTheParserErrorOfAStatement(t *testing.T) {
+func TestEngineQuerySpansPositionASyntaxError(t *testing.T) {
 	text := "SELECT *\nFROM"
 	_, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "cat", Catalog: trinoSpanCatalog()}, []analysis.QuerySpanStatement{{Text: text, Start: analysis.Position{Line: 5, Column: 1}}})
-	var parseErr *parser.ParseError
 	var syntaxErr *analysis.SyntaxError
-	if !errors.As(err, &parseErr) || errors.As(err, &syntaxErr) || !strings.HasPrefix(err.Error(), "failed to get query span from statement: "+text+": ") {
+	if !errors.As(err, &syntaxErr) || err != error(syntaxErr) || syntaxErr.Position.Line != 6 {
 		t.Fatalf("err = %v", err)
 	}
 }
