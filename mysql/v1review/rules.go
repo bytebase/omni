@@ -115,6 +115,6 @@ func mysqlPriorBackup(e *v1review.Engine[ast.Node]) v1review.Rule[ast.Node] {
 			}
 			return findings, nil
 		},
-		MixedLine: func(stmt v1review.Statement[ast.Node]) int { return stmt.BaseLine },
+		MixedLine: func(stmt v1review.Statement[ast.Node]) int { return stmt.BaseLine() },
 	})
 }

@@ -23,11 +23,17 @@ type Statement[N any] struct {
 	// Text is the statement's text as the splitter cut it, leading
 	// whitespace and comments included.
 	Text string
-	// BaseLine is the 0-based line of the script on which Text begins.
-	BaseLine int
 	// Start is where the splitter places the statement, nil when it places
 	// it nowhere.
 	Start *Position
+}
+
+// BaseLine is the 0-based line of the script on which Text begins.
+func (s Statement[N]) BaseLine() int {
+	if s.Start == nil {
+		return 0
+	}
+	return int(s.Start.Line) - 1
 }
 
 // Position is a place in the reviewed script: a 1-based line, and a column

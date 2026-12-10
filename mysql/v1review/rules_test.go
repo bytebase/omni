@@ -102,7 +102,7 @@ func TestEngineRules(t *testing.T) {
 	nodes := []ast.Node(list.Items)
 	in := &v1review.Input[ast.Node]{Nodes: nodes, Request: v1review.Request{Type: "STATEMENT_SELECT_NO_SELECT_ALL", Payload: v1review.Payload{}, CurrentDatabase: "db"}}
 	for _, node := range nodes {
-		in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql, BaseLine: 2, Start: &v1review.Position{Line: 3, Column: 1}})
+		in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql, Start: &v1review.Position{Line: 3, Column: 1}})
 	}
 	got, err := Engine.Rules()["STATEMENT_SELECT_NO_SELECT_ALL"](in)
 	if err != nil {

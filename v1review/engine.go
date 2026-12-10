@@ -115,11 +115,11 @@ func (e *Engine[N]) pos(posFn []PosFunc[N]) PosFunc[N] {
 }
 
 func (e *Engine[N]) absLine(stmt Statement[N], byteOffset int) int {
-	return stmt.BaseLine + int(e.byteOffsetLine(stmt.Text, byteOffset))
+	return stmt.BaseLine() + int(e.byteOffsetLine(stmt.Text, byteOffset))
 }
 
 func (*Engine[N]) stmtPos(stmt Statement[N], line int32) *Position {
-	return LinePosition(stmt.BaseLine + int(line))
+	return LinePosition(stmt.BaseLine() + int(line))
 }
 
 // FirstTokenLine returns the script line of the statement's first
@@ -255,7 +255,7 @@ func (e *Engine[N]) posBaseLineTwice(stmt Statement[N], f Finding) *Position {
 		return LinePosition(e.absLine(stmt, f.Start))
 	}
 	p := e.stmtPos(stmt, e.FindingLine(stmt.Text, f))
-	p.Line += int32(stmt.BaseLine)
+	p.Line += int32(stmt.BaseLine())
 	return p
 }
 

@@ -178,7 +178,7 @@ func (c Corpus[N]) ReviewLive(rule Rule, script string, live *v1review.Live) []*
 			continue
 		}
 		start := positions.At(p.Start)
-		in.Statements = append(in.Statements, v1review.Statement[N]{Node: node, Text: text, BaseLine: start.Line - 1, Start: &v1review.Position{Line: int32(start.Line), Column: int32(start.Column)}})
+		in.Statements = append(in.Statements, v1review.Statement[N]{Node: node, Text: text, Start: &v1review.Position{Line: int32(start.Line), Column: int32(start.Column)}})
 		in.Nodes = append(in.Nodes, node)
 	}
 	if len(walked) == 0 {

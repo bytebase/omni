@@ -48,7 +48,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 		"SYSTEM_CHARSET_ALLOWLIST": e.StringArrayStmt(SystemCharsetAllowlist, "", code.DisabledCharset, "",
 			e.FmtName("\"\" used disabled encoding '%s'"),
 			func(stmt v1review.Statement[ast.Node], _ v1review.Finding) *v1review.Position {
-				return &v1review.Position{Line: int32(stmt.BaseLine)}
+				return &v1review.Position{Line: int32(stmt.BaseLine())}
 			}),
 		"SYSTEM_COLLATION_ALLOWLIST": e.StringArrayStmt(SystemCollationAllowlist, "", code.DisabledCollation, "", func(stmt v1review.Statement[ast.Node], f v1review.Finding) string {
 			return fmt.Sprintf("Use disabled collation \"%s\", related statement \"%s\"", f.Name, strings.TrimSpace(stmt.Text))
@@ -265,7 +265,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 			func(in *v1review.Input[ast.Node]) []v1review.Finding {
 				startLines := make([]int, len(in.Statements))
 				for i, stmt := range in.Statements {
-					startLines[i] = stmt.BaseLine + int(e.ContentStartLine(stmt.Text))
+					startLines[i] = stmt.BaseLine() + int(e.ContentStartLine(stmt.Text))
 				}
 				return TableRequirePK(in.Nodes, startLines, in.Original, in.Final)
 			},
@@ -277,7 +277,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 				line := 0
 				if f.Statement >= 0 {
 					stmt := stmts[f.Statement]
-					line = stmt.BaseLine + int(e.ContentStartLine(stmt.Text))
+					line = stmt.BaseLine() + int(e.ContentStartLine(stmt.Text))
 					if text := v1review.TrimmedText(stmt.Text); text != "" {
 						content = fmt.Sprintf("%s, related statement: %q", content, text)
 					}
