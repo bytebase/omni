@@ -40,7 +40,7 @@ const (
 	tokHINT       // /*+ hint text */
 	tokDIRECTIVE  // $IF, $THEN, $ELSIF, $ELSE, $END, or $ERROR; never returned by NextToken
 	tokINQUIRY    // $$name inquiry directive, a literal the compiler substitutes
-	tokILLEGAL    // a token no production takes: a quoted identifier holding a "
+	tokILLEGAL    // a token no production takes: a quoted identifier holding a ", or a NUL byte
 )
 
 // Token represents a lexical token.
@@ -1104,8 +1104,12 @@ func (l *Lexer) lexInitial() Token {
 		}
 	}
 
-	// Self-delimiting single characters
+	// Self-delimiting single characters. NUL (0x00) must not use Type 0 (tokEOF),
+	// or Split and Parse would stop at the NUL byte and drop what follows.
 	l.pos++
+	if ch == 0 {
+		return Token{Type: tokILLEGAL, Str: string(ch), Loc: l.start}
+	}
 	return Token{Type: int(ch), Str: string(ch), Loc: l.start}
 }
 
