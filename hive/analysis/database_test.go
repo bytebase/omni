@@ -11,17 +11,17 @@ func TestCreateDatabase(t *testing.T) {
 		request analysis.CreateDatabaseRequest
 		want    string
 	}{
-		{analysis.CreateDatabaseRequest{Name: "db"}, "CREATE DATABASE db;"},
-		{analysis.CreateDatabaseRequest{Name: "my db", CharacterSet: "x"}, "CREATE DATABASE my db;"},
+		{analysis.CreateDatabaseRequest{Name: "db", CharacterSet: "x", Collation: "y"}, "CREATE DATABASE db;"},
+		{analysis.CreateDatabaseRequest{Name: "my db", CharacterSet: "x", Collation: "y"}, "CREATE DATABASE my db;"},
 	}
 	for _, tt := range tests {
-		if _, got := Engine.CreateDatabase(tt.request); got != tt.want {
-			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.want)
+		if _, got, err := Engine.CreateDatabase(tt.request); err != nil || got != tt.want {
+			t.Errorf("CreateDatabase(%+v) = %q, %v, want %q", tt.request, got, err, tt.want)
 		}
 	}
 }
 
-func TestCheckCreateDatabase(t *testing.T) {
+func TestCreateDatabaseRefuses(t *testing.T) {
 	tests := []struct {
 		request analysis.CreateDatabaseRequest
 		wantErr string
@@ -32,13 +32,13 @@ func TestCheckCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{}, "character set missing for HIVE"},
 	}
 	for _, tt := range tests {
-		err := Engine.CheckCreateDatabase(tt.request)
+		_, _, err := Engine.CreateDatabase(tt.request)
 		got := ""
 		if err != nil {
 			got = err.Error()
 		}
 		if got != tt.wantErr {
-			t.Errorf("CheckCreateDatabase(%+v) = %q, want %q", tt.request, got, tt.wantErr)
+			t.Errorf("CreateDatabase(%+v) err = %q, want %q", tt.request, got, tt.wantErr)
 		}
 	}
 }

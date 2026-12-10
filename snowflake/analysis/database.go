@@ -9,14 +9,12 @@ import (
 
 var _ analysis.DatabaseCreator = Engine
 
-// CheckCreateDatabase rejects a character set and a collation.
-func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error {
-	return analysis.RejectCharacterSetAndCollation("Snowflake", request)
-}
-
 // CreateDatabase names the database unquoted, so Snowflake stores the name
-// upper-cased.
-func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string) {
+// upper-cased. It rejects a character set and a collation.
+func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string, err error) {
+	if err = analysis.RejectCharacterSetAndCollation("Snowflake", request); err != nil {
+		return "", "", err
+	}
 	database = strings.ToUpper(request.Name)
-	return database, fmt.Sprintf("CREATE DATABASE %s;", database)
+	return database, fmt.Sprintf("CREATE DATABASE %s;", database), nil
 }

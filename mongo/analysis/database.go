@@ -18,18 +18,13 @@ func (engine) Execution() analysis.Execution {
 	return analysis.Execution{CreateDatabaseInDatabase: true}
 }
 
-// CheckCreateDatabase requires the collection CreateDatabase creates, and
-// accepts any character set, collation and owner.
-func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error {
+// CreateDatabase creates request.Collection, which it requires: MongoDB has no
+// CREATE DATABASE, and creating a database's first collection creates the
+// database.
+func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string, err error) {
 	if request.Collection == "" {
-		return errors.New("collection name is required for MongoDB")
+		return "", "", errors.New("collection name is required for MongoDB")
 	}
-	return nil
-}
-
-// CreateDatabase creates request.Collection: MongoDB has no CREATE
-// DATABASE, and creating a database's first collection creates the database.
-func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string) {
 	name := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`).Replace(request.Collection)
-	return request.Name, fmt.Sprintf(`db.createCollection("%s");`, name)
+	return request.Name, fmt.Sprintf(`db.createCollection("%s");`, name), nil
 }

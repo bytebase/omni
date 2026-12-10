@@ -8,12 +8,11 @@ import (
 
 var _ analysis.DatabaseCreator = Engine
 
-// CheckCreateDatabase rejects a character set and a collation.
-func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error {
-	return analysis.RejectCharacterSetAndCollation("Spanner", request)
-}
-
-// CreateDatabase names the database unquoted.
-func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string) {
-	return request.Name, fmt.Sprintf("CREATE DATABASE %s;", request.Name)
+// CreateDatabase names the database unquoted. It rejects a character set and a
+// collation.
+func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) (database, script string, err error) {
+	if err = analysis.RejectCharacterSetAndCollation("Spanner", request); err != nil {
+		return "", "", err
+	}
+	return request.Name, fmt.Sprintf("CREATE DATABASE %s;", request.Name), nil
 }
