@@ -25,28 +25,6 @@ func TestCode(t *testing.T) {
 	}
 }
 
-func TestCodeBlock(t *testing.T) {
-	tests := []struct{ in, want string }{
-		{"SELECT 1;\n       ^", "```\nSELECT 1;\n       ^\n```"},
-		{"x\n", "```\nx\n```"},
-		{"a ``` b", "````\na ``` b\n````"},
-	}
-	for _, tt := range tests {
-		if got := CodeBlock(tt.in); got != tt.want {
-			t.Errorf("CodeBlock(%q) = %q, want %q", tt.in, got, tt.want)
-		}
-	}
-}
-
-func TestEscape(t *testing.T) {
-	if got, want := Escape("a*b_c [d] <e> `f` ~g~ h|i \\"), `a\*b\_c \[d\] \<e\> \`+"`"+`f\`+"`"+` \~g\~ h\|i \\`; got != want {
-		t.Errorf("Escape = %q, want %q", got, want)
-	}
-	if got := Escape("zero-length name (1.5)."); got != "zero-length name (1.5)." {
-		t.Errorf("Escape changed prose with no inline Markdown: %q", got)
-	}
-}
-
 func TestNamesAndJoin(t *testing.T) {
 	tests := []struct {
 		in   []string

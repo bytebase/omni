@@ -34,28 +34,6 @@ func Code(s string) string {
 	return fence + s + fence
 }
 
-// CodeBlock returns s as a fenced Markdown code block, s kept verbatim.
-func CodeBlock(s string) string {
-	fence := strings.Repeat("`", max(3, longestRun(s, '`')+1))
-	return fence + "\n" + strings.TrimSuffix(s, "\n") + "\n" + fence
-}
-
-// Escape returns s with the characters that start inline Markdown
-// backslash-escaped, for prose such as a parser's message, used inside a
-// sentence. It does not keep a dotted name from being linked, and it does
-// not escape what only means something at the start of a line; SQL text
-// belongs in Code.
-func Escape(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		if strings.ContainsRune("\\`*_[]<>~|", r) {
-			b.WriteByte('\\')
-		}
-		b.WriteRune(r)
-	}
-	return b.String()
-}
-
 // longestRun is the length of the longest run of c in s.
 func longestRun(s string, c byte) int {
 	longest, run := 0, 0

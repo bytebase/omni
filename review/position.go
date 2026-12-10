@@ -5,15 +5,7 @@ import (
 	"unicode/utf8"
 )
 
-// Position converts a byte offset in sql into a 1-based line and a 1-based
-// column counted in code points, the units of Bytebase's Position. It is
-// Index(sql).Position(offset); a caller converting many offsets of one
-// text builds the Index once.
-func Position(sql string, offset int) (line, column int) {
-	return Index(sql).Position(offset)
-}
-
-// checkpointBytes bounds how many bytes a Position call decodes: the
+// checkpointBytes bounds how many bytes a Text.Position call decodes: the
 // index records the rune count at a rune boundary at least this often.
 const checkpointBytes = 512
 

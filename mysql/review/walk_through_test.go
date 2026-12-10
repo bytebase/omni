@@ -47,7 +47,7 @@ func walkFindings(t *testing.T, sql string, targets ...review.Target) []review.F
 	return reviewFindings(t, Review, sql, targets...)
 }
 
-func reviewFindings(t *testing.T, rev review.ReviewFunc, sql string, targets ...review.Target) []review.Finding {
+func reviewFindings(t *testing.T, rev reviewFunc, sql string, targets ...review.Target) []review.Finding {
 	t.Helper()
 	result, err := rev(context.Background(), sql, review.Options{Rules: []review.Rule{review.WalkThrough}}, targets)
 	if err != nil {
@@ -72,7 +72,7 @@ func noFinding(t *testing.T, sql string, target review.Target) {
 	noFindingOf(t, Review, sql, target)
 }
 
-func oneFindingOf(t *testing.T, rev review.ReviewFunc, sql string, statement int, message string, target review.Target) {
+func oneFindingOf(t *testing.T, rev reviewFunc, sql string, statement int, message string, target review.Target) {
 	t.Helper()
 	got := reviewFindings(t, rev, sql, target)
 	if len(got) != 1 || got[0].Statement != statement || got[0].Message != message {
@@ -80,7 +80,7 @@ func oneFindingOf(t *testing.T, rev review.ReviewFunc, sql string, statement int
 	}
 }
 
-func noFindingOf(t *testing.T, rev review.ReviewFunc, sql string, target review.Target) {
+func noFindingOf(t *testing.T, rev reviewFunc, sql string, target review.Target) {
 	t.Helper()
 	if got := reviewFindings(t, rev, sql, target); len(got) != 0 {
 		t.Errorf("%s\nfindings = %+v, want none", sql, got)
