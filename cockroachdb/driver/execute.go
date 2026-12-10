@@ -16,13 +16,6 @@ import (
 	"github.com/bytebase/omni/driver"
 )
 
-// noRetryError marks a failure after the main transaction committed, where
-// rerunning the script would replay changes that are already durable.
-type noRetryError struct{ err error }
-
-func (e *noRetryError) Error() string { return e.err.Error() }
-func (e *noRetryError) Unwrap() error { return e.err }
-
 // Execute runs script under opts.Transaction, reporting each step to opts.Log
 // when non-nil and returning the total affected rows.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
@@ -85,31 +78,10 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 		}
 	}
 
-	run := func() (int64, error) {
-		if opts.Transaction == driver.AutoCommit {
-			return d.executeInAutoCommitMode(ctx, owner, script, orderedCommands, opts.Log, isPlsql)
-		}
-		return d.executeInTransactionMode(ctx, owner, script, txCommands, nonTransactionAndSetRoleStmts, opts.Isolation, opts.Log, isPlsql)
+	if opts.Transaction == driver.AutoCommit {
+		return d.executeInAutoCommitMode(ctx, owner, script, orderedCommands, opts.Log, isPlsql)
 	}
-	affected, err := run()
-	var noRetry *noRetryError
-	if opts.Transaction == driver.AutoCommit || errors.As(err, &noRetry) || !isLockTimeoutError(err) {
-		return affected, err
-	}
-	for i := 0; i < opts.MaxRetries; i++ {
-		if opts.Log != nil {
-			opts.Log.Retry(err, i+1, opts.MaxRetries)
-		}
-		affected, err = run()
-		if err == nil || errors.As(err, &noRetry) || !isLockTimeoutError(err) {
-			break
-		}
-	}
-	return affected, err
-}
-
-func isLockTimeoutError(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "canceling statement due to lock timeout")
+	return d.executeInTransactionMode(ctx, owner, script, txCommands, nonTransactionAndSetRoleStmts, opts.Isolation, opts.Log, isPlsql)
 }
 
 func (d *Driver) executeInTransactionMode(
@@ -231,7 +203,7 @@ func (d *Driver) executeInTransactionMode(
 		_, err := conn.ExecContext(ctx, fmt.Sprintf("SET SESSION ROLE %s", quoteLiteral(owner))) // NOSONAR(go:S2077) owner is from pg_roles system catalog, not user input
 		return err
 	}); err != nil {
-		return 0, &noRetryError{err: fmt.Errorf("failed to set role to database owner %q: %w", owner, err)}
+		return 0, fmt.Errorf("failed to set role to database owner %q: %w", owner, err)
 	}
 	// Run non-transaction statements at the end.
 	for _, stmt := range nonTransactionAndSetRoleStmts {
@@ -241,7 +213,7 @@ func (d *Driver) executeInTransactionMode(
 			return err
 		}); err != nil {
 			logCommandResponse(log, 0, []int64{0}, err)
-			return 0, &noRetryError{err: err}
+			return 0, err
 		}
 		logCommandResponse(log, 0, []int64{0}, nil)
 	}
