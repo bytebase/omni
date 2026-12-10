@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oceanbase/parser"
@@ -207,10 +209,10 @@ func walkThroughOceanBase(t *testing.T, script string) analysis.WalkThroughResul
 }
 
 func TestEngineWalkThroughFindings(t *testing.T) {
-	warning := func(code analysis.WalkThroughCode, content string, statement int, start analysis.Position) *analysis.WalkThroughFinding {
+	warning := func(code code.Code, content string, statement int, start analysis.Position) *analysis.WalkThroughFinding {
 		return &analysis.WalkThroughFinding{Code: code, Title: content, Content: content, Statement: statement, Start: start}
 	}
-	failure := func(code analysis.WalkThroughCode, content string, line int) *analysis.WalkThroughFinding {
+	failure := func(code code.Code, content string, line int) *analysis.WalkThroughFinding {
 		return &analysis.WalkThroughFinding{Code: code, Error: true, Title: content, Content: content, Statement: -1, Start: analysis.Position{Line: line}}
 	}
 	tests := []struct {
@@ -218,10 +220,10 @@ func TestEngineWalkThroughFindings(t *testing.T) {
 		script string
 		want   *analysis.WalkThroughFinding
 	}{
-		{"another database", "CREATE DATABASE other;\nDROP TABLE missing;", warning(analysis.WalkThroughNotCurrentDatabase, "Database `other` is not the current database `test`", 0, analysis.Position{})},
-		{"the current database dropped", "DROP DATABASE test;", warning(analysis.WalkThroughDatabaseIsDeleted, "Database `test` is deleted", 0, analysis.Position{})},
-		{"create table as by its segment", "CREATE TABLE t2 (a INT);\nCREATE TABLE t3 AS SELECT 1;", warning(analysis.WalkThroughCreateTableAs, `CREATE TABLE AS statement is used in "CREATE TABLE t3 AS SELECT 1;"`, -1, analysis.Position{Line: 1, Column: 25})},
-		{"a catalog error by its line", "CREATE TABLE t2 (a INT);\nALTER TABLE t1 ADD COLUMN a INT;", failure(analysis.WalkThroughColumnExists, "Column `a` already exists", 2)},
+		{"another database", "CREATE DATABASE other;\nDROP TABLE missing;", warning(code.NotCurrentDatabase, "Database `other` is not the current database `test`", 0, analysis.Position{})},
+		{"the current database dropped", "DROP DATABASE test;", warning(code.DatabaseIsDeleted, "Database `test` is deleted", 0, analysis.Position{})},
+		{"create table as by its segment", "CREATE TABLE t2 (a INT);\nCREATE TABLE t3 AS SELECT 1;", warning(code.StatementCreateTableAs, `CREATE TABLE AS statement is used in "CREATE TABLE t3 AS SELECT 1;"`, -1, analysis.Position{Line: 1, Column: 25})},
+		{"a catalog error by its line", "CREATE TABLE t2 (a INT);\nALTER TABLE t1 ADD COLUMN a INT;", failure(code.ColumnExists, "Column `a` already exists", 2)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -315,25 +317,25 @@ func TestWalkThroughWithAFakeCatalog(t *testing.T) {
 	// CREATE TABLE IF NOT EXISTS ... AS.
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts}, "CREATE TABLE t (id INT); CREATE TABLE IF NOT EXISTS t AS SELECT 1;")
-	if got.Finding == nil || got.Finding.Code != analysis.WalkThroughCreateTableAs {
+	if got.Finding == nil || got.Finding.Code != code.StatementCreateTableAs {
 		t.Fatalf("created then CTAS = %+v", got.Finding)
 	}
 
 	// A failure of the whole script sorts after a precheck.
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts, runErr: errors.New("boom")}, "CREATE TABLE IF NOT EXISTS t AS SELECT 1;")
-	if got.Finding == nil || got.Finding.Code != analysis.WalkThroughCreateTableAs {
+	if got.Finding == nil || got.Finding.Code != code.StatementCreateTableAs {
 		t.Fatalf("precheck and script failure = %+v", got.Finding)
 	}
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts, runErr: errors.New("boom")}, "SELECT 1;")
-	if want := (&analysis.WalkThroughFinding{Code: analysis.WalkThroughDDLSimulationFailed, Error: true, Title: "boom", Content: "boom", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
+	if want := (&analysis.WalkThroughFinding{Code: code.DDLSimulationFailed, Error: true, Title: "boom", Content: "boom", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
 		t.Fatalf("script failure = %+v, want %+v", got.Finding, want)
 	}
 
 	scripts = nil
 	got = run(fakeSimulationCatalog{scripts: &scripts, loadErr: errors.New("bad schema")}, "SELECT 1;")
-	if want := (&analysis.WalkThroughFinding{Code: analysis.WalkThroughDDLSimulationFailed, Error: true, Title: "Failed to load schema", Content: "bad schema", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
+	if want := (&analysis.WalkThroughFinding{Code: code.DDLSimulationFailed, Error: true, Title: "Failed to load schema", Content: "bad schema", Statement: -1}); !reflect.DeepEqual(got.Finding, want) {
 		t.Fatalf("load failure = %+v, want %+v", got.Finding, want)
 	}
 }

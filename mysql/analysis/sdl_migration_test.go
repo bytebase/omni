@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mysql/catalog"
@@ -36,9 +38,9 @@ func mysqlSDLFindings(t *testing.T, request analysis.SDLMigrationRequest) (drops
 			t.Fatalf("unexpected error finding %+v", finding)
 		}
 		switch finding.Code {
-		case analysis.SDLDropOperation:
+		case code.SDLDropOperation:
 			drops = append(drops, finding.Content)
-		case analysis.SDLReplaceOperation:
+		case code.SDLReplaceOperation:
 			replaces = append(replaces, finding.Content)
 		default:
 			t.Fatalf("unexpected finding %+v", finding)
@@ -148,7 +150,7 @@ func TestMySQLSDLRefusesServersBelow80(t *testing.T) {
 			t.Fatalf("migration, version %q: err = %v", version, err)
 		}
 		findings, err := Engine.SDLChanges(context.Background(), request)
-		if err != nil || len(findings) != 1 || findings[0].Code != analysis.SDLUnsupportedVersion || !findings[0].Error {
+		if err != nil || len(findings) != 1 || findings[0].Code != code.Unsupported || !findings[0].Error {
 			t.Fatalf("changes, version %q: %+v, %v", version, findings, err)
 		}
 	}

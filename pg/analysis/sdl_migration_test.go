@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"github.com/bytebase/omni/analysis"
 )
 
@@ -52,9 +54,9 @@ CREATE FUNCTION public.audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN R
 	var drops, replaces []string
 	for _, finding := range findings {
 		switch finding.Code {
-		case analysis.SDLDropOperation:
+		case code.SDLDropOperation:
 			drops = append(drops, finding.Content)
-		case analysis.SDLReplaceOperation:
+		case code.SDLReplaceOperation:
 			replaces = append(replaces, finding.Content)
 		default:
 			t.Fatalf("unexpected finding %+v", finding)
@@ -102,9 +104,9 @@ ALTER TABLE public.t ENABLE ROW LEVEL SECURITY;
 	var drops, replaces []string
 	for _, finding := range findings {
 		switch finding.Code {
-		case analysis.SDLDropOperation:
+		case code.SDLDropOperation:
 			drops = append(drops, finding.Content)
-		case analysis.SDLReplaceOperation:
+		case code.SDLReplaceOperation:
 			replaces = append(replaces, finding.Content)
 		default:
 			t.Fatalf("unexpected finding %+v", finding)

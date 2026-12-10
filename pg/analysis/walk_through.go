@@ -3,6 +3,8 @@ package analysis
 import (
 	"context"
 
+	"github.com/bytebase/omni/v1review/code"
+
 	"google.golang.org/protobuf/proto"
 
 	"github.com/bytebase/omni/analysis"
@@ -29,12 +31,12 @@ func (engine) WalkThrough(ctx context.Context, request analysis.WalkThroughReque
 		before.SetSearchPath(searchPath)
 	}
 	if _, err := before.LoadMetadata(ctx, original, catalog.LoadMetadataOptions{Full: true}); err != nil {
-		return walkThroughFailure(analysis.WalkThroughDDLSimulationFailed, "Failed to load schema", err, 0)
+		return walkThroughFailure(code.DDLSimulationFailed, "Failed to load schema", err, 0)
 	}
 	after := before.Clone()
 	results, err := after.Exec(request.Script, &catalog.ExecOptions{ContinueOnError: true})
 	if err != nil {
-		return walkThroughFailure(analysis.WalkThroughDDLSimulationFailed, "DDL simulation failed", err, 0)
+		return walkThroughFailure(code.DDLSimulationFailed, "DDL simulation failed", err, 0)
 	}
 	for _, r := range results {
 		if r.Error != nil {
@@ -52,7 +54,7 @@ func (engine) WalkThrough(ctx context.Context, request analysis.WalkThroughReque
 	}}
 }
 
-func walkThroughFailure(code analysis.WalkThroughCode, title string, err error, line int) analysis.WalkThroughResult {
+func walkThroughFailure(code code.Code, title string, err error, line int) analysis.WalkThroughResult {
 	return analysis.WalkThroughResult{Finding: &analysis.WalkThroughFinding{
 		Code:      code,
 		Error:     true,
@@ -64,41 +66,41 @@ func walkThroughFailure(code analysis.WalkThroughCode, title string, err error, 
 }
 
 // walkThroughCode maps a catalog error's SQLSTATE to a walk-through code.
-func walkThroughCode(err error) analysis.WalkThroughCode {
+func walkThroughCode(err error) code.Code {
 	catalogErr, ok := err.(*catalog.Error)
 	if !ok {
-		return analysis.WalkThroughDDLSimulationFailed
+		return code.DDLSimulationFailed
 	}
 	switch catalogErr.Code {
 	case catalog.CodeDuplicateTable:
-		return analysis.WalkThroughTableExists
+		return code.TableExists
 	case catalog.CodeUndefinedTable:
-		return analysis.WalkThroughTableNotExists
+		return code.TableNotExists
 	case catalog.CodeDuplicateColumn:
-		return analysis.WalkThroughColumnExists
+		return code.ColumnExists
 	case catalog.CodeUndefinedColumn, catalog.CodeInvalidColumnDefinition:
-		return analysis.WalkThroughColumnNotExists
+		return code.ColumnNotExists
 	case catalog.CodeDuplicateSchema:
-		return analysis.WalkThroughRelationExists
+		return code.RelationExists
 	case catalog.CodeUndefinedSchema:
-		return analysis.WalkThroughSchemaNotExists
+		return code.SchemaNotExists
 	case catalog.CodeDuplicateObject, catalog.CodeUniqueViolation:
-		return analysis.WalkThroughIndexExists
+		return code.IndexExists
 	case catalog.CodeUndefinedObject:
-		return analysis.WalkThroughIndexNotExists
+		return code.IndexNotExists
 	case catalog.CodeInvalidFK, catalog.CodeForeignKeyViolation:
-		return analysis.WalkThroughTableHasFK
+		return code.TableHasFK
 	case catalog.CodeDuplicatePKey:
-		return analysis.WalkThroughPrimaryKeyExists
+		return code.PrimaryKeyExists
 	case catalog.CodeDatatypeMismatch:
-		return analysis.WalkThroughChangeColumnType
+		return code.ChangeColumnType
 	case catalog.CodeNotNullViolation:
-		return analysis.WalkThroughColumnCannotNull
+		return code.ColumnCannotNull
 	case catalog.CodeSyntaxError:
-		return analysis.WalkThroughSyntaxError
+		return code.StatementSyntaxError
 	case catalog.CodeReservedName:
-		return analysis.WalkThroughNameIsKeywordIdentifier
+		return code.NameIsKeywordIdentifier
 	default:
-		return analysis.WalkThroughDDLSimulationFailed
+		return code.DDLSimulationFailed
 	}
 }

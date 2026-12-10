@@ -28,26 +28,14 @@ type SDLMigrator interface {
 	// the same schema.
 	SDLMigration(ctx context.Context, request SDLMigrationRequest) (string, error)
 	// SDLChanges returns a finding for each destructive or replacing change
-	// in the migration, in migration order.
+	// in the migration, in migration order. A server the declarative path
+	// refuses is instead the only finding, coded code.Unsupported.
 	SDLChanges(ctx context.Context, request SDLMigrationRequest) ([]SDLFinding, error)
 }
 
-// SDLFindingCode is the advice code an SDL finding reports.
-type SDLFindingCode = code.Code
-
-const (
-	// SDLDropOperation is a change that drops an object or data.
-	SDLDropOperation SDLFindingCode = code.SDLDropOperation
-	// SDLReplaceOperation is a change that replaces an object's definition.
-	SDLReplaceOperation SDLFindingCode = code.SDLReplaceOperation
-	// SDLUnsupportedVersion is a server the declarative path refuses; it is
-	// the only finding when present.
-	SDLUnsupportedVersion SDLFindingCode = code.Unsupported
-)
-
 // SDLFinding is one problem of an SDL file or change of an SDL migration.
 type SDLFinding struct {
-	Code    SDLFindingCode
+	Code    code.Code
 	Error   bool
 	Title   string
 	Content string
@@ -57,11 +45,11 @@ type SDLFinding struct {
 
 // SDLDropFinding is a warning for a change that drops an object or data.
 func SDLDropFinding(content string) SDLFinding {
-	return SDLFinding{Code: SDLDropOperation, Title: "DROP operation detected", Content: content}
+	return SDLFinding{Code: code.SDLDropOperation, Title: "DROP operation detected", Content: content}
 }
 
 // SDLReplaceFinding is a warning for a change that replaces an object's
 // definition.
 func SDLReplaceFinding(content string) SDLFinding {
-	return SDLFinding{Code: SDLReplaceOperation, Title: "CREATE OR REPLACE operation detected", Content: content}
+	return SDLFinding{Code: code.SDLReplaceOperation, Title: "CREATE OR REPLACE operation detected", Content: content}
 }
