@@ -255,6 +255,19 @@ func TestSessionQueriesAllNodes(t *testing.T) {
 	require.Equal(t, "pong", value)
 }
 
+// TestQueryAllNodesRefusesOneServer holds a session of one server to the error
+// Bytebase answered an all-nodes query with.
+func TestQueryAllNodesRefusesOneServer(t *testing.T) {
+	client := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1"})
+	d := &Driver{client: &liveClient{client: client}}
+	session, err := d.Session(context.Background())
+	require.NoError(t, err)
+	defer func() { require.NoError(t, session.Close()) }()
+
+	_, err = session.Query(context.Background(), "PING", driver.QueryOptions{AllNodes: true})
+	require.EqualError(t, err, "expect *redis.ClusterClient, but get *redis.Client")
+}
+
 // TestQueryAllNodesAcrossShards holds a command's rows to every node's answers, in
 // node order, which one node's client never shows.
 func TestQueryAllNodesAcrossShards(t *testing.T) {
