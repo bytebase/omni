@@ -5,15 +5,32 @@ import (
 	"testing"
 )
 
-func TestEdge_NestedBlockComments(t *testing.T) {
-	// 3-deep nesting should produce no tokens and no errors.
-	input := "/* a /* b /* c */ */ */"
-	tokens, errs := Tokenize(input)
+func TestEdge_NonNestedBlockComments(t *testing.T) {
+	// Snowflake block comments do not nest: the first */ closes the comment
+	// (including ambiguous /*/ sequences), unlike Teradata/SQL Server. See
+	// https://docs.snowflake.com/en/migrations/snowconvert-docs/general/getting-started/running-snowconvert/validation/ambiguous-comments-validations
+	tokens, errs := Tokenize("/* a /* b /* c */")
 	if len(errs) != 0 {
 		t.Errorf("unexpected errors: %+v", errs)
 	}
 	if len(tokens) != 1 || tokens[0].Type != tokEOF {
 		t.Errorf("expected only EOF, got %+v", tokens)
+	}
+
+	tokens, errs = Tokenize("/*Some comment/*/")
+	if len(errs) != 0 {
+		t.Errorf("unexpected errors on /*Some comment/*/: %+v", errs)
+	}
+	if len(tokens) != 1 || tokens[0].Type != tokEOF {
+		t.Errorf("expected only EOF on /*Some comment/*/, got %+v", tokens)
+	}
+
+	tokens, errs = Tokenize("/* a /* b */ c")
+	if len(errs) != 0 {
+		t.Errorf("unexpected errors: %+v", errs)
+	}
+	if len(tokens) != 2 || tokens[0].Type != tokIdent || tokens[0].Str != "c" || tokens[1].Type != tokEOF {
+		t.Errorf("expected [tokIdent(\"c\"), EOF], got %+v", tokens)
 	}
 }
 
@@ -30,11 +47,11 @@ func TestEdge_UnterminatedBlockComment(t *testing.T) {
 	}
 }
 
-func TestEdge_MismatchedBlockCommentDepth(t *testing.T) {
-	// /* /* */  has depth 2 → 1 → 1 (not back to 0). Unterminated.
+func TestEdge_FirstClosingEndsBlockComment(t *testing.T) {
+	// /* /* */ closes at the first */, so nothing remains unterminated.
 	tokens, errs := Tokenize("/* /* */")
-	if len(errs) != 1 {
-		t.Fatalf("expected 1 error, got %d: %+v", len(errs), errs)
+	if len(errs) != 0 {
+		t.Fatalf("expected 0 errors, got %d: %+v", len(errs), errs)
 	}
 	if len(tokens) != 1 || tokens[0].Type != tokEOF {
 		t.Errorf("expected only EOF token, got %+v", tokens)

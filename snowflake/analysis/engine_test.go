@@ -81,6 +81,9 @@ func TestEngineValidateExplainAndLimit(t *testing.T) {
 	if readOnly, returnsData, err := Engine.ValidateQuery("SET x = 1; SELECT 1"); err != nil || !readOnly || returnsData {
 		t.Fatalf("ValidateQuery = %v %v %v", readOnly, returnsData, err)
 	}
+	if readOnly, returnsData, err := Engine.ValidateQuery("/* /* */ DELETE FROM t; -- */ SELECT 1"); err != nil || readOnly || returnsData {
+		t.Fatalf("ValidateQuery on /* /* */ DELETE = %v %v %v, want false false nil", readOnly, returnsData, err)
+	}
 	if _, _, err := Engine.ValidateQuery("SELEC 1"); !errors.As(err, new(*analysis.SyntaxError)) {
 		t.Fatalf("ValidateQuery error = %T %v", err, err)
 	}
