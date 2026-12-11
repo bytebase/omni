@@ -186,7 +186,7 @@ func (c *Client) Do(ctx context.Context, session int, commands [][]any) ([]*redi
 	return answer.commands(ctx, commands)
 }
 
-// CloseSession returns the session's connection.
+// CloseSession discards the session's connection.
 func (c *Client) CloseSession(ctx context.Context, session int) error {
 	answer, err := c.do(ctx, request{Op: opCloseSession, Session: &session})
 	if err != nil {
@@ -596,7 +596,7 @@ func (c *liveClient) OpenSession(ctx context.Context, number int) error {
 	if !ok {
 		return nil
 	}
-	conn := client.Conn()
+	conn := client.EphemeralConn()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.sessions == nil {

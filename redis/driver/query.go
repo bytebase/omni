@@ -33,7 +33,8 @@ type Session struct {
 	mu sync.Mutex
 }
 
-// Close returns the session's connection to the pool.
+// Close discards the session's connection, so what its commands set never
+// reaches another session.
 func (s *Session) Close() error {
 	return s.driver.client.CloseSession(context.Background(), s.session)
 }

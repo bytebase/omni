@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"fmt"
 	"strconv"
 	"strings"
@@ -20,15 +21,21 @@ func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 		return nil, err
 	}
 	if err := d.selectDatabase(ctx, conn); err != nil {
-		_ = conn.Close()
+		discard(conn)
 		return nil, err
 	}
 	return &session{conn: conn}, nil
 }
 
+// discard closes conn rather than return it to the pool: gohive never reports a
+// connection broken, and nothing resets what a session's statements set on it.
+func discard(conn *sql.Conn) {
+	_ = conn.Raw(func(any) error { return sqldriver.ErrBadConn })
+}
+
 // selectDatabase starts conn from the database this driver was opened on, or
 // from Hive's default when none was named. The pool has no reset hook for Hive,
-// so a connection another session left on its own database arrives still there.
+// so a connection an Execute script left on its own database arrives still there.
 func (d *Driver) selectDatabase(ctx context.Context, conn *sql.Conn) error {
 	name := d.databaseName
 	if name == "" {
@@ -44,7 +51,21 @@ type session struct {
 	conn *sql.Conn
 }
 
-func (s *session) Close() error { return s.conn.Close() }
+func (s *session) Close() error {
+	discard(s.conn)
+	return nil
+}
+
+// Usable reports whether the connection still answers after a Query in which
+// something failed, since a statement's error does not say whether the
+// connection broke.
+func (s *session) Usable(ctx context.Context, results []*driver.Result, err error) bool {
+	if err == nil && (len(results) == 0 || results[len(results)-1].Err == nil) {
+		return true
+	}
+	_, pingErr := s.conn.ExecContext(ctx, "SELECT 1")
+	return pingErr == nil
+}
 
 // Query runs each statement of script in order on the session's connection.
 //

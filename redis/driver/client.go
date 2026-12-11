@@ -30,7 +30,8 @@ type client interface {
 	// sent at all, so no command has an answer; a server's refusal is the
 	// command's own answer, which its Cmd carries.
 	Do(ctx context.Context, session int, commands [][]any) ([]*redis.Cmd, error)
-	// CloseSession returns the connection the session borrowed.
+	// CloseSession discards the connection the session borrowed, so what its
+	// commands set never reaches another caller of the pool.
 	CloseSession(ctx context.Context, session int) error
 	// DoEachShard sends commands as one pipeline to every node of a cluster,
 	// ordered by node address, and returns each node's answers.
@@ -85,7 +86,7 @@ func (c *liveClient) Session(ctx context.Context) (int, error) {
 	if !c.lendsConnections() {
 		return pooledSession, nil
 	}
-	conn := c.client.(*redis.Client).Conn()
+	conn := c.client.(*redis.Client).EphemeralConn()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.sessions == nil {

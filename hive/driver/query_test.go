@@ -224,8 +224,8 @@ func TestQuerySelectsTheSchema(t *testing.T) {
 }
 
 // TestSessionStartsFromTheConfiguredDatabase: a session that selected another
-// database leaves that choice on the pooled connection, and the next session
-// starts from the database the driver was opened on.
+// database keeps that choice until it closes, and the next session starts from
+// the database the driver was opened on.
 func TestSessionStartsFromTheConfiguredDatabase(t *testing.T) {
 	testcontainer.Reset(t, func(ctx context.Context, db *sql.DB) error {
 		for _, stmt := range []string{
@@ -291,6 +291,19 @@ INSERT INTO omni_session_other.t VALUES ('other')`)
 	again := openSession(t, anonymous)
 	require.Equal(t, "default", currentDatabase(t, again))
 	require.NoError(t, again.Close())
+}
+
+// TestSessionUsableAfterAFailedStatement: a statement Hive refused leaves the
+// session's connection serving, so the session runs the next Query.
+func TestSessionUsableAfterAFailedStatement(t *testing.T) {
+	ctx := context.Background()
+	sess := openSession(t, &Driver{db: testcontainer.Open(t, "")})
+	results, err := sess.Query(ctx, "SELECT * FROM omni_no_such_table", driver.QueryOptions{})
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.Error(t, results[0].Err)
+	require.True(t, sess.(driver.SessionChecker).Usable(ctx, results, err))
+	require.Equal(t, "default", currentDatabase(t, sess))
 }
 
 func currentDatabase(t *testing.T, sess driver.Session) string {
