@@ -2,97 +2,112 @@ package driver
 
 import (
 	"context"
-	"fmt"
+	"slices"
 	"strings"
-	"time"
 
 	"github.com/bytebase/omni/driver"
 )
 
-// Activity reads the query running under applicationName from CockroachDB's
-// own catalog. Its pg_stat_activity view answers no rows and it has no
-// pg_blocking_pids, so PostgreSQL's query does not apply.
+// activityQuery reads the sessions of CockroachDB's own catalog: its
+// pg_stat_activity view answers no rows and it has no pg_blocking_pids. A
+// session waits on another when its transaction waits for a lock that the
+// other's transaction holds; the target is the newest open session named $1.
+const activityQuery = `
+WITH waits AS (
+	SELECT DISTINCT tw.session_id AS waiter, th.session_id AS holder
+	FROM crdb_internal.cluster_locks AS w
+	JOIN crdb_internal.cluster_locks AS h
+		ON h.range_id = w.range_id AND h.lock_key = w.lock_key AND h.granted
+	JOIN crdb_internal.cluster_transactions AS tw ON tw.id = w.txn_id
+	JOIN crdb_internal.cluster_transactions AS th ON th.id = h.txn_id
+	WHERE NOT w.granted AND tw.session_id != th.session_id
+),
+target AS (
+	SELECT max(session_id) AS session_id
+	FROM crdb_internal.cluster_sessions
+	WHERE application_name = $1 AND status != 'CLOSED'
+)
+SELECT
+	s.session_id,
+	(SELECT string_agg(holder, ',' ORDER BY holder) FROM waits WHERE waiter = s.session_id),
+	COALESCE(NULLIF(s.active_queries, ''), s.last_active_query),
+	lower(s.status),
+	(SELECT q.database FROM crdb_internal.cluster_queries AS q WHERE q.session_id = s.session_id LIMIT 1),
+	s.user_name,
+	s.application_name,
+	s.client_address,
+	s.session_start,
+	t.start,
+	s.active_query_start
+FROM crdb_internal.cluster_sessions AS s
+LEFT JOIN crdb_internal.cluster_transactions AS t ON t.id::STRING = s.kv_txn
+WHERE s.status != 'CLOSED' AND (
+	s.application_name = $1
+	OR s.session_id IN (SELECT holder FROM waits WHERE waiter = (SELECT session_id FROM target))
+	OR s.session_id IN (SELECT waiter FROM waits WHERE holder = (SELECT session_id FROM target))
+)
+ORDER BY s.session_id`
+
+// Activity reads the newest open session named applicationName and the
+// sessions whose locks it waits for or that wait for its locks. The login needs
+// VIEWACTIVITY, which CockroachDB's lock and transaction views require.
 func (d *Driver) Activity(ctx context.Context, applicationName string) (*driver.Activity, error) {
-	session, err := d.Session(ctx)
+	rows, err := d.db.QueryContext(ctx, activityQuery, applicationName)
 	if err != nil {
 		return nil, err
 	}
-	defer session.Close()
-	query := fmt.Sprintf(`
-		SELECT
-			q.session_id,
-			q.query,
-			q.phase,
-			q.database,
-			q.user_name,
-			q.application_name,
-			q.client_address,
-			s.session_start,
-			q.start
-		FROM crdb_internal.cluster_queries AS q
-		LEFT JOIN crdb_internal.cluster_sessions AS s
-			ON s.session_id = q.session_id
-		WHERE q.application_name = '%s'
-		ORDER BY q.session_id
-	`, strings.ReplaceAll(applicationName, "'", "''"))
-	results, err := session.Query(ctx, query, driver.QueryOptions{})
-	if err != nil {
+	defer rows.Close()
+	var sessions []*driver.BackendSession
+	for rows.Next() {
+		var s driver.BackendSession
+		var blockedBy *string
+		if err := rows.Scan(
+			&s.PID,
+			&blockedBy,
+			&s.Query,
+			&s.State,
+			&s.Database,
+			&s.User,
+			&s.ApplicationName,
+			&s.ClientAddr,
+			&s.BackendStart,
+			&s.XactStart,
+			&s.QueryStart,
+		); err != nil {
+			return nil, err
+		}
+		if blockedBy != nil {
+			s.BlockedByPIDs = strings.Split(*blockedBy, ",")
+		}
+		sessions = append(sessions, &s)
+	}
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	return activityOf(sessions, applicationName), nil
+}
+
+// activityOf splits sessions, ordered by ID, into the last one named
+// applicationName and those blocking it or blocked by it.
+func activityOf(sessions []*driver.BackendSession, applicationName string) *driver.Activity {
 	activity := &driver.Activity{}
-	if len(results) > 0 {
-		if results[0].Err != nil {
-			return nil, results[0].Err
-		}
-		activity.Session = activitySession(results[0], applicationName)
-	}
-	return activity, nil
-}
-
-// activitySession is the last row of result running under applicationName.
-func activitySession(result *driver.Result, applicationName string) *driver.BackendSession {
-	var target *driver.BackendSession
-	for _, row := range result.Rows {
-		if len(row) < 9 {
-			continue
-		}
-		s := driver.BackendSession{
-			PID:             valueString(row[0]),
-			Query:           valueString(row[1]),
-			State:           optionalString(row[2]),
-			Database:        optionalString(row[3]),
-			User:            optionalString(row[4]),
-			ApplicationName: valueString(row[5]),
-			ClientAddr:      optionalString(row[6]),
-			BackendStart:    optionalTime(row[7]),
-			QueryStart:      optionalTime(row[8]),
-		}
+	for _, s := range sessions {
 		if s.ApplicationName == applicationName {
-			target = &s
+			activity.Session = s
 		}
 	}
-	return target
-}
-
-func valueString(v driver.Value) string {
-	if v.Kind == driver.Null {
-		return ""
+	target := activity.Session
+	if target == nil {
+		return activity
 	}
-	return v.String
-}
-
-func optionalString(v driver.Value) *string {
-	if v.Kind == driver.Null {
-		return nil
+	for _, s := range sessions {
+		switch {
+		case s == target:
+		case slices.Contains(s.BlockedByPIDs, target.PID):
+			activity.BlockedSessions = append(activity.BlockedSessions, s)
+		case slices.Contains(target.BlockedByPIDs, s.PID):
+			activity.BlockingSessions = append(activity.BlockingSessions, s)
+		}
 	}
-	s := v.String
-	return &s
-}
-
-func optionalTime(v driver.Value) *time.Time {
-	if v.Kind != driver.Timestamp && v.Kind != driver.TimestampTZ {
-		return nil
-	}
-	t := v.Time
-	return &t
+	return activity
 }
