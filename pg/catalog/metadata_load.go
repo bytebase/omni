@@ -1784,6 +1784,10 @@ func metadataForeignKey(schema string, fk *metadata.ForeignKeyMetadata) Constrai
 		Deferrable:  fk.GetDeferrable(),
 		Deferred:    fk.GetInitiallyDeferred(),
 		NotEnforced: fk.GetNotEnforced(),
+		// A key that does not state PERIOD may still use it; AddConstraint
+		// infers it from the key it references (snapshotPeriodFK).
+		FKWithPeriod: fk.GetPeriod(),
+		PKWithPeriod: fk.GetPeriod(),
 	}
 }
 

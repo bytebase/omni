@@ -769,6 +769,31 @@ func TestKeepsEachNameInAListWhole(t *testing.T) {
 	require.Contains(t, text[".t"], `FOREIGN KEY fk ("a, b") REFERENCES u (id, "x, y")`)
 }
 
+func TestWritesPeriodForATemporalForeignKey(t *testing.T) {
+	t.Parallel()
+
+	// A PostgreSQL 18 foreign key that uses PERIOD, onto a table the schema
+	// does not hold: the renderer writes PERIOD from the key's own field, and
+	// so does the plain listing a renderer's failure falls back to.
+	key := &metadata.ForeignKeyMetadata{
+		Name: "r_fk", Columns: []string{"id", "valid_at"},
+		ReferencedSchema: "public", ReferencedTable: "t", ReferencedColumns: []string{"id", "valid_at"},
+		MatchType: "SIMPLE", OnDelete: "NO ACTION", OnUpdate: "NO ACTION", Period: true,
+	}
+	text := definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadata.TableMetadata{{
+			Name:        "r",
+			Columns:     []*metadata.ColumnMetadata{{Name: "id", Type: "int4range"}, {Name: "valid_at", Type: "daterange"}},
+			ForeignKeys: []*metadata.ForeignKeyMetadata{key},
+		}},
+	}}})
+	require.Contains(t, text["public.r"], `FOREIGN KEY ("id", PERIOD "valid_at")`)
+	require.Contains(t, text["public.r"], `REFERENCES "public"."t" ("id", PERIOD "valid_at")`)
+	require.Equal(t, "FOREIGN KEY r_fk (id, PERIOD valid_at) REFERENCES public.t (id, PERIOD valid_at) MATCH SIMPLE ON DELETE NO ACTION ON UPDATE NO ACTION",
+		plainForeignKeys([]*metadata.ForeignKeyMetadata{key}))
+}
+
 func TestQuotesAnIndexedColumnButNotAnExpression(t *testing.T) {
 	t.Parallel()
 

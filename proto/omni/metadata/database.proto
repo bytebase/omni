@@ -1491,6 +1491,11 @@ message IndexMetadata {
   // Whether a MariaDB key ends in the table's application-time period, declared
   // WITHOUT OVERLAPS. The last two expressions are then the period's end and
   // start columns, as information_schema reports the key.
+  //
+  // On PostgreSQL 18 and later, whether the primary key or unique constraint
+  // the index backs is temporal, its last column declared WITHOUT OVERLAPS
+  // (pg_constraint.conperiod). The last expression is then that column, a range
+  // or multirange.
   bool without_overlaps = 27;
 
   // SQL Server's DATA_COMPRESSION of the index: ROW or PAGE for a rowstore
@@ -1717,4 +1722,12 @@ message ForeignKeyMetadata {
 
   // Whether the foreign key is INITIALLY DEFERRED (PostgreSQL).
   bool initially_deferred = 14;
+
+  // Whether the foreign key is temporal, declared with PERIOD on its last
+  // referencing and referenced columns (PostgreSQL 18 and later,
+  // pg_constraint.conperiod): that pair is a range or multirange, and the
+  // referenced rows must cover the referencing one's period rather than equal
+  // it. False on a key synced from an earlier release, or before the field
+  // existed, where a reader infers it from the key the foreign key references.
+  bool period = 15;
 }

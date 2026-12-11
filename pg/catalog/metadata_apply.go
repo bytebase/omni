@@ -2353,6 +2353,7 @@ func indexToProto(cat *Catalog, rel *Relation, idx *Index) *metadatapb.IndexMeta
 	if con := cat.constraintByOID(idx.ConstraintOID); con != nil && con.Type != ConstraintExclude {
 		im.Deferrable = con.Deferrable
 		im.InitiallyDeferred = con.Deferred
+		im.WithoutOverlaps = con.Period
 	}
 	if cat != nil && idx.ParentIndexOID != 0 {
 		if parentIdx := cat.GetIndexByOID(idx.ParentIndexOID); parentIdx != nil {
@@ -2498,6 +2499,7 @@ func constraintToFKProto(cat *Catalog, rel *Relation, con *Constraint) *metadata
 	fk.Deferrable = con.Deferrable
 	fk.InitiallyDeferred = con.Deferred
 	fk.NotEnforced = con.NotEnforced
+	fk.Period = con.Period
 	return fk
 }
 

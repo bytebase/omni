@@ -118,7 +118,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			return nil, fmt.Errorf("failed to get index inheritance from database %q: %w", d.databaseName, err)
 		}
 	}
-	indexMap, err := getIndexes(txn, indexInheritanceMap)
+	indexMap, err := getIndexes(txn, indexInheritanceMap, isAtLeastPG18)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indexes from database %q: %w", d.databaseName, err)
 	}
@@ -404,11 +404,12 @@ func getExcludeConstraints(txn *sql.Tx) (map[tableKey][]*metadatapb.ExcludeConst
 }
 
 // listForeignKeyQuery reads every table's foreign keys. On PostgreSQL 18
-// and later it also reads conenforced, which no earlier release has.
+// and later it also reads conenforced and conperiod, which no earlier release
+// has.
 func listForeignKeyQuery(isAtLeastPG18 bool) string {
 	notEnforced := ""
 	if isAtLeastPG18 {
-		notEnforced = ",\n\tNOT c.conenforced"
+		notEnforced = ",\n\tNOT c.conenforced,\n\tc.conperiod"
 	}
 	return `
 SELECT
@@ -445,8 +446,8 @@ WHERE
 ORDER BY fk_schema, fk_table, fk_name;`, pganalysis.SystemSchemaWhereClause)
 }
 
-// getForeignKeys reads every table's foreign keys, NOT ENFORCED (PostgreSQL
-// 18) among their attributes.
+// getForeignKeys reads every table's foreign keys, NOT ENFORCED and PERIOD
+// (PostgreSQL 18) among their attributes.
 func getForeignKeys(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb.ForeignKeyMetadata, error) {
 	foreignKeysMap := make(map[tableKey][]*metadatapb.ForeignKeyMetadata)
 	rows, err := txn.Query(listForeignKeyQuery(isAtLeastPG18))
@@ -475,7 +476,7 @@ func getForeignKeys(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb
 			&fkMetadata.InitiallyDeferred,
 		}
 		if isAtLeastPG18 {
-			dest = append(dest, &fkMetadata.NotEnforced)
+			dest = append(dest, &fkMetadata.NotEnforced, &fkMetadata.Period)
 		}
 		if err := rows.Scan(dest...); err != nil {
 			return nil, err
@@ -2339,7 +2340,15 @@ func buildEventTriggerDefinition(et *metadatapb.EventTriggerMetadata) string {
 
 // getUniqueConstraints is no longer needed - we get constraint info directly from pg_constraint in the main query
 
-var listIndexQuery = `
+// listIndexQuery reads every index. On PostgreSQL 18 and later it also reads
+// whether the primary key or unique constraint an index backs is temporal
+// (conperiod), which no earlier release has.
+func listIndexQuery(isAtLeastPG18 bool) string {
+	withoutOverlaps := ""
+	if isAtLeastPG18 {
+		withoutOverlaps = ",\n    COALESCE(kc.conperiod, false)"
+	}
+	return `
 SELECT 
     n.nspname as schema_name,
     t.relname as table_name,
@@ -2381,7 +2390,7 @@ SELECT
     ix.indoption as index_options,
     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
     COALESCE(kc.condeferrable, false),
-    COALESCE(kc.condeferred, false)
+    COALESCE(kc.condeferred, false)` + withoutOverlaps + `
 FROM pg_class i
 JOIN pg_index ix ON i.oid = ix.indexrelid
 JOIN pg_class t ON ix.indrelid = t.oid
@@ -2392,6 +2401,7 @@ WHERE n.nspname NOT IN (%s)
   AND n.nspname NOT LIKE 'pg_temp%%'
   AND n.nspname NOT LIKE 'pg_toast%%'
 ORDER BY n.nspname, t.relname, i.relname;`, pganalysis.SystemSchemaWhereClause)
+}
 
 // parseIndexOptions parses PostgreSQL indoption int2vector to extract sort order information
 // indoption is a space-separated string of integers where each integer is a bitmask:
@@ -2423,12 +2433,13 @@ func parseIndexOptions(optionsStr string, keyCount int) ([]bool, []bool) {
 	return descending, nullsFirst
 }
 
-// getIndexes gets all indices of a database.
-func getIndexes(txn *sql.Tx, indexInheritanceMap map[indexKey]*indexKey) (map[tableKey][]*metadatapb.IndexMetadata, error) {
+// getIndexes gets all indices of a database, with a temporal key's WITHOUT
+// OVERLAPS (PostgreSQL 18).
+func getIndexes(txn *sql.Tx, indexInheritanceMap map[indexKey]*indexKey, isAtLeastPG18 bool) (map[tableKey][]*metadatapb.IndexMetadata, error) {
 	indexMap := make(map[tableKey][]*metadatapb.IndexMetadata)
 	types := pgtype.NewMap()
 
-	rows, err := txn.Query(listIndexQuery)
+	rows, err := txn.Query(listIndexQuery(isAtLeastPG18))
 	if err != nil {
 		return nil, err
 	}
@@ -2443,7 +2454,7 @@ func getIndexes(txn *sql.Tx, indexInheritanceMap map[indexKey]*indexKey) (map[ta
 		var indexOptions string // indoption as string (int2vector)
 		var comment sql.NullString
 
-		if err := rows.Scan(
+		dest := []any{
 			&schemaName,
 			&tableName,
 			&index.Name,
@@ -2459,7 +2470,11 @@ func getIndexes(txn *sql.Tx, indexInheritanceMap map[indexKey]*indexKey) (map[ta
 			&indexOptions, // scan indoption string
 			&index.Deferrable,
 			&index.InitiallyDeferred,
-		); err != nil {
+		}
+		if isAtLeastPG18 {
+			dest = append(dest, &index.WithoutOverlaps)
+		}
+		if err := rows.Scan(dest...); err != nil {
 			return nil, err
 		}
 
