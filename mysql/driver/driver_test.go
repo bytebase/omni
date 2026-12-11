@@ -20,6 +20,37 @@ func baseConfig() driver.Config {
 	return driver.Config{User: "dba", Host: "db.example.com", Port: "3306"}
 }
 
+func TestConnConfigApplicationName(t *testing.T) {
+	tests := []struct {
+		name    string
+		appName string
+		attrs   string
+		want    string
+	}{
+		{name: "no name", want: ""},
+		{name: "a name", appName: "bytebase-taskrun-42", want: "program_name:bytebase-taskrun-42"},
+		{name: "a comma would start another attribute", appName: "a,b", want: "program_name:a_b"},
+		{name: "after the caller's attributes", appName: "bytebase", attrs: "team:dba", want: "team:dba,program_name:bytebase"},
+		{name: "the caller's program_name wins", appName: "bytebase", attrs: "team:dba,program_name:custom", want: "team:dba,program_name:custom"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := baseConfig()
+			cfg.ApplicationName = tc.appName
+			if tc.attrs != "" {
+				cfg.Params = map[string]string{"connectionAttributes": tc.attrs}
+			}
+			mc, err := connConfig(cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if mc.ConnectionAttributes != tc.want {
+				t.Errorf("ConnectionAttributes = %q, want %q", mc.ConnectionAttributes, tc.want)
+			}
+		})
+	}
+}
+
 func TestConnConfigDefaults(t *testing.T) {
 	mc, err := connConfig(baseConfig())
 	if err != nil {

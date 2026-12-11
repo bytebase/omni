@@ -81,6 +81,7 @@ const (
 	sslOption              = "SSL"
 	dialTimeoutOption      = "CONNECTION TIMEOUT"
 	dialTimeoutOptionAlias = "CONNECT TIMEOUT"
+	programOption          = "PROGRAM"
 	// defaultDialTimeoutSeconds bounds the wait for one address to accept a
 	// connection, DNS lookup included, so an unreachable address fails over in
 	// seconds. It does not limit how long a statement runs.
@@ -174,7 +175,7 @@ func Open(ctx context.Context, cfg omnidriver.Config) (*Driver, error) {
 	}
 	dsn := goora.BuildUrl(
 		urlHost, port, service, cfg.User, cfg.Password,
-		connectionOptions(cfg.Params, tlsConfig != nil),
+		connectionOptions(cfg.Params, cfg.ApplicationName, tlsConfig != nil),
 	)
 	d := &Driver{
 		databaseName:  cfg.Database,
@@ -198,15 +199,16 @@ func Open(ctx context.Context, cfg omnidriver.Config) (*Driver, error) {
 }
 
 // connectionOptions returns the go-ora URL options: the caller's parameters as
-// typed, the SID and the default dial timeout unless a parameter names the same
-// option, and SSL=TRUE when TLS is on.
+// typed, the SID, the default dial timeout and the application name as PROGRAM
+// (v$session.program) unless a parameter names the same option, and SSL=TRUE
+// when TLS is on.
 //
 // go-ora upper-cases option keys and reads CONNECT TIMEOUT as CONNECTION
 // TIMEOUT. Two keys for the same option would leave the winner to map iteration
 // order, so only one is sent: the caller's for SID and the dial timeout, and the
 // caller's TLS for SSL, which the TLS configuration decides.
-func connectionOptions(params map[string]string, useTLS bool) map[string]string {
-	options := make(map[string]string, len(params)+2)
+func connectionOptions(params map[string]string, applicationName string, useTLS bool) map[string]string {
+	options := make(map[string]string, len(params)+3)
 	userOptions := make(map[string]bool, len(params))
 	for key, value := range params {
 		option := strings.ToUpper(key)
@@ -222,6 +224,9 @@ func connectionOptions(params map[string]string, useTLS bool) map[string]string 
 	}
 	if !userOptions[dialTimeoutOption] && !userOptions[dialTimeoutOptionAlias] {
 		options[dialTimeoutOption] = defaultDialTimeoutSeconds
+	}
+	if applicationName != "" && !userOptions[programOption] {
+		options[programOption] = applicationName
 	}
 	if useTLS {
 		options[sslOption] = "TRUE"

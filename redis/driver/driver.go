@@ -42,10 +42,12 @@
 // Options.Topology selects the topology, because it decides which client the
 // driver builds — go-redis has one for a server, one for a sentinel deployment
 // and one for a cluster — rather than a setting that client applies.
-// Config.Params, Config.ApplicationName and Config.ReadOnly do nothing: go-redis
-// takes no connection string this driver fills, and Redis has no application
-// name and no read-only session. Config.EngineVersion goes too: Bytebase's sync always asked
-// the server and failed when it did not answer, so no stored version stands in.
+// Config.ApplicationName names every connection (CLIENT SETNAME), which CLIENT
+// LIST shows as name; a character Redis refuses in a name, such as a space,
+// becomes "-". Config.Params and Config.ReadOnly do nothing: go-redis takes no
+// connection string this driver fills, and Redis has no read-only session.
+// Config.EngineVersion goes too: Bytebase's sync always asked the server and
+// failed when it did not answer, so no stored version stands in.
 //
 // A session borrows one connection, so what a command sets on it (SELECT, CLIENT
 // SETNAME) holds for the session's next command, and Close returns it to the
@@ -161,6 +163,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	if err != nil {
 		return nil, err
 	}
+	name := clientName(cfg.ApplicationName)
 	d := &Driver{databaseName: strconv.Itoa(database)}
 	switch opts.Topology {
 	case "", Standalone:
@@ -168,11 +171,12 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 			return nil, fmt.Errorf("a standalone Redis takes one host, but %d were given", len(addresses))
 		}
 		options := &redis.Options{
-			Addr:     addresses[0],
-			Username: cfg.User,
-			Password: cfg.Password,
-			DB:       database,
-			Dialer:   dialer,
+			Addr:       addresses[0],
+			Username:   cfg.User,
+			Password:   cfg.Password,
+			DB:         database,
+			ClientName: name,
+			Dialer:     dialer,
 			// The caller's context deadline is the query's timeout, so a
 			// command stops waiting for the server when it passes.
 			ContextTimeoutEnabled: true,
@@ -194,6 +198,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 			SentinelPassword:      opts.SentinelPassword,
 			SentinelAddrs:         addresses,
 			DB:                    database,
+			ClientName:            name,
 			Dialer:                dialer,
 			ContextTimeoutEnabled: true,
 			PipelinePoolSize:      -1,
@@ -210,6 +215,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 			Addrs:                 addresses,
 			Username:              cfg.User,
 			Password:              cfg.Password,
+			ClientName:            name,
 			Dialer:                dialer,
 			ContextTimeoutEnabled: true,
 			PipelinePoolSize:      -1,
@@ -225,6 +231,17 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 		return nil, fmt.Errorf("unsupported redis type %s", opts.Topology)
 	}
 	return d, nil
+}
+
+// clientName is name as Redis accepts a client name: printable ASCII with no
+// space. Redis refuses any other name, which would fail every connection.
+func clientName(name string) string {
+	return strings.Map(func(r rune) rune {
+		if r < '!' || r > '~' {
+			return '-'
+		}
+		return r
+	}, name)
 }
 
 // databaseIndex reads the numeric database index a driver's session selects.

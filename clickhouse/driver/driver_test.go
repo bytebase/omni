@@ -42,6 +42,24 @@ func TestConnOptionsDefaults(t *testing.T) {
 	}
 }
 
+func TestConnOptionsApplicationName(t *testing.T) {
+	options, err := connOptions(baseConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := options.ClientInfo.String(); !strings.HasPrefix(got, "clickhouse-go/") {
+		t.Errorf("client name with no application name = %q", got)
+	}
+	cfg := baseConfig()
+	cfg.ApplicationName = "bytebase-taskrun-42"
+	if options, err = connOptions(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if got := options.ClientInfo.String(); !strings.HasPrefix(got, "bytebase-taskrun-42/ clickhouse-go/") {
+		t.Errorf("client name = %q, want the application name first", got)
+	}
+}
+
 func TestConnOptionsDialWithoutHost(t *testing.T) {
 	cfg := baseConfig()
 	cfg.Host, cfg.Port = "", ""
