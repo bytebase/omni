@@ -252,7 +252,7 @@ func TestQueryGrant(t *testing.T) {
 	for _, result := range results {
 		a.NoError(result.Err, result.Statement)
 		a.Empty(result.Columns, result.Statement)
-		a.Nil(result.AffectedRows, result.Statement)
+		a.Equal(int64(0), *result.AffectedRows, result.Statement)
 	}
 
 	// Execute takes the same path, where it used to be sent as DML.
@@ -264,7 +264,7 @@ func TestQueryGrant(t *testing.T) {
 
 // TestQueryDMLAndDDLInAScript runs a script of its own so the fixture above stays
 // as it was recorded: DML reports the rows it affected, DDL applies through the
-// admin API and reports no rows, and a query reads what the script wrote.
+// admin API and reports 0 rows, and a query reads what the script wrote.
 func TestQueryDMLAndDDLInAScript(t *testing.T) {
 	a := require.New(t)
 	testcontainer.Create(t, "queryscript", "queryscript", fixtureDDL, fixtureRows)
@@ -285,7 +285,7 @@ func TestQueryDMLAndDDLInAScript(t *testing.T) {
 	a.Empty(results[0].Columns)
 
 	a.NoError(results[1].Err)
-	a.Nil(results[1].AffectedRows)
+	a.Equal(int64(0), *results[1].AffectedRows)
 	a.Empty(results[1].Columns)
 
 	a.NoError(results[2].Err)

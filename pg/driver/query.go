@@ -199,7 +199,6 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 		mrr := sc.Conn().PgConn().Exec(ctx, statement)
 		result = &driver.Result{}
 		var affectedRows int64
-		var reported bool
 		for mrr.NextResult() {
 			// Close drains any rows without retaining them: a DML statement with
 			// RETURNING, or a SELECT with a data-modifying CTE, is classified as
@@ -209,17 +208,13 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 				_ = mrr.Close()
 				return err
 			}
-			if n, ok := commandTagRowsAffected(tag); ok {
-				affectedRows += n
-				reported = true
-			}
+			// A tag with no count (CREATE TABLE, SET) counts as 0.
+			affectedRows += tag.RowsAffected()
 		}
 		if err := mrr.Close(); err != nil {
 			return err
 		}
-		if reported {
-			result.AffectedRows = &affectedRows
-		}
+		result.AffectedRows = &affectedRows
 		return nil
 	})
 	if err != nil {
@@ -239,18 +234,6 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 		res.AffectedRows = &affectedRows
 	}
 	return res, nil
-}
-
-// commandTagRowsAffected returns the row count a command tag carries, and false
-// when it carries none. PostgreSQL ends a counted tag (INSERT 0 3, UPDATE 3,
-// SELECT 3, COPY 3) with the count and a tag with no count (CREATE TABLE,
-// ALTER TABLE, TRUNCATE TABLE, SET) with a word.
-func commandTagRowsAffected(tag pgconn.CommandTag) (int64, bool) {
-	s := tag.String()
-	if s == "" || s[len(s)-1] < '0' || s[len(s)-1] > '9' {
-		return 0, false
-	}
-	return tag.RowsAffected(), true
 }
 
 func readRows(rows *sql.Rows, location *time.Location, maxResultBytes int64) (*driver.Result, error) {

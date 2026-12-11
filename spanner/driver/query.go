@@ -174,7 +174,7 @@ func (s *session) run(ctx context.Context, statement statement, opts driver.Quer
 		if err := s.driver.client.UpdateDatabaseDdl(ctx, s.driver.databasePath(""), []string{statement.Text}); err != nil {
 			return nil, err
 		}
-		return &driver.Result{}, nil
+		return &driver.Result{AffectedRows: new(int64)}, nil
 	default:
 		rowCount, err := s.driver.client.Update(ctx, statement.Text)
 		if err != nil {

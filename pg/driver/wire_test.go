@@ -439,8 +439,8 @@ func TestSessionTimestampZonePrecisionAndTimetz(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(results) != 2 || results[0].AffectedRows != nil {
-		t.Fatalf("SET result = %+v, want no affected count", results)
+	if len(results) != 2 || results[0].AffectedRows == nil || *results[0].AffectedRows != 0 {
+		t.Fatalf("SET result = %+v, want 0 affected rows", results)
 	}
 	row := results[1].Rows[0]
 
@@ -589,17 +589,17 @@ SET search_path TO public;`, driver.QueryOptions{})
 	}
 	count := func(n int64) *int64 { return &n }
 	want := []*int64{
-		nil,      // CREATE TABLE
-		nil,      // CREATE INDEX
-		nil,      // ALTER TABLE
-		nil,      // TRUNCATE
+		count(0), // CREATE TABLE
+		count(0), // CREATE INDEX
+		count(0), // ALTER TABLE
+		count(0), // TRUNCATE
 		count(3), // INSERT
 		count(0), // UPDATE 0
 		count(2), // DELETE ... RETURNING, whose rows are drained
 		count(2), // DELETE
 		count(4), // COPY
 		count(1), // CREATE TABLE AS reports the SELECT's count
-		nil,      // SET
+		count(0), // SET
 	}
 	if len(results) != len(want) {
 		t.Fatalf("got %d results, want %d: %+v", len(results), len(want), results)

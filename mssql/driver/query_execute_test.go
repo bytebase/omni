@@ -294,15 +294,17 @@ END;
 	if err != nil || len(batchy) != 2 || batchy[0].Err != nil || batchy[1].Err != nil {
 		t.Fatalf("columnless batch = %+v, %v", batchy, err)
 	}
+	if batchy[0].AffectedRows == nil || *batchy[0].AffectedRows != 0 || batchy[1].AffectedRows != nil {
+		t.Fatalf("columnless batch counts = %v, %v; want 0 for the DDL and none for the INSERT", batchy[0].AffectedRows, batchy[1].AffectedRows)
+	}
 
-	// A statement that reports no count is not a write of zero rows: DDL, SET and
-	// SELECT @v = ... report nothing, so the result carries no count at all.
+	// DDL, SET and SELECT @v = ... report no count, and affect 0 rows.
 	created, err := sess.Query(ctx, "CREATE TABLE q_archive (id INT, note NVARCHAR(100));", driver.QueryOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(created) != 1 || created[0].AffectedRows != nil {
-		t.Fatalf("DDL result = %+v, want no affected count", created)
+	if len(created) != 1 || created[0].AffectedRows == nil || *created[0].AffectedRows != 0 {
+		t.Fatalf("DDL result = %+v, want 0 affected rows", created)
 	}
 
 	// A limit bounds a result set, so it leaves a SELECT ... INTO materialising
