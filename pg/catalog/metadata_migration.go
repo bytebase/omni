@@ -63,6 +63,7 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 		}
 	}
 
+	oldMeta, newMeta = withKnownNotNullFacts(oldMeta, newMeta)
 	from, fromReport, err := loadMetadataForMigration(ctx, oldMeta, opts.SourceSearchPath, opts.Version)
 	if err != nil {
 		return "", fmt.Errorf("failed to load source schema: %w", err)
@@ -131,6 +132,64 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 		}
 	}
 	return plan.SQL(), nil
+}
+
+// withKnownNotNullFacts returns the two snapshots with the NOT NULL
+// constraint facts of each column NOT NULL in both (name, NO INHERIT,
+// validity, locality) copied to the snapshot that records none from the one
+// that does: a snapshot synced before PostgreSQL 18 or before the sync read
+// them, or a target that came through Bytebase's API, which does not carry
+// them. A fact one side does not know is no change, so the migration renames,
+// re-validates or re-inherits no constraint for its absence. The inputs are
+// not modified.
+func withKnownNotNullFacts(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata) (*metadatapb.DatabaseSchemaMetadata, *metadatapb.DatabaseSchemaMetadata) {
+	type columnKey struct{ schema, table, column string }
+	index := func(meta *metadatapb.DatabaseSchemaMetadata) map[columnKey]*metadatapb.ColumnMetadata {
+		columns := make(map[columnKey]*metadatapb.ColumnMetadata)
+		for _, schema := range meta.GetSchemas() {
+			add := func(table string, cols []*metadatapb.ColumnMetadata) {
+				for _, col := range cols {
+					if !col.GetNullable() {
+						columns[columnKey{schema.GetName(), table, col.GetName()}] = col
+					}
+				}
+			}
+			for _, table := range schema.GetTables() {
+				add(table.GetName(), table.GetColumns())
+			}
+			for _, table := range schema.GetExternalTables() {
+				add(table.GetName(), table.GetColumns())
+			}
+		}
+		return columns
+	}
+	// fill reports the columns of to whose facts from knows and to does not.
+	fill := func(from, to map[columnKey]*metadatapb.ColumnMetadata) map[columnKey]*metadatapb.ColumnMetadata {
+		missing := make(map[columnKey]*metadatapb.ColumnMetadata)
+		for key, col := range to {
+			if known, ok := from[key]; ok && col.GetNotNullConstraintName() == "" && known.GetNotNullConstraintName() != "" {
+				missing[key] = known
+			}
+		}
+		return missing
+	}
+	apply := func(meta *metadatapb.DatabaseSchemaMetadata, facts map[columnKey]*metadatapb.ColumnMetadata) *metadatapb.DatabaseSchemaMetadata {
+		if len(facts) == 0 {
+			return meta
+		}
+		meta = proto.CloneOf(meta)
+		for key, col := range index(meta) {
+			if known, ok := facts[key]; ok {
+				col.NotNullConstraintName = known.GetNotNullConstraintName()
+				col.NotNullNoInherit = known.GetNotNullNoInherit()
+				col.NotNullNotValidated = known.GetNotNullNotValidated()
+				col.NotNullInherited = known.GetNotNullInherited()
+			}
+		}
+		return meta
+	}
+	oldColumns, newColumns := index(oldMeta), index(newMeta)
+	return apply(oldMeta, fill(newColumns, oldColumns)), apply(newMeta, fill(oldColumns, newColumns))
 }
 
 // refusePG18Migration refuses a migration for release v, before PostgreSQL

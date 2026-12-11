@@ -241,12 +241,43 @@ var migrationPlannerCases = []struct {
 		"CREATE TABLE p (a int PRIMARY KEY); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null NO INHERIT; ALTER TABLE ch ALTER a DROP NOT NULL", false},
 	{"key_no_inherit_child_keeps_copy", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p)",
 		"CREATE TABLE p (a int PRIMARY KEY); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null NO INHERIT", false},
+	// A kept not-null constraint whose name changes is renamed before the
+	// table's other changes, which then name it as the target does; the
+	// rename recurses to the copies the descendants inherit.
+	{"rename_not_null", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL)", false},
+	{"rename_not_null_default_name", "CREATE TABLE t (a int NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL)", false},
+	{"rename_not_null_inherited", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)", false},
+	{"rename_not_null_partitioned", "CREATE TABLE pt (a int CONSTRAINT x NOT NULL) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1)",
+		"CREATE TABLE pt (a int CONSTRAINT y NOT NULL) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1)", false},
+	{"rename_not_null_no_inherit", "CREATE TABLE p (a int CONSTRAINT x NOT NULL NO INHERIT); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL NO INHERIT); CREATE TABLE ch () INHERITS (p)", false},
+	{"rename_not_null_and_no_inherit", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE p RENAME CONSTRAINT x TO y; ALTER TABLE p ALTER CONSTRAINT y NO INHERIT", false},
+	{"rename_not_null_and_inherit", "CREATE TABLE t (a int CONSTRAINT x NOT NULL NO INHERIT)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL)", false},
+	{"rename_not_null_and_validate", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT x NOT NULL a NOT VALID",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p)", false},
+	{"rename_not_null_not_valid", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)", "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT y NOT NULL a NOT VALID", false},
+	{"rename_not_null_key", "CREATE TABLE t (a int CONSTRAINT x NOT NULL PRIMARY KEY)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL PRIMARY KEY)", false},
+	{"rename_not_null_key_no_inherit", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)",
+		"CREATE TABLE t (a int CONSTRAINT y NOT NULL PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT y NO INHERIT", false},
+	{"rename_not_null_freed_by_check", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, CONSTRAINT y CHECK (a > 0))", "CREATE TABLE t (a int CONSTRAINT y NOT NULL)", false},
+	{"rename_not_null_freed_by_column", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL)", false},
+	{"rename_not_null_old_name_taken", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL, CONSTRAINT x CHECK (a > 0))", false},
+	{"rename_not_null_foreign", foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT x NOT NULL) SERVER s",
+		foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT y NOT NULL) SERVER s", false},
+	{"rename_not_null_foreign_validate", foreignServer + "CREATE FOREIGN TABLE ft (a int) SERVER s; ALTER FOREIGN TABLE ft ADD CONSTRAINT x NOT NULL a NOT VALID",
+		foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT y NOT NULL) SERVER s", false},
 
 	// Recorded as gaps (migrationPlannerGaps).
 	{"publication_virtual_expression",
 		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t",
 		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 2)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t", false},
-	{"rename_not_null", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL)", false},
+	{"rename_not_null_to_unnamed", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)", "CREATE TABLE t (a int NOT NULL)", false},
+	{"rename_not_null_swap", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL)", false},
+	{"rename_not_null_freed_by_drop_not_null", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int)", false},
+	{"rename_not_null_child_own_name", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch (a int CONSTRAINT c NOT NULL) INHERITS (p)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL); CREATE TABLE ch (a int CONSTRAINT c NOT NULL) INHERITS (p)", false},
 }
 
 // migrationPlannerData are the queries whose rows a case's migration keeps:
@@ -267,9 +298,17 @@ var migrationPlannerGaps = map[string]string{
 	// The catalog does not model publications, and PostgreSQL 18 refuses a
 	// VIRTUAL column's SET EXPRESSION in a table one publishes.
 	"publication_virtual_expression": "0A000",
-	// The metadata Bytebase syncs names no not-null constraint, so the diff
-	// compares none of their names and the migration renames none.
-	"rename_not_null": "differs",
+	// A target statement that names no not-null constraint keeps the
+	// source's name: an SDL written before the sync read these names states
+	// none, and a migration does not rename what it leaves unstated.
+	"rename_not_null_to_unnamed": "differs",
+	// The rename runs before the table's column changes, so a name another
+	// not-null constraint holds until then is not renamed to (42710).
+	"rename_not_null_swap":                   "differs",
+	"rename_not_null_freed_by_drop_not_null": "differs",
+	// A descendant holding its own name refuses the parent's rename (42704),
+	// and ALTER TABLE ONLY refuses one with descendants (42P16).
+	"rename_not_null_child_own_name": "differs",
 }
 
 // TestMigrationPlannerMatchesPostgres runs each migrationPlannerCases

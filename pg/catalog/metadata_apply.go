@@ -18,7 +18,7 @@ import (
 // clone of the original metadata proto, producing the post-DDL metadata.
 // The original proto is NOT modified.
 func ApplyDiffToMetadata(original *metadatapb.DatabaseSchemaMetadata, catBefore, catAfter *Catalog, diff *SchemaDiff) *metadatapb.DatabaseSchemaMetadata {
-	if (diff == nil || diff.IsEmpty()) && !hasRelationOwnerChange(catBefore, catAfter) && !inheritedCheckLocalityChanged(catBefore, catAfter) && !hasSchemaOwnerChange(catBefore, catAfter) && !hasDatabaseOwnerChange(catBefore, catAfter) && !hasExtensionMemberChange(catBefore, catAfter) && !hasColumnManagedSequenceChange(catBefore, catAfter) {
+	if (diff == nil || diff.IsEmpty()) && !hasRelationOwnerChange(catBefore, catAfter) && !inheritedCheckLocalityChanged(catBefore, catAfter) && !hasSchemaOwnerChange(catBefore, catAfter) && !hasDatabaseOwnerChange(catBefore, catAfter) && !hasExtensionMemberChange(catBefore, catAfter) && !hasColumnManagedSequenceChange(catBefore, catAfter) && !notNullFactsChanged(catBefore, catAfter) {
 		return proto.CloneOf(original)
 	}
 	if diff == nil {
@@ -154,6 +154,7 @@ func ApplyDiffToMetadata(original *metadatapb.DatabaseSchemaMetadata, catBefore,
 	applyCommentDiffs(result, catBefore, catAfter, diff.Comments)
 	applyRelationOwnerChanges(result, catBefore, catAfter)
 	applyInheritedCheckLocality(result, catBefore, catAfter)
+	applyNotNullFacts(result, catBefore, catAfter)
 	applySchemaOwnerChanges(result, catBefore, catAfter)
 	if hasDatabaseOwnerChange(catBefore, catAfter) {
 		result.Owner = effectiveDatabaseOwner(catAfter)
@@ -2050,6 +2051,14 @@ func mergeColumnProto(cat *Catalog, existing *metadatapb.ColumnMetadata, fromCol
 	updated := columnToProto(cat, toCol)
 	updated.Comment = existing.Comment
 	updated.CharacterSet = existing.CharacterSet
+	// applyNotNullFacts restates the NOT NULL constraint of a column whose
+	// constraint the script changed; any other keeps what it had.
+	if toCol.NotNull {
+		updated.NotNullConstraintName = existing.NotNullConstraintName
+		updated.NotNullNoInherit = existing.NotNullNoInherit
+		updated.NotNullNotValidated = existing.NotNullNotValidated
+		updated.NotNullInherited = existing.NotNullInherited
+	}
 	if len(toCol.ForeignOptions) == 0 && (fromCol == nil || len(fromCol.ForeignOptions) == 0) && len(existing.Options) > 0 {
 		updated.Options = slices.Clone(existing.Options)
 	}
@@ -3216,6 +3225,97 @@ func applyInheritedCheckLocality(result *metadatapb.DatabaseSchemaMetadata, catB
 		if sm := findSchema(result, rel.Schema.Name); sm != nil {
 			if tbl := findTable(sm, rel.Name); tbl != nil {
 				setInheritance(tbl, catAfter, rel)
+			}
+		}
+	}
+}
+
+// notNullFacts is what the metadata records of a column's NOT NULL
+// constraint (PostgreSQL 18), as sync reads it.
+type notNullFacts struct {
+	name                           string
+	noInherit, notValid, inherited bool
+}
+
+// columnNotNullFacts reads the NOT NULL constraint of rel's column col in c.
+// A name the catalog guessed for a snapshot that recorded none is left out,
+// as the snapshot left it.
+func columnNotNullFacts(c *Catalog, rel *Relation, col *Column) notNullFacts {
+	nn := c.findNotNullConstraint(rel, col.AttNum)
+	if nn == nil || !col.NotNull {
+		return notNullFacts{}
+	}
+	facts := notNullFacts{
+		name:      nn.Name,
+		noInherit: nn.ConNoInherit,
+		notValid:  !nn.Validated,
+		inherited: !nn.ConIsLocal && rel.RelKind == 'r' && rel.PartitionOf == 0,
+	}
+	if nn.nameGuessed {
+		facts.name = ""
+	}
+	return facts
+}
+
+// notNullFactsChangedColumns returns, for each table of catAfter at
+// PostgreSQL 18 or later, its columns whose NOT NULL constraint the script
+// added, renamed, made NO INHERIT or inheritable, validated, or took as its
+// own; Diff compares only some of these.
+func notNullFactsChangedColumns(catBefore, catAfter *Catalog) map[*Relation][]*Column {
+	if catBefore == nil || catAfter == nil || catAfter.Version() < PG18 {
+		return nil
+	}
+	changed := make(map[*Relation][]*Column)
+	for _, rel := range catAfter.relationByOID {
+		if rel.Schema == nil || (rel.RelKind != 'r' && rel.RelKind != 'p' && rel.RelKind != 'f') {
+			continue
+		}
+		before := catBefore.relationByOID[rel.OID]
+		for _, col := range rel.Columns {
+			after := columnNotNullFacts(catAfter, rel, col)
+			var was notNullFacts
+			if before != nil {
+				if i := indexOfAttNum(before, col.AttNum); i >= 0 {
+					was = columnNotNullFacts(catBefore, before, before.Columns[i])
+				}
+			}
+			if after != was {
+				changed[rel] = append(changed[rel], col)
+			}
+		}
+	}
+	return changed
+}
+
+func notNullFactsChanged(catBefore, catAfter *Catalog) bool {
+	return len(notNullFactsChangedColumns(catBefore, catAfter)) > 0
+}
+
+// applyNotNullFacts restates the NOT NULL constraint of each column
+// notNullFactsChangedColumns finds.
+func applyNotNullFacts(result *metadatapb.DatabaseSchemaMetadata, catBefore, catAfter *Catalog) {
+	for rel, cols := range notNullFactsChangedColumns(catBefore, catAfter) {
+		sm := findSchema(result, rel.Schema.Name)
+		if sm == nil {
+			continue
+		}
+		var columns []*metadatapb.ColumnMetadata
+		if tbl := findTable(sm, rel.Name); tbl != nil {
+			columns = tbl.Columns
+		} else if ext := findExternalTable(sm, rel.Name); ext != nil {
+			columns = ext.Columns
+		}
+		for _, col := range cols {
+			for _, cm := range columns {
+				if cm.Name != col.Name {
+					continue
+				}
+				facts := columnNotNullFacts(catAfter, rel, col)
+				cm.NotNullConstraintName = facts.name
+				cm.NotNullNoInherit = facts.noInherit
+				cm.NotNullNotValidated = facts.notValid
+				cm.NotNullInherited = facts.inherited
+				break
 			}
 		}
 	}

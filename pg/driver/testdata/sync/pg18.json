@@ -10,7 +10,8 @@
             {
               "name":  "Id",
               "position":  1,
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "Table_Id_not_null"
             },
             {
               "name":  "Value",
@@ -59,12 +60,14 @@
             {
               "name":  "Id",
               "position":  1,
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "Own Measure_Id_not_null"
             },
             {
               "name":  "On",
               "position":  2,
-              "type":  "date"
+              "type":  "date",
+              "notNullConstraintName":  "Own Measure_On_not_null"
             }
           ],
           "indexes":  [
@@ -167,7 +170,8 @@
             {
               "name":  "id",
               "position":  1,
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "attached_id_not_null"
             },
             {
               "name":  "v",
@@ -268,12 +272,14 @@
             {
               "name":  "id",
               "position":  1,
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "cross_schema_id_not_null"
             },
             {
               "name":  "v",
               "position":  2,
-              "type":  "text"
+              "type":  "text",
+              "notNullConstraintName":  "cross_schema_v_not_null"
             }
           ],
           "partitions":  [
@@ -310,12 +316,15 @@
               "position":  3,
               "default":  "'mixed'::text",
               "type":  "text",
-              "inherited":  true
+              "inherited":  true,
+              "notNullConstraintName":  "cub_breed_not_null"
             },
             {
               "name":  "owner",
               "position":  4,
-              "type":  "text"
+              "type":  "text",
+              "notNullConstraintName":  "pet_owner_not_null",
+              "notNullInherited":  true
             },
             {
               "name":  "code",
@@ -363,26 +372,30 @@
               "name":  "id",
               "position":  1,
               "type":  "bigint",
-              "identityGeneration":  "ALWAYS"
+              "identityGeneration":  "ALWAYS",
+              "notNullConstraintName":  "customer_id_not_null"
             },
             {
               "name":  "alt_id",
               "position":  2,
               "type":  "integer",
-              "identityGeneration":  "BY_DEFAULT"
+              "identityGeneration":  "BY_DEFAULT",
+              "notNullConstraintName":  "customer_alt_id_not_null"
             },
             {
               "name":  "email",
               "position":  3,
               "type":  "app.email",
-              "comment":  "unique email"
+              "comment":  "unique email",
+              "notNullConstraintName":  "customer_email_not_null"
             },
             {
               "name":  "name",
               "position":  4,
               "default":  "'anon'::text",
               "type":  "text",
-              "collation":  "C"
+              "collation":  "C",
+              "notNullConstraintName":  "customer_name_not_null"
             },
             {
               "name":  "nick",
@@ -862,7 +875,8 @@
                 "type":  "TYPE_STORED",
                 "expression":  "(x * 2)"
               },
-              "inherited":  true
+              "inherited":  true,
+              "notNullConstraintName":  "gen_child_y_not_null"
             }
           ],
           "owner":  "postgres",
@@ -901,17 +915,20 @@
             {
               "name":  "city_id",
               "position":  1,
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "measurement_city_id_not_null"
             },
             {
               "name":  "logdate",
               "position":  2,
-              "type":  "date"
+              "type":  "date",
+              "notNullConstraintName":  "measurement_logdate_not_null"
             },
             {
               "name":  "region",
               "position":  3,
-              "type":  "text"
+              "type":  "text",
+              "notNullConstraintName":  "measurement_region_not_null"
             },
             {
               "name":  "peak",
@@ -1276,12 +1293,14 @@
             {
               "name":  "a",
               "position":  1,
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "multi_bound_a_not_null"
             },
             {
               "name":  "b",
               "position":  2,
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "multi_bound_b_not_null"
             }
           ],
           "partitions":  [
@@ -1309,17 +1328,20 @@
               "name":  "id",
               "position":  1,
               "default":  "nextval('app.orders_id_seq'::regclass)",
-              "type":  "bigint"
+              "type":  "bigint",
+              "notNullConstraintName":  "orders_id_not_null"
             },
             {
               "name":  "customer_id",
               "position":  2,
-              "type":  "bigint"
+              "type":  "bigint",
+              "notNullConstraintName":  "orders_customer_id_not_null"
             },
             {
               "name":  "placed_on",
               "position":  3,
-              "type":  "date"
+              "type":  "date",
+              "notNullConstraintName":  "orders_placed_on_not_null"
             },
             {
               "name":  "total",
@@ -1396,7 +1418,8 @@
               "name":  "owner",
               "position":  1,
               "default":  "'nobody'::text",
-              "type":  "text"
+              "type":  "text",
+              "notNullConstraintName":  "pet_owner_not_null"
             },
             {
               "name":  "code",
@@ -1507,7 +1530,8 @@
               "name":  "id",
               "position":  2,
               "default":  "nextval('app.seq_owner_id_seq'::regclass)",
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "seq_owner_id_not_null"
             },
             {
               "name":  "payload",
@@ -1560,7 +1584,8 @@
               "name":  "id",
               "position":  1,
               "type":  "integer",
-              "identityGeneration":  "ALWAYS"
+              "identityGeneration":  "ALWAYS",
+              "notNullConstraintName":  "ticket_id_not_null"
             },
             {
               "name":  "waited",
@@ -2116,7 +2141,8 @@
               "name":  "id",
               "position":  2,
               "default":  "nextval('audit.scratch_id_seq'::regclass)",
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "scratch_id_not_null"
             }
           ],
           "dataSize":  "16384",
@@ -2166,7 +2192,8 @@
             {
               "name":  "id",
               "position":  1,
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "remote_orders_id_not_null"
             },
             {
               "name":  "note",
@@ -2223,7 +2250,8 @@
               "name":  "a",
               "position":  1,
               "default":  "nextval('public.plain_a_seq'::regclass)",
-              "type":  "integer"
+              "type":  "integer",
+              "notNullConstraintName":  "plain_a_not_null"
             },
             {
               "name":  "b",

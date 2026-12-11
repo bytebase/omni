@@ -38647,6 +38647,410 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| app
+: string
+| Measure
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 EU
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 EU
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 EU
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 Other
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 Other
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 Other
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2026
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2026
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2026
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds
+: string
+| a
+: string
+| bounds_a_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds
+: string
+| b
+: string
+| bounds_b_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds_high
+: string
+| a
+: string
+| bounds_a_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds_high
+: string
+| b
+: string
+| bounds_b_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds_low
+: string
+| a
+: string
+| bounds_a_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds_low
+: string
+| b
+: string
+| bounds_b_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| late
+: string
+| id
+: string
+| late_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| late_x
+: string
+| id
+: string
+| late_x_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| late_x
+: string
+| v
+: string
+| late_x_v_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk
+: string
+| id
+: string
+| pk_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk
+: string
+| d
+: string
+| pk_d_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk_1
+: string
+| id
+: string
+| pk_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk_1
+: string
+| d
+: string
+| pk_d_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk_2
+: string
+| id
+: string
+| pk_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk_2
+: string
+| d
+: string
+| pk_d_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| other
+: string
+| cross_schema_a
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -41816,6 +42220,398 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| app
+: string
+| Measure
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 EU
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 EU
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 EU
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 Other
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 Other
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2025 Other
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2026
+: string
+| City
+: string
+| Measure_City_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2026
+: string
+| Day
+: string
+| Measure_Day_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Measure 2026
+: string
+| Region
+: string
+| Measure_Region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds
+: string
+| a
+: string
+| bounds_a_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds
+: string
+| b
+: string
+| bounds_b_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds_high
+: string
+| a
+: string
+| bounds_a_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds_high
+: string
+| b
+: string
+| bounds_b_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds_low
+: string
+| a
+: string
+| bounds_a_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| bounds_low
+: string
+| b
+: string
+| bounds_b_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| late
+: string
+| id
+: string
+| late_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| late_x
+: string
+| id
+: string
+| late_x_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk
+: string
+| id
+: string
+| pk_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk
+: string
+| d
+: string
+| pk_d_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk_1
+: string
+| id
+: string
+| pk_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk_1
+: string
+| d
+: string
+| pk_d_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk_2
+: string
+| id
+: string
+| pk_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pk_2
+: string
+| d
+: string
+| pk_d_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| other
+: string
+| cross_schema_a
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |

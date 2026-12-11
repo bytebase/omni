@@ -1192,6 +1192,30 @@ message ColumnMetadata {
   // does (PostgreSQL attislocal false), so its own definition leaves the
   // column out.
   bool inherited = 33;
+
+  // The name of the column's NOT NULL constraint, PostgreSQL 18 and later,
+  // which catalogs each column's NOT NULL as a constraint (pg_constraint
+  // contype 'n'): the name a statement gave it, <table>_<column>_not_null by
+  // default, or the parent's when the table inherits it. Empty when the column
+  // is nullable, and for a snapshot synced from an earlier release or from
+  // another engine. A column has at most one; nullable stays false for one
+  // that is NOT VALID, as pg_attribute.attnotnull does.
+  string not_null_constraint_name = 34;
+
+  // Whether the column's NOT NULL constraint is NO INHERIT (PostgreSQL 18
+  // connoinherit): the tables that inherit from this one do not take it.
+  bool not_null_no_inherit = 35;
+
+  // Whether the column's NOT NULL constraint is NOT VALID (PostgreSQL 18
+  // convalidated false): it holds for new rows, and the rows that were there
+  // when it was added have not been checked.
+  bool not_null_not_validated = 36;
+
+  // Whether the table holds the column's NOT NULL constraint only because a
+  // table it inherits from does (PostgreSQL 18 conislocal false), so its own
+  // definition leaves the constraint out. Like inherited, set only for an
+  // ordinary table, not a partition.
+  bool not_null_inherited = 37;
 }
 
 message GenerationMetadata {

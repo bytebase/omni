@@ -111,6 +111,11 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get columns from database %q: %w", d.databaseName, err)
 	}
+	if isAtLeastPG18 {
+		if err := setNotNullConstraints(txn, columnMap); err != nil {
+			return nil, fmt.Errorf("failed to get not-null constraints from database %q: %w", d.databaseName, err)
+		}
+	}
 	var indexInheritanceMap map[indexKey]*indexKey
 	if isAtLeastPG10 {
 		indexInheritanceMap, err = getIndexInheritance(txn)
@@ -1324,6 +1329,60 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 	}
 
 	return columnsMap, nil
+}
+
+// listNotNullConstraintQuery reads the NOT NULL constraint of each column
+// that has one, which PostgreSQL 18 and later catalog in pg_constraint
+// (contype 'n', conkey the one column). Earlier releases keep NOT NULL in
+// pg_attribute.attnotnull alone, with no name. inherited is read as it is
+// for a column and a CHECK: only an ordinary table's definition leaves out
+// what it inherits.
+var listNotNullConstraintQuery = `
+SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+    NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+    FROM pg_catalog.pg_constraint con
+        INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+        INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+        INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+        WHERE con.contype = 'n' AND ` + fmt.Sprintf(`nsp.nspname NOT IN (%s)
+        AND nsp.nspname NOT LIKE 'pg_temp%%'
+        AND nsp.nspname NOT LIKE 'pg_toast%%'
+        ORDER BY nsp.nspname, rel.relname, att.attnum`, pganalysis.SystemSchemaWhereClause)
+
+// setNotNullConstraints gives each column columnMap holds the name, NO
+// INHERIT, validity and inheritance of its NOT NULL constraint (PostgreSQL 18
+// and later). A NOT VALID one leaves the column's nullable false, as
+// pg_attribute.attnotnull is true for it.
+func setNotNullConstraints(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) error {
+	rows, err := txn.Query(listNotNullConstraintQuery)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	// The rows come table by table, so each table's columns are indexed by
+	// name once.
+	var current tableKey
+	var byName map[string]*metadatapb.ColumnMetadata
+	for rows.Next() {
+		var schemaName, tableName, columnName, name string
+		var noInherit, notValidated, inherited bool
+		if err := rows.Scan(&schemaName, &tableName, &columnName, &name, &noInherit, &notValidated, &inherited); err != nil {
+			return err
+		}
+		if key := (tableKey{Schema: schemaName, Table: tableName}); byName == nil || key != current {
+			current, byName = key, make(map[string]*metadatapb.ColumnMetadata)
+			for _, column := range columnMap[key] {
+				byName[column.Name] = column
+			}
+		}
+		if column, ok := byName[columnName]; ok {
+			column.NotNullConstraintName = name
+			column.NotNullNoInherit = noInherit
+			column.NotNullNotValidated = notValidated
+			column.NotNullInherited = inherited
+		}
+	}
+	return rows.Err()
 }
 
 var listMaterializedViewQuery = `

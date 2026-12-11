@@ -611,7 +611,7 @@ func hasSerialSequenceOptions(seq *metadatapb.SequenceMetadata, colType string) 
 // This function is extracted from writeCreateTableSDL to enable code reuse
 // sequences parameter is optional and used to find identity sequences for the column
 // tableName is used to verify sequence ownership for serial column detection
-func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName string, sequences []*metadatapb.SequenceMetadata) error {
+func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName string, sequences []*metadatapb.SequenceMetadata, keys map[string]bool) error {
 	if _, err := io.WriteString(out, `"`); err != nil {
 		return err
 	}
@@ -663,8 +663,10 @@ func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName 
 			}
 		}
 
-		// Identity columns are implicitly NOT NULL, skip that
-		return nil
+		// Identity columns are implicitly NOT NULL; a constraint of another
+		// name is written. NO INHERIT conflicts with the identity (42601).
+		_, err := io.WriteString(out, sdlImplicitNotNullName(tableName, column))
+		return err
 	}
 
 	// Check if this is a serial column and convert it back to serial type
@@ -674,7 +676,11 @@ func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName 
 		if _, err := io.WriteString(out, serialType); err != nil {
 			return err
 		}
-		// Skip DEFAULT and NOT NULL as they are implicit in serial
+		// Skip DEFAULT and NOT NULL as they are implicit in serial, unless
+		// the constraint has another name.
+		if _, err := io.WriteString(out, sdlImplicitNotNullName(tableName, column)); err != nil {
+			return err
+		}
 	} else {
 		// Normal column handling
 		if _, err := io.WriteString(out, column.Type); err != nil {
@@ -698,10 +704,10 @@ func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName 
 			}
 		}
 
-		if !column.Nullable {
-			if _, err := io.WriteString(out, ` NOT NULL`); err != nil {
-				return err
-			}
+		// A key column's NO INHERIT conflicts with the key the CREATE TABLE
+		// declares (42601), which SDL cannot add after it.
+		if _, err := io.WriteString(out, notNullStyle{table: tableName, keys: keys}.columnClause(column)); err != nil {
+			return err
 		}
 	}
 
@@ -758,12 +764,24 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 	}
 
 	// Write columns
-	for _, column := range sdlColumns(table, tables) {
+	declared := sdlColumns(table, tables)
+	keys := keyColumns(table)
+	for _, column := range declared {
 		if err := writeItemSep(); err != nil {
 			return err
 		}
-		if err := writeColumnSDL(out, column, table.Name, sequences); err != nil {
+		if err := writeColumnSDL(out, column, table.Name, sequences, keys); err != nil {
 			return err
+		}
+	}
+	if !tableMissingColumnMetadata(table) {
+		for _, constraint := range append(ownNotNullsOfInheritedColumns(table, declared, true), sdlNotValidNotNulls(table.Columns)...) {
+			if err := writeItemSep(); err != nil {
+				return err
+			}
+			if _, err := io.WriteString(out, constraint); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -791,10 +809,38 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 	return err
 }
 
+// sdlImplicitNotNullName names the NOT NULL constraint an identity or serial
+// column makes for itself, when the snapshot gives it another name than the
+// default.
+func sdlImplicitNotNullName(tableName string, column *metadatapb.ColumnMetadata) string {
+	if column.Nullable || column.NotNullConstraintName == "" || column.NotNullConstraintName == makePGObjectName(tableName, column.Name, "not_null") {
+		return ""
+	}
+	return notNullConstraintClause(tableName, column, " NOT NULL", false)
+}
+
+// sdlNotValidNotNulls are the NOT VALID NOT NULL constraints of a table's
+// columns, which an SDL, having no ALTER TABLE, declares in its CREATE TABLE
+// as table constraints: CONSTRAINT name NOT NULL col [NO INHERIT] NOT
+// VALID. LoadSDL keeps them NOT VALID (markSDLNotValidNotNulls).
+func sdlNotValidNotNulls(columns []*metadatapb.ColumnMetadata) []string {
+	var clauses []string
+	for _, column := range columns {
+		if column.Nullable || column.NotNullConstraintName == "" || !column.NotNullNotValidated || column.NotNullInherited {
+			continue
+		}
+		body := fmt.Sprintf(` NOT NULL "%s"`, escapeIdentifier(column.Name))
+		clauses = append(clauses, namedNotNullConstraint(column, body, column.NotNullNoInherit)+" NOT VALID")
+	}
+	return clauses
+}
+
 // sdlColumns is the columns a table's SDL declares: its own, and each it only
 // inherits but whose default or NOT NULL it changed, which SDL, having no ALTER
 // TABLE for them, declares as its own. A dropped inherited default is declared
-// DEFAULT NULL, which overrides the parents' as no default would not.
+// DEFAULT NULL, which overrides the parents' as no default would not. A NOT
+// NULL constraint the snapshot names is declared as a table constraint
+// instead (ownNotNullsOfInheritedColumns), which leaves the column inherited.
 func sdlColumns(table *metadatapb.TableMetadata, tables map[string]*metadatapb.TableMetadata) []*metadatapb.ColumnMetadata {
 	var columns []*metadatapb.ColumnMetadata
 	for _, column := range table.Columns {
@@ -803,8 +849,13 @@ func sdlColumns(table *metadatapb.TableMetadata, tables map[string]*metadatapb.T
 			continue
 		}
 		parentDefault, parentNotNull, known := inheritedColumnProperties(table.Inherits, column.Name, tables)
+		// A named constraint is no reason to declare the column.
+		named := column.NotNullConstraintName != ""
+		if named {
+			parentNotNull = true
+		}
 		if !known {
-			if column.Default != "" || !column.Nullable {
+			if column.Default != "" || !column.Nullable && !named {
 				columns = append(columns, column)
 			}
 			continue
@@ -848,7 +899,7 @@ func writeForeignTablesSDL(out io.Writer, schema *metadatapb.SchemaMetadata, for
 		if table.SkipDump || foreignPartitions[getObjectID(schema.Name, table.Name)] {
 			continue
 		}
-		if err := writeForeignTable(out, schema.Name, table, table.CheckConstraints); err != nil {
+		if err := writeForeignTable(out, schema.Name, table, table.CheckConstraints, true); err != nil {
 			return err
 		}
 		if err := writeForeignTableComment(out, schema.Name, table); err != nil {

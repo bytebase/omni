@@ -429,6 +429,11 @@ func renameNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (Migrati
 			targetRel = owner
 		}
 	}
+	// A constraint whose names both sides know is renamed with its owner's
+	// column changes (notNullConstraintChangeOps), comment or not.
+	if ox, oy := notNullConstraintPair(from, to, targetRel, toColName); notNullRenamedAt(from, to, targetRel, ox, oy) {
+		return MigrationOp{}, false
+	}
 	targetSchema := schemaName
 	if targetRel.Schema != nil {
 		targetSchema = targetRel.Schema.Name

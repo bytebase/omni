@@ -534,12 +534,12 @@ func TestNotNullMigration(t *testing.T) {
 			want: []string{"ALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
 		},
 		{
-			// The deferred NO INHERIT names the constraint as the table
-			// still does.
+			// The constraint is renamed first, so the deferred NO INHERIT
+			// names it as the target does.
 			name: "no_inherit_new_key_renamed",
 			from: "CREATE TABLE t (a int NOT NULL);",
 			to:   "CREATE TABLE t (a int CONSTRAINT nn NOT NULL PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT nn NO INHERIT;",
-			want: []string{"ALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+			want: []string{"ALTER TABLE public.t RENAME CONSTRAINT t_a_not_null TO nn;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT nn NO INHERIT"},
 		},
 		{
 			// ADD IDENTITY refuses a NOT VALID constraint, so VALIDATE goes
@@ -600,12 +600,13 @@ func TestNotNullMigration(t *testing.T) {
 			want: []string{"ALTER TABLE public.t ALTER CONSTRAINT t_b_not_null INHERIT;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a, b);\nALTER TABLE public.t ALTER CONSTRAINT t_b_not_null NO INHERIT"},
 		},
 		{
-			// The table still names the constraint as the source does.
+			// The constraint is renamed first; INHERIT and NO INHERIT
+			// around the key name it as the target does.
 			name:    "new_key_over_no_inherit_renamed",
 			from:    "CREATE TABLE t (a int NOT NULL NO INHERIT);",
 			to:      "CREATE TABLE t (a int CONSTRAINT nn NOT NULL PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT nn NO INHERIT;",
-			want:    []string{"ALTER TABLE public.t ALTER CONSTRAINT t_a_not_null INHERIT;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
-			notWant: []string{"CONSTRAINT nn NO INHERIT"},
+			want:    []string{"ALTER TABLE public.t RENAME CONSTRAINT t_a_not_null TO nn;\nALTER TABLE public.t ALTER CONSTRAINT nn INHERIT;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT nn NO INHERIT"},
+			notWant: []string{"CONSTRAINT t_a_not_null INHERIT", "CONSTRAINT t_a_not_null NO INHERIT"},
 		},
 		{
 			// The rebuilt column's constraint is inheritable until the key

@@ -106,8 +106,58 @@ func LoadSDLWithVersion(sql string, v Version) (*Catalog, error) {
 			return c, err
 		}
 	}
+	c.markSDLNotValidNotNulls(stmts)
 
 	return c, nil
+}
+
+// markSDLNotValidNotNulls makes NOT VALID the NOT NULL table constraints an
+// SDL's CREATE TABLE declares NOT VALID (PostgreSQL 18), with the copies the
+// tables inheriting from it only inherit, as ALTER TABLE ... ADD CONSTRAINT
+// ... NOT VALID makes them. CREATE TABLE validates what it declares, but an
+// SDL has no ALTER TABLE to add one after (sdlNotValidNotNulls).
+func (c *Catalog) markSDLNotValidNotNulls(stmts []nodes.Node) {
+	if c.Version() < PG18 {
+		return
+	}
+	for _, stmt := range stmts {
+		var create *nodes.CreateStmt
+		switch s := stmt.(type) {
+		case *nodes.CreateStmt:
+			create = s
+		case *nodes.CreateForeignTableStmt:
+			create = &s.Base
+		default:
+			continue
+		}
+		if create.Relation == nil || create.TableElts == nil {
+			continue
+		}
+		rel := c.GetRelation(create.Relation.Schemaname, create.Relation.Relname)
+		if rel == nil {
+			continue
+		}
+		for _, elt := range create.TableElts.Items {
+			con, ok := elt.(*nodes.Constraint)
+			if !ok || con.Contype != nodes.CONSTR_NOTNULL || !con.SkipValidation {
+				continue
+			}
+			column := notNullColumn(con)
+			nn := notNullOf(c, rel, column)
+			if nn == nil {
+				continue
+			}
+			nn.Validated = false
+			if nn.ConNoInherit {
+				continue
+			}
+			for _, oid := range c.findAllDescendants(rel.OID) {
+				if copied := notNullOf(c, c.relationByOID[oid], column); copied != nil && !copied.ConIsLocal {
+					copied.Validated = false
+				}
+			}
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------

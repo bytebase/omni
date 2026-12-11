@@ -2,6 +2,8 @@ package analysis
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -332,6 +334,47 @@ func TestPGMigrationsNameNotNullConstraints(t *testing.T) {
 		migration, err := Engine.SDLMigration(context.Background(), analysis.SDLMigrationRequest{Source: tc.source, Target: tc.target, EngineVersion: pg18Version})
 		if err != nil || migration != tc.want {
 			t.Errorf("SDL, %s: %q, %v; want %q", tc.name, migration, err, tc.want)
+		}
+	}
+}
+
+// TestPGWalkThroughWritesNotNullConstraints replays, at PostgreSQL 18,
+// statements on a NOT NULL constraint whose name the sync recorded, and reads
+// the constraint back from the schema the replay returns: its name, NO
+// INHERIT and validity, as PostgreSQL holds them after the script.
+func TestPGWalkThroughWritesNotNullConstraints(t *testing.T) {
+	database := pg18FormSchema(nil, nil, nil)
+	database.Metadata.Schemas[0].Tables[0].Columns = []*metadata.ColumnMetadata{
+		{Name: "a", Type: "integer", Position: 1, NotNullConstraintName: "nn"},
+		{Name: "b", Type: "integer", Nullable: true, Position: 2},
+	}
+	for _, tc := range []struct {
+		script string
+		want   []string
+	}{
+		{"ALTER TABLE public.t RENAME CONSTRAINT nn TO x; ALTER TABLE public.t ALTER CONSTRAINT x NO INHERIT;", []string{
+			`a: nullable=false name="x" no_inherit=true not_valid=false`,
+			`b: nullable=true name="" no_inherit=false not_valid=false`,
+		}},
+		{"ALTER TABLE public.t ADD CONSTRAINT bn NOT NULL b NOT VALID;", []string{
+			`a: nullable=false name="nn" no_inherit=false not_valid=false`,
+			`b: nullable=false name="bn" no_inherit=false not_valid=true`,
+		}},
+		{"ALTER TABLE public.t ALTER COLUMN b SET NOT NULL; ALTER TABLE public.t DROP CONSTRAINT nn;", []string{
+			`a: nullable=true name="" no_inherit=false not_valid=false`,
+			`b: nullable=false name="t_b_not_null" no_inherit=false not_valid=false`,
+		}},
+	} {
+		result := walkThroughPG(t, analysis.WalkThroughRequest{Database: database, Script: tc.script, EngineVersion: pg18Version})
+		if result.Finding != nil || result.Database == nil {
+			t.Fatalf("%s: %+v", tc.script, result)
+		}
+		var got []string
+		for _, c := range result.Database.Metadata.GetSchemas()[0].GetTables()[0].GetColumns() {
+			got = append(got, fmt.Sprintf("%s: nullable=%t name=%q no_inherit=%t not_valid=%t", c.GetName(), c.GetNullable(), c.GetNotNullConstraintName(), c.GetNotNullNoInherit(), c.GetNotNullNotValidated()))
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s:\ngot  %q\nwant %q", tc.script, got, tc.want)
 		}
 	}
 }

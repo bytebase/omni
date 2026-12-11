@@ -256,3 +256,34 @@ func TestWalkThroughGuessedNotNullName(t *testing.T) {
 		}
 	}
 }
+
+// TestWalkThroughSyncedNotNullName replays, at PostgreSQL 18, statements on a
+// NOT NULL constraint whose name the sync recorded, each followed by a
+// function whose body fails to parse, which the replay finds only when it
+// gets past the statement. The catalog holds the synced name, so a CHECK may
+// not take it, and DROP and RENAME CONSTRAINT find it. PostgreSQL 17
+// catalogs no NOT NULL constraint, so there the CHECK takes the name and the
+// drop and rename find none.
+func TestWalkThroughSyncedNotNullName(t *testing.T) {
+	schema := &metadata.DatabaseSchemaMetadata{Name: "db", SearchPath: `"$user", public`, Schemas: []*metadata.SchemaMetadata{{
+		Name:   "public",
+		Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "a", Type: "integer", NotNullConstraintName: "nn"}}}},
+	}}}
+	const broken = "\nCREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1 END $$;"
+	for _, tc := range []struct {
+		sql        string
+		at18, at17 bool
+	}{
+		{"ALTER TABLE t ADD CONSTRAINT nn CHECK (a > 0);", false, true},
+		{"ALTER TABLE t ADD CONSTRAINT t_a_not_null CHECK (a > 0);", true, true},
+		{"ALTER TABLE t DROP CONSTRAINT nn;", true, false},
+		{"ALTER TABLE t RENAME CONSTRAINT nn TO x;\nALTER TABLE t ALTER CONSTRAINT x NO INHERIT;", true, false},
+	} {
+		for version, passes := range map[string]bool{"18.0.7": tc.at18, "17.0.12": tc.at17} {
+			got := walkFindings(t, tc.sql+broken, review.Target{SessionUser: "u", Schema: schema, EngineVersion: version})
+			if reached := len(got) == 1 && got[0].Message != ""; reached != passes {
+				t.Errorf("%q at %s: findings = %+v, want the replay to pass the statement: %t", tc.sql, version, got, passes)
+			}
+		}
+	}
+}

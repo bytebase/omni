@@ -701,9 +701,8 @@ CREATE VIEW "app"."owner's view" AS
    FROM app.customer;
 
 CREATE TABLE "app"."gen_child" (
+    NOT NULL "y"
 ) INHERITS ("app"."gen_parent");
-
-ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
 
 ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 
@@ -744,13 +743,12 @@ CREATE VIEW "public"."a_count" AS
    FROM public.z_source;
 
 CREATE TABLE "app"."cub" (
-    "owner" text DEFAULT NULL NOT NULL,
-    "age" app.small_positive
+    "owner" text DEFAULT NULL,
+    "age" app.small_positive,
+    NOT NULL "breed"
 ) INHERITS ("app"."dog", "app"."pet");
 
 ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
-
-ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
 
 ALTER TABLE "app"."cub" OWNER TO "postgres";
 

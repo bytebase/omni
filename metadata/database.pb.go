@@ -4112,9 +4112,29 @@ type ColumnMetadata struct {
 	// Whether the table has the column only because a table it inherits from
 	// does (PostgreSQL attislocal false), so its own definition leaves the
 	// column out.
-	Inherited     bool `protobuf:"varint,33,opt,name=inherited,proto3" json:"inherited,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Inherited bool `protobuf:"varint,33,opt,name=inherited,proto3" json:"inherited,omitempty"`
+	// The name of the column's NOT NULL constraint, PostgreSQL 18 and later,
+	// which catalogs each column's NOT NULL as a constraint (pg_constraint
+	// contype 'n'): the name a statement gave it, <table>_<column>_not_null by
+	// default, or the parent's when the table inherits it. Empty when the column
+	// is nullable, and for a snapshot synced from an earlier release or from
+	// another engine. A column has at most one; nullable stays false for one
+	// that is NOT VALID, as pg_attribute.attnotnull does.
+	NotNullConstraintName string `protobuf:"bytes,34,opt,name=not_null_constraint_name,json=notNullConstraintName,proto3" json:"not_null_constraint_name,omitempty"`
+	// Whether the column's NOT NULL constraint is NO INHERIT (PostgreSQL 18
+	// connoinherit): the tables that inherit from this one do not take it.
+	NotNullNoInherit bool `protobuf:"varint,35,opt,name=not_null_no_inherit,json=notNullNoInherit,proto3" json:"not_null_no_inherit,omitempty"`
+	// Whether the column's NOT NULL constraint is NOT VALID (PostgreSQL 18
+	// convalidated false): it holds for new rows, and the rows that were there
+	// when it was added have not been checked.
+	NotNullNotValidated bool `protobuf:"varint,36,opt,name=not_null_not_validated,json=notNullNotValidated,proto3" json:"not_null_not_validated,omitempty"`
+	// Whether the table holds the column's NOT NULL constraint only because a
+	// table it inherits from does (PostgreSQL 18 conislocal false), so its own
+	// definition leaves the constraint out. Like inherited, set only for an
+	// ordinary table, not a partition.
+	NotNullInherited bool `protobuf:"varint,37,opt,name=not_null_inherited,json=notNullInherited,proto3" json:"not_null_inherited,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ColumnMetadata) Reset() {
@@ -4346,6 +4366,34 @@ func (x *ColumnMetadata) GetIsRowguidcol() bool {
 func (x *ColumnMetadata) GetInherited() bool {
 	if x != nil {
 		return x.Inherited
+	}
+	return false
+}
+
+func (x *ColumnMetadata) GetNotNullConstraintName() string {
+	if x != nil {
+		return x.NotNullConstraintName
+	}
+	return ""
+}
+
+func (x *ColumnMetadata) GetNotNullNoInherit() bool {
+	if x != nil {
+		return x.NotNullNoInherit
+	}
+	return false
+}
+
+func (x *ColumnMetadata) GetNotNullNotValidated() bool {
+	if x != nil {
+		return x.NotNullNotValidated
+	}
+	return false
+}
+
+func (x *ColumnMetadata) GetNotNullInherited() bool {
+	if x != nil {
+		return x.NotNullInherited
 	}
 	return false
 }
@@ -6907,8 +6955,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"LINEAR_KEY\x10\b\x12\x0f\n" +
 	"\vSYSTEM_TIME\x10\tB\r\n" +
-	"\v_tablespace\"\xb8\n" +
-	"\n" +
+	"\v_tablespace\"\x83\f\n" +
 	"\x0eColumnMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x18\n" +
@@ -6942,7 +6989,11 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x19without_system_versioning\x18\x1e \x01(\bR\x17withoutSystemVersioning\x12\x1b\n" +
 	"\tis_sparse\x18\x1f \x01(\bR\bisSparse\x12#\n" +
 	"\ris_rowguidcol\x18  \x01(\bR\fisRowguidcol\x12\x1c\n" +
-	"\tinherited\x18! \x01(\bR\tinherited\"U\n" +
+	"\tinherited\x18! \x01(\bR\tinherited\x127\n" +
+	"\x18not_null_constraint_name\x18\" \x01(\tR\x15notNullConstraintName\x12-\n" +
+	"\x13not_null_no_inherit\x18# \x01(\bR\x10notNullNoInherit\x123\n" +
+	"\x16not_null_not_validated\x18$ \x01(\bR\x13notNullNotValidated\x12,\n" +
+	"\x12not_null_inherited\x18% \x01(\bR\x10notNullInherited\"U\n" +
 	"\x12IdentityGeneration\x12#\n" +
 	"\x1fIDENTITY_GENERATION_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
