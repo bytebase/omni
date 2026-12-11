@@ -50,10 +50,10 @@
 // failed when it did not answer, so no stored version stands in.
 //
 // A session borrows one connection, so what a command sets on it (SELECT, CLIENT
-// SETNAME) holds for the session's next command, and Close returns it to the
-// pool. A cluster holds no connection for a session, because it routes each
-// command by its key; its sessions run on the pool and Redis refuses SELECT on a
-// cluster, so nothing is lost.
+// SETNAME) holds for the session's next command, and Close discards it rather
+// than return that state to the pool. A cluster holds no connection for a
+// session, because it routes each command by its key; its sessions run on the
+// pool and Redis refuses SELECT on a cluster, so nothing is lost.
 //
 // A query runs each line of a script as one command, each as its own request, and
 // returns one Result per command, with the columns "#" and "Value". A reply that

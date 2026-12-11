@@ -31,7 +31,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 	}
 	defer func() { _ = conn.Close() }()
 
-	// A pooled connection may have been left on another database by a session
+	// A pooled connection may have been left on another database by a script
 	// whose statements selected one: start the script from the database this
 	// driver was opened on, so an unqualified statement reaches the caller's
 	// schema.
