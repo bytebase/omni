@@ -55,8 +55,10 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
 	"strconv"
@@ -87,16 +89,25 @@ func ExplainFormats() []analysis.ExplainFormat {
 }
 
 // Engine is Hive's driver.Engine.
-var Engine = driver.NewEngine[driver.NoOptions](Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the server and database cfg names. It does not
 // reach the server; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
-	hc, err := connConfig(cfg)
+	opts, err := driver.OptionsOf[Options](cfg)
 	if err != nil {
 		return nil, err
 	}
-	db := sql.OpenDB(gohive.NewConnector(hc))
+	hc, err := connConfig(cfg, opts)
+	if err != nil {
+		return nil, err
+	}
+	hive := gohive.NewConnector(hc)
+	var connector sqldriver.Connector = hive
+	if opts.Kerberos != nil {
+		connector = kerberosConnector{HiveConnector: hive, login: opts.Kerberos}
+	}
+	db := sql.OpenDB(connector)
 	// HiveServer2 does not serve many concurrent connections well.
 	db.SetMaxOpenConns(5)
 	db.SetMaxIdleConns(2)
@@ -108,7 +119,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 // engine's own vocabulary: auth, service and transport name the SASL and
 // thrift exchange, http_path the route of an HTTP transport, and every other
 // entry reaches the session as a Hive configuration property.
-func connConfig(cfg driver.Config) (gohive.Config, error) {
+func connConfig(cfg driver.Config, opts Options) (gohive.Config, error) {
 	if cfg.Host == "" {
 		return gohive.Config{}, errors.New("hostname not set")
 	}
@@ -128,6 +139,10 @@ func connConfig(cfg driver.Config) (gohive.Config, error) {
 		Password: cfg.Password,
 		Database: cfg.Database,
 		Service:  param(cfg.Params, "service", "hive"),
+	}
+	if opts.Kerberos != nil {
+		hc.Auth = "KERBEROS"
+		hc.Service = param(cfg.Params, "service", cmp.Or(opts.Kerberos.Primary, "hive"))
 	}
 	if v := param(cfg.Params, "transport", ""); v != "" {
 		hc.TransportMode = v

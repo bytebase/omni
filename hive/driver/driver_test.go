@@ -41,7 +41,7 @@ func TestConnConfig(t *testing.T) {
 			asked = host
 			return tlsConfig, nil
 		},
-	})
+	}, Options{})
 	require.NoError(t, err)
 	require.Equal(t, "hive.example.com", hc.Host)
 	require.Equal(t, 10001, hc.Port)
@@ -60,7 +60,7 @@ func TestConnConfig(t *testing.T) {
 // TestConnConfigDefaults: a caller that names only the host gets
 // HiveServer2's port and the SASL exchange its default configuration has.
 func TestConnConfigDefaults(t *testing.T) {
-	hc, err := connConfig(driver.Config{Host: "hive.example.com"})
+	hc, err := connConfig(driver.Config{Host: "hive.example.com"}, Options{})
 	require.NoError(t, err)
 	require.Equal(t, 10000, hc.Port)
 	require.Equal(t, "NONE", hc.Auth)
@@ -71,15 +71,31 @@ func TestConnConfigDefaults(t *testing.T) {
 	require.Nil(t, hc.TLSConfig)
 }
 
+func TestConnConfigKerberos(t *testing.T) {
+	login := &Kerberos{Primary: "etl", Realm: "EXAMPLE.COM"}
+	hc, err := connConfig(driver.Config{Host: "hive.example.com", Params: map[string]string{"auth": "NONE"}}, Options{Kerberos: login})
+	require.NoError(t, err)
+	require.Equal(t, "KERBEROS", hc.Auth)
+	require.Equal(t, "etl", hc.Service)
+
+	hc, err = connConfig(driver.Config{Host: "hive.example.com", Params: map[string]string{"service": "hiveserver"}}, Options{Kerberos: login})
+	require.NoError(t, err)
+	require.Equal(t, "hiveserver", hc.Service)
+
+	hc, err = connConfig(driver.Config{Host: "hive.example.com"}, Options{Kerberos: &Kerberos{Realm: "EXAMPLE.COM"}})
+	require.NoError(t, err)
+	require.Equal(t, "hive", hc.Service)
+}
+
 func TestConnConfigRejects(t *testing.T) {
-	_, err := connConfig(driver.Config{Host: "hive.example.com", Port: "10000x"})
+	_, err := connConfig(driver.Config{Host: "hive.example.com", Port: "10000x"}, Options{})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "invalid port")
 
 	_, err = connConfig(driver.Config{
 		Host: "hive.example.com",
 		TLS:  func(string) (*tls.Config, error) { return nil, errors.New("no certificate") },
-	})
+	}, Options{})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "no certificate")
 }
