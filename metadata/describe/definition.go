@@ -88,6 +88,7 @@ func (d *describer) table(schemaName string, table *metadata.TableMetadata, owne
 		{strip: func(table *tablepb) {
 			each(table.GetColumns(), clearField[*metadata.ColumnMetadata]("default_constraint_name"))
 		}, text: defaultConstraintNames(table.GetColumns())},
+		{strip: func(table *tablepb) { each(table.GetColumns(), clearNotNullConstraint) }, text: notNullConstraints(table.GetName(), table.GetColumns())},
 		{strip: clearField[*tablepb]("sorting_keys"), text: plainFact("SORTING KEY", strings.Join(table.GetSortingKeys(), ", "))},
 		{strip: clearField[*tablepb]("sharding_info"), text: plainFact("SHARDING", table.GetShardingInfo())},
 		{strip: clearField[*tablepb]("primary_key_type"), text: plainFact("PRIMARY KEY TYPE", table.GetPrimaryKeyType())},
@@ -480,6 +481,37 @@ func defaultConstraintNames(columns []*metadata.ColumnMetadata) string {
 		}
 		return fmt.Sprintf("DEFAULT CONSTRAINT %s ON COLUMN %s", ident(name), ident(column.GetName()))
 	})
+}
+
+// notNullConstraints states the NOT NULL constraints of a table's columns
+// that PostgreSQL 18 syncs and a bare NOT NULL does not say: a name other
+// than <table>_<column>_not_null, NO INHERIT and NOT VALID. One the table only
+// inherits belongs to its parent's definition.
+func notNullConstraints(table string, columns []*metadata.ColumnMetadata) string {
+	return list(columns, "\n", func(column *metadata.ColumnMetadata) string {
+		name := column.GetNotNullConstraintName()
+		if name == "" || column.GetNullable() || column.GetNotNullInherited() {
+			return ""
+		}
+		if name == table+"_"+column.GetName()+"_not_null" && !column.GetNotNullNoInherit() && !column.GetNotNullNotValidated() {
+			return ""
+		}
+		text := fmt.Sprintf("NOT NULL CONSTRAINT %s ON COLUMN %s", ident(name), ident(column.GetName()))
+		if column.GetNotNullNoInherit() {
+			text += " NO INHERIT"
+		}
+		if column.GetNotNullNotValidated() {
+			text += " NOT VALID"
+		}
+		return text
+	})
+}
+
+func clearNotNullConstraint(column *metadata.ColumnMetadata) {
+	column.NotNullConstraintName = ""
+	column.NotNullNoInherit = false
+	column.NotNullNotValidated = false
+	column.NotNullInherited = false
 }
 
 // disabledRules names the rules that are switched off. Only PostgreSQL syncs

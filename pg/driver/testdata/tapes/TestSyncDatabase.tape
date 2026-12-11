@@ -97499,6 +97499,614 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| Mixed Case
+: string
+| Table
+: string
+| Id
+: string
+| Table_Id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Own Measure
+: string
+| Id
+: string
+| Own Measure_Id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Own Measure
+: string
+| On
+: string
+| Own Measure_On_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Own Measure 2025
+: string
+| Id
+: string
+| Own Measure_Id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| Own Measure 2025
+: string
+| On
+: string
+| Own Measure_On_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| attached
+: string
+| id
+: string
+| attached_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| attached_x
+: string
+| id
+: string
+| attached_x_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| attached_x
+: string
+| v
+: string
+| attached_x_v_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| v
+: string
+| cross_schema_v_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| cub_breed_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| pet_owner_not_null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| app
+: string
+| customer
+: string
+| id
+: string
+| customer_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| customer
+: string
+| alt_id
+: string
+| customer_alt_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| customer
+: string
+| email
+: string
+| customer_email_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| customer
+: string
+| name
+: string
+| customer_name_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| gen_child_y_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement
+: string
+| city_id
+: string
+| measurement_city_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement
+: string
+| logdate
+: string
+| measurement_logdate_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement
+: string
+| region
+: string
+| measurement_region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2025
+: string
+| city_id
+: string
+| measurement_city_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2025
+: string
+| logdate
+: string
+| measurement_logdate_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2025
+: string
+| region
+: string
+| measurement_region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2025_eu
+: string
+| city_id
+: string
+| measurement_city_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2025_eu
+: string
+| logdate
+: string
+| measurement_logdate_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2025_eu
+: string
+| region
+: string
+| measurement_region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2025_other
+: string
+| city_id
+: string
+| measurement_city_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2025_other
+: string
+| logdate
+: string
+| measurement_logdate_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2025_other
+: string
+| region
+: string
+| measurement_region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2026
+: string
+| city_id
+: string
+| measurement_city_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2026
+: string
+| logdate
+: string
+| measurement_logdate_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| measurement_2026
+: string
+| region
+: string
+| measurement_region_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| multi_bound
+: string
+| a
+: string
+| multi_bound_a_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| multi_bound
+: string
+| b
+: string
+| multi_bound_b_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| multi_bound_high
+: string
+| a
+: string
+| multi_bound_a_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| multi_bound_high
+: string
+| b
+: string
+| multi_bound_b_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| multi_bound_low
+: string
+| a
+: string
+| multi_bound_a_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| multi_bound_low
+: string
+| b
+: string
+| multi_bound_b_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| orders
+: string
+| id
+: string
+| orders_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| orders
+: string
+| customer_id
+: string
+| orders_customer_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| orders
+: string
+| placed_on
+: string
+| orders_placed_on_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| pet_owner_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| seq_owner
+: string
+| id
+: string
+| seq_owner_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+: string
+| ticket_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| v
+: string
+| cross_schema_v_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| remote_orders
+: string
+| id
+: string
+| remote_orders_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| scratch
+: string
+| id
+: string
+| scratch_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| plain
+: string
+| a
+: string
+| plain_a_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,

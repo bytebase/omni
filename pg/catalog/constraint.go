@@ -229,8 +229,11 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 	effectiveTablespace := c.effectiveIndexTablespace(def.IndexSpace, rel)
 
 	isPrimary := typ == ConstraintPK
-	if isPrimary && c.Version() >= PG18 {
+	if isPrimary && c.Version() >= PG18 && !c.installingSnapshot {
 		// A key column's not-null constraint must be inheritable and valid.
+		// A snapshot's key is installed after its table, whose constraint
+		// may since have been made NO INHERIT (ALTER CONSTRAINT), which
+		// PostgreSQL takes.
 		// pg: src/backend/commands/tablecmds.c — verifyNotNullPKCompatible (PG 18)
 		for _, attnum := range attnums {
 			if nn := c.findNotNullConstraint(rel, attnum); nn != nil && (nn.ConNoInherit || !nn.Validated) {

@@ -257,7 +257,7 @@ func formatCreateTable(from, c *Catalog, schemaName string, fromRel, rel *Relati
 		if inherits && inheritedOnlyColumn(col) && !parentDefaultsDiffer(c, rel, col.Name) {
 			continue
 		}
-		items = append(items, formatColumnDef(c, rel, col))
+		items = append(items, formatColumnDef(from, c, rel, col))
 	}
 
 	// Inline constraints: PK, UNIQUE, CHECK (not FK).
@@ -424,8 +424,46 @@ func formatAddedColumnNotNullClause(from, to *Catalog, schemaName, relName strin
 	return clause, "", ""
 }
 
-// formatColumnDef formats a single column definition for CREATE TABLE.
-func formatColumnDef(c *Catalog, rel *Relation, col *Column) string {
+// formatCreatedColumnNotNullClause is formatColumnNotNullClause for a column
+// CREATE TABLE declares in a migration from from. The server chooses a
+// default name no constraint of the schema holds (ChooseConstraintName), so
+// one another table of from's schema holds, as a partition the migration
+// detaches keeps its rebuilt parent's, is written: an explicit name need only be
+// unused on the table. A name LoadMetadata guessed is left to the server.
+func formatCreatedColumnNotNullClause(from, c *Catalog, rel *Relation, col *Column) string {
+	clause := formatColumnNotNullClause(c, rel, col)
+	if from == nil || c == nil || c.Version() < PG18 || rel == nil || rel.Schema == nil || !strings.HasPrefix(clause, "NOT NULL") {
+		return clause
+	}
+	nn := c.findNotNullConstraint(rel, col.AttNum)
+	if nn == nil || nn.nameGuessed {
+		return clause
+	}
+	for _, other := range c.ConstraintsOf(rel.OID) {
+		if other != nn && other.Name == nn.Name {
+			return clause
+		}
+	}
+	schema := from.schemaByName[rel.Schema.Name]
+	if schema == nil {
+		return clause
+	}
+	// A table the migration rebuilds drops its constraints first.
+	var rebuilt uint32
+	if fromRel := from.GetRelation(rel.Schema.Name, rel.Name); fromRel != nil {
+		rebuilt = fromRel.OID
+	}
+	for _, con := range from.constraints {
+		if con != nil && con.Namespace == schema.OID && con.Name == nn.Name && con.RelOID != rebuilt {
+			return "CONSTRAINT " + quoteIdentifier(nn.Name) + " " + clause
+		}
+	}
+	return clause
+}
+
+// formatColumnDef formats a single column definition for CREATE TABLE in a
+// migration from from (nil for none).
+func formatColumnDef(from, c *Catalog, rel *Relation, col *Column) string {
 	var parts []string
 	parts = append(parts, quoteIdentAlways(col.Name))
 
@@ -433,7 +471,7 @@ func formatColumnDef(c *Catalog, rel *Relation, col *Column) string {
 	// Output "serial"/"bigserial"/"smallserial" instead of "integer DEFAULT nextval(...)".
 	if serialType := detectSerialType(c, rel, col); serialType != "" {
 		parts = append(parts, serialType)
-		if clause := formatColumnNotNullClause(c, rel, col); col.NotNull && clause != "" {
+		if clause := formatCreatedColumnNotNullClause(from, c, rel, col); col.NotNull && clause != "" {
 			parts = append(parts, clause)
 		}
 		return strings.Join(parts, " ")
@@ -448,7 +486,7 @@ func formatColumnDef(c *Catalog, rel *Relation, col *Column) string {
 		parts = append(parts, "COMPRESSION "+comp)
 	}
 
-	if clause := formatColumnNotNullClause(c, rel, col); col.NotNull && clause != "" {
+	if clause := formatCreatedColumnNotNullClause(from, c, rel, col); col.NotNull && clause != "" {
 		parts = append(parts, clause)
 	}
 

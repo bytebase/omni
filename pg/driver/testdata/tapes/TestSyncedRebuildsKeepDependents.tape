@@ -87604,6 +87604,62 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -89092,6 +89148,38 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -90521,6 +90609,38 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -91954,6 +92074,38 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -93398,6 +93550,38 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -94837,6 +95021,38 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -96290,6 +96506,38 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -97738,6 +97986,38 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -99198,6 +99478,38 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -100669,6 +100981,38 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -102135,6 +102479,38 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -103615,6 +103991,38 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -105090,6 +105498,38 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -106576,6 +107016,38 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -108156,6 +108628,62 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -109185,7 +109713,7 @@
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
 | CREATE TABLE "rb"."t" (
-|     "id" serial NOT NULL,
+|     "id" serial CONSTRAINT t_id_not_null NOT NULL,
 |     "d" date
 | ) PARTITION BY LIST ("d");
 | ALTER TABLE "rb"."t" OWNER TO postgres;
@@ -109816,6 +110344,62 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -111469,6 +112053,62 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -112497,7 +113137,7 @@
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
 | CREATE TABLE "rb"."t" (
-|     "id" serial NOT NULL,
+|     "id" serial CONSTRAINT t_id_not_null NOT NULL,
 |     "d" date
 | ) PARTITION BY LIST ("d");
 | CREATE FUNCTION "rb"."cnt"()
@@ -113134,6 +113774,62 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -114796,6 +115492,62 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -115824,7 +116576,7 @@
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
 | CREATE TABLE "rb"."t" (
-|     "id" serial NOT NULL,
+|     "id" serial CONSTRAINT t_id_not_null NOT NULL,
 |     "d" date
 | ) PARTITION BY LIST ("d");
 | CREATE FUNCTION "rb"."cnt"()
@@ -116470,6 +117222,62 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -118138,6 +118946,62 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -119818,6 +120682,62 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -120847,7 +121767,7 @@
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
 | CREATE TABLE "rb"."t" (
-|     "id" serial NOT NULL,
+|     "id" serial CONSTRAINT t_id_not_null NOT NULL,
 |     "d" date
 | ) PARTITION BY RANGE ("d");
 | ALTER TABLE "rb"."t" OWNER TO postgres;
@@ -121514,6 +122434,62 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -123203,6 +124179,62 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -124231,7 +125263,7 @@
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
 | CREATE TABLE "rb"."t" (
-|     "id" serial NOT NULL,
+|     "id" serial CONSTRAINT t_id_not_null NOT NULL,
 |     "d" date
 | ) PARTITION BY RANGE ("d");
 | CREATE FUNCTION "rb"."cnt"()
@@ -124904,6 +125936,62 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -126602,6 +127690,62 @@
 : bool false
 > query
 |
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
+: bool false
+> query
+|
 | SELECT
 |   sc.nspname,
 |   cc.relname,
@@ -127630,7 +128774,7 @@
 | DROP FUNCTION "rb"."rowid"(rb.t);
 | DROP TABLE "rb"."t" CASCADE;
 | CREATE TABLE "rb"."t" (
-|     "id" serial NOT NULL,
+|     "id" serial CONSTRAINT t_id_not_null NOT NULL,
 |     "d" date
 | ) PARTITION BY RANGE ("d");
 | CREATE FUNCTION "rb"."cnt"()
@@ -128312,6 +129456,62 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| rb
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| t_2025
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| rb
+: string
+| u
+: string
+| id
+: string
+| u_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |
@@ -129791,6 +130991,38 @@
 : null
 : string
 | []
+: bool false
+> query
+|
+| SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
+|         INNER JOIN pg_catalog.pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+|         WHERE con.contype = 'n' AND nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, att.attnum
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "conname" "NAME"
+< column "connoinherit" "BOOL"
+< column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| fr
+: string
+| t
+: string
+| id
+: string
+| t_id_not_null
+: bool false
+: bool false
 : bool false
 > query
 |

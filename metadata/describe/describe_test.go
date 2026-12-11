@@ -865,3 +865,30 @@ func TestObjects(t *testing.T) {
 	require.Equal(t, objects[2].Definition(), objects[2].Definition())
 	require.Equal(t, 1, rendered)
 }
+
+func TestWritesNotNullConstraints(t *testing.T) {
+	t.Parallel()
+
+	// PostgreSQL 18's NOT NULL constraints: the renderer writes a name other
+	// than the default, NO INHERIT and NOT VALID itself, and the plain
+	// listing a renderer's failure falls back to states the same, leaving
+	// out the default name and a constraint the table only inherits.
+	columns := []*metadata.ColumnMetadata{
+		{Name: "a", Type: "integer", NotNullConstraintName: "t_a_not_null"},
+		{Name: "b", Type: "integer", NotNullConstraintName: "b_nn"},
+		{Name: "c", Type: "integer", NotNullConstraintName: "t_c_not_null", NotNullNoInherit: true},
+		{Name: "d", Type: "integer", NotNullConstraintName: "d_nn", NotNullNotValidated: true},
+		{Name: "e", Type: "integer", NotNullConstraintName: "p_e_not_null", NotNullInherited: true},
+	}
+	text := definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:   "public",
+		Tables: []*metadata.TableMetadata{{Name: "t", Columns: columns}},
+	}}})
+	require.Contains(t, text["public.t"], `"a" integer NOT NULL,`)
+	require.Contains(t, text["public.t"], `"b" integer CONSTRAINT "b_nn" NOT NULL,`)
+	require.Contains(t, text["public.t"], `"c" integer NOT NULL NO INHERIT,`)
+	require.Contains(t, text["public.t"], `ADD CONSTRAINT "d_nn" NOT NULL "d" NOT VALID`)
+	require.NotContains(t, text["public.t"], "ON COLUMN")
+	require.Equal(t, "NOT NULL CONSTRAINT b_nn ON COLUMN b\nNOT NULL CONSTRAINT t_c_not_null ON COLUMN c NO INHERIT\nNOT NULL CONSTRAINT d_nn ON COLUMN d NOT VALID",
+		notNullConstraints("t", columns))
+}

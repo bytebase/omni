@@ -542,8 +542,19 @@ func foreignNotNullConstraintChangeOps(from, to *Catalog, qn string, entry Relat
 			Priority:      PriorityColumn,
 		}
 	}
-	if x.ConNoInherit == y.ConNoInherit && !x.Validated && y.Validated {
-		return []MigrationOp{op(PhaseMain, fmt.Sprintf("ALTER FOREIGN TABLE %s VALIDATE CONSTRAINT %s", qn, quoteIdentifier(x.Name)))}
+	if x.ConNoInherit == y.ConNoInherit && x.Validated == y.Validated || x.ConNoInherit == y.ConNoInherit && !x.Validated && y.Validated {
+		// ALTER FOREIGN TABLE has no RENAME CONSTRAINT; ALTER TABLE renames
+		// a foreign table's.
+		var ops []MigrationOp
+		name := x.Name
+		if notNullRenamedAt(from, to, entry.From, x, y) {
+			ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s RENAME CONSTRAINT %s TO %s", qn, quoteIdentifier(x.Name), quoteIdentifier(y.Name))))
+			name = y.Name
+		}
+		if !x.Validated && y.Validated {
+			ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER FOREIGN TABLE %s VALIDATE CONSTRAINT %s", qn, quoteIdentifier(name))))
+		}
+		return ops
 	}
 	ops := []MigrationOp{
 		op(PhaseMain, fmt.Sprintf("ALTER FOREIGN TABLE %s DROP CONSTRAINT %s", qn, quoteIdentifier(x.Name))),

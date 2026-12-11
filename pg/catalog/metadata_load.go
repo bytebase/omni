@@ -1004,6 +1004,7 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 				return err
 			}
 		}
+		c.setSnapshotNotNullConstraints(o)
 		c.hideColumns(o)
 		if rel := c.GetRelation(o.schema, o.name); rel != nil {
 			rel.RowSecurity = o.table.GetRowLevelSecurity()
@@ -1483,6 +1484,51 @@ func (c *Catalog) setInheritedColumnChanges(o *metadataObject) error {
 		}
 	}
 	return nil
+}
+
+// setSnapshotNotNullConstraints gives each NOT NULL constraint of o's table
+// the name, NO INHERIT, validity and locality the snapshot records for its
+// column (PostgreSQL 18 and later), in place of what the catalog chose. It
+// runs before the tables inheriting from o's exist, so INHERITS passes on no
+// NO INHERIT constraint and the inherited copies take the real name. A
+// snapshot that records no name, synced before PostgreSQL 18 or carried by
+// Bytebase's API, keeps the names the catalog guessed (yieldGuessedName).
+func (c *Catalog) setSnapshotNotNullConstraints(o *metadataObject) {
+	if c.Version() < PG18 {
+		return
+	}
+	rel := c.GetRelation(o.schema, o.name)
+	if rel == nil {
+		return
+	}
+	for _, col := range o.table.GetColumns() {
+		name := col.GetNotNullConstraintName()
+		if name == "" || col.GetNullable() {
+			continue
+		}
+		idx, ok := rel.colByName[col.GetName()]
+		if !ok {
+			continue
+		}
+		nn := c.findNotNullConstraint(rel, rel.Columns[idx].AttNum)
+		if nn == nil {
+			continue
+		}
+		if nn.Name != name {
+			c.yieldGuessedName(rel.OID, name)
+		}
+		nn.Name, nn.nameGuessed, nn.nameChosen = name, false, false
+		nn.ConNoInherit = col.GetNotNullNoInherit()
+		nn.Validated = !col.GetNotNullNotValidated()
+		// The sync reads locality for an ordinary table alone, as it does a
+		// column's; a constraint the table inherits from nowhere is its own.
+		if rel.RelKind == 'r' && rel.PartitionOf == 0 {
+			nn.ConIsLocal = !col.GetNotNullInherited() || nn.ConInhCount == 0
+		}
+		if nn.ConNoInherit {
+			nn.ConIsLocal = true
+		}
+	}
 }
 
 func metadataSequenceStmt(schema string, seq *metadata.SequenceMetadata) *nodes.CreateSeqStmt {
