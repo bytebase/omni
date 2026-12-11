@@ -451,12 +451,26 @@ func maskByTags(tags []string, value any, mask document.MaskFunc) (any, bool, er
 
 // fieldTags returns the tags the schema gives on a dotted field path, from the
 // root on, through the items of arrays; a field holding an array of tagged
-// items has their tag, since a condition on it matches its items.
+// items has their tag, since a condition on it matches its items. An inherited
+// DefaultTag is appended last unless cleared by Exempt.
 func fieldTags(path string, schema *document.Schema) []string {
 	var tags []string
 	current := schema
+	defaultTag := ""
+	apply := func(s *document.Schema) {
+		if s == nil {
+			return
+		}
+		if s.Exempt {
+			defaultTag = ""
+		}
+		if s.DefaultTag != "" {
+			defaultTag = s.DefaultTag
+		}
+	}
 	collect := func() {
 		for current != nil {
+			apply(current)
 			if current.Tag != "" {
 				tags = append(tags, current.Tag)
 			}
@@ -467,19 +481,17 @@ func fieldTags(path string, schema *document.Schema) []string {
 		}
 	}
 	collect()
-	if path == "" {
-		return tags
+	if path != "" {
+		for part := range strings.SplitSeq(path, ".") {
+			if current == nil {
+				break
+			}
+			current = current.Properties[part]
+			collect()
+		}
 	}
-	for part := range strings.SplitSeq(path, ".") {
-		if current == nil {
-			break
-		}
-		child, ok := current.Properties[part]
-		if !ok {
-			child = current.Default
-		}
-		current = child
-		collect()
+	if defaultTag != "" {
+		tags = append(tags, defaultTag)
 	}
 	return tags
 }
@@ -565,22 +577,25 @@ func (scope fieldScope) check(table string, mapping FieldMapping) *MaskingRefusa
 func maskSourceField(field, value string, schema *document.Schema, mask document.MaskFunc) (string, error) {
 	var tags []string
 	var fieldSchema *document.Schema
+	defaultTag := ""
 	for schema != nil {
+		if schema.Exempt {
+			defaultTag = ""
+		}
+		if schema.DefaultTag != "" {
+			defaultTag = schema.DefaultTag
+		}
 		if schema.Tag != "" {
 			tags = append(tags, schema.Tag)
 		}
 		// document.Mask reads a document as one item of an array schema.
 		if schema.Type != document.Array {
-			var ok bool
-			fieldSchema, ok = schema.Properties[field]
-			if !ok {
-				fieldSchema = schema.Default
-			}
+			fieldSchema = schema.Properties[field]
 			break
 		}
 		schema = schema.Items
 	}
-	if len(tags) == 0 && fieldSchema == nil {
+	if len(tags) == 0 && fieldSchema == nil && defaultTag == "" {
 		return value, nil
 	}
 	var member any
@@ -589,7 +604,17 @@ func maskSourceField(field, value string, schema *document.Schema, mask document
 	}
 	masked, ok, err := maskByTags(tags, member, mask)
 	if err == nil && !ok {
-		masked, err = document.Mask(member, fieldSchema, mask)
+		target := fieldSchema
+		if defaultTag != "" {
+			if target == nil {
+				target = &document.Schema{DefaultTag: defaultTag}
+			} else if !target.Exempt && target.DefaultTag == "" {
+				cp := *target
+				cp.DefaultTag = defaultTag
+				target = &cp
+			}
+		}
+		masked, err = document.Mask(member, target, mask)
 	}
 	if err != nil {
 		return "", err

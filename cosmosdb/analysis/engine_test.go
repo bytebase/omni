@@ -179,7 +179,7 @@ func TestEngineDocumentMasking(t *testing.T) {
 				if table == "broken" {
 					return nil, defaultErr
 				}
-				return &document.Schema{Type: document.Object, Default: &document.Schema{Tag: "PII"}}, nil
+				return &document.Schema{DefaultTag: "PII"}, nil
 			},
 		}, nil
 	}

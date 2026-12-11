@@ -310,36 +310,61 @@ func (a *StatementAnalysis) resultSchema(source *document.Schema, joined []*docu
 }
 
 func withJoins(source *document.Schema, joins []JoinInfo, joined []*document.Schema) *document.Schema {
+	return withJoinsInherited(source, "", joins, joined)
+}
+
+func withJoinsInherited(source *document.Schema, inheritedDefault string, joins []JoinInfo, joined []*document.Schema) *document.Schema {
 	joined = joined[:min(len(joins), len(joined))]
 	if len(joined) == 0 {
 		return source
 	}
+	effectiveDefault := inheritedDefault
+	if source != nil {
+		if source.Exempt {
+			effectiveDefault = ""
+		}
+		if source.DefaultTag != "" {
+			effectiveDefault = source.DefaultTag
+		}
+	}
 	if source != nil && source.Type == document.Array && source.Items != nil {
-		items := withJoins(source.Items, joins, joined)
+		items := withJoinsInherited(source.Items, effectiveDefault, joins, joined)
 		if items == source.Items {
 			return source
 		}
-		return &document.Schema{Type: document.Array, Tag: source.Tag, Items: items}
+		return &document.Schema{
+			Type:       document.Array,
+			Tag:        source.Tag,
+			DefaultTag: source.DefaultTag,
+			Exempt:     source.Exempt,
+			Items:      items,
+		}
 	}
-	if !slices.ContainsFunc(joined, func(s *document.Schema) bool { return s != nil }) && (source == nil || source.Default == nil) {
+	if !slices.ContainsFunc(joined, func(s *document.Schema) bool { return s != nil }) && effectiveDefault == "" {
 		return source
 	}
 	properties := map[string]*document.Schema{}
-	tag := ""
-	var defaultSchema *document.Schema
+	tag, defaultTag, exempt := "", "", false
 	if source != nil {
 		maps.Copy(properties, source.Properties)
 		tag = source.Tag
-		defaultSchema = source.Default
+		defaultTag = source.DefaultTag
+		exempt = source.Exempt
 	}
 	for i, schema := range joined {
 		if schema != nil {
-			properties[joins[i].AsField] = &document.Schema{Type: document.Array, Items: schema}
-		} else if defaultSchema != nil {
-			properties[joins[i].AsField] = nil
+			itemSchema := schema
+			if effectiveDefault != "" && schema.DefaultTag == "" && !schema.Exempt {
+				cp := *schema
+				cp.Exempt = true
+				itemSchema = &cp
+			}
+			properties[joins[i].AsField] = &document.Schema{Type: document.Array, Items: itemSchema}
+		} else if effectiveDefault != "" {
+			properties[joins[i].AsField] = &document.Schema{Exempt: true}
 		}
 	}
-	return &document.Schema{Type: document.Object, Tag: tag, Properties: properties, Default: defaultSchema}
+	return &document.Schema{Type: document.Object, Tag: tag, DefaultTag: defaultTag, Exempt: exempt, Properties: properties}
 }
 
 // MaskedCondition is a condition of a read that tests a field a schema tags.
@@ -365,67 +390,81 @@ func (a *StatementAnalysis) maskedCondition(source *document.Schema, joined []*d
 	}
 	for _, predicate := range a.Predicates {
 		schema := withJoins(source, a.Joins, joined[:min(predicate.Joins, len(joined))])
-		tag, node := schemaAt(predicate.Path, schema)
+		tag, node, defaultTag := schemaAt(predicate.Path, schema)
 		if tag != "" {
 			return &MaskedCondition{Path: predicate.Path, Field: predicate.Path, Tag: tag}
 		}
-		if field, tag := firstTagged(node, predicate.Path); field != "" {
+		if field, tag := firstTagged(node, predicate.Path, defaultTag); field != "" {
 			return &MaskedCondition{Path: predicate.Path, Field: field, Tag: tag}
 		}
 	}
 	return nil
 }
 
+func applyDefaultTag(s *document.Schema, defaultTag string) string {
+	if s == nil {
+		return defaultTag
+	}
+	if s.Exempt {
+		defaultTag = ""
+	}
+	if s.DefaultTag != "" {
+		defaultTag = s.DefaultTag
+	}
+	return defaultTag
+}
+
 // schemaAt walks a dotted path through the schema, stepping into arrays as
 // MongoDB does, a number step indexing one. It returns the first tag on the
-// way, or else the schema of the field the path names; both are empty when
-// the schema does not hold the path.
-func schemaAt(path string, schema *document.Schema) (string, *document.Schema) {
+// way (or the inherited DefaultTag when the path is unlisted), or else the
+// schema of the field the path names along with the inherited DefaultTag.
+func schemaAt(path string, schema *document.Schema) (string, *document.Schema, string) {
 	current := schema
+	defaultTag := applyDefaultTag(current, "")
 	for part := range strings.SplitSeq(path, ".") {
 		inArray := false
 		for current != nil && current.Tag == "" && current.Items != nil {
 			current = current.Items
+			defaultTag = applyDefaultTag(current, defaultTag)
 			inArray = true
 		}
 		if current != nil && current.Tag != "" {
-			return current.Tag, nil
+			return current.Tag, nil, defaultTag
 		}
-		if current == nil {
-			return "", nil
+		var child *document.Schema
+		if current != nil {
+			child = current.Properties[part]
 		}
-		child, ok := current.Properties[part]
-		if !ok {
+		if child == nil {
 			if _, err := strconv.Atoi(part); err == nil && inArray {
 				continue
 			}
-			if current.Default != nil {
-				child = current.Default
-			} else {
-				return "", nil
-			}
-		}
-		if child == nil {
-			return "", nil
+			return defaultTag, nil, defaultTag
 		}
 		current = child
+		defaultTag = applyDefaultTag(current, defaultTag)
 	}
 	for current != nil && current.Tag == "" && current.Items != nil {
 		current = current.Items
+		defaultTag = applyDefaultTag(current, defaultTag)
 	}
 	if current == nil {
-		return "", nil
+		return defaultTag, nil, defaultTag
 	}
-	return current.Tag, current
+	return current.Tag, current, defaultTag
 }
 
 // firstTagged returns the path and tag of the first field below schema, at
-// path, that has a tag, in name order.
-func firstTagged(schema *document.Schema, path string) (string, string) {
+// path, that has a tag or inherits a defaultTag, in name order.
+func firstTagged(schema *document.Schema, path, defaultTag string) (string, string) {
 	for schema != nil && schema.Tag == "" && schema.Items != nil {
 		schema = schema.Items
+		defaultTag = applyDefaultTag(schema, defaultTag)
 	}
 	if schema == nil {
+		if defaultTag != "" {
+			return path, defaultTag
+		}
 		return "", ""
 	}
 	if schema.Tag != "" {
@@ -433,12 +472,12 @@ func firstTagged(schema *document.Schema, path string) (string, string) {
 	}
 	for _, name := range slices.Sorted(maps.Keys(schema.Properties)) {
 		child := schema.Properties[name]
-		if field, tag := firstTagged(child, path+"."+name); field != "" {
+		if field, tag := firstTagged(child, path+"."+name, applyDefaultTag(child, defaultTag)); field != "" {
 			return field, tag
 		}
 	}
-	if schema.Default != nil {
-		return firstTagged(schema.Default, path)
+	if defaultTag != "" {
+		return path, defaultTag
 	}
 	return "", ""
 }

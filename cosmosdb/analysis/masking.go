@@ -172,17 +172,25 @@ func maskProperty(key string, value any, paths []FieldPath, schema *document.Sch
 		if masked, ok, err := maskByPaths(value, paths, schema, mask); ok || err != nil {
 			return masked, err
 		}
-		o, _ := schemaByPath(schema, documentPath(paths[0]))
+		o, _, defaultTag := schemaByPath(schema, documentPath(paths[0]))
 		if len(paths) == 1 {
-			return maskNode(value, o, mask)
+			return maskNode(value, o, defaultTag, mask)
 		}
-		return document.Mask(value, o, mask)
+		if isScalar(value) && defaultTag == "" {
+			for _, p := range paths[1:] {
+				if _, _, dt := schemaByPath(schema, documentPath(p)); dt != "" {
+					defaultTag = dt
+					break
+				}
+			}
+		}
+		return document.Mask(value, withDefaultTag(o, defaultTag), mask)
 	}
-	o, tags := schemaByPath(schema, []step{{name: key}})
+	o, tags, defaultTag := schemaByPath(schema, []step{{name: key}})
 	if masked, ok, err := maskByTags(value, tags, mask); ok || err != nil {
 		return masked, err
 	}
-	return maskNode(value, o, mask)
+	return maskNode(value, o, defaultTag, mask)
 }
 
 func isScalar(value any) bool {
@@ -193,21 +201,53 @@ func isScalar(value any) bool {
 	return true
 }
 
-func maskNode(value any, o *document.Schema, mask document.MaskFunc) (any, error) {
-	if o != nil && isScalar(value) {
-		if tags := collectTags(o, nil); len(tags) > 0 {
+func isContainerSchema(o *document.Schema) bool {
+	return o != nil && (o.Type == document.Object || o.Type == document.Array || len(o.Properties) > 0 || o.Items != nil)
+}
+
+func withDefaultTag(o *document.Schema, defaultTag string) *document.Schema {
+	if defaultTag == "" {
+		return o
+	}
+	if o == nil {
+		return &document.Schema{DefaultTag: defaultTag}
+	}
+	if o.DefaultTag == defaultTag {
+		return o
+	}
+	cp := *o
+	cp.DefaultTag = defaultTag
+	return &cp
+}
+
+func applyDefaultTag(s *document.Schema, defaultTag string) string {
+	if s == nil {
+		return defaultTag
+	}
+	if s.Exempt {
+		defaultTag = ""
+	}
+	if s.DefaultTag != "" {
+		defaultTag = s.DefaultTag
+	}
+	return defaultTag
+}
+
+func maskNode(value any, o *document.Schema, defaultTag string, mask document.MaskFunc) (any, error) {
+	if isContainerSchema(o) && isScalar(value) {
+		if tags := collectTags(o, defaultTag, nil); len(tags) > 0 {
 			return maskDerived(value, tags, mask)
 		}
 	}
-	return document.Mask(value, o, mask)
+	return document.Mask(value, withDefaultTag(o, defaultTag), mask)
 }
 
 func maskOpaqueScalar(value any, paths []FieldPath, schema *document.Schema, mask document.MaskFunc) (any, error) {
 	var tags []string
 	for _, p := range paths {
-		o, pathTags := schemaByPath(schema, documentPath(p))
+		o, pathTags, defaultTag := schemaByPath(schema, documentPath(p))
 		tags = append(tags, pathTags...)
-		tags = collectTags(o, tags)
+		tags = collectTags(o, defaultTag, tags)
 	}
 	return maskDerived(value, tags, mask)
 }
@@ -226,24 +266,27 @@ func maskDerived(value any, tags []string, mask document.MaskFunc) (any, error) 
 	return masked, nil
 }
 
-func collectTags(schema *document.Schema, dst []string) []string {
+func collectTags(schema *document.Schema, defaultTag string, dst []string) []string {
 	if schema == nil {
-		return dst
+		return appendTag(dst, defaultTag)
 	}
 	if schema.Tag != "" {
 		dst = append(dst, schema.Tag)
 	}
-	dst = collectTags(schema.Items, dst)
-	for _, name := range slices.Sorted(maps.Keys(schema.Properties)) {
-		dst = collectTags(schema.Properties[name], dst)
+	if schema.Items != nil {
+		dst = collectTags(schema.Items, applyDefaultTag(schema.Items, defaultTag), dst)
 	}
-	return collectTags(schema.Default, dst)
+	for _, name := range slices.Sorted(maps.Keys(schema.Properties)) {
+		child := schema.Properties[name]
+		dst = collectTags(child, applyDefaultTag(child, defaultTag), dst)
+	}
+	return appendTag(dst, defaultTag)
 }
 
 // maskByPaths masks value whole by the first of paths whose tag masks.
 func maskByPaths(value any, paths []FieldPath, schema *document.Schema, mask document.MaskFunc) (any, bool, error) {
 	for _, path := range paths {
-		_, tags := schemaByPath(schema, documentPath(path))
+		_, tags, _ := schemaByPath(schema, documentPath(path))
 		if masked, ok, err := maskByTags(value, tags, mask); ok || err != nil {
 			return masked, ok, err
 		}
@@ -339,12 +382,13 @@ func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskF
 	// If every source path points to an untagged container holding tagged
 	// fields, mask the unexpected scalar rather than returning plaintext.
 	var firstTaggedNode *document.Schema
+	var firstDefaultTag string
 	allTaggedContainers := true
 	for _, p := range paths {
-		o, _ := schemaByPath(schema, documentPath(p))
-		if o != nil && o.Tag == "" && firstTag(o) != "" {
+		o, _, dt := schemaByPath(schema, documentPath(p))
+		if isContainerSchema(o) && o.Tag == "" && firstTag(o, dt) != "" {
 			if firstTaggedNode == nil {
-				firstTaggedNode = o
+				firstTaggedNode, firstDefaultTag = o, dt
 			}
 		} else {
 			allTaggedContainers = false
@@ -352,7 +396,7 @@ func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskF
 		}
 	}
 	if allTaggedContainers && firstTaggedNode != nil {
-		return maskNode(value, firstTaggedNode, mask)
+		return maskNode(value, firstTaggedNode, firstDefaultTag, mask)
 	}
 	return maskProperty("", value, paths, schema, mask)
 }
@@ -363,7 +407,7 @@ func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskF
 func everyLevel(paths []FieldPath, schema *document.Schema) []FieldPath {
 	var out []FieldPath
 	for _, p := range paths {
-		o, _ := schemaByPath(schema, documentPath(p))
+		o, _, _ := schemaByPath(schema, documentPath(p))
 		for {
 			out = append(out, p)
 			if o == nil || o.Type != document.Array || o.Items == nil {
@@ -477,17 +521,17 @@ func maskScalar(value string, names []string, sourcePaths map[string][]FieldPath
 	return value, nil
 }
 
-// schemaByPath returns the schema a document path selects below the alias
-// and the tags that may mask it, in order: the root's, the schema's own, then
-// those of the properties and items holding it, innermost first. A property
-// of an array is its items' property. The schema is nil when it does not hold
-// the path.
-func schemaByPath(schema *document.Schema, steps []step) (*document.Schema, []string) {
+// schemaByPath returns the schema a document path selects below the alias,
+// the explicit tags that may mask it whole (root's, the schema's own, then
+// ancestors innermost first), and the inherited DefaultTag at that path. A
+// property of an array is its items' property. The schema is nil when it does
+// not hold the path.
+func schemaByPath(schema *document.Schema, steps []step) (*document.Schema, []string, string) {
 	if schema == nil {
-		return nil, nil
+		return nil, nil, ""
 	}
 	var tags []string
-	outer := walkPath(schema, steps, func(node *document.Schema) {
+	outer, defaultTag := walkPath(schema, steps, func(node *document.Schema) {
 		tags = append(tags, node.Tag)
 	})
 	own := ""
@@ -498,51 +542,50 @@ func schemaByPath(schema *document.Schema, steps []step) (*document.Schema, []st
 	for i := len(tags) - 1; i >= 0; i-- {
 		out = appendTag(out, tags[i])
 	}
-	return outer, out
+	return outer, out, defaultTag
 }
 
 // walkPath calls visit with each schema a document path passes below the
 // root, a property's and then each item's its indexes step into, and returns
-// the schema it selects, nil when the schema does not hold the path.
-func walkPath(schema *document.Schema, steps []step, visit func(*document.Schema)) *document.Schema {
+// the schema it selects (nil when the schema does not hold the path) along
+// with the inherited DefaultTag at that point.
+func walkPath(schema *document.Schema, steps []step, visit func(*document.Schema)) (*document.Schema, string) {
 	current := schema
+	defaultTag := applyDefaultTag(current, "")
 	for _, step := range steps {
 		if step.root {
-			current = walkItems(current, step.items, visit)
+			current, defaultTag = walkItems(current, step.items, defaultTag, visit)
 			continue
 		}
 		for current.Type == document.Array && current.Items != nil {
 			current = current.Items
+			defaultTag = applyDefaultTag(current, defaultTag)
 			visit(current)
 		}
-		if current.Type != document.Object && current.Default == nil {
-			return nil
-		}
-		child, ok := current.Properties[step.name]
-		if !ok {
-			child = current.Default
-		}
-		if child == nil {
-			return nil
+		child := current.Properties[step.name]
+		if current.Type != document.Object || child == nil {
+			return nil, defaultTag
 		}
 		current = child
+		defaultTag = applyDefaultTag(current, defaultTag)
 		visit(current)
-		current = walkItems(current, step.items, visit)
+		current, defaultTag = walkItems(current, step.items, defaultTag, visit)
 	}
-	return current
+	return current, defaultTag
 }
 
 // walkItems steps into the items of schema levels times. An array the schema
 // does not declare one holds values of the schema itself, as document.Mask
 // reads it.
-func walkItems(schema *document.Schema, levels int, visit func(*document.Schema)) *document.Schema {
+func walkItems(schema *document.Schema, levels int, defaultTag string, visit func(*document.Schema)) (*document.Schema, string) {
 	for range levels {
 		if schema.Type == document.Array && schema.Items != nil {
 			schema = schema.Items
+			defaultTag = applyDefaultTag(schema, defaultTag)
 			visit(schema)
 		}
 	}
-	return schema
+	return schema, defaultTag
 }
 
 func appendTag(tags []string, tag string) []string {
@@ -554,7 +597,7 @@ func appendTag(tags []string, tag string) []string {
 
 // pathTag returns the first tag on a field path below the alias it starts
 // at, stepping into the items of an array an index or a property follows, or
-// else the first tag of a field the path holds.
+// else the first tag or inherited DefaultTag of a field the path holds.
 func pathTag(path FieldPath, schema *document.Schema) string {
 	if path == nil || schema == nil {
 		return ""
@@ -563,7 +606,7 @@ func pathTag(path FieldPath, schema *document.Schema) string {
 		return schema.Tag
 	}
 	tag := ""
-	node := walkPath(schema, documentPath(path), func(node *document.Schema) {
+	node, defaultTag := walkPath(schema, documentPath(path), func(node *document.Schema) {
 		if tag == "" {
 			tag = node.Tag
 		}
@@ -571,31 +614,31 @@ func pathTag(path FieldPath, schema *document.Schema) string {
 	if tag != "" {
 		return tag
 	}
-	return firstTag(node)
+	return firstTag(node, defaultTag)
 }
 
-// firstTag returns the first tag below schema, its items' before its
-// properties' and those in name order; a comparison of the value it describes
-// compares them.
-func firstTag(schema *document.Schema) string {
+// firstTag returns the first tag below schema (or inherited defaultTag), its
+// items' before its properties' and those in name order; a comparison of the
+// value it describes compares them.
+func firstTag(schema *document.Schema, defaultTag string) string {
 	if schema == nil {
-		return ""
+		return defaultTag
 	}
 	if schema.Tag != "" {
 		return schema.Tag
 	}
-	if tag := firstTag(schema.Items); tag != "" {
-		return tag
-	}
-	for _, name := range slices.Sorted(maps.Keys(schema.Properties)) {
-		if tag := firstTag(schema.Properties[name]); tag != "" {
+	if schema.Items != nil {
+		if tag := firstTag(schema.Items, applyDefaultTag(schema.Items, defaultTag)); tag != "" {
 			return tag
 		}
 	}
-	if tag := firstTag(schema.Default); tag != "" {
-		return tag
+	for _, name := range slices.Sorted(maps.Keys(schema.Properties)) {
+		child := schema.Properties[name]
+		if tag := firstTag(child, applyDefaultTag(child, defaultTag)); tag != "" {
+			return tag
+		}
 	}
-	return ""
+	return defaultTag
 }
 
 // step is a property a field path selects, or the alias for root, and how

@@ -433,23 +433,26 @@ func TestMaskResultRootArraySchema(t *testing.T) {
 	}
 }
 
-func TestMaskResultDefaultSchema(t *testing.T) {
+func TestMaskResultDefaultTag(t *testing.T) {
 	byTag := func(tag string, _ any) (any, bool, error) {
 		return "[" + tag + "]", true, nil
 	}
 	schema := &document.Schema{
-		Type: document.Object,
+		Type:       document.Object,
+		DefaultTag: "__bb_coll_c#1",
 		Properties: map[string]*document.Schema{
-			"public":       nil,
-			"public_plain": {},
-			"secret":       {Tag: "bb.secret#1"},
+			"public": {Exempt: true},
+			"secret": {Tag: "bb.secret#1"},
 			"nested": {
 				Type:       document.Object,
-				Properties: map[string]*document.Schema{"ok": nil},
-				Default:    &document.Schema{Tag: "__bb_nested#1"},
+				DefaultTag: "__bb_nested#1",
+				Properties: map[string]*document.Schema{"ok": {Exempt: true}},
+			},
+			"inherited": {
+				Type:       document.Object,
+				Properties: map[string]*document.Schema{"ok": {Exempt: true}},
 			},
 		},
-		Default: &document.Schema{Tag: "__bb_coll_c#1"},
 	}
 
 	tests := []struct {
@@ -457,8 +460,9 @@ func TestMaskResultDefaultSchema(t *testing.T) {
 	}{
 		{query: `SELECT c.secret FROM c`, value: `{"secret":"s"}`, want: `{"secret":"[bb.secret#1]"}`},
 		{query: `SELECT c.public FROM c`, value: `{"public":"p"}`, want: `{"public":"p"}`},
-		{query: `SELECT c.public_plain FROM c`, value: `{"public_plain":"p"}`, want: `{"public_plain":"p"}`},
 		{query: `SELECT c.extra FROM c`, value: `{"extra":"e"}`, want: `{"extra":"[__bb_coll_c#1]"}`},
+		{query: `SELECT c.extra FROM c`, value: `{"extra":{"deep":"e"}}`, want: `{"extra":{"deep":"[__bb_coll_c#1]"}}`},
+		{query: `SELECT c.inherited FROM c`, value: `{"inherited":{"ok":"1","other":"2"}}`, want: `{"inherited":{"ok":"1","other":"[__bb_coll_c#1]"}}`},
 		{query: `SELECT * FROM c`, value: `{"public":"p","secret":"s","extra":"e","nested":{"ok":"1","other":"2"}}`, want: `{"extra":"[__bb_coll_c#1]","nested":{"ok":"1","other":"[__bb_nested#1]"},"public":"p","secret":"[bb.secret#1]"}`},
 		{query: `SELECT VALUE c.extra FROM c`, value: `"e"`, want: `"[__bb_coll_c#1]"`},
 		{query: `SELECT VALUE c.public FROM c`, value: `"p"`, want: `"p"`},
@@ -479,8 +483,9 @@ func TestMaskResultDefaultSchema(t *testing.T) {
 	// Predicates: exempt fields allowed; unknown and tagged fields refused cleanly without leaking raw tags.
 	for _, allowed := range []string{
 		`SELECT * FROM c WHERE c.public = "x"`,
-		`SELECT * FROM c WHERE c.public_plain = "x"`,
+		`SELECT * FROM c WHERE c.public.sub = "x"`,
 		`SELECT * FROM c WHERE c.nested.ok = "1"`,
+		`SELECT * FROM c WHERE c.inherited.ok = "1"`,
 	} {
 		qa, err := analysis.AnalyzeQuery(allowed)
 		if err != nil {
@@ -497,6 +502,7 @@ func TestMaskResultDefaultSchema(t *testing.T) {
 		{query: `SELECT * FROM c WHERE c.extra = "x"`, want: `using masked path "c.extra" in WHERE clause is not allowed`},
 		{query: `SELECT * FROM c WHERE c.secret = "x"`, want: `using masked path "c.secret" in WHERE clause is not allowed`},
 		{query: `SELECT * FROM c WHERE c.nested = {"ok": "1"}`, want: `using masked path "c.nested" in WHERE clause is not allowed`},
+		{query: `SELECT * FROM c WHERE c.inherited.other = "2"`, want: `using masked path "c.inherited.other" in WHERE clause is not allowed`},
 	} {
 		qa, err := analysis.AnalyzeQuery(tc.query)
 		if err != nil {

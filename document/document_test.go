@@ -118,43 +118,48 @@ func TestTagged(t *testing.T) {
 	}
 }
 
-func TestMaskJSONDefault(t *testing.T) {
+func TestMaskJSONDefaultTag(t *testing.T) {
 	byTag := func(tag string, _ any) (any, bool, error) {
 		return "[" + tag + "]", true, nil
 	}
 	schema := &document.Schema{
-		Type: document.Object,
+		Type:       document.Object,
+		DefaultTag: "default",
 		Properties: map[string]*document.Schema{
-			"exempt_nil":   nil,
-			"exempt_plain": plain,
-			"strong":       {Tag: "strong"},
+			"exempt": {Exempt: true},
+			"strong": {Tag: "strong"},
 			"nested": {
+				Type:       document.Object,
+				DefaultTag: "nested_default",
+				Properties: map[string]*document.Schema{
+					"ok": {Exempt: true},
+				},
+			},
+			"inherited_obj": {
 				Type: document.Object,
 				Properties: map[string]*document.Schema{
-					"ok": nil,
+					"ok": {Exempt: true},
 				},
-				Default: &document.Schema{Tag: "nested_default"},
 			},
 		},
-		Default: &document.Schema{Tag: "default"},
 	}
-	input := `{"exempt_nil":"a","exempt_plain":"b","strong":"c","extra":"d","nested":{"ok":"e","hidden":"f"}}`
-	want := `{"exempt_nil":"a","exempt_plain":"b","extra":"[default]","nested":{"hidden":"[nested_default]","ok":"e"},"strong":"[strong]"}`
+	input := `{"exempt":{"sub":"a"},"strong":"c","extra":{"deep":"d","arr":["x",{"y":1}]},"nested":{"ok":"e","hidden":"f"},"inherited_obj":{"ok":"g","other":"h"}}`
+	want := `{"exempt":{"sub":"a"},"extra":{"arr":["[default]",{"y":"[default]"}],"deep":"[default]"},"inherited_obj":{"ok":"g","other":"[default]"},"nested":{"hidden":"[nested_default]","ok":"e"},"strong":"[strong]"}`
 	got, err := document.MaskJSON(input, schema, byTag)
 	if err != nil || got != want {
 		t.Errorf("MaskJSON = %s, %v; want %s", got, err, want)
 	}
-	if !(&document.Schema{Type: document.Object, Default: masked}).Tagged() {
-		t.Error("Tagged() with tagged Default = false, want true")
+	if !(&document.Schema{Type: document.Object, DefaultTag: "default"}).Tagged() {
+		t.Error("Tagged() with DefaultTag = false, want true")
 	}
-	if (&document.Schema{Type: document.Object, Default: plain}).Tagged() {
-		t.Error("Tagged() with untagged Default = true, want false")
+	if (&document.Schema{Type: document.Object, Exempt: true}).Tagged() {
+		t.Error("Tagged() with Exempt only = true, want false")
 	}
 }
 
 func TestDatabaseSchemaFor(t *testing.T) {
 	var called []string
-	defaultSchema := &document.Schema{Type: document.Object, Default: masked}
+	defaultSchema := &document.Schema{DefaultTag: "PII"}
 	explicitSchema := object(map[string]*document.Schema{"email": masked})
 	errBoom := errors.New("boom")
 

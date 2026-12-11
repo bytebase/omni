@@ -259,23 +259,22 @@ func TestStatementsMaskingMaskResult(t *testing.T) {
 	}
 }
 
-func TestMaskingDefaultSchema(t *testing.T) {
+func TestMaskingDefaultTag(t *testing.T) {
 	byTag := func(tag string, _ any) (any, bool, error) {
 		return "[" + tag + "]", true, nil
 	}
 	sourceSchema := &document.Schema{
-		Type: document.Object,
+		Type:       document.Object,
+		DefaultTag: "__bb_coll_users#1",
 		Properties: map[string]*document.Schema{
-			"public":       nil,
-			"public_plain": plainField,
-			"secret":       {Tag: "bb.secret#1"},
+			"public": {Exempt: true},
+			"secret": {Tag: "bb.secret#1"},
 			"nested": {
 				Type:       document.Object,
-				Properties: map[string]*document.Schema{"ok": nil},
-				Default:    &document.Schema{Tag: "__bb_nested#1"},
+				DefaultTag: "__bb_nested#1",
+				Properties: map[string]*document.Schema{"ok": {Exempt: true}},
 			},
 		},
-		Default: &document.Schema{Tag: "__bb_coll_users#1"},
 	}
 	joinedStrong := &document.Schema{
 		Type: document.Object,
@@ -283,31 +282,36 @@ func TestMaskingDefaultSchema(t *testing.T) {
 			"ssn": {Tag: "bb.ssn#1"},
 		},
 	}
+	joinedDefault := &document.Schema{
+		Type:       document.Object,
+		DefaultTag: "__bb_coll_audit#1",
+	}
 	db := &document.Database{
 		Tables: []document.Table{
 			{Name: "users", Schema: sourceSchema},
 			{Name: "orders", Schema: nil},
 			{Name: "profiles", Schema: joinedStrong},
+			{Name: "audit", Schema: joinedDefault},
 		},
 	}
 	masking := analysis.NewMasking("shop", func(string) (*document.Database, error) { return db, nil })
 
-	// Result masking with Schema.Default: exempt unmasked, known strong tag wins, unknown gets Default.
+	// Result masking with DefaultTag + Exempt: exempt unmasked, known strong tag wins, unknown gets DefaultTag.
 	findStmt := mustAnalyze(t, `db.users.find()`)
 	schema, err := masking.ResultSchema(findStmt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := document.MaskJSON(`{"public":"ok","public_plain":"ok2","secret":"s","extra":"e","nested":{"ok":"1","other":"2"}}`, schema, byTag)
-	want := `{"extra":"[__bb_coll_users#1]","nested":{"ok":"1","other":"[__bb_nested#1]"},"public":"ok","public_plain":"ok2","secret":"[bb.secret#1]"}`
+	got, err := document.MaskJSON(`{"public":{"a":"ok"},"secret":"s","extra":{"k":"e"},"nested":{"ok":"1","other":"2"}}`, schema, byTag)
+	want := `{"extra":{"k":"[__bb_coll_users#1]"},"nested":{"ok":"1","other":"[__bb_nested#1]"},"public":{"a":"ok"},"secret":"[bb.secret#1]"}`
 	if err != nil || got != want {
 		t.Errorf("find MaskJSON = %s, %v; want %s", got, err, want)
 	}
 
-	// Predicates: exempt fields allowed, unknown and strong fields refused without leaking raw tag names.
+	// Predicates: exempt fields (and their descendants) allowed; unknown and strong fields refused without leaking raw tag names.
 	for _, allowed := range []string{
 		`db.users.find({public: "ok"})`,
-		`db.users.find({public_plain: "ok2"})`,
+		`db.users.find({"public.a": "ok"})`,
 		`db.users.find({"nested.ok": "1"})`,
 	} {
 		if refusal, err := masking.Check(mustAnalyze(t, allowed)); err != nil || refusal != nil {
@@ -333,8 +337,8 @@ func TestMaskingDefaultSchema(t *testing.T) {
 		}
 	}
 
-	// $lookup join from source with Default into (a) unmasked (nil) collection and (b) collection with stronger schema.
-	// The unmasked joined collection must NOT inherit source's Default.
+	// $lookup join from source with DefaultTag into:
+	// (a) unmasked (nil) collection: joined docs stay unmasked.
 	joinUnmasked := mustAnalyze(t, `db.users.aggregate([{$lookup: {from: "orders", localField: "public", foreignField: "userId", as: "ord"}}])`)
 	joinUnmaskedSchema, err := masking.ResultSchema(joinUnmasked)
 	if err != nil {
@@ -345,7 +349,6 @@ func TestMaskingDefaultSchema(t *testing.T) {
 	if err != nil || got != want {
 		t.Errorf("join unmasked MaskJSON = %s, %v; want %s", got, err, want)
 	}
-	// Predicate on unmasked joined field is allowed, while predicate on source unknown field is refused.
 	if refusal, err := masking.Check(mustAnalyze(t, `db.users.aggregate([{$lookup: {from: "orders", localField: "public", foreignField: "userId", as: "ord"}}, {$match: {"ord.total": 100}}])`)); err != nil || refusal != nil {
 		t.Errorf("Check predicate on unmasked join = %+v, %v; want nil", refusal, err)
 	}
@@ -353,6 +356,7 @@ func TestMaskingDefaultSchema(t *testing.T) {
 		t.Errorf("Check predicate on source unknown field after join = %+v, %v; want condition refusal", refusal, err)
 	}
 
+	// (b) collection with field tags only (no DefaultTag): field tags mask, untagged joined fields stay unmasked.
 	joinStrong := mustAnalyze(t, `db.users.aggregate([{$lookup: {from: "profiles", localField: "public", foreignField: "userId", as: "prof"}}])`)
 	joinStrongSchema, err := masking.ResultSchema(joinStrong)
 	if err != nil {
@@ -363,13 +367,28 @@ func TestMaskingDefaultSchema(t *testing.T) {
 	if err != nil || got != want {
 		t.Errorf("join strong MaskJSON = %s, %v; want %s", got, err, want)
 	}
+	if refusal, err := masking.Check(mustAnalyze(t, `db.users.aggregate([{$lookup: {from: "profiles", localField: "public", foreignField: "userId", as: "prof"}}, {$match: {"prof.bio": "hi"}}])`)); err != nil || refusal != nil {
+		t.Errorf("Check predicate on unmasked joined field = %+v, %v; want nil", refusal, err)
+	}
+
+	// (c) collection with its own DefaultTag: joined DefaultTag overrides source DefaultTag.
+	joinAudit := mustAnalyze(t, `db.users.aggregate([{$lookup: {from: "audit", localField: "public", foreignField: "userId", as: "aud"}}])`)
+	joinAuditSchema, err := masking.ResultSchema(joinAudit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err = document.MaskJSON(`{"public":"ok","extra":"e","aud":[{"msg":"secret"}]}`, joinAuditSchema, byTag)
+	want = `{"aud":[{"msg":"[__bb_coll_audit#1]"}],"extra":"[__bb_coll_users#1]","public":"ok"}`
+	if err != nil || got != want {
+		t.Errorf("join audit MaskJSON = %s, %v; want %s", got, err, want)
+	}
 }
 
 func TestMaskingDatabaseDefault(t *testing.T) {
 	byTag := func(tag string, _ any) (any, bool, error) {
 		return "[" + tag + "]", true, nil
 	}
-	defaultSchema := &document.Schema{Type: document.Object, Default: &document.Schema{Tag: "__bb_default#1"}}
+	defaultSchema := &document.Schema{DefaultTag: "__bb_default#1"}
 	errFail := errors.New("default lookup failed")
 
 	db := &document.Database{

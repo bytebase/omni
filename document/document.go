@@ -35,12 +35,8 @@ const DerivedTag = "__omni_derived__"
 type Schema struct {
 	Type Type
 	// Properties holds an object's fields by name; nil when the schema
-	// declares none. An explicit entry in Properties (including a nil schema or
-	// an untagged &Schema{}) overrides Default and does not fall back to it.
+	// declares none.
 	Properties map[string]*Schema
-	// Default describes object properties not listed in Properties; nil leaves
-	// unlisted properties unmasked.
-	Default *Schema
 	// Items describes an array's items; nil when the schema declares none, so
 	// an array is then a list of values of the schema itself.
 	Items *Schema
@@ -48,6 +44,12 @@ type Schema struct {
 	// masked whole: no walk enters it. One whose tag names no masking is masked
 	// by what the schema declares below it, as if untagged.
 	Tag string
+	// DefaultTag is inherited down through objects and arrays to mask scalar
+	// leaves that have no Tag of their own, unless a descendant overrides it
+	// with another DefaultTag or clears it with Exempt.
+	DefaultTag string
+	// Exempt clears any inherited DefaultTag for this node and its subtree.
+	Exempt bool
 }
 
 // Database is what a sync stored of a database, its views among it, and the
@@ -125,12 +127,12 @@ type Refusal struct {
 
 func (r *Refusal) Error() string { return r.Message }
 
-// Tagged reports whether s or any schema below it has a tag.
+// Tagged reports whether s or any schema below it has a tag or default tag.
 func (s *Schema) Tagged() bool {
 	if s == nil {
 		return false
 	}
-	if s.Tag != "" {
+	if s.Tag != "" || s.DefaultTag != "" {
 		return true
 	}
 	for _, child := range s.Properties {
@@ -138,57 +140,78 @@ func (s *Schema) Tagged() bool {
 			return true
 		}
 	}
-	if s.Default.Tagged() {
-		return true
-	}
 	return s.Items.Tagged()
 }
 
 // Mask masks value, as encoding/json decodes it into an any, by schema and
 // returns it; objects and arrays are masked in place. A value whose schema is
 // tagged is passed to mask whole, and when its tag names no masking, or it has
-// none, an object's fields are masked by its Properties (falling back to
-// Default only for properties not listed in Properties) and an array's items
-// by its Items. An array schema's value that is not an array is one item, as
-// an unwound field holds.
+// none, an object's fields are masked by its Properties and an array's items
+// by its Items, carrying DefaultTag down to scalar leaves unless a descendant
+// overrides it with another DefaultTag or clears it with Exempt. An array
+// schema's value that is not an array is one item, as an unwound field holds.
 func Mask(value any, schema *Schema, mask MaskFunc) (any, error) {
-	if schema == nil {
-		return value, nil
-	}
-	if schema.Tag != "" {
-		if masked, ok, err := mask(schema.Tag, value); ok || err != nil {
-			return masked, err
+	return maskWithDefault(value, schema, "", mask)
+}
+
+func maskWithDefault(value any, schema *Schema, defaultTag string, mask MaskFunc) (any, error) {
+	if schema != nil {
+		if schema.Exempt {
+			defaultTag = ""
 		}
-	}
-	if _, ok := value.([]any); !ok && schema.Type == Array {
-		return Mask(value, schema.Items, mask)
+		if schema.DefaultTag != "" {
+			defaultTag = schema.DefaultTag
+		}
+		if schema.Tag != "" {
+			if masked, ok, err := mask(schema.Tag, value); ok || err != nil {
+				return masked, err
+			}
+		}
+		if _, ok := value.([]any); !ok && schema.Type == Array {
+			return maskWithDefault(value, schema.Items, defaultTag, mask)
+		}
+	} else if defaultTag == "" {
+		return value, nil
 	}
 	switch v := value.(type) {
 	case map[string]any:
 		for key, child := range v {
-			childSchema, ok := schema.Properties[key]
-			if !ok {
-				childSchema = schema.Default
+			var childSchema *Schema
+			if schema != nil {
+				childSchema = schema.Properties[key]
 			}
-			if childSchema != nil {
-				masked, err := Mask(child, childSchema, mask)
-				if err != nil {
-					return nil, err
-				}
-				v[key] = masked
+			if childSchema == nil && defaultTag == "" {
+				continue
 			}
+			masked, err := maskWithDefault(child, childSchema, defaultTag, mask)
+			if err != nil {
+				return nil, err
+			}
+			v[key] = masked
 		}
 	case []any:
-		items := schema
-		if schema.Items != nil {
-			items = schema.Items
+		var items *Schema
+		if schema != nil {
+			items = schema
+			if schema.Items != nil {
+				items = schema.Items
+			}
+		}
+		if items == nil && defaultTag == "" {
+			return value, nil
 		}
 		for i, item := range v {
-			masked, err := Mask(item, items, mask)
+			masked, err := maskWithDefault(item, items, defaultTag, mask)
 			if err != nil {
 				return nil, err
 			}
 			v[i] = masked
+		}
+	default:
+		if defaultTag != "" {
+			if masked, ok, err := mask(defaultTag, value); ok || err != nil {
+				return masked, err
+			}
 		}
 	}
 	return value, nil

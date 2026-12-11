@@ -874,29 +874,31 @@ func TestRequestsMaskingMaskResult(t *testing.T) {
 	}
 }
 
-func TestMaskingDefaultSchema(t *testing.T) {
+func TestMaskingDefaultTag(t *testing.T) {
 	byTag := func(tag string, _ any) (any, bool, error) {
 		return "[" + tag + "]", true, nil
 	}
 	schema := &document.Schema{
-		Type: document.Object,
+		Type:       document.Object,
+		DefaultTag: "__bb_idx_users#1",
 		Properties: map[string]*document.Schema{
-			"public":              nil,
-			"public_plain":        {},
+			"public":              {Exempt: true},
 			"secret":              {Tag: "bb.secret#1"},
-			"exempt_secret_alias": nil,
+			"exempt_secret_alias": {Exempt: true},
 			"nested": {
 				Type:       document.Object,
-				Properties: map[string]*document.Schema{"ok": nil},
-				Default:    &document.Schema{Tag: "__bb_nested#1"},
+				DefaultTag: "__bb_nested#1",
+				Properties: map[string]*document.Schema{"ok": {Exempt: true}},
+			},
+			"inherited": {
+				Type:       document.Object,
+				Properties: map[string]*document.Schema{"ok": {Exempt: true}},
 			},
 		},
-		Default: &document.Schema{Tag: "__bb_idx_users#1"},
 	}
 	mappings := Mappings{
 		"users": mappingOf(
 			field("public", "keyword"),
-			field("public_plain", "keyword"),
 			field("secret", "keyword"),
 			field("secret_alias", "alias", "secret"),
 			field("exempt_secret_alias", "alias", "secret"),
@@ -904,6 +906,9 @@ func TestMaskingDefaultSchema(t *testing.T) {
 			field("nested", "object"),
 			field("nested.ok", "keyword"),
 			field("nested.other", "keyword"),
+			field("inherited", "object"),
+			field("inherited.ok", "keyword"),
+			field("inherited.other", "keyword"),
 		),
 	}
 	db := &document.Database{
@@ -917,8 +922,8 @@ func TestMaskingDefaultSchema(t *testing.T) {
 	// Predicates: exempt fields allowed; unknown, strong, and alias fields refused cleanly without leaking raw tags.
 	for _, body := range []string{
 		`{"query":{"term":{"public":"ok"}}}`,
-		`{"query":{"term":{"public_plain":"ok"}}}`,
 		`{"query":{"term":{"nested.ok":"1"}}}`,
+		`{"query":{"term":{"inherited.ok":"1"}}}`,
 	} {
 		req := AnalyzeRequest("GET", "/users/_search", body)
 		if err := m.Requests([]*RequestAnalysis{req}, &mappingReader{mappings: mappings}).Check(context.Background()); err != nil {
@@ -933,6 +938,7 @@ func TestMaskingDefaultSchema(t *testing.T) {
 		{body: `{"query":{"term":{"unmapped_extra":"e"}}}`, want: `using masked field "unmapped_extra" in query predicate is not allowed`},
 		{body: `{"query":{"term":{"secret":"s"}}}`, want: `using masked field "secret" in query predicate is not allowed`},
 		{body: `{"query":{"term":{"nested.other":"2"}}}`, want: `using masked field "nested.other" in query predicate is not allowed`},
+		{body: `{"query":{"term":{"inherited.other":"2"}}}`, want: `using masked field "inherited.other" in query predicate is not allowed`},
 		{body: `{"query":{"term":{"secret_alias":"s"}}}`, want: `using masked field "secret_alias" in query predicate is not allowed`},
 		{body: `{"query":{"term":{"exempt_secret_alias":"s"}}}`, want: `using field "exempt_secret_alias", which holds masked field "secret", in query predicate is not allowed`},
 	} {
@@ -949,17 +955,17 @@ func TestMaskingDefaultSchema(t *testing.T) {
 
 	// Masking in _source, fields, sort.
 	searchReq := AnalyzeRequest("GET", "/users/_search", `{"sort":["public","secret","extra"]}`)
-	values := []string{`{"hits":[{"_index":"users","_source":{"public":"p","public_plain":"p2","secret":"s","extra":"e","nested":{"ok":"1","other":"2"}},"fields":{"public":["p"],"secret":["s"],"extra":["e"]},"sort":["p","s","e"]}]}`}
-	want := `{"hits":[{"_index":"users","_source":{"extra":"[__bb_idx_users#1]","nested":{"ok":"1","other":"[__bb_nested#1]"},"public":"p","public_plain":"p2","secret":"[bb.secret#1]"},"fields":{"extra":["[__bb_idx_users#1]"],"public":["p"],"secret":["[bb.secret#1]"]},"sort":["p","[bb.secret#1]","[__bb_idx_users#1]"]}]}`
+	values := []string{`{"hits":[{"_index":"users","_source":{"public":"p","secret":"s","extra":"e","nested":{"ok":"1","other":"2"},"inherited":{"ok":"3","other":"4"}},"fields":{"public":["p"],"secret":["s"],"extra":["e"]},"sort":["p","s","e"]}]}`}
+	want := `{"hits":[{"_index":"users","_source":{"extra":"[__bb_idx_users#1]","inherited":{"ok":"3","other":"[__bb_idx_users#1]"},"nested":{"ok":"1","other":"[__bb_nested#1]"},"public":"p","secret":"[bb.secret#1]"},"fields":{"extra":["[__bb_idx_users#1]"],"public":["p"],"secret":["[bb.secret#1]"]},"sort":["p","[bb.secret#1]","[__bb_idx_users#1]"]}]}`
 	if err := m.MaskRow(searchReq, mappings, []string{"hits"}, values, byTag); err != nil || values[0] != want {
 		t.Errorf("MaskRow search = %s, %v; want %s", values[0], err, want)
 	}
 
 	// Masking in _source GET.
 	srcReq := AnalyzeRequest("GET", "/users/_source/1", "")
-	srcCols := []string{"public", "public_plain", "secret", "extra", "nested"}
-	srcVals := []string{`"p"`, `"p2"`, `"s"`, `"e"`, `{"ok":"1","other":"2"}`}
-	wantSrc := []string{`"p"`, `"p2"`, `"[bb.secret#1]"`, `"[__bb_idx_users#1]"`, `{"ok":"1","other":"[__bb_nested#1]"}`}
+	srcCols := []string{"public", "secret", "extra", "nested", "inherited"}
+	srcVals := []string{`"p"`, `"s"`, `{"deep":"e"}`, `{"ok":"1","other":"2"}`, `{"ok":"3","other":"4"}`}
+	wantSrc := []string{`"p"`, `"[bb.secret#1]"`, `{"deep":"[__bb_idx_users#1]"}`, `{"ok":"1","other":"[__bb_nested#1]"}`, `{"ok":"3","other":"[__bb_idx_users#1]"}`}
 	if err := m.MaskRow(srcReq, mappings, srcCols, srcVals, byTag); err != nil || !slices.Equal(srcVals, wantSrc) {
 		t.Errorf("MaskRow _source = %q, %v; want %q", srcVals, err, wantSrc)
 	}
@@ -971,8 +977,8 @@ func TestMaskingDatabaseDefaultAndUnsynced(t *testing.T) {
 	}
 	defaultSchema := &document.Schema{
 		Type:       document.Object,
-		Properties: map[string]*document.Schema{"public": nil},
-		Default:    &document.Schema{Tag: "__bb_default#1"},
+		DefaultTag: "__bb_default#1",
+		Properties: map[string]*document.Schema{"public": {Exempt: true}},
 	}
 
 	// Leak 1: unsynced cluster (Metadata == nil, Tables == nil, Default != nil) must fail closed.
