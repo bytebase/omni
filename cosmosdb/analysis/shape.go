@@ -25,9 +25,10 @@ const (
 	// unionShape is a value that is one of several (c.a ?? c.b, a ? b : c):
 	// a property of it is that property of each.
 	unionShape
-	// opaqueShape is a value computed from several by an operator or a
-	// function (s + t, ARRAY_CONCAT(a, b)): its sources are theirs, but its
-	// structure is not, so a property of it is that property of every source.
+	// opaqueShape is a value computed by an operator or a function
+	// (SUBSTRING(s, 1, 3), s + t, ARRAY_CONCAT(a, b)): its sources are theirs,
+	// but its structure is not, so a property of it is that property of every
+	// source.
 	opaqueShape
 )
 
@@ -141,7 +142,7 @@ func opaque(members []*shape) *shape {
 	switch {
 	case len(d) == 0:
 		return leaf(nil)
-	case len(d) == 1 && (d[0].kind == leafShape || d[0].kind == opaqueShape):
+	case len(d) == 1 && d[0].kind == opaqueShape:
 		return d[0]
 	}
 	return &shape{kind: opaqueShape, members: d}
