@@ -769,6 +769,63 @@ func TestExecutePgxMultiResultAndLockRetry(t *testing.T) {
 	}
 }
 
+func TestExecuteAppliesIsolationOnEveryAttempt(t *testing.T) {
+	var mu sync.Mutex
+	var begins []string
+	var attempts atomic.Int32
+	ws := startWireServer(t, "UTC", func(_ uint32, sql string, _ [][]byte) wireReply {
+		switch {
+		case strings.HasPrefix(strings.ToLower(sql), "begin"):
+			mu.Lock()
+			begins = append(begins, sql)
+			mu.Unlock()
+			return wireReply{tags: []string{"BEGIN"}}
+		case strings.HasPrefix(sql, "UPDATE") && attempts.Add(1) == 1:
+			return wireReply{err: &pgproto3.ErrorResponse{Severity: "ERROR", Code: "55P03", Message: "canceling statement due to lock timeout"}}
+		default:
+			return wireReply{tags: []string{"UPDATE 1"}}
+		}
+	})
+
+	d, err := Open(context.Background(), ws.config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+
+	if _, err := d.Execute(context.Background(), "UPDATE t SET a = 1;", driver.ExecuteOptions{
+		Transaction: driver.Transactional,
+		Isolation:   driver.RepeatableRead,
+		MaxRetries:  1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"begin isolation level repeatable read", "begin isolation level repeatable read"}
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Equal(begins, want) {
+		t.Fatalf("begins = %q, want %q", begins, want)
+	}
+}
+
+func TestExecuteRejectsUnknownIsolation(t *testing.T) {
+	d, err := Open(context.Background(), startWireServer(t, "UTC", func(uint32, string, [][]byte) wireReply {
+		return wireReply{tags: []string{"OK"}}
+	}).config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+
+	_, err = d.Execute(context.Background(), "UPDATE t SET a = 1;", driver.ExecuteOptions{
+		Transaction: driver.Transactional,
+		Isolation:   "SNAPSHOT",
+	})
+	if err == nil || !strings.Contains(err.Error(), "unsupported isolation level") {
+		t.Fatalf("err = %v, want unsupported isolation level", err)
+	}
+}
+
 func TestActivity(t *testing.T) {
 	ws := startWireServer(t, "UTC", func(_ uint32, _ string, _ [][]byte) wireReply {
 		return wireReply{

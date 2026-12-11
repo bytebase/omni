@@ -646,6 +646,51 @@ INSERT INTO OMNI_APP.Q (ID, LABEL) VALUES (5, 'g');
 	}
 }
 
+// TestExecuteIsolation commits a row from an autonomous transaction mid-script:
+// SERIALIZABLE reads as of the transaction's start and misses it, READ
+// COMMITTED reads as of each statement and counts it. The count goes to another
+// table, since writing Q's block again under SERIALIZABLE fails with ORA-08177.
+func TestExecuteIsolation(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t)
+	execCorpus(t, d.db, querySetup+"CREATE TABLE OMNI_APP.SEEN (ID NUMBER(4), N NUMBER);\n")
+
+	for _, tc := range []struct {
+		level     omnidriver.IsolationLevel
+		id        int
+		wantCount string
+	}{
+		{omnidriver.Serializable, 40, "0"},
+		{omnidriver.ReadCommitted, 50, "1"},
+	} {
+		script := fmt.Sprintf(`DECLARE
+	PRAGMA AUTONOMOUS_TRANSACTION;
+BEGIN
+	INSERT INTO OMNI_APP.Q (ID, LABEL) VALUES (%[1]d, 'other');
+	COMMIT;
+END;
+/
+INSERT INTO OMNI_APP.SEEN (ID, N) SELECT %[1]d, COUNT(*) FROM OMNI_APP.Q WHERE ID = %[1]d;
+`, tc.id)
+		if _, err := d.Execute(ctx, script, omnidriver.ExecuteOptions{Transaction: omnidriver.Transactional, Isolation: tc.level}); err != nil {
+			t.Fatalf("%s: %v", tc.level, err)
+		}
+		var got string
+		if err := d.db.QueryRowContext(ctx, fmt.Sprintf("SELECT TO_CHAR(N) FROM OMNI_APP.SEEN WHERE ID = %d", tc.id)).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != tc.wantCount {
+			t.Errorf("%s: the script counted %s committed rows, want %s", tc.level, got, tc.wantCount)
+		}
+	}
+
+	for _, level := range []omnidriver.IsolationLevel{omnidriver.ReadUncommitted, omnidriver.RepeatableRead} {
+		if _, err := d.Execute(ctx, "SELECT 1 FROM DUAL", omnidriver.ExecuteOptions{Transaction: omnidriver.Transactional, Isolation: level}); err == nil {
+			t.Errorf("%s ran; Oracle has no such level", level)
+		}
+	}
+}
+
 // TestExecuteAutoCommitStopsAtTheFailingStatement pins that a script outside a
 // transaction keeps what it ran before the failure.
 func TestExecuteAutoCommitStopsAtTheFailingStatement(t *testing.T) {

@@ -15,7 +15,8 @@ var _ driver.Executor = (*Driver)(nil)
 // total, which this client cannot state: it answers 0, for the reason the
 // package doc gives for Result.AffectedRows. It parses no transaction directive:
 // the caller chooses the mode, and an empty mode is Bytebase's default, one
-// transaction.
+// transaction. opts.Isolation does nothing: clickhouse-go's BeginTx sends
+// nothing to the server.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
 	statements, err := chanalysis.Split(script)
 	if err != nil {
@@ -32,7 +33,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 }
 
 func (d *Driver) executeInTransactionMode(ctx context.Context, statements []chanalysis.Statement, opts driver.ExecuteOptions) (int64, error) {
-	tx, err := d.db.BeginTx(ctx, &sql.TxOptions{Isolation: sqlIsolation(opts.Isolation)})
+	tx, err := d.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
 	}
@@ -89,23 +90,6 @@ func (d *Driver) executeInAutoCommitMode(ctx context.Context, statements []chana
 		commandResponse(opts.Log, 0, nil, nil)
 	}
 	return 0, nil
-}
-
-// sqlIsolation maps the contract's level onto database/sql's. An empty level is
-// the driver's default.
-func sqlIsolation(level driver.IsolationLevel) sql.IsolationLevel {
-	switch level {
-	case driver.ReadUncommitted:
-		return sql.LevelReadUncommitted
-	case driver.ReadCommitted:
-		return sql.LevelReadCommitted
-	case driver.RepeatableRead:
-		return sql.LevelRepeatableRead
-	case driver.Serializable:
-		return sql.LevelSerializable
-	default:
-		return sql.LevelDefault
-	}
 }
 
 func commandExecute(log driver.ExecuteLogger, cmd driver.Command) {

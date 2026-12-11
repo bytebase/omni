@@ -16,6 +16,8 @@ import (
 // Bytebase's query path, which Execute ran the script through. Each request is
 // reported to opts.Log as a command with its range in the script and a
 // response, so a task run's log holds the steps the script ran.
+// opts.Transaction, opts.Isolation and opts.MaxRetries do nothing:
+// Elasticsearch has no transaction.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
 	// The splitter keeps a request whose body fails to parse, and drops a
 	// script's syntax errors; a script the console parser cannot read is an

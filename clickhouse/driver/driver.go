@@ -49,9 +49,8 @@
 // the plan, so Content stays empty.
 //
 // ExecuteOptions.CreateDatabase and ExecuteOptions.MaxRetries do nothing:
-// Bytebase ignored them. ExecuteOptions.Isolation is passed to the client when
-// it is set; ClickHouse's transactions are limited and clickhouse-go's begin is
-// a no-op, so it may have no effect.
+// Bytebase ignored them. ExecuteOptions.Isolation does nothing either:
+// clickhouse-go's begin sends nothing to the server.
 //
 // A statement's error unwraps to *clickhouse.Exception, which carries the
 // server's error code and message. A connection the server refuses, as for a

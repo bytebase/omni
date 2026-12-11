@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/bytebase/omni/driver"
@@ -17,7 +18,9 @@ import (
 )
 
 // Execute runs script under opts.Transaction, reporting each step to opts.Log
-// when non-nil and returning the total affected rows.
+// when non-nil and returning the total affected rows. opts.Isolation applies to
+// the transaction of Transactional mode, and again on each retry; AutoCommit
+// ignores it, as does a script that is one DO block, which runs on its own.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
 	if opts.CreateDatabase {
 		if err := d.createDatabaseExecute(ctx, script); err != nil {
@@ -96,7 +99,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 		if opts.Transaction == driver.AutoCommit {
 			return d.executeInAutoCommitMode(ctx, owner, script, allCommands, opts.Log, isPlsql)
 		}
-		return d.executeInTransactionMode(ctx, owner, script, txCommands, postTxCommands, opts.Log, isPlsql)
+		return d.executeInTransactionMode(ctx, owner, script, txCommands, postTxCommands, opts.Isolation, opts.Log, isPlsql)
 	}
 
 	affectedRows, err := run()
@@ -126,6 +129,40 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 	return affectedRows, err
 }
 
+// pgxIsolation maps the contract's level onto pgx's; empty is the server's
+// default.
+func pgxIsolation(level driver.IsolationLevel) (pgx.TxIsoLevel, error) {
+	switch level {
+	case "":
+		return "", nil
+	case driver.ReadUncommitted:
+		return pgx.ReadUncommitted, nil
+	case driver.ReadCommitted:
+		return pgx.ReadCommitted, nil
+	case driver.RepeatableRead:
+		return pgx.RepeatableRead, nil
+	case driver.Serializable:
+		return pgx.Serializable, nil
+	default:
+		return "", fmt.Errorf("unsupported isolation level %q", level)
+	}
+}
+
+func sqlIsolation(level pgx.TxIsoLevel) sql.IsolationLevel {
+	switch level {
+	case pgx.ReadUncommitted:
+		return sql.LevelReadUncommitted
+	case pgx.ReadCommitted:
+		return sql.LevelReadCommitted
+	case pgx.RepeatableRead:
+		return sql.LevelRepeatableRead
+	case pgx.Serializable:
+		return sql.LevelSerializable
+	default:
+		return sql.LevelDefault
+	}
+}
+
 type lockTimeoutError struct {
 	err error
 }
@@ -143,9 +180,14 @@ func (d *Driver) executeInTransactionMode(
 	script string,
 	commands []driver.Command,
 	postTxCommands []driver.Command,
+	isolation driver.IsolationLevel,
 	log driver.ExecuteLogger,
 	isPlsql bool,
 ) (int64, error) {
+	iso, err := pgxIsolation(isolation)
+	if err != nil {
+		return 0, err
+	}
 	conn, err := d.db.Conn(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("failed to get connection: %w", err)
@@ -178,7 +220,7 @@ func (d *Driver) executeInTransactionMode(
 			usedPgx = true
 			pgxConn := sc.Conn()
 
-			tx, err := pgxConn.Begin(ctx)
+			tx, err := pgxConn.BeginTx(ctx, pgx.TxOptions{IsoLevel: iso})
 			if err != nil {
 				logTransactionControl(log, driver.Begin, err)
 				return fmt.Errorf("failed to begin transaction: %w", err)
@@ -229,7 +271,7 @@ func (d *Driver) executeInTransactionMode(
 			return nil
 		})
 		if err == nil && !usedPgx {
-			totalRowsAffected, err = d.executeSQLTx(ctx, conn, owner, commands, log)
+			totalRowsAffected, err = d.executeSQLTx(ctx, conn, owner, commands, iso, log)
 		}
 		if err != nil {
 			if isLockTimeoutError(err.Error()) {
@@ -262,9 +304,10 @@ func (d *Driver) executeSQLTx(
 	conn *sql.Conn,
 	owner string,
 	commands []driver.Command,
+	iso pgx.TxIsoLevel,
 	log driver.ExecuteLogger,
 ) (int64, error) {
-	tx, err := conn.BeginTx(ctx, nil)
+	tx, err := conn.BeginTx(ctx, &sql.TxOptions{Isolation: sqlIsolation(iso)})
 	if err != nil {
 		logTransactionControl(log, driver.Begin, err)
 		return 0, fmt.Errorf("failed to begin transaction: %w", err)
