@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -348,7 +349,7 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any) driver
 	case *sql.NullString:
 		if raw.Valid {
 			if strings.Contains(typeName, "TIMESTAMP") {
-				if t, err := time.Parse(time.RFC3339, raw.String); err == nil {
+				if t, err := parseScannedTime(raw.String); err == nil {
 					kind := driver.Timestamp
 					if strings.Contains(typeName, "TIME ZONE") {
 						kind = driver.TimestampTZ
@@ -404,11 +405,42 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any) driver
 	return driver.Value{Kind: driver.Null}
 }
 
+// parseScannedTime reads the RFC 3339 text database/sql writes for the client's
+// time.Time, which spells a year outside 0000-9999 with a sign or a fifth digit
+// that time.Parse rejects.
+func parseScannedTime(text string) (time.Time, error) {
+	t, err := time.Parse(time.RFC3339Nano, text)
+	end := strings.IndexByte(text[min(1, len(text)):], '-') + 1
+	if err == nil || end <= 0 {
+		return t, err
+	}
+	year, yearErr := strconv.Atoi(text[:end])
+	if yearErr != nil {
+		return t, err
+	}
+	// Year 2000 is a leap year, so February 29 parses. A fixed zone keeps the
+	// written offset, which the local zone may not have had in that year.
+	t, err = time.Parse(time.RFC3339Nano, "2000"+text[end:])
+	if err != nil {
+		return t, err
+	}
+	location := time.UTC
+	if t.Location() != time.UTC {
+		_, offset := t.Zone()
+		location = time.FixedZone("", offset)
+	}
+	return time.Date(year, t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), location), nil
+}
+
 // formatTimestamp spells t as CAST(... AS varchar) does: the fractional digits
-// its precision names, and a zone as its offset or UTC. A zone name the client
-// read is lost to the RFC 3339 text it hands over.
+// its precision names, a year past 9999 with a plus sign, and a zone as its
+// offset or UTC. A zone name the client read is lost to the RFC 3339 text it
+// hands over.
 func formatTimestamp(t time.Time, withZone bool, precision int64) string {
 	layout := "2006-01-02 15:04:05"
+	if t.Year() > 9999 {
+		layout = "+" + layout
+	}
 	if precision > 0 {
 		layout += "." + strings.Repeat("0", int(min(precision, 9)))
 	}
