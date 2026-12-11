@@ -237,7 +237,7 @@ func collectTags(schema *document.Schema, dst []string) []string {
 	for _, name := range slices.Sorted(maps.Keys(schema.Properties)) {
 		dst = collectTags(schema.Properties[name], dst)
 	}
-	return collectTags(schema.Default, dst)
+	return dst
 }
 
 // maskByPaths masks value whole by the first of paths whose tag masks.
@@ -515,14 +515,8 @@ func walkPath(schema *document.Schema, steps []step, visit func(*document.Schema
 			current = current.Items
 			visit(current)
 		}
-		if current.Type != document.Object && current.Default == nil {
-			return nil
-		}
-		child, ok := current.Properties[step.name]
-		if !ok {
-			child = current.Default
-		}
-		if child == nil {
+		child := current.Properties[step.name]
+		if current.Type != document.Object || child == nil {
 			return nil
 		}
 		current = child
@@ -591,9 +585,6 @@ func firstTag(schema *document.Schema) string {
 		if tag := firstTag(schema.Properties[name]); tag != "" {
 			return tag
 		}
-	}
-	if tag := firstTag(schema.Default); tag != "" {
-		return tag
 	}
 	return ""
 }
