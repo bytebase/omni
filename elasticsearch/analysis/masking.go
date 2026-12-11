@@ -14,25 +14,60 @@ import (
 
 // Masking decides how the schemas of a database's tables mask its requests.
 type Masking struct {
-	db     *document.Database
-	known  map[string]bool
-	masked map[string]*document.Schema
+	db      *document.Database
+	known   map[string]bool
+	masked  map[string]*document.Schema
+	checked map[string]bool
 }
 
 // NewMasking returns the Masking of the requests run against db.
 func NewMasking(db *document.Database) *Masking {
-	m := &Masking{db: db, known: map[string]bool{}, masked: map[string]*document.Schema{}}
+	m := &Masking{
+		db:      db,
+		known:   map[string]bool{},
+		masked:  map[string]*document.Schema{},
+		checked: map[string]bool{},
+	}
 	for _, schema := range db.Metadata.GetSchemas() {
 		for _, table := range schema.GetTables() {
 			m.known[table.GetName()] = true
 		}
 	}
 	for _, table := range db.Tables {
+		if m.checked[table.Name] {
+			continue
+		}
+		m.checked[table.Name] = true
 		if table.Schema.Tagged() {
 			m.masked[table.Name] = table.Schema
 		}
 	}
 	return m
+}
+
+func (m *Masking) hasMasking() bool {
+	return len(m.masked) > 0 || m.db.Default != nil
+}
+
+// tableSchema returns the tagged schema for table, consulting db.Default once
+// for tables not listed in db.Tables.
+func (m *Masking) tableSchema(table string) (*document.Schema, error) {
+	if s, ok := m.masked[table]; ok {
+		return s, nil
+	}
+	if m.checked[table] || m.db.Default == nil {
+		return nil, nil
+	}
+	s, err := m.db.Default(table)
+	if err != nil {
+		return nil, err
+	}
+	m.checked[table] = true
+	if s.Tagged() {
+		m.masked[table] = s
+		return s, nil
+	}
+	return nil, nil
 }
 
 // MaskingRefusal says why masking does not cover a request, by the one field
@@ -61,6 +96,8 @@ type MaskingRefusal struct {
 	// MissingMapping is a masked table the request names fields of whose
 	// mapping Check was not given.
 	MissingMapping string
+	// SchemaError is the error Database.Default returned when resolving a table.
+	SchemaError error
 }
 
 // TablesNeedingMapping returns the masked tables whose field mappings Check
@@ -68,36 +105,50 @@ type MaskingRefusal struct {
 // whatever their fields. It is nil when the request reads no masked table,
 // and for a write or a _source read, whose answers name no field.
 func (m *Masking) TablesNeedingMapping(a *RequestAnalysis) []string {
-	if a == nil || a.API == APIMaskWrite || a.API == APIMaskGetSource {
-		return nil
-	}
-	masked, _ := m.readMasked(a)
+	masked, _ := m.tablesNeedingMapping(a)
 	return masked
+}
+
+func (m *Masking) tablesNeedingMapping(a *RequestAnalysis) ([]string, error) {
+	if a == nil || a.API == APIMaskWrite || a.API == APIMaskGetSource {
+		return nil, nil
+	}
+	masked, _, err := m.readMasked(a)
+	return masked, err
 }
 
 // readMasked returns the masked tables a request reads, or the refusal of a
 // request that reads one and that masking does not cover whatever their
 // fields; neither when it reads none.
-func (m *Masking) readMasked(a *RequestAnalysis) ([]string, *MaskingRefusal) {
-	if len(m.masked) == 0 || a == nil || a.API == APIUnsupported {
-		return nil, nil
+func (m *Masking) readMasked(a *RequestAnalysis) ([]string, *MaskingRefusal, error) {
+	if !m.hasMasking() || a == nil || a.API == APIUnsupported {
+		return nil, nil, nil
 	}
 	tables, unresolved := resolveTables(a.Targets, a.ExpandsHidden, m.db.Metadata)
 	if len(unresolved) > 0 {
-		return nil, &MaskingRefusal{Unresolved: unresolved}
+		return nil, &MaskingRefusal{Unresolved: unresolved}, nil
 	}
-	masked := slices.DeleteFunc(slices.Clone(tables), func(table string) bool { return m.masked[table] == nil })
+	var masked []string
+	for _, table := range tables {
+		s, err := m.tableSchema(table)
+		if err != nil {
+			return nil, nil, err
+		}
+		if s != nil {
+			masked = append(masked, table)
+		}
+	}
 	switch {
 	case len(masked) == 0:
-		return nil, nil
+		return nil, nil, nil
 	case a.API == APIBlocked:
-		return nil, &MaskingRefusal{}
+		return nil, &MaskingRefusal{}, nil
 	case len(a.BlockedFeatures) > 0:
-		return nil, &MaskingRefusal{Features: a.BlockedFeatures}
+		return nil, &MaskingRefusal{Features: a.BlockedFeatures}, nil
 	case a.API == APIMaskGetSource && len(tables) > 1:
-		return nil, &MaskingRefusal{SourceTables: tables}
+		return nil, &MaskingRefusal{SourceTables: tables}, nil
 	}
-	return masked, nil
+	return masked, nil, nil
 }
 
 // Check returns why masking does not cover a request, nil when it does, which
@@ -108,31 +159,51 @@ func (m *Masking) readMasked(a *RequestAnalysis) ([]string, *MaskingRefusal) {
 // request. A request it refuses is not to be run: an error or the time it
 // takes could tell a masked value.
 func (m *Masking) Check(a *RequestAnalysis, mappings Mappings) *MaskingRefusal {
-	masked, refusal := m.readMasked(a)
+	refusal, err := m.check(a, mappings)
+	if err != nil {
+		return &MaskingRefusal{SchemaError: err}
+	}
+	return refusal
+}
+
+func (m *Masking) check(a *RequestAnalysis, mappings Mappings) (*MaskingRefusal, error) {
+	masked, refusal, err := m.readMasked(a)
+	if err != nil {
+		return nil, err
+	}
 	if len(masked) == 0 {
-		return refusal
+		return refusal, nil
 	}
 	for _, table := range masked {
 		if refusal := taggedPredicate(a.PredicateFields, m.masked[table], mappings[table]); refusal != nil {
-			return refusal
+			return refusal, nil
 		}
 	}
 	for _, scope := range a.fieldScopes() {
 		scopeTables := masked
 		if scope.targets != nil {
 			read, _ := resolveTables(scope.targets, a.ExpandsHidden, m.db.Metadata)
-			scopeTables = slices.DeleteFunc(read, func(table string) bool { return m.masked[table] == nil })
+			scopeTables = nil
+			for _, table := range read {
+				s, err := m.tableSchema(table)
+				if err != nil {
+					return nil, err
+				}
+				if s != nil {
+					scopeTables = append(scopeTables, table)
+				}
+			}
 		}
 		for _, table := range scopeTables {
 			if refusal := scope.check(table, mappings[table]); refusal != nil {
-				return refusal
+				return refusal, nil
 			}
 		}
 	}
 	if slices.ContainsFunc(a.SortFields, func(keys []string) bool { return slices.Contains(keys, "_script") }) {
-		return &MaskingRefusal{ScriptSort: true}
+		return &MaskingRefusal{ScriptSort: true}, nil
 	}
-	return nil
+	return nil, nil
 }
 
 // Requests returns the masking of a request's statements, their analyses in
@@ -156,13 +227,20 @@ func (r *requestsMasking) Check(ctx context.Context) error {
 	r.mappings = nil
 	for _, a := range r.requests {
 		var mappings Mappings
-		if tables := r.masking.TablesNeedingMapping(a); len(tables) > 0 {
-			var err error
+		tables, err := r.masking.tablesNeedingMapping(a)
+		if err != nil {
+			return err
+		}
+		if len(tables) > 0 {
 			if mappings, err = r.reader.FieldMappings(ctx, tables); err != nil {
 				return err
 			}
 		}
-		if refusal := r.masking.Check(a, mappings); refusal != nil {
+		refusal, err := r.masking.check(a, mappings)
+		if err != nil {
+			return err
+		}
+		if refusal != nil {
 			return refusal.refusal()
 		}
 		r.mappings = append(r.mappings, mappings)
@@ -207,15 +285,17 @@ func (r *MaskingRefusal) refusal() *document.Refusal {
 	case len(r.SourceTables) > 0:
 		return &document.Refusal{Message: fmt.Sprintf("a _source read of %s is not supported when data masking is configured; name one index", quoteNames(r.SourceTables))}
 	case r.Tag != "" && r.TaggedField != "":
-		return &document.Refusal{Message: fmt.Sprintf("using field %q, which holds field %q tagged by semantic type %q, in query predicate is not allowed", r.Field, r.TaggedField, r.Tag), Condition: true}
+		return &document.Refusal{Message: fmt.Sprintf("using field %q, which holds masked field %q, in query predicate is not allowed", r.Field, r.TaggedField), Condition: true}
 	case r.Tag != "":
-		return &document.Refusal{Message: fmt.Sprintf("using field %q tagged by semantic type %q in query predicate is not allowed", r.Field, r.Tag), Condition: true}
+		return &document.Refusal{Message: fmt.Sprintf("using masked field %q in query predicate is not allowed", r.Field), Condition: true}
 	case r.ScriptSort:
 		return &document.Refusal{Message: fmt.Sprintf("the values of a script sort %v; sort by fields", ErrUnmaskable), Condition: true}
 	case r.RuntimeField != "":
 		return &document.Refusal{Message: fmt.Sprintf("using runtime field %q of index %q in a query, sort or fields parameter is not allowed when data masking is configured: its script may read masked fields", r.RuntimeField, r.Table), Condition: true}
 	case r.MissingMapping != "":
 		return &document.Refusal{Message: fmt.Sprintf("the field mapping of index %q, which has data masking configured, was not read", r.MissingMapping)}
+	case r.SchemaError != nil:
+		return &document.Refusal{Message: fmt.Sprintf("cannot check data masking rules: %v", r.SchemaError)}
 	}
 	return &document.Refusal{Message: "this Elasticsearch API is not supported when data masking is configured on the target index"}
 }
@@ -230,7 +310,7 @@ func (r *MaskingRefusal) refusal() *document.Refusal {
 // so nothing tells whether it is masked, or wraps ErrUnmaskable for a row
 // masking does not cover.
 func (m *Masking) MaskRow(a *RequestAnalysis, mappings Mappings, columns, values []string, mask document.MaskFunc) error {
-	if len(m.masked) == 0 || a == nil {
+	if !m.hasMasking() || a == nil {
 		return nil
 	}
 	if a.API == APIMaskGetSource {
@@ -241,7 +321,10 @@ func (m *Masking) MaskRow(a *RequestAnalysis, mappings Mappings, columns, values
 		if !ok {
 			return nil, &document.Refusal{Message: fmt.Sprintf("the result holds documents of index %q, which is not synced, and data masking is configured; sync the database and run the query again", index)}
 		}
-		schema := m.masked[table]
+		schema, err := m.tableSchema(table)
+		if err != nil {
+			return nil, err
+		}
 		if schema == nil {
 			return nil, nil
 		}
@@ -252,8 +335,14 @@ func (m *Masking) MaskRow(a *RequestAnalysis, mappings Mappings, columns, values
 // maskSource masks a _source read, whose columns are the document's top-level
 // fields.
 func (m *Masking) maskSource(a *RequestAnalysis, columns, values []string, mask document.MaskFunc) error {
-	tables, _ := resolveTables(a.Targets, a.ExpandsHidden, m.db.Metadata)
-	schemas := m.schemas(tables)
+	tables, unresolved := resolveTables(a.Targets, a.ExpandsHidden, m.db.Metadata)
+	if len(unresolved) > 0 {
+		return (&MaskingRefusal{Unresolved: unresolved}).refusal()
+	}
+	schemas, err := m.schemas(tables)
+	if err != nil {
+		return err
+	}
 	if len(schemas) == 0 {
 		return nil
 	}
@@ -277,14 +366,18 @@ func (m *Masking) maskSource(a *RequestAnalysis, columns, values []string, mask 
 }
 
 // schemas returns the schemas of the masked ones of tables.
-func (m *Masking) schemas(tables []string) []*document.Schema {
+func (m *Masking) schemas(tables []string) ([]*document.Schema, error) {
 	var schemas []*document.Schema
 	for _, table := range tables {
-		if schema := m.masked[table]; schema != nil {
+		schema, err := m.tableSchema(table)
+		if err != nil {
+			return nil, err
+		}
+		if schema != nil {
 			schemas = append(schemas, schema)
 		}
 	}
-	return schemas
+	return schemas, nil
 }
 
 func quoteNames(names []string) string {
@@ -374,11 +467,18 @@ func fieldTags(path string, schema *document.Schema) []string {
 		}
 	}
 	collect()
+	if path == "" {
+		return tags
+	}
 	for part := range strings.SplitSeq(path, ".") {
 		if current == nil {
 			break
 		}
-		current = current.Properties[part]
+		child, ok := current.Properties[part]
+		if !ok {
+			child = current.Default
+		}
+		current = child
 		collect()
 	}
 	return tags
@@ -471,7 +571,11 @@ func maskSourceField(field, value string, schema *document.Schema, mask document
 		}
 		// document.Mask reads a document as one item of an array schema.
 		if schema.Type != document.Array {
-			fieldSchema = schema.Properties[field]
+			var ok bool
+			fieldSchema, ok = schema.Properties[field]
+			if !ok {
+				fieldSchema = schema.Default
+			}
 			break
 		}
 		schema = schema.Items

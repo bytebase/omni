@@ -58,7 +58,7 @@ func (m *masking) MaskResult(_ int, _ []string, rows [][]string, mask document.M
 
 func (a *QueryAnalysis) predicateRefusal(schema *document.Schema) *document.Refusal {
 	if path, tag := a.MaskedPredicate(schema); tag != "" {
-		return &document.Refusal{Message: fmt.Sprintf("using path %q tagged by semantic type %q in WHERE clause is not allowed", path.String(), tag), Condition: true}
+		return &document.Refusal{Message: fmt.Sprintf("using masked path %q in WHERE clause is not allowed", path.String()), Condition: true}
 	}
 	return nil
 }
@@ -173,13 +173,71 @@ func maskProperty(key string, value any, paths []FieldPath, schema *document.Sch
 			return masked, err
 		}
 		o, _ := schemaByPath(schema, documentPath(paths[0]))
+		if len(paths) == 1 {
+			return maskNode(value, o, mask)
+		}
 		return document.Mask(value, o, mask)
 	}
 	o, tags := schemaByPath(schema, []step{{name: key}})
 	if masked, ok, err := maskByTags(value, tags, mask); ok || err != nil {
 		return masked, err
 	}
+	return maskNode(value, o, mask)
+}
+
+func isScalar(value any) bool {
+	switch value.(type) {
+	case map[string]any, []any:
+		return false
+	}
+	return true
+}
+
+func maskNode(value any, o *document.Schema, mask document.MaskFunc) (any, error) {
+	if o != nil && isScalar(value) {
+		if tags := collectTags(o, nil); len(tags) > 0 {
+			return maskDerived(value, tags, mask)
+		}
+	}
 	return document.Mask(value, o, mask)
+}
+
+func maskOpaqueScalar(value any, paths []FieldPath, schema *document.Schema, mask document.MaskFunc) (any, error) {
+	var tags []string
+	for _, p := range paths {
+		o, pathTags := schemaByPath(schema, documentPath(p))
+		tags = append(tags, pathTags...)
+		tags = collectTags(o, tags)
+	}
+	return maskDerived(value, tags, mask)
+}
+
+// maskDerived verifies that at least one source tag actually masks before
+// promoting the derived value to document.DerivedTag, respecting Schema's rule
+// that unrecognized tags act as untagged.
+func maskDerived(value any, tags []string, mask document.MaskFunc) (any, error) {
+	masked, ok, err := maskByTags(value, tags, mask)
+	if !ok || err != nil {
+		return masked, err
+	}
+	if derived, derivedOK, derivedErr := mask(document.DerivedTag, value); derivedOK || derivedErr != nil {
+		return derived, derivedErr
+	}
+	return masked, nil
+}
+
+func collectTags(schema *document.Schema, dst []string) []string {
+	if schema == nil {
+		return dst
+	}
+	if schema.Tag != "" {
+		dst = append(dst, schema.Tag)
+	}
+	dst = collectTags(schema.Items, dst)
+	for _, name := range slices.Sorted(maps.Keys(schema.Properties)) {
+		dst = collectTags(schema.Properties[name], dst)
+	}
+	return collectTags(schema.Default, dst)
 }
 
 // maskByPaths masks value whole by the first of paths whose tag masks.
@@ -245,6 +303,9 @@ func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskF
 		}
 		return maskProperty("", value, paths, schema, mask)
 	}
+	if s.kind == opaqueShape && isScalar(value) {
+		return maskOpaqueScalar(value, paths, schema, mask)
+	}
 	if masked, ok, err := maskByPaths(value, paths, schema, mask); ok || err != nil {
 		return masked, err
 	}
@@ -274,6 +335,24 @@ func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskF
 	}
 	if masked, ok, err := maskByPaths(value, everyLevel(paths, schema), schema, mask); ok || err != nil {
 		return masked, err
+	}
+	// If every source path points to an untagged container holding tagged
+	// fields, mask the unexpected scalar rather than returning plaintext.
+	var firstTaggedNode *document.Schema
+	allTaggedContainers := true
+	for _, p := range paths {
+		o, _ := schemaByPath(schema, documentPath(p))
+		if o != nil && o.Tag == "" && firstTag(o) != "" {
+			if firstTaggedNode == nil {
+				firstTaggedNode = o
+			}
+		} else {
+			allTaggedContainers = false
+			break
+		}
+	}
+	if allTaggedContainers && firstTaggedNode != nil {
+		return maskNode(value, firstTaggedNode, mask)
 	}
 	return maskProperty("", value, paths, schema, mask)
 }
@@ -436,8 +515,14 @@ func walkPath(schema *document.Schema, steps []step, visit func(*document.Schema
 			current = current.Items
 			visit(current)
 		}
-		child := current.Properties[step.name]
-		if current.Type != document.Object || child == nil {
+		if current.Type != document.Object && current.Default == nil {
+			return nil
+		}
+		child, ok := current.Properties[step.name]
+		if !ok {
+			child = current.Default
+		}
+		if child == nil {
 			return nil
 		}
 		current = child
@@ -506,6 +591,9 @@ func firstTag(schema *document.Schema) string {
 		if tag := firstTag(schema.Properties[name]); tag != "" {
 			return tag
 		}
+	}
+	if tag := firstTag(schema.Default); tag != "" {
+		return tag
 	}
 	return ""
 }

@@ -246,7 +246,7 @@ func TestMaskResultNestedArrayItemTags(t *testing.T) {
 		// Values shaped as the query does not return them are still masked by
 		// the tags at every level their sources' schemas declare.
 		{schema: gridCells, query: `SELECT (c.grid ?? c.other) AS x FROM c`, value: `{"x":{"v":1}}`, want: `{"x":{"v":"cell"}}`},
-		{schema: gridCells, query: `SELECT VALUE IIF(c.v, c.grid, []) FROM c`, value: `"s"`, want: `"cell"`},
+		{schema: gridCells, query: `SELECT VALUE IIF(c.v, c.grid, []) FROM c`, value: `"s"`, want: `"` + document.DerivedTag + `"`},
 		{schema: gridCells, query: `SELECT c.grid AS x FROM c`, value: `"s"`, want: `"cell"`},
 		{schema: gridRows, query: `SELECT c.other[0] AS x FROM c`, value: `{"x":"o"}`, want: `{"x":"o"}`},
 	}
@@ -384,7 +384,7 @@ func TestMasking(t *testing.T) {
 	}
 
 	refused := analysis.NewMasking(analyze(`SELECT * FROM c WHERE c.contact.phone = "1"`), maskingSchema())
-	want := document.Refusal{Message: `using path "c.contact.phone" tagged by semantic type "mask" in WHERE clause is not allowed`, Condition: true}
+	want := document.Refusal{Message: `using masked path "c.contact.phone" in WHERE clause is not allowed`, Condition: true}
 	var refusal *document.Refusal
 	if err := refused.Check(context.Background()); !errors.As(err, &refusal) || *refusal != want {
 		t.Errorf("Check of a query testing a masked path = %v, want %+v", err, want)
@@ -430,5 +430,244 @@ func TestMaskResultRootArraySchema(t *testing.T) {
 		if got, err := qa.MaskResult(tc.value, tc.schema, byName); err != nil || got != tc.want {
 			t.Errorf("%s: MaskResult = %s, %v; want %s", tc.query, got, err, tc.want)
 		}
+	}
+}
+
+func TestMaskResultDefaultSchema(t *testing.T) {
+	byTag := func(tag string, _ any) (any, bool, error) {
+		return "[" + tag + "]", true, nil
+	}
+	schema := &document.Schema{
+		Type: document.Object,
+		Properties: map[string]*document.Schema{
+			"public":       nil,
+			"public_plain": {},
+			"secret":       {Tag: "bb.secret#1"},
+			"nested": {
+				Type:       document.Object,
+				Properties: map[string]*document.Schema{"ok": nil},
+				Default:    &document.Schema{Tag: "__bb_nested#1"},
+			},
+		},
+		Default: &document.Schema{Tag: "__bb_coll_c#1"},
+	}
+
+	tests := []struct {
+		query, value, want string
+	}{
+		{query: `SELECT c.secret FROM c`, value: `{"secret":"s"}`, want: `{"secret":"[bb.secret#1]"}`},
+		{query: `SELECT c.public FROM c`, value: `{"public":"p"}`, want: `{"public":"p"}`},
+		{query: `SELECT c.public_plain FROM c`, value: `{"public_plain":"p"}`, want: `{"public_plain":"p"}`},
+		{query: `SELECT c.extra FROM c`, value: `{"extra":"e"}`, want: `{"extra":"[__bb_coll_c#1]"}`},
+		{query: `SELECT * FROM c`, value: `{"public":"p","secret":"s","extra":"e","nested":{"ok":"1","other":"2"}}`, want: `{"extra":"[__bb_coll_c#1]","nested":{"ok":"1","other":"[__bb_nested#1]"},"public":"p","secret":"[bb.secret#1]"}`},
+		{query: `SELECT VALUE c.extra FROM c`, value: `"e"`, want: `"[__bb_coll_c#1]"`},
+		{query: `SELECT VALUE c.public FROM c`, value: `"p"`, want: `"p"`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.query, func(t *testing.T) {
+			qa, err := analysis.AnalyzeQuery(tc.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := qa.MaskResult(tc.value, schema, byTag)
+			if err != nil || got != tc.want {
+				t.Errorf("MaskResult = %s, %v; want %s", got, err, tc.want)
+			}
+		})
+	}
+
+	// Predicates: exempt fields allowed; unknown and tagged fields refused cleanly without leaking raw tags.
+	for _, allowed := range []string{
+		`SELECT * FROM c WHERE c.public = "x"`,
+		`SELECT * FROM c WHERE c.public_plain = "x"`,
+		`SELECT * FROM c WHERE c.nested.ok = "1"`,
+	} {
+		qa, err := analysis.AnalyzeQuery(allowed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := analysis.NewMasking([]*analysis.QueryAnalysis{qa}, schema).Check(context.Background()); err != nil {
+			t.Errorf("Check(%s) = %v; want nil", allowed, err)
+		}
+	}
+	for _, tc := range []struct {
+		query string
+		want  string
+	}{
+		{query: `SELECT * FROM c WHERE c.extra = "x"`, want: `using masked path "c.extra" in WHERE clause is not allowed`},
+		{query: `SELECT * FROM c WHERE c.secret = "x"`, want: `using masked path "c.secret" in WHERE clause is not allowed`},
+		{query: `SELECT * FROM c WHERE c.nested = {"ok": "1"}`, want: `using masked path "c.nested" in WHERE clause is not allowed`},
+	} {
+		qa, err := analysis.AnalyzeQuery(tc.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = analysis.NewMasking([]*analysis.QueryAnalysis{qa}, schema).Check(context.Background())
+		var refusal *document.Refusal
+		if !errors.As(err, &refusal) || refusal.Message != tc.want || !refusal.Condition {
+			t.Errorf("Check(%s) = %v; want refusal %q", tc.query, err, tc.want)
+		}
+		if strings.Contains(refusal.Message, "__bb_") || strings.Contains(refusal.Message, "bb.secret") {
+			t.Errorf("refusal leaked raw tag: %q", refusal.Message)
+		}
+	}
+}
+
+func TestMaskResultDerivedLeaks(t *testing.T) {
+	// Masker distinguishes partial "email" masking from full DerivedTag masking.
+	mask := func(tag string, value any) (any, bool, error) {
+		switch tag {
+		case document.DerivedTag:
+			return "FULL_MASK", true, nil
+		case "email":
+			return "PARTIAL_EMAIL", true, nil
+		case "phone":
+			return "PARTIAL_PHONE", true, nil
+		default:
+			return value, false, nil
+		}
+	}
+	// Legacy masker does not handle DerivedTag and expects fallback to source tag.
+	legacyMask := func(tag string, value any) (any, bool, error) {
+		switch tag {
+		case "email":
+			return "PARTIAL_EMAIL", true, nil
+		case "phone":
+			return "PARTIAL_PHONE", true, nil
+		default:
+			return value, false, nil
+		}
+	}
+	schema := object(map[string]*document.Schema{
+		"name":    {},
+		"email":   {Tag: "email"},
+		"contact": object(map[string]*document.Schema{"phone": {Tag: "phone"}, "city": {}}),
+	})
+
+	tests := []struct {
+		name   string
+		query  string
+		value  string
+		maskFn document.MaskFunc
+		want   string
+	}{
+		{
+			name:   "plain field keeps partial masker",
+			query:  `SELECT c.email FROM c`,
+			value:  `{"email":"alice@example.com"}`,
+			maskFn: mask,
+			want:   `{"email":"PARTIAL_EMAIL"}`,
+		},
+		{
+			name:   "SUBSTRING invokes DerivedTag",
+			query:  `SELECT SUBSTRING(c.email, 2, 6) AS sub FROM c`,
+			value:  `{"sub":"ice@ex"}`,
+			maskFn: mask,
+			want:   `{"sub":"FULL_MASK"}`,
+		},
+		{
+			name:   "SELECT VALUE SUBSTRING invokes DerivedTag",
+			query:  `SELECT VALUE SUBSTRING(c.email, 2, 6) FROM c`,
+			value:  `"ice@ex"`,
+			maskFn: mask,
+			want:   `"FULL_MASK"`,
+		},
+		{
+			name:   "SUBSTRING falls back to source tag when DerivedTag unhandled",
+			query:  `SELECT SUBSTRING(c.email, 2, 6) AS sub FROM c`,
+			value:  `{"sub":"ice@ex"}`,
+			maskFn: legacyMask,
+			want:   `{"sub":"PARTIAL_EMAIL"}`,
+		},
+		{
+			name:   "ToString on object with tagged child invokes DerivedTag",
+			query:  `SELECT ToString(c.contact) AS s FROM c`,
+			value:  `{"s":"{\"phone\":\"555-1234\",\"city\":\"NYC\"}"}`,
+			maskFn: mask,
+			want:   `{"s":"FULL_MASK"}`,
+		},
+		{
+			name:   "SELECT VALUE ToString on object with tagged child invokes DerivedTag",
+			query:  `SELECT VALUE ToString(c.contact) FROM c`,
+			value:  `"{\"phone\":\"555-1234\",\"city\":\"NYC\"}"`,
+			maskFn: mask,
+			want:   `"FULL_MASK"`,
+		},
+		{
+			name:   "ToString falls back to child tag when DerivedTag unhandled",
+			query:  `SELECT ToString(c.contact) AS s FROM c`,
+			value:  `{"s":"{\"phone\":\"555-1234\",\"city\":\"NYC\"}"}`,
+			maskFn: legacyMask,
+			want:   `{"s":"PARTIAL_PHONE"}`,
+		},
+		{
+			name:   "non-opaque object path holding unexpected scalar is masked",
+			query:  `SELECT c.contact FROM c`,
+			value:  `{"contact":"raw-scalar"}`,
+			maskFn: mask,
+			want:   `{"contact":"FULL_MASK"}`,
+		},
+		{
+			name:   "untagged expression stays unmasked",
+			query:  `SELECT SUBSTRING(c.name, 1, 3) AS sub FROM c`,
+			value:  `{"sub":"Ali"}`,
+			maskFn: mask,
+			want:   `{"sub":"Ali"}`,
+		},
+		{
+			name:   "computed array still masks members individually",
+			query:  `SELECT VALUE ARRAY_CONCAT([{"k": c.contact}], [c.name]) FROM c`,
+			value:  `[{"k":{"phone":"555-1234","city":"NYC"}},"Alice"]`,
+			maskFn: mask,
+			want:   `[{"k":{"city":"NYC","phone":"PARTIAL_PHONE"}},"Alice"]`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			qa, err := analysis.AnalyzeQuery(tc.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := qa.MaskResult(tc.value, schema, tc.maskFn)
+			if err != nil || got != tc.want {
+				t.Errorf("MaskResult = %s, %v; want %s", got, err, tc.want)
+			}
+		})
+	}
+
+	// Unrecognized tags act as untagged: DerivedTag must not fire unless a source tag masks.
+	unhandledRootSchema := &document.Schema{
+		Type: document.Object,
+		Tag:  "none",
+		Properties: map[string]*document.Schema{
+			"name":  {Type: document.Other},
+			"email": {Type: document.Other, Tag: "email"},
+			"contact": {
+				Type: document.Object,
+				Tag:  "none",
+				Properties: map[string]*document.Schema{
+					"city":  {Type: document.Other, Tag: "none"},
+					"phone": {Type: document.Other, Tag: "phone"},
+				},
+			},
+		},
+	}
+	for _, tc := range []struct {
+		name, query, value, want string
+	}{
+		{"SUBSTRING on field under unhandled root tag stays unmasked", `SELECT VALUE SUBSTRING(c.name, 0, 3) FROM c`, `"Ali"`, `"Ali"`},
+		{"SUBSTRING on masked field under unhandled root tag invokes DerivedTag", `SELECT VALUE SUBSTRING(c.email, 0, 3) FROM c`, `"ali"`, `"FULL_MASK"`},
+		{"ToString on object with unhandled tag and masked child invokes DerivedTag", `SELECT VALUE ToString(c.contact) FROM c`, `"{\"phone\":\"555\"}"`, `"FULL_MASK"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			qa, err := analysis.AnalyzeQuery(tc.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := qa.MaskResult(tc.value, unhandledRootSchema, mask)
+			if err != nil || got != tc.want {
+				t.Errorf("MaskResult = %s, %v; want %s", got, err, tc.want)
+			}
+		})
 	}
 }

@@ -797,9 +797,9 @@ func TestRequestsMaskingCheck(t *testing.T) {
 		{request: "POST /_sql\n{\"query\":\"SELECT email FROM users\"}", want: "this Elasticsearch API is not supported when data masking is configured on the target index"},
 		{request: "GET /users/_search\n{\"aggs\":{\"a\":{\"terms\":{\"field\":\"email\"}}},\"suggest\":{}}", want: "the following features are not supported when data masking is configured: aggregations, suggest"},
 		{request: "GET /everything/_source/1", want: `a _source read of "orders", "users" is not supported when data masking is configured; name one index`},
-		{request: "GET /users/_search\n{\"query\":{\"term\":{\"email\":\"g\"}}}", want: `using field "email" tagged by semantic type "mask" in query predicate is not allowed`, condition: true},
+		{request: "GET /users/_search\n{\"query\":{\"term\":{\"email\":\"g\"}}}", want: `using masked field "email" in query predicate is not allowed`, condition: true},
 		{request: "GET /users/_search\n{\"sort\":{\"_script\":{\"type\":\"number\",\"script\":\"0\"}}}", want: "the values of a script sort cannot be masked; sort by fields", condition: true},
-		{request: "GET /users/_search\n{\"query\":{\"term\":{\"email_alias\":\"g\"}}}", want: `using field "email_alias", which holds field "email" tagged by semantic type "mask", in query predicate is not allowed`, condition: true},
+		{request: "GET /users/_search\n{\"query\":{\"term\":{\"email_alias\":\"g\"}}}", want: `using field "email_alias", which holds masked field "email", in query predicate is not allowed`, condition: true},
 		{request: "GET /users/_search\n{\"sort\":[\"email_rt\"]}", want: `using runtime field "email_rt" of index "users" in a query, sort or fields parameter is not allowed when data masking is configured: its script may read masked fields`, condition: true},
 	}
 	for _, tc := range tests {
@@ -871,5 +871,191 @@ func TestRequestsMaskingMaskResult(t *testing.T) {
 		if err == nil || err.Error() != tc.want || errors.As(err, &refusal) != tc.refusal {
 			t.Errorf("MaskResult of %s = %v, want %s", tc.value, err, tc.want)
 		}
+	}
+}
+
+func TestMaskingDefaultSchema(t *testing.T) {
+	byTag := func(tag string, _ any) (any, bool, error) {
+		return "[" + tag + "]", true, nil
+	}
+	schema := &document.Schema{
+		Type: document.Object,
+		Properties: map[string]*document.Schema{
+			"public":              nil,
+			"public_plain":        {},
+			"secret":              {Tag: "bb.secret#1"},
+			"exempt_secret_alias": nil,
+			"nested": {
+				Type:       document.Object,
+				Properties: map[string]*document.Schema{"ok": nil},
+				Default:    &document.Schema{Tag: "__bb_nested#1"},
+			},
+		},
+		Default: &document.Schema{Tag: "__bb_idx_users#1"},
+	}
+	mappings := Mappings{
+		"users": mappingOf(
+			field("public", "keyword"),
+			field("public_plain", "keyword"),
+			field("secret", "keyword"),
+			field("secret_alias", "alias", "secret"),
+			field("exempt_secret_alias", "alias", "secret"),
+			field("extra", "keyword"),
+			field("nested", "object"),
+			field("nested.ok", "keyword"),
+			field("nested.other", "keyword"),
+		),
+	}
+	db := &document.Database{
+		Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Tables: []*metadata.TableMetadata{{Name: "users"}},
+		}}},
+		Tables: []document.Table{{Name: "users", Schema: schema}},
+	}
+	m := NewMasking(db)
+
+	// Predicates: exempt fields allowed; unknown, strong, and alias fields refused cleanly without leaking raw tags.
+	for _, body := range []string{
+		`{"query":{"term":{"public":"ok"}}}`,
+		`{"query":{"term":{"public_plain":"ok"}}}`,
+		`{"query":{"term":{"nested.ok":"1"}}}`,
+	} {
+		req := AnalyzeRequest("GET", "/users/_search", body)
+		if err := m.Requests([]*RequestAnalysis{req}, &mappingReader{mappings: mappings}).Check(context.Background()); err != nil {
+			t.Errorf("Check(%s) = %v; want nil", body, err)
+		}
+	}
+	for _, tc := range []struct {
+		body string
+		want string
+	}{
+		{body: `{"query":{"term":{"extra":"e"}}}`, want: `using masked field "extra" in query predicate is not allowed`},
+		{body: `{"query":{"term":{"unmapped_extra":"e"}}}`, want: `using masked field "unmapped_extra" in query predicate is not allowed`},
+		{body: `{"query":{"term":{"secret":"s"}}}`, want: `using masked field "secret" in query predicate is not allowed`},
+		{body: `{"query":{"term":{"nested.other":"2"}}}`, want: `using masked field "nested.other" in query predicate is not allowed`},
+		{body: `{"query":{"term":{"secret_alias":"s"}}}`, want: `using masked field "secret_alias" in query predicate is not allowed`},
+		{body: `{"query":{"term":{"exempt_secret_alias":"s"}}}`, want: `using field "exempt_secret_alias", which holds masked field "secret", in query predicate is not allowed`},
+	} {
+		req := AnalyzeRequest("GET", "/users/_search", tc.body)
+		err := m.Requests([]*RequestAnalysis{req}, &mappingReader{mappings: mappings}).Check(context.Background())
+		var refusal *document.Refusal
+		if !errors.As(err, &refusal) || refusal.Message != tc.want || !refusal.Condition {
+			t.Errorf("Check(%s) = %v; want refusal %q", tc.body, err, tc.want)
+		}
+		if strings.Contains(refusal.Message, "__bb_") || strings.Contains(refusal.Message, "bb.secret") {
+			t.Errorf("refusal leaked raw tag: %q", refusal.Message)
+		}
+	}
+
+	// Masking in _source, fields, sort.
+	searchReq := AnalyzeRequest("GET", "/users/_search", `{"sort":["public","secret","extra"]}`)
+	values := []string{`{"hits":[{"_index":"users","_source":{"public":"p","public_plain":"p2","secret":"s","extra":"e","nested":{"ok":"1","other":"2"}},"fields":{"public":["p"],"secret":["s"],"extra":["e"]},"sort":["p","s","e"]}]}`}
+	want := `{"hits":[{"_index":"users","_source":{"extra":"[__bb_idx_users#1]","nested":{"ok":"1","other":"[__bb_nested#1]"},"public":"p","public_plain":"p2","secret":"[bb.secret#1]"},"fields":{"extra":["[__bb_idx_users#1]"],"public":["p"],"secret":["[bb.secret#1]"]},"sort":["p","[bb.secret#1]","[__bb_idx_users#1]"]}]}`
+	if err := m.MaskRow(searchReq, mappings, []string{"hits"}, values, byTag); err != nil || values[0] != want {
+		t.Errorf("MaskRow search = %s, %v; want %s", values[0], err, want)
+	}
+
+	// Masking in _source GET.
+	srcReq := AnalyzeRequest("GET", "/users/_source/1", "")
+	srcCols := []string{"public", "public_plain", "secret", "extra", "nested"}
+	srcVals := []string{`"p"`, `"p2"`, `"s"`, `"e"`, `{"ok":"1","other":"2"}`}
+	wantSrc := []string{`"p"`, `"p2"`, `"[bb.secret#1]"`, `"[__bb_idx_users#1]"`, `{"ok":"1","other":"[__bb_nested#1]"}`}
+	if err := m.MaskRow(srcReq, mappings, srcCols, srcVals, byTag); err != nil || !slices.Equal(srcVals, wantSrc) {
+		t.Errorf("MaskRow _source = %q, %v; want %q", srcVals, err, wantSrc)
+	}
+}
+
+func TestMaskingDatabaseDefaultAndUnsynced(t *testing.T) {
+	byTag := func(tag string, _ any) (any, bool, error) {
+		return "[" + tag + "]", true, nil
+	}
+	defaultSchema := &document.Schema{
+		Type:       document.Object,
+		Properties: map[string]*document.Schema{"public": nil},
+		Default:    &document.Schema{Tag: "__bb_default#1"},
+	}
+
+	// Leak 1: unsynced cluster (Metadata == nil, Tables == nil, Default != nil) must fail closed.
+	unsynced := NewMasking(&document.Database{
+		Default: func(string) (*document.Schema, error) { return defaultSchema, nil },
+	})
+	for _, url := range []string{"/users/_search", "/_search", "/user*/_search", "/users/_source/1"} {
+		req := AnalyzeRequest("GET", url, "")
+		err := unsynced.Requests([]*RequestAnalysis{req}, &mappingReader{}).Check(context.Background())
+		var refusal *document.Refusal
+		if !errors.As(err, &refusal) {
+			t.Errorf("unsynced Check(%s) = %v; want *document.Refusal", url, err)
+		}
+	}
+	// MaskRow on an unsynced cluster with Default != nil also refuses hits of unsynced indices.
+	err := unsynced.MaskRow(AnalyzeRequest("GET", "/users/_search", ""), nil, []string{"hits"}, []string{`{"hits":[{"_index":"users","_source":{"secret":"s"}}]}`}, byTag)
+	var refusal *document.Refusal
+	if !errors.As(err, &refusal) {
+		t.Errorf("unsynced MaskRow = %v; want *document.Refusal", err)
+	}
+
+	// Synced cluster with Database.Default resolving an index absent from Tables,
+	// while an explicitly listed nil-schema table stays unmasked.
+	errBoom := errors.New("default schema error")
+	var defaultCalls []string
+	synced := NewMasking(&document.Database{
+		Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Tables: []*metadata.TableMetadata{{Name: "orders"}, {Name: "users"}, {Name: "broken"}},
+		}}},
+		Tables: []document.Table{
+			{Name: "orders", Schema: nil},
+		},
+		Default: func(table string) (*document.Schema, error) {
+			defaultCalls = append(defaultCalls, table)
+			if table == "broken" {
+				return nil, errBoom
+			}
+			return defaultSchema, nil
+		},
+	})
+	reader := &mappingReader{mappings: Mappings{
+		"users": mappingOf(field("public", "keyword"), field("secret", "keyword")),
+	}}
+
+	// Listed unmasked table does not trigger Default and is allowed.
+	if err := synced.Requests([]*RequestAnalysis{AnalyzeRequest("GET", "/orders/_search", `{"query":{"term":{"secret":"s"}}}`)}, reader).Check(context.Background()); err != nil {
+		t.Errorf("Check(orders) = %v; want nil", err)
+	}
+	if len(defaultCalls) != 0 {
+		t.Errorf("Default called for listed table orders: %v", defaultCalls)
+	}
+
+	// Resolved index absent from Tables uses Database.Default for Check, TablesNeedingMapping, and MaskResult.
+	usersSearch := AnalyzeRequest("GET", "/users/_search", `{"query":{"term":{"public":"ok"}}}`)
+	reqMasking := synced.Requests([]*RequestAnalysis{usersSearch}, reader)
+	if err := reqMasking.Check(context.Background()); err != nil {
+		t.Fatalf("Check(users) = %v", err)
+	}
+	if !reflect.DeepEqual(reader.reads, [][]string{{"users"}}) {
+		t.Errorf("mapping reads = %v; want [[users]]", reader.reads)
+	}
+	rows := [][]string{{`{"hits":[{"_index":"users","_source":{"public":"ok","secret":"s"}}]}`}}
+	if err := reqMasking.MaskResult(0, []string{"hits"}, rows, byTag); err != nil {
+		t.Fatalf("MaskResult(users) = %v", err)
+	}
+	if want := `{"hits":[{"_index":"users","_source":{"public":"ok","secret":"[__bb_default#1]"}}]}`; rows[0][0] != want {
+		t.Errorf("MaskResult(users) = %s; want %s", rows[0][0], want)
+	}
+	// Predicate on unknown field of Default-backed index is refused.
+	if err := synced.Requests([]*RequestAnalysis{AnalyzeRequest("GET", "/users/_search", `{"query":{"term":{"secret":"s"}}}`)}, reader).Check(context.Background()); !errors.As(err, &refusal) || !refusal.Condition {
+		t.Errorf("Check(users predicate on secret) = %v; want condition refusal", err)
+	}
+
+	// Error from Database.Default fails closed in Check and propagates from Requests().Check and MaskResult.
+	brokenSearch := AnalyzeRequest("GET", "/broken/_search", "")
+	if r := synced.Check(brokenSearch, reader.mappings); r == nil || !errors.Is(r.SchemaError, errBoom) {
+		t.Errorf("direct Check(broken) = %+v; want SchemaError %v", r, errBoom)
+	}
+	brokenReq := synced.Requests([]*RequestAnalysis{brokenSearch}, reader)
+	if err := brokenReq.Check(context.Background()); !errors.Is(err, errBoom) {
+		t.Errorf("Check(broken) = %v; want %v", err, errBoom)
+	}
+	if err := brokenReq.MaskResult(0, []string{"hits"}, [][]string{{`{"hits":[{"_index":"broken","_source":{"a":1}}]}`}}, byTag); !errors.Is(err, errBoom) {
+		t.Errorf("MaskResult(broken) = %v; want %v", err, errBoom)
 	}
 }

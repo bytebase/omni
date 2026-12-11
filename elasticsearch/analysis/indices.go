@@ -209,8 +209,9 @@ func resolveTables(targets [][]string, expandsHidden bool, meta *metadata.Databa
 			known[table.GetName()] = true
 		}
 	}
+	unsynced := meta == nil
 	for _, names := range targets {
-		if len(names) == 0 && expandsHidden {
+		if len(names) == 0 && (expandsHidden || unsynced) {
 			unresolved = append(unresolved, "_all")
 		}
 		for i, name := range names {
@@ -218,7 +219,7 @@ func resolveTables(targets [][]string, expandsHidden bool, meta *metadata.Databa
 				continue
 			}
 			wildcard := name == "_all" || strings.Contains(name, "*")
-			if wildcard && (expandsHidden || strings.HasPrefix(name, ".")) {
+			if wildcard && (expandsHidden || unsynced || strings.HasPrefix(name, ".")) {
 				unresolved = append(unresolved, name)
 			}
 		}
