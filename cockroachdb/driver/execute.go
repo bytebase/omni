@@ -17,7 +17,9 @@ import (
 )
 
 // Execute runs script under opts.Transaction, reporting each step to opts.Log
-// when non-nil and returning the total affected rows.
+// when non-nil and returning the total affected rows. The server upgrades a
+// level it does not offer: with v25.2's default cluster settings, READ
+// UNCOMMITTED runs as READ COMMITTED and REPEATABLE READ as SERIALIZABLE.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
 	if opts.CreateDatabase {
 		if err := d.createDatabaseExecute(ctx, script); err != nil {

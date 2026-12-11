@@ -14,7 +14,8 @@ type ExecuteOptions struct {
 	// Transaction is how the script's statements share transactions.
 	Transaction TransactionMode
 	// Isolation is the transaction isolation level when Transaction is
-	// Transactional; empty uses the engine's default.
+	// Transactional; empty uses the engine's default. A driver that cannot
+	// apply it says so on its Execute.
 	Isolation IsolationLevel
 	// CreateDatabase runs script as a database-creation step: outside any
 	// transaction, idempotent where the engine checks existing databases

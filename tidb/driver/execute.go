@@ -69,7 +69,9 @@ func toSQLIsolation(level driver.IsolationLevel) (sqldriver.IsolationLevel, erro
 }
 
 // Execute runs script under opts.Transaction, reporting each step to opts.Log
-// when non-nil and returning the total affected rows.
+// when non-nil and returning the total affected rows. TiDB refuses READ
+// UNCOMMITTED and SERIALIZABLE (error 8048), so a script asking for either fails
+// before it runs.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
 	isolation, err := toSQLIsolation(opts.Isolation)
 	if err != nil {

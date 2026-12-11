@@ -13,14 +13,12 @@ import (
 // Execute runs each statement of script under opts.Transaction and returns the
 // rows they affected in total, reporting each step to opts.Log as it goes.
 // Oracle has no CREATE DATABASE, so opts.CreateDatabase is refused. SQL*Plus
-// commands in the script are skipped.
+// commands in the script are skipped. opts.Isolation applies to Transactional
+// mode, which refuses READ UNCOMMITTED and REPEATABLE READ because Oracle offers
+// only READ COMMITTED and SERIALIZABLE; AutoCommit ignores it.
 func (d *Driver) Execute(ctx context.Context, script string, opts omnidriver.ExecuteOptions) (int64, error) {
 	if opts.CreateDatabase {
 		return 0, errors.New("create database is not supported for Oracle")
-	}
-	isolation, err := toSQLIsolation(opts.Isolation)
-	if err != nil {
-		return 0, err
 	}
 	// Splitting alone is enough: a statement the parser does not know still runs,
 	// as it does in SQL*Plus.
@@ -48,15 +46,28 @@ func (d *Driver) Execute(ctx context.Context, script string, opts omnidriver.Exe
 	if opts.Transaction == omnidriver.AutoCommit {
 		return executeInAutoCommitMode(ctx, conn, commands, opts.Log)
 	}
-	return executeInTransactionMode(ctx, conn, commands, opts.Log, isolation)
+	setIsolation, err := setTransactionIsolation(opts.Isolation)
+	if err != nil {
+		return 0, err
+	}
+	return executeInTransactionMode(ctx, conn, commands, opts.Log, setIsolation)
 }
 
 // executeInTransactionMode runs the script in one transaction.
-func executeInTransactionMode(ctx context.Context, conn *sql.Conn, commands []omnidriver.Command, log omnidriver.ExecuteLogger, isolation sql.IsolationLevel) (int64, error) {
-	tx, err := conn.BeginTx(ctx, &sql.TxOptions{Isolation: isolation})
+// setIsolation, when not empty, is the transaction's first statement: go-ora's
+// BeginTx refuses any level but the default.
+func executeInTransactionMode(ctx context.Context, conn *sql.Conn, commands []omnidriver.Command, log omnidriver.ExecuteLogger, setIsolation string) (int64, error) {
+	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		logTransactionControl(log, omnidriver.Begin, err)
 		return 0, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	if setIsolation != "" {
+		if _, err := tx.ExecContext(ctx, setIsolation); err != nil {
+			_ = tx.Rollback()
+			logTransactionControl(log, omnidriver.Begin, err)
+			return 0, fmt.Errorf("failed to begin transaction: %w", err)
+		}
 	}
 	logTransactionControl(log, omnidriver.Begin, nil)
 
@@ -119,21 +130,16 @@ func affectedRows(result sql.Result) int64 {
 	return affected
 }
 
-// toSQLIsolation maps the contract's isolation level onto database/sql's.
-func toSQLIsolation(level omnidriver.IsolationLevel) (sql.IsolationLevel, error) {
+// setTransactionIsolation is the statement that sets level, or empty for the
+// server's default.
+func setTransactionIsolation(level omnidriver.IsolationLevel) (string, error) {
 	switch level {
 	case "":
-		return sql.LevelDefault, nil
-	case omnidriver.ReadUncommitted:
-		return sql.LevelReadUncommitted, nil
-	case omnidriver.ReadCommitted:
-		return sql.LevelReadCommitted, nil
-	case omnidriver.RepeatableRead:
-		return sql.LevelRepeatableRead, nil
-	case omnidriver.Serializable:
-		return sql.LevelSerializable, nil
+		return "", nil
+	case omnidriver.ReadCommitted, omnidriver.Serializable:
+		return "SET TRANSACTION ISOLATION LEVEL " + string(level), nil
 	default:
-		return sql.LevelDefault, fmt.Errorf("invalid isolation level for Oracle: %s", level)
+		return "", fmt.Errorf("invalid isolation level for Oracle: %s. Supported levels: READ COMMITTED, SERIALIZABLE", level)
 	}
 }
 

@@ -15,7 +15,8 @@ import (
 //
 // Doris accepts no DDL inside a transaction and commits each data change, so a
 // transaction cannot roll a script back: a failed script leaves the rows it
-// already ran.
+// already ran. For the same reason opts.Isolation, which Doris accepts as SET
+// TRANSACTION ISOLATION LEVEL, changes nothing the script can observe.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
 	commands := splitExecuteCommands(script)
 	if len(commands) == 0 {
