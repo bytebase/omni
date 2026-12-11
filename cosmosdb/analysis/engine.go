@@ -72,9 +72,5 @@ func (engine) DocumentMasking(request analysis.DocumentMaskingRequest) (document
 	if err != nil {
 		return nil, err
 	}
-	schema, err := db.SchemaFor(request.Container)
-	if err != nil {
-		return nil, err
-	}
-	return NewMasking(analysis.SpanDocuments[*QueryAnalysis](request.Spans), schema), nil
+	return NewMasking(analysis.SpanDocuments[*QueryAnalysis](request.Spans), db.Schema(request.Container)), nil
 }

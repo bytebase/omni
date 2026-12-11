@@ -188,11 +188,7 @@ func (m *Masking) uncoveredRead(a *StatementAnalysis) (*Namespace, error) {
 			if err != nil {
 				return nil, err
 			}
-			s, err := db.SchemaFor(ns.Collection)
-			if err != nil {
-				return nil, err
-			}
-			if !s.Tagged() {
+			if !db.Schema(ns.Collection).Tagged() {
 				continue
 			}
 			// The read itself is covered once per place masking finds it; what
@@ -230,7 +226,7 @@ func (m *Masking) schema(collection string) (*document.Schema, error) {
 	if err != nil {
 		return nil, err
 	}
-	return db.SchemaFor(collection)
+	return db.Schema(collection), nil
 }
 
 func (m *Masking) database(name string) (*document.Database, error) {
@@ -311,35 +307,24 @@ func (a *StatementAnalysis) resultSchema(source *document.Schema, joined []*docu
 
 func withJoins(source *document.Schema, joins []JoinInfo, joined []*document.Schema) *document.Schema {
 	joined = joined[:min(len(joins), len(joined))]
-	if len(joined) == 0 {
-		return source
-	}
-	if source != nil && source.Type == document.Array && source.Items != nil {
-		items := withJoins(source.Items, joins, joined)
-		if items == source.Items {
-			return source
-		}
-		return &document.Schema{Type: document.Array, Tag: source.Tag, Items: items}
-	}
-	if !slices.ContainsFunc(joined, func(s *document.Schema) bool { return s != nil }) && (source == nil || source.Default == nil) {
+	if !slices.ContainsFunc(joined, func(s *document.Schema) bool { return s != nil }) {
 		return source
 	}
 	properties := map[string]*document.Schema{}
 	tag := ""
-	var defaultSchema *document.Schema
 	if source != nil {
+		if source.Type == document.Array && source.Items != nil {
+			return &document.Schema{Type: document.Array, Tag: source.Tag, Items: withJoins(source.Items, joins, joined)}
+		}
 		maps.Copy(properties, source.Properties)
 		tag = source.Tag
-		defaultSchema = source.Default
 	}
 	for i, schema := range joined {
 		if schema != nil {
 			properties[joins[i].AsField] = &document.Schema{Type: document.Array, Items: schema}
-		} else if defaultSchema != nil {
-			properties[joins[i].AsField] = nil
 		}
 	}
-	return &document.Schema{Type: document.Object, Tag: tag, Properties: properties, Default: defaultSchema}
+	return &document.Schema{Type: document.Object, Tag: tag, Properties: properties}
 }
 
 // MaskedCondition is a condition of a read that tests a field a schema tags.
@@ -391,21 +376,15 @@ func schemaAt(path string, schema *document.Schema) (string, *document.Schema) {
 		if current != nil && current.Tag != "" {
 			return current.Tag, nil
 		}
-		if current == nil {
-			return "", nil
+		var child *document.Schema
+		ok := false
+		if current != nil {
+			child, ok = current.Properties[part]
 		}
-		child, ok := current.Properties[part]
 		if !ok {
 			if _, err := strconv.Atoi(part); err == nil && inArray {
 				continue
 			}
-			if current.Default != nil {
-				child = current.Default
-			} else {
-				return "", nil
-			}
-		}
-		if child == nil {
 			return "", nil
 		}
 		current = child
@@ -436,9 +415,6 @@ func firstTagged(schema *document.Schema, path string) (string, string) {
 		if field, tag := firstTagged(child, path+"."+name); field != "" {
 			return field, tag
 		}
-	}
-	if schema.Default != nil {
-		return firstTagged(schema.Default, path)
 	}
 	return "", ""
 }

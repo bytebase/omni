@@ -168,34 +168,4 @@ func TestEngineDocumentMasking(t *testing.T) {
 	if _, err := Engine.DocumentMasking(request); !errors.Is(err, down) {
 		t.Errorf("DocumentMasking of a database that does not load = %v", err)
 	}
-
-	// Database.Default resolves an unlisted container and propagates errors.
-	defaultErr := errors.New("default err")
-	request.Container = "unlisted"
-	request.Load = func(string) (*document.Database, error) {
-		return &document.Database{
-			Tables: []document.Table{{Name: "orders"}},
-			Default: func(table string) (*document.Schema, error) {
-				if table == "broken" {
-					return nil, defaultErr
-				}
-				return &document.Schema{Type: document.Object, Default: &document.Schema{Tag: "PII"}}, nil
-			},
-		}, nil
-	}
-	masking, err = Engine.DocumentMasking(request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := masking.Check(ctx); !errors.As(err, &refusal) || !refusal.Condition {
-		t.Errorf("Check via Database.Default = %v, want condition refusal", err)
-	}
-	request.Container = "orders"
-	if masking, err = Engine.DocumentMasking(request); err != nil || masking.Check(ctx) != nil {
-		t.Errorf("masking of listed nil container = %v, %v; want allowed", masking, err)
-	}
-	request.Container = "broken"
-	if _, err := Engine.DocumentMasking(request); !errors.Is(err, defaultErr) {
-		t.Errorf("DocumentMasking with Default error = %v, want %v", err, defaultErr)
-	}
 }
