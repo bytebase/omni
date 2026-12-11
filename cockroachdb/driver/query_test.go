@@ -282,6 +282,41 @@ func TestPadZeroes(t *testing.T) {
 	}
 }
 
+// TestQueryOutOfRangeTimestamps pins that a timestamp google.protobuf.Timestamp
+// cannot hold comes back as the server's own text for it.
+func TestQueryOutOfRangeTimestamps(t *testing.T) {
+	d := openTestDriver(t)
+	ctx := context.Background()
+	session, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+
+	results, err := session.Query(ctx, `SET TIME ZONE 'Asia/Kolkata'; SELECT
+		'0100-01-01 BC'::TIMESTAMP, '0100-01-01 BC'::TIMESTAMP::STRING,
+		'10000-01-01 00:00:00'::TIMESTAMP, '10000-01-01 00:00:00'::TIMESTAMP::STRING,
+		'0001-06-15 10:00:00.5+00 BC'::TIMESTAMPTZ, '0001-06-15 10:00:00.5+00 BC'::TIMESTAMPTZ::STRING,
+		'0001-01-01 00:00:00+14'::TIMESTAMPTZ, '0001-01-01 00:00:00+14'::TIMESTAMPTZ::STRING,
+		'0001-01-01 00:00:00+00'::TIMESTAMPTZ`, driver.QueryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := results[len(results)-1]
+	if res.Err != nil || len(res.Rows) != 1 {
+		t.Fatalf("result = %+v", res)
+	}
+	row := res.Rows[0]
+	for i := 0; i < 8; i += 2 {
+		if row[i].Kind != driver.String || row[i].String != row[i+1].String {
+			t.Errorf("column %d = %+v, want the string %q", i, row[i], row[i+1].String)
+		}
+	}
+	if row[8].Kind != driver.TimestampTZ {
+		t.Errorf("an instant in year 1 UTC = %+v, want a TimestampTZ", row[8])
+	}
+}
+
 func TestConvertValueMatchesTextOutput(t *testing.T) {
 	for _, tc := range []struct {
 		typeName string

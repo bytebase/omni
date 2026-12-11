@@ -162,8 +162,22 @@ type Value struct {
 	// bool, float64, string, []any or map[string]any.
 	Structured any
 	// Time holds a Timestamp in UTC fields that are its wall clock, and a
-	// TimestampTZ in the zone the session renders it in.
+	// TimestampTZ in the zone the session renders it in. Either holds only a
+	// time TimestampInRange accepts: a driver returns any other as a String in
+	// the engine's own spelling.
 	Time time.Time
 	// Precision is a Timestamp's or TimestampTZ's fractional-second digits.
 	Precision int32
 }
+
+// TimestampInRange reports whether t lies in the years 1 through 9999 UTC, the
+// range of the google.protobuf.Timestamp that carries a Value's Time to
+// Bytebase's API.
+func TimestampInRange(t time.Time) bool {
+	return !t.Before(minTimestamp) && t.Before(endTimestamp)
+}
+
+var (
+	minTimestamp = time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)
+	endTimestamp = time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)
+)

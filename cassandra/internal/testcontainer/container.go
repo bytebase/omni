@@ -439,7 +439,7 @@ func decodeCell(c cell) (any, error) {
 		if c.Null {
 			return (*time.Time)(nil), nil
 		}
-		v, err := time.Parse(time.RFC3339Nano, c.Text)
+		v, err := tape.ParseTime(c.Text)
 		if err != nil {
 			return nil, err
 		}

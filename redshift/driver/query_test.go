@@ -245,6 +245,20 @@ func TestConvertValue(t *testing.T) {
 			value:    &pgtype.Timestamptz{Time: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC), Valid: true},
 			want:     driver.Value{Kind: driver.TimestampTZ, Time: time.Date(2026, 3, 4, 7, 6, 7, 0, location), Precision: 6},
 		},
+		{
+			name:     "a BC timestamp is the server's text",
+			typeName: "TIMESTAMP",
+			meta:     timestampMeta,
+			value:    &pgtype.Timestamptz{Time: time.Date(-43, 3, 15, 5, 6, 7, 0, time.UTC), Valid: true},
+			want:     driver.Value{Kind: driver.String, String: "0044-03-15 05:06:07 BC"},
+		},
+		{
+			name:     "a timestamptz past year 9999 is the server's text",
+			typeName: "TIMESTAMPTZ",
+			meta:     unscaledMeta,
+			value:    &pgtype.Timestamptz{Time: time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC), Valid: true},
+			want:     driver.Value{Kind: driver.String, String: "10000-01-01 02:00:00+02"},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := convertValue(tc.typeName, tc.meta, tc.value, location)

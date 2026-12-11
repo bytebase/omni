@@ -62,8 +62,8 @@ func TestFormatTimestamp(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
-		if got := FormatTimestamp(tc.input, tc.withZone); got != tc.want {
-			t.Errorf("%s: FormatTimestamp = %q, want %q", tc.name, got, tc.want)
+		if got := formatTimestamp(tc.input, tc.withZone); got != tc.want {
+			t.Errorf("%s: formatTimestamp = %q, want %q", tc.name, got, tc.want)
 		}
 	}
 }

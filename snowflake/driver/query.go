@@ -369,10 +369,16 @@ func convertTime(meta columnMeta, value time.Time) driver.Value {
 		return driver.Value{Kind: driver.String, String: formatClock(value, meta.fractionalDigits())}
 	case "TIMESTAMP_NTZ":
 		// A wall clock, which the client states in UTC fields.
+		if !driver.TimestampInRange(value) {
+			return driver.Value{Kind: driver.String, String: value.UTC().Format("2006-01-02 15:04:05.999999999")}
+		}
 		return driver.Value{Kind: driver.Timestamp, Time: value, Precision: meta.fractionalDigits()}
 	case "TIMESTAMP_LTZ", "TIMESTAMP_TZ":
 		// An instant: the client renders LTZ in the session's zone and keeps
 		// TZ's own offset.
+		if !driver.TimestampInRange(value) {
+			return driver.Value{Kind: driver.String, String: value.Format(time.RFC3339Nano)}
+		}
 		return driver.Value{Kind: driver.TimestampTZ, Time: value, Precision: meta.fractionalDigits()}
 	default:
 		return driver.Value{Kind: driver.String, String: value.Format(time.RFC3339Nano)}

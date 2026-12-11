@@ -247,6 +247,9 @@ func convertRowValue(v any) driver.Value {
 	case *time.Duration:
 		return driver.Value{Kind: driver.String, String: timeOfDayString(*v)}
 	case *time.Time:
+		if !driver.TimestampInRange(*v) {
+			return driver.Value{Kind: driver.String, String: formatTimestamp(*v)}
+		}
 		return driver.Value{Kind: driver.Timestamp, Time: *v, Precision: 3}
 	case *[]byte:
 		return driver.Value{Kind: driver.Bytes, Bytes: *v}
@@ -385,4 +388,16 @@ func typeToString(t gocql.Type) string {
 	default:
 		return fmt.Sprintf("unknown(%d)", t)
 	}
+}
+
+// formatTimestamp spells a timestamp as CAST(... AS text) does: ISO 8601 in UTC
+// with milliseconds, and a sign before a year past 9999. A year before 1 keeps
+// its sign, which CAST drops.
+func formatTimestamp(t time.Time) string {
+	t = t.UTC()
+	s := t.Format("2006-01-02T15:04:05.000Z")
+	if t.Year() > 9999 {
+		s = "+" + s
+	}
+	return s
 }
