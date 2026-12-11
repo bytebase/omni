@@ -25,13 +25,10 @@
 // A statement's update count reaches the caller only on the client's exec path,
 // so the driver sends a statement that returns no rows through Executor.
 // Session.Query decides which statements return rows from their leading keyword;
-// see session.Query. Result.AffectedRows is set only for a statement Trino
-// states a count for: INSERT, UPDATE, DELETE, MERGE and CREATE TABLE AS answer
-// with updateCount, and a statement that reports none (DDL, SET, GRANT) leaves
-// it nil. The client cannot tell the two apart: it reads an absent updateCount
-// as 0 and RowsAffected returns 0 with no error either way, so the driver asks
-// the parser for the statement's kind. A statement the parser cannot read keeps
-// the client's 0.
+// see session.Query. Result.AffectedRows is the statement's updateCount, which
+// Trino states for INSERT, UPDATE, DELETE, MERGE and CREATE TABLE AS; a
+// statement that states none (DDL, SET, GRANT) reports 0, as the client reads
+// an absent updateCount.
 //
 // Config.TLS supplies the TLS settings for the one host the client dials and
 // selects https; nil selects http. Config.Dial, when set, becomes the

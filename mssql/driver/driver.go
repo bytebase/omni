@@ -16,8 +16,8 @@
 // beside the result sets, so only a lone statement's count is read. A batch's
 // row-count statements therefore carry no AffectedRows.
 //
-// A statement that reports no count at all (DDL, SET, SELECT @v = ...) has a
-// Result with no AffectedRows, rather than a count of zero.
+// A statement that reports no count at all (DDL, SET, SELECT @v = ...) affects
+// 0 rows, alone or in a batch.
 //
 // QueryOptions.Explain turns the session's plan output on for the statement, so
 // a plan is the statement's rows: Result.Plan names the output the request

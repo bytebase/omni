@@ -164,7 +164,7 @@ func TestQuery(t *testing.T) {
 		}
 	})
 
-	t.Run("a count only where the statement states one", func(t *testing.T) {
+	t.Run("a statement that states no count reports 0", func(t *testing.T) {
 		d := openDriver(t)
 		session := openSession(t, d)
 		results, err := session.Query(ctx, `CREATE SCHEMA memory.omni_query_count;
@@ -181,8 +181,8 @@ SET SESSION query_max_run_time = '1m';`, driver.QueryOptions{})
 			if results[i].Err != nil {
 				t.Fatalf("statement %d: %v", i, results[i].Err)
 			}
-			if results[i].AffectedRows != nil {
-				t.Errorf("statement %d affected %d, want none: %s", i, *results[i].AffectedRows, results[i].Statement)
+			if results[i].AffectedRows == nil || *results[i].AffectedRows != 0 {
+				t.Errorf("statement %d affected %v, want 0: %s", i, results[i].AffectedRows, results[i].Statement)
 			}
 		}
 		// CREATE TABLE AS copies rows, and Trino states that count even though
@@ -670,38 +670,6 @@ func (l *stepLogger) TransactionControl(op driver.TransactionOp, err error) {
 
 func (l *stepLogger) Retry(err error, attempt, max int) {
 	l.steps = append(l.steps, fmt.Sprintf("retry:%d/%d", attempt, max))
-}
-
-// TestReportsCount holds the statements Trino states an update count for. The
-// count is a single BIGINT rows field in the statement's result, so a connector
-// that performs the work answers one; plain DDL and SET have none.
-func TestReportsCount(t *testing.T) {
-	for _, tc := range []struct {
-		name, statement string
-		want            bool
-	}{
-		{"insert", "INSERT INTO t VALUES (1)", true},
-		{"update", "UPDATE t SET a = 1 WHERE id = 1", true},
-		{"delete", "DELETE FROM t WHERE id = 1", true},
-		{"merge", "MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN DELETE", true},
-		{"create table as", "CREATE TABLE t AS SELECT 1 AS a", true},
-		{"analyze", "ANALYZE t", true},
-		{"refresh materialized view", "REFRESH MATERIALIZED VIEW mv", true},
-		{"execute", "EXECUTE p", true},
-		{"create table", "CREATE TABLE t (a integer)", false},
-		{"create view", "CREATE VIEW v AS SELECT 1 AS a", false},
-		{"drop table", "DROP TABLE t", false},
-		{"truncate", "TRUNCATE TABLE t", false},
-		{"set session", "SET SESSION query_max_run_time = '1m'", false},
-		{"grant", "GRANT SELECT ON t TO USER u", false},
-		{"unreadable keeps the client's count", "SELECT FROM WHERE", true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := reportsCount(tc.statement); got != tc.want {
-				t.Errorf("reportsCount(%q) = %v, want %v", tc.statement, got, tc.want)
-			}
-		})
-	}
 }
 
 func TestWithFunctionRowCapAndExplain(t *testing.T) {

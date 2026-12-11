@@ -309,6 +309,11 @@ func (s *session) runBatchTogether(ctx context.Context, statements []omnimssql.S
 		result := matched.result
 		if result == nil {
 			result = &driver.Result{}
+			// A row-count statement's count is unread here, but a statement that
+			// reports none affects 0 rows, as it does alone.
+			if types[i]&(stmtTypeResultSetGenerating|stmtTypeProcedure|stmtTypeRowCountGenerating) == 0 {
+				result.AffectedRows = new(int64)
+			}
 		}
 		// Every statement keeps its text, even one that returned no result set.
 		result.Statement = texts[i]
@@ -419,13 +424,12 @@ func (s *session) queryStatement(ctx context.Context, statement string, opts dri
 }
 
 // runStatementWithoutACount runs one statement that reports neither rows nor a
-// count, such as DDL, SET, DECLARE or SELECT @v = ...: its result is empty, so
-// AffectedRows stays nil rather than claiming that it changed no rows.
+// count, such as DDL, SET, DECLARE or SELECT @v = ..., which affects 0 rows.
 func (s *session) runStatementWithoutACount(ctx context.Context, statement string) ([]*driver.Result, error) {
 	if _, err := s.conn.ExecContext(ctx, statement); err != nil {
 		return nil, err
 	}
-	return []*driver.Result{{}}, nil
+	return []*driver.Result{{AffectedRows: new(int64)}}, nil
 }
 
 // execStatement runs one statement that reports no rows, as its affected count.

@@ -56,9 +56,11 @@ type Result struct {
 	Statement string
 	Columns   []Column
 	Rows      [][]Value
-	// AffectedRows is the count a statement that returns no rows reports,
-	// nil when the statement returned a result set (even one with no
-	// columns) or reported no count (such as SQL Server under NOCOUNT ON).
+	// AffectedRows is the count a statement that returns no rows reports; a
+	// statement the engine states no count for (DDL, SET) reports 0, as
+	// MySQL does. It is nil when the statement returned a result set (even
+	// one with no columns) or when the driver cannot read the count (a
+	// statement inside a SQL Server batch, any ClickHouse statement).
 	AffectedRows *int64
 	// Truncated reports that reading stopped at QueryOptions.MaxResultBytes.
 	Truncated bool

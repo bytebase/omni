@@ -32,7 +32,16 @@
 < row
 : int64 1
 
-== TestQuery/a_count_only_where_the_statement_states_one default#1
+== TestQuery/a_leading_comment_does_not_change_the_statement_kind default#1
+> query
+| -- a comment
+| /* another */ SELECT 1
+< result
+< column "_col0" "INTEGER"
+< row
+: int64 1
+
+== TestQuery/a_statement_that_states_no_count_reports_0 default#1
 > exec
 | CREATE SCHEMA memory.omni_query_count
 < ok 0 -
@@ -45,15 +54,6 @@
 > exec
 | SET SESSION query_max_run_time = '1m'
 < ok 0 -
-
-== TestQuery/a_leading_comment_does_not_change_the_statement_kind default#1
-> query
-| -- a comment
-| /* another */ SELECT 1
-< result
-< column "_col0" "INTEGER"
-< row
-: int64 1
 
 == TestQuery/a_user_EXPLAIN_plans_the_same_statement default#1
 > query
