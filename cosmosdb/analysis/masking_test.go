@@ -634,4 +634,40 @@ func TestMaskResultDerivedLeaks(t *testing.T) {
 			}
 		})
 	}
+
+	// Unrecognized tags act as untagged: DerivedTag must not fire unless a source tag masks.
+	unhandledRootSchema := &document.Schema{
+		Type: document.Object,
+		Tag:  "none",
+		Properties: map[string]*document.Schema{
+			"name":  {Type: document.Other},
+			"email": {Type: document.Other, Tag: "email"},
+			"contact": {
+				Type: document.Object,
+				Tag:  "none",
+				Properties: map[string]*document.Schema{
+					"city":  {Type: document.Other, Tag: "none"},
+					"phone": {Type: document.Other, Tag: "phone"},
+				},
+			},
+		},
+	}
+	for _, tc := range []struct {
+		name, query, value, want string
+	}{
+		{"SUBSTRING on field under unhandled root tag stays unmasked", `SELECT VALUE SUBSTRING(c.name, 0, 3) FROM c`, `"Ali"`, `"Ali"`},
+		{"SUBSTRING on masked field under unhandled root tag invokes DerivedTag", `SELECT VALUE SUBSTRING(c.email, 0, 3) FROM c`, `"ali"`, `"FULL_MASK"`},
+		{"ToString on object with unhandled tag and masked child invokes DerivedTag", `SELECT VALUE ToString(c.contact) FROM c`, `"{\"phone\":\"555\"}"`, `"FULL_MASK"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			qa, err := analysis.AnalyzeQuery(tc.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := qa.MaskResult(tc.value, unhandledRootSchema, mask)
+			if err != nil || got != tc.want {
+				t.Errorf("MaskResult = %s, %v; want %s", got, err, tc.want)
+			}
+		})
+	}
 }

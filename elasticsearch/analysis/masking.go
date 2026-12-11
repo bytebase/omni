@@ -96,6 +96,8 @@ type MaskingRefusal struct {
 	// MissingMapping is a masked table the request names fields of whose
 	// mapping Check was not given.
 	MissingMapping string
+	// SchemaError is the error Database.Default returned when resolving a table.
+	SchemaError error
 }
 
 // TablesNeedingMapping returns the masked tables whose field mappings Check
@@ -157,7 +159,10 @@ func (m *Masking) readMasked(a *RequestAnalysis) ([]string, *MaskingRefusal, err
 // request. A request it refuses is not to be run: an error or the time it
 // takes could tell a masked value.
 func (m *Masking) Check(a *RequestAnalysis, mappings Mappings) *MaskingRefusal {
-	refusal, _ := m.check(a, mappings)
+	refusal, err := m.check(a, mappings)
+	if err != nil {
+		return &MaskingRefusal{SchemaError: err}
+	}
 	return refusal
 }
 
@@ -289,6 +294,8 @@ func (r *MaskingRefusal) refusal() *document.Refusal {
 		return &document.Refusal{Message: fmt.Sprintf("using runtime field %q of index %q in a query, sort or fields parameter is not allowed when data masking is configured: its script may read masked fields", r.RuntimeField, r.Table), Condition: true}
 	case r.MissingMapping != "":
 		return &document.Refusal{Message: fmt.Sprintf("the field mapping of index %q, which has data masking configured, was not read", r.MissingMapping)}
+	case r.SchemaError != nil:
+		return &document.Refusal{Message: fmt.Sprintf("cannot check data masking rules: %v", r.SchemaError)}
 	}
 	return &document.Refusal{Message: "this Elasticsearch API is not supported when data masking is configured on the target index"}
 }

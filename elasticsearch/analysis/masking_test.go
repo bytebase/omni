@@ -1046,8 +1046,12 @@ func TestMaskingDatabaseDefaultAndUnsynced(t *testing.T) {
 		t.Errorf("Check(users predicate on secret) = %v; want condition refusal", err)
 	}
 
-	// Error from Database.Default propagates from Check and MaskResult.
-	brokenReq := synced.Requests([]*RequestAnalysis{AnalyzeRequest("GET", "/broken/_search", "")}, reader)
+	// Error from Database.Default fails closed in Check and propagates from Requests().Check and MaskResult.
+	brokenSearch := AnalyzeRequest("GET", "/broken/_search", "")
+	if r := synced.Check(brokenSearch, reader.mappings); r == nil || !errors.Is(r.SchemaError, errBoom) {
+		t.Errorf("direct Check(broken) = %+v; want SchemaError %v", r, errBoom)
+	}
+	brokenReq := synced.Requests([]*RequestAnalysis{brokenSearch}, reader)
 	if err := brokenReq.Check(context.Background()); !errors.Is(err, errBoom) {
 		t.Errorf("Check(broken) = %v; want %v", err, errBoom)
 	}

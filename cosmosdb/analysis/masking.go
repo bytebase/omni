@@ -194,45 +194,50 @@ func isScalar(value any) bool {
 }
 
 func maskNode(value any, o *document.Schema, mask document.MaskFunc) (any, error) {
-	if o != nil && o.Tag == "" && isScalar(value) {
-		if tag := firstTag(o); tag != "" {
-			if masked, ok, err := mask(document.DerivedTag, value); ok || err != nil {
-				return masked, err
-			}
-			if masked, ok, err := mask(tag, value); ok || err != nil {
-				return masked, err
-			}
-			return value, nil
+	if o != nil && isScalar(value) {
+		if tags := collectTags(o, nil); len(tags) > 0 {
+			return maskDerived(value, tags, mask)
 		}
 	}
 	return document.Mask(value, o, mask)
 }
 
 func maskOpaqueScalar(value any, paths []FieldPath, schema *document.Schema, mask document.MaskFunc) (any, error) {
-	tagged := false
+	var tags []string
 	for _, p := range paths {
-		if pathTag(p, schema) != "" {
-			tagged = true
-			break
-		}
+		o, pathTags := schemaByPath(schema, documentPath(p))
+		tags = append(tags, pathTags...)
+		tags = collectTags(o, tags)
 	}
-	if !tagged {
-		return value, nil
-	}
-	if masked, ok, err := mask(document.DerivedTag, value); ok || err != nil {
+	return maskDerived(value, tags, mask)
+}
+
+// maskDerived verifies that at least one source tag actually masks before
+// promoting the derived value to document.DerivedTag, respecting Schema's rule
+// that unrecognized tags act as untagged.
+func maskDerived(value any, tags []string, mask document.MaskFunc) (any, error) {
+	masked, ok, err := maskByTags(value, tags, mask)
+	if !ok || err != nil {
 		return masked, err
 	}
-	if masked, ok, err := maskByPaths(value, everyLevel(paths, schema), schema, mask); ok || err != nil {
-		return masked, err
+	if derived, derivedOK, derivedErr := mask(document.DerivedTag, value); derivedOK || derivedErr != nil {
+		return derived, derivedErr
 	}
-	for _, p := range paths {
-		if tag := pathTag(p, schema); tag != "" {
-			if masked, ok, err := mask(tag, value); ok || err != nil {
-				return masked, err
-			}
-		}
+	return masked, nil
+}
+
+func collectTags(schema *document.Schema, dst []string) []string {
+	if schema == nil {
+		return dst
 	}
-	return value, nil
+	if schema.Tag != "" {
+		dst = append(dst, schema.Tag)
+	}
+	dst = collectTags(schema.Items, dst)
+	for _, name := range slices.Sorted(maps.Keys(schema.Properties)) {
+		dst = collectTags(schema.Properties[name], dst)
+	}
+	return collectTags(schema.Default, dst)
 }
 
 // maskByPaths masks value whole by the first of paths whose tag masks.
