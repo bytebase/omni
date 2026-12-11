@@ -808,6 +808,10 @@ func TestQueryOutOfRangeTimestamps(t *testing.T) {
 		TIMESTAMP '0000-01-01 00:00:00', CAST(TIMESTAMP '0000-01-01 00:00:00' AS varchar),
 		TIMESTAMP '0000-06-15 10:00:00.120 UTC', CAST(TIMESTAMP '0000-06-15 10:00:00.120 UTC' AS varchar),
 		TIMESTAMP '0001-01-01 00:00:00 +14:00', CAST(TIMESTAMP '0001-01-01 00:00:00 +14:00' AS varchar),
+		TIMESTAMP '-0001-01-01 10:00:00', CAST(TIMESTAMP '-0001-01-01 10:00:00' AS varchar),
+		TIMESTAMP '12345-01-01 10:00:00.5', CAST(TIMESTAMP '12345-01-01 10:00:00.5' AS varchar),
+		TIMESTAMP '-0001-06-15 10:00:00 UTC', CAST(TIMESTAMP '-0001-06-15 10:00:00 UTC' AS varchar),
+		TIMESTAMP '12345-06-15 10:00:00 -02:30', CAST(TIMESTAMP '12345-06-15 10:00:00 -02:30' AS varchar),
 		TIMESTAMP '0001-01-01 14:00:00 +14:00'`, driver.QueryOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -816,12 +820,12 @@ func TestQueryOutOfRangeTimestamps(t *testing.T) {
 		t.Fatalf("results = %+v", results)
 	}
 	row := results[0].Rows[0]
-	for i := 0; i < 6; i += 2 {
+	for i := 0; i < 14; i += 2 {
 		if row[i].Kind != driver.String || row[i].String != row[i+1].String {
 			t.Errorf("column %d = %+v, want the string %q", i, row[i], row[i+1].String)
 		}
 	}
-	if row[6].Kind != driver.TimestampTZ {
-		t.Errorf("an instant in year 1 UTC = %+v, want a TimestampTZ", row[6])
+	if row[14].Kind != driver.TimestampTZ {
+		t.Errorf("an instant in year 1 UTC = %+v, want a TimestampTZ", row[14])
 	}
 }
