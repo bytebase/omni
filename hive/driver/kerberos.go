@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"sync"
 
 	gohive "github.com/beltran/gohive/v2"
 )
@@ -44,11 +43,10 @@ func (k *Kerberos) principal() string {
 	return fmt.Sprintf("%s/%s@%s", k.Primary, k.Instance, k.Realm)
 }
 
-// kerberosMu serializes Kerberos logins in the process. kinit writes the
-// process's default credential cache and KRB5_CONFIG is process-wide, and both
-// are read during a connection's GSSAPI exchange, so a login holds the lock
-// until its connection is established.
-var kerberosMu sync.Mutex
+// kerberosLogin serializes Kerberos logins in the process. KRB5_CONFIG and
+// KRB5CCNAME are process-wide and a connection's GSSAPI exchange reads both, so
+// a login holds this until its connection is established.
+var kerberosLogin = make(chan struct{}, 1)
 
 // kerberosConnector logs in before each connection it opens, so a pooled
 // connection never authenticates as another driver's principal.
@@ -58,21 +56,29 @@ type kerberosConnector struct {
 }
 
 func (c kerberosConnector) Connect(ctx context.Context) (sqldriver.Conn, error) {
-	kerberosMu.Lock()
-	defer kerberosMu.Unlock()
-	if err := kinit(ctx, c.login); err != nil {
+	select {
+	case kerberosLogin <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	defer func() { <-kerberosLogin }()
+	// The login's files live in a directory only this process can read, and go
+	// once the connection has its security context.
+	dir, err := os.MkdirTemp("", "omni-hive-kerberos-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	if err := kinit(ctx, c.login, dir); err != nil {
 		return nil, err
 	}
 	return c.HiveConnector.Connect(ctx)
 }
 
-// kinit writes the realm's krb5.conf, points KRB5_CONFIG at it, and obtains
-// the principal's ticket from its keytab. The caller holds kerberosMu.
-func kinit(ctx context.Context, k *Kerberos) error {
-	dir := filepath.Join(os.TempDir(), "omni-hive-kerberos")
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
+// kinit writes the realm's krb5.conf into dir, points KRB5_CONFIG and a
+// credential cache in dir at it, and obtains the principal's ticket from its
+// keytab. The caller holds kerberosLogin.
+func kinit(ctx context.Context, k *Kerberos, dir string) error {
 	protocol := ""
 	if k.KDCTransportProtocol == "tcp" && runtime.GOOS == "darwin" {
 		protocol = "tcp/"
@@ -83,14 +89,16 @@ func kinit(ctx context.Context, k *Kerberos) error {
 	if err := os.WriteFile(confPath, []byte(conf), 0o600); err != nil {
 		return err
 	}
-	if err := os.Setenv("KRB5_CONFIG", confPath); err != nil {
-		return err
-	}
 	keytabPath := filepath.Join(dir, "login.keytab")
 	if err := os.WriteFile(keytabPath, k.Keytab, 0o600); err != nil {
 		return err
 	}
-	defer os.Remove(keytabPath)
+	if err := os.Setenv("KRB5_CONFIG", confPath); err != nil {
+		return err
+	}
+	if err := os.Setenv("KRB5CCNAME", "FILE:"+filepath.Join(dir, "ccache")); err != nil {
+		return err
+	}
 	if output, err := exec.CommandContext(ctx, "kinit", "-kt", keytabPath, k.principal()).CombinedOutput(); err != nil {
 		return fmt.Errorf("kinit %s: %w: %s", k.principal(), err, output)
 	}
