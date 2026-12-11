@@ -62,6 +62,8 @@ func (c kerberosConnector) Connect(ctx context.Context) (sqldriver.Conn, error) 
 		return nil, ctx.Err()
 	}
 	defer func() { <-kerberosLogin }()
+	defer keepEnv("KRB5_CONFIG")()
+	defer keepEnv("KRB5CCNAME")()
 	// The login's files live in a directory only this process can read, and go
 	// once the connection has its security context.
 	dir, err := os.MkdirTemp("", "omni-hive-kerberos-")
@@ -73,6 +75,19 @@ func (c kerberosConnector) Connect(ctx context.Context) (sqldriver.Conn, error) 
 		return nil, err
 	}
 	return c.HiveConnector.Connect(ctx)
+}
+
+// keepEnv returns a func that puts the environment variable back as it is now,
+// unset if it is unset.
+func keepEnv(name string) func() {
+	value, ok := os.LookupEnv(name)
+	return func() {
+		if ok {
+			_ = os.Setenv(name, value)
+		} else {
+			_ = os.Unsetenv(name)
+		}
+	}
 }
 
 // kinit writes the realm's krb5.conf into dir, points KRB5_CONFIG and a

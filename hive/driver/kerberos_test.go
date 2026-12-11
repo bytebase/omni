@@ -51,14 +51,19 @@ func TestKinitFailure(t *testing.T) {
 	require.ErrorContains(t, err, "refused")
 }
 
-func TestKerberosConnectRemovesTheLoginFiles(t *testing.T) {
+func TestKerberosConnectCleansUp(t *testing.T) {
 	fakeKinit(t, "1")
 	t.Setenv("TMPDIR", t.TempDir())
+	t.Setenv("KRB5CCNAME", "FILE:/var/run/app.ccache")
+	require.NoError(t, os.Unsetenv("KRB5_CONFIG"))
 	_, err := kerberosConnector{login: &Kerberos{Primary: "etl", Realm: "EXAMPLE.COM", Keytab: []byte("k")}}.Connect(context.Background())
 	require.ErrorContains(t, err, "refused")
 	left, err := os.ReadDir(os.TempDir())
 	require.NoError(t, err)
 	require.Empty(t, left)
+	require.Equal(t, "FILE:/var/run/app.ccache", os.Getenv("KRB5CCNAME"))
+	_, set := os.LookupEnv("KRB5_CONFIG")
+	require.False(t, set)
 }
 
 func TestKerberosConnectWaitsOnlyAsLongAsItsContext(t *testing.T) {
