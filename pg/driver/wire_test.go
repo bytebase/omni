@@ -456,11 +456,12 @@ func TestSessionTimestampZonePrecisionAndTimetz(t *testing.T) {
 	if row[2].Kind != driver.Timestamp || row[2].Precision != 6 || row[2].Time.Location() != time.UTC {
 		t.Fatalf("ts_default = %+v", row[2])
 	}
-	if got := FormatTimestamp(row[3].Time, true); got != "10000-01-01 08:00:00+08" {
-		t.Fatalf("tz_far formatted = %q", got)
+	// A time google.protobuf.Timestamp cannot hold comes back as psql prints it.
+	if row[3].Kind != driver.String || row[3].String != "10000-01-01 08:00:00+08" {
+		t.Fatalf("tz_far = %+v, want the string 10000-01-01 08:00:00+08", row[3])
 	}
-	if got := FormatTimestamp(row[4].Time, false); got != "0001-12-31 15:00:00 BC" {
-		t.Fatalf("ts_bc formatted = %q", got)
+	if row[4].Kind != driver.String || row[4].String != "0001-12-31 15:00:00 BC" {
+		t.Fatalf("ts_bc = %+v, want the string 0001-12-31 15:00:00 BC", row[4])
 	}
 	if row[5].Kind != driver.String || row[5].String != "12:34:56.123000+08" {
 		t.Fatalf("timetz = %+v, want zero-padded 12:34:56.123000+08", row[5])

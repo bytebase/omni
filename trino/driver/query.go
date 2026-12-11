@@ -359,6 +359,9 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any) driver
 					if p, _, ok := columnType.DecimalSize(); ok {
 						precision = p
 					}
+					if !driver.TimestampInRange(t) {
+						return driver.Value{Kind: driver.String, String: formatTimestamp(t, kind == driver.TimestampTZ, precision)}
+					}
 					return driver.Value{Kind: kind, Time: t, Precision: int32(precision)}
 				}
 			}
@@ -399,4 +402,22 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any) driver
 		}
 	}
 	return driver.Value{Kind: driver.Null}
+}
+
+// formatTimestamp spells t as CAST(... AS varchar) does: the fractional digits
+// its precision names, and a zone as its offset or UTC. A zone name the client
+// read is lost to the RFC 3339 text it hands over.
+func formatTimestamp(t time.Time, withZone bool, precision int64) string {
+	layout := "2006-01-02 15:04:05"
+	if precision > 0 {
+		layout += "." + strings.Repeat("0", int(min(precision, 9)))
+	}
+	switch {
+	case !withZone:
+	case t.Location() == time.UTC:
+		layout += " UTC"
+	default:
+		layout += " -07:00"
+	}
+	return t.Format(layout)
 }

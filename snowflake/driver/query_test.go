@@ -211,6 +211,18 @@ func TestConvertValue(t *testing.T) {
 			value: time.Date(2026, 1, 2, 3, 4, 5, 0, zone),
 			want:  driver.Value{Kind: driver.TimestampTZ, Time: time.Date(2026, 1, 2, 3, 4, 5, 0, zone), Precision: 9},
 		},
+		{
+			name:  "a wall clock before year 1 is text",
+			meta:  columnMeta{typeName: "TIMESTAMP_NTZ"},
+			value: time.Date(0, 1, 1, 0, 0, 0, 7000000, time.UTC),
+			want:  driver.Value{Kind: driver.String, String: "0000-01-01 00:00:00.007"},
+		},
+		{
+			name:  "an instant past year 9999 is text",
+			meta:  columnMeta{typeName: "TIMESTAMP_TZ"},
+			value: time.Date(10000, 1, 2, 3, 4, 5, 0, time.UTC),
+			want:  driver.Value{Kind: driver.String, String: "10000-01-02T03:04:05Z"},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := convertValue(tc.meta, tc.value)

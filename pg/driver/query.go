@@ -354,19 +354,24 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any, locati
 			if !ok {
 				scale = 6
 			}
-			if typeName == "TIMESTAMP" {
-				return driver.Value{Kind: driver.Timestamp, Time: raw.Time, Precision: int32(scale)}
+			withZone := typeName != "TIMESTAMP"
+			t, kind := raw.Time, driver.Timestamp
+			if withZone {
+				t, kind = raw.Time.In(location), driver.TimestampTZ
 			}
-			return driver.Value{Kind: driver.TimestampTZ, Time: raw.Time.In(location), Precision: int32(scale)}
+			if !driver.TimestampInRange(t) {
+				return driver.Value{Kind: driver.String, String: formatTimestamp(t, withZone)}
+			}
+			return driver.Value{Kind: kind, Time: t, Precision: int32(scale)}
 		}
 	}
 	return driver.Value{Kind: driver.Null}
 }
 
-// FormatTimestamp renders t in PostgreSQL's text representation: a space
+// formatTimestamp renders t in PostgreSQL's text representation: a space
 // separator, no zone for timestamp without time zone, the offset as psql prints
 // it (+08, +05:30, -04:56:02), and a " BC" suffix for years before 1 AD.
-func FormatTimestamp(t time.Time, withZone bool) string {
+func formatTimestamp(t time.Time, withZone bool) string {
 	date, suffix := splitEra(t)
 	s := date + t.Format(" 15:04:05.999999999")
 	if withZone {

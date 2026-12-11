@@ -307,23 +307,64 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any, locati
 			if !ok {
 				scale = 6
 			}
-			if typeName == "TIMESTAMP" {
-				return driver.Value{Kind: driver.Timestamp, Time: raw.Time, Precision: int32(scale)}
+			withZone := typeName != "TIMESTAMP"
+			t, kind := raw.Time, driver.Timestamp
+			if withZone {
+				t, kind = raw.Time.In(location), driver.TimestampTZ
 			}
-			return driver.Value{Kind: driver.TimestampTZ, Time: raw.Time.In(location), Precision: int32(scale)}
+			if !driver.TimestampInRange(t) {
+				return driver.Value{Kind: driver.String, String: formatTimestamp(t, withZone)}
+			}
+			return driver.Value{Kind: kind, Time: t, Precision: int32(scale)}
 		}
 	}
 	return driver.Value{Kind: driver.Null}
 }
 
-// formatDate renders a finite DATE in PostgreSQL's text representation, with a
-// " BC" suffix for years before 1 AD (Go's year 0 is 1 BC).
+// formatTimestamp renders t in PostgreSQL's text representation: a space
+// separator, no zone for timestamp without time zone, the offset as psql prints
+// it (+08, +05:30, -04:56:02), and a " BC" suffix for years before 1 AD.
+func formatTimestamp(t time.Time, withZone bool) string {
+	date, suffix := splitEra(t)
+	s := date + t.Format(" 15:04:05.999999999")
+	if withZone {
+		s += formatOffset(t)
+	}
+	return s + suffix
+}
+
+// formatDate renders a finite DATE in PostgreSQL's text representation.
 func formatDate(t time.Time) string {
+	date, suffix := splitEra(t)
+	return date + suffix
+}
+
+// splitEra returns t's date with a year PostgreSQL would print and the era
+// suffix that goes at the end of the value; Go's year 0 is 1 BC.
+func splitEra(t time.Time) (string, string) {
 	year, suffix := t.Year(), ""
 	if year <= 0 {
 		year, suffix = 1-year, " BC"
 	}
-	return fmt.Sprintf("%04d-%s%s", year, t.Format("01-02"), suffix)
+	return fmt.Sprintf("%04d-%s", year, t.Format("01-02")), suffix
+}
+
+// formatOffset renders t's UTC offset with minutes and seconds only when they
+// are not zero, as PostgreSQL does.
+func formatOffset(t time.Time) string {
+	_, offset := t.Zone()
+	sign := '+'
+	if offset < 0 {
+		sign, offset = '-', -offset
+	}
+	s := fmt.Sprintf("%c%02d", sign, offset/3600)
+	if offset%3600 != 0 {
+		s += fmt.Sprintf(":%02d", offset/60%60)
+	}
+	if offset%60 != 0 {
+		s += fmt.Sprintf(":%02d", offset%60)
+	}
+	return s
 }
 
 // shortestFloat32 returns the float64 nearest the shortest decimal that

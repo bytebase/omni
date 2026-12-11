@@ -248,7 +248,7 @@ func (v value) driver() (driver.Value, error) {
 	case "bool":
 		return strconv.ParseBool(v.text)
 	case "time":
-		return time.Parse(time.RFC3339Nano, v.text)
+		return ParseTime(v.text)
 	case "bytes":
 		return []byte(v.text), nil
 	case "string":
@@ -750,4 +750,30 @@ func (p *parser) text() (string, error) {
 		return "", p.errorf("want text (| lines), got %q", p.peek())
 	}
 	return strings.Join(lines, "\n"), nil
+}
+
+// ParseTime reads a time written with time.RFC3339Nano. Format writes a year
+// before 0 with a sign and one past 9999 with more digits, which time.Parse
+// does not read, so such a year is read apart from the rest.
+func ParseTime(text string) (time.Time, error) {
+	t, err := time.Parse(time.RFC3339Nano, text)
+	end := strings.IndexByte(text[min(1, len(text)):], '-') + 1
+	if err == nil || end <= 0 {
+		return t, err
+	}
+	year, yearErr := strconv.Atoi(text[:end])
+	if yearErr != nil {
+		return t, err
+	}
+	// Year 0 is a leap year, so the written month and day parse in it.
+	t, err = time.Parse(time.RFC3339Nano, "0000"+text[end:])
+	if err != nil {
+		return t, err
+	}
+	_, offset := t.Zone()
+	location := time.FixedZone("", offset)
+	if t.Location() == time.UTC {
+		location = time.UTC
+	}
+	return time.Date(year, t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), location), nil
 }

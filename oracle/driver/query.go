@@ -177,12 +177,13 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 			return nil, err
 		}
 		for _, cell := range localZones {
-			inZone := res.Rows[cell.row][cell.column].Time.In(location)
-			res.Rows[cell.row][cell.column].Time = time.Date(
+			value := &res.Rows[cell.row][cell.column]
+			inZone := value.Time.In(location)
+			*value = timestampValue(omnidriver.Timestamp, time.Date(
 				inZone.Year(), inZone.Month(), inZone.Day(),
 				inZone.Hour(), inZone.Minute(), inZone.Second(), inZone.Nanosecond(),
 				time.UTC,
-			)
+			), value.Precision)
 		}
 	}
 	return res, nil
@@ -486,7 +487,7 @@ func convertTimestamp(typeName string, columnType *sql.ColumnType, t time.Time) 
 	switch typeName {
 	case "DATE", "TIMESTAMPDTY":
 		stripped := time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
-		return omnidriver.Value{Kind: omnidriver.Timestamp, Time: stripped, Precision: int32(scale)}
+		return timestampValue(omnidriver.Timestamp, stripped, int32(scale))
 	case "TIMESTAMPLTZ_DTY":
 		// The client states the value as the instant it names; the session's zone
 		// renders it, in the pass that runs once the statement's rows are closed.
@@ -494,8 +495,23 @@ func convertTimestamp(typeName string, columnType *sql.ColumnType, t time.Time) 
 	default:
 		// The client returns the value in the database's zone, which is the
 		// zone the session renders it in.
-		return omnidriver.Value{Kind: omnidriver.TimestampTZ, Time: t, Precision: int32(scale)}
+		return timestampValue(omnidriver.TimestampTZ, t, int32(scale))
 	}
+}
+
+// timestampValue is t as kind, or, outside omnidriver.TimestampInRange, as
+// TO_CHAR spells it with the format SYYYY-MM-DD HH24:MI:SS.FF TZH:TZM, the
+// fraction trimmed. The client puts Oracle's signed year, which has no year 0,
+// in the Go year unchanged.
+func timestampValue(kind omnidriver.Kind, t time.Time, precision int32) omnidriver.Value {
+	if omnidriver.TimestampInRange(t) {
+		return omnidriver.Value{Kind: kind, Time: t, Precision: precision}
+	}
+	layout := "2006-01-02 15:04:05.999999999"
+	if kind == omnidriver.TimestampTZ {
+		layout += " -07:00"
+	}
+	return omnidriver.Value{Kind: omnidriver.String, String: t.Format(layout)}
 }
 
 // planJSON renders plan rows as a JSON array, one object per operator keyed by

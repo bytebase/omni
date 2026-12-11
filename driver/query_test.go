@@ -3,6 +3,7 @@ package driver
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/bytebase/omni/analysis"
 )
@@ -41,6 +42,26 @@ func TestExplainPlan(t *testing.T) {
 		got := ExplainPlan(&tc.result, analysis.ExplainFormatJSON)
 		if (got == nil) != (tc.want == nil) || got != nil && *got != *tc.want {
 			t.Errorf("%s: ExplainPlan = %+v, want %+v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestTimestampInRange(t *testing.T) {
+	kiritimati := time.FixedZone("", 14*3600)
+	for _, tc := range []struct {
+		t    time.Time
+		want bool
+	}{
+		{time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC), true},
+		{time.Date(9999, 12, 31, 23, 59, 59, 999999999, time.UTC), true},
+		{time.Date(0, 12, 31, 23, 59, 59, 999999999, time.UTC), false},
+		{time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC), false},
+		// The range bounds the instant, not the wall clock in its zone.
+		{time.Date(1, 1, 1, 0, 0, 0, 0, kiritimati), false},
+		{time.Date(1, 1, 1, 14, 0, 0, 0, kiritimati), true},
+	} {
+		if got := TimestampInRange(tc.t); got != tc.want {
+			t.Errorf("TimestampInRange(%s) = %v, want %v", tc.t, got, tc.want)
 		}
 	}
 }

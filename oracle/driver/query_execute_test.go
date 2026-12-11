@@ -801,6 +801,52 @@ INSERT INTO OMNI_APP.LTZ (ID, AT) VALUES (1, TIMESTAMP '2026-03-04 05:06:07');
 	}
 }
 
+// TestQueryOutOfRangeTimestamps pins that a time google.protobuf.Timestamp
+// cannot hold comes back as TO_CHAR prints it with the format
+// SYYYY-MM-DD HH24:MI:SS.FF TZH:TZM.
+func TestQueryOutOfRangeTimestamps(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t)
+	s, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+
+	results, err := s.Query(ctx, `ALTER SESSION SET TIME_ZONE = '+02:00';
+SELECT
+	TO_DATE('-4712-01-01 10:20:30', 'SYYYY-MM-DD HH24:MI:SS'),
+	TO_TIMESTAMP('-0001-06-15 10:00:00.5', 'SYYYY-MM-DD HH24:MI:SS.FF'),
+	TO_TIMESTAMP_TZ('-0001-06-15 10:00:00 +08:00', 'SYYYY-MM-DD HH24:MI:SS TZH:TZM'),
+	CAST(TO_TIMESTAMP('-0001-06-15 10:00:00', 'SYYYY-MM-DD HH24:MI:SS') AS TIMESTAMP WITH LOCAL TIME ZONE),
+	TO_TIMESTAMP_TZ('0001-01-01 00:00:00 +14:00', 'YYYY-MM-DD HH24:MI:SS TZH:TZM'),
+	TO_TIMESTAMP_TZ('0001-01-01 14:00:00 +14:00', 'YYYY-MM-DD HH24:MI:SS TZH:TZM')
+FROM DUAL`, omnidriver.QueryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := results[len(results)-1]
+	if last.Err != nil || len(last.Rows) != 1 {
+		t.Fatalf("result = %+v", last)
+	}
+	row := last.Rows[0]
+	for i, want := range []string{
+		"-4712-01-01 10:20:30",
+		"-0001-06-15 10:00:00.5",
+		"-0001-06-15 10:00:00 +08:00",
+		"-0001-06-15 10:00:00",
+		// The wall clock is year 1, but the instant is in year 0 UTC.
+		"0001-01-01 00:00:00 +14:00",
+	} {
+		if row[i].Kind != omnidriver.String || row[i].String != want {
+			t.Errorf("column %d = %+v, want the string %s", i, row[i], want)
+		}
+	}
+	if row[5].Kind != omnidriver.TimestampTZ {
+		t.Errorf("an instant in year 1 UTC = %+v, want a TimestampTZ", row[5])
+	}
+}
+
 // TestExecuteCreateDatabase pins that Oracle refuses a database-creation step:
 // a schema is a user, which is not what a change script creates.
 func TestExecuteCreateDatabase(t *testing.T) {

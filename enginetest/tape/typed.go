@@ -53,7 +53,7 @@ var timeType = Type{
 		if !ok {
 			return nil, fmt.Errorf("a time without its location: %q", text)
 		}
-		t, err := time.Parse(time.RFC3339Nano, instant)
+		t, err := ParseTime(instant)
 		if err != nil {
 			return nil, err
 		}

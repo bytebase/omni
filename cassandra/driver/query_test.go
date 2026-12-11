@@ -98,6 +98,30 @@ func TestQuery(t *testing.T) {
 	require.Equal(t, driver.Null, nullRow[3].Kind)
 }
 
+// TestQueryOutOfRangeTimestamps pins that a timestamp google.protobuf.Timestamp
+// cannot hold comes back as its text.
+func TestQueryOutOfRangeTimestamps(t *testing.T) {
+	d := openDriver(t)
+	executeCorpus(t, d, `CREATE TABLE omni_far_times (id int PRIMARY KEY, at timestamp);
+INSERT INTO omni_far_times (id, at) VALUES (1, -100000000000000);
+INSERT INTO omni_far_times (id, at) VALUES (2, 300000000000000);
+INSERT INTO omni_far_times (id, at) VALUES (3, -62135596800000);`)
+	sess := openSession(t, d)
+
+	results, err := sess.Query(context.Background(), "SELECT id, at FROM omni_far_times", driver.QueryOptions{})
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.NoError(t, results[0].Err)
+	got := map[int64]driver.Value{}
+	for _, row := range results[0].Rows {
+		got[row[0].Int64] = row[1]
+	}
+	require.Equal(t, driver.Value{Kind: driver.String, String: "-1199-02-15T14:13:20.000Z"}, got[1])
+	require.Equal(t, driver.Value{Kind: driver.String, String: "+11476-08-15T05:20:00.000Z"}, got[2])
+	require.Equal(t, driver.Timestamp, got[3].Kind)
+	require.Equal(t, "0001-01-01T00:00:00Z", got[3].Time.UTC().Format(time.RFC3339))
+}
+
 // TestQueryKeepsNullApartFromAZeroValue reads a row of every CQL type holding
 // NULL and a row holding each type's zero value: a NULL crosses as the
 // contract's Null, and a zero value as the value it is.
