@@ -5286,6 +5286,11 @@ type IndexMetadata struct {
 	// Whether a MariaDB key ends in the table's application-time period, declared
 	// WITHOUT OVERLAPS. The last two expressions are then the period's end and
 	// start columns, as information_schema reports the key.
+	//
+	// On PostgreSQL 18 and later, whether the primary key or unique constraint
+	// the index backs is temporal, its last column declared WITHOUT OVERLAPS
+	// (pg_constraint.conperiod). The last expression is then that column, a range
+	// or multirange.
 	WithoutOverlaps bool `protobuf:"varint,27,opt,name=without_overlaps,json=withoutOverlaps,proto3" json:"without_overlaps,omitempty"`
 	// SQL Server's DATA_COMPRESSION of the index: ROW or PAGE for a rowstore
 	// index, COLUMNSTORE_ARCHIVE for a columnstore one. Empty for the default
@@ -6360,8 +6365,15 @@ type ForeignKeyMetadata struct {
 	Deferrable bool `protobuf:"varint,13,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
 	// Whether the foreign key is INITIALLY DEFERRED (PostgreSQL).
 	InitiallyDeferred bool `protobuf:"varint,14,opt,name=initially_deferred,json=initiallyDeferred,proto3" json:"initially_deferred,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Whether the foreign key is temporal, declared with PERIOD on its last
+	// referencing and referenced columns (PostgreSQL 18 and later,
+	// pg_constraint.conperiod): that pair is a range or multirange, and the
+	// referenced rows must cover the referencing one's period rather than equal
+	// it. False on a key synced from an earlier release, or before the field
+	// existed, where a reader infers it from the key the foreign key references.
+	Period        bool `protobuf:"varint,15,opt,name=period,proto3" json:"period,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ForeignKeyMetadata) Reset() {
@@ -6488,6 +6500,13 @@ func (x *ForeignKeyMetadata) GetDeferrable() bool {
 func (x *ForeignKeyMetadata) GetInitiallyDeferred() bool {
 	if x != nil {
 		return x.InitiallyDeferred
+	}
+	return false
+}
+
+func (x *ForeignKeyMetadata) GetPeriod() bool {
+	if x != nil {
+		return x.Period
 	}
 	return false
 }
@@ -7141,7 +7160,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"definition\x18\a \x01(\tR\n" +
 	"definition\x12\x18\n" +
 	"\acomment\x18\b \x01(\tR\acomment\x12\x1b\n" +
-	"\tskip_dump\x18\t \x01(\bR\bskipDump\"\x83\x04\n" +
+	"\tskip_dump\x18\t \x01(\bR\bskipDump\"\x9b\x04\n" +
 	"\x12ForeignKeyMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\acolumns\x18\x02 \x03(\tR\acolumns\x12+\n" +
@@ -7160,7 +7179,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"deferrable\x18\r \x01(\bR\n" +
 	"deferrable\x12-\n" +
-	"\x12initially_deferred\x18\x0e \x01(\bR\x11initiallyDeferredB#Z!github.com/bytebase/omni/metadatab\x06proto3"
+	"\x12initially_deferred\x18\x0e \x01(\bR\x11initiallyDeferred\x12\x16\n" +
+	"\x06period\x18\x0f \x01(\bR\x06periodB#Z!github.com/bytebase/omni/metadatab\x06proto3"
 
 var (
 	file_omni_metadata_database_proto_rawDescOnce sync.Once

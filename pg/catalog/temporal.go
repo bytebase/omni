@@ -259,10 +259,11 @@ func (c *Catalog) fkReferencedIndexOID(relOID uint32, cols []int16, period bool)
 	return 0
 }
 
-// snapshotPeriodFK reports whether a synced foreign key uses PERIOD, which the
-// metadata does not state: it does when the key it references is a temporal
-// one and no other unique key or index covers those columns, as PostgreSQL 18
-// refuses a foreign key without PERIOD there.
+// snapshotPeriodFK reports whether a synced foreign key that does not state
+// PERIOD (synced before the sync read it, or from Bytebase's v1 API) uses it:
+// it does when the key it references is a temporal one and no other unique key
+// or index covers those columns, as PostgreSQL 18 refuses a foreign key
+// without PERIOD there.
 func (c *Catalog) snapshotPeriodFK(refRel *Relation, def ConstraintDef) bool {
 	if refRel == nil || len(def.Columns) < 2 {
 		return false
@@ -484,12 +485,14 @@ func fkColumnList(quoted []string, period bool) string {
 }
 
 // metadataTemporalKey reports whether a synced key constraint's index is a
-// temporal key's: GiST's and unique, which no other PostgreSQL index is, as
-// GiST cannot build a unique index (DefineIndex refuses one) but for WITHOUT
-// OVERLAPS. The metadata carries no WITHOUT OVERLAPS of its own; its
-// expressions are the key's columns, the period's last.
+// temporal key's. The sync states it on PostgreSQL 18 (without_overlaps). An
+// index synced before it did, or one from Bytebase's v1 API, which does not
+// carry it, is a temporal key's when it is GiST's and unique, which no other
+// PostgreSQL index is, as GiST cannot build a unique index (DefineIndex
+// refuses one) but for WITHOUT OVERLAPS. Its expressions are the key's
+// columns, the period's last.
 func metadataTemporalKey(index *metadatapb.IndexMetadata) bool {
-	return strings.EqualFold(index.GetType(), "gist") && index.GetUnique()
+	return index.GetWithoutOverlaps() || strings.EqualFold(index.GetType(), "gist") && index.GetUnique()
 }
 
 // metadataKeyColumnsEnd closes a synced key constraint's column list, with
@@ -502,13 +505,20 @@ func metadataKeyColumnsEnd(index *metadatapb.IndexMetadata) string {
 	return ")"
 }
 
-// metadataPeriodFK reports whether a synced foreign key uses PERIOD, which
-// the metadata does not state, from the table it references, when tables
-// holds it: it does when its referenced columns are a temporal key's or an
-// exclusion constraint's, the period's last, and no other unique key or index
-// a foreign key can reference (one that is not partial and not DEFERRABLE)
-// covers them, as snapshotPeriodFK decides it for a catalog.
+// metadataPeriodFK reports whether a synced foreign key uses PERIOD. The sync
+// states it on PostgreSQL 18 (period), and then it decides. A key synced
+// before it did, or one from Bytebase's v1 API, which does not carry it, uses
+// PERIOD by the table it references, when tables holds it: when its
+// referenced columns are a temporal key's or an exclusion constraint's, the
+// period's last, and no other unique key or index a foreign key can reference
+// (one that is not partial and not DEFERRABLE) covers them, as
+// snapshotPeriodFK decides it for a catalog. Where PERIOD is inferred,
+// PostgreSQL 18 takes no foreign key without it, so the inference never
+// contradicts a key the sync states is without PERIOD.
 func metadataPeriodFK(fk *metadatapb.ForeignKeyMetadata, tables map[string]*metadatapb.TableMetadata) bool {
+	if fk.GetPeriod() {
+		return true
+	}
 	ref := tables[getObjectID(fk.GetReferencedSchema(), fk.GetReferencedTable())]
 	cols := fk.GetReferencedColumns()
 	if ref == nil || len(cols) < 2 || len(fk.GetColumns()) != len(cols) {

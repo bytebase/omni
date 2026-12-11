@@ -372,7 +372,8 @@
 |     ix.indoption as index_options,
 |     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
 |     COALESCE(kc.condeferrable, false),
-|     COALESCE(kc.condeferred, false)
+|     COALESCE(kc.condeferred, false),
+|     COALESCE(kc.conperiod, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
@@ -397,6 +398,7 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 > query
@@ -477,7 +479,8 @@
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred,
-| 	NOT c.conenforced
+| 	NOT c.conenforced,
+| 	c.conperiod
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -507,6 +510,7 @@
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
 < column "?column?" "BOOL"
+< column "conperiod" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -1541,7 +1545,8 @@
 |     ix.indoption as index_options,
 |     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
 |     COALESCE(kc.condeferrable, false),
-|     COALESCE(kc.condeferred, false)
+|     COALESCE(kc.condeferred, false),
+|     COALESCE(kc.conperiod, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
@@ -1566,6 +1571,7 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 > query
@@ -1646,7 +1652,8 @@
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred,
-| 	NOT c.conenforced
+| 	NOT c.conenforced,
+| 	c.conperiod
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -1676,6 +1683,7 @@
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
 < column "?column?" "BOOL"
+< column "conperiod" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -2692,7 +2700,8 @@
 |     ix.indoption as index_options,
 |     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
 |     COALESCE(kc.condeferrable, false),
-|     COALESCE(kc.condeferred, false)
+|     COALESCE(kc.condeferred, false),
+|     COALESCE(kc.conperiod, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
@@ -2717,6 +2726,7 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 > query
@@ -2797,7 +2807,8 @@
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred,
-| 	NOT c.conenforced
+| 	NOT c.conenforced,
+| 	c.conperiod
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -2827,6 +2838,7 @@
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
 < column "?column?" "BOOL"
+< column "conperiod" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -3863,7 +3875,8 @@
 |     ix.indoption as index_options,
 |     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
 |     COALESCE(kc.condeferrable, false),
-|     COALESCE(kc.condeferred, false)
+|     COALESCE(kc.condeferred, false),
+|     COALESCE(kc.conperiod, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
@@ -3888,6 +3901,7 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 > query
@@ -3968,7 +3982,8 @@
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred,
-| 	NOT c.conenforced
+| 	NOT c.conenforced,
+| 	c.conperiod
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -3998,6 +4013,7 @@
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
 < column "?column?" "BOOL"
+< column "conperiod" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,

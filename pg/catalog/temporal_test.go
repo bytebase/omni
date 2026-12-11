@@ -509,6 +509,70 @@ func TestTemporalMetadata(t *testing.T) {
 	if strings.Contains(out, `PERIOD`) {
 		t.Errorf("the definition writes PERIOD beside a plain key:\n%s", out)
 	}
+
+	// The sync states PERIOD on PostgreSQL 18 (period), and then it decides:
+	// beside the plain key, and in TableDefinition, which sees only the
+	// referencing table. The key without it stays as inferred.
+	m.Schemas[0].Tables[1].ForeignKeys[0].Period = true
+	for _, sdl := range []bool{false, true} {
+		out, err := DatabaseDefinition(m, DefinitionOptions{SDLFormat: sdl})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out, `"r_fk" FOREIGN KEY ("id", PERIOD "valid_at")`) || strings.Count(out, "PERIOD") != 2 {
+			t.Errorf("the definition (SDL %t) does not write PERIOD for r_fk alone:\n%s", sdl, out)
+		}
+	}
+	out, err = TableDefinition("public", m.Schemas[0].Tables[1], nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, `"r_fk" FOREIGN KEY ("id", PERIOD "valid_at")`) || strings.Count(out, "PERIOD") != 2 {
+		t.Errorf("TableDefinition does not write PERIOD for r_fk alone:\n%s", out)
+	}
+	for _, v := range []Version{PG17, PG18} {
+		c := NewWithVersion(v)
+		if _, err := c.LoadMetadata(context.Background(), m, LoadMetadataOptions{Full: true}); err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"r|r_fk2|f|false", "r|r_fk|f|true", "t|t_deferrable|u|false", "t|t_k|u|true", "t|t_pkey|p|true", "t|t_plain|u|false"}
+		if got := temporalConstraintRows(c); !slices.Equal(got, want) {
+			t.Errorf("PG%d: constraints %q, want %q", v, got, want)
+		}
+	}
+}
+
+// TestTemporalMetadataWriteBack holds the metadata the catalog writes back
+// to the sync's fields: without_overlaps on a temporal key's index and period
+// on a foreign key that uses PERIOD.
+func TestTemporalMetadataWriteBack(t *testing.T) {
+	before := NewWithVersion(PG18)
+	after := before.Clone()
+	if _, err := after.Exec(`
+CREATE TABLE t (id int4range, valid_at daterange, k integer UNIQUE, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS));
+CREATE TABLE r (id int4range, valid_at daterange, k integer,
+    CONSTRAINT r_fk FOREIGN KEY (id, PERIOD valid_at) REFERENCES t (id, PERIOD valid_at),
+    CONSTRAINT r_k FOREIGN KEY (k) REFERENCES t (k));
+`, nil); err != nil {
+		t.Fatal(err)
+	}
+	m := ApplyDiffToMetadata(&metadatapb.DatabaseSchemaMetadata{}, before, after, Diff(before, after))
+	var got []string
+	for _, schema := range m.GetSchemas() {
+		for _, table := range schema.GetTables() {
+			for _, idx := range table.GetIndexes() {
+				got = append(got, fmt.Sprintf("%s.%s without_overlaps=%t", table.GetName(), idx.GetName(), idx.GetWithoutOverlaps()))
+			}
+			for _, fk := range table.GetForeignKeys() {
+				got = append(got, fmt.Sprintf("%s.%s period=%t", table.GetName(), fk.GetName(), fk.GetPeriod()))
+			}
+		}
+	}
+	sort.Strings(got)
+	want := []string{"r.r_fk period=true", "r.r_k period=false", "t.t_k_key without_overlaps=false", "t.t_pkey without_overlaps=true"}
+	if !slices.Equal(got, want) {
+		t.Errorf("written back %q, want %q", got, want)
+	}
 }
 
 // temporalConstraintRows lists a catalog's keys and foreign keys in the public

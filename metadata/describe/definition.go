@@ -388,7 +388,7 @@ func plainIndexes(indexes []*metadata.IndexMetadata, columns []*metadata.ColumnM
 
 func plainForeignKeys(keys []*metadata.ForeignKeyMetadata) string {
 	return list(keys, "\n", func(key *metadata.ForeignKeyMetadata) string {
-		definition := fmt.Sprintf("FOREIGN KEY %s (%s) REFERENCES %s (%s)", ident(key.GetName()), idents(key.GetColumns()), qualify(key.GetReferencedSchema(), key.GetReferencedTable()), idents(key.GetReferencedColumns()))
+		definition := fmt.Sprintf("FOREIGN KEY %s (%s) REFERENCES %s (%s)", ident(key.GetName()), keyColumns(key.GetColumns(), key.GetPeriod()), qualify(key.GetReferencedSchema(), key.GetReferencedTable()), keyColumns(key.GetReferencedColumns(), key.GetPeriod()))
 		matchType := key.GetMatchType()
 		// MySQL and MariaDB report NONE, for a key declared with no MATCH.
 		if strings.EqualFold(matchType, "NONE") {
@@ -405,6 +405,15 @@ func plainForeignKeys(keys []*metadata.ForeignKeyMetadata) string {
 		}
 		return definition
 	})
+}
+
+// keyColumns lists a foreign key's columns, the last after PERIOD when the
+// key is a PostgreSQL 18 temporal one.
+func keyColumns(names []string, period bool) string {
+	if !period || len(names) < 2 {
+		return idents(names)
+	}
+	return idents(names[:len(names)-1]) + ", PERIOD " + ident(names[len(names)-1])
 }
 
 func plainConstraints[T interface {
