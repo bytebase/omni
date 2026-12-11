@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/driver"
@@ -205,6 +206,44 @@ func TestOpen(t *testing.T) {
 			require.NoError(t, d.Close())
 		})
 	}
+}
+
+func TestOpenNamesTheClient(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts Options
+		cfg  driver.Config
+	}{
+		{name: "standalone", cfg: driver.Config{Host: "redis.example.com", Port: "6379"}},
+		{name: "sentinel", cfg: driver.Config{Host: "sentinel1", Port: "26379"}, opts: Options{Topology: Sentinel, MasterName: "mymaster"}},
+		{name: "cluster", cfg: driver.Config{Host: "node1:6379"}, opts: Options{Topology: Cluster}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := tc.cfg
+			cfg.Options = tc.opts
+			cfg.ApplicationName = "bytebase taskrun 42"
+			d, err := Open(context.Background(), cfg)
+			require.NoError(t, err)
+			defer func() { require.NoError(t, d.Close()) }()
+			var got string
+			switch c := d.client.(*liveClient).client.(type) {
+			case *redis.Client:
+				got = c.Options().ClientName
+			case *redis.ClusterClient:
+				got = c.Options().ClientName
+			default:
+				t.Fatalf("client %T", c)
+			}
+			require.Equal(t, "bytebase-taskrun-42", got)
+		})
+	}
+}
+
+func TestClientName(t *testing.T) {
+	require.Equal(t, "bytebase-taskrun-42", clientName("bytebase-taskrun-42"))
+	require.Equal(t, "", clientName(""))
+	require.Equal(t, "my-app-v1-", clientName("my app\tv1\n"))
+	require.Equal(t, "caf--", clientName("café\x7f"))
 }
 
 func TestPing(t *testing.T) {

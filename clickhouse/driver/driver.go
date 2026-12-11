@@ -32,8 +32,9 @@
 // keep a resource-intensive query from timing out; a value that parses as an
 // integer is sent as one, since ClickHouse settings are typed.
 //
-// Config.ApplicationName does nothing: the native protocol carries no
-// application name. Config.ReadOnly does nothing: Bytebase ignored it, and so
+// Config.ApplicationName is the first product of the client name the native
+// protocol sends, which system.processes and system.query_log show as
+// client_name. Config.ReadOnly does nothing: Bytebase ignored it, and so
 // does this driver, because a SQL editor session has to run both reads and
 // writes. Config.EngineVersion is used only when the server does not answer the
 // version query.
@@ -173,6 +174,9 @@ func connOptions(cfg driver.Config) (*clickhouse.Options, error) {
 		},
 		Settings:    settings,
 		DialTimeout: 10 * time.Second,
+	}
+	if cfg.ApplicationName != "" {
+		options.ClientInfo.Products = append(options.ClientInfo.Products, struct{ Name, Version string }{Name: cfg.ApplicationName})
 	}
 	var tlsConfig *tls.Config
 	if cfg.TLS != nil {

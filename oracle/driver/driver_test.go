@@ -63,10 +63,11 @@ func TestOptionsParams(t *testing.T) {
 
 func TestConnectionOptions(t *testing.T) {
 	tests := []struct {
-		name   string
-		params map[string]string
-		useTLS bool
-		want   map[string]string
+		name    string
+		params  map[string]string
+		appName string
+		useTLS  bool
+		want    map[string]string
 	}{
 		{
 			name: "no parameters",
@@ -146,6 +147,17 @@ func TestConnectionOptions(t *testing.T) {
 			},
 		},
 		{
+			name:    "the application name is the program",
+			appName: "bytebase-taskrun-42",
+			want:    map[string]string{"CONNECTION TIMEOUT": "10", "PROGRAM": "bytebase-taskrun-42"},
+		},
+		{
+			name:    "a PROGRAM parameter in any spelling wins over the application name",
+			params:  map[string]string{"program": "sqlplus"},
+			appName: "bytebase",
+			want:    map[string]string{"CONNECTION TIMEOUT": "10", "program": "sqlplus"},
+		},
+		{
 			name:   "without TLS an SSL option passes through",
 			params: map[string]string{"ssl": "TRUE"},
 			want:   map[string]string{"CONNECTION TIMEOUT": "10", "ssl": "TRUE"},
@@ -154,7 +166,7 @@ func TestConnectionOptions(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			params := maps.Clone(test.params)
-			got := connectionOptions(test.params, test.useTLS)
+			got := connectionOptions(test.params, test.appName, test.useTLS)
 			if diff := gocmp.Diff(test.want, got); diff != "" {
 				t.Errorf("options (-want +got):\n%s", diff)
 			}

@@ -145,6 +145,17 @@ func connConfig(cfg driver.Config) (*gomysql.Config, error) {
 		return nil, errors.New("connection parameter \"allowAllFiles\" is not allowed for security reasons")
 	}
 
+	// program_name is the attribute MySQL's own clients name themselves by;
+	// one in the caller's connectionAttributes wins. go-sql-driver splits the
+	// list at commas, so the name cannot carry one.
+	if cfg.ApplicationName != "" && !strings.Contains(","+mc.ConnectionAttributes, ",program_name:") {
+		attr := "program_name:" + strings.ReplaceAll(cfg.ApplicationName, ",", "_")
+		if mc.ConnectionAttributes != "" {
+			attr = mc.ConnectionAttributes + "," + attr
+		}
+		mc.ConnectionAttributes = attr
+	}
+
 	mc.User = cfg.User
 	mc.Passwd = cfg.Password
 	mc.DBName = cfg.Database
