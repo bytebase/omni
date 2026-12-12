@@ -174,7 +174,7 @@ func isIdentCont(ch byte) bool {
 }
 
 // skipWhitespaceAndComments advances l.pos past any whitespace, line
-// comments (-- or //), and block comments (/* ... */ with nesting).
+// comments (-- or //), and block comments (/* ... */, non-nesting).
 // Comments are dropped silently; whitespace produces no token.
 func (l *Lexer) skipWhitespaceAndComments() {
 	for l.pos < len(l.input) {
@@ -216,31 +216,29 @@ func (l *Lexer) afterColon() bool {
 	return l.pos > 0 && l.input[l.pos-1] == ':'
 }
 
-// scanBlockComment advances past a /* ... */ block comment. Block comments
-// nest in Snowflake (the legacy grammar uses recursive
-// '/*' (SQL_COMMENT | .)*? '*/'). On unterminated comment, appends a
-// LexError but does NOT emit a token (comments are channel-HIDDEN).
+// scanBlockComment advances past a /* ... */ block comment. Snowflake block
+// comments do not nest: the first */ closes the comment regardless of any
+// inner /* sequences, including ambiguous /*/ endings (unlike Teradata and
+// SQL Server; see
+// https://docs.snowflake.com/en/migrations/snowconvert-docs/general/getting-started/running-snowconvert/validation/ambiguous-comments-validations).
+// Note: testdata/legacy_grammar/SnowflakeLexer.g4:1195 is a mirrored
+// third-party ANTLR4 grammar kept as the keyword-completeness fixture and
+// erroneously defines SQL_COMMENT recursively. On unterminated comment, appends
+// a LexError but does NOT emit a token (comments are channel-HIDDEN).
 func (l *Lexer) scanBlockComment() {
 	start := l.pos
 	l.pos += 2 // consume /*
-	depth := 1
-	for l.pos < len(l.input) && depth > 0 {
-		if l.input[l.pos] == '/' && l.peek(1) == '*' {
-			depth++
+	for l.pos < len(l.input) {
+		if l.input[l.pos] == '*' && l.peek(1) == '/' {
 			l.pos += 2
-		} else if l.input[l.pos] == '*' && l.peek(1) == '/' {
-			depth--
-			l.pos += 2
-		} else {
-			l.pos++
+			return
 		}
+		l.pos++
 	}
-	if depth > 0 {
-		l.errors = append(l.errors, LexError{
-			Loc: ast.Loc{Start: start, End: l.pos},
-			Msg: errUnterminatedComment,
-		})
-	}
+	l.errors = append(l.errors, LexError{
+		Loc: ast.Loc{Start: start, End: l.pos},
+		Msg: errUnterminatedComment,
+	})
 }
 
 // scanString reads a single-quoted string literal. Snowflake supports two

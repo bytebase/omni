@@ -49,7 +49,7 @@ const (
 //   - Double-quoted identifiers with "" escape
 //   - $$...$$ dollar strings
 //   - X'...' hex literals
-//   - Line comments (-- and //) and block comments (/* */ including nested)
+//   - Line comments (-- and //) and block comments (/* */, non-nesting)
 //   - Snowflake Scripting BEGIN..END blocks (including nested and DECLARE..BEGIN..END),
 //     including bodies that contain control-flow closers END IF / END FOR / END WHILE /
 //     END LOOP / END REPEAT / END CASE (these do not prematurely close the block)
