@@ -78,6 +78,10 @@ func TestEngineValidateQuery(t *testing.T) {
 	if !errors.As(err, &syntaxErr) || syntaxErr.Message != "Syntax error at line 2:14: syntax error at end of input" {
 		t.Fatalf("ValidateQuery err = %#v", err)
 	}
+	readOnly, _, err := Engine.ValidateQuery("SELECT 1 FROM DUAL\x00; DELETE FROM t")
+	if err == nil || readOnly {
+		t.Fatalf("ValidateQuery on NUL-smuggled DELETE = readOnly=%v err=%v, want error", readOnly, err)
+	}
 }
 
 func oracleChangeStatements(t *testing.T, script string) []analysis.ParsedStatement {

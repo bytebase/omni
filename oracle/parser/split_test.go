@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -1517,5 +1518,38 @@ func TestSplitKeepsEmptySegments(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSplitAndParseNulByte(t *testing.T) {
+	sql := "SELECT 1 FROM dual\x00; DELETE FROM t"
+
+	// Split must continue past NUL so trailing statements stay visible.
+	segs := Split(sql)
+	if len(segs) != 2 {
+		t.Fatalf("Split(%q) = %d segments %#v, want 2", sql, len(segs), segs)
+	}
+	if segs[0].Text != "SELECT 1 FROM dual\x00" || segs[1].Text != " DELETE FROM t" {
+		t.Fatalf("Split(%q) = [%q, %q]", sql, segs[0].Text, segs[1].Text)
+	}
+
+	// Parse must reject NUL as a ParseError rather than stopping at tokEOF.
+	for _, invalid := range []string{sql, "SELECT 1 FROM dual\x00"} {
+		_, err := Parse(invalid)
+		var pe *ParseError
+		if !errors.As(err, &pe) || pe.Position != len("SELECT 1 FROM dual") {
+			t.Fatalf("Parse(%q): err = %v, want ParseError at %d", invalid, err, len("SELECT 1 FROM dual"))
+		}
+	}
+
+	// NUL inside string literals and comments stays contained cleanly.
+	for _, okSQL := range []string{
+		"SELECT 'a\x00b' FROM dual",
+		"SELECT 1 -- note\x00still comment\nFROM dual",
+		"SELECT 1 /* a\x00b */ FROM dual",
+	} {
+		if _, err := Parse(okSQL); err != nil {
+			t.Fatalf("Parse(%q) unexpected error: %v", okSQL, err)
+		}
 	}
 }

@@ -649,7 +649,7 @@
   input: "SELECT 1 FROM dual;\x00\x01SELECT 2 FROM dual;"
   statements:
     - text: "SELECT 1 FROM dual"
-    - text: "\x00\x01SELECT 2 FROM dual;"
+    - text: "\x00\x01SELECT 2 FROM dual"
 - description: line commands around SQL are returned
   input: "SET TERMOUT OFF\nSELECT 1 FROM dual;\nPROMPT done\nSELECT 2 FROM dual;"
   statements:
