@@ -90,7 +90,7 @@ func TestOracle_JSONQueryStoredForms(t *testing.T) {
 }
 
 // TestJSONQueryStoredFormsReadBack: what this package writes for a form reads back to the
-// same text, in a generated column and in a query.
+// same text.
 func TestJSONQueryStoredFormsReadBack(t *testing.T) {
 	c := New()
 	if _, err := c.Exec("CREATE DATABASE d; USE d", nil); err != nil {
@@ -103,13 +103,6 @@ func TestJSONQueryStoredFormsReadBack(t *testing.T) {
 			if again := deparsedCall(t, c, first); again != first {
 				t.Errorf("deparsed %q, which reads back as %q", first, again)
 			}
-			_, query, second := roundTrip(t, c, "SELECT "+call)
-			if again := DeparseQuery(second); again != query {
-				t.Errorf("deparsed %q, which reads back as %q", query, again)
-			}
-			if clausesOf := first[strings.Index(first, " RETURNING "):]; !strings.Contains(query, clausesOf) {
-				t.Errorf("the query %q has lost the clauses of %q", query, first)
-			}
 		})
 	}
 }
@@ -120,7 +113,7 @@ func TestJSONQueryReturningIsTheResultType(t *testing.T) {
 	if _, err := c.Exec("CREATE DATABASE d; USE d", nil); err != nil {
 		t.Fatal(err)
 	}
-	q, _, _ := roundTrip(t, c, "SELECT JSON_QUERY('{}', '$.a' RETURNING JSON) AS x")
+	q := analyzeQuantified(t, c, "SELECT JSON_QUERY('{}', '$.a' RETURNING JSON) AS x")
 	call, ok := q.TargetList[0].Expr.(*FuncCallExprQ)
 	if !ok {
 		t.Fatalf("target = %T", q.TargetList[0].Expr)

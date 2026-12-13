@@ -500,8 +500,7 @@ func analyzeBinaryExpr(c *Catalog, expr *nodes.BinaryExpr, scope *analyzerScope)
 
 // analyzeQuantifiedComparison resolves `x op {ANY|SOME|ALL} (SELECT ...)`. The
 // parser keeps the quantifier on the subquery; read without it, the comparison
-// is one against a scalar subquery, and the SQL deparsed from that fails as soon
-// as the subquery returns a second row. SOME is a synonym for ANY.
+// is one against a scalar subquery. SOME is a synonym for ANY.
 func analyzeQuantifiedComparison(c *Catalog, expr *nodes.BinaryExpr, sub *nodes.SubqueryExpr, scope *analyzerScope) (AnalyzedExpr, error) {
 	var kind SubLinkKind
 	switch strings.ToUpper(sub.Quantifier) {

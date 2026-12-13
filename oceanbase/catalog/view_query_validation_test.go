@@ -279,7 +279,7 @@ func TestViewQueryAndExpressionValidation(t *testing.T) {
 		}
 	})
 
-	// Hex and bit literals preserve their encoding through AnalyzeSelectStmt + DeparseQuery.
+	// Hex and bit literals keep their encoding through analysis.
 	t.Run("analyzed_hex_and_bit_literals", func(t *testing.T) {
 		c := setup(t)
 		list, err := parser.Parse("SELECT X'41', 0x42, B'101', 0b110")
@@ -290,10 +290,9 @@ func TestViewQueryAndExpressionValidation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("analyze: %v", err)
 		}
-		got := DeparseQuery(q)
-		for _, want := range []string{"X'41'", "0x42", "b'101'", "0b110"} {
-			if !strings.Contains(got, want) {
-				t.Errorf("DeparseQuery = %q, want substring %q", got, want)
+		for i, want := range []string{"X'41'", "0x42", "b'101'", "0b110"} {
+			if raw, ok := q.TargetList[i].Expr.(*RawExprQ); !ok || raw.Text != want {
+				t.Errorf("target[%d] = %#v, want the text %s", i, q.TargetList[i].Expr, want)
 			}
 		}
 	})

@@ -98,7 +98,7 @@ func TestDiffEnum(t *testing.T) {
 			},
 		},
 		{
-			name: "enum values reordered detected",
+			name:    "enum values reordered detected",
 			fromSQL: "CREATE TYPE color AS ENUM ('red', 'green', 'blue');",
 			toSQL:   "CREATE TYPE color AS ENUM ('blue', 'green', 'red');",
 			check: func(t *testing.T, entries []EnumDiffEntry) {

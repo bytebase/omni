@@ -63,7 +63,7 @@ type analyzerScope struct {
 	maskedCols map[string]bool
 
 	// unfaithful records that this query (or a subquery inside one of its
-	// expressions) used a FROM source that DeparseQuery cannot write back.
+	// expressions) used a FROM source the analyzed query does not describe.
 	unfaithful bool
 
 	// fromUnaliased tracks unaliased table references in this query block's

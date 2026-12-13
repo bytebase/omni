@@ -170,11 +170,11 @@ func renameColumnInExprText(expr, oldName, newName string) string {
 		if start < 0 || end > len(expr) || start >= end {
 			return true
 		}
-		name := backtickIDQ(newName)
+		name := quoteIdent(newName)
 		if ref.Table != "" {
-			name = backtickIDQ(ref.Table) + "." + name
+			name = quoteIdent(ref.Table) + "." + name
 			if ref.Schema != "" {
-				name = backtickIDQ(ref.Schema) + "." + name
+				name = quoteIdent(ref.Schema) + "." + name
 			}
 		}
 		spans = append(spans, span{start, end, name})

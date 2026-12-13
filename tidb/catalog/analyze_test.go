@@ -2511,11 +2511,6 @@ func TestAnalyze_WithClauseOnParenthesizedBody(t *testing.T) {
 	if len(q.CTEList) != 1 || q.CTEList[0].Name != "cte" {
 		t.Fatalf("CTEList: want [cte], got %+v", q.CTEList)
 	}
-	// The CTE must survive into analyzed-query deparse — a dangling CTEIndex
-	// would drop the WITH and leave the body referencing an undefined cte.
-	if got := DeparseQuery(q); !strings.Contains(got, "with `cte`") {
-		t.Errorf("DeparseQuery lost the WITH clause: %q", got)
-	}
 }
 
 // TestAnalyze_WithClauseOnParenthesizedBody_Indices guards the Query invariant
@@ -2587,19 +2582,18 @@ func TestAnalyze_ChainedAndInheritedCTE(t *testing.T) {
 	}
 }
 
-// TestAnalyze_ParenBodyShadowingDeparse guards that a body WITH shadowing a
+// TestAnalyze_ParenBodyShadowing guards that a body WITH shadowing a
 // same-named wrapper WITH does NOT collapse into two same-level CTEs (invalid
 // SQL); the shadowing body is nested as a derived-table subquery instead.
-func TestAnalyze_ParenBodyShadowingDeparse(t *testing.T) {
+func TestAnalyze_ParenBodyShadowing(t *testing.T) {
 	c := setupJoinTables(t)
 	q, err := c.AnalyzeSelectStmt(parseSelect(t, "WITH cte AS (SELECT name FROM employees) (WITH cte AS (SELECT name FROM departments) SELECT name FROM cte)"))
 	assertNoError(t, err)
-	got := DeparseQuery(q)
-	if strings.Contains(got, ") , `cte`") {
-		t.Errorf("two same-level CTEs named cte (invalid SQL): %q", got)
+	if len(q.CTEList) != 1 {
+		t.Errorf("CTEList holds %d entries, want the wrapper's one", len(q.CTEList))
 	}
-	if !strings.Contains(got, "as `__paren__`") {
-		t.Errorf("expected the shadowing body to be nested as a derived-table subquery: %q", got)
+	if len(q.RangeTable) != 1 || q.RangeTable[0].Kind != RTESubquery || len(q.RangeTable[0].Subquery.CTEList) != 1 {
+		t.Errorf("RangeTable = %+v, want the shadowing body nested as a derived table with its own CTE", q.RangeTable)
 	}
 }
 
@@ -2628,8 +2622,8 @@ func TestAnalyze_ParenthesizedQuery(t *testing.T) {
 		}
 		// The outer ORDER BY must resolve to the real column, not a wrong one
 		// (a synthetic scope colliding with the body's RTE produced employees.id).
-		if got := DeparseQuery(q); !strings.Contains(got, "order by `employees`.`name`") {
-			t.Errorf("outer ORDER BY resolved to the wrong column: %q", got)
+		if v, ok := q.TargetList[q.SortClause[0].TargetIdx-1].Expr.(*VarExprQ); !ok || q.RangeTable[v.RangeIdx].ColNames[v.AttNum-1] != "name" {
+			t.Errorf("outer ORDER BY resolved to the wrong column: %#v", q.TargetList[q.SortClause[0].TargetIdx-1].Expr)
 		}
 	})
 

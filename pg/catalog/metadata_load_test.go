@@ -1273,7 +1273,7 @@ func TestLoadMetadataKeepsChildGenerationExpression(t *testing.T) {
 
 func TestLoadMetadataSetsCyclicDomainDefaults(t *testing.T) {
 	c, report := loadSnapshot(t, true, &metadata.SchemaMetadata{
-		Name:    "public",
+		Name: "public",
 		Domains: []*metadata.DomainMetadata{{Name: "d", BaseType: "integer", Default: "public.f()",
 			CheckConstraints: []*metadata.CheckConstraintMetadata{{Name: "d_check", Expression: "(VALUE <> public.f())"}}}},
 		Functions: []*metadata.FunctionMetadata{{Name: "f", Signature: "f()",

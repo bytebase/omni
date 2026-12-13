@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -404,9 +405,14 @@ func TestLineageQuantifiedExprAndRemoteViewIsolation(t *testing.T) {
 	if vq == nil || vq.AnalyzedQuery == nil {
 		t.Fatal("expected v_quant to have AnalyzedQuery")
 	}
-	deparsedQ := DeparseQuery(vq.AnalyzedQuery)
-	if want := "select (`orders`.`id` = any (`orders`.`tags`)) as `hit_any`, (`orders`.`id` = all (`orders`.`tags`)) as `hit_all` from `testdb`.`orders`"; deparsedQ != want {
-		t.Errorf("DeparseQuery(v_quant) = %q, want %q", deparsedQ, want)
+	for i, want := range []string{"ANY", "ALL"} {
+		op, ok := vq.AnalyzedQuery.TargetList[i].Expr.(*OpExprQ)
+		if !ok {
+			t.Fatalf("target[%d] = %T, want *OpExprQ", i, vq.AnalyzedQuery.TargetList[i].Expr)
+		}
+		if quantified, ok := op.Right.(*QuantifiedExprQ); !ok || quantified.Quantifier != want {
+			t.Errorf("target[%d] right side = %#v, want %s", i, op.Right, want)
+		}
 	}
 
 	sel := parseSelect(t, "SELECT hit_any, hit_all FROM v_quant")
@@ -456,18 +462,19 @@ func TestFullJoinQualifiedStarsKeepSideColumns(t *testing.T) {
 	`)
 
 	db := c.GetDatabase("testdb")
-	if got, want := DeparseQuery(db.Views["v_star"].AnalyzedQuery),
-		"select coalesce(`l`.`id`, `r`.`id`) as `id`, `l`.`lx`, `r`.`rx` from `testdb`.`l` full join `testdb`.`r` using (`id`)"; got != want {
-		t.Errorf("DeparseQuery(v_star) =\n  %s\nwant\n  %s", got, want)
-	}
-	if got, want := DeparseQuery(db.Views["v_lstar"].AnalyzedQuery),
-		"select `l`.`id`, `l`.`lx` from `testdb`.`l` full join `testdb`.`r` using (`id`)"; got != want {
-		t.Errorf("DeparseQuery(v_lstar) =\n  %s\nwant\n  %s", got, want)
-	}
-	if got, want := DeparseQuery(db.Views["v_rstar"].AnalyzedQuery),
-		"select `r`.`id`, `r`.`rx` from `testdb`.`l` full join `testdb`.`r` using (`id`)"; got != want {
-		t.Errorf("DeparseQuery(v_rstar) =\n  %s\nwant\n  %s", got, want)
-	}
+	assertLineage(t, collectColumnLineage(c, db.Views["v_star"].AnalyzedQuery), []resultLineage{
+		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "id"}, {DB: "testdb", Table: "r", Column: "id"}}},
+		{Name: "lx", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "lx"}}},
+		{Name: "rx", SourceCols: []columnLineage{{DB: "testdb", Table: "r", Column: "rx"}}},
+	})
+	assertLineage(t, collectColumnLineage(c, db.Views["v_lstar"].AnalyzedQuery), []resultLineage{
+		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "id"}}},
+		{Name: "lx", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "lx"}}},
+	})
+	assertLineage(t, collectColumnLineage(c, db.Views["v_rstar"].AnalyzedQuery), []resultLineage{
+		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "r", Column: "id"}}},
+		{Name: "rx", SourceCols: []columnLineage{{DB: "testdb", Table: "r", Column: "rx"}}},
+	})
 
 	lQuery, err := c.AnalyzeSelectStmt(parseSelect(t, "SELECT id, lx FROM v_lstar"))
 	assertNoError(t, err)
@@ -493,8 +500,8 @@ func TestRemoteCatalogQualifiedColumnResolution(t *testing.T) {
 	if !ok0 || !ok1 || v0.RangeIdx != 0 || v1.RangeIdx != 1 {
 		t.Fatalf("expected c1->RangeIdx 0 and c2->RangeIdx 1, got %+v and %+v", vq.TargetList[0].Expr, vq.TargetList[1].Expr)
 	}
-	if got, want := DeparseQuery(vq), "select `c1`.`d`.`t`.`a` as `a1`, `c2`.`d`.`t`.`b` as `b2` from `c1`.`d`.`t`, `c2`.`d`.`t`"; got != want {
-		t.Errorf("DeparseQuery(v_multi_cat) =\n  %s\nwant\n  %s", got, want)
+	if v0.Name != "a" || v1.Name != "b" {
+		t.Errorf("columns = %q and %q, want a and b", v0.Name, v1.Name)
 	}
 
 	// Unqualified-catalog `t.a` across two remote `t` relations is ambiguous (1052).
@@ -526,16 +533,20 @@ func TestFullJoinNestedLeftOperandCoalesces(t *testing.T) {
 
 	// The surviving id under an inner join is l.id; the outer FULL join makes it
 	// COALESCE(l.id, r.id) so an r-only row keeps r.id.
-	if got, want := DeparseQuery(db.Views["v_nested_join"].AnalyzedQuery),
-		"select coalesce(`l`.`id`, `r`.`id`) as `id`, `l`.`lx`, `m`.`mx`, `r`.`rx` from `testdb`.`l` join `testdb`.`m` using (`id`) full join `testdb`.`r` using (`id`)"; got != want {
-		t.Errorf("DeparseQuery(v_nested_join) =\n  %s\nwant\n  %s", got, want)
-	}
+	assertLineage(t, collectColumnLineage(c, db.Views["v_nested_join"].AnalyzedQuery), []resultLineage{
+		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "id"}, {DB: "testdb", Table: "r", Column: "id"}}},
+		{Name: "lx", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "lx"}}},
+		{Name: "mx", SourceCols: []columnLineage{{DB: "testdb", Table: "m", Column: "mx"}}},
+		{Name: "rx", SourceCols: []columnLineage{{DB: "testdb", Table: "r", Column: "rx"}}},
+	})
 
 	// A nested FULL join nests the coalesce, and the lineage reaches every side.
-	if got, want := DeparseQuery(db.Views["v_nested_full"].AnalyzedQuery),
-		"select coalesce(coalesce(`l`.`id`, `m`.`id`), `r`.`id`) as `id`, `l`.`lx`, `m`.`mx`, `r`.`rx` from `testdb`.`l` full join `testdb`.`m` using (`id`) full join `testdb`.`r` using (`id`)"; got != want {
-		t.Errorf("DeparseQuery(v_nested_full) =\n  %s\nwant\n  %s", got, want)
-	}
+	assertLineage(t, collectColumnLineage(c, db.Views["v_nested_full"].AnalyzedQuery), []resultLineage{
+		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "id"}, {DB: "testdb", Table: "m", Column: "id"}, {DB: "testdb", Table: "r", Column: "id"}}},
+		{Name: "lx", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "lx"}}},
+		{Name: "mx", SourceCols: []columnLineage{{DB: "testdb", Table: "m", Column: "mx"}}},
+		{Name: "rx", SourceCols: []columnLineage{{DB: "testdb", Table: "r", Column: "rx"}}},
+	})
 	q, err := c.AnalyzeSelectStmt(parseSelect(t, "SELECT id FROM v_nested_full"))
 	assertNoError(t, err)
 	assertLineage(t, collectColumnLineage(c, q.ExpandMergeViews(c)), []resultLineage{
@@ -563,9 +574,6 @@ func TestCorrelatedUnqualifiedRemoteColumn(t *testing.T) {
 	if !ok || v.LevelsUp != 1 || v.Name != "a" {
 		t.Fatalf("inner target = %+v, want a with LevelsUp 1", sub.Subquery.TargetList[0].Expr)
 	}
-	if got, want := DeparseQuery(vq), "select (select `cat`.`db`.`t`.`a` as `a`) as `a` from `cat`.`db`.`t`"; got != want {
-		t.Errorf("DeparseQuery(v_correlated) =\n  %s\nwant\n  %s", got, want)
-	}
 }
 
 func TestOrderByOrdinalCountsVisibleTargets(t *testing.T) {
@@ -587,10 +595,12 @@ func TestOrderByOrdinalCountsVisibleTargets(t *testing.T) {
 		CREATE TABLE m (id INT, mx INT);
 		CREATE TABLE r (id INT, rx INT);
 		CREATE VIEW v_right_nested AS SELECT * FROM l FULL JOIN (m FULL JOIN r USING(id)) USING(id);`)
-	if got, want := DeparseQuery(c.GetDatabase("testdb").Views["v_right_nested"].AnalyzedQuery),
-		"select coalesce(`l`.`id`, coalesce(`m`.`id`, `r`.`id`)) as `id`, `l`.`lx`, `m`.`mx`, `r`.`rx` from `testdb`.`l` full join `testdb`.`m` full join `testdb`.`r` using (`id`) using (`id`)"; got != want {
-		t.Errorf("DeparseQuery(v_right_nested) =\n  %s\nwant\n  %s", got, want)
-	}
+	assertLineage(t, collectColumnLineage(c, c.GetDatabase("testdb").Views["v_right_nested"].AnalyzedQuery), []resultLineage{
+		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "id"}, {DB: "testdb", Table: "m", Column: "id"}, {DB: "testdb", Table: "r", Column: "id"}}},
+		{Name: "lx", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "lx"}}},
+		{Name: "mx", SourceCols: []columnLineage{{DB: "testdb", Table: "m", Column: "mx"}}},
+		{Name: "rx", SourceCols: []columnLineage{{DB: "testdb", Table: "r", Column: "rx"}}},
+	})
 }
 
 func TestOdbcEscapeViewMetadata(t *testing.T) {
@@ -665,11 +675,6 @@ func TestFullJoinExplicitKeyProjection(t *testing.T) {
 		CREATE VIEW v_key AS SELECT id FROM l FULL JOIN r USING (id);
 	`)
 
-	if got, want := DeparseQuery(c.GetDatabase("testdb").Views["v_key"].AnalyzedQuery),
-		"select coalesce(`l`.`id`, `r`.`id`) as `id` from `testdb`.`l` full join `testdb`.`r` using (`id`)"; got != want {
-		t.Errorf("DeparseQuery(v_key) =\n  %s\nwant\n  %s", got, want)
-	}
-
 	q, err := c.AnalyzeSelectStmt(parseSelect(t, "SELECT id FROM v_key"))
 	assertNoError(t, err)
 	assertLineage(t, collectColumnLineage(c, q.ExpandMergeViews(c)), []resultLineage{
@@ -726,10 +731,6 @@ func TestCorrelatedFullJoinKeyKeepsCoalesce(t *testing.T) {
 			t.Fatalf("coalesce argument = %+v, want a variable one level up", arg)
 		}
 	}
-	if got, want := DeparseQuery(vq),
-		"select (select coalesce(`l`.`id`, `r`.`id`) as `id`) as `id` from `testdb`.`l` full join `testdb`.`r` using (`id`)"; got != want {
-		t.Errorf("DeparseQuery(v_corr_key) =\n  %s\nwant\n  %s", got, want)
-	}
 	// View.Definition must also qualify the correlated key rather than leaving bare `id`.
 	if def := c.GetDatabase("testdb").Views["v_corr_key"].Definition; !strings.Contains(def, "coalesce(`l`.`id`,`r`.`id`)") {
 		t.Errorf("v_corr_key.Definition lost correlated coalesce: %s", def)
@@ -764,14 +765,14 @@ func TestRemoteViewMetadataAndMixedFullJoins(t *testing.T) {
 	// Mixed local + remote star must not silently drop remote columns in AnalyzedQuery.
 	wtExec(t, c, `CREATE VIEW v_mixed_star AS SELECT * FROM t, cat.db.remote_u`)
 	if db.Views["v_mixed_star"].AnalyzedQuery != nil {
-		t.Errorf("expected nil AnalyzedQuery on mixed local+remote star, got %s", DeparseQuery(db.Views["v_mixed_star"].AnalyzedQuery))
+		t.Errorf("expected nil AnalyzedQuery on mixed local+remote star, got %+v", db.Views["v_mixed_star"].AnalyzedQuery)
 	}
 
 	// SELECT alias in ORDER BY / HAVING must win over soleUnknownColumnInChain.
 	wtExec(t, c, `CREATE VIEW v_remote_order_alias AS SELECT 1 AS x FROM cat.db.u ORDER BY x`)
 	if q := db.Views["v_remote_order_alias"].AnalyzedQuery; q != nil {
-		if got := DeparseQuery(q); strings.Contains(got, "`u`.`x`") {
-			t.Errorf("DeparseQuery hijacked SELECT alias x into remote column: %s", got)
+		if _, ok := q.TargetList[q.SortClause[0].TargetIdx-1].Expr.(*ConstExprQ); !ok {
+			t.Errorf("ORDER BY x took a remote column over the select alias: %#v", q.TargetList[q.SortClause[0].TargetIdx-1].Expr)
 		}
 	}
 
@@ -786,15 +787,16 @@ func TestRemoteViewMetadataAndMixedFullJoins(t *testing.T) {
 		CREATE VIEW v_right_then_full AS SELECT * FROM (ja RIGHT JOIN jb USING (id)) FULL JOIN jc USING (id);
 		CREATE VIEW v_row_grouping_set AS SELECT id, ax FROM ja GROUP BY GROUPING SETS ((id, ax), ());
 	`)
-	if got, want := DeparseQuery(db.Views["v_left_over_full"].AnalyzedQuery),
-		"select `ja`.`id` from `testdb`.`ja` left join `testdb`.`jb` full join `testdb`.`jc` using (`id`) using (`id`)"; got != want {
-		t.Errorf("DeparseQuery(v_left_over_full) =\n  %s\nwant\n  %s", got, want)
-	}
+	assertLineage(t, collectColumnLineage(c, db.Views["v_left_over_full"].AnalyzedQuery), []resultLineage{
+		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "ja", Column: "id"}}},
+	})
 	if db.Views["v_full_group_order"].AnalyzedQuery == nil {
 		t.Fatal("expected v_full_group_order to analyze")
 	}
-	if got := DeparseQuery(db.Views["v_right_then_full"].AnalyzedQuery); !strings.Contains(got, "coalesce(`jb`.`id`, `jc`.`id`)") {
-		t.Errorf("v_right_then_full lost COALESCE(jb.id, jc.id): %s", got)
+	for _, got := range collectColumnLineage(c, db.Views["v_right_then_full"].AnalyzedQuery) {
+		if got.Name == "id" && !slices.Equal(got.SourceCols, []columnLineage{{DB: "testdb", Table: "jb", Column: "id"}, {DB: "testdb", Table: "jc", Column: "id"}}) {
+			t.Errorf("v_right_then_full id reads %v, want jb.id and jc.id", got.SourceCols)
+		}
 	}
 	if db.Views["v_row_grouping_set"].AnalyzedQuery == nil {
 		t.Fatal("expected v_row_grouping_set to analyze")

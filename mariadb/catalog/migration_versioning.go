@@ -66,10 +66,10 @@ func generateVersioningDDL(diff *SchemaDiff, n *Normalizer) []MigrationOp {
 		}
 		if appPeriodChanged(from, to) {
 			if from.AppPeriodName != "" {
-				op(fmt.Sprintf("ALTER TABLE %s DROP PERIOD FOR %s", table, backtickIDQ(from.AppPeriodName)), PhasePre, priorityPeriodDrop)
+				op(fmt.Sprintf("ALTER TABLE %s DROP PERIOD FOR %s", table, quoteIdent(from.AppPeriodName)), PhasePre, priorityPeriodDrop)
 			}
 			if to.AppPeriodName != "" {
-				op(fmt.Sprintf("ALTER TABLE %s ADD PERIOD FOR %s (%s, %s)", table, backtickIDQ(to.AppPeriodName), backtickIDQ(to.AppPeriodStartCol), backtickIDQ(to.AppPeriodEndCol)), PhaseMain, priorityPeriodAdd)
+				op(fmt.Sprintf("ALTER TABLE %s ADD PERIOD FOR %s (%s, %s)", table, quoteIdent(to.AppPeriodName), quoteIdent(to.AppPeriodStartCol), quoteIdent(to.AppPeriodEndCol)), PhaseMain, priorityPeriodAdd)
 				ops[len(ops)-1].readsColumns = []string{toLower(to.AppPeriodStartCol), toLower(to.AppPeriodEndCol)}
 			}
 		}
@@ -84,7 +84,7 @@ func generateVersioningDDL(diff *SchemaDiff, n *Normalizer) []MigrationOp {
 				ce := columnEntry(e, toLower(col.Name))
 				changed := ce != nil && (ce.Action == DiffDrop || ce.Action == DiffModify && generatedShapeChanged(ce.From, ce.To))
 				if (changed || replaced) && droppedWithVersioning(e, col) {
-					clauses = append(clauses, "DROP COLUMN "+backtickIDQ(col.Name))
+					clauses = append(clauses, "DROP COLUMN "+quoteIdent(col.Name))
 				}
 			}
 			op(fmt.Sprintf("ALTER TABLE %s %s", table, strings.Join(clauses, ", ")), PhasePre, priorityVersioningDrop)
@@ -133,7 +133,7 @@ func generateVersioningDDL(diff *SchemaDiff, n *Normalizer) []MigrationOp {
 				}
 			}
 			if len(clauses) > 0 && to.PeriodStartCol != "" {
-				clauses = append(clauses, fmt.Sprintf("ADD PERIOD FOR SYSTEM_TIME (%s, %s)", backtickIDQ(to.PeriodStartCol), backtickIDQ(to.PeriodEndCol)))
+				clauses = append(clauses, fmt.Sprintf("ADD PERIOD FOR SYSTEM_TIME (%s, %s)", quoteIdent(to.PeriodStartCol), quoteIdent(to.PeriodEndCol)))
 			}
 			clauses = append(clauses, "ADD SYSTEM VERSIONING")
 			op(fmt.Sprintf("ALTER TABLE %s %s", table, strings.Join(clauses, ", ")), PhaseMain, priorityVersioningAdd)

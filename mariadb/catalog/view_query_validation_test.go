@@ -267,9 +267,6 @@ func TestViewSchemaQualifiedStarAcrossDatabasesAndSequenceFuncs(t *testing.T) {
 	if vParen.AnalyzedQuery == nil || len(vParen.AnalyzedQuery.CTEList) != 1 || vParen.AnalyzedQuery.CTEList[0].Name != "c" {
 		t.Fatalf("v_paren_cte.AnalyzedQuery.CTEList = %+v, want [c]", vParen.AnalyzedQuery)
 	}
-	if dep := DeparseQuery(vParen.AnalyzedQuery); !strings.Contains(strings.ToUpper(dep), "WITH") {
-		t.Errorf("DeparseQuery(v_paren_cte) = %q, want WITH clause preserved", dep)
-	}
 }
 
 func TestParenSourceOrderByAndLimit(t *testing.T) {
@@ -293,9 +290,6 @@ func TestParenSourceOrderByAndLimit(t *testing.T) {
 	if vOrd.AnalyzedQuery.SortClause[0].TargetIdx != 2 {
 		t.Errorf("v_ord SortClause[0].TargetIdx = %d, want 2", vOrd.AnalyzedQuery.SortClause[0].TargetIdx)
 	}
-	if dep := DeparseQuery(vOrd.AnalyzedQuery); !strings.HasSuffix(dep, "order by `t`.`a`") {
-		t.Errorf("DeparseQuery(v_ord) = %q, want suffix %q", dep, "order by `t`.`a`")
-	}
 
 	// Aliased inner target referenced by outer ORDER BY.
 	if results, err := c.Exec("CREATE VIEW v_ord_alias AS (SELECT b AS x, a AS y FROM t) ORDER BY y DESC", nil); err != nil || results[0].Error != nil {
@@ -305,8 +299,8 @@ func TestParenSourceOrderByAndLimit(t *testing.T) {
 	if vOrdAlias.AnalyzedQuery == nil || len(vOrdAlias.AnalyzedQuery.SortClause) != 1 {
 		t.Fatalf("v_ord_alias.AnalyzedQuery = %+v, want 1 SortClause", vOrdAlias.AnalyzedQuery)
 	}
-	if dep := DeparseQuery(vOrdAlias.AnalyzedQuery); !strings.HasSuffix(dep, "order by `t`.`a` desc") {
-		t.Errorf("DeparseQuery(v_ord_alias) = %q, want suffix %q", dep, "order by `t`.`a` desc")
+	if sort := vOrdAlias.AnalyzedQuery.SortClause[0]; sort.TargetIdx != 2 || !sort.Descending {
+		t.Errorf("v_ord_alias SortClause[0] = %+v, want target 2 descending", sort)
 	}
 
 	// Outer ORDER BY across inner LIMIT must NOT flatten into ORDER BY ... LIMIT ...
@@ -320,8 +314,8 @@ func TestParenSourceOrderByAndLimit(t *testing.T) {
 			t.Fatalf("Exec(%q) failed: parse=%v results=%+v", tc.sql, err, results)
 		}
 		if v := c.GetDatabase("test").Views[tc.name]; v.AnalyzedQuery != nil {
-			t.Errorf("%s.AnalyzedQuery = %+v (deparsed %q), want nil to preserve parenthesized boundary",
-				tc.name, v.AnalyzedQuery, DeparseQuery(v.AnalyzedQuery))
+			t.Errorf("%s.AnalyzedQuery = %+v, want nil to preserve parenthesized boundary",
+				tc.name, v.AnalyzedQuery)
 		}
 	}
 }
@@ -376,7 +370,7 @@ func TestRound5ReviewEdgeCases(t *testing.T) {
 		t.Fatalf("v_cte_shadow failed: parse=%v results=%+v", err, results)
 	}
 	if v := c.GetDatabase("test").Views["v_cte_shadow"]; v.AnalyzedQuery != nil {
-		t.Errorf("v_cte_shadow.AnalyzedQuery = %+v (deparsed %q), want nil when wrapper CTE name collides", v.AnalyzedQuery, DeparseQuery(v.AnalyzedQuery))
+		t.Errorf("v_cte_shadow.AnalyzedQuery = %+v, want nil when wrapper CTE name collides", v.AnalyzedQuery)
 	}
 
 	// 2. CONVERT(a, VARCHAR(3)) must preserve the length in CastExprQ; unrepresentable targets stay nil.
@@ -387,8 +381,8 @@ func TestRound5ReviewEdgeCases(t *testing.T) {
 	if vConv.AnalyzedQuery == nil {
 		t.Fatalf("v_conv_vc.AnalyzedQuery is nil, want CastExprQ(CHAR(3))")
 	}
-	if dep := DeparseQuery(vConv.AnalyzedQuery); !strings.Contains(dep, "cast(`t`.`a` as char(3))") {
-		t.Errorf("DeparseQuery(v_conv_vc) = %q, want cast(`t`.`a` as char(3))", dep)
+	if cast, ok := vConv.AnalyzedQuery.TargetList[0].Expr.(*CastExprQ); !ok || cast.TargetType.BaseType != BaseTypeChar || cast.TargetType.Length != 3 {
+		t.Errorf("v_conv_vc target = %#v, want a cast to CHAR(3)", vConv.AnalyzedQuery.TargetList[0].Expr)
 	}
 	if results, err := c.Exec("CREATE VIEW v_conv_cs AS SELECT CONVERT(a, CHAR(3) CHARACTER SET latin1) AS c FROM t", nil); err != nil || results[0].Error != nil {
 		t.Fatalf("v_conv_cs failed: parse=%v results=%+v", err, results)

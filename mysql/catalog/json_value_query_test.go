@@ -15,55 +15,10 @@ import (
 	gomysql "github.com/go-sql-driver/mysql"
 )
 
-// TestJSONValueClausesRoundTrip: the clauses change what JSON_VALUE answers, so the analyzed
-// query keeps them, and what it deparses to reads back to the same text.
-func TestJSONValueClausesRoundTrip(t *testing.T) {
-	c := New()
-	if _, err := c.Exec("CREATE DATABASE d; USE d", nil); err != nil {
-		t.Fatal(err)
-	}
-	cases := []struct{ sql, want string }{
-		{"SELECT JSON_VALUE('{}', '$.a')", "json_value('{}', '$.a' returning char(512))"},
-		{"SELECT JSON_VALUE('{}', '$.a' RETURNING SIGNED DEFAULT 7 ON EMPTY)", "returning signed default 7 on empty)"},
-		{"SELECT JSON_VALUE('{}', '$.a' DEFAULT -7 ON EMPTY DEFAULT -1.5 ON ERROR)", "default -7 on empty default -1.5 on error)"},
-		{"SELECT JSON_VALUE('{}', '$.a' NULL ON EMPTY ERROR ON ERROR)", "null on empty error on error)"},
-		{"SELECT JSON_VALUE('{}', '$.a' DEFAULT 'x' ON ERROR)", "default 'x' on error)"},
-		{"SELECT JSON_VALUE('{}', '$.a' DEFAULT N'x' ON ERROR)", "default 'x' on error)"},
-		{"SELECT JSON_VALUE('{}', '$.a' DEFAULT '001' ON ERROR)", "default '001' on error)"},
-		{"SELECT JSON_VALUE('{}', '$.a' DEFAULT DATE'2000-01-01' ON ERROR)", "default DATE'2000-01-01' on error)"},
-		{"SELECT JSON_VALUE((1 IN (SELECT 1)), '$' NULL ON EMPTY)", "json_value((1 in (select 1 as `1`)), '$'"},
-		{"SELECT JSON_VALUE((1 IN (1, 2)), '$')", "json_value((1 in (1, 2)), '$'"},
-		{"SELECT JSON_VALUE((EXISTS (SELECT 1)), '$')", "json_value((exists (select 1 as `1`)), '$'"},
-		{"SELECT JSON_VALUE((1 = 1), '$')", "json_value((1 = 1), '$'"},
-		{"SELECT JSON_VALUE((1 BETWEEN 0 AND 2), '$')", "json_value((1 between 0 and 2), '$'"},
-		{"SELECT JSON_VALUE('{}', '$.a' DEFAULT 0x61 ON ERROR)", "default 0x61 on error)"},
-		{"SELECT JSON_VALUE('{}', '$.a' DEFAULT b'1' ON ERROR)", "default 0x01 on error)"},
-		{"SELECT JSON_VALUE('{}', '$.a' RETURNING DECIMAL(5,2))", "returning decimal(5, 2))"},
-		{"SELECT JSON_VALUE('{}', '$.a' RETURNING DATETIME(3))", "returning datetime(3))"},
-		{"SELECT JSON_VALUE('{}', '$.a' RETURNING CHAR(3))", "returning char(3)"},
-		{"SELECT JSON_VALUE('{}', '$.a' RETURNING UNSIGNED)", "returning unsigned)"},
-		{"SELECT JSON_VALUE('{}', '$.a' RETURNING JSON)", "returning json)"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.sql, func(t *testing.T) {
-			_, first, second := roundTrip(t, c, tc.sql)
-			if !strings.Contains(first, tc.want) {
-				t.Errorf("DeparseQuery(%q) = %q, want it to hold %q", tc.sql, first, tc.want)
-			}
-			if again := DeparseQuery(second); again != first {
-				t.Errorf("deparsed %q, which reads back as %q", first, again)
-			}
-		})
-	}
-}
-
 // TestJSONValueReturningIsTheResultType: RETURNING says what the call answers.
 func TestJSONValueReturningIsTheResultType(t *testing.T) {
 	c := New()
-	if _, err := c.Exec("CREATE DATABASE d; USE d", nil); err != nil {
-		t.Fatal(err)
-	}
-	q, _, _ := roundTrip(t, c, "SELECT JSON_VALUE('{}', '$.a' RETURNING SIGNED) AS x")
+	q := analyzeQuantified(t, c, "SELECT JSON_VALUE('{}', '$.a' RETURNING SIGNED) AS x")
 	call, ok := q.TargetList[0].Expr.(*FuncCallExprQ)
 	if !ok {
 		t.Fatalf("target = %T", q.TargetList[0].Expr)
@@ -135,12 +90,12 @@ func TestJSONValueStoredForms(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, first, second := roundTrip(t, c, "SELECT "+viewCall+" AS x")
-			if !strings.Contains(serverView, strings.TrimSuffix(strings.TrimPrefix(first, "select "), " as `x`")) {
-				t.Errorf("view:\nomni:   %s\nserver: %s", first, serverView)
+			if _, err := c.Exec("CREATE VIEW v AS SELECT "+viewCall+" AS x", nil); err != nil {
+				t.Fatal(err)
 			}
-			if again := DeparseQuery(second); again != first {
-				t.Errorf("deparsed %q, which reads back as %q", first, again)
+			call = strings.TrimSuffix(strings.TrimPrefix(c.GetDatabase("d").Views["v"].Definition, "select "), " AS `x`")
+			if !strings.Contains(serverView, call) {
+				t.Errorf("view:\nomni:   %s\nserver: %s", call, serverView)
 			}
 		})
 	}
@@ -254,32 +209,27 @@ func TestJSONValueFunctionalIndex(t *testing.T) {
 // however its text looks: '001' is no number, and _latin1 X'303031' is the string _latin1'001'.
 func TestStringLiteralKeepsItsKind(t *testing.T) {
 	c := New()
-	if _, err := c.Exec("CREATE DATABASE d; USE d", nil); err != nil {
-		t.Fatal(err)
-	}
-	cases := map[string]string{
-		"SELECT '001' AS x":               "select '001' as `x`",
-		"SELECT '1.5' AS x":               "select '1.5' as `x`",
-		"SELECT 'TRUE' AS x":              "select 'TRUE' as `x`",
-		"SELECT _latin1'001' AS x":        "select _latin1'001' as `x`",
-		"SELECT _latin1 X'303031' AS x":   "select _latin1'001' as `x`",
-		"SELECT _latin1 b'00110001' AS x": "select _latin1'1' as `x`",
-		"SELECT _latin1 X'5c' AS x":       "select _latin1'\\\\' as `x`",
-		"SELECT _latin1 X'5c6e' AS x":     "select _latin1'\\\\n' as `x`",
-		"SELECT 'a\\\\b' AS x":            "select 'a\\\\b' as `x`",
-		"SELECT 'it''s' AS x":             "select 'it\\'s' as `x`",
-		"SELECT 1 AS x":                   "select 1 as `x`",
-		"SELECT 1.5 AS x":                 "select 1.5 as `x`",
-	}
-	for _, sql := range slices.Sorted(maps.Keys(cases)) {
-		want := cases[sql]
-		t.Run(sql, func(t *testing.T) {
-			_, first, second := roundTrip(t, c, sql)
-			if first != want {
-				t.Errorf("DeparseQuery(%q) = %q, want %q", sql, first, want)
-			}
-			if again := DeparseQuery(second); again != first {
-				t.Errorf("deparsed %q, which reads back as %q", first, again)
+	for _, tc := range []struct {
+		sql, value, introducer string
+		isString               bool
+	}{
+		{"SELECT '001'", "001", "", true},
+		{"SELECT '1.5'", "1.5", "", true},
+		{"SELECT 'TRUE'", "TRUE", "", true},
+		{"SELECT _latin1'001'", "001", "_latin1", true},
+		{"SELECT _latin1 X'303031'", "001", "_latin1", true},
+		{"SELECT _latin1 b'00110001'", "1", "_latin1", true},
+		{"SELECT _latin1 X'5c'", `\`, "_latin1", true},
+		{"SELECT _latin1 X'5c6e'", `\n`, "_latin1", true},
+		{`SELECT 'a\\b'`, `a\b`, "", true},
+		{"SELECT 'it''s'", "it's", "", true},
+		{"SELECT 1", "1", "", false},
+		{"SELECT 1.5", "1.5", "", false},
+	} {
+		t.Run(tc.sql, func(t *testing.T) {
+			lit, ok := analyzeQuantified(t, c, tc.sql).TargetList[0].Expr.(*ConstExprQ)
+			if !ok || lit.Value != tc.value || lit.Introducer != tc.introducer || lit.IsString != tc.isString {
+				t.Errorf("literal = %#v, want value %q, introducer %q, string %v", lit, tc.value, tc.introducer, tc.isString)
 			}
 		})
 	}

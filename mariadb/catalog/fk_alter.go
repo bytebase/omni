@@ -93,7 +93,7 @@ func (c *Catalog) checkForeignKeyColumnChanges(tbl *Table, oldDB *Database, oldN
 			if now == nil {
 				return &Error{Code: 1829, SQLState: "HY000", Message: fmt.Sprintf(
 					"Cannot drop column '%s': needed in a foreign key constraint '%s/%s' of table %s.%s",
-					old.Name, ref.child.Database.Name, ref.con.Name, backtickIDQ(ref.child.Database.Name), backtickIDQ(ref.child.Name))}
+					old.Name, ref.child.Database.Name, ref.con.Name, quoteIdent(ref.child.Database.Name), quoteIdent(ref.child.Name))}
 			}
 			if now != old && columnTypeChanged(tbl, old, now) {
 				return &Error{Code: 1833, SQLState: "HY000", Message: fmt.Sprintf(

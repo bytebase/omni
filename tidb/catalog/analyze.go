@@ -1127,10 +1127,7 @@ func (c *Catalog) analyzeTableSourceWithCTEs(stmt *nodes.SelectStmt, parentScope
 // `VALUES ROW(1), ROW(2)`, and the same for `SELECT 1 AS column_0 UNION ALL
 // SELECT 2`. Every row's expressions are real target entries of their own arm,
 // so a row that names a table (`VALUES ROW(1), ROW((SELECT a FROM t))`) keeps
-// that dependency, and the IR deparses back to a query of the same
-// cardinality. Analyzing only the first row dropped the rest; folding them
-// into the first as junk entries kept the dependency but still deparsed to one
-// row.
+// that dependency.
 //
 // TiDB cannot run a VALUES query at all (error 1051, Unknown table ”), so the
 // names are MySQL's, whose VALUES statement TiDB's grammar implements.

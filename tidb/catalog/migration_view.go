@@ -67,7 +67,7 @@ func createViewSQL(v *View, replace bool) string {
 		definer = "`root`@`%`"
 	}
 	text := strings.Replace(showCreateView(v), " DEFINER="+formatDefiner(definer), "", 1)
-	text = strings.Replace(text, " VIEW "+backtickIDQ(v.Name)+" (", " VIEW "+qualifiedIdent(v.Database, v.Name)+" (", 1)
+	text = strings.Replace(text, " VIEW "+quoteIdent(v.Name)+" (", " VIEW "+qualifiedIdent(v.Database, v.Name)+" (", 1)
 	if replace {
 		text = "CREATE OR REPLACE " + strings.TrimPrefix(text, "CREATE ")
 	}

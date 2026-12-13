@@ -161,7 +161,7 @@ func TestDiffComment(t *testing.T) {
 			},
 		},
 		{
-			name: "comment on function",
+			name:    "comment on function",
 			fromSQL: `CREATE FUNCTION add1(a int) RETURNS int LANGUAGE sql AS 'SELECT a + 1';`,
 			toSQL: `CREATE FUNCTION add1(a int) RETURNS int LANGUAGE sql AS 'SELECT a + 1';
 				COMMENT ON FUNCTION add1(int) IS 'adds one';`,
@@ -248,7 +248,7 @@ func TestDiffComment(t *testing.T) {
 			},
 		},
 		{
-			name: "comment on constraint",
+			name:    "comment on constraint",
 			fromSQL: `CREATE TABLE t1 (id int CONSTRAINT t1_pk PRIMARY KEY);`,
 			toSQL: `CREATE TABLE t1 (id int CONSTRAINT t1_pk PRIMARY KEY);
 				COMMENT ON CONSTRAINT t1_pk ON t1 IS 'primary key';`,

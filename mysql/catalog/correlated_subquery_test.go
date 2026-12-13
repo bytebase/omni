@@ -1,22 +1,14 @@
 package catalog
 
 import (
-	"database/sql"
 	"fmt"
 	"strings"
 	"testing"
-
-	"github.com/bytebase/omni/mysql/internal/testcontainer"
 )
 
-// correlatedDDL and correlatedRows are the database every correlated-subquery
-// test reads. Department 3 has no employee and employee 4 has no department, so
-// EXISTS, IN, ANY and ALL each answer differently from row to row.
+// correlatedDDL is the database every correlated-subquery test reads.
 const correlatedDDL = `CREATE TABLE employees (id INT PRIMARY KEY, name VARCHAR(100), salary DECIMAL(10,2), department_id INT);
 CREATE TABLE departments (id INT PRIMARY KEY, name VARCHAR(100))`
-
-const correlatedRows = `INSERT INTO departments VALUES (1, 'eng'), (2, 'ops'), (3, 'empty');
-INSERT INTO employees VALUES (1, 'ann', 100, 1), (2, 'bob', 200, 1), (3, 'cy', 150, 2), (4, 'eng', 50, NULL)`
 
 // correlatedCatalog returns a catalog holding correlatedDDL's tables in db.
 func correlatedCatalog(t *testing.T, db string) *Catalog {
@@ -35,155 +27,130 @@ func correlatedCatalog(t *testing.T, db string) *Catalog {
 }
 
 // correlatedCases are subqueries that read a column of an enclosing query, with
-// the text DeparseQuery writes for them. A column LevelsUp queries out is
-// written with the alias of the query it belongs to, not resolved against the
-// subquery's own tables.
+// the columns each reads, as columnRefs lists them.
 var correlatedCases = []struct {
-	name, sql, want string
+	name, sql, refs string
 }{
 	{
 		"in",
 		"SELECT e.id, e.salary IN (SELECT d.id FROM departments d WHERE d.id = e.department_id) AS x FROM employees e",
-		"select `e`.`id`, `e`.`salary` in (select `d`.`id` from `corr`.`departments` as `d` where (`d`.`id` = `e`.`department_id`)) as `x` from `corr`.`employees` as `e`",
+		"e.id e.salary d.id d.id e.department_id",
 	},
 	{
 		"exists",
 		"SELECT e.id FROM employees e WHERE EXISTS (SELECT 1 FROM departments d WHERE d.id = e.department_id)",
-		"select `e`.`id` from `corr`.`employees` as `e` where exists (select 1 as `1` from `corr`.`departments` as `d` where (`d`.`id` = `e`.`department_id`))",
+		"e.id d.id e.department_id",
 	},
 	{
 		"scalar",
 		"SELECT e.id, (SELECT d.name FROM departments d WHERE d.id = e.department_id) AS dept FROM employees e",
-		"select `e`.`id`, (select `d`.`name` from `corr`.`departments` as `d` where (`d`.`id` = `e`.`department_id`)) as `dept` from `corr`.`employees` as `e`",
+		"e.id d.name d.id e.department_id",
 	},
 	{
 		"any",
 		"SELECT e.id FROM employees e WHERE e.salary > ANY (SELECT o.salary FROM employees o WHERE o.department_id = e.department_id)",
-		"select `e`.`id` from `corr`.`employees` as `e` where (`e`.`salary` > any (select `o`.`salary` from `corr`.`employees` as `o` where (`o`.`department_id` = `e`.`department_id`)))",
+		"e.id e.salary o.salary o.department_id e.department_id",
 	},
 	{
 		"all",
 		"SELECT e.id FROM employees e WHERE e.salary >= ALL (SELECT o.salary FROM employees o WHERE o.department_id = e.department_id)",
-		"select `e`.`id` from `corr`.`employees` as `e` where (`e`.`salary` >= all (select `o`.`salary` from `corr`.`employees` as `o` where (`o`.`department_id` = `e`.`department_id`)))",
+		"e.id e.salary o.salary o.department_id e.department_id",
 	},
 	{
 		// The innermost subquery reads both enclosing queries: d one level
 		// out and e two.
 		"two levels",
 		"SELECT e.id FROM employees e WHERE EXISTS (SELECT 1 FROM departments d WHERE d.id = e.department_id AND EXISTS (SELECT 1 FROM employees o WHERE o.department_id = d.id AND o.salary > e.salary))",
-		"select `e`.`id` from `corr`.`employees` as `e` where exists (select 1 as `1` from `corr`.`departments` as `d` where ((`d`.`id` = `e`.`department_id`) and exists (select 1 as `1` from `corr`.`employees` as `o` where ((`o`.`department_id` = `d`.`id`) and (`o`.`salary` > `e`.`salary`)))))",
+		"e.id d.id e.department_id o.department_id d.id o.salary e.salary",
 	},
 	{
 		// An outer column as the subquery's select item keeps its own name,
 		// so it needs no alias.
 		"outer column as select item",
 		"SELECT (SELECT e.name FROM departments d WHERE d.id = e.department_id) AS n FROM employees e",
-		"select (select `e`.`name` from `corr`.`departments` as `d` where (`d`.`id` = `e`.`department_id`)) as `n` from `corr`.`employees` as `e`",
+		"e.name d.id e.department_id",
 	},
 	{
 		// The arms of a set operation see what the set operation sees.
 		"set operation arm",
 		"SELECT e.id FROM employees e WHERE e.department_id IN (SELECT d.id FROM departments d WHERE d.name = e.name UNION ALL SELECT o.department_id FROM employees o WHERE o.id = e.id)",
-		"select `e`.`id` from `corr`.`employees` as `e` where `e`.`department_id` in (select `d`.`id` from `corr`.`departments` as `d` where (`d`.`name` = `e`.`name`) union all select `o`.`department_id` from `corr`.`employees` as `o` where (`o`.`id` = `e`.`id`))",
+		"e.id e.department_id d.id d.name e.name o.department_id o.id e.id",
 	},
 	{
 		"cte in subquery",
 		"SELECT e.id FROM employees e WHERE EXISTS (WITH c AS (SELECT d.id FROM departments d) SELECT 1 FROM c WHERE c.id = e.department_id)",
-		"select `e`.`id` from `corr`.`employees` as `e` where exists (with `c`(`id`) as (select `d`.`id` from `corr`.`departments` as `d`) select 1 as `1` from `c` where (`c`.`id` = `e`.`department_id`))",
+		"e.id d.id c.id e.department_id",
 	},
 	{
 		// A CTE body sees what the query holding its WITH clause sees.
 		"cte body reads outer query",
 		"SELECT e.id FROM employees e WHERE EXISTS (WITH c AS (SELECT d.id FROM departments d WHERE d.id = e.department_id) SELECT 1 FROM c)",
-		"select `e`.`id` from `corr`.`employees` as `e` where exists (with `c`(`id`) as (select `d`.`id` from `corr`.`departments` as `d` where (`d`.`id` = `e`.`department_id`)) select 1 as `1` from `c`)",
+		"e.id d.id d.id e.department_id",
 	},
 	{
 		// A LATERAL derived table sees the query whose FROM holds it.
 		"lateral",
 		"SELECT e.id, l.n FROM employees e, LATERAL (SELECT d.name AS n FROM departments d WHERE d.id = e.department_id) AS l",
-		"select `e`.`id`, `l`.`n` from `corr`.`employees` as `e`, lateral (select `d`.`name` as `n` from `corr`.`departments` as `d` where (`d`.`id` = `e`.`department_id`)) as `l`",
+		"e.id l.n d.name d.id e.department_id",
 	},
 }
 
-// TestDeparseCorrelatedSubquery checks DeparseQuery resolves a column of an
-// enclosing query against that query, and that the text it writes analyzes to
-// a query it writes the same way again.
-func TestDeparseCorrelatedSubquery(t *testing.T) {
+// columnRefs lists the columns q and its subqueries read, WITH and FROM first,
+// each as relation.column resolved LevelsUp queries out from where it is read.
+// outer is the queries around q, nearest first.
+func columnRefs(t *testing.T, q *Query, outer []*Query) []string {
+	t.Helper()
+	if q.SetOp != SetOpNone {
+		return append(columnRefs(t, q.LArg, outer), columnRefs(t, q.RArg, outer)...)
+	}
+	scopes := append([]*Query{q}, outer...)
+	var refs []string
+	var expr func(e AnalyzedExpr)
+	expr = func(e AnalyzedExpr) {
+		switch e := e.(type) {
+		case nil, *ConstExprQ:
+		case *VarExprQ:
+			rte := scopes[e.LevelsUp].RangeTable[e.RangeIdx]
+			refs = append(refs, rte.ERef+"."+rte.ColNames[e.AttNum-1])
+		case *OpExprQ:
+			expr(e.Left)
+			expr(e.Right)
+		case *BoolExprQ:
+			for _, arg := range e.Args {
+				expr(arg)
+			}
+		case *SubLinkExprQ:
+			expr(e.TestExpr)
+			refs = append(refs, columnRefs(t, e.Subquery, scopes)...)
+		default:
+			t.Fatalf("columnRefs does not read %T", e)
+		}
+	}
+	// A CTE body sees only what the query around q does.
+	for _, cte := range q.CTEList {
+		refs = append(refs, columnRefs(t, cte.Query, outer)...)
+	}
+	for _, te := range q.TargetList {
+		expr(te.Expr)
+	}
+	for _, rte := range q.RangeTable {
+		if rte.Kind == RTESubquery && rte.Lateral {
+			refs = append(refs, columnRefs(t, rte.Subquery, scopes)...)
+		}
+	}
+	expr(q.JoinTree.Quals)
+	return refs
+}
+
+// TestCorrelatedSubqueryResolution checks a column of an enclosing query
+// resolves against that query, not against the subquery's own tables.
+func TestCorrelatedSubqueryResolution(t *testing.T) {
 	c := correlatedCatalog(t, "corr")
 	for _, tc := range correlatedCases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := DeparseQuery(analyzeQuantified(t, c, tc.sql))
-			if got != tc.want {
-				t.Errorf("DeparseQuery:\n got: %s\nwant: %s", got, tc.want)
-			}
-			if again := DeparseQuery(analyzeQuantified(t, c, got)); again != got {
-				t.Errorf("deparse is not stable:\n first: %s\nsecond: %s", got, again)
+			if got := strings.Join(columnRefs(t, analyzeQuantified(t, c, tc.sql), nil), " "); got != tc.refs {
+				t.Errorf("columns read:\n got: %s\nwant: %s", got, tc.refs)
 			}
 		})
 	}
-
-	t.Run("view", func(t *testing.T) {
-		vc := correlatedCatalog(t, "corr")
-		results, err := vc.Exec("CREATE VIEW v AS SELECT e.id FROM employees e WHERE EXISTS (SELECT 1 FROM departments d WHERE d.id = e.department_id)", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, r := range results {
-			if r.Error != nil {
-				t.Fatal(r.Error)
-			}
-		}
-		v := vc.GetDatabase("corr").Views["v"]
-		if v == nil || v.AnalyzedQuery == nil {
-			t.Fatalf("view v has no analyzed query: %#v", v)
-		}
-		if got, want := DeparseQuery(v.AnalyzedQuery), "where (`d`.`id` = `e`.`department_id`)"; !strings.Contains(got, want) {
-			t.Errorf("DeparseQuery = %s, want it to hold %s", got, want)
-		}
-	})
-}
-
-// checkCorrelatedOracle runs each correlated case and its DeparseQuery text on
-// db, which holds correlatedDDL's tables and correlatedRows, and requires the
-// same rows. c holds the same tables.
-func checkCorrelatedOracle(t *testing.T, db *sql.DB, c *Catalog) {
-	t.Helper()
-	for _, cc := range correlatedCases {
-		t.Run(cc.name, func(t *testing.T) {
-			query := cc.sql + " ORDER BY 1"
-			deparsed := DeparseQuery(analyzeQuantified(t, c, query))
-			want, err := queryRowsText(db, query)
-			if err != nil {
-				t.Fatalf("original query failed: %v", err)
-			}
-			if want == "" {
-				t.Fatalf("original query returned no rows, so it tells nothing apart")
-			}
-			got, err := queryRowsText(db, deparsed)
-			if err != nil {
-				t.Fatalf("deparsed: %s\nfailed: %v", deparsed, err)
-			}
-			if got != want {
-				t.Errorf("deparsed: %s\noriginal rows: %s\ndeparsed rows: %s", deparsed, want, got)
-			}
-		})
-	}
-}
-
-// execCorrelatedRows creates correlatedDDL's tables on db and fills them.
-func execCorrelatedRows(t *testing.T, db *sql.DB) {
-	t.Helper()
-	for _, stmt := range strings.Split(correlatedDDL+";\n"+correlatedRows, ";\n") {
-		if _, err := db.Exec(stmt); err != nil {
-			t.Fatalf("%s: %v", stmt, err)
-		}
-	}
-}
-
-// TestDeparseCorrelatedSubqueryMySQL runs each correlated case and its
-// DeparseQuery text on MySQL 8.0 and requires the same rows.
-func TestDeparseCorrelatedSubqueryMySQL(t *testing.T) {
-	db := testcontainer.OpenDatabase(t, "mysql_catalog_correlated")
-	execCorrelatedRows(t, db)
-	checkCorrelatedOracle(t, db, correlatedCatalog(t, testcontainer.DatabaseName("mysql_catalog_correlated")))
 }

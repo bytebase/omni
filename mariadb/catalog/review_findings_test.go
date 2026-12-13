@@ -452,7 +452,7 @@ func TestReview_TriggerDDLEchoesItsStatement(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			runOnBoth(t, mc, c, tc.ddl+";")
-			want := oracleColumn(t, mc, "SHOW CREATE TRIGGER "+backtickIDQ(tc.name), 2)
+			want := oracleColumn(t, mc, "SHOW CREATE TRIGGER "+quoteIdent(tc.name), 2)
 			if got := c.ShowCreateTrigger("testdb", tc.name); got != want {
 				t.Errorf("trigger DDL mismatch\n  oracle: %q\n  omni:   %q", want, got)
 			}

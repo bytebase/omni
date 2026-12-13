@@ -267,9 +267,9 @@ func TestDiffIndex(t *testing.T) {
 			},
 		},
 		{
-			name: "PK/UNIQUE backing index skipped",
+			name:    "PK/UNIQUE backing index skipped",
 			fromSQL: `CREATE TABLE t1 (id int PRIMARY KEY);`,
-			toSQL: `CREATE TABLE t1 (id int PRIMARY KEY); CREATE INDEX idx_extra ON t1 (id);`,
+			toSQL:   `CREATE TABLE t1 (id int PRIMARY KEY); CREATE INDEX idx_extra ON t1 (id);`,
 			check: func(t *testing.T, d *SchemaDiff) {
 				if len(d.Relations) != 1 {
 					t.Fatalf("expected 1 relation diff, got %d", len(d.Relations))

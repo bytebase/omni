@@ -23,31 +23,29 @@ func chainSQL(n int, first, sep, term string) string {
 	return b.String()
 }
 
-// TestLongChainViewsStayLinear creates views over long chains and deparses
-// their analyzed queries against a deadline. Both deparsers built each level
-// of a chain as a string of their own, copying the text below it once per
-// level: CREATE VIEW over 1 + 1 + ... took a second at 10,000 terms and 24
-// seconds at 100,000, and DeparseQuery grew the same way.
+// TestLongChainViewsStayLinear creates views over long chains against a
+// deadline. The deparser built each level of a chain as a string of its own,
+// copying the text below it once per level: CREATE VIEW over 1 + 1 + ... took a
+// second at 10,000 terms and 24 seconds at 100,000.
 func TestLongChainViewsStayLinear(t *testing.T) {
 	const n = 50000
 	for _, tc := range []struct {
-		name, sql, defMarker, queryMarker string
+		name, sql, marker string
 	}{
-		{"sum", "SELECT " + chainSQL(n, "1", " + ", "1"), " + 1", " + 1"},
-		{"UNION ALL", chainSQL(n, "SELECT a FROM t", " UNION ALL ", "SELECT a FROM t"), " union all ", " union all "},
-		{"AND", "SELECT a FROM t WHERE " + chainSQL(n, "a = 1", " AND ", "a = 1"), " and ", " and "},
-		{"OR", "SELECT a FROM t WHERE " + chainSQL(n, "a = 1", " OR ", "a = 1"), " or ", " or "},
+		{"sum", "SELECT " + chainSQL(n, "1", " + ", "1"), " + 1"},
+		{"UNION ALL", chainSQL(n, "SELECT a FROM t", " UNION ALL ", "SELECT a FROM t"), " union all "},
+		{"AND", "SELECT a FROM t WHERE " + chainSQL(n, "a = 1", " AND ", "a = 1"), " and "},
+		{"OR", "SELECT a FROM t WHERE " + chainSQL(n, "a = 1", " OR ", "a = 1"), " or "},
 	} {
 		c := New()
 		if _, err := c.Exec("CREATE DATABASE db; USE db; CREATE TABLE t (a INT)", nil); err != nil {
 			t.Fatal(err)
 		}
 		var (
-			view     *View
-			deparsed string
-			err      error
+			view *View
+			err  error
 		)
-		cputime.Within(t, 10*time.Second, fmt.Sprintf("%s: CREATE VIEW and DeparseQuery over a %d-term chain", tc.name, n), func() {
+		cputime.Within(t, 10*time.Second, fmt.Sprintf("%s: CREATE VIEW over a %d-term chain", tc.name, n), func() {
 			var results []ExecResult
 			results, err = c.Exec("CREATE VIEW v AS "+tc.sql, nil)
 			if err == nil && len(results) == 1 {
@@ -56,21 +54,16 @@ func TestLongChainViewsStayLinear(t *testing.T) {
 			if err != nil {
 				return
 			}
-			v := c.GetDatabase("db").Views["v"]
-			if v.AnalyzedQuery == nil {
+			view = c.GetDatabase("db").Views["v"]
+			if view.AnalyzedQuery == nil {
 				err = fmt.Errorf("view has no analyzed query")
-				return
 			}
-			view, deparsed = v, DeparseQuery(v.AnalyzedQuery)
 		})
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		if got := strings.Count(view.Definition, tc.defMarker); got != n-1 {
-			t.Errorf("%s: view definition holds %q %d times, want %d", tc.name, tc.defMarker, got, n-1)
-		}
-		if got := strings.Count(deparsed, tc.queryMarker); got != n-1 {
-			t.Errorf("%s: DeparseQuery holds %q %d times, want %d", tc.name, tc.queryMarker, got, n-1)
+		if got := strings.Count(view.Definition, tc.marker); got != n-1 {
+			t.Errorf("%s: view definition holds %q %d times, want %d", tc.name, tc.marker, got, n-1)
 		}
 	}
 }
@@ -223,7 +216,7 @@ func TestShowCreateTableStaysLinear(t *testing.T) {
 					Type:      ConCheck,
 					Table:     tbl,
 					Column:    col.Name,
-					CheckExpr: backtickIDQ(col.Name) + " > 0",
+					CheckExpr: quoteIdent(col.Name) + " > 0",
 				})
 			}
 		}

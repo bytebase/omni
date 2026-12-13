@@ -131,12 +131,12 @@ func errTruncateReferenced(child *Table, con *Constraint, dbName, table string) 
 	quote := func(names []string) string {
 		out := make([]string, len(names))
 		for i, n := range names {
-			out[i] = backtickIDQ(n)
+			out[i] = quoteIdent(n)
 		}
 		return strings.Join(out, ",")
 	}
 	return &Error{Code: 1701, SQLState: "42000", Message: fmt.Sprintf(
 		"Cannot truncate a table referenced in a foreign key constraint (%s.%s, CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s.%s (%s))",
-		backtickIDQ(child.Database.Name), backtickIDQ(child.Name), backtickIDQ(con.Name), quote(con.Columns),
-		backtickIDQ(dbName), backtickIDQ(table), quote(con.RefColumns))}
+		quoteIdent(child.Database.Name), quoteIdent(child.Name), quoteIdent(con.Name), quote(con.Columns),
+		quoteIdent(dbName), quoteIdent(table), quote(con.RefColumns))}
 }

@@ -661,12 +661,12 @@ func showCreateView(v *View) string {
 	}
 	fmt.Fprintf(&b, " SQL SECURITY %s", strings.ToUpper(sqlSecurity))
 
-	b.WriteString(" VIEW " + backtickIDQ(v.Name) + " (")
+	b.WriteString(" VIEW " + quoteIdent(v.Name) + " (")
 	for i, c := range v.Columns {
 		if i > 0 {
 			b.WriteString(", ")
 		}
-		b.WriteString(backtickIDQ(c))
+		b.WriteString(quoteIdent(c))
 	}
 	b.WriteString(") AS ")
 	b.WriteString(v.Definition)

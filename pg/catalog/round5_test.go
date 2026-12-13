@@ -210,10 +210,10 @@ func TestEnumAddValueBeforeNonexistent(t *testing.T) {
 		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
 	})
 	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
-		Typname:         &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
-		Newval:          "blue",
-		NewvalNeighbor:  "yellow",
-		NewvalIsAfter:   false,
+		Typname:        &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Newval:         "blue",
+		NewvalNeighbor: "yellow",
+		NewvalIsAfter:  false,
 	})
 	assertErrorCode(t, err, CodeInvalidParameterValue)
 }
@@ -225,10 +225,10 @@ func TestEnumAddValueAfterNonexistent(t *testing.T) {
 		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
 	})
 	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
-		Typname:         &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
-		Newval:          "blue",
-		NewvalNeighbor:  "yellow",
-		NewvalIsAfter:   true,
+		Typname:        &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Newval:         "blue",
+		NewvalNeighbor: "yellow",
+		NewvalIsAfter:  true,
 	})
 	assertErrorCode(t, err, CodeInvalidParameterValue)
 }
@@ -240,10 +240,10 @@ func TestEnumAddValueBeforeExistingOK(t *testing.T) {
 		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
 	})
 	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
-		Typname:         &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
-		Newval:          "blue",
-		NewvalNeighbor:  "green",
-		NewvalIsAfter:   false,
+		Typname:        &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Newval:         "blue",
+		NewvalNeighbor: "green",
+		NewvalIsAfter:  false,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -257,10 +257,10 @@ func TestEnumAddValueAfterExistingOK(t *testing.T) {
 		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
 	})
 	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
-		Typname:         &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
-		Newval:          "blue",
-		NewvalNeighbor:  "red",
-		NewvalIsAfter:   true,
+		Typname:        &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Newval:         "blue",
+		NewvalNeighbor: "red",
+		NewvalIsAfter:  true,
 	})
 	if err != nil {
 		t.Fatal(err)
