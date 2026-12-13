@@ -88,13 +88,20 @@ func (tp joinType) natural() bool {
 	return tp == naturalInnerJoin || tp == naturalLeftOuterJoin || tp == naturalRightOuterJoin
 }
 
+// merges reports whether the join is a NATURAL or USING join, which lists the
+// columns it joins on once.
+func (tp joinType) merges(using []string) bool {
+	return tp.natural() || len(using) > 0
+}
+
 // joinTableSources returns the columns a join exposes, in the order MySQL
 // returns them. A column merged by USING or NATURAL is COALESCE(left, right),
 // and in matched rows both sides hold its value, so it carries both sides'
 // sources. Merged columns come first, in the order of the join's first table
 // (the right one for RIGHT JOIN), then that table's other columns, then the
-// other table's.
-func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource {
+// other table's. A join with ON keeps the written order, except that a RIGHT
+// JOIN inside a NATURAL or USING join (inMerge) lists its right table first.
+func joinTableSources(l, r tableSource, tp joinType, using []string, inMerge bool) tableSource {
 	switch tp {
 	case join, innerJoin, crossJoin, straightJoin, leftOuterJoin, rightOuterJoin,
 		naturalInnerJoin, naturalLeftOuterJoin, naturalRightOuterJoin:
@@ -102,11 +109,12 @@ func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource
 		return nil
 	}
 	first, second := l.columns(), r.columns()
-	if len(using) == 0 && !tp.natural() {
-		return &fromTable{Columns: slices.Concat(first, second)}
-	}
-	if tp == rightOuterJoin || tp == naturalRightOuterJoin {
+	merges := tp.merges(using)
+	if (merges || inMerge) && (tp == rightOuterJoin || tp == naturalRightOuterJoin) {
 		first, second = second, first
+	}
+	if !merges {
+		return &fromTable{Columns: slices.Concat(first, second)}
 	}
 	joined := make(map[string]bool)
 	for _, name := range joinedColumnNames(l, r, tp, using) {
@@ -871,7 +879,7 @@ func cloneQuerySpanResults(results []analysis.QuerySpanResult) []analysis.QueryS
 func (q *querySpanExtractor) extractTableSources(tableExprs []ast.TableExpr) ([]tableSource, error) {
 	var result []tableSource
 	for _, tableExpr := range tableExprs {
-		tableSource, err := q.extractTableSource(tableExpr)
+		tableSource, err := q.extractTableSource(tableExpr, false)
 		if err != nil {
 			return nil, err
 		}
@@ -884,7 +892,10 @@ func (q *querySpanExtractor) extractTableSources(tableExprs []ast.TableExpr) ([]
 	return result, nil
 }
 
-func (q *querySpanExtractor) extractTableSource(tableExpr ast.TableExpr) (tableSource, error) {
+// extractTableSource resolves one FROM item. inMerge is set anywhere inside an
+// input of a NATURAL or USING join, where joinTableSources orders a RIGHT JOIN
+// differently; a derived table's own FROM clause starts over.
+func (q *querySpanExtractor) extractTableSource(tableExpr ast.TableExpr, inMerge bool) (tableSource, error) {
 	switch t := tableExpr.(type) {
 	case nil:
 		return nil, nil
@@ -907,7 +918,7 @@ func (q *querySpanExtractor) extractTableSource(tableExpr ast.TableExpr) (tableS
 	case *ast.SubqueryExpr:
 		return q.extractSubquery(t)
 	case *ast.JoinClause:
-		return q.extractJoin(t)
+		return q.extractJoin(t, inMerge)
 	case *ast.JsonTableExpr:
 		return q.extractJSONTable(t)
 	default:
@@ -955,18 +966,24 @@ func flattenJSONTableColumns(columns []*ast.JsonTableColumn) []*ast.JsonTableCol
 	return result
 }
 
-func (q *querySpanExtractor) extractJoin(join *ast.JoinClause) (tableSource, error) {
+func (q *querySpanExtractor) extractJoin(join *ast.JoinClause, inMerge bool) (tableSource, error) {
 	if join == nil {
 		return nil, nil
 	}
-	left, err := q.extractTableSource(join.Left)
+	var using []string
+	if condition, ok := join.Condition.(*ast.UsingCondition); ok && condition != nil {
+		using = condition.Columns
+	}
+	tp := toJoinType(join.Type)
+	inputsInMerge := inMerge || tp.merges(using)
+	left, err := q.extractTableSource(join.Left, inputsInMerge)
 	if err != nil {
 		return nil, err
 	}
 	if left != nil {
 		q.tableSourceFrom = append(q.tableSourceFrom, left)
 	}
-	right, err := q.extractTableSource(join.Right)
+	right, err := q.extractTableSource(join.Right, inputsInMerge)
 	if err != nil {
 		return nil, err
 	}
@@ -974,19 +991,9 @@ func (q *querySpanExtractor) extractJoin(join *ast.JoinClause) (tableSource, err
 		q.tableSourceFrom = append(q.tableSourceFrom, right)
 	}
 
-	var using []string
-	switch condition := join.Condition.(type) {
-	case *ast.OnCondition:
-		if condition != nil {
-			q.collectConditionColumns(condition.Expr)
-		}
-	case *ast.UsingCondition:
-		if condition != nil {
-			using = condition.Columns
-		}
-	default:
+	if condition, ok := join.Condition.(*ast.OnCondition); ok && condition != nil {
+		q.collectConditionColumns(condition.Expr)
 	}
-	tp := toJoinType(join.Type)
 	if left != nil && right != nil {
 		// USING and NATURAL compare the joined columns of both sides.
 		for _, name := range joinedColumnNames(left, right, tp, using) {
@@ -994,7 +1001,7 @@ func (q *querySpanExtractor) extractJoin(join *ast.JoinClause) (tableSource, err
 			q.recordJoinedColumn(right, name)
 		}
 	}
-	return joinTableSources(left, right, tp, using), nil
+	return joinTableSources(left, right, tp, using, inMerge), nil
 }
 
 func toJoinType(joinType ast.JoinType) joinType {

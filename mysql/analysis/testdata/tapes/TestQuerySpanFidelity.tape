@@ -795,3 +795,63 @@
 | SELECT * FROM named
 < raw
 | {"columns":[{"name":"a","schema":"inv","table":"named","orgTable":"named","orgName":"a"},{"name":"b","schema":"inv","table":"named","orgTable":"named","orgName":"b"}],"resolved":"/* select#1 */ select `inv`.`i1`.`a` AS `a`,`inv`.`i1`.`b` AS `b` from `inv`.`i1`","tables":["inv.i1"],"readsView":true}
+> raw
+| span inv
+| SELECT * FROM i4 JOIN (i7 RIGHT JOIN i5 ON 1 = 1) USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"}],"resolved":"/* select#1 */ select `inv`.`i4`.`k` AS `k`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e`,`inv`.`i5`.`b` AS `b`,`inv`.`i7`.`h` AS `h` from `inv`.`i4` join `inv`.`i5` left join `inv`.`i7` on(true) where (`inv`.`i5`.`k` = `inv`.`i4`.`k`)","tables":["inv.i4","inv.i5","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM (i7 RIGHT JOIN i5 ON 1 = 1) JOIN i4 USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i5","orgTable":"i5","orgName":"k"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"}],"resolved":"/* select#1 */ select `inv`.`i5`.`k` AS `k`,`inv`.`i5`.`b` AS `b`,`inv`.`i7`.`h` AS `h`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e` from `inv`.`i5` left join `inv`.`i7` on(true) join `inv`.`i4` where (`inv`.`i4`.`k` = `inv`.`i5`.`k`)","tables":["inv.i4","inv.i5","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM i4 NATURAL JOIN (i7 RIGHT JOIN i5 ON 1 = 1)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"}],"resolved":"/* select#1 */ select `inv`.`i4`.`k` AS `k`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e`,`inv`.`i5`.`b` AS `b`,`inv`.`i7`.`h` AS `h` from `inv`.`i4` join `inv`.`i5` left join `inv`.`i7` on(true) where (`inv`.`i5`.`k` = `inv`.`i4`.`k`)","tables":["inv.i4","inv.i5","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM i4 NATURAL RIGHT JOIN (i7 RIGHT JOIN i5 ON 1 = 1)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i5","orgTable":"i5","orgName":"k"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"}],"resolved":"/* select#1 */ select `inv`.`i5`.`k` AS `k`,`inv`.`i5`.`b` AS `b`,`inv`.`i7`.`h` AS `h`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e` from `inv`.`i5` left join `inv`.`i7` on(true) left join `inv`.`i4` on((`inv`.`i4`.`k` = `inv`.`i5`.`k`)) where true","tables":["inv.i4","inv.i5","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM i4 LEFT JOIN (i7 LEFT JOIN i5 ON 1 = 1) USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"}],"resolved":"/* select#1 */ select `inv`.`i4`.`k` AS `k`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e`,`inv`.`i7`.`h` AS `h`,`inv`.`i5`.`b` AS `b` from `inv`.`i4` left join (`inv`.`i7` join `inv`.`i5`) on(((`inv`.`i5`.`k` = `inv`.`i4`.`k`))) where true","tables":["inv.i4","inv.i5","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM i4 JOIN ((i7 RIGHT JOIN i5 ON 1 = 1) JOIN i6 ON 1 = 1) USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"},{"name":"a","schema":"inv","table":"i6","orgTable":"i6","orgName":"a"},{"name":"g","schema":"inv","table":"i6","orgTable":"i6","orgName":"g"}],"resolved":"/* select#1 */ select `inv`.`i4`.`k` AS `k`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e`,`inv`.`i5`.`b` AS `b`,`inv`.`i7`.`h` AS `h`,`inv`.`i6`.`a` AS `a`,`inv`.`i6`.`g` AS `g` from `inv`.`i4` join `inv`.`i5` left join `inv`.`i7` on(true) join `inv`.`i6` where (`inv`.`i5`.`k` = `inv`.`i4`.`k`)","tables":["inv.i4","inv.i5","inv.i6","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM i4 JOIN (i6 RIGHT JOIN (i7 RIGHT JOIN i5 ON 1 = 1) ON 1 = 1) USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"},{"name":"a","schema":"inv","table":"i6","orgTable":"i6","orgName":"a"},{"name":"g","schema":"inv","table":"i6","orgTable":"i6","orgName":"g"}],"resolved":"/* select#1 */ select `inv`.`i4`.`k` AS `k`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e`,`inv`.`i5`.`b` AS `b`,`inv`.`i7`.`h` AS `h`,`inv`.`i6`.`a` AS `a`,`inv`.`i6`.`g` AS `g` from `inv`.`i4` join `inv`.`i5` left join `inv`.`i7` on(true) left join `inv`.`i6` on(true) where (`inv`.`i5`.`k` = `inv`.`i4`.`k`)","tables":["inv.i4","inv.i5","inv.i6","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM i7 RIGHT JOIN (i4 JOIN i5 USING (k)) ON 1 = 1
+< raw
+| {"columns":[{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"},{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"}],"resolved":"/* select#1 */ select `inv`.`i7`.`h` AS `h`,`inv`.`i4`.`k` AS `k`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e`,`inv`.`i5`.`b` AS `b` from `inv`.`i4` join `inv`.`i5` left join `inv`.`i7` on(true) where (`inv`.`i5`.`k` = `inv`.`i4`.`k`)","tables":["inv.i4","inv.i5","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM (i7 RIGHT JOIN i5 ON 1 = 1) JOIN i6 ON 1 = 1
+< raw
+| {"columns":[{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"},{"name":"k","schema":"inv","table":"i5","orgTable":"i5","orgName":"k"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"},{"name":"a","schema":"inv","table":"i6","orgTable":"i6","orgName":"a"},{"name":"g","schema":"inv","table":"i6","orgTable":"i6","orgName":"g"}],"resolved":"/* select#1 */ select `inv`.`i7`.`h` AS `h`,`inv`.`i5`.`k` AS `k`,`inv`.`i5`.`b` AS `b`,`inv`.`i6`.`a` AS `a`,`inv`.`i6`.`g` AS `g` from `inv`.`i5` left join `inv`.`i7` on(true) join `inv`.`i6` where true","tables":["inv.i5","inv.i6","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM i4 JOIN (SELECT * FROM i7 RIGHT JOIN i5 ON 1 = 1) d USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"h","schema":"inv","table":"d","orgTable":"i7","orgName":"h"},{"name":"b","schema":"inv","table":"d","orgTable":"i5","orgName":"b"}],"resolved":"/* select#1 */ select `inv`.`i4`.`k` AS `k`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e`,`inv`.`i7`.`h` AS `h`,`inv`.`i5`.`b` AS `b` from `inv`.`i4` join `inv`.`i5` left join `inv`.`i7` on(true) where (`inv`.`i5`.`k` = `inv`.`i4`.`k`)","tables":["inv.i4","inv.i5","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM i4 JOIN i6 USING (a), i7 RIGHT JOIN i5 ON 1 = 1
+< raw
+| {"columns":[{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"g","schema":"inv","table":"i6","orgTable":"i6","orgName":"g"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"},{"name":"k","schema":"inv","table":"i5","orgTable":"i5","orgName":"k"},{"name":"b","schema":"inv","table":"i5","orgTable":"i5","orgName":"b"}],"resolved":"/* select#1 */ select `inv`.`i4`.`a` AS `a`,`inv`.`i4`.`k` AS `k`,`inv`.`i4`.`e` AS `e`,`inv`.`i6`.`g` AS `g`,`inv`.`i7`.`h` AS `h`,`inv`.`i5`.`k` AS `k`,`inv`.`i5`.`b` AS `b` from `inv`.`i4` join `inv`.`i6` join `inv`.`i5` left join `inv`.`i7` on(true) where (`inv`.`i6`.`a` = `inv`.`i4`.`a`)","tables":["inv.i4","inv.i5","inv.i6","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM i4 JOIN (i1 RIGHT JOIN i7 ON 1 = 1) USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"}],"resolved":"/* select#1 */ select `inv`.`i4`.`k` AS `k`,`inv`.`i4`.`a` AS `a`,`inv`.`i4`.`e` AS `e`,`inv`.`i7`.`h` AS `h`,`inv`.`i1`.`b` AS `b` from `inv`.`i4` join `inv`.`i7` join `inv`.`i1` where (`inv`.`i1`.`k` = `inv`.`i4`.`k`)","tables":["inv.i1","inv.i4","inv.i7"]}

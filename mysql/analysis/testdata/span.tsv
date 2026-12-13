@@ -447,3 +447,39 @@ inv.i1, inv.starred	inv.i1, ~	engine	invisible	inv	tables	SELECT * FROM starred
 a, b	a, b	engine	invisible	inv	results	SELECT * FROM named
 inv.i1.a | inv.i1.b	inv.i1.a | inv.i1.b	engine	invisible	inv	lineage	SELECT * FROM named
 inv.i1, inv.named	inv.i1, ~	engine	invisible	inv	tables	SELECT * FROM named
+k, a, e, b, h	k, a, e, b, h	engine	invisible	inv	results	SELECT * FROM i4 JOIN (i7 RIGHT JOIN i5 ON 1 = 1) USING (k)
+inv.i4.k inv.i5.k | inv.i4.a | inv.i4.e | inv.i5.b | inv.i7.h	inv.i4.k | inv.i4.a | inv.i4.e | inv.i5.b | inv.i7.h	engine	invisible	inv	lineage	SELECT * FROM i4 JOIN (i7 RIGHT JOIN i5 ON 1 = 1) USING (k)
+inv.i4, inv.i5, inv.i7	inv.i4, inv.i5, inv.i7	engine	invisible	inv	tables	SELECT * FROM i4 JOIN (i7 RIGHT JOIN i5 ON 1 = 1) USING (k)
+k, b, h, a, e	k, b, h, a, e	engine	invisible	inv	results	SELECT * FROM (i7 RIGHT JOIN i5 ON 1 = 1) JOIN i4 USING (k)
+inv.i4.k inv.i5.k | inv.i5.b | inv.i7.h | inv.i4.a | inv.i4.e	inv.i5.k | inv.i5.b | inv.i7.h | inv.i4.a | inv.i4.e	engine	invisible	inv	lineage	SELECT * FROM (i7 RIGHT JOIN i5 ON 1 = 1) JOIN i4 USING (k)
+inv.i4, inv.i5, inv.i7	inv.i4, inv.i5, inv.i7	engine	invisible	inv	tables	SELECT * FROM (i7 RIGHT JOIN i5 ON 1 = 1) JOIN i4 USING (k)
+k, a, e, b, h	k, a, e, b, h	engine	invisible	inv	results	SELECT * FROM i4 NATURAL JOIN (i7 RIGHT JOIN i5 ON 1 = 1)
+inv.i4.k inv.i5.k | inv.i4.a | inv.i4.e | inv.i5.b | inv.i7.h	inv.i4.k | inv.i4.a | inv.i4.e | inv.i5.b | inv.i7.h	engine	invisible	inv	lineage	SELECT * FROM i4 NATURAL JOIN (i7 RIGHT JOIN i5 ON 1 = 1)
+inv.i4, inv.i5, inv.i7	inv.i4, inv.i5, inv.i7	engine	invisible	inv	tables	SELECT * FROM i4 NATURAL JOIN (i7 RIGHT JOIN i5 ON 1 = 1)
+k, b, h, a, e	k, b, h, a, e	engine	invisible	inv	results	SELECT * FROM i4 NATURAL RIGHT JOIN (i7 RIGHT JOIN i5 ON 1 = 1)
+inv.i4.k inv.i5.k | inv.i5.b | inv.i7.h | inv.i4.a | inv.i4.e	inv.i5.k | inv.i5.b | inv.i7.h | inv.i4.a | inv.i4.e	engine	invisible	inv	lineage	SELECT * FROM i4 NATURAL RIGHT JOIN (i7 RIGHT JOIN i5 ON 1 = 1)
+inv.i4, inv.i5, inv.i7	inv.i4, inv.i5, inv.i7	engine	invisible	inv	tables	SELECT * FROM i4 NATURAL RIGHT JOIN (i7 RIGHT JOIN i5 ON 1 = 1)
+k, a, e, h, b	k, a, e, h, b	engine	invisible	inv	results	SELECT * FROM i4 LEFT JOIN (i7 LEFT JOIN i5 ON 1 = 1) USING (k)
+inv.i4.k inv.i5.k | inv.i4.a | inv.i4.e | inv.i7.h | inv.i5.b	inv.i4.k | inv.i4.a | inv.i4.e | inv.i7.h | inv.i5.b	engine	invisible	inv	lineage	SELECT * FROM i4 LEFT JOIN (i7 LEFT JOIN i5 ON 1 = 1) USING (k)
+inv.i4, inv.i5, inv.i7	inv.i4, inv.i5, inv.i7	engine	invisible	inv	tables	SELECT * FROM i4 LEFT JOIN (i7 LEFT JOIN i5 ON 1 = 1) USING (k)
+k, a, e, b, h, a, g	k, a, e, b, h, a, g	engine	invisible	inv	results	SELECT * FROM i4 JOIN ((i7 RIGHT JOIN i5 ON 1 = 1) JOIN i6 ON 1 = 1) USING (k)
+inv.i4.k inv.i5.k | inv.i4.a | inv.i4.e | inv.i5.b | inv.i7.h | inv.i6.a | inv.i6.g	inv.i4.k | inv.i4.a | inv.i4.e | inv.i5.b | inv.i7.h | inv.i6.a | inv.i6.g	engine	invisible	inv	lineage	SELECT * FROM i4 JOIN ((i7 RIGHT JOIN i5 ON 1 = 1) JOIN i6 ON 1 = 1) USING (k)
+inv.i4, inv.i5, inv.i6, inv.i7	inv.i4, inv.i5, inv.i6, inv.i7	engine	invisible	inv	tables	SELECT * FROM i4 JOIN ((i7 RIGHT JOIN i5 ON 1 = 1) JOIN i6 ON 1 = 1) USING (k)
+k, a, e, b, h, a, g	k, a, e, b, h, a, g	engine	invisible	inv	results	SELECT * FROM i4 JOIN (i6 RIGHT JOIN (i7 RIGHT JOIN i5 ON 1 = 1) ON 1 = 1) USING (k)
+inv.i4.k inv.i5.k | inv.i4.a | inv.i4.e | inv.i5.b | inv.i7.h | inv.i6.a | inv.i6.g	inv.i4.k | inv.i4.a | inv.i4.e | inv.i5.b | inv.i7.h | inv.i6.a | inv.i6.g	engine	invisible	inv	lineage	SELECT * FROM i4 JOIN (i6 RIGHT JOIN (i7 RIGHT JOIN i5 ON 1 = 1) ON 1 = 1) USING (k)
+inv.i4, inv.i5, inv.i6, inv.i7	inv.i4, inv.i5, inv.i6, inv.i7	engine	invisible	inv	tables	SELECT * FROM i4 JOIN (i6 RIGHT JOIN (i7 RIGHT JOIN i5 ON 1 = 1) ON 1 = 1) USING (k)
+h, k, a, e, b	h, k, a, e, b	engine	invisible	inv	results	SELECT * FROM i7 RIGHT JOIN (i4 JOIN i5 USING (k)) ON 1 = 1
+inv.i7.h | inv.i4.k inv.i5.k | inv.i4.a | inv.i4.e | inv.i5.b	inv.i7.h | inv.i4.k | inv.i4.a | inv.i4.e | inv.i5.b	engine	invisible	inv	lineage	SELECT * FROM i7 RIGHT JOIN (i4 JOIN i5 USING (k)) ON 1 = 1
+inv.i4, inv.i5, inv.i7	inv.i4, inv.i5, inv.i7	engine	invisible	inv	tables	SELECT * FROM i7 RIGHT JOIN (i4 JOIN i5 USING (k)) ON 1 = 1
+h, k, b, a, g	h, k, b, a, g	engine	invisible	inv	results	SELECT * FROM (i7 RIGHT JOIN i5 ON 1 = 1) JOIN i6 ON 1 = 1
+inv.i7.h | inv.i5.k | inv.i5.b | inv.i6.a | inv.i6.g	inv.i7.h | inv.i5.k | inv.i5.b | inv.i6.a | inv.i6.g	engine	invisible	inv	lineage	SELECT * FROM (i7 RIGHT JOIN i5 ON 1 = 1) JOIN i6 ON 1 = 1
+inv.i5, inv.i6, inv.i7	inv.i5, inv.i6, inv.i7	engine	invisible	inv	tables	SELECT * FROM (i7 RIGHT JOIN i5 ON 1 = 1) JOIN i6 ON 1 = 1
+k, a, e, h, b	k, a, e, h, b	engine	invisible	inv	results	SELECT * FROM i4 JOIN (SELECT * FROM i7 RIGHT JOIN i5 ON 1 = 1) d USING (k)
+inv.i4.k inv.i5.k | inv.i4.a | inv.i4.e | inv.i7.h | inv.i5.b	inv.i4.k | inv.i4.a | inv.i4.e | inv.i7.h | inv.i5.b	engine	invisible	inv	lineage	SELECT * FROM i4 JOIN (SELECT * FROM i7 RIGHT JOIN i5 ON 1 = 1) d USING (k)
+inv.i4, inv.i5, inv.i7	inv.i4, inv.i5, inv.i7	engine	invisible	inv	tables	SELECT * FROM i4 JOIN (SELECT * FROM i7 RIGHT JOIN i5 ON 1 = 1) d USING (k)
+a, k, e, g, h, k, b	a, k, e, g, h, k, b	engine	invisible	inv	results	SELECT * FROM i4 JOIN i6 USING (a), i7 RIGHT JOIN i5 ON 1 = 1
+inv.i4.a inv.i6.a | inv.i4.k | inv.i4.e | inv.i6.g | inv.i7.h | inv.i5.k | inv.i5.b	inv.i4.a | inv.i4.k | inv.i4.e | inv.i6.g | inv.i7.h | inv.i5.k | inv.i5.b	engine	invisible	inv	lineage	SELECT * FROM i4 JOIN i6 USING (a), i7 RIGHT JOIN i5 ON 1 = 1
+inv.i4, inv.i5, inv.i6, inv.i7	inv.i4, inv.i5, inv.i6, inv.i7	engine	invisible	inv	tables	SELECT * FROM i4 JOIN i6 USING (a), i7 RIGHT JOIN i5 ON 1 = 1
+k, a, e, h, b	k, a, e, h, b	engine	invisible	inv	results	SELECT * FROM i4 JOIN (i1 RIGHT JOIN i7 ON 1 = 1) USING (k)
+inv.i1.k inv.i4.k | inv.i4.a | inv.i4.e | inv.i7.h | inv.i1.b	inv.i4.k | inv.i4.a | inv.i4.e | inv.i7.h | inv.i1.b	engine	invisible	inv	lineage	SELECT * FROM i4 JOIN (i1 RIGHT JOIN i7 ON 1 = 1) USING (k)
+inv.i1, inv.i4, inv.i7	inv.i1, inv.i4, inv.i7	engine	invisible	inv	tables	SELECT * FROM i4 JOIN (i1 RIGHT JOIN i7 ON 1 = 1) USING (k)
