@@ -5,8 +5,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 )
 
 // tidbSupportedFeatures lists TiDB v8.5 feature IDs recognized in /*T![feature] */ comments.
@@ -918,7 +916,7 @@ const (
 
 	// Legacy MySQL replication alias: MASTER_LOG_FILE (superseded by
 	// SOURCE_LOG_FILE in MySQL 8.0). Tokenizing it here lets
-	// replication.go check the token directly instead of eqFold on
+	// replication.go check the token directly instead of comparing
 	// the identifier string.
 	kwMASTER_LOG_FILE
 
@@ -2931,12 +2929,3 @@ func isIdentChar(ch byte) bool {
 func isHexDigit(ch byte) bool {
 	return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')
 }
-
-// isIdentRune checks if a rune is a valid identifier character (for multi-byte chars).
-func isIdentRune(r rune) bool {
-	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' || r == '$'
-}
-
-// These functions exist to ensure the imports are used.
-var _ = utf8.RuneLen
-var _ = isIdentRune

@@ -262,17 +262,6 @@ func hasNullDefault(colDef *nodes.ColumnDef) bool {
 	return false
 }
 
-func isLiteralDefault(expr nodes.ExprNode) bool {
-	switch e := expr.(type) {
-	case *nodes.StringLit, *nodes.IntLit, *nodes.FloatLit, *nodes.BitLit, *nodes.BoolLit:
-		return true
-	case *nodes.ParenExpr:
-		return isLiteralDefault(e.Expr)
-	default:
-		return false
-	}
-}
-
 func isNullDefault(expr nodes.ExprNode) bool {
 	switch e := expr.(type) {
 	case *nodes.NullLit:

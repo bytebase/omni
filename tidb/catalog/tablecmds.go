@@ -1429,13 +1429,6 @@ func indexNameExists(tbl *Table, name string) bool {
 	return false
 }
 
-func indexTypeOrDefault(indexType, defaultType string) string {
-	if indexType != "" {
-		return indexType
-	}
-	return defaultType
-}
-
 // resolveIndexUsingType returns the index type a statement declares, from the two
 // positions the grammar lets an index_type clause stand in: before the key parts
 // (the dedicated indexType slot) and among the index_option list after them.

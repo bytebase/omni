@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"fmt"
-	"sort"
 	"strings"
 
 	nodes "github.com/bytebase/omni/redshift/ast"
@@ -417,87 +416,4 @@ func (c *Catalog) findEventTriggerFunc(schemaName, funcName string) (*BuiltinPro
 		}
 	}
 	return nil, foundAny
-}
-
-func diffEventTriggers(from, to *Catalog) []EventTriggerDiffEntry {
-	fromMap := make(map[string]*EventTrigger)
-	for _, evt := range from.eventTriggers {
-		fromMap[evt.Name] = evt
-	}
-	toMap := make(map[string]*EventTrigger)
-	for _, evt := range to.eventTriggers {
-		toMap[evt.Name] = evt
-	}
-
-	var result []EventTriggerDiffEntry
-	for name, fromEvt := range fromMap {
-		if _, ok := toMap[name]; !ok {
-			result = append(result, EventTriggerDiffEntry{Action: DiffDrop, Name: name, From: fromEvt})
-		}
-	}
-	for name, toEvt := range toMap {
-		fromEvt, ok := fromMap[name]
-		if !ok {
-			result = append(result, EventTriggerDiffEntry{Action: DiffAdd, Name: name, To: toEvt})
-			continue
-		}
-		if eventTriggersChanged(from, to, fromEvt, toEvt) {
-			result = append(result, EventTriggerDiffEntry{Action: DiffModify, Name: name, From: fromEvt, To: toEvt})
-		}
-	}
-
-	sort.Slice(result, func(i, j int) bool {
-		if result[i].Name != result[j].Name {
-			return result[i].Name < result[j].Name
-		}
-		return result[i].Action < result[j].Action
-	})
-	return result
-}
-
-func eventTriggersChanged(from, to *Catalog, a, b *EventTrigger) bool {
-	if a.EventName != b.EventName || a.Enabled != b.Enabled {
-		return true
-	}
-	if resolveEventTriggerFuncIdentity(from, a.FuncOID) != resolveEventTriggerFuncIdentity(to, b.FuncOID) {
-		return true
-	}
-	return !stringSliceEqual(a.Tags, b.Tags)
-}
-
-func resolveEventTriggerFuncIdentity(c *Catalog, funcOID uint32) string {
-	up := c.userProcs[funcOID]
-	if up != nil {
-		return funcIdentity(c, up)
-	}
-	p := c.procByOID[funcOID]
-	if p == nil {
-		return ""
-	}
-	return p.Name + "()"
-}
-
-func resolveEventTriggerFuncSQLName(c *Catalog, funcOID uint32) string {
-	up := c.userProcs[funcOID]
-	if up != nil && up.Schema != nil {
-		return migrationQualifiedName(up.Schema.Name, up.Name)
-	}
-	p := c.procByOID[funcOID]
-	if p == nil {
-		return quoteIdentAlways("unknown_function")
-	}
-	return quoteIdentAlways(p.Name)
-}
-
-func structuralEventTriggerChange(from, to *Catalog, a, b *EventTrigger) bool {
-	if a == nil || b == nil {
-		return true
-	}
-	if a.EventName != b.EventName {
-		return true
-	}
-	if resolveEventTriggerFuncIdentity(from, a.FuncOID) != resolveEventTriggerFuncIdentity(to, b.FuncOID) {
-		return true
-	}
-	return !stringSliceEqual(a.Tags, b.Tags)
 }

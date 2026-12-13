@@ -23,11 +23,6 @@ func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOf
 		result = append(result, Candidate{Text: name, Type: CandidateKeyword})
 	}
 
-	// Words are clause text no keyword names, such as PARTITIONED BY.
-	for _, word := range cs.Words {
-		result = append(result, Candidate{Text: word, Type: CandidateKeyword})
-	}
-
 	// Rule candidates -> catalog objects and statement-local scopes (CTEs/aliases).
 	for _, rc := range cs.Rules {
 		result = append(result, resolveRule(rc.Rule, cat, sql, cursorOffset)...)

@@ -23,26 +23,6 @@ func (v LocViolation) String() string {
 	return fmt.Sprintf("%s [%s]: Start=%d End=%d — %s", v.Path, v.NodeTag, v.Start, v.End, v.Reason)
 }
 
-// CheckLocations parses sql via Parse(), recursively walks the AST using
-// reflection, and returns all Loc violations where Start >= 0 but End <= Start.
-func CheckLocations(t *testing.T, sql string) []LocViolation {
-	t.Helper()
-
-	result, err := Parse(sql)
-	if err != nil {
-		t.Fatalf("CheckLocations Parse(%q): %v", sql, err)
-	}
-
-	var violations []LocViolation
-	if result != nil {
-		for i, item := range result.Items {
-			path := fmt.Sprintf("Items[%d]", i)
-			walkNodeLocs(reflect.ValueOf(item), path, &violations)
-		}
-	}
-	return violations
-}
-
 // walkNodeLocs recursively walks a reflected AST value, checking every Loc field.
 func walkNodeLocs(v reflect.Value, path string, violations *[]LocViolation) {
 	// Dereference pointers and interfaces.
@@ -105,7 +85,7 @@ func walkNodeLocs(v reflect.Value, path string, violations *[]LocViolation) {
 	}
 }
 
-// TestLocAudit runs CheckLocations against a large sample of SQL statements
+// TestLocAudit runs walkNodeLocs against a large sample of SQL statements
 // and reports all Loc.End violations grouped by AST node type.
 func TestLocAudit(t *testing.T) {
 	// Comprehensive set of MySQL SQL test cases covering all major statement types.

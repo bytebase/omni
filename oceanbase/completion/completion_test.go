@@ -16,16 +16,6 @@ func containsCandidate(candidates []Candidate, text string, typ CandidateType) b
 	return false
 }
 
-// containsText returns true if any candidate has the given text.
-func containsText(candidates []Candidate, text string) bool {
-	for _, c := range candidates {
-		if c.Text == text {
-			return true
-		}
-	}
-	return false
-}
-
 // hasDuplicates returns true if there are duplicate (text, type) pairs (case-insensitive).
 func hasDuplicates(candidates []Candidate) bool {
 	type key struct {
@@ -402,7 +392,7 @@ func TestComplete_2_4_IncompleteTrailingSpace(t *testing.T) {
 	// Use a context where standard returns empty but placeholder strategy succeeds:
 	// `SELECT ` at offset 7 gets standard candidates via the SELECT expr
 	// instrumentation. So instead we test that trickyComplete is called when
-	// standardComplete returns empty results.
+	// the standard pass returns empty results.
 	cat := setupCatalog(t)
 
 	// Test that trailing space after FROM gets candidates via tricky path.
@@ -429,7 +419,7 @@ func TestComplete_2_4_TruncatedMidKeyword(t *testing.T) {
 
 func TestComplete_2_4_TruncatedAfterComma(t *testing.T) {
 	// Scenario: Truncated after comma: `SELECT a,` → insert placeholder column.
-	// After the comma, standardComplete runs at offset 9. If it returns nothing,
+	// After the comma, the standard pass runs at offset 9. If it returns nothing,
 	// trickyComplete patches to "SELECT a, __placeholder__" or "SELECT a, 1"
 	// which may parse differently.
 	//

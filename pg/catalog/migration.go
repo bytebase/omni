@@ -680,15 +680,6 @@ func resolveTypeOIDByName(c *Catalog, schemaName, typeName string) uint32 {
 	return oid
 }
 
-// phaseForOpType returns the migration phase for a given op type.
-func phaseForOpType(opType MigrationOpType) MigrationPhase {
-	s := string(opType)
-	if strings.HasPrefix(s, "Drop") {
-		return PhasePre
-	}
-	return PhaseMain
-}
-
 // ---------------------------------------------------------------------------
 // Dependency-driven migration ordering (Step 2)
 // ---------------------------------------------------------------------------

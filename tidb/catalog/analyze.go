@@ -1006,11 +1006,6 @@ func analyzeCTERef(ref *nodes.TableRef, cteQ *CommonTableExprQ, q *Query, scope 
 	return &RangeTableRefQ{RTIndex: idx}, nil
 }
 
-// analyzeSetOp processes a set operation (UNION/INTERSECT/EXCEPT).
-func (c *Catalog) analyzeSetOp(stmt *nodes.SelectStmt, parentScope *analyzerScope) (*Query, error) {
-	return c.analyzeSetOpWithCTEs(stmt, parentScope, nil)
-}
-
 // analyzeSetOpWithCTEs processes a set operation with inherited CTE definitions.
 func (c *Catalog) analyzeSetOpWithCTEs(stmt *nodes.SelectStmt, parentScope *analyzerScope, inheritedCTEMap map[string]*CommonTableExprQ) (*Query, error) {
 	// Process CTEs if present on the outer set-op node.

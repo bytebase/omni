@@ -167,8 +167,8 @@ func TestSetTransactionCharacteristics(t *testing.T) {
 }
 
 func TestStrictParseRejectsMalformedSetExpressions(t *testing.T) {
-	// parseSetItem's raw fallback consumed to the comma or EOF on an
-	// expression error, hiding the failure from the strict check.
+	// A raw fallback once consumed to the comma or EOF on an expression
+	// error, hiding the failure from the strict check.
 	for _, sql := range []string{"SET x = (", "SET x = 1 +", "SET x = EXISTS ("} {
 		if _, errs := parseForTest(sql); len(errs) == 0 {
 			t.Errorf("parseForTest(%q) succeeded, want error", sql)

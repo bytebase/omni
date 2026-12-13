@@ -98,11 +98,6 @@ func mapLexTokenType(typ int) int {
 	return typ
 }
 
-// peek returns the current token without consuming it.
-func (p *Parser) peek() pgparser.Token {
-	return p.cur
-}
-
 // peekNext returns the next token after cur without consuming it.
 func (p *Parser) peekNext() pgparser.Token {
 	if !p.hasNext {

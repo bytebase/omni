@@ -339,22 +339,3 @@ func (cs *CandidateSet) restore(snapshot *CandidateSet) {
 		cs.seenR[k] = v
 	}
 }
-
-// diff returns candidates in cs that are not in before.
-func (cs *CandidateSet) diff(before *CandidateSet) *CandidateSet {
-	d := newCandidateSet()
-	for _, tok := range cs.Tokens {
-		if !before.seen[tok] {
-			d.addToken(tok)
-		}
-	}
-	for _, rule := range cs.Rules {
-		if !before.seenR[rule.Rule] {
-			d.addRule(rule.Rule)
-		}
-	}
-	if len(d.Tokens) == 0 && len(d.Rules) == 0 {
-		return nil
-	}
-	return d
-}

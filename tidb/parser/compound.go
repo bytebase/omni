@@ -259,35 +259,6 @@ func (p *Parser) parseDeclareVarStmt(start int, firstName string) (*nodes.Declar
 	return stmt, nil
 }
 
-// parseDeclareConditionStmt parses DECLARE condition_name CONDITION FOR condition_value.
-// The condition name has already been consumed.
-//
-//	DECLARE condition_name CONDITION FOR condition_value
-//	condition_value: SQLSTATE [VALUE] sqlstate_value | mysql_error_code
-func (p *Parser) parseDeclareConditionStmt(start int, name string) (*nodes.DeclareConditionStmt, error) {
-	p.advance() // consume CONDITION
-
-	// FOR
-	if _, err := p.expect(kwFOR); err != nil {
-		return nil, err
-	}
-
-	stmt := &nodes.DeclareConditionStmt{
-		Loc:  nodes.Loc{Start: start},
-		Name: name,
-	}
-
-	// condition_value
-	condVal, err := p.parseHandlerConditionValue()
-	if err != nil {
-		return nil, err
-	}
-	stmt.ConditionValue = condVal
-
-	stmt.Loc.End = p.prev.End
-	return stmt, nil
-}
-
 // parseDeclareHandlerStmt parses DECLARE handler_action HANDLER FOR condition_value [, ...] stmt.
 //
 //	DECLARE {CONTINUE|EXIT|UNDO} HANDLER FOR condition_value [, condition_value] ... statement
@@ -759,49 +730,6 @@ func (p *Parser) parseRepeatStmt(labelName string, labelStart int) (*nodes.Repea
 		EndLabel: endLabel,
 		Stmts:    stmts,
 		Cond:     cond,
-	}, nil
-}
-
-// parseLoopStmt parses a LOOP compound statement.
-//
-//	[begin_label:] LOOP
-//	  statement_list
-//	END LOOP [end_label]
-func (p *Parser) parseLoopStmt(labelName string, labelStart int) (*nodes.LoopStmt, error) {
-	start := labelStart
-	if labelName == "" {
-		start = p.pos()
-	}
-	p.advance() // consume LOOP
-
-	// Parse statement list until END
-	stmts, err := p.parseCompoundStmtList()
-	if err != nil {
-		return nil, err
-	}
-
-	// END LOOP
-	if _, err := p.expect(kwEND); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwLOOP); err != nil {
-		return nil, err
-	}
-
-	// Optional end_label — only a labeled loop takes one (see parseWhileStmt).
-	// TiDB v8.5.5 has no LOOP in procedures, so this path is unreachable, but
-	// the guard keeps the unlabeled form from accepting a trailing end label.
-	var endLabel string
-	if labelName != "" && p.isLabelIdentToken() && p.cur.Type != tokEOF && p.cur.Type != ';' {
-		endLabel = p.cur.Str
-		p.advance()
-	}
-
-	return &nodes.LoopStmt{
-		Loc:      nodes.Loc{Start: start, End: p.prev.End},
-		Label:    labelName,
-		EndLabel: endLabel,
-		Stmts:    stmts,
 	}, nil
 }
 

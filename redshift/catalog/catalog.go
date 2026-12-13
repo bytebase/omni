@@ -256,16 +256,6 @@ func (c *Catalog) IndexesOf(relOID uint32) []*Index {
 	return c.indexesByRel[relOID]
 }
 
-// GetIndexByOID returns the index with the given OID, or nil.
-func (c *Catalog) GetIndexByOID(oid uint32) *Index {
-	return c.indexes[oid]
-}
-
-// GetSequenceByOID returns the sequence with the given OID, or nil.
-func (c *Catalog) GetSequenceByOID(oid uint32) *Sequence {
-	return c.sequenceByOID[oid]
-}
-
 // TypeByOID returns the type with the given OID, or nil.
 func (c *Catalog) TypeByOID(oid uint32) *BuiltinType {
 	return c.typeByOID[oid]
@@ -299,11 +289,6 @@ func (c *Catalog) GetSchema(name string) *Schema {
 // GetRelationByOID returns the relation with the given OID, or nil.
 func (c *Catalog) GetRelationByOID(oid uint32) *Relation {
 	return c.relationByOID[oid]
-}
-
-// GetUserProcByOID returns the user-defined function/procedure with the given OID, or nil.
-func (c *Catalog) GetUserProcByOID(oid uint32) *UserProc {
-	return c.userProcs[oid]
 }
 
 // GetRelation returns the relation in the given schema, or nil.
@@ -352,16 +337,6 @@ func (c *Catalog) SetRole(name string) {
 // pg: src/backend/utils/init/miscinit.c — SetCurrentRoleId (InvalidOid case)
 func (c *Catalog) ResetRole() {
 	c.currentUser = c.sessionUser
-}
-
-// CurrentUser returns the effective current user name.
-func (c *Catalog) CurrentUser() string {
-	return c.currentUser
-}
-
-// SessionUser returns the session user name.
-func (c *Catalog) SessionUser() string {
-	return c.sessionUser
 }
 
 // SetSearchPath sets the schema search path by name.

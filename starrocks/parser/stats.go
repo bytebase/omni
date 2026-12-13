@@ -427,32 +427,3 @@ func (p *Parser) parseKillAnalyze(startLoc ast.Loc) (ast.Node, error) {
 	p.advance()
 	return stmt, nil
 }
-
-// ---------------------------------------------------------------------------
-
-// parseParenIdentifierList parses a parenthesised comma-separated list of
-// identifiers: (col1, col2, ...).
-// Returns the names and the Loc of the closing ')'.
-func (p *Parser) parseParenIdentifierList() ([]string, ast.Loc, error) {
-	if _, err := p.expect(int('(')); err != nil {
-		return nil, ast.Loc{}, err
-	}
-
-	var names []string
-	for p.cur.Kind != int(')') && p.cur.Kind != tokEOF {
-		name, _, err := p.parseIdentifier()
-		if err != nil {
-			return nil, ast.Loc{}, err
-		}
-		names = append(names, name)
-		if p.cur.Kind == int(',') {
-			p.advance()
-		}
-	}
-
-	closeTok, err := p.expect(int(')'))
-	if err != nil {
-		return nil, ast.Loc{}, err
-	}
-	return names, closeTok.Loc, nil
-}

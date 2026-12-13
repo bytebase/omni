@@ -15,7 +15,7 @@ import (
 // IDEMPOTENCE — the view body is the risk (correctness-protocol.md). MySQL stores a rewritten
 // canonical form of the SELECT body in SHOW CREATE VIEW (fully-qualified columns, backtick
 // quoting, expanded *, lower-cased function names, parenthesized predicates). The omni loader
-// already reproduces most of that form: createView routes the body through deparseViewSelect
+// already reproduces most of that form: createView routes the body through prepareViewSelect
 // (Resolver → RewriteSelectStmt → DeparseSelect), so a user's `SELECT a,b FROM t` and the
 // engine's readback `select ... AS ... from ...` land on the same View.Definition — EXCEPT the
 // database-name qualifier. MySQL 8.0 qualifies a same-database column/table reference with the
@@ -164,7 +164,7 @@ func canonicalViewSQLSecurity(*View) string {
 // canonicalViewBody returns the view's SELECT body in a database-qualifier-neutral canonical form:
 // the view's OWN database prefix (`db`.) is stripped from every table/column reference, so the
 // engine readback's 8.0-style `db`.`t`.`a` and the user form's `t`.`a` (both already produced by
-// deparseViewSelect) collapse onto the same string. Only the view's own database is stripped — a
+// prepareViewSelect) collapse onto the same string. Only the view's own database is stripped — a
 // reference into a different database keeps its qualifier, because that qualifier is semantically
 // load-bearing (it names a different object). A view with no Database (defensive; the loader
 // always sets it) is returned unchanged.

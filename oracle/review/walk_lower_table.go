@@ -727,41 +727,6 @@ func (b *builder) modifyVarrayColumn(loc ast.Loc) string {
 	return ""
 }
 
-// partitionByColumns extracts the partitioning key columns from
-// MODIFY PARTITION BY {RANGE|LIST|HASH} (col1, col2, ...).
-// PARTITION BY REFERENCE names a constraint, not a column, and returns nil.
-func (b *builder) partitionByColumns(loc ast.Loc) []string {
-	toks := tokens(b.w.sql, loc)
-	isWord := func(i int, w string) bool {
-		return i < len(toks) && toks[i].Type != tokenQuoted && strings.EqualFold(toks[i].Str, w)
-	}
-	for i := 0; i+3 < len(toks); i++ {
-		if !isWord(i, "PARTITION") || !isWord(i+1, "BY") {
-			continue
-		}
-		if !isWord(i+2, "RANGE") && !isWord(i+2, "LIST") && !isWord(i+2, "HASH") {
-			return nil
-		}
-		j := i + 3
-		if toks[j].Type != tokenOpenParen {
-			return nil
-		}
-		var out []string
-		for j++; j < len(toks) && toks[j].Type != tokenCloseParen; j++ {
-			if toks[j].Type == tokenComma {
-				continue
-			}
-			if name, ok := tokenName(toks[j]); ok {
-				out = append(out, name)
-			} else {
-				return nil
-			}
-		}
-		return out
-	}
-	return nil
-}
-
 // constraintNeeds checks that a constraint the clause names is the
 // table's: on the table, and, since constraint names are unique in the
 // schema, not another table's (02443, 23292, 02430, 02431). Another

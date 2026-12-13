@@ -1001,16 +1001,3 @@ done:
 	action.Loc.End = p.prev.Loc.End
 	return action, nil
 }
-
-// isAlterActionKeyword reports whether tok is a keyword that starts a new
-// ALTER TABLE action (ADD, DROP, MODIFY, RENAME, SET, ENABLE, TRUNCATE,
-// REPLACE, ORDER). Used to distinguish bare rollup/partition names from
-// new action keywords after a comma.
-func isAlterActionKeyword(kind int) bool {
-	switch kind {
-	case kwADD, kwDROP, kwMODIFY, kwRENAME, kwSET,
-		kwENABLE, kwTRUNCATE, kwREPLACE, kwORDER:
-		return true
-	}
-	return false
-}

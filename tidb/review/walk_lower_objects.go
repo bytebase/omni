@@ -8,15 +8,6 @@ import (
 	"github.com/bytebase/omni/tidb/ast"
 )
 
-// tableOf resolves the table an index statement names, which must exist
-// (1146). It returns false when the walk does not follow the statement on
-// it: a temporary table (8200, verified), one it cannot tell, or a view or
-// a sequence, on which CREATE INDEX of an expression succeeds (verified).
-func (b *builder) tableOf(tr *ast.TableRef) (tableRef, bool, bool) {
-	r, st := b.ref(tr)
-	return b.tableOfRef(r, st)
-}
-
 func (b *builder) tableOfRef(r tableRef, st refState) (tableRef, bool, bool) {
 	switch st {
 	case refFailed:

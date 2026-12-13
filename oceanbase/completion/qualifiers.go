@@ -111,11 +111,6 @@ type aliasMap struct {
 	lower map[string][]string
 }
 
-func databaseQualifiersInStatement(statement, defaultDB string, caseSensitive bool) []string {
-	qualifiers, _ := analyzeStatementQualifiers(statement, 0, defaultDB, caseSensitive)
-	return qualifiers
-}
-
 // analyzeStatementQualifiers extracts database qualifiers referenced in
 // statement (excluding defaultDB), distinguishing them from ordinary
 // table/alias qualifiers such as `SELECT a. FROM users a`, and resolves the

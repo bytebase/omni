@@ -1145,22 +1145,6 @@ func (p *Parser) parseOptionalAutoextend() (*nodes.AutoextendClause, error) {
 	return nil, nil
 }
 
-// objectNameStr returns a string representation of an ObjectName.
-func objectNameStr(n *nodes.ObjectName) string {
-	if n == nil {
-		return ""
-	}
-	s := ""
-	if n.Schema != "" {
-		s = n.Schema + "."
-	}
-	s += n.Name
-	if n.DBLink != "" {
-		s += "@" + n.DBLink
-	}
-	return s
-}
-
 // parseDropPluggableDatabaseStmt parses a DROP PLUGGABLE DATABASE statement.
 // The DROP keyword has been consumed. PLUGGABLE DATABASE has been consumed by caller.
 //

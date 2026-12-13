@@ -538,26 +538,6 @@ func fullJoinKeySource(q *Query, scope *analyzerScope, node JoinNode, column str
 	return 0, nil, false
 }
 
-// joinKeyVar returns the variable a join's input contributes for the named
-// column, searching a nested join's inputs by name.
-func joinKeyVar(q *Query, node JoinNode, column string) (*VarExprQ, bool) {
-	switch n := node.(type) {
-	case *RangeTableRefQ:
-		rte := q.RangeTable[n.RTIndex]
-		for i, name := range rte.ColNames {
-			if strings.EqualFold(name, column) {
-				return &VarExprQ{RangeIdx: n.RTIndex, AttNum: i + 1}, true
-			}
-		}
-	case *JoinExprNodeQ:
-		if v, ok := joinKeyVar(q, n.Left, column); ok {
-			return v, true
-		}
-		return joinKeyVar(q, n.Right, column)
-	}
-	return nil, false
-}
-
 // collectJoinNodeColNames returns the column names contributed by a JoinNode.
 func collectJoinNodeColNames(node JoinNode, q *Query) []string {
 	switch n := node.(type) {
@@ -1411,11 +1391,6 @@ func analyzeCTERef(ref *nodes.TableRef, cteQ *CommonTableExprQ, q *Query, scope 
 	scope.add(eref, idx, cols)
 
 	return &RangeTableRefQ{RTIndex: idx}, nil
-}
-
-// analyzeSetOp processes a set operation (UNION/INTERSECT/EXCEPT).
-func (c *Catalog) analyzeSetOp(stmt *nodes.SelectStmt, parentScope *analyzerScope) (*Query, error) {
-	return c.analyzeSetOpWithCTEs(stmt, parentScope, nil)
 }
 
 // analyzeSetOpWithCTEs processes a set operation with inherited CTE definitions.

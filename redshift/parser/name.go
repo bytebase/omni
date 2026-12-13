@@ -335,18 +335,6 @@ func (p *Parser) parseAnyNameList() (*nodes.List, error) {
 	return result, nil
 }
 
-// parseOptNameList parses an optional name list.
-//
-//	opt_name_list:
-//	    name_list
-//	    | /* EMPTY */
-func (p *Parser) parseOptNameList() (*nodes.List, error) {
-	if p.isColId() {
-		return p.parseNameList()
-	}
-	return nil, nil
-}
-
 // parseNameList parses a comma-separated list of names.
 //
 //	name_list:

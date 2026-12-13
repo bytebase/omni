@@ -52,7 +52,8 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 	return nil
 }
 
-// checkFKReferences returns an error if any table in any database has a
+// findReferencingFK returns the table and the foreign key constraint that
+// reference the given table, in any database.
 func (c *Catalog) findReferencingFK(dbName, tableName string) (childTable, conName string, found bool) {
 	return c.findReferencingFKExcept(dbName, tableName, nil)
 }
@@ -83,14 +84,6 @@ func (c *Catalog) findReferencingFKExcept(dbName, tableName string, skip map[*Ta
 		}
 	}
 	return "", "", false
-}
-
-// foreign key constraint that references the given table.
-func (c *Catalog) checkFKReferences(dbName, tableName string) error {
-	if childTable, conName, ok := c.findReferencingFK(dbName, tableName); ok {
-		return errFKCannotDropParent(tableName, conName, childTable)
-	}
-	return nil
 }
 
 func (c *Catalog) truncateTable(stmt *nodes.TruncateStmt) error {

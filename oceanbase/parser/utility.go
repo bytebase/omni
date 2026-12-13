@@ -490,44 +490,6 @@ func (p *Parser) flushWord() string {
 	return strings.ToUpper(p.cur.Str)
 }
 
-// parseResetStmt parses a RESET statement.
-//
-//	RESET reset_option [, reset_option] ...
-func (p *Parser) parseResetStmt() (*nodes.FlushStmt, error) {
-	start := p.pos()
-	p.advance() // consume RESET
-
-	stmt := &nodes.FlushStmt{Loc: nodes.Loc{Start: start}}
-
-	// Require at least one reset option
-	if p.cur.Type == tokEOF || p.cur.Type == ';' {
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	for {
-		if p.cur.Type == tokEOF || p.cur.Type == ';' {
-			break
-		}
-		// Reset option words must accept any keyword (e.g., QUERY CACHE).
-		if p.cur.Type == tokIDENT || p.cur.Type >= 700 {
-			name, _, err := p.parseKeywordOrIdent()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Options = append(stmt.Options, name)
-		} else {
-			break
-		}
-		if p.cur.Type != ',' {
-			break
-		}
-		p.advance()
-	}
-
-	stmt.Loc.End = p.prev.End
-	return stmt, nil
-}
-
 // parseKillStmt parses a KILL statement.
 //
 // Ref: https://dev.mysql.com/doc/refman/8.0/en/kill.html
@@ -1801,24 +1763,4 @@ func (p *Parser) parseHelpStmt() (*nodes.HelpStmt, error) {
 
 	stmt.Loc.End = p.prev.End
 	return stmt, nil
-}
-
-// parseSizeValue reads the value of a tablespace or logfile group option. A number
-// there is an integer: OceanBase 4.3.5 answers 1064 for INITIAL_SIZE = 1.5 and for
-// INITIAL_SIZE = 18446744073709551616, whose digits lex as a decimal.
-func (p *Parser) parseSizeValue() (string, error) {
-	if p.cur.Type == tokFCONST {
-		return "", p.syntaxErrorAtCur()
-	}
-	val := p.cur.Str
-	p.advance()
-	// Check for size suffix: K, M, G, T
-	if p.cur.Type == tokIDENT && len(p.cur.Str) == 1 {
-		ch := p.cur.Str[0]
-		if ch == 'K' || ch == 'k' || ch == 'M' || ch == 'm' || ch == 'G' || ch == 'g' || ch == 'T' || ch == 't' {
-			val += p.cur.Str
-			p.advance()
-		}
-	}
-	return val, nil
 }

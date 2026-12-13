@@ -123,15 +123,6 @@ CREATE TRIGGER users_update_ts
     EXECUTE FUNCTION update_timestamp();
 `
 
-// allObjectsDDL combines table + function + view + trigger DDL (for direct PG execution).
-const allObjectsDDL = fullTableDDL +
-	loadedFunctionDDL +
-	loadedProcedureDDL +
-	loadedViewDDL +
-	loadedMatviewDDL +
-	loadedTriggerFuncDDL +
-	loadedTriggerDDL
-
 // roundtripAllObjectsDDL is a simplified version for migration roundtrip tests.
 const roundtripAllObjectsDDL = roundtripTableDDL + `
 CREATE FUNCTION get_user_count() RETURNS bigint

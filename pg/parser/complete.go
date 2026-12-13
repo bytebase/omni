@@ -88,12 +88,8 @@ type RuleCandidate struct {
 type CandidateSet struct {
 	Tokens []int           // token type candidates
 	Rules  []RuleCandidate // grammar rule candidates
-	// Words holds clause text a grammar rule writes with no keyword of its
-	// own, such as PARTITIONED BY, which no token type can name.
-	Words []string
-	seen  map[int]bool    // dedup tokens
-	seenR map[string]bool // dedup rules
-	seenW map[string]bool // dedup words
+	seen   map[int]bool    // dedup tokens
+	seenR  map[string]bool // dedup rules
 
 	// CTEPositions holds the byte offsets of WITH clause starts encountered
 	// before the cursor. Bytebase uses these to re-parse CTE definitions
@@ -111,7 +107,6 @@ func newCandidateSet() *CandidateSet {
 	return &CandidateSet{
 		seen:  make(map[int]bool),
 		seenR: make(map[string]bool),
-		seenW: make(map[string]bool),
 	}
 }
 
@@ -131,20 +126,6 @@ func (cs *CandidateSet) addRule(r string) {
 	}
 	cs.seenR[r] = true
 	cs.Rules = append(cs.Rules, RuleCandidate{Rule: r})
-}
-
-// addWord adds a clause's text to the candidate set (deduped).
-func (cs *CandidateSet) addWord(w string) {
-	if cs.seenW[w] {
-		return
-	}
-	cs.seenW[w] = true
-	cs.Words = append(cs.Words, w)
-}
-
-// HasWord reports whether the candidate set contains the given clause text.
-func (cs *CandidateSet) HasWord(w string) bool {
-	return cs.seenW[w]
 }
 
 // HasToken reports whether the candidate set contains the given token type.
@@ -208,13 +189,6 @@ func (p *Parser) checkCursor() {
 func (p *Parser) addTokenCandidate(t int) {
 	if p.candidates != nil {
 		p.candidates.addToken(t)
-	}
-}
-
-// addWordCandidate adds a clause's text to the candidate set.
-func (p *Parser) addWordCandidate(w string) {
-	if p.candidates != nil {
-		p.candidates.addWord(w)
 	}
 }
 
@@ -318,23 +292,4 @@ func (cs *CandidateSet) restore(snapshot *CandidateSet) {
 	for k, v := range snapshot.seenR {
 		cs.seenR[k] = v
 	}
-}
-
-// diff returns candidates in cs that are not in before.
-func (cs *CandidateSet) diff(before *CandidateSet) *CandidateSet {
-	d := newCandidateSet()
-	for _, tok := range cs.Tokens {
-		if !before.seen[tok] {
-			d.addToken(tok)
-		}
-	}
-	for _, rule := range cs.Rules {
-		if !before.seenR[rule.Rule] {
-			d.addRule(rule.Rule)
-		}
-	}
-	if len(d.Tokens) == 0 && len(d.Rules) == 0 {
-		return nil
-	}
-	return d
 }

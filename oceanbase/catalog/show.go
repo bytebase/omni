@@ -164,10 +164,6 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 	return b.String()
 }
 
-func showColumn(col *Column) string {
-	return showColumnWithTable(col, nil)
-}
-
 func showColumnWithTable(col *Column, tbl *Table) string {
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf("`%s` %s", col.Name, col.ColumnType))

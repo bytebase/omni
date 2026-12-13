@@ -260,13 +260,6 @@ func parseAndAnalyze(t *testing.T, c *Catalog, sql string) *Query {
 	return q
 }
 
-// sortLineage sorts columnLineage for deterministic comparison.
-func sortLineage(cols []columnLineage) {
-	sort.Slice(cols, func(i, j int) bool {
-		return cols[i].String() < cols[j].String()
-	})
-}
-
 func lineageStrings(cols []columnLineage) []string {
 	var s []string
 	for _, c := range cols {

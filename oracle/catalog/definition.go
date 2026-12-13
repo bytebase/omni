@@ -529,16 +529,6 @@ func writeViewsInDependencyOrder(buf *strings.Builder, schema *metadatapb.Schema
 	return nil
 }
 
-// materializedViewDefinitions returns the query text of each materialized view,
-// for the passes that ask whether a definition calls a function.
-func materializedViewDefinitions(schema *metadatapb.SchemaMetadata) []string {
-	var definitions []string
-	for _, view := range schema.MaterializedViews {
-		definitions = append(definitions, view.GetDefinition())
-	}
-	return definitions
-}
-
 func writeDeferredFunctionIndexes(buf *strings.Builder, tables []*metadatapb.TableMetadata) error {
 	for _, table := range tables {
 		for _, index := range table.Indexes {
@@ -605,25 +595,12 @@ func GetProcedureDefinition(_ string, procedure *metadatapb.ProcedureMetadata) (
 	return buf.String(), nil
 }
 
-func GetPackageDefinition(_ string, pkg *metadatapb.PackageMetadata) (string, error) {
-	var buf strings.Builder
-	if err := writePackage(&buf, pkg); err != nil {
-		return "", err
-	}
-
-	return buf.String(), nil
-}
-
 func writeTable(buf *strings.Builder, table *metadatapb.TableMetadata) error {
 	return writeTableWithOptions(buf, table, true, true)
 }
 
 func writeTableWithoutFunctionIndexes(buf *strings.Builder, table *metadatapb.TableMetadata) error {
 	return writeTableWithOptions(buf, table, true, false)
-}
-
-func writeTableWithForeignKeys(buf *strings.Builder, table *metadatapb.TableMetadata, includeForeignKeys bool) error {
-	return writeTableWithOptions(buf, table, includeForeignKeys, true)
 }
 
 func writeTableWithOptions(buf *strings.Builder, table *metadatapb.TableMetadata, includeForeignKeys, includeFunctionIndexes bool) error {
@@ -1810,20 +1787,6 @@ func writePackage(buf *strings.Builder, pkg *metadatapb.PackageMetadata) error {
 	}
 	if _, err := buf.WriteString("\n\n"); err != nil {
 		return err
-	}
-	return nil
-}
-
-func writeSynonyms(buf *strings.Builder, synonyms, publicSynonyms []*metadatapb.SynonymMetadata, databaseName string) error {
-	for _, synonym := range synonyms {
-		if err := writeSynonym(buf, synonym, databaseName, false); err != nil {
-			return err
-		}
-	}
-	for _, synonym := range dumpablePublicSynonyms(publicSynonyms, databaseName) {
-		if err := writeSynonym(buf, synonym, databaseName, true); err != nil {
-			return err
-		}
 	}
 	return nil
 }

@@ -67,11 +67,6 @@ type field struct {
 	Type string // "Node", "[]Node", "*SelectStmt", "[]*WhenClause", etc.
 }
 
-type structInfo struct {
-	Name   string
-	Fields []field
-}
-
 func main() {
 	fset := token.NewFileSet()
 

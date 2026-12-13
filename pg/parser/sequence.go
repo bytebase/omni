@@ -97,44 +97,6 @@ func (p *Parser) parseCreateDomainStmt(startLoc int) (nodes.Node, error) {
 	}, nil
 }
 
-// parseCreateTypeEnumStmt parses a CREATE TYPE ... AS ENUM statement.
-// The CREATE keyword has already been consumed. The current token is TYPE.
-//
-//	CreateEnumStmt:
-//	    CREATE TYPE any_name AS ENUM '(' opt_enum_val_list ')'
-func (p *Parser) parseCreateTypeEnumStmt() (nodes.Node, error) {
-	p.advance() // consume TYPE
-
-	typeName, err := p.parseAnyName()
-	if err != nil {
-		return nil, err
-	}
-
-	if _, err := p.expect(AS); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(ENUM_P); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-
-	vals, err := p.parseOptEnumValList()
-	if err != nil {
-		return nil, err
-	}
-
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-
-	return &nodes.CreateEnumStmt{
-		TypeName: typeName,
-		Vals:     vals,
-	}, nil
-}
-
 // parseSeqOptList parses a sequence option list.
 //
 //	SeqOptList:

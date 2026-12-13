@@ -1,7 +1,6 @@
 package parser
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -1028,39 +1027,6 @@ func TestKeywordClassification(t *testing.T) {
 	}
 	if misclassified > 0 {
 		t.Errorf("%d keywords have incorrect classification", misclassified)
-	}
-}
-
-// TestNoEqFoldForRegisteredKeywords verifies that no eqFold call in the parser
-// matches a string that is also a registered keyword. This catches the anti-pattern
-// where a keyword is registered but still checked via string comparison.
-//
-// Implementation: check all known eqFold target strings against the keyword map.
-// This is a static list maintained alongside this test — when eqFold patterns
-// are removed, remove them from this list too.
-func TestNoEqFoldForRegisteredKeywords(t *testing.T) {
-	// All strings currently matched via eqFold in the parser (excluding test files).
-	// This list should shrink to zero as eqFold patterns are migrated.
-	// Each entry is the lowercase string matched by eqFold.
-	eqFoldStrings := []string{}
-
-	violations := 0
-	for _, s := range eqFoldStrings {
-		lower := strings.ToLower(s)
-		if _, ok := keywords[lower]; ok {
-			// No exceptions — all eqFold patterns for registered keywords must be migrated.
-			// MySQL's parser uses keyword tokens for all 5 cases:
-			// - @@global.var: lexer emits @ @ GLOBAL_SYM . ident (5 tokens)
-			// - PROXY: PROXY_SYM keyword token in grammar
-			// - CURRENT_USER: reserved keyword token in user rule
-			// - PERSIST_ONLY: PERSIST_ONLY_SYM keyword token
-			// - GROUP_REPLICATION: single keyword token
-			t.Errorf("eqFold matches registered keyword %q — should use keyword token check instead", lower)
-			violations++
-		}
-	}
-	if violations > 0 {
-		t.Errorf("%d eqFold patterns match registered keywords", violations)
 	}
 }
 

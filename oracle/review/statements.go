@@ -159,14 +159,6 @@ func rangeOf(loc ast.Loc) review.Range {
 	return review.Range{Start: loc.Start, End: loc.End}
 }
 
-// textOf returns the source text of a location, "" for one not set.
-func textOf(sql string, loc ast.Loc) string {
-	if loc.Start < 0 || loc.End > len(sql) || loc.End <= loc.Start {
-		return ""
-	}
-	return sql[loc.Start:loc.End]
-}
-
 // escapeLines keeps a message on one line: a line break inside quoted text
 // would otherwise split the comment that carries it.
 func escapeLines(s string) string {

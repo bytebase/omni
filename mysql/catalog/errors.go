@@ -835,11 +835,6 @@ func errDropUndoTablespaceFailed(name string) error {
 		Message: fmt.Sprintf("Failed to drop UNDO TABLESPACE %s", name)}
 }
 
-func errUndoTablespaceDatafileExt() error {
-	return &Error{Code: ErrWrongTablespaceFileext, SQLState: sqlState(ErrWrongTablespaceFileext),
-		Message: "The ADD DATAFILE filepath must end with '.ibu'."}
-}
-
 func errWrongTablespaceKind(op, name, actualKind, suggestOp string) error {
 	return &Error{Code: ErrWrongTablespaceName, SQLState: sqlState(ErrWrongTablespaceName),
 		Message: fmt.Sprintf("Cannot %s `%s` because it is %s tablespace.  Please use %s.", op, name, actualKind, suggestOp)}

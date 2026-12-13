@@ -221,23 +221,6 @@ func (p *Parser) parseIdentifierList() error {
 	return err
 }
 
-func (p *Parser) parseOrderedIdentifierList() error {
-	if _, err := p.expect(tokLParen); err != nil {
-		return err
-	}
-	for {
-		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-			return err
-		}
-		p.match(kwASC, kwDESC)
-		if !p.match(tokComma) {
-			break
-		}
-	}
-	_, err := p.expect(tokRParen)
-	return err
-}
-
 func (p *Parser) parseIdentifierCommentList() error {
 	if _, err := p.expect(tokLParen); err != nil {
 		return err
@@ -301,10 +284,6 @@ func (p *Parser) matchNamespace() bool {
 func (p *Parser) isNamespace() bool {
 	k := p.cur().Kind
 	return k == kwNAMESPACE || k == kwDATABASE || k == kwSCHEMA
-}
-
-func (p *Parser) matchNamespaces() bool {
-	return p.match(kwNAMESPACES, kwDATABASES, kwSCHEMAS)
 }
 
 func (p *Parser) matchVariable() bool {
@@ -1284,71 +1263,6 @@ func (p *Parser) parseBucketOrderedIdentifierList() error {
 	return err
 }
 
-func (p *Parser) parseSkewSpec() error {
-	if _, err := p.expect(kwSKEWED); err != nil {
-		return err
-	}
-	if _, err := p.expect(kwBY); err != nil {
-		return err
-	}
-	if err := p.parseIdentifierList(); err != nil {
-		return err
-	}
-	if _, err := p.expect(kwON); err != nil {
-		return err
-	}
-	if p.peek(1).Kind == tokLParen {
-		if err := p.parseNestedConstantList(); err != nil {
-			return err
-		}
-	} else {
-		if err := p.parseConstantList(); err != nil {
-			return err
-		}
-	}
-	if p.match(kwSTORED) {
-		if _, err := p.expect(kwAS); err != nil {
-			return err
-		}
-		if _, err := p.expect(kwDIRECTORIES); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (p *Parser) parseConstantList() error {
-	if _, err := p.expect(tokLParen); err != nil {
-		return err
-	}
-	if err := p.parseConstant(); err != nil {
-		return err
-	}
-	for p.match(tokComma) {
-		if err := p.parseConstant(); err != nil {
-			return err
-		}
-	}
-	_, err := p.expect(tokRParen)
-	return err
-}
-
-func (p *Parser) parseNestedConstantList() error {
-	if _, err := p.expect(tokLParen); err != nil {
-		return err
-	}
-	if err := p.parseConstantList(); err != nil {
-		return err
-	}
-	for p.match(tokComma) {
-		if err := p.parseConstantList(); err != nil {
-			return err
-		}
-	}
-	_, err := p.expect(tokRParen)
-	return err
-}
-
 type rowFormatKind int
 
 const (
@@ -1356,11 +1270,6 @@ const (
 	rowFormatDelimited
 	rowFormatSerde
 )
-
-func (p *Parser) parseRowFormat() error {
-	_, err := p.parseRowFormatKind()
-	return err
-}
 
 func (p *Parser) parseRowFormatKind() (rowFormatKind, error) {
 	if _, err := p.expect(kwROW); err != nil {

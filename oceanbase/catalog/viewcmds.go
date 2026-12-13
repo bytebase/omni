@@ -14,7 +14,7 @@ import (
 )
 
 // createView applies CREATE VIEW. source is the text the statement was parsed
-// from, or "" when there is none (see deparseViewSelect). checkBody refuses a
+// from, or "" when there is none (see prepareViewSelect). checkBody refuses a
 // view body the engine rejects (a `?` parameter marker); it is true on the
 // CREATE VIEW path (Exec) and false on a DefineView sync, whose body the engine
 // already accepted.
@@ -82,7 +82,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 	}
 
 	// Analyze the view body for semantic IR (used by lineage, SDL diff).
-	// Done before deparseViewSelect because deparse mutates the AST.
+	// Done before prepareViewSelect because it mutates the AST.
 	if stmt.Select != nil && !analyzed {
 		q, err := c.AnalyzeSelectStmt(stmt.Select)
 		if err == nil {
@@ -437,7 +437,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 	}
 
 	// analyzedQuery, the semantic IR (used by lineage, SDL diff), was read above,
-	// before deparseViewSelect mutates the AST.
+	// before prepareViewSelect mutates the AST.
 
 	// Resolve, rewrite, and deparse the SELECT to produce canonical definition.
 	aliased := aliasedTargets(stmt.Select)
@@ -1234,10 +1234,12 @@ func (c *Catalog) dropView(stmt *nodes.DropViewStmt) error {
 	return nil
 }
 
-// deparseViewSelect resolves, rewrites, and deparses the SELECT AST for a view.
-// If the AST is nil (parser didn't produce one), falls back to the raw SelectText.
-// Returns the deparsed definition and the derived column names from the resolved
-// SELECT target list (used when no explicit column list is specified).
+// prepareViewSelect resolves and rewrites sel for a view, returning the derived
+// column names and a finalize callback that applies OceanBase stored-view
+// literal normalization (charset introducer stripping and _binary hex folding)
+// and deparses to SQL. Splitting finalize lets callers run
+// inferViewColumnMetadata while StringLit.Charset is still intact. If the AST is
+// nil (parser didn't produce one), finalize returns the raw SelectText.
 //
 // source is the text the statement was parsed from, which the AST's Loc
 // offsets index into. An unaliased select item is named after its text in
@@ -1248,16 +1250,6 @@ func (c *Catalog) dropView(stmt *nodes.DropViewStmt) error {
 // each select item in every SELECT the body joins: CREATE VIEW v (p, q) AS SELECT a, b
 // FROM t is stored as select a AS p, b AS q (TestOracle_ViewIdempotence, explicit-columns
 // and explicit-columns-union).
-func (c *Catalog) deparseViewSelect(sel *nodes.SelectStmt, columns []string, rawText, source string, db *Database) (string, []string) {
-	derivedCols, finalize := c.prepareViewSelect(sel, columns, rawText, source, db)
-	return finalize(), derivedCols
-}
-
-// prepareViewSelect resolves and rewrites sel for a view, returning the derived
-// column names and a finalize callback that applies OceanBase stored-view
-// literal normalization (charset introducer stripping and _binary hex folding)
-// and deparses to SQL. Splitting finalize lets callers run
-// inferViewColumnMetadata while StringLit.Charset is still intact.
 func (c *Catalog) prepareViewSelect(sel *nodes.SelectStmt, columns []string, rawText, source string, db *Database) ([]string, func() string) {
 	if sel == nil {
 		return columns, func() string { return rawText }

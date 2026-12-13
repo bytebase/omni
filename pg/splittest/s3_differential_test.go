@@ -115,17 +115,6 @@ func nonEmptyCount(segs []pg.Segment) int {
 	return n
 }
 
-// segmentContaining maps a 0-based byte position in the script to the
-// index of the segment whose [ByteStart,ByteEnd) range contains it.
-func segmentContaining(segs []pg.Segment, pos int) int {
-	for i, s := range segs {
-		if pos >= s.ByteStart && pos < s.ByteEnd {
-			return i
-		}
-	}
-	return -1
-}
-
 // The sweep's size and seed. Its tape holds one stream of requests for
 // exactly these, so a change to either is a recording:
 //

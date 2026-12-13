@@ -1128,7 +1128,7 @@ func buildCTEVirtualTable(cte *ast.CommonTableExpr, lookup TableLookup, schemaLo
 	return &ResolverTable{Name: cte.Name, Columns: cols}
 }
 
-// PrimaryOutputColumns returns the columns a query expression outputs when its
+// PrimaryOutputColumnsWithSchema returns the columns a query expression outputs when its
 // leftmost output query is a TABLE or VALUES primary, and nil when it is a
 // SELECT, whose target list the caller reads with its own naming rules.
 //
@@ -1139,12 +1139,9 @@ func buildCTEVirtualTable(cte *ast.CommonTableExpr, lookup TableLookup, schemaLo
 // may shadow a real table -- `WITH t AS (SELECT 9 AS z) TABLE t` outputs z on
 // both v8.5.5 and mysql:8.0, where resolving t to the stored table answered
 // with the table's columns instead (container-verified).
-func PrimaryOutputColumns(sel *ast.SelectStmt, lookup TableLookup) []ResolverColumn {
-	return PrimaryOutputColumnsWithSchema(sel, lookup, nil)
-}
-
-// PrimaryOutputColumnsWithSchema is PrimaryOutputColumns with an optional
-// schema-aware lookup for schema-qualified TABLE primaries (e.g., TABLE db2.t).
+//
+// schemaLookup, which may be nil, resolves schema-qualified TABLE primaries
+// (e.g., TABLE db2.t).
 func PrimaryOutputColumnsWithSchema(sel *ast.SelectStmt, lookup TableLookup, schemaLookup SchemaTableLookup) []ResolverColumn {
 	leaf := ast.LeftmostQueryLeaf(sel)
 	if leaf == nil || (leaf.TableSource == nil && leaf.ValuesSource == nil) {

@@ -447,28 +447,6 @@ func roundedLiteral(val string) (n int64, ok bool) {
 	return m.Quo(m, q).Int64(), true
 }
 
-// literalInteger returns the value of an integer literal, possibly signed;
-// one past int64, which lexes as a float, answers math.MaxInt64, as far
-// past any bound (PLS-00325 for VARCHAR2(9223372036854775808)).
-func literalInteger(node nodes.Node) (int64, bool) {
-	switch n := node.(type) {
-	case *nodes.Integer:
-		return n.Ival, true
-	case *nodes.NumberLiteral:
-		if n.IsFloat && n.Val != "" && strings.Trim(n.Val, "0123456789") == "" {
-			return math.MaxInt64, true
-		}
-		return n.Ival, !n.IsFloat
-	case *nodes.UnaryExpr:
-		v, ok := literalInteger(n.Operand)
-		if n.Op == "-" {
-			v = -v
-		}
-		return v, ok && (n.Op == "-" || n.Op == "+")
-	}
-	return 0, false
-}
-
 // typeModMode says what the parenthesized modifiers of a datatype (length,
 // precision, scale) may hold.
 type typeModMode int

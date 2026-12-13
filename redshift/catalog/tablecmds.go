@@ -1092,20 +1092,6 @@ func extractDropObjectName(obj nodes.Node) (schema, name string) {
 	}
 }
 
-// isSerialTypeName checks if a type name string represents a SERIAL type.
-func isSerialTypeName(name string) byte {
-	switch strings.ToLower(name) {
-	case "smallserial", "serial2":
-		return 2
-	case "serial", "serial4":
-		return 4
-	case "bigserial", "serial8":
-		return 8
-	default:
-		return 0
-	}
-}
-
 // LIKE option bitmask constants.
 // pg: src/include/nodes/parsenodes.h — CreateStmtLikeOption
 const (

@@ -317,85 +317,12 @@ func (p *Parser) parseMVRefreshScheme(stmt *ast.CreateMTMVStmt) error {
 	return nil
 }
 
-// parseMTMVRefreshTrigger parses the ON clause of CREATE MATERIALIZED VIEW:
-//
-//	ON SCHEDULE EVERY interval [STARTS timestamp]
-//	ON COMMIT
-//	ON MANUAL
-//
-// cur is ON on entry; ON is consumed here.
-func (p *Parser) parseMTMVRefreshTrigger() (*ast.MTMVRefreshTrigger, error) {
-	startLoc := p.cur.Loc
-	p.advance() // consume ON
-
-	trigger := &ast.MTMVRefreshTrigger{Loc: startLoc}
-
-	switch p.cur.Kind {
-	case kwSCHEDULE:
-		trigger.OnSchedule = true
-		p.advance() // consume SCHEDULE
-
-		// EVERY interval_expr
-		if _, err := p.expect(kwEVERY); err != nil {
-			return nil, err
-		}
-
-		// Collect interval: integer + unit keyword (e.g., "1 DAY")
-		// The interval is stored as raw text.
-		intervalStart := p.cur.Loc.Start
-		var parts []string
-		// First token should be an integer
-		if p.cur.Kind == tokInt {
-			parts = append(parts, p.cur.Str)
-			p.advance()
-		}
-		// Unit keyword (DAY, HOUR, MINUTE, SECOND, WEEK, MONTH, YEAR, etc.)
-		if p.cur.Kind >= 700 || p.cur.Kind == tokIdent {
-			parts = append(parts, strings.ToUpper(p.cur.Str))
-			p.advance()
-		}
-		if len(parts) > 0 {
-			trigger.Interval = strings.Join(parts, " ")
-		}
-		_ = intervalStart
-
-		// Optional STARTS timestamp_string
-		if p.cur.Kind == kwSTARTS {
-			p.advance() // consume STARTS
-			if p.cur.Kind != tokString {
-				return nil, p.syntaxErrorAtCur()
-			}
-			trigger.StartsAt = p.cur.Str
-			trigger.Loc.End = p.cur.Loc.End
-			p.advance()
-		}
-
-	case kwCOMMIT:
-		trigger.OnCommit = true
-		trigger.Loc.End = p.cur.Loc.End
-		p.advance()
-
-	case kwMANUAL:
-		trigger.OnManual = true
-		trigger.Loc.End = p.cur.Loc.End
-		p.advance()
-
-	default:
-		// Tolerate unknown ON clause variant.
-		trigger.Loc.End = p.cur.Loc.End
-		p.advance()
-	}
-
-	return trigger, nil
-}
-
 // parseRefreshAsyncSchedule parses the StarRocks async-MV scheduling tail that
 // attaches directly to REFRESH [IMMEDIATE|DEFERRED] ASYNC (no ON SCHEDULE):
 //
 //	[START '(' string ')'] EVERY '(' INTERVAL n unit ')'
 //
-// This differs from the doris ON SCHEDULE form (bare EVERY <n unit>, STARTS
-// <string>) parsed by parseMTMVRefreshTrigger. cur is START or EVERY on entry.
+// cur is START or EVERY on entry.
 func (p *Parser) parseRefreshAsyncSchedule() (*ast.MTMVRefreshTrigger, error) {
 	trigger := &ast.MTMVRefreshTrigger{OnSchedule: true, Loc: p.cur.Loc}
 

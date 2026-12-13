@@ -1935,20 +1935,6 @@ func (p *Parser) parseVariableRef(system bool) (ast.Node, error) {
 	return v, nil
 }
 
-// identOrKeywordToken accepts any identifier- or keyword-shaped token, for
-// positions where there is no ambiguity: after an @ / @@ prefix, or after
-// USING. Scope names (SESSION, GLOBAL), charset names and many variable names
-// are themselves keywords.
-func (p *Parser) identOrKeywordToken() (Token, bool) {
-	switch {
-	case p.cur.Kind == tokIdent || p.cur.Kind == tokQuotedIdent:
-		return p.advance(), true
-	case p.cur.Kind >= 700: // any keyword
-		return p.advance(), true
-	}
-	return Token{}, false
-}
-
 // parseNilaryFunction parses zero-argument keyword functions like
 // CURRENT_DATE, CURRENT_TIMESTAMP, etc.
 func (p *Parser) parseNilaryFunction() (ast.Node, error) {

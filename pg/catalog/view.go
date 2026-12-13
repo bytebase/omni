@@ -685,33 +685,6 @@ func targetListHasWindowFunc(tlist []*TargetEntry) bool {
 	return false
 }
 
-// dropViewDependents drops all views that depend on the given relation.
-func (c *Catalog) dropViewDependents(refType byte, refOID uint32) {
-	deps := c.findNormalDependents(refType, refOID)
-	for _, dep := range deps {
-		switch dep.ObjType {
-		case 'r':
-			// Dependent view.
-			rel := c.relationByOID[dep.ObjOID]
-			if rel == nil || rel.RelKind != 'v' {
-				continue
-			}
-			// Recursively drop dependents of this view first.
-			c.dropViewDependents('r', rel.OID)
-			c.removeRelation(rel.Schema, rel.Name, rel)
-		case 'c':
-			// Dependent constraint (e.g., FK).
-			con := c.constraints[dep.ObjOID]
-			if con == nil {
-				continue
-			}
-			if ownerRel := c.relationByOID[con.RelOID]; ownerRel != nil {
-				c.removeConstraint(ownerRel.Schema, con)
-			}
-		}
-	}
-}
-
 // recordViewDepsQ records dependencies from a view to the tables referenced in its query.
 // Walks the analyzed Query tree (range table entries) instead of the legacy SelectStmt.
 //

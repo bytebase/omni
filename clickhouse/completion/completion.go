@@ -330,22 +330,6 @@ func relationFrom(toks []parser.Token, i int) bool {
 	return false
 }
 
-// matchingParen returns the index of the parenthesis toks[i] closes, or -1.
-func matchingParen(toks []parser.Token, i int) int {
-	depth := 0
-	for j := i; j >= 0; j-- {
-		switch toks[j].Type {
-		case parser.TokRParen:
-			depth++
-		case parser.TokLParen:
-			if depth--; depth == 0 {
-				return j
-			}
-		}
-	}
-	return -1
-}
-
 // openParen returns the index of the innermost parenthesis open before
 // toks[i], or -1 when none is.
 func openParen(toks []parser.Token, i int) int {

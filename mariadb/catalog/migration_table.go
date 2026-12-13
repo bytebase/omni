@@ -348,25 +348,6 @@ func formatInlinePrimaryKey(tbl *Table) string {
 	return ""
 }
 
-// migrationIndexColumn renders one index/PK key part: `col`[(len)][ DESC] or (expr).
-func migrationIndexColumn(ic *IndexColumn) string {
-	var b strings.Builder
-	if ic.Expr != "" {
-		b.WriteString("(")
-		b.WriteString(ic.Expr)
-		b.WriteString(")")
-	} else {
-		b.WriteString(migrationQuoteIdent(ic.Name))
-		if ic.Length > 0 {
-			fmt.Fprintf(&b, "(%d)", ic.Length)
-		}
-	}
-	if ic.Descending {
-		b.WriteString(" DESC")
-	}
-	return b.String()
-}
-
 // formatCreateTableOptions is the option list SHOW CREATE TABLE ends the table with, less
 // AUTO_INCREMENT=N, and WITH SYSTEM VERSIONING where the table is versioned.
 func formatCreateTableOptions(tbl *Table, n *Normalizer) string {

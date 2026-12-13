@@ -369,16 +369,6 @@ func (s *analyzerScope) addRelation(rte *RangeTableEntryQ, rteIdx int, columns [
 	q.hasAlias = rte.Alias != ""
 }
 
-// soleUnknownColumnRTE returns the RTE index of a relation whose columns are
-// unknown when it is the only scope entry: an unqualified column then belongs to
-// it, and any other entry would make the name ambiguous.
-func (s *analyzerScope) soleUnknownColumnRTE() (int, bool) {
-	if len(s.quals) == 1 && s.quals[0].unknown {
-		return s.quals[0].rteIdx, true
-	}
-	return 0, false
-}
-
 // soleUnknownColumnInChain returns the RTE index of the only relation whose
 // columns are unknown, searching this scope and then the queries around it, and
 // how many scopes out it sits. `SELECT (SELECT a) FROM cat.db.t` reads the
@@ -542,18 +532,6 @@ func (s *analyzerScope) resolveQualifiedColumn(tableName, colName string) (int, 
 		return 0, 0, errNoSuchColumn(colName, "field list")
 	}
 	return s.rteMap[entryIdx], pos, nil
-}
-
-// getColumns returns the columns for a named table reference, or nil if not found.
-func (s *analyzerScope) getColumns(tableName string) []*Column {
-	entries := s.base.AllEntries()
-	lower := strings.ToLower(tableName)
-	for i, e := range entries {
-		if strings.ToLower(e.Name) == lower {
-			return s.cols[i]
-		}
-	}
-	return nil
 }
 
 // resolveColumnFull resolves an unqualified column, trying parent scopes

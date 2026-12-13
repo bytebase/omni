@@ -655,44 +655,6 @@ func (p *Parser) flushWord() string {
 	return strings.ToUpper(p.cur.Str)
 }
 
-// parseResetStmt parses a RESET statement.
-//
-//	RESET reset_option [, reset_option] ...
-func (p *Parser) parseResetStmt() (*nodes.FlushStmt, error) {
-	start := p.pos()
-	p.advance() // consume RESET
-
-	stmt := &nodes.FlushStmt{Loc: nodes.Loc{Start: start}}
-
-	// Require at least one reset option
-	if p.cur.Type == tokEOF || p.cur.Type == ';' {
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	for {
-		if p.cur.Type == tokEOF || p.cur.Type == ';' {
-			break
-		}
-		// Reset option words must accept any keyword (e.g., QUERY CACHE).
-		if p.cur.Type == tokIDENT || p.cur.Type >= 700 {
-			name, _, err := p.parseKeywordOrIdent()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Options = append(stmt.Options, name)
-		} else {
-			break
-		}
-		if p.cur.Type != ',' {
-			break
-		}
-		p.advance()
-	}
-
-	stmt.Loc.End = p.prev.End
-	return stmt, nil
-}
-
 // parseKillStmt parses a KILL statement.
 //
 //	KILL [HARD | SOFT] [CONNECTION | QUERY] {expr | USER user}
@@ -2440,23 +2402,6 @@ func (p *Parser) parseHelpStmt() (*nodes.HelpStmt, error) {
 
 	stmt.Loc.End = p.prev.End
 	return stmt, nil
-}
-
-// parseSizeValue reads a size value which may be a number optionally followed
-// by a suffix like K, M, G (e.g. "16M", "256K", "1G"). The lexer tokenizes
-// "16M" as tokICONST("16") + tokIDENT("M"), so we concatenate them.
-func (p *Parser) parseSizeValue() string {
-	val := p.cur.Str
-	p.advance()
-	// Check for size suffix: K, M, G, T
-	if p.cur.Type == tokIDENT && len(p.cur.Str) == 1 {
-		ch := p.cur.Str[0]
-		if ch == 'K' || ch == 'k' || ch == 'M' || ch == 'm' || ch == 'G' || ch == 'g' || ch == 'T' || ch == 't' {
-			val += p.cur.Str
-			p.advance()
-		}
-	}
-	return val
 }
 
 // atWord reports whether the current token is word written bare, for a keyword

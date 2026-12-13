@@ -198,27 +198,6 @@ type sessionCatalogPlan struct {
 	extraBuckets     []sessionCatalogBucket
 }
 
-func populateCatalog(
-	ctx context.Context,
-	cfg SessionConfig,
-	statement string,
-	pos int,
-	hasDBRule func(sql string, offset int) bool,
-	registerDB func(name string),
-	loadDB func(name string, meta *metadatapb.DatabaseSchemaMetadata),
-	setCurrentDB func(name string),
-) {
-	plan := buildSessionCatalogPlan(ctx, cfg, statement, pos, hasDBRule)
-	for _, entry := range plan.primaryEntries {
-		if entry.meta != nil {
-			loadDB(entry.name, entry.meta)
-		} else {
-			registerDB(entry.name)
-		}
-	}
-	setCurrentDB(plan.primaryCurrentDB)
-}
-
 func buildSessionCatalogPlan(
 	ctx context.Context,
 	cfg SessionConfig,
@@ -499,11 +478,6 @@ func suggestsRule(stmt string, pos int, hasRule func(sql string, offset int) boo
 		}
 	}
 	return false
-}
-
-func extractIdentPrefixLen(sql string, cursorOffset int) int {
-	prefix, _, _ := extractIdentTokenAt(sql, cursorOffset)
-	return len(prefix)
 }
 
 func hasFollowingOpenParen(sql string, pos int) bool {

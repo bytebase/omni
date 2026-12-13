@@ -194,10 +194,6 @@ func isGeneratedInvisiblePrimaryKeyIndex(idx *Index) bool {
 		strings.EqualFold(idx.Columns[0].Name, generatedInvisiblePrimaryKeyColumnName)
 }
 
-func showColumn(col *Column) string {
-	return showColumnWithTable(col, nil)
-}
-
 func (c *Catalog) showColumnWithTable(col *Column, tbl *Table) string {
 	var tz resolvedTimeZone
 	if c != nil {

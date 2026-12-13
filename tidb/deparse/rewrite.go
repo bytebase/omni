@@ -126,12 +126,6 @@ var invertOp = map[ast.BinaryOp]ast.BinaryOp{
 	ast.BinOpNe: ast.BinOpEq,
 }
 
-// isComparisonOp returns true if op is a comparison operator that can be inverted.
-func isComparisonOp(op ast.BinaryOp) bool {
-	_, ok := invertOp[op]
-	return ok
-}
-
 // unwrapParen strips ParenExpr wrappers to get the inner expression.
 func unwrapParen(node ast.ExprNode) ast.ExprNode {
 	for {

@@ -170,10 +170,6 @@ func errDuplicateFunction(name string) error {
 	return &Error{Code: CodeDuplicateFunction, Message: fmt.Sprintf("function %q already exists", name)}
 }
 
-func errUndefinedSequence(name string) error {
-	return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("sequence %q does not exist", name)}
-}
-
 func errInvalidObjectDefinition(msg string) error {
 	return &Error{Code: CodeInvalidObjectDefinition, Message: msg}
 }

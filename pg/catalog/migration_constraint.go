@@ -277,13 +277,6 @@ func constraintValidityClause(con *Constraint) string {
 	return ""
 }
 
-// buildDropConstraintOp creates a DROP CONSTRAINT operation. An FK drops
-// first, through its priority: it may hold the key it references, and a
-// DROP TABLE ... CASCADE of either table would take it along.
-func buildDropConstraintOp(schemaName, tableName string, con *Constraint) MigrationOp {
-	return buildDropConstraintOpForRel(schemaName, tableName, nil, con)
-}
-
 func buildDropConstraintOpForRel(schemaName, tableName string, rel *Relation, con *Constraint) MigrationOp {
 	qualifiedTable := quoteIdentifier(schemaName) + "." + quoteIdentifier(tableName)
 	if (rel != nil && rel.Persistence == 't') || isTempSchemaName(schemaName) {

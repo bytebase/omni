@@ -479,12 +479,6 @@ func loadLegacyExpectedFailures(path string) (map[string]string, error) {
 	return result, nil
 }
 
-func RenderMarkdownReport(commands AWSCommandManifestResult, legacy LegacyCorpusStats) string {
-	return RenderFullMarkdownReport(commands, legacy, LegacyStatementParityStats{}, ReferenceRedshiftResult{
-		SkipReason: "not evaluated",
-	}, RuntimeSemanticStats{})
-}
-
 func RenderFullMarkdownReport(commands AWSCommandManifestResult, legacy LegacyCorpusStats, parity LegacyStatementParityStats, reference ReferenceRedshiftResult, runtime RuntimeSemanticStats) string {
 	var b strings.Builder
 	b.WriteString("# Redshift Compatibility Report\n\n")

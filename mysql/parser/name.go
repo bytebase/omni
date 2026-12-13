@@ -509,13 +509,6 @@ func isReserved(t int) bool {
 	return ok && cat == kwCatReserved
 }
 
-// isIdentKeyword returns true if the token type is a non-reserved keyword that
-// can be used as an identifier. This covers all 5 non-reserved categories:
-// unambiguous, ambiguous_1, ambiguous_2, ambiguous_3, and ambiguous_4.
-func isIdentKeyword(t int) bool {
-	return t >= 700 && categoryOf(t) != kwCatReserved
-}
-
 // isLabelKeyword returns true if the token type is a non-reserved keyword that
 // can be used as a statement label. Includes: unambiguous, ambiguous_3, ambiguous_4.
 // Excludes: ambiguous_1 (not label, not role), ambiguous_2 (not label).
@@ -1085,36 +1078,6 @@ func (p *Parser) isVariableRef() bool {
 func (p *Parser) atUserVarToken() bool {
 	return p.cur.Type == tokIDENT && strings.HasPrefix(p.cur.Str, "@") &&
 		strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "@")
-}
-
-// indexOf returns the index of the first occurrence of ch in s, or -1.
-func indexOf(s string, ch byte) int {
-	for i := 0; i < len(s); i++ {
-		if s[i] == ch {
-			return i
-		}
-	}
-	return -1
-}
-
-// eqFold reports whether s and t are equal under Unicode case-folding (ASCII only).
-func eqFold(s, t string) bool {
-	if len(s) != len(t) {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		a, b := s[i], t[i]
-		if a >= 'A' && a <= 'Z' {
-			a += 'a' - 'A'
-		}
-		if b >= 'A' && b <= 'Z' {
-			b += 'a' - 'A'
-		}
-		if a != b {
-			return false
-		}
-	}
-	return true
 }
 
 // ansiQuotedAt reports whether tok is an identifier quoted in '"' under ANSI_QUOTES.

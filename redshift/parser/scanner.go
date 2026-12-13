@@ -29,19 +29,6 @@ func NewScanner(sql string) *Scanner {
 	}
 }
 
-// NewScannerFromTokens creates a Scanner from pre-lexed tokens.
-func NewScannerFromTokens(tokens []Token) *Scanner {
-	return &Scanner{
-		tokens: tokens,
-		index:  0,
-	}
-}
-
-// GetIndex returns the current token index.
-func (s *Scanner) GetIndex() int {
-	return s.index
-}
-
 // GetTokenType returns the type of the current token.
 func (s *Scanner) GetTokenType() int {
 	if s.index >= len(s.tokens) {
@@ -64,14 +51,6 @@ func (s *Scanner) GetTokenOffset() int {
 		return -1
 	}
 	return s.tokens[s.index].Loc
-}
-
-// GetToken returns the current token.
-func (s *Scanner) GetToken() Token {
-	if s.index >= len(s.tokens) {
-		return Token{}
-	}
-	return s.tokens[s.index]
 }
 
 // Forward moves the index forward by one token, skipping whitespace/comments.
@@ -110,15 +89,6 @@ func (s *Scanner) PopAndRestore() bool {
 	return true
 }
 
-// PopAndDiscard discards the saved index from the stack without restoring.
-func (s *Scanner) PopAndDiscard() bool {
-	if len(s.tokenStack) == 0 {
-		return false
-	}
-	s.tokenStack = s.tokenStack[:len(s.tokenStack)-1]
-	return true
-}
-
 // GetPreviousTokenType returns the type of the previous token without
 // changing the current index.
 func (s *Scanner) GetPreviousTokenType() int {
@@ -126,20 +96,6 @@ func (s *Scanner) GetPreviousTokenType() int {
 		return 0
 	}
 	return s.tokens[s.index-1].Type
-}
-
-// GetPreviousTokenText returns the text of the previous token without
-// changing the current index.
-func (s *Scanner) GetPreviousTokenText() string {
-	if s.index <= 0 {
-		return ""
-	}
-	return s.tokens[s.index-1].Str
-}
-
-// IsTokenType checks if the current token matches the given type.
-func (s *Scanner) IsTokenType(tokenType int) bool {
-	return s.GetTokenType() == tokenType
 }
 
 // IsIdentifier returns true if the given token type is an identifier
@@ -160,17 +116,6 @@ func (s *Scanner) IsIdentifier(tokenType int) bool {
 // IsCurrentIdentifier returns true if the current token is an identifier.
 func (s *Scanner) IsCurrentIdentifier() bool {
 	return s.IsIdentifier(s.GetTokenType())
-}
-
-// SeekIndex moves the scanner to the given token index.
-func (s *Scanner) SeekIndex(index int) {
-	if index < 0 {
-		index = 0
-	}
-	if index >= len(s.tokens) {
-		index = len(s.tokens) - 1
-	}
-	s.index = index
 }
 
 // SeekOffset moves the scanner to the token at or after the given byte offset.
@@ -194,21 +139,7 @@ func (s *Scanner) GetFollowingText(sql string) string {
 	return sql[off:]
 }
 
-// GetFollowingTextAfter returns the source text from the given byte offset
-// to the end of the input.
-func (s *Scanner) GetFollowingTextAfter(sql string, offset int) string {
-	if offset < 0 || offset >= len(sql) {
-		return ""
-	}
-	return sql[offset:]
-}
-
 // Size returns the number of tokens in the scanner.
 func (s *Scanner) Size() int {
 	return len(s.tokens)
-}
-
-// Tokens returns all tokens in the scanner.
-func (s *Scanner) Tokens() []Token {
-	return s.tokens
 }

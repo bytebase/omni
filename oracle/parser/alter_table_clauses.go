@@ -1362,14 +1362,6 @@ func (p *Parser) parseATLobPartitionStorage() error {
 	return p.atExpect(')')
 }
 
-// isATLobModifyStart reports LOB ( lob_item ) ( modify_LOB_parameters ) of
-// a partition or subpartition. Oracle refuses the page's VARRAY varray
-// ( modify_LOB_parameters ) there (ORA-00905 at its parenthesis); ALTER
-// TABLE MODIFY VARRAY takes it.
-func (p *Parser) isATLobModifyStart() bool {
-	return p.atWord("LOB") && p.peekNext().Type == '('
-}
-
 // parseATLobModify reads { LOB ( lob_item ) | VARRAY varray }
 // ( modify_LOB_parameters ).
 func (p *Parser) parseATLobModify() error {

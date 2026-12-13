@@ -1092,16 +1092,6 @@ func (p *Parser) parseColumnReference(col *nodes.ColumnDef) error {
 	return nil
 }
 
-// refuseColumnValue refuses a bare name as a column's ON UPDATE value, as the grammar's
-// now_or_signed_literal does, so `a TIMESTAMP ON UPDATE now` is a 1064. Its DEFAULT takes one, as
-// an expression.
-func refuseColumnValue(expr nodes.ExprNode, start int) error {
-	if _, ok := expr.(*nodes.ColumnRef); ok {
-		return &ParseError{Message: "syntax error", Position: start}
-	}
-	return nil
-}
-
 // parseDefaultValue parses a DEFAULT value expression.
 // Handles parenthesized expressions, literals, CURRENT_TIMESTAMP, NULL, etc.
 func (p *Parser) parseDefaultValue() (nodes.ExprNode, error) {
@@ -2323,22 +2313,6 @@ func (p *Parser) parseCreateSelectVersioning(stmt *nodes.CreateTableStmt) error 
 	p.advance()
 	stmt.Options = append(stmt.Options, &nodes.TableOption{Loc: nodes.Loc{Start: start, End: p.prev.End}, Name: "SYSTEM VERSIONING"})
 	return nil
-}
-
-// parseTableCharsetName parses the name of a table's CHARACTER SET option. It is what
-// a database option takes, or DEFAULT: charset_name_or_default, which MySQL's table
-// option does not have (measured).
-func (p *Parser) parseTableCharsetName() (string, error) {
-	if p.cur.Type == kwDEFAULT {
-		return p.advance().Str, nil
-	}
-	return p.parseCharsetName()
-}
-
-// parseTableCollationName parses the name of a table's COLLATE option, which is
-// collation_name_or_default.
-func (p *Parser) parseTableCollationName() (string, error) {
-	return p.parseTableCharsetName()
 }
 
 // consumeOptionValue reads the next token as an option value string.

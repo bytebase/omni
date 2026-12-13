@@ -336,30 +336,6 @@ func (p *Parser) parseRedshiftDropSchemaOptions(objType nodes.ObjectType) (*node
 	}}, nil
 }
 
-// parseDropAnyNameList parses DROP statements that use any_name_list.
-// Used for FUNCTION, PROCEDURE, ROUTINE, AGGREGATE.
-//
-//	DROP FUNCTION|PROCEDURE|ROUTINE|AGGREGATE [IF EXISTS] any_name_list opt_drop_behavior
-func (p *Parser) parseDropAnyNameList(objType nodes.ObjectType) (nodes.Node, error) {
-	p.advance() // consume the keyword
-
-	missingOk := p.parseOptIfExists()
-
-	objects, err := p.parseAnyNameList()
-	if err != nil {
-		return nil, err
-	}
-
-	behavior := p.parseOptDropBehavior()
-
-	return &nodes.DropStmt{
-		Objects:    objects,
-		RemoveType: int(objType),
-		Behavior:   behavior,
-		Missing_ok: missingOk,
-	}, nil
-}
-
 // parseDropOnObject parses DROP TRIGGER|POLICY|RULE name ON any_name statements.
 //
 //	DROP TRIGGER [IF EXISTS] name ON any_name opt_drop_behavior

@@ -893,10 +893,6 @@ func replaceFirstMatch(text string, pattern *regexp.Regexp) string {
 	return text[:match[0]] + text[match[2]:match[3]] + text[match[1]:]
 }
 
-func viewChanged(a, b *metadatapb.ViewMetadata) bool {
-	return viewNeedsRecreate(a, b) || a.GetComment() != b.GetComment()
-}
-
 func viewNeedsRecreate(a, b *metadatapb.ViewMetadata) bool {
 	return viewNeedsRecreateInSchema(a, b, nil, nil)
 }
@@ -1175,13 +1171,6 @@ func columnPosition(diff *ColumnDiff) (int32, string) {
 		return diff.OldColumn.GetPosition(), diff.OldColumn.GetName()
 	}
 	return 0, ""
-}
-
-func diffColumnName(diff *ColumnDiff) string {
-	if diff.NewColumn != nil {
-		return diff.NewColumn.GetName()
-	}
-	return diff.OldColumn.GetName()
 }
 
 func diffIndexName(diff *IndexDiff) string {

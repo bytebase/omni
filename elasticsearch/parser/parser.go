@@ -60,10 +60,9 @@ type AdjustedParsedRequest struct {
 }
 
 // Lines indexes the lines of a text once, for the functions that map a
-// request to its lines. GetAdjustedParsedRequest and GetEditorRequest split
-// the whole text and count its newlines from the start on every call, so
-// calling them for each request of a script took time quadratic in the
-// number of requests.
+// request to its lines. GetEditorRequest splits the whole text and counts its
+// newlines from the start on every call, so calling it for each request of a
+// script took time quadratic in the number of requests.
 type Lines struct {
 	text  string
 	lines []string
@@ -107,12 +106,6 @@ func (l *Lines) newlinesBetween(start, end int) int {
 
 // startsWithMethodRegex matches a line that starts a request.
 var startsWithMethodRegex = regexp.MustCompile(`(?i)^\s*(GET|POST|PUT|PATCH|DELETE|HEAD)\b`)
-
-// GetAdjustedParsedRequest is Lines.AdjustedParsedRequest for one request of
-// text. Callers mapping every request of a text index it once with NewLines.
-func GetAdjustedParsedRequest(r ParsedRequest, text string, nextRequest *ParsedRequest) AdjustedParsedRequest {
-	return NewLines(text).AdjustedParsedRequest(r, nextRequest)
-}
 
 // AdjustedParsedRequest returns the lines request r spans.
 // See https://sourcegraph.com/github.com/elastic/kibana/-/blob/src/platform/plugins/shared/console/public/application/containers/editor/utils/requests_utils.ts?L76.

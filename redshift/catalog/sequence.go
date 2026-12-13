@@ -696,16 +696,3 @@ func (c *Catalog) createSequenceInternal(schema *Schema, name string, typeOID ui
 	c.sequenceByOID[seqOID] = seq
 	return seq
 }
-
-// SequencesOf returns all sequences in the given schema.
-func (c *Catalog) SequencesOf(schemaName string) []*Sequence {
-	s := c.schemaByName[schemaName]
-	if s == nil {
-		return nil
-	}
-	result := make([]*Sequence, 0, len(s.Sequences))
-	for _, seq := range s.Sequences {
-		result = append(result, seq)
-	}
-	return result
-}

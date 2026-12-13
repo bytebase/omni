@@ -323,31 +323,3 @@ func (p *Parser) parseHostList() ([]string, ast.Loc) {
 	}
 	return hosts, endLoc
 }
-
-// ---------------------------------------------------------------------------
-// CANCEL DECOMMISSION BACKEND
-// ---------------------------------------------------------------------------
-
-// parseCancelDecommission parses CANCEL DECOMMISSION BACKEND 'host:port' [, ...]
-//
-// CANCEL has already been consumed; cur is DECOMMISSION on entry.
-func (p *Parser) parseCancelDecommission(cancelLoc ast.Loc) (ast.Node, error) {
-	p.advance() // consume DECOMMISSION
-
-	stmt := &ast.CancelDecommissionStmt{Object: "BACKEND"}
-	endLoc := p.prev.Loc
-
-	if p.cur.Kind == kwBACKEND {
-		endLoc = p.cur.Loc
-		p.advance()
-	}
-
-	hosts, hostsEnd := p.parseHostList()
-	stmt.Hosts = hosts
-	if hostsEnd.IsValid() {
-		endLoc = hostsEnd
-	}
-
-	stmt.Loc = cancelLoc.Merge(endLoc)
-	return stmt, nil
-}

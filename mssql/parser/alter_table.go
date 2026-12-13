@@ -2,8 +2,6 @@
 package parser
 
 import (
-	"fmt"
-
 	nodes "github.com/bytebase/omni/mssql/ast"
 )
 
@@ -1003,117 +1001,6 @@ func (p *Parser) parseAlterTableFiletableNamespace(loc int, enable bool) (*nodes
 
 	action.Loc.End = p.prevEnd()
 	return action, nil
-}
-
-// parseKeyValueOptionList parses ( NAME = value [, ...] ) where values can be
-// keywords like ON, OFF, TABLE, AUTO, DISABLE etc. Returns a list of String
-// nodes in alternating name/value pairs. Nested parentheses are handled for
-// sub-options like SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.t).
-func (p *Parser) parseKeyValueOptionList() (*nodes.List, error) {
-	if err := p.enterNesting(); err != nil {
-		return nil, err
-	}
-	defer p.leaveNesting()
-	p.advance() // consume (
-	var items []nodes.Node
-	for p.cur.Type != ')' && p.cur.Type != tokEOF {
-		// Parse name (identifier-like, but also handle keywords)
-		name := p.consumeAnyIdent()
-		items = append(items, &nodes.String{Str: name})
-
-		// = sign
-		if p.cur.Type == '=' {
-			p.advance()
-		}
-
-		// Parse value - could be keyword, identifier, number, string, or nested (...)
-		if p.cur.Type == '(' {
-			// Nested option list, e.g., SYSTEM_VERSIONING = ON (HISTORY_TABLE = ...)
-			nested, err := p.parseKeyValueOptionList()
-			if err != nil {
-				return nil, err
-			}
-			items = append(items, nested)
-		} else {
-			val := p.consumeAnyIdent()
-			items = append(items, &nodes.String{Str: val})
-
-			// Check for nested parens after value, e.g., ON (HISTORY_TABLE = ...)
-			if p.cur.Type == '(' {
-				nested, err := p.parseKeyValueOptionList()
-				if err != nil {
-					return nil, err
-				}
-				items = append(items, nested)
-			}
-		}
-
-		if _, ok := p.match(','); !ok {
-			break
-		}
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return &nodes.List{Items: items}, nil
-}
-
-// consumeAnyIdent consumes the current token as an identifier string,
-// regardless of whether it's a keyword token or a regular identifier.
-// This is used in option-list contexts where keywords like ON, OFF, TABLE, etc.
-// should be treated as identifiers.
-func (p *Parser) consumeAnyIdent() string {
-	var s string
-	if p.cur.Type == tokICONST {
-		s = p.cur.Str
-		if s == "" {
-			s = fmt.Sprintf("%d", p.cur.Ival)
-		}
-		p.advance()
-		return s
-	}
-	if p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST {
-		s = p.cur.Str
-		p.advance()
-		return s
-	}
-	if p.cur.Str != "" {
-		s = p.cur.Str
-	} else {
-		// Map keyword token back to string
-		switch p.cur.Type {
-		case kwON:
-			s = "ON"
-		case kwOFF:
-			s = "OFF"
-		case kwTABLE:
-			s = "TABLE"
-		case kwALL:
-			s = "ALL"
-		case kwDEFAULT:
-			s = "DEFAULT"
-		case kwNULL:
-			s = "NULL"
-		case kwSET:
-			s = "SET"
-		case kwINDEX:
-			s = "INDEX"
-		default:
-			s = "?"
-		}
-	}
-	p.advance()
-	// Handle dotted names (e.g., dbo.history)
-	for p.cur.Type == '.' {
-		p.advance() // consume .
-		part := ""
-		if p.cur.Str != "" {
-			part = p.cur.Str
-		}
-		p.advance()
-		s = s + "." + part
-	}
-	return s
 }
 
 // parseAlterColumnTypeOptions parses what may follow ALTER COLUMN's type and

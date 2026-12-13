@@ -16,14 +16,6 @@ type MigrationPlan struct {
 	ops []MigrationOp
 }
 
-// Ops returns the plan's operations.
-func (p *MigrationPlan) Ops() []MigrationOp {
-	if p == nil {
-		return nil
-	}
-	return p.ops
-}
-
 // SQL renders the plan.
 func (p *MigrationPlan) SQL() string {
 	if p == nil {
@@ -37,9 +29,4 @@ func (p *MigrationPlan) SQL() string {
 		}
 	}
 	return strings.Join(statements, "\n")
-}
-
-// IsEmpty reports whether the plan has no statements.
-func (p *MigrationPlan) IsEmpty() bool {
-	return p == nil || strings.TrimSpace(p.SQL()) == ""
 }

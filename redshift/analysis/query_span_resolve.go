@@ -1934,14 +1934,6 @@ func redshiftTargetOutputName(target *ast.ResTarget) string {
 	return catalog.FigureColName(target.Val)
 }
 
-func asColumnRef(node ast.Node) *ast.ColumnRef {
-	columnRef, ok := node.(*ast.ColumnRef)
-	if !ok {
-		return nil
-	}
-	return columnRef
-}
-
 func redshiftColumnRefParts(columnRef *ast.ColumnRef) []string {
 	if columnRef == nil || columnRef.Fields == nil {
 		return nil

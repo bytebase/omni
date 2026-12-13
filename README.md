@@ -16,13 +16,13 @@ Every engine lives in its own top-level directory and follows the same shape: `a
 | Engine | Directory | Packages beyond `ast` + `parser` |
 |--------|-----------|----------------------------------|
 | PostgreSQL | `pg/` | `catalog`, `completion`, `plpgsql`, `pgregress`, `splittest` |
-| Amazon Redshift | `redshift/` | `catalog`, `completion`, `analysis`, `plpgsql`, `compat`, `pgregress` |
+| Amazon Redshift | `redshift/` | `catalog`, `completion`, `analysis`, `compat`, `pgregress` |
 | MySQL | `mysql/` | `catalog`, `completion`, `deparse`, `validate`, `scope`, `quality` |
-| MariaDB | `mariadb/` | `catalog`, `completion`, `deparse`, `validate`, `scope`, `quality` |
+| MariaDB | `mariadb/` | `catalog`, `completion`, `deparse`, `scope`, `quality` |
 | TiDB | `tidb/` | `catalog`, `completion`, `deparse`, `scope`, `quality` |
 | SQL Server (T-SQL) | `mssql/` | `completion` |
 | Oracle | `oracle/` | `quality` |
-| Snowflake | `snowflake/` | `analysis`, `deparse`, `diagnostics`, `advisor` |
+| Snowflake | `snowflake/` | `analysis`, `diagnostics` |
 | Trino | `trino/` | `catalog`, `completion`, `analysis`, `deparse` |
 | Spanner (GoogleSQL) | `spanner/` | `analysis`, `diagnostics` |
 | BigQuery (GoogleSQL) | `bigquery/` | `analysis`, `diagnostics` |

@@ -219,12 +219,6 @@ func persistenceOps(to *Catalog, entries []RelationDiffEntry) []MigrationOp {
 	return ops
 }
 
-// FormatCreateTable generates a full CREATE TABLE DDL statement for a relation.
-// Exported so that section 1.7 (partitions) can reuse it.
-func FormatCreateTable(c *Catalog, schemaName string, rel *Relation) string {
-	return formatCreateTable(nil, c, schemaName, nil, rel, false)
-}
-
 func formatCreateTable(from, c *Catalog, schemaName string, fromRel, rel *Relation, forceExplicitHeap bool) string {
 	var b strings.Builder
 

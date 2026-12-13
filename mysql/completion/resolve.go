@@ -104,12 +104,6 @@ var typeKeywords = []string{
 	"SERIAL",
 }
 
-// resolveRules converts parser rule candidates into typed Candidate values
-// using the catalog for name resolution.
-func resolveRules(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveRulesWithOptions(cs, cat, sql, cursorOffset, resolveOptions{})
-}
-
 func resolveRulesWithOptions(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []Candidate {
 	if cs == nil {
 		return nil
@@ -272,12 +266,6 @@ func getDatabase(cat *catalog.Catalog, name string, caseSensitive bool) *catalog
 	return db
 }
 
-// resolveTargetDB returns the database named before '.' at cursorOffset when
-// present, falling back to the catalog's current database for unqualified refs.
-func resolveTargetDB(cat *catalog.Catalog, sql string, cursorOffset int) (*catalog.Database, bool) {
-	return resolveTargetDBWithOptions(cat, sql, cursorOffset, false)
-}
-
 func resolveTargetDBWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) (*catalog.Database, bool) {
 	if cat == nil {
 		return nil, false
@@ -286,11 +274,6 @@ func resolveTargetDBWithOptions(cat *catalog.Catalog, sql string, cursorOffset i
 		return getDatabase(cat, dbName, caseSensitive), true
 	}
 	return currentDB(cat), false
-}
-
-// resolveTableRef returns tables and views from the referenced or current database.
-func resolveTableRef(cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveTableRefWithOptions(cat, sql, cursorOffset, false)
 }
 
 func resolveTableRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
@@ -436,11 +419,6 @@ func resolveDatabaseRef(cat *catalog.Catalog) []Candidate {
 	return result
 }
 
-// resolveFunctionRef returns catalog functions (+ built-in names when unqualified).
-func resolveFunctionRef(cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveFunctionRefWithOptions(cat, sql, cursorOffset, false)
-}
-
 func resolveFunctionRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
 	db, qualified := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if qualified {
@@ -467,11 +445,6 @@ func resolveFunctionRefWithOptions(cat *catalog.Catalog, sql string, cursorOffse
 	return result
 }
 
-// resolveProcedureRef returns catalog procedures from the referenced or current database.
-func resolveProcedureRef(cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveProcedureRefWithOptions(cat, sql, cursorOffset, false)
-}
-
 func resolveProcedureRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
@@ -482,12 +455,6 @@ func resolveProcedureRefWithOptions(cat *catalog.Catalog, sql string, cursorOffs
 		result = append(result, Candidate{Text: p.Name, Type: CandidateProcedure})
 	}
 	return result
-}
-
-// resolveIndexRef returns indexes from all tables in the referenced or current database.
-// Table-scoped resolution will be refined in later phases.
-func resolveIndexRef(cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveIndexRefWithOptions(cat, sql, cursorOffset, false)
 }
 
 func resolveIndexRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
@@ -508,11 +475,6 @@ func resolveIndexRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset i
 	return result
 }
 
-// resolveTriggerRef returns triggers from the referenced or current database.
-func resolveTriggerRef(cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveTriggerRefWithOptions(cat, sql, cursorOffset, false)
-}
-
 func resolveTriggerRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
@@ -523,11 +485,6 @@ func resolveTriggerRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset
 		result = append(result, Candidate{Text: tr.Name, Type: CandidateTrigger})
 	}
 	return result
-}
-
-// resolveEventRef returns events from the referenced or current database.
-func resolveEventRef(cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveEventRefWithOptions(cat, sql, cursorOffset, false)
 }
 
 func resolveEventRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
@@ -542,11 +499,6 @@ func resolveEventRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset i
 	return result
 }
 
-// resolveViewRef returns views from the referenced or current database.
-func resolveViewRef(cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveViewRefWithOptions(cat, sql, cursorOffset, false)
-}
-
 func resolveViewRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
@@ -557,11 +509,6 @@ func resolveViewRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset in
 		result = append(result, Candidate{Text: v.Name, Type: CandidateView})
 	}
 	return result
-}
-
-// resolveConstraintRef returns constraint names from all tables in the referenced or current database.
-func resolveConstraintRef(cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveConstraintRefWithOptions(cat, sql, cursorOffset, false)
 }
 
 func resolveConstraintRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {

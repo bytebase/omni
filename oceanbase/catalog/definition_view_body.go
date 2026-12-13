@@ -9,7 +9,7 @@ import (
 // token stream is copied verbatim and only the whitespace BETWEEN tokens is rewritten
 // (runs collapse to a single space, a newline, or a newline+indent). That keeps the
 // omni no-op invariant intact — the SDL loader routes view bodies through parse→deparse
-// (deparseViewSelect), so any two whitespace-equivalent bodies land on the same
+// (prepareViewSelect), so any two whitespace-equivalent bodies land on the same
 // canonical Definition — while making the dumped statement readable and git-diffable.
 //
 // The scanner is aware of string literals, backtick identifiers, and parentheses:

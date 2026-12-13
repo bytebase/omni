@@ -714,14 +714,6 @@ func IsReservedKeyword(s string) bool {
 	return ok && isReserved(tok)
 }
 
-// isIdentKeyword returns true if the token type is a non-reserved keyword that
-// can be used as an identifier. This covers all 5 non-reserved categories:
-// unambiguous, ambiguous_1, ambiguous_2, ambiguous_3, and ambiguous_4.
-func isIdentKeyword(t int) bool {
-	cat, ok := keywordCategories[t]
-	return ok && cat != kwCatReserved
-}
-
 // isLabelKeyword returns true if the token type is a non-reserved keyword that
 // can be used as a statement label. Includes: unambiguous, ambiguous_3, ambiguous_4.
 // Excludes: ambiguous_1 (not label, not role), ambiguous_2 (not label).
@@ -1397,36 +1389,6 @@ func (p *Parser) isVariableRef() bool {
 	}
 	// A quoted name that starts with @ is a column.
 	return len(p.cur.Str) > 0 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc)
-}
-
-// indexOf returns the index of the first occurrence of ch in s, or -1.
-func indexOf(s string, ch byte) int {
-	for i := 0; i < len(s); i++ {
-		if s[i] == ch {
-			return i
-		}
-	}
-	return -1
-}
-
-// eqFold reports whether s and t are equal under Unicode case-folding (ASCII only).
-func eqFold(s, t string) bool {
-	if len(s) != len(t) {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		a, b := s[i], t[i]
-		if a >= 'A' && a <= 'Z' {
-			a += 'a' - 'A'
-		}
-		if b >= 'A' && b <= 'Z' {
-			b += 'a' - 'A'
-		}
-		if a != b {
-			return false
-		}
-	}
-	return true
 }
 
 // refuseTableNameDatabase is TableName's action, which answers 1102, ErrWrongDBName, for a

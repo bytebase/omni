@@ -687,20 +687,6 @@ func (p *Parser) parseColumnOption(col *nodes.ColumnDef) (bool, error) {
 	return false, nil
 }
 
-// parseNowOrSignedLiteral reads now_or_signed_literal, the value ORIG_DEFAULT takes,
-// and keeps nothing of it:
-//
-//	cur_timestamp_func: NOW '(' [n] ')' | {CURRENT_TIMESTAMP | LOCALTIME | LOCALTIMESTAMP} [ '(' [n] ')' ]
-//	signed_literal:     literal | {'+' | '-'} number
-//
-// No expression: ORIG_DEFAULT 1 + 2 and ORIG_DEFAULT -CURRENT_USER are 1064s.
-//
-// Ref: now_or_signed_literal, cur_timestamp_func, opt_time_func_fsp_i and
-// signed_literal in sql_parser_mysql_mode.y (oceanbase v4.3.5_CE_BP6).
-func (p *Parser) parseNowOrSignedLiteral() error {
-	return p.parseNowOrSignedLiteralInto(nil)
-}
-
 // parseNowOrSignedLiteralValue reads now_or_signed_literal and returns it as an
 // expression, for a caller that keeps the value.
 func (p *Parser) parseNowOrSignedLiteralValue() (nodes.ExprNode, error) {
@@ -2037,18 +2023,6 @@ func (p *Parser) consumeOptionValue() (string, error) {
 // A string, a decimal, a keyword and a leading sign are each a 1064.
 func (p *Parser) consumeIntegerOptionValue() (string, error) {
 	if p.cur.Type != tokICONST {
-		return "", p.syntaxErrorAtCur()
-	}
-	val := p.cur.Str
-	p.advance()
-	return val, nil
-}
-
-// consumeStringOptionValue reads an option value that must be a quoted string,
-// the way COMMENT's is. An unquoted word, a number and a missing value are each
-// a 1064.
-func (p *Parser) consumeStringOptionValue() (string, error) {
-	if p.cur.Type != tokSCONST {
 		return "", p.syntaxErrorAtCur()
 	}
 	val := p.cur.Str

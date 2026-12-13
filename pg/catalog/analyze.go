@@ -6560,14 +6560,6 @@ func isStar(cr *nodes.ColumnRef) bool {
 	return false
 }
 
-// starTableName extracts the table name from a qualified star expression (table.*).
-func starTableName(cr *nodes.ColumnRef) string {
-	if cr.Fields == nil || len(cr.Fields.Items) < 2 {
-		return ""
-	}
-	return stringVal(cr.Fields.Items[0])
-}
-
 // convertJoinType converts a pgparser JoinType to the catalog JoinType.
 // CROSS JOIN is an inner join with no condition, as in PostgreSQL.
 func convertJoinType(jt nodes.JoinType) JoinType {

@@ -6,17 +6,6 @@ import (
 	"unicode"
 )
 
-// DeparseAnalyzedExpr converts an analyzed expression back to SQL text.
-func DeparseAnalyzedExpr(expr AnalyzedExpr, q *Query) string {
-	var b strings.Builder
-	var s *deparseScope
-	if q != nil {
-		s = &deparseScope{Query: q}
-	}
-	writeAnalyzedExpr(&b, expr, s)
-	return b.String()
-}
-
 // writeAnalyzedExpr writes an analyzed expression into the one builder of the
 // call, like every function below: returning each level as a string of its
 // own copied the text of a long chain (1 + 1 + ..., a AND b AND ...) once per

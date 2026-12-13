@@ -705,10 +705,6 @@ func fkMatchesIndex(fk *metadata.ForeignKeyMetadata, idx *metadata.IndexMetadata
 	return true
 }
 
-func hasOtherMatchingUniqueIndex(table *metadata.TableMetadata, exclude *metadata.IndexMetadata, fk *metadata.ForeignKeyMetadata) bool {
-	return hasOtherMatchingUniqueIndexExcluding(table, exclude, nil, fk)
-}
-
 func hasOtherMatchingUniqueIndexExcluding(table *metadata.TableMetadata, exclude *metadata.IndexMetadata, excluded map[*metadata.IndexMetadata]bool, fk *metadata.ForeignKeyMetadata) bool {
 	for _, other := range table.Indexes {
 		if other == exclude || excluded[other] || (!other.Primary && !other.Unique) {

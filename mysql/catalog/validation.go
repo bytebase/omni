@@ -137,23 +137,6 @@ func columnDefDefaultExprs(colDef *nodes.ColumnDef) []nodes.ExprNode {
 	return exprs
 }
 
-// exprHasSpacedFuncCall reports whether expr holds a function call written with a
-// space before its '(' — a generic stored-function call (see SpacedParen).
-func exprHasSpacedFuncCall(expr nodes.ExprNode) bool {
-	found := false
-	nodes.Inspect(expr, func(n nodes.Node) bool {
-		if found {
-			return false
-		}
-		if fn, ok := n.(*nodes.FuncCallExpr); ok && fn.SpacedParen {
-			found = true
-			return false
-		}
-		return true
-	})
-	return found
-}
-
 func columnDefHasPrimaryKey(colDef *nodes.ColumnDef) bool {
 	for _, cc := range colDef.Constraints {
 		if cc.Type == nodes.ColConstrPrimaryKey {

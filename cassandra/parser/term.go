@@ -33,15 +33,6 @@ func (p *Parser) reset(s parserState) {
 	p.lexer.pos, p.lexer.Err, p.depth = s.pos, s.err, s.depth
 }
 
-// isLiteralKeyword reports whether typ is a keyword that is a constant.
-func isLiteralKeyword(typ int) bool {
-	switch typ {
-	case tokTRUE, tokFALSE, tokNULL, tokNAN, tokINFINITY:
-		return true
-	}
-	return false
-}
-
 // isNameToken reports whether tok can be a name (Parser.g ident, cident,
 // fident, noncol_ident): not a constant keyword such as NULL.
 func isNameToken(tok Token) bool {

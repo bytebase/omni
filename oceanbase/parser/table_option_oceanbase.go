@@ -36,7 +36,6 @@ var (
 		sysSeq(sysAlt("COMPRESSION", "BINARY_FORMAT"), sysTok('='), sysNameOrStr),
 		sysSeq("COLUMN_BLOOM_FILTER", sysTok('='), sysTok('('), sysList(sysInt, sysOptComma), sysTok(')')),
 	)
-	sysFormatExpr = sysSeq("FORMAT", sysEq, sysTok('('), sysList(sysExternalFormat, sysOptComma), sysTok(')')) // format_expr
 
 	// external_properties, the entries of PROPERTIES = (...).
 	sysExternalProperty = sysAlt(

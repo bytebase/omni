@@ -1040,16 +1040,6 @@ func (p *Parser) parseGraphPathPattern() (*ast.GraphPathPattern, error) {
 	return pp, nil
 }
 
-// atGraphEdgeStart reports whether tokenType begins a graph_edge_pattern (one of
-// the six shapes: `-`, `<-`, `->`, and their bracketed forms).
-func atGraphEdgeStart(tokenType int) bool {
-	switch tokenType {
-	case int('-'), int('<'), tokArrow:
-		return true
-	}
-	return false
-}
-
 // atGraphPathFactor reports whether the cursor is at the start of a
 // graph_path_factor: a node pattern `(`, an edge pattern (`-`, `<-`, `->`), or a
 // parenthesized path pattern `(`. (Both node patterns and parenthesized paths

@@ -4140,15 +4140,6 @@ func hasCreateOrAlterTables(diff *SchemaDiff) bool {
 	return false
 }
 
-func hasTableDrops(diff *SchemaDiff) bool {
-	for _, tableDiff := range diff.Tables {
-		if tableDiff.Action == DiffDrop {
-			return true
-		}
-	}
-	return false
-}
-
 func hasCreateViews(diff *SchemaDiff) bool {
 	for _, viewDiff := range diff.Views {
 		if viewDiff.Action == DiffCreate || viewDiff.Action == DiffAlter {

@@ -1,8 +1,6 @@
 package parser
 
 import (
-	"strings"
-
 	nodes "github.com/bytebase/omni/oracle/ast"
 )
 
@@ -36,41 +34,6 @@ func (p *Parser) parseCreateMaterializedOrView(start int, orReplace bool) (nodes
 		Materialized: true,
 		Loc:          nodes.Loc{Start: start},
 	})
-}
-
-// parseAdminDDLWithOptions parses generic administrative DDL statements by consuming
-// the action keyword (CREATE/ALTER/DROP) and object type keyword, then parsing
-// the object name and preserving remaining options until semicolon/EOF.
-//
-// This handles: TABLESPACE, DIRECTORY, CONTEXT, CLUSTER, DIMENSION,
-// FLASHBACK ARCHIVE, JAVA, LIBRARY
-func (p *Parser) parseAdminDDLWithOptions(action string, objType nodes.ObjectType, start int) (nodes.StmtNode, error) {
-	stmt := &nodes.AdminDDLStmt{
-		Action:     action,
-		ObjectType: objType,
-		Loc:        nodes.Loc{Start: start},
-	}
-	var parseErr197 error
-
-	stmt.Name, parseErr197 = p.parseObjectName()
-	if parseErr197 != nil {
-		return nil, parseErr197
-	}
-
-	if p.cur.Type != ';' && p.cur.Type != tokEOF {
-		optStart := p.pos()
-		tokens := p.collectDDLTokensUntil(func() bool { return false })
-		if len(tokens) > 0 {
-			stmt.Options = &nodes.List{Items: []nodes.Node{&nodes.DDLOption{
-				Key:   "OPTIONS",
-				Value: strings.Join(tokens, " "),
-				Loc:   nodes.Loc{Start: optStart, End: p.prev.End},
-			}}}
-		}
-	}
-
-	stmt.Loc.End = p.prev.End
-	return stmt, nil
 }
 
 // parseCreateSchemaStmt parses a CREATE SCHEMA statement.
@@ -613,24 +576,6 @@ func (p *Parser) parseSizeValue() (string, error) {
 	return "", nil
 }
 
-// skipParens skips balanced parentheses.
-func (p *Parser) skipParens() {
-	depth := 0
-	if p.cur.Type == '(' {
-		depth = 1
-		p.advance()
-	}
-	for depth > 0 && p.cur.Type != tokEOF {
-		switch p.cur.Type {
-		case '(':
-			depth++
-		case ')':
-			depth--
-		}
-		p.advance()
-	}
-}
-
 // parseIntValue parses an integer constant and returns its value.
 func (p *Parser) parseIntValue() (int, error) {
 	if p.cur.Type == tokICONST {
@@ -828,39 +773,6 @@ func (p *Parser) parseAlterAdminObject(start int) (nodes.StmtNode, error) {
 		}
 		return nil, nil
 	}
-}
-
-// ---------------------------------------------------------------------------
-// CREATE DOMAIN
-// ---------------------------------------------------------------------------
-
-// parseParenIdentList parses ( ident, ident, ... ) and returns the list of identifiers.
-func (p *Parser) parseParenIdentList() ([]string, error) {
-	var result []string
-	if p.cur.Type != '(' {
-		return result, nil
-	}
-	p.advance() // consume (
-	for progress := -1; p.cur.Type != ')' && p.cur.Type != tokEOF; {
-		// An item that consumes nothing would come round again.
-		if p.pos() == progress {
-			return nil, p.syntaxErrorAtCur()
-		}
-		progress = p.pos()
-		if p.isIdentLike() || p.cur.Type == tokIDENT || p.cur.Type == tokQIDENT {
-			result = append(result, p.cur.Str)
-			p.advance()
-		} else {
-			p.advance()
-		}
-		if p.cur.Type == ',' {
-			p.advance()
-		}
-	}
-	if p.cur.Type == ')' {
-		p.advance()
-	}
-	return result, nil
 }
 
 // ---------------------------------------------------------------------------
