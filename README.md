@@ -98,8 +98,7 @@ omni/
 │   └── ...                 catalog, completion, analysis, ... per engine
 ├── metadata/               Database schema snapshot types, generated from proto/
 ├── proto/                  Protobuf sources; CI's proto step regenerates metadata/
-├── scripts/                Build, test, and agent-pipeline tooling
-│   └── prompts/            Prompt templates used by the pipeline scripts
+├── scripts/                Build and test tooling
 └── docs/
     ├── engine-capability-guide.md   How an engine is built up, layer by layer
     ├── PARSER-DEFENSE-MATRIX.md     Defensive test coverage per engine
