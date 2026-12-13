@@ -1,1 +1,1 @@
-BetweenExpr{Expr:VarRef{Name:a} Low:NumberLit{Val:1} High:NumberLit{Val:10} Not:true}
+{BetweenExpr 0-22 :Expr {VarRef 0-1 :Name "a"} :Low {NumberLit 14-15 :Val "1"} :High {NumberLit 20-22 :Val "10"} :Not true}

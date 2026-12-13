@@ -1,1 +1,1 @@
-SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}} TargetEntry{Expr:VarRef{Name:b} Alias:x}] From:VarRef{Name:t}}
+{SelectStmt 0-23 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}} {TargetEntry 10-16 :Expr {VarRef 10-11 :Name "b"} :Alias "x"}) :From {VarRef 22-23 :Name "t"}}

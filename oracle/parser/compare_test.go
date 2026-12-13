@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -255,7 +256,6 @@ func TestLexerNumbers(t *testing.T) {
 	}
 }
 
-// TestNodeToString tests AST serialization.
 // TestParseSelectPivot tests PIVOT clause parsing.
 func TestParseSelectPivot(t *testing.T) {
 	tests := []string{
@@ -824,14 +824,6 @@ func TestParseXmlExpressions(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			ParseAndCheck(t, sql)
 		})
-	}
-}
-
-func TestNodeToString(t *testing.T) {
-	n := &ast.NumberLiteral{Val: "42", Ival: 42, Loc: ast.Loc{Start: 0, End: -1}}
-	s := ast.NodeToString(n)
-	if s == "" {
-		t.Error("NodeToString returned empty string")
 	}
 }
 
@@ -5682,7 +5674,7 @@ func TestParseDMLReview(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("expected at least 1 statement, got 0")
 			}
-			_ = ast.NodeToString(result.Items[0])
+			_ = astdump.String(result.Items[0])
 		})
 	}
 }
@@ -6093,7 +6085,7 @@ func TestParseCreateTableFull(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("expected at least 1 statement, got 0")
 			}
-			_ = ast.NodeToString(result.Items[0])
+			_ = astdump.String(result.Items[0])
 		})
 	}
 }
@@ -6286,7 +6278,7 @@ func TestParseAlterTableFull(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("expected at least 1 statement, got 0")
 			}
-			_ = ast.NodeToString(result.Items[0])
+			_ = astdump.String(result.Items[0])
 		})
 	}
 }
@@ -7020,7 +7012,7 @@ func TestParseIndexIndextypeOperator(t *testing.T) {
 		}
 		for _, sql := range sqls {
 			result := ParseAndCheck(t, sql)
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", sql)
 			}
@@ -7620,7 +7612,7 @@ func TestBatch93_ViewsAllTypes(t *testing.T) {
 		}
 		for _, sql := range sqls {
 			result := ParseAndCheck(t, sql)
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", sql)
 			}
@@ -7738,7 +7730,7 @@ func TestParseAlterSessionSystem(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			result := ParseAndCheck(t, sql)
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", sql)
 			}
@@ -7808,7 +7800,7 @@ func TestParseBatch101_PLSQLObjects(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			result := ParseAndCheck(t, sql)
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", sql)
 			}
@@ -7927,7 +7919,7 @@ func TestParseBatch102_AttrDimensionHierarchyDomain(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			result := ParseAndCheck(t, sql)
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", sql)
 			}
@@ -9431,7 +9423,7 @@ func TestAlterSystem(t *testing.T) {
 			if stmt.Action == "" {
 				t.Error("expected non-empty Action")
 			}
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", sql)
 			}
@@ -9491,7 +9483,7 @@ func TestAlterMaterializedView(t *testing.T) {
 			if stmt.Action == "" {
 				t.Error("expected non-empty Action")
 			}
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", sql)
 			}
@@ -9550,7 +9542,7 @@ func TestCommit(t *testing.T) {
 			if tt.hasForce && stmt.ForceInteger != tt.forceInt {
 				t.Errorf("ForceInteger: got %d, want %d", stmt.ForceInteger, tt.forceInt)
 			}
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", tt.sql)
 			}
@@ -9652,7 +9644,7 @@ func TestLockTable(t *testing.T) {
 					t.Errorf("PartitionName: got %q, want %q", item.PartitionName, tt.partName)
 				}
 			}
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", tt.sql)
 			}
@@ -9762,7 +9754,7 @@ func TestFlashbackTable(t *testing.T) {
 			} else if stmt.EnableTriggers != nil {
 				t.Error("expected nil EnableTriggers")
 			}
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", tt.sql)
 			}
@@ -9797,7 +9789,7 @@ func TestAlterSynonym(t *testing.T) {
 		if stmt.Action != "COMPILE" {
 			t.Fatalf("expected Action=COMPILE, got %s", stmt.Action)
 		}
-		s := ast.NodeToString(result.Items[0])
+		s := astdump.String(result.Items[0])
 		if s == "" {
 			t.Fatal("expected non-empty serialization")
 		}
@@ -9862,7 +9854,7 @@ func TestSetTransaction(t *testing.T) {
 			if stmt.Name != tt.name {
 				t.Errorf("Name: got %q, want %q", stmt.Name, tt.name)
 			}
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", tt.sql)
 			}
@@ -9988,7 +9980,7 @@ func TestAnalyze(t *testing.T) {
 			if stmt.Offline != tt.offline {
 				t.Errorf("Offline: got %v, want %v", stmt.Offline, tt.offline)
 			}
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
 				t.Errorf("expected non-empty serialization for %q", tt.sql)
 			}

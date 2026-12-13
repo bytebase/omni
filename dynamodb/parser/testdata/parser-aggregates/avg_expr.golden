@@ -1,1 +1,1 @@
-FuncCall{Name:AVG Args:[VarRef{Name:price}]}
+{FuncCall 0-10 :Name "AVG" :Args ({VarRef 4-9 :Name "price"})}

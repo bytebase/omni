@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/tidb/ast"
 )
 
@@ -753,7 +754,7 @@ func TestSetAssignmentTrees(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := nodes.NodeToString(scoped.Items[0]); !strings.Contains(got, ":loc 11 :scope GLOBAL :col") {
+	if got := astdump.String(scoped.Items[0]); !strings.Contains(got, `{Assignment 11-23 :Scope "GLOBAL"`) {
 		t.Errorf("printed tree has no scope on the second assignment: %s", got)
 	}
 

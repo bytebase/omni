@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -126,7 +127,7 @@ func TestTableSample(t *testing.T) {
 			list, err := Parse(tc.sql)
 			if !tc.accepts {
 				if err == nil {
-					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, ast.NodeToString(list))
+					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, astdump.String(list))
 				}
 				return
 			}
@@ -135,7 +136,7 @@ func TestTableSample(t *testing.T) {
 			}
 			ref, ok := nthNodeByType(list, "AliasedTableRef", 0).(*ast.AliasedTableRef)
 			if !ok || ref.TableSample == nil {
-				t.Fatalf("no AliasedTableRef with TABLESAMPLE in %s", ast.NodeToString(list))
+				t.Fatalf("no AliasedTableRef with TABLESAMPLE in %s", astdump.String(list))
 			}
 			if got := tableSampleShape(ref); got != tc.shape {
 				t.Errorf("shape = %s, want %s", got, tc.shape)
@@ -194,7 +195,7 @@ func TestTableSampleLoc(t *testing.T) {
 			}
 			n := nthNodeByType(list, tc.node, 0)
 			if n == nil {
-				t.Fatalf("no %s in %s", tc.node, ast.NodeToString(list))
+				t.Fatalf("no %s in %s", tc.node, astdump.String(list))
 			}
 			if got := locText(t, tc.sql, ast.NodeLoc(n)); got != tc.want {
 				t.Errorf("%s text = %q, want %q", tc.node, got, tc.want)

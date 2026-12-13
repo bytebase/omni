@@ -7,6 +7,7 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/tidb/ast"
 )
 
@@ -174,31 +175,28 @@ func TestBatchDryRunEnumValues(t *testing.T) {
 	}
 }
 
-// TestBatchSerialize verifies the AST serialization (outfuncs writeBatchStmt)
-// for both DRY RUN variants and the default mode. omni has no statement-level
-// SQL deparse (the deparse package handles only expressions and SELECT), so
-// parse→NodeToString→inspect is the round-trip analog for BatchStmt.
-func TestBatchSerialize(t *testing.T) {
+// TestBatchTree reads the tree of both DRY RUN variants and the default mode.
+func TestBatchTree(t *testing.T) {
 	cases := []struct {
 		sql          string
 		wantContains string
 	}{
-		{"BATCH ON id LIMIT 1000 DRY RUN DELETE FROM t WHERE 1=1", ":dry_run split_dml"},
-		{"BATCH ON id LIMIT 1000 DRY RUN QUERY UPDATE t SET x=1 WHERE 1=1", ":dry_run query"},
-		{"BATCH ON id LIMIT 5000 DELETE FROM t WHERE 1=1", ":limit 5000"},
-		{"BATCH ON id LIMIT 100 REPLACE INTO t2 SELECT * FROM t", ":replace true"},
+		{"BATCH ON id LIMIT 1000 DRY RUN DELETE FROM t WHERE 1=1", ":DryRun BatchDryRunSplitDML"},
+		{"BATCH ON id LIMIT 1000 DRY RUN QUERY UPDATE t SET x=1 WHERE 1=1", ":DryRun BatchDryRunQuery"},
+		{"BATCH ON id LIMIT 5000 DELETE FROM t WHERE 1=1", ":Limit 5000"},
+		{"BATCH ON id LIMIT 100 REPLACE INTO t2 SELECT * FROM t", ":IsReplace true"},
 	}
 	for _, c := range cases {
-		got := ast.NodeToString(ParseAndCheck(t, c.sql).Items[0])
+		got := astdump.String(ParseAndCheck(t, c.sql).Items[0])
 		if !strings.Contains(got, c.wantContains) {
-			t.Errorf("NodeToString(%q) = %q, want substring %q", c.sql, got, c.wantContains)
+			t.Errorf("tree of %q = %q, want substring %q", c.sql, got, c.wantContains)
 		}
 	}
 
-	// Default (no DRY RUN) mode must omit the :dry_run field entirely.
-	noDryRun := ast.NodeToString(ParseAndCheck(t, "BATCH ON id LIMIT 5000 DELETE FROM t WHERE 1=1").Items[0])
-	if strings.Contains(noDryRun, ":dry_run") {
-		t.Errorf("default mode should omit :dry_run, got %q", noDryRun)
+	// Default (no DRY RUN) mode must omit the DryRun field entirely.
+	noDryRun := astdump.String(ParseAndCheck(t, "BATCH ON id LIMIT 5000 DELETE FROM t WHERE 1=1").Items[0])
+	if strings.Contains(noDryRun, ":DryRun") {
+		t.Errorf("default mode should omit DryRun, got %q", noDryRun)
 	}
 }
 

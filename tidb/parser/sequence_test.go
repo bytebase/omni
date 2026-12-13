@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/tidb/ast"
 )
 
@@ -16,92 +17,70 @@ func TestParseSequenceDDL(t *testing.T) {
 	}{
 		{
 			"CREATE SEQUENCE s",
-			"{CREATE_SEQUENCE :loc 0 :name {TABLEREF :loc 16 :name s}}",
+			`{CreateSequenceStmt 0-17 :Name {TableRef 16-17 :Name "s"}}`,
 		},
 		{
 			"CREATE SEQUENCE IF NOT EXISTS db.s INCREMENT BY -2 START WITH 10 MINVALUE -100 MAXVALUE 1000 CACHE 20 CYCLE",
-			"{CREATE_SEQUENCE :loc 0 :if_not_exists true :name {TABLEREF :loc 30 :schema db :name s}" +
-				" :options {SEQUENCE_OPTION :increment_by -2} {SEQUENCE_OPTION :start_with 10}" +
-				" {SEQUENCE_OPTION :minvalue -100} {SEQUENCE_OPTION :maxvalue 1000}" +
-				" {SEQUENCE_OPTION :cache 20} {SEQUENCE_OPTION :cycle}}",
+			`{CreateSequenceStmt 0-107 :IfNotExists true :Name {TableRef 30-34 :Schema "db" :Name "s"} :Options ({SequenceOption 35-50 :Type SequenceOptionIncrementBy :Value -2} {SequenceOption 51-64 :Type SequenceOptionStartWith :Value 10} {SequenceOption 65-78 :Type SequenceOptionMinValue :Value -100} {SequenceOption 79-92 :Type SequenceOptionMaxValue :Value 1000} {SequenceOption 93-101 :Type SequenceOptionCache :Value 20} {SequenceOption 102-107 :Type SequenceOptionCycle})}`,
 		},
 		{
 			// '=' in place of BY / WITH, and an explicit '+' sign.
 			"CREATE SEQUENCE s INCREMENT = 2 START = +10 MINVALUE = 1 MAXVALUE = 9 CACHE = 3 NOCYCLE",
-			"{CREATE_SEQUENCE :loc 0 :name {TABLEREF :loc 16 :name s}" +
-				" :options {SEQUENCE_OPTION :increment_by 2} {SEQUENCE_OPTION :start_with 10}" +
-				" {SEQUENCE_OPTION :minvalue 1} {SEQUENCE_OPTION :maxvalue 9}" +
-				" {SEQUENCE_OPTION :cache 3} {SEQUENCE_OPTION :nocycle}}",
+			`{CreateSequenceStmt 0-87 :Name {TableRef 16-17 :Name "s"} :Options ({SequenceOption 18-31 :Type SequenceOptionIncrementBy :Value 2} {SequenceOption 32-43 :Type SequenceOptionStartWith :Value 10} {SequenceOption 44-56 :Type SequenceOptionMinValue :Value 1} {SequenceOption 57-69 :Type SequenceOptionMaxValue :Value 9} {SequenceOption 70-79 :Type SequenceOptionCache :Value 3} {SequenceOption 80-87 :Type SequenceOptionNoCycle})}`,
 		},
 		{
 			"CREATE SEQUENCE s INCREMENT 2 START 10 NOMINVALUE NOMAXVALUE NOCACHE NO CYCLE",
-			"{CREATE_SEQUENCE :loc 0 :name {TABLEREF :loc 16 :name s}" +
-				" :options {SEQUENCE_OPTION :increment_by 2} {SEQUENCE_OPTION :start_with 10}" +
-				" {SEQUENCE_OPTION :nominvalue} {SEQUENCE_OPTION :nomaxvalue}" +
-				" {SEQUENCE_OPTION :nocache} {SEQUENCE_OPTION :nocycle}}",
+			`{CreateSequenceStmt 0-77 :Name {TableRef 16-17 :Name "s"} :Options ({SequenceOption 18-29 :Type SequenceOptionIncrementBy :Value 2} {SequenceOption 30-38 :Type SequenceOptionStartWith :Value 10} {SequenceOption 39-49 :Type SequenceOptionNoMinValue} {SequenceOption 50-60 :Type SequenceOptionNoMaxValue} {SequenceOption 61-68 :Type SequenceOptionNoCache} {SequenceOption 69-77 :Type SequenceOptionNoCycle})}`,
 		},
 		{
 			// Options keep source order and repeats; TiDB applies them in order.
 			"CREATE SEQUENCE s NO MINVALUE NO MAXVALUE NO CACHE START WITH 1 START WITH 2",
-			"{CREATE_SEQUENCE :loc 0 :name {TABLEREF :loc 16 :name s}" +
-				" :options {SEQUENCE_OPTION :nominvalue} {SEQUENCE_OPTION :nomaxvalue}" +
-				" {SEQUENCE_OPTION :nocache} {SEQUENCE_OPTION :start_with 1} {SEQUENCE_OPTION :start_with 2}}",
+			`{CreateSequenceStmt 0-76 :Name {TableRef 16-17 :Name "s"} :Options ({SequenceOption 18-29 :Type SequenceOptionNoMinValue} {SequenceOption 30-41 :Type SequenceOptionNoMaxValue} {SequenceOption 42-50 :Type SequenceOptionNoCache} {SequenceOption 51-63 :Type SequenceOptionStartWith :Value 1} {SequenceOption 64-76 :Type SequenceOptionStartWith :Value 2})}`,
 		},
 		{
 			// SignedNum bounds: '-' reaches -2^63, an unsigned value 2^63-1.
 			"CREATE SEQUENCE s MINVALUE -9223372036854775808 MAXVALUE 9223372036854775807",
-			"{CREATE_SEQUENCE :loc 0 :name {TABLEREF :loc 16 :name s}" +
-				" :options {SEQUENCE_OPTION :minvalue -9223372036854775808} {SEQUENCE_OPTION :maxvalue 9223372036854775807}}",
+			`{CreateSequenceStmt 0-76 :Name {TableRef 16-17 :Name "s"} :Options ({SequenceOption 18-47 :Type SequenceOptionMinValue :Value -9223372036854775808} {SequenceOption 48-76 :Type SequenceOptionMaxValue :Value 9223372036854775807})}`,
 		},
 		{
 			// Table options follow the sequence options, with or without commas.
 			"CREATE SEQUENCE s START 1 COMMENT = 'ids', ENGINE = InnoDB COMMENT 'b'",
-			"{CREATE_SEQUENCE :loc 0 :name {TABLEREF :loc 16 :name s}" +
-				" :options {SEQUENCE_OPTION :start_with 1}" +
-				" :table_options {TABLE_OPT :loc 26 :name COMMENT :val ids}" +
-				" {TABLE_OPT :loc 43 :name ENGINE :val InnoDB} {TABLE_OPT :loc 59 :name COMMENT :val b}}",
+			`{CreateSequenceStmt 0-70 :Name {TableRef 16-17 :Name "s"} :Options ({SequenceOption 18-25 :Type SequenceOptionStartWith :Value 1}) :TableOptions ({TableOption 26-41 :Name "COMMENT" :Value "ids"} {TableOption 43-58 :Name "ENGINE" :Value "InnoDB"} {TableOption 59-70 :Name "COMMENT" :Value "b"})}`,
 		},
 		{
 			// The grammar takes every table option; TiDB's DDL rejects this
 			// one with 8227, not a syntax error.
 			"CREATE SEQUENCE s AUTO_INCREMENT = 5",
-			"{CREATE_SEQUENCE :loc 0 :name {TABLEREF :loc 16 :name s}" +
-				" :table_options {TABLE_OPT :loc 18 :name AUTO_INCREMENT :val 5}}",
+			`{CreateSequenceStmt 0-36 :Name {TableRef 16-17 :Name "s"} :TableOptions ({TableOption 18-36 :Name "AUTO_INCREMENT" :Value "5"})}`,
 		},
 		{
 			"ALTER SEQUENCE IF EXISTS s RESTART",
-			"{ALTER_SEQUENCE :loc 0 :if_exists true :name {TABLEREF :loc 25 :name s}" +
-				" :options {SEQUENCE_OPTION :restart}}",
+			`{AlterSequenceStmt 0-34 :IfExists true :Name {TableRef 25-26 :Name "s"} :Options ({SequenceOption 27-34 :Type SequenceOptionRestart})}`,
 		},
 		{
 			"ALTER SEQUENCE s RESTART WITH 5 RESTART = -6 RESTART 7 RESTART +8 INCREMENT BY 3 NOCACHE",
-			"{ALTER_SEQUENCE :loc 0 :name {TABLEREF :loc 15 :name s}" +
-				" :options {SEQUENCE_OPTION :restart_with 5} {SEQUENCE_OPTION :restart_with -6}" +
-				" {SEQUENCE_OPTION :restart_with 7} {SEQUENCE_OPTION :restart_with 8}" +
-				" {SEQUENCE_OPTION :increment_by 3} {SEQUENCE_OPTION :nocache}}",
+			`{AlterSequenceStmt 0-88 :Name {TableRef 15-16 :Name "s"} :Options ({SequenceOption 17-31 :Type SequenceOptionRestartWith :Value 5} {SequenceOption 32-44 :Type SequenceOptionRestartWith :Value -6} {SequenceOption 45-54 :Type SequenceOptionRestartWith :Value 7} {SequenceOption 55-65 :Type SequenceOptionRestartWith :Value 8} {SequenceOption 66-80 :Type SequenceOptionIncrementBy :Value 3} {SequenceOption 81-88 :Type SequenceOptionNoCache})}`,
 		},
 		{
 			"ALTER SEQUENCE s START WITH 3 RESTART NO CYCLE",
-			"{ALTER_SEQUENCE :loc 0 :name {TABLEREF :loc 15 :name s}" +
-				" :options {SEQUENCE_OPTION :start_with 3} {SEQUENCE_OPTION :restart} {SEQUENCE_OPTION :nocycle}}",
+			`{AlterSequenceStmt 0-46 :Name {TableRef 15-16 :Name "s"} :Options ({SequenceOption 17-29 :Type SequenceOptionStartWith :Value 3} {SequenceOption 30-37 :Type SequenceOptionRestart} {SequenceOption 38-46 :Type SequenceOptionNoCycle})}`,
 		},
 		{
 			"DROP SEQUENCE s",
-			"{DROP_SEQUENCE :loc 0 :sequences {TABLEREF :loc 14 :name s}}",
+			`{DropSequenceStmt 0-15 :Sequences ({TableRef 14-15 :Name "s"})}`,
 		},
 		{
 			"DROP SEQUENCE IF EXISTS a, db.b, `c d`",
-			"{DROP_SEQUENCE :loc 0 :if_exists true :sequences {TABLEREF :loc 24 :name a}" +
-				" {TABLEREF :loc 27 :schema db :name b} {TABLEREF :loc 33 :name c d}}",
+			`{DropSequenceStmt 0-38 :IfExists true :Sequences ({TableRef 24-25 :Name "a"} {TableRef 27-31 :Schema "db" :Name "b"} {TableRef 33-38 :Name "c d"})}`,
 		},
 		{
 			// The sequence keywords are unreserved, so they name objects.
 			"CREATE SEQUENCE sequence",
-			"{CREATE_SEQUENCE :loc 0 :name {TABLEREF :loc 16 :name sequence}}",
+			`{CreateSequenceStmt 0-24 :Name {TableRef 16-24 :Name "sequence"}}`,
 		},
 		{
 			"DROP SEQUENCE nocache, cycle",
-			"{DROP_SEQUENCE :loc 0 :sequences {TABLEREF :loc 14 :name nocache} {TABLEREF :loc 23 :name cycle}}",
+			`{DropSequenceStmt 0-28 :Sequences ({TableRef 14-21 :Name "nocache"} {TableRef 23-28 :Name "cycle"})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -113,7 +92,7 @@ func TestParseSequenceDDL(t *testing.T) {
 			if len(list.Items) != 1 {
 				t.Fatalf("got %d statements, want 1", len(list.Items))
 			}
-			if got := nodes.NodeToString(list.Items[0]); got != tt.want {
+			if got := astdump.String(list.Items[0]); got != tt.want {
 				t.Errorf("AST mismatch\n got: %s\nwant: %s", got, tt.want)
 			}
 		})

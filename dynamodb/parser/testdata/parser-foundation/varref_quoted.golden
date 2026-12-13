@@ -1,1 +1,1 @@
-VarRef{Name:Foo CaseSensitive:true}
+{VarRef 0-5 :Name "Foo" :CaseSensitive true}

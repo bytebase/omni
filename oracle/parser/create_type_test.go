@@ -3,6 +3,7 @@ package parser
 import (
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -223,22 +224,22 @@ func TestParseObjectTypeSpecMethods(t *testing.T) {
 	}
 	wages := stmt.Methods.Items[0].(*ast.TypeBodyMember).Subprog.(*ast.CreateFunctionStmt)
 	if wages.CallSpec == nil || wages.CallSpec.Language != "JAVA" || wages.Body != nil {
-		t.Fatalf("wages = %s, want a Java call spec", ast.NodeToString(wages))
+		t.Fatalf("wages = %s, want a Java call spec", astdump.String(wages))
 	}
 	logIt := stmt.Methods.Items[1].(*ast.TypeBodyMember)
 	if logIt.Kind != ast.TYPE_BODY_STATIC || logIt.Subprog.(*ast.CreateProcedureStmt).CallSpec == nil {
-		t.Fatalf("log_it = %s, want a STATIC C call spec", ast.NodeToString(logIt))
+		t.Fatalf("log_it = %s, want a STATIC C call spec", astdump.String(logIt))
 	}
 	raise := stmt.Methods.Items[2].(*ast.TypeBodyMember)
 	if len(raise.Modifiers) != 1 || raise.Modifiers[0] != "NOT FINAL" || raise.Subprog.(*ast.CreateProcedureStmt).CallSpec != nil {
-		t.Fatalf("raise_pay = %s", ast.NodeToString(raise))
+		t.Fatalf("raise_pay = %s", astdump.String(raise))
 	}
 	ctor := stmt.Methods.Items[3].(*ast.TypeBodyMember)
 	if ctor.Kind != ast.TYPE_BODY_CONSTRUCTOR || len(ctor.Modifiers) != 2 {
-		t.Fatalf("constructor = %s", ast.NodeToString(ctor))
+		t.Fatalf("constructor = %s", astdump.String(ctor))
 	}
 	if pragma, ok := stmt.Methods.Items[5].(*ast.PLSQLPragma); !ok || pragma.Name != "RESTRICT_REFERENCES" || pragma.Args.Len() != 3 {
-		t.Fatalf("pragma = %s", ast.NodeToString(stmt.Methods.Items[5]))
+		t.Fatalf("pragma = %s", astdump.String(stmt.Methods.Items[5]))
 	}
 	if len(stmt.Modifiers) != 2 || stmt.Modifiers[0] != "NOT FINAL" || stmt.Modifiers[1] != "NOT INSTANTIABLE" {
 		t.Fatalf("Modifiers = %q", stmt.Modifiers)
@@ -261,7 +262,7 @@ func TestParseObjectTypeSpecMLECallSpecs(t *testing.T) {
 			stmt := result.Items[0].(*ast.RawStmt).Stmt.(*ast.CreateTypeStmt)
 			f := stmt.Methods.Items[0].(*ast.TypeBodyMember).Subprog.(*ast.CreateFunctionStmt)
 			if f.CallSpec == nil || !f.CallSpec.MLE {
-				t.Fatalf("f = %s, want an MLE call spec", ast.NodeToString(f))
+				t.Fatalf("f = %s, want an MLE call spec", astdump.String(f))
 			}
 			if violations := CheckLocations(t, sql); len(violations) > 0 {
 				t.Fatalf("Loc violations: %v", violations)

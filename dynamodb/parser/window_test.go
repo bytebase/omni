@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // TestParser_Window is the inline AST-shape test for the LAG/LEAD window
@@ -34,32 +34,32 @@ func TestParser_Window(t *testing.T) {
 		{
 			name:  "lag_one_arg_order",
 			input: "LAG(x) OVER (ORDER BY y)",
-			want:  "FuncCall{Name:LAG Args:[VarRef{Name:x}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:y} Desc:false}]}}",
+			want:  `{FuncCall 0-24 :Name "LAG" :Args ({VarRef 4-5 :Name "x"}) :Over {WindowSpec 7-24 :OrderBy ({OrderByItem 22-23 :Expr {VarRef 22-23 :Name "y"}})}}`,
 		},
 		{
 			name:  "lag_two_args_order",
 			input: "LAG(x, 1) OVER (ORDER BY y)",
-			want:  "FuncCall{Name:LAG Args:[VarRef{Name:x} NumberLit{Val:1}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:y} Desc:false}]}}",
+			want:  `{FuncCall 0-27 :Name "LAG" :Args ({VarRef 4-5 :Name "x"} {NumberLit 7-8 :Val "1"}) :Over {WindowSpec 10-27 :OrderBy ({OrderByItem 25-26 :Expr {VarRef 25-26 :Name "y"}})}}`,
 		},
 		{
 			name:  "lag_three_args_partition_order",
 			input: "LAG(x, 1, 0) OVER (PARTITION BY a ORDER BY b)",
-			want:  "FuncCall{Name:LAG Args:[VarRef{Name:x} NumberLit{Val:1} NumberLit{Val:0}] Over:WindowSpec{PartitionBy:[VarRef{Name:a}] OrderBy:[OrderByItem{Expr:VarRef{Name:b} Desc:false}]}}",
+			want:  `{FuncCall 0-45 :Name "LAG" :Args ({VarRef 4-5 :Name "x"} {NumberLit 7-8 :Val "1"} {NumberLit 10-11 :Val "0"}) :Over {WindowSpec 13-45 :PartitionBy ({VarRef 32-33 :Name "a"}) :OrderBy ({OrderByItem 43-44 :Expr {VarRef 43-44 :Name "b"}})}}`,
 		},
 		{
 			name:  "lead_one_arg_order",
 			input: "LEAD(x) OVER (ORDER BY y)",
-			want:  "FuncCall{Name:LEAD Args:[VarRef{Name:x}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:y} Desc:false}]}}",
+			want:  `{FuncCall 0-25 :Name "LEAD" :Args ({VarRef 5-6 :Name "x"}) :Over {WindowSpec 8-25 :OrderBy ({OrderByItem 23-24 :Expr {VarRef 23-24 :Name "y"}})}}`,
 		},
 		{
 			name:  "lead_two_args_order",
 			input: "LEAD(x, 1) OVER (ORDER BY y)",
-			want:  "FuncCall{Name:LEAD Args:[VarRef{Name:x} NumberLit{Val:1}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:y} Desc:false}]}}",
+			want:  `{FuncCall 0-28 :Name "LEAD" :Args ({VarRef 5-6 :Name "x"} {NumberLit 8-9 :Val "1"}) :Over {WindowSpec 11-28 :OrderBy ({OrderByItem 26-27 :Expr {VarRef 26-27 :Name "y"}})}}`,
 		},
 		{
 			name:  "lead_three_args_partition_order",
 			input: "LEAD(x, 1, 0) OVER (PARTITION BY a ORDER BY b)",
-			want:  "FuncCall{Name:LEAD Args:[VarRef{Name:x} NumberLit{Val:1} NumberLit{Val:0}] Over:WindowSpec{PartitionBy:[VarRef{Name:a}] OrderBy:[OrderByItem{Expr:VarRef{Name:b} Desc:false}]}}",
+			want:  `{FuncCall 0-46 :Name "LEAD" :Args ({VarRef 5-6 :Name "x"} {NumberLit 8-9 :Val "1"} {NumberLit 11-12 :Val "0"}) :Over {WindowSpec 14-46 :PartitionBy ({VarRef 33-34 :Name "a"}) :OrderBy ({OrderByItem 44-45 :Expr {VarRef 44-45 :Name "b"}})}}`,
 		},
 		// ----------------------------------------------------------------
 		// Multi-key partition + multi-spec order with directions. Exercises
@@ -69,12 +69,12 @@ func TestParser_Window(t *testing.T) {
 		{
 			name:  "lag_multi_partition_multi_order",
 			input: "LAG(x) OVER (PARTITION BY a, b ORDER BY c, d DESC)",
-			want:  "FuncCall{Name:LAG Args:[VarRef{Name:x}] Over:WindowSpec{PartitionBy:[VarRef{Name:a} VarRef{Name:b}] OrderBy:[OrderByItem{Expr:VarRef{Name:c} Desc:false} OrderByItem{Expr:VarRef{Name:d} Desc:true}]}}",
+			want:  `{FuncCall 0-50 :Name "LAG" :Args ({VarRef 4-5 :Name "x"}) :Over {WindowSpec 7-50 :PartitionBy ({VarRef 26-27 :Name "a"} {VarRef 29-30 :Name "b"}) :OrderBy ({OrderByItem 40-41 :Expr {VarRef 40-41 :Name "c"}} {OrderByItem 43-49 :Expr {VarRef 43-44 :Name "d"} :Desc true})}}`,
 		},
 		{
 			name:  "lag_order_desc_nulls_last",
 			input: "LAG(x) OVER (ORDER BY y DESC NULLS LAST)",
-			want:  "FuncCall{Name:LAG Args:[VarRef{Name:x}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:y} Desc:true NullsFirst:false}]}}",
+			want:  `{FuncCall 0-40 :Name "LAG" :Args ({VarRef 4-5 :Name "x"}) :Over {WindowSpec 7-40 :OrderBy ({OrderByItem 22-39 :Expr {VarRef 22-23 :Name "y"} :Desc true :NullsExplicit true})}}`,
 		},
 		// ----------------------------------------------------------------
 		// Case-insensitive keywords; the function name is normalized to
@@ -83,7 +83,7 @@ func TestParser_Window(t *testing.T) {
 		{
 			name:  "lag_lowercase",
 			input: "lag(x) over (order by y)",
-			want:  "FuncCall{Name:LAG Args:[VarRef{Name:x}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:y} Desc:false}]}}",
+			want:  `{FuncCall 0-24 :Name "LAG" :Args ({VarRef 4-5 :Name "x"}) :Over {WindowSpec 7-24 :OrderBy ({OrderByItem 22-23 :Expr {VarRef 22-23 :Name "y"}})}}`,
 		},
 		// ----------------------------------------------------------------
 		// Path / expression arguments — the args are general expressions.
@@ -91,12 +91,12 @@ func TestParser_Window(t *testing.T) {
 		{
 			name:  "lag_path_args",
 			input: "LAG(t.a[0]) OVER (PARTITION BY t.k ORDER BY t.b)",
-			want:  "FuncCall{Name:LAG Args:[PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:a} IndexStep{Index:NumberLit{Val:0}}]}] Over:WindowSpec{PartitionBy:[PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:k}]}] OrderBy:[OrderByItem{Expr:PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:b}]} Desc:false}]}}",
+			want:  `{FuncCall 0-48 :Name "LAG" :Args ({PathExpr 4-10 :Root {VarRef 4-5 :Name "t"} :Steps ({DotStep 5-7 :Field "a"} {IndexStep 7-10 :Index {NumberLit 8-9 :Val "0"}})}) :Over {WindowSpec 12-48 :PartitionBy ({PathExpr 31-34 :Root {VarRef 31-32 :Name "t"} :Steps ({DotStep 32-34 :Field "k"})}) :OrderBy ({OrderByItem 44-47 :Expr {PathExpr 44-47 :Root {VarRef 44-45 :Name "t"} :Steps ({DotStep 45-47 :Field "b"})}})}}`,
 		},
 		{
 			name:  "lag_expr_offset",
 			input: "LAG(price, n + 1, 0) OVER (ORDER BY ts)",
-			want:  "FuncCall{Name:LAG Args:[VarRef{Name:price} BinaryExpr{Op:+ Left:VarRef{Name:n} Right:NumberLit{Val:1}} NumberLit{Val:0}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:ts} Desc:false}]}}",
+			want:  `{FuncCall 0-39 :Name "LAG" :Args ({VarRef 4-9 :Name "price"} {BinaryExpr 11-16 :Op BinOpAdd :Left {VarRef 11-12 :Name "n"} :Right {NumberLit 15-16 :Val "1"}} {NumberLit 18-19 :Val "0"}) :Over {WindowSpec 21-39 :OrderBy ({OrderByItem 36-38 :Expr {VarRef 36-38 :Name "ts"}})}}`,
 		},
 		// ----------------------------------------------------------------
 		// Trailing path step attaches via parsePrimary's pathStep+ wrapping,
@@ -106,7 +106,7 @@ func TestParser_Window(t *testing.T) {
 		{
 			name:  "lag_trailing_path",
 			input: "LAG(x) OVER (ORDER BY y).a",
-			want:  "PathExpr{Root:FuncCall{Name:LAG Args:[VarRef{Name:x}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:y} Desc:false}]}} Steps:[DotStep{Field:a}]}",
+			want:  `{PathExpr 0-26 :Root {FuncCall 0-24 :Name "LAG" :Args ({VarRef 4-5 :Name "x"}) :Over {WindowSpec 7-24 :OrderBy ({OrderByItem 22-23 :Expr {VarRef 22-23 :Name "y"}})}} :Steps ({DotStep 24-26 :Field "a"})}`,
 		},
 	}
 	for _, tc := range cases {
@@ -116,7 +116,7 @@ func TestParser_Window(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tc.want {
 				t.Errorf("AST mismatch\n got: %s\nwant: %s", got, tc.want)
 			}
@@ -286,7 +286,7 @@ func TestParser_Window_Goldens(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			goldenPath := strings.TrimSuffix(inPath, ".partiql") + ".golden"
 			if *update {
 				if err := os.WriteFile(goldenPath, []byte(got+"\n"), 0o644); err != nil {
@@ -306,8 +306,7 @@ func TestParser_Window_Goldens(t *testing.T) {
 }
 
 // TestParser_Window_RoundTrip is the structural-gate substitute (no reference
-// parser for PartiQL): parsing then re-parsing the canonical NodeToString
-// fingerprint must be stable.
+// parser for PartiQL): parsing then re-parsing the printed tree must be stable.
 func TestParser_Window_RoundTrip(t *testing.T) {
 	inputs := []string{
 		"LAG(x) OVER (ORDER BY y)",
@@ -325,13 +324,13 @@ func TestParser_Window_RoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatalf("first parse error: %v", err)
 			}
-			s1 := ast.NodeToString(e1)
+			s1 := astdump.String(e1)
 			p2 := NewParser(in)
 			e2, err := p2.ParseExpr()
 			if err != nil {
 				t.Fatalf("second parse error: %v", err)
 			}
-			if s2 := ast.NodeToString(e2); s1 != s2 {
+			if s2 := astdump.String(e2); s1 != s2 {
 				t.Errorf("unstable parse\nfirst:  %s\nsecond: %s", s1, s2)
 			}
 		})

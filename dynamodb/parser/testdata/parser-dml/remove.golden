@@ -1,1 +1,1 @@
-RemoveStmt{Path:PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:a}]}}
+{RemoveStmt 0-10 :Path {PathExpr 7-10 :Root {VarRef 7-8 :Name "t"} :Steps ({DotStep 8-10 :Field "a"})}}

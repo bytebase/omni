@@ -127,7 +127,7 @@ var chainShapes = []struct {
 
 // TestTreeHeightLimit: a left-deep chain longer than maxTreeHeight is
 // rejected, because every consumer that walks the tree recursively would
-// overflow the stack on it (ast.NodeToString did at a million terms). A
+// overflow the stack on it (astdump.String did at a million terms). A
 // chain within the limit still parses.
 func TestTreeHeightLimit(t *testing.T) {
 	for _, tc := range chainShapes {

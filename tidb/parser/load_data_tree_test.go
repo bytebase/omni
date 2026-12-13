@@ -20,108 +20,108 @@ func TestLoadDataTreeFieldTerminators(t *testing.T) {
 	// X'6B6B' and B'110101101101011' are both the two bytes "kk": a bit
 	// literal is padded on the left to fill whole bytes.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS TERMINATED BY X'6B6B'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_terminated "kk"}`)
+		`{LoadDataStmt 0-67 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsTerminatedBy "kk"}`)
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS TERMINATED BY B'110101101101011'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_terminated "kk"}`)
+		`{LoadDataStmt 0-78 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsTerminatedBy "kk"}`)
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS TERMINATED BY 0x6B6B",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_terminated "kk"}`)
+		`{LoadDataStmt 0-66 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsTerminatedBy "kk"}`)
 	// Every option of a FIELDS and a LINES clause takes the same value.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS TERMINATED BY X'09' ENCLOSED BY X'22' ESCAPED BY X'5C' LINES STARTING BY X'3E' TERMINATED BY X'0A'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :lines_starting ">" :lines_terminated "\n" :fields_terminated "\t" :fields_enclosed "\"" :fields_escaped "\\"}`)
+		`{LoadDataStmt 0-144 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :LinesStartingBy ">" :LinesTerminatedBy "\n" :FieldsTerminatedBy "\t" :FieldsEnclosedBy "\"" :FieldsEscapedBy "\\"}`)
 	// OPTIONALLY sets the flag as well as the value, and a plain ENCLOSED
 	// item after it clears the flag again: v8.5.5 writes `"7"` for `INTO
 	// OUTFILE ... FIELDS OPTIONALLY ENCLOSED BY '"' ENCLOSED BY '"'` and
 	// `7` with the OPTIONALLY item alone. MySQL and MariaDB keep the flag,
 	// which their own copy of this test records.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS OPTIONALLY ENCLOSED BY B'100010'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_enclosed "\"" :fields_optionally_enclosed true}`)
+		`{LoadDataStmt 0-78 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsEnclosedBy "\"" :FieldsOptionalEncl true}`)
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS OPTIONALLY ENCLOSED BY 'a' ENCLOSED BY 'b'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_enclosed "b"}`)
+		`{LoadDataStmt 0-88 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsEnclosedBy "b"}`)
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS ENCLOSED BY 'a' OPTIONALLY ENCLOSED BY 'b'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_enclosed "b" :fields_optionally_enclosed true}`)
+		`{LoadDataStmt 0-88 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsEnclosedBy "b" :FieldsOptionalEncl true}`)
 }
 
 func TestLoadDataTreeDefinedNullBy(t *testing.T) {
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS DEFINED NULL BY 'nil'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_defined_null "nil"}`)
+		`{LoadDataStmt 0-67 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsDefinedNullBy "nil" :HasDefinedNullBy true}`)
 	// A hex value is decoded here too: X'00' is one NUL byte.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS DEFINED NULL BY X'00'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_defined_null "\x00"}`)
+		`{LoadDataStmt 0-67 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsDefinedNullBy "\x00" :HasDefinedNullBy true}`)
 	// DEFINED NULL BY '' is a written item, which is why the node carries a
 	// flag beside the string.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS DEFINED NULL BY ''",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_defined_null ""}`)
+		`{LoadDataStmt 0-64 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :HasDefinedNullBy true}`)
 	// The OPTIONALLY ENCLOSED tail belongs to this item and sets no
 	// enclosing character.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS DEFINED NULL BY 'NULL' OPTIONALLY ENCLOSED",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_defined_null "NULL" :defined_null_optionally_enclosed true}`)
+		`{LoadDataStmt 0-88 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsDefinedNullBy "NULL" :HasDefinedNullBy true :DefinedNullOptEnclosed true}`)
 	// With a BY after it, the same words are the next item instead: the
 	// tail is unset and ENCLOSED BY carries 'b'.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS DEFINED NULL BY 'a' OPTIONALLY ENCLOSED BY 'b'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_enclosed "b" :fields_optionally_enclosed true :fields_defined_null "a"}`)
+		`{LoadDataStmt 0-92 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsEnclosedBy "b" :FieldsOptionalEncl true :FieldsDefinedNullBy "a" :HasDefinedNullBy true}`)
 	// A repeat leaves the last value, which is what the engine's own AST
 	// keeps.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS DEFINED NULL BY 'a' DEFINED NULL BY 'b'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_defined_null "b"}`)
+		`{LoadDataStmt 0-85 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsDefinedNullBy "b" :HasDefinedNullBy true}`)
 	// The tail belongs to its own item, so a repeat without it clears it.
 	// Measured by loading a file on v8.5.5: with the tail an enclosed
 	// `"a"` reads as NULL, and after this repeat it reads as the string.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS DEFINED NULL BY 'a' OPTIONALLY ENCLOSED DEFINED NULL BY 'b'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_defined_null "b"}`)
+		`{LoadDataStmt 0-105 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsDefinedNullBy "b" :HasDefinedNullBy true}`)
 }
 
 func TestLoadDataTreeFormat(t *testing.T) {
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' FORMAT 'delimited data' INTO TABLE t",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :format "delimited data" :table {TABLEREF :loc 61 :name t}}`)
+		`{LoadDataStmt 0-62 :Infile "/x.csv" :Format "delimited data" :HasFormat true :Table {TableRef 61-62 :Name "t"}}`)
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.sql' FORMAT 'sql file' REPLACE INTO TABLE t",
-		`{LOAD_DATA :loc 0 :infile "/x.sql" :format "sql file" :replace true :table {TABLEREF :loc 63 :name t}}`)
+		`{LoadDataStmt 0-64 :Infile "/x.sql" :Format "sql file" :HasFormat true :Replace true :Table {TableRef 63-64 :Name "t"}}`)
 	// FORMAT '' is a written clause, which is why the node carries a flag.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' FORMAT '' INTO TABLE t",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :format "" :table {TABLEREF :loc 47 :name t}}`)
+		`{LoadDataStmt 0-48 :Infile "/x.csv" :HasFormat true :Table {TableRef 47-48 :Name "t"}}`)
 }
 
 func TestLoadDataTreeWithOptions(t *testing.T) {
 	// A bare option has a name and no value; the name is kept as written.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t WITH detached",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :with {OPT :loc 44 :name detached}}`)
+		`{LoadDataStmt 0-52 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :Options ({LoadDataOption 44-52 :Name "detached"})}`)
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t WITH threads=10, detached",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :with {OPT :loc 44 :name threads :val {INT_LIT :val 10 :loc 52}} {OPT :loc 56 :name detached}}`)
+		`{LoadDataStmt 0-64 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :Options ({LoadDataOption 44-54 :Name "threads" :Value {IntLit 52-54 :Value 10}} {LoadDataOption 56-64 :Name "detached"})}`)
 	// A signed value keeps its sign, and a string, a byte literal and NULL
 	// each reach the node as themselves.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t WITH threads=-1",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :with {OPT :loc 44 :name threads :val {UNARY :op - :loc 52 :operand {INT_LIT :val 1 :loc 53}}}}`)
+		`{LoadDataStmt 0-54 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :Options ({LoadDataOption 44-54 :Name "threads" :Value {UnaryExpr 52-54 :Op UnaryMinus :Operand {IntLit 53-54 :Value 1} :OriginalOp "-"}})}`)
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t WITH character_set='utf8', threads=NULL",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :with {OPT :loc 44 :name character_set :val {STRING_LIT :val "utf8" :loc 58}} {OPT :loc 66 :name threads :val {NULL_LIT :loc 74}}}`)
+		`{LoadDataStmt 0-78 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :Options ({LoadDataOption 44-64 :Name "character_set" :Value {StringLit 58-64 :Value "utf8"}} {LoadDataOption 66-78 :Name "threads" :Value {NullLit 74-78}})}`)
 }
 
 func TestLoadDataTreeUserVariables(t *testing.T) {
 	// @var1 is a variable, not a column named "@var1". A corpus that
 	// records only whether this parsed cannot tell the two apart.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t (column1, @var1) SET column2 = @var1/100",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :columns {COLREF :loc 40 :col column1} {VAR :name var1 :loc 49} :set {ASSIGN :loc 60 :col {COLREF :loc 60 :col column2} :val {BINEXPR :op / :loc 70 :left {VAR :name var1 :loc 70} :right {INT_LIT :val 100 :loc 76}}}}`)
+		`{LoadDataStmt 0-79 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :Columns ({ColumnRef 40-47 :Column "column1"} {VariableRef 49-54 :Name "var1"}) :SetList ({Assignment 60-79 :Column {ColumnRef 60-67 :Column "column2"} :Value {BinaryExpr 70-79 :Op BinOpDiv :Left {VariableRef 70-75 :Name "var1"} :Right {IntLit 76-79 :Value 100}}})}`)
 	ParseAndCompare(t, "IMPORT INTO t (a,@1) FROM '/file.csv'",
-		`{IMPORT_INTO :loc 0 :table {TABLEREF :loc 12 :name t} :columns {COLREF :loc 15 :col a} {VAR :name 1 :loc 17} :path "/file.csv"}`)
+		`{ImportIntoStmt 0-37 :Table {TableRef 12-13 :Name "t"} :Columns ({ColumnRef 15-16 :Column "a"} {VariableRef 17-19 :Name "1"}) :Path "/file.csv"}`)
 	// A backquoted name is a column, even one spelled with an '@'. The
 	// lexer strips the quotes, so only the source text tells the two
 	// apart -- and getting it wrong would also reject the IMPORT INTO
 	// below, which v8.5.5 takes.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t (`@v`)",
-		"{LOAD_DATA :loc 0 :infile \"/x.csv\" :table {TABLEREF :loc 37 :name t} :columns {COLREF :loc 40 :col @v}}")
+		`{LoadDataStmt 0-45 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :Columns ({ColumnRef 40-44 :Column "@v"})}`)
 	ParseAndCompare(t, "IMPORT INTO t (`@v`) FROM SELECT 1",
-		"{IMPORT_INTO :loc 0 :table {TABLEREF :loc 12 :name t} :columns {COLREF :loc 15 :col @v} :from {SELECT :loc 26 :targets ({INT_LIT :val 1 :loc 33})}}")
+		`{ImportIntoStmt 0-34 :Table {TableRef 12-13 :Name "t"} :Columns ({ColumnRef 15-19 :Column "@v"}) :Select {SelectStmt 26-34 :TargetList ({IntLit 33-34 :Value 1})}}`)
 }
 
 func TestImportIntoTree(t *testing.T) {
 	ParseAndCompare(t, "IMPORT INTO t FROM '/file.csv'",
-		`{IMPORT_INTO :loc 0 :table {TABLEREF :loc 12 :name t} :path "/file.csv"}`)
+		`{ImportIntoStmt 0-30 :Table {TableRef 12-13 :Name "t"} :Path "/file.csv"}`)
 	ParseAndCompare(t, "IMPORT INTO d.t FROM '/file.csv' FORMAT 'sql file' WITH thread=1, detached",
-		`{IMPORT_INTO :loc 0 :table {TABLEREF :loc 12 :schema d :name t} :path "/file.csv" :format "sql file" :with {OPT :loc 56 :name thread :val {INT_LIT :val 1 :loc 63}} {OPT :loc 66 :name detached}}`)
+		`{ImportIntoStmt 0-74 :Table {TableRef 12-15 :Schema "d" :Name "t"} :Path "/file.csv" :Format "sql file" :HasFormat true :Options ({LoadDataOption 56-64 :Name "thread" :Value {IntLit 63-64 :Value 1}} {LoadDataOption 66-74 :Name "detached"})}`)
 	// An empty pair of parentheses is a written list with no entries, so the
 	// deparse shows no :columns.
 	ParseAndCompare(t, "IMPORT INTO t () FROM '/file.csv'",
-		`{IMPORT_INTO :loc 0 :table {TABLEREF :loc 12 :name t} :path "/file.csv"}`)
+		`{ImportIntoStmt 0-33 :Table {TableRef 12-13 :Name "t"} :Path "/file.csv"}`)
 	ParseAndCompare(t, "IMPORT INTO t (a,b) SET c=1 FROM '/file.csv'",
-		`{IMPORT_INTO :loc 0 :table {TABLEREF :loc 12 :name t} :columns {COLREF :loc 15 :col a} {COLREF :loc 17 :col b} :set {ASSIGN :loc 24 :col {COLREF :loc 24 :col c} :val {INT_LIT :val 1 :loc 26}} :path "/file.csv"}`)
+		`{ImportIntoStmt 0-44 :Table {TableRef 12-13 :Name "t"} :Columns ({ColumnRef 15-16 :Column "a"} {ColumnRef 17-18 :Column "b"}) :SetList ({Assignment 24-27 :Column {ColumnRef 24-25 :Column "c"} :Value {IntLit 26-27 :Value 1}}) :Path "/file.csv"}`)
 }
 
 // TestImportIntoTreeQuerySource pins that the query source lands on the node

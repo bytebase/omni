@@ -1,1 +1,1 @@
-SelectStmt{Value:VarRef{Name:v} From:VarRef{Name:t}}
+{SelectStmt 0-21 :Value {VarRef 13-14 :Name "v"} :From {VarRef 20-21 :Name "t"}}

@@ -1,1 +1,1 @@
-CastExpr{Kind:CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:VARCHAR Args:[255]}}
+{CastExpr 0-23 :Kind CastKindCast :Expr {VarRef 5-6 :Name "x"} :AsType {TypeRef 10-22 :Name "VARCHAR" :Args (255)}}

@@ -1,1 +1,1 @@
-SelectStmt{Star:true From:AliasedSource{Source:SubLink{Stmt:SelectStmt{Star:true From:VarRef{Name:t}}} As:sub}}
+{SelectStmt 0-38 :Star true :From {AliasedSource 14-38 :Source {SubLink 14-31 :Stmt {SelectStmt 15-30 :Star true :From {VarRef 29-30 :Name "t"}}} :As "sub"}}

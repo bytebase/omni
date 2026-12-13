@@ -1,1 +1,1 @@
-DropIndexStmt{Index:VarRef{Name:myIdx CaseSensitive:true} Table:VarRef{Name:myTable CaseSensitive:true}}
+{DropIndexStmt 0-31 :Index {VarRef 11-18 :Name "myIdx" :CaseSensitive true} :Table {VarRef 22-31 :Name "myTable" :CaseSensitive true}}

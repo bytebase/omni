@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // TestParser_FromLedDML covers the FROM-led DML form (the 2nd alternative
@@ -20,100 +21,100 @@ func TestParser_FromLedDML(t *testing.T) {
 	cases := []struct {
 		name    string
 		input   string
-		wantStr string // substring NodeToString must contain
+		wantStr string // substring the printed AST must contain
 	}{
 		{
 			name:    "from_set",
 			input:   "FROM t SET a = 1",
-			wantStr: "UpdateStmt{From:true Source:VarRef{Name:t",
+			wantStr: `{UpdateStmt :Source {VarRef :Name "t"} :From true`,
 		},
 		{
 			name:    "from_where_set",
 			input:   "FROM t WHERE x = 1 SET a = 1",
-			wantStr: "Where:",
+			wantStr: `:Where`,
 		},
 		{
 			name:    "from_set_multi",
 			input:   "FROM t SET a = 1, b = 2",
-			wantStr: "Sets:[SetAssignment{Target:PathExpr{Root:VarRef{Name:a",
+			wantStr: `:Sets ({SetAssignment :Target {PathExpr :Root {VarRef :Name "a"`,
 		},
 		{
 			name:    "from_set_remove",
 			input:   "FROM t SET a = 1 REMOVE b",
-			wantStr: "RemoveStmt{Path:",
+			wantStr: `{RemoveStmt :Path`,
 		},
 		{
 			name:    "from_remove",
 			input:   "FROM t REMOVE a.b",
-			wantStr: "UpdateStmt{From:true Source:VarRef{Name:t",
+			wantStr: `{UpdateStmt :Source {VarRef :Name "t"} :From true`,
 		},
 		{
 			name:    "from_insert",
 			input:   "FROM t INSERT INTO a VALUE 1",
-			wantStr: "InsertStmt{",
+			wantStr: `{InsertStmt`,
 		},
 		{
 			name:    "from_replace_bare_expr",
 			input:   "FROM t REPLACE INTO a 1",
-			wantStr: "ReplaceStmt{",
+			wantStr: `{ReplaceStmt`,
 		},
 		{
 			name:    "from_upsert_bare_expr",
 			input:   "FROM t UPSERT INTO a 1",
-			wantStr: "UpsertStmt{",
+			wantStr: `{UpsertStmt`,
 		},
 		{
 			name:    "from_where_set_returning",
 			input:   "FROM t WHERE x = 1 SET a = 1 RETURNING MODIFIED NEW *",
-			wantStr: "Returning:ReturningClause{",
+			wantStr: `:Returning {ReturningClause`,
 		},
 		{
 			name:    "from_set_returning",
 			input:   "FROM t SET a = 1 RETURNING ALL OLD *",
-			wantStr: "Returning:ReturningClause{",
+			wantStr: `:Returning {ReturningClause`,
 		},
 		{
 			name:    "from_join_set",
 			input:   "FROM a, b SET x = 1",
-			wantStr: "JoinExpr{",
+			wantStr: `{JoinExpr`,
 		},
 		{
 			name:    "from_path_set",
 			input:   "FROM t.x.y SET a = 1",
-			wantStr: "UpdateStmt{From:true",
+			wantStr: `{UpdateStmt :Source {PathExpr :Root {VarRef :Name "t"} :Steps ({DotStep :Field "x"} {DotStep :Field "y"})} :From true`,
 		},
 		{
 			name:    "from_alias_set",
 			input:   "FROM t AS x SET a = 1",
-			wantStr: "AliasedSource{",
+			wantStr: `{AliasedSource`,
 		},
 		// FROM source is a full tableReference, so joins / paren / unpivot
 		// all flow through (all ACCEPTed by the ANTLR oracle).
 		{
 			name:    "from_join_on_set",
 			input:   "FROM a JOIN b ON a.id = b.id SET x = 1",
-			wantStr: "JoinExpr{Kind:INNER",
+			wantStr: `{JoinExpr :Kind JoinKindInner`,
 		},
 		{
 			name:    "from_paren_set",
 			input:   "FROM (t) SET a = 1",
-			wantStr: "UpdateStmt{From:true Source:VarRef{Name:t",
+			wantStr: `{UpdateStmt :Source {VarRef :Name "t"} :From true`,
 		},
 		{
 			name:    "from_unpivot_set",
 			input:   "FROM UNPIVOT x SET a = 1",
-			wantStr: "Source:UnpivotExpr{",
+			wantStr: `:Source {UnpivotExpr`,
 		},
 		// Multiple non-SET commands of the same kind, captured in order.
 		{
 			name:    "from_multi_insert",
 			input:   "FROM t INSERT INTO a VALUE 1 INSERT INTO b VALUE 2",
-			wantStr: "Commands:[InsertStmt{Target:PathExpr{Root:VarRef{Name:a} Steps:[]} Value:NumberLit{Val:1}} InsertStmt{Target:PathExpr{Root:VarRef{Name:b}",
+			wantStr: `:Commands ({InsertStmt :Target {PathExpr :Root {VarRef :Name "a"}} :Value {NumberLit :Val "1"}} {InsertStmt :Target {PathExpr :Root {VarRef :Name "b"}`,
 		},
 		{
 			name:    "from_set_insert_remove",
 			input:   "FROM t SET a = 1 INSERT INTO b VALUE 2 REMOVE c",
-			wantStr: "Commands:[InsertStmt{Target:PathExpr{Root:VarRef{Name:b} Steps:[]} Value:NumberLit{Val:2}} RemoveStmt{Path:",
+			wantStr: `:Commands ({InsertStmt :Target {PathExpr :Root {VarRef :Name "b"}} :Value {NumberLit :Val "2"}} {RemoveStmt :Path`,
 		},
 	}
 
@@ -131,9 +132,9 @@ func TestParser_FromLedDML(t *testing.T) {
 			if !us.From {
 				t.Errorf("FROM-led form should have From=true, got false")
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.Shape(stmt)
 			if !strings.Contains(got, tc.wantStr) {
-				t.Errorf("NodeToString = %q, want to contain %q", got, tc.wantStr)
+				t.Errorf("tree = %q, want to contain %q", got, tc.wantStr)
 			}
 		})
 	}
@@ -190,9 +191,9 @@ func TestParser_UpdateSource(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"UPDATE (t) SET a = 1", "UpdateStmt{Source:VarRef{Name:t} Sets:[SetAssignment{Target:PathExpr{Root:VarRef{Name:a} Steps:[]} Value:NumberLit{Val:1}}]}"},
-		{"UPDATE a.b SET c = 1", "UpdateStmt{Source:PathExpr{Root:VarRef{Name:a} Steps:[DotStep{Field:b}]} Sets:[SetAssignment{Target:PathExpr{Root:VarRef{Name:c} Steps:[]} Value:NumberLit{Val:1}}]}"},
-		{"UPDATE t x REMOVE x.a", "UpdateStmt{Source:AliasedSource{Source:VarRef{Name:t} As:x} Sets:[] Commands:[RemoveStmt{Path:PathExpr{Root:VarRef{Name:x} Steps:[DotStep{Field:a}]}}]}"},
+		{"UPDATE (t) SET a = 1", `{UpdateStmt 0-20 :Source {VarRef 8-9 :Name "t"} :Sets ({SetAssignment 15-20 :Target {PathExpr 15-16 :Root {VarRef 15-16 :Name "a"}} :Value {NumberLit 19-20 :Val "1"}})}`},
+		{"UPDATE a.b SET c = 1", `{UpdateStmt 0-20 :Source {PathExpr 7-10 :Root {VarRef 7-8 :Name "a"} :Steps ({DotStep 8-10 :Field "b"})} :Sets ({SetAssignment 15-20 :Target {PathExpr 15-16 :Root {VarRef 15-16 :Name "c"}} :Value {NumberLit 19-20 :Val "1"}})}`},
+		{"UPDATE t x REMOVE x.a", `{UpdateStmt 0-21 :Source {AliasedSource 7-10 :Source {VarRef 7-8 :Name "t"} :As "x"} :Commands ({RemoveStmt 11-21 :Path {PathExpr 18-21 :Root {VarRef 18-19 :Name "x"} :Steps ({DotStep 19-21 :Field "a"})}})}`},
 	}
 	for _, tc := range cases {
 		stmt, err := NewParser(tc.input).ParseStatement()
@@ -200,7 +201,7 @@ func TestParser_UpdateSource(t *testing.T) {
 			t.Errorf("ParseStatement(%q): %v", tc.input, err)
 			continue
 		}
-		if got := ast.NodeToString(stmt); got != tc.want {
+		if got := astdump.String(stmt); got != tc.want {
 			t.Errorf("ParseStatement(%q)\ngot:  %s\nwant: %s", tc.input, got, tc.want)
 		}
 	}
@@ -223,8 +224,8 @@ func TestParser_SetStatement(t *testing.T) {
 	if !ok {
 		t.Fatalf("Parse(%q) = %T, want *ast.SetStmt", input, list.Items[0])
 	}
-	want := "SetStmt{Sets:[SetAssignment{Target:PathExpr{Root:VarRef{Name:a} Steps:[]} Value:NumberLit{Val:1}} SetAssignment{Target:PathExpr{Root:VarRef{Name:b} Steps:[DotStep{Field:c}]} Value:NumberLit{Val:2}}]}"
-	if got := ast.NodeToString(stmt); got != want {
+	want := `{SetStmt 0-18 :Sets ({SetAssignment 4-9 :Target {PathExpr 4-5 :Root {VarRef 4-5 :Name "a"}} :Value {NumberLit 8-9 :Val "1"}} {SetAssignment 11-18 :Target {PathExpr 11-14 :Root {VarRef 11-12 :Name "b"} :Steps ({DotStep 12-14 :Field "c"})} :Value {NumberLit 17-18 :Val "2"}})}`
+	if got := astdump.String(stmt); got != want {
 		t.Errorf("got:  %s\nwant: %s", got, want)
 	}
 	if stmt.Loc != (ast.Loc{Start: 0, End: len(input)}) {
@@ -252,62 +253,62 @@ func TestParser_UpdateMultiCommand(t *testing.T) {
 		{
 			name:    "update_set",
 			input:   "UPDATE t SET a = 1",
-			wantStr: "UpdateStmt{Source:VarRef{Name:t",
+			wantStr: `{UpdateStmt :Source {VarRef :Name "t"`,
 		},
 		{
 			name:    "update_remove",
 			input:   "UPDATE t REMOVE a.b",
-			wantStr: "Commands:[RemoveStmt{Path:",
+			wantStr: `:Commands ({RemoveStmt :Path`,
 		},
 		{
 			name:    "update_set_remove",
 			input:   "UPDATE t SET a = 1 REMOVE b",
-			wantStr: "RemoveStmt{Path:",
+			wantStr: `{RemoveStmt :Path`,
 		},
 		{
 			name:    "update_insert",
 			input:   "UPDATE t INSERT INTO a VALUE 1",
-			wantStr: "Commands:[InsertStmt{",
+			wantStr: `:Commands ({InsertStmt`,
 		},
 		{
 			name:    "update_set_insert",
 			input:   "UPDATE t SET a = 1 INSERT INTO a VALUE 2",
-			wantStr: "InsertStmt{",
+			wantStr: `{InsertStmt`,
 		},
 		{
 			name:    "update_replace_bare_expr",
 			input:   "UPDATE t REPLACE INTO a 1",
-			wantStr: "ReplaceStmt{",
+			wantStr: `{ReplaceStmt`,
 		},
 		{
 			name:    "update_upsert_bare_expr",
 			input:   "UPDATE t UPSERT INTO a 1",
-			wantStr: "UpsertStmt{",
+			wantStr: `{UpsertStmt`,
 		},
 		{
 			name:    "update_remove_set",
 			input:   "UPDATE t REMOVE a.b SET c = 1",
-			wantStr: "Commands:[RemoveStmt{Path:",
+			wantStr: `:Commands ({RemoveStmt :Path`,
 		},
 		{
 			name:    "update_set_where",
 			input:   "UPDATE t SET a = 1 WHERE x = 1",
-			wantStr: "Where:",
+			wantStr: `:Where`,
 		},
 		{
 			name:    "update_remove_where",
 			input:   "UPDATE t REMOVE a.b WHERE x = 1",
-			wantStr: "Where:",
+			wantStr: `:Where`,
 		},
 		{
 			name:    "update_set_remove_where_returning",
 			input:   "UPDATE t SET a = 1 REMOVE b WHERE x = 1 RETURNING MODIFIED NEW *",
-			wantStr: "Returning:ReturningClause{",
+			wantStr: `:Returning {ReturningClause`,
 		},
 		{
 			name:    "update_multi_set",
 			input:   "UPDATE t SET a = 1 SET b = 2",
-			wantStr: "Sets:[SetAssignment{Target:PathExpr{Root:VarRef{Name:a} Steps:[]} Value:NumberLit{Val:1}} SetAssignment{Target:PathExpr{Root:VarRef{Name:b}",
+			wantStr: `:Sets ({SetAssignment :Target {PathExpr :Root {VarRef :Name "a"}} :Value {NumberLit :Val "1"}} {SetAssignment :Target {PathExpr :Root {VarRef :Name "b"}`,
 		},
 	}
 
@@ -325,9 +326,9 @@ func TestParser_UpdateMultiCommand(t *testing.T) {
 			if us.From {
 				t.Errorf("UPDATE form should have From=false, got true")
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.Shape(stmt)
 			if !strings.Contains(got, tc.wantStr) {
-				t.Errorf("NodeToString = %q, want to contain %q", got, tc.wantStr)
+				t.Errorf("tree = %q, want to contain %q", got, tc.wantStr)
 			}
 		})
 	}

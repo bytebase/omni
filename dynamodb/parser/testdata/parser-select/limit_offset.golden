@@ -1,1 +1,1 @@
-SelectStmt{Star:true From:VarRef{Name:t} Limit:NumberLit{Val:10} Offset:NumberLit{Val:5}}
+{SelectStmt 0-33 :Star true :From {VarRef 14-15 :Name "t"} :Limit {NumberLit 22-24 :Val "10"} :Offset {NumberLit 32-33 :Val "5"}}

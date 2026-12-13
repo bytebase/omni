@@ -1,1 +1,1 @@
-BinaryExpr{Op:|| Left:StringLit{Val:"a"} Right:BinaryExpr{Op:+ Left:NumberLit{Val:1} Right:NumberLit{Val:2}}}
+{BinaryExpr 0-12 :Op BinOpConcat :Left {StringLit 0-3 :Val "a"} :Right {BinaryExpr 7-12 :Op BinOpAdd :Left {NumberLit 7-8 :Val "1"} :Right {NumberLit 11-12 :Val "2"}}}

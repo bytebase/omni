@@ -1,1 +1,1 @@
-CreateTableStmt{Name:VarRef{Name:MyTable CaseSensitive:true}}
+{CreateTableStmt 0-22 :Name {VarRef 13-22 :Name "MyTable" :CaseSensitive true}}

@@ -51,13 +51,6 @@ func TestCreateOrReplaceTable(t *testing.T) {
 			t.Errorf("Loc = %+v, want %+v", stmt.Loc, want)
 		}
 	})
-
-	t.Run("outfuncs", func(t *testing.T) {
-		stmt := parseSeqStmt[*ast.CreateTableStmt](t, "CREATE OR REPLACE TABLE t (id INT)")
-		if got := ast.NodeToString(stmt); !strings.HasPrefix(got, "{CREATE_TABLE :loc 0 :or_replace true") {
-			t.Errorf("NodeToString = %s", got)
-		}
-	})
 }
 
 // TestCreateOrReplaceTableReject pins the forms MariaDB 11.8 rejects while

@@ -1,1 +1,1 @@
-TupleLit{Pairs:[TuplePair{Key:StringLit{Val:"a"} Value:NumberLit{Val:1}} TuplePair{Key:StringLit{Val:"b"} Value:NumberLit{Val:2}}]}
+{TupleLit 0-16 :Pairs ({TuplePair 1-7 :Key {StringLit 1-4 :Val "a"} :Value {NumberLit 6-7 :Val "1"}} {TuplePair 9-15 :Key {StringLit 9-12 :Val "b"} :Value {NumberLit 14-15 :Val "2"}})}

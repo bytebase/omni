@@ -1,1 +1,1 @@
-PathExpr{Root:NumberLit{Val:42} Steps:[DotStep{Field:foo}]}
+{PathExpr 1-8 :Root {NumberLit 1-3 :Val "42"} :Steps ({DotStep 4-8 :Field "foo"})}

@@ -1,1 +1,1 @@
-UnaryExpr{Op:NOT Operand:VarRef{Name:x}}
+{UnaryExpr 0-5 :Op UnOpNot :Operand {VarRef 4-5 :Name "x"}}

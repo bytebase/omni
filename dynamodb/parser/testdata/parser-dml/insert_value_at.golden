@@ -1,1 +1,1 @@
-InsertStmt{Target:PathExpr{Root:VarRef{Name:t} Steps:[]} Value:NumberLit{Val:1} Pos:StringLit{Val:"key"}}
+{InsertStmt 0-30 :Target {PathExpr 12-13 :Root {VarRef 12-13 :Name "t"}} :Value {NumberLit 20-21 :Val "1"} :Pos {StringLit 25-30 :Val "key"}}

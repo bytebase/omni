@@ -1,1 +1,1 @@
-FuncCall{Name:COUNT Args:[VarRef{Name:a} VarRef{Name:b}]}
+{FuncCall 0-11 :Name "COUNT" :Args ({VarRef 6-7 :Name "a"} {VarRef 9-10 :Name "b"})}

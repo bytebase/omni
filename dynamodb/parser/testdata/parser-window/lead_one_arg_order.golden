@@ -1,1 +1,1 @@
-FuncCall{Name:LEAD Args:[VarRef{Name:x}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:y} Desc:false}]}}
+{FuncCall 0-25 :Name "LEAD" :Args ({VarRef 5-6 :Name "x"}) :Over {WindowSpec 8-25 :OrderBy ({OrderByItem 23-24 :Expr {VarRef 23-24 :Name "y"}})}}

@@ -1,1 +1,1 @@
-CastExpr{Kind:CAST Expr:StringLit{Val:"5"} AsType:TypeRef{Name:INTEGER}}
+{CastExpr 0-20 :Kind CastKindCast :Expr {StringLit 5-8 :Val "5"} :AsType {TypeRef 12-19 :Name "INTEGER"}}

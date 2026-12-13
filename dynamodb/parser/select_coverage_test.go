@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // select_coverage_test.go is a TEST-ONLY negative/coverage backfill for the
@@ -24,7 +25,7 @@ import (
 //   - truth1: the PartiQL spec / AWS DynamoDB PartiQL reference, cross-checked
 //     against PartiQLParser.g4 (cited inline by rule name + line).
 //
-// Accept cases assert the full AST via ast.NodeToString (golden copied
+// Accept cases assert the full AST via astdump.String (golden copied
 // verbatim from the probe). Reject cases assert only that ParseStatement
 // errors (the oracle decides accept/reject; the message is implementation-
 // defined). ParseStatement asserts EOF, so a dangling/unconsumed token fails.
@@ -43,18 +44,18 @@ func TestSelectCoverage_SetQuantifier(t *testing.T) {
 		{
 			name:  "all_items",
 			input: "SELECT ALL x FROM t",
-			want:  "SelectStmt{Quantifier:ALL Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}}",
+			want:  `{SelectStmt 0-19 :Quantifier QuantifierAll :Targets ({TargetEntry 11-12 :Expr {VarRef 11-12 :Name "x"}}) :From {VarRef 18-19 :Name "t"}}`,
 		},
 		{
 			name:  "all_star",
 			input: "SELECT ALL * FROM t",
-			want:  "SelectStmt{Quantifier:ALL Star:true From:VarRef{Name:t}}",
+			want:  `{SelectStmt 0-19 :Quantifier QuantifierAll :Star true :From {VarRef 18-19 :Name "t"}}`,
 		},
 		{
 			// Positive control: DISTINCT, the sibling quantifier.
 			name:  "distinct_items",
 			input: "SELECT DISTINCT x FROM t",
-			want:  "SelectStmt{Quantifier:DISTINCT Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}}",
+			want:  `{SelectStmt 0-24 :Quantifier QuantifierDistinct :Targets ({TargetEntry 16-17 :Expr {VarRef 16-17 :Name "x"}}) :From {VarRef 23-24 :Name "t"}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -97,36 +98,36 @@ func TestSelectCoverage_JoinTypes(t *testing.T) {
 		{
 			name:  "right_join",
 			input: "SELECT * FROM t1 RIGHT JOIN t2 ON a = b",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:RIGHT Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-39 :Star true :From {JoinExpr 14-39 :Kind JoinKindRight :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 28-30 :Name "t2"} :On {BinaryExpr 34-39 :Op BinOpEq :Left {VarRef 34-35 :Name "a"} :Right {VarRef 38-39 :Name "b"}}}}`,
 		},
 		{
 			name:  "right_outer_join",
 			input: "SELECT * FROM t1 RIGHT OUTER JOIN t2 ON a = b",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:RIGHT Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-45 :Star true :From {JoinExpr 14-45 :Kind JoinKindRight :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 34-36 :Name "t2"} :On {BinaryExpr 40-45 :Op BinOpEq :Left {VarRef 40-41 :Name "a"} :Right {VarRef 44-45 :Name "b"}}}}`,
 		},
 		{
 			name:  "full_join",
 			input: "SELECT * FROM t1 FULL JOIN t2 ON a = b",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:FULL Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-38 :Star true :From {JoinExpr 14-38 :Kind JoinKindFull :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 27-29 :Name "t2"} :On {BinaryExpr 33-38 :Op BinOpEq :Left {VarRef 33-34 :Name "a"} :Right {VarRef 37-38 :Name "b"}}}}`,
 		},
 		{
 			name:  "full_outer_join",
 			input: "SELECT * FROM t1 FULL OUTER JOIN t2 ON a = b",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:FULL Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-44 :Star true :From {JoinExpr 14-44 :Kind JoinKindFull :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 33-35 :Name "t2"} :On {BinaryExpr 39-44 :Op BinOpEq :Left {VarRef 39-40 :Name "a"} :Right {VarRef 43-44 :Name "b"}}}}`,
 		},
 		{
 			// joinType#mod=OUTER (g4:424): a bare OUTER JOIN. PartiQL-specific
 			// natural-outer form; rendered with ast.JoinKindOuter.
 			name:  "bare_outer_join",
 			input: "SELECT * FROM t1 OUTER JOIN t2 ON a = b",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:OUTER Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-39 :Star true :From {JoinExpr 14-39 :Kind JoinKindOuter :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 28-30 :Name "t2"} :On {BinaryExpr 34-39 :Op BinOpEq :Left {VarRef 34-35 :Name "a"} :Right {VarRef 38-39 :Name "b"}}}}`,
 		},
 		{
 			// tableReference#TableQualifiedJoin with no joinType (g4:392):
 			// a bare JOIN defaults to INNER.
 			name:  "bare_join",
 			input: "SELECT * FROM t1 JOIN t2 ON a = b",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:INNER Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-33 :Star true :From {JoinExpr 14-33 :Kind JoinKindInner :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 22-24 :Name "t2"} :On {BinaryExpr 28-33 :Op BinOpEq :Left {VarRef 28-29 :Name "a"} :Right {VarRef 32-33 :Name "b"}}}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -168,10 +169,16 @@ func TestSelectCoverage_ModifierCrossJoin(t *testing.T) {
 	// join (the modifier is discarded — a cross join has no ON), so every input
 	// parses to the SAME AST as the bare `CROSS JOIN` form (see
 	// TestSelectCoverage_CrossJoinSpec for the bare golden).
-	const wantCross = "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:JoinExpr{Kind:CROSS Left:VarRef{Name:t} Right:VarRef{Name:t2}}}"
+	const wantCross = `{SelectStmt :Targets ({TargetEntry :Expr {VarRef :Name "a"}}) :From {JoinExpr :Kind JoinKindCross :Left {VarRef :Name "t"} :Right {VarRef :Name "t2"}}}`
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			runAcceptGolden(t, tc.input, wantCross)
+			stmt, err := NewParser(tc.input).ParseStatement()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := astdump.Shape(stmt); got != wantCross {
+				t.Errorf("got:  %s\nwant: %s", got, wantCross)
+			}
 		})
 	}
 }
@@ -200,7 +207,7 @@ func TestSelectCoverage_ModifierCrossJoinReject(t *testing.T) {
 func TestSelectCoverage_CrossJoinSpec(t *testing.T) {
 	t.Run("cross_join_accept", func(t *testing.T) {
 		runAcceptGolden(t, "SELECT a FROM t CROSS JOIN t2",
-			"SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:JoinExpr{Kind:CROSS Left:VarRef{Name:t} Right:VarRef{Name:t2}}}")
+			`{SelectStmt 0-29 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {JoinExpr 14-29 :Kind JoinKindCross :Left {VarRef 14-15 :Name "t"} :Right {VarRef 27-29 :Name "t2"}}}`)
 	})
 	t.Run("cross_join_on_reject", func(t *testing.T) {
 		runReject(t, "SELECT a FROM t CROSS JOIN t2 ON a=b")
@@ -220,29 +227,29 @@ func TestSelectCoverage_GroupBy(t *testing.T) {
 		{
 			name:  "group_partial_by",
 			input: "SELECT a FROM t GROUP PARTIAL BY a",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t} GroupBy:GroupByClause{Partial:true Items:[GroupByItem{Expr:VarRef{Name:a}}]}}",
+			want:  `{SelectStmt 0-34 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"} :GroupBy {GroupByClause 16-34 :Partial true :Items ({GroupByItem 33-34 :Expr {VarRef 33-34 :Name "a"}})}}`,
 		},
 		{
 			name:  "group_as",
 			input: "SELECT a FROM t GROUP BY a GROUP AS g",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t} GroupBy:GroupByClause{Items:[GroupByItem{Expr:VarRef{Name:a}}] GroupAs:g}}",
+			want:  `{SelectStmt 0-37 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"} :GroupBy {GroupByClause 16-37 :Items ({GroupByItem 25-26 :Expr {VarRef 25-26 :Name "a"}}) :GroupAs "g"}}`,
 		},
 		{
 			name:  "group_key_as",
 			input: "SELECT a FROM t GROUP BY a AS k",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t} GroupBy:GroupByClause{Items:[GroupByItem{Expr:VarRef{Name:a} Alias:k}]}}",
+			want:  `{SelectStmt 0-31 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"} :GroupBy {GroupByClause 16-31 :Items ({GroupByItem 25-31 :Expr {VarRef 25-26 :Name "a"} :Alias "k"})}}`,
 		},
 		{
 			// All three features at once, plus a multi-key list.
 			name:  "group_partial_key_as_multi_group_as",
 			input: "SELECT a FROM t GROUP PARTIAL BY a AS k, b GROUP AS g",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t} GroupBy:GroupByClause{Partial:true Items:[GroupByItem{Expr:VarRef{Name:a} Alias:k} GroupByItem{Expr:VarRef{Name:b}}] GroupAs:g}}",
+			want:  `{SelectStmt 0-53 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"} :GroupBy {GroupByClause 16-53 :Partial true :Items ({GroupByItem 33-39 :Expr {VarRef 33-34 :Name "a"} :Alias "k"} {GroupByItem 41-42 :Expr {VarRef 41-42 :Name "b"}}) :GroupAs "g"}}`,
 		},
 		{
 			// Positive control: a plain multi-key GROUP BY.
 			name:  "group_by_multi",
 			input: "SELECT a FROM t GROUP BY a, b",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t} GroupBy:GroupByClause{Items:[GroupByItem{Expr:VarRef{Name:a}} GroupByItem{Expr:VarRef{Name:b}}]}}",
+			want:  `{SelectStmt 0-29 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"} :GroupBy {GroupByClause 16-29 :Items ({GroupByItem 25-26 :Expr {VarRef 25-26 :Name "a"}} {GroupByItem 28-29 :Expr {VarRef 28-29 :Name "b"}})}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -290,43 +297,43 @@ func TestSelectCoverage_SetOps(t *testing.T) {
 		{
 			name:  "union_distinct",
 			input: "SELECT a FROM t UNION DISTINCT SELECT a FROM s",
-			want:  "SetOpStmt{Op:UNION Quantifier:DISTINCT Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:s}}}",
+			want:  `{SetOpStmt 0-46 :Op SetOpUnion :Quantifier QuantifierDistinct :Left {SelectStmt 0-15 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"}} :Right {SelectStmt 31-46 :Targets ({TargetEntry 38-39 :Expr {VarRef 38-39 :Name "a"}}) :From {VarRef 45-46 :Name "s"}}}`,
 		},
 		{
 			name:  "union_all",
 			input: "SELECT a FROM t UNION ALL SELECT a FROM s",
-			want:  "SetOpStmt{Op:UNION Quantifier:ALL Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:s}}}",
+			want:  `{SetOpStmt 0-41 :Op SetOpUnion :Quantifier QuantifierAll :Left {SelectStmt 0-15 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"}} :Right {SelectStmt 26-41 :Targets ({TargetEntry 33-34 :Expr {VarRef 33-34 :Name "a"}}) :From {VarRef 40-41 :Name "s"}}}`,
 		},
 		{
 			name:  "except_all",
 			input: "SELECT a FROM t EXCEPT ALL SELECT a FROM s",
-			want:  "SetOpStmt{Op:EXCEPT Quantifier:ALL Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:s}}}",
+			want:  `{SetOpStmt 0-42 :Op SetOpExcept :Quantifier QuantifierAll :Left {SelectStmt 0-15 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"}} :Right {SelectStmt 27-42 :Targets ({TargetEntry 34-35 :Expr {VarRef 34-35 :Name "a"}}) :From {VarRef 41-42 :Name "s"}}}`,
 		},
 		{
 			name:  "intersect_distinct",
 			input: "SELECT a FROM t INTERSECT DISTINCT SELECT a FROM s",
-			want:  "SetOpStmt{Op:INTERSECT Quantifier:DISTINCT Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:s}}}",
+			want:  `{SetOpStmt 0-50 :Op SetOpIntersect :Quantifier QuantifierDistinct :Left {SelectStmt 0-15 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"}} :Right {SelectStmt 35-50 :Targets ({TargetEntry 42-43 :Expr {VarRef 42-43 :Name "a"}}) :From {VarRef 49-50 :Name "s"}}}`,
 		},
 		{
 			name:  "outer_union",
 			input: "SELECT a FROM t OUTER UNION SELECT a FROM s",
-			want:  "SetOpStmt{Op:UNION Outer:true Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:s}}}",
+			want:  `{SetOpStmt 0-43 :Op SetOpUnion :Outer true :Left {SelectStmt 0-15 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"}} :Right {SelectStmt 28-43 :Targets ({TargetEntry 35-36 :Expr {VarRef 35-36 :Name "a"}}) :From {VarRef 42-43 :Name "s"}}}`,
 		},
 		{
 			name:  "outer_except",
 			input: "SELECT a FROM t OUTER EXCEPT SELECT a FROM s",
-			want:  "SetOpStmt{Op:EXCEPT Outer:true Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:s}}}",
+			want:  `{SetOpStmt 0-44 :Op SetOpExcept :Outer true :Left {SelectStmt 0-15 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"}} :Right {SelectStmt 29-44 :Targets ({TargetEntry 36-37 :Expr {VarRef 36-37 :Name "a"}}) :From {VarRef 43-44 :Name "s"}}}`,
 		},
 		{
 			name:  "outer_intersect",
 			input: "SELECT a FROM t OUTER INTERSECT SELECT a FROM s",
-			want:  "SetOpStmt{Op:INTERSECT Outer:true Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:s}}}",
+			want:  `{SetOpStmt 0-47 :Op SetOpIntersect :Outer true :Left {SelectStmt 0-15 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"}} :Right {SelectStmt 32-47 :Targets ({TargetEntry 39-40 :Expr {VarRef 39-40 :Name "a"}}) :From {VarRef 46-47 :Name "s"}}}`,
 		},
 		{
 			// Positive control: a plain UNION (no quantifier, no OUTER).
 			name:  "union_plain",
 			input: "SELECT a FROM t UNION SELECT a FROM s",
-			want:  "SetOpStmt{Op:UNION Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:s}}}",
+			want:  `{SetOpStmt 0-37 :Op SetOpUnion :Left {SelectStmt 0-15 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"}} :Right {SelectStmt 22-37 :Targets ({TargetEntry 29-30 :Expr {VarRef 29-30 :Name "a"}}) :From {VarRef 36-37 :Name "s"}}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -371,12 +378,12 @@ func TestSelectCoverage_ProjectionAlias(t *testing.T) {
 		{
 			name:  "bare_alias",
 			input: "SELECT a b FROM t",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a} Alias:b}] From:VarRef{Name:t}}",
+			want:  `{SelectStmt 0-17 :Targets ({TargetEntry 7-10 :Expr {VarRef 7-8 :Name "a"} :Alias "b"}) :From {VarRef 16-17 :Name "t"}}`,
 		},
 		{
 			name:  "as_alias",
 			input: "SELECT a AS b FROM t",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a} Alias:b}] From:VarRef{Name:t}}",
+			want:  `{SelectStmt 0-20 :Targets ({TargetEntry 7-13 :Expr {VarRef 7-8 :Name "a"} :Alias "b"}) :From {VarRef 19-20 :Name "t"}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -399,12 +406,12 @@ func TestSelectCoverage_Having(t *testing.T) {
 		{
 			name:  "group_by_having",
 			input: "SELECT a FROM t GROUP BY a HAVING a > 1",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t} GroupBy:GroupByClause{Items:[GroupByItem{Expr:VarRef{Name:a}}]} Having:BinaryExpr{Op:> Left:VarRef{Name:a} Right:NumberLit{Val:1}}}",
+			want:  `{SelectStmt 0-39 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"} :GroupBy {GroupByClause 16-26 :Items ({GroupByItem 25-26 :Expr {VarRef 25-26 :Name "a"}})} :Having {BinaryExpr 34-39 :Op BinOpGt :Left {VarRef 34-35 :Name "a"} :Right {NumberLit 38-39 :Val "1"}}}`,
 		},
 		{
 			name:  "having_no_group",
 			input: "SELECT a FROM t HAVING a > 1",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t} Having:BinaryExpr{Op:> Left:VarRef{Name:a} Right:NumberLit{Val:1}}}",
+			want:  `{SelectStmt 0-28 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-15 :Name "t"} :Having {BinaryExpr 23-28 :Op BinOpGt :Left {VarRef 23-24 :Name "a"} :Right {NumberLit 27-28 :Val "1"}}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -421,7 +428,7 @@ func TestSelectCoverage_HavingReject(t *testing.T) {
 }
 
 // runAcceptGolden parses input via ParseStatement (which asserts EOF) and
-// requires it to succeed with ast.NodeToString(stmt) == want.
+// requires it to succeed with astdump.String(stmt) == want.
 func runAcceptGolden(t *testing.T, input, want string) {
 	t.Helper()
 	p := NewParser(input)
@@ -429,7 +436,7 @@ func runAcceptGolden(t *testing.T, input, want string) {
 	if err != nil {
 		t.Fatalf("expected accept, got error: %v\ninput: %s", err, input)
 	}
-	got := ast.NodeToString(stmt)
+	got := astdump.String(stmt)
 	if got != want {
 		t.Errorf("AST mismatch\ninput: %s\ngot:  %s\nwant: %s", input, got, want)
 	}
@@ -442,7 +449,7 @@ func runReject(t *testing.T, input string) {
 	p := NewParser(input)
 	stmt, err := p.ParseStatement()
 	if err == nil {
-		t.Fatalf("expected rejection, but parsed OK: %s\ninput: %s", ast.NodeToString(stmt), input)
+		t.Fatalf("expected rejection, but parsed OK: %s\ninput: %s", astdump.String(stmt), input)
 	}
 }
 
@@ -456,13 +463,8 @@ func TestParser_SelectExclude(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "SelectStmt{Star:true Exclude:[" +
-		"ExcludePath{Root:VarRef{Name:t} Steps:[DotStep{Field:a}]} " +
-		"ExcludePath{Root:VarRef{Name:t} Steps:[WildcardStep{} DotStep{Field:b}]} " +
-		"ExcludePath{Root:VarRef{Name:t} Steps:[AllFieldsStep{}]} " +
-		"ExcludePath{Root:VarRef{Name:t} Steps:[IndexStep{Index:NumberLit{Val:1}}]} " +
-		"ExcludePath{Root:VarRef{Name:t} Steps:[IndexStep{Index:StringLit{Val:\"x\"}}]}] From:VarRef{Name:t}}"
-	if got := ast.NodeToString(stmt); got != want {
+	want := `{SelectStmt 0-54 :Star true :Exclude ({ExcludePath 17-20 :Root {VarRef 17-18 :Name "t"} :Steps ({DotStep 18-20 :Field "a"})} {ExcludePath 22-28 :Root {VarRef 22-23 :Name "t"} :Steps ({WildcardStep 23-26} {DotStep 26-28 :Field "b"})} {ExcludePath 30-33 :Root {VarRef 30-31 :Name "t"} :Steps ({AllFieldsStep 31-33})} {ExcludePath 35-39 :Root {VarRef 35-36 :Name "t"} :Steps ({IndexStep 36-39 :Index {NumberLit 37-38 :Val "1"}})} {ExcludePath 41-47 :Root {VarRef 41-42 :Name "t"} :Steps ({IndexStep 42-47 :Index {StringLit 43-46 :Val "x"}})}) :From {VarRef 53-54 :Name "t"}}`
+	if got := astdump.String(stmt); got != want {
 		t.Errorf("got:  %s\nwant: %s", got, want)
 	}
 	sel := stmt.(*ast.SelectStmt)
@@ -503,10 +505,10 @@ func TestParser_FromAliasForms(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"SELECT * FROM a, (b) x", "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:a} Right:AliasedSource{Source:VarRef{Name:b} As:x}}}"},
-		{"SELECT * FROM a CROSS JOIN (b) AS x AT y", "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:a} Right:AliasedSource{Source:VarRef{Name:b} As:x At:y}}}"},
-		{"SELECT * FROM a, (b CROSS JOIN c)", "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:a} Right:JoinExpr{Kind:CROSS Left:VarRef{Name:b} Right:VarRef{Name:c}}}}"},
-		{"SELECT * FROM g MATCH (n) AS x", "SelectStmt{Star:true From:AliasedSource{Source:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:n}}]}]} As:x}}"},
+		{"SELECT * FROM a, (b) x", `{SelectStmt 0-22 :Star true :From {JoinExpr 14-22 :Kind JoinKindCross :Left {VarRef 14-15 :Name "a"} :Right {AliasedSource 18-22 :Source {VarRef 18-19 :Name "b"} :As "x"}}}`},
+		{"SELECT * FROM a CROSS JOIN (b) AS x AT y", `{SelectStmt 0-40 :Star true :From {JoinExpr 14-40 :Kind JoinKindCross :Left {VarRef 14-15 :Name "a"} :Right {AliasedSource 28-40 :Source {VarRef 28-29 :Name "b"} :As "x" :At "y"}}}`},
+		{"SELECT * FROM a, (b CROSS JOIN c)", `{SelectStmt 0-33 :Star true :From {JoinExpr 14-32 :Kind JoinKindCross :Left {VarRef 14-15 :Name "a"} :Right {JoinExpr 18-32 :Kind JoinKindCross :Left {VarRef 18-19 :Name "b"} :Right {VarRef 31-32 :Name "c"}}}}`},
+		{"SELECT * FROM g MATCH (n) AS x", `{SelectStmt 0-30 :Star true :From {AliasedSource 14-30 :Source {MatchExpr 14-25 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 22-25 :Parts ({NodePattern 22-25 :Variable {VarRef 23-24 :Name "n"}})})} :As "x"}}`},
 	}
 	for _, tc := range cases {
 		stmt, err := NewParser(tc.input).ParseStatement()
@@ -514,7 +516,7 @@ func TestParser_FromAliasForms(t *testing.T) {
 			t.Errorf("ParseStatement(%q): %v", tc.input, err)
 			continue
 		}
-		if got := ast.NodeToString(stmt); got != tc.want {
+		if got := astdump.String(stmt); got != tc.want {
 			t.Errorf("ParseStatement(%q)\ngot:  %s\nwant: %s", tc.input, got, tc.want)
 		}
 	}

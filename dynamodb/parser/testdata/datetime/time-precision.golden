@@ -1,1 +1,1 @@
-TimeLit{Val:12:34:56.789 Precision:3}
+{TimeLit 0-22 :Val "12:34:56.789" :Precision 3}

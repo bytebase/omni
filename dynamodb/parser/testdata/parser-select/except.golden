@@ -1,1 +1,1 @@
-SetOpStmt{Op:EXCEPT Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t1}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:b}}] From:VarRef{Name:t2}}}
+{SetOpStmt 0-40 :Op SetOpExcept :Left {SelectStmt 0-16 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {VarRef 14-16 :Name "t1"}} :Right {SelectStmt 24-40 :Targets ({TargetEntry 31-32 :Expr {VarRef 31-32 :Name "b"}}) :From {VarRef 38-40 :Name "t2"}}}

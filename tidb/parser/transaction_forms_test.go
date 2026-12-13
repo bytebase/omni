@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/bytebase/omni/tidb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // The transaction statements as TiDB reads them, which is not as MySQL does.
@@ -252,21 +252,21 @@ func TestTransactionForms(t *testing.T) {
 func TestTransactionTree(t *testing.T) {
 	for _, c := range []struct {
 		sql   string
-		want  string   // NodeToString of the statement
+		want  string   // the printed statement
 		texts []string // nodeTexts
 	}{
-		{"begin", "{BEGIN :loc 0}", []string{"BeginStmt: begin"}},
-		{"begin pessimistic", "{BEGIN :loc 0 :mode PESSIMISTIC}", []string{"BeginStmt: begin pessimistic"}},
-		{"BEGIN OPTIMISTIC", "{BEGIN :loc 0 :mode OPTIMISTIC}", []string{"BeginStmt: BEGIN OPTIMISTIC"}},
-		{"start transaction", "{BEGIN :loc 0}", []string{"BeginStmt: start transaction"}},
-		{"start transaction read write", "{BEGIN :loc 0 :read_write true}", nil},
-		{"start transaction with consistent snapshot", "{BEGIN :loc 0 :consistent_snapshot true}", nil},
+		{"begin", `{BeginStmt 0-5}`, []string{"BeginStmt: begin"}},
+		{"begin pessimistic", `{BeginStmt 0-17 :Mode "PESSIMISTIC"}`, []string{"BeginStmt: begin pessimistic"}},
+		{"BEGIN OPTIMISTIC", `{BeginStmt 0-16 :Mode "OPTIMISTIC"}`, []string{"BeginStmt: BEGIN OPTIMISTIC"}},
+		{"start transaction", `{BeginStmt 0-17}`, []string{"BeginStmt: start transaction"}},
+		{"start transaction read write", `{BeginStmt 0-28 :ReadWrite true}`, nil},
+		{"start transaction with consistent snapshot", `{BeginStmt 0-42 :WithConsistentSnapshot true}`, nil},
 		{
 			"start transaction with causal consistency only",
-			"{BEGIN :loc 0 :causal_consistency_only true}",
+			`{BeginStmt 0-46 :CausalConsistencyOnly true}`,
 			[]string{"BeginStmt: start transaction with causal consistency only"},
 		},
-		{"start transaction read only", "{BEGIN :loc 0 :read_only true}", nil},
+		{"start transaction read only", `{BeginStmt 0-27 :ReadOnly true}`, nil},
 		{
 			"start transaction read only as of timestamp now() - interval 3 second",
 			"",
@@ -278,16 +278,16 @@ func TestTransactionTree(t *testing.T) {
 				"IntLit: 3",
 			},
 		},
-		{"commit", "{COMMIT :loc 0}", []string{"CommitStmt: commit"}},
-		{"commit and chain", "{COMMIT :loc 0 :chain true}", []string{"CommitStmt: commit and chain"}},
-		{"commit and chain no release", "{COMMIT :loc 0 :chain true}", []string{"CommitStmt: commit and chain no release"}},
-		{"commit and no chain release", "{COMMIT :loc 0 :release true}", []string{"CommitStmt: commit and no chain release"}},
-		{"rollback release", "{ROLLBACK :loc 0 :release true}", []string{"RollbackStmt: rollback release"}},
-		{"rollback to s", "{ROLLBACK :loc 0 :savepoint s}", []string{"RollbackStmt: rollback to s"}},
-		{"rollback to savepoint s", "{ROLLBACK :loc 0 :savepoint s}", []string{"RollbackStmt: rollback to savepoint s"}},
-		{"rollback to savepoint", "{ROLLBACK :loc 0 :savepoint savepoint}", []string{"RollbackStmt: rollback to savepoint"}},
-		{"rollback to savepoint savepoint", "{ROLLBACK :loc 0 :savepoint savepoint}", nil},
-		{"release savepoint s", "{RELEASE_SAVEPOINT :loc 0 :name s}", []string{"SavepointStmt: release savepoint s"}},
+		{"commit", `{CommitStmt 0-6}`, []string{"CommitStmt: commit"}},
+		{"commit and chain", `{CommitStmt 0-16 :Chain true}`, []string{"CommitStmt: commit and chain"}},
+		{"commit and chain no release", `{CommitStmt 0-27 :Chain true}`, []string{"CommitStmt: commit and chain no release"}},
+		{"commit and no chain release", `{CommitStmt 0-27 :Release true}`, []string{"CommitStmt: commit and no chain release"}},
+		{"rollback release", `{RollbackStmt 0-16 :Release true}`, []string{"RollbackStmt: rollback release"}},
+		{"rollback to s", `{RollbackStmt 0-13 :Savepoint "s"}`, []string{"RollbackStmt: rollback to s"}},
+		{"rollback to savepoint s", `{RollbackStmt 0-23 :Savepoint "s"}`, []string{"RollbackStmt: rollback to savepoint s"}},
+		{"rollback to savepoint", `{RollbackStmt 0-21 :Savepoint "savepoint"}`, []string{"RollbackStmt: rollback to savepoint"}},
+		{"rollback to savepoint savepoint", `{RollbackStmt 0-31 :Savepoint "savepoint"}`, nil},
+		{"release savepoint s", `{SavepointStmt 0-19 :Name "s" :Release true}`, []string{"SavepointStmt: release savepoint s"}},
 	} {
 		t.Run(c.sql, func(t *testing.T) {
 			list, err := Parse(c.sql)
@@ -298,7 +298,7 @@ func TestTransactionTree(t *testing.T) {
 				t.Fatalf("Parse(%q) = %d statements, want 1", c.sql, len(list.Items))
 			}
 			if c.want != "" {
-				if got := ast.NodeToString(list.Items[0]); got != c.want {
+				if got := astdump.String(list.Items[0]); got != c.want {
 					t.Errorf("Parse(%q) = %s, want %s", c.sql, got, c.want)
 				}
 			}

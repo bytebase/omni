@@ -62,44 +62,6 @@ const (
 	BinOpBitAnd // &
 )
 
-// String returns the canonical operator spelling.
-func (op BinOp) String() string {
-	switch op {
-	case BinOpOr:
-		return "OR"
-	case BinOpAnd:
-		return "AND"
-	case BinOpConcat:
-		return "||"
-	case BinOpAdd:
-		return "+"
-	case BinOpSub:
-		return "-"
-	case BinOpMul:
-		return "*"
-	case BinOpDiv:
-		return "/"
-	case BinOpMod:
-		return "%"
-	case BinOpEq:
-		return "="
-	case BinOpNotEq:
-		return "<>"
-	case BinOpLt:
-		return "<"
-	case BinOpGt:
-		return ">"
-	case BinOpLtEq:
-		return "<="
-	case BinOpGtEq:
-		return ">="
-	case BinOpBitAnd:
-		return "&"
-	default:
-		return "INVALID"
-	}
-}
-
 // UnOp identifies a unary operator.
 type UnOp int
 
@@ -109,19 +71,6 @@ const (
 	UnOpNeg // unary -
 	UnOpPos // unary +
 )
-
-func (op UnOp) String() string {
-	switch op {
-	case UnOpNot:
-		return "NOT"
-	case UnOpNeg:
-		return "-"
-	case UnOpPos:
-		return "+"
-	default:
-		return "INVALID"
-	}
-}
 
 // ===========================================================================
 // Operator nodes
@@ -252,17 +201,6 @@ const (
 	QuantifierDistinct
 )
 
-func (q QuantifierKind) String() string {
-	switch q {
-	case QuantifierAll:
-		return "ALL"
-	case QuantifierDistinct:
-		return "DISTINCT"
-	default:
-		return ""
-	}
-}
-
 // CastKind discriminates the three CAST-family operators.
 type CastKind int
 
@@ -273,19 +211,6 @@ const (
 	CastKindCanLosslessCast
 )
 
-func (k CastKind) String() string {
-	switch k {
-	case CastKindCast:
-		return "CAST"
-	case CastKindCanCast:
-		return "CAN_CAST"
-	case CastKindCanLosslessCast:
-		return "CAN_LOSSLESS_CAST"
-	default:
-		return "INVALID"
-	}
-}
-
 // TrimSpec covers the optional LEADING/TRAILING/BOTH keyword inside TRIM.
 type TrimSpec int
 
@@ -295,19 +220,6 @@ const (
 	TrimSpecTrailing
 	TrimSpecBoth
 )
-
-func (s TrimSpec) String() string {
-	switch s {
-	case TrimSpecLeading:
-		return "LEADING"
-	case TrimSpecTrailing:
-		return "TRAILING"
-	case TrimSpecBoth:
-		return "BOTH"
-	default:
-		return ""
-	}
-}
 
 // FuncCall is the generic function-call node — used for ordinary function
 // calls (DATE_ADD, SIZE, ...), aggregates (COUNT/SUM/AVG/MIN/MAX with the

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/tidb/ast"
 )
 
@@ -89,8 +90,8 @@ func TestSetTransactionWalk(t *testing.T) {
 	if subqueries != 1 {
 		t.Errorf("walk reached %d subqueries, want the expression's one", subqueries)
 	}
-	if dump := ast.NodeToString(list.Items[0]); !strings.Contains(dump, ":as_of {SUBQUERY") {
-		t.Errorf("NodeToString has no expression: %s", dump)
+	if dump := astdump.String(list.Items[0]); !strings.Contains(dump, ":AsOf {SubqueryExpr") {
+		t.Errorf("tree has no expression: %s", dump)
 	}
 }
 

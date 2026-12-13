@@ -2651,16 +2651,6 @@ const (
 	BindingScopeSession
 )
 
-func (s BindingScope) String() string {
-	switch s {
-	case BindingScopeGlobal:
-		return "GLOBAL"
-	case BindingScopeSession:
-		return "SESSION"
-	}
-	return ""
-}
-
 // CreateBindingStmt represents TiDB's CREATE BINDING, which records a plan
 // for a statement shape. It has three forms:
 //

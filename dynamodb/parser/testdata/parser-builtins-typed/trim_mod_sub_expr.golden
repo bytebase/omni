@@ -1,1 +1,1 @@
-TrimExpr{Spec:LEADING Sub:VarRef{Name:x} From:VarRef{Name:s}}
+{TrimExpr 0-22 :Spec TrimSpecLeading :Sub {VarRef 13-14 :Name "x"} :From {VarRef 20-21 :Name "s"}}

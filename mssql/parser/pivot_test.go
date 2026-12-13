@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -239,7 +240,7 @@ func TestPivotBody(t *testing.T) {
 			list, err := Parse(tc.sql)
 			if !tc.accepts {
 				if err == nil {
-					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, ast.NodeToString(list))
+					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, astdump.String(list))
 				}
 				return
 			}
@@ -248,7 +249,7 @@ func TestPivotBody(t *testing.T) {
 			}
 			n := outermostJoin(list)
 			if n == nil {
-				t.Fatalf("no PivotExpr or UnpivotExpr in %s", ast.NodeToString(list))
+				t.Fatalf("no PivotExpr or UnpivotExpr in %s", astdump.String(list))
 			}
 			if got := pivotShape(t, n); got != tc.shape {
 				t.Errorf("shape = %s, want %s", got, tc.shape)
@@ -336,7 +337,7 @@ func TestPivotBodyLoc(t *testing.T) {
 			}
 			n := nthNodeByType(list, tc.node, tc.index)
 			if n == nil {
-				t.Fatalf("no %s #%d in %s", tc.node, tc.index, ast.NodeToString(list))
+				t.Fatalf("no %s #%d in %s", tc.node, tc.index, astdump.String(list))
 			}
 			if got := locText(t, tc.sql, ast.NodeLoc(n)); got != tc.want {
 				t.Errorf("%s #%d text = %q, want %q", tc.node, tc.index, got, tc.want)

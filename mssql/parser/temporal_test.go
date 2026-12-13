@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -170,7 +171,7 @@ func TestTemporal(t *testing.T) {
 			list, err := Parse(sql)
 			if !tc.accepts {
 				if err == nil {
-					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", sql, ast.NodeToString(list))
+					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", sql, astdump.String(list))
 				}
 				return
 			}
@@ -235,7 +236,7 @@ func TestTemporalLoc(t *testing.T) {
 		t.Run(tc.want, func(t *testing.T) {
 			n := nthNodeByType(list, tc.node, tc.index)
 			if n == nil {
-				t.Fatalf("no %s #%d in %s", tc.node, tc.index, ast.NodeToString(list))
+				t.Fatalf("no %s #%d in %s", tc.node, tc.index, astdump.String(list))
 			}
 			if got := locText(t, sql, ast.NodeLoc(n)); got != tc.want {
 				t.Errorf("%s #%d text = %q, want %q", tc.node, tc.index, got, tc.want)

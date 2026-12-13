@@ -1,1 +1,1 @@
-CastExpr{Kind:CAN_LOSSLESS_CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:DECIMAL Args:[10,2]}}
+{CastExpr 0-37 :Kind CastKindCanLosslessCast :Expr {VarRef 18-19 :Name "x"} :AsType {TypeRef 23-36 :Name "DECIMAL" :Args (10 2)}}

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // TestParse exercises the public Parse function (script-level entry point).
@@ -13,7 +13,7 @@ func TestParse(t *testing.T) {
 		name    string
 		input   string
 		wantLen int
-		wantStr string // substring that NodeToString of the list must contain; empty means skip
+		wantStr string // substring the printed list must contain; empty means skip
 		wantErr string // non-empty: error must contain this substring
 	}
 
@@ -39,25 +39,25 @@ func TestParse(t *testing.T) {
 			name:    "single_select_star",
 			input:   "SELECT * FROM t",
 			wantLen: 1,
-			wantStr: "SelectStmt{Star:true",
+			wantStr: `{SelectStmt :Star true`,
 		},
 		{
 			name:    "single_select_items",
 			input:   "SELECT a, b FROM t",
 			wantLen: 1,
-			wantStr: "SelectStmt{",
+			wantStr: `{SelectStmt`,
 		},
 		{
 			name:    "single_create_table",
 			input:   "CREATE TABLE foo",
 			wantLen: 1,
-			wantStr: "CreateTableStmt{",
+			wantStr: `{CreateTableStmt`,
 		},
 		{
 			name:    "single_insert",
 			input:   "INSERT INTO t VALUE 1",
 			wantLen: 1,
-			wantStr: "InsertStmt{",
+			wantStr: `{InsertStmt`,
 		},
 
 		// -----------------------------------------------------------------------
@@ -90,13 +90,13 @@ func TestParse(t *testing.T) {
 			name:    "explain_select",
 			input:   "EXPLAIN SELECT * FROM t",
 			wantLen: 1,
-			wantStr: "ExplainStmt{Inner:SelectStmt{",
+			wantStr: `{ExplainStmt :Inner {SelectStmt`,
 		},
 		{
 			name:    "explain_with_options",
 			input:   "EXPLAIN (format text) SELECT * FROM t",
 			wantLen: 1,
-			wantStr: "ExplainStmt{Inner:SelectStmt{",
+			wantStr: `{ExplainStmt :Inner {SelectStmt`,
 		},
 
 		// -----------------------------------------------------------------------
@@ -106,13 +106,13 @@ func TestParse(t *testing.T) {
 			name:    "exec_no_args",
 			input:   "EXEC myProc",
 			wantLen: 1,
-			wantStr: "ExecStmt{Name:VarRef{Name:myProc} Args:[]}",
+			wantStr: `{ExecStmt :Name {VarRef :Name "myProc"}}`,
 		},
 		{
 			name:    "exec_with_args",
 			input:   "EXEC myProc 1, 'hello'",
 			wantLen: 1,
-			wantStr: "ExecStmt{Name:VarRef{Name:myProc} Args:[NumberLit{Val:1} StringLit{Val:\"hello\"}]}",
+			wantStr: `{ExecStmt :Name {VarRef :Name "myProc"} :Args ({NumberLit :Val "1"} {StringLit :Val "hello"})}`,
 		},
 
 		// -----------------------------------------------------------------------
@@ -122,7 +122,7 @@ func TestParse(t *testing.T) {
 			name:    "parse_statement_exec",
 			input:   "EXEC myProc",
 			wantLen: 1,
-			wantStr: "ExecStmt{",
+			wantStr: `{ExecStmt`,
 		},
 
 		// -----------------------------------------------------------------------
@@ -132,7 +132,7 @@ func TestParse(t *testing.T) {
 			name:    "explain_then_select",
 			input:   "EXPLAIN SELECT * FROM t; SELECT * FROM u",
 			wantLen: 2,
-			wantStr: "ExplainStmt{",
+			wantStr: `{ExplainStmt`,
 		},
 
 		// -----------------------------------------------------------------------
@@ -167,9 +167,9 @@ func TestParse(t *testing.T) {
 				t.Errorf("Parse(%q): len = %d, want %d", c.input, list.Len(), c.wantLen)
 			}
 			if c.wantStr != "" {
-				got := ast.NodeToString(list)
+				got := astdump.Shape(list)
 				if !strings.Contains(got, c.wantStr) {
-					t.Errorf("Parse(%q): NodeToString does not contain %q\ngot: %s", c.input, c.wantStr, got)
+					t.Errorf("Parse(%q): tree does not contain %q\ngot: %s", c.input, c.wantStr, got)
 				}
 			}
 		})
@@ -185,11 +185,11 @@ func TestParseStatement_Exec(t *testing.T) {
 	}{
 		{
 			input:   "EXEC myProc",
-			wantStr: "ExecStmt{Name:VarRef{Name:myProc} Args:[]}",
+			wantStr: `{ExecStmt :Name {VarRef :Name "myProc"}}`,
 		},
 		{
 			input:   "EXEC myProc 1, 2",
-			wantStr: "ExecStmt{Name:VarRef{Name:myProc} Args:[NumberLit{Val:1} NumberLit{Val:2}]}",
+			wantStr: `{ExecStmt :Name {VarRef :Name "myProc"} :Args ({NumberLit :Val "1"} {NumberLit :Val "2"})}`,
 		},
 	}
 
@@ -200,7 +200,7 @@ func TestParseStatement_Exec(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ParseStatement(%q) error: %v", c.input, err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.Shape(stmt)
 			if !strings.Contains(got, c.wantStr) {
 				t.Errorf("ParseStatement(%q):\n got: %s\nwant (containing): %s", c.input, got, c.wantStr)
 			}

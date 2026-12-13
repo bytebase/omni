@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // TestDateTimeLiteral_Date covers the DATE LITERAL_STRING form
@@ -231,7 +232,7 @@ func TestDateTimeLiteral_TrailingValidTokenStillRejected(t *testing.T) {
 
 // TestDateTimeLiteral_Goldens iterates every .partiql file under
 // testdata/datetime/ and compares the parser's pretty-printed output
-// (via ast.NodeToString) against the matching .golden file.
+// (via astdump.String) against the matching .golden file.
 //
 // Run with `go test -update -run TestDateTimeLiteral_Goldens ./dynamodb/parser/...`
 // to regenerate goldens after intentional AST shape changes.
@@ -255,7 +256,7 @@ func TestDateTimeLiteral_Goldens(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			goldenPath := strings.TrimSuffix(inPath, ".partiql") + ".golden"
 			if *update {
 				if err := os.WriteFile(goldenPath, []byte(got+"\n"), 0o644); err != nil {

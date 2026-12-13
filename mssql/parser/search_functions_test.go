@@ -1,9 +1,9 @@
 package parser
 
 import (
-	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -12,16 +12,16 @@ import (
 // shape.
 func TestFullTextPredicate(t *testing.T) {
 	tests := []struct {
-		name           string
-		sql            string
-		wantFunc       ast.FullTextFunc
-		wantColCount   int
-		wantStarIdx    []int // indices in Columns that should be StarExpr
-		wantProperty   string
-		wantValue      string // expected Literal.Str or Variable.Name when value is a variable
-		wantValueVar   bool
-		wantLanguage   string // empty => expect no LanguageTerm
-		wantLanguageN  bool   // language is N'...'
+		name          string
+		sql           string
+		wantFunc      ast.FullTextFunc
+		wantColCount  int
+		wantStarIdx   []int // indices in Columns that should be StarExpr
+		wantProperty  string
+		wantValue     string // expected Literal.Str or Variable.Name when value is a variable
+		wantValueVar  bool
+		wantLanguage  string // empty => expect no LanguageTerm
+		wantLanguageN bool   // language is N'...'
 	}{
 		{
 			name:         "contains-single-col",
@@ -94,7 +94,7 @@ func TestFullTextPredicate(t *testing.T) {
 			}
 			pred := findFullTextPredicate(t, list)
 			if pred == nil {
-				t.Fatalf("no FullTextPredicate in parse tree: %s", ast.NodeToString(list))
+				t.Fatalf("no FullTextPredicate in parse tree: %s", astdump.String(list))
 			}
 			if pred.Func != tt.wantFunc {
 				t.Errorf("func = %v, want %v", pred.Func, tt.wantFunc)
@@ -283,7 +283,7 @@ func TestFullTextTableRef(t *testing.T) {
 			}
 			ref := findFullTextTableRef(t, list)
 			if ref == nil {
-				t.Fatalf("no FullTextTableRef in parse tree: %s", ast.NodeToString(list))
+				t.Fatalf("no FullTextTableRef in parse tree: %s", astdump.String(list))
 			}
 			if ref.Func != tt.wantFunc {
 				t.Errorf("Func = %v, want %v", ref.Func, tt.wantFunc)
@@ -340,15 +340,15 @@ func TestFullTextTableRef(t *testing.T) {
 // TestSemanticTableRef verifies the three semantic TVFs parse correctly.
 func TestSemanticTableRef(t *testing.T) {
 	tests := []struct {
-		name            string
-		sql             string
-		wantFunc        ast.SemanticFunc
-		wantColCount    int
-		wantSourceKey   int64
-		wantHasKey      bool
-		wantMatchedCol  string
-		wantMatchedKey  int64
-		wantAlias       string
+		name           string
+		sql            string
+		wantFunc       ast.SemanticFunc
+		wantColCount   int
+		wantSourceKey  int64
+		wantHasKey     bool
+		wantMatchedCol string
+		wantMatchedKey int64
+		wantAlias      string
 	}{
 		{
 			name:         "keyphrase-no-key",
@@ -396,7 +396,7 @@ func TestSemanticTableRef(t *testing.T) {
 			}
 			ref := findSemanticTableRef(t, list)
 			if ref == nil {
-				t.Fatalf("no SemanticTableRef in parse tree: %s", ast.NodeToString(list))
+				t.Fatalf("no SemanticTableRef in parse tree: %s", astdump.String(list))
 			}
 			if ref.Func != tt.wantFunc {
 				t.Errorf("Func = %v, want %v", ref.Func, tt.wantFunc)
@@ -432,40 +432,6 @@ func TestSemanticTableRef(t *testing.T) {
 			}
 			if tt.wantAlias != "" && ref.Alias != tt.wantAlias {
 				t.Errorf("Alias = %q, want %q", ref.Alias, tt.wantAlias)
-			}
-		})
-	}
-}
-
-// TestSearchFunctionSerialization verifies NodeToString round-trips through
-// the outfuncs tag table — this is the regression lever that tripped the
-// original CONTAINS regression (a node that the parser produced but outfuncs
-// didn't know about would either panic or dump {UNKNOWN TYPE …}).
-func TestSearchFunctionSerialization(t *testing.T) {
-	sqls := []string{
-		"SELECT * FROM t WHERE CONTAINS(b, 'foo')",
-		"SELECT * FROM t WHERE FREETEXT((a, b), 'foo', LANGUAGE 'English')",
-		"SELECT * FROM t WHERE CONTAINS(PROPERTY(b, 'Title'), 'foo')",
-		"SELECT * FROM CONTAINSTABLE(t, b, 'foo') ct",
-		"SELECT * FROM FREETEXTTABLE(t, (a,b), 'foo', LANGUAGE 'English', 10) ft",
-		"SELECT * FROM SEMANTICKEYPHRASETABLE(t, b, 1) s",
-		"SELECT * FROM SEMANTICSIMILARITYTABLE(t, (a, b), 1) s",
-		"SELECT * FROM SEMANTICSIMILARITYDETAILSTABLE(t, a, 1, b, 2) s",
-	}
-	for _, sql := range sqls {
-		t.Run(sql, func(t *testing.T) {
-			list, err := Parse(sql)
-			if err != nil {
-				t.Fatalf("parse: %v", err)
-			}
-			for _, stmt := range list.Items {
-				s := ast.NodeToString(stmt)
-				if strings.Contains(s, "UNKNOWN TYPE") {
-					t.Errorf("NodeToString produced UNKNOWN TYPE sentinel: %s", s)
-				}
-				if s == "" {
-					t.Errorf("NodeToString returned empty string")
-				}
 			}
 		})
 	}

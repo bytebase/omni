@@ -1,1 +1,1 @@
-FuncCall{Name:DATE_ADD Args:[VarRef{Name:day} VarRef{Name:n} VarRef{Name:ts}]}
+{FuncCall 0-20 :Name "DATE_ADD" :Args ({VarRef 9-12 :Name "day"} {VarRef 14-15 :Name "n"} {VarRef 17-19 :Name "ts"})}

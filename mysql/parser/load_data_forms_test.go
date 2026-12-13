@@ -108,19 +108,19 @@ func TestLoadDataFieldTree(t *testing.T) {
 	// X'6B6B' and B'110101101101011' are both the two bytes "kk": a bit
 	// literal is padded on the left to fill whole bytes.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS TERMINATED BY X'6B6B'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_terminated "kk"}`)
+		`{LoadDataStmt 0-67 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsTerminatedBy "kk"}`)
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS TERMINATED BY B'110101101101011'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_terminated "kk"}`)
+		`{LoadDataStmt 0-78 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsTerminatedBy "kk"}`)
 	// A backquoted name is a column, even one spelled with an '@'. The
 	// lexer strips the quotes, so only the source text tells the two apart.
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t (`@v`)",
-		"{LOAD_DATA :loc 0 :infile \"/x.csv\" :table {TABLEREF :loc 37 :name t} :columns {COLREF :loc 40 :col @v}}")
+		`{LoadDataStmt 0-45 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :Columns ({ColumnRef 40-44 :Column "@v"})}`)
 	// A plain ENCLOSED item after an OPTIONALLY one leaves the flag set
 	// here, where TiDB clears it: mysql:8.0.46 and mariadb:11.8.8 both
 	// write `7` for `INTO OUTFILE ... FIELDS OPTIONALLY ENCLOSED BY '"'
 	// ENCLOSED BY '"'` and v8.5.5 writes `"7"` (read on 2026-11-04).
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t FIELDS OPTIONALLY ENCLOSED BY 'a' ENCLOSED BY 'b'",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :fields_enclosed "b" :fields_optionally_enclosed true}`)
+		`{LoadDataStmt 0-88 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :FieldsEnclosedBy "b" :FieldsOptionalEncl true}`)
 	ParseAndCompare(t, "LOAD DATA INFILE '/x.csv' INTO TABLE t (column1, @var1) SET column2 = @var1/100",
-		`{LOAD_DATA :loc 0 :infile "/x.csv" :table {TABLEREF :loc 37 :name t} :columns {COLREF :loc 40 :col column1} {VAR :name var1 :loc 49} :set {ASSIGN :loc 60 :col {COLREF :loc 60 :col column2} :val {BINEXPR :op / :loc 70 :left {VAR :name var1 :loc 70} :right {INT_LIT :val 100 :loc 76}}}}`)
+		`{LoadDataStmt 0-79 :Infile "/x.csv" :Table {TableRef 37-38 :Name "t"} :Columns ({ColumnRef 40-47 :Column "column1"} {VariableRef 49-54 :Name "var1"}) :SetList ({Assignment 60-79 :Column {ColumnRef 60-67 :Column "column2"} :Value {BinaryExpr 70-79 :Op BinOpDiv :Left {VariableRef 70-75 :Name "var1"} :Right {IntLit 76-79 :Value 100 :Text "100"}}})}`)
 }

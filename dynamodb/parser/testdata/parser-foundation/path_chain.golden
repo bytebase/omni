@@ -1,1 +1,1 @@
-PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:foo} DotStep{Field:bar} DotStep{Field:baz}]}
+{PathExpr 0-13 :Root {VarRef 0-1 :Name "t"} :Steps ({DotStep 1-5 :Field "foo"} {DotStep 5-9 :Field "bar"} {DotStep 9-13 :Field "baz"})}

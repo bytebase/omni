@@ -394,7 +394,7 @@ var flatShapes = []struct {
 
 // TestTreeHeightLimit: a left-deep chain longer than maxTreeHeight is
 // rejected at its statement, because every consumer that walks the tree
-// recursively would overflow the stack on it (ast.NodeToString did at a
+// recursively would overflow the stack on it (ast.Walk did at three
 // million terms). A chain within the limit still parses, and a list the
 // parser keeps flat parses at any length.
 func TestTreeHeightLimit(t *testing.T) {

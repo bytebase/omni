@@ -1,1 +1,1 @@
-NullIfExpr{Left:VarRef{Name:status} Right:StringLit{Val:"active"}}
+{NullIfExpr 0-24 :Left {VarRef 7-13 :Name "status"} :Right {StringLit 15-23 :Val "active"}}

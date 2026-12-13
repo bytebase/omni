@@ -1,1 +1,1 @@
-FuncCall{Name:LAG Args:[VarRef{Name:x}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:y} Desc:false}]}}
+{FuncCall 0-24 :Name "LAG" :Args ({VarRef 4-5 :Name "x"}) :Over {WindowSpec 7-24 :OrderBy ({OrderByItem 22-23 :Expr {VarRef 22-23 :Name "y"}})}}

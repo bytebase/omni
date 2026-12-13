@@ -1,1 +1,1 @@
-UpsertStmt{Target:VarRef{Name:t} Value:TupleLit{Pairs:[TuplePair{Key:StringLit{Val:"id"} Value:NumberLit{Val:1}}]}}
+{UpsertStmt 0-23 :Target {VarRef 12-13 :Name "t"} :Value {TupleLit 14-23 :Pairs ({TuplePair 15-22 :Key {StringLit 15-19 :Val "id"} :Value {NumberLit 21-22 :Val "1"}})}}

@@ -1,10 +1,10 @@
 package parser
 
 import (
-	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mariadb/ast"
 )
 
@@ -327,9 +327,6 @@ func TestOptionEqualForms(t *testing.T) {
 	}
 }
 
-// optionLocFree drops the offsets, which := and = cannot share, from a printed tree.
-var optionLocFree = regexp.MustCompile(` :loc -?[0-9]+`)
-
 // TestOptionColonEqualsReadsAsEquals: := is another spelling of =, and the tree does
 // not show which was written. Every accepted row with a := must read the same with =.
 func TestOptionColonEqualsReadsAsEquals(t *testing.T) {
@@ -348,8 +345,8 @@ func TestOptionColonEqualsReadsAsEquals(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Parse(%q): %v", equal, err)
 			}
-			got := optionLocFree.ReplaceAllString(ast.NodeToString(colonList.Items[0]), "")
-			want := optionLocFree.ReplaceAllString(ast.NodeToString(equalList.Items[0]), "")
+			got := astdump.Shape(colonList.Items[0])
+			want := astdump.Shape(equalList.Items[0])
 			if got != want {
 				t.Errorf("trees differ:\n:= %s\n=  %s", got, want)
 			}

@@ -1,1 +1,1 @@
-SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:t1} Right:VarRef{Name:t2}}}
+{SelectStmt 0-20 :Star true :From {JoinExpr 14-20 :Kind JoinKindCross :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 18-20 :Name "t2"}}}

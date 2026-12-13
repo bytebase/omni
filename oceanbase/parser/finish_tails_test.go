@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oceanbase/ast"
 )
 
@@ -167,8 +168,8 @@ func TestOceanBaseFinishTails(t *testing.T) {
 				t.Fatalf("Parse(%q): accept=%v, want %v (err=%v)", tc.sql, got, tc.accept, err)
 			}
 			if err == nil && list != nil {
-				if s := ast.NodeToString(list); s == "" {
-					t.Fatalf("NodeToString(%q) returned empty string", tc.sql)
+				if s := astdump.String(list); s == "" {
+					t.Fatalf("tree of %q returned empty string", tc.sql)
 				}
 			}
 		})
@@ -176,13 +177,13 @@ func TestOceanBaseFinishTails(t *testing.T) {
 }
 
 func TestOceanBaseFinishASTNodes(t *testing.T) {
-	// VIRTUAL_COLUMN_ID retains its IndexOption in NodeToString.
+	// VIRTUAL_COLUMN_ID retains its IndexOption in the tree.
 	alterList, err := Parse("ALTER TABLE a ADD KEY(a) VIRTUAL_COLUMN_ID = 7")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := ast.NodeToString(alterList); !strings.Contains(s, ":name VIRTUAL_COLUMN_ID :val {INT_LIT :val 7") {
-		t.Errorf("VIRTUAL_COLUMN_ID missing from NodeToString: %s", s)
+	if s := astdump.String(alterList); !strings.Contains(s, `:Name "VIRTUAL_COLUMN_ID"`) {
+		t.Errorf("VIRTUAL_COLUMN_ID missing from the tree: %s", s)
 	}
 
 	// GEOMCOLLECTION normalizes DataType.Name to GEOMETRYCOLLECTION.
@@ -195,21 +196,21 @@ func TestOceanBaseFinishASTNodes(t *testing.T) {
 		t.Errorf("GEOMCOLLECTION TypeName.Name = %q, want GEOMETRYCOLLECTION", got)
 	}
 
-	// TableCollectionExpr and LambdaExpr serialize distinctly in NodeToString.
+	// TableCollectionExpr and LambdaExpr serialize distinctly in the tree.
 	delList, err := Parse("DELETE FROM TABLE(a) AS b")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := ast.NodeToString(delList); !strings.Contains(s, "{TABLE_COLLECTION") || !strings.Contains(s, ":alias b") {
-		t.Errorf("TableCollectionExpr missing from NodeToString: %s", s)
+	if s := astdump.String(delList); !strings.Contains(s, "{TableCollectionExpr") || !strings.Contains(s, `:Alias "b"`) {
+		t.Errorf("TableCollectionExpr missing from the tree: %s", s)
 	}
 
 	lamList, err := Parse("SELECT ARRAY_MAP((x, y) -> x + y, a, b)")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := ast.NodeToString(lamList); !strings.Contains(s, "{LAMBDA") || !strings.Contains(s, ":params (x y)") {
-		t.Errorf("LambdaExpr missing from NodeToString: %s", s)
+	if s := astdump.String(lamList); !strings.Contains(s, "{LambdaExpr") || !strings.Contains(s, `:Params ("x" "y")`) {
+		t.Errorf("LambdaExpr missing from the tree: %s", s)
 	}
 
 	// WITH RECURSIVE AS (...) leaves Recursive=false and names the CTE RECURSIVE.

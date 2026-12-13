@@ -1,1 +1,1 @@
-DropTableStmt{Name:VarRef{Name:MyTable CaseSensitive:true}}
+{DropTableStmt 0-20 :Name {VarRef 11-20 :Name "MyTable" :CaseSensitive true}}

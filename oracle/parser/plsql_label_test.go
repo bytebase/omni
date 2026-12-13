@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/oracle/ast"
 )
 
@@ -67,7 +68,7 @@ func TestPLSQLStatementLabels(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse failed: %v", err)
 		}
-		out := nodes.NodeToString(list)
+		out := astdump.String(list)
 		if !strings.Contains(out, `"a b"`) {
 			t.Fatalf("expected quoted label in output, got %s", out)
 		}
@@ -125,9 +126,9 @@ func TestPLSQLStatementLabels(t *testing.T) {
 		if len(wrapped.Labels) != 2 {
 			t.Fatalf("labels = %v, want 2", wrapped.Labels)
 		}
-		out := nodes.NodeToString(list)
-		if !strings.Contains(out, ":labels") {
-			t.Fatalf("expected :labels in output, got %s", out)
+		out := astdump.String(list)
+		if !strings.Contains(out, ":Labels") {
+			t.Fatalf("expected :Labels in output, got %s", out)
 		}
 	})
 }

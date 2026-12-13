@@ -1,7 +1,6 @@
 package parser
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/mariadb/ast"
@@ -175,14 +174,4 @@ func TestSystemTimeAST(t *testing.T) {
 			t.Errorf("want From transaction-qualified only; got From=%v To=%v", st.FromTransaction, st.ToTransaction)
 		}
 	})
-}
-
-// TestSystemTimeOutfuncs locks the outfuncs serialization of the temporal clause
-// (the catalog-field checklist: a new node field must reach NodeToString).
-func TestSystemTimeOutfuncs(t *testing.T) {
-	stmt := parseSeqStmt[*ast.SelectStmt](t, "SELECT * FROM t FOR SYSTEM_TIME AS OF '2020-01-01'")
-	got := ast.NodeToString(stmt)
-	if !strings.Contains(got, ":system_time {SYSTEM_TIME") {
-		t.Errorf("NodeToString missing :system_time clause:\n%s", got)
-	}
 }

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -159,7 +160,7 @@ WHERE NOT EXISTS (
 		t.Run(tt.name, func(t *testing.T) {
 			list := ParseAndCheck(t, tt.sql)
 			if list.Len() != 1 {
-				t.Fatalf("got %d statements, want 1: %s", list.Len(), ast.NodeToString(list))
+				t.Fatalf("got %d statements, want 1: %s", list.Len(), astdump.String(list))
 			}
 			stmt := list.Items[0]
 			if got, want := typeName(stmt), typeName(tt.wantType); got != want {
@@ -193,8 +194,8 @@ WHERE NOT EXISTS (
 			}
 
 			// The dump must carry the CTE so deparse/compare tooling sees it.
-			if dump := ast.NodeToString(stmt); !strings.Contains(dump, ":with ") {
-				t.Errorf("NodeToString lacks :with clause: %s", dump)
+			if dump := astdump.String(stmt); !strings.Contains(dump, ":WithClause ") {
+				t.Errorf("tree lacks the WITH clause: %s", dump)
 			}
 
 			// Walking must reach the CTE body and must not panic.
@@ -269,7 +270,7 @@ func TestWithClauseDMLNested(t *testing.T) {
 			}
 			wantWith := strings.Count(tt.sql, "WITH")
 			if nWith != wantWith {
-				t.Errorf("found %d DML nodes with a WithClause, want %d: %s", nWith, wantWith, ast.NodeToString(list))
+				t.Errorf("found %d DML nodes with a WithClause, want %d: %s", nWith, wantWith, astdump.String(list))
 			}
 		})
 	}

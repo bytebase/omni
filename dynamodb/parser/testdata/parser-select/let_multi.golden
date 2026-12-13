@@ -1,1 +1,1 @@
-SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}} TargetEntry{Expr:VarRef{Name:y}}] From:VarRef{Name:t} Let:[LetBinding{Expr:VarRef{Name:a} Alias:x} LetBinding{Expr:VarRef{Name:b} Alias:y}]}
+{SelectStmt 0-37 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "x"}} {TargetEntry 10-11 :Expr {VarRef 10-11 :Name "y"}}) :From {VarRef 17-18 :Name "t"} :Let ({LetBinding 23-29 :Expr {VarRef 23-24 :Name "a"} :Alias "x"} {LetBinding 31-37 :Expr {VarRef 31-32 :Name "b"} :Alias "y"})}

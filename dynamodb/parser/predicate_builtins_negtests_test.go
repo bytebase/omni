@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // This file is a TEST-ONLY negative/coverage backfill for the predicate and
@@ -81,7 +81,7 @@ func TestPredicateMissingArg_Reject(t *testing.T) {
 			expr, err := p.ParseExpr()
 			if err == nil {
 				t.Fatalf("ParseExpr(%q) = %s, nil error; want error containing %q",
-					tc.input, ast.NodeToString(expr), tc.wantErrIn)
+					tc.input, astdump.String(expr), tc.wantErrIn)
 			}
 			if !strings.Contains(err.Error(), tc.wantErrIn) {
 				t.Errorf("ParseExpr(%q) error = %q, want to contain %q",
@@ -107,14 +107,14 @@ func TestPredicateMissingArg_Reject(t *testing.T) {
 // `FuncCall{Name:foo Args:[VarRef{Name:x}]}` (verified differentially).
 func TestGenericFuncCall_QuotedName_Accept(t *testing.T) {
 	const input = `"foo"(x)`
-	const want = "FuncCall{Name:foo Args:[VarRef{Name:x}]}"
+	const want = `{FuncCall 0-8 :Name "foo" :Args ({VarRef 6-7 :Name "x"})}`
 
 	p := NewParser(input)
 	expr, err := p.ParseExpr()
 	if err != nil {
 		t.Fatalf("ParseExpr(%q) unexpected error: %v", input, err)
 	}
-	got := ast.NodeToString(expr)
+	got := astdump.String(expr)
 	if got != want {
 		t.Errorf("ParseExpr(%q)\n got: %s\nwant: %s", input, got, want)
 	}

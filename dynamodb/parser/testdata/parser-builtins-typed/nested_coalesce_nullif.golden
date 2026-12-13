@@ -1,1 +1,1 @@
-CoalesceExpr{Args:[NullIfExpr{Left:VarRef{Name:a} Right:VarRef{Name:b}} VarRef{Name:c}]}
+{CoalesceExpr 0-25 :Args ({NullIfExpr 9-21 :Left {VarRef 16-17 :Name "a"} :Right {VarRef 19-20 :Name "b"}} {VarRef 23-24 :Name "c"})}

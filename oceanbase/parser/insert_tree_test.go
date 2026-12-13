@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oceanbase/ast"
 )
 
@@ -103,15 +104,15 @@ func TestInsertColumnListAndRows(t *testing.T) {
 
 // TestInsertColumnListPrints keeps the two apart in the printed tree too.
 func TestInsertColumnListPrints(t *testing.T) {
-	columns := regexp.MustCompile(` :columns `)
-	empty := regexp.MustCompile(` :columns \(\)`)
-	if got := ast.NodeToString(insertTree(t, "INSERT INTO t () VALUES ()")); !empty.MatchString(got) {
+	columns := regexp.MustCompile(` :Columns `)
+	empty := regexp.MustCompile(` :Columns \(\)`)
+	if got := astdump.String(insertTree(t, "INSERT INTO t () VALUES ()")); !empty.MatchString(got) {
 		t.Errorf("() does not print as an empty list: %s", got)
 	}
-	if got := ast.NodeToString(insertTree(t, "INSERT INTO t VALUES ()")); columns.MatchString(got) {
+	if got := astdump.String(insertTree(t, "INSERT INTO t VALUES ()")); columns.MatchString(got) {
 		t.Errorf("no list prints as a list: %s", got)
 	}
-	got := ast.NodeToString(insertTree(t, "INSERT INTO t (a) VALUES (1)"))
+	got := astdump.String(insertTree(t, "INSERT INTO t (a) VALUES (1)"))
 	if !columns.MatchString(got) || empty.MatchString(got) {
 		t.Errorf("(a) does not print its column: %s", got)
 	}

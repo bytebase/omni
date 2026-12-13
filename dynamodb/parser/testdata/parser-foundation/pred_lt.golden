@@ -1,1 +1,1 @@
-BinaryExpr{Op:< Left:VarRef{Name:a} Right:VarRef{Name:b}}
+{BinaryExpr 0-5 :Op BinOpLt :Left {VarRef 0-1 :Name "a"} :Right {VarRef 4-5 :Name "b"}}

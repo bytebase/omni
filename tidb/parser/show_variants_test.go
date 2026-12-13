@@ -232,30 +232,28 @@ func TestShowProfileTypeList(t *testing.T) {
 	}
 }
 
-// TestShowVariantsReachNodeToString pins that the new fields are written by
-// the AST printer, so a change that drops one of them shows up here rather
-// than in a silent diff of someone else's golden file.
-func TestShowVariantsReachNodeToString(t *testing.T) {
+// TestShowVariantsTree pins the whole tree of the forms with fields of their own.
+func TestShowVariantsTree(t *testing.T) {
 	for _, tc := range []struct{ sql, want string }{
 		{
 			"show table t1 partition (p0,p1) index idx1 regions where a=2",
-			`{SHOW :loc 0 :type TABLE INDEX REGIONS :from {TABLEREF :loc 11 :name t1 :partitions (p0 p1)} :where {BINEXPR :op = :loc 57 :left {COLREF :loc 57 :col a} :right {INT_LIT :val 2 :loc 59}} :index_name idx1}`,
+			`{ShowStmt 0-60 :Type "TABLE INDEX REGIONS" :From {TableRef 11-31 :Name "t1" :Partitions ("p0" "p1")} :Where {BinaryExpr 57-60 :Op BinOpEq :Left {ColumnRef 57-58 :Column "a"} :Right {IntLit 59-60 :Value 2}} :IndexName "idx1"}`,
 		},
 		{
 			"SHOW PLACEMENT FOR TABLE db1.tb1 PARTITION p1",
-			`{SHOW :loc 0 :type PLACEMENT FOR PARTITION :from {TABLEREF :loc 25 :schema db1 :name tb1} :partition p1}`,
+			`{ShowStmt 0-45 :Type "PLACEMENT FOR PARTITION" :From {TableRef 25-32 :Schema "db1" :Name "tb1"} :Partition "p1"}`,
 		},
 		{
 			"show create placement policy x",
-			`{SHOW :loc 0 :type CREATE PLACEMENT POLICY :policy_name x}`,
+			`{ShowStmt 0-30 :Type "CREATE PLACEMENT POLICY" :PolicyName "x"}`,
 		},
 		{
 			"SHOW CREATE RESOURCE GROUP rg",
-			`{SHOW :loc 0 :type CREATE RESOURCE GROUP :resource_group_name rg}`,
+			`{ShowStmt 0-29 :Type "CREATE RESOURCE GROUP" :ResourceGroupName "rg"}`,
 		},
 		{
 			"show distribution job 7",
-			`{SHOW :loc 0 :type DISTRIBUTION JOB :job_id {INT_LIT :val 7 :loc 22}}`,
+			`{ShowStmt 0-23 :Type "DISTRIBUTION JOB" :JobID {IntLit 22-23 :Value 7}}`,
 		},
 	} {
 		t.Run(tc.sql, func(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mariadb/ast"
 )
 
@@ -103,15 +104,15 @@ func TestInsertColumnListAndRows(t *testing.T) {
 
 // TestInsertColumnListPrints keeps the two apart in the printed tree too.
 func TestInsertColumnListPrints(t *testing.T) {
-	columns := regexp.MustCompile(` :columns `)
-	empty := regexp.MustCompile(` :columns \(\)`)
-	if got := ast.NodeToString(insertTree(t, "INSERT INTO t () VALUES ()")); !empty.MatchString(got) {
+	columns := regexp.MustCompile(` :Columns `)
+	empty := regexp.MustCompile(` :Columns \(\)`)
+	if got := astdump.String(insertTree(t, "INSERT INTO t () VALUES ()")); !empty.MatchString(got) {
 		t.Errorf("() does not print as an empty list: %s", got)
 	}
-	if got := ast.NodeToString(insertTree(t, "INSERT INTO t VALUES ()")); columns.MatchString(got) {
+	if got := astdump.String(insertTree(t, "INSERT INTO t VALUES ()")); columns.MatchString(got) {
 		t.Errorf("no list prints as a list: %s", got)
 	}
-	got := ast.NodeToString(insertTree(t, "INSERT INTO t (a) VALUES (1)"))
+	got := astdump.String(insertTree(t, "INSERT INTO t (a) VALUES (1)"))
 	if !columns.MatchString(got) || empty.MatchString(got) {
 		t.Errorf("(a) does not print its column: %s", got)
 	}
@@ -192,9 +193,6 @@ func TestRowCompletion(t *testing.T) {
 	}
 }
 
-// locFree drops the offsets, which := and = cannot share, from a printed tree.
-var locFree = regexp.MustCompile(` :loc -?[0-9]+`)
-
 // TestColonEqualsReadsAsEquals: := is another spelling of =, and the tree does not
 // show which was written.
 func TestColonEqualsReadsAsEquals(t *testing.T) {
@@ -216,7 +214,7 @@ func TestColonEqualsReadsAsEquals(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Parse(%q): %v", c.equal, err)
 			}
-			got, want := locFree.ReplaceAllString(ast.NodeToString(colon.Items[0]), ""), locFree.ReplaceAllString(ast.NodeToString(equal.Items[0]), "")
+			got, want := astdump.Shape(colon.Items[0]), astdump.Shape(equal.Items[0])
 			if got != want {
 				t.Errorf("trees differ:\n:= %s\n=  %s", got, want)
 			}

@@ -1,1 +1,1 @@
-DropIndexStmt{Index:VarRef{Name:idx} Table:VarRef{Name:t}}
+{DropIndexStmt 0-19 :Index {VarRef 11-14 :Name "idx"} :Table {VarRef 18-19 :Name "t"}}

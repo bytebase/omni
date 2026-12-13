@@ -1,1 +1,1 @@
-FuncCall{Name:LIST Args:[StringLit{Val:"a"} VarRef{Name:x} BinaryExpr{Op:+ Left:NumberLit{Val:1} Right:NumberLit{Val:2}}]}
+{FuncCall 0-19 :Name "LIST" :Args ({StringLit 5-8 :Val "a"} {VarRef 10-11 :Name "x"} {BinaryExpr 13-18 :Op BinOpAdd :Left {NumberLit 13-14 :Val "1"} :Right {NumberLit 17-18 :Val "2"}})}

@@ -1,1 +1,1 @@
-StringLit{Val:"hello"}
+{StringLit 0-7 :Val "hello"}

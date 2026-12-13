@@ -1,4 +1,1 @@
-({RAWSTMT :stmt_location 0 :stmt_len 44
-  :stmt {SELECT :distinct true :value true
-    :targets ({TARGET :expr {DOT :expr {COLREF :name "c" :loc_start 22 :loc_end 23} :property "countryRegion" :loc_start 22 :loc_end 37} :loc_start 22 :loc_end 37})
-    :from {CONTAINER :name "c" :loc_start 43 :loc_end 44} :loc_start 0 :loc_end 44}})
+{List :Items ({RawStmt :Stmt {SelectStmt 0-44 :Distinct true :Value true :Targets ({TargetEntry 22-37 :Expr {DotAccessExpr 22-37 :Expr {ColumnRef 22-23 :Name "c"} :Property "countryRegion"}}) :From {ContainerRef 43-44 :Name "c"}} :StmtLen 44})}

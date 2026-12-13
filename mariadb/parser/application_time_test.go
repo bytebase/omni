@@ -1,7 +1,6 @@
 package parser
 
 import (
-	"strings"
 	"testing"
 
 	ast "github.com/bytebase/omni/mariadb/ast"
@@ -125,9 +124,6 @@ func TestForPortionOfAST(t *testing.T) {
 	u := parseSeqStmt[*ast.UpdateStmt](t, "UPDATE t FOR PORTION OF app_time FROM '2020-01-01' TO '2021-01-01' SET id = 1")
 	if u.ForPortionOf == nil || u.ForPortionOf.PeriodName != "app_time" || u.ForPortionOf.From == nil || u.ForPortionOf.To == nil {
 		t.Fatalf("UPDATE ForPortionOf = %+v", u.ForPortionOf)
-	}
-	if got := ast.NodeToString(u); !strings.Contains(got, ":for_portion_of {FOR_PORTION_OF :period app_time") {
-		t.Errorf("NodeToString missing for_portion_of:\n%s", got)
 	}
 	d := parseSeqStmt[*ast.DeleteStmt](t, "DELETE FROM t FOR PORTION OF app_time FROM '2020-01-01' TO '2021-01-01'")
 	if d.ForPortionOf == nil || d.ForPortionOf.PeriodName != "app_time" {

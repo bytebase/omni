@@ -1,1 +1,1 @@
-CastExpr{Kind:CAST Expr:ExtractExpr{Field:YEAR From:VarRef{Name:ts}} AsType:TypeRef{Name:INT}}
+{CastExpr 0-34 :Kind CastKindCast :Expr {ExtractExpr 5-26 :Field "YEAR" :From {VarRef 23-25 :Name "ts"}} :AsType {TypeRef 30-33 :Name "INT"}}

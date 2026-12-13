@@ -83,9 +83,6 @@ func TestGraphMatchAST(t *testing.T) {
 	if !step.ArrowOnRight {
 		t.Error("ArrowOnRight = false, want true for ->")
 	}
-	if got := ast.NodeToString(step); got == "" {
-		t.Error("NodeToString(step) = empty")
-	}
 
 	list, err = Parse("SELECT * FROM a WHERE MATCH(LAST_NODE(a) = LAST_NODE(b))")
 	if err != nil {

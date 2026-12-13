@@ -45,7 +45,7 @@ func isNestingError(err error) bool {
 // left-deep chain (1 + 1 + ..., a OR b OR ..., SELECT ... UNION ALL
 // SELECT ..., t CROSS JOIN t ...) is parsed by a loop, so it never reaches
 // maxNestingDepth, yet each term adds a level to the tree, and the code that
-// walks a tree recursively (ast.NodeToString, analysis) overflowed the stack
+// walks a tree recursively (analysis) overflowed the stack
 // on chains of a million terms.
 const maxTreeHeight = 100000
 

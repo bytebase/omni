@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // TestIsPredicate_Accept covers the `expr IS [NOT] <type>` predicate
@@ -23,78 +24,78 @@ func TestIsPredicate_Accept(t *testing.T) {
 	cases := []struct {
 		name  string
 		input string
-		// want is the ast.NodeToString rendering of the parsed expression.
+		// want is the astdump.String rendering of the parsed expression.
 		want string
 	}{
 		{
 			name:  "is_null",
 			input: "x IS NULL",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:NULL} Not:false}",
+			want:  `{IsExpr 0-9 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-9 :Name "NULL"}}`,
 		},
 		{
 			name:  "is_missing",
 			input: "x IS MISSING",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:MISSING} Not:false}",
+			want:  `{IsExpr 0-12 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-12 :Name "MISSING"}}`,
 		},
 		{
 			name:  "is_not_null",
 			input: "x IS NOT NULL",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:NULL} Not:true}",
+			want:  `{IsExpr 0-13 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 9-13 :Name "NULL"} :Not true}`,
 		},
 		{
 			name:  "is_not_missing",
 			input: "x IS NOT MISSING",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:MISSING} Not:true}",
+			want:  `{IsExpr 0-16 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 9-16 :Name "MISSING"} :Not true}`,
 		},
 		{
 			name:  "is_int",
 			input: "x IS INT",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:INT} Not:false}",
+			want:  `{IsExpr 0-8 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-8 :Name "INT"}}`,
 		},
 		{
 			name:  "is_struct",
 			input: "x IS STRUCT",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:STRUCT} Not:false}",
+			want:  `{IsExpr 0-11 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-11 :Name "STRUCT"}}`,
 		},
 		{
 			name:  "is_decimal_args",
 			input: "x IS DECIMAL(10, 2)",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:DECIMAL Args:[10,2]} Not:false}",
+			want:  `{IsExpr 0-19 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-19 :Name "DECIMAL" :Args (10 2)}}`,
 		},
 		{
 			name:  "is_not_int",
 			input: "a IS NOT INT",
-			want:  "IsExpr{Expr:VarRef{Name:a} Type:TypeRef{Name:INT} Not:true}",
+			want:  `{IsExpr 0-12 :Expr {VarRef 0-1 :Name "a"} :Type {TypeRef 9-12 :Name "INT"} :Not true}`,
 		},
 		{
 			name:  "is_varchar_arg",
 			input: "x IS VARCHAR(255)",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:VARCHAR Args:[255]} Not:false}",
+			want:  `{IsExpr 0-17 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-17 :Name "VARCHAR" :Args (255)}}`,
 		},
 		{
 			name:  "is_double_precision",
 			input: "x IS DOUBLE PRECISION",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:DOUBLE PRECISION} Not:false}",
+			want:  `{IsExpr 0-21 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-21 :Name "DOUBLE PRECISION"}}`,
 		},
 		{
 			name:  "is_character_varying",
 			input: "x IS CHARACTER VARYING",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:CHARACTER VARYING} Not:false}",
+			want:  `{IsExpr 0-22 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-22 :Name "CHARACTER VARYING"}}`,
 		},
 		{
 			name:  "is_time_with_time_zone",
 			input: "x IS TIME WITH TIME ZONE",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:TIME WithTimeZone:true} Not:false}",
+			want:  `{IsExpr 0-24 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-24 :Name "TIME" :WithTimeZone true}}`,
 		},
 		{
 			name:  "is_bag",
 			input: "x IS BAG",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:BAG} Not:false}",
+			want:  `{IsExpr 0-8 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-8 :Name "BAG"}}`,
 		},
 		{
 			name:  "is_custom_type_ident",
 			input: "x IS foobar",
-			want:  "IsExpr{Expr:VarRef{Name:x} Type:TypeRef{Name:foobar} Not:false}",
+			want:  `{IsExpr 0-11 :Expr {VarRef 0-1 :Name "x"} :Type {TypeRef 5-11 :Name "foobar"}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -104,7 +105,7 @@ func TestIsPredicate_Accept(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ParseExpr(%q) unexpected error: %v", tc.input, err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tc.want {
 				t.Errorf("ParseExpr(%q)\n got: %s\nwant: %s", tc.input, got, tc.want)
 			}
@@ -165,22 +166,22 @@ func TestInPredicate_Accept(t *testing.T) {
 		{
 			name:  "in_single",
 			input: "a IN (1)",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[NumberLit{Val:1}] Not:false}",
+			want:  `{InExpr 0-8 :Expr {VarRef 0-1 :Name "a"} :List ({NumberLit 6-7 :Val "1"})}`,
 		},
 		{
 			name:  "in_multi",
 			input: "a IN (1, 2, 3)",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[NumberLit{Val:1} NumberLit{Val:2} NumberLit{Val:3}] Not:false}",
+			want:  `{InExpr 0-14 :Expr {VarRef 0-1 :Name "a"} :List ({NumberLit 6-7 :Val "1"} {NumberLit 9-10 :Val "2"} {NumberLit 12-13 :Val "3"})}`,
 		},
 		{
 			name:  "not_in_multi",
 			input: "a NOT IN (1, 2)",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[NumberLit{Val:1} NumberLit{Val:2}] Not:true}",
+			want:  `{InExpr 0-15 :Expr {VarRef 0-1 :Name "a"} :List ({NumberLit 10-11 :Val "1"} {NumberLit 13-14 :Val "2"}) :Not true}`,
 		},
 		{
 			name:  "in_array_form",
 			input: "a IN [1, 2]",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[ListLit{Items:[NumberLit{Val:1} NumberLit{Val:2}]}] Not:false}",
+			want:  `{InExpr 0-11 :Expr {VarRef 0-1 :Name "a"} :List ({ListLit 5-11 :Items ({NumberLit 6-7 :Val "1"} {NumberLit 9-10 :Val "2"})})}`,
 		},
 		// The parenthesized items are full exprs (g4:487, and the valueList
 		// of g4:566-567), not mathOp00s: omni rejected every one of these
@@ -188,49 +189,49 @@ func TestInPredicate_Accept(t *testing.T) {
 		{
 			name:  "in_subquery",
 			input: "a IN (SELECT x FROM t)",
-			want:  "InExpr{Expr:VarRef{Name:a} Subquery:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}} Not:false}",
+			want:  `{InExpr 0-22 :Expr {VarRef 0-1 :Name "a"} :Subquery {SelectStmt 6-21 :Targets ({TargetEntry 13-14 :Expr {VarRef 13-14 :Name "x"}}) :From {VarRef 20-21 :Name "t"}}}`,
 		},
 		{
 			name:  "not_in_subquery",
 			input: "a NOT IN (SELECT x FROM t WHERE y = 1)",
-			want:  "InExpr{Expr:VarRef{Name:a} Subquery:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t} Where:BinaryExpr{Op:= Left:VarRef{Name:y} Right:NumberLit{Val:1}}} Not:true}",
+			want:  `{InExpr 0-38 :Expr {VarRef 0-1 :Name "a"} :Subquery {SelectStmt 10-37 :Targets ({TargetEntry 17-18 :Expr {VarRef 17-18 :Name "x"}}) :From {VarRef 24-25 :Name "t"} :Where {BinaryExpr 32-37 :Op BinOpEq :Left {VarRef 32-33 :Name "y"} :Right {NumberLit 36-37 :Val "1"}}} :Not true}`,
 		},
 		{
 			name:  "in_set_operation",
 			input: "a IN (SELECT x FROM t UNION SELECT y FROM u)",
-			want:  "InExpr{Expr:VarRef{Name:a} Subquery:SetOpStmt{Op:UNION Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:y}}] From:VarRef{Name:u}}} Not:false}",
+			want:  `{InExpr 0-44 :Expr {VarRef 0-1 :Name "a"} :Subquery {SetOpStmt 6-43 :Op SetOpUnion :Left {SelectStmt 6-21 :Targets ({TargetEntry 13-14 :Expr {VarRef 13-14 :Name "x"}}) :From {VarRef 20-21 :Name "t"}} :Right {SelectStmt 28-43 :Targets ({TargetEntry 35-36 :Expr {VarRef 35-36 :Name "y"}}) :From {VarRef 42-43 :Name "u"}}}}`,
 		},
 		{
 			name:  "in_set_operation_of_parenthesized_queries",
 			input: "a IN ((SELECT x FROM t) UNION (SELECT y FROM u))",
-			want:  "InExpr{Expr:VarRef{Name:a} Subquery:SetOpStmt{Op:UNION Left:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}} Right:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:y}}] From:VarRef{Name:u}}} Not:false}",
+			want:  `{InExpr 0-48 :Expr {VarRef 0-1 :Name "a"} :Subquery {SetOpStmt 6-47 :Op SetOpUnion :Left {SelectStmt 7-22 :Targets ({TargetEntry 14-15 :Expr {VarRef 14-15 :Name "x"}}) :From {VarRef 21-22 :Name "t"}} :Right {SelectStmt 31-46 :Targets ({TargetEntry 38-39 :Expr {VarRef 38-39 :Name "y"}}) :From {VarRef 45-46 :Name "u"}}}}`,
 		},
 		// A query in parentheses of its own is a parenthesized expression,
 		// one item of the list, as it was before.
 		{
 			name:  "in_parenthesized_subquery",
 			input: "a IN ((SELECT x FROM t))",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[SubLink{Stmt:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}}}] Not:false}",
+			want:  `{InExpr 0-24 :Expr {VarRef 0-1 :Name "a"} :List ({SubLink 6-23 :Stmt {SelectStmt 7-22 :Targets ({TargetEntry 14-15 :Expr {VarRef 14-15 :Name "x"}}) :From {VarRef 21-22 :Name "t"}}})}`,
 		},
 		{
 			name:  "not_in_parenthesized_subquery",
 			input: "a NOT IN ((SELECT x FROM t))",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[SubLink{Stmt:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}}}] Not:true}",
+			want:  `{InExpr 0-28 :Expr {VarRef 0-1 :Name "a"} :List ({SubLink 10-27 :Stmt {SelectStmt 11-26 :Targets ({TargetEntry 18-19 :Expr {VarRef 18-19 :Name "x"}}) :From {VarRef 25-26 :Name "t"}}}) :Not true}`,
 		},
 		{
 			name:  "in_mixed_list",
 			input: "a IN (1, b + 1, c = 2, d OR e, NOT f, (SELECT x FROM t))",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[NumberLit{Val:1} BinaryExpr{Op:+ Left:VarRef{Name:b} Right:NumberLit{Val:1}} BinaryExpr{Op:= Left:VarRef{Name:c} Right:NumberLit{Val:2}} BinaryExpr{Op:OR Left:VarRef{Name:d} Right:VarRef{Name:e}} UnaryExpr{Op:NOT Operand:VarRef{Name:f}} SubLink{Stmt:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}}}] Not:false}",
+			want:  `{InExpr 0-56 :Expr {VarRef 0-1 :Name "a"} :List ({NumberLit 6-7 :Val "1"} {BinaryExpr 9-14 :Op BinOpAdd :Left {VarRef 9-10 :Name "b"} :Right {NumberLit 13-14 :Val "1"}} {BinaryExpr 16-21 :Op BinOpEq :Left {VarRef 16-17 :Name "c"} :Right {NumberLit 20-21 :Val "2"}} {BinaryExpr 23-29 :Op BinOpOr :Left {VarRef 23-24 :Name "d"} :Right {VarRef 28-29 :Name "e"}} {UnaryExpr 31-36 :Op UnOpNot :Operand {VarRef 35-36 :Name "f"}} {SubLink 38-55 :Stmt {SelectStmt 39-54 :Targets ({TargetEntry 46-47 :Expr {VarRef 46-47 :Name "x"}}) :From {VarRef 53-54 :Name "t"}}})}`,
 		},
 		{
 			name:  "in_list_ending_in_query",
 			input: "a IN (1, SELECT x FROM t)",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[NumberLit{Val:1} SubLink{Stmt:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}}}] Not:false}",
+			want:  `{InExpr 0-25 :Expr {VarRef 0-1 :Name "a"} :List ({NumberLit 6-7 :Val "1"} {SubLink 9-24 :Stmt {SelectStmt 9-24 :Targets ({TargetEntry 16-17 :Expr {VarRef 16-17 :Name "x"}}) :From {VarRef 23-24 :Name "t"}}})}`,
 		},
 		{
 			name:  "in_single_predicate",
 			input: "a IN (b IS NULL)",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[IsExpr{Expr:VarRef{Name:b} Type:TypeRef{Name:NULL} Not:false}] Not:false}",
+			want:  `{InExpr 0-16 :Expr {VarRef 0-1 :Name "a"} :List ({IsExpr 6-15 :Expr {VarRef 6-7 :Name "b"} :Type {TypeRef 11-15 :Name "NULL"}})}`,
 		},
 		// rhs=mathOp00 (g4:488) whose first operand is parenthesized:
 		// g4:487 cannot read past its ')', so the rhs is the whole mathOp00,
@@ -239,61 +240,61 @@ func TestInPredicate_Accept(t *testing.T) {
 		{
 			name:  "in_parenthesized_operand_plus",
 			input: "a IN (1) + 1",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[BinaryExpr{Op:+ Left:NumberLit{Val:1} Right:NumberLit{Val:1}}] Not:false}",
+			want:  `{InExpr 0-12 :Expr {VarRef 0-1 :Name "a"} :List ({BinaryExpr 6-12 :Op BinOpAdd :Left {NumberLit 6-7 :Val "1"} :Right {NumberLit 11-12 :Val "1"}})}`,
 		},
 		{
 			name:  "not_in_parenthesized_operand_concat",
 			input: "a NOT IN (b) || 'x'",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[BinaryExpr{Op:|| Left:VarRef{Name:b} Right:StringLit{Val:\"x\"}}] Not:true}",
+			want:  `{InExpr 0-19 :Expr {VarRef 0-1 :Name "a"} :List ({BinaryExpr 10-19 :Op BinOpConcat :Left {VarRef 10-11 :Name "b"} :Right {StringLit 16-19 :Val "x"}}) :Not true}`,
 		},
 		{
 			name:  "in_parenthesized_operand_precedence",
 			input: "a IN ((1)) * 2 - 3 || 'x'",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[BinaryExpr{Op:|| Left:BinaryExpr{Op:- Left:BinaryExpr{Op:* Left:NumberLit{Val:1} Right:NumberLit{Val:2}} Right:NumberLit{Val:3}} Right:StringLit{Val:\"x\"}}] Not:false}",
+			want:  `{InExpr 0-25 :Expr {VarRef 0-1 :Name "a"} :List ({BinaryExpr 7-25 :Op BinOpConcat :Left {BinaryExpr 7-18 :Op BinOpSub :Left {BinaryExpr 7-14 :Op BinOpMul :Left {NumberLit 7-8 :Val "1"} :Right {NumberLit 13-14 :Val "2"}} :Right {NumberLit 17-18 :Val "3"}} :Right {StringLit 22-25 :Val "x"}})}`,
 		},
 		{
 			name:  "in_parenthesized_operand_index",
 			input: "a IN (x)[0]",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[PathExpr{Root:VarRef{Name:x} Steps:[IndexStep{Index:NumberLit{Val:0}}]}] Not:false}",
+			want:  `{InExpr 0-11 :Expr {VarRef 0-1 :Name "a"} :List ({PathExpr 6-11 :Root {VarRef 6-7 :Name "x"} :Steps ({IndexStep 8-11 :Index {NumberLit 9-10 :Val "0"}})})}`,
 		},
 		{
 			name:  "in_parenthesized_operand_field",
 			input: "a IN (x).y + 1",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[BinaryExpr{Op:+ Left:PathExpr{Root:VarRef{Name:x} Steps:[DotStep{Field:y}]} Right:NumberLit{Val:1}}] Not:false}",
+			want:  `{InExpr 0-14 :Expr {VarRef 0-1 :Name "a"} :List ({BinaryExpr 6-14 :Op BinOpAdd :Left {PathExpr 6-10 :Root {VarRef 6-7 :Name "x"} :Steps ({DotStep 8-10 :Field "y"})} :Right {NumberLit 13-14 :Val "1"}})}`,
 		},
 		{
 			name:  "in_subquery_operand",
 			input: "a IN (SELECT x FROM t) + 1",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[BinaryExpr{Op:+ Left:SubLink{Stmt:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t}}} Right:NumberLit{Val:1}}] Not:false}",
+			want:  `{InExpr 0-26 :Expr {VarRef 0-1 :Name "a"} :List ({BinaryExpr 5-26 :Op BinOpAdd :Left {SubLink 5-22 :Stmt {SelectStmt 6-21 :Targets ({TargetEntry 13-14 :Expr {VarRef 13-14 :Name "x"}}) :From {VarRef 20-21 :Name "t"}}} :Right {NumberLit 25-26 :Val "1"}})}`,
 		},
 		{
 			name:  "in_parenthesized_operand_then_comparison",
 			input: "a IN (1) - 1 = b",
-			want:  "BinaryExpr{Op:= Left:InExpr{Expr:VarRef{Name:a} List:[BinaryExpr{Op:- Left:NumberLit{Val:1} Right:NumberLit{Val:1}}] Not:false} Right:VarRef{Name:b}}",
+			want:  `{BinaryExpr 0-16 :Op BinOpEq :Left {InExpr 0-12 :Expr {VarRef 0-1 :Name "a"} :List ({BinaryExpr 6-12 :Op BinOpSub :Left {NumberLit 6-7 :Val "1"} :Right {NumberLit 11-12 :Val "1"}})} :Right {VarRef 15-16 :Name "b"}}`,
 		},
 		{
 			name:  "in_nested_parenthesized_operands",
 			input: "a IN (b IN (1) + 1) + 1",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[BinaryExpr{Op:+ Left:InExpr{Expr:VarRef{Name:b} List:[BinaryExpr{Op:+ Left:NumberLit{Val:1} Right:NumberLit{Val:1}}] Not:false} Right:NumberLit{Val:1}}] Not:false}",
+			want:  `{InExpr 0-23 :Expr {VarRef 0-1 :Name "a"} :List ({BinaryExpr 6-23 :Op BinOpAdd :Left {InExpr 6-18 :Expr {VarRef 6-7 :Name "b"} :List ({BinaryExpr 12-18 :Op BinOpAdd :Left {NumberLit 12-13 :Val "1"} :Right {NumberLit 17-18 :Val "1"}})} :Right {NumberLit 22-23 :Val "1"}})}`,
 		},
 		// A list followed by an operator makes a valueList the operand of
 		// the rhs (g4:488, 651-652).
 		{
 			name:  "in_list_operand",
 			input: "a IN (1, 2) + 1",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[BinaryExpr{Op:+ Left:ValueList{Items:[NumberLit{Val:1} NumberLit{Val:2}]} Right:NumberLit{Val:1}}] Not:false}",
+			want:  `{InExpr 0-15 :Expr {VarRef 0-1 :Name "a"} :List ({BinaryExpr 5-15 :Op BinOpAdd :Left {ValueList 5-11 :Items ({NumberLit 6-7 :Val "1"} {NumberLit 9-10 :Val "2"})} :Right {NumberLit 14-15 :Val "1"}})}`,
 		},
 		// A graph match in the parentheses is exprGraphMatchMany
 		// (g4:625-626), which only g4:488 reads.
 		{
 			name:  "in_graph_match",
 			input: "a IN (g MATCH (n))",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:n}}]}]}] Not:false}",
+			want:  `{InExpr 0-18 :Expr {VarRef 0-1 :Name "a"} :List ({MatchExpr 6-18 :Expr {VarRef 6-7 :Name "g"} :Patterns ({GraphPattern 14-17 :Parts ({NodePattern 14-17 :Variable {VarRef 15-16 :Name "n"}})})})}`,
 		},
 		{
 			name:  "in_graph_match_operand",
 			input: "a IN (g MATCH (n)) || b",
-			want:  "InExpr{Expr:VarRef{Name:a} List:[BinaryExpr{Op:|| Left:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:n}}]}]} Right:VarRef{Name:b}}] Not:false}",
+			want:  `{InExpr 0-23 :Expr {VarRef 0-1 :Name "a"} :List ({BinaryExpr 6-23 :Op BinOpConcat :Left {MatchExpr 6-18 :Expr {VarRef 6-7 :Name "g"} :Patterns ({GraphPattern 14-17 :Parts ({NodePattern 14-17 :Variable {VarRef 15-16 :Name "n"}})})} :Right {VarRef 22-23 :Name "b"}})}`,
 		},
 	}
 	for _, tc := range cases {
@@ -303,7 +304,7 @@ func TestInPredicate_Accept(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ParseExpr(%q) unexpected error: %v", tc.input, err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tc.want {
 				t.Errorf("ParseExpr(%q)\n got: %s\nwant: %s", tc.input, got, tc.want)
 			}

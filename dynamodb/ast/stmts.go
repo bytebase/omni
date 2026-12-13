@@ -47,19 +47,6 @@ const (
 	SetOpExcept
 )
 
-func (k SetOpKind) String() string {
-	switch k {
-	case SetOpUnion:
-		return "UNION"
-	case SetOpIntersect:
-		return "INTERSECT"
-	case SetOpExcept:
-		return "EXCEPT"
-	default:
-		return "INVALID"
-	}
-}
-
 // OnConflictAction discriminates the body of an ON CONFLICT clause.
 // PartiQL's legacy ANTLR grammar leaves DO REPLACE/UPDATE as stubs that
 // only accept the EXCLUDED keyword (see doReplace/doUpdate rules in
@@ -73,19 +60,6 @@ const (
 	OnConflictDoUpdateExcluded
 )
 
-func (a OnConflictAction) String() string {
-	switch a {
-	case OnConflictDoNothing:
-		return "DO_NOTHING"
-	case OnConflictDoReplaceExcluded:
-		return "DO_REPLACE_EXCLUDED"
-	case OnConflictDoUpdateExcluded:
-		return "DO_UPDATE_EXCLUDED"
-	default:
-		return "INVALID"
-	}
-}
-
 // ReturningStatus is the (MODIFIED|ALL) modifier on each RETURNING item.
 type ReturningStatus int
 
@@ -95,17 +69,6 @@ const (
 	ReturningStatusAll
 )
 
-func (s ReturningStatus) String() string {
-	switch s {
-	case ReturningStatusModified:
-		return "MODIFIED"
-	case ReturningStatusAll:
-		return "ALL"
-	default:
-		return "INVALID"
-	}
-}
-
 // ReturningMapping is the (OLD|NEW) modifier on each RETURNING item.
 type ReturningMapping int
 
@@ -114,17 +77,6 @@ const (
 	ReturningMappingOld
 	ReturningMappingNew
 )
-
-func (m ReturningMapping) String() string {
-	switch m {
-	case ReturningMappingOld:
-		return "OLD"
-	case ReturningMappingNew:
-		return "NEW"
-	default:
-		return "INVALID"
-	}
-}
 
 // ===========================================================================
 // Top-level statements — all implement StmtNode

@@ -1,7 +1,6 @@
 package parser
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/mariadb/ast"
@@ -40,7 +39,7 @@ func TestSystemVersioningAlterReject(t *testing.T) {
 }
 
 // TestSystemVersioningAlterAST verifies the ALTER command type and period
-// columns land on the AST (and reach outfuncs).
+// columns land on the AST.
 func TestSystemVersioningAlterAST(t *testing.T) {
 	t.Run("add period", func(t *testing.T) {
 		stmt := parseSeqStmt[*ast.AlterTableStmt](t, "ALTER TABLE t ADD PERIOD FOR SYSTEM_TIME(rs, re)")
@@ -53,9 +52,6 @@ func TestSystemVersioningAlterAST(t *testing.T) {
 		}
 		if cmd.PeriodName != "SYSTEM_TIME" {
 			t.Errorf("PeriodName = %q, want SYSTEM_TIME", cmd.PeriodName)
-		}
-		if got := ast.NodeToString(stmt); !strings.Contains(got, ":period_for SYSTEM_TIME (rs, re)") {
-			t.Errorf("NodeToString missing period clause:\n%s", got)
 		}
 	})
 	t.Run("add system versioning", func(t *testing.T) {

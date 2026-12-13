@@ -9,12 +9,13 @@ import (
 	"time"
 
 	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/enginetest/cputime"
 )
 
 // TestParser_BuiltinsTyped_Goldens iterates every .partiql file under
 // testdata/parser-builtins-typed/ and compares the parser's pretty-printed
-// output (via ast.NodeToString) against the matching .golden file.
+// output (via astdump.String) against the matching .golden file.
 //
 // These golden inputs exercise the keyword-bearing typed builtins owned by
 // DAG node 15b (parser-builtins-typed): CAST / CAN_CAST / CAN_LOSSLESS_CAST,
@@ -46,7 +47,7 @@ func TestParser_BuiltinsTyped_Goldens(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			goldenPath := strings.TrimSuffix(inPath, ".partiql") + ".golden"
 			if *update {
 				if err := os.WriteFile(goldenPath, []byte(got+"\n"), 0o644); err != nil {
@@ -67,7 +68,7 @@ func TestParser_BuiltinsTyped_Goldens(t *testing.T) {
 
 // TestParser_BuiltinsTyped is the inline AST-shape test for the typed
 // builtins. It mirrors the table-driven style of TestParser_FuncCall and
-// asserts the exact ast.NodeToString output. These complement the golden
+// asserts the exact astdump.String output. These complement the golden
 // files by locking the shape inline (easier to review the parse contract
 // at a glance) and by covering structural edge cases.
 func TestParser_BuiltinsTyped(t *testing.T) {
@@ -82,48 +83,48 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "cast_int",
 			input: "CAST(x AS INT)",
-			want:  "CastExpr{Kind:CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:INT}}",
+			want:  `{CastExpr 0-14 :Kind CastKindCast :Expr {VarRef 5-6 :Name "x"} :AsType {TypeRef 10-13 :Name "INT"}}`,
 		},
 		{
 			name:  "cast_decimal_args",
 			input: "CAST(Price AS DECIMAL(10,2))",
-			want:  "CastExpr{Kind:CAST Expr:VarRef{Name:Price} AsType:TypeRef{Name:DECIMAL Args:[10,2]}}",
+			want:  `{CastExpr 0-28 :Kind CastKindCast :Expr {VarRef 5-10 :Name "Price"} :AsType {TypeRef 14-27 :Name "DECIMAL" :Args (10 2)}}`,
 		},
 		{
 			name:  "cast_lowercase_keyword",
 			input: "cast(x as int)",
-			want:  "CastExpr{Kind:CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:INT}}",
+			want:  `{CastExpr 0-14 :Kind CastKindCast :Expr {VarRef 5-6 :Name "x"} :AsType {TypeRef 10-13 :Name "INT"}}`,
 		},
 		{
 			name:  "cast_expr_arg",
 			input: "CAST(a + b AS FLOAT)",
-			want:  "CastExpr{Kind:CAST Expr:BinaryExpr{Op:+ Left:VarRef{Name:a} Right:VarRef{Name:b}} AsType:TypeRef{Name:FLOAT}}",
+			want:  `{CastExpr 0-20 :Kind CastKindCast :Expr {BinaryExpr 5-10 :Op BinOpAdd :Left {VarRef 5-6 :Name "a"} :Right {VarRef 9-10 :Name "b"}} :AsType {TypeRef 14-19 :Name "FLOAT"}}`,
 		},
 		{
 			name:  "can_cast",
 			input: "CAN_CAST(x AS INT)",
-			want:  "CastExpr{Kind:CAN_CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:INT}}",
+			want:  `{CastExpr 0-18 :Kind CastKindCanCast :Expr {VarRef 9-10 :Name "x"} :AsType {TypeRef 14-17 :Name "INT"}}`,
 		},
 		{
 			name:  "can_lossless_cast",
 			input: "CAN_LOSSLESS_CAST(x AS DECIMAL(10,2))",
-			want:  "CastExpr{Kind:CAN_LOSSLESS_CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:DECIMAL Args:[10,2]}}",
+			want:  `{CastExpr 0-37 :Kind CastKindCanLosslessCast :Expr {VarRef 18-19 :Name "x"} :AsType {TypeRef 23-36 :Name "DECIMAL" :Args (10 2)}}`,
 		},
 		{
 			name:  "cast_custom_type",
 			input: `CAST(x AS "MyType")`,
-			want:  "CastExpr{Kind:CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:MyType}}",
+			want:  `{CastExpr 0-19 :Kind CastKindCast :Expr {VarRef 5-6 :Name "x"} :AsType {TypeRef 10-18 :Name "MyType"}}`,
 		},
 		{
 			name:  "cast_double_precision",
 			input: "CAST(x AS DOUBLE PRECISION)",
-			want:  "CastExpr{Kind:CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:DOUBLE PRECISION}}",
+			want:  `{CastExpr 0-27 :Kind CastKindCast :Expr {VarRef 5-6 :Name "x"} :AsType {TypeRef 10-26 :Name "DOUBLE PRECISION"}}`,
 		},
 		// CAST result can itself carry path steps: CAST(...).field.
 		{
 			name:  "cast_with_path_step",
 			input: "CAST(x AS STRUCT).a",
-			want:  "PathExpr{Root:CastExpr{Kind:CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:STRUCT}} Steps:[DotStep{Field:a}]}",
+			want:  `{PathExpr 0-19 :Root {CastExpr 0-17 :Kind CastKindCast :Expr {VarRef 5-6 :Name "x"} :AsType {TypeRef 10-16 :Name "STRUCT"}} :Steps ({DotStep 17-19 :Field "a"})}`,
 		},
 
 		// ----------------------------------------------------------------
@@ -134,22 +135,22 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "extract_year",
 			input: "EXTRACT(YEAR FROM ts)",
-			want:  "ExtractExpr{Field:YEAR From:VarRef{Name:ts}}",
+			want:  `{ExtractExpr 0-21 :Field "YEAR" :From {VarRef 18-20 :Name "ts"}}`,
 		},
 		{
 			name:  "extract_month_lower",
 			input: "EXTRACT(month FROM ts)",
-			want:  "ExtractExpr{Field:month From:VarRef{Name:ts}}",
+			want:  `{ExtractExpr 0-22 :Field "month" :From {VarRef 19-21 :Name "ts"}}`,
 		},
 		{
 			name:  "extract_timezone_hour",
 			input: "EXTRACT(timezone_hour FROM ts)",
-			want:  "ExtractExpr{Field:timezone_hour From:VarRef{Name:ts}}",
+			want:  `{ExtractExpr 0-30 :Field "timezone_hour" :From {VarRef 27-29 :Name "ts"}}`,
 		},
 		{
 			name:  "extract_path_from",
 			input: "EXTRACT(SECOND FROM t.created)",
-			want:  "ExtractExpr{Field:SECOND From:PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:created}]}}",
+			want:  `{ExtractExpr 0-30 :Field "SECOND" :From {PathExpr 20-29 :Root {VarRef 20-21 :Name "t"} :Steps ({DotStep 21-29 :Field "created"})}}`,
 		},
 
 		// ----------------------------------------------------------------
@@ -160,67 +161,67 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "trim_bare",
 			input: "TRIM(s)",
-			want:  "TrimExpr{From:VarRef{Name:s}}",
+			want:  `{TrimExpr 0-7 :From {VarRef 5-6 :Name "s"}}`,
 		},
 		{
 			name:  "trim_from_only",
 			input: "TRIM(FROM s)",
-			want:  "TrimExpr{From:VarRef{Name:s}}",
+			want:  `{TrimExpr 0-12 :From {VarRef 10-11 :Name "s"}}`,
 		},
 		{
 			name:  "trim_leading",
 			input: "TRIM(LEADING FROM s)",
-			want:  "TrimExpr{Spec:LEADING From:VarRef{Name:s}}",
+			want:  `{TrimExpr 0-20 :Spec TrimSpecLeading :From {VarRef 18-19 :Name "s"}}`,
 		},
 		{
 			name:  "trim_trailing",
 			input: "TRIM(TRAILING FROM s)",
-			want:  "TrimExpr{Spec:TRAILING From:VarRef{Name:s}}",
+			want:  `{TrimExpr 0-21 :Spec TrimSpecTrailing :From {VarRef 19-20 :Name "s"}}`,
 		},
 		{
 			name:  "trim_both",
 			input: "TRIM(BOTH FROM s)",
-			want:  "TrimExpr{Spec:BOTH From:VarRef{Name:s}}",
+			want:  `{TrimExpr 0-17 :Spec TrimSpecBoth :From {VarRef 15-16 :Name "s"}}`,
 		},
 		{
 			name:  "trim_lowercase_mod",
 			input: "TRIM(both FROM s)",
-			want:  "TrimExpr{Spec:BOTH From:VarRef{Name:s}}",
+			want:  `{TrimExpr 0-17 :Spec TrimSpecBoth :From {VarRef 15-16 :Name "s"}}`,
 		},
 		{
 			name:  "trim_sub_only",
 			input: "TRIM(' ' FROM s)",
-			want:  `TrimExpr{Sub:StringLit{Val:" "} From:VarRef{Name:s}}`,
+			want:  `{TrimExpr 0-16 :Sub {StringLit 5-8 :Val " "} :From {VarRef 14-15 :Name "s"}}`,
 		},
 		{
 			name:  "trim_both_sub",
 			input: "TRIM(BOTH ' ' FROM s)",
-			want:  `TrimExpr{Spec:BOTH Sub:StringLit{Val:" "} From:VarRef{Name:s}}`,
+			want:  `{TrimExpr 0-21 :Spec TrimSpecBoth :Sub {StringLit 10-13 :Val " "} :From {VarRef 19-20 :Name "s"}}`,
 		},
 		{
 			name:  "trim_leading_sub",
 			input: "TRIM(LEADING '0' FROM acct)",
-			want:  `TrimExpr{Spec:LEADING Sub:StringLit{Val:"0"} From:VarRef{Name:acct}}`,
+			want:  `{TrimExpr 0-27 :Spec TrimSpecLeading :Sub {StringLit 13-16 :Val "0"} :From {VarRef 22-26 :Name "acct"}}`,
 		},
 		// A bare LEADING/BOTH with no FROM is the target, not a modifier.
 		{
 			name:  "trim_keyword_as_target",
 			input: "TRIM(both)",
-			want:  "TrimExpr{From:VarRef{Name:both}}",
+			want:  `{TrimExpr 0-10 :From {VarRef 5-9 :Name "both"}}`,
 		},
 		// LEADING followed by an infix operator is a target expression,
 		// not a modifier (the modifier only precedes a removal char/FROM).
 		{
 			name:  "trim_keyword_in_concat",
 			input: "TRIM(leading || x)",
-			want:  "TrimExpr{From:BinaryExpr{Op:|| Left:VarRef{Name:leading} Right:VarRef{Name:x}}}",
+			want:  `{TrimExpr 0-18 :From {BinaryExpr 5-17 :Op BinOpConcat :Left {VarRef 5-12 :Name "leading"} :Right {VarRef 16-17 :Name "x"}}}`,
 		},
 		// A non-LEADING/TRAILING/BOTH identifier before a FROM-less close
 		// is just the target.
 		{
 			name:  "trim_other_ident_target",
 			input: "TRIM(col)",
-			want:  "TrimExpr{From:VarRef{Name:col}}",
+			want:  `{TrimExpr 0-9 :From {VarRef 5-8 :Name "col"}}`,
 		},
 		// A trim-keyword spelling that is actually a FUNCTION CALL is the
 		// target: there is no FROM, so `both(x)` is the call both(x). The
@@ -229,25 +230,25 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "trim_keyword_funccall_target",
 			input: "TRIM(both(x))",
-			want:  "TrimExpr{From:FuncCall{Name:both Args:[VarRef{Name:x}]}}",
+			want:  `{TrimExpr 0-13 :From {FuncCall 5-12 :Name "both" :Args ({VarRef 10-11 :Name "x"})}}`,
 		},
 		// A bare trim keyword as the sole target, no FROM anywhere.
 		{
 			name:  "trim_keyword_bare_leading",
 			input: "TRIM(leading)",
-			want:  "TrimExpr{From:VarRef{Name:leading}}",
+			want:  `{TrimExpr 0-13 :From {VarRef 5-12 :Name "leading"}}`,
 		},
 		// A trim keyword that begins an arithmetic target expression.
 		{
 			name:  "trim_keyword_arith_target",
 			input: "TRIM(trailing + 1)",
-			want:  "TrimExpr{From:BinaryExpr{Op:+ Left:VarRef{Name:trailing} Right:NumberLit{Val:1}}}",
+			want:  `{TrimExpr 0-18 :From {BinaryExpr 5-17 :Op BinOpAdd :Left {VarRef 5-13 :Name "trailing"} :Right {NumberLit 16-17 :Val "1"}}}`,
 		},
 		// Plain non-keyword target (control case from the finding).
 		{
 			name:  "trim_plain_target",
 			input: "TRIM(x)",
-			want:  "TrimExpr{From:VarRef{Name:x}}",
+			want:  `{TrimExpr 0-7 :From {VarRef 5-6 :Name "x"}}`,
 		},
 		// Top-level-FROM detection must track nesting: the FROM inside a
 		// parenthesized subquery is at paren depth 1, so it is NOT the
@@ -257,7 +258,7 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "trim_sub_with_nested_from",
 			input: "TRIM((SELECT a FROM t) FROM s)",
-			want:  "TrimExpr{Sub:SubLink{Stmt:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:VarRef{Name:t}}} From:VarRef{Name:s}}",
+			want:  `{TrimExpr 0-30 :Sub {SubLink 5-22 :Stmt {SelectStmt 6-21 :Targets ({TargetEntry 13-14 :Expr {VarRef 13-14 :Name "a"}}) :From {VarRef 20-21 :Name "t"}}} :From {VarRef 28-29 :Name "s"}}`,
 		},
 		// A nested TRIM in the removal-char (sub) position: the inner
 		// TRIM's parens nest the depth, so the outer depth-0 FROM is the
@@ -265,14 +266,14 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "trim_nested_trim_sub",
 			input: "TRIM(TRIM(x) FROM s)",
-			want:  "TrimExpr{Sub:TrimExpr{From:VarRef{Name:x}} From:VarRef{Name:s}}",
+			want:  `{TrimExpr 0-20 :Sub {TrimExpr 5-12 :From {VarRef 10-11 :Name "x"}} :From {VarRef 18-19 :Name "s"}}`,
 		},
 		// A nested TRIM as the bare target (no top-level FROM): the whole
 		// argument is one target expression.
 		{
 			name:  "trim_nested_trim_bare",
 			input: "TRIM(TRIM(x))",
-			want:  "TrimExpr{From:TrimExpr{From:VarRef{Name:x}}}",
+			want:  `{TrimExpr 0-13 :From {TrimExpr 5-12 :From {VarRef 10-11 :Name "x"}}}`,
 		},
 
 		// ----------------------------------------------------------------
@@ -281,27 +282,27 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "substring_from",
 			input: "SUBSTRING(s FROM 2)",
-			want:  "SubstringExpr{Expr:VarRef{Name:s} From:NumberLit{Val:2}}",
+			want:  `{SubstringExpr 0-19 :Expr {VarRef 10-11 :Name "s"} :From {NumberLit 17-18 :Val "2"}}`,
 		},
 		{
 			name:  "substring_from_for",
 			input: "SUBSTRING(s FROM 2 FOR 3)",
-			want:  "SubstringExpr{Expr:VarRef{Name:s} From:NumberLit{Val:2} For:NumberLit{Val:3}}",
+			want:  `{SubstringExpr 0-25 :Expr {VarRef 10-11 :Name "s"} :From {NumberLit 17-18 :Val "2"} :For {NumberLit 23-24 :Val "3"}}`,
 		},
 		{
 			name:  "substring_comma",
 			input: "SUBSTRING(s, 2)",
-			want:  "SubstringExpr{Expr:VarRef{Name:s} From:NumberLit{Val:2}}",
+			want:  `{SubstringExpr 0-15 :Expr {VarRef 10-11 :Name "s"} :From {NumberLit 13-14 :Val "2"}}`,
 		},
 		{
 			name:  "substring_comma_len",
 			input: "SUBSTRING(s, 2, 3)",
-			want:  "SubstringExpr{Expr:VarRef{Name:s} From:NumberLit{Val:2} For:NumberLit{Val:3}}",
+			want:  `{SubstringExpr 0-18 :Expr {VarRef 10-11 :Name "s"} :From {NumberLit 13-14 :Val "2"} :For {NumberLit 16-17 :Val "3"}}`,
 		},
 		{
 			name:  "substring_expr_args",
 			input: "SUBSTRING(name FROM start FOR len)",
-			want:  "SubstringExpr{Expr:VarRef{Name:name} From:VarRef{Name:start} For:VarRef{Name:len}}",
+			want:  `{SubstringExpr 0-34 :Expr {VarRef 10-14 :Name "name"} :From {VarRef 20-25 :Name "start"} :For {VarRef 30-33 :Name "len"}}`,
 		},
 
 		// ----------------------------------------------------------------
@@ -311,24 +312,24 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "date_add_year",
 			input: "DATE_ADD(year, 5, ts)",
-			want:  "FuncCall{Name:DATE_ADD Args:[VarRef{Name:year} NumberLit{Val:5} VarRef{Name:ts}]}",
+			want:  `{FuncCall 0-21 :Name "DATE_ADD" :Args ({VarRef 9-13 :Name "year"} {NumberLit 15-16 :Val "5"} {VarRef 18-20 :Name "ts"})}`,
 		},
 		{
 			name:  "date_add_lowercase_keyword",
 			input: "date_add(day, n, ts)",
-			want:  "FuncCall{Name:DATE_ADD Args:[VarRef{Name:day} VarRef{Name:n} VarRef{Name:ts}]}",
+			want:  `{FuncCall 0-20 :Name "DATE_ADD" :Args ({VarRef 9-12 :Name "day"} {VarRef 14-15 :Name "n"} {VarRef 17-19 :Name "ts"})}`,
 		},
 		{
 			name:  "date_diff_month",
 			input: "DATE_DIFF(month, t1, t2)",
-			want:  "FuncCall{Name:DATE_DIFF Args:[VarRef{Name:month} VarRef{Name:t1} VarRef{Name:t2}]}",
+			want:  `{FuncCall 0-24 :Name "DATE_DIFF" :Args ({VarRef 10-15 :Name "month"} {VarRef 17-19 :Name "t1"} {VarRef 21-23 :Name "t2"})}`,
 		},
 		// Only the date-part (arg 1) is constrained; args 2 and 3 are
 		// general expressions (here an arithmetic expr and a path).
 		{
 			name:  "date_add_expr_value_args",
 			input: "DATE_ADD(day, n + 1, t.created)",
-			want:  "FuncCall{Name:DATE_ADD Args:[VarRef{Name:day} BinaryExpr{Op:+ Left:VarRef{Name:n} Right:NumberLit{Val:1}} PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:created}]}]}",
+			want:  `{FuncCall 0-31 :Name "DATE_ADD" :Args ({VarRef 9-12 :Name "day"} {BinaryExpr 14-19 :Op BinOpAdd :Left {VarRef 14-15 :Name "n"} :Right {NumberLit 18-19 :Val "1"}} {PathExpr 21-30 :Root {VarRef 21-22 :Name "t"} :Steps ({DotStep 22-30 :Field "created"})})}`,
 		},
 
 		// ----------------------------------------------------------------
@@ -337,27 +338,27 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "coalesce_two",
 			input: "COALESCE(a, b)",
-			want:  "CoalesceExpr{Args:[VarRef{Name:a} VarRef{Name:b}]}",
+			want:  `{CoalesceExpr 0-14 :Args ({VarRef 9-10 :Name "a"} {VarRef 12-13 :Name "b"})}`,
 		},
 		{
 			name:  "coalesce_one",
 			input: "COALESCE(x)",
-			want:  "CoalesceExpr{Args:[VarRef{Name:x}]}",
+			want:  `{CoalesceExpr 0-11 :Args ({VarRef 9-10 :Name "x"})}`,
 		},
 		{
 			name:  "coalesce_many",
 			input: "COALESCE(a, b, c, d)",
-			want:  "CoalesceExpr{Args:[VarRef{Name:a} VarRef{Name:b} VarRef{Name:c} VarRef{Name:d}]}",
+			want:  `{CoalesceExpr 0-20 :Args ({VarRef 9-10 :Name "a"} {VarRef 12-13 :Name "b"} {VarRef 15-16 :Name "c"} {VarRef 18-19 :Name "d"})}`,
 		},
 		{
 			name:  "nullif",
 			input: "NULLIF(a, b)",
-			want:  "NullIfExpr{Left:VarRef{Name:a} Right:VarRef{Name:b}}",
+			want:  `{NullIfExpr 0-12 :Left {VarRef 7-8 :Name "a"} :Right {VarRef 10-11 :Name "b"}}`,
 		},
 		{
 			name:  "nullif_string",
 			input: "NULLIF(status, 'active')",
-			want:  `NullIfExpr{Left:VarRef{Name:status} Right:StringLit{Val:"active"}}`,
+			want:  `{NullIfExpr 0-24 :Left {VarRef 7-13 :Name "status"} :Right {StringLit 15-23 :Val "active"}}`,
 		},
 
 		// ----------------------------------------------------------------
@@ -366,27 +367,27 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "list_three",
 			input: "LIST(1, 2, 3)",
-			want:  "FuncCall{Name:LIST Args:[NumberLit{Val:1} NumberLit{Val:2} NumberLit{Val:3}]}",
+			want:  `{FuncCall 0-13 :Name "LIST" :Args ({NumberLit 5-6 :Val "1"} {NumberLit 8-9 :Val "2"} {NumberLit 11-12 :Val "3"})}`,
 		},
 		{
 			name:  "list_empty",
 			input: "LIST()",
-			want:  "FuncCall{Name:LIST Args:[]}",
+			want:  `{FuncCall 0-6 :Name "LIST"}`,
 		},
 		{
 			name:  "sexp_two",
 			input: "SEXP(1, 2)",
-			want:  "FuncCall{Name:SEXP Args:[NumberLit{Val:1} NumberLit{Val:2}]}",
+			want:  `{FuncCall 0-10 :Name "SEXP" :Args ({NumberLit 5-6 :Val "1"} {NumberLit 8-9 :Val "2"})}`,
 		},
 		{
 			name:  "sexp_empty",
 			input: "SEXP()",
-			want:  "FuncCall{Name:SEXP Args:[]}",
+			want:  `{FuncCall 0-6 :Name "SEXP"}`,
 		},
 		{
 			name:  "list_lowercase_keyword",
 			input: "list('a', x)",
-			want:  `FuncCall{Name:LIST Args:[StringLit{Val:"a"} VarRef{Name:x}]}`,
+			want:  `{FuncCall 0-12 :Name "LIST" :Args ({StringLit 5-8 :Val "a"} {VarRef 10-11 :Name "x"})}`,
 		},
 
 		// ----------------------------------------------------------------
@@ -395,17 +396,17 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 		{
 			name:  "nested_cast_extract",
 			input: "CAST(EXTRACT(YEAR FROM ts) AS INT)",
-			want:  "CastExpr{Kind:CAST Expr:ExtractExpr{Field:YEAR From:VarRef{Name:ts}} AsType:TypeRef{Name:INT}}",
+			want:  `{CastExpr 0-34 :Kind CastKindCast :Expr {ExtractExpr 5-26 :Field "YEAR" :From {VarRef 23-25 :Name "ts"}} :AsType {TypeRef 30-33 :Name "INT"}}`,
 		},
 		{
 			name:  "nested_coalesce_nullif",
 			input: "COALESCE(NULLIF(a, b), c)",
-			want:  "CoalesceExpr{Args:[NullIfExpr{Left:VarRef{Name:a} Right:VarRef{Name:b}} VarRef{Name:c}]}",
+			want:  `{CoalesceExpr 0-25 :Args ({NullIfExpr 9-21 :Left {VarRef 16-17 :Name "a"} :Right {VarRef 19-20 :Name "b"}} {VarRef 23-24 :Name "c"})}`,
 		},
 		{
 			name:  "trim_inside_upper",
 			input: "UPPER(TRIM(s))",
-			want:  "FuncCall{Name:UPPER Args:[TrimExpr{From:VarRef{Name:s}}]}",
+			want:  `{FuncCall 0-14 :Name "UPPER" :Args ({TrimExpr 6-13 :From {VarRef 11-12 :Name "s"}})}`,
 		},
 	}
 	for _, tc := range cases {
@@ -415,7 +416,7 @@ func TestParser_BuiltinsTyped(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tc.want {
 				t.Errorf("AST mismatch\n got: %s\nwant: %s", got, tc.want)
 			}
@@ -662,7 +663,7 @@ func TestParser_BuiltinsTyped_Errors(t *testing.T) {
 // TestParser_BuiltinsTyped_RoundTrip is the structural gate substitute for
 // the typed builtins. There is no reference parser for PartiQL, so per the
 // correctness protocol we use AST-shape stability: parsing a form and then
-// re-parsing should yield a structurally identical AST (NodeToString is the
+// re-parsing should yield a structurally identical AST (the printed tree is the
 // canonical structural fingerprint). This catches accidental Loc-dependent
 // or order-dependent parse instability.
 func TestParser_BuiltinsTyped_RoundTrip(t *testing.T) {
@@ -691,14 +692,14 @@ func TestParser_BuiltinsTyped_RoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatalf("first parse error: %v", err)
 			}
-			s1 := ast.NodeToString(e1)
+			s1 := astdump.String(e1)
 
 			p2 := NewParser(in)
 			e2, err := p2.ParseExpr()
 			if err != nil {
 				t.Fatalf("second parse error: %v", err)
 			}
-			s2 := ast.NodeToString(e2)
+			s2 := astdump.String(e2)
 
 			if s1 != s2 {
 				t.Errorf("re-parse instability\nfirst:  %s\nsecond: %s", s1, s2)
@@ -737,12 +738,12 @@ func TestParser_Trim_DeepNestingLinear(t *testing.T) {
 		if err != nil {
 			return
 		}
-		got = ast.NodeToString(expr)
+		got = astdump.Shape(expr)
 	})
 	if err != nil {
 		t.Fatalf("parse error at depth %d: %v", depth, err)
 	}
-	want := strings.Repeat("TrimExpr{From:", depth) + "VarRef{Name:x}" + strings.Repeat("}", depth)
+	want := strings.Repeat("{TrimExpr :From ", depth) + `{VarRef :Name "x"}` + strings.Repeat("}", depth)
 	if got != want {
 		t.Errorf("AST mismatch at depth %d\ngot:  %s\nwant: %s", depth, got, want)
 	}
@@ -760,32 +761,32 @@ func TestParser_ExprGrammarForms(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"POSITION(a IN b)", "FuncCall{Name:POSITION Args:[VarRef{Name:a} VarRef{Name:b}]}"},
-		{"POSITION(a, b)", "FuncCall{Name:POSITION Args:[VarRef{Name:a} VarRef{Name:b}]}"},
+		{"POSITION(a IN b)", `{FuncCall 0-16 :Name "POSITION" :Args ({VarRef 9-10 :Name "a"} {VarRef 14-15 :Name "b"})}`},
+		{"POSITION(a, b)", `{FuncCall 0-14 :Name "POSITION" :Args ({VarRef 9-10 :Name "a"} {VarRef 12-13 :Name "b"})}`},
 		// The first operand of the IN form leaves its IN to POSITION.
-		{"POSITION(x = a IN b)", "FuncCall{Name:POSITION Args:[BinaryExpr{Op:= Left:VarRef{Name:x} Right:VarRef{Name:a}} VarRef{Name:b}]}"},
-		{"POSITION(NOT a IN b AND c)", "FuncCall{Name:POSITION Args:[UnaryExpr{Op:NOT Operand:VarRef{Name:a}} BinaryExpr{Op:AND Left:VarRef{Name:b} Right:VarRef{Name:c}}]}"},
-		{"POSITION(POSITION(a IN b) IN c)", "FuncCall{Name:POSITION Args:[FuncCall{Name:POSITION Args:[VarRef{Name:a} VarRef{Name:b}]} VarRef{Name:c}]}"},
+		{"POSITION(x = a IN b)", `{FuncCall 0-20 :Name "POSITION" :Args ({BinaryExpr 9-14 :Op BinOpEq :Left {VarRef 9-10 :Name "x"} :Right {VarRef 13-14 :Name "a"}} {VarRef 18-19 :Name "b"})}`},
+		{"POSITION(NOT a IN b AND c)", `{FuncCall 0-26 :Name "POSITION" :Args ({UnaryExpr 9-14 :Op UnOpNot :Operand {VarRef 13-14 :Name "a"}} {BinaryExpr 18-25 :Op BinOpAnd :Left {VarRef 18-19 :Name "b"} :Right {VarRef 24-25 :Name "c"}})}`},
+		{"POSITION(POSITION(a IN b) IN c)", `{FuncCall 0-31 :Name "POSITION" :Args ({FuncCall 9-25 :Name "POSITION" :Args ({VarRef 18-19 :Name "a"} {VarRef 23-24 :Name "b"})} {VarRef 29-30 :Name "c"})}`},
 		// An IN in parentheses or in the comma form is a predicate.
-		{"POSITION((a IN b) IN c)", "FuncCall{Name:POSITION Args:[InExpr{Expr:VarRef{Name:a} List:[VarRef{Name:b}] Not:false} VarRef{Name:c}]}"},
-		{"POSITION(a IN b, c)", "FuncCall{Name:POSITION Args:[InExpr{Expr:VarRef{Name:a} List:[VarRef{Name:b}] Not:false} VarRef{Name:c}]}"},
-		{"OVERLAY(a PLACING b FROM c)", "FuncCall{Name:OVERLAY Args:[VarRef{Name:a} VarRef{Name:b} VarRef{Name:c}]}"},
-		{"OVERLAY(a PLACING b FROM c FOR d)", "FuncCall{Name:OVERLAY Args:[VarRef{Name:a} VarRef{Name:b} VarRef{Name:c} VarRef{Name:d}]}"},
-		{"OVERLAY(a, b, c)", "FuncCall{Name:OVERLAY Args:[VarRef{Name:a} VarRef{Name:b} VarRef{Name:c}]}"},
-		{"OVERLAY(a, b, c, d)", "FuncCall{Name:OVERLAY Args:[VarRef{Name:a} VarRef{Name:b} VarRef{Name:c} VarRef{Name:d}]}"},
-		{"EVERY(a)", "FuncCall{Name:EVERY Args:[VarRef{Name:a}]}"},
-		{"ANY(a)", "FuncCall{Name:ANY Args:[VarRef{Name:a}]}"},
-		{"some(DISTINCT a)", "FuncCall{Name:SOME Quantifier:DISTINCT Args:[VarRef{Name:a}]}"},
-		{"CURRENT_USER", "SessionAttribute{Name:CURRENT_USER}"},
-		{"current_date", "SessionAttribute{Name:CURRENT_DATE}"},
-		{"EXCLUDED", "VarRef{Name:EXCLUDED}"},
-		{"@excluded", "VarRef{Name:excluded AtPrefixed:true}"},
-		{"a.b(c)", "FuncCall{Name:b Qualifier:[VarRef{Name:a}] Args:[VarRef{Name:c}]}"},
-		{`"a".b.char_length(x)`, "FuncCall{Name:CHAR_LENGTH Qualifier:[VarRef{Name:a CaseSensitive:true} VarRef{Name:b}] Args:[VarRef{Name:x}]}"},
-		{"a & b || c", "BinaryExpr{Op:|| Left:BinaryExpr{Op:& Left:VarRef{Name:a} Right:VarRef{Name:b}} Right:VarRef{Name:c}}"},
-		{"1 + 2 & 3", "BinaryExpr{Op:& Left:BinaryExpr{Op:+ Left:NumberLit{Val:1} Right:NumberLit{Val:2}} Right:NumberLit{Val:3}}"},
-		{"VALUES (1, 2), (3)", "ValuesExpr{Rows:[ValueList{Items:[NumberLit{Val:1} NumberLit{Val:2}]} ValueList{Items:[NumberLit{Val:3}]}]}"},
-		{"(1, (2, 3))", "ValueList{Items:[NumberLit{Val:1} ValueList{Items:[NumberLit{Val:2} NumberLit{Val:3}]}]}"},
+		{"POSITION((a IN b) IN c)", `{FuncCall 0-23 :Name "POSITION" :Args ({InExpr 10-16 :Expr {VarRef 10-11 :Name "a"} :List ({VarRef 15-16 :Name "b"})} {VarRef 21-22 :Name "c"})}`},
+		{"POSITION(a IN b, c)", `{FuncCall 0-19 :Name "POSITION" :Args ({InExpr 9-15 :Expr {VarRef 9-10 :Name "a"} :List ({VarRef 14-15 :Name "b"})} {VarRef 17-18 :Name "c"})}`},
+		{"OVERLAY(a PLACING b FROM c)", `{FuncCall 0-27 :Name "OVERLAY" :Args ({VarRef 8-9 :Name "a"} {VarRef 18-19 :Name "b"} {VarRef 25-26 :Name "c"})}`},
+		{"OVERLAY(a PLACING b FROM c FOR d)", `{FuncCall 0-33 :Name "OVERLAY" :Args ({VarRef 8-9 :Name "a"} {VarRef 18-19 :Name "b"} {VarRef 25-26 :Name "c"} {VarRef 31-32 :Name "d"})}`},
+		{"OVERLAY(a, b, c)", `{FuncCall 0-16 :Name "OVERLAY" :Args ({VarRef 8-9 :Name "a"} {VarRef 11-12 :Name "b"} {VarRef 14-15 :Name "c"})}`},
+		{"OVERLAY(a, b, c, d)", `{FuncCall 0-19 :Name "OVERLAY" :Args ({VarRef 8-9 :Name "a"} {VarRef 11-12 :Name "b"} {VarRef 14-15 :Name "c"} {VarRef 17-18 :Name "d"})}`},
+		{"EVERY(a)", `{FuncCall 0-8 :Name "EVERY" :Args ({VarRef 6-7 :Name "a"})}`},
+		{"ANY(a)", `{FuncCall 0-6 :Name "ANY" :Args ({VarRef 4-5 :Name "a"})}`},
+		{"some(DISTINCT a)", `{FuncCall 0-16 :Name "SOME" :Args ({VarRef 14-15 :Name "a"}) :Quantifier QuantifierDistinct}`},
+		{"CURRENT_USER", `{SessionAttribute 0-12 :Name "CURRENT_USER"}`},
+		{"current_date", `{SessionAttribute 0-12 :Name "CURRENT_DATE"}`},
+		{"EXCLUDED", `{VarRef 0-8 :Name "EXCLUDED"}`},
+		{"@excluded", `{VarRef 0-9 :Name "excluded" :AtPrefixed true}`},
+		{"a.b(c)", `{FuncCall 0-6 :Name "b" :Qualifier ({VarRef 0-1 :Name "a"}) :Args ({VarRef 4-5 :Name "c"})}`},
+		{`"a".b.char_length(x)`, `{FuncCall 0-20 :Name "CHAR_LENGTH" :Qualifier ({VarRef 0-3 :Name "a" :CaseSensitive true} {VarRef 4-5 :Name "b"}) :Args ({VarRef 18-19 :Name "x"})}`},
+		{"a & b || c", `{BinaryExpr 0-10 :Op BinOpConcat :Left {BinaryExpr 0-5 :Op BinOpBitAnd :Left {VarRef 0-1 :Name "a"} :Right {VarRef 4-5 :Name "b"}} :Right {VarRef 9-10 :Name "c"}}`},
+		{"1 + 2 & 3", `{BinaryExpr 0-9 :Op BinOpBitAnd :Left {BinaryExpr 0-5 :Op BinOpAdd :Left {NumberLit 0-1 :Val "1"} :Right {NumberLit 4-5 :Val "2"}} :Right {NumberLit 8-9 :Val "3"}}`},
+		{"VALUES (1, 2), (3)", `{ValuesExpr 0-18 :Rows ({ValueList 7-13 :Items ({NumberLit 8-9 :Val "1"} {NumberLit 11-12 :Val "2"})} {ValueList 15-18 :Items ({NumberLit 16-17 :Val "3"})})}`},
+		{"(1, (2, 3))", `{ValueList 0-11 :Items ({NumberLit 1-2 :Val "1"} {ValueList 4-10 :Items ({NumberLit 5-6 :Val "2"} {NumberLit 8-9 :Val "3"})})}`},
 	}
 	for _, tc := range cases {
 		expr, err := NewParser(tc.input).ParseExpr()
@@ -793,7 +794,7 @@ func TestParser_ExprGrammarForms(t *testing.T) {
 			t.Errorf("ParseExpr(%q): %v", tc.input, err)
 			continue
 		}
-		if got := ast.NodeToString(expr); got != tc.want {
+		if got := astdump.String(expr); got != tc.want {
 			t.Errorf("ParseExpr(%q)\ngot:  %s\nwant: %s", tc.input, got, tc.want)
 		}
 		if loc := expr.GetLoc(); loc != (ast.Loc{Start: 0, End: len(tc.input)}) {

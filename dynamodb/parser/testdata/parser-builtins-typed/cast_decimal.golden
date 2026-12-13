@@ -1,1 +1,1 @@
-CastExpr{Kind:CAST Expr:VarRef{Name:Price} AsType:TypeRef{Name:DECIMAL Args:[10,2]}}
+{CastExpr 0-28 :Kind CastKindCast :Expr {VarRef 5-10 :Name "Price"} :AsType {TypeRef 14-27 :Name "DECIMAL" :Args (10 2)}}

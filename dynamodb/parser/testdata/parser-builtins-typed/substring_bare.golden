@@ -1,1 +1,1 @@
-SubstringExpr{Expr:VarRef{Name:s} From:<nil>}
+{SubstringExpr 0-12 :Expr {VarRef 10-11 :Name "s"}}

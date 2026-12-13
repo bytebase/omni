@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mariadb/ast"
 )
 
@@ -149,7 +150,7 @@ func TestIgnoreIsAValue(t *testing.T) {
 	sql = "EXECUTE s USING ignore, 1"
 	isIgnore(sql, parse(sql).(*ast.ExecuteStmt).Params[0], 16)
 	sql = "SELECT * FROM (VALUES (ignore)) v"
-	if got := ast.NodeToString(parse(sql)); !strings.Contains(got, "{IGNORE :loc 23}") {
+	if got := astdump.String(parse(sql)); !strings.Contains(got, "{IgnoreExpr 23-29}") {
 		t.Errorf("%s prints %s", sql, got)
 	}
 }

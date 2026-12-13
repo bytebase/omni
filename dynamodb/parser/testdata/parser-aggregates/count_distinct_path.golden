@@ -1,1 +1,1 @@
-FuncCall{Name:COUNT Quantifier:DISTINCT Args:[PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:items} IndexStep{Index:NumberLit{Val:0}} DotStep{Field:id}]}]}
+{FuncCall 0-29 :Name "COUNT" :Args ({PathExpr 15-28 :Root {VarRef 15-16 :Name "t"} :Steps ({DotStep 16-22 :Field "items"} {IndexStep 22-25 :Index {NumberLit 23-24 :Val "0"}} {DotStep 25-28 :Field "id"})}) :Quantifier QuantifierDistinct}

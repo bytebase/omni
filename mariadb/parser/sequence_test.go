@@ -122,7 +122,7 @@ func TestSequenceReject(t *testing.T) {
 }
 
 // TestSequenceAST verifies field population for representative statements
-// (robust against byte-offset churn, unlike a full NodeToString match).
+// (robust against byte-offset churn, unlike a full tree match).
 func TestSequenceAST(t *testing.T) {
 	t.Run("create or replace", func(t *testing.T) {
 		stmt := parseSeqStmt[*ast.CreateSequenceStmt](t, "CREATE OR REPLACE SEQUENCE s")

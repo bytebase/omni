@@ -1,1 +1,1 @@
-FuncCall{Name:SUM Quantifier:DISTINCT Args:[VarRef{Name:amount}]}
+{FuncCall 0-20 :Name "SUM" :Args ({VarRef 13-19 :Name "amount"}) :Quantifier QuantifierDistinct}

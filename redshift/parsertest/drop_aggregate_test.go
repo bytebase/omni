@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/redshift/ast"
 )
 
@@ -68,7 +69,7 @@ func TestDropAggregateStar(t *testing.T) {
 		t.Fatalf("expected 1 object, got %d", len(objects))
 	}
 	if objects[0].Objargs != nil {
-		t.Errorf("expected nil Objargs for a(*), got %v", nodes.NodeToString(objects[0].Objargs))
+		t.Errorf("expected nil Objargs for a(*), got %v", astdump.String(objects[0].Objargs))
 	}
 	if objects[0].ArgsUnspecified {
 		t.Error("expected ArgsUnspecified to be false")
@@ -83,7 +84,7 @@ func TestDropAggregateTypedArgs(t *testing.T) {
 	}
 	args := objects[0].Objargs
 	if args == nil || len(args.Items) != 2 {
-		t.Fatalf("expected 2 Objargs, got %v", nodes.NodeToString(args))
+		t.Fatalf("expected 2 Objargs, got %v", astdump.String(args))
 	}
 	want := []string{"int4", "text"}
 	for i, item := range args.Items {

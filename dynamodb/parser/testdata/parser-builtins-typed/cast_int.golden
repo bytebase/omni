@@ -1,1 +1,1 @@
-CastExpr{Kind:CAST Expr:VarRef{Name:x} AsType:TypeRef{Name:INT}}
+{CastExpr 0-14 :Kind CastKindCast :Expr {VarRef 5-6 :Name "x"} :AsType {TypeRef 10-13 :Name "INT"}}

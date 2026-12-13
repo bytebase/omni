@@ -1,1 +1,1 @@
-FuncCall{Name:DATE_DIFF Args:[VarRef{Name:month} VarRef{Name:t1} VarRef{Name:t2}]}
+{FuncCall 0-24 :Name "DATE_DIFF" :Args ({VarRef 10-15 :Name "month"} {VarRef 17-19 :Name "t1"} {VarRef 21-23 :Name "t2"})}

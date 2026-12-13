@@ -1,1 +1,1 @@
-NullIfExpr{Left:VarRef{Name:a} Right:VarRef{Name:b}}
+{NullIfExpr 0-12 :Left {VarRef 7-8 :Name "a"} :Right {VarRef 10-11 :Name "b"}}

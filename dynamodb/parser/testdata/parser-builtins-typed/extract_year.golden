@@ -1,1 +1,1 @@
-ExtractExpr{Field:YEAR From:VarRef{Name:ts}}
+{ExtractExpr 0-21 :Field "YEAR" :From {VarRef 18-20 :Name "ts"}}

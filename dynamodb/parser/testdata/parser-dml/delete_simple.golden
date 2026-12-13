@@ -1,1 +1,1 @@
-DeleteStmt{Source:PathExpr{Root:VarRef{Name:t} Steps:[]} Where:BinaryExpr{Op:= Left:VarRef{Name:x} Right:NumberLit{Val:1}}}
+{DeleteStmt 0-25 :Source {PathExpr 12-13 :Root {VarRef 12-13 :Name "t"}} :Where {BinaryExpr 20-25 :Op BinOpEq :Left {VarRef 20-21 :Name "x"} :Right {NumberLit 24-25 :Val "1"}}}

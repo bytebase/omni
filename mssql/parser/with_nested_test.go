@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -76,7 +77,7 @@ func TestWithClauseNested(t *testing.T) {
 				return true
 			})
 			if !found {
-				t.Errorf("no SelectStmt carries the WithClause: %s", ast.NodeToString(list))
+				t.Errorf("no SelectStmt carries the WithClause: %s", astdump.String(list))
 			}
 		})
 	}

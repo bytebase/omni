@@ -119,10 +119,6 @@ func TestSetStatementWalk(t *testing.T) {
 	if subqueries != 1 || drops != 1 {
 		t.Errorf("walk reached %d subqueries and %d drops, want one of each", subqueries, drops)
 	}
-	dump := nodes.NodeToString(stmt)
-	if !strings.Contains(dump, "{SET_STATEMENT") || !strings.Contains(dump, ":stmt {DROP_TABLE") {
-		t.Errorf("NodeToString = %s", dump)
-	}
 }
 
 // TestSetStatementErrorPosition checks each refused form reports the token it stopped at, an

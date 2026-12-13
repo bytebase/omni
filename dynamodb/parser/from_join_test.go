@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // TestParser_DanglingJoinKeyword covers bug B5: a join-type modifier
@@ -50,7 +51,7 @@ func TestParser_DanglingJoinKeyword(t *testing.T) {
 			p := NewParser(tc.input)
 			stmt, err := p.ParseStatement()
 			if err == nil {
-				t.Fatalf("expected rejection, but parsed OK: %s", ast.NodeToString(stmt))
+				t.Fatalf("expected rejection, but parsed OK: %s", astdump.String(stmt))
 			}
 		})
 	}
@@ -79,39 +80,39 @@ func TestParser_WrappedTableReference(t *testing.T) {
 		{
 			name:  "cross_join",
 			input: "SELECT * FROM (t1 CROSS JOIN t2)",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:t1} Right:VarRef{Name:t2}}}",
+			want:  `{SelectStmt 0-32 :Star true :From {JoinExpr 15-31 :Kind JoinKindCross :Left {VarRef 15-17 :Name "t1"} :Right {VarRef 29-31 :Name "t2"}}}`,
 		},
 		{
 			name:  "inner_join_on",
 			input: "SELECT * FROM (t1 INNER JOIN t2 ON a = b)",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:INNER Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-41 :Star true :From {JoinExpr 15-40 :Kind JoinKindInner :Left {VarRef 15-17 :Name "t1"} :Right {VarRef 29-31 :Name "t2"} :On {BinaryExpr 35-40 :Op BinOpEq :Left {VarRef 35-36 :Name "a"} :Right {VarRef 39-40 :Name "b"}}}}`,
 		},
 		{
 			name:  "bare_join_on",
 			input: "SELECT * FROM (t1 JOIN t2 ON a = b)",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:INNER Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-35 :Star true :From {JoinExpr 15-34 :Kind JoinKindInner :Left {VarRef 15-17 :Name "t1"} :Right {VarRef 23-25 :Name "t2"} :On {BinaryExpr 29-34 :Op BinOpEq :Left {VarRef 29-30 :Name "a"} :Right {VarRef 33-34 :Name "b"}}}}`,
 		},
 		{
 			name:  "left_join_on",
 			input: "SELECT * FROM (t1 LEFT JOIN t2 ON a = b)",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:LEFT Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-40 :Star true :From {JoinExpr 15-39 :Kind JoinKindLeft :Left {VarRef 15-17 :Name "t1"} :Right {VarRef 28-30 :Name "t2"} :On {BinaryExpr 34-39 :Op BinOpEq :Left {VarRef 34-35 :Name "a"} :Right {VarRef 38-39 :Name "b"}}}}`,
 		},
 		{
 			name:  "left_outer_join_on",
 			input: "SELECT * FROM (t1 LEFT OUTER JOIN t2 ON a = b)",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:LEFT Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-46 :Star true :From {JoinExpr 15-45 :Kind JoinKindLeft :Left {VarRef 15-17 :Name "t1"} :Right {VarRef 34-36 :Name "t2"} :On {BinaryExpr 40-45 :Op BinOpEq :Left {VarRef 40-41 :Name "a"} :Right {VarRef 44-45 :Name "b"}}}}`,
 		},
 		{
 			// Double-wrapped join: the outer parens wrap a wrapped join.
 			name:  "double_wrapped_join",
 			input: "SELECT * FROM ((t1 CROSS JOIN t2))",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:t1} Right:VarRef{Name:t2}}}",
+			want:  `{SelectStmt 0-34 :Star true :From {JoinExpr 16-32 :Kind JoinKindCross :Left {VarRef 16-18 :Name "t1"} :Right {VarRef 30-32 :Name "t2"}}}`,
 		},
 		{
 			// Left-associative chain inside the parens.
 			name:  "three_way_cross_join",
 			input: "SELECT * FROM (t1 CROSS JOIN t2 CROSS JOIN t3)",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:JoinExpr{Kind:CROSS Left:VarRef{Name:t1} Right:VarRef{Name:t2}} Right:VarRef{Name:t3}}}",
+			want:  `{SelectStmt 0-46 :Star true :From {JoinExpr 15-45 :Kind JoinKindCross :Left {JoinExpr 15-31 :Kind JoinKindCross :Left {VarRef 15-17 :Name "t1"} :Right {VarRef 29-31 :Name "t2"}} :Right {VarRef 43-45 :Name "t3"}}}`,
 		},
 		{
 			// `(t1, t2)` is also a valueList (PartiQLParser.g4:651), so the
@@ -122,13 +123,13 @@ func TestParser_WrappedTableReference(t *testing.T) {
 			// table reference, as the cases around this one show.
 			name:  "comma_value_list",
 			input: "SELECT * FROM (t1, t2)",
-			want:  "SelectStmt{Star:true From:ExprSource{Expr:ValueList{Items:[VarRef{Name:t1} VarRef{Name:t2}]}}}",
+			want:  `{SelectStmt 0-22 :Star true :From {ExprSource 14-22 :Expr {ValueList 14-22 :Items ({VarRef 15-17 :Name "t1"} {VarRef 19-21 :Name "t2"})}}}`,
 		},
 		{
 			// Wrapped join as the LEFT operand of an outer join.
 			name:  "wrapped_left_then_cross",
 			input: "SELECT * FROM (t1 CROSS JOIN t2) CROSS JOIN t3",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:JoinExpr{Kind:CROSS Left:VarRef{Name:t1} Right:VarRef{Name:t2}} Right:VarRef{Name:t3}}}",
+			want:  `{SelectStmt 0-46 :Star true :From {JoinExpr 15-46 :Kind JoinKindCross :Left {JoinExpr 15-31 :Kind JoinKindCross :Left {VarRef 15-17 :Name "t1"} :Right {VarRef 29-31 :Name "t2"}} :Right {VarRef 44-46 :Name "t3"}}}`,
 		},
 		{
 			// Wrapped table reference with an inner alias `t1 AS a`. The
@@ -136,14 +137,14 @@ func TestParser_WrappedTableReference(t *testing.T) {
 			// the TableWrapped reading.
 			name:  "wrapped_inner_alias",
 			input: "SELECT * FROM (t1 AS a)",
-			want:  "SelectStmt{Star:true From:AliasedSource{Source:VarRef{Name:t1} As:a}}",
+			want:  `{SelectStmt 0-23 :Star true :From {AliasedSource 15-22 :Source {VarRef 15-17 :Name "t1"} :As "a"}}`,
 		},
 		{
 			// Nested: inner `(t1)` is a value-expr paren base reference,
 			// the outer parens wrap the cross join.
 			name:  "nested_paren_left_cross",
 			input: "SELECT * FROM ((t1) CROSS JOIN t2)",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:t1} Right:VarRef{Name:t2}}}",
+			want:  `{SelectStmt 0-34 :Star true :From {JoinExpr 16-33 :Kind JoinKindCross :Left {VarRef 16-18 :Name "t1"} :Right {VarRef 31-33 :Name "t2"}}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -153,7 +154,7 @@ func TestParser_WrappedTableReference(t *testing.T) {
 			if err != nil {
 				t.Fatalf("expected accept, got error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tc.want {
 				t.Errorf("AST mismatch\ninput: %s\ngot:  %s\nwant: %s", tc.input, got, tc.want)
 			}
@@ -175,32 +176,32 @@ func TestParser_WrappedTableReferencePreserved(t *testing.T) {
 		{
 			name:  "paren_single_table",
 			input: "SELECT * FROM (t1)",
-			want:  "SelectStmt{Star:true From:VarRef{Name:t1}}",
+			want:  `{SelectStmt 0-18 :Star true :From {VarRef 15-17 :Name "t1"}}`,
 		},
 		{
 			name:  "paren_single_table_alias",
 			input: "SELECT * FROM (t1) AS x",
-			want:  "SelectStmt{Star:true From:AliasedSource{Source:VarRef{Name:t1} As:x}}",
+			want:  `{SelectStmt 0-23 :Star true :From {AliasedSource 15-23 :Source {VarRef 15-17 :Name "t1"} :As "x"}}`,
 		},
 		{
 			name:  "paren_single_table_bare_alias",
 			input: "SELECT * FROM (t1) t2",
-			want:  "SelectStmt{Star:true From:AliasedSource{Source:VarRef{Name:t1} As:t2}}",
+			want:  `{SelectStmt 0-21 :Star true :From {AliasedSource 15-21 :Source {VarRef 15-17 :Name "t1"} :As "t2"}}`,
 		},
 		{
 			name:  "double_paren_single_table",
 			input: "SELECT * FROM ((t1))",
-			want:  "SelectStmt{Star:true From:VarRef{Name:t1}}",
+			want:  `{SelectStmt 0-20 :Star true :From {VarRef 16-18 :Name "t1"}}`,
 		},
 		{
 			name:  "subquery_alias",
 			input: "SELECT * FROM (SELECT * FROM t1) AS s",
-			want:  "SelectStmt{Star:true From:AliasedSource{Source:SubLink{Stmt:SelectStmt{Star:true From:VarRef{Name:t1}}} As:s}}",
+			want:  `{SelectStmt 0-37 :Star true :From {AliasedSource 14-37 :Source {SubLink 14-32 :Stmt {SelectStmt 15-31 :Star true :From {VarRef 29-31 :Name "t1"}}} :As "s"}}`,
 		},
 		{
 			name:  "subquery_no_alias",
 			input: "SELECT * FROM (SELECT * FROM t1)",
-			want:  "SelectStmt{Star:true From:SubLink{Stmt:SelectStmt{Star:true From:VarRef{Name:t1}}}}",
+			want:  `{SelectStmt 0-32 :Star true :From {SubLink 14-32 :Stmt {SelectStmt 15-31 :Star true :From {VarRef 29-31 :Name "t1"}}}}`,
 		},
 		{
 			// Wrapped join on the JOIN right-hand side (parseJoinRhs path).
@@ -211,7 +212,7 @@ func TestParser_WrappedTableReferencePreserved(t *testing.T) {
 			// parseTablePrimary.)
 			name:  "join_rhs_wrapped_join",
 			input: "SELECT * FROM t3 CROSS JOIN (t1 CROSS JOIN t2)",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:t3} Right:JoinExpr{Kind:CROSS Left:VarRef{Name:t1} Right:VarRef{Name:t2}}}}",
+			want:  `{SelectStmt 0-46 :Star true :From {JoinExpr 14-45 :Kind JoinKindCross :Left {VarRef 14-16 :Name "t3"} :Right {JoinExpr 29-45 :Kind JoinKindCross :Left {VarRef 29-31 :Name "t1"} :Right {VarRef 43-45 :Name "t2"}}}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -221,7 +222,7 @@ func TestParser_WrappedTableReferencePreserved(t *testing.T) {
 			if err != nil {
 				t.Fatalf("expected accept, got error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tc.want {
 				t.Errorf("AST mismatch\ninput: %s\ngot:  %s\nwant: %s", tc.input, got, tc.want)
 			}
@@ -254,7 +255,7 @@ func TestParser_WrappedTableReferenceNoOuterAlias(t *testing.T) {
 			p := NewParser(tc.input)
 			stmt, err := p.ParseStatement()
 			if err == nil {
-				t.Fatalf("expected rejection, but parsed OK: %s", ast.NodeToString(stmt))
+				t.Fatalf("expected rejection, but parsed OK: %s", astdump.String(stmt))
 			}
 		})
 	}
@@ -271,27 +272,27 @@ func TestParser_ValidJoinsStillParse(t *testing.T) {
 		{
 			name:  "left_join",
 			input: "SELECT * FROM t1 LEFT JOIN t2 ON a = b",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:LEFT Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-38 :Star true :From {JoinExpr 14-38 :Kind JoinKindLeft :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 27-29 :Name "t2"} :On {BinaryExpr 33-38 :Op BinOpEq :Left {VarRef 33-34 :Name "a"} :Right {VarRef 37-38 :Name "b"}}}}`,
 		},
 		{
 			name:  "left_outer_join",
 			input: "SELECT * FROM t1 LEFT OUTER JOIN t2 ON a = b",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:LEFT Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-44 :Star true :From {JoinExpr 14-44 :Kind JoinKindLeft :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 33-35 :Name "t2"} :On {BinaryExpr 39-44 :Op BinOpEq :Left {VarRef 39-40 :Name "a"} :Right {VarRef 43-44 :Name "b"}}}}`,
 		},
 		{
 			name:  "cross_join",
 			input: "SELECT * FROM t1 CROSS JOIN t2",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:t1} Right:VarRef{Name:t2}}}",
+			want:  `{SelectStmt 0-30 :Star true :From {JoinExpr 14-30 :Kind JoinKindCross :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 28-30 :Name "t2"}}}`,
 		},
 		{
 			name:  "bare_join",
 			input: "SELECT * FROM t1 JOIN t2 ON a = b",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:INNER Left:VarRef{Name:t1} Right:VarRef{Name:t2} On:BinaryExpr{Op:= Left:VarRef{Name:a} Right:VarRef{Name:b}}}}",
+			want:  `{SelectStmt 0-33 :Star true :From {JoinExpr 14-33 :Kind JoinKindInner :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 22-24 :Name "t2"} :On {BinaryExpr 28-33 :Op BinOpEq :Left {VarRef 28-29 :Name "a"} :Right {VarRef 32-33 :Name "b"}}}}`,
 		},
 		{
 			name:  "comma_cross_join_unwrapped",
 			input: "SELECT * FROM t1, t2",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:t1} Right:VarRef{Name:t2}}}",
+			want:  `{SelectStmt 0-20 :Star true :From {JoinExpr 14-20 :Kind JoinKindCross :Left {VarRef 14-16 :Name "t1"} :Right {VarRef 18-20 :Name "t2"}}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -301,7 +302,7 @@ func TestParser_ValidJoinsStillParse(t *testing.T) {
 			if err != nil {
 				t.Fatalf("expected accept, got error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tc.want {
 				t.Errorf("AST mismatch\ninput: %s\ngot:  %s\nwant: %s", tc.input, got, tc.want)
 			}
@@ -323,61 +324,61 @@ func TestParser_FromExpressionSource(t *testing.T) {
 	}{
 		{
 			input:  "SELECT * FROM f(x) AS y",
-			want:   "SelectStmt{Star:true From:AliasedSource{Source:ExprSource{Expr:FuncCall{Name:f Args:[VarRef{Name:x}]}} As:y}}",
+			want:   `{SelectStmt 0-23 :Star true :From {AliasedSource 14-23 :Source {ExprSource 14-18 :Expr {FuncCall 14-18 :Name "f" :Args ({VarRef 16-17 :Name "x"})}} :As "y"}}`,
 			source: "f(x)",
 		},
 		{
 			input:  "SELECT * FROM f(x)",
-			want:   "SelectStmt{Star:true From:ExprSource{Expr:FuncCall{Name:f Args:[VarRef{Name:x}]}}}",
+			want:   `{SelectStmt 0-18 :Star true :From {ExprSource 14-18 :Expr {FuncCall 14-18 :Name "f" :Args ({VarRef 16-17 :Name "x"})}}}`,
 			source: "f(x)",
 		},
 		{
 			input:  "SELECT * FROM [1, 2] AS y AT p",
-			want:   "SelectStmt{Star:true From:AliasedSource{Source:ExprSource{Expr:ListLit{Items:[NumberLit{Val:1} NumberLit{Val:2}]}} As:y At:p}}",
+			want:   `{SelectStmt 0-30 :Star true :From {AliasedSource 14-30 :Source {ExprSource 14-20 :Expr {ListLit 14-20 :Items ({NumberLit 15-16 :Val "1"} {NumberLit 18-19 :Val "2"})}} :As "y" :At "p"}}`,
 			source: "[1, 2]",
 		},
 		{
 			input:  "SELECT * FROM 'abc' x",
-			want:   "SelectStmt{Star:true From:AliasedSource{Source:ExprSource{Expr:StringLit{Val:\"abc\"}} As:x}}",
+			want:   `{SelectStmt 0-21 :Star true :From {AliasedSource 14-21 :Source {ExprSource 14-19 :Expr {StringLit 14-19 :Val "abc"}} :As "x"}}`,
 			source: "'abc'",
 		},
 		{
 			input:  "SELECT * FROM a || b AS c",
-			want:   "SelectStmt{Star:true From:AliasedSource{Source:ExprSource{Expr:BinaryExpr{Op:|| Left:VarRef{Name:a} Right:VarRef{Name:b}}} As:c}}",
+			want:   `{SelectStmt 0-25 :Star true :From {AliasedSource 14-25 :Source {ExprSource 14-20 :Expr {BinaryExpr 14-20 :Op BinOpConcat :Left {VarRef 14-15 :Name "a"} :Right {VarRef 19-20 :Name "b"}}} :As "c"}}`,
 			source: "a || b",
 		},
 		{
 			// The parentheses add no node, so the source spans the call.
 			input:  "SELECT * FROM (f(x)) AS y",
-			want:   "SelectStmt{Star:true From:AliasedSource{Source:ExprSource{Expr:FuncCall{Name:f Args:[VarRef{Name:x}]}} As:y}}",
+			want:   `{SelectStmt 0-25 :Star true :From {AliasedSource 15-25 :Source {ExprSource 15-19 :Expr {FuncCall 15-19 :Name "f" :Args ({VarRef 17-18 :Name "x"})}} :As "y"}}`,
 			source: "f(x)",
 		},
 		{
 			input:  "SELECT * FROM t, f(t.x) AS y",
-			want:   "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:t} Right:AliasedSource{Source:ExprSource{Expr:FuncCall{Name:f Args:[PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:x}]}]}} As:y}}}",
+			want:   `{SelectStmt 0-28 :Star true :From {JoinExpr 14-28 :Kind JoinKindCross :Left {VarRef 14-15 :Name "t"} :Right {AliasedSource 17-28 :Source {ExprSource 17-23 :Expr {FuncCall 17-23 :Name "f" :Args ({PathExpr 19-22 :Root {VarRef 19-20 :Name "t"} :Steps ({DotStep 20-22 :Field "x"})})}} :As "y"}}}`,
 			source: "f(t.x)",
 		},
 		{
 			input:  "SELECT * FROM x IN (1) AS y",
-			want:   "SelectStmt{Star:true From:AliasedSource{Source:ExprSource{Expr:InExpr{Expr:VarRef{Name:x} List:[NumberLit{Val:1}] Not:false}} As:y}}",
+			want:   `{SelectStmt 0-27 :Star true :From {AliasedSource 14-27 :Source {ExprSource 14-22 :Expr {InExpr 14-22 :Expr {VarRef 14-15 :Name "x"} :List ({NumberLit 20-21 :Val "1"})}} :As "y"}}`,
 			source: "x IN (1)",
 		},
 		{
 			input:  "FROM f(x) AS y WHERE a = 1 SET b = 2",
-			want:   "UpdateStmt{From:true Source:AliasedSource{Source:ExprSource{Expr:FuncCall{Name:f Args:[VarRef{Name:x}]}} As:y} Sets:[SetAssignment{Target:PathExpr{Root:VarRef{Name:b} Steps:[]} Value:NumberLit{Val:2}}] Where:BinaryExpr{Op:= Left:VarRef{Name:a} Right:NumberLit{Val:1}}}",
+			want:   `{UpdateStmt 0-36 :Source {AliasedSource 5-14 :Source {ExprSource 5-9 :Expr {FuncCall 5-9 :Name "f" :Args ({VarRef 7-8 :Name "x"})}} :As "y"} :From true :Sets ({SetAssignment 31-36 :Target {PathExpr 31-32 :Root {VarRef 31-32 :Name "b"}} :Value {NumberLit 35-36 :Val "2"}}) :Where {BinaryExpr 21-26 :Op BinOpEq :Left {VarRef 21-22 :Name "a"} :Right {NumberLit 25-26 :Val "1"}}}`,
 			source: "f(x)",
 		},
 		// Sources that are table expressions themselves stay unwrapped.
-		{input: "SELECT * FROM t AS y", want: "SelectStmt{Star:true From:AliasedSource{Source:VarRef{Name:t} As:y}}"},
-		{input: "SELECT * FROM f(x).a", want: "SelectStmt{Star:true From:PathExpr{Root:FuncCall{Name:f Args:[VarRef{Name:x}]} Steps:[DotStep{Field:a}]}}"},
-		{input: "SELECT * FROM (SELECT * FROM t) s", want: "SelectStmt{Star:true From:AliasedSource{Source:SubLink{Stmt:SelectStmt{Star:true From:VarRef{Name:t}}} As:s}}"},
+		{input: "SELECT * FROM t AS y", want: `{SelectStmt 0-20 :Star true :From {AliasedSource 14-20 :Source {VarRef 14-15 :Name "t"} :As "y"}}`},
+		{input: "SELECT * FROM f(x).a", want: `{SelectStmt 0-20 :Star true :From {PathExpr 14-20 :Root {FuncCall 14-18 :Name "f" :Args ({VarRef 16-17 :Name "x"})} :Steps ({DotStep 18-20 :Field "a"})}}`},
+		{input: "SELECT * FROM (SELECT * FROM t) s", want: `{SelectStmt 0-33 :Star true :From {AliasedSource 14-33 :Source {SubLink 14-31 :Stmt {SelectStmt 15-30 :Star true :From {VarRef 29-30 :Name "t"}}} :As "s"}}`},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
 			stmt, err := NewParser(tc.input).ParseStatement()
 			if err != nil {
 				t.Fatalf("ParseStatement(%q): %v", tc.input, err)
 			}
-			if got := ast.NodeToString(stmt); got != tc.want {
+			if got := astdump.String(stmt); got != tc.want {
 				t.Errorf("AST mismatch\ninput: %s\ngot:  %s\nwant: %s", tc.input, got, tc.want)
 			}
 			var sources []*ast.ExprSource

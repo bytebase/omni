@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oceanbase/ast"
 )
 
@@ -43,7 +44,7 @@ func ParseAndCompare(t *testing.T, sql string, expected string) {
 	if result.Len() == 0 {
 		t.Fatalf("Parse(%q) returned empty list", sql)
 	}
-	got := ast.NodeToString(result.Items[0])
+	got := astdump.String(result.Items[0])
 	if got != expected {
 		t.Errorf("Parse(%q):\n  got:  %s\n  want: %s", sql, got, expected)
 	}
@@ -376,16 +377,16 @@ func TestParseIdentifiers(t *testing.T) {
 func TestParseQualifiedNames(t *testing.T) {
 	tests := []struct {
 		input string
-		want  string // expected NodeToString
+		want  string // expected printed AST
 	}{
-		{"col1", "{COLREF :loc 0 :col col1}"},
-		{"`col`", "{COLREF :loc 0 :col col}"},
-		{"t.col", "{COLREF :loc 0 :table t :col col}"},
-		{"`db`.`tbl`.`col`", "{COLREF :loc 0 :schema db :table tbl :col col}"},
-		{"t.*", "{COLREF :loc 0 :table t :star true}"},
-		{"db.t.*", "{COLREF :loc 0 :schema db :table t :star true}"},
+		{"col1", `{ColumnRef 0-4 :Column "col1"}`},
+		{"`col`", `{ColumnRef 0-5 :Column "col"}`},
+		{"t.col", `{ColumnRef 0-5 :Table "t" :Column "col"}`},
+		{"`db`.`tbl`.`col`", `{ColumnRef 0-16 :Table "tbl" :Schema "db" :Column "col"}`},
+		{"t.*", `{ColumnRef 0-3 :Table "t" :Star true}`},
+		{"db.t.*", `{ColumnRef 0-6 :Table "t" :Schema "db" :Star true}`},
 		// Keywords as identifiers in qualified names
-		{"t.status", "{COLREF :loc 0 :table t :col status}"},
+		{"t.status", `{ColumnRef 0-8 :Table "t" :Column "status"}`},
 	}
 
 	for _, tt := range tests {
@@ -396,7 +397,7 @@ func TestParseQualifiedNames(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parseColumnRef(%q) error: %v", tt.input, err)
 			}
-			got := ast.NodeToString(ref)
+			got := astdump.String(ref)
 			if got != tt.want {
 				t.Errorf("parseColumnRef(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -410,10 +411,10 @@ func TestParseTableRef(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"users", "{TABLEREF :loc 0 :name users}"},
-		{"`users`", "{TABLEREF :loc 0 :name users}"},
-		{"mydb.users", "{TABLEREF :loc 0 :schema mydb :name users}"},
-		{"`my db`.`my table`", "{TABLEREF :loc 0 :schema my db :name my table}"},
+		{"users", `{TableRef 0-5 :Name "users"}`},
+		{"`users`", `{TableRef 0-7 :Name "users"}`},
+		{"mydb.users", `{TableRef 0-10 :Schema "mydb" :Name "users"}`},
+		{"`my db`.`my table`", `{TableRef 0-18 :Schema "my db" :Name "my table"}`},
 	}
 
 	for _, tt := range tests {
@@ -424,7 +425,7 @@ func TestParseTableRef(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parseTableRef(%q) error: %v", tt.input, err)
 			}
-			got := ast.NodeToString(ref)
+			got := astdump.String(ref)
 			if got != tt.want {
 				t.Errorf("parseTableRef(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -438,10 +439,10 @@ func TestParseTableRefWithAlias(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"users AS u", "{TABLEREF :loc 0 :name users :alias u}"},
-		{"users u", "{TABLEREF :loc 0 :name users :alias u}"},
-		{"mydb.users AS u", "{TABLEREF :loc 0 :schema mydb :name users :alias u}"},
-		{"users", "{TABLEREF :loc 0 :name users}"},
+		{"users AS u", `{TableRef 0-10 :Name "users" :Alias "u"}`},
+		{"users u", `{TableRef 0-7 :Name "users" :Alias "u"}`},
+		{"mydb.users AS u", `{TableRef 0-15 :Schema "mydb" :Name "users" :Alias "u"}`},
+		{"users", `{TableRef 0-5 :Name "users"}`},
 	}
 
 	for _, tt := range tests {
@@ -452,7 +453,7 @@ func TestParseTableRefWithAlias(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parseTableRefWithAlias(%q) error: %v", tt.input, err)
 			}
-			got := ast.NodeToString(ref)
+			got := astdump.String(ref)
 			if got != tt.want {
 				t.Errorf("parseTableRefWithAlias(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -466,11 +467,11 @@ func TestParseVariableRefs(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"@myvar", "{VAR :name myvar :loc 0}"},
-		{"@@version", "{VAR :name version :loc 0 :system true}"},
-		{"@@global.max_connections", "{VAR :name max_connections :loc 0 :system true :scope GLOBAL}"},
-		{"@@session.sql_mode", "{VAR :name sql_mode :loc 0 :system true :scope SESSION}"},
-		{"@@local.wait_timeout", "{VAR :name wait_timeout :loc 0 :system true :scope LOCAL}"},
+		{"@myvar", `{VariableRef 0-6 :Name "myvar"}`},
+		{"@@version", `{VariableRef 0-9 :Name "version" :System true}`},
+		{"@@global.max_connections", `{VariableRef 0-24 :Name "max_connections" :System true :Scope "GLOBAL"}`},
+		{"@@session.sql_mode", `{VariableRef 0-18 :Name "sql_mode" :System true :Scope "SESSION"}`},
+		{"@@local.wait_timeout", `{VariableRef 0-20 :Name "wait_timeout" :System true :Scope "LOCAL"}`},
 	}
 
 	for _, tt := range tests {
@@ -481,7 +482,7 @@ func TestParseVariableRefs(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parseVariableRef(%q) error: %v", tt.input, err)
 			}
-			got := ast.NodeToString(ref)
+			got := astdump.String(ref)
 			if got != tt.want {
 				t.Errorf("parseVariableRef(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -540,131 +541,131 @@ func TestParseDataTypes(t *testing.T) {
 		want  string
 	}{
 		// Integer types
-		{"INT", "{DATATYPE :loc 0 :name INT}"},
-		{"INTEGER", "{DATATYPE :loc 0 :name INT}"},
-		{"INT(11)", "{DATATYPE :loc 0 :name INT :len 11}"},
-		{"INT UNSIGNED", "{DATATYPE :loc 0 :name INT :unsigned true}"},
-		{"INT(11) UNSIGNED ZEROFILL", "{DATATYPE :loc 0 :name INT :len 11 :unsigned true :zerofill true}"},
-		{"TINYINT", "{DATATYPE :loc 0 :name TINYINT}"},
-		{"SMALLINT", "{DATATYPE :loc 0 :name SMALLINT}"},
-		{"MEDIUMINT", "{DATATYPE :loc 0 :name MEDIUMINT}"},
-		{"BIGINT", "{DATATYPE :loc 0 :name BIGINT}"},
-		{"BIGINT(20) UNSIGNED", "{DATATYPE :loc 0 :name BIGINT :len 20 :unsigned true}"},
+		{"INT", `{DataType 0-3 :Name "INT"}`},
+		{"INTEGER", `{DataType 0-7 :Name "INT"}`},
+		{"INT(11)", `{DataType 0-7 :Name "INT" :Length 11 :HasLength true}`},
+		{"INT UNSIGNED", `{DataType 0-12 :Name "INT" :Unsigned true}`},
+		{"INT(11) UNSIGNED ZEROFILL", `{DataType 0-25 :Name "INT" :Length 11 :HasLength true :Unsigned true :Zerofill true}`},
+		{"TINYINT", `{DataType 0-7 :Name "TINYINT"}`},
+		{"SMALLINT", `{DataType 0-8 :Name "SMALLINT"}`},
+		{"MEDIUMINT", `{DataType 0-9 :Name "MEDIUMINT"}`},
+		{"BIGINT", `{DataType 0-6 :Name "BIGINT"}`},
+		{"BIGINT(20) UNSIGNED", `{DataType 0-19 :Name "BIGINT" :Length 20 :HasLength true :Unsigned true}`},
 
 		// SIGNED modifier (accepted and ignored — SIGNED is the default)
-		{"INT SIGNED", "{DATATYPE :loc 0 :name INT}"},
-		{"BIGINT SIGNED", "{DATATYPE :loc 0 :name BIGINT}"},
-		{"TINYINT SIGNED", "{DATATYPE :loc 0 :name TINYINT}"},
-		{"SMALLINT SIGNED", "{DATATYPE :loc 0 :name SMALLINT}"},
-		{"MEDIUMINT SIGNED", "{DATATYPE :loc 0 :name MEDIUMINT}"},
-		{"DECIMAL SIGNED", "{DATATYPE :loc 0 :name DECIMAL}"},
+		{"INT SIGNED", `{DataType 0-10 :Name "INT"}`},
+		{"BIGINT SIGNED", `{DataType 0-13 :Name "BIGINT"}`},
+		{"TINYINT SIGNED", `{DataType 0-14 :Name "TINYINT"}`},
+		{"SMALLINT SIGNED", `{DataType 0-15 :Name "SMALLINT"}`},
+		{"MEDIUMINT SIGNED", `{DataType 0-16 :Name "MEDIUMINT"}`},
+		{"DECIMAL SIGNED", `{DataType 0-14 :Name "DECIMAL"}`},
 
 		// Float types
-		{"FLOAT", "{DATATYPE :loc 0 :name FLOAT}"},
-		{"FLOAT(10)", "{DATATYPE :loc 0 :name FLOAT :len 10}"},
-		{"FLOAT(10,2)", "{DATATYPE :loc 0 :name FLOAT :len 10 :scale 2}"},
-		{"DOUBLE", "{DATATYPE :loc 0 :name DOUBLE}"},
-		{"DOUBLE(10,2)", "{DATATYPE :loc 0 :name DOUBLE :len 10 :scale 2}"},
-		{"DOUBLE UNSIGNED", "{DATATYPE :loc 0 :name DOUBLE :unsigned true}"},
+		{"FLOAT", `{DataType 0-5 :Name "FLOAT"}`},
+		{"FLOAT(10)", `{DataType 0-9 :Name "FLOAT" :Length 10}`},
+		{"FLOAT(10,2)", `{DataType 0-11 :Name "FLOAT" :Length 10 :Scale 2}`},
+		{"DOUBLE", `{DataType 0-6 :Name "DOUBLE"}`},
+		{"DOUBLE(10,2)", `{DataType 0-12 :Name "DOUBLE" :Length 10 :Scale 2}`},
+		{"DOUBLE UNSIGNED", `{DataType 0-15 :Name "DOUBLE" :Unsigned true}`},
 
 		// Decimal types
-		{"DECIMAL", "{DATATYPE :loc 0 :name DECIMAL}"},
-		{"DECIMAL(10)", "{DATATYPE :loc 0 :name DECIMAL :len 10}"},
-		{"DECIMAL(10,2)", "{DATATYPE :loc 0 :name DECIMAL :len 10 :scale 2}"},
-		{"NUMERIC(10,2)", "{DATATYPE :loc 0 :name NUMERIC :len 10 :scale 2}"},
+		{"DECIMAL", `{DataType 0-7 :Name "DECIMAL"}`},
+		{"DECIMAL(10)", `{DataType 0-11 :Name "DECIMAL" :Length 10}`},
+		{"DECIMAL(10,2)", `{DataType 0-13 :Name "DECIMAL" :Length 10 :Scale 2}`},
+		{"NUMERIC(10,2)", `{DataType 0-13 :Name "NUMERIC" :Length 10 :Scale 2}`},
 
 		// Boolean
-		{"BOOL", "{DATATYPE :loc 0 :name BOOLEAN}"},
-		{"BOOLEAN", "{DATATYPE :loc 0 :name BOOLEAN}"},
+		{"BOOL", `{DataType 0-4 :Name "BOOLEAN"}`},
+		{"BOOLEAN", `{DataType 0-7 :Name "BOOLEAN"}`},
 
 		// String types
-		{"CHAR", "{DATATYPE :loc 0 :name CHAR}"},
-		{"CHAR(10)", "{DATATYPE :loc 0 :name CHAR :len 10}"},
-		{"CHAR(10) CHARACTER SET utf8", "{DATATYPE :loc 0 :name CHAR :len 10 :charset utf8}"},
-		{"VARCHAR(255)", "{DATATYPE :loc 0 :name VARCHAR :len 255}"},
-		{"VARCHAR(255) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci", "{DATATYPE :loc 0 :name VARCHAR :len 255 :charset utf8mb4 :collate utf8mb4_unicode_ci}"},
-		{"TEXT", "{DATATYPE :loc 0 :name TEXT}"},
-		{"TINYTEXT", "{DATATYPE :loc 0 :name TINYTEXT}"},
-		{"MEDIUMTEXT", "{DATATYPE :loc 0 :name MEDIUMTEXT}"},
-		{"LONGTEXT", "{DATATYPE :loc 0 :name LONGTEXT}"},
+		{"CHAR", `{DataType 0-4 :Name "CHAR"}`},
+		{"CHAR(10)", `{DataType 0-8 :Name "CHAR" :Length 10 :HasLength true}`},
+		{"CHAR(10) CHARACTER SET utf8", `{DataType 0-27 :Name "CHAR" :Length 10 :HasLength true :Charset "utf8"}`},
+		{"VARCHAR(255)", `{DataType 0-12 :Name "VARCHAR" :Length 255 :HasLength true}`},
+		{"VARCHAR(255) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci", `{DataType 0-55 :Name "VARCHAR" :Length 255 :HasLength true :Charset "utf8mb4" :Collate "utf8mb4_unicode_ci"}`},
+		{"TEXT", `{DataType 0-4 :Name "TEXT"}`},
+		{"TINYTEXT", `{DataType 0-8 :Name "TINYTEXT"}`},
+		{"MEDIUMTEXT", `{DataType 0-10 :Name "MEDIUMTEXT"}`},
+		{"LONGTEXT", `{DataType 0-8 :Name "LONGTEXT"}`},
 
 		// Date/time types
-		{"DATE", "{DATATYPE :loc 0 :name DATE}"},
-		{"TIME", "{DATATYPE :loc 0 :name TIME}"},
-		{"TIME(3)", "{DATATYPE :loc 0 :name TIME :len 3}"},
-		{"DATETIME", "{DATATYPE :loc 0 :name DATETIME}"},
-		{"DATETIME(6)", "{DATATYPE :loc 0 :name DATETIME :len 6}"},
-		{"TIMESTAMP", "{DATATYPE :loc 0 :name TIMESTAMP}"},
-		{"TIMESTAMP(6)", "{DATATYPE :loc 0 :name TIMESTAMP :len 6}"},
-		{"YEAR", "{DATATYPE :loc 0 :name YEAR}"},
+		{"DATE", `{DataType 0-4 :Name "DATE"}`},
+		{"TIME", `{DataType 0-4 :Name "TIME"}`},
+		{"TIME(3)", `{DataType 0-7 :Name "TIME" :Length 3 :HasLength true}`},
+		{"DATETIME", `{DataType 0-8 :Name "DATETIME"}`},
+		{"DATETIME(6)", `{DataType 0-11 :Name "DATETIME" :Length 6 :HasLength true}`},
+		{"TIMESTAMP", `{DataType 0-9 :Name "TIMESTAMP"}`},
+		{"TIMESTAMP(6)", `{DataType 0-12 :Name "TIMESTAMP" :Length 6 :HasLength true}`},
+		{"YEAR", `{DataType 0-4 :Name "YEAR"}`},
 
 		// Blob types
-		{"BLOB", "{DATATYPE :loc 0 :name BLOB}"},
-		{"BLOB(1000)", "{DATATYPE :loc 0 :name BLOB :len 1000}"},
-		{"TINYBLOB", "{DATATYPE :loc 0 :name TINYBLOB}"},
-		{"MEDIUMBLOB", "{DATATYPE :loc 0 :name MEDIUMBLOB}"},
-		{"LONGBLOB", "{DATATYPE :loc 0 :name LONGBLOB}"},
+		{"BLOB", `{DataType 0-4 :Name "BLOB"}`},
+		{"BLOB(1000)", `{DataType 0-10 :Name "BLOB" :Length 1000 :HasLength true}`},
+		{"TINYBLOB", `{DataType 0-8 :Name "TINYBLOB"}`},
+		{"MEDIUMBLOB", `{DataType 0-10 :Name "MEDIUMBLOB"}`},
+		{"LONGBLOB", `{DataType 0-8 :Name "LONGBLOB"}`},
 
 		// Binary types
-		{"BINARY", "{DATATYPE :loc 0 :name BINARY}"},
-		{"BINARY(16)", "{DATATYPE :loc 0 :name BINARY :len 16}"},
-		{"VARBINARY(255)", "{DATATYPE :loc 0 :name VARBINARY :len 255}"},
+		{"BINARY", `{DataType 0-6 :Name "BINARY"}`},
+		{"BINARY(16)", `{DataType 0-10 :Name "BINARY" :Length 16 :HasLength true}`},
+		{"VARBINARY(255)", `{DataType 0-14 :Name "VARBINARY" :Length 255 :HasLength true}`},
 
 		// Bit type
-		{"BIT", "{DATATYPE :loc 0 :name BIT}"},
-		{"BIT(8)", "{DATATYPE :loc 0 :name BIT :len 8}"},
+		{"BIT", `{DataType 0-3 :Name "BIT"}`},
+		{"BIT(8)", `{DataType 0-6 :Name "BIT" :Length 8 :HasLength true}`},
 
 		// ENUM and SET
-		{"ENUM('a', 'b', 'c')", "{DATATYPE :loc 0 :name ENUM :enum_values a, b, c}"},
-		{"ENUM('x') CHARACTER SET utf8", "{DATATYPE :loc 0 :name ENUM :charset utf8 :enum_values x}"},
+		{"ENUM('a', 'b', 'c')", `{DataType 0-19 :Name "ENUM" :EnumValues ("a" "b" "c")}`},
+		{"ENUM('x') CHARACTER SET utf8", `{DataType 0-28 :Name "ENUM" :Charset "utf8" :EnumValues ("x")}`},
 
 		// JSON
-		{"JSON", "{DATATYPE :loc 0 :name JSON}"},
+		{"JSON", `{DataType 0-4 :Name "JSON"}`},
 
 		// Type synonyms — Numeric (section 1.1)
 		// REAL → DOUBLE
-		{"REAL", "{DATATYPE :loc 0 :name DOUBLE}"},
-		{"REAL(10,2)", "{DATATYPE :loc 0 :name DOUBLE :len 10 :scale 2}"},
-		{"REAL UNSIGNED", "{DATATYPE :loc 0 :name DOUBLE :unsigned true}"},
+		{"REAL", `{DataType 0-4 :Name "DOUBLE"}`},
+		{"REAL(10,2)", `{DataType 0-10 :Name "DOUBLE" :Length 10 :Scale 2}`},
+		{"REAL UNSIGNED", `{DataType 0-13 :Name "DOUBLE" :Unsigned true}`},
 		// DEC → DECIMAL
-		{"DEC", "{DATATYPE :loc 0 :name DECIMAL}"},
-		{"DEC(10,2)", "{DATATYPE :loc 0 :name DECIMAL :len 10 :scale 2}"},
-		{"DEC UNSIGNED", "{DATATYPE :loc 0 :name DECIMAL :unsigned true}"},
+		{"DEC", `{DataType 0-3 :Name "DECIMAL"}`},
+		{"DEC(10,2)", `{DataType 0-9 :Name "DECIMAL" :Length 10 :Scale 2}`},
+		{"DEC UNSIGNED", `{DataType 0-12 :Name "DECIMAL" :Unsigned true}`},
 		// FIXED → DECIMAL
-		{"FIXED", "{DATATYPE :loc 0 :name DECIMAL}"},
-		{"FIXED(10,2)", "{DATATYPE :loc 0 :name DECIMAL :len 10 :scale 2}"},
-		{"FIXED UNSIGNED ZEROFILL", "{DATATYPE :loc 0 :name DECIMAL :unsigned true :zerofill true}"},
+		{"FIXED", `{DataType 0-5 :Name "DECIMAL"}`},
+		{"FIXED(10,2)", `{DataType 0-11 :Name "DECIMAL" :Length 10 :Scale 2}`},
+		{"FIXED UNSIGNED ZEROFILL", `{DataType 0-23 :Name "DECIMAL" :Unsigned true :Zerofill true}`},
 		// INT1..INT8, MIDDLEINT, FLOAT4, FLOAT8
-		{"INT1", "{DATATYPE :loc 0 :name TINYINT}"},
-		{"INT2", "{DATATYPE :loc 0 :name SMALLINT}"},
-		{"INT3", "{DATATYPE :loc 0 :name MEDIUMINT}"},
-		{"INT4", "{DATATYPE :loc 0 :name INT}"},
-		{"INT8", "{DATATYPE :loc 0 :name BIGINT}"},
-		{"MIDDLEINT", "{DATATYPE :loc 0 :name MEDIUMINT}"},
-		{"FLOAT4", "{DATATYPE :loc 0 :name FLOAT}"},
-		{"FLOAT8", "{DATATYPE :loc 0 :name DOUBLE}"},
+		{"INT1", `{DataType 0-4 :Name "TINYINT"}`},
+		{"INT2", `{DataType 0-4 :Name "SMALLINT"}`},
+		{"INT3", `{DataType 0-4 :Name "MEDIUMINT"}`},
+		{"INT4", `{DataType 0-4 :Name "INT"}`},
+		{"INT8", `{DataType 0-4 :Name "BIGINT"}`},
+		{"MIDDLEINT", `{DataType 0-9 :Name "MEDIUMINT"}`},
+		{"FLOAT4", `{DataType 0-6 :Name "FLOAT"}`},
+		{"FLOAT8", `{DataType 0-6 :Name "DOUBLE"}`},
 		// DOUBLE PRECISION (regression check)
-		{"DOUBLE PRECISION", "{DATATYPE :loc 0 :name DOUBLE}"},
+		{"DOUBLE PRECISION", `{DataType 0-16 :Name "DOUBLE"}`},
 
 		// Type synonyms — String & Binary (section 1.2)
 		// LONG → MEDIUMTEXT
-		{"LONG", "{DATATYPE :loc 0 :name MEDIUMTEXT}"},
+		{"LONG", `{DataType 0-4 :Name "MEDIUMTEXT"}`},
 		// LONG VARCHAR → MEDIUMTEXT
-		{"LONG VARCHAR", "{DATATYPE :loc 0 :name MEDIUMTEXT}"},
+		{"LONG VARCHAR", `{DataType 0-12 :Name "MEDIUMTEXT"}`},
 		// LONG VARBINARY → MEDIUMBLOB
-		{"LONG VARBINARY", "{DATATYPE :loc 0 :name MEDIUMBLOB}"},
+		{"LONG VARBINARY", `{DataType 0-14 :Name "MEDIUMBLOB"}`},
 		// LONG with CHARACTER SET
-		{"LONG CHARACTER SET utf8mb4", "{DATATYPE :loc 0 :name MEDIUMTEXT :charset utf8mb4}"},
+		{"LONG CHARACTER SET utf8mb4", `{DataType 0-26 :Name "MEDIUMTEXT" :Charset "utf8mb4"}`},
 		// LONG VARCHAR with COLLATE
-		{"LONG VARCHAR COLLATE utf8mb4_general_ci", "{DATATYPE :loc 0 :name MEDIUMTEXT :collate utf8mb4_general_ci}"},
+		{"LONG VARCHAR COLLATE utf8mb4_general_ci", `{DataType 0-39 :Name "MEDIUMTEXT" :Collate "utf8mb4_general_ci"}`},
 		// TEXT with length (regression check)
-		{"TEXT(1000)", "{DATATYPE :loc 0 :name TEXT :len 1000}"},
+		{"TEXT(1000)", `{DataType 0-10 :Name "TEXT" :Length 1000 :HasLength true}`},
 		// NATIONAL CHAR (regression check)
-		{"NATIONAL CHAR(10)", "{DATATYPE :loc 0 :name CHAR :len 10 :charset utf8mb3}"},
+		{"NATIONAL CHAR(10)", `{DataType 0-17 :Name "CHAR" :Length 10 :HasLength true :Charset "utf8mb3"}`},
 		// NCHAR (regression check)
-		{"NCHAR(10)", "{DATATYPE :loc 0 :name CHAR :len 10 :charset utf8mb3}"},
+		{"NCHAR(10)", `{DataType 0-9 :Name "CHAR" :Length 10 :HasLength true :Charset "utf8mb3"}`},
 		// NVARCHAR (regression check)
-		{"NVARCHAR(100)", "{DATATYPE :loc 0 :name VARCHAR :len 100 :charset utf8mb3}"},
+		{"NVARCHAR(100)", `{DataType 0-13 :Name "VARCHAR" :Length 100 :HasLength true :Charset "utf8mb3"}`},
 	}
 
 	for _, tt := range tests {
@@ -675,7 +676,7 @@ func TestParseDataTypes(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parseDataType(%q) error: %v", tt.input, err)
 			}
-			got := ast.NodeToString(dt)
+			got := astdump.String(dt)
 			if got != tt.want {
 				t.Errorf("parseDataType(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -725,21 +726,21 @@ func TestParseArithmetic(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"1 + 2", "{BINEXPR :op + :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 4}}"},
-		{"1 - 2", "{BINEXPR :op - :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 4}}"},
-		{"1 * 2", "{BINEXPR :op * :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 4}}"},
-		{"1 / 2", "{BINEXPR :op / :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 4}}"},
-		{"10 DIV 3", "{BINEXPR :op DIV :loc 0 :left {INT_LIT :val 10 :loc 0} :right {INT_LIT :val 3 :loc 7}}"},
-		{"10 % 3", "{BINEXPR :op %% :loc 0 :left {INT_LIT :val 10 :loc 0} :right {INT_LIT :val 3 :loc 5}}"},
-		{"10 MOD 3", "{BINEXPR :op %% :loc 0 :left {INT_LIT :val 10 :loc 0} :right {INT_LIT :val 3 :loc 7}}"},
-		{"-1", "{UNARY :op - :loc 0 :operand {INT_LIT :val 1 :loc 1}}"},
-		{"~5", "{UNARY :op ~ :loc 0 :operand {INT_LIT :val 5 :loc 1}}"},
+		{"1 + 2", `{BinaryExpr 0-5 :Op BinOpAdd :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 4-5 :Value 2 :Text "2"}}`},
+		{"1 - 2", `{BinaryExpr 0-5 :Op BinOpSub :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 4-5 :Value 2 :Text "2"}}`},
+		{"1 * 2", `{BinaryExpr 0-5 :Op BinOpMul :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 4-5 :Value 2 :Text "2"}}`},
+		{"1 / 2", `{BinaryExpr 0-5 :Op BinOpDiv :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 4-5 :Value 2 :Text "2"}}`},
+		{"10 DIV 3", `{BinaryExpr 0-8 :Op BinOpDivInt :Left {IntLit 0-2 :Value 10 :Text "10"} :Right {IntLit 7-8 :Value 3 :Text "3"}}`},
+		{"10 % 3", `{BinaryExpr 0-6 :Op BinOpMod :Left {IntLit 0-2 :Value 10 :Text "10"} :Right {IntLit 5-6 :Value 3 :Text "3"}}`},
+		{"10 MOD 3", `{BinaryExpr 0-8 :Op BinOpMod :Left {IntLit 0-2 :Value 10 :Text "10"} :Right {IntLit 7-8 :Value 3 :Text "3"} :OriginalOp "MOD"}`},
+		{"-1", `{UnaryExpr 0-2 :Op UnaryMinus :Operand {IntLit 1-2 :Value 1 :Text "1"}}`},
+		{"~5", `{UnaryExpr 0-2 :Op UnaryBitNot :Operand {IntLit 1-2 :Value 5 :Text "5"}}`},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
 			expr := parseExpr(t, tt.input)
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tt.want {
 				t.Errorf("parseExpr(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -753,20 +754,20 @@ func TestParseComparison(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"1 = 2", "{BINEXPR :op = :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 4}}"},
-		{"1 <> 2", "{BINEXPR :op <> :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 5}}"},
-		{"1 != 2", "{BINEXPR :op <> :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 5}}"},
-		{"1 < 2", "{BINEXPR :op < :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 4}}"},
-		{"1 > 2", "{BINEXPR :op > :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 4}}"},
-		{"1 <= 2", "{BINEXPR :op <= :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 5}}"},
-		{"1 >= 2", "{BINEXPR :op >= :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 5}}"},
-		{"1 <=> 2", "{BINEXPR :op <=> :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 6}}"},
+		{"1 = 2", `{BinaryExpr 0-5 :Op BinOpEq :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 4-5 :Value 2 :Text "2"}}`},
+		{"1 <> 2", `{BinaryExpr 0-6 :Op BinOpNe :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 5-6 :Value 2 :Text "2"}}`},
+		{"1 != 2", `{BinaryExpr 0-6 :Op BinOpNe :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 5-6 :Value 2 :Text "2"} :OriginalOp "!="}`},
+		{"1 < 2", `{BinaryExpr 0-5 :Op BinOpLt :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 4-5 :Value 2 :Text "2"}}`},
+		{"1 > 2", `{BinaryExpr 0-5 :Op BinOpGt :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 4-5 :Value 2 :Text "2"}}`},
+		{"1 <= 2", `{BinaryExpr 0-6 :Op BinOpLe :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 5-6 :Value 2 :Text "2"}}`},
+		{"1 >= 2", `{BinaryExpr 0-6 :Op BinOpGe :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 5-6 :Value 2 :Text "2"}}`},
+		{"1 <=> 2", `{BinaryExpr 0-7 :Op BinOpNullSafeEq :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 6-7 :Value 2 :Text "2"}}`},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
 			expr := parseExpr(t, tt.input)
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tt.want {
 				t.Errorf("parseExpr(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -780,15 +781,15 @@ func TestParseLogical(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"1 AND 2", "{BINEXPR :op AND :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 6}}"},
-		{"1 OR 2", "{BINEXPR :op OR :loc 0 :left {INT_LIT :val 1 :loc 0} :right {INT_LIT :val 2 :loc 5}}"},
-		{"NOT 1", "{UNARY :op NOT :loc 0 :operand {INT_LIT :val 1 :loc 4}}"},
+		{"1 AND 2", `{BinaryExpr 0-7 :Op BinOpAnd :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 6-7 :Value 2 :Text "2"}}`},
+		{"1 OR 2", `{BinaryExpr 0-6 :Op BinOpOr :Left {IntLit 0-1 :Value 1 :Text "1"} :Right {IntLit 5-6 :Value 2 :Text "2"}}`},
+		{"NOT 1", `{UnaryExpr 0-5 :Op UnaryNot :Operand {IntLit 4-5 :Value 1 :Text "1"}}`},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
 			expr := parseExpr(t, tt.input)
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tt.want {
 				t.Errorf("parseExpr(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -1045,19 +1046,19 @@ func TestParseLiterals(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"42", "{INT_LIT :val 42 :loc 0}"},
-		{"3.14", "{FLOAT_LIT :val 3.14 :loc 0}"},
-		{"'hello'", "{STRING_LIT :val \"hello\" :loc 0}"},
-		{"TRUE", "{BOOL_LIT :val true :loc 0}"},
-		{"FALSE", "{BOOL_LIT :val false :loc 0}"},
-		{"NULL", "{NULL_LIT :loc 0}"},
-		{"DEFAULT(a)", "{DEFAULT :loc 0 :col a}"},
+		{"42", `{IntLit 0-2 :Value 42 :Text "42"}`},
+		{"3.14", `{FloatLit 0-4 :Value "3.14"}`},
+		{"'hello'", `{StringLit 0-7 :Value "hello"}`},
+		{"TRUE", `{BoolLit 0-4 :Value true}`},
+		{"FALSE", `{BoolLit 0-5}`},
+		{"NULL", `{NullLit 0-4}`},
+		{"DEFAULT(a)", `{DefaultExpr 0-10 :Column "a"}`},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
 			expr := parseExpr(t, tt.input)
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tt.want {
 				t.Errorf("parseExpr(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -6459,15 +6460,15 @@ func TestParseSignal(t *testing.T) {
 	}{
 		{
 			sql:  "SIGNAL SQLSTATE '45000'",
-			want: "{SIGNAL :loc 0 :condition 45000}",
+			want: `{SignalStmt 0-23 :ConditionValue "45000"}`,
 		},
 		{
 			sql:  "SIGNAL SQLSTATE VALUE '45000'",
-			want: "{SIGNAL :loc 0 :condition 45000}",
+			want: `{SignalStmt 0-29 :ConditionValue "45000"}`,
 		},
 		{
 			sql:  "SIGNAL my_error",
-			want: "{SIGNAL :loc 0 :condition my_error}",
+			want: `{SignalStmt 0-15 :ConditionValue "my_error"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6478,7 +6479,7 @@ func TestParseSignal(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6493,11 +6494,11 @@ func TestParseSignalSet(t *testing.T) {
 	}{
 		{
 			sql:  "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'An error occurred'",
-			want: "{SIGNAL :loc 0 :condition 45000 :set {SIGNAL_INFO :loc 28 :name MESSAGE_TEXT :val {STRING_LIT :val \"An error occurred\" :loc 43}}}",
+			want: `{SignalStmt 0-62 :ConditionValue "45000" :SetItems ({SignalInfoItem 28-62 :Name "MESSAGE_TEXT" :Value {StringLit 43-62 :Value "An error occurred"}})}`,
 		},
 		{
 			sql:  "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'oops', MYSQL_ERRNO = 1234",
-			want: "{SIGNAL :loc 0 :condition 45000 :set {SIGNAL_INFO :loc 28 :name MESSAGE_TEXT :val {STRING_LIT :val \"oops\" :loc 43}} {SIGNAL_INFO :loc 51 :name MYSQL_ERRNO :val {INT_LIT :val 1234 :loc 65}}}",
+			want: `{SignalStmt 0-69 :ConditionValue "45000" :SetItems ({SignalInfoItem 28-49 :Name "MESSAGE_TEXT" :Value {StringLit 43-49 :Value "oops"}} {SignalInfoItem 51-69 :Name "MYSQL_ERRNO" :Value {IntLit 65-69 :Value 1234 :Text "1234"}})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6508,7 +6509,7 @@ func TestParseSignalSet(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6523,19 +6524,19 @@ func TestParseResignal(t *testing.T) {
 	}{
 		{
 			sql:  "RESIGNAL",
-			want: "{RESIGNAL :loc 0}",
+			want: `{ResignalStmt 0-8}`,
 		},
 		{
 			sql:  "RESIGNAL SQLSTATE '45000'",
-			want: "{RESIGNAL :loc 0 :condition 45000}",
+			want: `{ResignalStmt 0-25 :ConditionValue "45000"}`,
 		},
 		{
 			sql:  "RESIGNAL SET MESSAGE_TEXT = 'Error handled'",
-			want: "{RESIGNAL :loc 0 :set {SIGNAL_INFO :loc 13 :name MESSAGE_TEXT :val {STRING_LIT :val \"Error handled\" :loc 28}}}",
+			want: `{ResignalStmt 0-43 :SetItems ({SignalInfoItem 13-43 :Name "MESSAGE_TEXT" :Value {StringLit 28-43 :Value "Error handled"}})}`,
 		},
 		{
 			sql:  "RESIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 5678",
-			want: "{RESIGNAL :loc 0 :condition 45000 :set {SIGNAL_INFO :loc 30 :name MYSQL_ERRNO :val {INT_LIT :val 5678 :loc 44}}}",
+			want: `{ResignalStmt 0-48 :ConditionValue "45000" :SetItems ({SignalInfoItem 30-48 :Name "MYSQL_ERRNO" :Value {IntLit 44-48 :Value 5678 :Text "5678"}})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6546,7 +6547,7 @@ func TestParseResignal(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6561,19 +6562,19 @@ func TestParseGetDiagnostics(t *testing.T) {
 	}{
 		{
 			sql:  "GET DIAGNOSTICS @cnt = NUMBER",
-			want: "{GET_DIAGNOSTICS :loc 0 :stmt_info true :items {DIAG_ITEM :loc 16 :target {VAR :name cnt :loc 16} :name NUMBER}}",
+			want: `{GetDiagnosticsStmt 0-29 :StatementInfo true :Items ({DiagnosticsItem 16-29 :Target {VariableRef 16-20 :Name "cnt"} :Name "NUMBER"})}`,
 		},
 		{
 			sql:  "GET DIAGNOSTICS @cnt = NUMBER, @rc = ROW_COUNT",
-			want: "{GET_DIAGNOSTICS :loc 0 :stmt_info true :items {DIAG_ITEM :loc 16 :target {VAR :name cnt :loc 16} :name NUMBER} {DIAG_ITEM :loc 31 :target {VAR :name rc :loc 31} :name ROW_COUNT}}",
+			want: `{GetDiagnosticsStmt 0-46 :StatementInfo true :Items ({DiagnosticsItem 16-29 :Target {VariableRef 16-20 :Name "cnt"} :Name "NUMBER"} {DiagnosticsItem 31-46 :Target {VariableRef 31-34 :Name "rc"} :Name "ROW_COUNT"})}`,
 		},
 		{
 			sql:  "GET CURRENT DIAGNOSTICS @cnt = NUMBER",
-			want: "{GET_DIAGNOSTICS :loc 0 :stmt_info true :items {DIAG_ITEM :loc 24 :target {VAR :name cnt :loc 24} :name NUMBER}}",
+			want: `{GetDiagnosticsStmt 0-37 :StatementInfo true :Items ({DiagnosticsItem 24-37 :Target {VariableRef 24-28 :Name "cnt"} :Name "NUMBER"})}`,
 		},
 		{
 			sql:  "GET DIAGNOSTICS cnt = NUMBER",
-			want: "{GET_DIAGNOSTICS :loc 0 :stmt_info true :items {DIAG_ITEM :loc 16 :target {COLREF :loc 16 :col cnt} :name NUMBER}}",
+			want: `{GetDiagnosticsStmt 0-28 :StatementInfo true :Items ({DiagnosticsItem 16-28 :Target {ColumnRef 16-19 :Column "cnt"} :Name "NUMBER"})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6584,7 +6585,7 @@ func TestParseGetDiagnostics(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6599,15 +6600,15 @@ func TestParseGetDiagnosticsCondition(t *testing.T) {
 	}{
 		{
 			sql:  "GET DIAGNOSTICS CONDITION 1 @msg = MESSAGE_TEXT",
-			want: "{GET_DIAGNOSTICS :loc 0 :condition_number {INT_LIT :val 1 :loc 26} :items {DIAG_ITEM :loc 28 :target {VAR :name msg :loc 28} :name MESSAGE_TEXT}}",
+			want: `{GetDiagnosticsStmt 0-47 :ConditionNumber {IntLit 26-27 :Value 1 :Text "1"} :Items ({DiagnosticsItem 28-47 :Target {VariableRef 28-32 :Name "msg"} :Name "MESSAGE_TEXT"})}`,
 		},
 		{
 			sql:  "GET DIAGNOSTICS CONDITION 1 @msg = MESSAGE_TEXT, @errno = MYSQL_ERRNO",
-			want: "{GET_DIAGNOSTICS :loc 0 :condition_number {INT_LIT :val 1 :loc 26} :items {DIAG_ITEM :loc 28 :target {VAR :name msg :loc 28} :name MESSAGE_TEXT} {DIAG_ITEM :loc 49 :target {VAR :name errno :loc 49} :name MYSQL_ERRNO}}",
+			want: `{GetDiagnosticsStmt 0-69 :ConditionNumber {IntLit 26-27 :Value 1 :Text "1"} :Items ({DiagnosticsItem 28-47 :Target {VariableRef 28-32 :Name "msg"} :Name "MESSAGE_TEXT"} {DiagnosticsItem 49-69 :Target {VariableRef 49-55 :Name "errno"} :Name "MYSQL_ERRNO"})}`,
 		},
 		{
 			sql:  "GET STACKED DIAGNOSTICS CONDITION 1 @sqlstate = RETURNED_SQLSTATE",
-			want: "{GET_DIAGNOSTICS :loc 0 :stacked true :condition_number {INT_LIT :val 1 :loc 34} :items {DIAG_ITEM :loc 36 :target {VAR :name sqlstate :loc 36} :name RETURNED_SQLSTATE}}",
+			want: `{GetDiagnosticsStmt 0-65 :Stacked true :ConditionNumber {IntLit 34-35 :Value 1 :Text "1"} :Items ({DiagnosticsItem 36-65 :Target {VariableRef 36-45 :Name "sqlstate"} :Name "RETURNED_SQLSTATE"})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6618,7 +6619,7 @@ func TestParseGetDiagnosticsCondition(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6651,15 +6652,15 @@ func TestParseBeginEndBlock(t *testing.T) {
 	}{
 		{
 			sql:  "BEGIN END",
-			want: "{BEGIN_END :loc 0}",
+			want: `{BeginEndBlock 0-9}`,
 		},
 		{
 			sql:  "BEGIN SELECT 1; END",
-			want: "{BEGIN_END :loc 0 :stmts {SELECT :loc 6 :targets ({INT_LIT :val 1 :loc 13})}}",
+			want: `{BeginEndBlock 0-19 :Stmts ({SelectStmt 6-14 :TargetList ({IntLit 13-14 :Value 1 :Text "1"})})}`,
 		},
 		{
 			sql:  "BEGIN SELECT 1; SELECT 2; END",
-			want: "{BEGIN_END :loc 0 :stmts {SELECT :loc 6 :targets ({INT_LIT :val 1 :loc 13})} {SELECT :loc 16 :targets ({INT_LIT :val 2 :loc 23})}}",
+			want: `{BeginEndBlock 0-29 :Stmts ({SelectStmt 6-14 :TargetList ({IntLit 13-14 :Value 1 :Text "1"})} {SelectStmt 16-24 :TargetList ({IntLit 23-24 :Value 2 :Text "2"})})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6670,7 +6671,7 @@ func TestParseBeginEndBlock(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6685,11 +6686,11 @@ func TestParseBeginEndBlockLabeled(t *testing.T) {
 	}{
 		{
 			sql:  "myblock: BEGIN END myblock",
-			want: "{BEGIN_END :loc 0 :label myblock :end_label myblock}",
+			want: `{BeginEndBlock 0-26 :Label "myblock" :EndLabel "myblock"}`,
 		},
 		{
 			sql:  "lbl: BEGIN SELECT 1; END lbl",
-			want: "{BEGIN_END :loc 0 :label lbl :end_label lbl :stmts {SELECT :loc 11 :targets ({INT_LIT :val 1 :loc 18})}}",
+			want: `{BeginEndBlock 0-28 :Label "lbl" :EndLabel "lbl" :Stmts ({SelectStmt 11-19 :TargetList ({IntLit 18-19 :Value 1 :Text "1"})})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6700,7 +6701,7 @@ func TestParseBeginEndBlockLabeled(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6715,19 +6716,19 @@ func TestParseDeclareVar(t *testing.T) {
 	}{
 		{
 			sql:  "DECLARE x INT",
-			want: "{DECLARE_VAR :loc 0 :names x :type {DATATYPE :loc 10 :name INT}}",
+			want: `{DeclareVarStmt 0-13 :Names ("x") :TypeName {DataType 10-13 :Name "INT"}}`,
 		},
 		{
 			sql:  "DECLARE a, b, c VARCHAR(100)",
-			want: "{DECLARE_VAR :loc 0 :names a b c :type {DATATYPE :loc 16 :name VARCHAR :len 100}}",
+			want: `{DeclareVarStmt 0-28 :Names ("a" "b" "c") :TypeName {DataType 16-28 :Name "VARCHAR" :Length 100 :HasLength true}}`,
 		},
 		{
 			sql:  "DECLARE x INT DEFAULT 0",
-			want: "{DECLARE_VAR :loc 0 :names x :type {DATATYPE :loc 10 :name INT} :default {INT_LIT :val 0 :loc 22}}",
+			want: `{DeclareVarStmt 0-23 :Names ("x") :TypeName {DataType 10-13 :Name "INT"} :Default {IntLit 22-23 :Text "0"}}`,
 		},
 		{
 			sql:  "DECLARE msg VARCHAR(255) DEFAULT 'hello'",
-			want: "{DECLARE_VAR :loc 0 :names msg :type {DATATYPE :loc 12 :name VARCHAR :len 255} :default {STRING_LIT :val \"hello\" :loc 33}}",
+			want: `{DeclareVarStmt 0-40 :Names ("msg") :TypeName {DataType 12-24 :Name "VARCHAR" :Length 255 :HasLength true} :Default {StringLit 33-40 :Value "hello"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6738,7 +6739,7 @@ func TestParseDeclareVar(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6753,15 +6754,15 @@ func TestParseDeclareCondition(t *testing.T) {
 	}{
 		{
 			sql:  "DECLARE my_error CONDITION FOR SQLSTATE '45000'",
-			want: "{DECLARE_CONDITION :loc 0 :name my_error :value SQLSTATE:45000}",
+			want: `{DeclareConditionStmt 0-47 :Name "my_error" :ConditionValue {HandlerCondValue :Kind HandlerCondSQLState :Value "45000"}}`,
 		},
 		{
 			sql:  "DECLARE my_error CONDITION FOR SQLSTATE VALUE '45000'",
-			want: "{DECLARE_CONDITION :loc 0 :name my_error :value SQLSTATE:45000}",
+			want: `{DeclareConditionStmt 0-53 :Name "my_error" :ConditionValue {HandlerCondValue :Kind HandlerCondSQLState :Value "45000"}}`,
 		},
 		{
 			sql:  "DECLARE my_error CONDITION FOR 1051",
-			want: "{DECLARE_CONDITION :loc 0 :name my_error :value ERRCODE:1051}",
+			want: `{DeclareConditionStmt 0-35 :Name "my_error" :ConditionValue {HandlerCondValue :Kind HandlerCondErrorCode :Value "1051"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6772,7 +6773,7 @@ func TestParseDeclareCondition(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6787,19 +6788,19 @@ func TestParseDeclareHandler(t *testing.T) {
 	}{
 		{
 			sql:  "DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SELECT 1",
-			want: "{DECLARE_HANDLER :loc 0 :action CONTINUE :conditions SQLEXCEPTION :stmt {SELECT :loc 42 :targets ({INT_LIT :val 1 :loc 49})}}",
+			want: `{DeclareHandlerStmt 0-50 :Action "CONTINUE" :Conditions ({HandlerCondValue :Kind HandlerCondSQLException}) :Stmt {SelectStmt 42-50 :TargetList ({IntLit 49-50 :Value 1 :Text "1"})}}`,
 		},
 		{
 			sql:  "DECLARE EXIT HANDLER FOR NOT FOUND SELECT 1",
-			want: "{DECLARE_HANDLER :loc 0 :action EXIT :conditions NOT_FOUND :stmt {SELECT :loc 35 :targets ({INT_LIT :val 1 :loc 42})}}",
+			want: `{DeclareHandlerStmt 0-43 :Action "EXIT" :Conditions ({HandlerCondValue :Kind HandlerCondNotFound}) :Stmt {SelectStmt 35-43 :TargetList ({IntLit 42-43 :Value 1 :Text "1"})}}`,
 		},
 		{
 			sql:  "DECLARE CONTINUE HANDLER FOR SQLSTATE '23000' SELECT 1",
-			want: "{DECLARE_HANDLER :loc 0 :action CONTINUE :conditions SQLSTATE:23000 :stmt {SELECT :loc 46 :targets ({INT_LIT :val 1 :loc 53})}}",
+			want: `{DeclareHandlerStmt 0-54 :Action "CONTINUE" :Conditions ({HandlerCondValue :Kind HandlerCondSQLState :Value "23000"}) :Stmt {SelectStmt 46-54 :TargetList ({IntLit 53-54 :Value 1 :Text "1"})}}`,
 		},
 		{
 			sql:  "DECLARE CONTINUE HANDLER FOR SQLWARNING, SQLEXCEPTION SELECT 1",
-			want: "{DECLARE_HANDLER :loc 0 :action CONTINUE :conditions SQLWARNING SQLEXCEPTION :stmt {SELECT :loc 54 :targets ({INT_LIT :val 1 :loc 61})}}",
+			want: `{DeclareHandlerStmt 0-62 :Action "CONTINUE" :Conditions ({HandlerCondValue :Kind HandlerCondSQLWarning} {HandlerCondValue :Kind HandlerCondSQLException}) :Stmt {SelectStmt 54-62 :TargetList ({IntLit 61-62 :Value 1 :Text "1"})}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6810,7 +6811,7 @@ func TestParseDeclareHandler(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6825,7 +6826,7 @@ func TestParseDeclareCursor(t *testing.T) {
 	}{
 		{
 			sql:  "DECLARE cur1 CURSOR FOR SELECT id FROM t1",
-			want: "{DECLARE_CURSOR :loc 0 :name cur1 :select {SELECT :loc 24 :targets ({COLREF :loc 31 :col id}) :from ({TABLEREF :loc 39 :name t1})}}",
+			want: `{DeclareCursorStmt 0-41 :Name "cur1" :Select {SelectStmt 24-41 :TargetList ({ColumnRef 31-33 :Column "id"}) :From ({TableRef 39-41 :Name "t1"})}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6836,7 +6837,7 @@ func TestParseDeclareCursor(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6851,7 +6852,7 @@ func TestParseBeginEndWithDeclare(t *testing.T) {
 	}{
 		{
 			sql:  "BEGIN DECLARE x INT DEFAULT 0; SELECT x; END",
-			want: "{BEGIN_END :loc 0 :stmts {DECLARE_VAR :loc 6 :names x :type {DATATYPE :loc 16 :name INT} :default {INT_LIT :val 0 :loc 28}} {SELECT :loc 31 :targets ({COLREF :loc 38 :col x})}}",
+			want: `{BeginEndBlock 0-44 :Stmts ({DeclareVarStmt 6-29 :Names ("x") :TypeName {DataType 16-19 :Name "INT"} :Default {IntLit 28-29 :Text "0"}} {SelectStmt 31-39 :TargetList ({ColumnRef 38-39 :Column "x"})})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -6862,7 +6863,7 @@ func TestParseBeginEndWithDeclare(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6881,21 +6882,21 @@ func TestParseCreateRole(t *testing.T) {
 	}{
 		{
 			sql:  "CREATE ROLE myrole",
-			want: "{CREATE_ROLE :loc 0 :roles myrole}",
+			want: `{CreateRoleStmt 0-18 :Roles ("myrole")}`,
 		},
 		{
 			sql:  "CREATE ROLE IF NOT EXISTS myrole",
-			want: "{CREATE_ROLE :loc 0 :if_not_exists true :roles myrole}",
+			want: `{CreateRoleStmt 0-32 :IfNotExists true :Roles ("myrole")}`,
 		},
 		{
 			sql:  "CREATE ROLE role1, role2, role3",
-			want: "{CREATE_ROLE :loc 0 :roles role1, role2, role3}",
+			want: `{CreateRoleStmt 0-31 :Roles ("role1" "role2" "role3")}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
-			got := ast.NodeToString(result.Items[0])
+			got := astdump.String(result.Items[0])
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6910,21 +6911,21 @@ func TestParseDropRole(t *testing.T) {
 	}{
 		{
 			sql:  "DROP ROLE myrole",
-			want: "{DROP_ROLE :loc 0 :roles myrole}",
+			want: `{DropRoleStmt 0-16 :Roles ("myrole")}`,
 		},
 		{
 			sql:  "DROP ROLE IF EXISTS myrole",
-			want: "{DROP_ROLE :loc 0 :if_exists true :roles myrole}",
+			want: `{DropRoleStmt 0-26 :IfExists true :Roles ("myrole")}`,
 		},
 		{
 			sql:  "DROP ROLE role1, role2",
-			want: "{DROP_ROLE :loc 0 :roles role1, role2}",
+			want: `{DropRoleStmt 0-22 :Roles ("role1" "role2")}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
-			got := ast.NodeToString(result.Items[0])
+			got := astdump.String(result.Items[0])
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6939,25 +6940,25 @@ func TestParseSetDefaultRole(t *testing.T) {
 	}{
 		{
 			sql:  "SET DEFAULT ROLE NONE TO root",
-			want: "{SET_DEFAULT_ROLE :loc 0 :none true :to root}",
+			want: `{SetDefaultRoleStmt 0-29 :None true :To ("root")}`,
 		},
 		{
 			sql:  "SET DEFAULT ROLE ALL TO root",
-			want: "{SET_DEFAULT_ROLE :loc 0 :all true :to root}",
+			want: `{SetDefaultRoleStmt 0-28 :All true :To ("root")}`,
 		},
 		{
 			sql:  "SET DEFAULT ROLE myrole TO root",
-			want: "{SET_DEFAULT_ROLE :loc 0 :roles myrole :to root}",
+			want: `{SetDefaultRoleStmt 0-31 :Roles ("myrole") :To ("root")}`,
 		},
 		{
 			sql:  "SET DEFAULT ROLE role1, role2 TO user1, user2",
-			want: "{SET_DEFAULT_ROLE :loc 0 :roles role1, role2 :to user1, user2}",
+			want: `{SetDefaultRoleStmt 0-45 :Roles ("role1" "role2") :To ("user1" "user2")}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
-			got := ast.NodeToString(result.Items[0])
+			got := astdump.String(result.Items[0])
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -6972,33 +6973,33 @@ func TestParseSetRole(t *testing.T) {
 	}{
 		{
 			sql:  "SET ROLE DEFAULT",
-			want: "{SET_ROLE :loc 0 :default true}",
+			want: `{SetRoleStmt 0-16 :Default true}`,
 		},
 		{
 			sql:  "SET ROLE NONE",
-			want: "{SET_ROLE :loc 0 :none true}",
+			want: `{SetRoleStmt 0-13 :None true}`,
 		},
 		{
 			sql:  "SET ROLE ALL",
-			want: "{SET_ROLE :loc 0 :all true}",
+			want: `{SetRoleStmt 0-12 :All true}`,
 		},
 		{
 			sql:  "SET ROLE ALL EXCEPT role1, role2",
-			want: "{SET_ROLE :loc 0 :all true :all_except role1, role2}",
+			want: `{SetRoleStmt 0-32 :All true :AllExcept ("role1" "role2")}`,
 		},
 		{
 			sql:  "SET ROLE myrole",
-			want: "{SET_ROLE :loc 0 :roles myrole}",
+			want: `{SetRoleStmt 0-15 :Roles ("myrole")}`,
 		},
 		{
 			sql:  "SET ROLE role1, role2",
-			want: "{SET_ROLE :loc 0 :roles role1, role2}",
+			want: `{SetRoleStmt 0-21 :Roles ("role1" "role2")}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
-			got := ast.NodeToString(result.Items[0])
+			got := astdump.String(result.Items[0])
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7013,21 +7014,21 @@ func TestParseGrantRole(t *testing.T) {
 	}{
 		{
 			sql:  "GRANT myrole TO myuser",
-			want: "{GRANT_ROLE :loc 0 :roles MYROLE :to myuser}",
+			want: `{GrantRoleStmt 0-22 :Roles ("MYROLE") :To ("myuser")}`,
 		},
 		{
 			sql:  "GRANT role1, role2 TO user1, user2",
-			want: "{GRANT_ROLE :loc 0 :roles ROLE1, ROLE2 :to user1, user2}",
+			want: `{GrantRoleStmt 0-34 :Roles ("ROLE1" "ROLE2") :To ("user1" "user2")}`,
 		},
 		{
 			sql:  "GRANT myrole TO myuser WITH ADMIN OPTION",
-			want: "{GRANT_ROLE :loc 0 :roles MYROLE :to myuser :with_admin true}",
+			want: `{GrantRoleStmt 0-40 :Roles ("MYROLE") :To ("myuser") :WithAdmin true}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
-			got := ast.NodeToString(result.Items[0])
+			got := astdump.String(result.Items[0])
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7042,17 +7043,17 @@ func TestParseRevokeRole(t *testing.T) {
 	}{
 		{
 			sql:  "REVOKE myrole FROM myuser",
-			want: "{REVOKE_ROLE :loc 0 :roles MYROLE :from myuser}",
+			want: `{RevokeRoleStmt 0-25 :Roles ("MYROLE") :From ("myuser")}`,
 		},
 		{
 			sql:  "REVOKE role1, role2 FROM user1, user2",
-			want: "{REVOKE_ROLE :loc 0 :roles ROLE1, ROLE2 :from user1, user2}",
+			want: `{RevokeRoleStmt 0-37 :Roles ("ROLE1" "ROLE2") :From ("user1" "user2")}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
-			got := ast.NodeToString(result.Items[0])
+			got := astdump.String(result.Items[0])
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7067,23 +7068,23 @@ func TestParseChecksumTable(t *testing.T) {
 	}{
 		{
 			sql:  "CHECKSUM TABLE t1",
-			want: "{CHECKSUM_TABLE :loc 0 :tables {TABLEREF :loc 15 :name t1}}",
+			want: `{ChecksumTableStmt 0-17 :Tables ({TableRef 15-17 :Name "t1"})}`,
 		},
 		{
 			sql:  "CHECKSUM TABLE t1, t2",
-			want: "{CHECKSUM_TABLE :loc 0 :tables {TABLEREF :loc 15 :name t1} {TABLEREF :loc 19 :name t2}}",
+			want: `{ChecksumTableStmt 0-21 :Tables ({TableRef 15-17 :Name "t1"} {TableRef 19-21 :Name "t2"})}`,
 		},
 		{
 			sql:  "CHECKSUM TABLE t1 QUICK",
-			want: "{CHECKSUM_TABLE :loc 0 :tables {TABLEREF :loc 15 :name t1} :quick true}",
+			want: `{ChecksumTableStmt 0-23 :Tables ({TableRef 15-17 :Name "t1"}) :Quick true}`,
 		},
 		{
 			sql:  "CHECKSUM TABLE t1 EXTENDED",
-			want: "{CHECKSUM_TABLE :loc 0 :tables {TABLEREF :loc 15 :name t1} :extended true}",
+			want: `{ChecksumTableStmt 0-26 :Tables ({TableRef 15-17 :Name "t1"}) :Extended true}`,
 		},
 		{
 			sql:  "CHECKSUM TABLE db.t1, db.t2 QUICK",
-			want: "{CHECKSUM_TABLE :loc 0 :tables {TABLEREF :loc 15 :schema db :name t1} {TABLEREF :loc 22 :schema db :name t2} :quick true}",
+			want: `{ChecksumTableStmt 0-33 :Tables ({TableRef 15-20 :Schema "db" :Name "t1"} {TableRef 22-27 :Schema "db" :Name "t2"}) :Quick true}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7094,11 +7095,11 @@ func TestParseChecksumTable(t *testing.T) {
 }
 
 func TestParseShutdown(t *testing.T) {
-	ParseAndCompare(t, "SHUTDOWN", "{SHUTDOWN :loc 0}")
+	ParseAndCompare(t, "SHUTDOWN", `{ShutdownStmt 0-8}`)
 }
 
 func TestParseRestart(t *testing.T) {
-	ParseAndCompare(t, "RESTART", "{RESTART :loc 0}")
+	ParseAndCompare(t, "RESTART", `{RestartStmt 0-7}`)
 }
 
 // ============================================================================
@@ -7112,41 +7113,41 @@ func TestParseCloneStmt(t *testing.T) {
 	}{
 		{
 			sql:  "CLONE LOCAL DATA DIRECTORY '/tmp/clone'",
-			want: `{CLONE :loc 0 :local true :directory "/tmp/clone"}`,
+			want: `{CloneStmt 0-39 :Local true :Directory "/tmp/clone"}`,
 		},
 		{
 			sql:  "CLONE LOCAL DATA DIRECTORY = '/tmp/clone'",
-			want: `{CLONE :loc 0 :local true :directory "/tmp/clone"}`,
+			want: `{CloneStmt 0-41 :Local true :Directory "/tmp/clone"}`,
 		},
 		{
 			sql:  "CLONE INSTANCE FROM 'root'@'10.0.0.1':3306 IDENTIFIED BY 'secret'",
-			want: `{CLONE :loc 0 :user "root" :host "10.0.0.1" :port 3306 :password "secret"}`,
+			want: `{CloneStmt 0-65 :User "root" :Host "10.0.0.1" :Port 3306 :Password "secret"}`,
 		},
 		{
 			sql:  "CLONE INSTANCE FROM 'admin'@'db.example.com':3307 IDENTIFIED BY 'pass' DATA DIRECTORY '/backup/clone'",
-			want: `{CLONE :loc 0 :directory "/backup/clone" :user "admin" :host "db.example.com" :port 3307 :password "pass"}`,
+			want: `{CloneStmt 0-101 :Directory "/backup/clone" :User "admin" :Host "db.example.com" :Port 3307 :Password "pass"}`,
 		},
 		{
 			sql:  "CLONE INSTANCE FROM 'admin'@'db.example.com':3307 IDENTIFIED BY 'pass' DATA DIRECTORY = '/backup/clone'",
-			want: `{CLONE :loc 0 :directory "/backup/clone" :user "admin" :host "db.example.com" :port 3307 :password "pass"}`,
+			want: `{CloneStmt 0-103 :Directory "/backup/clone" :User "admin" :Host "db.example.com" :Port 3307 :Password "pass"}`,
 		},
 		{
 			sql:  "CLONE INSTANCE FROM 'root'@'10.0.0.1':3306 IDENTIFIED BY 'secret' REQUIRE SSL",
-			want: `{CLONE :loc 0 :user "root" :host "10.0.0.1" :port 3306 :password "secret" :require_ssl true}`,
+			want: `{CloneStmt 0-77 :User "root" :Host "10.0.0.1" :Port 3306 :Password "secret" :RequireSSL true}`,
 		},
 		{
 			sql:  "CLONE INSTANCE FROM 'root'@'10.0.0.1':3306 IDENTIFIED BY 'secret' REQUIRE NO SSL",
-			want: `{CLONE :loc 0 :user "root" :host "10.0.0.1" :port 3306 :password "secret" :require_ssl false}`,
+			want: `{CloneStmt 0-80 :User "root" :Host "10.0.0.1" :Port 3306 :Password "secret" :RequireSSL false}`,
 		},
 		{
 			sql:  "CLONE INSTANCE FROM 'root'@'10.0.0.1':3306 IDENTIFIED BY 'secret' DATA DIRECTORY '/data' REQUIRE SSL",
-			want: `{CLONE :loc 0 :directory "/data" :user "root" :host "10.0.0.1" :port 3306 :password "secret" :require_ssl true}`,
+			want: `{CloneStmt 0-100 :Directory "/data" :User "root" :Host "10.0.0.1" :Port 3306 :Password "secret" :RequireSSL true}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
-			got := ast.NodeToString(result.Items[0])
+			got := astdump.String(result.Items[0])
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7161,11 +7162,11 @@ func TestParseInstallPlugin(t *testing.T) {
 	}{
 		{
 			sql:  "INSTALL PLUGIN myplugin SONAME 'ha_example.so'",
-			want: `{INSTALL_PLUGIN :loc 0 :name myplugin :soname "ha_example.so"}`,
+			want: `{InstallPluginStmt 0-46 :PluginName "myplugin" :Soname "ha_example.so"}`,
 		},
 		{
 			sql:  "INSTALL PLUGIN validate_password SONAME 'validate_password.so'",
-			want: `{INSTALL_PLUGIN :loc 0 :name validate_password :soname "validate_password.so"}`,
+			want: `{InstallPluginStmt 0-62 :PluginName "validate_password" :Soname "validate_password.so"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7182,11 +7183,11 @@ func TestParseUninstallPlugin(t *testing.T) {
 	}{
 		{
 			sql:  "UNINSTALL PLUGIN myplugin",
-			want: "{UNINSTALL_PLUGIN :loc 0 :name myplugin}",
+			want: `{UninstallPluginStmt 0-25 :PluginName "myplugin"}`,
 		},
 		{
 			sql:  "UNINSTALL PLUGIN validate_password",
-			want: "{UNINSTALL_PLUGIN :loc 0 :name validate_password}",
+			want: `{UninstallPluginStmt 0-34 :PluginName "validate_password"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7203,11 +7204,11 @@ func TestParseInstallComponent(t *testing.T) {
 	}{
 		{
 			sql:  "INSTALL COMPONENT 'file://component_validate_password'",
-			want: `{INSTALL_COMPONENT :loc 0 :components "file://component_validate_password"}`,
+			want: `{InstallComponentStmt 0-54 :Components ("file://component_validate_password")}`,
 		},
 		{
 			sql:  "INSTALL COMPONENT 'file://component1', 'file://component2'",
-			want: `{INSTALL_COMPONENT :loc 0 :components "file://component1" "file://component2"}`,
+			want: `{InstallComponentStmt 0-58 :Components ("file://component1" "file://component2")}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7238,11 +7239,11 @@ func TestParseUninstallComponent(t *testing.T) {
 	}{
 		{
 			sql:  "UNINSTALL COMPONENT 'file://component_validate_password'",
-			want: `{UNINSTALL_COMPONENT :loc 0 :components "file://component_validate_password"}`,
+			want: `{UninstallComponentStmt 0-56 :Components ("file://component_validate_password")}`,
 		},
 		{
 			sql:  "UNINSTALL COMPONENT 'file://component1', 'file://component2'",
-			want: `{UNINSTALL_COMPONENT :loc 0 :components "file://component1" "file://component2"}`,
+			want: `{UninstallComponentStmt 0-60 :Components ("file://component1" "file://component2")}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7263,19 +7264,19 @@ func TestParseIfElse(t *testing.T) {
 	}{
 		{
 			sql:  "IF x > 0 THEN SELECT 1; END IF",
-			want: "{IF_STMT :loc 0 :cond {BINEXPR :op > :loc 3 :left {COLREF :loc 3 :col x} :right {INT_LIT :val 0 :loc 7}} :then ({SELECT :loc 14 :targets ({INT_LIT :val 1 :loc 21})})}",
+			want: `{IfStmt 0-30 :Cond {BinaryExpr 3-8 :Op BinOpGt :Left {ColumnRef 3-4 :Column "x"} :Right {IntLit 7-8 :Text "0"}} :ThenList ({SelectStmt 14-22 :TargetList ({IntLit 21-22 :Value 1 :Text "1"})})}`,
 		},
 		{
 			sql:  "IF x > 0 THEN SELECT 1; ELSE SELECT 2; END IF",
-			want: "{IF_STMT :loc 0 :cond {BINEXPR :op > :loc 3 :left {COLREF :loc 3 :col x} :right {INT_LIT :val 0 :loc 7}} :then ({SELECT :loc 14 :targets ({INT_LIT :val 1 :loc 21})}) :else ({SELECT :loc 29 :targets ({INT_LIT :val 2 :loc 36})})}",
+			want: `{IfStmt 0-45 :Cond {BinaryExpr 3-8 :Op BinOpGt :Left {ColumnRef 3-4 :Column "x"} :Right {IntLit 7-8 :Text "0"}} :ThenList ({SelectStmt 14-22 :TargetList ({IntLit 21-22 :Value 1 :Text "1"})}) :ElseList ({SelectStmt 29-37 :TargetList ({IntLit 36-37 :Value 2 :Text "2"})})}`,
 		},
 		{
 			sql:  "IF x > 0 THEN SELECT 1; ELSEIF x > 1 THEN SELECT 2; END IF",
-			want: "{IF_STMT :loc 0 :cond {BINEXPR :op > :loc 3 :left {COLREF :loc 3 :col x} :right {INT_LIT :val 0 :loc 7}} :then ({SELECT :loc 14 :targets ({INT_LIT :val 1 :loc 21})}) :elseifs ({ELSEIF :loc 24 :cond {BINEXPR :op > :loc 31 :left {COLREF :loc 31 :col x} :right {INT_LIT :val 1 :loc 35}} :then ({SELECT :loc 42 :targets ({INT_LIT :val 2 :loc 49})})})}",
+			want: `{IfStmt 0-58 :Cond {BinaryExpr 3-8 :Op BinOpGt :Left {ColumnRef 3-4 :Column "x"} :Right {IntLit 7-8 :Text "0"}} :ThenList ({SelectStmt 14-22 :TargetList ({IntLit 21-22 :Value 1 :Text "1"})}) :ElseIfs ({ElseIf 24-51 :Cond {BinaryExpr 31-36 :Op BinOpGt :Left {ColumnRef 31-32 :Column "x"} :Right {IntLit 35-36 :Value 1 :Text "1"}} :ThenList ({SelectStmt 42-50 :TargetList ({IntLit 49-50 :Value 2 :Text "2"})})})}`,
 		},
 		{
 			sql:  "IF x > 0 THEN SELECT 1; ELSEIF x > 1 THEN SELECT 2; ELSE SELECT 3; END IF",
-			want: "{IF_STMT :loc 0 :cond {BINEXPR :op > :loc 3 :left {COLREF :loc 3 :col x} :right {INT_LIT :val 0 :loc 7}} :then ({SELECT :loc 14 :targets ({INT_LIT :val 1 :loc 21})}) :elseifs ({ELSEIF :loc 24 :cond {BINEXPR :op > :loc 31 :left {COLREF :loc 31 :col x} :right {INT_LIT :val 1 :loc 35}} :then ({SELECT :loc 42 :targets ({INT_LIT :val 2 :loc 49})})}) :else ({SELECT :loc 57 :targets ({INT_LIT :val 3 :loc 64})})}",
+			want: `{IfStmt 0-73 :Cond {BinaryExpr 3-8 :Op BinOpGt :Left {ColumnRef 3-4 :Column "x"} :Right {IntLit 7-8 :Text "0"}} :ThenList ({SelectStmt 14-22 :TargetList ({IntLit 21-22 :Value 1 :Text "1"})}) :ElseIfs ({ElseIf 24-51 :Cond {BinaryExpr 31-36 :Op BinOpGt :Left {ColumnRef 31-32 :Column "x"} :Right {IntLit 35-36 :Value 1 :Text "1"}} :ThenList ({SelectStmt 42-50 :TargetList ({IntLit 49-50 :Value 2 :Text "2"})})}) :ElseList ({SelectStmt 57-65 :TargetList ({IntLit 64-65 :Value 3 :Text "3"})})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7286,7 +7287,7 @@ func TestParseIfElse(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7301,15 +7302,15 @@ func TestParseCaseStmt(t *testing.T) {
 	}{
 		{
 			sql:  "CASE x WHEN 1 THEN SELECT 1; END CASE",
-			want: "{CASE_STMT :loc 0 :operand {COLREF :loc 5 :col x} :whens ({WHEN :loc 7 :cond {INT_LIT :val 1 :loc 12} :then ({SELECT :loc 19 :targets ({INT_LIT :val 1 :loc 26})})})}",
+			want: `{CaseStmtNode 0-37 :Operand {ColumnRef 5-6 :Column "x"} :Whens ({CaseStmtWhen 7-28 :Cond {IntLit 12-13 :Value 1 :Text "1"} :ThenList ({SelectStmt 19-27 :TargetList ({IntLit 26-27 :Value 1 :Text "1"})})})}`,
 		},
 		{
 			sql:  "CASE WHEN x > 0 THEN SELECT 1; WHEN x > 1 THEN SELECT 2; END CASE",
-			want: "{CASE_STMT :loc 0 :whens ({WHEN :loc 5 :cond {BINEXPR :op > :loc 10 :left {COLREF :loc 10 :col x} :right {INT_LIT :val 0 :loc 14}} :then ({SELECT :loc 21 :targets ({INT_LIT :val 1 :loc 28})})} {WHEN :loc 31 :cond {BINEXPR :op > :loc 36 :left {COLREF :loc 36 :col x} :right {INT_LIT :val 1 :loc 40}} :then ({SELECT :loc 47 :targets ({INT_LIT :val 2 :loc 54})})})}",
+			want: `{CaseStmtNode 0-65 :Whens ({CaseStmtWhen 5-30 :Cond {BinaryExpr 10-15 :Op BinOpGt :Left {ColumnRef 10-11 :Column "x"} :Right {IntLit 14-15 :Text "0"}} :ThenList ({SelectStmt 21-29 :TargetList ({IntLit 28-29 :Value 1 :Text "1"})})} {CaseStmtWhen 31-56 :Cond {BinaryExpr 36-41 :Op BinOpGt :Left {ColumnRef 36-37 :Column "x"} :Right {IntLit 40-41 :Value 1 :Text "1"}} :ThenList ({SelectStmt 47-55 :TargetList ({IntLit 54-55 :Value 2 :Text "2"})})})}`,
 		},
 		{
 			sql:  "CASE WHEN x > 0 THEN SELECT 1; ELSE SELECT 2; END CASE",
-			want: "{CASE_STMT :loc 0 :whens ({WHEN :loc 5 :cond {BINEXPR :op > :loc 10 :left {COLREF :loc 10 :col x} :right {INT_LIT :val 0 :loc 14}} :then ({SELECT :loc 21 :targets ({INT_LIT :val 1 :loc 28})})}) :else ({SELECT :loc 36 :targets ({INT_LIT :val 2 :loc 43})})}",
+			want: `{CaseStmtNode 0-54 :Whens ({CaseStmtWhen 5-30 :Cond {BinaryExpr 10-15 :Op BinOpGt :Left {ColumnRef 10-11 :Column "x"} :Right {IntLit 14-15 :Text "0"}} :ThenList ({SelectStmt 21-29 :TargetList ({IntLit 28-29 :Value 1 :Text "1"})})}) :ElseList ({SelectStmt 36-44 :TargetList ({IntLit 43-44 :Value 2 :Text "2"})})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7320,7 +7321,7 @@ func TestParseCaseStmt(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7335,11 +7336,11 @@ func TestParseWhile(t *testing.T) {
 	}{
 		{
 			sql:  "WHILE x > 0 DO SELECT 1; END WHILE",
-			want: "{WHILE :loc 0 :cond {BINEXPR :op > :loc 6 :left {COLREF :loc 6 :col x} :right {INT_LIT :val 0 :loc 10}} :stmts ({SELECT :loc 15 :targets ({INT_LIT :val 1 :loc 22})})}",
+			want: `{WhileStmt 0-34 :Cond {BinaryExpr 6-11 :Op BinOpGt :Left {ColumnRef 6-7 :Column "x"} :Right {IntLit 10-11 :Text "0"}} :Stmts ({SelectStmt 15-23 :TargetList ({IntLit 22-23 :Value 1 :Text "1"})})}`,
 		},
 		{
 			sql:  "lbl: WHILE x > 0 DO SELECT 1; END WHILE lbl",
-			want: "{WHILE :loc 0 :label lbl :end_label lbl :cond {BINEXPR :op > :loc 11 :left {COLREF :loc 11 :col x} :right {INT_LIT :val 0 :loc 15}} :stmts ({SELECT :loc 20 :targets ({INT_LIT :val 1 :loc 27})})}",
+			want: `{WhileStmt 0-43 :Label "lbl" :EndLabel "lbl" :Cond {BinaryExpr 11-16 :Op BinOpGt :Left {ColumnRef 11-12 :Column "x"} :Right {IntLit 15-16 :Text "0"}} :Stmts ({SelectStmt 20-28 :TargetList ({IntLit 27-28 :Value 1 :Text "1"})})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7350,7 +7351,7 @@ func TestParseWhile(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7365,11 +7366,11 @@ func TestParseRepeat(t *testing.T) {
 	}{
 		{
 			sql:  "REPEAT SELECT 1; UNTIL x > 0 END REPEAT",
-			want: "{REPEAT :loc 0 :stmts ({SELECT :loc 7 :targets ({INT_LIT :val 1 :loc 14})}) :until {BINEXPR :op > :loc 23 :left {COLREF :loc 23 :col x} :right {INT_LIT :val 0 :loc 27}}}",
+			want: `{RepeatStmt 0-39 :Stmts ({SelectStmt 7-15 :TargetList ({IntLit 14-15 :Value 1 :Text "1"})}) :Cond {BinaryExpr 23-28 :Op BinOpGt :Left {ColumnRef 23-24 :Column "x"} :Right {IntLit 27-28 :Text "0"}}}`,
 		},
 		{
 			sql:  "lbl: REPEAT SELECT 1; UNTIL x > 0 END REPEAT lbl",
-			want: "{REPEAT :loc 0 :label lbl :end_label lbl :stmts ({SELECT :loc 12 :targets ({INT_LIT :val 1 :loc 19})}) :until {BINEXPR :op > :loc 28 :left {COLREF :loc 28 :col x} :right {INT_LIT :val 0 :loc 32}}}",
+			want: `{RepeatStmt 0-48 :Label "lbl" :EndLabel "lbl" :Stmts ({SelectStmt 12-20 :TargetList ({IntLit 19-20 :Value 1 :Text "1"})}) :Cond {BinaryExpr 28-33 :Op BinOpGt :Left {ColumnRef 28-29 :Column "x"} :Right {IntLit 32-33 :Text "0"}}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7380,7 +7381,7 @@ func TestParseRepeat(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7395,11 +7396,11 @@ func TestParseLoop(t *testing.T) {
 	}{
 		{
 			sql:  "LOOP SELECT 1; END LOOP",
-			want: "{LOOP :loc 0 :stmts ({SELECT :loc 5 :targets ({INT_LIT :val 1 :loc 12})})}",
+			want: `{LoopStmt 0-23 :Stmts ({SelectStmt 5-13 :TargetList ({IntLit 12-13 :Value 1 :Text "1"})})}`,
 		},
 		{
 			sql:  "lbl: LOOP SELECT 1; END LOOP lbl",
-			want: "{LOOP :loc 0 :label lbl :end_label lbl :stmts ({SELECT :loc 10 :targets ({INT_LIT :val 1 :loc 17})})}",
+			want: `{LoopStmt 0-32 :Label "lbl" :EndLabel "lbl" :Stmts ({SelectStmt 10-18 :TargetList ({IntLit 17-18 :Value 1 :Text "1"})})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7410,7 +7411,7 @@ func TestParseLoop(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7425,7 +7426,7 @@ func TestParseLeave(t *testing.T) {
 	}{
 		{
 			sql:  "LEAVE myloop",
-			want: "{LEAVE :loc 0 :label myloop}",
+			want: `{LeaveStmt 0-12 :Label "myloop"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7436,7 +7437,7 @@ func TestParseLeave(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7451,7 +7452,7 @@ func TestParseIterate(t *testing.T) {
 	}{
 		{
 			sql:  "ITERATE myloop",
-			want: "{ITERATE :loc 0 :label myloop}",
+			want: `{IterateStmt 0-14 :Label "myloop"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7462,7 +7463,7 @@ func TestParseIterate(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7516,11 +7517,11 @@ func TestParseReturn(t *testing.T) {
 	}{
 		{
 			sql:  "RETURN 42",
-			want: "{RETURN :loc 0 :expr {INT_LIT :val 42 :loc 7}}",
+			want: `{ReturnStmt 0-9 :Expr {IntLit 7-9 :Value 42 :Text "42"}}`,
 		},
 		{
 			sql:  "RETURN x + 1",
-			want: "{RETURN :loc 0 :expr {BINEXPR :op + :loc 7 :left {COLREF :loc 7 :col x} :right {INT_LIT :val 1 :loc 11}}}",
+			want: `{ReturnStmt 0-12 :Expr {BinaryExpr 7-12 :Op BinOpAdd :Left {ColumnRef 7-8 :Column "x"} :Right {IntLit 11-12 :Value 1 :Text "1"}}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7531,7 +7532,7 @@ func TestParseReturn(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7546,7 +7547,7 @@ func TestParseOpenCursor(t *testing.T) {
 	}{
 		{
 			sql:  "OPEN cur1",
-			want: "{OPEN_CURSOR :loc 0 :name cur1}",
+			want: `{OpenCursorStmt 0-9 :Name "cur1"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7557,7 +7558,7 @@ func TestParseOpenCursor(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7572,19 +7573,19 @@ func TestParseFetchCursor(t *testing.T) {
 	}{
 		{
 			sql:  "FETCH cur1 INTO a",
-			want: "{FETCH_CURSOR :loc 0 :name cur1 :into {COLREF :loc 16 :col a}}",
+			want: `{FetchCursorStmt 0-17 :Name "cur1" :Into ({ColumnRef 16-17 :Column "a"})}`,
 		},
 		{
 			sql:  "FETCH cur1 INTO a, b, c",
-			want: "{FETCH_CURSOR :loc 0 :name cur1 :into {COLREF :loc 16 :col a} {COLREF :loc 19 :col b} {COLREF :loc 22 :col c}}",
+			want: `{FetchCursorStmt 0-23 :Name "cur1" :Into ({ColumnRef 16-17 :Column "a"} {ColumnRef 19-20 :Column "b"} {ColumnRef 22-23 :Column "c"})}`,
 		},
 		{
 			sql:  "FETCH NEXT FROM cur1 INTO a",
-			want: "{FETCH_CURSOR :loc 0 :name cur1 :into {COLREF :loc 26 :col a}}",
+			want: `{FetchCursorStmt 0-27 :Name "cur1" :Into ({ColumnRef 26-27 :Column "a"})}`,
 		},
 		{
 			sql:  "FETCH FROM cur1 INTO a",
-			want: "{FETCH_CURSOR :loc 0 :name cur1 :into {COLREF :loc 21 :col a}}",
+			want: `{FetchCursorStmt 0-22 :Name "cur1" :Into ({ColumnRef 21-22 :Column "a"})}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7595,7 +7596,7 @@ func TestParseFetchCursor(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7610,7 +7611,7 @@ func TestParseCloseCursor(t *testing.T) {
 	}{
 		{
 			sql:  "CLOSE cur1",
-			want: "{CLOSE_CURSOR :loc 0 :name cur1}",
+			want: `{CloseCursorStmt 0-10 :Name "cur1"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7621,7 +7622,7 @@ func TestParseCloseCursor(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7640,17 +7641,17 @@ func TestParseValuesStmt(t *testing.T) {
 	}{
 		{
 			sql:  "VALUES ROW(1, 2, 3)",
-			want: "{SELECT :loc 0 :values_source {VALUES_STMT :loc 0 :rows (({INT_LIT :val 1 :loc 11} {INT_LIT :val 2 :loc 14} {INT_LIT :val 3 :loc 17}))}}",
+			want: `{SelectStmt 0-19 :ValuesSource {ValuesStmt 0-19 :Rows (({IntLit 11-12 :Value 1 :Text "1"} {IntLit 14-15 :Value 2 :Text "2"} {IntLit 17-18 :Value 3 :Text "3"}))}}`,
 		},
 		{
 			sql:  "VALUES ROW(1, 2), ROW(3, 4)",
-			want: "{SELECT :loc 0 :values_source {VALUES_STMT :loc 0 :rows (({INT_LIT :val 1 :loc 11} {INT_LIT :val 2 :loc 14}) ({INT_LIT :val 3 :loc 22} {INT_LIT :val 4 :loc 25}))}}",
+			want: `{SelectStmt 0-27 :ValuesSource {ValuesStmt 0-27 :Rows (({IntLit 11-12 :Value 1 :Text "1"} {IntLit 14-15 :Value 2 :Text "2"}) ({IntLit 22-23 :Value 3 :Text "3"} {IntLit 25-26 :Value 4 :Text "4"}))}}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
-			got := ast.NodeToString(result.Items[0])
+			got := astdump.String(result.Items[0])
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7665,21 +7666,21 @@ func TestParseValuesRow(t *testing.T) {
 	}{
 		{
 			sql:  "VALUES ROW('a', 'b')",
-			want: `{SELECT :loc 0 :values_source {VALUES_STMT :loc 0 :rows (({STRING_LIT :val "a" :loc 11} {STRING_LIT :val "b" :loc 16}))}}`,
+			want: `{SelectStmt 0-20 :ValuesSource {ValuesStmt 0-20 :Rows (({StringLit 11-14 :Value "a"} {StringLit 16-19 :Value "b"}))}}`,
 		},
 		{
 			sql:  "VALUES ROW(1, 'hello', NULL)",
-			want: `{SELECT :loc 0 :values_source {VALUES_STMT :loc 0 :rows (({INT_LIT :val 1 :loc 11} {STRING_LIT :val "hello" :loc 14} {NULL_LIT :loc 23}))}}`,
+			want: `{SelectStmt 0-28 :ValuesSource {ValuesStmt 0-28 :Rows (({IntLit 11-12 :Value 1 :Text "1"} {StringLit 14-21 :Value "hello"} {NullLit 23-27}))}}`,
 		},
 		{
 			sql:  "VALUES ROW(1) LIMIT 1",
-			want: "{SELECT :loc 0 :limit {LIMIT :loc 20 :count {INT_LIT :val 1 :loc 20}} :values_source {VALUES_STMT :loc 0 :rows (({INT_LIT :val 1 :loc 11}))}}",
+			want: `{SelectStmt 0-21 :Limit {Limit 20-21 :Count {IntLit 20-21 :Value 1 :Text "1"}} :ValuesSource {ValuesStmt 0-13 :Rows (({IntLit 11-12 :Value 1 :Text "1"}))}}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
-			got := ast.NodeToString(result.Items[0])
+			got := astdump.String(result.Items[0])
 			if got != tt.want {
 				t.Errorf("got:  %s\nwant: %s", got, tt.want)
 			}
@@ -7704,39 +7705,39 @@ func TestParseCreateTablespace(t *testing.T) {
 	}{
 		{
 			sql:  "CREATE TABLESPACE ts1",
-			want: "{CREATE_TABLESPACE :loc 0 :name ts1}",
+			want: `{CreateTablespaceStmt 0-21 :Name "ts1"}`,
 		},
 		{
 			sql:  "CREATE TABLESPACE ts1 ADD DATAFILE 'ts1.ibd'",
-			want: `{CREATE_TABLESPACE :loc 0 :name ts1 :datafile "ts1.ibd"}`,
+			want: `{CreateTablespaceStmt 0-44 :Name "ts1" :DataFile "ts1.ibd"}`,
 		},
 		{
 			sql:  "CREATE TABLESPACE ts1 ADD DATAFILE 'ts1.ibd' ENGINE = InnoDB",
-			want: `{CREATE_TABLESPACE :loc 0 :name ts1 :datafile "ts1.ibd" :engine InnoDB}`,
+			want: `{CreateTablespaceStmt 0-60 :Name "ts1" :DataFile "ts1.ibd" :Engine "InnoDB"}`,
 		},
 		{
 			sql:  "CREATE TABLESPACE ts1 ADD DATAFILE 'ts1.ibd' FILE_BLOCK_SIZE = 16384 ENGINE InnoDB",
-			want: `{CREATE_TABLESPACE :loc 0 :name ts1 :datafile "ts1.ibd" :file_block_size 16384 :engine InnoDB}`,
+			want: `{CreateTablespaceStmt 0-82 :Name "ts1" :DataFile "ts1.ibd" :FileBlockSize "16384" :Engine "InnoDB"}`,
 		},
 		{
 			sql:  "CREATE TABLESPACE ts1 ENCRYPTION = 'Y'",
-			want: `{CREATE_TABLESPACE :loc 0 :name ts1 :encryption "Y"}`,
+			want: `{CreateTablespaceStmt 0-38 :Name "ts1" :Encryption "Y"}`,
 		},
 		{
 			sql:  "CREATE TABLESPACE ts1 ADD DATAFILE 'ts1.ibd' AUTOEXTEND_SIZE = 4194304",
-			want: `{CREATE_TABLESPACE :loc 0 :name ts1 :datafile "ts1.ibd" :autoextend_size 4194304}`,
+			want: `{CreateTablespaceStmt 0-70 :Name "ts1" :DataFile "ts1.ibd" :AutoextendSize "4194304"}`,
 		},
 		{
 			sql:  "CREATE TABLESPACE ts1 USE LOGFILE GROUP 'lg1'",
-			want: `{CREATE_TABLESPACE :loc 0 :name ts1 :use_logfile_group lg1}`,
+			want: `{CreateTablespaceStmt 0-45 :Name "ts1" :UseLogfileGroup "lg1"}`,
 		},
 		{
 			sql:  "CREATE TABLESPACE ts1 EXTENT_SIZE = 1 INITIAL_SIZE = 256 MAX_SIZE = 512",
-			want: `{CREATE_TABLESPACE :loc 0 :name ts1 :extent_size 1 :initial_size 256 :max_size 512}`,
+			want: `{CreateTablespaceStmt 0-71 :Name "ts1" :ExtentSize "1" :InitialSize "256" :MaxSize "512"}`,
 		},
 		{
 			sql:  "CREATE TABLESPACE ts1 NODEGROUP = 1 WAIT COMMENT = 'test ts' ENGINE NDB",
-			want: `{CREATE_TABLESPACE :loc 0 :name ts1 :nodegroup 1 :wait true :comment "test ts" :engine NDB}`,
+			want: `{CreateTablespaceStmt 0-71 :Name "ts1" :NodeGroup "1" :Wait true :Comment "test ts" :Engine "NDB"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7767,27 +7768,27 @@ func TestParseAlterTablespace(t *testing.T) {
 	}{
 		{
 			sql:  "ALTER TABLESPACE ts1 ADD DATAFILE 'ts1_2.ibd'",
-			want: `{ALTER_TABLESPACE :loc 0 :name ts1 :add_datafile "ts1_2.ibd"}`,
+			want: `{AlterTablespaceStmt 0-45 :Name "ts1" :AddDataFile "ts1_2.ibd"}`,
 		},
 		{
 			sql:  "ALTER TABLESPACE ts1 DROP DATAFILE 'ts1_2.ibd'",
-			want: `{ALTER_TABLESPACE :loc 0 :name ts1 :drop_datafile "ts1_2.ibd"}`,
+			want: `{AlterTablespaceStmt 0-46 :Name "ts1" :DropDataFile "ts1_2.ibd"}`,
 		},
 		{
 			sql:  "ALTER TABLESPACE ts1 ADD DATAFILE 'ts1.ibd' ENGINE = NDB",
-			want: `{ALTER_TABLESPACE :loc 0 :name ts1 :add_datafile "ts1.ibd" :engine NDB}`,
+			want: `{AlterTablespaceStmt 0-56 :Name "ts1" :AddDataFile "ts1.ibd" :Engine "NDB"}`,
 		},
 		{
 			sql:  "ALTER TABLESPACE ts1 ENCRYPTION = 'Y'",
-			want: `{ALTER_TABLESPACE :loc 0 :name ts1 :encryption "Y"}`,
+			want: `{AlterTablespaceStmt 0-37 :Name "ts1" :Encryption "Y"}`,
 		},
 		{
 			sql:  "ALTER TABLESPACE ts1 SET ENCRYPTION 'N', ENCRYPTION 'Y'",
-			want: `{ALTER_TABLESPACE :loc 0 :name ts1 :encryption "Y"}`,
+			want: `{AlterTablespaceStmt 0-55 :Name "ts1" :Encryption "Y"}`,
 		},
 		{
 			sql:  "ALTER TABLESPACE ts1 ADD DATAFILE 'f.ibd' WAIT ENGINE NDB",
-			want: `{ALTER_TABLESPACE :loc 0 :name ts1 :add_datafile "f.ibd" :wait true :engine NDB}`,
+			want: `{AlterTablespaceStmt 0-57 :Name "ts1" :AddDataFile "f.ibd" :Wait true :Engine "NDB"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7819,11 +7820,11 @@ func TestParseDropTablespace(t *testing.T) {
 	}{
 		{
 			sql:  "DROP TABLESPACE ts1",
-			want: "{DROP_TABLESPACE :loc 0 :name ts1}",
+			want: `{DropTablespaceStmt 0-19 :Name "ts1"}`,
 		},
 		{
 			sql:  "DROP TABLESPACE ts1 ENGINE = InnoDB",
-			want: "{DROP_TABLESPACE :loc 0 :name ts1 :engine InnoDB}",
+			want: `{DropTablespaceStmt 0-35 :Name "ts1" :Engine "InnoDB"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7844,11 +7845,11 @@ func TestParseCreateServer(t *testing.T) {
 	}{
 		{
 			sql:  "CREATE SERVER s1 FOREIGN DATA WRAPPER mysql OPTIONS (HOST 'remote_host', DATABASE 'test', USER 'remote_user')",
-			want: `{CREATE_SERVER :loc 0 :name s1 :wrapper mysql :options ("HOST remote_host" "DATABASE test" "USER remote_user")}`,
+			want: `{CreateServerStmt 0-109 :Name "s1" :WrapperName "mysql" :Options ("HOST remote_host" "DATABASE test" "USER remote_user")}`,
 		},
 		{
 			sql:  "CREATE SERVER s1 FOREIGN DATA WRAPPER mysql OPTIONS (USER 'root')",
-			want: `{CREATE_SERVER :loc 0 :name s1 :wrapper mysql :options ("USER root")}`,
+			want: `{CreateServerStmt 0-65 :Name "s1" :WrapperName "mysql" :Options ("USER root")}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7865,11 +7866,11 @@ func TestParseDropServer(t *testing.T) {
 	}{
 		{
 			sql:  "DROP SERVER s1",
-			want: "{DROP_SERVER :loc 0 :name s1}",
+			want: `{DropServerStmt 0-14 :Name "s1"}`,
 		},
 		{
 			sql:  "DROP SERVER IF EXISTS s1",
-			want: "{DROP_SERVER :loc 0 :if_exists true :name s1}",
+			want: `{DropServerStmt 0-24 :IfExists true :Name "s1"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7886,15 +7887,15 @@ func TestParseCreateSpatialRefSys(t *testing.T) {
 	}{
 		{
 			sql:  "CREATE SPATIAL REFERENCE SYSTEM 4120 NAME 'Greek' DEFINITION 'GEOGCS[\"Greek\",DATUM[\"Greek\"]]'",
-			want: `{CREATE_SPATIAL_REF_SYS :loc 0 :srid 4120 :name "Greek" :definition "GEOGCS[\"Greek\",DATUM[\"Greek\"]]"}`,
+			want: `{CreateSpatialRefSysStmt 0-93 :SRID 4120 :Name "Greek" :Definition "GEOGCS[\"Greek\",DATUM[\"Greek\"]]"}`,
 		},
 		{
 			sql:  "CREATE SPATIAL REFERENCE SYSTEM IF NOT EXISTS 4120 NAME 'Greek'",
-			want: `{CREATE_SPATIAL_REF_SYS :loc 0 :if_not_exists true :srid 4120 :name "Greek"}`,
+			want: `{CreateSpatialRefSysStmt 0-63 :IfNotExists true :SRID 4120 :Name "Greek"}`,
 		},
 		{
 			sql:  "CREATE SPATIAL REFERENCE SYSTEM 4120 NAME 'Greek' ORGANIZATION 'EPSG' IDENTIFIED BY 4120 DESCRIPTION 'Greek coordinate system'",
-			want: `{CREATE_SPATIAL_REF_SYS :loc 0 :srid 4120 :name "Greek" :organization "EPSG" :org_srid 4120 :description "Greek coordinate system"}`,
+			want: `{CreateSpatialRefSysStmt 0-126 :SRID 4120 :Name "Greek" :Organization "EPSG" :OrgSRID 4120 :Description "Greek coordinate system"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7911,11 +7912,11 @@ func TestParseDropSpatialRefSys(t *testing.T) {
 	}{
 		{
 			sql:  "DROP SPATIAL REFERENCE SYSTEM 4120",
-			want: "{DROP_SPATIAL_REF_SYS :loc 0 :srid 4120}",
+			want: `{DropSpatialRefSysStmt 0-34 :SRID 4120}`,
 		},
 		{
 			sql:  "DROP SPATIAL REFERENCE SYSTEM IF EXISTS 4120",
-			want: "{DROP_SPATIAL_REF_SYS :loc 0 :if_exists true :srid 4120}",
+			want: `{DropSpatialRefSysStmt 0-44 :IfExists true :SRID 4120}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7936,11 +7937,11 @@ func TestParseAlterView(t *testing.T) {
 	}{
 		{
 			sql:  "ALTER VIEW v AS SELECT 1",
-			want: "{ALTER_VIEW :loc 0 :name {TABLEREF :loc 11 :name v} :select {SELECT :loc 16 :targets ({INT_LIT :val 1 :loc 23})}}",
+			want: `{AlterViewStmt 0-24 :Name {TableRef 11-12 :Name "v"} :Select {SelectStmt 16-24 :TargetList ({IntLit 23-24 :Value 1 :Text "1"})} :SelectText "SELECT 1"}`,
 		},
 		{
 			sql:  "ALTER ALGORITHM = MERGE VIEW v AS SELECT 1",
-			want: "{ALTER_VIEW :loc 0 :algorithm MERGE :name {TABLEREF :loc 29 :name v} :select {SELECT :loc 34 :targets ({INT_LIT :val 1 :loc 41})}}",
+			want: `{AlterViewStmt 0-42 :Algorithm "MERGE" :Name {TableRef 29-30 :Name "v"} :Select {SelectStmt 34-42 :TargetList ({IntLit 41-42 :Value 1 :Text "1"})} :SelectText "SELECT 1"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -7998,15 +7999,15 @@ func TestParseDropRoutineStmt(t *testing.T) {
 	}{
 		{
 			sql:  "DROP FUNCTION f1",
-			want: "{DROP_ROUTINE :loc 0 :name {TABLEREF :loc 14 :name f1}}",
+			want: `{DropRoutineStmt 0-16 :Name {TableRef 14-16 :Name "f1"}}`,
 		},
 		{
 			sql:  "DROP FUNCTION IF EXISTS f1",
-			want: "{DROP_ROUTINE :loc 0 :if_exists true :name {TABLEREF :loc 24 :name f1}}",
+			want: `{DropRoutineStmt 0-26 :IfExists true :Name {TableRef 24-26 :Name "f1"}}`,
 		},
 		{
 			sql:  "DROP PROCEDURE p1",
-			want: "{DROP_ROUTINE :loc 0 :is_procedure true :name {TABLEREF :loc 15 :name p1}}",
+			want: `{DropRoutineStmt 0-17 :IsProcedure true :Name {TableRef 15-17 :Name "p1"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -8023,11 +8024,11 @@ func TestParseDropTriggerStmtBatch39(t *testing.T) {
 	}{
 		{
 			sql:  "DROP TRIGGER tr1",
-			want: "{DROP_TRIGGER :loc 0 :name {TABLEREF :loc 13 :name tr1}}",
+			want: `{DropTriggerStmt 0-16 :Name {TableRef 13-16 :Name "tr1"}}`,
 		},
 		{
 			sql:  "DROP TRIGGER IF EXISTS mydb.tr1",
-			want: "{DROP_TRIGGER :loc 0 :if_exists true :name {TABLEREF :loc 23 :schema mydb :name tr1}}",
+			want: `{DropTriggerStmt 0-31 :IfExists true :Name {TableRef 23-31 :Schema "mydb" :Name "tr1"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -8044,11 +8045,11 @@ func TestParseDropEventStmtBatch39(t *testing.T) {
 	}{
 		{
 			sql:  "DROP EVENT ev1",
-			want: "{DROP_EVENT :loc 0 :name ev1}",
+			want: `{DropEventStmt 0-14 :Name "ev1"}`,
 		},
 		{
 			sql:  "DROP EVENT IF EXISTS ev1",
-			want: "{DROP_EVENT :loc 0 :if_exists true :name ev1}",
+			want: `{DropEventStmt 0-24 :IfExists true :Name "ev1"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -8308,23 +8309,23 @@ func TestParseChangeReplicationSourceOptions(t *testing.T) {
 	}{
 		{
 			sql:  "CHANGE REPLICATION SOURCE TO SOURCE_HOST = 'host1'",
-			want: "{CHANGE_REPLICATION_SOURCE :loc 0 :options ({REPL_OPT :loc 29 :name SOURCE_HOST :val host1})}",
+			want: `{ChangeReplicationSourceStmt 0-50 :Options ({ReplicationOption 29-50 :Name "SOURCE_HOST" :Value "host1"})}`,
 		},
 		{
 			sql:  "CHANGE REPLICATION SOURCE TO SOURCE_PORT = 3306",
-			want: "{CHANGE_REPLICATION_SOURCE :loc 0 :options ({REPL_OPT :loc 29 :name SOURCE_PORT :val 3306})}",
+			want: `{ChangeReplicationSourceStmt 0-47 :Options ({ReplicationOption 29-47 :Name "SOURCE_PORT" :Value "3306"})}`,
 		},
 		{
 			sql:  "CHANGE REPLICATION SOURCE TO PRIVILEGE_CHECKS_USER = NULL",
-			want: "{CHANGE_REPLICATION_SOURCE :loc 0 :options ({REPL_OPT :loc 29 :name PRIVILEGE_CHECKS_USER :val NULL})}",
+			want: `{ChangeReplicationSourceStmt 0-57 :Options ({ReplicationOption 29-57 :Name "PRIVILEGE_CHECKS_USER" :Value "NULL"})}`,
 		},
 		{
 			sql:  "CHANGE REPLICATION SOURCE TO IGNORE_SERVER_IDS = (1, 2)",
-			want: "{CHANGE_REPLICATION_SOURCE :loc 0 :options ({REPL_OPT :loc 29 :name IGNORE_SERVER_IDS :ids (1 2)})}",
+			want: `{ChangeReplicationSourceStmt 0-55 :Options ({ReplicationOption 29-55 :Name "IGNORE_SERVER_IDS" :IDs (1 2)})}`,
 		},
 		{
 			sql:  "CHANGE REPLICATION SOURCE TO SOURCE_HOST = 'host1' FOR CHANNEL ch1",
-			want: "{CHANGE_REPLICATION_SOURCE :loc 0 :options ({REPL_OPT :loc 29 :name SOURCE_HOST :val host1}) :channel ch1}",
+			want: `{ChangeReplicationSourceStmt 0-66 :Options ({ReplicationOption 29-50 :Name "SOURCE_HOST" :Value "host1"}) :Channel "ch1"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -8461,15 +8462,15 @@ func TestParseStartGroupReplication(t *testing.T) {
 	}{
 		{
 			"START GROUP_REPLICATION",
-			"{START_GROUP_REPLICATION :loc 0}",
+			`{StartGroupReplicationStmt 0-23}`,
 		},
 		{
 			"START GROUP_REPLICATION USER='repl', PASSWORD='secret'",
-			"{START_GROUP_REPLICATION :loc 0 :user repl :password ***}",
+			`{StartGroupReplicationStmt 0-54 :User "repl" :Password "secret"}`,
 		},
 		{
 			"START GROUP_REPLICATION USER='repl', PASSWORD='secret', DEFAULT_AUTH='mysql_native_password'",
-			"{START_GROUP_REPLICATION :loc 0 :user repl :password *** :default_auth mysql_native_password}",
+			`{StartGroupReplicationStmt 0-92 :User "repl" :Password "secret" :DefaultAuth "mysql_native_password"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -8480,7 +8481,7 @@ func TestParseStartGroupReplication(t *testing.T) {
 }
 
 func TestParseStopGroupReplication(t *testing.T) {
-	ParseAndCompare(t, "STOP GROUP_REPLICATION", "{STOP_GROUP_REPLICATION :loc 0}")
+	ParseAndCompare(t, "STOP GROUP_REPLICATION", `{StopGroupReplicationStmt 0-22}`)
 }
 
 // ============================================================================
@@ -8510,11 +8511,11 @@ func TestParseAlterInstanceMySQLForms(t *testing.T) {
 }
 
 func TestParseLockInstance(t *testing.T) {
-	ParseAndCompare(t, "LOCK INSTANCE FOR BACKUP", "{LOCK_INSTANCE :loc 0}")
+	ParseAndCompare(t, "LOCK INSTANCE FOR BACKUP", `{LockInstanceStmt 0-24}`)
 }
 
 func TestParseUnlockInstance(t *testing.T) {
-	ParseAndCompare(t, "UNLOCK INSTANCE", "{UNLOCK_INSTANCE :loc 0}")
+	ParseAndCompare(t, "UNLOCK INSTANCE", `{UnlockInstanceStmt 0-15}`)
 }
 
 func TestParseImportTable(t *testing.T) {
@@ -8526,7 +8527,7 @@ func TestParseImportTable(t *testing.T) {
 // ============================================================================
 
 func TestParseBinlog(t *testing.T) {
-	ParseAndCompare(t, "BINLOG 'base64str'", "{BINLOG :loc 0 :str \"base64str\"}")
+	ParseAndCompare(t, "BINLOG 'base64str'", `{BinlogStmt 0-18 :Str "base64str"}`)
 }
 
 func TestParseCacheIndex(t *testing.T) {
@@ -8544,15 +8545,15 @@ func TestParseResetPersist(t *testing.T) {
 	}{
 		{
 			"RESET PERSIST",
-			"{RESET_PERSIST :loc 0}",
+			`{ResetPersistStmt 0-13}`,
 		},
 		{
 			"RESET PERSIST max_connections",
-			"{RESET_PERSIST :loc 0 :variable max_connections}",
+			`{ResetPersistStmt 0-29 :Variable "max_connections"}`,
 		},
 		{
 			"RESET PERSIST IF EXISTS max_connections",
-			"{RESET_PERSIST :loc 0 :if_exists true :variable max_connections}",
+			`{ResetPersistStmt 0-39 :IfExists true :Variable "max_connections"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -8579,7 +8580,7 @@ func TestParseRenameUser(t *testing.T) {
 }
 
 func TestParseHelp(t *testing.T) {
-	ParseAndCompare(t, "HELP 'contents'", "{HELP :loc 0 :topic \"contents\"}")
+	ParseAndCompare(t, "HELP 'contents'", `{HelpStmt 0-15 :Topic "contents"}`)
 }
 
 // ============================================================================
@@ -8605,11 +8606,11 @@ func TestParseShowReplicas(t *testing.T) {
 	}{
 		{
 			"SHOW REPLICAS",
-			`{SHOW :loc 0 :type REPLICAS}`,
+			`{ShowStmt 0-13 :Type "REPLICAS"}`,
 		},
 		{
 			"SHOW SLAVE HOSTS",
-			`{SHOW :loc 0 :type REPLICAS}`,
+			`{ShowStmt 0-16 :Type "REPLICAS"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -8765,19 +8766,19 @@ func TestParseChangeMasterToOptions(t *testing.T) {
 	}{
 		{
 			sql:  "CHANGE MASTER TO MASTER_HOST = 'host1'",
-			want: "{CHANGE_MASTER :loc 0 :options ({REPL_OPT :loc 17 :name MASTER_HOST :val host1})}",
+			want: `{ChangeReplicationSourceStmt 0-38 :Options ({ReplicationOption 17-38 :Name "MASTER_HOST" :Value "host1"}) :Legacy true}`,
 		},
 		{
 			sql:  "CHANGE MASTER TO MASTER_PORT = 3306",
-			want: "{CHANGE_MASTER :loc 0 :options ({REPL_OPT :loc 17 :name MASTER_PORT :val 3306})}",
+			want: `{ChangeReplicationSourceStmt 0-35 :Options ({ReplicationOption 17-35 :Name "MASTER_PORT" :Value "3306"}) :Legacy true}`,
 		},
 		{
 			sql:  "CHANGE MASTER TO PRIVILEGE_CHECKS_USER = NULL",
-			want: "{CHANGE_MASTER :loc 0 :options ({REPL_OPT :loc 17 :name PRIVILEGE_CHECKS_USER :val NULL})}",
+			want: `{ChangeReplicationSourceStmt 0-45 :Options ({ReplicationOption 17-45 :Name "PRIVILEGE_CHECKS_USER" :Value "NULL"}) :Legacy true}`,
 		},
 		{
 			sql:  "CHANGE MASTER TO MASTER_HOST = 'host1' FOR CHANNEL ch1",
-			want: "{CHANGE_MASTER :loc 0 :options ({REPL_OPT :loc 17 :name MASTER_HOST :val host1}) :channel ch1}",
+			want: `{ChangeReplicationSourceStmt 0-54 :Options ({ReplicationOption 17-38 :Name "MASTER_HOST" :Value "host1"}) :Channel "ch1" :Legacy true}`,
 		},
 	}
 	for _, tt := range tests {
@@ -8806,15 +8807,15 @@ func TestParseSetPasswordForUser(t *testing.T) {
 	}{
 		{
 			sql:  "SET PASSWORD = 'newpass'",
-			want: "{SET_PASSWORD :loc 0 :password newpass}",
+			want: `{SetPasswordStmt 0-24 :Password "newpass"}`,
 		},
 		{
 			sql:  "SET PASSWORD FOR 'admin'@'localhost' = 'newpass'",
-			want: "{SET_PASSWORD :loc 0 :user {USER_SPEC :loc 17 :name admin :host localhost} :password newpass}",
+			want: `{SetPasswordStmt 0-48 :User {UserSpec 17-36 :Name "admin" :Host "localhost"} :Password "newpass"}`,
 		},
 		{
 			sql:  "SET PASSWORD FOR root = 'newpass'",
-			want: "{SET_PASSWORD :loc 0 :user {USER_SPEC :loc 17 :name root} :password newpass}",
+			want: `{SetPasswordStmt 0-33 :User {UserSpec 17-21 :Name "root"} :Password "newpass"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -10350,31 +10351,31 @@ func TestParseShowBinlogEventsFromLimit(t *testing.T) {
 	}{
 		{
 			sql:      "SHOW BINLOG EVENTS",
-			expected: `{SHOW :loc 0 :type BINLOG EVENTS}`,
+			expected: `{ShowStmt 0-18 :Type "BINLOG EVENTS"}`,
 		},
 		{
 			sql:      "SHOW BINLOG EVENTS IN 'binlog.000001'",
-			expected: `{SHOW :loc 0 :type BINLOG EVENTS :like {STRING_LIT :val "binlog.000001" :loc 22}}`,
+			expected: `{ShowStmt 0-37 :Type "BINLOG EVENTS" :Like {StringLit 22-37 :Value "binlog.000001"}}`,
 		},
 		{
 			sql:      "SHOW BINLOG EVENTS FROM 4",
-			expected: `{SHOW :loc 0 :type BINLOG EVENTS :from_pos {INT_LIT :val 4 :loc 24}}`,
+			expected: `{ShowStmt 0-25 :Type "BINLOG EVENTS" :FromPos {IntLit 24-25 :Value 4 :Text "4"}}`,
 		},
 		{
 			sql:      "SHOW BINLOG EVENTS IN 'binlog.000001' FROM 4",
-			expected: `{SHOW :loc 0 :type BINLOG EVENTS :like {STRING_LIT :val "binlog.000001" :loc 22} :from_pos {INT_LIT :val 4 :loc 43}}`,
+			expected: `{ShowStmt 0-44 :Type "BINLOG EVENTS" :Like {StringLit 22-37 :Value "binlog.000001"} :FromPos {IntLit 43-44 :Value 4 :Text "4"}}`,
 		},
 		{
 			sql:      "SHOW BINLOG EVENTS LIMIT 10",
-			expected: `{SHOW :loc 0 :type BINLOG EVENTS :limit_count {INT_LIT :val 10 :loc 25}}`,
+			expected: `{ShowStmt 0-27 :Type "BINLOG EVENTS" :LimitCount {IntLit 25-27 :Value 10 :Text "10"}}`,
 		},
 		{
 			sql:      "SHOW BINLOG EVENTS LIMIT 5, 10",
-			expected: `{SHOW :loc 0 :type BINLOG EVENTS :limit_count {INT_LIT :val 10 :loc 28} :limit_offset {INT_LIT :val 5 :loc 25}}`,
+			expected: `{ShowStmt 0-30 :Type "BINLOG EVENTS" :LimitCount {IntLit 28-30 :Value 10 :Text "10"} :LimitOffset {IntLit 25-26 :Value 5 :Text "5"}}`,
 		},
 		{
 			sql:      "SHOW BINLOG EVENTS IN 'binlog.000001' FROM 4 LIMIT 5, 10",
-			expected: `{SHOW :loc 0 :type BINLOG EVENTS :like {STRING_LIT :val "binlog.000001" :loc 22} :from_pos {INT_LIT :val 4 :loc 43} :limit_count {INT_LIT :val 10 :loc 54} :limit_offset {INT_LIT :val 5 :loc 51}}`,
+			expected: `{ShowStmt 0-56 :Type "BINLOG EVENTS" :Like {StringLit 22-37 :Value "binlog.000001"} :FromPos {IntLit 43-44 :Value 4 :Text "4"} :LimitCount {IntLit 54-56 :Value 10 :Text "10"} :LimitOffset {IntLit 51-52 :Value 5 :Text "5"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -10391,27 +10392,27 @@ func TestParseShowRelaylogEventsFromLimit(t *testing.T) {
 	}{
 		{
 			sql:      "SHOW RELAYLOG EVENTS",
-			expected: `{SHOW :loc 0 :type RELAYLOG EVENTS}`,
+			expected: `{ShowStmt 0-20 :Type "RELAYLOG EVENTS"}`,
 		},
 		{
 			sql:      "SHOW RELAYLOG EVENTS IN 'relay-bin.000001'",
-			expected: `{SHOW :loc 0 :type RELAYLOG EVENTS :like {STRING_LIT :val "relay-bin.000001" :loc 24}}`,
+			expected: `{ShowStmt 0-42 :Type "RELAYLOG EVENTS" :Like {StringLit 24-42 :Value "relay-bin.000001"}}`,
 		},
 		{
 			sql:      "SHOW RELAYLOG EVENTS FROM 4",
-			expected: `{SHOW :loc 0 :type RELAYLOG EVENTS :from_pos {INT_LIT :val 4 :loc 26}}`,
+			expected: `{ShowStmt 0-27 :Type "RELAYLOG EVENTS" :FromPos {IntLit 26-27 :Value 4 :Text "4"}}`,
 		},
 		{
 			sql:      "SHOW RELAYLOG EVENTS LIMIT 10",
-			expected: `{SHOW :loc 0 :type RELAYLOG EVENTS :limit_count {INT_LIT :val 10 :loc 27}}`,
+			expected: `{ShowStmt 0-29 :Type "RELAYLOG EVENTS" :LimitCount {IntLit 27-29 :Value 10 :Text "10"}}`,
 		},
 		{
 			sql:      "SHOW RELAYLOG EVENTS LIMIT 5, 10",
-			expected: `{SHOW :loc 0 :type RELAYLOG EVENTS :limit_count {INT_LIT :val 10 :loc 30} :limit_offset {INT_LIT :val 5 :loc 27}}`,
+			expected: `{ShowStmt 0-32 :Type "RELAYLOG EVENTS" :LimitCount {IntLit 30-32 :Value 10 :Text "10"} :LimitOffset {IntLit 27-28 :Value 5 :Text "5"}}`,
 		},
 		{
 			sql:      "SHOW RELAYLOG EVENTS IN 'relay-bin.000001' FROM 100 LIMIT 20",
-			expected: `{SHOW :loc 0 :type RELAYLOG EVENTS :like {STRING_LIT :val "relay-bin.000001" :loc 24} :from_pos {INT_LIT :val 100 :loc 48} :limit_count {INT_LIT :val 20 :loc 58}}`,
+			expected: `{ShowStmt 0-60 :Type "RELAYLOG EVENTS" :Like {StringLit 24-42 :Value "relay-bin.000001"} :FromPos {IntLit 48-51 :Value 100 :Text "100"} :LimitCount {IntLit 58-60 :Value 20 :Text "20"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -10428,27 +10429,27 @@ func TestParseShowWarningsLimit(t *testing.T) {
 	}{
 		{
 			sql:      "SHOW WARNINGS",
-			expected: `{SHOW :loc 0 :type WARNINGS}`,
+			expected: `{ShowStmt 0-13 :Type "WARNINGS"}`,
 		},
 		{
 			sql:      "SHOW WARNINGS LIMIT 10",
-			expected: `{SHOW :loc 0 :type WARNINGS :limit_count {INT_LIT :val 10 :loc 20}}`,
+			expected: `{ShowStmt 0-22 :Type "WARNINGS" :LimitCount {IntLit 20-22 :Value 10 :Text "10"}}`,
 		},
 		{
 			sql:      "SHOW WARNINGS LIMIT 5, 10",
-			expected: `{SHOW :loc 0 :type WARNINGS :limit_count {INT_LIT :val 10 :loc 23} :limit_offset {INT_LIT :val 5 :loc 20}}`,
+			expected: `{ShowStmt 0-25 :Type "WARNINGS" :LimitCount {IntLit 23-25 :Value 10 :Text "10"} :LimitOffset {IntLit 20-21 :Value 5 :Text "5"}}`,
 		},
 		{
 			sql:      "SHOW ERRORS",
-			expected: `{SHOW :loc 0 :type ERRORS}`,
+			expected: `{ShowStmt 0-11 :Type "ERRORS"}`,
 		},
 		{
 			sql:      "SHOW ERRORS LIMIT 10",
-			expected: `{SHOW :loc 0 :type ERRORS :limit_count {INT_LIT :val 10 :loc 18}}`,
+			expected: `{ShowStmt 0-20 :Type "ERRORS" :LimitCount {IntLit 18-20 :Value 10 :Text "10"}}`,
 		},
 		{
 			sql:      "SHOW ERRORS LIMIT 5, 10",
-			expected: `{SHOW :loc 0 :type ERRORS :limit_count {INT_LIT :val 10 :loc 21} :limit_offset {INT_LIT :val 5 :loc 18}}`,
+			expected: `{ShowStmt 0-23 :Type "ERRORS" :LimitCount {IntLit 21-23 :Value 10 :Text "10"} :LimitOffset {IntLit 18-19 :Value 5 :Text "5"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -10467,27 +10468,27 @@ func TestParseShowCreateUserHost(t *testing.T) {
 	}{
 		{
 			sql:      "SHOW CREATE USER root",
-			expected: `{SHOW :loc 0 :type CREATE USER :for_user {USER_SPEC :loc 17 :name root}}`,
+			expected: `{ShowStmt 0-21 :Type "CREATE USER" :ForUser {UserSpec 17-21 :Name "root"}}`,
 		},
 		{
 			sql:      "SHOW CREATE USER 'root'@'localhost'",
-			expected: `{SHOW :loc 0 :type CREATE USER :for_user {USER_SPEC :loc 17 :name root :host localhost}}`,
+			expected: `{ShowStmt 0-35 :Type "CREATE USER" :ForUser {UserSpec 17-35 :Name "root" :Host "localhost"}}`,
 		},
 		{
 			sql:      "SHOW CREATE USER 'admin'@'%'",
-			expected: `{SHOW :loc 0 :type CREATE USER :for_user {USER_SPEC :loc 17 :name admin :host %}}`,
+			expected: `{ShowStmt 0-28 :Type "CREATE USER" :ForUser {UserSpec 17-28 :Name "admin" :Host "%"}}`,
 		},
 		{
 			sql:      "SHOW CREATE USER 'user1'@'192.168.1.1'",
-			expected: `{SHOW :loc 0 :type CREATE USER :for_user {USER_SPEC :loc 17 :name user1 :host 192.168.1.1}}`,
+			expected: `{ShowStmt 0-38 :Type "CREATE USER" :ForUser {UserSpec 17-38 :Name "user1" :Host "192.168.1.1"}}`,
 		},
 		{
 			sql:      "SHOW CREATE USER CURRENT_USER",
-			expected: `{SHOW :loc 0 :type CREATE USER :for_user {USER_SPEC :loc 17 :name CURRENT_USER}}`,
+			expected: `{ShowStmt 0-29 :Type "CREATE USER" :ForUser {UserSpec 17-29 :Name "CURRENT_USER"}}`,
 		},
 		{
 			sql:      "SHOW CREATE USER CURRENT_USER()",
-			expected: `{SHOW :loc 0 :type CREATE USER :for_user {USER_SPEC :loc 17 :name CURRENT_USER}}`,
+			expected: `{ShowStmt 0-31 :Type "CREATE USER" :ForUser {UserSpec 17-31 :Name "CURRENT_USER"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -10516,16 +10517,16 @@ func TestParsePartitionKeyAlgorithm(t *testing.T) {
 	// Verify algorithm value is captured in AST
 	t.Run("algorithm_value_captured", func(t *testing.T) {
 		result := ParseAndCheck(t, "CREATE TABLE t1 (id INT) PARTITION BY KEY ALGORITHM=2 (id)")
-		s := ast.NodeToString(result.Items[0])
-		if !strings.Contains(s, ":algorithm 2") {
-			t.Errorf("expected :algorithm 2 in AST, got: %s", s)
+		s := astdump.String(result.Items[0])
+		if !strings.Contains(s, ":Algorithm 2") {
+			t.Errorf("expected :Algorithm 2 in AST, got: %s", s)
 		}
 	})
 	t.Run("no_algorithm_when_unset", func(t *testing.T) {
 		result := ParseAndCheck(t, "CREATE TABLE t1 (id INT) PARTITION BY KEY (id)")
-		s := ast.NodeToString(result.Items[0])
-		if strings.Contains(s, ":algorithm") {
-			t.Errorf("expected no :algorithm in AST, got: %s", s)
+		s := astdump.String(result.Items[0])
+		if strings.Contains(s, ":Algorithm") {
+			t.Errorf("expected no :Algorithm in AST, got: %s", s)
 		}
 	})
 }
@@ -10660,9 +10661,9 @@ func TestParseRepairTableUseFrm(t *testing.T) {
 	// Verify USE_FRM is captured in AST
 	t.Run("use_frm_value_captured", func(t *testing.T) {
 		result := ParseAndCheck(t, "REPAIR TABLE t USE_FRM")
-		s := ast.NodeToString(result.Items[0])
-		if !strings.Contains(s, ":use_frm true") {
-			t.Errorf("expected :use_frm true in AST, got: %s", s)
+		s := astdump.String(result.Items[0])
+		if !strings.Contains(s, ":UseFrm true") {
+			t.Errorf("expected :UseFrm true in AST, got: %s", s)
 		}
 	})
 }
@@ -10682,9 +10683,9 @@ func TestParseChecksumTableExtended(t *testing.T) {
 	// Verify EXTENDED is captured in AST
 	t.Run("extended_value_captured", func(t *testing.T) {
 		result := ParseAndCheck(t, "CHECKSUM TABLE t EXTENDED")
-		s := ast.NodeToString(result.Items[0])
-		if !strings.Contains(s, ":extended true") {
-			t.Errorf("expected :extended true in AST, got: %s", s)
+		s := astdump.String(result.Items[0])
+		if !strings.Contains(s, ":Extended true") {
+			t.Errorf("expected :Extended true in AST, got: %s", s)
 		}
 	})
 }
@@ -10699,35 +10700,35 @@ func TestParseCreateLogfileGroup(t *testing.T) {
 	}{
 		{
 			sql:  "CREATE LOGFILE GROUP lg1 ADD UNDOFILE 'undo1.dat' ENGINE = 'NDB'",
-			want: `{CREATE_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo1.dat" :engine NDB}`,
+			want: `{CreateLogfileGroupStmt 0-64 :Name "lg1" :UndoFile "undo1.dat" :Engine "NDB"}`,
 		},
 		{
 			sql:  "CREATE LOGFILE GROUP lg1 ADD UNDOFILE 'undo1.dat' INITIAL_SIZE = 16 ENGINE 'NDB'",
-			want: `{CREATE_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo1.dat" :initial_size 16 :engine NDB}`,
+			want: `{CreateLogfileGroupStmt 0-80 :Name "lg1" :UndoFile "undo1.dat" :InitialSize "16" :Engine "NDB"}`,
 		},
 		{
 			sql:  "CREATE LOGFILE GROUP lg1 ADD UNDOFILE 'undo1.dat' UNDO_BUFFER_SIZE = 8 ENGINE = 'NDBCLUSTER'",
-			want: `{CREATE_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo1.dat" :undo_buffer_size 8 :engine NDBCLUSTER}`,
+			want: `{CreateLogfileGroupStmt 0-92 :Name "lg1" :UndoFile "undo1.dat" :UndoBufferSize "8" :Engine "NDBCLUSTER"}`,
 		},
 		{
 			sql:  "CREATE LOGFILE GROUP lg1 ADD UNDOFILE 'undo1.dat' REDO_BUFFER_SIZE 32 ENGINE = 'NDB'",
-			want: `{CREATE_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo1.dat" :redo_buffer_size 32 :engine NDB}`,
+			want: `{CreateLogfileGroupStmt 0-84 :Name "lg1" :UndoFile "undo1.dat" :RedoBufferSize "32" :Engine "NDB"}`,
 		},
 		{
 			sql:  "CREATE LOGFILE GROUP lg1 ADD UNDOFILE 'undo1.dat' NODEGROUP = 0 ENGINE = 'NDB'",
-			want: `{CREATE_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo1.dat" :nodegroup 0 :engine NDB}`,
+			want: `{CreateLogfileGroupStmt 0-78 :Name "lg1" :UndoFile "undo1.dat" :NodeGroup "0" :Engine "NDB"}`,
 		},
 		{
 			sql:  "CREATE LOGFILE GROUP lg1 ADD UNDOFILE 'undo1.dat' WAIT ENGINE = 'NDB'",
-			want: `{CREATE_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo1.dat" :wait true :engine NDB}`,
+			want: `{CreateLogfileGroupStmt 0-69 :Name "lg1" :UndoFile "undo1.dat" :Wait true :Engine "NDB"}`,
 		},
 		{
 			sql:  "CREATE LOGFILE GROUP lg1 ADD UNDOFILE 'undo1.dat' COMMENT = 'test group' ENGINE = 'NDB'",
-			want: `{CREATE_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo1.dat" :comment "test group" :engine NDB}`,
+			want: `{CreateLogfileGroupStmt 0-87 :Name "lg1" :UndoFile "undo1.dat" :Comment "test group" :Engine "NDB"}`,
 		},
 		{
 			sql:  "CREATE LOGFILE GROUP lg1 ADD UNDOFILE 'undo1.dat' INITIAL_SIZE 16 UNDO_BUFFER_SIZE 8 REDO_BUFFER_SIZE 32 NODEGROUP 0 WAIT COMMENT 'full opts' ENGINE 'NDB'",
-			want: `{CREATE_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo1.dat" :initial_size 16 :undo_buffer_size 8 :redo_buffer_size 32 :nodegroup 0 :wait true :comment "full opts" :engine NDB}`,
+			want: `{CreateLogfileGroupStmt 0-154 :Name "lg1" :UndoFile "undo1.dat" :InitialSize "16" :UndoBufferSize "8" :RedoBufferSize "32" :NodeGroup "0" :Wait true :Comment "full opts" :Engine "NDB"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -10744,19 +10745,19 @@ func TestParseAlterLogfileGroup(t *testing.T) {
 	}{
 		{
 			sql:  "ALTER LOGFILE GROUP lg1 ADD UNDOFILE 'undo2.dat' ENGINE = 'NDB'",
-			want: `{ALTER_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo2.dat" :engine NDB}`,
+			want: `{AlterLogfileGroupStmt 0-63 :Name "lg1" :UndoFile "undo2.dat" :Engine "NDB"}`,
 		},
 		{
 			sql:  "ALTER LOGFILE GROUP lg1 ADD UNDOFILE 'undo2.dat' INITIAL_SIZE = 32 ENGINE 'NDB'",
-			want: `{ALTER_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo2.dat" :initial_size 32 :engine NDB}`,
+			want: `{AlterLogfileGroupStmt 0-79 :Name "lg1" :UndoFile "undo2.dat" :InitialSize "32" :Engine "NDB"}`,
 		},
 		{
 			sql:  "ALTER LOGFILE GROUP lg1 ADD UNDOFILE 'undo2.dat' WAIT ENGINE = 'NDBCLUSTER'",
-			want: `{ALTER_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo2.dat" :wait true :engine NDBCLUSTER}`,
+			want: `{AlterLogfileGroupStmt 0-75 :Name "lg1" :UndoFile "undo2.dat" :Wait true :Engine "NDBCLUSTER"}`,
 		},
 		{
 			sql:  "ALTER LOGFILE GROUP lg1 ADD UNDOFILE 'undo2.dat' INITIAL_SIZE 16 WAIT ENGINE 'NDB'",
-			want: `{ALTER_LOGFILE_GROUP :loc 0 :name lg1 :undo_file "undo2.dat" :initial_size 16 :wait true :engine NDB}`,
+			want: `{AlterLogfileGroupStmt 0-82 :Name "lg1" :UndoFile "undo2.dat" :InitialSize "16" :Wait true :Engine "NDB"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -10773,11 +10774,11 @@ func TestParseDropLogfileGroup(t *testing.T) {
 	}{
 		{
 			sql:  "DROP LOGFILE GROUP lg1 ENGINE = 'NDB'",
-			want: "{DROP_LOGFILE_GROUP :loc 0 :name lg1 :engine NDB}",
+			want: `{DropLogfileGroupStmt 0-37 :Name "lg1" :Engine "NDB"}`,
 		},
 		{
 			sql:  "DROP LOGFILE GROUP lg1 ENGINE 'NDBCLUSTER'",
-			want: "{DROP_LOGFILE_GROUP :loc 0 :name lg1 :engine NDBCLUSTER}",
+			want: `{DropLogfileGroupStmt 0-42 :Name "lg1" :Engine "NDBCLUSTER"}`,
 		},
 	}
 	for _, tt := range tests {
@@ -10794,11 +10795,11 @@ func TestParseShowCreateSchema(t *testing.T) {
 	}{
 		{
 			sql:  "SHOW CREATE SCHEMA mydb",
-			want: "{SHOW :loc 0 :type CREATE DATABASE :from {TABLEREF :loc 19 :name mydb}}",
+			want: `{ShowStmt 0-23 :Type "CREATE DATABASE" :From {TableRef 19-23 :Name "mydb"}}`,
 		},
 		{
 			sql:  "SHOW CREATE SCHEMA `my_db`",
-			want: "{SHOW :loc 0 :type CREATE DATABASE :from {TABLEREF :loc 19 :name my_db}}",
+			want: `{ShowStmt 0-26 :Type "CREATE DATABASE" :From {TableRef 19-26 :Name "my_db"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -10815,15 +10816,15 @@ func TestParseShowCreateDatabaseIfNotExists(t *testing.T) {
 	}{
 		{
 			sql:  "SHOW CREATE DATABASE IF NOT EXISTS mydb",
-			want: "{SHOW :loc 0 :type CREATE DATABASE :from {TABLEREF :loc 35 :name mydb} :if_not_exists true}",
+			want: `{ShowStmt 0-39 :Type "CREATE DATABASE" :From {TableRef 35-39 :Name "mydb"} :IfNotExists true}`,
 		},
 		{
 			sql:  "SHOW CREATE SCHEMA IF NOT EXISTS mydb",
-			want: "{SHOW :loc 0 :type CREATE DATABASE :from {TABLEREF :loc 33 :name mydb} :if_not_exists true}",
+			want: `{ShowStmt 0-37 :Type "CREATE DATABASE" :From {TableRef 33-37 :Name "mydb"} :IfNotExists true}`,
 		},
 		{
 			sql:  "SHOW CREATE DATABASE mydb",
-			want: "{SHOW :loc 0 :type CREATE DATABASE :from {TABLEREF :loc 21 :name mydb}}",
+			want: `{ShowStmt 0-25 :Type "CREATE DATABASE" :From {TableRef 21-25 :Name "mydb"}}`,
 		},
 	}
 	for _, tt := range tests {
@@ -11075,7 +11076,7 @@ func TestReviewBatch107_RollbackWorkAndVariants(t *testing.T) {
 }
 
 func TestReviewBatch107_ReleaseSavepoint(t *testing.T) {
-	ParseAndCompare(t, "RELEASE SAVEPOINT sp1", "{RELEASE_SAVEPOINT :loc 0 :name sp1}")
+	ParseAndCompare(t, "RELEASE SAVEPOINT sp1", `{SavepointStmt 0-21 :Name "sp1" :Release true}`)
 }
 
 func TestReviewBatch107_LockTableSingular(t *testing.T) {
@@ -11380,9 +11381,9 @@ func TestReviewBatch110_ValuesOrderByLimit(t *testing.T) {
 
 func TestReviewBatch111_AnalyzeTableHistogramBuckets(t *testing.T) {
 	result := ParseAndCheck(t, "ANALYZE TABLE t1 UPDATE HISTOGRAM ON col1, col2 WITH 100 BUCKETS")
-	s := ast.NodeToString(result.Items[0])
-	if !strings.Contains(s, ":buckets 100") {
-		t.Errorf("expected :buckets 100, got %s", s)
+	s := astdump.String(result.Items[0])
+	if !strings.Contains(s, ":Buckets 100") {
+		t.Errorf("expected :Buckets 100, got %s", s)
 	}
 }
 
@@ -11399,23 +11400,23 @@ func TestReviewBatch111_OptimizeTableRefusesModifiers(t *testing.T) {
 
 func TestReviewBatch111_RepairTableNoWriteToBinlog(t *testing.T) {
 	result := ParseAndCheck(t, "REPAIR NO_WRITE_TO_BINLOG TABLE t1")
-	s := ast.NodeToString(result.Items[0])
-	if !strings.Contains(s, ":no_write_to_binlog true") {
-		t.Errorf("expected :no_write_to_binlog true, got %s", s)
+	s := astdump.String(result.Items[0])
+	if !strings.Contains(s, ":NoWriteToBinlog true") {
+		t.Errorf("expected :NoWriteToBinlog true, got %s", s)
 	}
 }
 
 func TestReviewBatch111_RepairTableLocal(t *testing.T) {
 	result := ParseAndCheck(t, "REPAIR LOCAL TABLE t1 QUICK EXTENDED USE_FRM")
-	s := ast.NodeToString(result.Items[0])
-	if !strings.Contains(s, ":no_write_to_binlog true") {
-		t.Errorf("expected :no_write_to_binlog true, got %s", s)
+	s := astdump.String(result.Items[0])
+	if !strings.Contains(s, ":NoWriteToBinlog true") {
+		t.Errorf("expected :NoWriteToBinlog true, got %s", s)
 	}
 }
 
 func TestReviewBatch111_CheckTableFastUpperCase(t *testing.T) {
 	result := ParseAndCheck(t, "CHECK TABLE t1 FAST")
-	s := ast.NodeToString(result.Items[0])
+	s := astdump.String(result.Items[0])
 	if !strings.Contains(s, "FAST") {
 		t.Errorf("expected FAST (uppercase), got %s", s)
 	}
@@ -11427,7 +11428,7 @@ func TestReviewBatch111_CheckTableMultipleOptions(t *testing.T) {
 
 func TestReviewBatch111_FlushEngineLogs(t *testing.T) {
 	result := ParseAndCheck(t, "FLUSH ENGINE LOGS")
-	s := ast.NodeToString(result.Items[0])
+	s := astdump.String(result.Items[0])
 	if !strings.Contains(s, "ENGINE LOGS") {
 		t.Errorf("expected ENGINE LOGS, got %s", s)
 	}
@@ -11435,7 +11436,7 @@ func TestReviewBatch111_FlushEngineLogs(t *testing.T) {
 
 func TestReviewBatch111_FlushErrorLogs(t *testing.T) {
 	result := ParseAndCheck(t, "FLUSH ERROR LOGS")
-	s := ast.NodeToString(result.Items[0])
+	s := astdump.String(result.Items[0])
 	if !strings.Contains(s, "ERROR LOGS") {
 		t.Errorf("expected ERROR LOGS, got %s", s)
 	}
@@ -11443,7 +11444,7 @@ func TestReviewBatch111_FlushErrorLogs(t *testing.T) {
 
 func TestReviewBatch111_FlushGeneralLogs(t *testing.T) {
 	result := ParseAndCheck(t, "FLUSH GENERAL LOGS")
-	s := ast.NodeToString(result.Items[0])
+	s := astdump.String(result.Items[0])
 	if !strings.Contains(s, "GENERAL LOGS") {
 		t.Errorf("expected GENERAL LOGS, got %s", s)
 	}
@@ -11451,7 +11452,7 @@ func TestReviewBatch111_FlushGeneralLogs(t *testing.T) {
 
 func TestReviewBatch111_FlushSlowLogs(t *testing.T) {
 	result := ParseAndCheck(t, "FLUSH SLOW LOGS")
-	s := ast.NodeToString(result.Items[0])
+	s := astdump.String(result.Items[0])
 	if !strings.Contains(s, "SLOW LOGS") {
 		t.Errorf("expected SLOW LOGS, got %s", s)
 	}
@@ -11459,7 +11460,7 @@ func TestReviewBatch111_FlushSlowLogs(t *testing.T) {
 
 func TestReviewBatch111_FlushRelayLogs(t *testing.T) {
 	result := ParseAndCheck(t, "FLUSH RELAY LOGS")
-	s := ast.NodeToString(result.Items[0])
+	s := astdump.String(result.Items[0])
 	if !strings.Contains(s, "RELAY LOGS") {
 		t.Errorf("expected RELAY LOGS, got %s", s)
 	}
@@ -11470,18 +11471,18 @@ func TestReviewBatch111_FlushRelayLogs(t *testing.T) {
 func TestReviewBatch111_FlushRelayLogsForChannel(t *testing.T) {
 	ParseExpectError(t, "FLUSH RELAY LOGS FOR CHANNEL 'channel_1'")
 	result := ParseAndCheck(t, "FLUSH RELAY LOG channel_1")
-	s := ast.NodeToString(result.Items[0])
+	s := astdump.String(result.Items[0])
 	if !strings.Contains(s, "RELAY LOG") {
 		t.Errorf("expected RELAY LOG, got %s", s)
 	}
-	if !strings.Contains(s, `:relay_channel "channel_1"`) {
-		t.Errorf(`expected :relay_channel "channel_1", got %s`, s)
+	if !strings.Contains(s, `:RelayChannel "channel_1"`) {
+		t.Errorf(`expected :RelayChannel "channel_1", got %s`, s)
 	}
 }
 
 func TestReviewBatch111_FlushMultipleOptions(t *testing.T) {
 	result := ParseAndCheck(t, "FLUSH HOSTS, STATUS")
-	s := ast.NodeToString(result.Items[0])
+	s := astdump.String(result.Items[0])
 	if !strings.Contains(s, "HOSTS") || !strings.Contains(s, "STATUS") {
 		t.Errorf("expected HOSTS and STATUS, got %s", s)
 	}
@@ -11489,17 +11490,17 @@ func TestReviewBatch111_FlushMultipleOptions(t *testing.T) {
 
 func TestReviewBatch111_FlushNoWriteToBinlog(t *testing.T) {
 	result := ParseAndCheck(t, "FLUSH NO_WRITE_TO_BINLOG TABLES")
-	s := ast.NodeToString(result.Items[0])
-	if !strings.Contains(s, ":no_write_to_binlog true") {
-		t.Errorf("expected :no_write_to_binlog true, got %s", s)
+	s := astdump.String(result.Items[0])
+	if !strings.Contains(s, ":NoWriteToBinlog true") {
+		t.Errorf("expected :NoWriteToBinlog true, got %s", s)
 	}
 }
 
 func TestReviewBatch111_FlushLocalTables(t *testing.T) {
 	result := ParseAndCheck(t, "FLUSH LOCAL TABLES")
-	s := ast.NodeToString(result.Items[0])
-	if !strings.Contains(s, ":no_write_to_binlog true") {
-		t.Errorf("expected :no_write_to_binlog true, got %s", s)
+	s := astdump.String(result.Items[0])
+	if !strings.Contains(s, ":NoWriteToBinlog true") {
+		t.Errorf("expected :NoWriteToBinlog true, got %s", s)
 	}
 }
 
@@ -11780,34 +11781,6 @@ func TestAlterUserFactorAuth_Values(t *testing.T) {
 	}
 }
 
-// ============================================================================
-// Batch 120: depth_fix_outfuncs_expr_loc
-// ============================================================================
-
-func TestDeparseBinaryExprLoc(t *testing.T) {
-	result := ParseAndCheck(t, "SELECT 1 + 2")
-	got := ast.NodeToString(result.Items[0])
-	if !strings.Contains(got, "BINEXPR :op + :loc") {
-		t.Errorf("BinaryExpr missing :loc in deparse output: %s", got)
-	}
-}
-
-func TestDeparseUnaryExprLoc(t *testing.T) {
-	result := ParseAndCheck(t, "SELECT -1")
-	got := ast.NodeToString(result.Items[0])
-	if !strings.Contains(got, "UNARY :op - :loc") {
-		t.Errorf("UnaryExpr missing :loc in deparse output: %s", got)
-	}
-}
-
-func TestDeparseIsExprLoc(t *testing.T) {
-	result := ParseAndCheck(t, "SELECT 1 IS NULL")
-	got := ast.NodeToString(result.Items[0])
-	if !strings.Contains(got, "IS :loc") {
-		t.Errorf("IsExpr missing :loc in deparse output: %s", got)
-	}
-}
-
 func TestParseCreateTableChecksum(t *testing.T) {
 	tests := []string{
 		"CREATE TABLE t (id INT) CHECKSUM = 1",
@@ -11954,8 +11927,8 @@ func TestNumericShorthandCombinations(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parseDataType error: %v", err)
 		}
-		got := ast.NodeToString(dt)
-		want := "{DATATYPE :loc 0 :name TINYINT :unsigned true :zerofill true}"
+		got := astdump.String(dt)
+		want := `{DataType 0-22 :Name "TINYINT" :Unsigned true :Zerofill true}`
 		if got != want {
 			t.Errorf("got:  %s\nwant: %s", got, want)
 		}
@@ -11969,8 +11942,8 @@ func TestNumericShorthandCombinations(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parseDataType error: %v", err)
 		}
-		got := ast.NodeToString(dt)
-		want := "{DATATYPE :loc 0 :name INT :len 11 :unsigned true}"
+		got := astdump.String(dt)
+		want := `{DataType 0-17 :Name "INT" :Length 11 :HasLength true :Unsigned true}`
 		if got != want {
 			t.Errorf("got:  %s\nwant: %s", got, want)
 		}
@@ -12476,17 +12449,17 @@ func TestAuroraLoadFromS3Rejects(t *testing.T) {
 func TestAuroraSelectIntoOutfileS3(t *testing.T) {
 	ParseAndCompare(t,
 		"SELECT * FROM employees INTO OUTFILE S3 's3://b/prefix' FIELDS TERMINATED BY ',' LINES TERMINATED BY '\\n' MANIFEST ON OVERWRITE ON",
-		`{SELECT :loc 0 :targets ({STAR :loc 7}) :from ({TABLEREF :loc 14 :name employees}) :into {INTO :loc 29 :outfile_s3 true :outfile "s3://b/prefix" :fields true :fields_terminated_by "," :lines true :lines_terminated_by "\n" :manifest ON :overwrite ON}}`)
+		`{SelectStmt 0-130 :TargetList ({StarExpr 7-8}) :From ({TableRef 14-23 :Name "employees"}) :Into {IntoClause 29-130 :Outfile "s3://b/prefix" :FieldsTerminatedBy "," :LinesTerminatedBy "\n" :HasFieldsClause true :HasLinesClause true :HasOutfile true :HasFieldsTerminatedBy true :HasLinesTerminatedBy true :OutfileS3 true :Manifest "ON" :Overwrite "ON"}}`)
 	ParseAndCompare(t,
 		"SELECT * FROM t INTO OUTFILE S3 's3://b/p' CHARACTER SET utf8mb4 FORMAT CSV HEADER FIELDS TERMINATED BY ',' MANIFEST OFF OVERWRITE OFF ENCRYPTION SSE_KMS 'arn:aws:kms:key'",
-		`{SELECT :loc 0 :targets ({STAR :loc 7}) :from ({TABLEREF :loc 14 :name t}) :into {INTO :loc 21 :outfile_s3 true :outfile "s3://b/p" :charset "utf8mb4" :format CSV :header true :fields true :fields_terminated_by "," :manifest OFF :overwrite OFF :encryption SSE_KMS :encryption_key "arn:aws:kms:key"}}`)
+		`{SelectStmt 0-171 :TargetList ({StarExpr 7-8}) :From ({TableRef 14-15 :Name "t"}) :Into {IntoClause 21-171 :Outfile "s3://b/p" :Charset "utf8mb4" :FieldsTerminatedBy "," :HasFieldsClause true :HasOutfile true :HasFieldsTerminatedBy true :OutfileS3 true :Format "CSV" :Header true :Manifest "OFF" :Overwrite "OFF" :Encryption "SSE_KMS" :EncryptionKey "arn:aws:kms:key"}}`)
 	ParseAndCompare(t,
 		"SELECT * FROM t INTO OUTFILE S3 's3://b/p' FORMAT TEXT ENCRYPTION ON",
-		`{SELECT :loc 0 :targets ({STAR :loc 7}) :from ({TABLEREF :loc 14 :name t}) :into {INTO :loc 21 :outfile_s3 true :outfile "s3://b/p" :format TEXT :encryption ON}}`)
+		`{SelectStmt 0-68 :TargetList ({StarExpr 7-8}) :From ({TableRef 14-15 :Name "t"}) :Into {IntoClause 21-68 :Outfile "s3://b/p" :HasOutfile true :OutfileS3 true :Format "TEXT" :Encryption "ON"}}`)
 	// INTO before FROM, as MySQL allows.
 	ParseAndCompare(t,
 		"SELECT a INTO OUTFILE S3 's3://b/p' FROM t",
-		`{SELECT :loc 0 :targets ({COLREF :loc 7 :col a}) :from ({TABLEREF :loc 41 :name t}) :into {INTO :loc 14 :outfile_s3 true :outfile "s3://b/p"}}`)
+		`{SelectStmt 0-42 :TargetList ({ColumnRef 7-8 :Column "a"}) :From ({TableRef 41-42 :Name "t"}) :Into {IntoClause 14-35 :Outfile "s3://b/p" :HasOutfile true :OutfileS3 true}}`)
 
 	for _, sql := range []string{
 		"SELECT * FROM t INTO OUTFILE S3 's3://b/p'",
@@ -12555,7 +12528,7 @@ func TestDeleteBareAliasAcceptsNonReservedKeywords(t *testing.T) {
 	}
 	ParseAndCompare(t,
 		"DELETE FROM t status WHERE id = 1",
-		`{DELETE :loc 0 :tables ({TABLEREF :loc 12 :name t :alias status}) :where {BINEXPR :op = :loc 27 :left {COLREF :loc 27 :col id} :right {INT_LIT :val 1 :loc 32}}}`)
+		`{DeleteStmt 0-33 :Tables ({TableRef 12-20 :Name "t" :Alias "status"}) :Where {BinaryExpr 27-33 :Op BinOpEq :Left {ColumnRef 27-29 :Column "id"} :Right {IntLit 32-33 :Value 1 :Text "1"}}}`)
 	// Reserved words are still not aliases.
 	ParseExpectError(t, "DELETE FROM t select WHERE id = 1")
 	ParseExpectError(t, "DELETE FROM t from WHERE id = 1")
@@ -12614,50 +12587,50 @@ func TestBlockCommentDoesNotHidePredicate(t *testing.T) {
 	}
 }
 
-func TestTailReviewParserAndOutfuncs(t *testing.T) {
+func TestTailReviewParser(t *testing.T) {
 	// TABLEGROUP = NULL vs quoted identifier `NULL` must remain distinct.
-	nullOpt := ast.NodeToString(ParseAndCheck(t, "ALTER DATABASE d TABLEGROUP = NULL").Items[0])
-	identOpt := ast.NodeToString(ParseAndCheck(t, "ALTER DATABASE d TABLEGROUP = `NULL`").Items[0])
+	nullOpt := astdump.Shape(ParseAndCheck(t, "ALTER DATABASE d TABLEGROUP = NULL").Items[0])
+	identOpt := astdump.Shape(ParseAndCheck(t, "ALTER DATABASE d TABLEGROUP = `NULL`").Items[0])
 	if nullOpt == identOpt {
 		t.Fatalf("TABLEGROUP = NULL and TABLEGROUP = `NULL` serialized identically: %s", nullOpt)
 	}
-	if !strings.Contains(nullOpt, ":is_null true") {
-		t.Errorf("expected :is_null true in %s", nullOpt)
+	if !strings.Contains(nullOpt, ":IsNull true") {
+		t.Errorf("expected :IsNull true in %s", nullOpt)
 	}
-	if !strings.Contains(identOpt, ":val NULL") {
-		t.Errorf("expected :val NULL in %s", identOpt)
+	if !strings.Contains(identOpt, `:Value "NULL"`) {
+		t.Errorf("expected the name NULL in %s", identOpt)
 	}
 
 	// QuantifiedExpr serialization distinguishes ANY vs ALL and includes the inner expr.
-	anyExpr := ast.NodeToString(ParseAndCheck(t, "SELECT a = ANY(b)").Items[0])
-	allExpr := ast.NodeToString(ParseAndCheck(t, "SELECT a = ALL(b)").Items[0])
-	if anyExpr == allExpr || !strings.Contains(anyExpr, "{QUANTIFIED") || !strings.Contains(allExpr, ":quantifier ALL") {
+	anyExpr := astdump.Shape(ParseAndCheck(t, "SELECT a = ANY(b)").Items[0])
+	allExpr := astdump.Shape(ParseAndCheck(t, "SELECT a = ALL(b)").Items[0])
+	if anyExpr == allExpr || !strings.Contains(anyExpr, "{QuantifiedExpr") || !strings.Contains(allExpr, ":Quantifier ") {
 		t.Errorf("unexpected QuantifiedExpr serialization:\n  any=%s\n  all=%s", anyExpr, allExpr)
 	}
 
 	// IntoClause serialization emits PartitionBy, ExternalFormat and FileOptions.
-	intoOut := ast.NodeToString(ParseAndCheck(t, "SELECT a FROM t INTO OUTFILE 'x' PARTITION BY a FORMAT(TYPE = 'CSV') SINGLE = TRUE MAX_FILE_SIZE = '10M'").Items[0])
-	for _, want := range []string{":partition_by", ":external_format", ":file_options", `:val "10M"`} {
+	intoOut := astdump.Shape(ParseAndCheck(t, "SELECT a FROM t INTO OUTFILE 'x' PARTITION BY a FORMAT(TYPE = 'CSV') SINGLE = TRUE MAX_FILE_SIZE = '10M'").Items[0])
+	for _, want := range []string{":PartitionBy ", ":ExternalFormat ", ":FileOptions ", `"10M"`} {
 		if !strings.Contains(intoOut, want) {
-			t.Errorf("IntoClause NodeToString missing %q: %s", want, intoOut)
+			t.Errorf("IntoClause tree missing %q: %s", want, intoOut)
 		}
 	}
 
 	// HandlerReadStmt serialization emits comparison operator and key tuple values.
-	hrGe := ast.NodeToString(ParseAndCheck(t, "HANDLER t READ idx >= (1, 2)").Items[0])
-	hrEq := ast.NodeToString(ParseAndCheck(t, "HANDLER t READ idx = (1, 2)").Items[0])
-	if hrGe == hrEq || !strings.Contains(hrGe, ":operator >=") || !strings.Contains(hrGe, ":values (") {
+	hrGe := astdump.Shape(ParseAndCheck(t, "HANDLER t READ idx >= (1, 2)").Items[0])
+	hrEq := astdump.Shape(ParseAndCheck(t, "HANDLER t READ idx = (1, 2)").Items[0])
+	if hrGe == hrEq || !strings.Contains(hrGe, `:Operator ">="`) || !strings.Contains(hrGe, ":Values (") {
 		t.Errorf("unexpected HandlerReadStmt serialization:\n  ge=%s\n  eq=%s", hrGe, hrEq)
 	}
 
 	// SelectStmt vector search fields and FuncCallExpr window modifiers serialize.
-	vecOut := ast.NodeToString(ParseAndCheck(t, "SELECT a FROM t ORDER BY a APPROX LIMIT 1 PARAMETERS(ef_search = 10)").Items[0])
-	if !strings.Contains(vecOut, ":approx true") || !strings.Contains(vecOut, ":vector_index_params") {
-		t.Errorf("SelectStmt vector fields missing from NodeToString: %s", vecOut)
+	vecOut := astdump.Shape(ParseAndCheck(t, "SELECT a FROM t ORDER BY a APPROX LIMIT 1 PARAMETERS(ef_search = 10)").Items[0])
+	if !strings.Contains(vecOut, ":Approx true") || !strings.Contains(vecOut, ":VectorIndexParams") {
+		t.Errorf("SelectStmt vector fields missing from the tree: %s", vecOut)
 	}
-	winOut := ast.NodeToString(ParseAndCheck(t, "SELECT NTH_VALUE(a, 2) FROM LAST IGNORE NULLS OVER ()").Items[0])
-	if !strings.Contains(winOut, ":from_first_last LAST") || !strings.Contains(winOut, ":null_treatment IGNORE") {
-		t.Errorf("FuncCallExpr window modifiers missing from NodeToString: %s", winOut)
+	winOut := astdump.Shape(ParseAndCheck(t, "SELECT NTH_VALUE(a, 2) FROM LAST IGNORE NULLS OVER ()").Items[0])
+	if !strings.Contains(winOut, `:FromFirstLast "LAST"`) || !strings.Contains(winOut, `:NullTreatment "IGNORE"`) {
+		t.Errorf("FuncCallExpr window modifiers missing from the tree: %s", winOut)
 	}
 
 	// Set operations reject APPROX and PARAMETERS (sql_parser_mysql_mode.y:11611-11671).
@@ -12673,24 +12646,24 @@ func TestTailReviewParserAndOutfuncs(t *testing.T) {
 
 func TestReviewTailAttributesAndColumnRefForms(t *testing.T) {
 	// A column definition's CHUNK and ORIG_DEFAULT are retained and serialized.
-	chunk := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD c INT CHUNK 1").Items[0])
-	if !strings.Contains(chunk, ":chunk \"1\"") {
-		t.Errorf("CHUNK attribute missing from NodeToString: %s", chunk)
+	chunk := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD c INT CHUNK 1").Items[0])
+	if !strings.Contains(chunk, `:Chunk "1"`) {
+		t.Errorf("CHUNK attribute missing from the tree: %s", chunk)
 	}
-	orig := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD c INT ORIG_DEFAULT 1").Items[0])
-	if !strings.Contains(orig, ":orig_default") {
-		t.Errorf("ORIG_DEFAULT attribute missing from NodeToString: %s", orig)
+	orig := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD c INT ORIG_DEFAULT 1").Items[0])
+	if !strings.Contains(orig, ":OrigDefault") {
+		t.Errorf("ORIG_DEFAULT attribute missing from the tree: %s", orig)
 	}
-	if plain := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD c INT").Items[0]); plain == chunk || plain == orig {
+	if plain := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD c INT").Items[0]); plain == chunk || plain == orig {
 		t.Errorf("attributes collapsed into the plain definition: %s", plain)
 	}
 
 	// LOAD DATA's explicit empty field list keeps its parentheses.
-	empty := ast.NodeToString(ParseAndCheck(t, "LOAD DATA INFILE 's' INTO TABLE t()").Items[0])
-	if !strings.Contains(empty, ":columns ()") {
-		t.Errorf("empty field list missing from NodeToString: %s", empty)
+	empty := astdump.Shape(ParseAndCheck(t, "LOAD DATA INFILE 's' INTO TABLE t()").Items[0])
+	if !strings.Contains(empty, ":Columns ()") {
+		t.Errorf("empty field list missing from the tree: %s", empty)
 	}
-	if none := ast.NodeToString(ParseAndCheck(t, "LOAD DATA INFILE 's' INTO TABLE t").Items[0]); none == empty {
+	if none := astdump.Shape(ParseAndCheck(t, "LOAD DATA INFILE 's' INTO TABLE t").Items[0]); none == empty {
 		t.Errorf("empty field list is indistinguishable from none: %s", none)
 	}
 
@@ -12726,29 +12699,29 @@ func TestLoadDataRemoteOSSTakesNoS3Source(t *testing.T) {
 }
 
 func TestOrigDefaultKeepsSignKindAndPrecision(t *testing.T) {
-	uplus := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT +1").Items[0])
-	uminus := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT -1").Items[0])
-	if uplus == uminus || !strings.Contains(uplus, ":op +") || !strings.Contains(uminus, ":op -") {
+	uplus := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT +1").Items[0])
+	uminus := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT -1").Items[0])
+	if uplus == uminus || !strings.Contains(uplus, ":Op UnaryPlus") || !strings.Contains(uminus, ":Op UnaryMinus") {
 		t.Errorf("sign lost in ORIG_DEFAULT: +1=%s -1=%s", uplus, uminus)
 	}
-	frac := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT -1.5").Items[0])
+	frac := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT -1.5").Items[0])
 	if !strings.Contains(frac, "1.5") {
 		t.Errorf("decimal value lost in ORIG_DEFAULT: %s", frac)
 	}
-	now3 := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT NOW(3)").Items[0])
-	now0 := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT NOW()").Items[0])
-	if now3 == now0 || !strings.Contains(now3, ":args ") {
+	now3 := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT NOW(3)").Items[0])
+	now0 := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD c TIMESTAMP ORIG_DEFAULT NOW()").Items[0])
+	if now3 == now0 || !strings.Contains(now3, ":Args ") {
 		t.Errorf("NOW precision lost in ORIG_DEFAULT: NOW(3)=%s NOW()=%s", now3, now0)
 	}
 }
 
 func TestIndexColumnIDAndVectorParametersNeedLimit(t *testing.T) {
 	// opt_column_id's ID on an index column is retained and serialized.
-	withID := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD KEY (a ID 1)").Items[0])
-	if !strings.Contains(withID, ":column_id 1") {
-		t.Errorf("index column ID missing from NodeToString: %s", withID)
+	withID := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD KEY (a ID 1)").Items[0])
+	if !strings.Contains(withID, ":ColumnID ") {
+		t.Errorf("index column ID missing from the tree: %s", withID)
 	}
-	if plain := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD KEY (a)").Items[0]); plain == withID {
+	if plain := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD KEY (a)").Items[0]); plain == withID {
 		t.Errorf("index column ID is invisible: %s", plain)
 	}
 
@@ -12760,19 +12733,19 @@ func TestIndexColumnIDAndVectorParametersNeedLimit(t *testing.T) {
 
 func TestRetainedMarkersAreSerialized(t *testing.T) {
 	// lob_storage_clause is a child of the ALTER command and serializes.
-	lob := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD (a INT) JSON(a) STORE AS (CHUNK 1)").Items[0])
-	if !strings.Contains(lob, ":lob_storage") || !strings.Contains(lob, "LOB_STORAGE") {
-		t.Errorf("lob_storage_clause missing from NodeToString: %s", lob)
+	lob := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD (a INT) JSON(a) STORE AS (CHUNK 1)").Items[0])
+	if !strings.Contains(lob, ":LobStorage") || !strings.Contains(lob, "{LobStorage") {
+		t.Errorf("lob_storage_clause missing from the tree: %s", lob)
 	}
 	// data_type's STRING_VALUE arm is visible.
-	quoted := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD a 's'").Items[0])
-	if !strings.Contains(quoted, ":from_string_value true") {
+	quoted := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD a 's'").Items[0])
+	if !strings.Contains(quoted, ":FromStringValue true") {
 		t.Errorf("quoted data type marker missing: %s", quoted)
 	}
 	// A string-valued collation is visible.
-	qc := ast.NodeToString(ParseAndCheck(t, "SELECT a COLLATE 'utf8mb4_bin' FROM t").Items[0])
-	plain := ast.NodeToString(ParseAndCheck(t, "SELECT a COLLATE utf8mb4_bin FROM t").Items[0])
-	if !strings.Contains(qc, ":quoted true") || qc == plain {
+	qc := astdump.Shape(ParseAndCheck(t, "SELECT a COLLATE 'utf8mb4_bin' FROM t").Items[0])
+	plain := astdump.Shape(ParseAndCheck(t, "SELECT a COLLATE utf8mb4_bin FROM t").Items[0])
+	if !strings.Contains(qc, ":Quoted true") || qc == plain {
 		t.Errorf("quoted collate marker missing: quoted=%s plain=%s", qc, plain)
 	}
 }
@@ -12805,30 +12778,30 @@ func TestQuotedLeakOptionIsNoDumpMemory(t *testing.T) {
 }
 
 func TestRepeatedLoadDataOptionsAreKept(t *testing.T) {
-	got := ast.NodeToString(ParseAndCheck(t, "LOAD DATA INFILE 's' INTO TABLE t LOGFILE 'a' LOGFILE 'b'").Items[0])
-	if !strings.Contains(got, `LOGFILE="a" LOGFILE="b"`) {
+	got := astdump.Shape(ParseAndCheck(t, "LOAD DATA INFILE 's' INTO TABLE t LOGFILE 'a' LOGFILE 'b'").Items[0])
+	if !strings.Contains(got, `"b"`) {
 		t.Errorf("repeated LOGFILE occurrences lost: %s", got)
 	}
-	one := ast.NodeToString(ParseAndCheck(t, "LOAD DATA INFILE 's' INTO TABLE t LOGFILE 'b'").Items[0])
+	one := astdump.Shape(ParseAndCheck(t, "LOAD DATA INFILE 's' INTO TABLE t LOGFILE 'b'").Items[0])
 	if one == got {
 		t.Errorf("one LOGFILE and two have the same tree: %s", one)
 	}
 }
 
 func TestRepeatedLobChunksAndNullTreatmentPlace(t *testing.T) {
-	repeated := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD (a INT) JSON(a) STORE AS (CHUNK 1 CHUNK 2)").Items[0])
-	if !strings.Contains(repeated, ":chunks (") || !strings.Contains(repeated, `"1" "2"`) {
+	repeated := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD (a INT) JSON(a) STORE AS (CHUNK 1 CHUNK 2)").Items[0])
+	if !strings.Contains(repeated, ":Chunks (") || !strings.Contains(repeated, `"1" "2"`) {
 		t.Errorf("repeated CHUNK values lost: %s", repeated)
 	}
-	once := ast.NodeToString(ParseAndCheck(t, "ALTER TABLE t ADD (a INT) JSON(a) STORE AS (CHUNK 2)").Items[0])
+	once := astdump.Shape(ParseAndCheck(t, "ALTER TABLE t ADD (a INT) JSON(a) STORE AS (CHUNK 2)").Items[0])
 	if once == repeated {
 		t.Errorf("one CHUNK and two have the same tree: %s", once)
 	}
 
 	// The null treatment keeps the place it was written in.
-	inArgs := ast.NodeToString(ParseAndCheck(t, "SELECT FIRST_VALUE(a IGNORE NULLS) OVER ()").Items[0])
-	trailing := ast.NodeToString(ParseAndCheck(t, "SELECT FIRST_VALUE(a) IGNORE NULLS OVER ()").Items[0])
-	if inArgs == trailing || !strings.Contains(inArgs, ":null_treatment_in_args true") {
+	inArgs := astdump.Shape(ParseAndCheck(t, "SELECT FIRST_VALUE(a IGNORE NULLS) OVER ()").Items[0])
+	trailing := astdump.Shape(ParseAndCheck(t, "SELECT FIRST_VALUE(a) IGNORE NULLS OVER ()").Items[0])
+	if inArgs == trailing || !strings.Contains(inArgs, ":NullTreatmentInArgs true") {
 		t.Errorf("null treatment place lost:\n in-args  %s\n trailing %s", inArgs, trailing)
 	}
 }

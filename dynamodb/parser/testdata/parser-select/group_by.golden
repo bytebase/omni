@@ -1,1 +1,1 @@
-SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:k}}] From:VarRef{Name:t} GroupBy:GroupByClause{Items:[GroupByItem{Expr:VarRef{Name:k}}]}}
+{SelectStmt 0-26 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "k"}}) :From {VarRef 14-15 :Name "t"} :GroupBy {GroupByClause 16-26 :Items ({GroupByItem 25-26 :Expr {VarRef 25-26 :Name "k"}})}}

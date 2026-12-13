@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	nodes "github.com/bytebase/omni/oceanbase/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
+	"github.com/bytebase/omni/oceanbase/ast"
 )
 
 // execFallbackCase is a statement with executable comments, whether OceanBase
@@ -163,8 +164,8 @@ var execVersionCases = []execFallbackCase{
 	{"select 1 /*!*/", true, "select 1"},
 }
 
-// treeText is the parse of sql without locations, which differ between a
-// statement and the text it is read as.
+// treeText is the parse of sql without locations and a view's SelectText, the
+// source as written, which differ between a statement and the text it is read as.
 func treeText(t *testing.T, sql string) string {
 	t.Helper()
 	list, err := Parse(sql)
@@ -173,7 +174,10 @@ func treeText(t *testing.T, sql string) string {
 	}
 	var parts []string
 	for _, item := range list.Items {
-		parts = append(parts, locs.ReplaceAllString(nodes.NodeToString(item), ""))
+		if view, ok := item.(*ast.CreateViewStmt); ok {
+			view.SelectText = ""
+		}
+		parts = append(parts, astdump.Shape(item))
 	}
 	return strings.Join(parts, "\n")
 }

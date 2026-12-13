@@ -34,25 +34,6 @@ const (
 	JoinKindOuter // bare OUTER JOIN (PartiQL natural-outer form)
 )
 
-func (k JoinKind) String() string {
-	switch k {
-	case JoinKindCross:
-		return "CROSS"
-	case JoinKindInner:
-		return "INNER"
-	case JoinKindLeft:
-		return "LEFT"
-	case JoinKindRight:
-		return "RIGHT"
-	case JoinKindFull:
-		return "FULL"
-	case JoinKindOuter:
-		return "OUTER"
-	default:
-		return "INVALID"
-	}
-}
-
 // TableRef represents a bare identifier in FROM position. Schema is
 // populated only when the reference uses dotted form `schema.table`.
 // CaseSensitive is true for double-quoted identifiers.

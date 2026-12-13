@@ -1,1 +1,1 @@
-FuncCall{Name:COUNT Quantifier:ALL Args:[VarRef{Name:x}]}
+{FuncCall 0-12 :Name "COUNT" :Args ({VarRef 10-11 :Name "x"}) :Quantifier QuantifierAll}
