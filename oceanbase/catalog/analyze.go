@@ -437,8 +437,8 @@ func analyzeJoinClause(c *Catalog, jc *nodes.JoinClause, q *Query, scope *analyz
 	// extending an input's buffer where it can.
 	colNames := joinColumnNames(leftBuf, leftCols, rightBuf, rightCols, usingCols)
 
-	// Mark the non-surviving side's USING columns as coalesced for star
-	// expansion: left on a RIGHT join, right on all other joins.
+	// Mark the non-surviving side's USING columns as coalesced: left on a RIGHT
+	// join, right on all other joins.
 	if len(usingCols) > 0 {
 		if joinType == JoinRight {
 			markCoalescedColumns(left, q, scope, usingCols)

@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/mariadb/scope"
@@ -42,14 +43,18 @@ func newScopeWithParent(parent *analyzerScope) *analyzerScope {
 	}
 }
 
-// markCoalesced marks a column from a table as coalesced (hidden during star expansion).
-func (s *analyzerScope) markCoalesced(tableName, colName string) {
-	s.base.MarkCoalesced(tableName, colName)
+// entryOfRTE returns the index of the scope entry of an RTE, if it has one.
+// Entries are registered in RTE order.
+func (s *analyzerScope) entryOfRTE(rteIdx int) (int, bool) {
+	return slices.BinarySearch(s.rteMap, rteIdx)
 }
 
-// isCoalesced returns true if the given table.column is coalesced away by USING/NATURAL.
-func (s *analyzerScope) isCoalesced(tableName, colName string) bool {
-	return s.base.IsCoalesced(tableName, colName)
+// markCoalesced marks a column of an RTE as the copy a USING or NATURAL join
+// hides, so an unqualified name does not mean it.
+func (s *analyzerScope) markCoalesced(rteIdx int, colName string) {
+	if entry, ok := s.entryOfRTE(rteIdx); ok {
+		s.base.MarkCoalesced(entry, colName)
+	}
 }
 
 // add registers a table reference in the scope.
@@ -200,22 +205,6 @@ func (s *analyzerScope) entryIndexWithDB(schema, lowerName string) int {
 	return -1
 }
 
-// allEntries returns all scope entries in registration order.
-// This returns a slice of the internal scopeEntry type for backward compatibility
-// with the analyzer code that needs rteIdx and catalog column pointers.
-func (s *analyzerScope) allEntries() []scopeEntry {
-	entries := s.base.AllEntries()
-	result := make([]scopeEntry, len(entries))
-	for i, e := range entries {
-		result[i] = scopeEntry{
-			name:    e.Name,
-			rteIdx:  s.rteMap[i],
-			columns: s.cols[i],
-		}
-	}
-	return result
-}
-
 // entryIndex returns the index of the first entry registered under exactly
 // name, or -1. `SELECT t1.*, t2.*, ...` looks up one entry per item, and
 // scanning (or copying, as allEntries does) every entry for each made a
@@ -236,10 +225,9 @@ func (s *analyzerScope) entryIndex(name string) int {
 	return -1
 }
 
-// entry returns entry i in the form allEntries does.
+// entry returns entry i.
 func (s *analyzerScope) entry(i int) scopeEntry {
 	return scopeEntry{
-		name:    s.base.AllEntries()[i].Name,
 		rteIdx:  s.rteMap[i],
 		columns: s.cols[i],
 	}
@@ -248,7 +236,6 @@ func (s *analyzerScope) entry(i int) scopeEntry {
 // scopeEntry is one named table reference visible in the current scope.
 // Kept for backward compatibility with analyzer code that accesses rteIdx and columns.
 type scopeEntry struct {
-	name    string    // effective reference name (alias or table name)
 	rteIdx  int       // index into Query.RangeTable
 	columns []*Column // columns available from this entry
 }

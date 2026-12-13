@@ -26,18 +26,20 @@ import (
 // scalar subquery that may return more than one row (a01-a03 of the mysql
 // cases).
 
+// viewNameSchema gives every column the b cases join its own length, so a view
+// column's type tells which table's column it is.
 var viewNameSchema = []string{
 	`CREATE TABLE n1 (a INT, b INT)`,
-	`CREATE TABLE j1 (k1 INT, a INT)`,
-	`CREATE TABLE j2 (k1 INT, k2 INT, b INT)`,
-	`CREATE TABLE j3 (k2 INT, k3 INT, c INT)`,
-	`CREATE TABLE j4 (k3 INT, d INT)`,
-	`CREATE TABLE j5 (a INT, k1 INT, b INT, k2 INT)`,
-	`CREATE TABLE p (k INT, p1 INT)`,
-	`CREATE TABLE q (q1 INT, q2 INT)`,
-	`CREATE TABLE r (r1 INT, k INT)`,
-	`CREATE TABLE s (s1 INT, s2 INT)`,
-	`CREATE TABLE u (k INT, u1 INT)`,
+	`CREATE TABLE j1 (k1 VARCHAR(11), a VARCHAR(12))`,
+	`CREATE TABLE j2 (k1 VARCHAR(21), k2 VARCHAR(22), b VARCHAR(23))`,
+	`CREATE TABLE j3 (k2 VARCHAR(31), k3 VARCHAR(32), c VARCHAR(33))`,
+	`CREATE TABLE j4 (k3 VARCHAR(41), d VARCHAR(42))`,
+	`CREATE TABLE j5 (a VARCHAR(51), k1 VARCHAR(52), b VARCHAR(53), k2 VARCHAR(54))`,
+	`CREATE TABLE p (k VARCHAR(61), p1 VARCHAR(62))`,
+	`CREATE TABLE q (q1 VARCHAR(71), q2 VARCHAR(72))`,
+	`CREATE TABLE r (r1 VARCHAR(81), k VARCHAR(82))`,
+	`CREATE TABLE s (s1 VARCHAR(91), s2 VARCHAR(92))`,
+	`CREATE TABLE u (k VARCHAR(101), u1 VARCHAR(102))`,
 }
 
 var viewNameCases = []struct{ name, sql string }{
@@ -81,6 +83,14 @@ var viewNameCases = []struct{ name, sql string }{
 	{`b23`, `SELECT * FROM p NATURAL RIGHT JOIN q`},
 	{`b24`, `SELECT * FROM u NATURAL JOIN (p NATURAL RIGHT JOIN q)`},
 	{`b25`, `SELECT * FROM (q NATURAL LEFT JOIN p) NATURAL JOIN u`},
+	{`b26`, `SELECT * FROM r JOIN p USING (k)`},
+	{`b27`, `SELECT * FROM j2 RIGHT JOIN (SELECT a, k1, k2 FROM j5) d USING (k2, k1)`},
+	{`b28`, `SELECT * FROM (SELECT * FROM j1 RIGHT JOIN j2 USING (k1)) d`},
+	{`b29`, `SELECT * FROM j1 RIGHT JOIN (j2 RIGHT JOIN j3 USING (k2)) USING (k1)`},
+	{`b30`, `SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) RIGHT JOIN (SELECT k2, k1 FROM j5) d USING (k1, k2)`},
+	{`b31`, `SELECT * FROM (j1 JOIN j2 USING (k1)) JOIN (SELECT k1 FROM j5) d USING (k1)`},
+	{`b32`, `SELECT j2.* FROM j1 JOIN j2 USING (k1)`},
+	{`b33`, `SELECT j1.* FROM j1 RIGHT JOIN j2 USING (k1)`},
 }
 
 // viewNameCatalog creates viewNameSchema and every case's view in a fresh
@@ -143,6 +153,20 @@ func TestViewNamesAndJoinColumns(t *testing.T) {
 	}
 }
 
+// viewColumnTypes returns the name and type of each column the catalog's
+// metadata gives a view.
+func viewColumnTypes(c *Catalog, database, view string) []string {
+	var out []string
+	for _, v := range c.DatabaseMetadata(database).Schemas[0].Views {
+		if v.Name == view {
+			for _, col := range v.Columns {
+				out = append(out, col.Name+" "+col.Type)
+			}
+		}
+	}
+	return out
+}
+
 // TestViewNamesAndJoinColumnsOracle creates every case's view on TiDB and
 // compares its columns in information_schema with the catalog's.
 func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
@@ -160,21 +184,25 @@ func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
 			t.Errorf("%s: TiDB rejects %s: %v", v.name, v.sql, err)
 			continue
 		}
-		rows, err := tc.db.QueryContext(tc.ctx, "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'omni_view_names' AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", v.name)
+		rows, err := tc.db.QueryContext(tc.ctx, "SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", v.name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		var cols []string
+		var cols, types []string
 		for rows.Next() {
-			var col string
-			if err := rows.Scan(&col); err != nil {
+			var col, typ string
+			if err := rows.Scan(&col, &typ); err != nil {
 				t.Fatal(err)
 			}
 			cols = append(cols, col)
+			types = append(types, col+" "+typ)
 		}
 		rows.Close()
 		if got := c.GetDatabase("test").Views[v.name].Columns; !reflect.DeepEqual(got, cols) {
 			t.Errorf("%s: catalog columns %q, TiDB columns %q", v.name, got, cols)
+		}
+		if got := viewColumnTypes(c, "test", v.name); strings.HasPrefix(v.name, "b") && !reflect.DeepEqual(got, types) {
+			t.Errorf("%s: %s\n  catalog: %q\n     TiDB: %q", v.name, v.sql, got, types)
 		}
 		var name, ddl, cs, coll string
 		if err := tc.db.QueryRowContext(tc.ctx, "SHOW CREATE VIEW "+v.name).Scan(&name, &ddl, &cs, &coll); err != nil {

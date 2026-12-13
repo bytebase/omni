@@ -27,20 +27,23 @@ import (
 // (b12-b14), and SELECT * lists the joined columns once, first (b01, b17,
 // b21, b22). A NATURAL join of inputs that share no column still lists a
 // RIGHT join's right input first, and as an outer join it is written with
-// on(true) (b23-b25).
+// on(true) (b23-b25). MySQL has no FULL join, so b34-b37 pin no body; their
+// columns answer to OceanBase.
 
+// viewNameSchema gives every column the b cases join its own length, so a view
+// column's type tells which table's column it is.
 var viewNameSchema = []string{
 	`CREATE TABLE n1 (a INT, b INT)`,
-	`CREATE TABLE j1 (k1 INT, a INT)`,
-	`CREATE TABLE j2 (k1 INT, k2 INT, b INT)`,
-	`CREATE TABLE j3 (k2 INT, k3 INT, c INT)`,
-	`CREATE TABLE j4 (k3 INT, d INT)`,
-	`CREATE TABLE j5 (a INT, k1 INT, b INT, k2 INT)`,
-	`CREATE TABLE p (k INT, p1 INT)`,
-	`CREATE TABLE q (q1 INT, q2 INT)`,
-	`CREATE TABLE r (r1 INT, k INT)`,
-	`CREATE TABLE s (s1 INT, s2 INT)`,
-	`CREATE TABLE u (k INT, u1 INT)`,
+	`CREATE TABLE j1 (k1 VARCHAR(11), a VARCHAR(12))`,
+	`CREATE TABLE j2 (k1 VARCHAR(21), k2 VARCHAR(22), b VARCHAR(23))`,
+	`CREATE TABLE j3 (k2 VARCHAR(31), k3 VARCHAR(32), c VARCHAR(33))`,
+	`CREATE TABLE j4 (k3 VARCHAR(41), d VARCHAR(42))`,
+	`CREATE TABLE j5 (a VARCHAR(51), k1 VARCHAR(52), b VARCHAR(53), k2 VARCHAR(54))`,
+	`CREATE TABLE p (k VARCHAR(61), p1 VARCHAR(62))`,
+	`CREATE TABLE q (q1 VARCHAR(71), q2 VARCHAR(72))`,
+	`CREATE TABLE r (r1 VARCHAR(81), k VARCHAR(82))`,
+	`CREATE TABLE s (s1 VARCHAR(91), s2 VARCHAR(92))`,
+	`CREATE TABLE u (k VARCHAR(101), u1 VARCHAR(102))`,
 }
 
 var viewNameCases = []struct{ name, sql, want string }{
@@ -126,6 +129,26 @@ var viewNameCases = []struct{ name, sql, want string }{
 		"select `u`.`k` AS `k`,`u`.`u1` AS `u1`,`p`.`p1` AS `p1`,`q`.`q1` AS `q1`,`q`.`q2` AS `q2` from (`u` join (`q` left join `p` on((1 = 1))) on((`u`.`k` = `p`.`k`)))"},
 	{`b25`, `SELECT * FROM (q NATURAL LEFT JOIN p) NATURAL JOIN u`,
 		"select `p`.`k` AS `k`,`q`.`q1` AS `q1`,`q`.`q2` AS `q2`,`p`.`p1` AS `p1`,`u`.`u1` AS `u1` from ((`q` left join `p` on((1 = 1))) join `u` on((`p`.`k` = `u`.`k`)))"},
+	{`b26`, `SELECT * FROM r JOIN p USING (k)`,
+		"select `r`.`k` AS `k`,`r`.`r1` AS `r1`,`p`.`p1` AS `p1` from (`r` join `p` on((`r`.`k` = `p`.`k`)))"},
+	{`b27`, `SELECT * FROM j2 RIGHT JOIN (SELECT a, k1, k2 FROM j5) d USING (k2, k1)`,
+		"select `d`.`k1` AS `k1`,`d`.`k2` AS `k2`,`d`.`a` AS `a`,`j2`.`b` AS `b` from ((select `j5`.`a` AS `a`,`j5`.`k1` AS `k1`,`j5`.`k2` AS `k2` from `j5`) `d` left join `j2` on(((`d`.`k1` = `j2`.`k1`) and (`d`.`k2` = `j2`.`k2`))))"},
+	{`b28`, `SELECT * FROM (SELECT * FROM j1 RIGHT JOIN j2 USING (k1)) d`,
+		"select `d`.`k1` AS `k1`,`d`.`k2` AS `k2`,`d`.`b` AS `b`,`d`.`a` AS `a` from (select `j2`.`k1` AS `k1`,`j2`.`k2` AS `k2`,`j2`.`b` AS `b`,`j1`.`a` AS `a` from (`j2` left join `j1` on((`j2`.`k1` = `j1`.`k1`)))) `d`"},
+	{`b29`, `SELECT * FROM j1 RIGHT JOIN (j2 RIGHT JOIN j3 USING (k2)) USING (k1)`,
+		"select `j2`.`k1` AS `k1`,`j3`.`k2` AS `k2`,`j3`.`k3` AS `k3`,`j3`.`c` AS `c`,`j2`.`b` AS `b`,`j1`.`a` AS `a` from ((`j3` left join `j2` on((`j3`.`k2` = `j2`.`k2`))) left join `j1` on((`j2`.`k1` = `j1`.`k1`)))"},
+	{`b30`, `SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) RIGHT JOIN (SELECT k2, k1 FROM j5) d USING (k1, k2)`,
+		"select `d`.`k2` AS `k2`,`d`.`k1` AS `k1`,`j2`.`b` AS `b`,`j1`.`a` AS `a` from ((select `j5`.`k2` AS `k2`,`j5`.`k1` AS `k1` from `j5`) `d` left join (`j2` left join `j1` on((`j2`.`k1` = `j1`.`k1`))) on(((`d`.`k2` = `j2`.`k2`) and (`d`.`k1` = `j2`.`k1`))))"},
+	{`b31`, `SELECT * FROM (j1 JOIN j2 USING (k1)) JOIN (SELECT k1 FROM j5) d USING (k1)`,
+		"select `j1`.`k1` AS `k1`,`j1`.`a` AS `a`,`j2`.`k2` AS `k2`,`j2`.`b` AS `b` from ((`j1` join `j2` on((`j1`.`k1` = `j2`.`k1`))) join (select `j5`.`k1` AS `k1` from `j5`) `d` on((`j1`.`k1` = `d`.`k1`)))"},
+	{`b32`, `SELECT j2.* FROM j1 JOIN j2 USING (k1)`,
+		"select `j2`.`k1` AS `k1`,`j2`.`k2` AS `k2`,`j2`.`b` AS `b` from (`j1` join `j2` on((`j1`.`k1` = `j2`.`k1`)))"},
+	{`b33`, `SELECT j1.* FROM j1 RIGHT JOIN j2 USING (k1)`,
+		"select `j1`.`k1` AS `k1`,`j1`.`a` AS `a` from (`j2` left join `j1` on((`j2`.`k1` = `j1`.`k1`)))"},
+	{`b34`, `SELECT * FROM j1 FULL JOIN j2 USING (k1)`, ""},
+	{`b35`, `SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) FULL JOIN j3 USING (k2)`, ""},
+	{`b36`, `SELECT * FROM j1 RIGHT JOIN (j2 FULL JOIN j3 USING (k2)) USING (k1)`, ""},
+	{`b37`, `SELECT * FROM j3 FULL JOIN (j1 NATURAL RIGHT JOIN j2) USING (k2)`, ""},
 }
 
 // viewNameCatalog creates viewNameSchema and every case's view in a fresh
@@ -162,7 +185,7 @@ func TestViewNamesAndJoinColumns(t *testing.T) {
 	}
 	for _, tc := range viewNameCases {
 		got := extractSelectBody(c.ShowCreateView("test", tc.name))
-		if got != tc.want {
+		if tc.want != "" && got != tc.want {
 			t.Errorf("%s: %s\n got: %s\nwant: %s", tc.name, tc.sql, got, tc.want)
 		}
 	}
@@ -177,6 +200,20 @@ func TestViewNamesAndJoinColumns(t *testing.T) {
 			t.Errorf("%s: columns %q, want %q", name, got, want)
 		}
 	}
+}
+
+// viewColumnTypes returns the name and type of each column the catalog's
+// metadata gives a view.
+func viewColumnTypes(c *Catalog, database, view string) []string {
+	var out []string
+	for _, v := range c.DatabaseMetadata(database).Schemas[0].Views {
+		if v.Name == view {
+			for _, col := range v.Columns {
+				out = append(out, col.Name+" "+col.Type)
+			}
+		}
+	}
+	return out
 }
 
 // TestViewNamesAndJoinColumnsOracle creates every case's view on OceanBase
@@ -195,13 +232,23 @@ func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
 			t.Errorf("%s: OceanBase rejects %s: %v", tc.name, tc.sql, err)
 			continue
 		}
-		cols, err := queryStrings(ctr, "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = '"+tc.name+"' ORDER BY ORDINAL_POSITION")
+		cols, err := queryStrings(ctr, "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '"+tc.name+"' ORDER BY ORDINAL_POSITION")
 		if err != nil {
 			t.Fatal(err)
 		}
 		got := c.GetDatabase("test").Views[tc.name].Columns
 		if !reflect.DeepEqual(got, cols) {
 			t.Errorf("%s: catalog columns %q, OceanBase columns %q", tc.name, got, cols)
+		}
+		if !strings.HasPrefix(tc.name, "b") {
+			continue
+		}
+		types, err := queryStrings(ctr, "SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '"+tc.name+"' ORDER BY ORDINAL_POSITION")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := viewColumnTypes(c, "test", tc.name); !reflect.DeepEqual(got, types) {
+			t.Errorf("%s: %s\n  catalog: %q\nOceanBase: %q", tc.name, tc.sql, got, types)
 		}
 	}
 }

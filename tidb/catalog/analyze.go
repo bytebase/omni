@@ -267,9 +267,14 @@ func analyzeJoinClause(c *Catalog, jc *nodes.JoinClause, q *Query, scope *analyz
 	// extending an input's buffer where it can.
 	colNames := joinColumnNames(leftBuf, leftCols, rightBuf, rightCols, usingCols)
 
-	// Mark right-side USING columns as coalesced for star expansion.
+	// Mark the copies of the USING columns the join hides: its left input's in
+	// a RIGHT join, its right input's in any other.
 	if len(usingCols) > 0 {
-		markCoalescedColumns(right, q, scope, usingCols)
+		hidden := right
+		if joinType == JoinRight {
+			hidden = left
+		}
+		markCoalescedColumns(hidden, q, scope, usingCols)
 	}
 
 	// Create the RTEJoin entry.
@@ -356,16 +361,16 @@ func buildCoalescedColNames(leftCols, rightCols, usingCols []string) []string {
 	return result
 }
 
-// markCoalescedColumns marks right-side USING columns as coalesced in scope
-// so that star expansion skips them (avoiding duplicate columns).
-func markCoalescedColumns(rightNode JoinNode, q *Query, scope *analyzerScope, usingCols []string) {
+// markCoalescedColumns marks the USING columns of the input whose copies a join
+// hides as coalesced in scope.
+func markCoalescedColumns(hiddenNode JoinNode, q *Query, scope *analyzerScope, usingCols []string) {
 	usingSet := make(map[string]bool, len(usingCols))
 	for _, c := range usingCols {
 		usingSet[strings.ToLower(c)] = true
 	}
 
-	// Walk the right node's base tables and mark their USING columns.
-	markCoalescedInNode(rightNode, q, scope, usingSet)
+	// Walk the node's base tables and mark their USING columns.
+	markCoalescedInNode(hiddenNode, q, scope, usingSet)
 }
 
 // markCoalescedInNode recursively marks coalesced columns on base tables
@@ -374,10 +379,9 @@ func markCoalescedInNode(node JoinNode, q *Query, scope *analyzerScope, usingSet
 	switch n := node.(type) {
 	case *RangeTableRefQ:
 		rte := q.RangeTable[n.RTIndex]
-		scopeName := strings.ToLower(rte.ERef)
 		for _, colName := range rte.ColNames {
 			if usingSet[strings.ToLower(colName)] {
-				scope.markCoalesced(scopeName, colName)
+				scope.markCoalesced(n.RTIndex, colName)
 			}
 		}
 	case *JoinExprNodeQ:
