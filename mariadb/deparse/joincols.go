@@ -22,8 +22,9 @@ import (
 //
 // Verified on MariaDB 11.8 with SHOW CREATE VIEW: SELECT * FROM t1 RIGHT JOIN
 // t2 USING (k1) lists t2.k1 first and writes on(t1.k1 = t2.k1), keeping the
-// inputs in written order there; and in u JOIN ((q RIGHT JOIN p ON 1=1) JOIN
-// s ON 1=1) USING (k), q's columns come before p's (MySQL puts p's first).
+// inputs in written order there, and several columns in t1's order; and in
+// u JOIN ((q RIGHT JOIN p ON 1=1) JOIN s ON 1=1) USING (k), q's columns come
+// before p's (MySQL puts p's first).
 type fromScope struct {
 	*scopepkg.Scope
 	parent *fromScope
@@ -292,9 +293,8 @@ func indexOfColumn(cols []joinColumn, c joinColumn) int {
 }
 
 // joinOn records that j joins on the named columns, and returns the ON
-// condition MariaDB writes for it: each column of its left input equal to the
-// same-named column of its right input, in the order the input it takes the
-// columns from lists them. ok is
+// condition MariaDB writes for it: each column of its written left input, in
+// that input's order, equal to the same-named column of its right input. ok is
 // false when a column cannot be found in both inputs, as when a table is
 // unknown.
 func (sc *fromScope) joinOn(j *ast.JoinClause, names []string) (ast.ExprNode, bool) {
@@ -329,18 +329,25 @@ func (sc *fromScope) joinOn(j *ast.JoinClause, names []string) (ast.ExprNode, bo
 		sc.hidden = make(map[colKey]bool)
 		sc.coalesced = make(map[string]joinColumn)
 	}
+	joined := make([]joinColumn, len(pairs))
+	for i, p := range pairs {
+		joined[i] = p.l
+		sc.hidden[p.r.key()] = true
+		sc.coalesced[strings.ToLower(p.l.name)] = p.l
+	}
+	sc.joined[j] = joined
+	if isRightJoin(j.Type) {
+		for i, p := range pairs {
+			pairs[i] = pair{p.r, p.l}
+		}
+		sort.SliceStable(pairs, func(a, b int) bool {
+			return sc.precedes(j.Left, pairs[a].l, pairs[b].l)
+		})
+	}
 	lefts := make([]joinColumn, len(pairs))
 	rights := make([]joinColumn, len(pairs))
 	for i, p := range pairs {
 		lefts[i], rights[i] = p.l, p.r
-		sc.hidden[p.r.key()] = true
-		sc.coalesced[strings.ToLower(p.l.name)] = p.l
-	}
-	sc.joined[j] = lefts
-	if isRightJoin(j.Type) {
-		// MariaDB writes a RIGHT join's condition with its inputs in written
-		// order: on(t1.k1 = t2.k1) for t1 RIGHT JOIN t2 USING (k1).
-		return columnEqualities(rights, lefts), true
 	}
 	return columnEqualities(lefts, rights), true
 }

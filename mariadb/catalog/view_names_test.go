@@ -82,10 +82,15 @@ var viewNameCases = []struct{ name, sql string }{
 	{`b27`, `SELECT * FROM j2 RIGHT JOIN (SELECT a, k1, k2 FROM j5) d USING (k2, k1)`},
 	{`b28`, `SELECT * FROM (SELECT * FROM j1 RIGHT JOIN j2 USING (k1)) d`},
 	{`b29`, `SELECT * FROM j1 RIGHT JOIN (j2 RIGHT JOIN j3 USING (k2)) USING (k1)`},
-	{`b30`, `SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) RIGHT JOIN (SELECT k1, k2 FROM j5) d USING (k2, k1)`},
+	{`b30`, `SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) RIGHT JOIN (SELECT k2, k1 FROM j5) d USING (k1, k2)`},
 	{`b31`, `SELECT * FROM (j1 JOIN j2 USING (k1)) JOIN (SELECT k1 FROM j5) d USING (k1)`},
 	{`b32`, `SELECT j2.* FROM j1 JOIN j2 USING (k1)`},
 	{`b33`, `SELECT j1.* FROM j1 RIGHT JOIN j2 USING (k1)`},
+	{`b34`, `SELECT * FROM j2 RIGHT JOIN (SELECT b, k2, k1 FROM j5) d USING (k2, b, k1)`},
+	{`b35`, `SELECT * FROM j2 NATURAL RIGHT JOIN (SELECT b, k2, k1 FROM j5) d`},
+	{`b36`, `SELECT * FROM (j3 RIGHT JOIN j2 USING (k2)) NATURAL RIGHT JOIN (SELECT k1, k2 FROM j5) d`},
+	{`b37`, `SELECT * FROM (SELECT k1, k2 FROM j5) d RIGHT JOIN (j2 JOIN j3 USING (k2)) USING (k2, k1)`},
+	{`b38`, `SELECT * FROM (j2 RIGHT JOIN (SELECT k2, k1 FROM j5) d USING (k1, k2)) RIGHT JOIN (SELECT k1, k2 FROM j5) e USING (k1, k2)`},
 }
 
 // viewNameCatalog creates viewNameSchema and every case's view in a fresh

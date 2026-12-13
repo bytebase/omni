@@ -2220,7 +2220,7 @@
 : bytes
 | varchar(12)
 > exec
-| CREATE VIEW b30 AS SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) RIGHT JOIN (SELECT k1, k2 FROM j5) d USING (k2, k1)
+| CREATE VIEW b30 AS SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) RIGHT JOIN (SELECT k2, k1 FROM j5) d USING (k1, k2)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b30
@@ -2233,7 +2233,7 @@
 : bytes
 | b30
 : bytes
-| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b30` AS select `d`.`k1` AS `k1`,`d`.`k2` AS `k2`,`j2`.`b` AS `b`,`j1`.`a` AS `a` from ((select `j5`.`k1` AS `k1`,`j5`.`k2` AS `k2` from `j5`) `d` left join (`j2` left join `j1` on(`j1`.`k1` = `j2`.`k1`)) on(`j2`.`k1` = `d`.`k1` and `j2`.`k2` = `d`.`k2`))
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b30` AS select `d`.`k2` AS `k2`,`d`.`k1` AS `k1`,`j2`.`b` AS `b`,`j1`.`a` AS `a` from ((select `j5`.`k2` AS `k2`,`j5`.`k1` AS `k1` from `j5`) `d` left join (`j2` left join `j1` on(`j1`.`k1` = `j2`.`k1`)) on(`j2`.`k1` = `d`.`k1` and `j2`.`k2` = `d`.`k2`))
 : bytes
 | utf8mb4
 : bytes
@@ -2249,14 +2249,14 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < row
 : bytes
-| k1
-: bytes
-| varchar(52)
-< row
-: bytes
 | k2
 : bytes
 | varchar(54)
+< row
+: bytes
+| k1
+: bytes
+| varchar(52)
 < row
 : bytes
 | b
@@ -2396,3 +2396,238 @@
 | a
 : bytes
 | varchar(12)
+> exec
+| CREATE VIEW b34 AS SELECT * FROM j2 RIGHT JOIN (SELECT b, k2, k1 FROM j5) d USING (k2, b, k1)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b34
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b34
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b34` AS select `d`.`b` AS `b`,`d`.`k2` AS `k2`,`d`.`k1` AS `k1` from ((select `j5`.`b` AS `b`,`j5`.`k2` AS `k2`,`j5`.`k1` AS `k1` from `j5`) `d` left join `j2` on(`j2`.`k1` = `d`.`k1` and `j2`.`k2` = `d`.`k2` and `j2`.`b` = `d`.`b`))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION
+: string
+| omni_testviewnamesandjoincolumnsoracle
+: string
+| b34
+< result
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< row
+: bytes
+| b
+: bytes
+| varchar(53)
+< row
+: bytes
+| k2
+: bytes
+| varchar(54)
+< row
+: bytes
+| k1
+: bytes
+| varchar(52)
+> exec
+| CREATE VIEW b35 AS SELECT * FROM j2 NATURAL RIGHT JOIN (SELECT b, k2, k1 FROM j5) d
+< ok 0 0
+> query
+| SHOW CREATE VIEW b35
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b35
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b35` AS select `d`.`b` AS `b`,`d`.`k2` AS `k2`,`d`.`k1` AS `k1` from ((select `j5`.`b` AS `b`,`j5`.`k2` AS `k2`,`j5`.`k1` AS `k1` from `j5`) `d` left join `j2` on(`j2`.`k1` = `d`.`k1` and `j2`.`k2` = `d`.`k2` and `j2`.`b` = `d`.`b`))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION
+: string
+| omni_testviewnamesandjoincolumnsoracle
+: string
+| b35
+< result
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< row
+: bytes
+| b
+: bytes
+| varchar(53)
+< row
+: bytes
+| k2
+: bytes
+| varchar(54)
+< row
+: bytes
+| k1
+: bytes
+| varchar(52)
+> exec
+| CREATE VIEW b36 AS SELECT * FROM (j3 RIGHT JOIN j2 USING (k2)) NATURAL RIGHT JOIN (SELECT k1, k2 FROM j5) d
+< ok 0 0
+> query
+| SHOW CREATE VIEW b36
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b36
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b36` AS select `d`.`k1` AS `k1`,`d`.`k2` AS `k2`,`j2`.`b` AS `b`,`j3`.`k3` AS `k3`,`j3`.`c` AS `c` from ((select `j5`.`k1` AS `k1`,`j5`.`k2` AS `k2` from `j5`) `d` left join (`j2` left join `j3` on(`j3`.`k2` = `j2`.`k2`)) on(`j2`.`k2` = `d`.`k2` and `j2`.`k1` = `d`.`k1`))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION
+: string
+| omni_testviewnamesandjoincolumnsoracle
+: string
+| b36
+< result
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< row
+: bytes
+| k1
+: bytes
+| varchar(52)
+< row
+: bytes
+| k2
+: bytes
+| varchar(54)
+< row
+: bytes
+| b
+: bytes
+| varchar(23)
+< row
+: bytes
+| k3
+: bytes
+| varchar(32)
+< row
+: bytes
+| c
+: bytes
+| varchar(33)
+> exec
+| CREATE VIEW b37 AS SELECT * FROM (SELECT k1, k2 FROM j5) d RIGHT JOIN (j2 JOIN j3 USING (k2)) USING (k2, k1)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b37
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b37
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b37` AS select `j2`.`k2` AS `k2`,`j2`.`k1` AS `k1`,`j2`.`b` AS `b`,`j3`.`k3` AS `k3`,`j3`.`c` AS `c` from ((`j2` join `j3` on(`j2`.`k2` = `j3`.`k2`)) left join (select `j5`.`k1` AS `k1`,`j5`.`k2` AS `k2` from `j5`) `d` on(`d`.`k1` = `j2`.`k1` and `d`.`k2` = `j2`.`k2`))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION
+: string
+| omni_testviewnamesandjoincolumnsoracle
+: string
+| b37
+< result
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< row
+: bytes
+| k2
+: bytes
+| varchar(22)
+< row
+: bytes
+| k1
+: bytes
+| varchar(21)
+< row
+: bytes
+| b
+: bytes
+| varchar(23)
+< row
+: bytes
+| k3
+: bytes
+| varchar(32)
+< row
+: bytes
+| c
+: bytes
+| varchar(33)
+> exec
+| CREATE VIEW b38 AS SELECT * FROM (j2 RIGHT JOIN (SELECT k2, k1 FROM j5) d USING (k1, k2)) RIGHT JOIN (SELECT k1, k2 FROM j5) e USING (k1, k2)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b38
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b38
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b38` AS select `e`.`k1` AS `k1`,`e`.`k2` AS `k2`,`j2`.`b` AS `b` from ((select `j5`.`k1` AS `k1`,`j5`.`k2` AS `k2` from `j5`) `e` left join ((select `j5`.`k2` AS `k2`,`j5`.`k1` AS `k1` from `j5`) `d` left join `j2` on(`j2`.`k1` = `d`.`k1` and `j2`.`k2` = `d`.`k2`)) on(`d`.`k2` = `e`.`k2` and `d`.`k1` = `e`.`k1`))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION
+: string
+| omni_testviewnamesandjoincolumnsoracle
+: string
+| b38
+< result
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< row
+: bytes
+| k1
+: bytes
+| varchar(52)
+< row
+: bytes
+| k2
+: bytes
+| varchar(54)
+< row
+: bytes
+| b
+: bytes
+| varchar(23)
