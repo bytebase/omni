@@ -52,7 +52,7 @@ func checkDocumentedCommands(root string) ([]string, error) {
 			}
 			return nil
 		}
-		if !strings.HasSuffix(rel, ".md") || batchArtifact(d.Name()) {
+		if !strings.HasSuffix(rel, ".md") || buildChecklist(d.Name()) {
 			return nil
 		}
 		src, err := os.ReadFile(p)
@@ -79,10 +79,10 @@ func datedRecord(rel string) bool {
 	return false
 }
 
-// batchArtifact reports whether name is a pipeline's leftover in an engine
-// directory, which AGENTS.md says is not guidance for changing the engine.
-func batchArtifact(name string) bool {
-	return name == "SKILL.md" || strings.HasPrefix(name, "SCENARIOS-")
+// buildChecklist reports whether name is a checklist from building an engine,
+// which AGENTS.md says is not guidance for changing it.
+func buildChecklist(name string) bool {
+	return strings.HasPrefix(name, "SCENARIOS-")
 }
 
 // checkCommand reports why cmd names no test, and nothing when its pattern
@@ -584,7 +584,7 @@ func Testlower(t *testing.T) {}
 		{doc: "x/testmain.md", body: "go test ./x/ -run '^TestMain$'\n", want: "names no test"},
 		{doc: "x/lowercase.md", body: "go test ./x/ -run '^Testlower$'\n", want: "names no test"},
 		{doc: "docs/plans/dated-record.md", body: "go test ./x/ -run '^TestGone$'\n"},
-		{doc: "x/SKILL.md", body: "go test ./x/ -run '^TestGone$'\n"},
+		{doc: "x/SCENARIOS-x.md", body: "go test ./x/ -run '^TestGone$'\n"},
 	}
 	for _, c := range cases {
 		writeFile(t, root, c.doc, c.body)

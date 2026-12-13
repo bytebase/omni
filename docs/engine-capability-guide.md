@@ -35,7 +35,6 @@ L1  Parser                  ← Recursive descent, full grammar coverage
 - The PG parser has 78 batches and ~29K lines of code. MSSQL is similar in scale. MySQL has 123 batches. This is the normal volume
 
 **Verification methods**:
-- PROGRESS.json tracks each batch's status
 - Coverage audit against the target database's BNF / official grammar documentation
 - pgregress / official test suite compatibility (when available)
 
@@ -254,8 +253,6 @@ All capabilities above are built using the **scenario-driven development** patte
 
 ```
 SCENARIOS-{engine}-{capability}.md    # Scenario definitions
-PROGRESS.json                          # Automated progress tracking (parser batches)
-PROGRESS_SUMMARY.json                  # Progress summary
 ```
 
 ### Validated scenario volumes

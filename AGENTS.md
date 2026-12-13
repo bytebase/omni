@@ -90,9 +90,9 @@ Correct failures before rerunning. Report an unavailable prerequisite (no Docker
 
 ## Documents
 
-- Scenario checklists go in `docs/scenarios/<engine>/`, dated plans in `docs/plans/`, dated designs in `docs/specs/`, per-engine migration notes in `docs/migration/<engine>/`, and prompt templates in `scripts/prompts/`. Nothing of that kind goes in the repo root.
-- `SKILL.md`, `PROGRESS*.json`, and `SCENARIOS-*.md` inside engine directories are artifacts of the batch pipelines that built the engine. They are not guidance for changing it.
-- Write `<repo root>`, never an absolute path, in prompts and guides.
+- Scenario checklists go in `docs/scenarios/<engine>/`, dated plans in `docs/plans/`, dated designs in `docs/specs/`, and per-engine migration notes in `docs/migration/<engine>/`. Nothing of that kind goes in the repo root.
+- `SCENARIOS-*.md` inside engine directories are checklists from building the engine. They are not guidance for changing it.
+- Write `<repo root>`, never an absolute path, in guides.
 
 ## Commits and pull requests
 

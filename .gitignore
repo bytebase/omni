@@ -1,5 +1,4 @@
 # Build outputs
-dashboard
 *.exe
 *.dll
 *.so
@@ -11,14 +10,6 @@ dashboard
 # Python
 __pycache__/
 *.pyc
-
-# Pipeline runtime files
-**/parser/logs/
-**/parser/driver.sh
-**/parser/status.sh
-**/parser/.phase
-**/parser/PROGRESS_SUMMARY.json
-**/logs/*.log
 
 # WIP files
 *.wip
