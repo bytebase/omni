@@ -17,7 +17,7 @@ OceanBase's SQL grammar (`sql_parser_mysql_mode.y`, tracked in
 procedures, stored functions, triggers, and events live in OceanBase's separate
 PL grammar (`pl_parser_mysql_mode.y`). `TestProgramSimulation` combines the
 non-UDF `compat.tsv` statements (`DROP FUNCTION a`, `DROP FUNCTION IF EXISTS a`)
-with a curated matrix of 130 OceanBase stored-program statements (132 statements
+with a curated matrix of 150 OceanBase stored-program statements (152 statements
 total). Loadable UDFs (`CREATE [AGGREGATE] FUNCTION ... SONAME '...'`) are
 excluded because they install server-level shared libraries outside the database
 schema.
@@ -34,7 +34,7 @@ and diffs every object kind against `oceanbase/catalog`. `oceanbase/review`'s
 `TestWalkSimulation` also verifies all rows offline (`programs` subtest) with 0
 false positives.
 
-**660 rows (132 statements × 5 fixtures): 660 agree, 0 disagree (100.00%).**
+**760 rows (152 statements × 5 fixtures): 760 agree, 0 disagree (100.00%).**
 
 ## Commands
 

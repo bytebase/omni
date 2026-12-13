@@ -9,7 +9,9 @@ import (
 	nodes "github.com/bytebase/omni/oceanbase/ast"
 )
 
-func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt) error {
+// createTrigger creates a trigger, with check holding its body to OceanBase's PL resolver
+// (checkStoredProgram).
+func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt, check bool) error {
 	// A trigger named with a database lives there, and so must its table. OceanBase
 	// 4.3.5.6 answers 1049 for a database that is missing, before it looks for the
 	// table, and 1435 where the table is in another one. The table's database is its own
@@ -64,13 +66,6 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt) error {
 	name := stmt.Name
 	key := toLower(name)
 
-	if _, exists := db.Triggers[key]; exists {
-		if !stmt.IfNotExists {
-			return errDupTrigger(name)
-		}
-		return nil
-	}
-
 	// Verify FOLLOWS/PRECEDES references an existing trigger on the same
 	// (table, timing, event). OceanBase 4.3.5.6 answers 3011 otherwise.
 	if stmt.Order != nil {
@@ -88,13 +83,27 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt) error {
 		}
 	}
 
+	if check {
+		if err := checkStoredProgram(stmt); err != nil {
+			return err
+		}
+	}
+	if err := validateTriggerBody(stmt.Timing, stmt.Event, stmt.BodyText); err != nil {
+		return err
+	}
+
+	// OceanBase looks for a trigger of the name last, after the order and the body.
+	if _, exists := db.Triggers[key]; exists {
+		if !stmt.IfNotExists {
+			return errDupTrigger(name)
+		}
+		return nil
+	}
+
 	// MySQL always sets a definer. Default to `root`@`%` when not specified.
 	definer := stmt.Definer
 	if definer == "" {
 		definer = "`root`@`%`"
-	}
-	if err := validateTriggerBody(stmt.Timing, stmt.Event, stmt.BodyText); err != nil {
-		return err
 	}
 
 	trigger := &Trigger{

@@ -306,13 +306,13 @@ func (c *Catalog) processUtility(stmt nodes.Node, source string) error {
 		}
 		return nil
 	case *nodes.CreateFunctionStmt:
-		return c.createRoutine(s)
+		return c.createRoutine(s, true)
 	case *nodes.DropRoutineStmt:
 		return c.dropRoutine(s)
 	case *nodes.AlterRoutineStmt:
 		return c.alterRoutine(s)
 	case *nodes.CreateTriggerStmt:
-		return c.createTrigger(s)
+		return c.createTrigger(s, true)
 	case *nodes.DropTriggerStmt:
 		return c.dropTrigger(s)
 	case *nodes.CreateEventStmt:

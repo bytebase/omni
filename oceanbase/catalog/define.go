@@ -135,7 +135,7 @@ func (c *Catalog) DefineFunction(stmt *nodes.CreateFunctionStmt) error {
 	if stmt == nil || stmt.Name == nil || stmt.Name.Name == "" {
 		return errWrongArguments("DefineFunction")
 	}
-	return c.createRoutine(stmt)
+	return c.createRoutine(stmt, false)
 }
 
 // DefineProcedure installs a stored procedure.
@@ -147,7 +147,7 @@ func (c *Catalog) DefineProcedure(stmt *nodes.CreateFunctionStmt) error {
 	if stmt == nil || stmt.Name == nil || stmt.Name.Name == "" {
 		return errWrongArguments("DefineProcedure")
 	}
-	return c.createRoutine(stmt)
+	return c.createRoutine(stmt, false)
 }
 
 // DefineRoutine installs a function or procedure, routed by
@@ -157,7 +157,7 @@ func (c *Catalog) DefineRoutine(stmt *nodes.CreateFunctionStmt) error {
 	if stmt == nil || stmt.Name == nil || stmt.Name.Name == "" {
 		return errWrongArguments("DefineRoutine")
 	}
-	return c.createRoutine(stmt)
+	return c.createRoutine(stmt, false)
 }
 
 // DefineTrigger installs a trigger on an existing table. stmt.Name
@@ -166,7 +166,7 @@ func (c *Catalog) DefineTrigger(stmt *nodes.CreateTriggerStmt) error {
 	if stmt == nil || stmt.Name == "" || stmt.Table == nil || stmt.Table.Name == "" {
 		return errWrongArguments("DefineTrigger")
 	}
-	return c.createTrigger(stmt)
+	return c.createTrigger(stmt, false)
 }
 
 // DefineEvent installs an event in the current or specified database.

@@ -12,6 +12,7 @@ import (
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oceanbase/ast"
 	"github.com/bytebase/omni/oceanbase/parser"
+	"github.com/bytebase/omni/oceanbase/validate"
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 )
@@ -1002,6 +1003,7 @@ func (b *builder) checkCreateTriggerOB(r tableRef, v *ast.CreateTriggerStmt, rng
 			return true
 		}
 	}
+	first := []walk.Key{relKey(r.db, r.name)}
 	if v.Order != nil && v.Order.TriggerName != "" {
 		if v.Order.Schema != "" {
 			if orderDB, ok := b.key(spaceDatabase, v.Order.Schema); ok && orderDB != r.db {
@@ -1010,10 +1012,38 @@ func (b *builder) checkCreateTriggerOB(r tableRef, v *ast.CreateTriggerStmt, rng
 			}
 		}
 		if okKey, ok := b.key(spaceTrigger, v.Order.TriggerName); ok {
-			b.need(objKey(spaceTrigger, r.db, okKey), walk.Present, nil, rng, notFound("trigger", ident(v.Order.TriggerName), ""), "")
+			order := objKey(spaceTrigger, r.db, okKey)
+			b.need(order, walk.Present, nil, rng, notFound("trigger", ident(v.Order.TriggerName), ""), "")
+			first = append(first, order)
 		}
 	}
-	return b.checkTriggerBodyOB(v.Timing, v.Event, v.BodyText, rng)
+	return b.storedProgramFails(v, first...) || b.checkTriggerBodyOB(v.Timing, v.Event, v.BodyText, rng)
+}
+
+// storedProgramFails reports what OceanBase's PL resolver refuses a CREATE PROCEDURE,
+// FUNCTION or TRIGGER with. It looks first for what the statement names outside the body,
+// so the body is judged only where the keys of first are known to be there.
+func (b *builder) storedProgramFails(stmt ast.Node, first ...walk.Key) bool {
+	if !b.w.oceanBase || slices.ContainsFunc(first, func(k walk.Key) bool {
+		f, _ := b.l.Lookup(k)
+		return f != walk.Present
+	}) {
+		return false
+	}
+	found := validate.Validate(&ast.List{Items: []ast.Node{stmt}}, validate.Options{})
+	if len(found) == 0 {
+		return false
+	}
+	code := review.UnsupportedForm
+	if strings.HasPrefix(found[0].Code, "duplicate_") {
+		code = review.DuplicateName
+	}
+	message := found[0].Message
+	if found[0].Name != "" {
+		message += " " + review.Code(found[0].Name)
+	}
+	b.fail(rangeOf(found[0].Loc), nil, code, b.engine()+" refuses this stored program: "+message+".")
+	return true
 }
 
 func (b *builder) checkTriggerBodyOB(timing, event, body string, rng review.Range) bool {

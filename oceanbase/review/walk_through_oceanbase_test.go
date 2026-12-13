@@ -422,6 +422,49 @@ func TestWalkThroughOceanBaseRecallFamilies(t *testing.T) {
 	})
 }
 
+// TestWalkThroughOceanBaseStoredPrograms pins the refusals of a stored program's body that
+// oceanbase/validate finds, whose oracle measured each: where they are reported, and that
+// the server's earlier errors come first.
+func TestWalkThroughOceanBaseStoredPrograms(t *testing.T) {
+	target := review.Target{Schema: oceanBaseSchema(), LowerCaseTableNames: 1}
+	const refuses = "OceanBase refuses this stored program: "
+	for _, tc := range []struct {
+		sql     string
+		at      string // the text the finding is on
+		code    review.FindingCode
+		message string
+	}{
+		{"CREATE PROCEDURE p9() a: BEGIN SET @x = 1; END b", "a: BEGIN SET @x = 1; END b", review.UnsupportedForm, "End label with no matching label `b`."},
+		{"CREATE PROCEDURE p9() BEGIN LEAVE foo; END", "LEAVE foo", review.UnsupportedForm, "LEAVE with no matching label `foo`."},
+		{"CREATE PROCEDURE p9() BEGIN RETURN 1; END", "RETURN 1", review.UnsupportedForm, "RETURN is only allowed in a FUNCTION."},
+		{"CREATE PROCEDURE p9() BEGIN SET nosuch = 1; END", "nosuch", review.UnsupportedForm, "Undeclared variable `nosuch`."},
+		{"CREATE PROCEDURE p9() BEGIN DECLARE a INT; DECLARE a INT; END", "DECLARE a INT", review.DuplicateName, "Duplicate variable `a`."},
+		{"CREATE FUNCTION f() RETURNS INT BEGIN SET @x = 1; END", "CREATE FUNCTION f() RETURNS INT BEGIN SET @x = 1; END", review.UnsupportedForm, "No RETURN found in FUNCTION `f`."},
+		{"CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE foo; END", "LEAVE foo", review.UnsupportedForm, "LEAVE with no matching label `foo`."},
+	} {
+		sql := "SELECT 1;\n" + tc.sql + ";"
+		got := reviewFindings(t, ReviewOceanBase, sql, target)
+		if len(got) != 1 {
+			t.Errorf("%s\nfindings = %+v, want one", tc.sql, got)
+			continue
+		}
+		f := got[0]
+		if f.Statement != 1 || f.Message != refuses+tc.message || len(f.Codes) != 1 || f.Codes[0] != tc.code || sql[f.Range.Start:f.Range.End] != tc.at {
+			t.Errorf("%s\nfinding = %+v on %q, want %s %q on %q", tc.sql, f, sql[f.Range.Start:f.Range.End], tc.code, refuses+tc.message, tc.at)
+		}
+	}
+	oneFindingOB(t, "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE foo; END;", 0, "Trigger `nosuch` doesn't exist.", target)
+	for _, sql := range []string{
+		"CREATE PROCEDURE p9() BEGIN a: LOOP LEAVE a; END LOOP a; a: LOOP LEAVE a; END LOOP a; END;",
+		"CREATE PROCEDURE p9() BEGIN SET ob_query_timeout = 1000000; END;",
+		"CREATE PROCEDURE other.p9() BEGIN LEAVE foo; END;", // 1049 where there is no such database
+		"CREATE PROCEDURE p9(s VARCHAR(9)) BEGIN SET @x = LEFT(s, s); LEAVE foo; END;",
+		"CREATE EVENT e2 ON SCHEDULE EVERY 1 DAY DO SET nosuch = 1;",
+	} {
+		noFindingOB(t, sql, target)
+	}
+}
+
 // TestWalkThroughOceanBasePartitionNames pins DROP and TRUNCATE PARTITION
 // of a partition a synced table doesn't have (1507, oceanbase/catalog's
 // objects@partitioned fixture), and a column's unknown character set (1115).

@@ -1,8 +1,19 @@
-// Package validate performs static semantic checks on an OceanBase AST produced
-// by oceanbase/parser. It is the omni analogue of MySQL's sp_head::parse /
-// sp_pcontext phase: grammar errors come from the parser, semantic errors
-// (undeclared var/cursor/label, duplicate DECLARE, missing RETURN, etc.) come
-// from here.
+// Package validate finds what OceanBase refuses of a stored program once it has parsed:
+// the names and labels its PL resolver can't resolve or finds declared twice, RETURN
+// outside a function, and a function without one. OceanBase raises them when it creates
+// the program, as oceanbase/catalog and oceanbase/review do with what is found here.
+//
+// OceanBase stops at the first error, and creates the program all the same when that error
+// is not among those ObPLRouter::check_error_in_resolve lists: after SET x = LEFT(a, b) it
+// creates a procedure whose next statement leaves a label that isn't there. So the walk
+// follows the resolver's order and gives up, reporting nothing, at whatever it doesn't know
+// the resolver to pass (see resolves.go).
+//
+// It reports only what OceanBase 4.3.5.6 refuses, as measured on it
+// (TestRoutineValidationOracleAlignment), and not all of that: a variable SELECT ... INTO,
+// GET DIAGNOSTICS or CALL names is not looked up, nor the condition SIGNAL names.
+//
+// Ref: src/pl/ob_pl_resolver.cpp, ob_pl_stmt.cpp and ob_pl_router.cpp, v4.3.5_CE_BP6.
 package validate
 
 import (
@@ -14,15 +25,24 @@ import (
 // Options tunes which validators run. Reserved for future strictness toggles.
 type Options struct{}
 
-// Validate walks a parsed AST and returns all semantic diagnostics. An empty
-// slice means "no issues"; a nil AST returns nil.
+// Validate returns the error OceanBase refuses each procedure, function and trigger the
+// list creates with, where it refuses it. An event's body holds SQL statements alone, which
+// OceanBase doesn't resolve when it creates the event.
 func Validate(list *nodes.List, _ Options) []Diagnostic {
 	if list == nil {
 		return nil
 	}
 	v := &validator{}
 	for _, stmt := range list.Items {
-		v.walk(stmt)
+		v.done = false
+		switch s := stmt.(type) {
+		case *nodes.CreateFunctionStmt:
+			v.walkRoutine(s)
+		case *nodes.CreateTriggerStmt:
+			v.push(false)
+			v.walk(s.Body)
+			v.pop()
+		}
 	}
 	return v.diagnostics
 }
@@ -30,440 +50,278 @@ func Validate(list *nodes.List, _ Options) []Diagnostic {
 type validator struct {
 	scope       *valScope
 	diagnostics []Diagnostic
+	plainReturn bool // the function's type is plain, so a RETURN casts to it
+	// done is set once the program's verdict is in: OceanBase stops at its first error,
+	// and the walk at what OceanBase may stop at without refusing the program.
+	done bool
 }
 
-func (v *validator) push(kind scopeKind) *valScope {
-	s := newScope(v.scope, kind)
-	v.scope = s
-	return s
+func (v *validator) push(handler bool) {
+	v.scope = newScope(v.scope, handler)
 }
 
 func (v *validator) pop() {
-	if v.scope != nil {
-		v.scope = v.scope.parent
+	v.scope = v.scope.parent
+}
+
+func (v *validator) emit(code string, errno int, msg, name string, loc nodes.Loc) {
+	if v.done {
+		return
+	}
+	v.done = true
+	v.diagnostics = append(v.diagnostics, Diagnostic{Code: code, Errno: errno, Message: msg, Name: name, Loc: loc})
+}
+
+func (v *validator) walkRoutine(s *nodes.CreateFunctionStmt) {
+	if s.Body == nil {
+		return
+	}
+	v.push(false)
+	v.scope.isFunction = !s.IsProcedure
+	for _, p := range s.Params {
+		if v.scope.vars[lower(p.Name)] {
+			v.emit("duplicate_parameter", 1330, "Duplicate parameter", p.Name, p.Loc)
+		}
+		v.scope.vars[lower(p.Name)] = true
+	}
+	v.plainReturn = isPlainType(s.Returns)
+	// An expression over a parameter of another type may not resolve.
+	for _, p := range s.Params {
+		v.giveUpUnless(isPlainType(p.TypeName))
+	}
+	v.walk(s.Body)
+	v.pop()
+
+	// A RETURN anywhere in the body will do, on a path that is taken or not.
+	if !s.IsProcedure && !containsReturn(s.Body) {
+		v.emit("function_missing_return", 1320, "No RETURN found in FUNCTION", s.Name.Name, s.Loc)
 	}
 }
 
-func (v *validator) emit(code, msg string, pos int) {
-	v.diagnostics = append(v.diagnostics, Diagnostic{
-		Code:     code,
-		Message:  msg,
-		Severity: SeverityError,
-		Position: pos,
-	})
+// giveUpUnless ends the walk where OceanBase may have stopped without refusing the program.
+func (v *validator) giveUpUnless(ok bool) {
+	if !ok {
+		v.done = true
+	}
 }
 
-// walk dispatches on the node type. In this scaffolding commit it only
-// descends into routine bodies and compound blocks; each semantic check is
-// wired up by a later task.
+// walk checks one statement of a body.
 func (v *validator) walk(n nodes.Node) {
-	switch s := n.(type) {
-	case nil:
+	if v.done {
 		return
-	case *nodes.CreateFunctionStmt:
-		v.walkRoutine(s.Body, !s.IsProcedure, s.Params)
-	case *nodes.CreateTriggerStmt:
-		v.walkRoutine(s.Body, false, nil)
-	case *nodes.CreateEventStmt:
-		// Event body, if present, is a compound statement. The field is not
-		// directly named here; follow the AST definition.
-		v.walkEventBody(s)
+	}
+	switch s := n.(type) {
 	case *nodes.BeginEndBlock:
-		v.walkBeginEnd(s)
+		v.walkLabeled(s.Label, s.EndLabel, false, s.Stmts, s.Loc)
+	case *nodes.WhileStmt:
+		v.walkLabeled(s.Label, s.EndLabel, true, s.Stmts, s.Loc, s.Cond)
+	case *nodes.RepeatStmt:
+		v.walkLabeled(s.Label, s.EndLabel, true, s.Stmts, s.Loc, s.Cond)
+	case *nodes.LoopStmt:
+		v.walkLabeled(s.Label, s.EndLabel, true, s.Stmts, s.Loc)
+	case *nodes.IfStmt:
+		v.walkBlock(s.ThenList, s.Cond)
+		for _, ei := range s.ElseIfs {
+			v.walkBlock(ei.ThenList, ei.Cond)
+		}
+		v.walkBlock(s.ElseList)
+	case *nodes.CaseStmtNode:
+		if s.Operand != nil {
+			v.checkExpr(s.Operand)
+		}
+		for _, w := range s.Whens {
+			v.walkBlock(w.ThenList, w.Cond)
+		}
+		v.walkBlock(s.ElseList)
 	case *nodes.DeclareVarStmt:
-		v.registerDeclareVar(s)
+		v.giveUpUnless(isPlainType(s.TypeName))
+		if s.Default != nil {
+			v.checkExpr(s.Default)
+			v.scope.readsVars = v.scope.readsVars || !isLiteral(s.Default)
+		}
+		for _, name := range s.Names {
+			if v.scope.vars[lower(name)] {
+				// The resolver stops at a second declaration of a variable a DEFAULT reads.
+				v.giveUpUnless(!v.scope.readsVars)
+				v.emit("duplicate_variable", 1331, "Duplicate variable", name, s.Loc)
+			}
+			v.scope.vars[lower(name)] = true
+		}
 	case *nodes.DeclareConditionStmt:
-		v.registerDeclareCondition(s)
+		// Compared with case, though a handler finds the condition without.
+		for _, c := range v.scope.conditions {
+			if c.Name == s.Name {
+				v.emit("duplicate_condition", 1332, "Duplicate condition", s.Name, s.Loc)
+				break
+			}
+		}
+		v.scope.conditions = append(v.scope.conditions, s)
 	case *nodes.DeclareCursorStmt:
-		v.registerDeclareCursor(s)
+		if v.scope.cursors[lower(s.Name)] {
+			v.emit("duplicate_cursor", 1333, "Duplicate cursor", s.Name, s.Loc)
+		}
+		v.scope.cursors[lower(s.Name)] = true
 	case *nodes.DeclareHandlerStmt:
 		v.walkDeclareHandler(s)
-	case *nodes.WhileStmt:
-		v.walkWhileStmt(s)
-	case *nodes.RepeatStmt:
-		v.walkRepeatStmt(s)
-	case *nodes.LoopStmt:
-		v.walkLoopStmt(s)
-	case *nodes.IfStmt:
-		v.walkIfStmt(s)
-	case *nodes.CaseStmtNode:
-		v.walkCaseStmt(s)
 	case *nodes.LeaveStmt:
-		v.walkLeaveStmt(s)
+		if !v.scope.hasLabel(s.Label, false) {
+			v.emit("undeclared_label", 1308, "LEAVE with no matching label", s.Label, s.Loc)
+		}
 	case *nodes.IterateStmt:
-		v.walkIterateStmt(s)
+		if !v.scope.hasLabel(s.Label, true) {
+			v.emit("undeclared_loop_label", 1308, "ITERATE with no matching label", s.Label, s.Loc)
+		}
 	case *nodes.OpenCursorStmt:
-		v.checkCursorRef(s.Name, s.Loc.Start)
-	case *nodes.FetchCursorStmt:
-		v.checkCursorRef(s.Name, s.Loc.Start)
+		v.checkCursor(s.Name, s.Loc)
 	case *nodes.CloseCursorStmt:
-		v.checkCursorRef(s.Name, s.Loc.Start)
-	case *nodes.ReturnStmt:
-		if v.scope == nil || !v.scope.isFunction {
-			v.emit("return_outside_function",
-				"RETURN is only allowed inside a function body", s.Loc.Start)
+		v.checkCursor(s.Name, s.Loc)
+	case *nodes.FetchCursorStmt:
+		v.checkCursor(s.Name, s.Loc)
+		for _, name := range s.Into {
+			v.checkVariable(name, s.Loc)
 		}
-	case *nodes.Assignment:
-		v.walkAssignment(s, false)
+	case *nodes.ReturnStmt:
+		if !v.scope.isFunction {
+			v.emit("return_outside_function", 1313, "RETURN is only allowed in a FUNCTION", "", s.Loc)
+		}
+		v.checkExpr(s.Expr)
+		v.giveUpUnless(v.plainReturn)
 	case *nodes.SetStmt:
-		v.walkSetStmt(s)
-	}
-}
-
-// walkSetStmt walks each assignment in a SET statement. An explicit-scope
-// assignment targets a system variable; skip the local-var lookup in that
-// case. OceanBase's grammar gives each assignment a scope of its own.
-func (v *validator) walkSetStmt(s *nodes.SetStmt) {
-	for _, a := range s.Assignments {
-		v.walkAssignment(a, a.Scope != "")
-	}
-}
-
-// walkAssignment validates a SET assignment inside a routine body. Outside a
-// routine the target is always a global session/user variable — nothing to
-// check here. See S11 in the plan; Phase 6 adds the system-variable fallback
-// before this emits undeclared_variable. When systemScope is true, the
-// enclosing SET statement specified GLOBAL/SESSION/LOCAL, which makes the
-// target a system variable regardless of the routine scope.
-func (v *validator) walkAssignment(s *nodes.Assignment, systemScope bool) {
-	col := s.Column
-	if col == nil {
-		return
-	}
-	// SET NAMES and the charset forms hold their word on the Column field; they
-	// name no variable.
-	if s.CharsetForm {
-		return
-	}
-	// @user / @@system variables carry the prefix on the Column field; always
-	// valid, never a routine local.
-	if strings.HasPrefix(col.Column, "@") {
-		return
-	}
-	// Qualified target (e.g. global.sql_mode) resolves via MySQL's system-var
-	// rules, not the routine scope.
-	if col.Table != "" {
-		return
-	}
-	// Explicit-scope SET (GLOBAL/SESSION/LOCAL) always targets a system var.
-	if systemScope {
-		return
-	}
-	if v.scope == nil {
-		return
-	}
-	if v.scope.lookupVar(col.Column) != nil {
-		return
-	}
-	// sp_head::find_variable fallback: MySQL treats an otherwise-undeclared
-	// bare SET target in a routine body as a session system variable, and only
-	// raises ER_UNKNOWN_SYSTEM_VARIABLE at runtime if the name doesn't match a
-	// known sysvar. Mirror that here so SHOW CREATE PROCEDURE roundtrips don't
-	// fail validate. See oceanbase/validate/sysvars.go for the embedded table.
-	if isSystemVariable(col.Column) {
-		return
-	}
-	v.emit("undeclared_variable", "undeclared variable: "+col.Column, col.Loc.Start)
-}
-
-// checkCursorRef emits undeclared_cursor when name is unknown in the scope
-// chain. Used by OPEN/FETCH/CLOSE walkers.
-func (v *validator) checkCursorRef(name string, pos int) {
-	if v.scope == nil {
-		return
-	}
-	if v.scope.lookupCursor(name) == nil {
-		v.emit("undeclared_cursor", "undeclared cursor: "+name, pos)
-	}
-}
-
-// handlerCondKey dedups a DECLARE HANDLER FOR condition-value list, mirroring
-// the parser's local key type.
-type handlerCondKey struct {
-	kind  nodes.HandlerCondKind
-	value string
-}
-
-func (v *validator) walkDeclareHandler(s *nodes.DeclareHandlerStmt) {
-	seen := make(map[handlerCondKey]bool, len(s.Conditions))
-	for _, c := range s.Conditions {
-		k := handlerCondKey{kind: c.Kind, value: lower(c.Value)}
-		if seen[k] {
-			v.emit("duplicate_handler_condition",
-				"duplicate condition value in handler declaration", s.Loc.Start)
-			continue
+		for _, a := range s.Assignments {
+			v.walkAssignment(a)
 		}
-		seen[k] = true
-		if c.Kind == nodes.HandlerCondName {
-			if v.scope == nil || v.scope.lookupCondition(c.Value) == nil {
-				v.emit("undeclared_condition", "undeclared condition: "+c.Value, s.Loc.Start)
-			}
-		}
-	}
-	// Handler body runs inside a HANDLER_SCOPE: outer vars/conditions/cursors
-	// visible via parent chain, but outer labels are hidden (label barrier).
-	v.push(scopeHandlerBody)
-	v.walk(s.Stmt)
-	v.pop()
-}
-
-func (v *validator) registerDeclareVar(s *nodes.DeclareVarStmt) {
-	if v.scope == nil {
-		return
-	}
-	for _, name := range s.Names {
-		key := lower(name)
-		if _, exists := v.scope.vars[key]; exists {
-			v.emit("duplicate_variable", "duplicate variable declaration: "+name, s.Loc.Start)
-			continue
-		}
-		v.scope.vars[key] = s
-	}
-}
-
-func (v *validator) registerDeclareCondition(s *nodes.DeclareConditionStmt) {
-	if v.scope == nil {
-		return
-	}
-	key := lower(s.Name)
-	if _, exists := v.scope.conditions[key]; exists {
-		v.emit("duplicate_condition", "duplicate condition declaration: "+s.Name, s.Loc.Start)
-		return
-	}
-	v.scope.conditions[key] = s
-}
-
-func (v *validator) registerDeclareCursor(s *nodes.DeclareCursorStmt) {
-	if v.scope == nil {
-		return
-	}
-	key := lower(s.Name)
-	if _, exists := v.scope.cursors[key]; exists {
-		v.emit("duplicate_cursor", "duplicate cursor declaration: "+s.Name, s.Loc.Start)
-		return
-	}
-	v.scope.cursors[key] = s
-}
-
-func (v *validator) walkRoutine(body nodes.Node, isFunction bool, params []*nodes.FuncParam) {
-	if body == nil {
-		return
-	}
-	scope := v.push(scopeBlock)
-	scope.isFunction = isFunction
-	for _, p := range params {
-		scope.vars[lower(p.Name)] = &nodes.DeclareVarStmt{
-			Loc:      p.Loc,
-			Names:    []string{p.Name},
-			TypeName: p.TypeName,
-		}
-	}
-	v.walk(body)
-	v.pop()
-
-	// Functions must contain at least one RETURN anywhere in the body.
-	// Mirrors MySQL's sp_head HAS_RETURN flag check at CREATE time (ERR 1320).
-	// Path analysis is deferred to runtime; SIGNAL/RESIGNAL do not substitute.
-	if isFunction && !containsReturn(body) {
-		v.emit("function_missing_return",
-			"no RETURN found in function body", bodyStart(body))
-	}
-}
-
-// bodyStart returns the body node's start offset for diagnostic positioning.
-// Guards against nil; typed-nil discriminated via the switch.
-func bodyStart(n nodes.Node) int {
-	switch b := n.(type) {
-	case *nodes.BeginEndBlock:
-		return b.Loc.Start
-	case *nodes.IfStmt:
-		return b.Loc.Start
-	case *nodes.CaseStmtNode:
-		return b.Loc.Start
-	case *nodes.WhileStmt:
-		return b.Loc.Start
-	case *nodes.RepeatStmt:
-		return b.Loc.Start
-	case *nodes.LoopStmt:
-		return b.Loc.Start
-	case *nodes.ReturnStmt:
-		return b.Loc.Start
-	}
-	return 0
-}
-
-// containsReturn reports whether a stored-function body's AST contains at
-// least one *ReturnStmt anywhere. Ported from mysql/parser/compound.go —
-// matches MySQL 8.0's CREATE-time HAS_RETURN check. Path analysis is
-// deferred to runtime; SIGNAL/RESIGNAL do NOT substitute for RETURN.
-func containsReturn(s nodes.Node) bool {
-	if s == nil {
-		return false
-	}
-	switch n := s.(type) {
-	case *nodes.ReturnStmt:
-		return true
-	case *nodes.BeginEndBlock:
-		return containsReturnList(n.Stmts)
-	case *nodes.IfStmt:
-		if containsReturnList(n.ThenList) {
-			return true
-		}
-		for _, ei := range n.ElseIfs {
-			if containsReturnList(ei.ThenList) {
-				return true
-			}
-		}
-		return containsReturnList(n.ElseList)
-	case *nodes.CaseStmtNode:
-		for _, w := range n.Whens {
-			if containsReturnList(w.ThenList) {
-				return true
-			}
-		}
-		return containsReturnList(n.ElseList)
-	case *nodes.WhileStmt:
-		return containsReturnList(n.Stmts)
-	case *nodes.LoopStmt:
-		return containsReturnList(n.Stmts)
-	case *nodes.RepeatStmt:
-		return containsReturnList(n.Stmts)
-	case *nodes.DeclareHandlerStmt:
-		return containsReturn(n.Stmt)
 	default:
-		return false
+		v.giveUpUnless(passes(n))
 	}
 }
 
-func containsReturnList(stmts []nodes.Node) bool {
+// walkBlock checks a statement list, which has a scope of its own: a block's, a loop's or
+// a branch's. The loop's or branch's condition is read before it, REPEAT's too.
+func (v *validator) walkBlock(stmts []nodes.Node, cond ...nodes.ExprNode) {
+	for _, c := range cond {
+		v.checkExpr(c)
+	}
+	v.push(false)
 	for _, s := range stmts {
-		if containsReturn(s) {
-			return true
-		}
-	}
-	return false
-}
-
-func (v *validator) walkEventBody(s *nodes.CreateEventStmt) {
-	// Events are not functions; RETURN inside is rejected. Walk as a
-	// non-function routine body.
-	v.walkRoutine(s.Body, false, nil)
-}
-
-func (v *validator) walkBeginEnd(b *nodes.BeginEndBlock) {
-	// The block's label belongs to the ENCLOSING scope, mirroring sp_pcontext:
-	// BEGIN ... END's label is visible to siblings/parents, not to the body's
-	// own declarations.
-	v.registerLabel(b.Label, labelBlock, b.Loc.Start)
-	v.checkEndLabel(b.Label, b.EndLabel, b.Loc.Start)
-	v.push(scopeBlock)
-	for _, s := range b.Stmts {
 		v.walk(s)
 	}
 	v.pop()
 }
 
-// registerLabel installs a label into the current (enclosing) scope and emits
-// duplicate_label on collision. MySQL rejects label reuse anywhere in the
-// visibility chain, so the duplicate walk traverses parents up to (but not
-// across) a handler-scope barrier. Safe to call with an empty name.
-func (v *validator) registerLabel(name string, kind labelKind, pos int) {
-	if name == "" || v.scope == nil {
+// walkLabeled checks a block or a loop. Its label belongs to the scope around it.
+func (v *validator) walkLabeled(begin, end string, loop bool, stmts []nodes.Node, loc nodes.Loc, cond ...nodes.ExprNode) {
+	// An end label without a begin label is a syntax error (oceanbase/parser's checkLabelMatch).
+	if begin != "" && end != "" && lower(begin) != lower(end) {
+		v.emit("label_mismatch", 1308, "End label with no matching label", end, loc)
+	}
+	if begin == "" {
+		v.walkBlock(stmts, cond...)
 		return
 	}
-	key := lower(name)
-	for cur := v.scope; cur != nil; cur = cur.parent {
-		if _, exists := cur.labels[key]; exists {
-			v.emit("duplicate_label", "duplicate label: "+name, pos)
-			return
-		}
-		if cur.kind == scopeHandlerBody {
-			break
-		}
+	if v.scope.redefinesLabel(begin) {
+		v.emit("duplicate_label", 1309, "Redefining label", begin, loc)
 	}
-	v.scope.labels[key] = labelInfo{kind: kind, pos: pos}
+	l := &label{name: begin, loop: loop}
+	v.scope.labels = append(v.scope.labels, l)
+	v.walkBlock(stmts, cond...)
+	l.ended = true
 }
 
-// checkEndLabel reports an end label that names another label than the block
-// or loop begins with. OceanBase's parser takes the pair and its resolver
-// refuses it with 1308 "no matching label" (see oceanbase/parser's
-// checkLabelMatch); an end label with no begin label is a parse error.
-func (v *validator) checkEndLabel(begin, end string, pos int) {
-	if begin != "" && end != "" && !strings.EqualFold(begin, end) {
-		v.emit("label_mismatch", "no matching label: "+end, pos)
-	}
-}
-
-func (v *validator) walkWhileStmt(s *nodes.WhileStmt) {
-	v.registerLabel(s.Label, labelLoop, s.Loc.Start)
-	v.checkEndLabel(s.Label, s.EndLabel, s.Loc.Start)
-	v.push(scopeBlock)
-	for _, st := range s.Stmts {
-		v.walk(st)
-	}
+// walkDeclareHandler checks the handler's statement before its conditions, as OceanBase
+// does. The block's handlers may take a condition value once among them, a named condition
+// standing for its value.
+func (v *validator) walkDeclareHandler(s *nodes.DeclareHandlerStmt) {
+	v.push(true)
+	v.walk(s.Stmt)
 	v.pop()
-}
-
-func (v *validator) walkRepeatStmt(s *nodes.RepeatStmt) {
-	v.registerLabel(s.Label, labelLoop, s.Loc.Start)
-	v.checkEndLabel(s.Label, s.EndLabel, s.Loc.Start)
-	v.push(scopeBlock)
-	for _, st := range s.Stmts {
-		v.walk(st)
-	}
-	v.pop()
-}
-
-func (v *validator) walkLoopStmt(s *nodes.LoopStmt) {
-	v.registerLabel(s.Label, labelLoop, s.Loc.Start)
-	v.checkEndLabel(s.Label, s.EndLabel, s.Loc.Start)
-	v.push(scopeBlock)
-	for _, st := range s.Stmts {
-		v.walk(st)
-	}
-	v.pop()
-}
-
-func (v *validator) walkIfStmt(s *nodes.IfStmt) {
-	for _, st := range s.ThenList {
-		v.walk(st)
-	}
-	for _, ei := range s.ElseIfs {
-		for _, st := range ei.ThenList {
-			v.walk(st)
+	for _, c := range s.Conditions {
+		if c.Kind == nodes.HandlerCondName {
+			named := v.scope.findCondition(c.Value)
+			if named == nil {
+				v.emit("undeclared_condition", 1319, "Undefined CONDITION", c.Value, s.Loc)
+				continue
+			}
+			c = named.ConditionValue
 		}
-	}
-	for _, st := range s.ElseList {
-		v.walk(st)
-	}
-}
-
-func (v *validator) walkCaseStmt(s *nodes.CaseStmtNode) {
-	for _, w := range s.Whens {
-		for _, st := range w.ThenList {
-			v.walk(st)
+		if c.Kind == nodes.HandlerCondErrorCode {
+			c.Value = strings.TrimLeft(c.Value, "0")
 		}
-	}
-	for _, st := range s.ElseList {
-		v.walk(st)
+		if v.scope.handled[c] {
+			v.emit("duplicate_handler_condition", 1413, "Duplicate handler declared in the same block", "", s.Loc)
+		}
+		v.scope.handled[c] = true
 	}
 }
 
-func (v *validator) walkLeaveStmt(s *nodes.LeaveStmt) {
-	if v.scope == nil {
+func (v *validator) checkCursor(name string, loc nodes.Loc) {
+	if !v.scope.hasCursor(name) {
+		v.emit("undeclared_cursor", 1324, "Undefined CURSOR", name, loc)
+	}
+}
+
+// checkVariable holds an unscoped target to the variables and cursors in reach and the
+// system variables.
+func (v *validator) checkVariable(name string, loc nodes.Loc) {
+	if !v.scope.hasVar(name) && !v.scope.hasCursorVar(name) {
+		v.checkSystemVariable(name, loc)
+	}
+}
+
+func (v *validator) checkSystemVariable(name string, loc nodes.Loc) {
+	if !systemVariables[lower(name)] {
+		v.emit("undeclared_variable", 1327, "Undeclared variable", name, loc)
+	}
+}
+
+// walkAssignment checks one assignment of a SET: its target, then its value.
+func (v *validator) walkAssignment(a *nodes.Assignment) {
+	// SET NAMES and the charset forms hold their word on the Column field and name no
+	// variable.
+	if a.CharsetForm {
 		return
 	}
-	if _, ok := v.scope.lookupLabel(s.Label, false); !ok {
-		v.emit("undeclared_label", "LEAVE references undeclared label: "+s.Label, s.Loc.Start)
+	name, loc := a.Column.Column, a.Column.Loc
+	system, isSystem := strings.CutPrefix(name, "@@")
+	if i := strings.LastIndexByte(system, '.'); isSystem && i >= 0 {
+		system = system[i+1:]
 	}
+	switch {
+	case a.Column.Table != "":
+		// NEW.col, whose column isn't looked up. The resolver may stop at the cast to its type.
+		v.checkExpr(a.Value)
+		v.giveUpUnless(false)
+		return
+	case strings.HasPrefix(name, "@") && !isSystem:
+		// A user variable needs no declaration.
+	case isSystem || a.Scope != "":
+		v.checkSystemVariable(system, loc)
+		// Its value may be a word, as in SET @@autocommit = a.
+		v.undeclaredIn(a.Value)
+		return
+	default:
+		// The resolver stops at a SET of a cursor, which it takes for a variable.
+		v.giveUpUnless(!v.scope.hasCursorVar(name))
+		v.checkVariable(name, loc)
+	}
+	v.checkExpr(a.Value)
 }
 
-func (v *validator) walkIterateStmt(s *nodes.IterateStmt) {
-	if v.scope == nil {
-		return
+func isLiteral(expr nodes.ExprNode) bool {
+	switch expr.(type) {
+	case *nodes.IntLit, *nodes.FloatLit, *nodes.StringLit, *nodes.BoolLit, *nodes.NullLit:
+		return true
 	}
-	if _, ok := v.scope.lookupLabel(s.Label, true); !ok {
-		v.emit("undeclared_loop_label",
-			"ITERATE references undeclared loop label: "+s.Label, s.Loc.Start)
-	}
+	return false
+}
+
+// containsReturn reports whether a function's body holds a RETURN anywhere.
+func containsReturn(body nodes.Node) bool {
+	found := false
+	nodes.Inspect(body, func(n nodes.Node) bool {
+		if _, ok := n.(*nodes.ReturnStmt); ok {
+			found = true
+		}
+		return !found
+	})
+	return found
 }

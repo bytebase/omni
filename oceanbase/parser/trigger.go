@@ -257,9 +257,8 @@ func (p *Parser) parseCreateEventStmt(start int) (*nodes.CreateEventStmt, error)
 		return nil, err
 	}
 
-	// Event body — parse via the grammar.
 	bodyStart := p.pos()
-	body, err := p.parseCompoundStmtOrStmt()
+	body, err := p.parseEventBody()
 	if err != nil {
 		return nil, err
 	}
@@ -268,6 +267,57 @@ func (p *Parser) parseCreateEventStmt(start int) (*nodes.CreateEventStmt, error)
 	stmt.BodyText = p.inputText(bodyStart, bodyEnd)
 
 	stmt.Loc.End = p.prev.End
+	return stmt, nil
+}
+
+// parseEventBody parses event_body: one SQL statement or CALL, or BEGIN ... END around SQL
+// statements. OceanBase stores the statements and runs each on its own, so the body holds
+// none of a stored program's: a DECLARE, an IF, a label or a RETURN there is a 1064, where
+// MySQL takes a compound statement.
+//
+// Ref: event_body and event_body_stmts in src/pl/parser/pl_parser_mysql_mode.y
+// (v4.3.5_CE_BP6, lines 2229-2278).
+func (p *Parser) parseEventBody() (nodes.Node, error) {
+	if p.cur.Type != kwBEGIN {
+		return p.parseEventStmt(false)
+	}
+	block := &nodes.BeginEndBlock{Loc: nodes.Loc{Start: p.pos()}}
+	p.advance() // consume BEGIN
+	for p.cur.Type != kwEND || len(block.Stmts) == 0 {
+		stmt, err := p.parseEventStmt(true)
+		if err != nil {
+			return nil, err
+		}
+		block.Stmts = append(block.Stmts, stmt)
+		if err := p.expectStoredProgramStmtTerminator(); err != nil {
+			return nil, err
+		}
+	}
+	p.advance() // consume END
+	block.Loc.End = p.prev.End
+	return block, nil
+}
+
+// parseEventStmt parses one statement of an event body, which is a CALL only where the body
+// has no BEGIN.
+func (p *Parser) parseEventStmt(inBlock bool) (nodes.Node, error) {
+	start := p.cur
+	stmt, err := p.parseCompoundStmtOrStmt()
+	if err != nil {
+		return nil, err
+	}
+	switch stmt.(type) {
+	case *nodes.BeginEndBlock, *nodes.IfStmt, *nodes.CaseStmtNode, *nodes.WhileStmt, *nodes.RepeatStmt, *nodes.LoopStmt,
+		*nodes.DeclareVarStmt, *nodes.DeclareConditionStmt, *nodes.DeclareCursorStmt, *nodes.DeclareHandlerStmt,
+		*nodes.OpenCursorStmt, *nodes.FetchCursorStmt, *nodes.CloseCursorStmt,
+		*nodes.LeaveStmt, *nodes.IterateStmt, *nodes.ReturnStmt,
+		*nodes.SignalStmt, *nodes.ResignalStmt, *nodes.DoStmt:
+		return nil, p.syntaxErrorAtTok(start)
+	case *nodes.CallStmt:
+		if inBlock {
+			return nil, p.syntaxErrorAtTok(start)
+		}
+	}
 	return stmt, nil
 }
 

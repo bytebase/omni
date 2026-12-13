@@ -411,14 +411,6 @@ END`,
 			wantCode: "return_outside_function",
 		},
 		{
-			name: "RETURN inside event rejected",
-			sql: `CREATE EVENT ev ON SCHEDULE EVERY 1 HOUR DO
-BEGIN
-    RETURN 1;
-END`,
-			wantCode: "return_outside_function",
-		},
-		{
 			name: "RETURN nested inside function (in HANDLER body)",
 			sql: `CREATE FUNCTION f() RETURNS INT
 BEGIN

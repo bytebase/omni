@@ -3033,6 +3033,316 @@
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
 < ok 0 0
 > exec
+| CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN RETURN 1; END
+< error
+| 1313 42000 RETURN is only allowed in a FUNCTION
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+< error
+| 1331 42000 Duplicate variable: x
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+< error
+| 1327 42000 Undeclared variable: nosuch
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+< error
+| 1049 42000 Unknown database 'a'
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   KEY `idx_d` (`d`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   KEY `idx_d` (`d`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   KEY `idx_d` (`d`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
 | ALTER PROCEDURE a
 < error
 | 1305 42000 PROCEDURE omni_t_simulation.a does not exist
@@ -4579,6 +4889,20 @@
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
 < ok 0 0
 > exec
+| CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+< error
+| 1320 42000 No Return found in FUNCTION 'a'
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
 | CREATE FUNCTION a.a() RETURNS INT DETERMINISTIC RETURN 1
 < error
 | 1049 42000 Unknown database 'a'
@@ -5083,6 +5407,34 @@
 | CREATE TRIGGER a AFTER INSERT ON a FOR EACH ROW SET NEW.c = 1
 < error
 | 1146 42S02 Table 'omni_t_simulation.a' doesn't exist
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+< error
+| 1313 42000 RETURN is only allowed in a FUNCTION
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+< error
+| 3011 HY000 Referenced trigger 'nosuch' for the given action time and event type does not exist.
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
+< error
+| 1363 HY000 There is no OLD row in on INSERT trigger
 > exec
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
 < ok 0 0
@@ -6126,6 +6478,118 @@
 |
 : bytes
 | COMMIT;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+< error
+| 1064 42000 …near 'RETURN' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+< error
+| 1064 42000 …near 'DECLARE' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   KEY `idx_d` (`d`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+< row
+: bytes
+| a
+: bytes
+| RECURRING
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+|
+: bytes
+| ENABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SET nosuch = 1;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
+< error
+| 1064 42000 …near 'IF' at line 1
 > exec
 | DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
 < ok 0 0
@@ -9412,6 +9876,316 @@
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
 < ok 0 0
 > exec
+| CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN RETURN 1; END
+< error
+| 1313 42000 RETURN is only allowed in a FUNCTION
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+< error
+| 1331 42000 Duplicate variable: x
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+< error
+| 1327 42000 Undeclared variable: nosuch
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+< error
+| 1049 42000 Unknown database 'a'
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   KEY `idx_d` (`d`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   KEY `idx_d` (`d`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   KEY `idx_d` (`d`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
 | ALTER PROCEDURE a
 < error
 | 1305 42000 PROCEDURE omni_t_simulation.a does not exist
@@ -10954,6 +11728,20 @@
 < column "ON_COMPLETION" "VARCHAR" "string"
 < column "IFNULL(EVENT_COMMENT, '')" "TEXT"
 < column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+< error
+| 1320 42000 No Return found in FUNCTION 'a'
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
+< error
+| 1308 42000 no matching label: b
 > exec
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
 < ok 0 0
@@ -11622,6 +12410,34 @@
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
 < ok 0 0
 > exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
 | CREATE TRIGGER a.a BEFORE INSERT ON a FOR EACH ROW SET NEW.c = 1
 < error
 | 1049 42000 Unknown database
@@ -12668,6 +13484,118 @@
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
 < ok 0 0
 > exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+< error
+| 1064 42000 …near 'RETURN' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+< error
+| 1064 42000 …near 'DECLARE' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   KEY `idx_d` (`d`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+< row
+: bytes
+| a
+: bytes
+| RECURRING
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+|
+: bytes
+| ENABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SET nosuch = 1;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
+| ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
+< error
+| 1064 42000 …near 'IF' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE a (b INT PRIMARY KEY, c INT, d INT, KEY idx_d (d))
+< ok 0 0
+> exec
 | CREATE EVENT a ON SCHEDULE AT a DO COMMIT
 < error
 | 1525 HY000 Incorrect AT value: 'a'
@@ -13414,6 +14342,86 @@
 | CREATE PROCEDURE a.a() COMMIT
 < error
 | 1049 42000 Unknown database 'a'
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN RETURN 1; END
+< error
+| 1313 42000 RETURN is only allowed in a FUNCTION
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+< error
+| 1331 42000 Duplicate variable: x
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+< error
+| 1327 42000 Undeclared variable: nosuch
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+< error
+| 1049 42000 Unknown database 'a'
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+< error
+| 1304 42000 PROCEDURE a already exists
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+< error
+| 1304 42000 PROCEDURE a already exists
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
+< error
+| 1304 42000 PROCEDURE a already exists
 > exec
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
 | CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
@@ -14652,6 +15660,22 @@
 | CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
 < ok 0 0
 > exec
+| CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+< error
+| 1320 42000 No Return found in FUNCTION 'a'
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
 | CREATE FUNCTION a.a() RETURNS INT DETERMINISTIC RETURN 1
 < error
 | 1049 42000 Unknown database 'a'
@@ -15659,6 +16683,38 @@
 | CREATE TRIGGER a AFTER INSERT ON a FOR EACH ROW SET NEW.c = 1
 < error
 | 1146 42S02 Table 'omni_t_simulation.a' doesn't exist
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
 > exec
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
 | CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
@@ -17187,6 +18243,158 @@
 |
 : bytes
 | COMMIT;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+< error
+| 1064 42000 …near 'RETURN' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+< error
+| 1064 42000 …near 'DECLARE' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| FUNCTION
+: bytes
+| a
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE FUNCTION `a`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` FUNCTION `a`() RETURNS int(11)
+|     DETERMINISTIC
+| RETURN 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+| BEGIN END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+< row
+: bytes
+| a
+: bytes
+| RECURRING
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+|
+: bytes
+| ENABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SET nosuch = 1;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE PROCEDURE a() BEGIN END;
+| CREATE FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
+< ok 0 0
+> exec
+| ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
+< error
+| 1064 42000 …near 'IF' at line 1
 > exec
 | DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
 < ok 0 0
@@ -21442,6 +22650,401 @@
 | CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
 < ok 0 0
 > exec
+| CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN RETURN 1; END
+< error
+| 1313 42000 RETURN is only allowed in a FUNCTION
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+< error
+| 1331 42000 Duplicate variable: x
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+< error
+| 1327 42000 Undeclared variable: nosuch
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+< error
+| 1049 42000 Unknown database 'a'
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< row
+: bytes
+| TRIGGER
+: bytes
+| a
+> query
+| SHOW CREATE TRIGGER `a`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = root@% TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< row
+: bytes
+| TRIGGER
+: bytes
+| a
+> query
+| SHOW CREATE TRIGGER `a`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = root@% TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< row
+: bytes
+| TRIGGER
+: bytes
+| a
+> query
+| SHOW CREATE TRIGGER `a`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = root@% TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
 | ALTER PROCEDURE a
 < error
 | 1305 42000 PROCEDURE omni_t_simulation.a does not exist
@@ -23438,6 +25041,22 @@
 < column "ON_COMPLETION" "VARCHAR" "string"
 < column "IFNULL(EVENT_COMMENT, '')" "TEXT"
 < column "EVENT_DEFINITION" "TEXT"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+< error
+| 1320 42000 No Return found in FUNCTION 'a'
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
+< error
+| 1308 42000 no matching label: b
 > exec
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
 | CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
@@ -23949,6 +25568,38 @@
 | CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
 < ok 0 0
 > exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+< error
+| 1313 42000 RETURN is only allowed in a FUNCTION
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+< error
+| 3011 HY000 Referenced trigger 'nosuch' for the given action time and event type does not exist.
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
+< error
+| 1363 HY000 There is no OLD row in on INSERT trigger
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
 | CREATE TRIGGER a.a BEFORE INSERT ON a FOR EACH ROW SET NEW.c = 1
 < error
 | 1049 42000 Unknown database
@@ -25351,6 +27002,147 @@
 |
 : bytes
 | COMMIT;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+< error
+| 1064 42000 …near 'RETURN' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+< error
+| 1064 42000 …near 'DECLARE' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< row
+: bytes
+| TRIGGER
+: bytes
+| a
+> query
+| SHOW CREATE TRIGGER `a`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = root@% TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+< row
+: bytes
+| a
+: bytes
+| RECURRING
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+|
+: bytes
+| ENABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SET nosuch = 1;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
+< error
+| 1064 42000 …near 'IF' at line 1
 > exec
 | DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
 < ok 0 0
@@ -28793,6 +30585,346 @@
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
 < ok 0 0
 > exec
+| CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN RETURN 1; END
+< error
+| 1313 42000 RETURN is only allowed in a FUNCTION
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+< error
+| 1331 42000 Duplicate variable: x
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+< error
+| 1327 42000 Undeclared variable: nosuch
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+< error
+| 1049 42000 Unknown database 'a'
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+< row
+: bytes
+| a
+: bytes
+| RECURRING
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+|
+: bytes
+| ENABLED
+: bytes
+| PRESERVE
+: bytes
+|
+: bytes
+| COMMIT;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+< row
+: bytes
+| a
+: bytes
+| RECURRING
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+|
+: bytes
+| ENABLED
+: bytes
+| PRESERVE
+: bytes
+|
+: bytes
+| COMMIT;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| PROCEDURE
+: bytes
+| a
+> query
+| SHOW CREATE PROCEDURE `a`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| CREATE DEFINER = `root`@`%` PROCEDURE `a`()
+|     MODIFIES SQL DATA
+| BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+> query
+| SELECT EVENT_NAME, EVENT_TYPE, IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), ''),
+| 		IFNULL(INTERVAL_VALUE, ''), IFNULL(INTERVAL_FIELD, ''), IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), ''),
+| 		STATUS, ON_COMPLETION, IFNULL(EVENT_COMMENT, ''), EVENT_DEFINITION
+| 	FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DATE_FORMAT(EXECUTE_AT, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(DATE_FORMAT(ENDS, '%Y-%m-%d %H:%i:%s'), '')" "VARCHAR"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "EVENT_DEFINITION" "TEXT"
+< row
+: bytes
+| a
+: bytes
+| RECURRING
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+|
+: bytes
+| ENABLED
+: bytes
+| PRESERVE
+: bytes
+|
+: bytes
+| COMMIT;
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
 | ALTER PROCEDURE a
 < error
 | 1305 42000 PROCEDURE omni_t_simulation.a does not exist
@@ -30429,6 +32561,26 @@
 | DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
 < ok 0 0
 > exec
+| CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+< error
+| 1320 42000 No Return found in FUNCTION 'a'
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
+< error
+| 1308 42000 no matching label: b
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
 | CREATE FUNCTION a.a() RETURNS INT DETERMINISTIC RETURN 1
 < error
 | 1049 42000 Unknown database 'a'
@@ -30702,6 +32854,46 @@
 | CREATE TRIGGER a AFTER INSERT ON a FOR EACH ROW SET NEW.c = 1
 < error
 | 1146 42S02 Table 'omni_t_simulation.a' doesn't exist
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
+< error
+| 1146 42S02 Table 'omni_t_simulation.t' doesn't exist
 > exec
 | DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
 < ok 0 0
@@ -31025,6 +33217,46 @@
 | CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN COMMIT; END
 < error
 | 1537 HY000 Event already exists
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+< error
+| 1064 42000 …near 'RETURN' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+< error
+| 1064 42000 …near 'DECLARE' at line 1
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+< error
+| 1537 HY000 Event already exists
+> exec
+| DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO COMMIT
+< ok 0 0
+> exec
+| ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
+< error
+| 1064 42000 …near 'IF' at line 1
 > exec
 | DROP EVENT IF EXISTS a; DROP EVENT IF EXISTS b
 < ok 0 0

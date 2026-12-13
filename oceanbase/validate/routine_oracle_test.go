@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -36,183 +37,202 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+// TestRoutineValidationOracleAlignment holds Parse plus Validate to the error OceanBase
+// answers when it creates each program, none when it creates it. A code missing from a probe
+// is 0, OceanBase creating the program.
 func TestRoutineValidationOracleAlignment(t *testing.T) {
 	o := startRoutineValidationOracle(t)
-	mustExecRoutineOracle(t, o, "DROP TABLE IF EXISTS t")
-	mustExecRoutineOracle(t, o, "CREATE TABLE t (id INT PRIMARY KEY, v INT, c VARCHAR(50))")
-	mustExecRoutineOracle(t, o, "DROP TABLE IF EXISTS audit_log")
-	mustExecRoutineOracle(t, o, "CREATE TABLE audit_log (id INT PRIMARY KEY AUTO_INCREMENT, action VARCHAR(50))")
+	mustExecRoutineOracle(t, o, "CREATE TABLE t (id INT PRIMARY KEY, v INT, l LONGTEXT)")
+	mustExecRoutineOracle(t, o, "CREATE PROCEDURE o(OUT x INT) SET x = 1")
 
-	type probe struct {
-		name    string
-		dropSQL string
-		sql     string
-	}
-
-	dropProc := func(name string) string { return "DROP PROCEDURE IF EXISTS " + name }
-	dropFunc := func(name string) string { return "DROP FUNCTION IF EXISTS " + name }
-	dropTrig := func(name string) string { return "DROP TRIGGER IF EXISTS " + name }
-	dropEvent := func(name string) string { return "DROP EVENT IF EXISTS " + name }
-
-	probes := []probe{
-		{
-			name:    "procedure with simple BEGIN body",
-			dropSQL: dropProc("p_ok"),
-			sql:     "CREATE PROCEDURE p_ok() BEGIN SELECT 1; END",
-		},
-		{
-			name:    "function with RETURN",
-			dropSQL: dropFunc("f_ok"),
-			sql:     "CREATE FUNCTION f_ok(a INT) RETURNS INT DETERMINISTIC RETURN a + 1",
-		},
-		{
-			name:    "trigger with required FOR EACH ROW",
-			dropSQL: dropTrig("trg_ok"),
-			sql:     "CREATE TRIGGER trg_ok BEFORE INSERT ON t FOR EACH ROW SET NEW.v = COALESCE(NEW.v, 0)",
-		},
-		{
-			name:    "event with DO body",
-			dropSQL: dropEvent("ev_ok"),
-			sql:     "CREATE EVENT ev_ok ON SCHEDULE EVERY 1 HOUR DO BEGIN INSERT INTO audit_log(action) VALUES ('tick'); END",
-		},
-		{
-			name:    "LEAVE undeclared label",
-			dropSQL: dropProc("p_leave_undeclared"),
-			sql:     "CREATE PROCEDURE p_leave_undeclared() BEGIN LEAVE nowhere; END",
-		},
-		{
-			name:    "ITERATE undeclared label",
-			dropSQL: dropProc("p_iterate_undeclared"),
-			sql:     "CREATE PROCEDURE p_iterate_undeclared() BEGIN ITERATE nowhere; END",
-		},
-		{
-			name:    "ITERATE BEGIN label",
-			dropSQL: dropProc("p_iterate_begin_label"),
-			sql:     "CREATE PROCEDURE p_iterate_begin_label() my_block: BEGIN ITERATE my_block; END my_block",
-		},
-		{
-			name:    "end label names another label",
-			dropSQL: dropProc("p_end_label"),
-			sql:     "CREATE PROCEDURE p_end_label() a: BEGIN SELECT 1; END b",
-		},
-		{
-			name:    "OPEN undeclared cursor",
-			dropSQL: dropProc("p_open_undeclared"),
-			sql:     "CREATE PROCEDURE p_open_undeclared() BEGIN OPEN nope; END",
-		},
-		{
-			name:    "FETCH undeclared cursor",
-			dropSQL: dropProc("p_fetch_undeclared"),
-			sql:     "CREATE PROCEDURE p_fetch_undeclared() BEGIN DECLARE x INT; FETCH nope INTO x; END",
-		},
-		{
-			name:    "CLOSE undeclared cursor",
-			dropSQL: dropProc("p_close_undeclared"),
-			sql:     "CREATE PROCEDURE p_close_undeclared() BEGIN CLOSE nope; END",
-		},
-		{
-			name:    "HANDLER references undeclared condition",
-			dropSQL: dropProc("p_handler_condition_undeclared"),
-			sql:     "CREATE PROCEDURE p_handler_condition_undeclared() BEGIN DECLARE EXIT HANDLER FOR no_such SET @e = 1; SELECT 1; END",
-		},
-		{
-			name:    "SET undeclared local variable",
-			dropSQL: dropProc("p_set_undeclared"),
-			sql:     "CREATE PROCEDURE p_set_undeclared() BEGIN SET nope = 1; END",
-		},
-		{
-			name:    "duplicate DECLARE variable",
-			dropSQL: dropProc("p_duplicate_var"),
-			sql:     "CREATE PROCEDURE p_duplicate_var() BEGIN DECLARE x INT; DECLARE x INT; SELECT 1; END",
-		},
-		{
-			name:    "duplicate DECLARE cursor",
-			dropSQL: dropProc("p_duplicate_cursor"),
-			sql:     "CREATE PROCEDURE p_duplicate_cursor() BEGIN DECLARE c CURSOR FOR SELECT 1; DECLARE c CURSOR FOR SELECT 2; SELECT 1; END",
-		},
-		{
-			name:    "duplicate DECLARE condition",
-			dropSQL: dropProc("p_duplicate_condition"),
-			sql:     "CREATE PROCEDURE p_duplicate_condition() BEGIN DECLARE dk CONDITION FOR SQLSTATE '23000'; DECLARE dk CONDITION FOR SQLSTATE '23001'; SELECT 1; END",
-		},
-		{
-			name:    "duplicate nested label",
-			dropSQL: dropProc("p_duplicate_label"),
-			sql:     "CREATE PROCEDURE p_duplicate_label() lbl: BEGIN lbl: BEGIN SELECT 1; END lbl; END lbl",
-		},
-		{
-			name:    "duplicate HANDLER condition value",
-			dropSQL: dropProc("p_duplicate_handler_condition"),
-			sql:     "CREATE PROCEDURE p_duplicate_handler_condition() BEGIN DECLARE EXIT HANDLER FOR SQLSTATE '23000', SQLSTATE '23000' SET @e = 1; SELECT 1; END",
-		},
-		{
-			name:    "function with no RETURN",
-			dropSQL: dropFunc("f_no_return"),
-			sql:     "CREATE FUNCTION f_no_return() RETURNS INT DETERMINISTIC BEGIN SELECT 1; END",
-		},
-		{
-			name:    "function with SIGNAL but no RETURN",
-			dropSQL: dropFunc("f_signal_only"),
-			sql:     "CREATE FUNCTION f_signal_only() RETURNS INT DETERMINISTIC BEGIN SIGNAL SQLSTATE '45000'; END",
-		},
-		{
-			name:    "RETURN inside procedure",
-			dropSQL: dropProc("p_return"),
-			sql:     "CREATE PROCEDURE p_return() BEGIN RETURN 1; END",
-		},
-		{
-			name:    "RETURN inside trigger",
-			dropSQL: dropTrig("trg_return"),
-			sql:     "CREATE TRIGGER trg_return BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END",
-		},
-		{
-			name:    "RETURN inside event",
-			dropSQL: dropEvent("ev_return"),
-			sql:     "CREATE EVENT ev_return ON SCHEDULE EVERY 1 HOUR DO BEGIN RETURN 1; END",
-		},
-		{
-			name:    "LEAVE outer label from handler body",
-			dropSQL: dropProc("p_handler_leave_outer"),
-			sql: `CREATE PROCEDURE p_handler_leave_outer() my_block: BEGIN
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN LEAVE my_block; END;
-    SELECT 1;
-END my_block`,
-		},
-		{
-			name:    "function with RETURN on one branch",
-			dropSQL: dropFunc("f_return_one_branch"),
-			sql:     "CREATE FUNCTION f_return_one_branch(x INT) RETURNS INT DETERMINISTIC BEGIN IF x > 0 THEN RETURN 1; END IF; END",
-		},
-	}
-
-	for _, p := range probes {
-		t.Run(p.name, func(t *testing.T) {
-			_, _ = o.db.ExecContext(o.ctx, p.dropSQL)
-
-			omniAccept, omniDetail := parseAndValidateAccepts(p.sql)
-			engineAccept, engineDetail := engineExecAccepts(t, o, p.sql)
-			if omniAccept != engineAccept {
-				t.Fatalf("acceptance mismatch\nomni accept: %v (%s)\nOceanBase accept: %v (%s)\nsql: %s",
-					omniAccept, omniDetail, engineAccept, engineDetail, p.sql)
+	for _, p := range []struct {
+		sql  string
+		code int
+		omni int // what omni answers, where that is another error
+	}{
+		// Programs OceanBase creates.
+		{sql: `CREATE PROCEDURE p() BEGIN SELECT 1; END`},
+		{sql: `CREATE FUNCTION f(a INT) RETURNS INT DETERMINISTIC RETURN a + 1`},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW SET NEW.v = COALESCE(NEW.v, 0)`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE done INT DEFAULT 0; DECLARE x INT; DECLARE c CURSOR FOR SELECT id FROM t; DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1; OPEN c; rd: LOOP FETCH c INTO x; IF done THEN LEAVE rd; END IF; SET @last = x; END LOOP rd; CLOSE c; END`},
+		// End label: 1308.
+		{sql: `CREATE PROCEDURE p() a: BEGIN SET @x = 1; END b`, code: 1308},
+		{sql: `CREATE PROCEDURE p() a: LOOP LEAVE a; END LOOP b`, code: 1308},
+		{sql: `CREATE PROCEDURE p() a: WHILE 0 DO SET @x = 1; END WHILE b`, code: 1308},
+		{sql: `CREATE PROCEDURE p() a: REPEAT SET @x = 1; UNTIL 1 END REPEAT b`, code: 1308},
+		{sql: `CREATE PROCEDURE p() A: BEGIN END a`},
+		{sql: "CREATE PROCEDURE p() `é`: BEGIN END `É`", code: 1308},
+		// LEAVE and ITERATE: 1308.
+		{sql: `CREATE PROCEDURE p() BEGIN LEAVE nowhere; END`, code: 1308},
+		{sql: `CREATE PROCEDURE p() BEGIN ITERATE nowhere; END`, code: 1308},
+		{sql: `CREATE PROCEDURE p() a: BEGIN ITERATE a; END a`, code: 1308},
+		{sql: `CREATE PROCEDURE p() a: BEGIN LEAVE A; END a`},
+		{sql: `CREATE PROCEDURE p() BEGIN a: LOOP b: BEGIN ITERATE a; END b; END LOOP a; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN a: BEGIN END a; LEAVE a; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN a: BEGIN END a; a: LOOP ITERATE a; END LOOP a; END`, code: 1308},
+		{sql: `CREATE PROCEDURE p() BEGIN IF 1 THEN a: BEGIN END a; ELSEIF 2 THEN LEAVE a; END IF; END`, code: 1308},
+		{sql: `CREATE PROCEDURE p() a: BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN LEAVE a; END; END a`, code: 1308},
+		{sql: `CREATE PROCEDURE p() a: BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION a: BEGIN LEAVE a; END a; END a`},
+		// A label inside a block or loop that has it: 1309.
+		{sql: `CREATE PROCEDURE p() a: BEGIN a: BEGIN END a; END a`, code: 1309},
+		{sql: `CREATE PROCEDURE p() a: LOOP a: LOOP LEAVE a; END LOOP; END LOOP`, code: 1309},
+		{sql: `CREATE PROCEDURE p() a: BEGIN A: BEGIN END A; END a`},
+		{sql: `CREATE PROCEDURE p() BEGIN a: LOOP LEAVE a; END LOOP a; a: LOOP LEAVE a; END LOOP a; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN IF 1 THEN a: BEGIN END a; ELSE a: BEGIN END a; END IF; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN a: BEGIN END a; b: BEGIN a: BEGIN END a; END b; END`},
+		// RETURN outside a function: 1313, and a function without one: 1320.
+		{sql: `CREATE PROCEDURE p() BEGIN RETURN 1; END`, code: 1313},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END`, code: 1313},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW RETURN 1`, code: 1313},
+		{sql: `CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN SET @x = 1; END`, code: 1320},
+		{sql: `CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN SIGNAL SQLSTATE '45000'; END`, code: 1320},
+		{sql: `CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN SELECT 1; END`, code: 1415, omni: 1320},
+		{sql: `CREATE FUNCTION f(x INT) RETURNS INT DETERMINISTIC BEGIN IF x > 0 THEN RETURN 1; END IF; END`},
+		{sql: `CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN DECLARE EXIT HANDLER FOR 1062 RETURN 1; END`},
+		{sql: `CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN LEAVE nowhere; END`, code: 1308},
+		// A variable that is not declared: 1327.
+		{sql: `CREATE PROCEDURE p() BEGIN SET nosuch = 1; END`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET nosuch = 1`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET @a = 1, nosuch = 2`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET SESSION sql_mode = '', nosuch = 1`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET GLOBAL nosuch = 1`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET SESSION nosuch = 1`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET @@nosuch = 1`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET @@session.nosuch = 1`, code: 1327},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a INT; SET SESSION a = 1; END`, code: 1327},
+		{sql: `CREATE PROCEDURE p() BEGIN BEGIN DECLARE a INT; END; SET a = 1; END`, code: 1327},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION SET nosuch = 1; END`, code: 1327},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO nosuch; END`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET @a = nosuch`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET @a = CONCAT(nosuch, 1)`, code: 1327},
+		{sql: `CREATE PROCEDURE p() IF nosuch THEN SET @a = 1; END IF`, code: 1327},
+		{sql: `CREATE PROCEDURE p() WHILE nosuch DO SET @a = 1; END WHILE`, code: 1327},
+		{sql: `CREATE PROCEDURE p() CASE nosuch WHEN 1 THEN SET @a = 1; END CASE`, code: 1327},
+		{sql: `CREATE PROCEDURE p() REPEAT BEGIN DECLARE a INT; END; UNTIL a END REPEAT`, code: 1327},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a INT DEFAULT nosuch; END`, code: 1327},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a INT DEFAULT a; END`, code: 1327},
+		{sql: `CREATE FUNCTION f() RETURNS INT DETERMINISTIC RETURN nosuch`, code: 1327},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW SET v = 1`, code: 1327},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW SET @a = v`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET sql_log_bin = 0`, code: 1327},
+		{sql: `CREATE PROCEDURE p() SET SQL_MODE = '', ob_query_timeout = 1000000, tx_isolation = 'READ-COMMITTED'`},
+		{sql: `CREATE PROCEDURE p() SET @@session.sql_mode = '', @@global.sql_mode = '', @@SQL_MODE = ''`},
+		{sql: `CREATE PROCEDURE p() SET @a = sql_mode`},
+		{sql: `CREATE PROCEDURE p() SET @@autocommit = a`},
+		{sql: `CREATE PROCEDURE p() SET NAMES utf8mb4`},
+		{sql: `CREATE PROCEDURE p() SET CHARACTER SET utf8mb4`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a INT; BEGIN SET A = 1; END; END`},
+		{sql: `CREATE PROCEDURE p(IN a INT) SET a = 1`},
+		{sql: "CREATE PROCEDURE p() BEGIN DECLARE `é` INT; SET `É` = 1; SET e = 1; END"},
+		{sql: `CREATE PROCEDURE p() SET @a = nosuch + (SELECT 1)`},
+		{sql: `CREATE PROCEDURE p() SET @a = nosuch + @u`},
+		{sql: `CREATE PROCEDURE p() SET @a = SQLCODE`},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW SET NEW.v = NEW.id`},
+		// A name declared twice: 1330 to 1333.
+		{sql: `CREATE PROCEDURE p(a INT, A INT) BEGIN END`, code: 1330},
+		{sql: `CREATE FUNCTION f(a INT, a INT) RETURNS INT DETERMINISTIC RETURN 1`, code: 1330},
+		{sql: "CREATE PROCEDURE p(`é` INT, `É` INT) BEGIN END"},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a INT; DECLARE a INT; END`, code: 1331},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a INT; DECLARE A INT; END`, code: 1331},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a, a INT; END`, code: 1331},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a INT; DECLARE b INT DEFAULT a; DECLARE a INT; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a INT; BEGIN DECLARE a INT; END; END`},
+		{sql: `CREATE PROCEDURE p(a INT) BEGIN DECLARE a INT; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE a INT; DECLARE a CONDITION FOR 1062; DECLARE a CURSOR FOR SELECT 1; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CONDITION FOR 1062; DECLARE c CONDITION FOR 1063; END`, code: 1332},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CONDITION FOR 1062; DECLARE C CONDITION FOR 1063; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CONDITION FOR 1062; BEGIN DECLARE c CONDITION FOR 1062; END; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT 1; DECLARE C CURSOR FOR SELECT 1; END`, code: 1333},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT 1; BEGIN DECLARE c CURSOR FOR SELECT 1; END; END`},
+		// A cursor that is not declared: 1324.
+		{sql: `CREATE PROCEDURE p() BEGIN OPEN nosuch; END`, code: 1324},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE x INT; FETCH nosuch INTO x; END`, code: 1324},
+		{sql: `CREATE PROCEDURE p() BEGIN CLOSE nosuch; END`, code: 1324},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c INT; OPEN c; END`, code: 1324},
+		{sql: `CREATE PROCEDURE p() BEGIN BEGIN DECLARE c CURSOR FOR SELECT 1; END; OPEN c; END`, code: 1324},
+		{sql: "CREATE PROCEDURE p() BEGIN DECLARE `é` CURSOR FOR SELECT 1; OPEN `É`; END", code: 1324},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT * FROM nosuch; BEGIN OPEN C; CLOSE c; END; END`},
+		// A handler condition that is not declared, 1319, or taken twice in a block, 1413.
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR nosuch SET @e = 1; END`, code: 1319},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR nosuch LEAVE nowhere; END`, code: 1308},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CONDITION FOR 1062; BEGIN DECLARE EXIT HANDLER FOR C SET @e = 1; END; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR SQLSTATE '23000', SQLSTATE VALUE '23000' SET @e = 1; END`, code: 1413},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR 1062, 01062 SET @e = 1; END`, code: 1413},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CONDITION FOR 1062; DECLARE EXIT HANDLER FOR c, 1062 SET @e = 1; END`, code: 1413},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CONDITION FOR 1062; DECLARE C CONDITION FOR 1063; DECLARE EXIT HANDLER FOR c, 1063 SET @e = 1; END`, code: 1413},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CONDITION FOR 1062; DECLARE C CONDITION FOR 1063; DECLARE EXIT HANDLER FOR c, 1062 SET @e = 1; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET @e = 1; DECLARE EXIT HANDLER FOR SQLEXCEPTION SET @e = 1; END`, code: 1413},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR 1062, 1063, SQLSTATE '23000', NOT FOUND, SQLSTATE '02000', SQLWARNING, SQLEXCEPTION SET @e = 1; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR 1062 BEGIN DECLARE EXIT HANDLER FOR 1062 SET @e = 1; END; BEGIN DECLARE EXIT HANDLER FOR 1062 SET @e = 1; END; END`},
+		// A statement at which the resolver stops without refusing the program.
+		{sql: `CREATE PROCEDURE p(s VARCHAR(9)) BEGIN SET @a = LEFT(s, s); LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(i INT) BEGIN SET i = (1, 2); LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN SET @a = COUNT(*); LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN SET @a = FORMAT(); LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN SET @a = @@nosuch; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(i INT, s VARCHAR(9)) BEGIN SET i = s COLLATE latin1_bin; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(i INT) BEGIN SET i = 1e400; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(i INT) BEGIN SET i = DEFAULT; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(x VARCHAR(9), y VARCHAR(9) COLLATE utf8mb4_unicode_ci) BEGIN SET @a = x = y; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(x INT, y GEOMETRY) BEGIN SET @a = x < y; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(s VARCHAR(9)) BEGIN WHILE s COLLATE latin1_bin DO SET @x = 1; END WHILE; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN BEGIN DECLARE z ENUM('a', 'A'); END; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN BEGIN DECLARE z CHAR(9) CHARACTER SET nosuch; END; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN BEGIN DECLARE z DECIMAL(5, 10); END; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN BEGIN DECLARE c CURSOR FOR SELECT 1; SET c = 1; END; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(c INT) BEGIN BEGIN DECLARE c CURSOR FOR SELECT 1; SET c = 1; END; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN BEGIN DECLARE c CURSOR FOR SELECT 1; SET @a = c + 1; END; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(i INT, l LONGTEXT) BEGIN SET l = i; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p(f FLOAT, y YEAR) BEGIN SET y = f; LEAVE nowhere; END`},
+		{sql: `CREATE FUNCTION f() RETURNS LONGTEXT DETERMINISTIC BEGIN RETURN 1; LEAVE nowhere; END`},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN SET NEW.l = 1; LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN CALL nosuch.q(); LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN CALL o(1); LEAVE nowhere; END`},
+		{sql: `CREATE PROCEDURE p() BEGIN DROP TRIGGER nosuch; LEAVE nowhere; END`},
+		{sql: `CREATE FUNCTION f(s VARCHAR(9)) RETURNS INT DETERMINISTIC BEGIN SET @a = LEFT(s, s); END`},
+	} {
+		t.Run(p.sql, func(t *testing.T) {
+			engine := engineCode(t, o, p.sql)
+			if engine != p.code {
+				t.Errorf("OceanBase answered %d, want %d", engine, p.code)
+			}
+			if p.omni != 0 {
+				engine = p.omni
+			}
+			if got := omniCode(p.sql); got != engine {
+				t.Errorf("omni answered %d, want %d", got, engine)
 			}
 		})
 	}
 }
 
-func parseAndValidateAccepts(sql string) (bool, string) {
+// omniCode is the error omni refuses a program with, 0 when it takes it.
+func omniCode(sql string) int {
 	list, err := parser.Parse(sql)
 	if err != nil {
-		return false, trimFirstLine(err.Error())
+		return 1064
 	}
-	diags := Validate(list, Options{})
-	if len(diags) == 0 {
-		return true, "ok"
+	if found := Validate(list, Options{}); len(found) > 0 {
+		return found[0].Errno
 	}
-	codes := make([]string, 0, len(diags))
-	for _, d := range diags {
-		codes = append(codes, d.Code)
+	return 0
+}
+
+// engineCode creates a program on OceanBase and returns the error it answers, 0 when it
+// creates it. The program is dropped again, so that the next one may have its name.
+func engineCode(t testing.TB, o *routineValidationOracle, sql string) int {
+	t.Helper()
+	accepted, detail := engineExecAccepts(t, o, sql)
+	if accepted {
+		kind, rest, _ := strings.Cut(strings.TrimPrefix(sql, "CREATE "), " ")
+		mustExecRoutineOracle(t, o, "DROP "+kind+" "+rest[:strings.IndexAny(rest, "( ")])
+		return 0
 	}
-	return false, strings.Join(codes, ",")
+	var code int
+	if _, err := fmt.Sscanf(detail, "ERR %d:", &code); err != nil {
+		t.Fatalf("OceanBase's verdict %q: %v", detail, err)
+	}
+	return code
 }
 
 // engineExecAccepts reports whether OceanBase runs sql without an error, and the
@@ -235,7 +255,7 @@ func engineExecAccepts(t testing.TB, o *routineValidationOracle, sql string) (bo
 	return false, ""
 }
 
-func mustExecRoutineOracle(t *testing.T, o *routineValidationOracle, sql string) {
+func mustExecRoutineOracle(t testing.TB, o *routineValidationOracle, sql string) {
 	t.Helper()
 	if _, err := o.db.ExecContext(o.ctx, sql); err != nil {
 		t.Fatalf("seed failed: %v\nsql: %s", err, sql)
