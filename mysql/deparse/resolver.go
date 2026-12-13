@@ -901,7 +901,7 @@ func (r *Resolver) resolveTableExpr(tbl ast.TableExpr, sc *fromScope) {
 func (r *Resolver) expandNaturalJoin(j *ast.JoinClause, sc *fromScope) {
 	if names, ok := sc.naturalColumns(j); ok {
 		if len(names) > 0 {
-			if on, ok := sc.joinOn(j, names, false); ok {
+			if on, ok := sc.joinOn(j, names); ok {
 				j.Condition = &ast.OnCondition{Expr: on}
 			}
 		} else {
@@ -935,7 +935,7 @@ func (r *Resolver) expandUsingCondition(j *ast.JoinClause, using *ast.UsingCondi
 	if len(using.Columns) == 0 {
 		return
 	}
-	if on, ok := sc.joinOn(j, using.Columns, true); ok {
+	if on, ok := sc.joinOn(j, using.Columns); ok {
 		j.Condition = &ast.OnCondition{Expr: on}
 		return
 	}

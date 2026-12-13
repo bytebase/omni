@@ -165,7 +165,8 @@ type starExpander struct {
 // or USING join lists the columns it joins on first, once, in the order its
 // first input lists them, then the rest of its first input and of its second.
 // A NATURAL or USING RIGHT join lists its right input first; one with ON keeps
-// its written order.
+// its written order. An INVISIBLE column is never listed, not even one that a
+// USING join names.
 func (s *starExpander) expand(node JoinNode, only []string) {
 	switch n := node.(type) {
 	case *RangeTableRefQ:
@@ -176,7 +177,7 @@ func (s *starExpander) expand(node JoinNode, only []string) {
 		e := s.scope.entry(entry)
 		for i, col := range e.columns {
 			name := strings.ToLower(col.Name)
-			if s.listed[name] || only != nil && !slices.Contains(only, name) {
+			if col.Invisible || s.listed[name] || only != nil && !slices.Contains(only, name) {
 				continue
 			}
 			s.result = append(s.result, newStarTarget(e, i, s.q, s.resNo))
@@ -211,11 +212,13 @@ func (s *starExpander) expand(node JoinNode, only []string) {
 }
 
 // expandScopeEntry expands a qualified star: every column of one scope entry,
-// those a NATURAL or USING join joins on included.
+// those a NATURAL or USING join joins on included, but no INVISIBLE one.
 func expandScopeEntry(e scopeEntry, q *Query, resNo *int) []*TargetEntryQ {
 	var result []*TargetEntryQ
-	for i := range e.columns {
-		result = append(result, newStarTarget(e, i, q, resNo))
+	for i, col := range e.columns {
+		if !col.Invisible {
+			result = append(result, newStarTarget(e, i, q, resNo))
+		}
 	}
 	return result
 }

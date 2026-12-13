@@ -86,6 +86,7 @@ type joinColumn struct {
 	qualifier string // the name the scope knows its table by
 	name      string // the column's name in its table
 	pos       int    // the column's position in its table
+	invisible bool   // the column is INVISIBLE
 }
 
 // colKey identifies a column of a table.
@@ -223,7 +224,7 @@ func (sc *fromScope) tableColumns(te ast.TableExpr) ([]joinColumn, bool) {
 	cols := sortedResolverColumns(e.Table)
 	out := make([]joinColumn, len(cols))
 	for k, c := range cols {
-		out[k] = joinColumn{table: i, qualifier: e.Name, name: c.Name, pos: c.Position}
+		out[k] = joinColumn{table: i, qualifier: e.Name, name: c.Name, pos: c.Position, invisible: c.Invisible}
 	}
 	return out, true
 }
@@ -297,7 +298,7 @@ func (sc *fromScope) columns(te ast.TableExpr, natural bool, listed map[colKey]b
 	if !ok {
 		cols, _ := sc.tableColumns(te)
 		for _, c := range cols {
-			if k := c.key(); !listed[k] && !sc.hidden[k] {
+			if k := c.key(); !c.invisible && !listed[k] && !sc.hidden[k] {
 				out = append(out, c)
 			}
 		}
@@ -308,7 +309,9 @@ func (sc *fromScope) columns(te ast.TableExpr, natural bool, listed map[colKey]b
 		// already, or hidden it as the copy from its right input.
 		if k := c.key(); !listed[k] && !sc.hidden[k] {
 			listed[k] = true
-			out = append(out, c)
+			if !c.invisible {
+				out = append(out, c)
+			}
 		}
 	}
 	if _, ok := sc.joined[j]; ok {

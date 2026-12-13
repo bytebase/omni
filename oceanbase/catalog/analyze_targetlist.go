@@ -101,6 +101,9 @@ func expandStar(tableName string, q *Query, scope *analyzerScope, resNo *int) ([
 		for _, node := range q.JoinTree.FromList {
 			star.expand(node, nil)
 		}
+		if star.err != nil {
+			return nil, star.err
+		}
 		result = star.result
 	} else {
 		// SELECT t.* — expand only the named table.
@@ -188,6 +191,7 @@ type starExpander struct {
 	// the node being expanded join on, which they have listed.
 	listed map[string]bool
 	result []*TargetEntryQ
+	err    error
 }
 
 // expand appends the columns of a FROM item, or only the named ones. A NATURAL
@@ -195,7 +199,9 @@ type starExpander struct {
 // first input lists them, then the rest of its first input and of its second.
 // A RIGHT join that joins on at least one column lists its right input first;
 // one with ON, or a NATURAL one whose inputs share no column, keeps its written
-// order.
+// order. An INVISIBLE column is never listed, though both kinds of join join on
+// it, and OceanBase refuses (1054) to list a join whose first input has every
+// column it joins on INVISIBLE.
 func (s *starExpander) expand(node JoinNode, only []string) {
 	switch n := node.(type) {
 	case *RangeTableRefQ:
@@ -206,7 +212,7 @@ func (s *starExpander) expand(node JoinNode, only []string) {
 		e := s.scope.entry(entry)
 		for i, col := range e.columns {
 			name := strings.ToLower(col.Name)
-			if s.listed[name] || only != nil && !slices.Contains(only, name) {
+			if col.Invisible || s.listed[name] || only != nil && !slices.Contains(only, name) {
 				continue
 			}
 			s.result = append(s.result, newStarTarget(e, i, s.q, s.scope, s.resNo, true))
@@ -224,7 +230,11 @@ func (s *starExpander) expand(node JoinNode, only []string) {
 			}
 		}
 		if len(keys) > 0 {
+			listed := len(s.result)
 			s.expand(first, keys)
+			if len(s.result) == listed && len(keys) == len(n.UsingClause) {
+				s.err = errNoSuchColumn(n.UsingClause[0], "field list")
+			}
 			if len(keys) == len(only) {
 				return
 			}
@@ -241,11 +251,13 @@ func (s *starExpander) expand(node JoinNode, only []string) {
 }
 
 // expandScopeEntry expands a qualified star: every column of one scope entry,
-// those a NATURAL or USING join joins on included.
+// those a NATURAL or USING join joins on included, but no INVISIBLE one.
 func expandScopeEntry(e scopeEntry, q *Query, scope *analyzerScope, resNo *int) []*TargetEntryQ {
 	var result []*TargetEntryQ
-	for i := range e.columns {
-		result = append(result, newStarTarget(e, i, q, scope, resNo, false))
+	for i, col := range e.columns {
+		if !col.Invisible {
+			result = append(result, newStarTarget(e, i, q, scope, resNo, false))
+		}
 	}
 	return result
 }

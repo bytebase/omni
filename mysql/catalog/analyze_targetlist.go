@@ -100,7 +100,7 @@ func expandStar(schemaName, tableName string, q *Query, scope *analyzerScope, re
 		}
 		result = star.result
 	} else {
-		// SELECT t.* / SELECT db.t.* — expand all columns of the named table,
+		// SELECT t.* / SELECT db.t.* — expand the columns of the named table,
 		// including columns coalesced by USING/NATURAL (MySQL keeps every
 		// column of the named table for qualified stars).
 		idx := -1
@@ -145,14 +145,18 @@ type starExpander struct {
 	// listed holds the lowered names of the columns that the joins enclosing
 	// the node being expanded join on, which they have listed.
 	listed map[string]bool
-	result []*TargetEntryQ
+	// invisible is set while the columns that the outermost NATURAL or USING
+	// join names in USING are listed, the only ones listed when INVISIBLE.
+	invisible bool
+	result    []*TargetEntryQ
 }
 
 // expand appends the columns of a FROM item, or only the named ones. A NATURAL
 // or USING join lists the columns it joins on first, once, in the order its
 // first input lists them, then the rest of its first input and of its second.
 // A RIGHT join that is a NATURAL or USING join, or lies within one's inputs,
-// lists its right input first.
+// lists its right input first. An INVISIBLE column is listed only where the
+// outermost such join names it in USING.
 //
 // merged is set within the inputs of a NATURAL or USING join.
 func (s *starExpander) expand(node JoinNode, merged bool, only []string) {
@@ -165,13 +169,14 @@ func (s *starExpander) expand(node JoinNode, merged bool, only []string) {
 		e := s.scope.entry(entry)
 		for i, col := range e.columns {
 			name := strings.ToLower(col.Name)
-			if s.listed[name] || only != nil && !slices.Contains(only, name) {
+			if s.listed[name] || only != nil && !slices.Contains(only, name) || col.Invisible && !s.invisible {
 				continue
 			}
 			s.result = append(s.result, newStarTarget(e, i, s.q, s.resNo))
 		}
 	case *JoinExprNodeQ:
 		first, second := n.Left, n.Right
+		outermost := !merged
 		merged = merged || n.Natural || len(n.UsingClause) > 0
 		if merged && n.JoinType == JoinRight {
 			first, second = second, first
@@ -184,7 +189,10 @@ func (s *starExpander) expand(node JoinNode, merged bool, only []string) {
 			}
 		}
 		if len(keys) > 0 {
+			invisible := s.invisible
+			s.invisible = invisible || outermost && !n.Natural
 			s.expand(first, merged, keys)
+			s.invisible = invisible
 			if len(keys) == len(only) {
 				return
 			}
@@ -201,11 +209,13 @@ func (s *starExpander) expand(node JoinNode, merged bool, only []string) {
 }
 
 // expandScopeEntry expands a qualified star: every column of one scope entry,
-// those a NATURAL or USING join joins on included.
+// those a NATURAL or USING join joins on included, but no INVISIBLE one.
 func expandScopeEntry(e scopeEntry, q *Query, resNo *int) []*TargetEntryQ {
 	var result []*TargetEntryQ
-	for i := range e.columns {
-		result = append(result, newStarTarget(e, i, q, resNo))
+	for i, col := range e.columns {
+		if !col.Invisible {
+			result = append(result, newStarTarget(e, i, q, resNo))
+		}
 	}
 	return result
 }

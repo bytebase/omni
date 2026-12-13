@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/mysql/ast"
@@ -359,6 +360,11 @@ func analyzeJoinClause(c *Catalog, jc *nodes.JoinClause, q *Query, scope *analyz
 	// For NATURAL JOIN, compute shared columns.
 	if natural {
 		usingCols = computeNaturalJoinColumns(leftCols, rightCols)
+		if scope.hasInvisible {
+			usingCols = slices.DeleteFunc(usingCols, func(name string) bool {
+				return !scope.hasVisibleColumn(left, name) || !scope.hasVisibleColumn(right, name)
+			})
+		}
 	}
 
 	// Build coalesced column names for the RTEJoin (buildCoalescedColNames),

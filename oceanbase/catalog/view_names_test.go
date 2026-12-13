@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"github.com/bytebase/omni/oceanbase/parser"
 	"reflect"
 	"strings"
@@ -251,4 +252,101 @@ func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
 			t.Errorf("%s: %s\n  catalog: %q\nOceanBase: %q", tc.name, tc.sql, got, types)
 		}
 	}
+}
+
+// invisibleSchema gives every column its own length, as viewNameSchema does.
+var invisibleSchema = []string{
+	`CREATE TABLE i1 (k VARCHAR(11), a VARCHAR(12) INVISIBLE, b VARCHAR(13))`,
+	`CREATE TABLE i2 (k VARCHAR(21) INVISIBLE, a VARCHAR(22), c VARCHAR(23))`,
+	`CREATE TABLE i3 (k VARCHAR(31) INVISIBLE, a VARCHAR(32) INVISIBLE, d VARCHAR(33))`,
+	`CREATE TABLE i4 (k VARCHAR(41), a VARCHAR(42), e VARCHAR(43))`,
+	`CREATE TABLE i5 (k VARCHAR(51), b VARCHAR(52))`,
+	`CREATE TABLE i6 (a VARCHAR(61), g VARCHAR(62))`,
+	`CREATE TABLE i7 (h VARCHAR(71))`,
+}
+
+// invisibleViews list tables with INVISIBLE columns. OceanBase lists such a
+// column for no star, though NATURAL and USING joins both join on it. It
+// refuses (1054) a star over a join whose first input has every column it joins
+// on INVISIBLE.
+var invisibleViews = []struct {
+	sql     string
+	refused bool
+}{
+	{`SELECT * FROM i1`, false},
+	{`SELECT x.*, x.a FROM i1 x`, false},
+	{`SELECT * FROM i1 JOIN i2 ON i1.k = i2.k`, false},
+	{`SELECT * FROM i1 JOIN i2 USING (k)`, false},
+	{`SELECT i2.* FROM i1 JOIN i2 USING (k)`, false},
+	{`SELECT * FROM i2 JOIN i1 USING (k)`, true},
+	{`SELECT * FROM i2 JOIN i3 USING (k)`, true},
+	{`SELECT * FROM i2 JOIN i3 USING (k, a)`, false},
+	{`SELECT * FROM i1 RIGHT JOIN i2 USING (k)`, true},
+	{`SELECT * FROM i1 NATURAL JOIN i2`, false},
+	{`SELECT * FROM i1 NATURAL JOIN i4`, false},
+	{`SELECT * FROM i1 NATURAL RIGHT JOIN i4`, false},
+	{`SELECT * FROM i3 NATURAL JOIN i4`, true},
+	{`SELECT * FROM (i2 JOIN i3 USING (k)) JOIN i7 ON i7.h = i2.c`, true},
+	{`SELECT * FROM (SELECT * FROM i2 JOIN i3 USING (k)) d`, true},
+	{`SELECT * FROM (SELECT a, b FROM i1) d JOIN i3 USING (a)`, false},
+	{`SELECT * FROM v2`, false},
+	{`SELECT * FROM i1 FULL JOIN i2 USING (k)`, false},
+}
+
+// TestInvisibleColumnsOracle creates each view on OceanBase and in the
+// catalog, and compares their column names and types.
+func TestInvisibleColumnsOracle(t *testing.T) {
+	ctr, cleanup := startContainer(t)
+	defer cleanup()
+	for _, stmt := range invisibleSchema {
+		if err := ctr.execSQLDirect(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	c := invisibleCatalog(t, "test")
+	for i, tc := range invisibleViews {
+		name := fmt.Sprintf("v%d", i+1)
+		create := "CREATE VIEW " + name + " AS " + tc.sql
+		results, err := c.Exec(create, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mine, theirs := results[0].Error, ctr.execSQLDirect(create)
+		if tc.refused {
+			for who, err := range map[string]error{"the catalog": mine, "OceanBase": theirs} {
+				if err == nil || !strings.Contains(err.Error(), "1054") {
+					t.Errorf("%s: %s answers %v, want error 1054", tc.sql, who, err)
+				}
+			}
+			continue
+		}
+		if mine != nil || theirs != nil {
+			t.Errorf("%s: the catalog answers %v, OceanBase %v", tc.sql, mine, theirs)
+			continue
+		}
+		want, err := queryStrings(ctr, "SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '"+name+"' ORDER BY ORDINAL_POSITION")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := viewColumnTypes(c, "test", name); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s\n  catalog: %q\nOceanBase: %q", tc.sql, got, want)
+		}
+	}
+}
+
+// invisibleCatalog creates invisibleSchema in a fresh catalog.
+func invisibleCatalog(t *testing.T, database string) *Catalog {
+	t.Helper()
+	c := New()
+	script := "CREATE DATABASE " + database + "; USE " + database + "; " + strings.Join(invisibleSchema, "; ") + ";"
+	results, err := c.Exec(script, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range results {
+		if r.Error != nil {
+			t.Fatalf("statement %d: %v", r.Index, r.Error)
+		}
+	}
+	return c
 }
