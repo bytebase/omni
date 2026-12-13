@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"fmt"
-	"sort"
 	"strings"
 
 	nodes "github.com/bytebase/omni/redshift/ast"
@@ -286,23 +285,6 @@ func subtractGrantColumns(cols, a []string) []string {
 		}
 	}
 	return rest
-}
-
-// sameGrantColumns reports whether two column lists name the same columns.
-func sameGrantColumns(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	x := append([]string(nil), a...)
-	y := append([]string(nil), b...)
-	sort.Strings(x)
-	sort.Strings(y)
-	for i := range x {
-		if x[i] != y[i] {
-			return false
-		}
-	}
-	return true
 }
 
 // grantPriv holds a privilege name and optional column list.

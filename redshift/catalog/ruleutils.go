@@ -28,28 +28,6 @@ func (c *Catalog) GetViewDefinition(schema, name string, pretty ...bool) (string
 	return c.deparseRelationQuery(rel, p)
 }
 
-// GetMatViewDefinition returns the SQL definition of a materialized view,
-// matching pg_get_viewdef() output format (PG's pg_get_viewdef works on matviews too).
-//
-// When pretty is false, matches pg_get_viewdef(oid) (PRETTYFLAG_INDENT only).
-// When pretty is true, matches pg_get_viewdef(oid, true) (PRETTYFLAG_INDENT | PRETTYFLAG_PAREN).
-//
-// pg: src/backend/utils/adt/ruleutils.c — pg_get_viewdef_worker
-func (c *Catalog) GetMatViewDefinition(schema, name string, pretty ...bool) (string, error) {
-	rel := c.GetRelation(schema, name)
-	if rel == nil {
-		return "", errUndefinedTable(name)
-	}
-	if rel.RelKind != 'm' {
-		return "", errWrongObjectType(name, "a materialized view")
-	}
-	p := false
-	if len(pretty) > 0 {
-		p = pretty[0]
-	}
-	return c.deparseRelationQuery(rel, p)
-}
-
 // deparseRelationQuery deparses the AnalyzedQuery of a view or matview.
 //
 // pretty=false: PRETTYFLAG_INDENT only (matches pg_get_viewdef(oid))
@@ -2552,13 +2530,6 @@ func (c *Catalog) formatType(typeOID uint32, typmod int32) string {
 	return fmt.Sprintf("oid(%d)", typeOID)
 }
 
-// formatTypeOID returns the display name for a type OID without typmod.
-//
-// (pgddl helper — convenience wrapper around formatType)
-func (c *Catalog) formatTypeOID(typeOID uint32) string {
-	return c.formatType(typeOID, -1)
-}
-
 // appendContextKeyword appends a keyword with proper indentation.
 //
 // pg: src/backend/utils/adt/ruleutils.c — appendContextKeyword
@@ -2879,4 +2850,9 @@ func simpleQuoteLiteral(buf *bytes.Buffer, val string) {
 		}
 	}
 	buf.WriteByte('\'')
+}
+
+// quoteIdentAlways unconditionally double-quotes an identifier.
+func quoteIdentAlways(name string) string {
+	return "\"" + strings.ReplaceAll(name, "\"", "\"\"") + "\""
 }

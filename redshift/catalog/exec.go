@@ -252,3 +252,60 @@ func offsetToLine(lineIndex []int, offset int) int {
 	}
 	return lo + 1 // 1-based
 }
+
+// qualifiedNameFromList extracts a qualified name from a List of String nodes.
+// For a single name, prepends "public.". For two names, uses "schema.name".
+func qualifiedNameFromList(l *nodes.List) string {
+	if l == nil || len(l.Items) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(l.Items))
+	for _, item := range l.Items {
+		if s, ok := item.(*nodes.String); ok {
+			parts = append(parts, s.Str)
+		}
+	}
+	if len(parts) == 1 {
+		return "public." + parts[0]
+	}
+	return strings.Join(parts, ".")
+}
+
+// functionIdentity returns a unique identity for a function including arg types:
+// "public.myfunc(integer,text)".
+func functionIdentity(s *nodes.CreateFunctionStmt) string {
+	name := qualifiedNameFromList(s.Funcname)
+	argTypes := make([]string, 0)
+	if s.Parameters != nil {
+		for _, item := range s.Parameters.Items {
+			fp, ok := item.(*nodes.FunctionParameter)
+			if !ok {
+				continue
+			}
+			// Only IN/INOUT/VARIADIC params are part of the identity.
+			if fp.Mode == nodes.FUNC_PARAM_OUT || fp.Mode == nodes.FUNC_PARAM_TABLE {
+				continue
+			}
+			if fp.ArgType != nil {
+				argTypes = append(argTypes, typeNameToString(fp.ArgType))
+			}
+		}
+	}
+	return name + "(" + strings.Join(argTypes, ",") + ")"
+}
+
+// typeNameToString extracts the last name from a TypeName's Names list.
+// For built-in types like "pg_catalog.int4", returns "integer" (the common alias).
+func typeNameToString(tn *nodes.TypeName) string {
+	if tn == nil || tn.Names == nil || len(tn.Names.Items) == 0 {
+		return ""
+	}
+	// Take the last name component.
+	last := ""
+	for _, item := range tn.Names.Items {
+		if s, ok := item.(*nodes.String); ok {
+			last = s.Str
+		}
+	}
+	return last
+}

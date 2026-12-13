@@ -648,8 +648,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	//       recordDependencyOnExpr(&myself, prosqlbody, NIL, DEPENDENCY_NORMAL);
 	//
 	// For LANGUAGE sql functions, parse the body and extract table/function
-	// references so the migration toposort orders tables before functions
-	// that reference them.
+	// references.
 	if strings.EqualFold(language, "sql") && body != "" {
 		c.recordFuncBodyDeps(procOID, body)
 	}

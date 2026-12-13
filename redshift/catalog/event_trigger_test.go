@@ -163,80 +163,26 @@ CREATE EVENT TRIGGER bad ON ddl_command_start EXECUTE FUNCTION trg_fn();
 	})
 }
 
-func TestEventTriggerSDL(t *testing.T) {
-	c, err := LoadSDL(`
-COMMENT ON EVENT TRIGGER evt_start IS 'event trigger comment';
-ALTER EVENT TRIGGER evt_start DISABLE;
+func TestEventTriggerDisabled(t *testing.T) {
+	c, err := LoadSQL(eventTriggerFuncSQL + `
 CREATE EVENT TRIGGER evt_start ON ddl_command_start
 	WHEN TAG IN ('CREATE TABLE')
 	EXECUTE FUNCTION evt_fn();
-CREATE FUNCTION evt_fn() RETURNS event_trigger
-LANGUAGE plpgsql AS $$ BEGIN END $$;
+ALTER EVENT TRIGGER evt_start DISABLE;
+COMMENT ON EVENT TRIGGER evt_start IS 'event trigger comment';
 `)
 	if err != nil {
 		t.Fatal(err)
 	}
 	evt := c.eventTriggerByName["evt_start"]
 	if evt == nil {
-		t.Fatal("expected event trigger from SDL")
+		t.Fatal("expected event trigger evt_start")
 	}
 	if evt.Enabled != 'D' {
 		t.Fatalf("expected disabled event trigger, got %q", evt.Enabled)
 	}
 	if got := c.comments[commentKey{ObjType: 'E', ObjOID: evt.OID}]; got != "event trigger comment" {
 		t.Fatalf("expected event trigger comment, got %q", got)
-	}
-}
-
-func TestEventTriggerDiffAndMigration(t *testing.T) {
-	before := eventTriggerFuncSQL + `
-CREATE EVENT TRIGGER evt_start ON ddl_command_start EXECUTE FUNCTION evt_fn();
-`
-	after := eventTriggerFuncSQL + `
-CREATE EVENT TRIGGER evt_start ON ddl_command_start
-	WHEN TAG IN ('CREATE TABLE')
-	EXECUTE FUNCTION evt_fn();
-ALTER EVENT TRIGGER evt_start ENABLE REPLICA;
-COMMENT ON EVENT TRIGGER evt_start IS 'event trigger comment';
-`
-
-	from, err := LoadSDL(before)
-	if err != nil {
-		t.Fatal(err)
-	}
-	to, err := LoadSDL(after)
-	if err != nil {
-		t.Fatal(err)
-	}
-	diff := Diff(from, to)
-	if len(diff.EventTriggers) != 1 {
-		t.Fatalf("expected 1 event trigger diff, got %d", len(diff.EventTriggers))
-	}
-	if diff.EventTriggers[0].Action != DiffModify {
-		t.Fatalf("expected event trigger modify diff, got %d", diff.EventTriggers[0].Action)
-	}
-	if len(diff.Comments) != 1 {
-		t.Fatalf("expected 1 comment diff, got %d", len(diff.Comments))
-	}
-
-	plan := GenerateMigration(from, to, diff)
-	sql := plan.SQL()
-	if !strings.Contains(sql, "DROP EVENT TRIGGER") || !strings.Contains(sql, "CREATE EVENT TRIGGER") {
-		t.Fatalf("expected drop/create event trigger migration, got:\n%s", sql)
-	}
-	if !strings.Contains(sql, "ALTER EVENT TRIGGER") || !strings.Contains(sql, "ENABLE REPLICA") {
-		t.Fatalf("expected enable replica migration, got:\n%s", sql)
-	}
-	if !strings.Contains(sql, "COMMENT ON EVENT TRIGGER") {
-		t.Fatalf("expected event trigger comment migration, got:\n%s", sql)
-	}
-
-	migrated, err := LoadSQL(before + ";\n" + sql)
-	if err != nil {
-		t.Fatalf("migration failed: %v\nSQL:\n%s", err, sql)
-	}
-	if diff2 := Diff(migrated, to); !diff2.IsEmpty() {
-		t.Fatalf("expected empty roundtrip diff, got %#v", diff2)
 	}
 }
 

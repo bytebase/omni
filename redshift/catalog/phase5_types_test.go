@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -351,14 +350,3 @@ func TestPhase5_ExistingRangeStillWorks(t *testing.T) {
 }
 
 // --- Helper to check view def contains expected text ---
-
-func assertViewDefContains(t *testing.T, c *Catalog, viewName, expected string) {
-	t.Helper()
-	def, err := c.GetViewDefinition("", viewName)
-	if err != nil {
-		t.Fatalf("get view def: %v", err)
-	}
-	if !strings.Contains(def, expected) {
-		t.Errorf("expected %q in view def, got: %s", expected, def)
-	}
-}

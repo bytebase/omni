@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/redshift/ast"
@@ -44,8 +43,7 @@ func TestGrantRedshiftOnlyTargetsRecordNothing(t *testing.T) {
 
 // TestGrantExternalObjectsResolveAsRelations holds an external table on the
 // relation path and an external schema on the schema path, where the loaded
-// metadata installs them, so a schema diff sees their grants; their privileges
-// are the ones r_GRANT and r_REVOKE list, not PostgreSQL's.
+// metadata installs them; their privileges are the ones r_GRANT and r_REVOKE list, not PostgreSQL's.
 func TestGrantExternalObjectsResolveAsRelations(t *testing.T) {
 	c := New()
 	for _, sql := range []string{
@@ -102,65 +100,6 @@ func TestGrantRedshiftOnlyTargetsRefusePublicGrantOption(t *testing.T) {
 	}
 }
 
-// TestExternalTableGrantRendersItsOwnSyntax holds a recorded external-table
-// grant to the statement it was written as: the ON clause keeps EXTERNAL TABLE
-// and the grantee keeps IAM_ROLE, so a migration reproduces the permission.
-func TestExternalTableGrantRendersItsOwnSyntax(t *testing.T) {
-	c := New()
-	for _, sql := range []string{
-		"CREATE SCHEMA spectrum",
-		"CREATE TABLE spectrum.sales (id INT)",
-	} {
-		if err := execOne(t, c, sql); err != nil {
-			t.Fatalf("Exec(%q): %v", sql, err)
-		}
-	}
-	if err := execOne(t, c, "GRANT SELECT, ALTER ON EXTERNAL TABLE spectrum.sales TO IAM_ROLE 'arn:aws:iam::1:role/r'"); err != nil {
-		t.Fatalf("GRANT: %v", err)
-	}
-	if err := execOne(t, c, "GRANT CREATE ON EXTERNAL SCHEMA spectrum TO IAM_ROLE 'arn:aws:iam::1:role/r2'"); err != nil {
-		t.Fatalf("GRANT: %v", err)
-	}
-
-	var grants, revokes []string
-	for _, g := range c.grants {
-		objName := resolveGrantObjName(c, g.ObjType, g.ObjOID)
-		if strings.EqualFold(g.Privilege, "select") && g.Target == nodes.OBJECT_FOREIGN_TABLE {
-			if got, want := formatGrantSQL(g, objName), "GRANT SELECT ON EXTERNAL TABLE "+formatQualifiedDescription(objName)+" TO IAM_ROLE 'arn:aws:iam::1:role/r'"; got != want {
-				t.Errorf("GRANT SQL = %q, want %q", got, want)
-			}
-			revokes = append(revokes, formatRevokeSQL(g, objName))
-		}
-		if g.Target == nodes.OBJECT_EXTERNAL_SCHEMA {
-			grants = append(grants, formatGrantSQL(g, objName))
-		}
-	}
-	if len(grants) != 1 || !strings.Contains(grants[0], "ON EXTERNAL SCHEMA ") || !strings.Contains(grants[0], "TO IAM_ROLE 'arn:aws:iam::1:role/r2'") {
-		t.Errorf("external schema grants = %v, want one with EXTERNAL SCHEMA and IAM_ROLE", grants)
-	}
-	if len(revokes) == 0 {
-		t.Fatal("no external table grant recorded")
-	}
-	if want := "REVOKE SELECT ON EXTERNAL TABLE "; !strings.HasPrefix(revokes[0], want) {
-		t.Errorf("REVOKE SQL = %q, want prefix %q", revokes[0], want)
-	}
-
-	// A GRANT on an external resource cannot run inside a transaction block.
-	for _, g := range c.grants {
-		if got, want := grantTransactional(g), g.Target == nodes.OBJECT_TABLE; got != want {
-			t.Errorf("grantTransactional(%v) = %v, want %v", g.Target, got, want)
-		}
-	}
-	// An external-table grant and a plain relation's to a role of that spelling
-	// are two: target and grantee kind are part of a grant's identity.
-	external := Grant{ObjType: 'r', ObjOID: 1, Grantee: "iam_role:r", Privilege: "select",
-		Target: nodes.OBJECT_FOREIGN_TABLE, GranteeKind: "iam_role", GranteeName: "r"}
-	plain := Grant{ObjType: 'r', ObjOID: 1, Grantee: "iam_role:r", Privilege: "select"}
-	if makeGrantKey(c, external) == makeGrantKey(c, plain) {
-		t.Error("external and plain grants share a key, want two")
-	}
-}
-
 // TestGranteeKindIsTheRoleSpecKind holds a plain role whose quoted name looks
 // like a kind's prefixed value apart from the kind a RoleSpec names.
 func TestGranteeKindIsTheRoleSpecKind(t *testing.T) {
@@ -177,15 +116,6 @@ func TestGranteeKindIsTheRoleSpecKind(t *testing.T) {
 	g := c.grants[0]
 	if g.GranteeKind != "" || g.GranteeName != "" {
 		t.Fatalf("grantee = %+v, want a plain role", g)
-	}
-	if got, want := formatGrantee(g), `"iam_role:r"`; got != want {
-		t.Errorf("formatGrantee = %q, want %q", got, want)
-	}
-
-	// A procedure grant renders as a procedure, not a function.
-	proc := Grant{ObjType: 'f', Target: nodes.OBJECT_PROCEDURE}
-	if got, want := formatGrantObjectRef(proc, "s.p()"), "PROCEDURE s.p()"; got != want {
-		t.Errorf("procedure grant ON clause = %q, want %q", got, want)
 	}
 }
 
@@ -273,18 +203,6 @@ func TestRevokeKeepsOtherColumnGrants(t *testing.T) {
 	}
 	if len(c.grants) != 1 || len(c.grants[0].Columns) != 1 || c.grants[0].Columns[0] != "b" {
 		t.Fatalf("grants = %+v, want only SELECT(b)", c.grants)
-	}
-}
-
-// TestIAMRoleDefaultRendersAsKeyword holds IAM_ROLE DEFAULT to its keyword.
-func TestIAMRoleDefaultRendersAsKeyword(t *testing.T) {
-	g := Grant{Grantee: "iam_role:default", GranteeKind: "iam_role_default"}
-	if got, want := formatGrantee(g), "IAM_ROLE DEFAULT"; got != want {
-		t.Errorf("formatGrantee = %q, want %q", got, want)
-	}
-	g = Grant{Grantee: "iam_role:default", GranteeKind: "iam_role", GranteeName: "default"}
-	if got, want := formatGrantee(g), "IAM_ROLE 'default'"; got != want {
-		t.Errorf("formatGrantee = %q, want %q", got, want)
 	}
 }
 

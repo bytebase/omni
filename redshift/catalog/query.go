@@ -825,25 +825,6 @@ func builtinCollationOID(name string) uint32 {
 	return 0
 }
 
-// selectCommonCollation picks a common collation for set operations.
-// Simplified: if both are the same, use it; if one is 0 (non-collatable), use the other.
-// (pgddl helper — PG uses select_common_collation with full strength/conflict resolution)
-func selectCommonCollation(a, b uint32) uint32 {
-	if a == b {
-		return a
-	}
-	if a == 0 {
-		return b
-	}
-	if b == 0 {
-		return a
-	}
-	// Both non-zero and different: in full PG this would be a conflict.
-	// For pgddl, prefer the left side (matches PG's behavior for set-ops where
-	// left branch names are used).
-	return a
-}
-
 // typeName returns the human-readable name for a type OID.
 func (c *Catalog) typeName(oid uint32) string {
 	if t := c.typeByOID[oid]; t != nil {

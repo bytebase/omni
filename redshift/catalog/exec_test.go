@@ -94,40 +94,6 @@ func TestExecContinueOnError(t *testing.T) {
 	}
 }
 
-func TestExecCloneIsolation(t *testing.T) {
-	base := New()
-
-	_, err := base.Exec("CREATE TABLE existing (id int);", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	trial := base.Clone()
-	results, err := trial.Exec("CREATE TABLE new_table (x int);", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(results) != 1 || results[0].Error != nil {
-		t.Fatalf("exec failed: %v", results)
-	}
-
-	// Trial should have both tables.
-	if trial.GetRelation("", "existing") == nil {
-		t.Error("trial should have 'existing'")
-	}
-	if trial.GetRelation("", "new_table") == nil {
-		t.Error("trial should have 'new_table'")
-	}
-
-	// Base should only have the original.
-	if base.GetRelation("", "existing") == nil {
-		t.Error("base should have 'existing'")
-	}
-	if base.GetRelation("", "new_table") != nil {
-		t.Error("base should NOT have 'new_table'")
-	}
-}
-
 func TestExecDMLSkipped(t *testing.T) {
 	c := New()
 
