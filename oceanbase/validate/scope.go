@@ -56,6 +56,17 @@ func (s *valScope) hasVar(name string) bool {
 	return false
 }
 
+// declares reports whether a parameter or a local variable is declared under the name
+// itself, which hasVar may only guess at.
+func (s *valScope) declares(name string) bool {
+	for ; s != nil; s = s.parent {
+		if s.vars[lower(name)] {
+			return true
+		}
+	}
+	return false
+}
+
 // hasCursorVar reports whether a name resolves to a cursor, which OceanBase keeps among the
 // variables.
 func (s *valScope) hasCursorVar(name string) bool {

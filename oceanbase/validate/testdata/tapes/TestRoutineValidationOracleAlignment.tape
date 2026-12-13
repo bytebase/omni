@@ -150,6 +150,18 @@
 < error
 | 1313 42000 RETURN is only allowed in a FUNCTION
 > exec
+| CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.l; RETURN 1; END
+< error
+| 1313 42000 RETURN is only allowed in a FUNCTION
+> exec
+| CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO OLD.v; RETURN 1; END
+< error
+| 1362 HY000 Updating of OLD row is not allowed in trigger
+> exec
+| CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO t.v; RETURN 1; END
+< error
+| 1109 42S02 Unknown table 't' in 
+> exec
 | CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN SET @x = 1; END
 < error
 | 1320 42000 No Return found in FUNCTION 'f'
@@ -223,6 +235,10 @@
 | 1327 42000 Undeclared variable: nosuch
 > exec
 | CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO nosuch; END
+< error
+| 1327 42000 Undeclared variable: nosuch
+> exec
+| CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.v, nosuch; END
 < error
 | 1327 42000 Undeclared variable: nosuch
 > exec
@@ -347,6 +363,12 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW SET NEW.v = NEW.id
+< ok 0 0
+> exec
+| DROP TRIGGER g
+< ok 0 0
+> exec
+| CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.v; END
 < ok 0 0
 > exec
 | DROP TRIGGER g
@@ -634,6 +656,54 @@
 < ok 0 0
 > exec
 | DROP TRIGGER g
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() BEGIN SELECT 1 LIMIT nosuch; LEAVE nowhere; END
+< ok 0 0
+> exec
+| DROP PROCEDURE p
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() BEGIN SELECT 1 LIMIT t.v; LEAVE nowhere; END
+< ok 0 0
+> exec
+| DROP PROCEDURE p
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() BEGIN DECLARE `é` INT; DELETE FROM t LIMIT nosuch; LEAVE nowhere; END
+< ok 0 0
+> exec
+| DROP PROCEDURE p
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() BEGIN INSERT INTO t VALUES ((SELECT 1 LIMIT nosuch), 1, 'a'); LEAVE nowhere; END
+< ok 0 0
+> exec
+| DROP PROCEDURE p
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() BEGIN SET @a = (SELECT 1 LIMIT nosuch); LEAVE nowhere; END
+< ok 0 0
+> exec
+| DROP PROCEDURE p
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() BEGIN SET @a = EXISTS (SELECT 1 LIMIT nosuch); LEAVE nowhere; END
+< ok 0 0
+> exec
+| DROP PROCEDURE p
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT 1 LIMIT nosuch; LEAVE nowhere; END
+< ok 0 0
+> exec
+| DROP PROCEDURE p
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO t.*; LEAVE nowhere; END
+< ok 0 0
+> exec
+| DROP PROCEDURE p
 < ok 0 0
 > exec
 | CREATE PROCEDURE p() BEGIN CALL nosuch.q(); LEAVE nowhere; END

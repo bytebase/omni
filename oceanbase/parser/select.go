@@ -2587,8 +2587,8 @@ func (p *Parser) parseVectorIndexParams() ([]*nodes.VectorIndexParam, error) {
 
 // parseLimitValue reads one LIMIT or OFFSET value. It is no expression but an
 // integer literal (limit_expr in OceanBase's grammar, measured on 4.3.5.6), so `LIMIT 1 + 1`, `LIMIT (1)`, `LIMIT -1`, `LIMIT 1 OR
-// 2`, `LIMIT 1 || 2`, `LIMIT @a`, `LIMIT a`, `LIMIT 0x10` and `LIMIT 1.5` are all
-// 1064.
+// 2`, `LIMIT 1 || 2`, `LIMIT @a`, `LIMIT 0x10` and `LIMIT 1.5` are all 1064. `LIMIT a`
+// is too, but in a stored program, declared or not.
 func (p *Parser) parseLimitValue() (nodes.ExprNode, error) {
 	if p.cur.Type == tokICONST {
 		return p.parsePrimaryExpr()
@@ -2596,6 +2596,9 @@ func (p *Parser) parseLimitValue() (nodes.ExprNode, error) {
 	if p.cur.Type == '?' {
 		tok := p.advance()
 		return &nodes.ParamMarkerExpr{Loc: nodes.Loc{Start: tok.Loc, End: tok.End}}, nil
+	}
+	if p.inProgram {
+		return p.parseProgramVariable()
 	}
 	return nil, p.syntaxErrorAtCur()
 }

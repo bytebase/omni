@@ -72,6 +72,7 @@ func (v *validator) undeclaredIn(expr nodes.ExprNode) *nodes.ColumnRef {
 			*nodes.IsExpr, *nodes.LikeExpr, *nodes.BetweenExpr, *nodes.CaseExpr, *nodes.CaseWhen:
 		case *nodes.SubqueryExpr, *nodes.ExistsExpr:
 			isSQL = true
+			ok = v.limitsResolve(n)
 			return false
 		case *nodes.InExpr:
 			ok = n.Select == nil
@@ -108,6 +109,36 @@ func (v *validator) undeclaredIn(expr nodes.ExprNode) *nodes.ColumnRef {
 		return nil
 	}
 	return undeclared
+}
+
+// limitsResolve reports whether every variable a statement's LIMITs name is declared. The
+// resolver stops at one that isn't.
+func (v *validator) limitsResolve(stmt nodes.Node) bool {
+	ok := true
+	// Inspect doesn't reach the rows of VALUES.
+	inRows := func(rows [][]nodes.ExprNode) {
+		for _, row := range rows {
+			for _, e := range row {
+				ok = ok && v.limitsResolve(e)
+			}
+		}
+	}
+	nodes.Inspect(stmt, func(n nodes.Node) bool {
+		switch n := n.(type) {
+		case *nodes.InsertStmt:
+			inRows(n.Values)
+		case *nodes.ValuesStmt:
+			inRows(n.Rows)
+		case *nodes.Limit:
+			for _, e := range []nodes.ExprNode{n.Count, n.Offset} {
+				if c, isVar := e.(*nodes.ColumnRef); isVar && (c.Table != "" || !v.scope.declares(c.Column)) {
+					ok = false
+				}
+			}
+		}
+		return ok
+	})
+	return ok
 }
 
 // passes reports whether the resolver is known to pass a statement whatever it names, or

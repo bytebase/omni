@@ -157,6 +157,7 @@ func (v *validator) walk(n nodes.Node) {
 		}
 		v.scope.conditions = append(v.scope.conditions, s)
 	case *nodes.DeclareCursorStmt:
+		v.giveUpUnless(v.limitsResolve(s.Select))
 		if v.scope.cursors[lower(s.Name)] {
 			v.emit("duplicate_cursor", 1333, "Duplicate cursor", s.Name, s.Loc)
 		}
@@ -177,8 +178,10 @@ func (v *validator) walk(n nodes.Node) {
 		v.checkCursor(s.Name, s.Loc)
 	case *nodes.FetchCursorStmt:
 		v.checkCursor(s.Name, s.Loc)
-		for _, name := range s.Into {
-			v.checkVariable(name, s.Loc)
+		for _, c := range s.Into {
+			// NEW.col, whose column isn't looked up, or a name the resolver refuses.
+			v.giveUpUnless(c.Table == "")
+			v.checkVariable(c.Column, c.Loc)
 		}
 	case *nodes.ReturnStmt:
 		if !v.scope.isFunction {
@@ -191,7 +194,7 @@ func (v *validator) walk(n nodes.Node) {
 			v.walkAssignment(a)
 		}
 	default:
-		v.giveUpUnless(passes(n))
+		v.giveUpUnless(passes(n) && v.limitsResolve(n))
 	}
 }
 

@@ -524,6 +524,12 @@ func walkChildren(v Visitor, node Node) {
 		}
 	case *ExtractExpr:
 		Walk(v, n.Expr)
+	case *FetchCursorStmt:
+		for _, item := range n.Into {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 	case *FlashbackStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)

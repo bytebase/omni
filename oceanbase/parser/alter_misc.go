@@ -237,7 +237,7 @@ func (p *Parser) parseAlterEventStmt(start int) (*nodes.AlterEventStmt, error) {
 	if p.cur.Type == kwDO {
 		p.advance()
 		bodyStart := p.pos()
-		body, err := p.parseEventBody()
+		body, err := p.parseProgramBody(p.parseEventBody)
 		if err != nil {
 			return nil, err
 		}

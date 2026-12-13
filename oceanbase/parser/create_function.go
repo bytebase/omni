@@ -212,7 +212,7 @@ func (p *Parser) parseCreateFunctionStmt(start int, isProcedure bool) (*nodes.Cr
 	// compound statements, labels, DECLAREs, etc.). See
 	// docs/plans/2026-04-20-mysql-routine-body-grammar.md.
 	bodyStart := p.pos()
-	body, err := p.parseCompoundStmtOrStmt()
+	body, err := p.parseProgramBody(p.parseCompoundStmtOrStmt)
 	if err != nil {
 		return nil, err
 	}

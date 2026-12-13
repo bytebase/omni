@@ -3431,11 +3431,11 @@ type OpenCursorStmt struct {
 func (s *OpenCursorStmt) nodeTag()  {}
 func (s *OpenCursorStmt) stmtNode() {}
 
-// FetchCursorStmt represents a FETCH cursor_name INTO var_name [, var_name] ... statement.
+// FetchCursorStmt represents a FETCH cursor_name INTO var [, var] ... statement.
 type FetchCursorStmt struct {
 	Loc  Loc
-	Name string   // cursor name
-	Into []string // variable names
+	Name string       // cursor name
+	Into []*ColumnRef // variables, and NEW.col in a trigger
 }
 
 func (s *FetchCursorStmt) nodeTag()  {}

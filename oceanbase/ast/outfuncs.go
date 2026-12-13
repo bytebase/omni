@@ -4969,7 +4969,8 @@ func writeFetchCursorStmt(sb *strings.Builder, n *FetchCursorStmt) {
 	if len(n.Into) > 0 {
 		sb.WriteString(" :into")
 		for _, v := range n.Into {
-			fmt.Fprintf(sb, " %s", v)
+			sb.WriteString(" ")
+			writeNode(sb, v)
 		}
 	}
 	sb.WriteString("}")
