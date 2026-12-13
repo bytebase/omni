@@ -40,6 +40,16 @@ func TestSplitCompoundBlocks(t *testing.T) {
 			want: []string{"SELECT REPEAT('x', 3)", " SELECT 1"}},
 		{name: "IF function is not compound", sql: "SELECT IF(1, 'a', 'b'); SELECT 1;",
 			want: []string{"SELECT IF(1, 'a', 'b')", " SELECT 1"}},
+		{name: "bare IF body of a trigger", sql: "CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW PRECEDES `if` IF NEW.v THEN SET @x = 1; END IF; SELECT IF(1, 2, 3); SELECT 2;",
+			want: []string{"CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW PRECEDES `if` IF NEW.v THEN SET @x = 1; END IF", " SELECT IF(1, 2, 3)", " SELECT 2"}},
+		{name: "IF function in a trigger's statement", sql: "CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW SET NEW.v = IF(NEW.v, 1, 2); SELECT 1;",
+			want: []string{"CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW SET NEW.v = IF(NEW.v, 1, 2)", " SELECT 1"}},
+		{name: "bare IF body of a function", sql: "CREATE DEFINER=`root`@`%` FUNCTION f(a DECIMAL(10,2)) RETURNS VARCHAR(10) CHARSET utf8mb4\n    DETERMINISTIC\nIF a THEN RETURN 'x'; END IF; SELECT IF(1, 2, 3); SELECT 2;",
+			want: []string{"CREATE DEFINER=`root`@`%` FUNCTION f(a DECIMAL(10,2)) RETURNS VARCHAR(10) CHARSET utf8mb4\n    DETERMINISTIC\nIF a THEN RETURN 'x'; END IF", " SELECT IF(1, 2, 3)", " SELECT 2"}},
+		{name: "IF function in a function's RETURN", sql: "CREATE FUNCTION IF NOT EXISTS f(a INT) RETURNS INT RETURN IF(a, 1, 2); SELECT 1;",
+			want: []string{"CREATE FUNCTION IF NOT EXISTS f(a INT) RETURNS INT RETURN IF(a, 1, 2)", " SELECT 1"}},
+		{name: "loadable function and DROP FUNCTION IF EXISTS", sql: "CREATE FUNCTION f RETURNS STRING SONAME 'f.so'; DROP FUNCTION IF EXISTS f; SELECT (1), IF(1, 2, 3); SELECT 1;",
+			want: []string{"CREATE FUNCTION f RETURNS STRING SONAME 'f.so'", " DROP FUNCTION IF EXISTS f", " SELECT (1), IF(1, 2, 3)", " SELECT 1"}},
 	}
 
 	for _, tt := range tests {
