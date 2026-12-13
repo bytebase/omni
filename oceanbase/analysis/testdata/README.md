@@ -24,8 +24,8 @@ its rows. omni's refusal is the number OceanBase gives for the same cause:
 
 omni resolves each query as Bytebase does: the session's database is
 `DefaultDatabase`, against the metadata a sync stores for the fixture (each
-table's and view's columns, and a view's `VIEW_DEFINITION`), with
-`IgnoreCaseSensitive` true, as on the pinned server.
+table's and view's columns, which of them are `INVISIBLE`, and a view's
+`VIEW_DEFINITION`), with `IgnoreCaseSensitive` true, as on the pinned server.
 
 ### What OceanBase states, and what it leaves unstated
 
@@ -77,6 +77,9 @@ form OceanBase stores.
 - `SELECT id FROM orders JOIN customers ON …`, where both tables have `id`:
   OceanBase refuses the ambiguous name (1052), and omni resolves it to one
   table. OceanBase returns no rows, so no masked value can pass.
+- A star over a `USING` or `NATURAL` join whose first input has every joined
+  column `INVISIBLE` (`SELECT * FROM i2 JOIN i3 USING (k)`): OceanBase refuses
+  it (1054), and omni lists the other columns. OceanBase returns no rows.
 
 ## query-span/*.yaml
 

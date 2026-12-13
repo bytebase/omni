@@ -22,8 +22,9 @@ for a parse error, 1054 for a missing column, 1146 for a missing table.
 
 omni resolves each query as Bytebase does: the session's database is
 `DefaultDatabase`, against the metadata a sync stores for the fixture (each
-table's and view's columns, and a view's `VIEW_DEFINITION`), with
-`IgnoreCaseSensitive` false, as on a server with `lower_case_table_names` 0.
+table's and view's columns, which of them are `INVISIBLE`, and a view's
+`VIEW_DEFINITION`), with `IgnoreCaseSensitive` false, as on a server with
+`lower_case_table_names` 0.
 
 ### What MariaDB states, and what it leaves unstated
 

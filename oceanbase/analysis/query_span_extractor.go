@@ -111,10 +111,10 @@ func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource
 	default:
 		return nil
 	}
-	first, second := l.GetQuerySpanResult(), r.GetQuerySpanResult()
+	first, second := l.columns(), r.columns()
 	names := joinedColumnNames(l, r, tp, using)
 	if len(names) == 0 {
-		return &pseudoTable{Columns: append(append([]analysis.QuerySpanResult{}, first...), second...)}
+		return &fromTable{Columns: slices.Concat(first, second)}
 	}
 	if tp == rightOuterJoin || tp == naturalRightOuterJoin {
 		first, second = second, first
@@ -129,7 +129,7 @@ func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource
 	if tp == rightOuterJoin || tp == naturalRightOuterJoin {
 		firstUnk, firstIsUnk, secondUnk, secondIsUnk = secondUnk, secondIsUnk, firstUnk, firstIsUnk
 	}
-	var columns []analysis.QuerySpanResult
+	var columns []spanColumn
 	emittedJoined := make(map[string]bool, len(names))
 	for _, field := range first {
 		lower := strings.ToLower(field.Name)
@@ -137,7 +137,7 @@ func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource
 			continue
 		}
 		emittedJoined[lower] = true
-		if other, ok := querySpanResultNamed(second, field.Name); ok {
+		if other, ok := columnNamed(second, field.Name); ok {
 			field.SourceColumns, _ = mergeColumnSet(field.SourceColumns, other.SourceColumns)
 		} else if secondIsUnk && len(secondUnk.SourceColumns) > 0 {
 			field.SourceColumns, _ = mergeColumnSet(field.SourceColumns, secondUnk.SourceColumns)
@@ -159,14 +159,14 @@ func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource
 			columns = append(columns, field)
 		}
 	}
-	for _, side := range [][]analysis.QuerySpanResult{first, second} {
+	for _, side := range [][]spanColumn{first, second} {
 		for _, field := range side {
 			if !joined[strings.ToLower(field.Name)] {
 				columns = append(columns, field)
 			}
 		}
 	}
-	return &pseudoTable{
+	return &fromTable{
 		Columns: columns,
 	}
 }
@@ -177,9 +177,9 @@ func joinedColumnNames(l, r tableSource, tp joinType, using []string) []string {
 	switch tp {
 	case naturalInnerJoin, naturalLeftOuterJoin, naturalRightOuterJoin, naturalFullOuterJoin:
 		var names []string
-		rightColumns := r.GetQuerySpanResult()
-		for _, field := range l.GetQuerySpanResult() {
-			if _, ok := querySpanResultNamed(rightColumns, field.Name); ok {
+		rightColumns := r.columns()
+		for _, field := range l.columns() {
+			if _, ok := columnNamed(rightColumns, field.Name); ok {
 				names = append(names, field.Name)
 			}
 		}
@@ -189,13 +189,13 @@ func joinedColumnNames(l, r tableSource, tp joinType, using []string) []string {
 	}
 }
 
-func querySpanResultNamed(results []analysis.QuerySpanResult, name string) (analysis.QuerySpanResult, bool) {
-	for _, result := range results {
-		if strings.EqualFold(result.Name, name) {
-			return result, true
+func columnNamed(columns []spanColumn, name string) (spanColumn, bool) {
+	for _, column := range columns {
+		if strings.EqualFold(column.Name, name) {
+			return column, true
 		}
 	}
-	return analysis.QuerySpanResult{}, false
+	return spanColumn{}, false
 }
 
 func (q *querySpanExtractor) matchesSourceQualifiers(catalogName, databaseName, tableName string, tableSource tableSource) bool {
@@ -386,9 +386,9 @@ func (q *querySpanExtractor) columnOfTable(table tableSource, wantUnknown, local
 		sources, _ := mergeColumnSet(analysis.ColumnSet{}, unk.SourceColumns)
 		return analysis.QuerySpanResult{Name: fieldName, SourceColumns: sources}, true
 	}
-	for _, column := range table.GetQuerySpanResult() {
+	for _, column := range table.columns() {
 		if strings.EqualFold(column.Name, fieldName) {
-			return column, true
+			return column.QuerySpanResult, true
 		}
 	}
 	return analysis.QuerySpanResult{}, false
@@ -461,15 +461,11 @@ func (q *querySpanExtractor) findTableSchema(databaseName, tableName string) (ta
 		tableSchema = dbMetadata.GetTable(tableName)
 	}
 	if tableSchema != nil {
-		columnNames := make([]string, 0, len(tableSchema.GetColumns()))
-		for _, column := range tableSchema.GetColumns() {
-			columnNames = append(columnNames, column.Name)
-		}
 		return &physicalTable{
 			Name:     tableSchema.Name,
 			Schema:   emptySchema,
 			Database: dbMetadata.Name(),
-			Columns:  columnNames,
+			Columns:  tableSchema.GetColumns(),
 		}, nil
 	}
 
@@ -1119,11 +1115,10 @@ func (q *querySpanExtractor) extractTableSource(tableExpr ast.TableExpr) (tableS
 		}
 		// An alias keeps the database of the table or view it names, which
 		// OceanBase still matches in db.alias.column.
-		return &pseudoTable{
-			Name:    t.Alias,
-			DBName:  tableSource.GetDatabaseName(),
-			Aliased: true,
-			Columns: tableSource.GetQuerySpanResult(),
+		return &fromTable{
+			Database: tableSource.GetDatabaseName(),
+			Alias:    t.Alias,
+			Columns:  tableSource.columns(),
 		}, nil
 	case *ast.SubqueryExpr:
 		return q.extractSubquery(t)

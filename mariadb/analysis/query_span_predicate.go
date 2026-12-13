@@ -190,8 +190,9 @@ func (q *querySpanExtractor) collectExplainedQueryColumns(stmt ast.StmtNode) {
 }
 
 func (q *querySpanExtractor) recordJoinedColumn(table tableSource, name string) {
-	if field, ok := querySpanResultNamed(table.GetQuerySpanResult(), name); ok {
-		mergeSourceColumnSetInto(q.predicateColumns, field.SourceColumns)
+	columns := table.columns()
+	if i := columnNamed(columns, name); i >= 0 {
+		mergeSourceColumnSetInto(q.predicateColumns, columns[i].SourceColumns)
 		return
 	}
 	q.recordColumnsNamed("", "", name)
@@ -219,7 +220,7 @@ func (q *querySpanExtractor) recordColumnsNamed(databaseName, tableName, fieldNa
 				continue
 			}
 			qualifierMatched = true
-			for _, column := range table.GetQuerySpanResult() {
+			for _, column := range table.columns() {
 				if strings.EqualFold(column.Name, fieldName) {
 					mergeSourceColumnSetInto(q.predicateColumns, column.SourceColumns)
 				}

@@ -52,24 +52,69 @@ func mergeColumnSet(m, n analysis.ColumnSet) (analysis.ColumnSet, bool) {
 type tableSource interface {
 	GetTableName() string
 	GetDatabaseName() string
-	// GetQuerySpanResult returns the relation's columns. A pseudoTable and a
-	// physicalView return their own slice, which callers must copy before
-	// modifying.
+	// GetQuerySpanResult returns the columns a star over the relation lists. A
+	// pseudoTable and a physicalView return their own slice, which callers must
+	// copy before modifying.
 	GetQuerySpanResult() []analysis.QuerySpanResult
+	// columns returns every column a name can resolve to, INVISIBLE ones
+	// included. Callers must copy it before modifying.
+	columns() []spanColumn
 }
 
-// pseudoTable is a derived relation: a CTE, subquery, alias or join.
+// spanColumn is one column of a relation in FROM.
+type spanColumn struct {
+	analysis.QuerySpanResult
+	// invisible is set for a column declared INVISIBLE. A star does not list
+	// it, and a NATURAL join does not join on it.
+	invisible bool
+}
+
+// listedColumns returns the columns a star lists.
+func listedColumns(columns []spanColumn) []analysis.QuerySpanResult {
+	result := make([]analysis.QuerySpanResult, 0, len(columns))
+	for _, column := range columns {
+		if !column.invisible {
+			result = append(result, column.QuerySpanResult)
+		}
+	}
+	return result
+}
+
+// visibleColumns returns the columns of a relation that has no INVISIBLE one.
+func visibleColumns(results []analysis.QuerySpanResult) []spanColumn {
+	columns := make([]spanColumn, 0, len(results))
+	for _, result := range results {
+		columns = append(columns, spanColumn{QuerySpanResult: result})
+	}
+	return columns
+}
+
+// pseudoTable is a derived relation: a CTE, a subquery or a table function.
 type pseudoTable struct {
-	// Database is the database of a table or view read through an alias,
-	// which MySQL still matches in db.alias.column; empty otherwise.
-	Database string
-	Name     string
-	Columns  []analysis.QuerySpanResult
+	Name    string
+	Columns []analysis.QuerySpanResult
 }
 
 func (p *pseudoTable) GetTableName() string                           { return p.Name }
-func (p *pseudoTable) GetDatabaseName() string                        { return p.Database }
+func (p *pseudoTable) GetDatabaseName() string                        { return "" }
 func (p *pseudoTable) GetQuerySpanResult() []analysis.QuerySpanResult { return p.Columns }
+func (p *pseudoTable) columns() []spanColumn                          { return visibleColumns(p.Columns) }
+
+// fromTable is a relation read through an alias, or a join, which keeps the
+// INVISIBLE columns of its tables.
+type fromTable struct {
+	// Database is the database of a table or view read through an alias,
+	// which MariaDB still matches in db.alias.column; empty otherwise.
+	Database string
+	// Alias is empty for a join.
+	Alias   string
+	Columns []spanColumn
+}
+
+func (f *fromTable) GetTableName() string                           { return f.Alias }
+func (f *fromTable) GetDatabaseName() string                        { return f.Database }
+func (f *fromTable) GetQuerySpanResult() []analysis.QuerySpanResult { return listedColumns(f.Columns) }
+func (f *fromTable) columns() []spanColumn                          { return f.Columns }
 
 // physicalView is a catalog view with its resolved columns.
 type physicalView struct {
@@ -82,32 +127,40 @@ type physicalView struct {
 func (p *physicalView) GetTableName() string                           { return p.Name }
 func (p *physicalView) GetDatabaseName() string                        { return p.Database }
 func (p *physicalView) GetQuerySpanResult() []analysis.QuerySpanResult { return p.Columns }
+func (p *physicalView) columns() []spanColumn                          { return visibleColumns(p.Columns) }
 
 // physicalTable is a catalog table; each column is its own plain source.
 type physicalTable struct {
 	Database string
 	Schema   string
 	Name     string
-	Columns  []string
+	Columns  []*metadata.ColumnMetadata
 }
 
 func (p *physicalTable) GetTableName() string    { return p.Name }
 func (p *physicalTable) GetDatabaseName() string { return p.Database }
 
 func (p *physicalTable) GetQuerySpanResult() []analysis.QuerySpanResult {
-	result := make([]analysis.QuerySpanResult, 0, len(p.Columns))
+	return listedColumns(p.columns())
+}
+
+func (p *physicalTable) columns() []spanColumn {
+	result := make([]spanColumn, 0, len(p.Columns))
 	for _, column := range p.Columns {
 		sourceColumnSet := make(analysis.ColumnSet, 1)
 		sourceColumnSet[analysis.ColumnResource{
 			Database: p.Database,
 			Schema:   p.Schema,
 			Table:    p.Name,
-			Column:   column,
+			Column:   column.GetName(),
 		}] = true
-		result = append(result, analysis.QuerySpanResult{
-			Name:          column,
-			SourceColumns: sourceColumnSet,
-			IsPlainField:  true,
+		result = append(result, spanColumn{
+			QuerySpanResult: analysis.QuerySpanResult{
+				Name:          column.GetName(),
+				SourceColumns: sourceColumnSet,
+				IsPlainField:  true,
+			},
+			invisible: column.GetIsInvisible(),
 		})
 	}
 	return result

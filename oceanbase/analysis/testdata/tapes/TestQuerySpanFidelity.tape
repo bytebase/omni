@@ -582,3 +582,219 @@
 | SELECT name FROM staff UNION SELECT name FROM shop.customers
 < raw
 | {"columns":[{"name":"name"}],"tables":["hr.staff","shop.customers"]}
+> raw
+| fixture
+| CREATE DATABASE inv;
+| CREATE TABLE inv.i1 (k VARCHAR(10), a VARCHAR(10) INVISIBLE, b VARCHAR(10));
+| CREATE TABLE inv.i2 (k VARCHAR(10) INVISIBLE, a VARCHAR(10), c VARCHAR(10));
+| CREATE TABLE inv.i3 (k VARCHAR(10) INVISIBLE, a VARCHAR(10) INVISIBLE, d VARCHAR(10));
+| CREATE TABLE inv.i4 (k VARCHAR(10), a VARCHAR(10), e VARCHAR(10));
+| CREATE TABLE inv.i5 (k VARCHAR(10), b VARCHAR(10));
+| CREATE TABLE inv.i6 (a VARCHAR(10), g VARCHAR(10));
+| CREATE TABLE inv.i7 (h VARCHAR(10));
+| INSERT INTO inv.i1 (k, a, b) VALUES ('p', 'q', 'r'), ('s', 't', 'u');
+| INSERT INTO inv.i2 (k, a, c) VALUES ('p', 'q', 'r'), ('s', 't', 'u');
+| INSERT INTO inv.i3 (k, a, d) VALUES ('p', 'q', 'r'), ('s', 't', 'u');
+| INSERT INTO inv.i4 (k, a, e) VALUES ('p', 'q', 'r'), ('s', 't', 'u');
+| INSERT INTO inv.i5 (k, b) VALUES ('p', 'r'), ('s', 'u');
+| INSERT INTO inv.i6 (a, g) VALUES ('q', 'r'), ('t', 'u');
+| INSERT INTO inv.i7 (h) VALUES ('r'), ('u');
+| CREATE VIEW inv.starred AS SELECT * FROM inv.i1;
+| CREATE VIEW inv.named AS SELECT a, b FROM inv.i1;
+< raw
+| {"databases":[{"name":"inv","tables":[{"name":"i1","columns":["k","a","b"],"invisible":["a"]},{"name":"i2","columns":["k","a","c"],"invisible":["k"]},{"name":"i3","columns":["k","a","d"],"invisible":["k","a"]},{"name":"i4","columns":["k","a","e"]},{"name":"i5","columns":["k","b"]},{"name":"i6","columns":["a","g"]},{"name":"i7","columns":["h"]}],"views":[{"name":"named","columns":["a","b"],"definition":"select `inv`.`i1`.`a` AS `a`,`inv`.`i1`.`b` AS `b` from `inv`.`i1`"},{"name":"starred","columns":["k","b"],"definition":"select `inv`.`i1`.`k` AS `k`,`inv`.`i1`.`b` AS `b` from `inv`.`i1`"}]}]}
+> raw
+| span inv
+| SELECT * FROM i1
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"}],"tables":["inv.i1"]}
+> raw
+| span inv
+| TABLE i1
+< raw
+| {"error":"1064"}
+> raw
+| span inv
+| SELECT a FROM i1
+< raw
+| {"columns":[{"name":"a","schema":"inv","table":"i1","orgTable":"i1","orgName":"a"}],"tables":["inv.i1"]}
+> raw
+| span inv
+| SELECT x.*, x.a FROM i1 x
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"x","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"x","orgTable":"i1","orgName":"b"},{"name":"a","schema":"inv","table":"x","orgTable":"i1","orgName":"a"}],"tables":["inv.i1"]}
+> raw
+| span inv
+| SELECT inv.i1.* FROM i1
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"}],"tables":["inv.i1"]}
+> raw
+| span inv
+| SELECT b FROM i1 WHERE a = 'q' ORDER BY a
+< raw
+| {"columns":[{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"}],"tables":["inv.i1"]}
+> raw
+| span inv
+| SELECT * FROM i1, i3
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"},{"name":"d","schema":"inv","table":"i3","orgTable":"i3","orgName":"d"}],"tables":["inv.i1","inv.i3"]}
+> raw
+| span inv
+| SELECT * FROM i1 JOIN i2 ON i1.k = i2.k AND i1.a = i2.a
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"},{"name":"a","schema":"inv","table":"i2","orgTable":"i2","orgName":"a"},{"name":"c","schema":"inv","table":"i2","orgTable":"i2","orgName":"c"}],"tables":["inv.i1","inv.i2"]}
+> raw
+| span inv
+| SELECT * FROM i1 JOIN i2 USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"},{"name":"a","schema":"inv","table":"i2","orgTable":"i2","orgName":"a"},{"name":"c","schema":"inv","table":"i2","orgTable":"i2","orgName":"c"}],"tables":["inv.i1","inv.i2"]}
+> raw
+| span inv
+| SELECT i2.* FROM i1 JOIN i2 USING (k)
+< raw
+| {"columns":[{"name":"a","schema":"inv","table":"i2","orgTable":"i2","orgName":"a"},{"name":"c","schema":"inv","table":"i2","orgTable":"i2","orgName":"c"}],"tables":["inv.i1","inv.i2"]}
+> raw
+| span inv
+| SELECT * FROM i2 JOIN i1 USING (k)
+< raw
+| {"error":"1054"}
+> raw
+| span inv
+| SELECT k FROM i2 JOIN i3 USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i2","orgTable":"i2","orgName":"k"}],"tables":["inv.i2","inv.i3"]}
+> raw
+| span inv
+| SELECT * FROM i2 JOIN i3 USING (k)
+< raw
+| {"error":"1054"}
+> raw
+| span inv
+| SELECT * FROM i2 JOIN i3 USING (k, a)
+< raw
+| {"columns":[{"name":"a","schema":"inv","table":"i2","orgTable":"i2","orgName":"a"},{"name":"c","schema":"inv","table":"i2","orgTable":"i2","orgName":"c"},{"name":"d","schema":"inv","table":"i3","orgTable":"i3","orgName":"d"}],"tables":["inv.i2","inv.i3"]}
+> raw
+| span inv
+| SELECT * FROM i1 LEFT JOIN i2 USING (k)
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"},{"name":"a","schema":"inv","table":"i2","orgTable":"i2","orgName":"a"},{"name":"c","schema":"inv","table":"i2","orgTable":"i2","orgName":"c"}],"tables":["inv.i1","inv.i2"]}
+> raw
+| span inv
+| SELECT * FROM i1 RIGHT JOIN i2 USING (k)
+< raw
+| {"error":"1054"}
+> raw
+| span inv
+| SELECT * FROM i1 NATURAL JOIN i2
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"},{"name":"c","schema":"inv","table":"i2","orgTable":"i2","orgName":"c"}],"tables":["inv.i1","inv.i2"]}
+> raw
+| span inv
+| SELECT * FROM i1 NATURAL JOIN i4
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"}],"tables":["inv.i1","inv.i4"]}
+> raw
+| span inv
+| SELECT a FROM i1 NATURAL JOIN i4
+< raw
+| {"columns":[{"name":"a","schema":"inv","table":"i1","orgTable":"i1","orgName":"a"}],"tables":["inv.i1","inv.i4"]}
+> raw
+| span inv
+| SELECT i1.a, i4.a FROM i1 NATURAL JOIN i4
+< raw
+| {"columns":[{"name":"a","schema":"inv","table":"i1","orgTable":"i1","orgName":"a"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"}],"tables":["inv.i1","inv.i4"]}
+> raw
+| span inv
+| SELECT * FROM i1 NATURAL RIGHT JOIN i4
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i4","orgTable":"i4","orgName":"k"},{"name":"a","schema":"inv","table":"i4","orgTable":"i4","orgName":"a"},{"name":"e","schema":"inv","table":"i4","orgTable":"i4","orgName":"e"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"}],"tables":["inv.i1","inv.i4"]}
+> raw
+| span inv
+| SELECT * FROM i3 NATURAL JOIN i4
+< raw
+| {"error":"1054"}
+> raw
+| span inv
+| SELECT * FROM i3 NATURAL RIGHT JOIN i1
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"},{"name":"d","schema":"inv","table":"i3","orgTable":"i3","orgName":"d"}],"tables":["inv.i1","inv.i3"]}
+> raw
+| span inv
+| SELECT * FROM i1 NATURAL RIGHT JOIN i7
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"i1","orgTable":"i1","orgName":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"},{"name":"h","schema":"inv","table":"i7","orgTable":"i7","orgName":"h"}],"tables":["inv.i1","inv.i7"]}
+> raw
+| span inv
+| SELECT * FROM (i2 JOIN i3 USING (k)) NATURAL JOIN i4
+< raw
+| {"error":"1052"}
+> raw
+| span inv
+| SELECT * FROM (i2 JOIN i3 USING (k)) NATURAL JOIN i7
+< raw
+| {"error":"1054"}
+> raw
+| span inv
+| SELECT * FROM (i2 JOIN i3 USING (k)) JOIN i5 USING (k)
+< raw
+| {"error":"1054"}
+> raw
+| span inv
+| SELECT * FROM (i2 JOIN i1 USING (k)) NATURAL JOIN i5
+< raw
+| {"error":"1054"}
+> raw
+| span inv
+| SELECT * FROM (i1 JOIN i2 ON i1.k = i2.k) NATURAL JOIN i6
+< raw
+| {"error":"1052"}
+> raw
+| span inv
+| SELECT * FROM (i2 JOIN i3 USING (k)) JOIN i7 ON i7.h = i2.c
+< raw
+| {"error":"1054"}
+> raw
+| span inv
+| SELECT * FROM i2 JOIN i3 USING (k), i7
+< raw
+| {"error":"1054"}
+> raw
+| span inv
+| SELECT * FROM (SELECT * FROM i1) d
+< raw
+| {"columns":[{"name":"k","table":"d","orgTable":"d","orgName":"k"},{"name":"b","table":"d","orgTable":"d","orgName":"b"}],"tables":["inv.i1"]}
+> raw
+| span inv
+| SELECT * FROM (SELECT a, b FROM i1) d JOIN i3 USING (a)
+< raw
+| {"columns":[{"name":"a","table":"d","orgTable":"d","orgName":"a"},{"name":"b","table":"d","orgTable":"d","orgName":"b"},{"name":"d","schema":"inv","table":"i3","orgTable":"i3","orgName":"d"}],"tables":["inv.i1","inv.i3"]}
+> raw
+| span inv
+| WITH x AS (SELECT * FROM i1) SELECT * FROM x
+< raw
+| {"columns":[{"name":"k","table":"x","orgTable":"x","orgName":"k"},{"name":"b","table":"x","orgTable":"x","orgName":"b"}],"tables":["inv.i1"]}
+> raw
+| span inv
+| WITH x AS (SELECT a, b FROM i1) SELECT * FROM x
+< raw
+| {"columns":[{"name":"a","table":"x","orgTable":"x","orgName":"a"},{"name":"b","table":"x","orgTable":"x","orgName":"b"}],"tables":["inv.i1"]}
+> raw
+| span inv
+| SELECT * FROM i1 UNION SELECT c, a FROM i2
+< raw
+| {"columns":[{"name":"k"},{"name":"b"}],"tables":["inv.i1","inv.i2"]}
+> raw
+| span inv
+| SELECT * FROM starred
+< raw
+| {"columns":[{"name":"k","schema":"inv","table":"starred","orgTable":"starred","orgName":"k"},{"name":"b","schema":"inv","table":"starred","orgTable":"starred","orgName":"b"}],"tables":["inv.starred"]}
+> raw
+| span inv
+| SELECT * FROM named
+< raw
+| {"columns":[{"name":"a","schema":"inv","table":"named","orgTable":"named","orgName":"a"},{"name":"b","schema":"inv","table":"named","orgTable":"named","orgName":"b"}],"tables":["inv.named"]}
+> raw
+| span inv
+| SELECT * FROM i1 FULL JOIN i2 USING (k)
+< raw
+| {"columns":[{"name":"k"},{"name":"b","schema":"inv","table":"i1","orgTable":"i1","orgName":"b"},{"name":"a","schema":"inv","table":"i2","orgTable":"i2","orgName":"a"},{"name":"c","schema":"inv","table":"i2","orgTable":"i2","orgName":"c"}],"tables":["inv.i1","inv.i2"]}
