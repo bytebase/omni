@@ -127,7 +127,7 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	counts := map[QueryType]int{}
+	counts := map[analysis.QueryType]int{}
 	for _, row := range file.Rows {
 		if row.Omni != compat.Accept || row.Expected != compat.Accept {
 			continue
@@ -155,7 +155,7 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 			if readOnly && !isRead(span.Type) {
 				t.Errorf("QuerySpans(%q).Type = %s, but ValidateQuery admits it as read-only", statements[i].Text, span.Type)
 			}
-			if span.Type == QueryTypeUnknown {
+			if span.Type == analysis.QueryTypeUnknown {
 				t.Errorf("QuerySpans(%q).Type = Unknown", statements[i].Text)
 			}
 		}
@@ -163,6 +163,6 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 	t.Logf("types: %v", counts)
 }
 
-func isRead(queryType QueryType) bool {
+func isRead(queryType analysis.QueryType) bool {
 	return queryType == analysis.Select || queryType == analysis.SelectInfoSchema || queryType == analysis.Explain
 }

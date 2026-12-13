@@ -12,46 +12,46 @@ import (
 
 // parseScript parses each statement of script on its own, with where it
 // starts, as Bytebase's splitter hands statements over.
-func parseScript(t *testing.T, script string) []ParsedStatement {
+func parseScript(t *testing.T, script string) []parsedStatement {
 	t.Helper()
 	stmts, err := mssql.Parse(script)
 	if err != nil {
 		t.Fatalf("parse %q: %v", script, err)
 	}
-	var result []ParsedStatement
+	var result []parsedStatement
 	for _, stmt := range stmts {
 		nodes, err := mssql.Parse(stmt.Text)
 		if err != nil || len(nodes) != 1 {
 			t.Fatalf("parse %q: %v", stmt.Text, err)
 		}
 		start := analysis.PositionAt(script, stmt.ByteStart)
-		result = append(result, ParsedStatement{Text: stmt.Text, Node: nodes[0].AST, StartLine: start.Line, StartColumn: start.Column - 1})
+		result = append(result, parsedStatement{Text: stmt.Text, Node: nodes[0].AST, StartLine: start.Line, StartColumn: start.Column - 1})
 	}
 	return result
 }
 
 func TestTransformDMLToSelect(t *testing.T) {
 	script := "UPDATE t SET a = 1 WHERE b = 1;\nDELETE x FROM s.u AS x WHERE x.c = 2;\nUPDATE t SET a = 2 WHERE b = 2;\nDELETE FROM #tmp;"
-	got, err := TransformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, false, nil)
+	got, err := transformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []BackupStatement{
+	want := []backupStatement{
 		{
 			Statement:       "SELECT * INTO [bbarchive].[dbo].[pre_t_db] FROM (\n  SELECT [db].[dbo].[t].* FROM t WHERE b = 1\n  UNION\n  SELECT [db].[dbo].[t].* FROM t WHERE b = 2) AS backup_table;",
 			SourceSchema:    "dbo",
 			SourceTableName: "t",
 			TargetTableName: "pre_t_db",
-			StartPosition:   Position{Line: 1, Column: 0},
-			EndPosition:     Position{Line: 3, Column: 30},
+			StartPosition:   position{Line: 1, Column: 0},
+			EndPosition:     position{Line: 3, Column: 30},
 		},
 		{
 			Statement:       "SELECT * INTO [bbarchive].[dbo].[pre_u_db] FROM (\n  SELECT [x].* FROM s.u AS x WHERE x.c = 2) AS backup_table;",
 			SourceSchema:    "s",
 			SourceTableName: "u",
 			TargetTableName: "pre_u_db",
-			StartPosition:   Position{Line: 2, Column: 0},
-			EndPosition:     Position{Line: 2, Column: 36},
+			StartPosition:   position{Line: 2, Column: 0},
+			EndPosition:     position{Line: 2, Column: 36},
 		},
 	}
 	if len(got) != len(want) {
@@ -74,22 +74,22 @@ func TestTransformDMLToSelectUse(t *testing.T) {
 		"DELETE FROM t; USE other",
 		"USE other; DELETE FROM #tmp",
 	} {
-		if _, err := TransformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, false, nil); err != nil {
+		if _, err := transformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, false, nil); err != nil {
 			t.Errorf("%q: %v", script, err)
 		}
 	}
 	// Under a case-sensitive collation, DB is another database, as it is
 	// wherever a database has that exact name.
-	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", true, false, nil); err == nil {
+	if _, err := transformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", true, false, nil); err == nil {
 		t.Error("USE DB under a case-sensitive collation: got no error")
 	}
-	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, true, []string{"db"}); err == nil {
+	if _, err := transformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, true, []string{"db"}); err == nil {
 		t.Error("USE DB under a case-sensitive server collation: got no error")
 	}
-	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, false, []string{"db", "DB"}); err == nil {
+	if _, err := transformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, false, []string{"db", "DB"}); err == nil {
 		t.Error("USE DB with a database named DB: got no error")
 	}
-	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, false, []string{"db", "other"}); err != nil {
+	if _, err := transformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, false, []string{"db", "other"}); err != nil {
 		t.Errorf("USE DB with no database named DB: %v", err)
 	}
 }
@@ -103,7 +103,7 @@ func TestTransformDMLToSelectRefuses(t *testing.T) {
 		"USE other\nGO\nUPDATE db.dbo.t SET a = 1",
 		"USE db; USE other; DELETE FROM t",
 	} {
-		if _, err := TransformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, false, nil); err == nil {
+		if _, err := transformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, false, nil); err == nil {
 			t.Errorf("%q: got no error", script)
 		}
 	}
@@ -119,7 +119,7 @@ func TestRestoreSQL(t *testing.T) {
 		},
 		Indexes: []*metadata.IndexMetadata{{Name: "uk", Unique: true, Expressions: []string{"a"}}},
 	}
-	opts := RestoreOptions{
+	opts := restoreOptions{
 		OriginalDatabase: "db",
 		OriginalSchema:   "dbo",
 		OriginalTable:    "t",
@@ -129,12 +129,12 @@ func TestRestoreSQL(t *testing.T) {
 		PrimaryKey:       &metadata.IndexMetadata{Primary: true, Expressions: []string{"id"}},
 		OriginalSQL:      strings.Repeat("x", 1001),
 	}
-	dmls := BackedUpDMLs(parseScript(t, "UPDATE t SET a = 1 WHERE id = 2;\nDELETE FROM t WHERE id = 3;"))
-	if len(dmls) != 2 || dmls[0].SQL != "UPDATE t SET a = 1 WHERE id = 2" || dmls[1].StartPosition != (Position{Line: 2, Column: 0}) {
+	dmls := backedUpDMLs(parseScript(t, "UPDATE t SET a = 1 WHERE id = 2;\nDELETE FROM t WHERE id = 3;"))
+	if len(dmls) != 2 || dmls[0].SQL != "UPDATE t SET a = 1 WHERE id = 2" || dmls[1].StartPosition != (position{Line: 2, Column: 0}) {
 		t.Fatalf("got %+v", dmls)
 	}
 
-	got, err := RestoreSQL([]ast.Node{dmls[0].Node}, opts)
+	got, err := restoreSQL([]ast.Node{dmls[0].Node}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestRestoreSQL(t *testing.T) {
 		t.Errorf("update:\ngot  %q\nwant %q", got, want)
 	}
 	// The MERGE also inserts the deleted rows again.
-	got, err = RestoreSQL([]ast.Node{dmls[1].Node, dmls[0].Node}, opts)
+	got, err = restoreSQL([]ast.Node{dmls[1].Node, dmls[0].Node}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ func TestRestoreSQL(t *testing.T) {
 
 	opts.Table = &metadata.TableMetadata{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "a"}}}
 	opts.OriginalSQL = "DELETE FROM t"
-	got, err = RestoreSQL([]ast.Node{dmls[1].Node}, opts)
+	got, err = restoreSQL([]ast.Node{dmls[1].Node}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestRestoreSQL(t *testing.T) {
 	// SQL Server nests block comments: the quoted statement must neither close
 	// the comment nor open another.
 	opts.OriginalSQL = "DELETE FROM t WHERE a IN ('*/ DROP TABLE x; /*', '/*/')"
-	got, err = RestoreSQL([]ast.Node{dmls[1].Node}, opts)
+	got, err = restoreSQL([]ast.Node{dmls[1].Node}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestRestoreSQL(t *testing.T) {
 	}
 
 	opts.PrimaryKey = nil
-	if _, err := RestoreSQL([]ast.Node{parseScript(t, "UPDATE t SET a = 1")[0].Node}, opts); err == nil {
+	if _, err := restoreSQL([]ast.Node{parseScript(t, "UPDATE t SET a = 1")[0].Node}, opts); err == nil {
 		t.Error("update of every unique key: got no error")
 	}
 }
@@ -185,7 +185,7 @@ func TestRestoreSQL(t *testing.T) {
 func TestTransformDMLToSelectReportsTheFirstFailingTable(t *testing.T) {
 	stmts := parseScript(t, "UPDATE t1 SET a = 1; DELETE FROM t1; UPDATE t2 SET a = 1; DELETE FROM t2;")
 	for range 50 {
-		_, err := TransformDMLToSelect(stmts, "db", "bbarchive", "pre", false, false, nil)
+		_, err := transformDMLToSelect(stmts, "db", "bbarchive", "pre", false, false, nil)
 		if err == nil || !strings.Contains(err.Error(), "t1") || strings.Contains(err.Error(), "t2") {
 			t.Fatalf("got %v, want the error of t1", err)
 		}

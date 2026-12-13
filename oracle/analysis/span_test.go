@@ -14,6 +14,7 @@ import (
 
 	"github.com/sijms/go-ora/v2/network"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oracle/internal/testcontainer"
@@ -89,7 +90,7 @@ func omniSpan(fx *spanFixture, session, statement string) span.Answer {
 	}
 	var a span.Answer
 	tables := map[string]bool{}
-	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range read {
 			tables[spanName(c.Database, c.Table)] = true
 		}
@@ -111,7 +112,7 @@ func omniSpan(fx *spanFixture, session, statement string) span.Answer {
 // omniRefusal names a missing resource by the number of the error Oracle
 // gives the same refusal: ORA-00904 for a column, ORA-00942 for a table or a
 // schema.
-func omniRefusal(e *NotFoundError) string {
+func omniRefusal(e *analysis.ResourceNotFoundError) string {
 	switch {
 	case e.Column != nil:
 		return "904"

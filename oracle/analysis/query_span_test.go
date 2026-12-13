@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
 	oracleast "github.com/bytebase/omni/oracle/ast"
@@ -98,32 +99,32 @@ func testCatalog() Catalog {
 	}
 }
 
-func resolve(t *testing.T, statement string) *ResolvedSpan {
+func resolve(t *testing.T, statement string) *analysis.ResolvedSpan {
 	t.Helper()
 	span, err := ResolveQuerySpan(statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
 	require.NoError(t, err)
 	return span
 }
 
-func column(database, table, name string) ColumnSet {
-	return ColumnSet{{Database: database, Table: table, Column: name}: true}
+func column(database, table, name string) analysis.ColumnSet {
+	return analysis.ColumnSet{{Database: database, Table: table, Column: name}: true}
 }
 
 func TestResolveQuerySpanLineage(t *testing.T) {
 	span := resolve(t, "SELECT * FROM T")
-	require.Equal(t, Select, span.Type)
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true}, span.SourceColumns)
-	require.Equal(t, []QuerySpanResult{
+	require.Equal(t, analysis.Select, span.Type)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "T"}: true}, span.SourceColumns)
+	require.Equal(t, []analysis.QuerySpanResult{
 		{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true},
 		{Name: "B", SourceColumns: column("DB", "T", "B"), IsPlainField: true},
 	}, span.Results)
 
 	span = resolve(t, "SELECT H FROM T")
-	require.Equal(t, []QuerySpanResult{{Name: "H", SourceColumns: column("DB", "T", "H"), IsPlainField: true}}, span.Results)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "H", SourceColumns: column("DB", "T", "H"), IsPlainField: true}}, span.Results)
 
 	span = resolve(t, "SELECT S FROM V")
 	require.Equal(t, "S", span.Results[0].Name)
-	require.Equal(t, ColumnSet{
+	require.Equal(t, analysis.ColumnSet{
 		{Database: "DB", Table: "T", Column: "A"}: true,
 		{Database: "DB", Table: "T", Column: "B"}: true,
 	}, span.Results[0].SourceColumns)
@@ -139,24 +140,24 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 // element's name.
 func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 	span := resolve(t, "SELECT * FROM ANALYTIC VIEW(USING V)")
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "V"}: true}, span.SourceColumns)
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true}, span.TablesBehindViews)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "V"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "T"}: true}, span.TablesBehindViews)
 	require.Equal(t, []string{"A", "S"}, []string{span.Results[0].Name, span.Results[1].Name})
 	require.Equal(t, column("DB", "T", "A"), span.Results[0].SourceColumns)
-	require.Equal(t, ColumnSet{
+	require.Equal(t, analysis.ColumnSet{
 		{Database: "DB", Table: "T", Column: "A"}: true,
 		{Database: "DB", Table: "T", Column: "B"}: true,
 	}, span.Results[1].SourceColumns)
 
 	span = resolve(t, "SELECT * FROM ANALYTIC VIEW(USING V) AV WHERE AV.A = 1")
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "V"}: true}, span.SourceColumns)
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true}, span.TablesBehindViews)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "V"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "T"}: true}, span.TablesBehindViews)
 	require.Equal(t, []string{"A", "S"}, []string{span.Results[0].Name, span.Results[1].Name})
 
 	span = resolve(t, "WITH AV ANALYTIC VIEW AS(USING V) SELECT A FROM AV")
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "V"}: true}, span.SourceColumns)
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true}, span.TablesBehindViews)
-	require.Equal(t, []QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true}}, span.Results)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "V"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "T"}: true}, span.TablesBehindViews)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true}}, span.Results)
 
 	// ADD MEASURES adds a column to the derived view, beside the base's, and
 	// keeps the base view's qualifier when no alias renames it.
@@ -168,20 +169,20 @@ func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 	// A parsed measure carries the lineage of what it reads, the measures
 	// before it included; one the parser read whole carries none.
 	span = resolve(t, "SELECT M FROM ANALYTIC VIEW(USING V ADD MEASURES(M AS(A)))")
-	require.Equal(t, []QuerySpanResult{{Name: "M", SourceColumns: column("DB", "T", "A")}}, span.Results)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "M", SourceColumns: column("DB", "T", "A")}}, span.Results)
 
 	span = resolve(t, "SELECT N FROM ANALYTIC VIEW(USING V ADD MEASURES(M AS(A), N AS(M + 1)))")
-	require.Equal(t, []QuerySpanResult{{Name: "N", SourceColumns: column("DB", "T", "A")}}, span.Results)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "N", SourceColumns: column("DB", "T", "A")}}, span.Results)
 
 	span = resolve(t, "SELECT M FROM ANALYTIC VIEW(USING V ADD MEASURES(M AS(LAG(S) OVER (HIERARCHY H OFFSET 1))))")
-	require.Equal(t, []QuerySpanResult{{Name: "M", SourceColumns: ColumnSet{}}}, span.Results)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "M", SourceColumns: analysis.ColumnSet{}}}, span.Results)
 
 	// A base measure aggregates its FACT column, or the one of its own name.
 	span = resolve(t, "SELECT M FROM ANALYTIC VIEW(USING V ADD MEASURES(M FACT A AGGREGATE BY SUM))")
-	require.Equal(t, []QuerySpanResult{{Name: "M", SourceColumns: column("DB", "T", "A")}}, span.Results)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "M", SourceColumns: column("DB", "T", "A")}}, span.Results)
 
 	span = resolve(t, "SELECT S FROM ANALYTIC VIEW(USING V ADD MEASURES(S AGGREGATE BY SUM))")
-	require.Equal(t, []QuerySpanResult{{Name: "S", SourceColumns: ColumnSet{
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "S", SourceColumns: analysis.ColumnSet{
 		{Database: "DB", Table: "T", Column: "A"}: true,
 		{Database: "DB", Table: "T", Column: "B"}: true,
 	}}}, span.Results)
@@ -189,7 +190,7 @@ func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 	// USING names a persistent analytic view in the schema, never a CTE of the
 	// same name.
 	span = resolve(t, "WITH V AS (SELECT 1 AS X FROM T) SELECT A FROM ANALYTIC VIEW(USING V)")
-	require.Equal(t, []QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true}}, span.Results)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true}}, span.Results)
 
 	span = resolve(t, "WITH NOPE AS (SELECT 1 AS X FROM T) SELECT X FROM NOPE WHERE EXISTS (SELECT 1 FROM ANALYTIC VIEW(USING NOPE))")
 	require.NotNil(t, span.NotFoundError)
@@ -198,11 +199,11 @@ func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 	// A base view with no stored definition yields an empty span rather than
 	// cloning a nil source; one carrying synced column metadata resolves them.
 	span = resolve(t, "WITH AV ANALYTIC VIEW AS(USING V_EMPTY) SELECT * FROM AV")
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "V_EMPTY"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "V_EMPTY"}: true}, span.SourceColumns)
 	require.Empty(t, span.Results)
 
 	span = resolve(t, "SELECT S FROM ANALYTIC VIEW(USING AV_COLS)")
-	require.Equal(t, []QuerySpanResult{{Name: "S", SourceColumns: column("DB", "AV_COLS", "S"), IsPlainField: true}}, span.Results)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "S", SourceColumns: column("DB", "AV_COLS", "S"), IsPlainField: true}}, span.Results)
 
 	// USING DUAL names a persistent analytic view rather than the pseudo-table.
 	span = resolve(t, "SELECT * FROM ANALYTIC VIEW(USING DUAL)")
@@ -210,18 +211,18 @@ func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 	require.Equal(t, "DUAL", *span.NotFoundError.Table)
 
 	span = resolve(t, "DELETE T FROM ANALYTIC VIEW(USING DUAL)")
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true, {Database: "DB", Table: "DUAL"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "T"}: true, {Database: "DB", Table: "DUAL"}: true}, span.SourceColumns)
 }
 
 func TestResolveQuerySpanDatabaseLink(t *testing.T) {
 	span := resolve(t, "SELECT * FROM RV@LINK")
 	// What the remote view reads is named through the link too.
-	require.Equal(t, ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RV"}: true}, span.SourceColumns)
-	require.Equal(t, ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RT"}: true}, span.TablesBehindViews)
-	require.Equal(t, []QuerySpanResult{{Name: "X", SourceColumns: column("R", "RT", "X"), IsPlainField: true}}, span.Results)
+	require.Equal(t, analysis.ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RV"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RT"}: true}, span.TablesBehindViews)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "X", SourceColumns: column("R", "RT", "X"), IsPlainField: true}}, span.Results)
 
 	span = resolve(t, "SELECT * FROM T@NOWHERE")
-	require.Equal(t, ColumnSet{{Server: "NOWHERE", Table: "T"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Server: "NOWHERE", Table: "T"}: true}, span.SourceColumns)
 	require.NotNil(t, span.NotFoundError)
 	require.Equal(t, "NOWHERE", *span.NotFoundError.DatabaseLink)
 }
@@ -262,7 +263,7 @@ func TestResolveQuerySpanSynonym(t *testing.T) {
 		},
 		GetLinkedDatabase: base.GetLinkedDatabase,
 	}
-	resolve := func(statement string) *ResolvedSpan {
+	resolve := func(statement string) *analysis.ResolvedSpan {
 		t.Helper()
 		span, err := ResolveQuerySpan(statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: catalog})
 		require.NoError(t, err)
@@ -272,26 +273,26 @@ func TestResolveQuerySpanSynonym(t *testing.T) {
 	for _, statement := range []string{"SELECT A FROM S", "SELECT S.A FROM S", "SELECT DB.S.A FROM DB.S", "SELECT DB.S.A FROM S", "SELECT A FROM DB.S2", "SELECT A FROM PUB_T"} {
 		span := resolve(statement)
 		require.Nil(t, span.NotFoundError, statement)
-		require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true}, span.SourceColumns, statement)
-		require.Equal(t, []QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true}}, span.Results, statement)
+		require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "T"}: true}, span.SourceColumns, statement)
+		require.Equal(t, []analysis.QuerySpanResult{{Name: "A", SourceColumns: column("DB", "T", "A"), IsPlainField: true}}, span.Results, statement)
 	}
 
 	span := resolve("SELECT S FROM SV")
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "V"}: true}, span.SourceColumns)
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true}, span.TablesBehindViews)
-	require.Equal(t, ColumnSet{
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "V"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "T"}: true}, span.TablesBehindViews)
+	require.Equal(t, analysis.ColumnSet{
 		{Database: "DB", Table: "T", Column: "A"}: true,
 		{Database: "DB", Table: "T", Column: "B"}: true,
 	}, span.Results[0].SourceColumns)
 
 	span = resolve("SELECT X FROM REMOTE")
-	require.Equal(t, ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RT"}: true}, span.SourceColumns)
-	require.Equal(t, []QuerySpanResult{{Name: "X", SourceColumns: column("R", "RT", "X"), IsPlainField: true}}, span.Results)
+	require.Equal(t, analysis.ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RT"}: true}, span.SourceColumns)
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "X", SourceColumns: column("R", "RT", "X"), IsPlainField: true}}, span.Results)
 
 	// A statement that writes through a synonym over a link keeps its target.
 	span = resolve("UPDATE REMOTE SET X = 1")
-	require.Equal(t, DML, span.Type)
-	require.Equal(t, ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RT"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.DML, span.Type)
+	require.Equal(t, analysis.ColumnSet{{Instance: "B", Server: "LINK", Database: "R", Table: "RT"}: true}, span.SourceColumns)
 
 	// A public synonym answers an unqualified name only, and a loop
 	// resolves nothing.
@@ -308,7 +309,7 @@ func TestResolveQuerySpanJoinedColumn(t *testing.T) {
 	require.Equal(t, column("DB", "T", "A"), span.Results[1].SourceColumns)
 
 	span = resolve(t, "SELECT A, X.A AS XA FROM T JOIN (SELECT B AS A FROM T) X USING (A)")
-	require.Equal(t, ColumnSet{
+	require.Equal(t, analysis.ColumnSet{
 		{Database: "DB", Table: "T", Column: "A"}: true,
 		{Database: "DB", Table: "T", Column: "B"}: true,
 	}, span.Results[0].SourceColumns)
@@ -318,7 +319,7 @@ func TestResolveQuerySpanJoinedColumn(t *testing.T) {
 	require.False(t, span.Results[0].IsPlainField)
 
 	span = resolve(t, "SELECT A FROM (SELECT B AS A FROM T) X NATURAL JOIN T")
-	require.Equal(t, ColumnSet{
+	require.Equal(t, analysis.ColumnSet{
 		{Database: "DB", Table: "T", Column: "A"}: true,
 		{Database: "DB", Table: "T", Column: "B"}: true,
 	}, span.Results[0].SourceColumns)
@@ -348,7 +349,7 @@ func TestResolveQuerySpanName(t *testing.T) {
 func TestResolveQuerySpanNotFound(t *testing.T) {
 	span := resolve(t, "SELECT * FROM NOPE")
 	require.Empty(t, span.Results)
-	require.Equal(t, ColumnSet{{Database: "DB"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB"}: true}, span.SourceColumns)
 	require.Equal(t, "resource not found: database: DB, table: NOPE", span.NotFoundError.Error())
 }
 
@@ -358,19 +359,19 @@ func TestResolveQuerySpanStatementKinds(t *testing.T) {
 	require.Nil(t, span)
 
 	span = resolve(t, "SELECT USERNAME FROM SYS.DBA_USERS")
-	require.Equal(t, SelectInfoSchema, span.Type)
+	require.Equal(t, analysis.SelectInfoSchema, span.Type)
 
 	span = resolve(t, "DELETE FROM T WHERE A = 1")
-	require.Equal(t, DML, span.Type)
-	require.Equal(t, ColumnSet{{Database: "DB", Table: "T"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.DML, span.Type)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "T"}: true}, span.SourceColumns)
 	require.Empty(t, span.Results)
 
 	_, err = ResolveQuerySpan("SELECT * FROM T, SYS.DBA_USERS", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
-	require.Same(t, ErrMixUserSystemTables, err)
+	require.Same(t, errMixUserSystemTables, err)
 
 	_, err = ResolveQuerySpan("SELECT * FROM V_MIXED", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
-	require.ErrorIs(t, err, ErrMixUserSystemTables)
-	require.NotSame(t, ErrMixUserSystemTables, err)
+	require.ErrorIs(t, err, errMixUserSystemTables)
+	require.NotSame(t, errMixUserSystemTables, err)
 }
 
 func TestCollectAccessTables(t *testing.T) {
@@ -590,172 +591,172 @@ func TestQueryType(t *testing.T) {
 	tests := []struct {
 		name      string
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
 		{
 			name:      "create table",
 			statement: "CREATE TABLE T(A NUMBER)",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "create database admin ddl",
 			statement: "CREATE DATABASE",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "alter database admin ddl",
 			statement: "ALTER DATABASE OPEN",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "drop database admin ddl",
 			statement: "DROP DATABASE",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "lock table is dml",
 			statement: "LOCK TABLE T IN EXCLUSIVE MODE",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "select",
 			statement: "SELECT A FROM T",
-			want:      Select,
+			want:      analysis.Select,
 		},
 		{
 			name:      "explain plan",
 			statement: "EXPLAIN PLAN FOR DELETE FROM T",
-			want:      Explain,
+			want:      analysis.Explain,
 		},
 		{
 			name:      "with function",
 			statement: "WITH FUNCTION F RETURN NUMBER IS BEGIN RETURN 1; END; SELECT F FROM DUAL",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "commit",
 			statement: "COMMIT",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "rollback",
 			statement: "ROLLBACK TO SAVEPOINT S",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "savepoint",
 			statement: "SAVEPOINT S",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "set transaction",
 			statement: "SET TRANSACTION READ ONLY",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "set constraints",
 			statement: "SET CONSTRAINTS ALL DEFERRED",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "anonymous block",
 			statement: "BEGIN NULL; END;",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "declare block",
 			statement: "DECLARE X NUMBER; BEGIN X := 1; END;",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "labeled block",
 			statement: "<<L>> BEGIN NULL; END;",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "call",
 			statement: "CALL P()",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "merge",
 			statement: "MERGE INTO T USING S ON (T.A = S.A) WHEN MATCHED THEN UPDATE SET T.B = S.B",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "grant",
 			statement: "GRANT SELECT ON T TO U",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "revoke",
 			statement: "REVOKE SELECT ON T FROM U",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "set role",
 			statement: "SET ROLE NONE",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "alter session current schema",
 			statement: "ALTER SESSION SET CURRENT_SCHEMA = DB",
-			want:      Select,
+			want:      analysis.Select,
 		},
 		{
 			name:      "alter session",
 			statement: "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY'",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "comment",
 			statement: "COMMENT ON TABLE T IS 'x'",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "rename",
 			statement: "RENAME T TO T2",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "analyze",
 			statement: "ANALYZE TABLE T COMPUTE STATISTICS",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "associate statistics",
 			statement: "ASSOCIATE STATISTICS WITH FUNCTIONS F USING S",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "disassociate statistics",
 			statement: "DISASSOCIATE STATISTICS FROM FUNCTIONS F",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "audit",
 			statement: "AUDIT POLICY P",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "noaudit",
 			statement: "NOAUDIT POLICY P",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "flashback table",
 			statement: "FLASHBACK TABLE T TO BEFORE DROP",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "flashback database",
 			statement: "FLASHBACK DATABASE TO RESTORE POINT R",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "purge",
 			statement: "PURGE RECYCLEBIN",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 	}
 
@@ -790,7 +791,7 @@ func TestResolveQuerySpanTypesCompatCorpus(t *testing.T) {
 			continue
 		}
 		accepted++
-		got := QueryTypeUnknown
+		got := analysis.QueryTypeUnknown
 		span, err := ResolveQuerySpan(row.Statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
 		switch {
 		case err == nil && span != nil:
@@ -802,7 +803,7 @@ func TestResolveQuerySpanTypesCompatCorpus(t *testing.T) {
 			require.True(t, isSelect, "%q: %v", row.Statement, err)
 			got = queryType(raw.Stmt, false)
 		}
-		if got == QueryTypeUnknown {
+		if got == analysis.QueryTypeUnknown {
 			t.Errorf("%s: %q is QueryTypeUnknown", row.Rule, row.Statement)
 		}
 	}

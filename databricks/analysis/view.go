@@ -7,9 +7,9 @@ import (
 	"github.com/bytebase/omni/databricks/parser"
 )
 
-// ViewDependency identifies a table or view referenced by a Databricks view
+// viewDependency identifies a table or view referenced by a Databricks view
 // definition or query.
-type ViewDependency struct {
+type viewDependency struct {
 	Catalog string
 	Schema  string
 	Table   string
@@ -17,7 +17,7 @@ type ViewDependency struct {
 
 // FullName returns the dot-separated name of the dependency, omitting empty
 // leading components.
-func (d ViewDependency) FullName() string {
+func (d viewDependency) FullName() string {
 	parts := make([]string, 0, 3)
 	if d.Catalog != "" {
 		parts = append(parts, d.Catalog)
@@ -41,7 +41,7 @@ func (d ViewDependency) FullName() string {
 // Unqualified 1-part names inherit defaultCatalog and defaultSchema; 2-part
 // `schema.table` names inherit defaultCatalog; 3-part `catalog.schema.table`
 // names keep all three parts as written.
-func ExtractViewDependencies(sql, defaultCatalog, defaultSchema string) ([]ViewDependency, error) {
+func ExtractViewDependencies(sql, defaultCatalog, defaultSchema string) ([]viewDependency, error) {
 	if err := firstLexError(sql); err != nil {
 		return nil, err
 	}
@@ -67,7 +67,7 @@ func ExtractViewDependencies(sql, defaultCatalog, defaultSchema string) ([]ViewD
 	}
 
 	seen := make(map[string]struct{}, len(ps.TableRefs))
-	deps := make([]ViewDependency, 0, len(ps.TableRefs))
+	deps := make([]viewDependency, 0, len(ps.TableRefs))
 	for _, ref := range ps.TableRefs {
 		dep, ok := resolveViewDependency(ref.Parts, defaultCatalog, defaultSchema)
 		if !ok {
@@ -83,20 +83,20 @@ func ExtractViewDependencies(sql, defaultCatalog, defaultSchema string) ([]ViewD
 	return deps, nil
 }
 
-func resolveViewDependency(parts []string, defaultCatalog, defaultSchema string) (ViewDependency, bool) {
+func resolveViewDependency(parts []string, defaultCatalog, defaultSchema string) (viewDependency, bool) {
 	switch len(parts) {
 	case 1:
-		return ViewDependency{Catalog: defaultCatalog, Schema: defaultSchema, Table: parts[0]}, true
+		return viewDependency{Catalog: defaultCatalog, Schema: defaultSchema, Table: parts[0]}, true
 	case 2:
-		return ViewDependency{Catalog: defaultCatalog, Schema: parts[0], Table: parts[1]}, true
+		return viewDependency{Catalog: defaultCatalog, Schema: parts[0], Table: parts[1]}, true
 	case 3:
-		return ViewDependency{Catalog: parts[0], Schema: parts[1], Table: parts[2]}, true
+		return viewDependency{Catalog: parts[0], Schema: parts[1], Table: parts[2]}, true
 	default:
 		if len(parts) > 3 {
 			n := len(parts)
-			return ViewDependency{Catalog: parts[n-3], Schema: parts[n-2], Table: parts[n-1]}, true
+			return viewDependency{Catalog: parts[n-3], Schema: parts[n-2], Table: parts[n-1]}, true
 		}
-		return ViewDependency{}, false
+		return viewDependency{}, false
 	}
 }
 

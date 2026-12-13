@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/oceanbase/analysis"
 	"github.com/bytebase/omni/oceanbase/ast"
 	"github.com/bytebase/omni/oceanbase/parser"
@@ -76,11 +77,11 @@ func TestValidateQueryExplainIntoAndExportGate(t *testing.T) {
 			readOnly, _ := analysis.ValidateQuery(parse(t, tc.statement))
 			require.Equal(t, tc.wantValid, readOnly)
 
-			span, err := analysis.ResolveQuerySpan(tc.statement, analysis.ResolveOptions{DefaultDatabase: "db"})
+			span, err := querySpan(tc.statement, "db", omnianalysis.Catalog{})
 			require.NoError(t, err)
-			wantType := analysis.Explain
+			wantType := omnianalysis.Explain
 			if !tc.wantValid {
-				wantType = analysis.DML
+				wantType = omnianalysis.DML
 			}
 			require.Equal(t, wantType, span.Type)
 		})
@@ -114,24 +115,24 @@ func TestValidateQueryExplainIntoAndExportGate(t *testing.T) {
 func TestStatementTypeOf(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      analysis.StatementType
+		want      omnianalysis.StatementType
 	}{
-		{"CREATE TABLE t (a INT)", analysis.CreateTable},
-		{"CREATE DATABASE d", analysis.CreateDatabase},
-		{"CREATE INDEX i ON t (a)", analysis.CreateIndex},
-		{"CREATE MATERIALIZED VIEW mv AS SELECT 1", analysis.CreateView},
-		{"ALTER MATERIALIZED VIEW mv REFRESH FAST", analysis.AlterView},
-		{"DROP MATERIALIZED VIEW mv", analysis.DropView},
-		{"DROP TABLE t", analysis.DropTable},
-		{"ALTER TABLE t ADD COLUMN b INT", analysis.AlterTable},
-		{"TRUNCATE TABLE t", analysis.Truncate},
-		{"RENAME TABLE t TO u", analysis.Rename},
-		{"INSERT INTO t VALUES (1)", analysis.Insert},
-		{"UPDATE t SET a = 1", analysis.Update},
-		{"DELETE FROM t", analysis.Delete},
-		{"CALL p()", analysis.Execute},
-		{"SELECT 1", analysis.StatementTypeUnspecified},
-		{"PREPARE s FROM 'SELECT 1'", analysis.StatementTypeUnspecified},
+		{"CREATE TABLE t (a INT)", omnianalysis.CreateTable},
+		{"CREATE DATABASE d", omnianalysis.CreateDatabase},
+		{"CREATE INDEX i ON t (a)", omnianalysis.CreateIndex},
+		{"CREATE MATERIALIZED VIEW mv AS SELECT 1", omnianalysis.CreateView},
+		{"ALTER MATERIALIZED VIEW mv REFRESH FAST", omnianalysis.AlterView},
+		{"DROP MATERIALIZED VIEW mv", omnianalysis.DropView},
+		{"DROP TABLE t", omnianalysis.DropTable},
+		{"ALTER TABLE t ADD COLUMN b INT", omnianalysis.AlterTable},
+		{"TRUNCATE TABLE t", omnianalysis.Truncate},
+		{"RENAME TABLE t TO u", omnianalysis.Rename},
+		{"INSERT INTO t VALUES (1)", omnianalysis.Insert},
+		{"UPDATE t SET a = 1", omnianalysis.Update},
+		{"DELETE FROM t", omnianalysis.Delete},
+		{"CALL p()", omnianalysis.Execute},
+		{"SELECT 1", omnianalysis.StatementTypeUnspecified},
+		{"PREPARE s FROM 'SELECT 1'", omnianalysis.StatementTypeUnspecified},
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {

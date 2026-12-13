@@ -369,7 +369,7 @@ func everyLevel(paths []FieldPath, schema *document.Schema) []FieldPath {
 			if o == nil || o.Type != document.Array || o.Items == nil {
 				break
 			}
-			o, p = o.Items, extend(p, []Selector{itemStep()})
+			o, p = o.Items, extend(p, []selector{itemStep()})
 		}
 	}
 	return out
@@ -412,7 +412,7 @@ func memberOf(s *shape, key string) *shape {
 		}
 		var paths []FieldPath
 		for _, p := range o.paths(nil) {
-			paths = append(paths, extend(p, []Selector{ItemSelector(key)}))
+			paths = append(paths, extend(p, []selector{ItemSelector(key)}))
 		}
 		members = append(members, leaf(paths))
 	}
@@ -434,7 +434,7 @@ func elementOf(s *shape) *shape {
 		default:
 			var paths []FieldPath
 			for _, p := range o.paths(nil) {
-				paths = append(paths, extend(p, []Selector{itemStep()}))
+				paths = append(paths, extend(p, []selector{itemStep()}))
 			}
 			elements = append(elements, leaf(paths))
 		}

@@ -1,7 +1,6 @@
 package analysis
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -89,77 +88,12 @@ func syntaxError(err error, text string, base analysis.Position) error {
 	if !errors.As(err, &parseErr) {
 		return err
 	}
-	return newSyntaxError(text, base, parseErr.Position, parseErr.Message, parseErr.RelatedText)
-}
-
-// newSyntaxError positions an error at offset in text in the script, where
-// text starts at base.
-func newSyntaxError(text string, base analysis.Position, offset int, message, relatedText string) *analysis.SyntaxError {
-	position := analysis.PositionAt(text, offset).Shift(base)
-	formatted := fmt.Sprintf("Syntax error at line %d:%d: %s", position.Line, position.Column, message)
-	if relatedText != "" {
-		formatted += "\nrelated text: " + relatedText
+	position := analysis.PositionAt(text, parseErr.Position).Shift(base)
+	message := fmt.Sprintf("Syntax error at line %d:%d: %s", position.Line, position.Column, parseErr.Message)
+	if parseErr.RelatedText != "" {
+		message += "\nrelated text: " + parseErr.RelatedText
 	}
-	return &analysis.SyntaxError{Position: position, Message: formatted, RawMessage: message}
-}
-
-func (engine) StatementRanges(script string) []analysis.LSPRange {
-	return analysis.LSPRanges(script, StatementRanges(script))
-}
-
-// Diagnose reports the script's first syntax error, parsed in the text of its
-// statement through the ";" that follows and positioned in the script. An
-// error that is not a syntax error is marked at the script's start.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	diagnoseErr, err := Diagnose(script)
-	if err != nil {
-		return append(diagnostics, analysis.Diagnostic{
-			Start:   analysis.Position{Line: 1, Column: 1},
-			Message: err.Error(),
-		})
-	}
-	if diagnoseErr == nil {
-		return diagnostics
-	}
-	end := diagnoseErr.ByteEnd
-	if end < len(script) && script[end] == ';' {
-		end++
-	}
-	syntaxErr := newSyntaxError(script[diagnoseErr.ByteStart:end], analysis.PositionAt(script, diagnoseErr.ByteStart),
-		diagnoseErr.Offset, diagnoseErr.Message, diagnoseErr.RelatedText)
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   syntaxErr.Position,
-		Message: cmp.Or(syntaxErr.RawMessage, syntaxErr.Message),
-	})
-}
-
-// ValidateQuery parses each non-empty segment. A syntax error is positioned in
-// the script.
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	var nodes []ast.Node
-	for _, segment := range splitScript(script) {
-		if segment.Empty {
-			continue
-		}
-		list, err := parser.Parse(segment.Text)
-		if err != nil {
-			return false, false, syntaxError(err, segment.Text, analysis.PositionAt(script, segment.Start))
-		}
-		nodes = append(nodes, list.Items...)
-	}
-	readOnly, returnsData := ValidateQuery(nodes)
-	return readOnly, returnsData, nil
-}
-
-// Explain writes EXPLAIN FORMAT=tidb_json for the JSON format and a plain
-// EXPLAIN for every other one.
-func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
-	explain, err := ExplainStatement(statement, format == analysis.ExplainFormatJSON)
-	if err != nil {
-		return "", syntaxError(err, statement, analysis.Position{Line: 1, Column: 1})
-	}
-	return explain, nil
+	return &analysis.SyntaxError{Position: position, Message: message, RawMessage: parseErr.Message}
 }
 
 var _ analysis.QuerySpanResolver = Engine
@@ -172,7 +106,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{DefaultDatabase: database, Catalog: catalog})
+		span, use, err := resolveQuerySpan(statement.Text, resolveOptions{DefaultDatabase: database, Catalog: catalog})
 		if err != nil {
 			return nil, syntaxError(err, statement.Text, statement.Start)
 		}
@@ -239,7 +173,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		if !ok && statement.Node != nil {
 			return nil, errors.New("expected TiDB AST")
 		}
-		c := ExtractChangedResources(node, request.DefaultDatabase, statement.Text)
+		c := extractChangedResources(node, request.DefaultDatabase, statement.Text)
 		changes.Resources = append(changes.Resources, c.Resources...)
 		for _, text := range c.DMLStatements {
 			changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: statementShape(text)})
@@ -299,7 +233,7 @@ func (e engine) BackupComment(request analysis.BackupCommentRequest) (string, er
 func columnClassifier(catalog Catalog, caseSensitive bool) func(database, table string) (TableColumns, error) {
 	return func(database, table string) (TableColumns, error) {
 		columns, err := ClassifyColumns(catalog, caseSensitive, database, table)
-		var notFound *NotFoundError
+		var notFound *analysis.ResourceNotFoundError
 		if errors.As(err, &notFound) {
 			return TableColumns{}, fmt.Errorf("failed to get database metadata for Database %q", database)
 		}

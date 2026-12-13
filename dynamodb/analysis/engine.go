@@ -57,7 +57,7 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		statement := analysis.ParsedStatement{Statement: segment}
 		list, err := parser.Parse(segment.Text)
 		if err != nil {
-			return nil, segmentSyntaxError(script, segment, err)
+			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
 		}
 		if len(list.Items) > 0 {
 			statement.Node = list.Items[0]
@@ -67,32 +67,15 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	return parsed, nil
 }
 
-func segmentSyntaxError(script string, segment analysis.Statement, err error) error {
+// syntaxError positions a parse error of text, which starts at base in the
+// script; any other error is returned as is.
+func syntaxError(text string, err error, base analysis.Position) error {
 	var parseErr *parser.ParseError
 	if !errors.As(err, &parseErr) {
 		return err
 	}
 	return &analysis.SyntaxError{
-		Position:   analysis.PositionAt(segment.Text, parseErr.Position).Shift(analysis.PositionAt(script, segment.Start)),
-		Message:    parseErr.Error(),
-		RawMessage: parseErr.Message,
-	}
-}
-
-// ValidateQuery reports a script of DQL only as read-only and returning rows,
-// and anything else it parses as neither. A syntax error's Message is the
-// parser's, which names the error's byte offset.
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	err := ValidateQuery(script)
-	if err == nil {
-		return true, true, nil
-	}
-	var parseErr *parser.ParseError
-	if !errors.As(err, &parseErr) {
-		return false, false, nil
-	}
-	return false, false, &analysis.SyntaxError{
-		Position:   analysis.PositionAt(script, parseErr.Position),
+		Position:   analysis.PositionAt(text, parseErr.Position).Shift(base),
 		Message:    parseErr.Error(),
 		RawMessage: parseErr.Message,
 	}

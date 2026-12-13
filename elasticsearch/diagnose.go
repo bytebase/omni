@@ -1,50 +1,24 @@
 package elasticsearch
 
-// DiagnosticSeverity represents the severity level of a diagnostic.
-type DiagnosticSeverity int
+import "github.com/bytebase/omni/analysis"
 
-const (
-	// SeverityError indicates a hard syntax error.
-	SeverityError DiagnosticSeverity = 1
-)
-
-// DiagnosticRange represents a character range in source text.
-type DiagnosticRange struct {
-	Start Position
-	End   Position
-}
-
-// Diagnostic holds a single parse diagnostic (error, warning, …) produced by
-// Diagnose. Positions are SyntaxError's: 0-based lines and 1-based columns
-// counted in code points, as review.Index counts them.
-type Diagnostic struct {
-	Range    DiagnosticRange
-	Severity DiagnosticSeverity
-	Message  string
-}
-
-// Diagnose parses statement and returns a Diagnostic for every SyntaxError
-// found. It returns nil, nil when there are no errors.
-func Diagnose(statement string) ([]Diagnostic, error) {
-	parseResult, _, _ := parseREST(statement, false)
+// Diagnose marks the one character each syntax error of the script is about. A
+// script the console parser cannot decode reports none.
+func (engine) Diagnose(script string) []analysis.Diagnostic {
+	parseResult, _, _ := parseREST(script, false)
 	if parseResult == nil {
-		return nil, nil
+		return nil
 	}
 
-	var diagnostics []Diagnostic
+	var diagnostics []analysis.Diagnostic
 	for _, err := range parseResult.Errors {
 		if err == nil {
 			continue
 		}
-		// The end of the range is set one column past the start so callers get a
-		// non-empty span.
-		start := err.Position
-		end := Position{Line: start.Line, Column: start.Column + 1}
-		diagnostics = append(diagnostics, Diagnostic{
-			Range:    DiagnosticRange{Start: start, End: end},
-			Severity: SeverityError,
-			Message:  err.Message,
+		diagnostics = append(diagnostics, analysis.Diagnostic{
+			Start:   analysis.Position{Line: err.Position.Line + 1, Column: err.Position.Column},
+			Message: err.Message,
 		})
 	}
-	return diagnostics, nil
+	return diagnostics
 }

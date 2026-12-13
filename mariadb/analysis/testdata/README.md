@@ -2,7 +2,7 @@
 
 ## span.tsv: query spans judged by MariaDB
 
-`span.tsv` holds `ResolveQuerySpan` to MariaDB 11.8.8 (the `default` row of
+`span.tsv` holds `Engine.QuerySpans` to MariaDB 11.8.8 (the `default` row of
 `mariadb/testdata/pins.tsv`). For each query of `span/queries.sql`, run with a
 database selected on a fixture of `span/fixtures`, it has three rows, one per
 aspect of the span, each with omni's answer and MariaDB's:

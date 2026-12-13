@@ -1,12 +1,11 @@
 package analysis
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/bytebase/omni/redshift/parser"
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestValidateQuery(t *testing.T) {
@@ -586,7 +585,7 @@ func TestValidateQuery(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			canRunReadOnly, returnsData, err := ValidateQuery(tt.statement)
+			canRunReadOnly, returnsData, err := Engine.ValidateQuery(tt.statement)
 			if tt.wantErr {
 				require.Error(t, err)
 			} else {
@@ -599,11 +598,12 @@ func TestValidateQuery(t *testing.T) {
 }
 
 func TestValidateQueryReturnsSyntaxError(t *testing.T) {
-	_, _, err := ValidateQuery("SELEC * FORM users")
-	require.Error(t, err)
-
-	var parseErr *parser.ParseError
-	require.True(t, errors.As(err, &parseErr))
+	_, _, err := Engine.ValidateQuery("SELEC * FORM users")
+	require.Equal(t, &analysis.SyntaxError{
+		Position:   analysis.Position{Line: 1, Column: 1},
+		Message:    `Syntax error at line 1: syntax error at or near "SELEC"`,
+		RawMessage: `syntax error at or near "SELEC"`,
+	}, err)
 }
 
 // TestUntracedRows pins which statements answer rows the analysis cannot trace

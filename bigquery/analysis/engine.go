@@ -88,11 +88,6 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	return result
 }
 
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	readOnly, returnsData, err := ValidateQuery(script)
-	return readOnly, returnsData, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
-}
-
 // syntaxError converts a parse error in text, which starts at base in the
 // script, into a *analysis.SyntaxError. Any other error is returned as is.
 func syntaxError(text string, err error, base analysis.Position) error {
@@ -114,24 +109,22 @@ var _ analysis.QuerySpanResolver = Engine
 // default schema and IgnoreCaseSensitive are not read.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	load := request.Catalog.MetadataLoader()
-	options := ResolveOptions{
+	options := resolveOptions{
 		DefaultDatabase: request.DefaultDatabase,
 		GetDatabaseMetadata: func(database string) (*metadata.DatabaseSchemaMetadata, error) {
 			if load == nil {
-				return nil, &ResourceNotFoundError{Database: &database}
+				return nil, &analysis.ResourceNotFoundError{Database: &database}
 			}
 			return load(ctx, database)
 		},
 	}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	for _, statement := range statements {
-		span, err := ResolveQuerySpan(statement.Text, options)
+		span, err := newQuerySpanResolver(options).getQuerySpan(statement.Text)
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
-		resolved := &analysis.ResolvedSpan{Type: span.Type, SourceColumns: span.SourceColumns, TablesBehindViews: span.TablesBehindViews, Results: span.Results, PredicateColumns: span.PredicateColumns}
-		errors.As(span.NotFoundError, &resolved.NotFoundError)
-		spans = append(spans, resolved)
+		spans = append(spans, span)
 	}
 	return spans, nil
 }

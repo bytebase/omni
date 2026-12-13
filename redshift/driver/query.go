@@ -15,6 +15,7 @@ import (
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/redshift"
 	redshiftanalysis "github.com/bytebase/omni/redshift/analysis"
+	"github.com/bytebase/omni/redshift/ast"
 )
 
 // Session opens one server connection held until Close, so session state such
@@ -61,7 +62,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			statement = redshiftanalysis.StripDatashareQualifier(statement, s.driver.databaseName)
 		}
 		if opts.Explain {
-			explained, err := redshiftanalysis.ExplainStatement(statement)
+			explained, err := redshiftanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
 				return nil, err
 			}
@@ -111,10 +112,15 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 // rather than its own: the analysis also says whether a statement is read-only,
 // which a session does not need.
 func classifyQuery(statement string) (bool, error) {
-	_, returnsData, err := redshiftanalysis.ValidateQuery(statement)
+	parsed, err := redshift.Parse(statement)
 	if err != nil {
 		return false, err
 	}
+	nodes := make([]ast.Node, 0, len(parsed))
+	for _, stmt := range parsed {
+		nodes = append(nodes, stmt.AST)
+	}
+	_, returnsData := redshiftanalysis.ValidateQuery(nodes)
 	return returnsData, nil
 }
 

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cassandra"
 	"github.com/bytebase/omni/cassandra/internal/testcontainer"
 	"github.com/bytebase/omni/enginetest/span"
@@ -24,7 +25,7 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to Cassandra: for each query of
+// TestQuerySpanFidelity holds resolveQuerySpan to Cassandra: for each query of
 // testdata/span/queries.sql, the output column names, each column's lineage
 // and the relations read, as omni resolves them against the schema Cassandra
 // stored for the fixture, and as Cassandra's result metadata states them.
@@ -75,11 +76,11 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it: in
+// omniSpan is resolveQuerySpan's answer, resolved as Bytebase resolves it: in
 // the session keyspace, against the metadata cassandra/driver's sync stores
 // for each keyspace.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+	resolved, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultKeyspace: session,
 		GetDatabaseMetadata: func(keyspace string) (*metadata.DatabaseSchemaMetadata, error) {
 			return spanMetadata(fx, keyspace), nil
@@ -89,7 +90,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 		return span.Answer{Error: "omni"}
 	}
 	var a span.Answer
-	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range read {
 			a.Tables = append(a.Tables, c.String())
 		}

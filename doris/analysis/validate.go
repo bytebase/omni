@@ -4,11 +4,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/ast"
 	"github.com/bytebase/omni/doris/parser"
 )
 
-// ValidateQuery reports whether statement may run in the SQL editor's
+// ValidateQuery reports whether script may run in the SQL editor's
 // read-only mode, and whether it returns rows rather than only setting session
 // state: (readOnly, returnsData, err).
 //
@@ -27,12 +28,12 @@ import (
 //
 // returnsData is false once a statement needs executing rather than reading,
 // which is how a driver decides between a query and an ExecContext call.
-func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error) {
-	parsed, err := parseStatements(statement)
+func (engine) ValidateQuery(script string) (bool, bool, error) {
+	parsed, err := parseStatements(script)
 	if err != nil {
-		return false, false, err
+		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
-	readOnly = true
+	readOnly := true
 	var hasExecute bool
 	for _, node := range parsed {
 		switch {

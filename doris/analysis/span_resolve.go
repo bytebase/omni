@@ -11,24 +11,17 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// QuerySpanResult is one result column of a query and the columns it reads.
-type QuerySpanResult = analysis.QuerySpanResult
-
-// NotFoundError reports a database, table or column the catalog does not
-// have. A nil field is not part of the report.
-type NotFoundError = analysis.ResourceNotFoundError
-
-// Catalog is the synced metadata of the instance a statement runs on.
-type Catalog struct {
+// catalog is the synced metadata of the instance a statement runs on.
+type catalog struct {
 	// GetDatabase returns a database's metadata, or nil when the database
 	// has not been synced. A nil GetDatabase means no metadata is
 	// available, and the span resolves no column.
-	GetDatabase func(name string) (Database, error)
+	GetDatabase func(name string) (database, error)
 }
 
-// Database is one database's synced metadata. Doris keeps its tables and
+// database is one database's synced metadata. Doris keeps its tables and
 // views directly in the database.
-type Database interface {
+type database interface {
 	// Name is the database's name as the metadata spells it.
 	Name() string
 	// GetTable returns the named table, or nil.
@@ -45,7 +38,7 @@ const internalCatalog = "internal"
 // spanColumn is one column a relation or a query produces.
 type spanColumn struct {
 	name    string
-	sources SourceColumnSet
+	sources analysis.ColumnSet
 	plain   bool
 	// star marks a * the metadata could not expand.
 	star bool
@@ -67,7 +60,7 @@ type relation struct {
 	// column name resolves on it, to source, which is nil for a column
 	// that reads no table.
 	open   bool
-	source func(column string) SourceColumnSet
+	source func(column string) analysis.ColumnSet
 }
 
 // spanScope is the relations one SELECT reads, inside its enclosing
@@ -89,32 +82,32 @@ type cteBinding struct {
 
 // spanResolver resolves a query's columns through the catalog.
 type spanResolver struct {
-	opts ResolveOptions
+	opts resolveOptions
 	// database is where an unqualified table name resolves: the session's
 	// database, or a view's while its definition resolves.
 	database string
 	// text is the SQL the tree being resolved was parsed from, which an
 	// unnamed result column is named by.
 	text     string
-	tables   SourceColumnSet
-	notFound *NotFoundError
+	tables   analysis.ColumnSet
+	notFound *analysis.ResourceNotFoundError
 	// err is why a view's stored definition could not be read: the span
 	// fails rather than omit what the view reads.
 	err   error
-	views map[ColumnResource][]spanColumn
+	views map[analysis.ColumnResource][]spanColumn
 	// resolving holds the views whose definitions are being resolved, so
 	// a view that reads itself stops.
-	resolving map[ColumnResource]bool
+	resolving map[analysis.ColumnResource]bool
 }
 
-func newSpanResolver(opts ResolveOptions, text string) *spanResolver {
+func newSpanResolver(opts resolveOptions, text string) *spanResolver {
 	return &spanResolver{
 		opts:      opts,
 		database:  opts.DefaultDatabase,
 		text:      text,
-		tables:    SourceColumnSet{},
-		views:     map[ColumnResource][]spanColumn{},
-		resolving: map[ColumnResource]bool{},
+		tables:    analysis.ColumnSet{},
+		views:     map[analysis.ColumnResource][]spanColumn{},
+		resolving: map[analysis.ColumnResource]bool{},
 	}
 }
 
@@ -133,7 +126,7 @@ func (r *spanResolver) fail(err error) {
 	}
 }
 
-func (r *spanResolver) missing(nf NotFoundError) {
+func (r *spanResolver) missing(nf analysis.ResourceNotFoundError) {
 	if r.notFound == nil {
 		r.notFound = &nf
 	}
@@ -166,7 +159,7 @@ func (r *spanResolver) subquery(sub *ast.SubqueryExpr, outer *spanScope, ctes *c
 	}
 	file, err := parser.Parse(sub.RawText)
 	if err != nil || file == nil || len(file.Stmts) != 1 {
-		// GetQuerySpan, which ran first, fails the span on such a body.
+		// syntacticQuerySpan, which ran first, fails the span on such a body.
 		return nil
 	}
 	saved := r.text
@@ -253,7 +246,7 @@ func (r *spanResolver) setOp(n *ast.SetOpStmt, outer *spanScope, ctes *cteBindin
 		if i == 0 {
 			cols = make([]spanColumn, len(armCols))
 			for j, c := range armCols {
-				cols[j] = spanColumn{name: c.name, sources: SourceColumnSet{}, star: c.star}
+				cols[j] = spanColumn{name: c.name, sources: analysis.ColumnSet{}, star: c.star}
 				for k := range c.sources {
 					cols[j].sources[k] = true
 				}
@@ -399,7 +392,7 @@ func (r *spanResolver) from(node ast.Node, sc, outer *spanScope, ctes *cteBindin
 			if lv == nil {
 				continue
 			}
-			var sources SourceColumnSet
+			var sources analysis.ColumnSet
 			if lv.Func != nil {
 				sources = r.expr(lv.Func, sc, ctes)
 			}
@@ -422,7 +415,7 @@ func (r *spanResolver) tableRef(ref *ast.TableRef, outer *spanScope, ctes *cteBi
 		if name == "" && ref.Func.Name != nil && len(ref.Func.Name.Parts) > 0 {
 			name = ref.Func.Name.Parts[len(ref.Func.Name.Parts)-1]
 		}
-		return &relation{name: name, open: true, source: func(string) SourceColumnSet { return nil }}
+		return &relation{name: name, open: true, source: func(string) analysis.ColumnSet { return nil }}
 	}
 	if ref.Subquery != nil {
 		cols := r.subquery(ref.Subquery, outer, ctes)
@@ -459,8 +452,8 @@ func (r *spanResolver) tableRef(ref *ast.TableRef, outer *spanScope, ctes *cteBi
 	rel := &relation{catalog: catalog, database: database, name: alias(table)}
 	if !strings.EqualFold(catalog, internalCatalog) {
 		// A table of another catalog: the metadata describes none.
-		r.tables[ColumnResource{Database: database, Table: table}] = true
-		rel.open, rel.source = true, func(string) SourceColumnSet { return nil }
+		r.tables[analysis.ColumnResource{Database: database, Table: table}] = true
+		rel.open, rel.source = true, func(string) analysis.ColumnSet { return nil }
 		return rel
 	}
 	cols, ok := r.relation(database, table)
@@ -470,8 +463,8 @@ func (r *spanResolver) tableRef(ref *ast.TableRef, outer *spanScope, ctes *cteBi
 	if cols == nil {
 		// A system table, whose columns the metadata does not list.
 		rel.open = true
-		rel.source = func(column string) SourceColumnSet {
-			return SourceColumnSet{ColumnResource{Database: database, Table: table, Column: column}: true}
+		rel.source = func(column string) analysis.ColumnSet {
+			return analysis.ColumnSet{analysis.ColumnResource{Database: database, Table: table, Column: column}: true}
 		}
 		return rel
 	}
@@ -486,7 +479,7 @@ func derived(name string, cols []spanColumn) *relation {
 	rel := &relation{name: name, columns: cols}
 	for _, c := range cols {
 		if c.star {
-			rel.open, rel.source = true, func(string) SourceColumnSet { return nil }
+			rel.open, rel.source = true, func(string) analysis.ColumnSet { return nil }
 			break
 		}
 	}
@@ -499,46 +492,46 @@ func derived(name string, cols []spanColumn) *relation {
 func (r *spanResolver) relation(database, table string) ([]spanColumn, bool) {
 	db, err := r.opts.Catalog.GetDatabase(database)
 	if err != nil || db == nil {
-		if IsSystemDatabase(database, r.opts.IgnoreCaseSensitive) {
-			r.tables[ColumnResource{Database: database, Table: table}] = true
+		if isSystemDatabase(database, r.opts.IgnoreCaseSensitive) {
+			r.tables[analysis.ColumnResource{Database: database, Table: table}] = true
 			return nil, true
 		}
-		r.missing(NotFoundError{Database: &database})
+		r.missing(analysis.ResourceNotFoundError{Database: &database})
 		return nil, false
 	}
 	name := db.Name()
 	if t := r.getTable(db, table); t != nil {
-		r.tables[ColumnResource{Database: name, Table: t.Name}] = true
+		r.tables[analysis.ColumnResource{Database: name, Table: t.Name}] = true
 		cols := make([]spanColumn, 0, len(t.Columns))
 		for _, c := range t.Columns {
 			cols = append(cols, spanColumn{
 				name:    c.Name,
-				sources: SourceColumnSet{ColumnResource{Database: name, Table: t.Name, Column: c.Name}: true},
+				sources: analysis.ColumnSet{analysis.ColumnResource{Database: name, Table: t.Name, Column: c.Name}: true},
 				plain:   true,
 			})
 		}
 		return cols, true
 	}
 	if v := r.getView(db, table); v != nil {
-		r.tables[ColumnResource{Database: name, Table: v.Name}] = true
+		r.tables[analysis.ColumnResource{Database: name, Table: v.Name}] = true
 		return r.view(name, v), true
 	}
-	if IsSystemDatabase(database, r.opts.IgnoreCaseSensitive) {
-		r.tables[ColumnResource{Database: name, Table: table}] = true
+	if isSystemDatabase(database, r.opts.IgnoreCaseSensitive) {
+		r.tables[analysis.ColumnResource{Database: name, Table: table}] = true
 		return nil, true
 	}
-	r.missing(NotFoundError{Database: &name, Table: &table})
+	r.missing(analysis.ResourceNotFoundError{Database: &name, Table: &table})
 	return nil, false
 }
 
-func (r *spanResolver) getTable(db Database, name string) *metadata.TableMetadata {
+func (r *spanResolver) getTable(db database, name string) *metadata.TableMetadata {
 	if t := db.GetTable(name); t != nil || !r.opts.IgnoreCaseSensitive {
 		return t
 	}
 	return db.GetTable(strings.ToLower(name))
 }
 
-func (r *spanResolver) getView(db Database, name string) *metadata.ViewMetadata {
+func (r *spanResolver) getView(db database, name string) *metadata.ViewMetadata {
 	if v := db.GetView(name); v != nil || !r.opts.IgnoreCaseSensitive {
 		return v
 	}
@@ -548,7 +541,7 @@ func (r *spanResolver) getView(db Database, name string) *metadata.ViewMetadata 
 // view returns a view's columns: each is the view's own column and the
 // columns its definition reads for it, resolved in the view's database.
 func (r *spanResolver) view(database string, v *metadata.ViewMetadata) []spanColumn {
-	key := ColumnResource{Database: database, Table: v.Name}
+	key := analysis.ColumnResource{Database: database, Table: v.Name}
 	if cols, ok := r.views[key]; ok {
 		// Its tables were recorded when it first resolved.
 		return cols
@@ -586,9 +579,9 @@ func (r *spanResolver) view(database string, v *metadata.ViewMetadata) []spanCol
 	}
 	for i := range cols {
 		if cols[i].sources == nil {
-			cols[i].sources = SourceColumnSet{}
+			cols[i].sources = analysis.ColumnSet{}
 		}
-		cols[i].sources[ColumnResource{Database: database, Table: v.Name, Column: cols[i].name}] = true
+		cols[i].sources[analysis.ColumnResource{Database: database, Table: v.Name, Column: cols[i].name}] = true
 	}
 	r.views[key] = cols
 	return cols
@@ -603,7 +596,7 @@ func (r *spanResolver) star(item *ast.SelectItem, sc *spanScope) []spanColumn {
 		rels = matching(sc.relations, item.TableName.Parts, r)
 		if len(rels) == 0 {
 			table := strings.Join(item.TableName.Parts, ".")
-			r.missing(NotFoundError{Table: &table})
+			r.missing(analysis.ResourceNotFoundError{Table: &table})
 			return nil
 		}
 	}
@@ -621,7 +614,7 @@ func (r *spanResolver) star(item *ast.SelectItem, sc *spanScope) []spanColumn {
 			e.rels = matching(sc.relations, parts[:len(parts)-1], r)
 			if len(e.rels) == 0 {
 				table := strings.Join(parts[:len(parts)-1], ".")
-				r.missing(NotFoundError{Table: &table, Column: &c})
+				r.missing(analysis.ResourceNotFoundError{Table: &table, Column: &c})
 			}
 		}
 		excluded = append(excluded, e)
@@ -698,8 +691,8 @@ func (r *spanResolver) sameName(a, b string) bool {
 
 // expr returns the columns an expression reads, resolving each column
 // reference in sc and each subquery with sc as its enclosing scope.
-func (r *spanResolver) expr(node ast.Node, sc *spanScope, ctes *cteBinding) SourceColumnSet {
-	out := SourceColumnSet{}
+func (r *spanResolver) expr(node ast.Node, sc *spanScope, ctes *cteBinding) analysis.ColumnSet {
+	out := analysis.ColumnSet{}
 	bound := map[string]int{}
 	var visit func(n ast.Node)
 	visit = func(n ast.Node) {
@@ -752,7 +745,7 @@ func (r *spanResolver) expr(node ast.Node, sc *spanScope, ctes *cteBinding) Sour
 // column resolves a column reference, innermost scope first. A name more
 // than one relation of a scope has (a USING column, or one Doris refuses
 // as ambiguous) reads all of them.
-func (r *spanResolver) column(parts []string, sc *spanScope) SourceColumnSet {
+func (r *spanResolver) column(parts []string, sc *spanScope) analysis.ColumnSet {
 	name := parts[len(parts)-1]
 	qualifier := parts[:len(parts)-1]
 	for s := sc; s != nil; s = s.parent {
@@ -760,7 +753,7 @@ func (r *spanResolver) column(parts []string, sc *spanScope) SourceColumnSet {
 		if len(qualifier) > 0 {
 			rels = matching(rels, qualifier, r)
 		}
-		found := SourceColumnSet{}
+		found := analysis.ColumnSet{}
 		hit := false
 		for _, rel := range rels {
 			for _, c := range rel.columns {
@@ -802,9 +795,9 @@ func (r *spanResolver) column(parts []string, sc *spanScope) SourceColumnSet {
 	column := name
 	if len(qualifier) > 0 {
 		table := qualifier[len(qualifier)-1]
-		r.missing(NotFoundError{Table: &table, Column: &column})
+		r.missing(analysis.ResourceNotFoundError{Table: &table, Column: &column})
 	} else {
-		r.missing(NotFoundError{Column: &column})
+		r.missing(analysis.ResourceNotFoundError{Column: &column})
 	}
 	return nil
 }
@@ -908,14 +901,14 @@ func unquote(s string) string {
 }
 
 // resolvedResults converts resolved columns to the span's results.
-func resolvedResults(cols []spanColumn) []QuerySpanResult {
-	out := make([]QuerySpanResult, 0, len(cols))
+func resolvedResults(cols []spanColumn) []analysis.QuerySpanResult {
+	out := make([]analysis.QuerySpanResult, 0, len(cols))
 	for _, c := range cols {
 		sources := c.sources
 		if sources == nil {
-			sources = SourceColumnSet{}
+			sources = analysis.ColumnSet{}
 		}
-		out = append(out, QuerySpanResult{
+		out = append(out, analysis.QuerySpanResult{
 			Name:           c.name,
 			SourceColumns:  sources,
 			IsPlainField:   c.plain,
@@ -925,27 +918,27 @@ func resolvedResults(cols []spanColumn) []QuerySpanResult {
 	return out
 }
 
-// syntacticResults converts the columns GetQuerySpan names without a
+// syntacticResults converts the columns syntacticQuerySpan names without a
 // catalog: each column reference as written, qualified as far as the text
 // qualifies it.
-func syntacticResults(cols []ColumnInfo) []QuerySpanResult {
-	out := make([]QuerySpanResult, 0, len(cols))
+func syntacticResults(cols []columnInfo) []analysis.QuerySpanResult {
+	out := make([]analysis.QuerySpanResult, 0, len(cols))
 	for _, c := range cols {
-		sources := SourceColumnSet{}
+		sources := analysis.ColumnSet{}
 		for _, ref := range c.SourceColumns {
-			sources[ColumnResource{Database: ref.Database, Table: ref.Table, Column: ref.Column}] = true
+			sources[analysis.ColumnResource{Database: ref.Database, Table: ref.Table, Column: ref.Column}] = true
 		}
-		out = append(out, QuerySpanResult{Name: c.Name, SourceColumns: sources, SelectAsterisk: c.Star})
+		out = append(out, analysis.QuerySpanResult{Name: c.Name, SourceColumns: sources, SelectAsterisk: c.Star})
 	}
 	return out
 }
 
 // clone copies a column set; nil stays nil.
-func clone(s SourceColumnSet) SourceColumnSet {
+func clone(s analysis.ColumnSet) analysis.ColumnSet {
 	if s == nil {
 		return nil
 	}
-	out := make(SourceColumnSet, len(s))
+	out := make(analysis.ColumnSet, len(s))
 	for k := range s {
 		out[k] = true
 	}

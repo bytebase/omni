@@ -11,7 +11,7 @@ import (
 )
 
 // StatementWithResultLimit returns the text to send so the server returns at
-// most limit rows. It is RewriteResultLimit's rewrite when that succeeds, and
+// most limit rows. It is rewriteResultLimit's rewrite when that succeeds, and
 // otherwise statement wrapped as
 //
 //	WITH result AS (
@@ -20,7 +20,7 @@ import (
 //
 // It never reports an error, so a caller has no fallback to choose.
 func StatementWithResultLimit(statement string, limit int) string {
-	stmt, err := RewriteResultLimit(statement, limit)
+	stmt, err := rewriteResultLimit(statement, limit)
 	if err != nil {
 		// To handle cases where there are comments in the query.
 		// eg. select * from t1 -- this is comment;
@@ -30,7 +30,7 @@ func StatementWithResultLimit(statement string, limit int) string {
 	return stmt
 }
 
-// RewriteResultLimit rewrites one SELECT so it returns at most limit rows,
+// rewriteResultLimit rewrites one SELECT so it returns at most limit rows,
 // splicing into the original text by node offsets. A statement that is not a
 // SELECT is returned unchanged.
 //
@@ -41,7 +41,7 @@ func StatementWithResultLimit(statement string, limit int) string {
 // An error (empty input, a parse error, more than one statement, a LIMIT
 // expression that is not an integer) means the caller should wrap the
 // statement instead.
-func RewriteResultLimit(statement string, limit int) (string, error) {
+func rewriteResultLimit(statement string, limit int) (string, error) {
 	if strings.TrimSpace(statement) == "" {
 		return "", errors.New("empty statement")
 	}

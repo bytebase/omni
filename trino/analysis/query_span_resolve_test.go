@@ -52,37 +52,37 @@ func TestScopeIndexMatchesScan(t *testing.T) {
 func TestGetQuerySpan_NestedScalarSubqueryLineage(t *testing.T) {
 	for _, tc := range []struct {
 		sql  string
-		want []ColumnRef
+		want []columnRef
 	}{
 		{
 			`SELECT (SELECT x + (SELECT x + d.x FROM (SELECT name AS x FROM customer) e) FROM (SELECT phone AS x FROM customer) d) AS v FROM (SELECT id AS x FROM customer) d`,
-			[]ColumnRef{{Column: "x"}, {Column: "id"}, {Column: "phone"}, {Column: "name"}, {Table: "d", Column: "x"}},
+			[]columnRef{{Column: "x"}, {Column: "id"}, {Column: "phone"}, {Column: "name"}, {Table: "d", Column: "x"}},
 		},
 		{
 			`SELECT (SELECT k.a + (SELECT "K".a + s.b FROM t) FROM (SELECT name AS a, id AS b FROM customer) "K") AS v FROM (SELECT phone AS a, token AS b FROM secrets) "ſ"`,
-			[]ColumnRef{{Table: "k", Column: "a"}, {Column: "name"}, {Table: "K", Column: "a"}, {Table: "s", Column: "b"}, {Column: "token"}},
+			[]columnRef{{Table: "k", Column: "a"}, {Column: "name"}, {Table: "K", Column: "a"}, {Table: "s", Column: "b"}, {Column: "token"}},
 		},
 		{
 			`SELECT d.x + (SELECT (SELECT (SELECT d.x + y))) AS v FROM (SELECT phone AS x, name AS y FROM customer) d`,
-			[]ColumnRef{{Table: "d", Column: "x"}, {Column: "phone"}, {Column: "y"}, {Column: "name"}},
+			[]columnRef{{Table: "d", Column: "x"}, {Column: "phone"}, {Column: "y"}, {Column: "name"}},
 		},
 		// A VALUES, set-operation or parenthesized VALUES body pushes no scope
 		// of its own, and its refs still resolve through the levels below it.
 		{
 			`SELECT (SELECT (VALUES (d.x)) FROM (SELECT phone AS x FROM customer) d) AS v`,
-			[]ColumnRef{{Table: "d", Column: "x"}, {Column: "phone"}},
+			[]columnRef{{Table: "d", Column: "x"}, {Column: "phone"}},
 		},
 		{
 			`SELECT (SELECT (SELECT d.x UNION ALL SELECT d.x) FROM (SELECT phone AS x FROM customer) d) AS v`,
-			[]ColumnRef{{Table: "d", Column: "x"}, {Column: "phone"}},
+			[]columnRef{{Table: "d", Column: "x"}, {Column: "phone"}},
 		},
 		{
 			`SELECT (SELECT ((VALUES (d.x))) FROM (SELECT phone AS x FROM customer) d) AS v`,
-			[]ColumnRef{{Table: "d", Column: "x"}, {Column: "phone"}},
+			[]columnRef{{Table: "d", Column: "x"}, {Column: "phone"}},
 		},
 		{
 			`SELECT (SELECT (SELECT (VALUES (d.x)) FROM t) FROM (SELECT phone AS x FROM customer) d) AS v`,
-			[]ColumnRef{{Table: "d", Column: "x"}, {Column: "phone"}},
+			[]columnRef{{Table: "d", Column: "x"}, {Column: "phone"}},
 		},
 	} {
 		for _, indexMin := range []int{1 << 30, 0} {
@@ -101,17 +101,17 @@ func TestGetQuerySpan_NestedScalarSubqueryLineage(t *testing.T) {
 }
 
 // hasSource reports whether a result column's resolved sources contain want.
-func hasSource(srcs []ColumnRef, want ColumnRef) bool {
+func hasSource(srcs []columnRef, want columnRef) bool {
 	return slices.Contains(srcs, want)
 }
 
-func resultByName(span *QuerySpan, name string) (ColumnInfo, bool) {
+func resultByName(span *QuerySpan, name string) (columnInfo, bool) {
 	for _, r := range span.Results {
 		if r.Name == name {
 			return r, true
 		}
 	}
-	return ColumnInfo{}, false
+	return columnInfo{}, false
 }
 
 // TestGetQuerySpan_DerivedTableColumnLineage covers BYT-9674: a column projected
@@ -126,7 +126,7 @@ func TestGetQuerySpan_DerivedTableColumnLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named x", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("x.SourceColumns = %+v, want to contain {Column:phone} (resolved through derived table d)", r.SourceColumns)
 	}
 }
@@ -143,7 +143,7 @@ func TestGetQuerySpan_CTEColumnLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named pp", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("pp.SourceColumns = %+v, want to contain {Column:phone} (resolved through CTE w)", r.SourceColumns)
 	}
 }
@@ -160,7 +160,7 @@ func TestGetQuerySpan_CTEColumnAliasLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named pp", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("pp.SourceColumns = %+v, want to contain {Column:phone} (resolved through CTE column alias)", r.SourceColumns)
 	}
 }
@@ -176,7 +176,7 @@ func TestGetQuerySpan_NestedDerivedColumnLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named c", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("c.SourceColumns = %+v, want to contain {Column:phone} (resolved through two derived tables)", r.SourceColumns)
 	}
 }
@@ -192,7 +192,7 @@ func TestGetQuerySpan_DerivedExpressionColumnLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named s", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "a"}) || !hasSource(r.SourceColumns, ColumnRef{Column: "b"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "a"}) || !hasSource(r.SourceColumns, columnRef{Column: "b"}) {
 		t.Errorf("s.SourceColumns = %+v, want to contain {Column:a} and {Column:b}", r.SourceColumns)
 	}
 }
@@ -211,7 +211,7 @@ func TestGetQuerySpan_DerivedSetOpDoesNotDropLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want to retain {Column:phone} (set-op right arm must not be dropped)", r.SourceColumns)
 	}
 }
@@ -229,7 +229,7 @@ func TestGetQuerySpan_DerivedStarAliasDoesNotDropLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want to retain {Column:phone} (star-sourced derived column must not drop lineage)", r.SourceColumns)
 	}
 }
@@ -247,7 +247,7 @@ func TestGetQuerySpan_JoinUsingDerivedDoesNotDropLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want to retain {Column:phone} (JOIN USING base side must not be dropped)", r.SourceColumns)
 	}
 }
@@ -264,7 +264,7 @@ func TestGetQuerySpan_UnnestColumnLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named p", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phones"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phones"}) {
 		t.Errorf("p.SourceColumns = %+v, want to contain {Column:phones} (resolved through UNNEST)", r.SourceColumns)
 	}
 }
@@ -280,7 +280,7 @@ func TestGetQuerySpan_UnnestBareColumnLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named p", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phones"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phones"}) {
 		t.Errorf("p.SourceColumns = %+v, want to contain {Column:phones}", r.SourceColumns)
 	}
 }
@@ -296,7 +296,7 @@ func TestGetQuerySpan_UnnestWithOrdinality(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named p", span.Results)
 	}
-	if !hasSource(p.SourceColumns, ColumnRef{Column: "phones"}) {
+	if !hasSource(p.SourceColumns, columnRef{Column: "phones"}) {
 		t.Errorf("p.SourceColumns = %+v, want to contain {Column:phones}", p.SourceColumns)
 	}
 	ord, ok := resultByName(span, "ord")
@@ -304,7 +304,7 @@ func TestGetQuerySpan_UnnestWithOrdinality(t *testing.T) {
 		t.Fatalf("Results = %+v, want a column named ord", span.Results)
 	}
 	// The ordinal column derives from no base column; it must not pick up phones.
-	if hasSource(ord.SourceColumns, ColumnRef{Column: "phones"}) {
+	if hasSource(ord.SourceColumns, columnRef{Column: "phones"}) {
 		t.Errorf("ord.SourceColumns = %+v, must not contain {Column:phones} (ordinal has no lineage)", ord.SourceColumns)
 	}
 }
@@ -323,19 +323,19 @@ func TestGetQuerySpan_JSONTableColumnLineage(t *testing.T) {
 		if !ok {
 			t.Fatalf("Results = %+v, want a column named %s", span.Results, name)
 		}
-		if !hasSource(r.SourceColumns, ColumnRef{Column: "profile"}) {
+		if !hasSource(r.SourceColumns, columnRef{Column: "profile"}) {
 			t.Errorf("%s.SourceColumns = %+v, want to contain {Column:profile}", name, r.SourceColumns)
 		}
 	}
 	d, _ := resultByName(span, "d")
-	if !hasSource(d.SourceColumns, ColumnRef{Column: "backup"}) {
+	if !hasSource(d.SourceColumns, columnRef{Column: "backup"}) {
 		t.Errorf("d.SourceColumns = %+v, want to contain {Column:backup} (DEFAULT ON EMPTY)", d.SourceColumns)
 	}
 	ord, ok := resultByName(span, "ord")
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named ord", span.Results)
 	}
-	if hasSource(ord.SourceColumns, ColumnRef{Column: "profile"}) {
+	if hasSource(ord.SourceColumns, columnRef{Column: "profile"}) {
 		t.Errorf("ord.SourceColumns = %+v, must not contain {Column:profile} (ordinal has no lineage)", ord.SourceColumns)
 	}
 }
@@ -351,7 +351,7 @@ func TestGetQuerySpan_ScalarSubqueryLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named sp", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("sp.SourceColumns = %+v, want to contain {Column:phone} (resolved through scalar subquery)", r.SourceColumns)
 	}
 }
@@ -367,7 +367,7 @@ func TestGetQuerySpan_ScalarSubqueryInExprLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named mp", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("mp.SourceColumns = %+v, want to contain {Column:phone}", r.SourceColumns)
 	}
 }
@@ -383,7 +383,7 @@ func TestGetQuerySpan_ScalarSubqueryThroughDerived(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named sp", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("sp.SourceColumns = %+v, want to contain {Column:phone} (scalar subquery through derived table)", r.SourceColumns)
 	}
 }
@@ -400,7 +400,7 @@ func TestGetQuerySpan_UnnestOfScalarSubqueryLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named p", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("p.SourceColumns = %+v, want to contain {Column:phone} (UNNEST of scalar subquery)", r.SourceColumns)
 	}
 }
@@ -416,7 +416,7 @@ func TestGetQuerySpan_ExistsSubqueryNotResolved(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named e", span.Results)
 	}
-	if hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("e.SourceColumns = %+v, must not contain {Column:phone} (EXISTS yields a boolean)", r.SourceColumns)
 	}
 }
@@ -433,10 +433,10 @@ func TestGetQuerySpan_SetOpArmMergeLineage(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named name (from the first arm)", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "name"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "name"}) {
 		t.Errorf("name.SourceColumns = %+v, want to contain {Column:name} (left arm)", r.SourceColumns)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("name.SourceColumns = %+v, want to contain {Column:phone} (right arm must be merged)", r.SourceColumns)
 	}
 }
@@ -452,14 +452,14 @@ func TestGetQuerySpan_SetOpMultiColumnMerge(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named name", span.Results)
 	}
-	if !hasSource(name.SourceColumns, ColumnRef{Column: "name"}) || !hasSource(name.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(name.SourceColumns, columnRef{Column: "name"}) || !hasSource(name.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("name.SourceColumns = %+v, want both {Column:name} and {Column:phone}", name.SourceColumns)
 	}
 	id, ok := resultByName(span, "id")
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named id", span.Results)
 	}
-	if !hasSource(id.SourceColumns, ColumnRef{Column: "id"}) || !hasSource(id.SourceColumns, ColumnRef{Column: "uid"}) {
+	if !hasSource(id.SourceColumns, columnRef{Column: "id"}) || !hasSource(id.SourceColumns, columnRef{Column: "uid"}) {
 		t.Errorf("id.SourceColumns = %+v, want both {Column:id} and {Column:uid}", id.SourceColumns)
 	}
 }
@@ -475,7 +475,7 @@ func TestGetQuerySpan_SetOpChainedMerge(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named a", span.Results)
 	}
-	for _, want := range []ColumnRef{{Column: "a"}, {Column: "b"}, {Column: "phone"}} {
+	for _, want := range []columnRef{{Column: "a"}, {Column: "b"}, {Column: "phone"}} {
 		if !hasSource(r.SourceColumns, want) {
 			t.Errorf("a.SourceColumns = %+v, want to contain %+v (all arms merged)", r.SourceColumns, want)
 		}
@@ -492,7 +492,7 @@ func TestGetQuerySpan_IntersectArmMerge(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named name", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("name.SourceColumns = %+v, want to contain {Column:phone}", r.SourceColumns)
 	}
 }
@@ -509,7 +509,7 @@ func TestGetQuerySpan_SetOpValuesArmMerge(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named x", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("x.SourceColumns = %+v, want to contain {Column:phone} (VALUES arm must be merged)", r.SourceColumns)
 	}
 }
@@ -526,7 +526,7 @@ func TestGetQuerySpan_CorrelatedScalarSubqueryThroughDerived(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named sp", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("sp.SourceColumns = %+v, want to contain {Column:phone} (correlated subquery resolved through outer d)", r.SourceColumns)
 	}
 }
@@ -543,7 +543,7 @@ func TestGetQuerySpan_DirectColumnLineageUnchanged(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if len(r.SourceColumns) != 1 || r.SourceColumns[0] != (ColumnRef{Column: "phone"}) {
+	if len(r.SourceColumns) != 1 || r.SourceColumns[0] != (columnRef{Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want exactly [{Column:phone}]", r.SourceColumns)
 	}
 }
@@ -562,13 +562,13 @@ func TestGetQuerySpanValuesStayLinear(t *testing.T) {
 		return strings.Join(parts, ", ")
 	}
 	// refs is first, when not empty, then col0, col1, … as bare refs.
-	refs := func(first, col string) []ColumnRef {
-		var out []ColumnRef
+	refs := func(first, col string) []columnRef {
+		var out []columnRef
 		if first != "" {
-			out = append(out, ColumnRef{Column: first})
+			out = append(out, columnRef{Column: first})
 		}
 		for i := 0; i < n; i++ {
-			out = append(out, ColumnRef{Column: col + strconv.Itoa(i)})
+			out = append(out, columnRef{Column: col + strconv.Itoa(i)})
 		}
 		return out
 	}
@@ -576,16 +576,16 @@ func TestGetQuerySpanValuesStayLinear(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		sql  string
-		want [][]ColumnRef // each result column's lineage
+		want [][]columnRef // each result column's lineage
 	}{
 		{"rows of distinct refs", "VALUES " + rows(func(i string) string { return "(a" + i + ", b" + i + ")" }),
-			[][]ColumnRef{refs("", "a"), refs("", "b")}},
+			[][]columnRef{refs("", "a"), refs("", "b")}},
 		{"scalar subqueries in rows", "VALUES " + rows(func(i string) string { return "((SELECT c" + i + " FROM t))" }),
-			[][]ColumnRef{refs("", "c")}},
-		{"derived table", "SELECT x FROM (VALUES " + a + ") v(x)", [][]ColumnRef{refs("x", "a")}},
-		{"CTE", "WITH v(x) AS (VALUES " + a + ") SELECT x FROM v", [][]ColumnRef{refs("x", "a")}},
-		{"set operation arm", "SELECT x FROM t UNION ALL VALUES " + a, [][]ColumnRef{refs("x", "a")}},
-		{"scalar subquery", "SELECT (SELECT max(x) FROM (VALUES " + a + ") v(x)) AS m", [][]ColumnRef{refs("x", "a")}},
+			[][]columnRef{refs("", "c")}},
+		{"derived table", "SELECT x FROM (VALUES " + a + ") v(x)", [][]columnRef{refs("x", "a")}},
+		{"CTE", "WITH v(x) AS (VALUES " + a + ") SELECT x FROM v", [][]columnRef{refs("x", "a")}},
+		{"set operation arm", "SELECT x FROM t UNION ALL VALUES " + a, [][]columnRef{refs("x", "a")}},
+		{"scalar subquery", "SELECT (SELECT max(x) FROM (VALUES " + a + ") v(x)) AS m", [][]columnRef{refs("x", "a")}},
 	} {
 		var span *QuerySpan
 		var err error
@@ -595,7 +595,7 @@ func TestGetQuerySpanValuesStayLinear(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: GetQuerySpan error = %v", tc.name, err)
 		}
-		var got [][]ColumnRef
+		var got [][]columnRef
 		for _, c := range span.Results {
 			got = append(got, c.SourceColumns)
 		}

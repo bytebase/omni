@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -57,8 +58,8 @@ type spanCorpusColumn struct {
 }
 
 // spannerResolveOptions mirrors the flags Bytebase's Spanner engine registers.
-func spannerResolveOptions() ResolveOptions {
-	return ResolveOptions{
+func spannerResolveOptions() resolveOptions {
+	return resolveOptions{
 		IgnoreWrittenDatabase:  true,
 		SchemaScopedMetadata:   true,
 		SystemOnlyEmptySpan:    true,
@@ -74,11 +75,11 @@ func corpusGetter(dbMetadata *metadata.DatabaseSchemaMetadata) func(string) (*me
 		if name == dbMetadata.GetName() {
 			return dbMetadata, nil
 		}
-		return nil, &ResourceNotFoundError{Database: &name}
+		return nil, &analysis.ResourceNotFoundError{Database: &name}
 	}
 }
 
-func renderColumns(set ColumnSet) []spanCorpusColumn {
+func renderColumns(set analysis.ColumnSet) []spanCorpusColumn {
 	out := make([]spanCorpusColumn, 0, len(set))
 	for r := range set {
 		out = append(out, spanCorpusColumn{Database: r.Database, Schema: r.Schema, Table: r.Table, Column: r.Column})
@@ -101,7 +102,7 @@ func columnKey(c spanCorpusColumn) string {
 	return strings.Join(parts, ".")
 }
 
-func renderSpan(span *ResolvedQuerySpan) *spanCorpusSpan {
+func renderSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 	out := &spanCorpusSpan{
 		Type:             int(span.Type),
 		Results:          make([]spanCorpusResult, 0, len(span.Results)),
@@ -118,7 +119,7 @@ func renderSpan(span *ResolvedQuerySpan) *spanCorpusSpan {
 	return out
 }
 
-func runSpanCorpus(t *testing.T, path string, opts ResolveOptions) int {
+func runSpanCorpus(t *testing.T, path string, opts resolveOptions) int {
 	t.Helper()
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
@@ -134,7 +135,7 @@ func runSpanCorpus(t *testing.T, path string, opts ResolveOptions) int {
 			caseOpts := opts
 			caseOpts.DefaultDatabase = tc.DefaultDatabase
 			caseOpts.GetDatabaseMetadata = corpusGetter(dbMetadata)
-			span, err := ResolveQuerySpan(tc.Statement, caseOpts)
+			span, err := newQuerySpanResolver(caseOpts).getQuerySpan(tc.Statement)
 			require.NoErrorf(t, err, "case %d %q", i+1, tc.Statement)
 			require.Equal(t, tc.QuerySpan, renderSpan(span), "case %d %q", i+1, tc.Statement)
 		})

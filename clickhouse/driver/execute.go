@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/bytebase/omni/analysis"
 	chanalysis "github.com/bytebase/omni/clickhouse/analysis"
 	"github.com/bytebase/omni/driver"
 )
@@ -18,7 +19,7 @@ var _ driver.Executor = (*Driver)(nil)
 // transaction. opts.Isolation does nothing: clickhouse-go's BeginTx sends
 // nothing to the server.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
-	statements, err := chanalysis.Split(script)
+	statements, err := chanalysis.Engine.Split(script)
 	if err != nil {
 		return 0, err
 	}
@@ -32,7 +33,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 	return d.executeInTransactionMode(ctx, statements, opts)
 }
 
-func (d *Driver) executeInTransactionMode(ctx context.Context, statements []chanalysis.Statement, opts driver.ExecuteOptions) (int64, error) {
+func (d *Driver) executeInTransactionMode(ctx context.Context, statements []analysis.Statement, opts driver.ExecuteOptions) (int64, error) {
 	tx, err := d.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -76,7 +77,7 @@ func (d *Driver) executeInTransactionMode(ctx context.Context, statements []chan
 	return 0, nil
 }
 
-func (d *Driver) executeInAutoCommitMode(ctx context.Context, statements []chanalysis.Statement, opts driver.ExecuteOptions) (int64, error) {
+func (d *Driver) executeInAutoCommitMode(ctx context.Context, statements []analysis.Statement, opts driver.ExecuteOptions) (int64, error) {
 	for _, single := range statements {
 		commandExecute(opts.Log, driver.Command{
 			Text:      single.Text,

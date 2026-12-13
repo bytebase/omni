@@ -4,18 +4,17 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestDiagnose(t *testing.T) {
-	require.Nil(t, Diagnose(""))
-	require.Nil(t, Diagnose("SELECT 1 FROM DUAL"))
-	require.Nil(t, Diagnose("SELECT 1 FROM DUAL;\nSELECT 2 FROM DUAL  \n"))
+	require.Empty(t, Engine.Diagnose(""))
+	require.Empty(t, Engine.Diagnose("SELECT 1 FROM DUAL"))
+	require.Empty(t, Engine.Diagnose("SELECT 1 FROM DUAL;\nSELECT 2 FROM DUAL  \n"))
 
-	got := Diagnose("SELECT 1 FROM DUAL;\nSELECT * FROM")
-	require.NotNil(t, got)
-	require.Equal(t, "SELECT 1 FROM DUAL;\nSELECT * FROM;", got.Text)
-	require.GreaterOrEqual(t, got.Offset, len("SELECT 1 FROM DUAL;\n"))
-	require.NotEmpty(t, got.Message)
+	require.Equal(t, []analysis.Diagnostic{{Start: analysis.Position{Line: 2, Column: 14}, Message: "syntax error at end of input"}},
+		Engine.Diagnose("SELECT 1 FROM DUAL;\nSELECT * FROM"))
 
 	// Trigger with REFERENCING, ALTER SYSTEM, and interval-partitioned tables
 	// with USING INDEX LOCAL / DBMS_METADATA storage attributes diagnose clean.
@@ -43,6 +42,6 @@ INTERVAL (NUMTOYMINTERVAL(1, 'MONTH'))
 )`,
 		`CREATE TABLE "S"."T" ("A" NUMBER(*,0) NOT NULL ENABLE, CONSTRAINT "PK_T" PRIMARY KEY ("A") USING INDEX PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS TABLESPACE "USERS" ENABLE) PCTFREE 10 PCTUSED 40 INITRANS 1 MAXTRANS 255 TABLESPACE "USERS"`,
 	} {
-		require.Nil(t, Diagnose(valid), valid)
+		require.Empty(t, Engine.Diagnose(valid), valid)
 	}
 }

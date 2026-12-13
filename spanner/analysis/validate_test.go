@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/bytebase/omni/spanner/parser"
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestValidateQueryShared(t *testing.T) {
@@ -137,13 +137,13 @@ func TestValidateQueryShared(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			readOnly, returnsData, err := ValidateQuery(tc.sql)
+			readOnly, returnsData, err := Engine.ValidateQuery(tc.sql)
 			if tc.wantErr {
 				require.Error(t, err, "sql: %s", tc.sql)
 				require.False(t, readOnly)
 				require.False(t, returnsData)
-				var perr *parser.ParseError
-				require.ErrorAs(t, err, &perr)
+				var syntaxErr *analysis.SyntaxError
+				require.ErrorAs(t, err, &syntaxErr)
 				return
 			}
 			require.NoError(t, err, "sql: %s", tc.sql)
@@ -180,7 +180,7 @@ func TestValidateQueryDialectSpecific(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			readOnly, returnsData, err := ValidateQuery(tc.sql)
+			readOnly, returnsData, err := Engine.ValidateQuery(tc.sql)
 			if tc.wantErr {
 				require.Error(t, err, "sql: %s", tc.sql)
 				require.False(t, readOnly)
@@ -197,6 +197,6 @@ func TestValidateQueryDialectSpecific(t *testing.T) {
 func TestClassifySQLDialectSpanner(t *testing.T) {
 	// Spanner-specific syntax that requires parser.DialectSpanner:
 	// unreserved QUALIFY table alias and LANGUAGE REMOTE functions.
-	require.Equal(t, Select, ClassifySQL("SELECT qualify.a FROM t qualify"))
-	require.Equal(t, DDL, ClassifySQL("CREATE FUNCTION f(x INT64) RETURNS INT64 LANGUAGE REMOTE OPTIONS (endpoint='https://example.com')"))
+	require.Equal(t, analysis.Select, classifySQL("SELECT qualify.a FROM t qualify"))
+	require.Equal(t, analysis.DDL, classifySQL("CREATE FUNCTION f(x INT64) RETURNS INT64 LANGUAGE REMOTE OPTIONS (endpoint='https://example.com')"))
 }

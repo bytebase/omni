@@ -3,39 +3,41 @@ package analysis
 import (
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 // TestResolveQuerySpanLinkedServer pins the answer for a statement that reads
-// another server: ResolveQuerySpan returns a *LinkedServerError and no span,
+// another server: ResolveQuerySpan returns a *linkedServerError and no span,
 // because the connected instance's metadata describes no relation the server
 // resolves (TestOracleLinkedServerRead).
 func TestResolveQuerySpanLinkedServer(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      *LinkedServerError
+		want      *linkedServerError
 	}{
-		{"SELECT * FROM srv.db.dbo.t", &LinkedServerError{Server: "srv", Table: "db.dbo.t"}},
-		{"SELECT a FROM srv.db.dbo.t AS x", &LinkedServerError{Server: "srv", Table: "db.dbo.t"}},
-		{"SELECT a FROM [my srv].db.dbo.t", &LinkedServerError{Server: "my srv", Table: "db.dbo.t"}},
+		{"SELECT * FROM srv.db.dbo.t", &linkedServerError{Server: "srv", Table: "db.dbo.t"}},
+		{"SELECT a FROM srv.db.dbo.t AS x", &linkedServerError{Server: "srv", Table: "db.dbo.t"}},
+		{"SELECT a FROM [my srv].db.dbo.t", &linkedServerError{Server: "my srv", Table: "db.dbo.t"}},
 		// A read inside a subquery or a join is the same read.
-		{"SELECT a FROM t WHERE b IN (SELECT x FROM srv.db.dbo.t)", &LinkedServerError{Server: "srv", Table: "db.dbo.t"}},
-		{"SELECT a FROM t JOIN srv.db.dbo.t AS s ON s.a = t.a", &LinkedServerError{Server: "srv", Table: "db.dbo.t"}},
+		{"SELECT a FROM t WHERE b IN (SELECT x FROM srv.db.dbo.t)", &linkedServerError{Server: "srv", Table: "db.dbo.t"}},
+		{"SELECT a FROM t JOIN srv.db.dbo.t AS s ON s.a = t.a", &linkedServerError{Server: "srv", Table: "db.dbo.t"}},
 		// A temp table filled from the remote table copies its rows.
-		{"SELECT a INTO #copied FROM srv.db.dbo.t", &LinkedServerError{Server: "srv", Table: "db.dbo.t"}},
+		{"SELECT a INTO #copied FROM srv.db.dbo.t", &linkedServerError{Server: "srv", Table: "db.dbo.t"}},
 		// Pass-through queries spell no column of the remote result.
-		{"SELECT * FROM OPENQUERY(srv, 'SELECT a FROM t')", &LinkedServerError{Server: "srv", PassThrough: true}},
-		{"SELECT o.a FROM OPENQUERY([my srv], 'SELECT a FROM t') AS o", &LinkedServerError{Server: "my srv", PassThrough: true}},
+		{"SELECT * FROM OPENQUERY(srv, 'SELECT a FROM t')", &linkedServerError{Server: "srv", PassThrough: true}},
+		{"SELECT o.a FROM OPENQUERY([my srv], 'SELECT a FROM t') AS o", &linkedServerError{Server: "my srv", PassThrough: true}},
 		// An ad-hoc provider has no linked server to name, and a pass-through
 		// call names the server it sends the query to. OPENQUERY takes the
 		// server as an identifier, not a string: the pinned SQL Server
 		// refuses OPENQUERY('srv', ...).
-		{"SELECT * FROM OPENROWSET('SQLNCLI', 'x', 'SELECT 1')", &LinkedServerError{}},
-		{"SELECT * FROM OPENQUERY(srv, 'SELECT 1')", &LinkedServerError{Server: "srv", PassThrough: true}},
-		{"SELECT * FROM OPENDATASOURCE('SQLNCLI', 'x').db.dbo.t", &LinkedServerError{}},
+		{"SELECT * FROM OPENROWSET('SQLNCLI', 'x', 'SELECT 1')", &linkedServerError{}},
+		{"SELECT * FROM OPENQUERY(srv, 'SELECT 1')", &linkedServerError{Server: "srv", PassThrough: true}},
+		{"SELECT * FROM OPENDATASOURCE('SQLNCLI', 'x').db.dbo.t", &linkedServerError{}},
 	}
 	for _, tc := range tests {
 		_, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
-		linked, ok := err.(*LinkedServerError)
+		linked, ok := err.(*linkedServerError)
 		if !ok {
 			t.Errorf("%q: got %v, want *LinkedServerError", tc.statement, err)
 			continue
@@ -49,23 +51,23 @@ func TestResolveQuerySpanLinkedServer(t *testing.T) {
 // TestLinkedServerErrorText pins the sentence a caller shows for each shape.
 func TestLinkedServerErrorText(t *testing.T) {
 	for _, tc := range []struct {
-		err  *LinkedServerError
+		err  *linkedServerError
 		want string
 	}{
 		{
-			err:  &LinkedServerError{Server: "srv", Table: "db.dbo.t"},
+			err:  &linkedServerError{Server: "srv", Table: "db.dbo.t"},
 			want: `linked server "srv": the connected instance's metadata does not describe "db.dbo.t", so the columns it returns cannot be traced`,
 		},
 		{
-			err:  &LinkedServerError{Server: "srv"},
+			err:  &linkedServerError{Server: "srv"},
 			want: `linked server "srv": a pass-through query's columns are the remote server's, so they cannot be traced`,
 		},
 		{
-			err:  &LinkedServerError{PassThrough: true},
+			err:  &linkedServerError{PassThrough: true},
 			want: "a pass-through query's columns are the remote server's, so they cannot be traced",
 		},
 		{
-			err:  &LinkedServerError{},
+			err:  &linkedServerError{},
 			want: "an ad-hoc provider read's columns are the provider's, not the connected instance's, so they cannot be traced",
 		},
 	} {
@@ -79,8 +81,8 @@ func TestLinkedServerErrorText(t *testing.T) {
 // through a linked server returns no rows, so its span names the table it
 // writes, with Server set, and needs no lineage to mask.
 func TestResolveQuerySpanLinkedServerWrite(t *testing.T) {
-	server := ColumnResource{Server: "srv", Database: "db", Schema: "dbo", Table: "t"}
-	for statement, want := range map[string]ColumnSet{
+	server := analysis.ColumnResource{Server: "srv", Database: "db", Schema: "dbo", Table: "t"}
+	for statement, want := range map[string]analysis.ColumnSet{
 		"UPDATE srv.db.dbo.t SET a = 1":             set(server),
 		"INSERT srv.db.dbo.t (a) VALUES (1)":        set(server),
 		"DELETE srv.db.dbo.t WHERE a = 1":           set(server),
@@ -104,11 +106,11 @@ func TestResolveQuerySpanLinkedServerWrite(t *testing.T) {
 }
 
 // TestResolveQuerySpanTempTableUntraced walks a batch the way a masking caller
-// does, one statement per ResolveQuerySpan call with the temp tables carried
+// does, one statement per resolveQuerySpan call with the temp tables carried
 // between them, and pins the answer for each read: the relation is named and
 // the rows are untraced, whatever wrote the rows.
 func TestResolveQuerySpanTempTableUntraced(t *testing.T) {
-	tempTables := map[string]*TempTable{}
+	tempTables := map[string]*tempTable{}
 	opts := ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog(), TempTables: tempTables}
 	steps := []struct {
 		statement string
@@ -147,13 +149,13 @@ func TestResolveQuerySpanTempTableUntraced(t *testing.T) {
 		{"SELECT b FROM t", nil},
 	}
 	for _, step := range steps {
-		span, err := ResolveQuerySpan(step.statement, opts)
+		_, _, untraced, err := resolveQuerySpan(step.statement, opts)
 		if err != nil {
 			t.Fatalf("%q: %v", step.statement, err)
 		}
 		var got []string
-		if span.Untraced != nil {
-			for _, relation := range span.Untraced.Relations {
+		if untraced != nil {
+			for _, relation := range untraced.Relations {
 				if relation.Column != "" {
 					t.Errorf("%q: relation %+v names a column, want a whole table", step.statement, relation)
 				}
@@ -176,22 +178,22 @@ func TestResolveQuerySpanTempTableUntraced(t *testing.T) {
 
 // TestUntracedTempTableKeepsColumns pins what a span still gives a caller for a
 // temp-table read: the result columns, each pointing at the temp table, with
-// Untraced saying that chain stops there.
+// the *untracedError saying that chain stops there.
 func TestUntracedTempTableKeepsColumns(t *testing.T) {
-	tempTables := map[string]*TempTable{"#t": {Name: "#t", Columns: []string{"a", "secret"}}}
-	span, err := ResolveQuerySpan("SELECT secret FROM #t", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(), TempTables: tempTables})
+	tempTables := map[string]*tempTable{"#t": {Name: "#t", Columns: []string{"a", "secret"}}}
+	span, _, untraced, err := resolveQuerySpan("SELECT secret FROM #t", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(), TempTables: tempTables})
 	if err != nil {
 		t.Fatalf("%v", err)
 	}
 	if len(span.Results) != 1 || span.Results[0].Name != "secret" {
 		t.Fatalf("got results %+v", span.Results)
 	}
-	if want := set(ColumnResource{Table: "#t", Column: "secret"}); !equalSet(span.Results[0].SourceColumns, want) {
+	if want := set(analysis.ColumnResource{Table: "#t", Column: "secret"}); !equalSet(span.Results[0].SourceColumns, want) {
 		t.Errorf("got sources %v, want %v", span.Results[0].SourceColumns, want)
 	}
 	want := "the statement's rows cannot be traced to columns: it reads #t (whose rows the batch's own statements wrote)"
-	if span.Untraced == nil || span.Untraced.Error() != want {
-		t.Errorf("got %v, want %q", span.Untraced, want)
+	if untraced == nil || untraced.Error() != want {
+		t.Errorf("got %v, want %q", untraced, want)
 	}
 }
 
@@ -228,14 +230,14 @@ func TestResolveQuerySpanVariableUntraced(t *testing.T) {
 		{"SELECT a FROM t", nil},
 	}
 	for _, tc := range tests {
-		span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
+		_, _, untraced, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
 		if err != nil {
 			t.Errorf("%q: %v", tc.statement, err)
 			continue
 		}
 		var got []string
-		if span.Untraced != nil {
-			got = span.Untraced.Variables
+		if untraced != nil {
+			got = untraced.Variables
 		}
 		if strings.Join(got, ",") != strings.Join(tc.variables, ",") {
 			t.Errorf("%q: untraced variables %v, want %v", tc.statement, got, tc.variables)
@@ -258,17 +260,17 @@ func TestResolveQuerySpanSystemMetadata(t *testing.T) {
 		{"SELECT * FROM sys.objects", nil},
 		{"SELECT name FROM master.dbo.spt_values", nil},
 	} {
-		span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
+		span, _, untraced, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
 		if err != nil {
 			t.Errorf("%q: %v", tc.statement, err)
 			continue
 		}
-		if span.Type != SelectInfoSchema {
+		if span.Type != analysis.SelectInfoSchema {
 			t.Errorf("%q: type %v, want SelectInfoSchema", tc.statement, span.Type)
 		}
 		var got []string
-		if span.Untraced != nil {
-			got = span.Untraced.Variables
+		if untraced != nil {
+			got = untraced.Variables
 		}
 		if strings.Join(got, ",") != strings.Join(tc.variables, ",") {
 			t.Errorf("%q: untraced variables %v, want %v", tc.statement, got, tc.variables)
@@ -279,14 +281,14 @@ func TestResolveQuerySpanSystemMetadata(t *testing.T) {
 // TestResolveQuerySpanVariableAndTempTable pins a statement that reads both,
 // and the sentence the caller shows.
 func TestResolveQuerySpanVariableAndTempTable(t *testing.T) {
-	tempTables := map[string]*TempTable{"#t": {Name: "#t", Columns: []string{"a"}}}
-	span, err := ResolveQuerySpan("SELECT a FROM #t WHERE a = @v", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(), TempTables: tempTables})
+	tempTables := map[string]*tempTable{"#t": {Name: "#t", Columns: []string{"a"}}}
+	_, _, untraced, err := resolveQuerySpan("SELECT a FROM #t WHERE a = @v", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(), TempTables: tempTables})
 	if err != nil {
 		t.Fatalf("%v", err)
 	}
 	want := "the statement's rows cannot be traced to columns: it reads #t (whose rows the batch's own statements wrote) and @v (whose value a statement of the batch assigned)"
-	if span.Untraced == nil || span.Untraced.Error() != want {
-		t.Errorf("got %v, want %q", span.Untraced, want)
+	if untraced == nil || untraced.Error() != want {
+		t.Errorf("got %v, want %q", untraced, want)
 	}
 }
 
@@ -299,19 +301,19 @@ func TestClassifySelectAssign(t *testing.T) {
 		"SELECT @v = (SELECT a FROM t1)",
 		"SELECT @v = a, @w = b FROM t",
 	} {
-		span, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
+		span, _, untraced, err := resolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
 		if err != nil {
 			t.Fatalf("%q: %v", statement, err)
 		}
 		if len(span.Results) != 0 {
 			t.Errorf("%q: got results %+v, want none", statement, span.Results)
 		}
-		if span.Untraced != nil {
-			t.Errorf("%q: got untraced %v, want none: the statement returns no rows", statement, span.Untraced)
+		if untraced != nil {
+			t.Errorf("%q: got untraced %v, want none: the statement returns no rows", statement, untraced)
 		}
 	}
 	span := resolve(t, "SELECT @v = a FROM t")
-	if !equalSet(span.SourceColumns, set(ColumnResource{Database: "db", Schema: "dbo", Table: "t"})) {
+	if !equalSet(span.SourceColumns, set(analysis.ColumnResource{Database: "db", Schema: "dbo", Table: "t"})) {
 		t.Errorf("got sources %v, want the table the value reads", span.SourceColumns)
 	}
 }

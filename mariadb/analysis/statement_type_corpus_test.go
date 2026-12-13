@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mariadb/parser"
 )
 
@@ -22,34 +23,34 @@ type statementTypeCorpusCase struct {
 
 // statementTypeNames is the corpus's vocabulary: storepb.StatementType names,
 // which this package's StatementType values mirror.
-var statementTypeNames = map[StatementType]string{
-	StatementTypeUnspecified: "STATEMENT_TYPE_UNSPECIFIED",
-	CreateDatabase:           "CREATE_DATABASE",
-	CreateTable:              "CREATE_TABLE",
-	CreateView:               "CREATE_VIEW",
-	CreateIndex:              "CREATE_INDEX",
-	CreateEvent:              "CREATE_EVENT",
-	CreateTrigger:            "CREATE_TRIGGER",
-	CreateFunction:           "CREATE_FUNCTION",
-	CreateProcedure:          "CREATE_PROCEDURE",
-	DropDatabase:             "DROP_DATABASE",
-	DropTable:                "DROP_TABLE",
-	DropView:                 "DROP_VIEW",
-	DropIndex:                "DROP_INDEX",
-	DropEvent:                "DROP_EVENT",
-	DropTrigger:              "DROP_TRIGGER",
-	DropFunction:             "DROP_FUNCTION",
-	DropProcedure:            "DROP_PROCEDURE",
-	AlterDatabase:            "ALTER_DATABASE",
-	AlterTable:               "ALTER_TABLE",
-	AlterView:                "ALTER_VIEW",
-	AlterEvent:               "ALTER_EVENT",
-	Truncate:                 "TRUNCATE",
-	Rename:                   "RENAME",
-	Insert:                   "INSERT",
-	Update:                   "UPDATE",
-	Delete:                   "DELETE",
-	Execute:                  "EXECUTE",
+var statementTypeNames = map[analysis.StatementType]string{
+	analysis.StatementTypeUnspecified: "STATEMENT_TYPE_UNSPECIFIED",
+	analysis.CreateDatabase:           "CREATE_DATABASE",
+	analysis.CreateTable:              "CREATE_TABLE",
+	analysis.CreateView:               "CREATE_VIEW",
+	analysis.CreateIndex:              "CREATE_INDEX",
+	analysis.CreateEvent:              "CREATE_EVENT",
+	analysis.CreateTrigger:            "CREATE_TRIGGER",
+	analysis.CreateFunction:           "CREATE_FUNCTION",
+	analysis.CreateProcedure:          "CREATE_PROCEDURE",
+	analysis.DropDatabase:             "DROP_DATABASE",
+	analysis.DropTable:                "DROP_TABLE",
+	analysis.DropView:                 "DROP_VIEW",
+	analysis.DropIndex:                "DROP_INDEX",
+	analysis.DropEvent:                "DROP_EVENT",
+	analysis.DropTrigger:              "DROP_TRIGGER",
+	analysis.DropFunction:             "DROP_FUNCTION",
+	analysis.DropProcedure:            "DROP_PROCEDURE",
+	analysis.AlterDatabase:            "ALTER_DATABASE",
+	analysis.AlterTable:               "ALTER_TABLE",
+	analysis.AlterView:                "ALTER_VIEW",
+	analysis.AlterEvent:               "ALTER_EVENT",
+	analysis.Truncate:                 "TRUNCATE",
+	analysis.Rename:                   "RENAME",
+	analysis.Insert:                   "INSERT",
+	analysis.Update:                   "UPDATE",
+	analysis.Delete:                   "DELETE",
+	analysis.Execute:                  "EXECUTE",
 }
 
 func TestStatementTypeCorpus(t *testing.T) {

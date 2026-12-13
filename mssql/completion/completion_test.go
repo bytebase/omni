@@ -3,17 +3,19 @@ package completion
 import (
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestCompleteCandidateTypes(t *testing.T) {
 	// Verify all candidate types are distinct.
-	types := []CandidateType{
-		CandidateKeyword, CandidateSchema, CandidateTable, CandidateView,
-		CandidateColumn, CandidateFunction, CandidateProcedure, CandidateIndex,
-		CandidateTrigger, CandidateSequence, CandidateType_, CandidateLogin,
-		CandidateUser, CandidateRole, CandidateDatabase,
+	types := []analysis.CandidateType{
+		analysis.CandidateKeyword, analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateView,
+		analysis.CandidateColumn, analysis.CandidateFunction, analysis.CandidateProcedure, analysis.CandidateIndex,
+		analysis.CandidateTrigger, analysis.CandidateSequence, analysis.CandidateType_, analysis.CandidateLogin,
+		analysis.CandidateUser, analysis.CandidateRole, analysis.CandidateDatabase,
 	}
-	seen := make(map[CandidateType]bool)
+	seen := make(map[analysis.CandidateType]bool)
 	for _, ct := range types {
 		if seen[ct] {
 			t.Errorf("duplicate CandidateType value: %d", ct)
@@ -26,45 +28,45 @@ func TestCompleteCandidateTypes(t *testing.T) {
 }
 
 func TestCandidateStructFields(t *testing.T) {
-	c := Candidate{
+	c := analysis.Candidate{
 		Text:       "SELECT",
-		Type:       CandidateKeyword,
+		Type:       analysis.CandidateKeyword,
 		Definition: "SQL keyword",
 		Comment:    "Retrieves rows",
 	}
-	if c.Text != "SELECT" || c.Type != CandidateKeyword || c.Definition != "SQL keyword" || c.Comment != "Retrieves rows" {
+	if c.Text != "SELECT" || c.Type != analysis.CandidateKeyword || c.Definition != "SQL keyword" || c.Comment != "Retrieves rows" {
 		t.Error("Candidate struct fields not set correctly")
 	}
 }
 
 func TestCompleteSignature(t *testing.T) {
 	// Complete(sql, cursorOffset, catalog) returns []Candidate
-	result := Complete("", 0, nil)
+	result := complete("", 0, nil)
 	// Should return keyword candidates even with nil catalog.
 	if result == nil {
 		t.Fatal("expected non-nil result for empty input")
 	}
-	var _ []Candidate = result
+	var _ []analysis.Candidate = result
 }
 
 func TestCompleteNilCatalogReturnsKeywordsOnly(t *testing.T) {
-	result := Complete("", 0, nil)
+	result := complete("", 0, nil)
 	for _, c := range result {
-		if c.Type != CandidateKeyword {
+		if c.Type != analysis.CandidateKeyword {
 			t.Errorf("expected only keyword candidates with nil catalog, got type %d for %q", c.Type, c.Text)
 		}
 	}
 }
 
 func TestCompleteEmptyReturnsTopLevelKeywords(t *testing.T) {
-	result := Complete("", 0, nil)
+	result := complete("", 0, nil)
 	if len(result) == 0 {
 		t.Fatal("expected top-level keywords for empty input")
 	}
 	// Should contain SELECT
 	found := false
 	for _, c := range result {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}
@@ -75,13 +77,13 @@ func TestCompleteEmptyReturnsTopLevelKeywords(t *testing.T) {
 
 func TestCompletePrefixFiltering(t *testing.T) {
 	// "SEL" at offset 3 should match SELECT but not INSERT.
-	result := Complete("SEL", 3, nil)
+	result := complete("SEL", 3, nil)
 	foundSelect := false
 	for _, c := range result {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			foundSelect = true
 		}
-		if c.Type == CandidateKeyword && c.Text == "INSERT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "INSERT" {
 			t.Error("INSERT should be filtered out by prefix 'SEL'")
 		}
 	}
@@ -92,10 +94,10 @@ func TestCompletePrefixFiltering(t *testing.T) {
 
 func TestCompletePrefixCaseInsensitive(t *testing.T) {
 	// Lowercase prefix should still match uppercase keywords.
-	result := Complete("sel", 3, nil)
+	result := complete("sel", 3, nil)
 	found := false
 	for _, c := range result {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}
@@ -105,10 +107,10 @@ func TestCompletePrefixCaseInsensitive(t *testing.T) {
 }
 
 func TestCompleteDeduplication(t *testing.T) {
-	result := Complete("", 0, nil)
+	result := complete("", 0, nil)
 	type key struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	seen := make(map[key]bool)
 	for _, c := range result {
@@ -125,7 +127,7 @@ func TestCompleteDeduplication(t *testing.T) {
 func TestTrickyCompleteTrailingSpace(t *testing.T) {
 	// "SELECT * FROM " with trailing space should produce candidates via placeholder.
 	sql := "SELECT * FROM "
-	result := Complete(sql, len(sql), nil)
+	result := complete(sql, len(sql), nil)
 	if len(result) == 0 {
 		t.Fatal("expected candidates for 'SELECT * FROM ' (trailing space)")
 	}
@@ -133,10 +135,10 @@ func TestTrickyCompleteTrailingSpace(t *testing.T) {
 
 func TestTrickyCompleteTruncatedKeyword(t *testing.T) {
 	// "SELE" at offset 4 should prefix-filter against keywords and include SELECT.
-	result := Complete("SELE", 4, nil)
+	result := complete("SELE", 4, nil)
 	found := false
 	for _, c := range result {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}
@@ -148,7 +150,7 @@ func TestTrickyCompleteTruncatedKeyword(t *testing.T) {
 func TestTrickyCompleteAfterComma(t *testing.T) {
 	// "SELECT a," at end should produce candidates (column or keyword).
 	sql := "SELECT a,"
-	result := Complete(sql, len(sql), nil)
+	result := complete(sql, len(sql), nil)
 	if len(result) == 0 {
 		t.Fatal("expected candidates after comma in 'SELECT a,'")
 	}
@@ -157,7 +159,7 @@ func TestTrickyCompleteAfterComma(t *testing.T) {
 func TestTrickyCompleteAfterOperator(t *testing.T) {
 	// "SELECT * FROM t WHERE a >" at end should produce candidates.
 	sql := "SELECT * FROM t WHERE a >"
-	result := Complete(sql, len(sql), nil)
+	result := complete(sql, len(sql), nil)
 	if len(result) == 0 {
 		t.Fatal("expected candidates after operator in 'WHERE a >'")
 	}
@@ -166,9 +168,9 @@ func TestTrickyCompleteAfterOperator(t *testing.T) {
 func TestTrickyCompleteMultipleStrategies(t *testing.T) {
 	// Ensure trickyComplete tries strategies in order and returns first non-empty.
 	// We test indirectly: if standardComplete fails but trickyComplete succeeds,
-	// Complete should still return results.
+	// complete should still return results.
 	sql := "INSERT INTO "
-	result := Complete(sql, len(sql), nil)
+	result := complete(sql, len(sql), nil)
 	if len(result) == 0 {
 		t.Fatal("expected candidates for 'INSERT INTO ' (trailing space)")
 	}
@@ -178,7 +180,7 @@ func TestTrickyCompleteFallbackBestEffort(t *testing.T) {
 	// Even with a difficult pattern, we should get best-effort results or nil.
 	// This just exercises the fallback path — no crash.
 	sql := "EXEC sp_"
-	result := Complete(sql, len(sql), nil)
+	result := complete(sql, len(sql), nil)
 	// May or may not return results, but should not panic.
 	_ = result
 }

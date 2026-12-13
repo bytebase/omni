@@ -324,7 +324,7 @@ func TestOracleBackupTop(t *testing.T) {
 		{"opt_nested", "UPDATE test SET c1 = 9 /* outer /* inner */ OPTION in outer */ OPTION (RECOMPILE);", "4"},
 	}
 	for _, tc := range cases {
-		backups, err := TransformDMLToSelect(
+		backups, err := transformDMLToSelect(
 			parseScript(t, tc.dml),
 			database, database, tc.prefix, false, false, nil,
 		)

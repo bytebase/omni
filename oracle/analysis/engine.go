@@ -26,26 +26,6 @@ var (
 	_ analysis.QueryValidator = Engine
 )
 
-// Split returns SplitStatements's segments, whose text leaves out the ";"
-// Oracle rejects. An empty segment holds what lies between them: a ";", the
-// comments before it, or an SQL*Plus command.
-func (engine) Split(script string) ([]analysis.Statement, error) {
-	var statements []analysis.Statement
-	end := 0
-	gap := func(start int) {
-		if start > end {
-			statements = append(statements, analysis.Statement{Text: script[end:start], Empty: true, Start: end, End: start})
-		}
-	}
-	for _, s := range SplitStatements(script) {
-		gap(s.Start)
-		statements = append(statements, s)
-		end = s.End
-	}
-	gap(len(script))
-	return statements, nil
-}
-
 // Parse parses each non-empty segment and returns one statement per node it
 // holds, each carrying its segment; a segment holding no statement is dropped.
 // A syntax error is positioned in the script.
@@ -83,32 +63,6 @@ func syntaxError(text string, base analysis.Position, err error) error {
 		Message:    fmt.Sprintf("Syntax error at line %d:%d: %s", position.Line, position.Column, parseErr.Message),
 		RawMessage: parseErr.Message,
 	}
-}
-
-// Diagnose reports the script's first syntax error. An error the parser did
-// not locate is marked at the script's start.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	err := Diagnose(script)
-	if err == nil {
-		return diagnostics
-	}
-	position := analysis.Position{Line: 1, Column: 1}
-	if err.Offset >= 0 {
-		position = analysis.PositionAt(err.Text, err.Offset)
-	}
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   position,
-		Message: err.Message,
-	})
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	readOnly, returnsData, err := ValidateQuery(script)
-	if err != nil {
-		return false, false, syntaxError(script, analysis.Position{Line: 1, Column: 1}, err)
-	}
-	return readOnly, returnsData, nil
 }
 
 var _ analysis.QuerySpanResolver = Engine
@@ -244,7 +198,7 @@ var _ analysis.ChangeExtractor = Engine
 // being the schema of unqualified names, as Oracle has it. Without synced
 // metadata a dropped index changes nothing; a foreign node is skipped.
 func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analysis.ParsedStatement) (*analysis.Changes, error) {
-	var indexTable IndexTableFunc
+	var indexTable indexTableFunc
 	if request.Database != nil {
 		lookup := request.Database.Lookup(true)
 		indexTable = func(schema, index string) (string, bool) { return lookup.Schema(schema).IndexTable(index) }
@@ -255,12 +209,12 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		if !ok {
 			continue
 		}
-		appendChanges(changes, ExtractChangedResources(node, request.DefaultDatabase, statement.Text, indexTable))
+		appendChanges(changes, extractChangedResources(node, request.DefaultDatabase, statement.Text, indexTable))
 	}
 	return changes, nil
 }
 
-func appendChanges(changes *analysis.Changes, statement StatementChanges) {
+func appendChanges(changes *analysis.Changes, statement analysis.StatementChanges) {
 	changes.Resources = append(changes.Resources, statement.Resources...)
 	for _, text := range statement.DMLStatements {
 		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: statementShape(text)})
@@ -279,7 +233,7 @@ var _ analysis.BackupGenerator = Engine
 func (engine) Backups(_ context.Context, request analysis.BackupRequest, script string) ([]analysis.Backup, error) {
 	// An unrecorded or unreadable version caps names as the oldest release does.
 	version, _ := ParseVersion(request.Version)
-	backups, err := TransformDMLToSelect(script, BackupOptions{
+	backups, err := transformDMLToSelect(script, backupOptions{
 		SourceDatabase: request.SourceDatabase,
 		TargetDatabase: request.BackupDatabase,
 		TablePrefix:    request.TablePrefix,
@@ -345,16 +299,16 @@ func (engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (
 	var sqls []string
 	var nodes []ast.StmtNode
 	for i := first; i <= last; i++ {
-		matched, err := ReferencesTable(statements[i].Text, request.SourceDatabase, request.SourceTable)
+		matched, err := referencesTable(statements[i].Text, request.SourceDatabase, request.SourceTable)
 		if err != nil {
 			return "", fmt.Errorf("failed to extract single SQL: failed to prepare transformation: %v", err)
 		}
 		if !matched {
 			continue
 		}
-		sql := NormalizeRestoreSQL(statements[i].Text)
+		sql := normalizeRestoreSQL(statements[i].Text)
 		sqls = append(sqls, sql)
-		node, err := FindFirstDML(sql)
+		node, err := findFirstDML(sql)
 		if err != nil {
 			return "", err
 		}
@@ -370,7 +324,7 @@ func (engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (
 	if err != nil {
 		return "", err
 	}
-	return RestoreSQL(originalSQL, nodes, RestoreOptions{
+	return restoreSQL(originalSQL, nodes, restoreOptions{
 		SourceDatabase: request.SourceDatabase,
 		SourceTable:    request.SourceTable,
 		BackupDatabase: request.BackupDatabase,

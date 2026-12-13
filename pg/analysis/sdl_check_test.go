@@ -65,30 +65,30 @@ func TestCheckSDLStyle(t *testing.T) {
 		{
 			name: "a statement starts at its leading comment",
 			sql:  "SELECT 1;\n-- users\nCREATE TABLE users (id int);",
-			want: []want{{SDLFinding{Code: SDLTableWithoutSchema, Table: "users"}, "", "-- users"}},
+			want: []want{{SDLFinding{Code: sdlTableWithoutSchema, Table: "users"}, "", "-- users"}},
 		},
 		{
 			name: "column constraints: primary key, unique, multiple on one column, and multiple columns",
 			sql: "CREATE TABLE public.t1 (\n  id int PRIMARY KEY,\n  email text UNIQUE\n);\n" +
 				"CREATE TABLE public.t2 (\n  id int PRIMARY KEY UNIQUE CHECK (id > 0)\n);",
 			want: []want{
-				{SDLFinding{Code: SDLColumnConstraint, Table: "t1", Column: "id", ConstraintTypes: []string{"PRIMARY KEY"}}, "PRIMARY KEY,", "CREATE TABLE public.t1"},
-				{SDLFinding{Code: SDLColumnConstraint, Table: "t1", Column: "email", ConstraintTypes: []string{"UNIQUE"}}, "UNIQUE\n", "CREATE TABLE public.t1"},
-				{SDLFinding{Code: SDLColumnConstraint, Table: "t2", Column: "id", ConstraintTypes: []string{"PRIMARY KEY", "UNIQUE", "CHECK"}}, "PRIMARY KEY UNIQUE", "CREATE TABLE public.t2"},
+				{SDLFinding{Code: sdlColumnConstraint, Table: "t1", Column: "id", ConstraintTypes: []string{"PRIMARY KEY"}}, "PRIMARY KEY,", "CREATE TABLE public.t1"},
+				{SDLFinding{Code: sdlColumnConstraint, Table: "t1", Column: "email", ConstraintTypes: []string{"UNIQUE"}}, "UNIQUE\n", "CREATE TABLE public.t1"},
+				{SDLFinding{Code: sdlColumnConstraint, Table: "t2", Column: "id", ConstraintTypes: []string{"PRIMARY KEY", "UNIQUE", "CHECK"}}, "PRIMARY KEY UNIQUE", "CREATE TABLE public.t2"},
 			},
 		},
 		{
 			name: "column constraints: references finding first, column finding at its first disallowed constraint",
 			sql:  "CREATE TABLE public.t (\n  a int NOT NULL\n    CHECK (a > 0)\n    REFERENCES u(id)\n);",
 			want: []want{
-				{SDLFinding{Code: SDLColumnForeignKeyWithoutSchema, Table: "t", Column: "a", RefTable: "u"}, "REFERENCES", "CREATE"},
-				{SDLFinding{Code: SDLColumnConstraint, Table: "t", Column: "a", ConstraintTypes: []string{"CHECK", "FOREIGN KEY"}}, "CHECK", "CREATE"},
+				{SDLFinding{Code: sdlColumnForeignKeyWithoutSchema, Table: "t", Column: "a", RefTable: "u"}, "REFERENCES", "CREATE"},
+				{SDLFinding{Code: sdlColumnConstraint, Table: "t", Column: "a", ConstraintTypes: []string{"CHECK", "FOREIGN KEY"}}, "CHECK", "CREATE"},
 			},
 		},
 		{
 			name: "column references with a schema is still a column constraint",
 			sql:  "CREATE TABLE public.t (a int REFERENCES public.u(id));",
-			want: []want{{SDLFinding{Code: SDLColumnConstraint, Table: "t", Column: "a", ConstraintTypes: []string{"FOREIGN KEY"}}, "REFERENCES", "CREATE"}},
+			want: []want{{SDLFinding{Code: sdlColumnConstraint, Table: "t", Column: "a", ConstraintTypes: []string{"FOREIGN KEY"}}, "REFERENCES", "CREATE"}},
 		},
 		{
 			name: "unnamed table constraints, and foreign keys without schema",
@@ -97,13 +97,13 @@ func TestCheckSDLStyle(t *testing.T) {
 				"  FOREIGN KEY (a) REFERENCES u(id),\n  FOREIGN KEY (b) REFERENCES public.u(id),\n" +
 				"  EXCLUDE USING gist (a WITH =)\n);",
 			want: []want{
-				{SDLFinding{Code: SDLUnnamedConstraint, Table: "t", ConstraintType: "PRIMARY KEY"}, "PRIMARY", "CREATE"},
-				{SDLFinding{Code: SDLUnnamedConstraint, Table: "t", ConstraintType: "UNIQUE"}, "UNIQUE", "CREATE"},
-				{SDLFinding{Code: SDLUnnamedConstraint, Table: "t", ConstraintType: "CHECK"}, "CHECK", "CREATE"},
-				{SDLFinding{Code: SDLUnnamedConstraint, Table: "t", ConstraintType: "FOREIGN KEY"}, "FOREIGN KEY (a)", "CREATE"},
-				{SDLFinding{Code: SDLForeignKeyWithoutSchema, Table: "t", RefTable: "u"}, "FOREIGN KEY (a)", "CREATE"},
-				{SDLFinding{Code: SDLUnnamedConstraint, Table: "t", ConstraintType: "FOREIGN KEY"}, "FOREIGN KEY (b)", "CREATE"},
-				{SDLFinding{Code: SDLUnnamedConstraint, Table: "t", ConstraintType: "CONSTRAINT"}, "EXCLUDE", "CREATE"},
+				{SDLFinding{Code: sdlUnnamedConstraint, Table: "t", ConstraintType: "PRIMARY KEY"}, "PRIMARY", "CREATE"},
+				{SDLFinding{Code: sdlUnnamedConstraint, Table: "t", ConstraintType: "UNIQUE"}, "UNIQUE", "CREATE"},
+				{SDLFinding{Code: sdlUnnamedConstraint, Table: "t", ConstraintType: "CHECK"}, "CHECK", "CREATE"},
+				{SDLFinding{Code: sdlUnnamedConstraint, Table: "t", ConstraintType: "FOREIGN KEY"}, "FOREIGN KEY (a)", "CREATE"},
+				{SDLFinding{Code: sdlForeignKeyWithoutSchema, Table: "t", RefTable: "u"}, "FOREIGN KEY (a)", "CREATE"},
+				{SDLFinding{Code: sdlUnnamedConstraint, Table: "t", ConstraintType: "FOREIGN KEY"}, "FOREIGN KEY (b)", "CREATE"},
+				{SDLFinding{Code: sdlUnnamedConstraint, Table: "t", ConstraintType: "CONSTRAINT"}, "EXCLUDE", "CREATE"},
 			},
 		},
 		{
@@ -112,17 +112,17 @@ func TestCheckSDLStyle(t *testing.T) {
 				"  CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES users(id),\n" +
 				"  CONSTRAINT fk_product FOREIGN KEY (product_id) REFERENCES products(id)\n);",
 			want: []want{
-				{SDLFinding{Code: SDLForeignKeyWithoutSchema, Table: "orders", RefTable: "users"}, "CONSTRAINT fk_user", "CREATE"},
-				{SDLFinding{Code: SDLForeignKeyWithoutSchema, Table: "orders", RefTable: "products"}, "CONSTRAINT fk_product", "CREATE"},
+				{SDLFinding{Code: sdlForeignKeyWithoutSchema, Table: "orders", RefTable: "users"}, "CONSTRAINT fk_user", "CREATE"},
+				{SDLFinding{Code: sdlForeignKeyWithoutSchema, Table: "orders", RefTable: "products"}, "CONSTRAINT fk_product", "CREATE"},
 			},
 		},
 		{
 			name: "table with missing schema, disallowed column constraint, and unnamed table constraint",
 			sql:  "CREATE TABLE users (\n  id int PRIMARY KEY,\n  UNIQUE (id)\n);",
 			want: []want{
-				{SDLFinding{Code: SDLTableWithoutSchema, Table: "users"}, "", "CREATE"},
-				{SDLFinding{Code: SDLColumnConstraint, Table: "users", Column: "id", ConstraintTypes: []string{"PRIMARY KEY"}}, "PRIMARY KEY", "CREATE"},
-				{SDLFinding{Code: SDLUnnamedConstraint, Table: "users", ConstraintType: "UNIQUE"}, "UNIQUE", "CREATE"},
+				{SDLFinding{Code: sdlTableWithoutSchema, Table: "users"}, "", "CREATE"},
+				{SDLFinding{Code: sdlColumnConstraint, Table: "users", Column: "id", ConstraintTypes: []string{"PRIMARY KEY"}}, "PRIMARY KEY", "CREATE"},
+				{SDLFinding{Code: sdlUnnamedConstraint, Table: "users", ConstraintType: "UNIQUE"}, "UNIQUE", "CREATE"},
 			},
 		},
 		{
@@ -131,12 +131,12 @@ func TestCheckSDLStyle(t *testing.T) {
 				"CREATE UNIQUE INDEX ui ON t (a);\nCREATE INDEX \"idx_dept\" ON ONLY \"departments\" (budget);\n" +
 				"CREATE INDEX i2 ON public.t (a);\nCREATE UNIQUE INDEX ui2 ON public.t (a);",
 			want: []want{
-				{SDLFinding{Code: SDLUnnamedIndex}, "", "CREATE INDEX ON t"},
-				{SDLFinding{Code: SDLIndexWithoutSchema, Table: "t"}, "", "CREATE INDEX ON t"},
-				{SDLFinding{Code: SDLUnnamedIndex}, "", "CREATE INDEX ON public.t"},
-				{SDLFinding{Code: SDLIndexWithoutSchema, Name: "i", Table: "t"}, "", "CREATE INDEX i "},
-				{SDLFinding{Code: SDLIndexWithoutSchema, Name: "ui", Table: "t"}, "", "CREATE UNIQUE INDEX ui "},
-				{SDLFinding{Code: SDLIndexWithoutSchema, Name: "idx_dept", Table: "departments"}, "", `CREATE INDEX "idx_dept"`},
+				{SDLFinding{Code: sdlUnnamedIndex}, "", "CREATE INDEX ON t"},
+				{SDLFinding{Code: sdlIndexWithoutSchema, Table: "t"}, "", "CREATE INDEX ON t"},
+				{SDLFinding{Code: sdlUnnamedIndex}, "", "CREATE INDEX ON public.t"},
+				{SDLFinding{Code: sdlIndexWithoutSchema, Name: "i", Table: "t"}, "", "CREATE INDEX i "},
+				{SDLFinding{Code: sdlIndexWithoutSchema, Name: "ui", Table: "t"}, "", "CREATE UNIQUE INDEX ui "},
+				{SDLFinding{Code: sdlIndexWithoutSchema, Name: "idx_dept", Table: "departments"}, "", `CREATE INDEX "idx_dept"`},
 			},
 		},
 		{
@@ -146,10 +146,10 @@ func TestCheckSDLStyle(t *testing.T) {
 				"CREATE VIEW public.v2 AS SELECT 1;\nCREATE SEQUENCE public.s2;\nALTER SEQUENCE public.s2 RESTART;\n" +
 				"CREATE FUNCTION public.f2() RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql;",
 			want: []want{
-				{SDLFinding{Code: SDLViewWithoutSchema, Name: "v"}, "", "CREATE VIEW v "},
-				{SDLFinding{Code: SDLSequenceWithoutSchema, Name: "seq"}, "", "CREATE SEQUENCE seq"},
-				{SDLFinding{Code: SDLAlterSequenceWithoutSchema, Name: "seq"}, "", "ALTER SEQUENCE seq"},
-				{SDLFinding{Code: SDLFunctionWithoutSchema, Name: "f"}, "", "CREATE FUNCTION f("},
+				{SDLFinding{Code: sdlViewWithoutSchema, Name: "v"}, "", "CREATE VIEW v "},
+				{SDLFinding{Code: sdlSequenceWithoutSchema, Name: "seq"}, "", "CREATE SEQUENCE seq"},
+				{SDLFinding{Code: sdlAlterSequenceWithoutSchema, Name: "seq"}, "", "ALTER SEQUENCE seq"},
+				{SDLFinding{Code: sdlFunctionWithoutSchema, Name: "f"}, "", "CREATE FUNCTION f("},
 			},
 		},
 		{
@@ -158,10 +158,10 @@ func TestCheckSDLStyle(t *testing.T) {
 				"CREATE INDEX idx_users_email ON users (email);\n" +
 				"CREATE VIEW active_users AS SELECT * FROM users;",
 			want: []want{
-				{SDLFinding{Code: SDLTableWithoutSchema, Table: "users"}, "", "CREATE TABLE users"},
-				{SDLFinding{Code: SDLColumnConstraint, Table: "users", Column: "id", ConstraintTypes: []string{"PRIMARY KEY"}}, "PRIMARY KEY", "CREATE TABLE users"},
-				{SDLFinding{Code: SDLIndexWithoutSchema, Name: "idx_users_email", Table: "users"}, "", "CREATE INDEX idx_users_email"},
-				{SDLFinding{Code: SDLViewWithoutSchema, Name: "active_users"}, "", "CREATE VIEW active_users"},
+				{SDLFinding{Code: sdlTableWithoutSchema, Table: "users"}, "", "CREATE TABLE users"},
+				{SDLFinding{Code: sdlColumnConstraint, Table: "users", Column: "id", ConstraintTypes: []string{"PRIMARY KEY"}}, "PRIMARY KEY", "CREATE TABLE users"},
+				{SDLFinding{Code: sdlIndexWithoutSchema, Name: "idx_users_email", Table: "users"}, "", "CREATE INDEX idx_users_email"},
+				{SDLFinding{Code: sdlViewWithoutSchema, Name: "active_users"}, "", "CREATE VIEW active_users"},
 			},
 		},
 		{
@@ -215,7 +215,7 @@ func TestCheckSDLStyleSyntaxError(t *testing.T) {
 			continue
 		}
 		require.Len(t, got, 1, tc.sql)
-		require.Equal(t, SDLSyntaxError, got[0].Code, tc.sql)
+		require.Equal(t, sdlSyntaxError, got[0].Code, tc.sql)
 		require.Contains(t, got[0].Detail, tc.detail, tc.sql)
 		require.Equal(t, tc.start, got[0].Start, tc.sql)
 	}
@@ -277,7 +277,7 @@ func TestCheckSDL(t *testing.T) {
 
 func TestCheckSDLFiles(t *testing.T) {
 	const table = "CREATE TABLE public.t (id int);"
-	got := Engine.CheckSDL([]SDLFile{{Path: "a", Text: table}, {Path: "b", Text: table}, {Path: "c", Text: "DROP TABLE t;"}, {Path: "c", Text: table}})
+	got := Engine.CheckSDL([]analysis.SDLFile{{Path: "a", Text: table}, {Path: "b", Text: table}, {Path: "c", Text: "DROP TABLE t;"}, {Path: "c", Text: table}})
 	require.Len(t, got, 4)
 	require.Empty(t, got[0])
 	require.Equal(t, code.SDLDuplicateTableName, got[1][0].Code)
@@ -286,16 +286,16 @@ func TestCheckSDLFiles(t *testing.T) {
 }
 
 func TestSDLReviewCodes(t *testing.T) {
-	for c, want := range map[SDLCode]code.Code{
-		SDLTableWithoutSchema: code.SDLRequireSchemaName, SDLForeignKeyWithoutSchema: code.SDLRequireSchemaName,
-		SDLColumnConstraint: code.SDLDisallowColumnConstraint, SDLUnnamedConstraint: code.SDLRequireConstraintName,
-		SDLUnnamedIndex:   code.SDLRequireIndexName,
-		SDLDuplicateTable: code.SDLDuplicateTableName, SDLDuplicateTableAcrossFiles: code.SDLDuplicateTableName,
-		SDLDuplicateViewAcrossFiles: code.SDLDuplicateTableName, SDLDuplicateColumn: code.SDLDuplicateColumnName,
-		SDLDuplicateConstraint: code.SDLDuplicateConstraintName, SDLDuplicateConstraintAcrossFiles: code.SDLDuplicateConstraintName,
-		SDLDuplicateIndex: code.SDLDuplicateIndexName, SDLDuplicateIndexAcrossFiles: code.SDLDuplicateIndexName,
-		SDLMultiplePrimaryKeys: code.SDLMultiplePrimaryKey, SDLForeignKeyTableNotFound: code.SDLForeignKeyTableNotFound,
-		SDLForeignKeyColumnNotFound: code.SDLForeignKeyColumnNotFound, SDLViewDependencyNotFound: code.SDLViewDependencyNotFound,
+	for c, want := range map[sdlCode]code.Code{
+		sdlTableWithoutSchema: code.SDLRequireSchemaName, sdlForeignKeyWithoutSchema: code.SDLRequireSchemaName,
+		sdlColumnConstraint: code.SDLDisallowColumnConstraint, sdlUnnamedConstraint: code.SDLRequireConstraintName,
+		sdlUnnamedIndex:   code.SDLRequireIndexName,
+		sdlDuplicateTable: code.SDLDuplicateTableName, sdlDuplicateTableAcrossFiles: code.SDLDuplicateTableName,
+		sdlDuplicateViewAcrossFiles: code.SDLDuplicateTableName, sdlDuplicateColumn: code.SDLDuplicateColumnName,
+		sdlDuplicateConstraint: code.SDLDuplicateConstraintName, sdlDuplicateConstraintAcrossFiles: code.SDLDuplicateConstraintName,
+		sdlDuplicateIndex: code.SDLDuplicateIndexName, sdlDuplicateIndexAcrossFiles: code.SDLDuplicateIndexName,
+		sdlMultiplePrimaryKeys: code.SDLMultiplePrimaryKey, sdlForeignKeyTableNotFound: code.SDLForeignKeyTableNotFound,
+		sdlForeignKeyColumnNotFound: code.SDLForeignKeyColumnNotFound, sdlViewDependencyNotFound: code.SDLViewDependencyNotFound,
 	} {
 		require.Equal(t, want, sdlReviewCode(c), c)
 	}

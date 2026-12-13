@@ -7,42 +7,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 )
-
-// ResolveOptions configures ResolveQuerySpan.
-type ResolveOptions struct {
-	// DefaultDatabase is the database the statement runs in. Its metadata
-	// loads the catalog the statement is analyzed against.
-	DefaultDatabase string
-	// SearchPath resolves unqualified names. Empty means public.
-	SearchPath []string
-	// Catalog reads the instance's synced metadata. GetDatabase must be set.
-	Catalog Catalog
-	// ThroughViews follows a column read from a view or a materialized view
-	// into its definition, so a result or predicate column names the view's
-	// column and every column the definition reads for it, as the engine's
-	// spans do. A view that could not be analyzed reads all its synced
-	// dependency columns. PostgreSQL's own result metadata stops at the view.
-	ThroughViews bool
-}
-
-// ResolveQuerySpan returns the column lineage of one PostgreSQL statement.
-//
-// A statement that does not parse returns a *SyntaxError. A statement that
-// reads user and system tables together returns ErrMixUserSystemTables.
-// Statements that are not queries return their QueryType and the tables they
-// access, with no Results.
-func ResolveQuerySpan(ctx context.Context, statement string, opts ResolveOptions) (*ResolvedSpan, error) {
-	e := newQuerySpanExtractor(opts.DefaultDatabase, opts.SearchPath, opts.Catalog)
-	span, err := e.getQuerySpan(ctx, statement)
-	if err != nil || !opts.ThroughViews {
-		return span, err
-	}
-	return e.throughViews(span), nil
-}
 
 // querySpanExtractor extracts query span information using the omni parser
 // and catalog.
@@ -59,7 +28,7 @@ type querySpanExtractor struct {
 	scriptSearchPath *searchPathTracker
 	// metaCache is a lazy-load cache for database metadata.
 	// Use getDatabaseMetadata() instead of accessing directly.
-	metaCache     map[string]Database
+	metaCache     map[string]database
 	cat           *catalog.Catalog
 	funcBodyCache map[uint32]*funcBodyAnalysis
 	// snapshotFuncs holds the snapshot's definition of every overload, keyed by
@@ -70,12 +39,12 @@ type querySpanExtractor struct {
 	standInFuncs  map[string]bool
 	// funcSourceColumns accumulates table-level access (column="") discovered inside
 	// function bodies. Merged into the top-level span's SourceColumns.
-	funcSourceColumns ColumnSet
+	funcSourceColumns analysis.ColumnSet
 	// predicateColumns accumulates the columns that decide which rows the
 	// statement returns; it becomes the span's PredicateColumns. Function body
 	// analysis collects into a set of its own, cached per function, and merges
 	// it into the caller's.
-	predicateColumns ColumnSet
+	predicateColumns analysis.ColumnSet
 	// fallbackCTEMap holds CTE definitions during fallback column extraction.
 	// Set by extractFallbackColumns and used by extractColumnsFromRangeVar
 	// to resolve CTE references.
@@ -87,7 +56,7 @@ type querySpanExtractor struct {
 	// every analyzer of the statement; nil marks an item being resolved, so
 	// an item reached again through itself, as a recursive CTE's reference
 	// is, reads nothing.
-	fromColumns map[ast.Node][]QuerySpanResult
+	fromColumns map[ast.Node][]analysis.QuerySpanResult
 }
 
 func newQuerySpanExtractor(defaultDatabase string, searchPath []string, cat Catalog) *querySpanExtractor {
@@ -98,18 +67,18 @@ func newQuerySpanExtractor(defaultDatabase string, searchPath []string, cat Cata
 		defaultDatabase:   defaultDatabase,
 		searchPath:        searchPath,
 		catalog:           cat,
-		metaCache:         make(map[string]Database),
+		metaCache:         make(map[string]database),
 		funcBodyCache:     make(map[uint32]*funcBodyAnalysis),
 		snapshotFuncs:     make(map[string][]snapshotFunc),
 		standInFuncs:      make(map[string]bool),
 		standInRelations:  make(map[string]bool),
-		funcSourceColumns: make(ColumnSet),
-		predicateColumns:  make(ColumnSet),
+		funcSourceColumns: make(analysis.ColumnSet),
+		predicateColumns:  make(analysis.ColumnSet),
 	}
 }
 
 // getDatabaseMetadata returns cached database metadata, fetching it if not yet cached.
-func (e *querySpanExtractor) getDatabaseMetadata(database string) (Database, error) {
+func (e *querySpanExtractor) getDatabaseMetadata(database string) (database, error) {
 	if meta, ok := e.metaCache[database]; ok {
 		return meta, nil
 	}
@@ -215,11 +184,11 @@ func findDollarQuotedBody(definition string) (tag string, bodyStart int, bodyEnd
 // unresolvedColumnsError checks stored metadata independently of column lineage.
 // A name that a CTE in scope shadows reads the CTE and is not an access.
 // Reads missing from the access set remain unchecked.
-func (e *querySpanExtractor) unresolvedColumnsError(accesses ColumnSet) *UnresolvedColumnsError {
-	seen := make(map[ColumnResource]bool, len(accesses))
-	var unresolved []ColumnResource
+func (e *querySpanExtractor) unresolvedColumnsError(accesses analysis.ColumnSet) *analysis.UnresolvedColumnsError {
+	seen := make(map[analysis.ColumnResource]bool, len(accesses))
+	var unresolved []analysis.ColumnResource
 	for _, access := range sortedColumnSet(accesses) {
-		relation := ColumnResource{
+		relation := analysis.ColumnResource{
 			Database: access.Database,
 			Schema:   access.Schema,
 			Table:    access.Table,
@@ -235,14 +204,14 @@ func (e *querySpanExtractor) unresolvedColumnsError(accesses ColumnSet) *Unresol
 	if len(unresolved) == 0 {
 		return nil
 	}
-	return &UnresolvedColumnsError{Relations: unresolved}
+	return &analysis.UnresolvedColumnsError{Relations: unresolved}
 }
 
 // relationHasNoSyncedColumns checks tables only: masking policies attach to
 // table columns, and GetTable resolves partitions to their parent.
 // A legal zero-column table is indistinguishable from degraded metadata and
 // remains blocked even after re-syncing.
-func (e *querySpanExtractor) relationHasNoSyncedColumns(relation ColumnResource) bool {
+func (e *querySpanExtractor) relationHasNoSyncedColumns(relation analysis.ColumnResource) bool {
 	meta, err := e.getDatabaseMetadata(relation.Database)
 	if err != nil || meta == nil {
 		return false
@@ -251,14 +220,20 @@ func (e *querySpanExtractor) relationHasNoSyncedColumns(relation ColumnResource)
 	return table != nil && len(table.GetColumns()) == 0
 }
 
-// getQuerySpan extracts the query span for the given SQL statement.
-func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*ResolvedSpan, error) {
+// getQuerySpan returns the column lineage of one PostgreSQL statement.
+//
+// A statement that does not parse returns the parser's error. A statement that
+// reads user and system tables together returns errMixUserSystemTables.
+// Statements that are not queries return their QueryType and the tables they
+// access, with no Results. Lineage stops at a view, as PostgreSQL's own result
+// metadata does; throughViews follows it into the view's definition.
+func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*analysis.ResolvedSpan, error) {
 	e.ctx = ctx
 
 	// Step 1: Parse with omni.
 	stmts, err := omnipg.Parse(stmt)
 	if err != nil {
-		return nil, &SyntaxError{Err: err}
+		return nil, err
 	}
 	if len(stmts) != 1 {
 		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
@@ -269,7 +244,7 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*Re
 
 	// Step 2: Extract access tables (non-fatal on error — some statement
 	// types like SET don't have table references).
-	accessesMap := make(ColumnSet)
+	accessesMap := make(analysis.ColumnSet)
 	accessTables, err := e.accessTablesOfNode(stmts[0].AST)
 	if err == nil {
 		for _, resource := range accessTables {
@@ -280,22 +255,22 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*Re
 	// Step 3: Check for mixed system/user tables.
 	allSystems, mixed := isMixedQuery(accessesMap)
 	if mixed {
-		return nil, ErrMixUserSystemTables
+		return nil, errMixUserSystemTables
 	}
 
 	// Step 4: Classify query type.
 	queryType, isExplainAnalyze := classifyQueryType(stmts[0].AST, allSystems)
 	// A plain EXPLAIN runs nothing, so it calls nothing.
-	if callsSearchPathSetConfig(stmts[0].AST) && (queryType != Explain || isExplainAnalyze) {
-		queryType = QueryTypeUnknown
+	if callsSearchPathSetConfig(stmts[0].AST) && (queryType != analysis.Explain || isExplainAnalyze) {
+		queryType = analysis.QueryTypeUnknown
 	}
 
 	// Step 5: Return early for non-SELECT queries, keeping the tables the
 	// statement touches and no result columns. EXPLAIN ANALYZE runs its query
 	// and reports the rows each condition kept, so its conditions still count
 	// as predicates.
-	if queryType != Select || isExplainAnalyze {
-		var unresolved *UnresolvedColumnsError
+	if queryType != analysis.Select || isExplainAnalyze {
+		var unresolved *analysis.UnresolvedColumnsError
 		if isExplainAnalyze {
 			if err := e.collectExplainedPredicateColumns(stmts[0].AST, accessesMap); err != nil {
 				return nil, err
@@ -305,12 +280,12 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*Re
 			// caller syncs before running it, as for the SELECT itself.
 			unresolved = e.unresolvedColumnsError(accessesMap)
 		}
-		return &ResolvedSpan{
+		return &analysis.ResolvedSpan{
 			Type:                   queryType,
 			ExplainAnalyze:         isExplainAnalyze,
 			SourceColumns:          accessesMap,
 			PredicateColumns:       e.predicateColumns,
-			Results:                []QuerySpanResult{},
+			Results:                []analysis.QuerySpanResult{},
 			UnresolvedColumnsError: unresolved,
 		}, nil
 	}
@@ -319,10 +294,10 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*Re
 	selStmt, ok := stmts[0].AST.(*ast.SelectStmt)
 	if !ok {
 		// Not a SelectStmt (e.g., SET, SHOW classified as Select type).
-		return &ResolvedSpan{
-			Type:          Select,
+		return &analysis.ResolvedSpan{
+			Type:          analysis.Select,
 			SourceColumns: accessesMap,
-			Results:       []QuerySpanResult{},
+			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	}
 
@@ -343,8 +318,8 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*Re
 			results = e.extractFallbackColumns(selStmt)
 		}
 		e.mergeFunctionAccesses(accessesMap)
-		return &ResolvedSpan{
-			Type:                   Select,
+		return &analysis.ResolvedSpan{
+			Type:                   analysis.Select,
 			SourceColumns:          accessesMap,
 			Results:                results,
 			PredicateColumns:       e.predicateColumns,
@@ -360,8 +335,8 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*Re
 
 	e.mergeFunctionAccesses(accessesMap)
 
-	return &ResolvedSpan{
-		Type:                   Select,
+	return &analysis.ResolvedSpan{
+		Type:                   analysis.Select,
 		SourceColumns:          accessesMap,
 		PredicateColumns:       e.predicateColumns,
 		Results:                results,
@@ -369,7 +344,7 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*Re
 	}, nil
 }
 
-func (e *querySpanExtractor) collectExplainedPredicateColumns(stmt ast.Node, accesses ColumnSet) error {
+func (e *querySpanExtractor) collectExplainedPredicateColumns(stmt ast.Node, accesses analysis.ColumnSet) error {
 	explain, ok := stmt.(*ast.ExplainStmt)
 	if !ok {
 		return nil
@@ -391,7 +366,7 @@ func (e *querySpanExtractor) collectExplainedPredicateColumns(stmt ast.Node, acc
 
 // mergeFunctionAccesses adds the tables the analyzed function bodies read to
 // accesses, so access checks and the unresolved-columns signal see them.
-func (e *querySpanExtractor) mergeFunctionAccesses(accesses ColumnSet) {
+func (e *querySpanExtractor) mergeFunctionAccesses(accesses analysis.ColumnSet) {
 	for col := range e.funcSourceColumns {
 		accesses[col] = true
 	}
@@ -464,7 +439,7 @@ func outputColumn(q *catalog.Query, attNum int) *catalog.TargetEntry {
 // extractLineage extracts the result column lineage from an analyzed query.
 // selStmt is the original parse tree, used to recover names and column
 // references the analysis loses.
-func (e *querySpanExtractor) extractLineage(q *catalog.Query, selStmt *ast.SelectStmt) []QuerySpanResult {
+func (e *querySpanExtractor) extractLineage(q *catalog.Query, selStmt *ast.SelectStmt) []analysis.QuerySpanResult {
 	results := e.extractLineageWithVisited(nil, q, selStmt, make(map[*catalog.Query]bool))
 	plain := newPlainChecker()
 	for i := range results {
@@ -476,7 +451,7 @@ func (e *querySpanExtractor) extractLineage(q *catalog.Query, selStmt *ast.Selec
 // extractLineageWithVisited extracts the lineage of q, nested in the queries
 // of parents, the set operations whose branch it is, which may define the
 // CTEs it reads.
-func (e *querySpanExtractor) extractLineageWithVisited(parents []*catalog.Query, q *catalog.Query, selStmt *ast.SelectStmt, visited map[*catalog.Query]bool) []QuerySpanResult {
+func (e *querySpanExtractor) extractLineageWithVisited(parents []*catalog.Query, q *catalog.Query, selStmt *ast.SelectStmt, visited map[*catalog.Query]bool) []analysis.QuerySpanResult {
 	if q == nil {
 		return nil
 	}
@@ -503,19 +478,19 @@ func (e *querySpanExtractor) extractLineageWithVisited(parents []*catalog.Query,
 
 	// Build a helper analyzer for parse-tree fallback extraction.
 	var analyzer *plpgsqlAnalyzer
-	var fromTables map[string]ColumnResource
+	var fromTables map[string]analysis.ColumnResource
 	if selStmt != nil {
 		analyzer = &plpgsqlAnalyzer{extractor: e, scope: newVariableScope(nil)}
 		fromTables = analyzer.collectFromTables(selStmt)
 	}
 
-	var results []QuerySpanResult
+	var results []analysis.QuerySpanResult
 	idx := 0
 	for _, te := range q.TargetList {
 		if te.ResJunk {
 			continue
 		}
-		sourceColSet := make(ColumnSet)
+		sourceColSet := make(analysis.ColumnSet)
 		e.walkExprWithVisited(pushQuery(parents, q), te.Expr, sourceColSet, make(map[queryExprKey]bool))
 		name := te.ResName
 		// When the catalog reduces an expression to ConstExpr (losing column refs,
@@ -531,7 +506,7 @@ func (e *querySpanExtractor) extractLineageWithVisited(parents []*catalog.Query,
 				analyzer.extractColumnRefsFromExpr(parseTargets[idx].Val, fromTables, sourceColSet)
 			}
 		}
-		results = append(results, QuerySpanResult{
+		results = append(results, analysis.QuerySpanResult{
 			Name:          name,
 			SourceColumns: sourceColSet,
 		})
@@ -672,7 +647,7 @@ func starTableName(rt *ast.ResTarget) string {
 	return ""
 }
 
-func (e *querySpanExtractor) extractSetOpLineageWithVisited(parents []*catalog.Query, q *catalog.Query, selStmt *ast.SelectStmt, visited map[*catalog.Query]bool) []QuerySpanResult {
+func (e *querySpanExtractor) extractSetOpLineageWithVisited(parents []*catalog.Query, q *catalog.Query, selStmt *ast.SelectStmt, visited map[*catalog.Query]bool) []analysis.QuerySpanResult {
 	if q.LArg == nil || q.RArg == nil {
 		return nil
 	}
@@ -689,9 +664,9 @@ func (e *querySpanExtractor) extractSetOpLineageWithVisited(parents []*catalog.Q
 	// merge right-side lineage into the result columns.
 	includeRight := q.SetOp != catalog.SetOpExcept && q.SetOp != catalog.SetOpExceptAll
 
-	var results []QuerySpanResult
+	var results []analysis.QuerySpanResult
 	for i, lr := range lResults {
-		merged := make(ColumnSet)
+		merged := make(analysis.ColumnSet)
 		for col := range lr.SourceColumns {
 			merged[col] = true
 		}
@@ -700,7 +675,7 @@ func (e *querySpanExtractor) extractSetOpLineageWithVisited(parents []*catalog.Q
 				merged[col] = true
 			}
 		}
-		results = append(results, QuerySpanResult{
+		results = append(results, analysis.QuerySpanResult{
 			Name:          lr.Name,
 			SourceColumns: merged,
 		})
@@ -710,11 +685,11 @@ func (e *querySpanExtractor) extractSetOpLineageWithVisited(parents []*catalog.Q
 
 // walkExpr recursively walks an analyzed expression tree and collects all
 // source column references into the result set.
-func (e *querySpanExtractor) walkExpr(q *catalog.Query, expr catalog.AnalyzedExpr, result ColumnSet) {
+func (e *querySpanExtractor) walkExpr(q *catalog.Query, expr catalog.AnalyzedExpr, result analysis.ColumnSet) {
 	e.walkExprWithVisited([]*catalog.Query{q}, expr, result, make(map[queryExprKey]bool))
 }
 
-func (e *querySpanExtractor) walkExprWithVisited(queryStack []*catalog.Query, expr catalog.AnalyzedExpr, result ColumnSet, visited map[queryExprKey]bool) {
+func (e *querySpanExtractor) walkExprWithVisited(queryStack []*catalog.Query, expr catalog.AnalyzedExpr, result analysis.ColumnSet, visited map[queryExprKey]bool) {
 	if expr == nil {
 		return
 	}
@@ -809,7 +784,7 @@ func appendQuery(queryStack []*catalog.Query, q *catalog.Query) []*catalog.Query
 }
 
 // resolveVar resolves a VarExpr to its ultimate source column(s).
-func (e *querySpanExtractor) resolveVar(queryStack []*catalog.Query, v *catalog.VarExpr, result ColumnSet, visited map[queryExprKey]bool) {
+func (e *querySpanExtractor) resolveVar(queryStack []*catalog.Query, v *catalog.VarExpr, result analysis.ColumnSet, visited map[queryExprKey]bool) {
 	q := currentQuery(queryStack)
 	effectiveStack := queryStack
 	if v.LevelsUp > 0 {
@@ -844,7 +819,7 @@ func (e *querySpanExtractor) resolveVar(queryStack []*catalog.Query, v *catalog.
 		// column of the relation.
 		if v.AttNum == 0 {
 			if len(rel.Columns) == 0 {
-				result[ColumnResource{
+				result[analysis.ColumnResource{
 					Database: e.defaultDatabase,
 					Schema:   rel.Schema.Name,
 					Table:    rel.Name,
@@ -852,7 +827,7 @@ func (e *querySpanExtractor) resolveVar(queryStack []*catalog.Query, v *catalog.
 				return
 			}
 			for _, col := range rel.Columns {
-				result[ColumnResource{
+				result[analysis.ColumnResource{
 					Database: e.defaultDatabase,
 					Schema:   rel.Schema.Name,
 					Table:    rel.Name,
@@ -866,7 +841,7 @@ func (e *querySpanExtractor) resolveVar(queryStack []*catalog.Query, v *catalog.
 		if colIdx >= 0 && colIdx < len(rel.Columns) {
 			colName = rel.Columns[colIdx].Name
 		}
-		result[ColumnResource{
+		result[analysis.ColumnResource{
 			Database: e.defaultDatabase,
 			Schema:   rel.Schema.Name,
 			Table:    rel.Name,
@@ -1038,7 +1013,7 @@ func findCTEForRangeTableEntry(queryStack []*catalog.Query, rte *catalog.RangeTa
 // extractFallbackColumns attempts to extract column names and lineage from the parse tree
 // when AnalyzeSelectStmt fails. It walks the AST to find column references and resolves
 // them against tables in the FROM clause.
-func (e *querySpanExtractor) extractFallbackColumns(selStmt *ast.SelectStmt) []QuerySpanResult {
+func (e *querySpanExtractor) extractFallbackColumns(selStmt *ast.SelectStmt) []analysis.QuerySpanResult {
 	if selStmt == nil {
 		return nil
 	}
@@ -1060,7 +1035,7 @@ func (e *querySpanExtractor) extractFallbackColumns(selStmt *ast.SelectStmt) []Q
 	// Each target, a star among them, gives its columns in place, so the
 	// results line up with the query's output by position.
 	if selStmt.TargetList != nil {
-		var results []QuerySpanResult
+		var results []analysis.QuerySpanResult
 		hasExpr := false
 		for _, item := range selStmt.TargetList.Items {
 			rt, ok := item.(*ast.ResTarget)
@@ -1081,16 +1056,16 @@ func (e *querySpanExtractor) extractFallbackColumns(selStmt *ast.SelectStmt) []Q
 				name = "?column?"
 			}
 			// Extract column references from the expression for lineage.
-			colSet := make(ColumnSet)
+			colSet := make(analysis.ColumnSet)
 			analyzer.extractColumnRefsFromExpr(rt.Val, fromTables, colSet)
-			results = append(results, QuerySpanResult{
+			results = append(results, analysis.QuerySpanResult{
 				Name:          name,
 				SourceColumns: colSet,
 			})
 		}
 		// Also extract WHERE clause columns for predicate tracking.
 		if hasExpr && selStmt.WhereClause != nil {
-			whereColSet := make(ColumnSet)
+			whereColSet := make(analysis.ColumnSet)
 			analyzer.extractColumnRefsFromExpr(selStmt.WhereClause, fromTables, whereColSet)
 			for k, v := range whereColSet {
 				e.predicateColumns[k] = v
@@ -1112,7 +1087,7 @@ func (e *querySpanExtractor) extractFallbackColumns(selStmt *ast.SelectStmt) []Q
 // expandStar returns the columns the star target rt of sel expands to. A
 // star whose FROM item was not found takes the columns of every FROM item,
 // rather than none, which would shift the columns after it.
-func (e *querySpanExtractor) expandStar(sel *ast.SelectStmt, rt *ast.ResTarget, analyzer *plpgsqlAnalyzer, fromTables map[string]ColumnResource) []QuerySpanResult {
+func (e *querySpanExtractor) expandStar(sel *ast.SelectStmt, rt *ast.ResTarget, analyzer *plpgsqlAnalyzer, fromTables map[string]analysis.ColumnResource) []analysis.QuerySpanResult {
 	if columns, found := e.starColumns(sel, rt, analyzer, fromTables); found {
 		return columns
 	}
@@ -1120,11 +1095,11 @@ func (e *querySpanExtractor) expandStar(sel *ast.SelectStmt, rt *ast.ResTarget, 
 }
 
 // fromClauseColumns returns the columns of every FROM item of sel, in order.
-func (e *querySpanExtractor) fromClauseColumns(sel *ast.SelectStmt, analyzer *plpgsqlAnalyzer, fromTables map[string]ColumnResource) []QuerySpanResult {
+func (e *querySpanExtractor) fromClauseColumns(sel *ast.SelectStmt, analyzer *plpgsqlAnalyzer, fromTables map[string]analysis.ColumnResource) []analysis.QuerySpanResult {
 	if sel.FromClause == nil {
 		return nil
 	}
-	var columns []QuerySpanResult
+	var columns []analysis.QuerySpanResult
 	for _, item := range sel.FromClause.Items {
 		columns = append(columns, e.extractColumnsFromFromItem(item, analyzer, fromTables)...)
 	}
@@ -1136,7 +1111,7 @@ func (e *querySpanExtractor) fromClauseColumns(sel *ast.SelectStmt, analyzer *pl
 // name.*. It reports false when it found no FROM item the qualifier names.
 //
 // pg: src/backend/parser/parse_target.c — ExpandColumnRefStar
-func (e *querySpanExtractor) starColumns(sel *ast.SelectStmt, rt *ast.ResTarget, analyzer *plpgsqlAnalyzer, fromTables map[string]ColumnResource) ([]QuerySpanResult, bool) {
+func (e *querySpanExtractor) starColumns(sel *ast.SelectStmt, rt *ast.ResTarget, analyzer *plpgsqlAnalyzer, fromTables map[string]analysis.ColumnResource) ([]analysis.QuerySpanResult, bool) {
 	if sel.FromClause == nil {
 		return nil, false
 	}
@@ -1157,7 +1132,7 @@ func (e *querySpanExtractor) starColumns(sel *ast.SelectStmt, rt *ast.ResTarget,
 			schema = qualifiers[n-2]
 		}
 	}
-	var columns []QuerySpanResult
+	var columns []analysis.QuerySpanResult
 	for _, item := range sel.FromClause.Items {
 		if qualifier == "" {
 			columns = append(columns, e.extractColumnsFromFromItem(item, analyzer, fromTables)...)
@@ -1272,8 +1247,8 @@ func rangeFunctionName(rf *ast.RangeFunction) string {
 // nothing.
 //
 // pg: src/backend/parser/parse_jsontable.c — transformJsonTable
-func jsonTableColumns(jt *ast.JsonTable, analyzer *plpgsqlAnalyzer, fromTables map[string]ColumnResource) []QuerySpanResult {
-	sources := make(ColumnSet)
+func jsonTableColumns(jt *ast.JsonTable, analyzer *plpgsqlAnalyzer, fromTables map[string]analysis.ColumnResource) []analysis.QuerySpanResult {
+	sources := make(analysis.ColumnSet)
 	if analyzer != nil {
 		if jt.ContextItem != nil {
 			analyzer.extractColumnRefsFromExpr(jt.ContextItem.RawExpr, fromTables, sources)
@@ -1284,7 +1259,7 @@ func jsonTableColumns(jt *ast.JsonTable, analyzer *plpgsqlAnalyzer, fromTables m
 			}
 		}
 	}
-	var columns []QuerySpanResult
+	var columns []analysis.QuerySpanResult
 	var add func(list *ast.List)
 	add = func(list *ast.List) {
 		if list == nil {
@@ -1299,7 +1274,7 @@ func jsonTableColumns(jt *ast.JsonTable, analyzer *plpgsqlAnalyzer, fromTables m
 			case ast.JTC_NESTED:
 				add(col.Columns)
 			case ast.JTC_FOR_ORDINALITY:
-				columns = append(columns, QuerySpanResult{Name: col.Name, SourceColumns: make(ColumnSet)})
+				columns = append(columns, analysis.QuerySpanResult{Name: col.Name, SourceColumns: make(analysis.ColumnSet)})
 			default:
 				// A DEFAULT ... ON EMPTY or ON ERROR value is the column's
 				// value too.
@@ -1311,7 +1286,7 @@ func jsonTableColumns(jt *ast.JsonTable, analyzer *plpgsqlAnalyzer, fromTables m
 						}
 					}
 				}
-				columns = append(columns, QuerySpanResult{Name: col.Name, SourceColumns: colSources})
+				columns = append(columns, analysis.QuerySpanResult{Name: col.Name, SourceColumns: colSources})
 			}
 		}
 	}
@@ -1384,7 +1359,7 @@ func figureResTargetName(rt *ast.ResTarget) string {
 // For RangeFunction, it uses function name or alias column names.
 // analyzer and fromTables are optional (may be nil) and used for resolving
 // function argument column refs in the fallback path.
-func (e *querySpanExtractor) extractColumnsFromFromItem(item ast.Node, analyzer *plpgsqlAnalyzer, fromTables map[string]ColumnResource) []QuerySpanResult {
+func (e *querySpanExtractor) extractColumnsFromFromItem(item ast.Node, analyzer *plpgsqlAnalyzer, fromTables map[string]analysis.ColumnResource) []analysis.QuerySpanResult {
 	if item == nil {
 		return nil
 	}
@@ -1402,7 +1377,7 @@ func (e *querySpanExtractor) extractColumnsFromFromItem(item ast.Node, analyzer 
 			if sel, ok := rs.Subquery.(*ast.SelectStmt); ok {
 				for i := range columns {
 					if columns[i].SourceColumns == nil {
-						columns[i].SourceColumns = make(ColumnSet)
+						columns[i].SourceColumns = make(analysis.ColumnSet)
 					}
 					analyzer.innerColumnsNamed(sel, columns[i].Name, columns[i].SourceColumns)
 				}
@@ -1435,11 +1410,11 @@ func (e *querySpanExtractor) extractColumnsFromFromItem(item ast.Node, analyzer 
 // the left and of the right.
 //
 // pg: src/backend/parser/parse_clause.c — transformFromClauseItem (JoinExpr)
-func joinColumns(join *ast.JoinExpr, left, right []QuerySpanResult) []QuerySpanResult {
+func joinColumns(join *ast.JoinExpr, left, right []analysis.QuerySpanResult) []analysis.QuerySpanResult {
 	var using []string
 	if join.IsNatural {
 		for _, l := range left {
-			if slices.ContainsFunc(right, func(r QuerySpanResult) bool { return r.Name == l.Name }) {
+			if slices.ContainsFunc(right, func(r analysis.QuerySpanResult) bool { return r.Name == l.Name }) {
 				using = append(using, l.Name)
 			}
 		}
@@ -1450,7 +1425,7 @@ func joinColumns(join *ast.JoinExpr, left, right []QuerySpanResult) []QuerySpanR
 		return append(left, right...)
 	}
 	leftUsed, rightUsed := make([]bool, len(left)), make([]bool, len(right))
-	take := func(columns []QuerySpanResult, used []bool, name string) *QuerySpanResult {
+	take := func(columns []analysis.QuerySpanResult, used []bool, name string) *analysis.QuerySpanResult {
 		for i := range columns {
 			if !used[i] && columns[i].Name == name {
 				used[i] = true
@@ -1459,9 +1434,9 @@ func joinColumns(join *ast.JoinExpr, left, right []QuerySpanResult) []QuerySpanR
 		}
 		return nil
 	}
-	var columns []QuerySpanResult
+	var columns []analysis.QuerySpanResult
 	for _, name := range using {
-		merged := QuerySpanResult{Name: name, SourceColumns: make(ColumnSet)}
+		merged := analysis.QuerySpanResult{Name: name, SourceColumns: make(analysis.ColumnSet)}
 		if l := take(left, leftUsed, name); l != nil {
 			maps.Copy(merged.SourceColumns, l.SourceColumns)
 			merged.IsPlainField = l.IsPlainField
@@ -1486,7 +1461,7 @@ func joinColumns(join *ast.JoinExpr, left, right []QuerySpanResult) []QuerySpanR
 
 // extractColumnsFromRangeVar looks up a table in the catalog and returns its columns with lineage.
 // If the table name matches a CTE in fallbackCTEMap, it extracts columns from the CTE definition.
-func (e *querySpanExtractor) extractColumnsFromRangeVar(rv *ast.RangeVar) []QuerySpanResult {
+func (e *querySpanExtractor) extractColumnsFromRangeVar(rv *ast.RangeVar) []analysis.QuerySpanResult {
 	// Check if this is a CTE reference.
 	if rv.Schemaname == "" && e.fallbackCTEMap != nil {
 		if cteSel, ok := e.fallbackCTEMap[strings.ToLower(rv.Relname)]; ok {
@@ -1513,16 +1488,16 @@ func (e *querySpanExtractor) extractColumnsFromRangeVar(rv *ast.RangeVar) []Quer
 	if rel.RelKind == 'c' {
 		return nil
 	}
-	var results []QuerySpanResult
+	var results []analysis.QuerySpanResult
 	for _, col := range rel.Columns {
-		colSet := make(ColumnSet)
-		colSet[ColumnResource{
+		colSet := make(analysis.ColumnSet)
+		colSet[analysis.ColumnResource{
 			Database: e.defaultDatabase,
 			Schema:   rel.Schema.Name,
 			Table:    rel.Name,
 			Column:   col.Name,
 		}] = true
-		results = append(results, QuerySpanResult{
+		results = append(results, analysis.QuerySpanResult{
 			Name:          col.Name,
 			SourceColumns: colSet,
 			IsPlainField:  true,
@@ -1534,7 +1509,7 @@ func (e *querySpanExtractor) extractColumnsFromRangeVar(rv *ast.RangeVar) []Quer
 // extractColumnsFromCTE extracts columns from a CTE definition.
 // For UNION CTEs, it uses the left branch (the non-recursive term) for column names
 // and merges lineage from both branches.
-func (e *querySpanExtractor) extractColumnsFromCTE(cteName string, cteSel *ast.SelectStmt) []QuerySpanResult {
+func (e *querySpanExtractor) extractColumnsFromCTE(cteName string, cteSel *ast.SelectStmt) []analysis.QuerySpanResult {
 	if cteSel == nil {
 		return nil
 	}
@@ -1592,14 +1567,14 @@ func (e *querySpanExtractor) extractColumnsFromCTE(cteName string, cteSel *ast.S
 }
 
 // extractCTEBranchColumns extracts column names and lineage from a single CTE branch.
-func (*querySpanExtractor) extractCTEBranchColumns(analyzer *plpgsqlAnalyzer, sel *ast.SelectStmt) []QuerySpanResult {
+func (*querySpanExtractor) extractCTEBranchColumns(analyzer *plpgsqlAnalyzer, sel *ast.SelectStmt) []analysis.QuerySpanResult {
 	if sel == nil || sel.TargetList == nil {
 		return nil
 	}
 
 	fromTables := analyzer.collectFromTables(sel)
 
-	var results []QuerySpanResult
+	var results []analysis.QuerySpanResult
 	for _, item := range sel.TargetList.Items {
 		rt, ok := item.(*ast.ResTarget)
 		if !ok {
@@ -1609,9 +1584,9 @@ func (*querySpanExtractor) extractCTEBranchColumns(analyzer *plpgsqlAnalyzer, se
 		if name == "" {
 			name = figureResTargetName(rt)
 		}
-		colSet := make(ColumnSet)
+		colSet := make(analysis.ColumnSet)
 		analyzer.extractColumnRefsFromExpr(rt.Val, fromTables, colSet)
-		results = append(results, QuerySpanResult{
+		results = append(results, analysis.QuerySpanResult{
 			Name:          name,
 			SourceColumns: colSet,
 		})
@@ -1659,7 +1634,7 @@ func nodeReferencesTable(node ast.Node, tableName string) bool {
 // mergeRecursiveCTELineage tracks which CTE columns each expression in the
 // recursive term depends on, then resolves those to source columns from the
 // non-recursive term results.
-func (*querySpanExtractor) mergeRecursiveCTELineage(results []QuerySpanResult, recursiveSel *ast.SelectStmt, _ string, cteColNames []string) {
+func (*querySpanExtractor) mergeRecursiveCTELineage(results []analysis.QuerySpanResult, recursiveSel *ast.SelectStmt, _ string, cteColNames []string) {
 	if recursiveSel == nil || recursiveSel.TargetList == nil {
 		return
 	}
@@ -1755,7 +1730,7 @@ func collectCTEAliases(selStmt *ast.SelectStmt) map[string][]string {
 // extractColumnsFromRangeFunction extracts columns from a function in FROM clause.
 // It first tries to look up user-defined functions in the catalog for lineage tracing.
 // analyzer and fromTables are optional and used for resolving function argument column refs.
-func (e *querySpanExtractor) extractColumnsFromRangeFunction(rf *ast.RangeFunction, analyzer *plpgsqlAnalyzer, fromTables map[string]ColumnResource) []QuerySpanResult {
+func (e *querySpanExtractor) extractColumnsFromRangeFunction(rf *ast.RangeFunction, analyzer *plpgsqlAnalyzer, fromTables map[string]analysis.ColumnResource) []analysis.QuerySpanResult {
 	// Try to resolve user-defined function for lineage tracing.
 	funcName := extractFuncNameFromRange(rf)
 	if funcName != "" && e.cat != nil {
@@ -1764,15 +1739,15 @@ func (e *querySpanExtractor) extractColumnsFromRangeFunction(rf *ast.RangeFuncti
 			outNames := getOutputParamNames(proc)
 			if len(outNames) > 0 {
 				bodySets := e.analyzeFunctionBody(proc)
-				var results []QuerySpanResult
+				var results []analysis.QuerySpanResult
 				for i, name := range outNames {
-					colSet := make(ColumnSet)
+					colSet := make(analysis.ColumnSet)
 					if i < len(bodySets) {
 						for k, v := range bodySets[i] {
 							colSet[k] = v
 						}
 					}
-					results = append(results, QuerySpanResult{
+					results = append(results, analysis.QuerySpanResult{
 						Name:          name,
 						SourceColumns: colSet,
 					})
@@ -1782,7 +1757,7 @@ func (e *querySpanExtractor) extractColumnsFromRangeFunction(rf *ast.RangeFuncti
 			}
 		}
 		// Catalog lookup failed — try metadata (for RETURNS TABLE functions).
-		dummyAccesses := make(ColumnSet)
+		dummyAccesses := make(analysis.ColumnSet)
 		if metaResults := e.tryMetadataFuncLookup(funcName, dummyAccesses); metaResults != nil {
 			e.enrichFuncResultsWithArgLineage(rf, analyzer, fromTables, metaResults)
 			return metaResults
@@ -1799,7 +1774,7 @@ func (e *querySpanExtractor) extractColumnsFromRangeFunction(rf *ast.RangeFuncti
 	e.enrichFuncResultsWithArgLineage(rf, analyzer, fromTables, results)
 	// The ordinality column counts rows and reads no argument.
 	if rf.Ordinality {
-		results = append(results, QuerySpanResult{Name: "ordinality", SourceColumns: ColumnSet{}})
+		results = append(results, analysis.QuerySpanResult{Name: "ordinality", SourceColumns: analysis.ColumnSet{}})
 	}
 	return results
 }
@@ -1807,13 +1782,13 @@ func (e *querySpanExtractor) extractColumnsFromRangeFunction(rf *ast.RangeFuncti
 // enrichFuncResultsWithArgLineage resolves column references from function arguments
 // and adds them as source columns to all function result columns.
 // For built-in functions like jsonb_each(a), the output depends on the input column a.
-func (*querySpanExtractor) enrichFuncResultsWithArgLineage(rf *ast.RangeFunction, analyzer *plpgsqlAnalyzer, fromTables map[string]ColumnResource, results []QuerySpanResult) {
+func (*querySpanExtractor) enrichFuncResultsWithArgLineage(rf *ast.RangeFunction, analyzer *plpgsqlAnalyzer, fromTables map[string]analysis.ColumnResource, results []analysis.QuerySpanResult) {
 	if analyzer == nil || fromTables == nil || rf.Functions == nil || len(results) == 0 {
 		return
 	}
 
 	// Collect source columns from all function arguments.
-	argSources := make(ColumnSet)
+	argSources := make(analysis.ColumnSet)
 	for _, funcItem := range rf.Functions.Items {
 		funcList, ok := funcItem.(*ast.List)
 		if !ok || len(funcList.Items) < 1 {
@@ -1832,7 +1807,7 @@ func (*querySpanExtractor) enrichFuncResultsWithArgLineage(rf *ast.RangeFunction
 	for i := range results {
 		for k, v := range argSources {
 			if results[i].SourceColumns == nil {
-				results[i].SourceColumns = make(ColumnSet)
+				results[i].SourceColumns = make(analysis.ColumnSet)
 			}
 			results[i].SourceColumns[k] = v
 		}
@@ -1840,16 +1815,16 @@ func (*querySpanExtractor) enrichFuncResultsWithArgLineage(rf *ast.RangeFunction
 }
 
 // extractColnamesFromAlias extracts column names from an alias's column name list.
-func extractColnamesFromAlias(alias *ast.Alias) []QuerySpanResult {
+func extractColnamesFromAlias(alias *ast.Alias) []analysis.QuerySpanResult {
 	if alias == nil || alias.Colnames == nil {
 		return nil
 	}
-	var results []QuerySpanResult
+	var results []analysis.QuerySpanResult
 	for _, item := range alias.Colnames.Items {
 		if s, ok := item.(*ast.String); ok {
-			results = append(results, QuerySpanResult{
+			results = append(results, analysis.QuerySpanResult{
 				Name:          s.Str,
-				SourceColumns: ColumnSet{},
+				SourceColumns: analysis.ColumnSet{},
 			})
 		}
 	}
@@ -1865,15 +1840,15 @@ func extractColnamesFromAlias(alias *ast.Alias) []QuerySpanResult {
 //
 // pg: src/backend/parser/parse_clause.c — transformRangeFunction
 // pg: src/backend/parser/parse_relation.c — addRangeTableEntryForFunction
-func extractFuncColumnNames(rf *ast.RangeFunction) []QuerySpanResult {
+func extractFuncColumnNames(rf *ast.RangeFunction) []analysis.QuerySpanResult {
 	if rf.Functions == nil {
 		return nil
 	}
 
-	column := func(name string) QuerySpanResult {
-		return QuerySpanResult{Name: name, SourceColumns: ColumnSet{}}
+	column := func(name string) analysis.QuerySpanResult {
+		return analysis.QuerySpanResult{Name: name, SourceColumns: analysis.ColumnSet{}}
 	}
-	var results []QuerySpanResult
+	var results []analysis.QuerySpanResult
 	for _, funcItem := range rf.Functions.Items {
 		funcList, ok := funcItem.(*ast.List)
 		if !ok || len(funcList.Items) < 1 {
@@ -1924,7 +1899,7 @@ func extractFuncColumnNames(rf *ast.RangeFunction) []QuerySpanResult {
 // cannot resolve these as table sources, so we look up the function manually,
 // analyze its body for lineage, and construct the result.
 // Returns nil if this case doesn't apply.
-func (e *querySpanExtractor) tryUserFuncTableSource(selStmt *ast.SelectStmt, accessesMap ColumnSet) []QuerySpanResult {
+func (e *querySpanExtractor) tryUserFuncTableSource(selStmt *ast.SelectStmt, accessesMap analysis.ColumnSet) []analysis.QuerySpanResult {
 	if selStmt == nil || selStmt.FromClause == nil {
 		return nil
 	}
@@ -2026,10 +2001,10 @@ func getOutputParamNames(proc *catalog.UserProc) []string {
 
 // buildFuncResults constructs QuerySpanResults from output parameter names and
 // function body lineage analysis, and populates table-level access in accessesMap.
-func (*querySpanExtractor) buildFuncResults(outNames []string, bodySets []ColumnSet, accessesMap ColumnSet) []QuerySpanResult {
+func (*querySpanExtractor) buildFuncResults(outNames []string, bodySets []analysis.ColumnSet, accessesMap analysis.ColumnSet) []analysis.QuerySpanResult {
 	for _, colSet := range bodySets {
 		for k, v := range colSet {
-			accessesMap[ColumnResource{
+			accessesMap[analysis.ColumnResource{
 				Database: k.Database,
 				Schema:   k.Schema,
 				Table:    k.Table,
@@ -2037,15 +2012,15 @@ func (*querySpanExtractor) buildFuncResults(outNames []string, bodySets []Column
 		}
 	}
 
-	var results []QuerySpanResult
+	var results []analysis.QuerySpanResult
 	for i, name := range outNames {
-		sourceColumns := make(ColumnSet)
+		sourceColumns := make(analysis.ColumnSet)
 		if i < len(bodySets) {
 			for k, v := range bodySets[i] {
 				sourceColumns[k] = v
 			}
 		}
-		results = append(results, QuerySpanResult{
+		results = append(results, analysis.QuerySpanResult{
 			Name:          name,
 			SourceColumns: sourceColumns,
 		})
@@ -2057,7 +2032,7 @@ func (*querySpanExtractor) buildFuncResults(outNames []string, bodySets []Column
 // (not the catalog). This handles cases where the catalog can't resolve the
 // function — either because the metadata function name differs from the DDL name,
 // or because RETURNS TABLE functions can't be loaded into the catalog.
-func (e *querySpanExtractor) tryMetadataFuncLookup(funcName string, accessesMap ColumnSet) []QuerySpanResult {
+func (e *querySpanExtractor) tryMetadataFuncLookup(funcName string, accessesMap analysis.ColumnSet) []analysis.QuerySpanResult {
 	meta, err := e.getDatabaseMetadata(e.defaultDatabase)
 	if err != nil || meta == nil {
 		return nil

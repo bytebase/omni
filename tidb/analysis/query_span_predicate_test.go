@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -89,7 +91,7 @@ func TestQuerySpanPredicateColumnsNestingIsLinear(t *testing.T) {
 				statement = tc.wrap(statement)
 			}
 			done := make(chan struct{})
-			var span *ResolvedSpan
+			var span *analysis.ResolvedSpan
 			var err error
 			go func() {
 				defer close(done)

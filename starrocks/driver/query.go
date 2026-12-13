@@ -79,7 +79,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, cmd := range commands {
 		statement := cmd.Text
 		if opts.Explain {
-			explained, err := analysis.ExplainStatement(statement)
+			explained, err := analysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
 				return nil, err
 			}
@@ -88,7 +88,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			statement = analysis.RewriteResultLimit(statement, opts.Limit)
 		}
 
-		_, returnsData, err := analysis.ValidateQuery(statement)
+		_, returnsData, err := analysis.Engine.ValidateQuery(statement)
 		if err != nil {
 			// A statement omni cannot parse runs as a query, as Bytebase runs
 			// it, and the server's answer decides.

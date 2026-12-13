@@ -4,12 +4,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 )
 
-// TestExplainStatement pins the statement that asks MongoDB for a plan. It is a
+// TestExplain pins the statement that asks MongoDB for a plan. It is a
 // cursor method on the end of the query, and its verbosity is the one that does
 // not run what it plans.
-func TestExplainStatement(t *testing.T) {
+func TestExplain(t *testing.T) {
 	tests := []struct {
 		statement string
 		want      string
@@ -29,23 +31,23 @@ func TestExplainStatement(t *testing.T) {
 		{`db.orders.find({}).sort({a: 1}).explain("executionStats")`, `db.orders.find({}).sort({a: 1}).explain("queryPlanner")`},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement)
+		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatDefault)
 		require.NoErrorf(t, err, "%q", tc.statement)
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
 	// What this builds has to plan again to the same thing: the Visualize path
 	// explains a statement that already explains.
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.want)
+		got, err := Engine.Explain(tc.want, analysis.ExplainFormatDefault)
 		require.NoErrorf(t, err, "%q", tc.want)
 		require.Equalf(t, tc.want, got, "%q", tc.want)
 	}
 }
 
-// TestExplainStatementRejects locks what MongoDB will not plan. Unlike an
+// TestExplainRejects locks what MongoDB will not plan. Unlike an
 // engine that prefixes EXPLAIN, returning the statement unchanged here would
 // run it, so anything unplannable is refused instead.
-func TestExplainStatementRejects(t *testing.T) {
+func TestExplainRejects(t *testing.T) {
 	for _, statement := range []string{
 		`db.orders.insertOne({a: 1})`,
 		`db.orders.updateOne({a: 1}, {$set: {b: 2}})`,
@@ -58,7 +60,7 @@ func TestExplainStatementRejects(t *testing.T) {
 		`db.orders.find({}); db.orders.find({})`,
 		``,
 	} {
-		_, err := ExplainStatement(statement)
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.Errorf(t, err, "%q", statement)
 	}
 }

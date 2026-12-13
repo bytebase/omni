@@ -39,10 +39,10 @@ func TestGetQuerySpan_StarOverDerivedExpands(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "phone", "name") {
 		t.Fatalf("Results = %v, want exactly [phone name] in order", got)
 	}
-	if !hasSource(span.Results[0].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[0].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("Results[0].SourceColumns = %+v, want {Column:phone}", span.Results[0].SourceColumns)
 	}
-	if !hasSource(span.Results[1].SourceColumns, ColumnRef{Column: "name"}) {
+	if !hasSource(span.Results[1].SourceColumns, columnRef{Column: "name"}) {
 		t.Errorf("Results[1].SourceColumns = %+v, want {Column:name}", span.Results[1].SourceColumns)
 	}
 }
@@ -56,7 +56,7 @@ func TestGetQuerySpan_StarOverCTEExpands(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "phone", "name") {
 		t.Fatalf("Results = %v, want [phone name]", got)
 	}
-	if !hasSource(span.Results[0].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[0].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("Results[0].SourceColumns = %+v, want {Column:phone}", span.Results[0].SourceColumns)
 	}
 }
@@ -71,7 +71,7 @@ func TestGetQuerySpan_QualifiedStarOverDerivedExpands(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "x") {
 		t.Fatalf("Results = %v, want [x]", got)
 	}
-	if !hasSource(span.Results[0].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[0].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("x.SourceColumns = %+v, want {Column:phone}", span.Results[0].SourceColumns)
 	}
 }
@@ -113,7 +113,7 @@ func TestGetQuerySpan_StarOverUsingJoinExpandsCoalesced(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "k", "p", "q") {
 		t.Fatalf("Results = %v, want [k p q] (USING coalesces k once, first)", got)
 	}
-	if !hasSource(span.Results[0].SourceColumns, ColumnRef{Column: "k"}) {
+	if !hasSource(span.Results[0].SourceColumns, columnRef{Column: "k"}) {
 		t.Errorf("k.SourceColumns = %+v, want both sides' k", span.Results[0].SourceColumns)
 	}
 }
@@ -153,7 +153,7 @@ func TestGetQuerySpan_NestedDerivedStarExpands(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "x") {
 		t.Fatalf("Results = %v, want [x] (nested resolved stars expand transitively)", got)
 	}
-	if !hasSource(span.Results[0].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[0].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("x.SourceColumns = %+v, want {Column:phone}", span.Results[0].SourceColumns)
 	}
 }
@@ -182,7 +182,7 @@ func TestGetQuerySpan_SetOpResolvedStarArmMerges(t *testing.T) {
 		t.Fatalf("Results = %v, want [name] (expanded star arm)", got)
 	}
 	srcs := span.Results[0].SourceColumns
-	if !hasSource(srcs, ColumnRef{Column: "name"}) || !hasSource(srcs, ColumnRef{Column: "phone"}) {
+	if !hasSource(srcs, columnRef{Column: "name"}) || !hasSource(srcs, columnRef{Column: "phone"}) {
 		t.Errorf("name.SourceColumns = %+v, want both {Column:name} and {Column:phone} (arms merged at expanded width)", srcs)
 	}
 }
@@ -209,7 +209,7 @@ func TestGetQuerySpan_StarOverDerivedWithUnnestExpands(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "phones", "p") {
 		t.Fatalf("Results = %v, want [phones p]", got)
 	}
-	if !hasSource(span.Results[1].SourceColumns, ColumnRef{Column: "phones"}) {
+	if !hasSource(span.Results[1].SourceColumns, columnRef{Column: "phones"}) {
 		t.Errorf("p.SourceColumns = %+v, want {Column:phones}", span.Results[1].SourceColumns)
 	}
 }
@@ -226,7 +226,7 @@ func TestGetQuerySpan_QualifiedStarThroughInnerStarResolves(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want {Column:phone} (through inner resolved star)", r.SourceColumns)
 	}
 }
@@ -242,7 +242,7 @@ func TestGetQuerySpan_AliasedJoinStarExpands(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "phone", "name") {
 		t.Fatalf("Results = %v, want [phone name]", got)
 	}
-	if !hasSource(span.Results[0].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[0].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("Results[0].SourceColumns = %+v, want {Column:phone}", span.Results[0].SourceColumns)
 	}
 
@@ -279,7 +279,7 @@ func TestGetQuerySpan_TableQueryOverCTEExpands(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "phone", "name") {
 		t.Fatalf("Results = %v, want [phone name]", got)
 	}
-	if !hasSource(span.Results[0].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[0].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("Results[0].SourceColumns = %+v, want {Column:phone}", span.Results[0].SourceColumns)
 	}
 }
@@ -296,7 +296,7 @@ func TestGetQuerySpan_TopLevelValuesResults(t *testing.T) {
 	if len(span.Results) != 2 {
 		t.Fatalf("Results = %+v, want exactly 2 columns", span.Results)
 	}
-	if !hasSource(span.Results[1].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[1].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("Results[1].SourceColumns = %+v, want {Column:phone}", span.Results[1].SourceColumns)
 	}
 }
@@ -313,7 +313,7 @@ func TestGetQuerySpan_ValuesRowConstructorArity(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "a", "b") {
 		t.Fatalf("Results = %v, want [a b] (ROW unpacks to 2 columns)", got)
 	}
-	if !hasSource(span.Results[1].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[1].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("b.SourceColumns = %+v, want {Column:phone}", span.Results[1].SourceColumns)
 	}
 }

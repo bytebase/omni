@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
@@ -136,7 +137,7 @@ func testCatalog() Catalog {
 	}
 }
 
-func resolve(t *testing.T, statement string) *ResolvedSpan {
+func resolve(t *testing.T, statement string) *analysis.ResolvedSpan {
 	t.Helper()
 	span, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
 	if err != nil {
@@ -145,19 +146,19 @@ func resolve(t *testing.T, statement string) *ResolvedSpan {
 	return span
 }
 
-func column(table, name string) ColumnResource {
-	return ColumnResource{Database: "db", Schema: "dbo", Table: table, Column: name}
+func column(table, name string) analysis.ColumnResource {
+	return analysis.ColumnResource{Database: "db", Schema: "dbo", Table: table, Column: name}
 }
 
-func set(resources ...ColumnResource) ColumnSet {
-	result := ColumnSet{}
+func set(resources ...analysis.ColumnResource) analysis.ColumnSet {
+	result := analysis.ColumnSet{}
 	for _, resource := range resources {
 		result[resource] = true
 	}
 	return result
 }
 
-func equalSet(a, b ColumnSet) bool {
+func equalSet(a, b analysis.ColumnSet) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -172,11 +173,11 @@ func equalSet(a, b ColumnSet) bool {
 func TestResolveQuerySpanLineage(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      []QuerySpanResult
+		want      []analysis.QuerySpanResult
 	}{
 		{
 			statement: "SELECT a, b + c AS s FROM t",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "a", SourceColumns: set(column("t", "a")), IsPlainField: true},
 				{Name: "s", SourceColumns: set(column("t", "b"), column("t", "c"))},
 			},
@@ -185,27 +186,27 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 			// A view's column list renames its columns. A column read through a
 			// view is plain only where the view selects it plainly.
 			statement: "SELECT x, y FROM v",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "x", SourceColumns: set(column("t", "a")), IsPlainField: true},
 				{Name: "y", SourceColumns: set(column("t", "b"), column("t", "c"))},
 			},
 		},
 		{
 			statement: "WITH r AS (SELECT a FROM t UNION ALL SELECT r.a FROM r JOIN t1 ON r.a = t1.b) SELECT a FROM r",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "a", SourceColumns: set(column("t", "a")), IsPlainField: true},
 			},
 		},
 		{
 			// The recursive arm reads the CTE by its column list's names.
 			statement: "WITH r(n) AS (SELECT a FROM t UNION ALL SELECT n + 1 FROM r WHERE n < 10) SELECT n FROM r",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "n", SourceColumns: set(column("t", "a"))},
 			},
 		},
 		{
 			statement: "SELECT PARSE(b AS int) AS p, TRY_PARSE(c AS int USING 'en-US') AS q, JSON_OBJECT('k': a) AS j FROM t",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "p", SourceColumns: set(column("t", "b"))},
 				{Name: "q", SourceColumns: set(column("t", "c"))},
 				{Name: "j", SourceColumns: set(column("t", "a"))},
@@ -213,27 +214,27 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 		},
 		{
 			statement: "SELECT COALESCE((SELECT a FROM t1), 0) AS c, IIF(1 = 1, (SELECT b FROM t1), 0) AS i FROM t",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "c", SourceColumns: set(column("t1", "a"))},
 				{Name: "i", SourceColumns: set(column("t1", "b"))},
 			},
 		},
 		{
 			statement: "SELECT $IDENTITY FROM ident_t",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "id", SourceColumns: set(column("ident_t", "id")), IsPlainField: true},
 			},
 		},
 		{
 			// An instance method reads its receiver.
 			statement: "SELECT CAST(a AS xml).value('.', 'int') AS v FROM t",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "v", SourceColumns: set(column("t", "a"))},
 			},
 		},
 		{
 			statement: "SELECT value FROM STRING_SPLIT('a,b', ',')",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "value", SourceColumns: set()},
 			},
 		},
@@ -241,7 +242,7 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 			// An ODBC escape is an expression like its T-SQL spelling, and an
 			// unaliased one has no name, as SQL Server gives it none.
 			statement: "SELECT {fn UCASE(a)} AS u, {d '2020-01-01'} AS d, {fn UCASE(b)} FROM t",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "u", SourceColumns: set(column("t", "a"))},
 				{Name: "d", SourceColumns: set()},
 				{SourceColumns: set(column("t", "b"))},
@@ -250,7 +251,7 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 	}
 	for _, tc := range tests {
 		span := resolve(t, tc.statement)
-		if span.Type != Select || len(span.Results) != len(tc.want) {
+		if span.Type != analysis.Select || len(span.Results) != len(tc.want) {
 			t.Fatalf("%q: got %+v", tc.statement, span)
 		}
 		for i, want := range tc.want {
@@ -281,7 +282,7 @@ func TestResolveQuerySpanPredicatesThroughMethodReceivers(t *testing.T) {
 func TestResolveQuerySpanPredicatesThroughExpressionsAndViews(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      ColumnSet
+		want      analysis.ColumnSet
 	}{
 		{"SELECT a FROM t WHERE PARSE(b AS int) > 0", set(column("t", "b"))},
 		{"SELECT a FROM t WHERE JSON_OBJECT('k': c) IS NOT NULL", set(column("t", "c"))},
@@ -314,14 +315,14 @@ func TestResolveQuerySpanCaseSensitiveAliases(t *testing.T) {
 }
 
 func TestResolveQuerySpanAccessTables(t *testing.T) {
-	table := func(database, name string) ColumnResource {
-		return ColumnResource{Database: database, Schema: "dbo", Table: name}
+	table := func(database, name string) analysis.ColumnResource {
+		return analysis.ColumnResource{Database: database, Schema: "dbo", Table: name}
 	}
 	tests := []struct {
 		statement string
-		want      ColumnSet
+		want      analysis.ColumnSet
 		// behind is what TablesBehindViews must hold.
-		behind ColumnSet
+		behind analysis.ColumnSet
 	}{
 		{"SELECT COALESCE((SELECT a FROM t1), 0)", set(table("db", "t1")), nil},
 		{"SELECT NULLIF(a, (SELECT b FROM t1)) FROM t", set(table("db", "t"), table("db", "t1")), nil},
@@ -357,7 +358,7 @@ func TestResolveQuerySpanAccessTables(t *testing.T) {
 	}
 
 	span := resolve(t, "WITH x AS (SELECT name FROM master.dbo.spt_values) SELECT * FROM x")
-	if span.Type != SelectInfoSchema || !equalSet(span.SourceColumns, set(table("master", "spt_values"))) {
+	if span.Type != analysis.SelectInfoSchema || !equalSet(span.SourceColumns, set(table("master", "spt_values"))) {
 		t.Errorf("system CTE: got %+v", span)
 	}
 	for _, statement := range []string{
@@ -365,7 +366,7 @@ func TestResolveQuerySpanAccessTables(t *testing.T) {
 		"SELECT IIF(a > 0, (SELECT name FROM master.dbo.spt_values), '') FROM t",
 		"SELECT TOP ((SELECT COUNT(*) FROM master.dbo.spt_values)) a FROM t",
 	} {
-		if _, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()}); err != ErrMixUserSystemTables {
+		if _, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()}); err != errMixUserSystemTables {
 			t.Errorf("%q: got %v, want ErrMixUserSystemTables", statement, err)
 		}
 	}
@@ -385,7 +386,7 @@ func TestResolveQuerySpanNotFound(t *testing.T) {
 		"SELECT a FROM t WHERE b IN (SELECT x FROM t1)",
 	} {
 		_, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
-		var notFound *NotFoundError
+		var notFound *analysis.ResourceNotFoundError
 		if err == nil || errors.As(err, &notFound) {
 			t.Errorf("%q: got %v, want a hard error", statement, err)
 		}
@@ -394,14 +395,14 @@ func TestResolveQuerySpanNotFound(t *testing.T) {
 
 func TestResolveQuerySpanErrors(t *testing.T) {
 	_, err := ResolveQuerySpan("SELECT * FROM t, master.dbo.spt_values", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
-	if err != ErrMixUserSystemTables {
+	if err != errMixUserSystemTables {
 		t.Errorf("mixed tables: got %v", err)
 	}
 	_, err = ResolveQuerySpan("SELECT * FROM v_cycle", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
 	if err == nil || !strings.Contains(err.Error(), "cyclic view reference") {
 		t.Errorf("cycle: got %v", err)
 	}
-	var typeNotSupported *TypeNotSupportedError
+	var typeNotSupported *analysis.TypeNotSupportedError
 	_, err = newQuerySpanExtractor("db", "", testCatalog(), nil, false, caseRules{}).resolveExpressionNode(&ast.WindowDef{})
 	if !errors.As(err, &typeNotSupported) || typeNotSupported.Type != "*ast.WindowDef" {
 		t.Errorf("unmodeled expression: got %v", err)
@@ -425,15 +426,15 @@ func TestResolveQuerySpanErrors(t *testing.T) {
 func TestResolveQuerySpanNonQueries(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"INSERT INTO t SELECT a, b, c FROM t1", DML},
-		{"EXEC sp_who", DML},
-		{"CREATE TABLE t2 (a INT)", DDL},
-		{"SELECT a INTO t2 FROM t", DDL},
-		{"SET NOCOUNT ON", Select},
-		{"SELECT * FROM master.dbo.spt_values", SelectInfoSchema},
-		{"BEGIN TRAN", DML},
+		{"INSERT INTO t SELECT a, b, c FROM t1", analysis.DML},
+		{"EXEC sp_who", analysis.DML},
+		{"CREATE TABLE t2 (a INT)", analysis.DDL},
+		{"SELECT a INTO t2 FROM t", analysis.DDL},
+		{"SET NOCOUNT ON", analysis.Select},
+		{"SELECT * FROM master.dbo.spt_values", analysis.SelectInfoSchema},
+		{"BEGIN TRAN", analysis.DML},
 	}
 	for _, tc := range tests {
 		if got := resolve(t, tc.statement).Type; got != tc.want {
@@ -443,7 +444,7 @@ func TestResolveQuerySpanNonQueries(t *testing.T) {
 }
 
 func TestResolveQuerySpanTempTables(t *testing.T) {
-	tempTables := map[string]*TempTable{}
+	tempTables := map[string]*tempTable{}
 	opts := ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog(), TempTables: tempTables}
 	for _, statement := range []string{
 		"DECLARE @v TABLE (id INT, name NVARCHAR(10))",
@@ -460,7 +461,7 @@ func TestResolveQuerySpanTempTables(t *testing.T) {
 		}
 	}
 	span, err := ResolveQuerySpan("SELECT id FROM @V", opts)
-	if err != nil || len(span.Results) != 1 || !span.Results[0].SourceColumns[ColumnResource{Table: "@v", Column: "id"}] {
+	if err != nil || len(span.Results) != 1 || !span.Results[0].SourceColumns[analysis.ColumnResource{Table: "@v", Column: "id"}] {
 		t.Errorf("table variable: got %+v, %v", span, err)
 	}
 }
@@ -470,16 +471,16 @@ func TestResolveQuerySpanPlanOutput(t *testing.T) {
 	opts := ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(), PlanOutput: output}
 	steps := []struct {
 		statement   string
-		wantType    QueryType
+		wantType    analysis.QueryType
 		wantAnalyze bool
 	}{
-		{"SELECT a FROM t", Select, false},
-		{"SET SHOWPLAN_XML ON", Explain, false},
-		{"SELECT a FROM t", Explain, false},
-		{"INSERT INTO t1 VALUES (1, 2)", DML, false},
-		{"SET SHOWPLAN_XML OFF", Explain, false},
-		{"SET STATISTICS XML ON", Select, true},
-		{"INSERT INTO t1 VALUES (1, 2)", DML, true},
+		{"SELECT a FROM t", analysis.Select, false},
+		{"SET SHOWPLAN_XML ON", analysis.Explain, false},
+		{"SELECT a FROM t", analysis.Explain, false},
+		{"INSERT INTO t1 VALUES (1, 2)", analysis.DML, false},
+		{"SET SHOWPLAN_XML OFF", analysis.Explain, false},
+		{"SET STATISTICS XML ON", analysis.Select, true},
+		{"INSERT INTO t1 VALUES (1, 2)", analysis.DML, true},
 	}
 	for _, step := range steps {
 		span, err := ResolveQuerySpan(step.statement, opts)
@@ -498,16 +499,16 @@ func TestResolveQuerySpanPlanOutput(t *testing.T) {
 func TestClassifyQueryTypeSelectInto(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
 		// SELECT ... INTO creates a table, so it is a write, including when
 		// INTO sits on the first arm of a set operation.
-		{"SELECT a INTO dbo.new_t FROM dbo.src", DDL},
-		{"SELECT a INTO new_t FROM x UNION SELECT b FROM y", DDL},
+		{"SELECT a INTO dbo.new_t FROM dbo.src", analysis.DDL},
+		{"SELECT a INTO new_t FROM x UNION SELECT b FROM y", analysis.DDL},
 		// INTO a session-scoped temp table stays a read.
-		{"SELECT a INTO #t FROM dbo.src", Select},
-		{"SELECT a INTO ##g FROM dbo.src", Select},
-		{"SELECT a FROM dbo.src", Select},
+		{"SELECT a INTO #t FROM dbo.src", analysis.Select},
+		{"SELECT a INTO ##g FROM dbo.src", analysis.Select},
+		{"SELECT a FROM dbo.src", analysis.Select},
 	}
 	for _, tc := range tests {
 		stmts, err := mssql.Parse(tc.statement)
@@ -521,10 +522,10 @@ func TestClassifyQueryTypeSelectInto(t *testing.T) {
 }
 
 func TestSystemObjects(t *testing.T) {
-	if !isSystemResource(ColumnResource{Database: "MASTER"}, true) || isSystemResource(ColumnResource{Database: "MASTER"}, false) {
+	if !isSystemResource(analysis.ColumnResource{Database: "MASTER"}, true) || isSystemResource(analysis.ColumnResource{Database: "MASTER"}, false) {
 		t.Error("system database case rules")
 	}
-	if !isSystemResource(ColumnResource{Schema: "sys"}, false) || isSystemResource(ColumnResource{Schema: "SYS"}, false) {
+	if !isSystemResource(analysis.ColumnResource{Schema: "sys"}, false) || isSystemResource(analysis.ColumnResource{Schema: "SYS"}, false) {
 		t.Error("system schema case rules")
 	}
 }

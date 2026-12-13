@@ -7,149 +7,110 @@ import (
 	"github.com/bytebase/omni/oracle/ast"
 )
 
-// StatementType is the kind of change a statement makes.
-type StatementType = analysis.StatementType
-
-const (
-	StatementTypeUnspecified = analysis.StatementTypeUnspecified
-	CreateDatabase           = analysis.CreateDatabase
-	CreateTable              = analysis.CreateTable
-	CreateIndex              = analysis.CreateIndex
-	CreateView               = analysis.CreateView
-	CreateSequence           = analysis.CreateSequence
-	CreateSchema             = analysis.CreateSchema
-	CreateFunction           = analysis.CreateFunction
-	CreateTrigger            = analysis.CreateTrigger
-	CreateProcedure          = analysis.CreateProcedure
-	CreateType               = analysis.CreateType
-	DropDatabase             = analysis.DropDatabase
-	DropTable                = analysis.DropTable
-	DropView                 = analysis.DropView
-	DropIndex                = analysis.DropIndex
-	DropSequence             = analysis.DropSequence
-	DropFunction             = analysis.DropFunction
-	DropTrigger              = analysis.DropTrigger
-	DropProcedure            = analysis.DropProcedure
-	DropType                 = analysis.DropType
-	AlterDatabase            = analysis.AlterDatabase
-	AlterTable               = analysis.AlterTable
-	AlterIndex               = analysis.AlterIndex
-	AlterView                = analysis.AlterView
-	AlterSequence            = analysis.AlterSequence
-	AlterType                = analysis.AlterType
-	Truncate                 = analysis.Truncate
-	Rename                   = analysis.Rename
-	Comment                  = analysis.Comment
-	Insert                   = analysis.Insert
-	Update                   = analysis.Update
-	Delete                   = analysis.Delete
-	Execute                  = analysis.Execute
-)
-
-// StatementTypeOf returns the type of a statement. A statement the switch does
+// statementTypeOf returns the type of a statement. A statement the switch does
 // not name is StatementTypeUnspecified.
-func StatementTypeOf(node ast.Node) StatementType {
+func statementTypeOf(node ast.Node) analysis.StatementType {
 	switch n := node.(type) {
 	case *ast.CreateTableStmt:
-		return CreateTable
+		return analysis.CreateTable
 	case *ast.CreateIndexStmt:
-		return CreateIndex
+		return analysis.CreateIndex
 	case *ast.CreateViewStmt:
-		return CreateView
+		return analysis.CreateView
 	case *ast.CreateSequenceStmt:
-		return CreateSequence
+		return analysis.CreateSequence
 	case *ast.CreateSchemaStmt:
-		return CreateSchema
+		return analysis.CreateSchema
 	case *ast.CreateFunctionStmt:
-		return CreateFunction
+		return analysis.CreateFunction
 	case *ast.CreateTriggerStmt:
-		return CreateTrigger
+		return analysis.CreateTrigger
 	case *ast.CreateProcedureStmt:
-		return CreateProcedure
+		return analysis.CreateProcedure
 	case *ast.CreateTypeStmt:
-		return CreateType
+		return analysis.CreateType
 	case *ast.DropStmt:
 		return dropStatementType(n.ObjectType)
 	case *ast.AdminDDLStmt:
 		return adminDDLStatementType(n.Action, n.ObjectType)
 	case *ast.AlterTableStmt:
-		return AlterTable
+		return analysis.AlterTable
 	case *ast.AlterIndexStmt:
-		return AlterIndex
+		return analysis.AlterIndex
 	case *ast.AlterViewStmt:
-		return AlterView
+		return analysis.AlterView
 	case *ast.AlterSequenceStmt:
-		return AlterSequence
+		return analysis.AlterSequence
 	case *ast.AlterTypeStmt:
-		return AlterType
+		return analysis.AlterType
 	case *ast.TruncateStmt:
-		return Truncate
+		return analysis.Truncate
 	case *ast.RenameStmt:
-		return Rename
+		return analysis.Rename
 	case *ast.CommentStmt:
-		return Comment
+		return analysis.Comment
 	case *ast.InsertStmt:
-		return Insert
+		return analysis.Insert
 	case *ast.UpdateStmt:
-		return Update
+		return analysis.Update
 	case *ast.DeleteStmt:
-		return Delete
+		return analysis.Delete
 	// An anonymous block is how Oracle runs a procedure (SQL*Plus EXEC expands to
 	// one), and its body is not classified statement by statement.
 	case *ast.CallStmt, *ast.PLSQLBlock:
-		return Execute
+		return analysis.Execute
 	default:
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 }
 
-func adminDDLStatementType(action string, objectType ast.ObjectType) StatementType {
+func adminDDLStatementType(action string, objectType ast.ObjectType) analysis.StatementType {
 	if objectType != ast.OBJECT_DATABASE {
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 	switch strings.ToUpper(action) {
 	case "CREATE":
-		return CreateDatabase
+		return analysis.CreateDatabase
 	case "ALTER":
-		return AlterDatabase
+		return analysis.AlterDatabase
 	case "DROP":
-		return DropDatabase
+		return analysis.DropDatabase
 	default:
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 }
 
-func dropStatementType(objectType ast.ObjectType) StatementType {
+func dropStatementType(objectType ast.ObjectType) analysis.StatementType {
 	switch objectType {
 	case ast.OBJECT_DATABASE:
-		return DropDatabase
+		return analysis.DropDatabase
 	case ast.OBJECT_TABLE:
-		return DropTable
+		return analysis.DropTable
 	case ast.OBJECT_VIEW, ast.OBJECT_MATERIALIZED_VIEW:
-		return DropView
+		return analysis.DropView
 	case ast.OBJECT_INDEX:
-		return DropIndex
+		return analysis.DropIndex
 	case ast.OBJECT_SEQUENCE:
-		return DropSequence
+		return analysis.DropSequence
 	case ast.OBJECT_FUNCTION:
-		return DropFunction
+		return analysis.DropFunction
 	case ast.OBJECT_TRIGGER:
-		return DropTrigger
+		return analysis.DropTrigger
 	case ast.OBJECT_PROCEDURE:
-		return DropProcedure
+		return analysis.DropProcedure
 	case ast.OBJECT_TYPE, ast.OBJECT_TYPE_BODY:
-		return DropType
+		return analysis.DropType
 	default:
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 }
 
 var _ analysis.StatementClassifier = Engine
 
 // StatementTypes returns the statement's one type. A statement without a node,
-// or one StatementTypeOf does not name, is StatementTypeUnspecified rather than
+// or one statementTypeOf does not name, is StatementTypeUnspecified rather than
 // nothing, so a caller cannot read the script as holding only what it named.
-func (engine) StatementTypes(statement analysis.ParsedStatement) []StatementType {
+func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.StatementType {
 	node, _ := statement.Node.(ast.Node)
-	return []StatementType{StatementTypeOf(node)}
+	return []analysis.StatementType{statementTypeOf(node)}
 }

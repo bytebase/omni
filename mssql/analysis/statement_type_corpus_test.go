@@ -5,9 +5,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/bytebase/omni/mssql"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/mssql"
 )
 
 type statementTypeCorpusCase struct {
@@ -15,26 +17,26 @@ type statementTypeCorpusCase struct {
 	Want      []string `yaml:"want"`
 }
 
-var statementTypeNames = map[StatementType]string{
-	StatementTypeUnspecified: "STATEMENT_TYPE_UNSPECIFIED",
-	AlterDatabase:            "ALTER_DATABASE",
-	AlterIndex:               "ALTER_INDEX",
-	AlterTable:               "ALTER_TABLE",
-	CreateDatabase:           "CREATE_DATABASE",
-	CreateIndex:              "CREATE_INDEX",
-	CreateSchema:             "CREATE_SCHEMA",
-	CreateTable:              "CREATE_TABLE",
-	CreateView:               "CREATE_VIEW",
-	DropDatabase:             "DROP_DATABASE",
-	DropIndex:                "DROP_INDEX",
-	DropSchema:               "DROP_SCHEMA",
-	DropTable:                "DROP_TABLE",
-	DropView:                 "DROP_VIEW",
-	Truncate:                 "TRUNCATE",
-	Delete:                   "DELETE",
-	Insert:                   "INSERT",
-	Update:                   "UPDATE",
-	Execute:                  "EXECUTE",
+var statementTypeNames = map[analysis.StatementType]string{
+	analysis.StatementTypeUnspecified: "STATEMENT_TYPE_UNSPECIFIED",
+	analysis.AlterDatabase:            "ALTER_DATABASE",
+	analysis.AlterIndex:               "ALTER_INDEX",
+	analysis.AlterTable:               "ALTER_TABLE",
+	analysis.CreateDatabase:           "CREATE_DATABASE",
+	analysis.CreateIndex:              "CREATE_INDEX",
+	analysis.CreateSchema:             "CREATE_SCHEMA",
+	analysis.CreateTable:              "CREATE_TABLE",
+	analysis.CreateView:               "CREATE_VIEW",
+	analysis.DropDatabase:             "DROP_DATABASE",
+	analysis.DropIndex:                "DROP_INDEX",
+	analysis.DropSchema:               "DROP_SCHEMA",
+	analysis.DropTable:                "DROP_TABLE",
+	analysis.DropView:                 "DROP_VIEW",
+	analysis.Truncate:                 "TRUNCATE",
+	analysis.Delete:                   "DELETE",
+	analysis.Insert:                   "INSERT",
+	analysis.Update:                   "UPDATE",
+	analysis.Execute:                  "EXECUTE",
 }
 
 func TestStatementTypeCorpus(t *testing.T) {
@@ -55,8 +57,8 @@ func TestStatementTypeCorpus(t *testing.T) {
 				if s.Empty() {
 					continue
 				}
-				name, ok := statementTypeNames[StatementTypeOf(s.AST)]
-				require.True(t, ok, "statement type %d has no corpus name", StatementTypeOf(s.AST))
+				name, ok := statementTypeNames[statementTypeOf(s.AST)]
+				require.True(t, ok, "statement type %d has no corpus name", statementTypeOf(s.AST))
 				seen[name] = true
 			}
 			got := make([]string, 0, len(seen))

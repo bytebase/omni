@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	es "github.com/bytebase/omni/elasticsearch"
 	"github.com/bytebase/omni/elasticsearch/parser"
 	"github.com/bytebase/omni/review"
@@ -19,16 +20,16 @@ import (
 //   - error columns counted bytes, so a multi-byte character before an
 //     error moved it right, and an error on the line of the error before it
 //     counted that error's byte a second time;
-//   - GetStatementRanges dropped every range after U+FFFD or an invalid byte.
+//   - StatementRanges dropped every range after U+FFFD or an invalid byte.
 func TestPositions(t *testing.T) {
 	t.Run("statement after invalid bytes", func(t *testing.T) {
-		stmts, err := es.SplitMultiSQL("GET /a\n{\"k\": \"\xff\xff\"}\nGET /b")
+		in := "GET /a\n{\"k\": \"\xff\xff\"}\nGET /b"
+		stmts, err := es.Engine.Split(in)
 		require.NoError(t, err)
-		require.Len(t, stmts, 2)
-		require.Equal(t, es.Position{Line: 1, Column: 1}, stmts[0].Start)
-		require.Equal(t, es.Position{Line: 2, Column: 12}, stmts[0].End)
-		require.Equal(t, es.Position{Line: 3, Column: 1}, stmts[1].Start)
-		require.Equal(t, es.Position{Line: 3, Column: 7}, stmts[1].End)
+		require.Equal(t, []analysis.Statement{{Text: in[:18], Start: 0, End: 18}, {Text: "GET /b", Start: 19, End: 25}}, stmts)
+		require.Equal(t, analysis.Position{Line: 2, Column: 12}, analysis.PositionAt(in, stmts[0].End))
+		require.Equal(t, analysis.Position{Line: 3, Column: 1}, analysis.PositionAt(in, stmts[1].Start))
+		require.Equal(t, analysis.Position{Line: 3, Column: 7}, analysis.PositionAt(in, stmts[1].End))
 	})
 	t.Run("error after a multi-byte character, twice on one line", func(t *testing.T) {
 		res, err := es.ParseElasticsearchREST("GET /é\n{\"é\": x}")
@@ -36,18 +37,17 @@ func TestPositions(t *testing.T) {
 		require.Len(t, res.Errors, 2)
 		require.Equal(t, es.Position{Line: 1, Column: 7}, res.Errors[0].Position)
 		require.Equal(t, es.Position{Line: 1, Column: 7}, res.Errors[1].Position)
-		diags, err := es.Diagnose("GET /é\n{\"é\": x}")
-		require.NoError(t, err)
+		diags := es.Engine.Diagnose("GET /é\n{\"é\": x}")
 		require.Len(t, diags, 2)
-		require.Equal(t, es.DiagnosticRange{Start: es.Position{Line: 1, Column: 7}, End: es.Position{Line: 1, Column: 8}}, diags[0].Range)
+		require.Equal(t, analysis.Position{Line: 2, Column: 7}, diags[0].Start)
+		require.Zero(t, diags[0].End)
 	})
 	for _, in := range []string{"GET /�\nGET /b", "GET /\xff\nGET /b"} {
 		t.Run(fmt.Sprintf("range after %q", in[5:len(in)-7]), func(t *testing.T) {
-			ranges, err := es.GetStatementRanges(in)
-			require.NoError(t, err)
-			require.Equal(t, []es.LSPRange{{
-				Start: es.LSPPosition{Line: 1, Character: 0},
-				End:   es.LSPPosition{Line: 1, Character: 6},
+			ranges := es.Engine.StatementRanges(in)
+			require.Equal(t, []analysis.LSPRange{{
+				Start: analysis.LSPPosition{Line: 1, Character: 0},
+				End:   analysis.LSPPosition{Line: 1, Character: 6},
 			}}, ranges)
 		})
 	}
@@ -56,17 +56,15 @@ func TestPositions(t *testing.T) {
 		res, err := es.ParseElasticsearchREST("GET /x\n{}é")
 		require.NoError(t, err)
 		require.Equal(t, 9, res.Requests[0].EndOffset)
-		stmts, err := es.SplitMultiSQL("GET /x\n{}é")
+		stmts, err := es.Engine.Split("GET /x\n{}é")
 		require.NoError(t, err)
-		require.Equal(t, "GET /x\n{}", stmts[0].Text)
-		require.Equal(t, es.Position{Line: 2, Column: 3}, stmts[0].End)
+		require.Equal(t, []analysis.Statement{{Text: "GET /x\n{}", Start: 0, End: 9}}, stmts)
 	})
 	t.Run("ranges count UTF-16 code units", func(t *testing.T) {
-		ranges, err := es.GetStatementRanges("GET /😀\nGET /b😀")
-		require.NoError(t, err)
-		require.Equal(t, []es.LSPRange{
-			{Start: es.LSPPosition{Line: 0, Character: 0}, End: es.LSPPosition{Line: 0, Character: 7}},
-			{Start: es.LSPPosition{Line: 1, Character: 0}, End: es.LSPPosition{Line: 1, Character: 8}},
+		ranges := es.Engine.StatementRanges("GET /😀\nGET /b😀")
+		require.Equal(t, []analysis.LSPRange{
+			{Start: analysis.LSPPosition{Line: 0, Character: 0}, End: analysis.LSPPosition{Line: 0, Character: 7}},
+			{Start: analysis.LSPPosition{Line: 1, Character: 0}, End: analysis.LSPPosition{Line: 1, Character: 8}},
 		}, ranges)
 	})
 }
@@ -75,10 +73,10 @@ func TestPositions(t *testing.T) {
 // reports against review.Index, the conversion AGENTS.md names for positions
 // that reach users, over every prefix and one-character substitution of
 // scripts that hold multi-byte characters and bytes that are not UTF-8.
-// SplitMultiSQL reports review.Index's positions; ParseElasticsearchREST,
-// Diagnose and GetQuerySpan its line made 0-based; GetStatementRanges its
-// line and column made 0-based, with each character outside the BMP counted
-// twice, as UTF-16 does.
+// Diagnose and QuerySpans report review.Index's positions;
+// ParseElasticsearchREST its line made 0-based; StatementRanges its line and
+// column made 0-based, with each character outside the BMP counted twice, as
+// UTF-16 does. Split reports bytes, and splits no character.
 func TestPositionsAgreeWithReviewIndex(t *testing.T) {
 	scripts := append([]string{
 		"GET /é\n{\"é\": x, \"中\": [1 2]}\nPOST /😀\n{\"a\": \"\xff\"}\nPUT /b\n{\"c\": \"�\"} x\n",
@@ -109,21 +107,11 @@ func TestPositionsAgreeWithReviewIndex(t *testing.T) {
 func checkPositions(in string) error {
 	index := review.Index(in)
 
-	stmts, err := es.SplitMultiSQL(in)
-	if err == nil {
+	stmts, err := es.Engine.Split(in)
+	if err == nil && utf8.ValidString(in) {
 		for i, s := range stmts {
-			if s.Range == (es.Range{}) && s.Text == in {
-				// No request parsed: the whole text is one statement, with no position.
-				continue
-			}
-			if utf8.ValidString(in) && !utf8.ValidString(s.Text) {
+			if !utf8.ValidString(s.Text) {
 				return fmt.Errorf("statement %d text %q splits a character", i, s.Text)
-			}
-			if l, c := index.Position(s.Range.Start); s.Start != (es.Position{Line: l, Column: c}) {
-				return fmt.Errorf("statement %d starts at %+v, review.Index gives %d:%d", i, s.Start, l, c)
-			}
-			if l, c := index.Position(s.Range.End); s.End != (es.Position{Line: l, Column: c}) {
-				return fmt.Errorf("statement %d ends at %+v, review.Index gives %d:%d", i, s.End, l, c)
 			}
 		}
 	}
@@ -139,10 +127,7 @@ func checkPositions(in string) error {
 	if len(res.Errors) != len(raw.Errors) {
 		return fmt.Errorf("%d errors, the parser recorded %d", len(res.Errors), len(raw.Errors))
 	}
-	diags, err := es.Diagnose(in)
-	if err != nil {
-		return fmt.Errorf("Diagnose: %v", err)
-	}
+	diags := es.Engine.Diagnose(in)
 	for i, e := range res.Errors {
 		// The parser reports an error just past the character it is at.
 		offset := min(raw.Errors[i].ByteOffset, len(in))
@@ -152,22 +137,19 @@ func checkPositions(in string) error {
 		if e.Position != want {
 			return fmt.Errorf("error %d (%q at %d) is at %+v, review.Index gives %+v", i, e.Message, raw.Errors[i].ByteOffset, e.Position, want)
 		}
-		if diags[i].Range.Start != want || diags[i].Range.End != (es.Position{Line: want.Line, Column: want.Column + 1}) {
-			return fmt.Errorf("diagnostic %d is at %+v, review.Index gives %+v", i, diags[i].Range, want)
+		if diags[i].Start != (analysis.Position{Line: l, Column: c}) || diags[i].End != (analysis.Position{}) {
+			return fmt.Errorf("diagnostic %d is at %+v, review.Index gives %d:%d", i, diags[i], l, c)
 		}
 	}
 	if len(res.Errors) > 0 {
-		_, err := es.GetQuerySpan(in)
+		_, err := querySpan(in)
 		want := fmt.Sprintf("syntax error at line %d, column %d: %s", res.Errors[0].Position.Line+1, res.Errors[0].Position.Column, res.Errors[0].Message)
 		if err == nil || err.Error() != want {
-			return fmt.Errorf("GetQuerySpan: %v, want %s", err, want)
+			return fmt.Errorf("QuerySpans: %v, want %s", err, want)
 		}
 	}
 
-	ranges, err := es.GetStatementRanges(in)
-	if err != nil {
-		return fmt.Errorf("GetStatementRanges: %v", err)
-	}
+	ranges := es.Engine.StatementRanges(in)
 	var offsets [][2]int
 	for _, r := range res.Requests {
 		if r.EndOffset > r.StartOffset {
@@ -177,7 +159,7 @@ func checkPositions(in string) error {
 	if len(ranges) != len(offsets) {
 		return fmt.Errorf("%d ranges for %d requests", len(ranges), len(offsets))
 	}
-	lspAt := func(offset int) es.LSPPosition {
+	lspAt := func(offset int) analysis.LSPPosition {
 		l, c := index.Position(offset)
 		units := c - 1
 		lineStart := offset
@@ -193,10 +175,10 @@ func checkPositions(in string) error {
 			}
 			pos += size
 		}
-		return es.LSPPosition{Line: uint32(l - 1), Character: uint32(units)}
+		return analysis.LSPPosition{Line: uint32(l - 1), Character: uint32(units)}
 	}
 	for i, r := range ranges {
-		want := es.LSPRange{Start: lspAt(offsets[i][0]), End: lspAt(offsets[i][1])}
+		want := analysis.LSPRange{Start: lspAt(offsets[i][0]), End: lspAt(offsets[i][1])}
 		if r != want {
 			return fmt.Errorf("range %d is %+v, review.Index gives %+v", i, r, want)
 		}

@@ -7,22 +7,16 @@ import (
 	"github.com/bytebase/omni/oracle/ast"
 )
 
-// ChangedResource is a resource a statement writes.
-type ChangedResource = analysis.ChangedResource
-
-// StatementChanges is what one statement changes.
-type StatementChanges = analysis.StatementChanges
-
-// IndexTableFunc returns the table that the index named index in schema
+// indexTableFunc returns the table that the index named index in schema
 // belongs to, and false when the metadata has no such index.
-type IndexTableFunc func(schema, index string) (table string, ok bool)
+type indexTableFunc func(schema, index string) (table string, ok bool)
 
-// ExtractChangedResources returns the resources one statement writes and its
+// extractChangedResources returns the resources one statement writes and its
 // DML counts. currentSchema is the schema unqualified names are in, text is the
 // statement's text, which a DML statement is sampled from, and indexTable
 // resolves the table of a dropped index; with a nil indexTable, DROP INDEX
 // changes nothing.
-func ExtractChangedResources(node ast.Node, currentSchema, text string, indexTable IndexTableFunc) StatementChanges {
+func extractChangedResources(node ast.Node, currentSchema, text string, indexTable indexTableFunc) analysis.StatementChanges {
 	extractor := &changedResourceExtractor{
 		currentSchema: currentSchema,
 		indexTable:    indexTable,
@@ -33,8 +27,8 @@ func ExtractChangedResources(node ast.Node, currentSchema, text string, indexTab
 
 type changedResourceExtractor struct {
 	currentSchema string
-	indexTable    IndexTableFunc
-	changes       StatementChanges
+	indexTable    indexTableFunc
+	changes       analysis.StatementChanges
 }
 
 func (e *changedResourceExtractor) extract(node ast.Node, text string) {
@@ -151,7 +145,7 @@ func (e *changedResourceExtractor) extractInsert(stmt *ast.InsertStmt, text stri
 // the request-database fallback.
 func (e *changedResourceExtractor) addObjectDatabase(name *ast.ObjectName) {
 	if name != nil && name.Schema != "" {
-		e.changes.Resources = append(e.changes.Resources, ChangedResource{Database: name.Schema, DatabaseOnly: true})
+		e.changes.Resources = append(e.changes.Resources, analysis.ChangedResource{Database: name.Schema, DatabaseOnly: true})
 	}
 }
 
@@ -163,7 +157,7 @@ func (e *changedResourceExtractor) addTable(name *ast.ObjectName, affected bool)
 	if schema == "" {
 		schema = e.currentSchema
 	}
-	e.changes.Resources = append(e.changes.Resources, ChangedResource{Database: schema, Table: name.Name, AffectsData: affected})
+	e.changes.Resources = append(e.changes.Resources, analysis.ChangedResource{Database: schema, Table: name.Name, AffectsData: affected})
 }
 
 func (e *changedResourceExtractor) addIndexTable(name *ast.ObjectName) {
@@ -178,7 +172,7 @@ func (e *changedResourceExtractor) addIndexTable(name *ast.ObjectName) {
 	if !ok {
 		return
 	}
-	e.changes.Resources = append(e.changes.Resources, ChangedResource{Database: schema, Table: table})
+	e.changes.Resources = append(e.changes.Resources, analysis.ChangedResource{Database: schema, Table: table})
 }
 
 func (e *changedResourceExtractor) trackDML(text string) {

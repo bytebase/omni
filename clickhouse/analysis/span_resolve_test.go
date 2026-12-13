@@ -12,7 +12,7 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-func names(set SourceColumnSet) []string {
+func names(set analysis.ColumnSet) []string {
 	var out []string
 	for c := range set {
 		out = append(out, c.String())
@@ -24,7 +24,7 @@ func names(set SourceColumnSet) []string {
 // Without a catalog every table's columns are unknown: a column resolves to
 // each table it could belong to, and nothing is reported missing.
 func TestResolveQuerySpanWithoutCatalog(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT o.amount, note FROM shop.orders AS o JOIN notes ON notes.id = o.id", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT o.amount, note FROM shop.orders AS o JOIN notes ON notes.id = o.id", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,9 +51,9 @@ func (d oneDatabase) GetView(string) *metadata.ViewMetadata { return d.view }
 // omit what the view reads.
 func TestResolveQuerySpanUnreadableView(t *testing.T) {
 	db := oneDatabase{view: &metadata.ViewMetadata{Name: "v", Definition: "CREATE VIEW shop.v AS SELEC", Columns: []*metadata.ColumnMetadata{{Name: "a"}}}}
-	_, err := ResolveQuerySpan("SELECT a FROM v", ResolveOptions{
+	_, err := resolveQuerySpan("SELECT a FROM v", resolveOptions{
 		DefaultDatabase: "shop",
-		Catalog:         Catalog{GetDatabase: func(string) (Database, error) { return db, nil }},
+		Catalog:         catalog{GetDatabase: func(string) (Database, error) { return db, nil }},
 	})
 	if err == nil || !strings.Contains(err.Error(), "view shop.v") {
 		t.Fatalf("err %v, want the view's parse error", err)
@@ -62,7 +62,7 @@ func TestResolveQuerySpanUnreadableView(t *testing.T) {
 
 // A statement that is not a query has its type and no span.
 func TestResolveQuerySpanNotAQuery(t *testing.T) {
-	got, err := ResolveQuerySpan("INSERT INTO t VALUES (1)", ResolveOptions{})
+	got, err := resolveQuerySpan("INSERT INTO t VALUES (1)", resolveOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,14 +73,14 @@ func TestResolveQuerySpanNotAQuery(t *testing.T) {
 
 // A window that inherits itself, which ClickHouse refuses, still ends.
 func TestResolveQuerySpanWindowCycle(t *testing.T) {
-	if _, err := ResolveQuerySpan("SELECT count() OVER w FROM t WINDOW w AS (w)", ResolveOptions{}); err != nil {
+	if _, err := resolveQuerySpan("SELECT count() OVER w FROM t WINDOW w AS (w)", resolveOptions{}); err != nil {
 		t.Fatal(err)
 	}
 }
 
 // A quoted name holding a dot is one name.
 func TestResolveQuerySpanQuotedDottedName(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT `a.b` FROM (SELECT 1 AS `a.b`)", ResolveOptions{})
+	got, err := resolveQuerySpan("SELECT `a.b` FROM (SELECT 1 AS `a.b`)", resolveOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestResolveQuerySpanStarWithoutCatalog(t *testing.T) {
 		"SELECT email FROM (SELECT * FROM shop.customers)",
 		"WITH c AS (SELECT * FROM shop.customers) SELECT email FROM c",
 	} {
-		got, err := ResolveQuerySpan(q, ResolveOptions{DefaultDatabase: "shop"})
+		got, err := resolveQuerySpan(q, resolveOptions{DefaultDatabase: "shop"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -117,7 +117,7 @@ func TestResolveQuerySpanNestedAliases(t *testing.T) {
 		fmt.Fprintf(&b, ", concat(a%d, a%d) AS a%d", i-1, i-1, i)
 	}
 	b.WriteString(" SELECT a200 FROM shop.customers")
-	got, err := ResolveQuerySpan(b.String(), ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan(b.String(), resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestResolveQuerySpanNestedAliases(t *testing.T) {
 // A deep expression is named without writing it out once per level.
 func TestResolveQuerySpanDeepExpression(t *testing.T) {
 	q := "SELECT 1" + strings.Repeat("+1", 20000)
-	got, err := ResolveQuerySpan(q, ResolveOptions{})
+	got, err := resolveQuerySpan(q, resolveOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,9 +141,9 @@ func TestResolveQuerySpanDeepExpression(t *testing.T) {
 // A catalog that fails fails the span, also where x IN t asks for t.
 func TestResolveQuerySpanCatalogError(t *testing.T) {
 	broken := errors.New("catalog unavailable")
-	_, err := ResolveQuerySpan("SELECT 1 IN allowed_ids", ResolveOptions{
+	_, err := resolveQuerySpan("SELECT 1 IN allowed_ids", resolveOptions{
 		DefaultDatabase: "shop",
-		Catalog:         Catalog{GetDatabase: func(string) (Database, error) { return nil, broken }},
+		Catalog:         catalog{GetDatabase: func(string) (Database, error) { return nil, broken }},
 	})
 	if !errors.Is(err, broken) {
 		t.Fatalf("err %v, want the catalog's", err)
@@ -153,7 +153,7 @@ func TestResolveQuerySpanCatalogError(t *testing.T) {
 // Without a catalog, a * over a subquery that also names a column keeps the
 // subquery's unexpanded * beside that column.
 func TestResolveQuerySpanStarBesideColumnWithoutCatalog(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT * FROM (SELECT *, email AS masked FROM shop.customers)", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT * FROM (SELECT *, email AS masked FROM shop.customers)", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestResolveQuerySpanPlainField(t *testing.T) {
 		"WITH lower(email) AS x, x AS y SELECT y FROM shop.customers":       false,
 		"SELECT x AS y FROM (SELECT email AS x FROM shop.customers)":        true,
 	} {
-		got, err := ResolveQuerySpan(q, ResolveOptions{DefaultDatabase: "shop"})
+		got, err := resolveQuerySpan(q, resolveOptions{DefaultDatabase: "shop"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -200,7 +200,7 @@ func TestResolveQuerySpanRecursiveConvergence(t *testing.T) {
 	}
 	q := fmt.Sprintf("WITH RECURSIVE r AS (SELECT %s FROM shop.customers UNION ALL SELECT %s FROM r) SELECT c%d FROM r",
 		strings.Join(seed, ", "), strings.Join(step, ", "), n)
-	got, err := ResolveQuerySpan(q, ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan(q, resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestResolveQuerySpanRecursiveConvergence(t *testing.T) {
 
 // x IN t.m where t is an alias's tuple reads the member, not a table t.m.
 func TestResolveQuerySpanInAliasMember(t *testing.T) {
-	got, err := ResolveQuerySpan("WITH CAST(tuple([email]), 'Tuple(vals Array(String))') AS t SELECT 'a' IN t.vals FROM shop.customers", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("WITH CAST(tuple([email]), 'Tuple(vals Array(String))') AS t SELECT 'a' IN t.vals FROM shop.customers", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,14 +236,14 @@ func TestResolveQuerySpanAliasColumnChain(t *testing.T) {
 		cols = append(cols, &metadata.ColumnMetadata{Name: fmt.Sprintf("a%d", i), Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "concat(" + prev + ", " + prev + ")"}})
 	}
 	db := tableDatabase{table: &metadata.TableMetadata{Name: "t", Columns: cols}}
-	got, err := ResolveQuerySpan(fmt.Sprintf("SELECT a%d FROM t", n), ResolveOptions{
+	got, err := resolveQuerySpan(fmt.Sprintf("SELECT a%d FROM t", n), resolveOptions{
 		DefaultDatabase: "shop",
-		Catalog:         Catalog{GetDatabase: func(string) (Database, error) { return db, nil }},
+		Catalog:         catalog{GetDatabase: func(string) (Database, error) { return db, nil }},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "t", Column: "email"}] {
+	if !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "t", Column: "email"}] {
 		t.Errorf("a%d reads %v, want shop.t.email among them", n, names(got.Results[0].SourceColumns))
 	}
 }
@@ -267,7 +267,7 @@ func TestResolveQuerySpanSelfNamedAlias(t *testing.T) {
 		fmt.Fprintf(&b, ", concat(a%d, a%d) AS a%d", i-1, i-1, i)
 	}
 	b.WriteString(" SELECT a200 FROM shop.customers")
-	got, err := ResolveQuerySpan(b.String(), ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan(b.String(), resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +279,7 @@ func TestResolveQuerySpanSelfNamedAlias(t *testing.T) {
 // Nested one-element tuples are named in linear time.
 func TestResolveQuerySpanNestedTuples(t *testing.T) {
 	q := "SELECT " + strings.Repeat("tuple(", 60) + "email" + strings.Repeat(")", 60) + " FROM shop.customers"
-	got, err := ResolveQuerySpan(q, ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan(q, resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -291,7 +291,7 @@ func TestResolveQuerySpanNestedTuples(t *testing.T) {
 // A subquery inside a table function's argument is read; the argument's
 // other names are the function's, not columns.
 func TestResolveQuerySpanTableFunctionArgument(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT number FROM numbers(toUInt64((SELECT count() FROM shop.customers)))", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT number FROM numbers(toUInt64((SELECT count() FROM shop.customers)))", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +308,7 @@ func TestResolveQuerySpanNameBudget(t *testing.T) {
 		e = "(" + e + " BETWEEN 0 AND 1)"
 	}
 	q := "SELECT " + e + " FROM shop.customers"
-	got, err := ResolveQuerySpan(q, ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan(q, resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -320,21 +320,21 @@ func TestResolveQuerySpanNameBudget(t *testing.T) {
 // Without a catalog, a REPLACE on a * that cannot be expanded still reads
 // what its expression reads.
 func TestResolveQuerySpanReplaceWithoutCatalog(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT * REPLACE ((SELECT email FROM shop.secrets LIMIT 1) AS email) FROM shop.customers", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT * REPLACE ((SELECT email FROM shop.secrets LIMIT 1) AS email) FROM shop.customers", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"shop.customers", "shop.secrets"}; !slices.Equal(names(got.SourceColumns), want) {
 		t.Errorf("tables %v, want %v", names(got.SourceColumns), want)
 	}
-	if !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "secrets", Column: "email"}] {
+	if !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "secrets", Column: "email"}] {
 		t.Errorf("* reads %v, want shop.secrets.email among them", names(got.Results[0].SourceColumns))
 	}
 }
 
 // untuple of a column, whose elements the catalog does not say, fails.
 func TestResolveQuerySpanUntupleUnknown(t *testing.T) {
-	if _, err := ResolveQuerySpan("SELECT untuple(point) FROM shop.events", ResolveOptions{DefaultDatabase: "shop"}); err == nil {
+	if _, err := resolveQuerySpan("SELECT untuple(point) FROM shop.events", resolveOptions{DefaultDatabase: "shop"}); err == nil {
 		t.Fatal("no error for an untuple of unknown arity")
 	}
 }
@@ -351,7 +351,7 @@ func TestResolveQuerySpanAliasExpansionBound(t *testing.T) {
 	b.WriteString(" SELECT a40 FROM shop.customers")
 	done := make(chan error, 1)
 	go func() {
-		_, err := ResolveQuerySpan(b.String(), ResolveOptions{DefaultDatabase: "shop"})
+		_, err := resolveQuerySpan(b.String(), resolveOptions{DefaultDatabase: "shop"})
 		done <- err
 	}()
 	select {
@@ -367,7 +367,7 @@ func TestResolveQuerySpanAliasExpansionBound(t *testing.T) {
 // Without a catalog, COLUMNS('re') keeps an unexpanded marker reading the
 // table, as * does.
 func TestResolveQuerySpanColumnsWithoutCatalog(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT COLUMNS('.*'), 42 FROM shop.customers", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT COLUMNS('.*'), 42 FROM shop.customers", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,15 +387,15 @@ func TestResolveQuerySpanMergeAliasColumn(t *testing.T) {
 		{Name: "email"},
 		{Name: "a", Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "email"}},
 	}}}
-	opts := ResolveOptions{DefaultDatabase: "shop", Catalog: Catalog{GetDatabase: func(string) (Database, error) { return db, nil }}}
-	got, err := ResolveQuerySpan("SELECT a FROM merge('shop', '^calc$')", opts)
+	opts := resolveOptions{DefaultDatabase: "shop", Catalog: catalog{GetDatabase: func(string) (Database, error) { return db, nil }}}
+	got, err := resolveQuerySpan("SELECT a FROM merge('shop', '^calc$')", opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"shop.calc.a", "shop.calc.email"}; !slices.Equal(names(got.Results[0].SourceColumns), want) {
 		t.Errorf("reads %v, want %v", names(got.Results[0].SourceColumns), want)
 	}
-	got, err = ResolveQuerySpan("SELECT * FROM merge('shop', '^calc$')", opts)
+	got, err = resolveQuerySpan("SELECT * FROM merge('shop', '^calc$')", opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -407,7 +407,7 @@ func TestResolveQuerySpanMergeAliasColumn(t *testing.T) {
 // dictHas and dictIsIn read the dictionary they name.
 func TestResolveQuerySpanDictionaryPredicates(t *testing.T) {
 	for _, q := range []string{"SELECT dictHas('shop.d', toUInt64(1))", "SELECT dictIsIn('shop.d', toUInt64(1), toUInt64(2))"} {
-		got, err := ResolveQuerySpan(q, ResolveOptions{DefaultDatabase: "shop"})
+		got, err := resolveQuerySpan(q, resolveOptions{DefaultDatabase: "shop"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -420,24 +420,24 @@ func TestResolveQuerySpanDictionaryPredicates(t *testing.T) {
 // Without a catalog, a column read from a subquery whose * a REPLACE
 // changed reads the replacement's own column, not one of its name.
 func TestResolveQuerySpanReplaceThroughDerived(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT email FROM (SELECT * REPLACE ((SELECT secret FROM shop.secrets LIMIT 1) AS email) FROM shop.customers)", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT email FROM (SELECT * REPLACE ((SELECT secret FROM shop.secrets LIMIT 1) AS email) FROM shop.customers)", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	sources := got.Results[0].SourceColumns
-	if !sources[ColumnResource{Database: "shop", Table: "secrets", Column: "secret"}] || sources[ColumnResource{Database: "shop", Table: "secrets", Column: "email"}] {
+	if !sources[analysis.ColumnResource{Database: "shop", Table: "secrets", Column: "secret"}] || sources[analysis.ColumnResource{Database: "shop", Table: "secrets", Column: "email"}] {
 		t.Errorf("reads %v, want shop.secrets.secret and no shop.secrets.email", names(sources))
 	}
 }
 
-func customersCatalog() Catalog {
+func customersCatalog() catalog {
 	db := tableDatabase{table: &metadata.TableMetadata{Name: "customers", Columns: []*metadata.ColumnMetadata{{Name: "id"}, {Name: "email"}}}}
-	return Catalog{GetDatabase: func(string) (Database, error) { return db, nil }}
+	return catalog{GetDatabase: func(string) (Database, error) { return db, nil }}
 }
 
 // APPLY(f) of a WITH-bound lambda reads what the lambda captures.
 func TestResolveQuerySpanApplyLambdaAlias(t *testing.T) {
-	got, err := ResolveQuerySpan("WITH x -> concat(toString(x), email) AS f SELECT * APPLY(f) FROM customers", ResolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
+	got, err := resolveQuerySpan("WITH x -> concat(toString(x), email) AS f SELECT * APPLY(f) FROM customers", resolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -449,7 +449,7 @@ func TestResolveQuerySpanApplyLambdaAlias(t *testing.T) {
 // With prefer_column_name_to_alias, an alias no column shares is still
 // the alias.
 func TestResolveQuerySpanPreferColumnsAlias(t *testing.T) {
-	got, err := ResolveQuerySpan("WITH tuple(email, id) AS t SELECT untuple(t), 42 FROM customers SETTINGS prefer_column_name_to_alias = 1", ResolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
+	got, err := resolveQuerySpan("WITH tuple(email, id) AS t SELECT untuple(t), 42 FROM customers SETTINGS prefer_column_name_to_alias = 1", resolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -461,18 +461,18 @@ func TestResolveQuerySpanPreferColumnsAlias(t *testing.T) {
 // Without a catalog, a column an open derived relation names is found
 // there before a later relation's column of that name.
 func TestResolveQuerySpanOpenRelationNamedColumn(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT email FROM (SELECT *, secret AS email FROM shop.secrets) AS a CROSS JOIN (SELECT 'public' AS email) AS b", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT email FROM (SELECT *, secret AS email FROM shop.secrets) AS a CROSS JOIN (SELECT 'public' AS email) AS b", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "secrets", Column: "secret"}] {
+	if !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "secrets", Column: "secret"}] {
 		t.Errorf("reads %v, want shop.secrets.secret among them", names(got.Results[0].SourceColumns))
 	}
 }
 
 // dictionary('db.d') reads the dictionary.
 func TestResolveQuerySpanDictionaryTableFunction(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT email FROM dictionary('shop.d')", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT email FROM dictionary('shop.d')", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -486,7 +486,7 @@ func TestResolveQuerySpanDictionaryTableFunction(t *testing.T) {
 
 // dictionary() of a computed name fails the span; it does not panic.
 func TestResolveQuerySpanDictionaryComputedName(t *testing.T) {
-	if _, err := ResolveQuerySpan("SELECT email FROM dictionary(concat('shop.', 'd'))", ResolveOptions{DefaultDatabase: "shop"}); err == nil {
+	if _, err := resolveQuerySpan("SELECT email FROM dictionary(concat('shop.', 'd'))", resolveOptions{DefaultDatabase: "shop"}); err == nil {
 		t.Fatal("no error for a computed dictionary name")
 	}
 }
@@ -494,7 +494,7 @@ func TestResolveQuerySpanDictionaryComputedName(t *testing.T) {
 // A column alias list renames a table function's columns.
 func TestResolveQuerySpanTableFunctionColumnAliases(t *testing.T) {
 	for _, q := range []string{"SELECT x FROM numbers(1) AS n(x)", "SELECT * FROM numbers(1) AS n(x)"} {
-		got, err := ResolveQuerySpan(q, ResolveOptions{})
+		got, err := resolveQuerySpan(q, resolveOptions{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -506,7 +506,7 @@ func TestResolveQuerySpanTableFunctionColumnAliases(t *testing.T) {
 
 // A parenthesized arm of a set operation inherits the first arm's WITH.
 func TestResolveQuerySpanParenthesizedArmWith(t *testing.T) {
-	got, err := ResolveQuerySpan("WITH email AS x SELECT x FROM customers UNION ALL (SELECT x FROM customers)", ResolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
+	got, err := resolveQuerySpan("WITH email AS x SELECT x FROM customers UNION ALL (SELECT x FROM customers)", resolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -522,7 +522,7 @@ func TestResolveQuerySpanWideExpression(t *testing.T) {
 		cols[i] = fmt.Sprintf("c%d", i)
 	}
 	start := time.Now()
-	got, err := ResolveQuerySpan("SELECT tuple("+strings.Join(cols, ", ")+") FROM shop.t", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT tuple("+strings.Join(cols, ", ")+") FROM shop.t", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -541,12 +541,12 @@ func TestResolveQuerySpanMergeAsteriskSettings(t *testing.T) {
 		{Name: "email"},
 		{Name: "a", Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "email"}},
 	}}}
-	opts := ResolveOptions{DefaultDatabase: "shop", Catalog: Catalog{GetDatabase: func(string) (Database, error) { return db, nil }}}
+	opts := resolveOptions{DefaultDatabase: "shop", Catalog: catalog{GetDatabase: func(string) (Database, error) { return db, nil }}}
 	for q, want := range map[string]int{
 		"SELECT * FROM merge('shop', '^calc$') SETTINGS asterisk_include_alias_columns = 1":        2,
 		"SELECT * FROM merge('shop', '^calc$') SETTINGS asterisk_include_materialized_columns = 1": 1,
 	} {
-		got, err := ResolveQuerySpan(q, opts)
+		got, err := resolveQuerySpan(q, opts)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -563,7 +563,7 @@ func TestResolveQuerySpanLongChain(t *testing.T) {
 		cols[i] = fmt.Sprintf("c%d", i)
 	}
 	start := time.Now()
-	got, err := ResolveQuerySpan("SELECT "+strings.Join(cols, " + ")+" AS s FROM shop.t", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT "+strings.Join(cols, " + ")+" AS s FROM shop.t", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -578,11 +578,11 @@ func TestResolveQuerySpanLongChain(t *testing.T) {
 // Without a catalog, x IN db.t over a relation of unknown columns reads the
 // table t as well as any column the name might be.
 func TestResolveQuerySpanInGuessedName(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT id IN shop.allowed_ids FROM shop.customers", ResolveOptions{DefaultDatabase: "shop"})
+	got, err := resolveQuerySpan("SELECT id IN shop.allowed_ids FROM shop.customers", resolveOptions{DefaultDatabase: "shop"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.SourceColumns[ColumnResource{Database: "shop", Table: "allowed_ids"}] {
+	if !got.SourceColumns[analysis.ColumnResource{Database: "shop", Table: "allowed_ids"}] {
 		t.Errorf("tables %v, want shop.allowed_ids among them", names(got.SourceColumns))
 	}
 }
@@ -590,25 +590,25 @@ func TestResolveQuerySpanInGuessedName(t *testing.T) {
 // An alias defined in a JOIN condition is visible to the select list.
 func TestResolveQuerySpanJoinConditionAlias(t *testing.T) {
 	db := tableDatabase{table: &metadata.TableMetadata{Name: "customers", Columns: []*metadata.ColumnMetadata{{Name: "id"}}}}
-	got, err := ResolveQuerySpan("SELECT x FROM customers c JOIN customers o ON (c.id AS x) = o.id", ResolveOptions{
+	got, err := resolveQuerySpan("SELECT x FROM customers c JOIN customers o ON (c.id AS x) = o.id", resolveOptions{
 		DefaultDatabase: "shop",
-		Catalog:         Catalog{GetDatabase: func(string) (Database, error) { return db, nil }},
+		Catalog:         catalog{GetDatabase: func(string) (Database, error) { return db, nil }},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.NotFoundError != nil || !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "customers", Column: "id"}] {
+	if got.NotFoundError != nil || !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "customers", Column: "id"}] {
 		t.Fatalf("%+v", got)
 	}
 }
 
 // enable_global_with_statement = 0 keeps the first query's WITH its own.
 func TestResolveQuerySpanLocalWith(t *testing.T) {
-	got, err := ResolveQuerySpan("WITH 'public' AS email SELECT email FROM customers UNION ALL SELECT email FROM customers SETTINGS enable_global_with_statement = 0", ResolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
+	got, err := resolveQuerySpan("WITH 'public' AS email SELECT email FROM customers UNION ALL SELECT email FROM customers SETTINGS enable_global_with_statement = 0", resolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "customers", Column: "email"}] {
+	if !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "customers", Column: "email"}] {
 		t.Errorf("reads %v, want shop.customers.email among them", names(got.Results[0].SourceColumns))
 	}
 }
@@ -632,7 +632,7 @@ func TestResolveQuerySpanParameterizedView(t *testing.T) {
 		tableDatabase: tableDatabase{table: &metadata.TableMetadata{Name: "customers", Columns: []*metadata.ColumnMetadata{{Name: "id"}, {Name: "email"}}}},
 		view:          &metadata.ViewMetadata{Name: "v", Definition: "CREATE VIEW shop.v AS SELECT email FROM shop.customers WHERE id = {id:UInt32}", Columns: []*metadata.ColumnMetadata{{Name: "email"}}},
 	}
-	got, err := ResolveQuerySpan("SELECT email FROM v(id = 1)", ResolveOptions{DefaultDatabase: "shop", Catalog: Catalog{GetDatabase: func(string) (Database, error) { return db, nil }}})
+	got, err := resolveQuerySpan("SELECT email FROM v(id = 1)", resolveOptions{DefaultDatabase: "shop", Catalog: catalog{GetDatabase: func(string) (Database, error) { return db, nil }}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -651,7 +651,7 @@ func TestResolveQuerySpanAliasChainBound(t *testing.T) {
 	}
 	b.WriteString(" SELECT a3999 FROM shop.t")
 	start := time.Now()
-	_, err := ResolveQuerySpan(b.String(), ResolveOptions{DefaultDatabase: "shop"})
+	_, err := resolveQuerySpan(b.String(), resolveOptions{DefaultDatabase: "shop"})
 	if err == nil || !strings.Contains(err.Error(), "too many to analyze") {
 		t.Fatalf("err %v, want the bound's", err)
 	}
@@ -662,7 +662,7 @@ func TestResolveQuerySpanAliasChainBound(t *testing.T) {
 
 // untuple sees through parentheses.
 func TestResolveQuerySpanUntupleParentheses(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT untuple((tuple(email, id))), 42 FROM customers", ResolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
+	got, err := resolveQuerySpan("SELECT untuple((tuple(email, id))), 42 FROM customers", resolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -673,15 +673,15 @@ func TestResolveQuerySpanUntupleParentheses(t *testing.T) {
 
 // merge()'s _table is a column a name reads and * leaves out.
 func TestResolveQuerySpanMergeTableColumn(t *testing.T) {
-	opts := ResolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()}
-	got, err := ResolveQuerySpan("SELECT _table, email FROM merge('shop', '^customers$')", opts)
+	opts := resolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()}
+	got, err := resolveQuerySpan("SELECT _table, email FROM merge('shop', '^customers$')", opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.NotFoundError != nil || len(got.Results) != 2 {
 		t.Fatalf("%+v", got)
 	}
-	got, err = ResolveQuerySpan("SELECT * FROM merge('shop', '^customers$')", opts)
+	got, err = resolveQuerySpan("SELECT * FROM merge('shop', '^customers$')", opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -693,7 +693,7 @@ func TestResolveQuerySpanMergeTableColumn(t *testing.T) {
 // A deeply dotted identifier is flattened in linear time.
 func TestResolveQuerySpanDeepDottedName(t *testing.T) {
 	start := time.Now()
-	if _, err := ResolveQuerySpan("SELECT t"+strings.Repeat(".x", 8000)+" FROM t", ResolveOptions{}); err != nil {
+	if _, err := resolveQuerySpan("SELECT t"+strings.Repeat(".x", 8000)+" FROM t", resolveOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	if d := time.Since(start); d > 2*time.Second {
@@ -703,7 +703,7 @@ func TestResolveQuerySpanDeepDottedName(t *testing.T) {
 
 // APPLY after REPLACE applies to the replacement's value.
 func TestResolveQuerySpanReplaceThenApply(t *testing.T) {
-	got, err := ResolveQuerySpan("SELECT * REPLACE(i + 1 AS i) EXCEPT (j) APPLY(sum) FROM (SELECT 1 AS i, 2 AS j, 3 AS k)", ResolveOptions{})
+	got, err := resolveQuerySpan("SELECT * REPLACE(i + 1 AS i) EXCEPT (j) APPLY(sum) FROM (SELECT 1 AS i, 2 AS j, 3 AS k)", resolveOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -718,7 +718,7 @@ func TestResolveQuerySpanReplaceThenApply(t *testing.T) {
 
 // A * that asterisk_include_virtual_columns widens fails the span.
 func TestResolveQuerySpanStarVirtualColumns(t *testing.T) {
-	if _, err := ResolveQuerySpan("SELECT *, 42 FROM customers SETTINGS asterisk_include_virtual_columns = 1", ResolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()}); err == nil {
+	if _, err := resolveQuerySpan("SELECT *, 42 FROM customers SETTINGS asterisk_include_virtual_columns = 1", resolveOptions{DefaultDatabase: "shop", Catalog: customersCatalog()}); err == nil {
 		t.Fatal("no error")
 	}
 }

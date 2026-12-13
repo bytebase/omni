@@ -20,7 +20,7 @@ SET c1 = 5
 WHERE c1 = 1;
 DELETE FROM t1; -- trailing comment
 `
-	got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
+	got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
 	if diff := cmp.Diff([]string{"db.public.t1", "db.public.t2"}, resourceNames(got)); diff != "" {
 		t.Errorf("resources mismatch (-want +got):\n%s", diff)
 	}
@@ -176,7 +176,7 @@ func TestExtractChangedResourcesDMLCounts(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := ExtractChangedResources(mustParse(t, tc.statement), "db", []string{"public"}, nil)
+			got := extractChangedResources(mustParse(t, tc.statement), "db", []string{"public"}, nil)
 			var want []string
 			for _, table := range tc.wantTables {
 				want = append(want, "db.public."+table)
@@ -210,7 +210,7 @@ SET search_path TO '$user', "Reports";
 DELETE FROM t3;
 RESET search_path;
 DELETE FROM t4;`
-	got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
+	got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
 	if diff := cmp.Diff([]string{"db.Reports.t3", "db.app.t2", "db.public.t1", "db.public.t4"}, resourceNames(got)); diff != "" {
 		t.Errorf("resources mismatch (-want +got):\n%s", diff)
 	}
@@ -237,7 +237,7 @@ ROLLBACK;
 DELETE FROM t3;
 DISCARD ALL;
 DELETE FROM t4;`
-		got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
+		got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
 		if diff := cmp.Diff([]string{"db.app.t1", "db.app.t3", "db.public.t2", "db.public.t4"}, resourceNames(got)); diff != "" {
 			t.Errorf("resources mismatch (-want +got):\n%s", diff)
 		}
@@ -249,7 +249,7 @@ DELETE FROM t4;`
 			"public": {{name: "t2"}},
 		})
 		const statement = `DELETE FROM t; DELETE FROM t2; DROP MATERIALIZED VIEW mv; DROP VIEW v;`
-		got := ExtractChangedResources(mustParse(t, statement), "db", []string{"app", "public"}, metadata)
+		got := extractChangedResources(mustParse(t, statement), "db", []string{"app", "public"}, metadata)
 		if diff := cmp.Diff([]string{"db.app.mv", "db.app.t", "db.public.t2"}, resourceNames(got)); diff != "" {
 			t.Errorf("resources mismatch (-want +got):\n%s", diff)
 		}
@@ -263,7 +263,7 @@ DELETE FROM t4;`
 		const statement = `SET search_path = empty, public;
 DELETE FROM t;
 CREATE TABLE t2 (id INT PRIMARY KEY);`
-		got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, metadata)
+		got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, metadata)
 		if diff := cmp.Diff([]string{"db.empty.t2", "db.public.t"}, resourceNames(got)); diff != "" {
 			t.Errorf("resources mismatch (-want +got):\n%s", diff)
 		}
@@ -289,7 +289,7 @@ func TestExtractChangedResourcesNames(t *testing.T) {
 			if tc.currentSchema != "" {
 				searchPath = []string{tc.currentSchema}
 			}
-			got := ExtractChangedResources(mustParse(t, tc.statement), "db", searchPath, nil)
+			got := extractChangedResources(mustParse(t, tc.statement), "db", searchPath, nil)
 			if diff := cmp.Diff([]string{tc.want}, resourceNames(got)); diff != "" {
 				t.Errorf("resources mismatch (-want +got):\n%s", diff)
 			}
@@ -342,7 +342,7 @@ func TestExtractChangedResourcesDDL(t *testing.T) {
 		{statement: `TRUNCATE t2`, wantTables: []string{"db.public.t2"}, wantAffectedRows: 1000},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			got := ExtractChangedResources(mustParse(t, tc.statement), "db", []string{"public"}, metadata)
+			got := extractChangedResources(mustParse(t, tc.statement), "db", []string{"public"}, metadata)
 			if diff := cmp.Diff(tc.wantTables, resourceNames(got)); diff != "" {
 				t.Errorf("resources mismatch (-want +got):\n%s", diff)
 			}
@@ -357,7 +357,7 @@ func TestExtractChangedResourcesDDL(t *testing.T) {
 
 	t.Run("an index of another database is recorded by its database", func(t *testing.T) {
 		const statement = `DROP INDEX otherdb.public.t2_c_idx`
-		got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, metadata)
+		got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, metadata)
 		if diff := cmp.Diff([]string(nil), resourceNames(got)); diff != "" {
 			t.Errorf("resources mismatch (-want +got):\n%s", diff)
 		}
@@ -371,7 +371,7 @@ func TestExtractChangedResourcesExplainAnalyze(t *testing.T) {
 	const statement = `EXPLAIN ANALYZE (VERBOSE) DELETE FROM t WHERE id = 1;
 EXPLAIN ANALYZE UPSERT INTO t2 SELECT * FROM t;
 EXPLAIN UPDATE t3 SET c = 1;`
-	got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
+	got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
 	if diff := cmp.Diff([]string{"db.public.t", "db.public.t2"}, resourceNames(got)); diff != "" {
 		t.Errorf("resources mismatch (-want +got):\n%s", diff)
 	}
@@ -387,7 +387,7 @@ func TestExtractChangedResourcesListsEveryDMLStatement(t *testing.T) {
 	}
 	statement := strings.Join(statements, ";\n")
 
-	got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
+	got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
 	if got.DMLCount != 12 {
 		t.Errorf("DMLCount = %d, want 12", got.DMLCount)
 	}
@@ -397,7 +397,7 @@ func TestExtractChangedResourcesListsEveryDMLStatement(t *testing.T) {
 }
 
 // resourceNames returns the changed tables as sorted database.schema.table names.
-func resourceNames(changes Changes) []string {
+func resourceNames(changes changes) []string {
 	if len(changes.Resources) == 0 {
 		return nil
 	}
@@ -409,7 +409,7 @@ func resourceNames(changes Changes) []string {
 	return slices.Compact(names)
 }
 
-func resourcesAffect(name string, changes Changes) bool {
+func resourcesAffect(name string, changes changes) bool {
 	for _, resource := range changes.Resources {
 		if resource.Database+"."+resource.Schema+"."+resource.Table == name && resource.AffectsData {
 			return true
@@ -420,7 +420,7 @@ func resourcesAffect(name string, changes Changes) bool {
 
 // dmlTexts returns the DML statements with the search path in force, as the
 // EXPLAIN connection receives them.
-func dmlTexts(changes Changes) []string {
+func dmlTexts(changes changes) []string {
 	if len(changes.DMLStatements) == 0 {
 		return nil
 	}
@@ -486,7 +486,7 @@ func (m *testMetadata) IndexTable(searchPath []string, name string) (string, str
 	return "", "", false
 }
 
-func affectedRows(metadata *testMetadata, changes Changes) int64 {
+func affectedRows(metadata *testMetadata, changes changes) int64 {
 	var rows int64
 	seen := map[string]bool{}
 	for _, resource := range changes.Resources {
@@ -510,7 +510,7 @@ SET LOCAL search_path = app;
 ROLLBACK TO SAVEPOINT s;
 DELETE FROM t;
 COMMIT;`
-	got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
+	got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
 	if diff := cmp.Diff([]string{"db.public.t"}, resourceNames(got)); diff != "" {
 		t.Errorf("resources mismatch (-want +got):\n%s", diff)
 	}
@@ -526,7 +526,7 @@ func TestExtractChangedResourcesInsertWithLimit(t *testing.T) {
 		`INSERT INTO t (VALUES (1), (2)) LIMIT 0`,
 	} {
 		t.Run(statement, func(t *testing.T) {
-			got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
+			got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
 			if got.InsertCount != 0 {
 				t.Errorf("InsertCount = %d, want 0", got.InsertCount)
 			}
@@ -544,7 +544,7 @@ SET LOCAL search_path = app;
 RELEASE SAVEPOINT s;
 DELETE FROM t;
 COMMIT;`
-	got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
+	got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
 	if diff := cmp.Diff([]string{"db.app.t"}, resourceNames(got)); diff != "" {
 		t.Errorf("resources mismatch (-want +got):\n%s", diff)
 	}
@@ -560,7 +560,7 @@ SET search_path = public;
 ROLLBACK TO SAVEPOINT s;
 DELETE FROM t;
 COMMIT;`
-	got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
+	got := extractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
 	if diff := cmp.Diff([]string{"db.public.t"}, resourceNames(got)); diff != "" {
 		t.Errorf("resources mismatch (-want +got):\n%s", diff)
 	}
@@ -571,7 +571,7 @@ func TestExtractChangedResourcesFromParsed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseScript: %v", err)
 	}
-	got := ExtractChangedResourcesFromParsed(parsed, "db", []string{"public"}, nil)
+	got := extractChangedResourcesFromParsed(parsed, "db", []string{"public"}, nil)
 	if diff := cmp.Diff([]string{"db.public.t"}, resourceNames(got)); diff != "" {
 		t.Errorf("resources mismatch (-want +got):\n%s", diff)
 	}

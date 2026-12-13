@@ -8,46 +8,9 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// QueryType is the permission class of a statement. The values mirror
-// Bytebase's base.QueryType.
-type QueryType = analysis.QueryType
-
-const (
-	// QueryTypeUnknown is a statement not deliberately mapped. Bytebase's SQL
-	// service denies it before execution.
-	QueryTypeUnknown = analysis.QueryTypeUnknown
-	// Select is a read-only query.
-	Select = analysis.Select
-	// Explain is an EXPLAIN PLAN statement.
-	Explain = analysis.Explain
-	// SelectInfoSchema reads only system schemas.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema.
-	DDL = analysis.DDL
-	// DML changes table data.
-	DML = analysis.DML
-)
-
-// ColumnResource identifies a column, or a whole table when Column is empty.
-// In Oracle, Database is the schema.
-type ColumnResource = analysis.ColumnResource
-
-// ColumnSet is a set of columns.
-type ColumnSet = analysis.ColumnSet
-
-// QuerySpanResult is one result column of a query and the columns it reads.
-type QuerySpanResult = analysis.QuerySpanResult
-
-// ResolvedSpan is the lineage ResolveQuerySpan returns.
-type ResolvedSpan = analysis.ResolvedSpan
-
-// NotFoundError reports a resource missing from the catalog. Its fields and
-// text are those of Bytebase's base.ResourceNotFoundError.
-type NotFoundError = analysis.ResourceNotFoundError
-
-// ErrMixUserSystemTables reports a statement that reads user and system
+// errMixUserSystemTables reports a statement that reads user and system
 // tables together.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables
 
 // Catalog is the synced metadata a statement resolves against. An instance is
 // the name the catalog gives it: ResolveOptions.Instance for the connected
@@ -90,8 +53,8 @@ type SynonymDatabase interface {
 	GetPublicSynonym(name string) *metadata.SynonymMetadata
 }
 
-func mergeColumnSet(m, n ColumnSet) (ColumnSet, bool) {
-	r := make(ColumnSet)
+func mergeColumnSet(m, n analysis.ColumnSet) (analysis.ColumnSet, bool) {
+	r := make(analysis.ColumnSet)
 	for k := range m {
 		r[k] = true
 	}
@@ -112,19 +75,19 @@ type spanTable interface {
 	GetServerName() string
 	// GetQuerySpanResult returns the relation's columns; callers copy before
 	// changing them.
-	GetQuerySpanResult() []QuerySpanResult
+	GetQuerySpanResult() []analysis.QuerySpanResult
 }
 
 type pseudoTable struct {
 	Name    string
-	Columns []QuerySpanResult
+	Columns []analysis.QuerySpanResult
 }
 
-func (p *pseudoTable) GetTableName() string                  { return p.Name }
-func (*pseudoTable) GetSchemaName() string                   { return "" }
-func (*pseudoTable) GetDatabaseName() string                 { return "" }
-func (*pseudoTable) GetServerName() string                   { return "" }
-func (p *pseudoTable) GetQuerySpanResult() []QuerySpanResult { return p.Columns }
+func (p *pseudoTable) GetTableName() string                           { return p.Name }
+func (*pseudoTable) GetSchemaName() string                            { return "" }
+func (*pseudoTable) GetDatabaseName() string                          { return "" }
+func (*pseudoTable) GetServerName() string                            { return "" }
+func (p *pseudoTable) GetQuerySpanResult() []analysis.QuerySpanResult { return p.Columns }
 
 type physicalTable struct {
 	Server           string
@@ -140,18 +103,18 @@ func (p *physicalTable) GetSchemaName() string   { return p.Schema }
 func (p *physicalTable) GetDatabaseName() string { return p.Database }
 func (p *physicalTable) GetServerName() string   { return p.Server }
 
-func (p *physicalTable) GetQuerySpanResult() []QuerySpanResult {
-	result := make([]QuerySpanResult, 0, len(p.Columns))
+func (p *physicalTable) GetQuerySpanResult() []analysis.QuerySpanResult {
+	result := make([]analysis.QuerySpanResult, 0, len(p.Columns))
 	for _, column := range p.Columns {
-		sourceColumnSet := make(ColumnSet, 1)
-		sourceColumnSet[ColumnResource{
+		sourceColumnSet := make(analysis.ColumnSet, 1)
+		sourceColumnSet[analysis.ColumnResource{
 			Server:   p.Server,
 			Database: p.Database,
 			Schema:   p.Schema,
 			Table:    p.Name,
 			Column:   column,
 		}] = true
-		result = append(result, QuerySpanResult{
+		result = append(result, analysis.QuerySpanResult{
 			Name:          column,
 			SourceColumns: sourceColumnSet,
 			IsPlainField:  true,

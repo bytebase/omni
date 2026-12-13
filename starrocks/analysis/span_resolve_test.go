@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/starrocks/internal/testcontainer"
 )
 
@@ -33,24 +34,25 @@ func TestResolveQuerySpanMaterializedView(t *testing.T) {
 	if span.NotFoundError != nil {
 		t.Fatalf("NotFoundError %v", span.NotFoundError)
 	}
-	if len(span.Results) != 2 || !span.Results[1].SourceColumns[ColumnResource{Database: "shop", Table: "orders", Column: "amount"}] {
+	if len(span.Results) != 2 || !span.Results[1].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "orders", Column: "amount"}] {
 		t.Errorf("results %+v, want total to read orders.amount", span.Results)
 	}
-	if !span.SourceColumns[ColumnResource{Database: "shop", Table: "orders"}] || !span.SourceColumns[ColumnResource{Database: "shop", Table: "totals"}] {
+	if !span.SourceColumns[analysis.ColumnResource{Database: "shop", Table: "orders"}] || !span.SourceColumns[analysis.ColumnResource{Database: "shop", Table: "totals"}] {
 		t.Errorf("tables %v, want totals and orders", span.SourceColumns)
 	}
 }
 
-func resolveWithCatalog(t *testing.T, statement string) (*ResolvedQuerySpan, error) {
+func resolveWithCatalog(t *testing.T, statement string) (*analysis.ResolvedSpan, error) {
 	t.Helper()
-	return ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)})
+	span, _, err := resolveQuerySpan(statement, resolveOptions{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)})
+	return span, err
 }
 
 // A view whose stored definition does not parse fails the span: resolving
 // it without its definition would leave out the tables it reads.
 func TestResolveQuerySpanViewDefinitionFails(t *testing.T) {
 	if span, err := resolveWithCatalog(t, "SELECT * FROM broken"); err == nil {
-		t.Fatalf("ResolveQuerySpan = %+v, want an error", span)
+		t.Fatalf("resolveQuerySpan = %+v, want an error", span)
 	}
 }
 
@@ -106,11 +108,11 @@ func TestResolveQuerySpanExternalStar(t *testing.T) {
 // SelectAsterisk marks a star, never a column a star names.
 func TestResolveQuerySpanSelectAsterisk(t *testing.T) {
 	for _, statement := range []string{"SELECT '*'", "SELECT 1 AS '*'", "SELECT id AS 'o.*' FROM orders"} {
-		for _, opts := range []ResolveOptions{
+		for _, opts := range []resolveOptions{
 			{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)},
 			{DefaultDatabase: "shop"},
 		} {
-			span, err := ResolveQuerySpan(statement, opts)
+			span, _, err := resolveQuerySpan(statement, opts)
 			if err != nil {
 				t.Fatalf("%s: %v", statement, err)
 			}
@@ -149,7 +151,7 @@ func TestResolveQuerySpanStarThroughQueries(t *testing.T) {
 
 // A struct field path reads its column: s.f and t.s.f name column s.
 func TestResolveQuerySpanStructField(t *testing.T) {
-	info := ColumnResource{Database: "shop", Table: "customers", Column: "info"}
+	info := analysis.ColumnResource{Database: "shop", Table: "customers", Column: "info"}
 	for _, statement := range []string{
 		"SELECT info.city FROM customers",
 		"SELECT c.info.city FROM customers c",
@@ -175,7 +177,7 @@ func TestResolveQuerySpanStructField(t *testing.T) {
 // A table function's columns read its arguments, through a star and the
 // derived table over it.
 func TestResolveQuerySpanTableFunctionThroughStar(t *testing.T) {
-	amount := ColumnResource{Database: "shop", Table: "orders", Column: "amount"}
+	amount := analysis.ColumnResource{Database: "shop", Table: "orders", Column: "amount"}
 	for _, statement := range []string{
 		"SELECT u.unnest FROM orders o, unnest(o.amount) u",
 		"SELECT d.unnest FROM (SELECT u.* FROM orders o, unnest(o.amount) u) d",
@@ -204,7 +206,7 @@ func TestResolveQuerySpanLambdaFieldPath(t *testing.T) {
 	if span.NotFoundError != nil {
 		t.Fatalf("NotFoundError %v", span.NotFoundError)
 	}
-	info := ColumnResource{Database: "shop", Table: "customers", Column: "info"}
+	info := analysis.ColumnResource{Database: "shop", Table: "customers", Column: "info"}
 	if len(span.Results) != 1 || len(span.Results[0].SourceColumns) != 1 || !span.Results[0].SourceColumns[info] {
 		t.Errorf("results %+v, want customers.info", span.Results)
 	}
@@ -218,7 +220,7 @@ func TestResolveQuerySpanExplain(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", statement, err)
 		}
-		if !span.SourceColumns[ColumnResource{Database: "shop", Table: "orders"}] || !span.SourceColumns[ColumnResource{Database: "shop", Table: "big"}] {
+		if !span.SourceColumns[analysis.ColumnResource{Database: "shop", Table: "orders"}] || !span.SourceColumns[analysis.ColumnResource{Database: "shop", Table: "big"}] {
 			t.Errorf("%s: tables %v, want big and orders", statement, span.SourceColumns)
 		}
 		if len(span.Results) != 0 {
@@ -235,33 +237,33 @@ func TestResolveQuerySpanExplain(t *testing.T) {
 // IN value and aggregate, which reads the aggregate's arguments and the FOR
 // columns, inside a subquery too.
 func TestResolveQuerySpanPivot(t *testing.T) {
-	amount := ColumnResource{Database: "shop", Table: "orders", Column: "amount"}
-	customer := ColumnResource{Database: "shop", Table: "orders", Column: "customer_id"}
-	id := ColumnResource{Database: "shop", Table: "orders", Column: "id"}
+	amount := analysis.ColumnResource{Database: "shop", Table: "orders", Column: "amount"}
+	customer := analysis.ColumnResource{Database: "shop", Table: "orders", Column: "customer_id"}
+	id := analysis.ColumnResource{Database: "shop", Table: "orders", Column: "id"}
 	for _, tc := range []struct {
 		statement string
 		want      []string
-		reads     map[string][]ColumnResource
+		reads     map[string][]analysis.ColumnResource
 	}{
 		{
 			"SELECT * FROM orders PIVOT (SUM(amount) FOR customer_id IN (1, 'x' AS two))",
 			[]string{"id", "1", "two"},
-			map[string][]ColumnResource{"id": {id}, "1": {amount, customer}, "two": {amount, customer}},
+			map[string][]analysis.ColumnResource{"id": {id}, "1": {amount, customer}, "two": {amount, customer}},
 		},
 		{
 			"SELECT * FROM orders PIVOT (SUM(amount), count(*) AS n FOR (customer_id, id) IN ((1, 2), ('a', 3) AS b))",
 			[]string{"{1,2}_sum(shop.orders.amount)", "{1,2}_n", "b_sum(shop.orders.amount)", "b_n"},
-			map[string][]ColumnResource{"{1,2}_n": {customer, id}, "b_sum(shop.orders.amount)": {amount, customer, id}},
+			map[string][]analysis.ColumnResource{"{1,2}_n": {customer, id}, "b_sum(shop.orders.amount)": {amount, customer, id}},
 		},
 		{
 			"SELECT * FROM orders PIVOT (sum(amount + 1) AS s FOR customer_id IN (1))",
 			[]string{"id", "amount", "1"},
-			map[string][]ColumnResource{"amount": {amount}, "1": {amount, customer}},
+			map[string][]analysis.ColumnResource{"amount": {amount}, "1": {amount, customer}},
 		},
 		{
 			"SELECT p.c FROM (SELECT customer_id AS c FROM orders PIVOT (sum(amount) FOR id IN (1))) p",
 			[]string{"c"},
-			map[string][]ColumnResource{"c": {customer}},
+			map[string][]analysis.ColumnResource{"c": {customer}},
 		},
 	} {
 		span, err := resolveWithCatalog(t, tc.statement)

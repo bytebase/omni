@@ -9,36 +9,9 @@ import (
 	"github.com/bytebase/omni/redshift/parser"
 )
 
-// CandidateType classifies a completion candidate.
-type CandidateType = analysis.CandidateType
-
-const (
-	CandidateKeyword          = analysis.CandidateKeyword          // SQL keyword
-	CandidateSchema           = analysis.CandidateSchema           // schema name
-	CandidateTable            = analysis.CandidateTable            // table name
-	CandidateView             = analysis.CandidateView             // view name
-	CandidateMaterializedView = analysis.CandidateMaterializedView // materialized view name
-	CandidateColumn           = analysis.CandidateColumn           // column name
-	CandidateFunction         = analysis.CandidateFunction         // function name
-	CandidateSequence         = analysis.CandidateSequence         // sequence name
-	CandidateIndex            = analysis.CandidateIndex            // index name
-	CandidateType_            = analysis.CandidateType_            // SQL type name
-	CandidateTrigger          = analysis.CandidateTrigger          // trigger name
-	CandidatePolicy           = analysis.CandidatePolicy           // policy name
-	CandidateExtension        = analysis.CandidateExtension        // extension name
-)
-
-// Candidate is a single completion suggestion.
-type Candidate struct {
-	Text       string        // the completion text
-	Type       CandidateType // what kind of object this is
-	Definition string        // optional definition/signature
-	Comment    string        // optional doc comment
-}
-
-// Complete returns completion candidates for the given SQL at the cursor offset.
+// complete returns completion candidates for the given SQL at the cursor offset.
 // cat may be nil if no catalog context is available.
-func Complete(sql string, cursorOffset int, cat *catalog.Catalog) []Candidate {
+func complete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	prefix := extractPrefix(sql, cursorOffset)
 
 	// When the cursor is mid-token, back up to the start of the token
@@ -76,12 +49,12 @@ func extractPrefix(sql string, cursorOffset int) string {
 }
 
 // filterByPrefix filters candidates whose text starts with prefix (case-insensitive).
-func filterByPrefix(candidates []Candidate, prefix string) []Candidate {
+func filterByPrefix(candidates []analysis.Candidate, prefix string) []analysis.Candidate {
 	if prefix == "" {
 		return candidates
 	}
 	upper := strings.ToUpper(prefix)
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, c := range candidates {
 		if strings.HasPrefix(strings.ToUpper(c.Text), upper) {
 			result = append(result, c)
@@ -92,7 +65,7 @@ func filterByPrefix(candidates []Candidate, prefix string) []Candidate {
 
 // standardComplete collects parser-level candidates using Collect, then
 // resolves them against the catalog. Stub for now.
-func standardComplete(sql string, cursorOffset int, cat *catalog.Catalog) []Candidate {
+func standardComplete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	cs := parser.Collect(sql, cursorOffset)
 	return resolve(cs, cat, sql, cursorOffset)
 }
@@ -101,7 +74,7 @@ func standardComplete(sql string, cursorOffset int, cat *catalog.Catalog) []Cand
 // resolve (e.g., partially typed identifiers in ambiguous positions).
 // It inserts placeholder tokens to make incomplete SQL parseable, then
 // collects candidates from the patched input.
-func trickyComplete(sql string, cursorOffset int, cat *catalog.Catalog) []Candidate {
+func trickyComplete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	if cursorOffset > len(sql) {
 		cursorOffset = len(sql)
 	}

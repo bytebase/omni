@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/bytebase/omni/cassandra/parser"
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestValidateQuery(t *testing.T) {
@@ -106,13 +106,13 @@ func TestValidateQuery(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			readOnly, returnsData, err := ValidateQuery(tc.cql)
+			readOnly, returnsData, err := Engine.ValidateQuery(tc.cql)
 			if tc.wantErr {
 				require.Error(t, err, "cql: %s", tc.cql)
 				require.False(t, readOnly)
 				require.False(t, returnsData)
-				var perr *parser.ParseError
-				require.ErrorAs(t, err, &perr)
+				var syntaxErr *analysis.SyntaxError
+				require.ErrorAs(t, err, &syntaxErr)
 				return
 			}
 			require.NoError(t, err, "cql: %s", tc.cql)

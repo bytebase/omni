@@ -1,21 +1,26 @@
 package analysis
 
 import (
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
-// ValidateQuery reports whether parsed statements may run in the SQL editor's
-// read-only mode, and whether they all return data. Only SELECT without INTO
-// and SET of the read-only session options are allowed; a session option
-// returns no data, so it clears allQuery. DECLARE and SET @variable are
-// refused. No statements is not valid.
-func ValidateQuery(stmts []mssql.Statement) (valid bool, allQuery bool) {
-	if len(stmts) == 0 {
-		return false, false
+// ValidateQuery reports whether a script may run in the SQL editor's
+// read-only mode, and whether its statements all return data. Only SELECT
+// without INTO and SET of the read-only session options are allowed; a session
+// option returns no data, so it clears returnsData. DECLARE and SET @variable
+// are refused, and so is a script with no statement.
+func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
+	statements, err := mssql.ParseScript(script)
+	if err != nil {
+		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
-	allQuery = true
-	for _, s := range stmts {
+	if len(statements) == 0 {
+		return false, false, nil
+	}
+	returnsData = true
+	for _, s := range statements {
 		if s.Empty() {
 			continue
 		}
@@ -23,11 +28,11 @@ func ValidateQuery(stmts []mssql.Statement) (valid bool, allQuery bool) {
 			continue
 		}
 		if !isReadOnlySessionOption(s.AST) {
-			return false, false
+			return false, false, nil
 		}
-		allQuery = false
+		returnsData = false
 	}
-	return true, allQuery
+	return true, returnsData, nil
 }
 
 // readOnlySessionOptions are the SET options a read-only request may carry: they

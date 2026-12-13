@@ -5,26 +5,6 @@ import (
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
-// QueryType is the permission class of a statement. The values mirror
-// Bytebase's base.QueryType.
-type QueryType = analysis.QueryType
-
-const (
-	// QueryTypeUnknown is no statement: nil, or a node that is not one.
-	// Bytebase's SQL service denies it before execution.
-	QueryTypeUnknown = analysis.QueryTypeUnknown
-	// Select is a read-only query.
-	Select = analysis.Select
-	// Explain is an EXPLAIN statement.
-	Explain = analysis.Explain
-	// SelectInfoSchema reads system metadata: SHOW and DESCRIBE.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema.
-	DDL = analysis.DDL
-	// DML changes table data.
-	DML = analysis.DML
-)
-
 // QueryTypeOf classifies one parsed statement. Every statement node is named
 // in a case, so only nil or a non-statement node is QueryTypeUnknown:
 //
@@ -44,11 +24,11 @@ const (
 //   - Statements that change objects, privileges or configuration are DDL:
 //     every CREATE, ALTER (ALTER SESSION among them), DROP and UNDROP,
 //     COMMENT, GRANT and REVOKE.
-func QueryTypeOf(node ast.Node) QueryType {
+func QueryTypeOf(node ast.Node) analysis.QueryType {
 	switch n := node.(type) {
 	case *ast.SelectStmt, *ast.SetOperationStmt,
 		*ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
-		return Select
+		return analysis.Select
 
 	case *ast.ShowStmt:
 		// Classify a piped SHOW by its query, so the query is checked and
@@ -56,18 +36,18 @@ func QueryTypeOf(node ast.Node) QueryType {
 		if n.Pipe != nil {
 			return QueryTypeOf(n.Pipe)
 		}
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 	case *ast.DescribeStmt, *ast.ListStmt:
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 
 	case *ast.ResultScanStmt:
-		if source := QueryTypeOf(n.Source); source == DML || source == DDL {
+		if source := QueryTypeOf(n.Source); source == analysis.DML || source == analysis.DDL {
 			return source
 		}
 		return QueryTypeOf(n.Query)
 
 	case *ast.ExplainStmt:
-		return Explain
+		return analysis.Explain
 
 	case *ast.InsertStmt, *ast.InsertMultiStmt, *ast.UpdateStmt, *ast.DeleteStmt,
 		*ast.MergeStmt, *ast.TruncateStmt,
@@ -75,7 +55,7 @@ func QueryTypeOf(node ast.Node) QueryType {
 		*ast.PutStmt, *ast.GetStmt, *ast.RemoveStmt,
 		*ast.BeginStmt, *ast.CommitStmt, *ast.RollbackStmt,
 		*ast.CallStmt, *ast.ExecuteImmediateStmt, *ast.ExecuteTaskStmt, *ast.ExecuteAlertStmt:
-		return DML
+		return analysis.DML
 
 	case *ast.ScriptBlockStmt, *ast.ScriptAssignStmt, *ast.ScriptLetStmt,
 		*ast.ScriptIfStmt, *ast.ScriptCaseStmt, *ast.ScriptForStmt,
@@ -86,18 +66,18 @@ func QueryTypeOf(node ast.Node) QueryType {
 		// database of the statements after the block in a way the span
 		// cannot follow.
 		if holdsUse(n) {
-			return QueryTypeUnknown
+			return analysis.QueryTypeUnknown
 		}
-		return DML
+		return analysis.DML
 
 	case *ast.ObjectStmt:
 		// EXECUTE [ INFERENCE ] JOB SERVICE, EXECUTE NOTEBOOK and EXECUTE of a
 		// dbt or DCM project or a code bundle run the object; CREATE and ALTER
 		// change it.
 		if n.Verb == "EXECUTE" {
-			return DML
+			return analysis.DML
 		}
-		return DDL
+		return analysis.DDL
 
 	case *ast.CommentStmt, *ast.GrantStmt, *ast.RevokeStmt,
 		*ast.CreateTableStmt, *ast.AlterTableStmt,
@@ -129,9 +109,9 @@ func QueryTypeOf(node ast.Node) QueryType {
 		*ast.CreateWarehouseStmt, *ast.AlterWarehouseStmt,
 		*ast.CreateNetworkRuleStmt, *ast.AlterNetworkRuleStmt,
 		*ast.AlterSessionStmt:
-		return DDL
+		return analysis.DDL
 	}
-	return QueryTypeUnknown
+	return analysis.QueryTypeUnknown
 }
 
 // holdsUse reports whether a USE statement is nested in node.

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mysql/ast"
 	"github.com/bytebase/omni/mysql/parser"
@@ -20,8 +21,8 @@ type DMLType int
 const (
 	DMLTypeUnknown DMLType = iota
 	DMLTypeUpdate
-	DMLTypeInsert
-	DMLTypeDelete
+	dmlTypeInsert
+	dmlTypeDelete
 )
 
 // TableReference is a table a statement names. Database is the statement's
@@ -42,9 +43,9 @@ func (ref *TableReference) isCTE(cteNames map[string]bool) bool {
 	return !ref.qualified && cteNames[ref.Table]
 }
 
-// DMLTarget is a table an UPDATE or DELETE changes, with the statement that
+// dmlTarget is a table an UPDATE or DELETE changes, with the statement that
 // changes it.
-type DMLTarget struct {
+type dmlTarget struct {
 	// Offset is the index of the statement's split segment.
 	Offset    int
 	Statement string
@@ -127,11 +128,11 @@ func TransformDMLToSelect(statement string, opts BackupOptions) ([]BackupStateme
 	return result, nil
 }
 
-func prepareTransformation(databaseName, statement string, catalog Catalog, caseSensitive bool) ([]DMLTarget, error) {
-	var result []DMLTarget
+func prepareTransformation(databaseName, statement string, catalog Catalog, caseSensitive bool) ([]dmlTarget, error) {
+	var result []dmlTarget
 	// written holds the tables the statements before the current one change,
 	// and assigned the variables they set.
-	var written []ColumnResource
+	var written []analysis.ColumnResource
 	assigned := make(map[string]bool)
 	// used is the database a USE switched to, if not databaseName.
 	var used string
@@ -182,7 +183,7 @@ func prepareTransformation(databaseName, statement string, catalog Catalog, case
 				}
 				// The first table changed is named; reads, a set, are sorted
 				// so a case variant is named the same on every run.
-				reads := slices.SortedFunc(maps.Keys(statementReads(databaseName, node, text, tables)), func(a, b ColumnResource) int {
+				reads := slices.SortedFunc(maps.Keys(statementReads(databaseName, node, text, tables)), func(a, b analysis.ColumnResource) int {
 					return strings.Compare(a.String(), b.String())
 				})
 				for _, changed := range written {
@@ -416,8 +417,8 @@ func volatileFunction(node ast.Node, fullSQL string) string {
 // statementReads returns the tables an UPDATE or DELETE reads other than
 // through its targets: subqueries, CTEs, the other tables it joins, and every
 // target when it changes more than one table.
-func statementReads(databaseName string, node ast.Node, fullSQL string, targets []DMLTarget) ColumnSet {
-	result := make(ColumnSet)
+func statementReads(databaseName string, node ast.Node, fullSQL string, targets []dmlTarget) analysis.ColumnSet {
+	result := make(analysis.ColumnSet)
 	scope := &accessScope{defaultDatabase: databaseName}
 	// A target reads only its own rows, unless the statement changes another
 	// table too, whose rows pick its rows.
@@ -488,17 +489,17 @@ func statementReads(databaseName string, node ast.Node, fullSQL string, targets 
 
 // statementWrites returns the tables a statement changes: an UPDATE's or
 // DELETE's targets, or an INSERT's or REPLACE's table.
-func statementWrites(databaseName string, node ast.Node, targets []DMLTarget) []ColumnResource {
-	var result []ColumnResource
+func statementWrites(databaseName string, node ast.Node, targets []dmlTarget) []analysis.ColumnResource {
+	var result []analysis.ColumnResource
 	for _, t := range targets {
-		result = append(result, ColumnResource{Database: t.Table.Database, Table: t.Table.Table})
+		result = append(result, analysis.ColumnResource{Database: t.Table.Database, Table: t.Table.Table})
 	}
 	if insert, ok := node.(*ast.InsertStmt); ok && insert.Table != nil {
 		database := insert.Table.Schema
 		if database == "" {
 			database = databaseName
 		}
-		result = append(result, ColumnResource{Database: database, Table: insert.Table.Name})
+		result = append(result, analysis.ColumnResource{Database: database, Table: insert.Table.Name})
 	}
 	return result
 }
@@ -527,7 +528,7 @@ func segmentText(sql string, segment parser.Segment) string {
 // ExtractTables returns the tables a DELETE or UPDATE changes. catalog's
 // metadata, where it has the database of each table the statement names,
 // finds the table an unqualified SET column belongs to.
-func ExtractTables(databaseName string, node ast.Node, fullSQL string, offset int, catalog Catalog) ([]DMLTarget, error) {
+func ExtractTables(databaseName string, node ast.Node, fullSQL string, offset int, catalog Catalog) ([]dmlTarget, error) {
 	switch n := node.(type) {
 	case *ast.DeleteStmt:
 		return extractTablesFromDelete(databaseName, n, fullSQL, offset)
@@ -538,7 +539,7 @@ func ExtractTables(databaseName string, node ast.Node, fullSQL string, offset in
 	}
 }
 
-func extractTablesFromDelete(databaseName string, n *ast.DeleteStmt, fullSQL string, offset int) ([]DMLTarget, error) {
+func extractTablesFromDelete(databaseName string, n *ast.DeleteStmt, fullSQL string, offset int) ([]dmlTarget, error) {
 	cteNames := collectCTENames(fullSQL, n.Loc)
 	stmtText := extractStatementText(fullSQL, n.Loc)
 
@@ -550,10 +551,10 @@ func extractTablesFromDelete(databaseName string, n *ast.DeleteStmt, fullSQL str
 			return nil, nil
 		}
 		for _, ref := range singleTables {
-			ref.StatementType = DMLTypeDelete
+			ref.StatementType = dmlTypeDelete
 		}
 		first := singleTables[keys[0]]
-		return []DMLTarget{{
+		return []dmlTarget{{
 			Offset:    offset,
 			Statement: stmtText,
 			Node:      n,
@@ -566,7 +567,7 @@ func extractTablesFromDelete(databaseName string, n *ast.DeleteStmt, fullSQL str
 	// Tables = targets to delete from, Using = referenced table list.
 	refTables, _ := collectSingleTables(databaseName, n.Using)
 
-	var result []DMLTarget
+	var result []dmlTarget
 	for _, key := range keys {
 		target := singleTables[key]
 		name := target.Table
@@ -585,8 +586,8 @@ func extractTablesFromDelete(databaseName string, n *ast.DeleteStmt, fullSQL str
 		if ref.isCTE(cteNames) {
 			continue
 		}
-		ref.StatementType = DMLTypeDelete
-		result = append(result, DMLTarget{
+		ref.StatementType = dmlTypeDelete
+		result = append(result, dmlTarget{
 			Offset:    offset,
 			Statement: stmtText,
 			Node:      n,
@@ -597,7 +598,7 @@ func extractTablesFromDelete(databaseName string, n *ast.DeleteStmt, fullSQL str
 	return result, nil
 }
 
-func extractTablesFromUpdate(databaseName string, n *ast.UpdateStmt, fullSQL string, offset int, catalog Catalog) ([]DMLTarget, error) {
+func extractTablesFromUpdate(databaseName string, n *ast.UpdateStmt, fullSQL string, offset int, catalog Catalog) ([]dmlTarget, error) {
 	cteNames := collectCTENames(fullSQL, n.Loc)
 	stmtText := extractStatementText(fullSQL, n.Loc)
 	singleTables, keys := collectSingleTables(databaseName, n.Tables)
@@ -634,7 +635,7 @@ func extractTablesFromUpdate(databaseName string, n *ast.UpdateStmt, fullSQL str
 	if len(updatedTables) == 0 && len(singleTables) == 1 {
 		for _, ref := range singleTables {
 			ref.StatementType = DMLTypeUpdate
-			return []DMLTarget{{
+			return []dmlTarget{{
 				Offset:    offset,
 				Statement: stmtText,
 				Node:      n,
@@ -644,14 +645,14 @@ func extractTablesFromUpdate(databaseName string, n *ast.UpdateStmt, fullSQL str
 		}
 	}
 
-	var result []DMLTarget
+	var result []dmlTarget
 	for _, table := range keys {
 		if !updatedTables[table] {
 			continue
 		}
 		ref := singleTables[table]
 		ref.StatementType = DMLTypeUpdate
-		result = append(result, DMLTarget{
+		result = append(result, dmlTarget{
 			Offset:    offset,
 			Statement: stmtText,
 			Node:      n,
@@ -1036,10 +1037,10 @@ func hasColumn(table *metadata.TableMetadata, name string) bool {
 	return false
 }
 
-func generateSQL(targets []DMLTarget, opts BackupOptions) ([]BackupStatement, error) {
+func generateSQL(targets []dmlTarget, opts BackupOptions) ([]BackupStatement, error) {
 	// Tables are visited in the order the script first changes them, so an
 	// error names the same table on every run.
-	groupByTable := make(map[string][]DMLTarget)
+	groupByTable := make(map[string][]dmlTarget)
 	var tableKeys []string
 	for _, item := range targets {
 		key := fmt.Sprintf("%s.%s", item.Table.Database, item.Table.Table)
@@ -1114,7 +1115,7 @@ func generateSQL(targets []DMLTarget, opts BackupOptions) ([]BackupStatement, er
 	return result, nil
 }
 
-func generateSQLForTable(targets []DMLTarget, opts BackupOptions) (*BackupStatement, error) {
+func generateSQLForTable(targets []dmlTarget, opts BackupOptions) (*BackupStatement, error) {
 	table := targets[0].Table
 
 	columns, err := opts.classifyColumns(table.Database, table.Table)
@@ -1215,7 +1216,7 @@ func hasLimit(node ast.Node) bool {
 // outerJoinFilter returns the condition that drops the rows an outer join
 // makes up for item's target, which hold NULL in every column, or "" when the
 // target is on no outer join's nullable side.
-func outerJoinFilter(item DMLTarget, tableNameOrAlias string, columns TableColumns) (string, error) {
+func outerJoinFilter(item dmlTarget, tableNameOrAlias string, columns TableColumns) (string, error) {
 	var tables []ast.TableExpr
 	var where ast.ExprNode
 	switch n := item.Node.(type) {
@@ -1275,7 +1276,7 @@ func onNullableSide(exprs []ast.TableExpr, name string, nullable bool) bool {
 // database or another, cascades the change to rows the backup leaves out: ON
 // DELETE for a DELETE, and ON UPDATE for an UPDATE that sets a column the key
 // references. A catalog without GetDatabase has no foreign keys to read.
-func checkForeignKeys(opts BackupOptions, table *TableReference, targets []DMLTarget) error {
+func checkForeignKeys(opts BackupOptions, table *TableReference, targets []dmlTarget) error {
 	if opts.Catalog.GetDatabase == nil {
 		return nil
 	}
@@ -1505,7 +1506,7 @@ func ClassifyColumns(catalog Catalog, caseSensitive bool, database, table string
 		}
 	}
 	if db == nil {
-		return TableColumns{}, &NotFoundError{Database: &database}
+		return TableColumns{}, &analysis.ResourceNotFoundError{Database: &database}
 	}
 
 	if !db.HasSchema() {

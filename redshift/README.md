@@ -34,8 +34,6 @@ The root package also exposes the helpers Bytebase wires into its product featur
 | Function | Purpose |
 |----------|---------|
 | `Split` | Statement splitting without building an AST |
-| `StatementRanges` | Byte ranges of each statement |
-| `Diagnose` | Syntax diagnostics for the SQL editor |
 | `ValidateSQLForEditor` | Read-only check for the SQL editor |
 | `ClassifyStatement`, `GetStatementTypes` | Statement classification and report |
 | `ExtractChangedResources` | Tables touched by DDL/DML |
@@ -49,7 +47,7 @@ The root package also exposes the helpers Bytebase wires into its product featur
 | `redshift/parser` | Recursive descent parser |
 | `redshift/catalog` | In-memory catalog simulation, DDL semantic analysis |
 | `redshift/completion` | Parser-native C3-style SQL completion |
-| `redshift/analysis` | Statement classification, query span, changed resources |
+| `redshift/analysis` | `Engine`, the capabilities Bytebase reads: split, parse, statement ranges, diagnostics, read-only check, explain, query span, changed resources |
 | `redshift/driver` | The driver contract: connect, sync, query, execute, row estimates. **Unverified against a cluster**; see `redshift/driver/VERIFY.md` |
 | `redshift/compat` | Compatibility report against the AWS command manifest |
 | `redshift/parsertest` | Parser test cases organized by SQL feature |

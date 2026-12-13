@@ -43,7 +43,7 @@ func TestSelectDatabaseLink(t *testing.T) {
 		{"REMOTE@Q", links{remote, link("REMOTE.WORLD@R", "h3:1521/s", "U3")}, nil, false},
 	}
 	for i, tc := range tests {
-		got, found := SelectDatabaseLink(tc.name, tc.links)
+		got, found := selectDatabaseLink(tc.name, tc.links)
 		if found != tc.wantFound {
 			t.Errorf("case %d (%s): found = %v, want %v", i, tc.name, found, tc.wantFound)
 		}

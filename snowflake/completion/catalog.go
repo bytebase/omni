@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -36,7 +37,7 @@ type schema struct {
 
 type relation struct {
 	schema, name string
-	kind         CandidateType
+	kind         analysis.CandidateType
 	comment      string
 	columns      []column
 }
@@ -49,12 +50,12 @@ type routine struct {
 	name, definition, comment string
 }
 
-func newCatalog(ctx context.Context, cfg SessionConfig) *catalog {
+func newCatalog(ctx context.Context, request analysis.CompletionRequest) *catalog {
 	c := &catalog{
 		ctx:           ctx,
-		load:          cfg.LoadDatabase,
-		current:       cfg.DefaultDatabase,
-		defaultSchema: cfg.DefaultSchema,
+		load:          request.Catalog.MetadataLoader(),
+		current:       request.DefaultDatabase,
+		defaultSchema: request.DefaultSchema,
 		databases:     map[string]*database{},
 	}
 	if c.defaultSchema == "" {
@@ -96,7 +97,7 @@ func newDatabase(name string, meta *metadatapb.DatabaseSchemaMetadata) *database
 	db := &database{name: name}
 	for _, s := range meta.GetSchemas() {
 		sc := &schema{name: s.GetName()}
-		add := func(name string, kind CandidateType, comment string, cols []*metadatapb.ColumnMetadata) {
+		add := func(name string, kind analysis.CandidateType, comment string, cols []*metadatapb.ColumnMetadata) {
 			r := &relation{schema: sc.name, name: name, kind: kind, comment: comment}
 			for _, col := range cols {
 				r.columns = append(r.columns, column{name: col.GetName(), typ: col.GetType(), comment: col.GetComment()})
@@ -104,16 +105,16 @@ func newDatabase(name string, meta *metadatapb.DatabaseSchemaMetadata) *database
 			sc.relations = append(sc.relations, r)
 		}
 		for _, t := range s.GetTables() {
-			add(t.GetName(), CandidateTable, t.GetComment(), t.GetColumns())
+			add(t.GetName(), analysis.CandidateTable, t.GetComment(), t.GetColumns())
 		}
 		for _, t := range s.GetExternalTables() {
-			add(t.GetName(), CandidateTable, "", t.GetColumns())
+			add(t.GetName(), analysis.CandidateTable, "", t.GetColumns())
 		}
 		for _, v := range s.GetViews() {
-			add(v.GetName(), CandidateView, v.GetComment(), v.GetColumns())
+			add(v.GetName(), analysis.CandidateView, v.GetComment(), v.GetColumns())
 		}
 		for _, v := range s.GetMaterializedViews() {
-			add(v.GetName(), CandidateMaterializedView, v.GetComment(), v.GetColumns())
+			add(v.GetName(), analysis.CandidateMaterializedView, v.GetComment(), v.GetColumns())
 		}
 		for _, f := range s.GetFunctions() {
 			sc.functions = append(sc.functions, routine{name: f.GetName(), definition: f.GetSignature(), comment: f.GetComment()})

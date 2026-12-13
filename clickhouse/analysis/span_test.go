@@ -16,7 +16,7 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to ClickHouse: for each query
+// TestQuerySpanFidelity holds resolveQuerySpan to ClickHouse: for each query
 // of testdata/span/queries.sql, the output column names, each column's
 // lineage and the tables read, as omni resolves them against the schema
 // ClickHouse stored for the fixture, and as ClickHouse states them.
@@ -60,10 +60,10 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, with the session's database as the
+// omniSpan is resolveQuerySpan's answer, with the session's database as the
 // default database, against the metadata a sync stores for the fixture.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+	resolved, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase: session,
 		Catalog:         spanCatalog(fx),
 	})
@@ -71,7 +71,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 	switch {
 	case errors.As(err, &pe):
 		return span.Answer{Error: "SYNTAX_ERROR"}
-	case errors.Is(err, ErrAmbiguousColumn):
+	case errors.Is(err, errAmbiguousColumn):
 		return span.Answer{Error: "AMBIGUOUS_IDENTIFIER"}
 	case err != nil:
 		return span.Answer{Error: "omni: " + err.Error()}
@@ -105,7 +105,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 // spanCatalog is the stored schema as a sync records it: each database's
 // tables and views with their columns, and each view's create_table_query
 // as its definition.
-func spanCatalog(fx testcontainer.SpanFixture) Catalog {
+func spanCatalog(fx testcontainer.SpanFixture) catalog {
 	databases := map[string]spanDatabase{}
 	for _, d := range fx.Databases {
 		db := spanDatabase{tables: map[string]*metadata.TableMetadata{}, views: map[string]*metadata.ViewMetadata{}}
@@ -130,7 +130,7 @@ func spanCatalog(fx testcontainer.SpanFixture) Catalog {
 		}
 		databases[d.Name] = db
 	}
-	return Catalog{
+	return catalog{
 		GetDatabase: func(name string) (Database, error) {
 			if db, ok := databases[name]; ok {
 				return db, nil

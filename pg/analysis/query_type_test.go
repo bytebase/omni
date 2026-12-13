@@ -43,7 +43,7 @@ func TestQueryTypeCoversCompatCorpus(t *testing.T) {
 			if err == nil {
 				got = spans[0].Type
 			}
-			if got == QueryTypeUnknown {
+			if got == analysis.QueryTypeUnknown {
 				t.Errorf("%s: %q (%T) is QueryTypeUnknown", row.Rule, stmt.Text, stmt.AST)
 			}
 		}
@@ -128,48 +128,48 @@ func switchCaseTypes(t *testing.T, file, fn string) map[string]bool {
 func TestClassifyQueryType(t *testing.T) {
 	testCases := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"BEGIN", DML},
-		{"START TRANSACTION READ ONLY", DML},
-		{"COMMIT", DML},
-		{"ROLLBACK", DML},
-		{"SAVEPOINT s", DML},
-		{"RELEASE SAVEPOINT s", DML},
-		{"ROLLBACK TO SAVEPOINT s", DML},
-		{"PREPARE TRANSACTION 'x'", DML},
-		{"COMMIT PREPARED 'x'", DML},
-		{"PREPARE p AS SELECT 1", DML},
-		{"PREPARE p AS DELETE FROM t", DML},
-		{"EXECUTE p", DML},
-		{"DEALLOCATE p", DML},
-		{"DEALLOCATE ALL", DML},
-		{"DECLARE c CURSOR FOR SELECT * FROM t", DML},
-		{"CLOSE c", DML},
-		{"CLOSE ALL", DML},
-		{"LISTEN ch", DML},
-		{"UNLISTEN *", DML},
-		{"NOTIFY ch, 'x'", DML},
-		{"LOAD 'auto_explain'", DML},
-		{"CREATE AGGREGATE a (int) (SFUNC = f, STYPE = int)", DDL},
-		{"CREATE OPERATOR === (LEFTARG = int, RIGHTARG = int, FUNCTION = f)", DDL},
-		{"CREATE TYPE ty (INPUT = i, OUTPUT = o)", DDL},
-		{"CREATE COLLATION c (LOCALE = 'C')", DDL},
-		{"CREATE TEXT SEARCH DICTIONARY d (TEMPLATE = simple)", DDL},
-		{"CREATE TYPE r AS RANGE (SUBTYPE = int)", DDL},
-		{"IMPORT FOREIGN SCHEMA s FROM SERVER srv INTO public", DDL},
-		{"DROP TABLESPACE ts", DDL},
-		{"ALTER TABLE ALL IN TABLESPACE ts SET TABLESPACE ts2", DDL},
-		{"ALTER DATABASE d REFRESH COLLATION VERSION", DDL},
-		{"ANALYZE ONLY t", DDL},
-		{"ANALYZE t *", DDL},
-		{"VACUUM (ANALYZE) ONLY (t) (a)", DDL},
-		{"ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO r", DDL},
+		{"BEGIN", analysis.DML},
+		{"START TRANSACTION READ ONLY", analysis.DML},
+		{"COMMIT", analysis.DML},
+		{"ROLLBACK", analysis.DML},
+		{"SAVEPOINT s", analysis.DML},
+		{"RELEASE SAVEPOINT s", analysis.DML},
+		{"ROLLBACK TO SAVEPOINT s", analysis.DML},
+		{"PREPARE TRANSACTION 'x'", analysis.DML},
+		{"COMMIT PREPARED 'x'", analysis.DML},
+		{"PREPARE p AS SELECT 1", analysis.DML},
+		{"PREPARE p AS DELETE FROM t", analysis.DML},
+		{"EXECUTE p", analysis.DML},
+		{"DEALLOCATE p", analysis.DML},
+		{"DEALLOCATE ALL", analysis.DML},
+		{"DECLARE c CURSOR FOR SELECT * FROM t", analysis.DML},
+		{"CLOSE c", analysis.DML},
+		{"CLOSE ALL", analysis.DML},
+		{"LISTEN ch", analysis.DML},
+		{"UNLISTEN *", analysis.DML},
+		{"NOTIFY ch, 'x'", analysis.DML},
+		{"LOAD 'auto_explain'", analysis.DML},
+		{"CREATE AGGREGATE a (int) (SFUNC = f, STYPE = int)", analysis.DDL},
+		{"CREATE OPERATOR === (LEFTARG = int, RIGHTARG = int, FUNCTION = f)", analysis.DDL},
+		{"CREATE TYPE ty (INPUT = i, OUTPUT = o)", analysis.DDL},
+		{"CREATE COLLATION c (LOCALE = 'C')", analysis.DDL},
+		{"CREATE TEXT SEARCH DICTIONARY d (TEMPLATE = simple)", analysis.DDL},
+		{"CREATE TYPE r AS RANGE (SUBTYPE = int)", analysis.DDL},
+		{"IMPORT FOREIGN SCHEMA s FROM SERVER srv INTO public", analysis.DDL},
+		{"DROP TABLESPACE ts", analysis.DDL},
+		{"ALTER TABLE ALL IN TABLESPACE ts SET TABLESPACE ts2", analysis.DDL},
+		{"ALTER DATABASE d REFRESH COLLATION VERSION", analysis.DDL},
+		{"ANALYZE ONLY t", analysis.DDL},
+		{"ANALYZE t *", analysis.DDL},
+		{"VACUUM (ANALYZE) ONLY (t) (a)", analysis.DDL},
+		{"ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO r", analysis.DDL},
 
 		// EXPLAIN ANALYZE runs what it explains.
-		{"EXPLAIN ANALYZE EXECUTE p", DML},
-		{"EXPLAIN EXECUTE p", Explain},
-		{"EXPLAIN ANALYZE DECLARE c CURSOR FOR SELECT 1", Select},
+		{"EXPLAIN ANALYZE EXECUTE p", analysis.DML},
+		{"EXPLAIN EXECUTE p", analysis.Explain},
+		{"EXPLAIN ANALYZE DECLARE c CURSOR FOR SELECT 1", analysis.Select},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.statement, func(t *testing.T) {
@@ -195,7 +195,7 @@ func TestClassifyQueryTypeAgreesWithValidateQuery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	reads := []QueryType{Select, SelectInfoSchema, Explain}
+	reads := []analysis.QueryType{analysis.Select, analysis.SelectInfoSchema, analysis.Explain}
 	for _, row := range f.Rows {
 		if row.Omni != compat.Accept {
 			continue

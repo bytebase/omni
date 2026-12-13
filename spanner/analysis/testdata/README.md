@@ -2,7 +2,7 @@
 
 ## span.tsv: query spans judged by the Spanner emulator
 
-`span.tsv` holds `ResolveQuerySpan`, with Bytebase's Spanner options, to the
+`span.tsv` holds `Engine.QuerySpans`, with Bytebase's Spanner options, to the
 Cloud Spanner emulator 1.5.54 (the `default` row of
 `spanner/testdata/pins.tsv`). For each query of `span/queries.sql`, run on
 the fixture of `span/fixtures`, it has three rows, one per aspect of the span,

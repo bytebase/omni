@@ -5,25 +5,15 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
-	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mongo/catalog"
 	"github.com/bytebase/omni/mongo/parser"
 )
 
-// SessionConfig configures session-aware MongoDB shell completion.
-type SessionConfig struct {
-	// DefaultDatabase is the active database name passed to LoadDatabase.
-	DefaultDatabase string
-	// LoadDatabase fetches metadata for DefaultDatabase. When nil or failing,
-	// completion runs without catalog collections and returns only built-in
-	// keywords, methods, and operators.
-	LoadDatabase func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error)
-}
-
-// CompleteSession runs session-aware MongoDB shell auto-completion over
-// statement at the 1-based line and 0-based UTF-16 code-unit caretOffset.
+// Complete completes the mongosh script at the caret against the default
+// database; MongoDB has no schemas. Without its metadata, completion offers
+// only built-in keywords, methods, and operators.
 //
 // Collection candidates are formatted for the active access syntax:
 //   - dot access (`db.|`): valid JavaScript identifiers stay bare; others use `getCollection("name")`.
@@ -31,25 +21,25 @@ type SessionConfig struct {
 //   - inside an open bracket quote (`db["|` or `db['|`): escaped content without outer delimiters.
 //
 // Results are deduplicated and sorted deterministically.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	cat := buildSessionCatalog(ctx, cfg)
-	bytePos := LineOffsetToBytePos(statement, caretLine, caretOffset)
-	raw := Complete(statement, bytePos, cat)
-	inBracket, quote := bracketContextAt(statement, bytePos)
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, script string, caretLine, caretOffset int) []analysis.Candidate {
+	cat := buildSessionCatalog(ctx, request)
+	bytePos := analysis.CaretOffset(script, caretLine, caretOffset)
+	raw := complete(script, bytePos, cat)
+	inBracket, quote := bracketContextAt(script, bytePos)
 
 	type candKey struct {
-		typ        CandidateType
+		typ        analysis.CandidateType
 		text       string
 		definition string
 	}
 	seen := make(map[candKey]bool, len(raw))
-	result := make([]Candidate, 0, len(raw))
+	result := make([]analysis.Candidate, 0, len(raw))
 	for _, c := range raw {
 		text := c.Text
-		if c.Type == CandidateCollection {
+		if c.Type == analysis.CandidateCollection {
 			text = formatCollectionCandidate(c.Text, inBracket, quote)
 		}
-		candidate := Candidate{
+		candidate := analysis.Candidate{
 			Text:       text,
 			Type:       c.Type,
 			Definition: c.Definition,
@@ -66,38 +56,13 @@ func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, c
 	return result
 }
 
-// LineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column offset into a byte offset into s, matching LSP/Monaco positions.
-func LineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
-}
-
-func buildSessionCatalog(ctx context.Context, cfg SessionConfig) *catalog.Catalog {
+func buildSessionCatalog(ctx context.Context, request analysis.CompletionRequest) *catalog.Catalog {
 	cat := catalog.New()
-	if cfg.DefaultDatabase == "" || cfg.LoadDatabase == nil {
+	load := request.Catalog.MetadataLoader()
+	if request.DefaultDatabase == "" || load == nil {
 		return cat
 	}
-	meta, err := cfg.LoadDatabase(ctx, cfg.DefaultDatabase)
+	meta, err := load(ctx, request.DefaultDatabase)
 	if err != nil || meta == nil {
 		return cat
 	}
@@ -161,7 +126,7 @@ func isValidJSIdentifier(name string) bool {
 	return true
 }
 
-func compareSessionCandidates(a, b Candidate) int {
+func compareSessionCandidates(a, b analysis.Candidate) int {
 	return cmp.Or(
 		cmp.Compare(a.Type, b.Type),
 		cmp.Compare(a.Text, b.Text),

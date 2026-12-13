@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/tidb/ast"
 )
 
@@ -32,13 +33,13 @@ type outerScope struct {
 	tables []tableSource
 	// items is the select list the nested query can name, set only for a
 	// query nested in HAVING.
-	items []QuerySpanResult
+	items []analysis.QuerySpanResult
 }
 
 // selectPosition is the per-SELECT state a nested SELECT saves and restores.
 type selectPosition struct {
 	clause      clause
-	selectItems []QuerySpanResult
+	selectItems []analysis.QuerySpanResult
 	groupBy     []ast.ExprNode
 	inAggregate bool
 	inCondition bool
@@ -74,8 +75,8 @@ func (q *querySpanExtractor) scopeForSubquery() outerScope {
 }
 
 // resolveInCurrentSelect resolves a name in the SELECT being extracted.
-func (q *querySpanExtractor) resolveInCurrentSelect(databaseName, tableName, fieldName string) (ColumnSet, bool) {
-	fromClause := func(databaseName, tableName string) (ColumnSet, bool) {
+func (q *querySpanExtractor) resolveInCurrentSelect(databaseName, tableName, fieldName string) (analysis.ColumnSet, bool) {
+	fromClause := func(databaseName, tableName string) (analysis.ColumnSet, bool) {
 		return q.findColumnInTables(q.tableSourcesFrom, databaseName, tableName, fieldName)
 	}
 	if databaseName != "" || tableName != "" {
@@ -112,8 +113,8 @@ func (q *querySpanExtractor) groupByColumnNamed(name string) *ast.ColumnRef {
 }
 
 // selectItemsNamed returns the sources of every select item called name.
-func selectItemsNamed(items []QuerySpanResult, name string) (ColumnSet, bool) {
-	result := make(ColumnSet)
+func selectItemsNamed(items []analysis.QuerySpanResult, name string) (analysis.ColumnSet, bool) {
+	result := make(analysis.ColumnSet)
 	found := false
 	for _, item := range items {
 		if strings.EqualFold(item.Name, name) {
@@ -237,7 +238,7 @@ func (q *querySpanExtractor) recordColumnsNamed(databaseName, tableName, fieldNa
 			continue
 		}
 		for _, column := range q.metadataColumnsNamed(access.Database, access.Table, fieldName) {
-			q.predicateColumns[ColumnResource{Database: access.Database, Table: access.Table, Column: column}] = true
+			q.predicateColumns[analysis.ColumnResource{Database: access.Database, Table: access.Table, Column: column}] = true
 		}
 	}
 }
@@ -276,16 +277,16 @@ func isAggregateFunction(name string) bool {
 	}
 }
 
-func querySpanResultNamed(results []QuerySpanResult, name string) (QuerySpanResult, bool) {
+func querySpanResultNamed(results []analysis.QuerySpanResult, name string) (analysis.QuerySpanResult, bool) {
 	for _, result := range results {
 		if strings.EqualFold(result.Name, name) {
 			return result, true
 		}
 	}
-	return QuerySpanResult{}, false
+	return analysis.QuerySpanResult{}, false
 }
 
-func mergeSourceColumnSetInto(dst, src ColumnSet) {
+func mergeSourceColumnSetInto(dst, src analysis.ColumnSet) {
 	for column := range src {
 		dst[column] = true
 	}

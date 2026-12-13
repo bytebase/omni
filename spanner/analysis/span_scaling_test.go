@@ -24,22 +24,22 @@ func numberedList(n int, format, sep string) string {
 	return strings.Join(parts, sep)
 }
 
-// querySpanWithin fails the test when GetQuerySpan(sql) errors or takes
+// querySpanWithin fails the test when syntacticQuerySpan(sql) errors or takes
 // longer than limit.
-func querySpanWithin(t *testing.T, sql string, limit time.Duration) *QuerySpan {
+func querySpanWithin(t *testing.T, sql string, limit time.Duration) *querySpan {
 	t.Helper()
-	var span *QuerySpan
+	var span *querySpan
 	var err error
-	cputime.Within(t, limit, "GetQuerySpan", func() {
-		span, err = GetQuerySpan(sql)
+	cputime.Within(t, limit, "syntacticQuerySpan", func() {
+		span, err = syntacticQuerySpan(sql)
 	})
 	if err != nil {
-		t.Fatalf("GetQuerySpan: %v", err)
+		t.Fatalf("syntacticQuerySpan: %v", err)
 	}
 	return span
 }
 
-// TestQuerySpanWideListsStayLinear guards the wide lists GetQuerySpan
+// TestQuerySpanWideListsStayLinear guards the wide lists syntacticQuerySpan
 // resolved by scanning a list once per entry: a USING list, a select list
 // over a wide FROM list or a wide derived table, and the arms of a BY NAME
 // set operation. Names are compared case-insensitively and the first match
@@ -94,11 +94,11 @@ func TestRecursiveCTERotationIsNotCubic(t *testing.T) {
 
 	// Each column gains the next column's source at every pass, in that order.
 	span := querySpanWithin(t, rotation(3), time.Second)
-	ref := func(c string) ColumnRef { return ColumnRef{Table: "t", Column: c} }
-	want := []ColumnInfo{
-		{Name: "c1", SourceColumns: []ColumnRef{ref("a1"), ref("a2"), ref("a3")}, IsPlain: true},
-		{Name: "c2", SourceColumns: []ColumnRef{ref("a2"), ref("a3"), ref("a1")}, IsPlain: true},
-		{Name: "c3", SourceColumns: []ColumnRef{ref("a3"), ref("a1"), ref("a2")}, IsPlain: true},
+	ref := func(c string) columnRef { return columnRef{Table: "t", Column: c} }
+	want := []columnInfo{
+		{Name: "c1", SourceColumns: []columnRef{ref("a1"), ref("a2"), ref("a3")}, IsPlain: true},
+		{Name: "c2", SourceColumns: []columnRef{ref("a2"), ref("a3"), ref("a1")}, IsPlain: true},
+		{Name: "c3", SourceColumns: []columnRef{ref("a3"), ref("a1"), ref("a2")}, IsPlain: true},
 	}
 	if !reflect.DeepEqual(span.Results, want) {
 		t.Fatalf("Results = %+v, want %+v", span.Results, want)
@@ -128,7 +128,7 @@ func TestNestedRecursiveCTEsStayLinear(t *testing.T) {
 		sql = fmt.Sprintf("WITH RECURSIVE r%d AS (SELECT a AS c FROM t UNION ALL (%s)) SELECT c FROM r%d", i, sql, i)
 	}
 	span := querySpanWithin(t, sql, 3*time.Second)
-	want := []ColumnInfo{{Name: "c", SourceColumns: []ColumnRef{{Table: "t", Column: "a"}}, IsPlain: true}}
+	want := []columnInfo{{Name: "c", SourceColumns: []columnRef{{Table: "t", Column: "a"}}, IsPlain: true}}
 	if !reflect.DeepEqual(span.Results, want) {
 		t.Fatalf("Results = %+v, want %+v", span.Results, want)
 	}

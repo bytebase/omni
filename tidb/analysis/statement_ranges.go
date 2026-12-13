@@ -8,9 +8,6 @@ import (
 	"github.com/bytebase/omni/tidb/parser"
 )
 
-// ByteRange is a half-open byte range [Start, End) in a script.
-type ByteRange = analysis.ByteRange
-
 // StatementRanges returns the range of each top-level statement in a script,
 // for editors that run the statement under the cursor. It splits lexically,
 // so a statement with a syntax error keeps its range and so do the statements
@@ -19,18 +16,18 @@ type ByteRange = analysis.ByteRange
 // A range starts at the statement's first non-whitespace byte and ends past
 // its ';' when present. With a custom DELIMITER the range stops before the
 // delimiter. A script with no statements returns nil.
-func StatementRanges(statement string) []ByteRange {
-	var ranges []ByteRange
-	for _, seg := range parser.Split(statement) {
+func (engine) StatementRanges(script string) []analysis.LSPRange {
+	var ranges []analysis.ByteRange
+	for _, seg := range parser.Split(script) {
 		// A segment holding no statement (a lone ';') has no range to run.
 		if seg.Empty() {
 			continue
 		}
-		start := min(seg.ByteStart+leadingWhitespaceBytes(statement, seg.ByteStart, seg.ByteEnd), seg.ByteEnd)
-		end := seg.ByteEnd + delimLenAt(statement, seg.ByteEnd)
-		ranges = append(ranges, ByteRange{Start: start, End: end})
+		start := min(seg.ByteStart+leadingWhitespaceBytes(script, seg.ByteStart, seg.ByteEnd), seg.ByteEnd)
+		end := seg.ByteEnd + delimLenAt(script, seg.ByteEnd)
+		ranges = append(ranges, analysis.ByteRange{Start: start, End: end})
 	}
-	return ranges
+	return analysis.LSPRanges(script, ranges)
 }
 
 // leadingWhitespaceBytes returns the number of leading Unicode whitespace

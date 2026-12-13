@@ -5,27 +5,11 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oracle/parser"
 )
-
-// SessionConfig configures session-aware Oracle SQL completion.
-type SessionConfig struct {
-	// ReadOnly restricts completion to read-only query statements (SELECT,
-	// WITH, EXPLAIN). At statement start only query-initiating keywords are
-	// offered; inside non-query statements completion returns nil.
-	ReadOnly bool
-	// DefaultSchema is the active Oracle schema used for unqualified object
-	// resolution.
-	DefaultSchema string
-	// LoadSchema lazily fetches metadata for an Oracle schema name on demand.
-	// Results are cached for the duration of a CompleteSession call.
-	LoadSchema func(ctx context.Context, schema string) (*metadatapb.DatabaseSchemaMetadata, error)
-	// ListSchemaNames enumerates known Oracle schema names.
-	ListSchemaNames func(ctx context.Context) ([]string, error)
-}
 
 var oracleQuerySceneStartKeywords = map[string]bool{
 	"EXPLAIN": true,
@@ -33,33 +17,35 @@ var oracleQuerySceneStartKeywords = map[string]bool{
 	"WITH":    true,
 }
 
-// CompleteSession runs session-aware Oracle auto-completion over statement at
-// the 1-based line and 0-based UTF-16 code-unit caretOffset.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	bytePos := LineOffsetToBytePos(statement, caretLine, caretOffset)
-	sql, pos := isolateStatementAtCursor(statement, bytePos)
+// Complete offers the completions at the caret, treating the request's default
+// database as the default schema, as an Oracle database is a schema. A
+// read-only editor gets only query-initiating keywords (SELECT, WITH, EXPLAIN)
+// at a statement's start, and nil inside a statement that is not a query.
+func (engine) Complete(ctx context.Context, request omnianalysis.CompletionRequest, script string, caretLine, caretOffset int) []omnianalysis.Candidate {
+	bytePos := omnianalysis.CaretOffset(script, caretLine, caretOffset)
+	sql, pos := isolateStatementAtCursor(script, bytePos)
 
 	var tokens []parser.Token
-	if cfg.ReadOnly {
+	if request.ReadOnly {
 		tokens = parser.Tokenize(sql)
 		if querySceneDisallowsCompletion(tokens, pos) {
 			return nil
 		}
 	}
 
-	opts := buildSessionOptions(ctx, cfg)
-	raw := Complete(sql, pos, nil, opts...)
-	caretInQuotes := CaretInsideDoubleQuotes(sql, pos)
+	opts := buildSessionOptions(ctx, request)
+	raw := complete(sql, pos, nil, opts...)
+	caretInQuotes := caretInsideDoubleQuotes(sql, pos)
 	inFuncCall := isOracleFunctionCallContext(sql, pos)
 
 	type candKey struct {
-		typ        CandidateType
+		typ        omnianalysis.CandidateType
 		text       string
 		definition string
 	}
-	seen := make(map[candKey]Candidate, len(raw))
+	seen := make(map[candKey]omnianalysis.Candidate, len(raw))
 	for _, c := range raw {
-		candidate := Candidate{
+		candidate := omnianalysis.Candidate{
 			Type:       c.Type,
 			Text:       formatSessionCandidateText(c, caretInQuotes, inFuncCall),
 			Definition: c.Definition,
@@ -71,74 +57,55 @@ func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, c
 		}
 	}
 
-	result := make([]Candidate, 0, len(seen))
+	result := make([]omnianalysis.Candidate, 0, len(seen))
 	for _, candidate := range seen {
 		result = append(result, candidate)
 	}
 	slices.SortFunc(result, compareSessionCandidates)
 
-	if cfg.ReadOnly {
+	if request.ReadOnly {
 		result = filterCandidatesByReadOnly(sql, tokens, pos, result)
+	}
+	// A package variable is the user's, not a server system variable.
+	for i := range result {
+		if result[i].Type == omnianalysis.CandidateVariable {
+			result[i].Type = omnianalysis.CandidateUserVariable
+		}
 	}
 	return result
 }
 
-// CaretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
+// caretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
 // unclosed double-quoted identifier, respecting Oracle q/nq-quoted string
 // literals, single-quoted strings, and SQL comments.
-func CaretInsideDoubleQuotes(sql string, byteOffset int) bool {
+func caretInsideDoubleQuotes(sql string, byteOffset int) bool {
 	_, _, inDQuote := scanSQLState(sql, byteOffset)
 	return inDQuote
 }
 
-// QuoteIdentifierIfNeeded double-quotes an Oracle identifier when it would
+// quoteIdentifierIfNeeded double-quotes an Oracle identifier when it would
 // otherwise be invalid or case-folded as a bare identifier. When caretInQuotes
 // is true, outer delimiters are omitted while embedded double quotes are still
 // doubled.
-func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
+func quoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	if caretInQuotes {
 		return strings.ReplaceAll(name, `"`, `""`)
 	}
 	return quoteIdentifierForSQL(name)
 }
 
-// LineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column offset into a byte offset into s, matching LSP/Monaco positions.
-func LineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
+func buildSessionOptions(ctx context.Context, request omnianalysis.CompletionRequest) []option {
+	defaultSchema, load := request.DefaultDatabase, request.Catalog.MetadataLoader()
+	var opts []option
+	if defaultSchema != "" {
+		opts = append(opts, withDefaultSchema(defaultSchema))
 	}
-	return len(s)
-}
-
-func buildSessionOptions(ctx context.Context, cfg SessionConfig) []Option {
-	var opts []Option
-	if cfg.DefaultSchema != "" {
-		opts = append(opts, WithDefaultSchema(cfg.DefaultSchema))
-	}
-	if cfg.ListSchemaNames != nil {
-		if names, err := cfg.ListSchemaNames(ctx); err == nil && len(names) > 0 {
-			opts = append(opts, WithSchemaNames(names))
+	if request.Catalog.ListDatabaseNames != nil {
+		if names, err := request.Catalog.ListDatabaseNames(ctx); err == nil && len(names) > 0 {
+			opts = append(opts, withSchemaNames(names))
 		}
 	}
-	if cfg.LoadSchema != nil {
+	if load != nil {
 		cache := make(map[string]*metadatapb.DatabaseSchemaMetadata)
 		loadSchema := func(schema string) *metadatapb.DatabaseSchemaMetadata {
 			if schema == "" {
@@ -147,7 +114,7 @@ func buildSessionOptions(ctx context.Context, cfg SessionConfig) []Option {
 			if cached, ok := cache[schema]; ok {
 				return cached
 			}
-			meta, err := cfg.LoadSchema(ctx, schema)
+			meta, err := load(ctx, schema)
 			if err != nil || meta == nil {
 				cache[schema] = nil
 				return nil
@@ -155,12 +122,12 @@ func buildSessionOptions(ctx context.Context, cfg SessionConfig) []Option {
 			cache[schema] = meta
 			return meta
 		}
-		if cfg.DefaultSchema != "" {
-			if defaultMeta := loadSchema(cfg.DefaultSchema); defaultMeta != nil {
-				opts = append(opts, WithSchema(cfg.DefaultSchema, defaultMeta))
+		if defaultSchema != "" {
+			if defaultMeta := loadSchema(defaultSchema); defaultMeta != nil {
+				opts = append(opts, withSchema(defaultSchema, defaultMeta))
 			}
 		}
-		opts = append(opts, WithSchemaLoader(loadSchema))
+		opts = append(opts, withSchemaLoader(loadSchema))
 	}
 	return opts
 }
@@ -173,31 +140,31 @@ var oracleBuiltinDataTypeSet = func() map[string]struct{} {
 	return set
 }()
 
-func formatSessionCandidateText(c Candidate, caretInQuotes, inFuncCall bool) string {
+func formatSessionCandidateText(c omnianalysis.Candidate, caretInQuotes, inFuncCall bool) string {
 	switch c.Type {
-	case CandidateKeyword:
+	case omnianalysis.CandidateKeyword:
 		return c.Text
-	case CandidateType_:
+	case omnianalysis.CandidateType_:
 		if !caretInQuotes {
 			if _, builtin := oracleBuiltinDataTypeSet[c.Text]; builtin {
 				return c.Text
 			}
 		}
-		return QuoteIdentifierIfNeeded(c.Text, caretInQuotes)
-	case CandidateFunction:
+		return quoteIdentifierIfNeeded(c.Text, caretInQuotes)
+	case omnianalysis.CandidateFunction:
 		name := strings.TrimSuffix(c.Text, "()")
 		if caretInQuotes {
-			return QuoteIdentifierIfNeeded(name, true)
+			return quoteIdentifierIfNeeded(name, true)
 		}
 		if !inFuncCall {
-			return QuoteIdentifierIfNeeded(name, false)
+			return quoteIdentifierIfNeeded(name, false)
 		}
 		if !oracleBuiltinFunctionKeywords[strings.ToUpper(name)] {
-			name = QuoteIdentifierIfNeeded(name, false)
+			name = quoteIdentifierIfNeeded(name, false)
 		}
 		return name + "()"
 	default:
-		return QuoteIdentifierIfNeeded(c.Text, caretInQuotes)
+		return quoteIdentifierIfNeeded(c.Text, caretInQuotes)
 	}
 }
 
@@ -253,7 +220,7 @@ func hasFollowingOpenParen(sql string, pos int) bool {
 	return i < len(sql) && sql[i] == '('
 }
 
-func compareSessionCandidates(a, b Candidate) int {
+func compareSessionCandidates(a, b omnianalysis.Candidate) int {
 	return cmp.Or(
 		cmp.Compare(a.Type, b.Type),
 		cmp.Compare(a.Text, b.Text),
@@ -262,13 +229,13 @@ func compareSessionCandidates(a, b Candidate) int {
 	)
 }
 
-func filterCandidatesByReadOnly(sql string, tokens []parser.Token, byteOffset int, candidates []Candidate) []Candidate {
+func filterCandidatesByReadOnly(sql string, tokens []parser.Token, byteOffset int, candidates []omnianalysis.Candidate) []omnianalysis.Candidate {
 	if !isAtStatementStartCompletion(sql, tokens, byteOffset) {
 		return candidates
 	}
-	result := make([]Candidate, 0, len(candidates))
+	result := make([]omnianalysis.Candidate, 0, len(candidates))
 	for _, candidate := range candidates {
-		if (candidate.Type == CandidateKeyword || candidate.Type == CandidateType_) &&
+		if (candidate.Type == omnianalysis.CandidateKeyword || candidate.Type == omnianalysis.CandidateType_) &&
 			!oracleQuerySceneStartKeywords[strings.ToUpper(candidate.Text)] {
 			continue
 		}

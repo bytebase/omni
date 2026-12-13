@@ -7,30 +7,30 @@ import (
 	"github.com/bytebase/omni/clickhouse/parser"
 )
 
-// ExplainStatement returns the ClickHouse EXPLAIN statement for statement.
-// When format is JSON, it requests `json = 1, indexes = 1`
-// so reads report part and granule index pruning. A statement that already
-// begins with EXPLAIN is returned unchanged so a typed EXPLAIN keeps its kind.
-func ExplainStatement(statement string, format analysis.ExplainFormat) string {
-	if StartsWithExplain(statement) {
-		return statement
+// Explain plans in JSON when asked for it and in text otherwise. The JSON plan
+// requests `json = 1, indexes = 1` so reads report part and granule index
+// pruning. A statement that already begins with EXPLAIN is returned unchanged
+// so a typed EXPLAIN keeps its kind.
+func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
+	if startsWithExplain(statement) {
+		return statement, nil
 	}
 	if format == analysis.ExplainFormatJSON {
-		return "EXPLAIN json = 1, indexes = 1 " + statement
+		return "EXPLAIN json = 1, indexes = 1 " + statement, nil
 	}
-	return "EXPLAIN " + statement
+	return "EXPLAIN " + statement, nil
 }
 
-// StartsWithExplain reports whether the first keyword of statement is EXPLAIN,
+// startsWithExplain reports whether the first keyword of statement is EXPLAIN,
 // ignoring leading whitespace and comments (including nested block comments).
 // An unclosed block comment or quoted identifier returns false.
-func StartsWithExplain(statement string) bool {
+func startsWithExplain(statement string) bool {
 	return parser.NewLexer(statement).NextToken().Type == parser.KwExplain
 }
 
-// PlanFormat reports the plan format ("JSON" or "TEXT") of a statement that
+// planFormat reports the plan format ("JSON" or "TEXT") of a statement that
 // already starts with EXPLAIN.
-func PlanFormat(statement string) (string, bool) {
+func planFormat(statement string) (string, bool) {
 	info := inspectExplain(statement)
 	if !info.isExplain {
 		return "", false

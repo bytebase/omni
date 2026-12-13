@@ -6,12 +6,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestGetQuerySpanPivot holds the output of PIVOT and UNPIVOT, in FROM and as
+// TestSyntacticQuerySpanPivot holds the output of PIVOT and UNPIVOT, in FROM and as
 // pipe operators, to the columns BigQuery returns: PIVOT's grouping columns
 // and then one column per value and aggregate, reading the aggregate's
 // sources; UNPIVOT's untouched columns, its value columns, reading the IN
 // columns, and its name column, which reads none.
-func TestGetQuerySpanPivot(t *testing.T) {
+func TestSyntacticQuerySpanPivot(t *testing.T) {
 	tests := []struct {
 		sql  string
 		want [][]string // each result's name, then its sources
@@ -38,7 +38,7 @@ func TestGetQuerySpanPivot(t *testing.T) {
 			[][]string{{"v", "t.a", "t.b"}}},
 	}
 	for _, tc := range tests {
-		span, err := GetQuerySpan(tc.sql)
+		span, err := syntacticQuerySpan(tc.sql)
 		require.NoError(t, err, tc.sql)
 		var got [][]string
 		for _, r := range span.Results {
@@ -53,7 +53,7 @@ func TestGetQuerySpanPivot(t *testing.T) {
 		"SELECT * FROM (SELECT x FROM t) PIVOT (SUM(x) FOR x IN (1.5))",
 		"SELECT x FROM t |> PIVOT (SUM(x) FOR x IN (TIMESTAMP '2020-01-01'))",
 	} {
-		_, err := GetQuerySpan(sql)
+		_, err := syntacticQuerySpan(sql)
 		require.Error(t, err, sql)
 	}
 }

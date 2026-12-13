@@ -9,6 +9,7 @@ import (
 	"github.com/bytebase/gomongo"
 	"go.mongodb.org/mongo-driver/v2/bson"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/mongo"
 	mongoanalysis "github.com/bytebase/omni/mongo/analysis"
@@ -91,7 +92,7 @@ func (s *session) run(ctx context.Context, statement string, limit int, maxResul
 // limit applies: limiting the query a plan covers would change the plan rather
 // than the reading of it.
 func (s *session) explain(ctx context.Context, statement string) (*driver.Result, error) {
-	explained, err := explainStatement(statement, "")
+	explained, err := mongoanalysis.Engine.Explain(statement, analysis.ExplainFormatJSON)
 	if err != nil {
 		return &driver.Result{Statement: statement}, err
 	}
@@ -106,7 +107,7 @@ func (s *session) explain(ctx context.Context, statement string) (*driver.Result
 // describePlan reports the plan a statement hands back when it ran as a query,
 // which is only when the statement asks for its own plan.
 func describePlan(statement string) *driver.Plan {
-	format, executed, ok := describeExplain(statement)
+	format, executed, ok := mongoanalysis.DescribeExplain(statement)
 	if !ok {
 		return nil
 	}

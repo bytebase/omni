@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	omnipg "github.com/bytebase/omni/pg"
-
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 	plpgsqlast "github.com/bytebase/omni/pg/plpgsql/ast"
@@ -89,15 +89,15 @@ func sqlStandardBody(text string) ([]omnipg.Statement, error) {
 }
 
 type funcBodyAnalysis struct {
-	sourceColumns    []ColumnSet
-	predicateColumns ColumnSet
+	sourceColumns    []analysis.ColumnSet
+	predicateColumns analysis.ColumnSet
 }
 
 // analyzeFunctionBody analyzes a user-defined function body and returns per-column
 // source column sets. Results are cached by function OID on the extractor.
 // A nil value in the cache means analysis is in progress (recursion sentinel).
 // On parse errors, it degrades gracefully by returning empty sets.
-func (e *querySpanExtractor) analyzeFunctionBody(proc *catalog.UserProc) []ColumnSet {
+func (e *querySpanExtractor) analyzeFunctionBody(proc *catalog.UserProc) []analysis.ColumnSet {
 	analysis := e.analyzeFunctionBodyForProc(proc)
 	e.mergeFunctionSourceTables(analysis.sourceColumns)
 	mergeSourceColumnSetInto(e.predicateColumns, analysis.predicateColumns)
@@ -111,7 +111,7 @@ func (e *querySpanExtractor) analyzeFunctionBodyForProc(proc *catalog.UserProc) 
 			// In-progress sentinel — recursive call. Return empty sets.
 			return &funcBodyAnalysis{
 				sourceColumns:    makeEmptySets(proc),
-				predicateColumns: make(ColumnSet),
+				predicateColumns: make(analysis.ColumnSet),
 			}
 		}
 		return cached
@@ -120,7 +120,7 @@ func (e *querySpanExtractor) analyzeFunctionBodyForProc(proc *catalog.UserProc) 
 	// Store nil sentinel to detect recursion.
 	e.funcBodyCache[proc.OID] = nil
 	outerPredicateColumns := e.predicateColumns
-	bodyPredicateColumns := make(ColumnSet)
+	bodyPredicateColumns := make(analysis.ColumnSet)
 	e.predicateColumns = bodyPredicateColumns
 	defer func() {
 		e.predicateColumns = outerPredicateColumns
@@ -138,7 +138,7 @@ func (e *querySpanExtractor) analyzeFunctionBodyForProc(proc *catalog.UserProc) 
 		}
 	}
 
-	var result []ColumnSet
+	var result []analysis.ColumnSet
 	var err error
 	for _, def := range defs {
 		defResult, defErr := e.analyzeBodyAs(proc, def)
@@ -152,7 +152,7 @@ func (e *querySpanExtractor) analyzeFunctionBodyForProc(proc *catalog.UserProc) 
 		}
 		for i, set := range defResult {
 			if i >= len(result) {
-				result = append(result, make(ColumnSet))
+				result = append(result, make(analysis.ColumnSet))
 			}
 			mergeSourceColumnSetInto(result[i], set)
 		}
@@ -175,7 +175,7 @@ func (e *querySpanExtractor) analyzeFunctionBodyForProc(proc *catalog.UserProc) 
 	return e.funcBodyCache[proc.OID]
 }
 
-func (e *querySpanExtractor) analyzeBodyAs(proc *catalog.UserProc, def snapshotFunc) ([]ColumnSet, error) {
+func (e *querySpanExtractor) analyzeBodyAs(proc *catalog.UserProc, def snapshotFunc) ([]analysis.ColumnSet, error) {
 	switch strings.ToLower(def.language) {
 	case "plpgsql":
 		return e.analyzePLpgSQLBody(proc, def.body)
@@ -194,24 +194,24 @@ func (e *querySpanExtractor) analyzeBodyAs(proc *catalog.UserProc, def snapshotF
 	}
 }
 
-func cloneSourceColumnSet(src ColumnSet) ColumnSet {
-	dst := make(ColumnSet)
+func cloneSourceColumnSet(src analysis.ColumnSet) analysis.ColumnSet {
+	dst := make(analysis.ColumnSet)
 	for k, v := range src {
 		dst[k] = v
 	}
 	return dst
 }
 
-func mergeSourceColumnSetInto(dst, src ColumnSet) {
+func mergeSourceColumnSetInto(dst, src analysis.ColumnSet) {
 	for k, v := range src {
 		dst[k] = v
 	}
 }
 
-func (e *querySpanExtractor) mergeFunctionSourceTables(bodySets []ColumnSet) {
+func (e *querySpanExtractor) mergeFunctionSourceTables(bodySets []analysis.ColumnSet) {
 	for _, colSet := range bodySets {
 		for k := range colSet {
-			e.funcSourceColumns[ColumnResource{
+			e.funcSourceColumns[analysis.ColumnResource{
 				Database: k.Database,
 				Schema:   k.Schema,
 				Table:    k.Table,
@@ -220,14 +220,14 @@ func (e *querySpanExtractor) mergeFunctionSourceTables(bodySets []ColumnSet) {
 	}
 }
 
-func makeEmptySets(proc *catalog.UserProc) []ColumnSet {
+func makeEmptySets(proc *catalog.UserProc) []analysis.ColumnSet {
 	n := countOutputParams(proc)
 	if n == 0 {
 		n = 1 // scalar return
 	}
-	sets := make([]ColumnSet, n)
+	sets := make([]analysis.ColumnSet, n)
 	for i := range sets {
-		sets[i] = make(ColumnSet)
+		sets[i] = make(analysis.ColumnSet)
 	}
 	return sets
 }
@@ -242,7 +242,7 @@ func countOutputParams(proc *catalog.UserProc) int {
 	return count
 }
 
-func (e *querySpanExtractor) analyzeSQLBody(body string) ([]ColumnSet, error) {
+func (e *querySpanExtractor) analyzeSQLBody(body string) ([]analysis.ColumnSet, error) {
 	if body == "" {
 		return nil, nil
 	}
@@ -256,7 +256,7 @@ func (e *querySpanExtractor) analyzeSQLBody(body string) ([]ColumnSet, error) {
 
 // analyzeSQLStatements returns the lineage of a SQL function's result: the
 // output columns of its last statement.
-func (e *querySpanExtractor) analyzeSQLStatements(stmts []omnipg.Statement) ([]ColumnSet, error) {
+func (e *querySpanExtractor) analyzeSQLStatements(stmts []omnipg.Statement) ([]analysis.ColumnSet, error) {
 	// Every statement in the body runs, so each one's conditions count; the
 	// last one returns the function's result.
 	last := -1
@@ -265,7 +265,7 @@ func (e *querySpanExtractor) analyzeSQLStatements(stmts []omnipg.Statement) ([]C
 			last = i
 		}
 	}
-	var result []ColumnSet
+	var result []analysis.ColumnSet
 	for i, stmt := range stmts {
 		if stmt.AST == nil {
 			continue
@@ -301,7 +301,7 @@ func (e *querySpanExtractor) analyzeSQLStatements(stmts []omnipg.Statement) ([]C
 			if len(fallbackResults) == 0 {
 				return nil, fmt.Errorf("failed to analyze SQL function body: %w", err)
 			}
-			result = make([]ColumnSet, len(fallbackResults))
+			result = make([]analysis.ColumnSet, len(fallbackResults))
 			for j, fr := range fallbackResults {
 				result[j] = fr.SourceColumns
 			}
@@ -317,13 +317,13 @@ func (e *querySpanExtractor) analyzeSQLStatements(stmts []omnipg.Statement) ([]C
 	return result, nil
 }
 
-func (e *querySpanExtractor) extractFuncLineage(q *catalog.Query) []ColumnSet {
-	var result []ColumnSet
+func (e *querySpanExtractor) extractFuncLineage(q *catalog.Query) []analysis.ColumnSet {
+	var result []analysis.ColumnSet
 	for _, te := range q.TargetList {
 		if te.ResJunk {
 			continue
 		}
-		colSet := make(ColumnSet)
+		colSet := make(analysis.ColumnSet)
 		e.walkExpr(q, te.Expr, colSet)
 		result = append(result, colSet)
 	}
@@ -332,7 +332,7 @@ func (e *querySpanExtractor) extractFuncLineage(q *catalog.Query) []ColumnSet {
 
 // variableScope tracks PL/pgSQL variable source columns with nested scoping.
 type variableScope struct {
-	vars map[string]ColumnSet
+	vars map[string]analysis.ColumnSet
 	// declared maps each name the block declares to "", or for an ALIAS to
 	// the lowercase name it stands for.
 	declared map[string]string
@@ -341,17 +341,17 @@ type variableScope struct {
 
 func newVariableScope(parent *variableScope) *variableScope {
 	return &variableScope{
-		vars:     make(map[string]ColumnSet),
+		vars:     make(map[string]analysis.ColumnSet),
 		declared: make(map[string]string),
 		parent:   parent,
 	}
 }
 
-func (s *variableScope) set(name string, sources ColumnSet) {
+func (s *variableScope) set(name string, sources analysis.ColumnSet) {
 	s.vars[strings.ToLower(name)] = sources
 }
 
-func (s *variableScope) get(name string) (ColumnSet, bool) {
+func (s *variableScope) get(name string) (analysis.ColumnSet, bool) {
 	lower := strings.ToLower(name)
 	for scope := s; scope != nil; scope = scope.parent {
 		if v, ok := scope.vars[lower]; ok {
@@ -365,7 +365,7 @@ func (s *variableScope) get(name string) (ColumnSet, bool) {
 // assignment in a nested block or loop outlives it. A name no scope holds,
 // such as an output parameter, lives as long as the function, in the
 // outermost scope.
-func (s *variableScope) merge(name string, sources ColumnSet) {
+func (s *variableScope) merge(name string, sources analysis.ColumnSet) {
 	lower := strings.ToLower(name)
 	var owner *variableScope
 	for scope := s; scope != nil; scope = scope.parent {
@@ -385,11 +385,11 @@ type plpgsqlAnalyzer struct {
 	extractor *querySpanExtractor
 	scope     *variableScope
 	// returnResults collects per-column source sets from all RETURN QUERY paths.
-	returnResults [][]ColumnSet
+	returnResults [][]analysis.ColumnSet
 	// outputs holds what each output parameter (OUT, INOUT, TABLE) was
 	// assigned, keyed by $n and by its lowercase name, and outputNames lists
 	// the $n keys in declared order.
-	outputs     map[string]ColumnSet
+	outputs     map[string]analysis.ColumnSet
 	outputNames []string
 	// returnsOutputs is set by a bare RETURN NEXT, which returns the output
 	// parameters as a row.
@@ -412,7 +412,7 @@ type plpgsqlAnalyzer struct {
 // which a LATERAL subquery reads.
 type fromItem struct {
 	node   ast.Node
-	tables map[string]ColumnResource
+	tables map[string]analysis.ColumnResource
 }
 
 type cteResolveKey struct {
@@ -420,7 +420,7 @@ type cteResolveKey struct {
 	col string
 }
 
-func (e *querySpanExtractor) analyzePLpgSQLBody(proc *catalog.UserProc, body string) ([]ColumnSet, error) {
+func (e *querySpanExtractor) analyzePLpgSQLBody(proc *catalog.UserProc, body string) ([]analysis.ColumnSet, error) {
 	if body == "" {
 		return makeEmptySets(proc), nil
 	}
@@ -433,7 +433,7 @@ func (e *querySpanExtractor) analyzePLpgSQLBody(proc *catalog.UserProc, body str
 	analyzer := &plpgsqlAnalyzer{
 		extractor: e,
 		scope:     newVariableScope(nil),
-		outputs:   make(map[string]ColumnSet),
+		outputs:   make(map[string]analysis.ColumnSet),
 	}
 	setReturning := proc.RetSet
 	for i, mode := range proc.ArgModes {
@@ -443,7 +443,7 @@ func (e *querySpanExtractor) analyzePLpgSQLBody(proc *catalog.UserProc, body str
 		setReturning = setReturning || mode == 't'
 		// $n refers to a parameter whether or not it has a name.
 		key := fmt.Sprintf("$%d", i+1)
-		analyzer.outputs[key] = make(ColumnSet)
+		analyzer.outputs[key] = make(analysis.ColumnSet)
 		if i < len(proc.ArgNames) && proc.ArgNames[i] != "" {
 			analyzer.outputs[strings.ToLower(proc.ArgNames[i])] = analyzer.outputs[key]
 		}
@@ -464,7 +464,7 @@ func (e *querySpanExtractor) analyzePLpgSQLBody(proc *catalog.UserProc, body str
 				continue
 			}
 		}
-		analyzer.scope.set(name, make(ColumnSet))
+		analyzer.scope.set(name, make(analysis.ColumnSet))
 	}
 
 	analyzer.walkBlock(block)
@@ -472,7 +472,7 @@ func (e *querySpanExtractor) analyzePLpgSQLBody(proc *catalog.UserProc, body str
 	// A function with output parameters that returns no set returns them when
 	// it ends; a set-returning one returns them at each bare RETURN NEXT.
 	if len(analyzer.outputNames) > 0 && (analyzer.returnsOutputs || !setReturning) {
-		row := make([]ColumnSet, len(analyzer.outputNames))
+		row := make([]analysis.ColumnSet, len(analyzer.outputNames))
 		for i, key := range analyzer.outputNames {
 			row[i] = analyzer.outputs[key]
 		}
@@ -496,7 +496,7 @@ func (a *plpgsqlAnalyzer) walkBlock(block *plpgsqlast.PLBlock) {
 	for _, decl := range block.Declarations {
 		switch d := decl.(type) {
 		case *plpgsqlast.PLDeclare:
-			sources := make(ColumnSet)
+			sources := make(analysis.ColumnSet)
 			if d.Default != "" {
 				sources = a.analyzeEmbeddedExpr(d.Default)
 			}
@@ -511,7 +511,7 @@ func (a *plpgsqlAnalyzer) walkBlock(block *plpgsqlast.PLBlock) {
 			if sources, ok := a.scope.get(d.RefName); ok {
 				a.scope.set(d.Name, sources)
 			} else {
-				a.scope.set(d.Name, make(ColumnSet))
+				a.scope.set(d.Name, make(analysis.ColumnSet))
 			}
 			a.scope.declared[strings.ToLower(d.Name)] = strings.ToLower(d.RefName)
 		default:
@@ -565,7 +565,7 @@ func (a *plpgsqlAnalyzer) walkStmt(node plpgsqlast.Node) {
 		// The loop declares its integer variable, which shadows any other
 		// of its name inside the loop.
 		a.scope = newVariableScope(a.scope)
-		a.scope.set(stmt.Var, make(ColumnSet))
+		a.scope.set(stmt.Var, make(analysis.ColumnSet))
 		a.scope.declared[strings.ToLower(stmt.Var)] = ""
 		for _, s := range stmt.Body {
 			a.walkStmt(s)
@@ -651,8 +651,8 @@ func (a *plpgsqlAnalyzer) addScopeReferences(node ast.Node) {
 // scopeSources returns the columns that the variables node reads carry. A
 // variable, or the record variable a qualified reference such as r.ssn names,
 // carries the columns it was assigned from.
-func (a *plpgsqlAnalyzer) scopeSources(node ast.Node) ColumnSet {
-	sources := make(ColumnSet)
+func (a *plpgsqlAnalyzer) scopeSources(node ast.Node) analysis.ColumnSet {
+	sources := make(analysis.ColumnSet)
 	ast.Inspect(node, func(n ast.Node) bool {
 		if ref, ok := n.(*ast.ColumnRef); ok && ref.Fields != nil && len(ref.Fields.Items) > 0 {
 			if name, ok := ref.Fields.Items[0].(*ast.String); ok {
@@ -667,8 +667,8 @@ func (a *plpgsqlAnalyzer) scopeSources(node ast.Node) ColumnSet {
 }
 
 // analyzeQuerySources returns every column the output of sql reads, merged.
-func (a *plpgsqlAnalyzer) analyzeQuerySources(sql string) ColumnSet {
-	merged := make(ColumnSet)
+func (a *plpgsqlAnalyzer) analyzeQuerySources(sql string) analysis.ColumnSet {
+	merged := make(analysis.ColumnSet)
 	if strings.TrimSpace(sql) == "" {
 		return merged
 	}
@@ -714,7 +714,7 @@ func (a *plpgsqlAnalyzer) handleAssign(stmt *plpgsqlast.PLAssign) {
 
 // assign merges sources into the variable name, and into the output
 // parameter it names, if any.
-func (a *plpgsqlAnalyzer) assign(name string, sources ColumnSet) {
+func (a *plpgsqlAnalyzer) assign(name string, sources analysis.ColumnSet) {
 	a.scope.merge(name, sources)
 	if out, ok := a.outputParam(name); ok {
 		mergeSourceColumnSetInto(out, sources)
@@ -724,7 +724,7 @@ func (a *plpgsqlAnalyzer) assign(name string, sources ColumnSet) {
 // outputParam returns the output parameter that name refers to. A variable a
 // block declares shadows a parameter of its name; an ALIAS refers to what it
 // stands for.
-func (a *plpgsqlAnalyzer) outputParam(name string) (ColumnSet, bool) {
+func (a *plpgsqlAnalyzer) outputParam(name string) (analysis.ColumnSet, bool) {
 	name = strings.ToLower(extractBaseVarName(name))
 	scope := a.scope
 	// The bound stops a cycle of aliases.
@@ -763,7 +763,7 @@ func (a *plpgsqlAnalyzer) handleReturn(stmt *plpgsqlast.PLReturn) {
 		return
 	}
 	sources := a.analyzeEmbeddedExpr(stmt.Expr)
-	a.returnResults = append(a.returnResults, []ColumnSet{sources})
+	a.returnResults = append(a.returnResults, []analysis.ColumnSet{sources})
 }
 
 func (a *plpgsqlAnalyzer) handleReturnNext(stmt *plpgsqlast.PLReturnNext) {
@@ -772,7 +772,7 @@ func (a *plpgsqlAnalyzer) handleReturnNext(stmt *plpgsqlast.PLReturnNext) {
 		return
 	}
 	sources := a.analyzeEmbeddedExpr(stmt.Expr)
-	a.returnResults = append(a.returnResults, []ColumnSet{sources})
+	a.returnResults = append(a.returnResults, []analysis.ColumnSet{sources})
 }
 
 func (a *plpgsqlAnalyzer) handleExecSQL(stmt *plpgsqlast.PLExecSQL) {
@@ -780,7 +780,7 @@ func (a *plpgsqlAnalyzer) handleExecSQL(stmt *plpgsqlast.PLExecSQL) {
 	if err != nil || len(stmts) != 1 {
 		return
 	}
-	var results []ColumnSet
+	var results []analysis.ColumnSet
 	if _, ok := stmts[0].AST.(*ast.SelectStmt); ok {
 		results = a.analyzeEmbeddedSQL(stmt.SQLText)
 	} else {
@@ -857,7 +857,7 @@ func (a *plpgsqlAnalyzer) handleForS(stmt *plpgsqlast.PLForS) {
 			}
 		}
 	} else {
-		merged := make(ColumnSet)
+		merged := make(analysis.ColumnSet)
 		for _, colSet := range results {
 			mergeSourceColumnSetInto(merged, colSet)
 		}
@@ -901,7 +901,7 @@ func (a *plpgsqlAnalyzer) handleCase(stmt *plpgsqlast.PLCase) {
 	}
 }
 
-func (a *plpgsqlAnalyzer) analyzeEmbeddedSQL(sql string) []ColumnSet {
+func (a *plpgsqlAnalyzer) analyzeEmbeddedSQL(sql string) []analysis.ColumnSet {
 	substituted := a.substituteVariables(sql)
 
 	// Always collect access tables from embedded SQL for the top-level QuerySpan,
@@ -1004,9 +1004,9 @@ func extractSelectItemNames(sql string) []string {
 	return items
 }
 
-func (a *plpgsqlAnalyzer) analyzeEmbeddedExpr(expr string) ColumnSet {
+func (a *plpgsqlAnalyzer) analyzeEmbeddedExpr(expr string) analysis.ColumnSet {
 	results := a.analyzeEmbeddedSQL("SELECT " + expr)
-	merged := make(ColumnSet)
+	merged := make(analysis.ColumnSet)
 	for _, colSet := range results {
 		for k, v := range colSet {
 			merged[k] = v
@@ -1086,7 +1086,7 @@ func extractBaseVarName(target string) string {
 // collectAccessTablesFromSQL extracts all table/column references from embedded SQL,
 // adds them to the extractor's funcSourceColumns, and returns them. This works even
 // when AnalyzeSelectStmt fails, because it uses the AST-level ExtractAccessTables.
-func (a *plpgsqlAnalyzer) collectAccessTablesFromSQL(sql string) ColumnSet {
+func (a *plpgsqlAnalyzer) collectAccessTablesFromSQL(sql string) analysis.ColumnSet {
 	accesses := a.extractor.accessTablesOf(sql)
 	for resource := range accesses {
 		a.extractor.funcSourceColumns[resource] = true
@@ -1095,8 +1095,8 @@ func (a *plpgsqlAnalyzer) collectAccessTablesFromSQL(sql string) ColumnSet {
 }
 
 // accessTablesOf returns the tables sql reads, or none when it cannot tell.
-func (e *querySpanExtractor) accessTablesOf(sql string) ColumnSet {
-	accesses := make(ColumnSet)
+func (e *querySpanExtractor) accessTablesOf(sql string) analysis.ColumnSet {
+	accesses := make(analysis.ColumnSet)
 	accessTables, err := e.extractAccessTables(sql)
 	if err != nil {
 		return accesses
@@ -1107,10 +1107,10 @@ func (e *querySpanExtractor) accessTablesOf(sql string) ColumnSet {
 	return accesses
 }
 
-func (a *plpgsqlAnalyzer) mergeReturnResults(nCols int) []ColumnSet {
-	result := make([]ColumnSet, nCols)
+func (a *plpgsqlAnalyzer) mergeReturnResults(nCols int) []analysis.ColumnSet {
+	result := make([]analysis.ColumnSet, nCols)
 	for i := range result {
-		result[i] = make(ColumnSet)
+		result[i] = make(analysis.ColumnSet)
 	}
 
 	for _, returnCols := range a.returnResults {
@@ -1127,7 +1127,7 @@ func (a *plpgsqlAnalyzer) mergeReturnResults(nCols int) []ColumnSet {
 // fallbackExtractLineage is called when AnalyzeSelectStmt fails for embedded SQL
 // (e.g., due to type mismatches with aggregate functions). It uses the parse tree
 // to extract column references and resolves them against known tables and variables.
-func (a *plpgsqlAnalyzer) fallbackExtractLineage(origSQL string, selStmt *ast.SelectStmt) []ColumnSet {
+func (a *plpgsqlAnalyzer) fallbackExtractLineage(origSQL string, selStmt *ast.SelectStmt) []analysis.ColumnSet {
 	if selStmt == nil || selStmt.TargetList == nil {
 		return nil
 	}
@@ -1148,13 +1148,13 @@ func (a *plpgsqlAnalyzer) fallbackExtractLineage(origSQL string, selStmt *ast.Se
 	defer func() { a.extractor.fallbackCTEAliases = outerAliases }()
 	fromTables := a.collectFromTables(selStmt)
 
-	var results []ColumnSet
+	var results []analysis.ColumnSet
 	origItems := extractSelectItemNames(origSQL)
 
 	for i, item := range selStmt.TargetList.Items {
 		rt, ok := item.(*ast.ResTarget)
 		if !ok {
-			results = append(results, make(ColumnSet))
+			results = append(results, make(analysis.ColumnSet))
 			continue
 		}
 		// A star gives its columns in place, so the outputs after it keep
@@ -1166,7 +1166,7 @@ func (a *plpgsqlAnalyzer) fallbackExtractLineage(origSQL string, selStmt *ast.Se
 			continue
 		}
 
-		colSet := make(ColumnSet)
+		colSet := make(analysis.ColumnSet)
 
 		// Try to extract column references from the expression.
 		a.extractColumnRefsFromExpr(rt.Val, fromTables, colSet)
@@ -1189,7 +1189,7 @@ func (a *plpgsqlAnalyzer) fallbackExtractLineage(origSQL string, selStmt *ast.Se
 
 	// Extract column refs from WHERE clause for predicate tracking.
 	if selStmt.WhereClause != nil {
-		whereColSet := make(ColumnSet)
+		whereColSet := make(analysis.ColumnSet)
 		a.extractColumnRefsFromExpr(selStmt.WhereClause, fromTables, whereColSet)
 		for k, v := range whereColSet {
 			a.extractor.predicateColumns[k] = v
@@ -1201,8 +1201,8 @@ func (a *plpgsqlAnalyzer) fallbackExtractLineage(origSQL string, selStmt *ast.Se
 
 // collectFromTables collects table references from the FROM clause and maps
 // table names/aliases to their schema-qualified names.
-func (a *plpgsqlAnalyzer) collectFromTables(selStmt *ast.SelectStmt) map[string]ColumnResource {
-	tables := make(map[string]ColumnResource)
+func (a *plpgsqlAnalyzer) collectFromTables(selStmt *ast.SelectStmt) map[string]analysis.ColumnResource {
+	tables := make(map[string]analysis.ColumnResource)
 	if selStmt.FromClause == nil {
 		return tables
 	}
@@ -1235,7 +1235,7 @@ func (a *plpgsqlAnalyzer) pushMarkerScope() (func(), map[string]bool) {
 
 // setFromItem records the FROM item a name refers to when its columns are
 // not its table's, and forgets any outer item of that name otherwise.
-func (a *plpgsqlAnalyzer) setFromItem(name string, item ast.Node, tables map[string]ColumnResource) {
+func (a *plpgsqlAnalyzer) setFromItem(name string, item ast.Node, tables map[string]analysis.ColumnResource) {
 	if a.fromItems == nil {
 		a.fromItems = make(map[string]fromItem)
 	}
@@ -1250,24 +1250,24 @@ func (a *plpgsqlAnalyzer) setFromItem(name string, item ast.Node, tables map[str
 // an alias column list, named as the query sees them, with what each reads.
 // fromTables are the tables of the query the item is in, which a LATERAL
 // subquery can reference.
-func (a *plpgsqlAnalyzer) fromItemColumns(item ast.Node, fromTables map[string]ColumnResource) []QuerySpanResult {
+func (a *plpgsqlAnalyzer) fromItemColumns(item ast.Node, fromTables map[string]analysis.ColumnResource) []analysis.QuerySpanResult {
 	cache := &a.extractor.fromColumns
 	if columns, ok := (*cache)[item]; ok {
 		return cloneResults(columns)
 	}
 	if *cache == nil {
-		*cache = make(map[ast.Node][]QuerySpanResult)
+		*cache = make(map[ast.Node][]analysis.QuerySpanResult)
 	}
 	(*cache)[item] = nil
 
-	var columns []QuerySpanResult
+	var columns []analysis.QuerySpanResult
 	var alias *ast.Alias
 	switch v := item.(type) {
 	case *ast.RangeVar:
 		columns, alias = a.extractor.extractColumnsFromRangeVar(v), v.Alias
 	case *ast.RangeSubselect:
 		// Only a LATERAL subquery sees the other items of its FROM.
-		var outer map[string]ColumnResource
+		var outer map[string]analysis.ColumnResource
 		if v.Lateral {
 			outer = fromTables
 		}
@@ -1291,7 +1291,7 @@ func (a *plpgsqlAnalyzer) fromItemColumns(item ast.Node, fromTables map[string]C
 	return cloneResults(columns)
 }
 
-func cloneResults(results []QuerySpanResult) []QuerySpanResult {
+func cloneResults(results []analysis.QuerySpanResult) []analysis.QuerySpanResult {
 	clones := slices.Clone(results)
 	for i := range clones {
 		clones[i].SourceColumns = maps.Clone(clones[i].SourceColumns)
@@ -1301,7 +1301,7 @@ func cloneResults(results []QuerySpanResult) []QuerySpanResult {
 
 // selectOutputColumns returns the output columns of a query in FROM, with
 // what each reads.
-func (a *plpgsqlAnalyzer) selectOutputColumns(sel *ast.SelectStmt, outerTables map[string]ColumnResource) []QuerySpanResult {
+func (a *plpgsqlAnalyzer) selectOutputColumns(sel *ast.SelectStmt, outerTables map[string]analysis.ColumnResource) []analysis.QuerySpanResult {
 	if sel == nil {
 		return nil
 	}
@@ -1335,7 +1335,7 @@ func (a *plpgsqlAnalyzer) selectOutputColumns(sel *ast.SelectStmt, outerTables m
 			tables[k] = v
 		}
 	}
-	var columns []QuerySpanResult
+	var columns []analysis.QuerySpanResult
 	for _, item := range sel.TargetList.Items {
 		rt, ok := item.(*ast.ResTarget)
 		if !ok {
@@ -1352,20 +1352,20 @@ func (a *plpgsqlAnalyzer) selectOutputColumns(sel *ast.SelectStmt, outerTables m
 		if name == "" {
 			name = "?column?"
 		}
-		sources := make(ColumnSet)
+		sources := make(analysis.ColumnSet)
 		a.extractColumnRefsFromExpr(rt.Val, tables, sources)
-		columns = append(columns, QuerySpanResult{Name: name, SourceColumns: sources})
+		columns = append(columns, analysis.QuerySpanResult{Name: name, SourceColumns: sources})
 	}
 	return columns
 }
 
 // starColumns returns the columns * expands to in sel, or those of the FROM
 // item named table for table.*.
-func (a *plpgsqlAnalyzer) starColumns(sel *ast.SelectStmt, table string, tables map[string]ColumnResource) []QuerySpanResult {
+func (a *plpgsqlAnalyzer) starColumns(sel *ast.SelectStmt, table string, tables map[string]analysis.ColumnResource) []analysis.QuerySpanResult {
 	if sel.FromClause == nil {
 		return nil
 	}
-	var columns []QuerySpanResult
+	var columns []analysis.QuerySpanResult
 	var expand func(node ast.Node)
 	expand = func(node ast.Node) {
 		if table == "" || fromItemName(node) == table {
@@ -1411,7 +1411,7 @@ func fromItemName(node ast.Node) string {
 // fromItemColumn adds what the column named colName of a FROM item reads.
 // It reports whether the item has such a column. Names compare exactly: the
 // parser has folded unquoted names already.
-func (a *plpgsqlAnalyzer) fromItemColumn(item fromItem, colName string, result ColumnSet) bool {
+func (a *plpgsqlAnalyzer) fromItemColumn(item fromItem, colName string, result analysis.ColumnSet) bool {
 	found := false
 	for _, column := range a.fromItemColumns(item.node, item.tables) {
 		if column.Name == colName {
@@ -1457,7 +1457,7 @@ func (a *plpgsqlAnalyzer) pushCTEs(sel *ast.SelectStmt) func() {
 
 // innerColumnsNamed adds the columns named colName of the tables that sel,
 // or any branch of it, reads.
-func (a *plpgsqlAnalyzer) innerColumnsNamed(sel *ast.SelectStmt, colName string, result ColumnSet) {
+func (a *plpgsqlAnalyzer) innerColumnsNamed(sel *ast.SelectStmt, colName string, result analysis.ColumnSet) {
 	if sel == nil {
 		return
 	}
@@ -1490,14 +1490,14 @@ func (a *plpgsqlAnalyzer) resolveFallbackRelation(fromKey, schemaName, tableName
 	return a.extractor.cat.GetRelation(schemaName, tableName)
 }
 
-func (a *plpgsqlAnalyzer) collectTablesFromNode(node ast.Node, tables map[string]ColumnResource) {
+func (a *plpgsqlAnalyzer) collectTablesFromNode(node ast.Node, tables map[string]analysis.ColumnResource) {
 	switch v := node.(type) {
 	case *ast.RangeVar:
 		schema := "public"
 		if v.Schemaname != "" {
 			schema = v.Schemaname
 		}
-		resource := ColumnResource{
+		resource := analysis.ColumnResource{
 			Database: a.extractor.defaultDatabase,
 			Schema:   schema,
 			Table:    v.Relname,
@@ -1587,7 +1587,7 @@ func (a *plpgsqlAnalyzer) collectTablesFromNode(node ast.Node, tables map[string
 
 // extractColumnRefsFromExpr recursively walks an AST expression and resolves
 // column references against known tables.
-func (a *plpgsqlAnalyzer) extractColumnRefsFromExpr(node ast.Node, fromTables map[string]ColumnResource, result ColumnSet) {
+func (a *plpgsqlAnalyzer) extractColumnRefsFromExpr(node ast.Node, fromTables map[string]analysis.ColumnResource, result analysis.ColumnSet) {
 	if node == nil {
 		return
 	}
@@ -1603,7 +1603,7 @@ func (a *plpgsqlAnalyzer) extractColumnRefsFromExpr(node ast.Node, fromTables ma
 		}
 		// FILTER (WHERE ...) clause on aggregates → predicate columns.
 		if v.AggFilter != nil {
-			filterColSet := make(ColumnSet)
+			filterColSet := make(analysis.ColumnSet)
 			a.extractColumnRefsFromExpr(v.AggFilter, fromTables, filterColSet)
 			for k, val := range filterColSet {
 				a.extractor.predicateColumns[k] = val
@@ -1696,7 +1696,7 @@ func (a *plpgsqlAnalyzer) extractColumnRefsFromExpr(node ast.Node, fromTables ma
 // extractSubqueryRefs adds what the outputs of a subquery in an expression
 // read, from each branch of a set operation that returns rows, and collects
 // its WHERE columns as predicates.
-func (a *plpgsqlAnalyzer) extractSubqueryRefs(subSel *ast.SelectStmt, fromTables map[string]ColumnResource, result ColumnSet) {
+func (a *plpgsqlAnalyzer) extractSubqueryRefs(subSel *ast.SelectStmt, fromTables map[string]analysis.ColumnResource, result analysis.ColumnSet) {
 	if subSel == nil {
 		return
 	}
@@ -1734,7 +1734,7 @@ func (a *plpgsqlAnalyzer) extractSubqueryRefs(subSel *ast.SelectStmt, fromTables
 		}
 	}
 	if subSel.WhereClause != nil {
-		whereColSet := make(ColumnSet)
+		whereColSet := make(analysis.ColumnSet)
 		a.extractColumnRefsFromExpr(subSel.WhereClause, subTables, whereColSet)
 		for k, val := range whereColSet {
 			a.extractor.predicateColumns[k] = val
@@ -1744,7 +1744,7 @@ func (a *plpgsqlAnalyzer) extractSubqueryRefs(subSel *ast.SelectStmt, fromTables
 
 // resolveColumnRef resolves a ColumnRef to a source column using known tables.
 // If the table is a CTE, it traces through the CTE to find real source columns.
-func (a *plpgsqlAnalyzer) resolveColumnRef(cr *ast.ColumnRef, fromTables map[string]ColumnResource, result ColumnSet) {
+func (a *plpgsqlAnalyzer) resolveColumnRef(cr *ast.ColumnRef, fromTables map[string]analysis.ColumnResource, result analysis.ColumnSet) {
 	if cr == nil || cr.Fields == nil || len(cr.Fields.Items) == 0 {
 		return
 	}
@@ -1777,7 +1777,7 @@ func (a *plpgsqlAnalyzer) resolveColumnRef(cr *ast.ColumnRef, fromTables map[str
 				if rel.Schema != nil {
 					emitSchema, emitTable = rel.Schema.Name, rel.Name
 				}
-				result[ColumnResource{
+				result[analysis.ColumnResource{
 					Database: resource.Database,
 					Schema:   emitSchema,
 					Table:    emitTable,
@@ -1797,7 +1797,7 @@ func (a *plpgsqlAnalyzer) resolveColumnRef(cr *ast.ColumnRef, fromTables map[str
 			if !ok || a.qualifiedFrom[fromKey] {
 				continue
 			}
-			sources := make(ColumnSet)
+			sources := make(analysis.ColumnSet)
 			a.resolveThroughCTE(cteSel, colName, fromTables, sources)
 			if len(sources) > 0 {
 				maps.Copy(result, sources)
@@ -1832,7 +1832,7 @@ func (a *plpgsqlAnalyzer) resolveColumnRef(cr *ast.ColumnRef, fromTables map[str
 					emitSchema, emitTable = rel.Schema.Name, rel.Name
 				}
 				for _, col := range rel.Columns {
-					result[ColumnResource{
+					result[analysis.ColumnResource{
 						Database: resource.Database,
 						Schema:   emitSchema,
 						Table:    emitTable,
@@ -1869,7 +1869,7 @@ func (a *plpgsqlAnalyzer) resolveColumnRef(cr *ast.ColumnRef, fromTables map[str
 			if rel != nil && rel.Schema != nil {
 				emitSchema, emitTable = rel.Schema.Name, rel.Name
 			}
-			result[ColumnResource{
+			result[analysis.ColumnResource{
 				Database: resource.Database,
 				Schema:   emitSchema,
 				Table:    emitTable,
@@ -1881,7 +1881,7 @@ func (a *plpgsqlAnalyzer) resolveColumnRef(cr *ast.ColumnRef, fromTables map[str
 }
 
 // resolveThroughCTE traces a column reference through a CTE to find real source columns.
-func (a *plpgsqlAnalyzer) resolveThroughCTE(cteSel *ast.SelectStmt, colName string, _ map[string]ColumnResource, result ColumnSet) {
+func (a *plpgsqlAnalyzer) resolveThroughCTE(cteSel *ast.SelectStmt, colName string, _ map[string]analysis.ColumnResource, result analysis.ColumnSet) {
 	if cteSel == nil || cteSel.TargetList == nil {
 		return
 	}
@@ -1907,7 +1907,7 @@ func (a *plpgsqlAnalyzer) resolveThroughCTE(cteSel *ast.SelectStmt, colName stri
 	if a.cteMap != nil {
 		for name := range a.cteMap {
 			if _, exists := cteTables[name]; !exists {
-				cteTables[name] = ColumnResource{
+				cteTables[name] = analysis.ColumnResource{
 					Database: a.extractor.defaultDatabase,
 					Schema:   "public",
 					Table:    name,
@@ -1935,7 +1935,7 @@ func (a *plpgsqlAnalyzer) resolveThroughCTE(cteSel *ast.SelectStmt, colName stri
 
 		// Also collect predicate columns from the CTE's WHERE clause.
 		if cteSel.WhereClause != nil {
-			whereColSet := make(ColumnSet)
+			whereColSet := make(analysis.ColumnSet)
 			a.extractColumnRefsFromExpr(cteSel.WhereClause, cteTables, whereColSet)
 			for k, v := range whereColSet {
 				a.extractor.predicateColumns[k] = v

@@ -7,8 +7,8 @@ import (
 	"github.com/bytebase/omni/mssql/parser"
 )
 
-// TableRef is a table reference found in a FROM clause or DML target.
-type TableRef struct {
+// tableRef is a table reference found in a FROM clause or DML target.
+type tableRef struct {
 	Server   string
 	Database string
 	Schema   string
@@ -17,7 +17,7 @@ type TableRef struct {
 }
 
 // extractTableRefs parses the SQL and returns table references visible at cursor.
-func extractTableRefs(sql string, cursorOffset int) (refs []TableRef) {
+func extractTableRefs(sql string, cursorOffset int) (refs []tableRef) {
 	// Guard against panics in AST walk.
 	defer func() {
 		if r := recover(); r != nil {
@@ -27,7 +27,7 @@ func extractTableRefs(sql string, cursorOffset int) (refs []TableRef) {
 	return extractTableRefsInner(sql, cursorOffset)
 }
 
-func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
+func extractTableRefsInner(sql string, cursorOffset int) []tableRef {
 	if refs := extractTableRefsFromCompletionScope(sql, cursorOffset); len(refs) > 0 {
 		return refs
 	}
@@ -49,7 +49,7 @@ func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
 		}
 	}
 
-	var refs []TableRef
+	var refs []tableRef
 	for _, item := range list.Items {
 		refs = append(refs, collectTableRefsFromNode(item)...)
 	}
@@ -59,12 +59,12 @@ func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
 	return refs
 }
 
-func extractTableRefsFromCompletionScope(sql string, cursorOffset int) []TableRef {
+func extractTableRefsFromCompletionScope(sql string, cursorOffset int) []tableRef {
 	ctx := parser.CollectCompletion(sql, cursorOffset)
 	if ctx == nil || ctx.Scope == nil {
 		return nil
 	}
-	var refs []TableRef
+	var refs []tableRef
 	for _, ref := range ctx.Scope.LocalReferences {
 		table := ref.Object
 		if table == "" {
@@ -73,7 +73,7 @@ func extractTableRefsFromCompletionScope(sql string, cursorOffset int) []TableRe
 		if table == "" {
 			continue
 		}
-		refs = append(refs, TableRef{
+		refs = append(refs, tableRef{
 			Server:   ref.Server,
 			Database: ref.Database,
 			Schema:   ref.Schema,
@@ -84,12 +84,12 @@ func extractTableRefsFromCompletionScope(sql string, cursorOffset int) []TableRe
 	return refs
 }
 
-// collectTableRefsFromNode recursively collects TableRef values from an AST node.
-func collectTableRefsFromNode(n ast.Node) []TableRef {
+// collectTableRefsFromNode recursively collects tableRef values from an AST node.
+func collectTableRefsFromNode(n ast.Node) []tableRef {
 	if n == nil {
 		return nil
 	}
-	var refs []TableRef
+	var refs []tableRef
 
 	switch v := n.(type) {
 	case *ast.SelectStmt:
@@ -158,12 +158,12 @@ func collectTableRefsFromNode(n ast.Node) []TableRef {
 
 	case *ast.TableVarRef:
 		if v != nil && v.Name != "" {
-			refs = append(refs, TableRef{Table: v.Name, Alias: v.Alias})
+			refs = append(refs, tableRef{Table: v.Name, Alias: v.Alias})
 		}
 
 	case *ast.TableVarMethodCallRef:
 		if v != nil && v.Var != "" {
-			refs = append(refs, TableRef{Table: v.Var, Alias: v.Alias})
+			refs = append(refs, tableRef{Table: v.Var, Alias: v.Alias})
 		}
 
 	case *ast.JoinClause:
@@ -201,7 +201,7 @@ func collectTableRefsFromNode(n ast.Node) []TableRef {
 
 	case *ast.CommonTableExpr:
 		if v != nil && v.Name != "" {
-			refs = append(refs, TableRef{Table: v.Name})
+			refs = append(refs, tableRef{Table: v.Name})
 		}
 
 	case *ast.List:
@@ -215,7 +215,7 @@ func collectTableRefsFromNode(n ast.Node) []TableRef {
 }
 
 // collectFromTableExpr extracts refs from a TableExpr interface.
-func collectFromTableExpr(te ast.TableExpr) []TableRef {
+func collectFromTableExpr(te ast.TableExpr) []tableRef {
 	if te == nil {
 		return nil
 	}
@@ -227,11 +227,11 @@ func collectFromTableExpr(te ast.TableExpr) []TableRef {
 }
 
 // collectFromList extracts refs from an ast.List (e.g. FROM clause items).
-func collectFromList(l *ast.List) []TableRef {
+func collectFromList(l *ast.List) []tableRef {
 	if l == nil {
 		return nil
 	}
-	var refs []TableRef
+	var refs []tableRef
 	for _, item := range l.Items {
 		refs = append(refs, collectTableRefsFromNode(item)...)
 	}
@@ -239,22 +239,22 @@ func collectFromList(l *ast.List) []TableRef {
 }
 
 // collectFromWithClause extracts CTE names from a WITH clause.
-func collectFromWithClause(w *ast.WithClause) []TableRef {
+func collectFromWithClause(w *ast.WithClause) []tableRef {
 	if w == nil || w.CTEs == nil {
 		return nil
 	}
-	var refs []TableRef
+	var refs []tableRef
 	for _, item := range w.CTEs.Items {
 		if cte, ok := item.(*ast.CommonTableExpr); ok && cte != nil && cte.Name != "" {
-			refs = append(refs, TableRef{Table: cte.Name})
+			refs = append(refs, tableRef{Table: cte.Name})
 		}
 	}
 	return refs
 }
 
-// astTableRefToRef converts an ast.TableRef to a completion TableRef.
-func astTableRefToRef(r *ast.TableRef) TableRef {
-	return TableRef{
+// astTableRefToRef converts an ast.TableRef to a completion tableRef.
+func astTableRefToRef(r *ast.TableRef) tableRef {
+	return tableRef{
 		Server:   r.Server,
 		Database: r.Database,
 		Schema:   r.Schema,
@@ -264,7 +264,7 @@ func astTableRefToRef(r *ast.TableRef) TableRef {
 }
 
 // extractTableRefsLexer is a fallback using lexer-based pattern matching.
-func extractTableRefsLexer(sql string, cursorOffset int) []TableRef {
+func extractTableRefsLexer(sql string, cursorOffset int) []tableRef {
 	lex := parser.NewLexer(sql)
 	var tokens []parser.Token
 	for {
@@ -275,7 +275,7 @@ func extractTableRefsLexer(sql string, cursorOffset int) []TableRef {
 		tokens = append(tokens, tok)
 	}
 
-	var refs []TableRef
+	var refs []tableRef
 	for i := 0; i < len(tokens); i++ {
 		kw := strings.ToLower(tokens[i].Str)
 
@@ -338,12 +338,12 @@ func extractTableRefsLexer(sql string, cursorOffset int) []TableRef {
 }
 
 // lexerExtractTableAfter extracts a [schema.]table reference starting at tokens[j].
-// Returns the TableRef (or nil) and the number of tokens consumed beyond the trigger keyword.
-func lexerExtractTableAfter(tokens []parser.Token, j int) (*TableRef, int) {
+// Returns the tableRef (or nil) and the number of tokens consumed beyond the trigger keyword.
+func lexerExtractTableAfter(tokens []parser.Token, j int) (*tableRef, int) {
 	return lexerExtractMultipartTableAfter(tokens, j, true)
 }
 
-func lexerExtractMultipartTableAfter(tokens []parser.Token, j int, allowAlias bool) (*TableRef, int) {
+func lexerExtractMultipartTableAfter(tokens []parser.Token, j int, allowAlias bool) (*tableRef, int) {
 	if j >= len(tokens) || !isIdentLikeToken(tokens[j]) {
 		return nil, 0
 	}
@@ -354,7 +354,7 @@ func lexerExtractMultipartTableAfter(tokens []parser.Token, j int, allowAlias bo
 		idx += 2
 	}
 	consumed := idx - j
-	var ref TableRef
+	var ref tableRef
 	switch len(parts) {
 	case 1:
 		ref.Table = parts[0]

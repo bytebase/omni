@@ -40,7 +40,7 @@ const (
 // including the chunks that hold no statement — a lone semicolon, whitespace,
 // a comment, or comment-only text after the last `;` — which Segment.Empty
 // reports. A caller that accounts for every delimiter
-// (analysis.SplitStatements) needs them; a caller that parses or executes
+// (analysis.Engine.Split) needs them; a caller that parses or executes
 // statements skips them.
 //
 // Split is infallible — it always returns a result, even for malformed

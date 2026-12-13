@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 	"strings"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 // patchTails complete a statement the caret leaves unfinished, such as
@@ -109,7 +111,7 @@ func closers(text string) string {
 // type, with the schema to qualify it with, or any other candidate, whose
 // text is final.
 type pendingName struct {
-	Candidate
+	analysis.Candidate
 	schema string
 }
 
@@ -126,15 +128,15 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string, quoted bool) []
 		return nil
 	}
 	var out []pendingName
-	add := func(name string, typ CandidateType) {
+	add := func(name string, typ analysis.CandidateType) {
 		if hasPrefixFold(name, typed) {
-			out = append(out, pendingName{Candidate: Candidate{Text: QuoteIdentifierIfNeeded(name, quoted), Type: typ}})
+			out = append(out, pendingName{Candidate: analysis.Candidate{Text: quoteIdentifierIfNeeded(name, quoted), Type: typ}})
 		}
 	}
-	addObjects := func(objs []schemaObject, typ CandidateType) {
+	addObjects := func(objs []schemaObject, typ analysis.CandidateType) {
 		for _, o := range objs {
 			if hasPrefixFold(o.name, typed) && (o.schema == "" || !quoted) {
-				out = append(out, pendingName{Candidate: Candidate{Text: o.name, Type: typ}, schema: o.schema})
+				out = append(out, pendingName{Candidate: analysis.Candidate{Text: o.name, Type: typ}, schema: o.schema})
 			}
 		}
 	}
@@ -151,25 +153,25 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string, quoted bool) []
 		}
 		if cat != nil {
 			for _, s := range cat.schemas {
-				add(s.name, CandidateSchema)
+				add(s.name, analysis.CandidateSchema)
 				for _, r := range s.relations {
 					if cat.relation(nil, r.name) == r {
 						add(r.name, r.kind)
 					} else if !quoted && hasPrefixFold(r.name, typed) {
-						out = append(out, pendingName{Candidate: Candidate{Text: QuoteIdentifierIfNeeded(s.name, false) + "." + QuoteIdentifierIfNeeded(r.name, false), Type: r.kind}})
+						out = append(out, pendingName{Candidate: analysis.Candidate{Text: quoteIdentifierIfNeeded(s.name, false) + "." + quoteIdentifierIfNeeded(r.name, false), Type: r.kind}})
 					}
 				}
 			}
 		}
 		for _, cte := range nc.ctes {
 			if cat.relation(nil, cte) == nil {
-				add(cte, CandidateTable)
+				add(cte, analysis.CandidateTable)
 			}
 		}
 	case kindSchema:
 		if cat != nil {
 			for _, s := range cat.schemas {
-				add(s.name, CandidateSchema)
+				add(s.name, analysis.CandidateSchema)
 			}
 		}
 	case kindExpr, kindFunction:
@@ -178,7 +180,7 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string, quoted bool) []
 			a := &analyzer{ctx: context.Background(), cat: cat}
 			for _, src := range resolveQualifier(nc.scope, nc.qualifier) {
 				for _, col := range a.sourceColumns(src, typing) {
-					add(col, CandidateColumn)
+					add(col, analysis.CandidateColumn)
 				}
 			}
 		}
@@ -188,15 +190,15 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string, quoted bool) []
 		if len(nc.qualifier) == 0 {
 			builtins = slices.Concat(builtinFunctions, specialForms())
 		}
-		addObjects(schemaObjects(cat, nc.qualifier, builtins, func(s *schema) []string { return s.functions }), CandidateFunction)
+		addObjects(schemaObjects(cat, nc.qualifier, builtins, func(s *schema) []string { return s.functions }), analysis.CandidateFunction)
 	case kindTargetColumn:
 		a := &analyzer{ctx: context.Background(), cat: cat}
 		for _, col := range a.sourceColumns(*nc.target, typing) {
-			add(col, CandidateColumn)
+			add(col, analysis.CandidateColumn)
 		}
 	case kindColumnList:
 		for _, col := range nc.columns {
-			add(col, CandidateColumn)
+			add(col, analysis.CandidateColumn)
 		}
 	case kindType:
 		// Type keywords such as INT are grammar aliases, not pg_type names.
@@ -204,12 +206,12 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string, quoted bool) []
 		if len(nc.qualifier) == 0 {
 			builtins = slices.Concat(builtinTypes, typeKeywords())
 		}
-		addObjects(schemaObjects(cat, nc.qualifier, builtins, func(s *schema) []string { return s.types }), CandidateType_)
+		addObjects(schemaObjects(cat, nc.qualifier, builtins, func(s *schema) []string { return s.types }), analysis.CandidateType_)
 	case kindIndex:
 		if nc.target != nil && !nc.target.derived {
 			if rel := cat.relation(nc.target.qual, nc.target.name); rel != nil {
 				for _, idx := range rel.indexes {
-					add(idx, CandidateIndex)
+					add(idx, analysis.CandidateIndex)
 				}
 			}
 		}

@@ -8,19 +8,15 @@ import (
 	"github.com/bytebase/omni/snowflake/parser"
 )
 
-// ByteRange is a half-open byte range [Start, End) in a script.
-type ByteRange = analysis.ByteRange
-
-// StatementRanges returns the range of each statement in a script, for
-// editors that count statement positions. Trailing whitespace of the script
-// is ignored.
+// StatementRanges returns the range of each statement in a script. Trailing
+// whitespace of the script is ignored.
 //
 // A range starts at the statement's first non-whitespace byte, so a leading
 // comment stays inside it, and ends past its ';' when present. Comments after
 // the last statement get a range of their own, and so does a script holding
 // only comments. A script holding only ';' gets none.
-func StatementRanges(statement string) []ByteRange {
-	trimmed := strings.TrimRightFunc(statement, unicode.IsSpace)
+func (engine) StatementRanges(script string) []analysis.LSPRange {
+	trimmed := strings.TrimRightFunc(script, unicode.IsSpace)
 
 	var segs []parser.Segment
 	for _, seg := range parser.Split(trimmed) {
@@ -31,10 +27,10 @@ func StatementRanges(statement string) []ByteRange {
 	if len(segs) == 0 {
 		// No segment holds a statement. An editor still wants a range
 		// covering a comment.
-		return commentOnlyRanges(trimmed)
+		return analysis.LSPRanges(script, commentOnlyRanges(trimmed))
 	}
 
-	ranges := make([]ByteRange, 0, len(segs))
+	ranges := make([]analysis.ByteRange, 0, len(segs))
 	for _, seg := range segs {
 		start := seg.ByteStart
 		for start < seg.ByteEnd {
@@ -49,7 +45,7 @@ func StatementRanges(statement string) []ByteRange {
 		if end < len(trimmed) && trimmed[end] == ';' {
 			end++
 		}
-		ranges = append(ranges, ByteRange{Start: start, End: end})
+		ranges = append(ranges, analysis.ByteRange{Start: start, End: end})
 	}
 
 	// The loop above skips comment-only segments, so a comment after the last
@@ -68,15 +64,15 @@ func StatementRanges(statement string) []ByteRange {
 		break
 	}
 	if tailStart < len(trimmed) {
-		ranges = append(ranges, ByteRange{Start: tailStart, End: len(trimmed)})
+		ranges = append(ranges, analysis.ByteRange{Start: tailStart, End: len(trimmed)})
 	}
 
-	return ranges
+	return analysis.LSPRanges(script, ranges)
 }
 
 // commentOnlyRanges returns one range over the non-whitespace span of a
 // script with no statements, or nil when it holds no comment.
-func commentOnlyRanges(trimmed string) []ByteRange {
+func commentOnlyRanges(trimmed string) []analysis.ByteRange {
 	if !containsCommentMarker(trimmed) {
 		return nil
 	}
@@ -92,7 +88,7 @@ func commentOnlyRanges(trimmed string) []ByteRange {
 	if start >= len(trimmed) {
 		return nil
 	}
-	return []ByteRange{{Start: start, End: len(trimmed)}}
+	return []analysis.ByteRange{{Start: start, End: len(trimmed)}}
 }
 
 // containsCommentMarker reports whether s contains `--`, `//` or `/*`. It is

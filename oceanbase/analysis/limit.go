@@ -12,14 +12,14 @@ import (
 )
 
 // StatementWithResultLimit returns the text to send so the server returns at
-// most limit rows. It is RewriteResultLimit's rewrite when that succeeds, and
+// most limit rows. It is rewriteResultLimit's rewrite when that succeeds, and
 // otherwise statement wrapped as
 //
 //	SELECT * FROM (<statement>) result LIMIT <limit>;
 //
 // It never reports an error, so a caller has no fallback to choose.
 //
-// A statement RewriteResultLimit leaves alone — DML, EXPLAIN, and other
+// A statement rewriteResultLimit leaves alone — DML, EXPLAIN, and other
 // non-SELECT text — is returned unchanged: wrapping it would change what it
 // does. A statement that already carries an integer LIMIT at or below limit is
 // returned unchanged; a larger LIMIT becomes limit. OceanBase has no version
@@ -27,13 +27,13 @@ import (
 // such as a non-constant LIMIT or a parse error; a LIMIT 0 statement is kept,
 // and an empty statement is wrapped.
 func StatementWithResultLimit(statement string, limitCount int) string {
-	if stmt, err := RewriteResultLimit(statement, limitCount); err == nil {
+	if stmt, err := rewriteResultLimit(statement, limitCount); err == nil {
 		return stmt
 	}
 	return fmt.Sprintf("SELECT * FROM (%s) result LIMIT %d;", trimStatement(statement), limitCount)
 }
 
-// RewriteResultLimit rewrites one SELECT so it returns at most limit rows,
+// rewriteResultLimit rewrites one SELECT so it returns at most limit rows,
 // splicing into the original text by node offsets. A statement that is not a
 // SELECT is returned unchanged.
 //
@@ -46,7 +46,7 @@ func StatementWithResultLimit(statement string, limitCount int) string {
 // An error (empty input, a parse error, more than one statement, a
 // non-constant LIMIT without INTO) means the caller should wrap the statement
 // instead.
-func RewriteResultLimit(statement string, limitCount int) (string, error) {
+func rewriteResultLimit(statement string, limitCount int) (string, error) {
 	if strings.TrimSpace(statement) == "" {
 		return "", errors.New("empty statement")
 	}

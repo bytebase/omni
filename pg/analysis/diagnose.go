@@ -5,42 +5,27 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/bytebase/omni/analysis"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/parser"
 )
 
-// DiagnoseError is the first syntax error Diagnose finds.
-type DiagnoseError struct {
-	// Text is the script as parsed: the input, with ";" appended when its last
-	// statement lacked one.
-	Text string
-	// ParseError is set when the parser returned its *parser.ParseError; any
-	// other error carries only Message.
-	ParseError bool
-	// Offset is the ParseError's byte offset in Text, -1 when the parser did
-	// not locate it.
-	Offset  int
-	Message string
-}
-
-// Diagnose parses a script for an editor and returns its first syntax error,
-// or nil. The last statement may omit its ";".
-func Diagnose(statement string) *DiagnoseError {
-	trimmedStatement := strings.TrimRightFunc(statement, unicode.IsSpace)
-	if len(trimmedStatement) > 0 && !strings.HasSuffix(trimmedStatement, ";") {
-		// Add a semicolon to the end of the statement to allow users to omit the semicolon
-		// for the last statement in the script.
-		statement += ";"
+// Diagnose reports the script's first syntax error. The last statement may
+// omit its ";". An error the parser did not locate is marked at the script's
+// start.
+func (engine) Diagnose(script string) []analysis.Diagnostic {
+	diagnostics := []analysis.Diagnostic{}
+	if trimmed := strings.TrimRightFunc(script, unicode.IsSpace); trimmed != "" && !strings.HasSuffix(trimmed, ";") {
+		script += ";"
 	}
-
-	_, err := omnipg.Parse(statement)
+	_, err := omnipg.Parse(script)
 	if err == nil {
-		return nil
+		return diagnostics
 	}
-
+	diagnostic := analysis.Diagnostic{Start: analysis.Position{Line: 1, Column: 1}, Message: err.Error()}
 	var parseErr *parser.ParseError
-	if !errors.As(err, &parseErr) {
-		return &DiagnoseError{Text: statement, Offset: -1, Message: err.Error()}
+	if errors.As(err, &parseErr) {
+		diagnostic = analysis.Diagnostic{Start: analysis.PositionAt(script, parseErr.Position), Message: parseErr.Message}
 	}
-	return &DiagnoseError{Text: statement, ParseError: true, Offset: parseErr.Position, Message: parseErr.Message}
+	return append(diagnostics, diagnostic)
 }

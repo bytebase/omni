@@ -8,16 +8,13 @@ import (
 	"github.com/bytebase/omni/doris/parser"
 )
 
-// Range is a byte range in the script, start inclusive and end exclusive.
-type Range = analysis.ByteRange
-
-// StatementRanges returns the byte range of each statement in a script.
+// StatementRanges returns the range of each statement in a script.
 //
 // Empty (whitespace-only) segments are skipped, and a range includes the
 // trailing ';' when present. A comment-only script — or comment-only text
 // after the last statement — still gets a range, because an editor that counts
 // statement positions must not lose ground to a buffer of comments.
-func StatementRanges(script string) []Range {
+func (engine) StatementRanges(script string) []analysis.LSPRange {
 	trimmed := strings.TrimRightFunc(script, unicode.IsSpace)
 
 	var segments []parser.Segment
@@ -29,10 +26,10 @@ func StatementRanges(script string) []Range {
 	if len(segments) == 0 {
 		// No segment holds a statement. An editor still wants a range
 		// covering the non-whitespace span.
-		return commentOnlyRanges(trimmed)
+		return analysis.LSPRanges(script, commentOnlyRanges(trimmed))
 	}
 
-	var ranges []Range
+	var ranges []analysis.ByteRange
 	for _, segment := range segments {
 		// Skip only leading whitespace — leading comments are kept inside the
 		// range, matching the prior ANTLR-helper behaviour, which includes
@@ -45,7 +42,7 @@ func StatementRanges(script string) []Range {
 		if end < len(trimmed) && trimmed[end] == ';' {
 			end++
 		}
-		ranges = append(ranges, Range{Start: trimStart, End: end})
+		ranges = append(ranges, analysis.ByteRange{Start: trimStart, End: end})
 	}
 
 	// Trailing comment-only content: the loop above skips comment-only
@@ -58,18 +55,18 @@ func StatementRanges(script string) []Range {
 			i++
 		}
 		if i < len(trimmed) {
-			ranges = append(ranges, Range{Start: i, End: len(trimmed)})
+			ranges = append(ranges, analysis.ByteRange{Start: i, End: len(trimmed)})
 		}
 	}
 
-	return ranges
+	return analysis.LSPRanges(script, ranges)
 }
 
 // commentOnlyRanges emits a single range covering the non-whitespace span of
 // trimmed, or nil when nothing in it looks like a comment. Pure delimiters
 // (a single ';') are not turned into ranges; the legacy helper dropped
 // single-terminator inputs.
-func commentOnlyRanges(trimmed string) []Range {
+func commentOnlyRanges(trimmed string) []analysis.ByteRange {
 	if !containsCommentMarker(trimmed) {
 		return nil
 	}
@@ -80,7 +77,7 @@ func commentOnlyRanges(trimmed string) []Range {
 	if start >= len(trimmed) {
 		return nil
 	}
-	return []Range{{Start: start, End: len(trimmed)}}
+	return []analysis.ByteRange{{Start: start, End: len(trimmed)}}
 }
 
 // containsCommentMarker reports whether s contains one of the comment

@@ -11,6 +11,7 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"github.com/bytebase/omni/analysis"
 	mysqlanalysis "github.com/bytebase/omni/mysql/analysis"
 	"github.com/bytebase/omni/mysql/ast"
 	mysqlparser "github.com/bytebase/omni/mysql/parser"
@@ -121,7 +122,7 @@ func (d *Driver) ExplainTabularEstimate(ctx context.Context, query string) (floa
 // ExplainJSON returns the EXPLAIN FORMAT=JSON output for statement in the
 // format version mysqlanalysis.EstimateAffectedRowsFromExplainJSON reads.
 func (d *Driver) ExplainJSON(ctx context.Context, statement string) (string, error) {
-	plan, err := explainText(statement, true)
+	plan, err := explainText(statement, analysis.ExplainFormatJSON)
 	if err != nil {
 		return "", err
 	}
@@ -156,7 +157,7 @@ func (d *Driver) ExplainJSON(ctx context.Context, statement string) (string, err
 
 // Explain dry-runs statement with EXPLAIN inside a rolled-back transaction.
 func (d *Driver) Explain(ctx context.Context, statement string) error {
-	plan, err := explainText(statement, false)
+	plan, err := explainText(statement, analysis.ExplainFormatDefault)
 	if err != nil {
 		return err
 	}
@@ -195,11 +196,11 @@ func readExplainJSON(rows *sql.Rows) (string, error) {
 // ANALYZE TABLE would be, where EXPLAIN ANALYZE TABLE runs a TABLE query — and
 // text holding more than one statement is refused too, because the connection
 // sends every statement of a request.
-func explainText(statement string, json bool) (string, error) {
+func explainText(statement string, format analysis.ExplainFormat) (string, error) {
 	if err := requireOneStatement(statement); err != nil {
 		return "", err
 	}
-	return mysqlanalysis.ExplainStatement(statement, json)
+	return mysqlanalysis.Engine.Explain(statement, format)
 }
 
 // requireOneStatement refuses text that holds anything but one statement: these

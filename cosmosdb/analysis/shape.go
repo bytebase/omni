@@ -230,7 +230,7 @@ func (a *analyzer) element(s *shape) *shape {
 		// A stored array's elements are each of its items.
 		paths := make([]FieldPath, len(s.leaf))
 		for i, p := range s.leaf {
-			paths[i] = extend(p, []Selector{itemStep()})
+			paths[i] = extend(p, []selector{itemStep()})
 		}
 		e = leaf(paths)
 	default:
@@ -247,18 +247,18 @@ func (a *analyzer) element(s *shape) *shape {
 // its suffixes: equal suffixes of any two chains have the same id, so a
 // selection made through either is made once.
 type chain struct {
-	sels []Selector
+	sels []selector
 	ids  []int // ids[i] names sels[i:]; ids[len(sels)] is 0, no selector
 }
 
 // suffix interns a selector followed by the suffix next.
 type suffix struct {
-	sel  Selector
+	sel  selector
 	next int
 }
 
 // chainOf interns the suffixes of sels.
-func (a *analyzer) chainOf(sels []Selector) chain {
+func (a *analyzer) chainOf(sels []selector) chain {
 	if a.suffixes == nil {
 		a.suffixes = map[suffix]int{}
 	}
@@ -406,7 +406,7 @@ func (a *analyzer) internLeaf(paths []FieldPath) *shape {
 }
 
 // extend returns a new path: p followed by sels, at most maxPathLen long.
-func extend(p FieldPath, sels []Selector) FieldPath {
+func extend(p FieldPath, sels []selector) FieldPath {
 	if len(p) >= maxPathLen {
 		return p
 	}
@@ -471,7 +471,7 @@ func (a *analyzer) shapeOf(expr ast.ExprNode, sc *scope) *shape {
 // property) is that property of each of the value's sources.
 func (a *analyzer) chainShape(expr ast.ExprNode, sc *scope) *shape {
 	// The selectors are found from the last to the first.
-	var sels []Selector
+	var sels []selector
 	root := expr
 peel:
 	for {

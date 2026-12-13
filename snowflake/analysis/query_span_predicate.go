@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
@@ -67,7 +68,7 @@ func (q *querySpanExtractor) collectJoinConditions(join *ast.JoinExpr, joined ta
 // reads, such as FLATTEN's input: the function returns rows for each of its
 // argument values. An argument may name any relation before it in FROM.
 func (q *querySpanExtractor) collectTableFunctionArguments(call *ast.FuncCallExpr) {
-	var prior []QuerySpanResult
+	var prior []analysis.QuerySpanResult
 	for _, member := range q.fromScopes[len(q.fromScopes)-1].members {
 		prior = slices.Concat(prior, member.querySpanResult())
 	}
@@ -251,7 +252,7 @@ func (q *querySpanExtractor) recordColumnsNamed(table, column string) {
 		}
 		for _, name := range catalog.Columns {
 			if strings.EqualFold(name, column) {
-				q.predicateColumns[ColumnResource{Database: catalog.Database, Schema: catalog.Schema, Table: catalog.Name, Column: name}] = true
+				q.predicateColumns[analysis.ColumnResource{Database: catalog.Database, Schema: catalog.Schema, Table: catalog.Name, Column: name}] = true
 			}
 		}
 	}
@@ -259,7 +260,7 @@ func (q *querySpanExtractor) recordColumnsNamed(table, column string) {
 
 // accessTableColumns returns the catalog table a statement names, or nil when
 // the catalog has no such table, as for a CTE name.
-func (q *querySpanExtractor) accessTableColumns(access ColumnResource) *catalogTable {
+func (q *querySpanExtractor) accessTableColumns(access analysis.ColumnResource) *catalogTable {
 	if table, ok := q.tableColumns[access]; ok {
 		return table
 	}
@@ -273,7 +274,7 @@ func (q *querySpanExtractor) accessTableColumns(access ColumnResource) *catalogT
 	return result
 }
 
-func mergeSourceColumnSetInto(dst, src ColumnSet) {
+func mergeSourceColumnSetInto(dst, src analysis.ColumnSet) {
 	for column := range src {
 		dst[column] = true
 	}

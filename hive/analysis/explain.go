@@ -5,23 +5,22 @@ import (
 	"github.com/bytebase/omni/hive/parser"
 )
 
-// ExplainStatement returns the Hive EXPLAIN statement for statement:
-// EXPLAIN FORMATTED when format is JSON, which Hive answers as one JSON
-// object, and EXPLAIN otherwise. A statement that already
+// Explain plans with EXPLAIN FORMATTED when asked for JSON, which Hive answers
+// as one JSON object, and with EXPLAIN otherwise. A statement that already
 // starts with EXPLAIN is returned unchanged.
-func ExplainStatement(statement string, format analysis.ExplainFormat) string {
+func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	if _, ok := PlanFormat(statement); ok {
-		return statement
+		return statement, nil
 	}
 	if format == analysis.ExplainFormatJSON {
-		return "EXPLAIN FORMATTED " + statement
+		return "EXPLAIN FORMATTED " + statement, nil
 	}
-	return "EXPLAIN " + statement
+	return "EXPLAIN " + statement, nil
 }
 
-// StartsWithExplain reports whether the first keyword of statement is EXPLAIN,
+// startsWithExplain reports whether the first keyword of statement is EXPLAIN,
 // ignoring leading whitespace and comments (including nested block comments).
-func StartsWithExplain(statement string) bool {
+func startsWithExplain(statement string) bool {
 	_, ok := PlanFormat(statement)
 	return ok
 }
@@ -40,10 +39,10 @@ func PlanFormat(statement string) (string, bool) {
 	return "TEXT", true
 }
 
-// PlanExecuted reports whether statement is an EXPLAIN ANALYZE, which executes
+// planExecuted reports whether statement is an EXPLAIN ANALYZE, which executes
 // the statement it plans rather than only compiling a plan. EXPLAIN ANALYZE
 // TABLE ... plans an ANALYZE TABLE statement and does not execute it.
-func PlanExecuted(statement string) bool {
+func planExecuted(statement string) bool {
 	info := inspectExplain(statement)
 	return info.isExplain && info.analyze
 }

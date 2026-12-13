@@ -3,7 +3,9 @@ package driver
 import (
 	"context"
 	"errors"
+	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/elasticsearch"
 )
@@ -29,9 +31,14 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 	if len(parsed.Errors) > 0 {
 		return 0, errors.New(parsed.Errors[0].Message)
 	}
-	statements, err := elasticsearch.SplitMultiSQL(script)
+	statements, err := elasticsearch.Engine.Split(script)
 	if err != nil {
 		return 0, err
+	}
+	if len(statements) == 0 && strings.TrimSpace(script) != "" {
+		// A script that holds no request, such as a comment, is logged whole,
+		// with no position.
+		statements = []analysis.Statement{{Text: script}}
 	}
 	session, err := d.Session(ctx)
 	if err != nil {
@@ -44,8 +51,8 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 		}
 		logCommandExecute(opts.Log, driver.Command{
 			Text:      statement.Text,
-			ByteStart: statement.Range.Start,
-			ByteEnd:   statement.Range.End,
+			ByteStart: statement.Start,
+			ByteEnd:   statement.End,
 		})
 		results, err := session.Query(ctx, statement.Text, driver.QueryOptions{})
 		if err != nil {

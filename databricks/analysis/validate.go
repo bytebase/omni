@@ -13,7 +13,7 @@ const maxNestingDepth = 10000
 
 var errNestingDepthExceeded = errors.New("maximum nesting depth exceeded")
 
-// ValidateQuery reports whether statement may run in the SQL editor's read-only
+// ValidateQuery reports whether script may run in the SQL editor's read-only
 // mode, and whether every statement in it returns rows:
 // (readOnly, returnsData, error).
 //
@@ -29,19 +29,18 @@ var errNestingDepthExceeded = errors.New("maximum nesting depth exceeded")
 // or semicolon-only input carries no statements to refuse and returns
 // (true, true, nil). Lexical errors (unterminated comments, string literals, or
 // quoted identifiers), syntax errors, and excessive nesting depth are returned
-// with script-relative byte offsets so callers fail closed without losing
-// diagnostic positions.
-func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error) {
-	if err := firstLexError(statement); err != nil {
-		return false, false, err
+// so callers fail closed.
+func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
+	if err := firstLexError(script); err != nil {
+		return false, false, syntaxError(script, err)
 	}
-	for _, seg := range parser.Split(statement) {
+	for _, seg := range parser.Split(script) {
 		if seg.Empty() {
 			continue
 		}
 		if body, off, ok := explainAnalyzeBody(seg.Text); ok {
 			if _, err := parser.ParseDatabricks(body); err != nil {
-				return false, false, offsetParseError(err, seg.ByteStart+off)
+				return false, false, syntaxError(script, offsetParseError(err, seg.ByteStart+off))
 			}
 			return false, false, nil
 		}
@@ -50,9 +49,9 @@ func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error
 			offsetErr := offsetParseError(err, seg.ByteStart)
 			var pe *parser.ParseError
 			if errors.As(err, &pe) && pe.Message == errNestingDepthExceeded.Error() {
-				return false, false, fmt.Errorf("%w: %w", errNestingDepthExceeded, offsetErr)
+				return false, false, syntaxError(script, fmt.Errorf("%w: %w", errNestingDepthExceeded, offsetErr))
 			}
-			return false, false, offsetErr
+			return false, false, syntaxError(script, offsetErr)
 		}
 		if res == nil || len(res.Statements) == 0 {
 			return false, false, nil

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/hive/parser"
 )
 
 func TestSplit(t *testing.T) {
@@ -157,7 +156,7 @@ func TestSplit(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			statements, err := Split(tc.script)
+			statements, err := Engine.Split(tc.script)
 			if err != nil {
 				t.Fatalf("Split: %v", err)
 			}
@@ -215,8 +214,8 @@ func TestExplainStatement(t *testing.T) {
 		{"/* unclosed EXPLAIN SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN FORMATTED /* unclosed EXPLAIN SELECT 1"},
 	}
 	for _, tc := range cases {
-		if got := ExplainStatement(tc.statement, tc.format); got != tc.want {
-			t.Errorf("ExplainStatement(%q, %v) = %q, want %q", tc.statement, tc.format, got, tc.want)
+		if got, err := Engine.Explain(tc.statement, tc.format); err != nil || got != tc.want {
+			t.Errorf("Explain(%q, %v) = %q, %v, want %q", tc.statement, tc.format, got, err, tc.want)
 		}
 	}
 }
@@ -256,10 +255,10 @@ func TestPlanFormatAndExecuted(t *testing.T) {
 		if ok != tc.ok || format != tc.format {
 			t.Errorf("PlanFormat(%q) = (%q, %v), want (%q, %v)", tc.statement, format, ok, tc.format, tc.ok)
 		}
-		if got := StartsWithExplain(tc.statement); got != tc.ok {
+		if got := startsWithExplain(tc.statement); got != tc.ok {
 			t.Errorf("StartsWithExplain(%q) = %v, want %v", tc.statement, got, tc.ok)
 		}
-		if got := PlanExecuted(tc.statement); got != tc.executed {
+		if got := planExecuted(tc.statement); got != tc.executed {
 			t.Errorf("PlanExecuted(%q) = %v, want %v", tc.statement, got, tc.executed)
 		}
 	}
@@ -313,7 +312,7 @@ func TestValidateQuery(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ro, rd, err := ValidateQuery(tc.script)
+			ro, rd, err := Engine.ValidateQuery(tc.script)
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("ValidateQuery(%q) = (%v, %v, nil), want error", tc.script, ro, rd)
@@ -321,12 +320,12 @@ func TestValidateQuery(t *testing.T) {
 				if ro || rd {
 					t.Errorf("ValidateQuery(%q) returned (%v, %v) on error", tc.script, ro, rd)
 				}
-				var pe *parser.ParseError
-				if !errors.As(err, &pe) {
-					t.Fatalf("expected *parser.ParseError, got %T: %v", err, err)
+				var syntaxErr *analysis.SyntaxError
+				if !errors.As(err, &syntaxErr) {
+					t.Fatalf("expected *analysis.SyntaxError, got %T: %v", err, err)
 				}
-				if pe.Position != tc.wantErrPos {
-					t.Errorf("ParseError.Position = %d, want %d (err: %v)", pe.Position, tc.wantErrPos, pe)
+				if want := analysis.PositionAt(tc.script, tc.wantErrPos); syntaxErr.Position != want {
+					t.Errorf("SyntaxError.Position = %+v, want %+v (err: %v)", syntaxErr.Position, want, syntaxErr)
 				}
 				return
 			}
@@ -343,7 +342,7 @@ func TestValidateQuery(t *testing.T) {
 func TestClassify(t *testing.T) {
 	cases := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 		wantErr   bool
 	}{
 		{"", analysis.QueryTypeUnknown, false},
@@ -370,7 +369,7 @@ func TestClassify(t *testing.T) {
 		{"/* unclosed", analysis.QueryTypeUnknown, true},
 	}
 	for _, tc := range cases {
-		got, err := Classify(tc.statement)
+		got, err := classify(tc.statement)
 		if tc.wantErr {
 			if err == nil {
 				t.Errorf("Classify(%q) = (%v, nil), want error", tc.statement, got)

@@ -5,9 +5,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 )
 
-func TestExplainStatement(t *testing.T) {
+func TestExplain(t *testing.T) {
 	tests := []struct {
 		statement string
 		want      string
@@ -23,26 +25,26 @@ func TestExplainStatement(t *testing.T) {
 		{"EXPLAIN WITH x AS (SELECT 1) SELECT * FROM x", "EXPLAIN WITH x AS (SELECT 1) SELECT * FROM x"},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement)
+		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatDefault)
 		require.NoErrorf(t, err, "%q", tc.statement)
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
 }
 
-func TestExplainStatementRejects(t *testing.T) {
+func TestExplainRejects(t *testing.T) {
 	for _, statement := range []string{
 		"SELECT 1; SELECT 2",
 		"",
 	} {
-		_, err := ExplainStatement(statement)
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.Errorf(t, err, "%q", statement)
 	}
 }
 
 // A plan request over text with several parse failures reports the first one,
 // as the engine entry points do, not the ParseErrors summary.
-func TestExplainStatementReportsFirstParseError(t *testing.T) {
-	_, err := ExplainStatement("EXPLAIN SELECT exposes the SELECT's tables")
+func TestExplainReportsFirstParseError(t *testing.T) {
+	_, err := Engine.Explain("EXPLAIN SELECT exposes the SELECT's tables", analysis.ExplainFormatDefault)
 	require.Error(t, err)
 	require.False(t, strings.Contains(err.Error(), "(and "), "error = %q", err)
 }

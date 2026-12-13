@@ -19,18 +19,18 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// ResolveOptions configures ResolveQuerySpan.
-type ResolveOptions struct {
+// resolveOptions is what a statement's span is resolved against.
+type resolveOptions struct {
 	// DefaultDatabase is the database the statement runs in.
 	DefaultDatabase string
 	// SearchPath resolves unqualified names. Empty means public.
 	SearchPath []string
 	// Catalog reads the instance's synced metadata. GetDatabase must be set.
-	Catalog Catalog
+	Catalog catalog
 }
 
-// Catalog is the synced metadata of the instance a statement runs on.
-type Catalog struct {
+// catalog is the synced metadata of the instance a statement runs on.
+type catalog struct {
 	// GetDatabase returns a database's metadata, or a nil Database when the
 	// database has not been synced.
 	GetDatabase func(name string) (Database, error)
@@ -49,54 +49,22 @@ type Database interface {
 	SearchRelation(searchPath []string, name string) (schema string, relation string)
 }
 
-// SyntaxError reports a statement CockroachDB's parser rejects.
-type SyntaxError struct {
-	Err error
-	// Position is the byte offset of the failure in the statement.
-	Position int
-}
-
-func (e *SyntaxError) Error() string { return e.Err.Error() }
-
-func (e *SyntaxError) Unwrap() error { return e.Err }
-
-// ErrMixUserSystemTables reports a statement that reads user and system
+// errMixUserSystemTables reports a statement that reads user and system
 // tables together.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables
 
-// ResolveQuerySpan returns the column lineage of one CockroachDB statement,
+// resolveStatementSpan returns the column lineage of one CockroachDB statement,
 // resolved against the synced metadata on CockroachDB's own AST. A column read
 // through a view names the view's column and the columns behind it, as
 // CockroachDB's result-set metadata follows a view to its table.
 //
-// A statement that does not parse returns a *SyntaxError, one that reads user
-// and system tables together ErrMixUserSystemTables, and a query that names a
-// column its relations lack or name ambiguously CockroachDB's error for it,
-// with its SQLSTATE (pgerror.GetPGCode). A relation missing from the metadata
-// sets the span's NotFoundError. Statements other than a SELECT of user tables
-// return their QueryType and the relations they read, with no Results.
-func ResolveQuerySpan(_ context.Context, statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
-	stmt, err := parseSpanStatement(statement)
-	if err != nil {
-		return nil, err
-	}
-	return resolveStatementSpan(stmt, opts)
-}
-
-// parseSpanStatement parses the one statement a query span is resolved for.
-func parseSpanStatement(statement string) (tree.Statement, error) {
-	stmts, err := Parse(statement)
-	if err != nil {
-		return nil, &SyntaxError{Err: err, Position: extractParseErrorInfo(statement, err).Position}
-	}
-	if len(stmts) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
-	}
-	return stmts[0].AST, nil
-}
-
-// resolveStatementSpan is ResolveQuerySpan on a parsed statement.
-func resolveStatementSpan(stmt tree.Statement, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
+// A statement that reads user and system tables together returns
+// errMixUserSystemTables, and a query that names a column its relations lack or
+// name ambiguously CockroachDB's error for it, with its SQLSTATE
+// (pgerror.GetPGCode). A relation missing from the metadata sets the span's
+// NotFoundError. Statements other than a SELECT of user tables return their
+// QueryType and the relations they read, with no Results.
+func resolveStatementSpan(stmt tree.Statement, opts resolveOptions) (*analysis.ResolvedSpan, error) {
 	explain, explainAnalyze := stmt.(*tree.ExplainAnalyze)
 	if explainAnalyze {
 		stmt = explain.Statement
@@ -126,7 +94,7 @@ func resolveStatementSpan(stmt tree.Statement, opts ResolveOptions) (*analysis.R
 
 	allSystem, mixed := r.systemAccess()
 	if mixed {
-		return nil, ErrMixUserSystemTables
+		return nil, errMixUserSystemTables
 	}
 	switch {
 	case queryType == analysis.Select && r.writes:
@@ -174,7 +142,7 @@ func resolveStatementSpan(stmt tree.Statement, opts ResolveOptions) (*analysis.R
 	return span, nil
 }
 
-func newSpanResolver(opts ResolveOptions) *spanResolver {
+func newSpanResolver(opts resolveOptions) *spanResolver {
 	searchPath := opts.SearchPath
 	if len(searchPath) == 0 {
 		searchPath = []string{"public"}
@@ -291,7 +259,7 @@ func (r *spanResolver) unresolvedColumns() *analysis.UnresolvedColumnsError {
 type spanResolver struct {
 	defaultDatabase string
 	searchPath      []string
-	catalog         Catalog
+	catalog         catalog
 	databases       map[string]Database
 
 	accesses   analysis.ColumnSet
@@ -1350,7 +1318,7 @@ func (r *spanResolver) definitionColumns(rel *spanRelation, resource analysis.Co
 	if r.expanding[resource] {
 		return unknown(errors.New("the view refers to itself"))
 	}
-	stmts, err := Parse(definition)
+	stmts, err := parse(definition)
 	if err != nil {
 		return unknown(err)
 	}
@@ -1918,7 +1886,7 @@ func (b *functionBody) size() int {
 
 // parseRoutine parses a synced CREATE FUNCTION or CREATE PROCEDURE.
 func parseRoutine(definition string) (*tree.CreateRoutine, error) {
-	stmts, err := Parse(definition)
+	stmts, err := parse(definition)
 	if err != nil {
 		return nil, err
 	}
@@ -1952,7 +1920,7 @@ func (r *spanResolver) walkFunction(definition string) error {
 	case create.RoutineBody != nil:
 		statements = create.RoutineBody.Stmts
 	case strings.EqualFold(string(language), string(tree.RoutineLangSQL)):
-		parsed, err := Parse(body)
+		parsed, err := parse(body)
 		if err != nil {
 			return err
 		}

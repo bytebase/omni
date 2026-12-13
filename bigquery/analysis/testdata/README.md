@@ -2,7 +2,7 @@
 
 ## span.tsv: query spans judged by BigQuery
 
-`span.tsv` holds `ResolveQuerySpan`, with Bytebase's BigQuery options, to
+`span.tsv` holds `Engine.QuerySpans`, with Bytebase's BigQuery options, to
 BigQuery itself in the Google Cloud project and location of the `span` row of
 `bigquery/testdata/pins.tsv`. For each query of `span/queries.sql`, run on the
 fixture of `span/fixtures`, it has three rows, one per aspect of the span, each

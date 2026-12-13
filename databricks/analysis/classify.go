@@ -7,14 +7,11 @@ import (
 	"github.com/bytebase/omni/databricks/parser"
 )
 
-// QueryType is the permission class of a statement.
-type QueryType = analysis.QueryType
-
-// Classify parses a single Databricks SQL statement and returns its QueryType.
+// classify parses a single Databricks SQL statement and returns its QueryType.
 // Empty, whitespace-only, comment-only, or semicolon-only input returns
 // QueryTypeUnknown with a nil error; multi-statement input or lexical/syntax
 // errors return an error with statement-relative byte offsets.
-func Classify(statement string) (QueryType, error) {
+func classify(statement string) (analysis.QueryType, error) {
 	if err := firstLexError(statement); err != nil {
 		return analysis.QueryTypeUnknown, err
 	}
@@ -51,13 +48,13 @@ func Classify(statement string) (QueryType, error) {
 	return classifyParsedStatement(res.Statements[0]), nil
 }
 
-// StatementReadsRows reports whether the server answers statement with rows.
+// statementReadsRows reports whether the server answers statement with rows.
 // SELECT, WITH (when its main statement is a query), FROM-first queries,
 // SHOW, DESCRIBE/DESC, EXPLAIN (including EXPLAIN ANALYZE), TABLE, and VALUES
 // return rows. Empty/comment-only inputs or multi-statement scripts return
 // (false, nil). Lexical and syntax errors from databricks/parser are propagated
 // with statement-relative byte offsets.
-func StatementReadsRows(statement string) (bool, error) {
+func statementReadsRows(statement string) (bool, error) {
 	if err := firstLexError(statement); err != nil {
 		return false, err
 	}
@@ -87,7 +84,7 @@ func StatementReadsRows(statement string) (bool, error) {
 // EXPLAIN, TABLE, and VALUES are reads; everything else (or an unparseable
 // statement) is a command.
 func ClassifyStatement(statement string) bool {
-	reads, err := StatementReadsRows(statement)
+	reads, err := statementReadsRows(statement)
 	return err == nil && reads
 }
 
@@ -120,7 +117,7 @@ func astReadsRows(stmt parser.Statement) bool {
 	}
 }
 
-func classifyParsedStatement(stmt parser.Statement) QueryType {
+func classifyParsedStatement(stmt parser.Statement) analysis.QueryType {
 	ps, ok := stmt.(*parser.ParsedStmt)
 	if !ok || ps == nil {
 		return analysis.QueryTypeUnknown

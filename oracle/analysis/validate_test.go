@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/bytebase/omni/oracle/parser"
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestValidateQuery(t *testing.T) {
@@ -41,9 +41,9 @@ func TestValidateQuery(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.statement, func(t *testing.T) {
-			readOnly, returnsData, err := ValidateQuery(test.statement)
+			readOnly, returnsData, err := Engine.ValidateQuery(test.statement)
 			if test.wantErr {
-				require.ErrorAs(t, err, new(*parser.ParseError))
+				require.ErrorAs(t, err, new(*analysis.SyntaxError))
 				return
 			}
 			require.NoError(t, err)

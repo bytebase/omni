@@ -8,25 +8,6 @@ import (
 	"github.com/bytebase/omni/mongo/parser"
 )
 
-// QueryType is the permission class of a statement. The values mirror
-// Bytebase's base.QueryType.
-type QueryType = analysis.QueryType
-
-const (
-	// QueryTypeUnknown is a statement not deliberately mapped.
-	QueryTypeUnknown = analysis.QueryTypeUnknown
-	// Select is a read-only user query.
-	Select = analysis.Select
-	// Explain is a query plan statement.
-	Explain = analysis.Explain
-	// SelectInfoSchema reads system or metadata information.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema or administrative state.
-	DDL = analysis.DDL
-	// DML changes data.
-	DML = analysis.DML
-)
-
 // safeBSONHelpers lists pure BSON value constructors and static factory methods
 // that do not perform database writes or arbitrary shell side effects.
 var safeBSONHelpers = map[string]bool{
@@ -262,20 +243,20 @@ func hasSafeStringifyReplacer(args []ast.Node) bool {
 	}
 }
 
-// QueryTypeOf maps a StatementAnalysis to its QueryType.
+// queryTypeOf maps a StatementAnalysis to its QueryType.
 // Nil or unrecognized analyses default to DML for safety.
-func QueryTypeOf(a *StatementAnalysis) QueryType {
+func queryTypeOf(a *StatementAnalysis) analysis.QueryType {
 	if a == nil {
-		return DML
+		return analysis.DML
 	}
 	switch a.Operation {
 	case OpFind, OpFindOne, OpCount, OpDistinct:
-		return Select
+		return analysis.Select
 	case OpAggregate:
 		if hasWriteOrUnknownStage(a) {
-			return DML
+			return analysis.DML
 		}
-		return Select
+		return analysis.Select
 	case OpRead:
 		// OpRead covers runCommand({find:...}) and collection metadata reads
 		// (getIndexes, stats, etc.). Treat runCommand/adminCommand as Select
@@ -283,11 +264,11 @@ func QueryTypeOf(a *StatementAnalysis) QueryType {
 		// collection metadata methods as SelectInfoSchema.
 		if a.MethodName == "runCommand" || a.MethodName == "adminCommand" {
 			if hasWriteOrUnknownStage(a) {
-				return DML
+				return analysis.DML
 			}
-			return Select
+			return analysis.Select
 		}
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 	case OpInfo:
 		// OpInfo covers show commands, db/rs/sh info methods, and info
 		// runCommands. Classify only known info methods as SelectInfoSchema and
@@ -301,43 +282,43 @@ func QueryTypeOf(a *StatementAnalysis) QueryType {
 			"getBalancerState", "isBalancerRunning",
 			"getProfilingStatus", "getLogComponents", "currentOp",
 			"getUser", "getUsers", "getRole", "getRoles", "isMaster", "hello":
-			return SelectInfoSchema
+			return analysis.SelectInfoSchema
 		case "runCommand", "adminCommand":
-			return SelectInfoSchema
+			return analysis.SelectInfoSchema
 		default:
-			return DML
+			return analysis.DML
 		}
 	case OpWrite:
-		return DML
+		return analysis.DML
 	case OpAdmin:
-		return DDL
+		return analysis.DDL
 	case OpExplain:
-		return Explain
+		return analysis.Explain
 	default:
-		return DML
+		return analysis.DML
 	}
 }
 
 // QueryType returns the QueryType for this statement analysis.
 // A nil receiver returns DML.
-func (a *StatementAnalysis) QueryType() QueryType {
-	return QueryTypeOf(a)
+func (a *StatementAnalysis) QueryType() analysis.QueryType {
+	return queryTypeOf(a)
 }
 
-// ClassifyStatement parses a single MongoDB shell statement and returns its
+// classifyStatement parses a single MongoDB shell statement and returns its
 // QueryType. Empty input returns DML with a nil error. Syntax errors return DML
 // alongside the *parser.ParseError from mongo/parser, and multi-statement input
 // returns DML with an error.
-func ClassifyStatement(statement string) (QueryType, error) {
+func classifyStatement(statement string) (analysis.QueryType, error) {
 	nodes, err := parser.Parse(statement)
 	if err != nil {
-		return DML, err
+		return analysis.DML, err
 	}
 	if len(nodes) == 0 {
-		return DML, nil
+		return analysis.DML, nil
 	}
 	if len(nodes) > 1 {
-		return DML, errors.New("expected a single MongoDB statement")
+		return analysis.DML, errors.New("expected a single MongoDB statement")
 	}
-	return QueryTypeOf(Analyze(nodes[0])), nil
+	return queryTypeOf(Analyze(nodes[0])), nil
 }

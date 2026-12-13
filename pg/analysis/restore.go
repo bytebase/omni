@@ -28,8 +28,8 @@ type RestoreOptions struct {
 	PrependStatements string
 }
 
-// BackedUpDML is an UPDATE or DELETE of a script, with its node's byte range.
-type BackedUpDML struct {
+// backedUpDML is an UPDATE or DELETE of a script, with its node's byte range.
+type backedUpDML struct {
 	Node  ast.Node
 	Text  string
 	Start int
@@ -38,8 +38,8 @@ type BackedUpDML struct {
 
 // BackedUpDMLs returns the UPDATE and DELETE statements of a parsed script,
 // the statements a prior backup covers, in order.
-func BackedUpDMLs(stmts []omnipg.Statement) []BackedUpDML {
-	var dmls []BackedUpDML
+func BackedUpDMLs(stmts []omnipg.Statement) []backedUpDML {
+	var dmls []backedUpDML
 	for _, stmt := range stmts {
 		if stmt.Empty() {
 			continue
@@ -47,7 +47,7 @@ func BackedUpDMLs(stmts []omnipg.Statement) []BackedUpDML {
 		switch stmt.AST.(type) {
 		case *ast.UpdateStmt, *ast.DeleteStmt:
 			nodeLoc := ast.NodeLoc(stmt.AST)
-			dmls = append(dmls, BackedUpDML{Node: stmt.AST, Text: stmt.Text, Start: nodeLoc.Start, End: nodeLoc.End})
+			dmls = append(dmls, backedUpDML{Node: stmt.AST, Text: stmt.Text, Start: nodeLoc.Start, End: nodeLoc.End})
 		default:
 		}
 	}
@@ -286,9 +286,9 @@ func keyColumns(table *metadata.TableMetadata, key *metadata.IndexMetadata) ([]s
 	return columns, true
 }
 
-// PrependStatements returns the first SET role or SET search_path of a parsed
+// prependStatements returns the first SET role or SET search_path of a parsed
 // script, without its trailing ';', which a restore runs first; or "".
-func PrependStatements(stmts []omnipg.Statement) string {
+func prependStatements(stmts []omnipg.Statement) string {
 	for _, stmt := range stmts {
 		if stmt.Empty() {
 			continue

@@ -37,13 +37,13 @@ type statementInfo struct {
 	statement     string
 	node          ast.Node
 	table         *tableReference
-	startPosition Position
-	endPosition   Position
+	startPosition position
+	endPosition   position
 }
 
-// ParsedStatement is one statement of a script, as the caller split and
+// parsedStatement is one statement of a script, as the caller split and
 // parsed it.
-type ParsedStatement struct {
+type parsedStatement struct {
 	Text string
 	// Node is the statement's AST, or nil.
 	Node ast.Node
@@ -53,27 +53,27 @@ type ParsedStatement struct {
 	StartColumn int
 }
 
-// Position is a 1-based line and a column in a script. Column counts the
+// position is a 1-based line and a column in a script. Column counts the
 // characters before the position on its line.
-type Position struct {
+type position struct {
 	Line   int
 	Column int
 }
 
-// BackupStatement creates the backup table of one source table, copying the
+// backupStatement creates the backup table of one source table, copying the
 // rows the script's UPDATE and DELETE statements on it change.
-type BackupStatement struct {
+type backupStatement struct {
 	Statement       string
 	SourceSchema    string
 	SourceTableName string
 	TargetTableName string
 	// StartPosition is where the first statement backed up starts, and
 	// EndPosition where the last one ends.
-	StartPosition Position
-	EndPosition   Position
+	StartPosition position
+	EndPosition   position
 }
 
-// TransformDMLToSelect returns the statements that back up the rows a
+// transformDMLToSelect returns the statements that back up the rows a
 // script's UPDATE and DELETE statements change into targetDatabase, one per
 // table, ordered by where their first statement starts. stmts is the script,
 // parsed. sourceDatabase is the database unqualified tables are in,
@@ -82,7 +82,7 @@ type BackupStatement struct {
 // databases, or nil when unknown. A DML on a temp table is skipped. A DML
 // targeting a CTE, statements of different types on one table, or statements
 // with different WITH clauses on one table are errors.
-func TransformDMLToSelect(stmts []ParsedStatement, sourceDatabase, targetDatabase, tablePrefix string, caseSensitive, caseSensitiveDatabaseNames bool, databases []string) ([]BackupStatement, error) {
+func transformDMLToSelect(stmts []parsedStatement, sourceDatabase, targetDatabase, tablePrefix string, caseSensitive, caseSensitiveDatabaseNames bool, databases []string) ([]backupStatement, error) {
 	statementInfoList, err := prepareTransformation(sourceDatabase, stmts, caseSensitive, caseSensitiveDatabaseNames, databases)
 	if err != nil {
 		return nil, fmt.Errorf("failed to prepare transformation: %w", err)
@@ -91,7 +91,7 @@ func TransformDMLToSelect(stmts []ParsedStatement, sourceDatabase, targetDatabas
 	return generateSQL(statementInfoList, targetDatabase, tablePrefix)
 }
 
-func generateSQL(statementInfoList []statementInfo, targetDatabase string, tablePrefix string) ([]BackupStatement, error) {
+func generateSQL(statementInfoList []statementInfo, targetDatabase string, tablePrefix string) ([]backupStatement, error) {
 	// Tables are visited in the order the script first changes them, so an
 	// error names the same table on every run.
 	groupByTable := make(map[string][]statementInfo)
@@ -118,7 +118,7 @@ func generateSQL(statementInfoList []statementInfo, targetDatabase string, table
 		}
 	}
 
-	var result []BackupStatement
+	var result []backupStatement
 	for _, key := range tableOrder {
 		list := groupByTable[key]
 		backupStatement, err := generateSQLForTable(list, targetDatabase, tablePrefix)
@@ -128,7 +128,7 @@ func generateSQL(statementInfoList []statementInfo, targetDatabase string, table
 		result = append(result, *backupStatement)
 	}
 
-	slices.SortFunc(result, func(a, b BackupStatement) int {
+	slices.SortFunc(result, func(a, b backupStatement) int {
 		if a.StartPosition.Line != b.StartPosition.Line {
 			if a.StartPosition.Line < b.StartPosition.Line {
 				return -1
@@ -153,7 +153,7 @@ func generateSQL(statementInfoList []statementInfo, targetDatabase string, table
 	return result, nil
 }
 
-func generateSQLForTable(statementInfoList []statementInfo, targetDatabase string, tablePrefix string) (*BackupStatement, error) {
+func generateSQLForTable(statementInfoList []statementInfo, targetDatabase string, tablePrefix string) (*backupStatement, error) {
 	table := statementInfoList[0].table
 
 	targetTable := fmt.Sprintf("%s_%s_%s", tablePrefix, table.Table, table.Database)
@@ -225,7 +225,7 @@ func generateSQLForTable(statementInfoList []statementInfo, targetDatabase strin
 	if _, err := buf.WriteString(";"); err != nil {
 		return nil, fmt.Errorf("failed to write buffer: %w", err)
 	}
-	return &BackupStatement{
+	return &backupStatement{
 		Statement:       buf.String(),
 		SourceSchema:    table.Schema,
 		SourceTableName: table.Table,
@@ -324,7 +324,7 @@ func mergeOptionClauses(clauses []string) string {
 	}
 }
 
-func prepareTransformation(databaseName string, parsedStatements []ParsedStatement, caseSensitive, caseSensitiveDatabaseNames bool, databases []string) ([]statementInfo, error) {
+func prepareTransformation(databaseName string, parsedStatements []parsedStatement, caseSensitive, caseSensitiveDatabaseNames bool, databases []string) ([]statementInfo, error) {
 	var dmls []statementInfo
 	// otherDatabase is the database a USE switched to, when it is not
 	// databaseName: the backup reads databaseName's tables, so a later DML,
@@ -685,7 +685,7 @@ func sourceFromLoc(source string, loc ast.Loc) string {
 	return strings.TrimSpace(source[loc.Start:end])
 }
 
-func positionFromByteOffset(statement ParsedStatement, offset int) Position {
+func positionFromByteOffset(statement parsedStatement, offset int) position {
 	if offset < 0 {
 		offset = 0
 	}
@@ -696,7 +696,7 @@ func positionFromByteOffset(statement ParsedStatement, offset int) Position {
 	if line == 0 {
 		column += statement.StartColumn
 	}
-	return Position{
+	return position{
 		Line:   statement.StartLine + line,
 		Column: column,
 	}

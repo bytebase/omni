@@ -6,7 +6,7 @@ import (
 	"github.com/bytebase/omni/pg/ast"
 )
 
-func SearchPathForSelectedSchema(selectedSchema string, defaultSearchPath []string) []string {
+func searchPathForSelectedSchema(selectedSchema string, defaultSearchPath []string) []string {
 	if selectedSchema == "" {
 		return defaultSearchPath
 	}

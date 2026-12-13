@@ -106,7 +106,7 @@ type baseKey struct {
 	catalog, database, schema, table string
 }
 
-func newBaseKey(ref ColumnRef) baseKey {
+func newBaseKey(ref columnRef) baseKey {
 	return baseKey{foldKey(ref.Catalog), foldKey(ref.Database), foldKey(ref.Schema), foldKey(ref.Table)}
 }
 
@@ -150,7 +150,7 @@ func (s *leafSet) find(name string) *relation {
 
 // hasBase reports whether some base relation's table matches ref's
 // Catalog/Database/Schema/Table, each compared case-insensitively.
-func (s *leafSet) hasBase(ref ColumnRef) bool {
+func (s *leafSet) hasBase(ref columnRef) bool {
 	for ; s.based < len(s.rels); s.based++ {
 		if rel := s.rels[s.based]; rel.isBase {
 			if s.bases == nil {
@@ -227,7 +227,7 @@ func (s *leafSet) hasNonPlainStar() bool {
 
 // deferredSources returns the sources of every relation's deferred elements
 // (the package-level deferredSources).
-func (s *leafSet) deferredSources() []ColumnRef {
+func (s *leafSet) deferredSources() []columnRef {
 	for ; s.deferredScanned < len(s.rels); s.deferredScanned++ {
 		deferredSources(&s.deferred, s.rels[s.deferredScanned].columns)
 	}
@@ -304,7 +304,7 @@ func projectionColumn(rel *relation, column string, allowBaseStar bool) (projCol
 	if c.baseStar != nil {
 		ref := *c.baseStar
 		ref.Column = column
-		return projColumn{name: column, sources: []ColumnRef{ref}, plain: c.plain}, true
+		return projColumn{name: column, sources: []columnRef{ref}, plain: c.plain}, true
 	}
 	// Found — even when its lineage is empty (e.g. a CTE column projected from
 	// a literal like `1 AS n`); return found=true so the caller does NOT apply

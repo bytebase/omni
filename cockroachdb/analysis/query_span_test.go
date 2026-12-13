@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"errors"
+	"fmt"
 	goast "go/ast"
 	"go/build"
 	"go/parser"
@@ -128,16 +129,27 @@ func resolveSpan(statement string) (*analysis.ResolvedSpan, error) {
 // resolveSpanIn resolves statement under searchPath, a search_path value.
 func resolveSpanIn(statement, searchPath string) (*analysis.ResolvedSpan, error) {
 	databases := spanTestMetadata()
-	return ResolveQuerySpan(context.Background(), statement, ResolveOptions{
+	return resolveSpanWith(statement, resolveOptions{
 		DefaultDatabase: "db",
 		SearchPath:      strings.Split(searchPath, ","),
-		Catalog: Catalog{GetDatabase: func(name string) (Database, error) {
+		Catalog: catalog{GetDatabase: func(name string) (Database, error) {
 			if meta, ok := databases[name]; ok {
 				return protoDatabase{meta}, nil
 			}
 			return nil, nil
 		}},
 	})
+}
+
+func resolveSpanWith(statement string, opts resolveOptions) (*analysis.ResolvedSpan, error) {
+	stmts, err := parse(statement)
+	if err != nil {
+		return nil, err
+	}
+	if len(stmts) != 1 {
+		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
+	}
+	return resolveStatementSpan(stmts[0].AST, opts)
 }
 
 // lineage renders each result as "name: source source ...".
@@ -158,7 +170,7 @@ func columnNames(set analysis.ColumnSet) string {
 	return strings.Join(names, " ")
 }
 
-func TestResolveQuerySpanLineage(t *testing.T) {
+func TestQuerySpanLineage(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		want      []string
@@ -216,7 +228,7 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanTables(t *testing.T) {
+func TestQuerySpanTables(t *testing.T) {
 	for _, tc := range []struct {
 		statement  string
 		queryType  analysis.QueryType
@@ -275,7 +287,7 @@ func TestResolveQuerySpanTables(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanExplainAnalyze(t *testing.T) {
+func TestQuerySpanExplainAnalyze(t *testing.T) {
 	span, err := resolveSpan("EXPLAIN ANALYZE SELECT name FROM t WHERE ssn = 'x'")
 	if err != nil {
 		t.Fatal(err)
@@ -321,11 +333,11 @@ func TestResolveQuerySpanExplainAnalyze(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanErrors(t *testing.T) {
-	_, err := resolveSpan("SELECT FROM WHERE")
-	var syntaxErr *SyntaxError
-	if !errors.As(err, &syntaxErr) || syntaxErr.Position != 12 {
-		t.Errorf("got %v, want a *SyntaxError at 12", err)
+func TestQuerySpanErrors(t *testing.T) {
+	_, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: cockroachSpanCatalog()}, []analysis.QuerySpanStatement{{Text: "SELECT FROM WHERE", Start: analysis.Position{Line: 1, Column: 1}}})
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) || syntaxErr.Position != (analysis.Position{Line: 1, Column: 13}) {
+		t.Errorf("got %v, want a *SyntaxError at column 13", err)
 	}
 
 	for _, statement := range []string{
@@ -333,7 +345,7 @@ func TestResolveQuerySpanErrors(t *testing.T) {
 		"SELECT * FROM t, [SHOW TABLES]",
 		"SELECT id FROM t WHERE id IN (SELECT oid FROM pg_class)",
 	} {
-		if _, err := resolveSpan(statement); !errors.Is(err, ErrMixUserSystemTables) {
+		if _, err := resolveSpan(statement); !errors.Is(err, errMixUserSystemTables) {
 			t.Errorf("%s: got %v, want ErrMixUserSystemTables", statement, err)
 		}
 	}
@@ -356,9 +368,9 @@ func TestResolveQuerySpanErrors(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanDerivedColumns holds every column a relation or a query
+// TestQuerySpanDerivedColumns holds every column a relation or a query
 // makes to the sources it derives from.
-func TestResolveQuerySpanDerivedColumns(t *testing.T) {
+func TestQuerySpanDerivedColumns(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		want      []string
@@ -398,9 +410,9 @@ func TestResolveQuerySpanDerivedColumns(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanStoredColumns holds a relation's columns to the synced
+// TestQuerySpanStoredColumns holds a relation's columns to the synced
 // metadata, and a materialized view's to its own stored columns.
-func TestResolveQuerySpanStoredColumns(t *testing.T) {
+func TestQuerySpanStoredColumns(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		want      []string
@@ -432,10 +444,10 @@ func TestResolveQuerySpanStoredColumns(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanEveryClause holds that every clause's relations are
+// TestQuerySpanEveryClause holds that every clause's relations are
 // read, in the scope the clause sees, and that a name a query cannot resolve
 // fails it only after every relation it names is recorded.
-func TestResolveQuerySpanEveryClause(t *testing.T) {
+func TestQuerySpanEveryClause(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		queryType analysis.QueryType
@@ -518,13 +530,13 @@ func TestResolveQuerySpanEveryClause(t *testing.T) {
 		// A name that fails to resolve before the system read does not hide it.
 		"SELECT nope, (SELECT count(*) FROM crdb_internal.jobs) FROM t",
 	} {
-		if _, err := resolveSpan(statement); !errors.Is(err, ErrMixUserSystemTables) {
+		if _, err := resolveSpan(statement); !errors.Is(err, errMixUserSystemTables) {
 			t.Errorf("%s: got %v, want ErrMixUserSystemTables", statement, err)
 		}
 	}
 }
 
-func TestResolveQuerySpanMissingMetadata(t *testing.T) {
+func TestQuerySpanMissingMetadata(t *testing.T) {
 	// A quoted name keeps its case, so "T" is not t.
 	span, err := resolveSpan(`SELECT id FROM t JOIN "T" ON true`)
 	if err != nil {
@@ -559,9 +571,9 @@ func TestResolveQuerySpanMissingMetadata(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanFunctions holds a call of a user-defined function to
+// TestQuerySpanFunctions holds a call of a user-defined function to
 // what its synced body reads.
-func TestResolveQuerySpanFunctions(t *testing.T) {
+func TestQuerySpanFunctions(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		queryType analysis.QueryType
@@ -622,7 +634,7 @@ func TestResolveQuerySpanFunctions(t *testing.T) {
 
 	// What a body reads counts against a mix of user and system tables, and
 	// its conditions are the statement's.
-	if _, err := resolveSpan("SELECT relnames(), name FROM t"); !errors.Is(err, ErrMixUserSystemTables) {
+	if _, err := resolveSpan("SELECT relnames(), name FROM t"); !errors.Is(err, errMixUserSystemTables) {
 		t.Errorf("got %v, want ErrMixUserSystemTables", err)
 	}
 	if span, err := resolveSpan("SELECT note_of(1)"); err != nil || columnNames(span.PredicateColumns) != "db.public.u.t_id" {
@@ -638,10 +650,10 @@ func TestResolveQuerySpanFunctions(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanSearchPath holds unqualified names to CockroachDB's
+// TestQuerySpanSearchPath holds unqualified names to CockroachDB's
 // search path: pg_catalog first and pg_extension before public, each unless
 // the path names it.
-func TestResolveQuerySpanSearchPath(t *testing.T) {
+func TestQuerySpanSearchPath(t *testing.T) {
 	for _, tc := range []struct {
 		searchPath, statement string
 		queryType             analysis.QueryType
@@ -677,7 +689,7 @@ func TestResolveQuerySpanSearchPath(t *testing.T) {
 			t.Errorf("%s under %s: got %s %q, want %s %q", tc.statement, tc.searchPath, span.Type, columnNames(span.SourceColumns), tc.queryType, tc.tables)
 		}
 	}
-	if _, err := resolveSpanIn("SELECT table_name, name FROM tables, t", "public,information_schema"); !errors.Is(err, ErrMixUserSystemTables) {
+	if _, err := resolveSpanIn("SELECT table_name, name FROM tables, t", "public,information_schema"); !errors.Is(err, errMixUserSystemTables) {
 		t.Errorf("got %v, want ErrMixUserSystemTables", err)
 	}
 	span, err := resolveSpanIn("SELECT relname FROM pg_class", "public,pg_catalog")
@@ -689,9 +701,9 @@ func TestResolveQuerySpanSearchPath(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanEmbeddedQueries holds every statement that holds a
+// TestQuerySpanEmbeddedQueries holds every statement that holds a
 // query or an expression to the relations they read.
-func TestResolveQuerySpanEmbeddedQueries(t *testing.T) {
+func TestQuerySpanEmbeddedQueries(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		queryType analysis.QueryType
@@ -733,15 +745,15 @@ func TestResolveQuerySpanEmbeddedQueries(t *testing.T) {
 		"EXPORT INTO CSV 'nodelocal://1/export' FROM SELECT ssn FROM public.t, pg_catalog.pg_class",
 		"ALTER TABLE t SPLIT AT SELECT u.id FROM u, pg_class",
 	} {
-		if _, err := resolveSpan(statement); !errors.Is(err, ErrMixUserSystemTables) {
+		if _, err := resolveSpan(statement); !errors.Is(err, errMixUserSystemTables) {
 			t.Errorf("%s: got %v, want ErrMixUserSystemTables", statement, err)
 		}
 	}
 }
 
-// TestResolveQuerySpanFunctionOverloads holds a call to every overload of its
+// TestQuerySpanFunctionOverloads holds a call to every overload of its
 // name the search path reaches, since CockroachDB picks one by its arguments.
-func TestResolveQuerySpanFunctionOverloads(t *testing.T) {
+func TestQuerySpanFunctionOverloads(t *testing.T) {
 	for _, tc := range []struct {
 		searchPath, statement string
 		want                  []string
@@ -762,9 +774,9 @@ func TestResolveQuerySpanFunctionOverloads(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanFunctionBody holds what a body returns through a
+// TestQuerySpanFunctionBody holds what a body returns through a
 // RETURNING list, which a writing function's DML span does not show.
-func TestResolveQuerySpanFunctionBody(t *testing.T) {
+func TestQuerySpanFunctionBody(t *testing.T) {
 	databases := spanTestMetadata()
 	for name, want := range map[string]string{
 		"returning_into()": "db.public.u.id db.public.u.note db.public.u.t_id",
@@ -772,7 +784,7 @@ func TestResolveQuerySpanFunctionBody(t *testing.T) {
 		// Every query of a body counts, INSERT ... SELECT's rows too.
 		"copied()": "db.public.t.id db.public.t.name db.public.t.ssn",
 	} {
-		r := newSpanResolver(ResolveOptions{DefaultDatabase: "db", Catalog: Catalog{GetDatabase: func(name string) (Database, error) {
+		r := newSpanResolver(resolveOptions{DefaultDatabase: "db", Catalog: catalog{GetDatabase: func(name string) (Database, error) {
 			return protoDatabase{databases[name]}, nil
 		}}})
 		var definition *metadatapb.FunctionMetadata
@@ -788,10 +800,10 @@ func TestResolveQuerySpanFunctionBody(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanFunctionWidths holds a function in FROM to the columns
+// TestQuerySpanFunctionWidths holds a function in FROM to the columns
 // it returns: a synced function's declared ones, and a built-in's only when
 // the call may reach the built-in.
-func TestResolveQuerySpanFunctionWidths(t *testing.T) {
+func TestQuerySpanFunctionWidths(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		want      []string
@@ -860,7 +872,7 @@ func acceptedCorpusStatements(t *testing.T) statements.Statements {
 		if row.Omni != compat.Accept || row.Expected != compat.Accept {
 			continue
 		}
-		stmts, err := Parse(row.Statement)
+		stmts, err := parse(row.Statement)
 		if err != nil {
 			t.Fatalf("%s: %q: compat.tsv says the parser accepts it, but Parse fails: %v", row.Rule, row.Statement, err)
 		}
@@ -1063,7 +1075,7 @@ func TestClassifyStatement(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.statement, func(t *testing.T) {
-			stmts, err := Parse(tc.statement)
+			stmts, err := parse(tc.statement)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1083,7 +1095,7 @@ func TestClassifyStatement(t *testing.T) {
 func TestClassifyStatementAgreesWithValidateQuery(t *testing.T) {
 	reads := []analysis.QueryType{analysis.Select, analysis.SelectInfoSchema, analysis.Explain}
 	for _, stmt := range acceptedCorpusStatements(t) {
-		readOnly, _, err := ValidateQuery(stmt.SQL)
+		readOnly, _, err := Engine.ValidateQuery(stmt.SQL)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1093,9 +1105,9 @@ func TestClassifyStatementAgreesWithValidateQuery(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanSpecialForms resolves the SQL special forms that the
+// TestQuerySpanSpecialForms resolves the SQL special forms that the
 // parser names by function definition rather than by name.
-func TestResolveQuerySpanSpecialForms(t *testing.T) {
+func TestQuerySpanSpecialForms(t *testing.T) {
 	for _, statement := range []string{
 		"SELECT CURRENT_DATE",
 		"SELECT TRIM(BOTH 'x' FROM 'y')",

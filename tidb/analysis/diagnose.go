@@ -1,54 +1,26 @@
 package analysis
 
 import (
+	"cmp"
 	"errors"
 
-	"github.com/bytebase/omni/tidb/catalog"
-	"github.com/bytebase/omni/tidb/parser"
+	"github.com/bytebase/omni/analysis"
 )
 
-// SyntaxError is the first syntax error Diagnose finds, in the statement
-// that holds it.
-type SyntaxError struct {
-	// ByteStart and ByteEnd are the statement's range in the script, as
-	// parser.Split reports it, without the ";" that may follow.
-	ByteStart int
-	ByteEnd   int
-	// Offset is the error's byte offset in the statement's text, which runs
-	// through its ";" when one follows.
-	Offset      int
-	Message     string
-	RelatedText string
-}
-
-// Diagnose splits a script for an editor and parses each statement,
-// returning the first syntax error, or nil. An error that is not a syntax
-// error is returned as is.
-func Diagnose(statement string) (*SyntaxError, error) {
-	session := catalog.NewParseSession()
-	for _, seg := range parser.Split(statement) {
-		if seg.Empty() {
-			continue
-		}
-		end := seg.ByteEnd
-		if end < len(statement) && statement[end] == ';' {
-			end++
-		}
-		_, err := parser.ParseInSession(statement[seg.ByteStart:end], session)
-		if err == nil {
-			continue
-		}
-		var parseErr *parser.ParseError
-		if !errors.As(err, &parseErr) {
-			return nil, err
-		}
-		return &SyntaxError{
-			ByteStart:   seg.ByteStart,
-			ByteEnd:     seg.ByteEnd,
-			Offset:      parseErr.Position,
-			Message:     parseErr.Message,
-			RelatedText: parseErr.RelatedText,
-		}, nil
+// Diagnose reports the script's first syntax error as Parse finds it, parsed in
+// the text of its statement through the ";" that follows. An error that is not a
+// syntax error is marked at the script's start.
+func (e engine) Diagnose(script string) []analysis.Diagnostic {
+	diagnostics := []analysis.Diagnostic{}
+	_, err := e.Parse(script)
+	if err == nil {
+		return diagnostics
 	}
-	return nil, nil
+	diagnostic := analysis.Diagnostic{Start: analysis.Position{Line: 1, Column: 1}, Message: err.Error()}
+	var syntaxErr *analysis.SyntaxError
+	if errors.As(err, &syntaxErr) {
+		diagnostic.Start = syntaxErr.Position
+		diagnostic.Message = cmp.Or(syntaxErr.RawMessage, syntaxErr.Message)
+	}
+	return append(diagnostics, diagnostic)
 }

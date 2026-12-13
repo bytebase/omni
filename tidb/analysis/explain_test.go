@@ -4,9 +4,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 )
 
-func TestExplainStatement(t *testing.T) {
+func TestExplain(t *testing.T) {
 	tests := []struct {
 		statement string
 		want      string
@@ -28,16 +30,16 @@ func TestExplainStatement(t *testing.T) {
 		{"EXPLAIN FOR CONNECTION 5", "EXPLAIN FOR CONNECTION 5"},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement, false)
+		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatDefault)
 		require.NoErrorf(t, err, "%q", tc.statement)
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
 }
 
-// TestExplainStatementJSON pins the statement that asks for the structured plan
+// TestExplainJSON pins the statement that asks for the structured plan
 // the visualizer draws. The format is spelled unquoted because TiDB's grammar
 // here takes an identifier, so a quoted one would not parse again.
-func TestExplainStatementJSON(t *testing.T) {
+func TestExplainJSON(t *testing.T) {
 	tests := []struct {
 		statement string
 		want      string
@@ -49,16 +51,16 @@ func TestExplainStatementJSON(t *testing.T) {
 		{"EXPLAIN t", "EXPLAIN t"},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement, true)
+		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatJSON)
 		require.NoErrorf(t, err, "%q", tc.statement)
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
 	// What this builds has to parse again: the driver validates it before running it.
 	for _, tc := range tests {
-		_, err := ExplainStatement(tc.want, true)
+		_, err := Engine.Explain(tc.want, analysis.ExplainFormatJSON)
 		require.NoErrorf(t, err, "%q", tc.want)
 	}
-	got, err := ExplainStatement("SELECT 1", false)
+	got, err := Engine.Explain("SELECT 1", analysis.ExplainFormatDefault)
 	require.NoError(t, err)
 	require.Equal(t, "EXPLAIN SELECT 1", got)
 }
@@ -92,11 +94,11 @@ func TestDescribeExplain(t *testing.T) {
 	}
 }
 
-// TestExplainStatementRejects locks what never becomes an EXPLAIN: a write with
+// TestExplainRejects locks what never becomes an EXPLAIN: a write with
 // EXPLAIN options smuggled in front of it, which anything that simply prefixed
 // EXPLAIN would turn into an EXPLAIN ANALYZE DELETE that runs the DELETE, and an
 // EXPLAIN ANALYZE the caller wrote, which plans by executing what it plans.
-func TestExplainStatementRejects(t *testing.T) {
+func TestExplainRejects(t *testing.T) {
 	for _, statement := range []string{
 		"ANALYZE DELETE FROM t",
 		"EXPLAIN ANALYZE SELECT * FROM t",
@@ -105,36 +107,36 @@ func TestExplainStatementRejects(t *testing.T) {
 		"SELECT 1; SELECT 2",
 		"",
 	} {
-		_, err := ExplainStatement(statement, false)
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.Errorf(t, err, "%q", statement)
 	}
 }
 
-// TestExplainStatementExecutableComment keeps the rebuild off text whose locations
+// TestExplainExecutableComment keeps the rebuild off text whose locations
 // the lexer reports against a spliced buffer. The statement runs as written, which
 // still never plans a plan.
-func TestExplainStatementExecutableComment(t *testing.T) {
+func TestExplainExecutableComment(t *testing.T) {
 	const statement = "EXPLAIN /*!40001 SELECT 1 */"
-	got, err := ExplainStatement(statement, false)
+	got, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 	require.NoError(t, err)
 	require.Equal(t, statement, got)
 }
 
-func TestExplainStatementNotExplainable(t *testing.T) {
+func TestExplainNotExplainable(t *testing.T) {
 	for _, statement := range []string{"ANALYZE TABLE t", "SHOW TABLES", "CREATE TABLE t (a INT)", "SET @a = 1"} {
-		_, err := ExplainStatement(statement, false)
-		require.ErrorIsf(t, err, ErrNotExplainable, "%q", statement)
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
+		require.ErrorIsf(t, err, errNotExplainable, "%q", statement)
 	}
 }
 
 func TestExplainAlterTable(t *testing.T) {
-	got, err := ExplainStatement("EXPLAIN ALTER TABLE t ADD INDEX (a)", true)
+	got, err := Engine.Explain("EXPLAIN ALTER TABLE t ADD INDEX (a)", analysis.ExplainFormatJSON)
 	require.NoError(t, err)
 	require.Equal(t, "EXPLAIN FORMAT=tidb_json ALTER TABLE t ADD INDEX (a)", got)
-	got, err = ExplainStatement("ALTER TABLE t ADD INDEX (a)", false)
+	got, err = Engine.Explain("ALTER TABLE t ADD INDEX (a)", analysis.ExplainFormatDefault)
 	require.NoError(t, err)
 	require.Equal(t, "EXPLAIN ALTER TABLE t ADD INDEX (a)", got)
-	_, err = ExplainStatement("EXPLAIN ANALYZE ALTER TABLE t ADD INDEX (a)", false)
+	_, err = Engine.Explain("EXPLAIN ANALYZE ALTER TABLE t ADD INDEX (a)", analysis.ExplainFormatDefault)
 	require.ErrorIs(t, err, ErrExplainAnalyzeExecutes)
 	format, executed, ok := DescribeExplain("EXPLAIN ANALYZE ALTER TABLE t ADD INDEX (a)")
 	require.Equal(t, []any{"text", true, true}, []any{format, executed, ok})

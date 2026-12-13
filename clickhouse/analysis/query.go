@@ -9,10 +9,7 @@ import (
 	"github.com/bytebase/omni/clickhouse/parser"
 )
 
-// QueryType is the permission class of a statement.
-type QueryType = analysis.QueryType
-
-// ValidateQuery reports whether statement is a single read-only ClickHouse
+// ValidateQuery reports whether script is a single read-only ClickHouse
 // query that returns rows.
 //
 // Classification uses clickhouse/parser's lexer and AST: SELECT (including
@@ -22,16 +19,15 @@ type QueryType = analysis.QueryType
 // and EXPLAIN CURRENT TRANSACTION) are allowed. Empty/comment-only inputs and
 // multi-statement batches return (false, false, nil). EXPLAIN ANALYZE (which
 // executes what it plans) and all DDL/DML/admin statements return
-// (false, false, nil). Lexical and syntax errors from clickhouse/parser are
-// propagated with statement-relative byte offsets.
-func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error) {
-	seg, ok := singleNonEmptySegment(statement)
+// (false, false, nil).
+func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
+	seg, ok := singleNonEmptySegment(script)
 	if !ok {
 		return false, false, nil
 	}
 	stmts, err := parser.Parse(seg.Text)
 	if err != nil {
-		return false, false, wrapLexError(offsetParseError(err, seg.ByteStart))
+		return false, false, syntaxError(script, offsetParseError(err, seg.ByteStart))
 	}
 	if len(stmts) != 1 || !isReadOnlyAST(stmts[0]) {
 		return false, false, nil
@@ -39,10 +35,10 @@ func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error
 	return true, true, nil
 }
 
-// Classify parses a single ClickHouse SQL statement and returns its QueryType.
+// classify parses a single ClickHouse SQL statement and returns its QueryType.
 // Empty or comment-only input returns QueryTypeUnknown with a nil error;
 // multi-statement input or invalid syntax returns an error.
-func Classify(statement string) (QueryType, error) {
+func classify(statement string) (analysis.QueryType, error) {
 	var nonEmpty []parser.Segment
 	for _, seg := range parser.Split(statement) {
 		if !seg.Empty() {
@@ -85,11 +81,11 @@ func StatementReadsRows(statement string) (bool, error) {
 	return astReadsRows(stmts[0]), nil
 }
 
-// CheckStatementWithoutQuotedTextAndComment classifies a single statement as a
+// checkStatementWithoutQuotedTextAndComment classifies a single statement as a
 // read-only query. Retained for API compatibility; classification now uses
 // clickhouse/parser directly.
-func CheckStatementWithoutQuotedTextAndComment(statement string) bool {
-	readOnly, _, err := ValidateQuery(statement)
+func checkStatementWithoutQuotedTextAndComment(statement string) bool {
+	readOnly, _, err := Engine.ValidateQuery(statement)
 	return err == nil && readOnly
 }
 
@@ -145,7 +141,7 @@ func astReadsRows(stmt parser.Statement) bool {
 	}
 }
 
-func classifyParsedStatement(stmt parser.Statement) QueryType {
+func classifyParsedStatement(stmt parser.Statement) analysis.QueryType {
 	if stmt == nil {
 		return analysis.QueryTypeUnknown
 	}

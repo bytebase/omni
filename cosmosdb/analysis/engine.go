@@ -39,11 +39,6 @@ func (engine) Split(script string) ([]analysis.Statement, error) {
 	return segments, nil
 }
 
-// ValidateQuery returns the parser's own error for a script it rejects.
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	return ValidateQuery(script)
-}
-
 // QuerySpans returns each query's analysis as its span's Document, which is
 // nil for a blank statement. The span names no tables. Every query is a Select:
 // the language reads only, as ValidateQuery says.

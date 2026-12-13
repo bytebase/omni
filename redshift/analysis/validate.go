@@ -1,36 +1,43 @@
 package analysis
 
 import (
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/ast"
 )
 
-// ValidateQuery reports whether statement may run in the SQL editor's read-only
-// mode, and whether every statement in it returns rows: (readOnly, returnsData,
-// error).
-//
-// Decision is AST-based: a SELECT that carries INTO creates a table, and a CTE
-// that holds DML writes, so neither runs read-only. EXPLAIN ANALYZE runs the
-// statement it plans, which is read-only only when that statement is a plain
-// SELECT.
-//
-// A syntax error is returned; a caller rejects malformed read-only SQL before
-// execution.
-func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error) {
-	parsed, err := redshift.Parse(statement)
+// ValidateQuery judges the script's statements with the package function of the
+// same name, which takes them parsed.
+func (engine) ValidateQuery(script string) (bool, bool, error) {
+	statements, err := redshift.Parse(script)
 	if err != nil {
-		return false, false, err
+		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
+	nodes := make([]ast.Node, 0, len(statements))
+	for _, statement := range statements {
+		nodes = append(nodes, statement.AST)
+	}
+	readOnly, returnsData := ValidateQuery(nodes)
+	return readOnly, returnsData, nil
+}
 
+// ValidateQuery reports whether parsed statements may run in the SQL editor's
+// read-only mode, and whether every one of them returns rows. A nil node is
+// skipped, and a script holding no statement is not read-only.
+//
+// A SELECT that carries INTO creates a table, and a CTE that holds DML writes,
+// so neither runs read-only. EXPLAIN ANALYZE runs the statement it plans, which
+// is read-only only when that statement is a plain SELECT.
+func ValidateQuery(nodes []ast.Node) (readOnly bool, returnsData bool) {
 	seen := false
 	canRunReadOnly := true
 	returnsData = true
-	for _, stmt := range parsed {
-		if stmt.Empty() {
+	for _, node := range nodes {
+		if node == nil {
 			continue
 		}
 		seen = true
-		stmtReadOnly, stmtReturnsData := validateEditorStatement(stmt.AST)
+		stmtReadOnly, stmtReturnsData := validateEditorStatement(node)
 		if !stmtReadOnly {
 			canRunReadOnly = false
 		}
@@ -38,7 +45,7 @@ func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error
 			returnsData = false
 		}
 	}
-	return seen && canRunReadOnly, returnsData, nil
+	return seen && canRunReadOnly, returnsData
 }
 
 func validateEditorStatement(node ast.Node) (bool, bool) {

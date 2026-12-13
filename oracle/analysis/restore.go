@@ -13,8 +13,8 @@ const (
 	maxCommentLength = 1000
 )
 
-// RestoreOptions names the backed-up table and its backup.
-type RestoreOptions struct {
+// restoreOptions names the backed-up table and its backup.
+type restoreOptions struct {
 	SourceDatabase string
 	SourceTable    string
 	BackupDatabase string
@@ -25,13 +25,13 @@ type RestoreOptions struct {
 	PrimaryKey *metadata.IndexMetadata
 }
 
-// RestoreSQL returns the SQL that puts back the rows a backup holds. nodes are
+// restoreSQL returns the SQL that puts back the rows a backup holds. nodes are
 // the UPDATE and DELETE statements the backup covers: when any is an UPDATE,
 // a MERGE of every column the UPDATEs set on a unique key none of them
 // changes, which also inserts deleted rows again; otherwise an INSERT.
 // originalSQL, the statements the backup covers, is quoted in a leading
 // comment.
-func RestoreSQL(originalSQL string, nodes []ast.StmtNode, opts RestoreOptions) (string, error) {
+func restoreSQL(originalSQL string, nodes []ast.StmtNode, opts restoreOptions) (string, error) {
 	sqlForComment, truncated := truncateString(originalSQL, maxCommentLength)
 	if truncated {
 		sqlForComment += "..."
@@ -52,15 +52,15 @@ func RestoreSQL(originalSQL string, nodes []ast.StmtNode, opts RestoreOptions) (
 	return fmt.Sprintf("/*\nOriginal SQL:\n%s\n*/\n%s", sqlForComment, g.result), nil
 }
 
-// NormalizeRestoreSQL trims a statement and its ";" for the restore's comment.
-func NormalizeRestoreSQL(statement string) string {
+// normalizeRestoreSQL trims a statement and its ";" for the restore's comment.
+func normalizeRestoreSQL(statement string) string {
 	return strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(statement), ";"))
 }
 
-// FindFirstDML returns the first UPDATE or DELETE in a script, or nil. When
+// findFirstDML returns the first UPDATE or DELETE in a script, or nil. When
 // the whole script does not parse, it tries each run of lines, so the DML of
 // a statement the backup sliced out of a larger one is still found.
-func FindFirstDML(statement string) (ast.StmtNode, error) {
+func findFirstDML(statement string) (ast.StmtNode, error) {
 	node, err := findFirstOracleDMLOnce(statement)
 	if err == nil {
 		return node, nil

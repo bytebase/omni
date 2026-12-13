@@ -6,18 +6,18 @@ import (
 	"strings"
 )
 
-// Endpoint is one listener address an Oracle connect string may reach.
-type Endpoint struct {
+// endpoint is one listener address an Oracle connect string may reach.
+type endpoint struct {
 	Host string
 	Port string
 }
 
-// ConnectTarget is what an Oracle connect string names: one service or SID,
+// connectTarget is what an Oracle connect string names: one service or SID,
 // reachable at one or more listener addresses. Every address in a single
 // descriptor is treated as an alternative for the same database, as in RAC
 // address lists and Data Guard description lists.
-type ConnectTarget struct {
-	Endpoints []Endpoint
+type connectTarget struct {
+	Endpoints []endpoint
 	// Exactly one of Service and SID is set, as written. They name different
 	// things on a listener and should not be matched against each other.
 	Service string
@@ -31,9 +31,9 @@ const defaultConnectPort = "1521"
 // connection names the same SID or service. A connection with a SID connects
 // by it, whatever its service, so that is the identity compared. Each is
 // compared whole: 10.0.0.5 is not 10.0.0.50, and ORCL is not ORCL.corp.com.
-func (t ConnectTarget) Reaches(host, port, sid, serviceName string) bool {
+func (t connectTarget) Reaches(host, port, sid, serviceName string) bool {
 	host = strings.ToLower(strings.TrimSpace(host))
-	if !slices.Contains(t.Endpoints, Endpoint{Host: host, Port: port}) {
+	if !slices.Contains(t.Endpoints, endpoint{Host: host, Port: port}) {
 		return false
 	}
 	if sid != "" {
@@ -52,7 +52,7 @@ var (
 	connectSchemePattern = regexp.MustCompile(`(?i)^tcps?://`)
 )
 
-// ParseConnectString parses an Oracle connect string into its listener
+// parseConnectString parses an Oracle connect string into its listener
 // endpoints and the single service or SID it names.
 //
 // Accepted forms, per the Oracle Net Services Administrator's Guide:
@@ -67,10 +67,10 @@ var (
 // bare TNS alias, a descriptor with no host or with multiple distinct services
 // or a mixed service/SID, or a SOURCE_ROUTE hop chain whose first address is
 // a proxy rather than the database.
-func ParseConnectString(connectString string) (ConnectTarget, bool) {
+func parseConnectString(connectString string) (connectTarget, bool) {
 	s := strings.TrimSpace(connectString)
 	if s == "" {
-		return ConnectTarget{}, false
+		return connectTarget{}, false
 	}
 	if strings.HasPrefix(s, "(") {
 		return parseTNSDescriptor(s)
@@ -78,7 +78,7 @@ func ParseConnectString(connectString string) (ConnectTarget, bool) {
 	return parseEasyConnect(s)
 }
 
-func parseEasyConnect(s string) (ConnectTarget, bool) {
+func parseEasyConnect(s string) (connectTarget, bool) {
 	if loc := connectSchemePattern.FindStringIndex(s); loc != nil {
 		s = s[loc[1]:]
 	} else {
@@ -86,7 +86,7 @@ func parseEasyConnect(s string) (ConnectTarget, bool) {
 	}
 	hostPart, rest, found := strings.Cut(s, "/")
 	if !found || hostPart == "" {
-		return ConnectTarget{}, false
+		return connectTarget{}, false
 	}
 	service := rest
 	if i := strings.IndexAny(service, ":/?"); i >= 0 {
@@ -94,28 +94,28 @@ func parseEasyConnect(s string) (ConnectTarget, bool) {
 	}
 	service = strings.TrimSpace(service)
 	if service == "" || strings.ContainsAny(hostPart, " \t") {
-		return ConnectTarget{}, false
+		return connectTarget{}, false
 	}
 	endpoints, ok := parseEasyConnectHosts(hostPart)
 	if !ok {
-		return ConnectTarget{}, false
+		return connectTarget{}, false
 	}
 	// Easy Connect names a service; a SID requires a TNS descriptor.
-	return ConnectTarget{Endpoints: endpoints, Service: service}, true
+	return connectTarget{Endpoints: endpoints, Service: service}, true
 }
 
 // parseEasyConnectHosts splits `host1[,host2][:port1][,host3:port2]`. A port
 // belongs to every host listed since the previous port; hosts with no port
 // after them get Oracle's default.
-func parseEasyConnectHosts(hostPart string) ([]Endpoint, bool) {
-	var endpoints []Endpoint
+func parseEasyConnectHosts(hostPart string) ([]endpoint, bool) {
+	var endpoints []endpoint
 	unported := 0
 	for _, item := range strings.Split(hostPart, ",") {
 		host, port, hasPort, ok := splitHostPort(item)
 		if !ok {
 			return nil, false
 		}
-		endpoints = append(endpoints, Endpoint{Host: strings.ToLower(host), Port: defaultConnectPort})
+		endpoints = append(endpoints, endpoint{Host: strings.ToLower(host), Port: defaultConnectPort})
 		unported++
 		if hasPort {
 			for i := len(endpoints) - unported; i < len(endpoints); i++ {
@@ -151,18 +151,18 @@ func splitHostPort(s string) (host, port string, hasPort, ok bool) {
 	return host, port, hasPort, true
 }
 
-func parseTNSDescriptor(s string) (ConnectTarget, bool) {
+func parseTNSDescriptor(s string) (connectTarget, bool) {
 	if block, closed := tnsBlock(s, 0); !closed || len(block) != len(s) {
-		return ConnectTarget{}, false
+		return connectTarget{}, false
 	}
 	if tnsSourceRoutePattern.MatchString(s) {
-		return ConnectTarget{}, false
+		return connectTarget{}, false
 	}
 	// A DESCRIPTION_LIST repeats CONNECT_DATA per description; the same identity
 	// named twice is still one. A service and a SID, or two different values,
 	// name two databases.
 	var identities []string
-	target := ConnectTarget{}
+	target := connectTarget{}
 	for _, m := range tnsKeywordPattern.FindAllStringSubmatch(s, -1) {
 		key := strings.ToUpper(m[1])
 		if key != "SERVICE_NAME" && key != "SID" {
@@ -170,7 +170,7 @@ func parseTNSDescriptor(s string) (ConnectTarget, bool) {
 		}
 		val, ok := decodeTNSValue(m[2])
 		if !ok {
-			return ConnectTarget{}, false
+			return connectTarget{}, false
 		}
 		if len(identities) == 0 {
 			identities = append(identities, key+"="+val)
@@ -186,13 +186,13 @@ func parseTNSDescriptor(s string) (ConnectTarget, bool) {
 		}
 	}
 	if len(identities) != 1 {
-		return ConnectTarget{}, false
+		return connectTarget{}, false
 	}
-	var endpoints []Endpoint
+	var endpoints []endpoint
 	for _, loc := range tnsAddressPattern.FindAllStringIndex(s, -1) {
 		block, closed := tnsBlock(s, loc[0])
 		if !closed {
-			return ConnectTarget{}, false
+			return connectTarget{}, false
 		}
 		var hosts, ports []string
 		for _, m := range tnsKeywordPattern.FindAllStringSubmatch(block, -1) {
@@ -200,29 +200,29 @@ func parseTNSDescriptor(s string) (ConnectTarget, bool) {
 			case "HOST":
 				val, ok := decodeTNSValue(m[2])
 				if !ok {
-					return ConnectTarget{}, false
+					return connectTarget{}, false
 				}
 				hosts = append(hosts, val)
 			case "PORT":
 				val, ok := decodeTNSValue(m[2])
 				if !ok {
-					return ConnectTarget{}, false
+					return connectTarget{}, false
 				}
 				ports = append(ports, val)
 			default:
 			}
 		}
 		if len(hosts) != 1 || len(ports) > 1 {
-			return ConnectTarget{}, false
+			return connectTarget{}, false
 		}
 		port := defaultConnectPort
 		if len(ports) == 1 {
 			port = ports[0]
 		}
-		endpoints = append(endpoints, Endpoint{Host: strings.ToLower(hosts[0]), Port: port})
+		endpoints = append(endpoints, endpoint{Host: strings.ToLower(hosts[0]), Port: port})
 	}
 	if len(endpoints) == 0 {
-		return ConnectTarget{}, false
+		return connectTarget{}, false
 	}
 	target.Endpoints = endpoints
 	return target, true

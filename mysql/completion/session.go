@@ -5,28 +5,13 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mysql/ast"
 	"github.com/bytebase/omni/mysql/catalog"
 	"github.com/bytebase/omni/mysql/parser"
 )
-
-// SessionConfig configures multi-database, session-aware SQL completion.
-type SessionConfig struct {
-	// ReadOnly drops statement-initiating write/DDL/admin keywords when the
-	// caret sits at the start of a statement (e.g. a read-only query editor).
-	ReadOnly bool
-	// DefaultDatabase is the active session database, if any.
-	DefaultDatabase string
-	// LoadDatabase fetches metadata for a database name on demand.
-	// resolvedName may canonicalize the name (or be empty to keep name).
-	LoadDatabase func(ctx context.Context, name string) (resolvedName string, meta *metadatapb.DatabaseSchemaMetadata, caseSensitive bool, ok bool)
-	// ListDatabaseNames enumerates known databases when the cursor position can
-	// suggest database names or when resolving a case-folded qualifier lazily.
-	ListDatabaseNames func(ctx context.Context) ([]string, error)
-}
 
 // writeStatementKeywords are statement-initiating keywords for write, DDL,
 // transaction-control, and admin statements. They are dropped from completion
@@ -59,14 +44,15 @@ var writeStatementKeywords = map[string]bool{
 	"PREPARE": true, "EXECUTE": true, "DEALLOCATE": true, "CALL": true, "DO": true,
 }
 
-// CompleteSession runs session-aware auto-completion over statement at the
-// 1-based line and 0-based UTF-16 code-unit caretOffset.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	bytePos := LineOffsetToBytePos(statement, caretLine, caretOffset)
-	stmt, pos := currentStatement(statement, bytePos)
+// Complete offers the candidates of the statement at the caret. A read-only
+// request leaves out the keywords that start a write, DDL or administrative
+// statement.
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, script string, caretLine, caretOffset int) []analysis.Candidate {
+	bytePos := analysis.CaretOffset(script, caretLine, caretOffset)
+	stmt, pos := currentStatement(script, bytePos)
 	pos = max(0, min(pos, len(stmt)))
 
-	plan := buildSessionCatalogPlan(ctx, cfg, stmt, pos, hasDatabaseRule)
+	plan := buildSessionCatalogPlan(ctx, request, stmt, pos, hasDatabaseRule)
 
 	loadBucketCatalog := func(entries []sessionCatalogEntry, currentDBName string) *catalog.Catalog {
 		cat := catalog.New()
@@ -90,24 +76,24 @@ func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, c
 			disableColumnFallback: true,
 		})
 		for _, c := range extraRaw {
-			if c.Type == CandidateKeyword || c.Type == CandidateType_ || c.Type == CandidateCharset || c.Type == CandidateEngine || c.Type == CandidateVariable {
+			if c.Type == analysis.CandidateKeyword || c.Type == analysis.CandidateType_ || c.Type == analysis.CandidateCharset || c.Type == analysis.CandidateEngine || c.Type == analysis.CandidateVariable {
 				continue
 			}
 			raw = append(raw, c)
 		}
 	}
 
-	return postProcessSessionCandidates(stmt, pos, cfg.ReadOnly, raw, hasFunctionInvocationRule)
+	return postProcessSessionCandidates(stmt, pos, request.ReadOnly, raw, hasFunctionInvocationRule)
 }
 
 func postProcessSessionCandidates(
 	stmt string,
 	pos int,
 	readOnly bool,
-	raw []Candidate,
+	raw []analysis.Candidate,
 	isFuncInvocation func(stmt string, pos int) bool,
-) []Candidate {
-	caretInBacktick := CaretInsideBacktickIdentifier(stmt, pos)
+) []analysis.Candidate {
+	caretInBacktick := caretInsideBacktickIdentifier(stmt, pos)
 	_, collectOffset, _ := extractIdentTokenAt(stmt, pos)
 	_, _, dbQualified := identBeforeDot(stmt, collectOffset)
 	var funcContextChecked, inInvocation, followParen bool
@@ -120,17 +106,17 @@ func postProcessSessionCandidates(
 	}
 
 	type candKey struct {
-		typ        CandidateType
+		typ        analysis.CandidateType
 		text       string
 		definition string
 	}
-	candidateMap := make(map[candKey]Candidate, len(raw))
+	candidateMap := make(map[candKey]analysis.Candidate, len(raw))
 	for _, c := range raw {
 		text := c.Text
 		switch {
 		case isObjectIdentifierCandidate(c.Type):
 			text = QuoteIdentifierIfNeeded(c.Text, caretInBacktick)
-		case c.Type == CandidateFunction:
+		case c.Type == analysis.CandidateFunction:
 			ensureFuncContext()
 			// Preserve built-in function syntax unquoted only in expression
 			// invocation positions (several built-ins such as IF/LEFT/REPLACE
@@ -145,7 +131,7 @@ func postProcessSessionCandidates(
 		default:
 			// Keywords and value-like candidates pass through unchanged.
 		}
-		candidate := Candidate{
+		candidate := analysis.Candidate{
 			Type:       c.Type,
 			Text:       text,
 			Definition: c.Definition,
@@ -159,17 +145,17 @@ func postProcessSessionCandidates(
 	// TABLE, SELECT ... FOR UPDATE).
 	if readOnly && caretAtStatementStart(stmt, pos) {
 		for key, c := range candidateMap {
-			if c.Type == CandidateKeyword && writeStatementKeywords[strings.ToUpper(c.Text)] {
+			if c.Type == analysis.CandidateKeyword && writeStatementKeywords[strings.ToUpper(c.Text)] {
 				delete(candidateMap, key)
 			}
 		}
 	}
 
-	result := make([]Candidate, 0, len(candidateMap))
+	result := make([]analysis.Candidate, 0, len(candidateMap))
 	for _, c := range candidateMap {
 		result = append(result, c)
 	}
-	slices.SortFunc(result, func(a, b Candidate) int {
+	slices.SortFunc(result, func(a, b analysis.Candidate) int {
 		return cmp.Or(
 			cmp.Compare(a.Type, b.Type),
 			cmp.Compare(a.Text, b.Text),
@@ -198,44 +184,33 @@ type sessionCatalogPlan struct {
 	extraBuckets     []sessionCatalogBucket
 }
 
-func populateCatalog(
-	ctx context.Context,
-	cfg SessionConfig,
-	statement string,
-	pos int,
-	hasDBRule func(sql string, offset int) bool,
-	registerDB func(name string),
-	loadDB func(name string, meta *metadatapb.DatabaseSchemaMetadata),
-	setCurrentDB func(name string),
-) {
-	plan := buildSessionCatalogPlan(ctx, cfg, statement, pos, hasDBRule)
-	for _, entry := range plan.primaryEntries {
-		if entry.meta != nil {
-			loadDB(entry.name, entry.meta)
-		} else {
-			registerDB(entry.name)
-		}
-	}
-	setCurrentDB(plan.primaryCurrentDB)
-}
-
 func buildSessionCatalogPlan(
 	ctx context.Context,
-	cfg SessionConfig,
+	request analysis.CompletionRequest,
 	statement string,
 	pos int,
 	hasDBRule func(sql string, offset int) bool,
 ) sessionCatalogPlan {
+	canLoad := request.Catalog.GetDatabase != nil
+	// A database that fails to load counts as one the catalog does not have.
+	loadDatabase := func(name string) *analysis.Database {
+		database, err := request.Catalog.GetDatabase(ctx, name)
+		if err != nil {
+			return nil
+		}
+		return database
+	}
+
 	suggestsDB := hasDBRule != nil && suggestsDatabaseRef(statement, pos, hasDBRule)
 
 	var allNames []string
 	enumerated := false
 	ensureEnumerated := func() {
-		if enumerated || cfg.ListDatabaseNames == nil {
+		if enumerated || request.Catalog.ListDatabaseNames == nil {
 			return
 		}
 		enumerated = true
-		if names, err := cfg.ListDatabaseNames(ctx); err == nil {
+		if names, err := request.Catalog.ListDatabaseNames(ctx); err == nil {
 			allNames = names
 		}
 	}
@@ -266,21 +241,19 @@ func buildSessionCatalogPlan(
 		return strings.ToLower(name)
 	}
 
-	defaultName := cfg.DefaultDatabase
+	defaultName := request.DefaultDatabase
 	var defaultProto *metadatapb.DatabaseSchemaMetadata
-	if cfg.LoadDatabase != nil && defaultName != "" {
-		if resolvedName, proto, cs, ok := cfg.LoadDatabase(ctx, defaultName); ok {
-			if resolvedName != "" {
-				defaultName = resolvedName
-			}
-			caseSensitive = cs
-			defaultProto = proto
+	if canLoad && defaultName != "" {
+		if database := loadDatabase(defaultName); database != nil {
+			defaultName = cmp.Or(database.Name, defaultName)
+			caseSensitive = database.ObjectCaseSensitive
+			defaultProto = database.Metadata
 			defaultLoaded = true
 		}
 		seen[keyFor(defaultName)] = true
 	}
 
-	qualifiers, caretDBs := analyzeStatementQualifiers(statement, pos, cfg.DefaultDatabase, caseSensitive)
+	qualifiers, caretDBs := analyzeStatementQualifiers(statement, pos, request.DefaultDatabase, caseSensitive)
 
 	if caseSensitive && len(caretDBs) > 0 {
 		for idx := len(caretDBs) - 1; idx >= 0; idx-- {
@@ -296,11 +269,11 @@ func buildSessionCatalogPlan(
 	deferDefault := caseSensitive && shouldDeferDefaultDB(defaultName, caretDBs)
 
 	var orderedEntries []sessionCatalogEntry
-	if !deferDefault && cfg.LoadDatabase != nil && defaultName != "" && defaultLoaded {
+	if !deferDefault && defaultLoaded {
 		orderedEntries = append(orderedEntries, sessionCatalogEntry{name: defaultName, meta: defaultProto})
 	}
 
-	if cfg.LoadDatabase != nil {
+	if canLoad {
 		for _, q := range qualifiers {
 			loadName := q
 			if !caseSensitive && enumerated {
@@ -313,26 +286,21 @@ func buildSessionCatalogPlan(
 			}
 			var proto *metadatapb.DatabaseSchemaMetadata
 			var found bool
-			if resolvedName, p, cs, ok := cfg.LoadDatabase(ctx, loadName); ok {
-				if resolvedName != "" {
-					loadName = resolvedName
-				}
+			if database := loadDatabase(loadName); database != nil {
+				loadName = cmp.Or(database.Name, loadName)
 				if !defaultLoaded {
-					caseSensitive = cs
+					caseSensitive = database.ObjectCaseSensitive
 				}
-				proto = p
+				proto = database.Metadata
 				found = true
 			} else if !defaultLoaded || !caseSensitive {
 				if exact, diffCase := findExactFolded(loadName); diffCase {
-					if resolvedName, p, cs, ok := cfg.LoadDatabase(ctx, exact); ok && !cs {
-						loadName = exact
-						if resolvedName != "" {
-							loadName = resolvedName
-						}
+					if database := loadDatabase(exact); database != nil && !database.ObjectCaseSensitive {
+						loadName = cmp.Or(database.Name, exact)
 						if !defaultLoaded {
-							caseSensitive = cs
+							caseSensitive = false
 						}
-						proto = p
+						proto = database.Metadata
 						found = true
 					}
 				}
@@ -344,7 +312,7 @@ func buildSessionCatalogPlan(
 			}
 		}
 	}
-	if deferDefault && cfg.LoadDatabase != nil && defaultName != "" && defaultLoaded {
+	if deferDefault && defaultLoaded {
 		orderedEntries = append(orderedEntries, sessionCatalogEntry{name: defaultName, meta: defaultProto})
 	}
 	if suggestsDB {
@@ -545,30 +513,4 @@ func appendUniqueDB(dst []string, dbs ...string) []string {
 		dst = append(dst, db)
 	}
 	return dst
-}
-
-// LineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column offset into a byte offset into s, matching LSP/Monaco positions.
-func LineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }

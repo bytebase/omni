@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/mariadb/ast"
 	"github.com/bytebase/omni/mariadb/parser"
@@ -69,23 +70,23 @@ func TestValidateQuery(t *testing.T) {
 func TestStatementTypeOf(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      analysis.StatementType
+		want      omnianalysis.StatementType
 	}{
-		{"CREATE TABLE t (a INT)", analysis.CreateTable},
-		{"CREATE OR REPLACE TABLE u (a INT)", analysis.CreateTable},
-		{"CREATE DATABASE d", analysis.CreateDatabase},
-		{"CREATE INDEX i ON t (a)", analysis.CreateIndex},
-		{"DROP TABLE t", analysis.DropTable},
-		{"ALTER TABLE t ADD COLUMN b INT", analysis.AlterTable},
-		{"ALTER TABLE t DROP COLUMN IF EXISTS b", analysis.AlterTable},
-		{"TRUNCATE TABLE t", analysis.Truncate},
-		{"RENAME TABLE t TO u", analysis.Rename},
-		{"INSERT INTO t VALUES (1)", analysis.Insert},
-		{"UPDATE t SET a = 1", analysis.Update},
-		{"DELETE FROM t", analysis.Delete},
-		{"CALL p()", analysis.Execute},
-		{"SELECT 1", analysis.StatementTypeUnspecified},
-		{"PREPARE s FROM 'SELECT 1'", analysis.StatementTypeUnspecified},
+		{"CREATE TABLE t (a INT)", omnianalysis.CreateTable},
+		{"CREATE OR REPLACE TABLE u (a INT)", omnianalysis.CreateTable},
+		{"CREATE DATABASE d", omnianalysis.CreateDatabase},
+		{"CREATE INDEX i ON t (a)", omnianalysis.CreateIndex},
+		{"DROP TABLE t", omnianalysis.DropTable},
+		{"ALTER TABLE t ADD COLUMN b INT", omnianalysis.AlterTable},
+		{"ALTER TABLE t DROP COLUMN IF EXISTS b", omnianalysis.AlterTable},
+		{"TRUNCATE TABLE t", omnianalysis.Truncate},
+		{"RENAME TABLE t TO u", omnianalysis.Rename},
+		{"INSERT INTO t VALUES (1)", omnianalysis.Insert},
+		{"UPDATE t SET a = 1", omnianalysis.Update},
+		{"DELETE FROM t", omnianalysis.Delete},
+		{"CALL p()", omnianalysis.Execute},
+		{"SELECT 1", omnianalysis.StatementTypeUnspecified},
+		{"PREPARE s FROM 'SELECT 1'", omnianalysis.StatementTypeUnspecified},
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {

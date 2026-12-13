@@ -23,7 +23,7 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to StarRocks: for each query of
+// TestQuerySpanFidelity holds resolveQuerySpan to StarRocks: for each query of
 // testdata/span/queries.sql, the output column names, each column's lineage
 // and the tables read, as omni resolves them against the schema StarRocks
 // stored for the fixture, and as StarRocks states them. testdata/README.md says
@@ -66,11 +66,11 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer: the session's database is the
+// omniSpan is resolveQuerySpan's answer: the session's database is the
 // default database, against the metadata a sync stores for the fixture,
 // case-sensitively, as StarRocks matches table names.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase: session,
 		Catalog:         spanCatalog(fx),
 	})
@@ -110,7 +110,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 // spanCatalog is the stored schema as Bytebase's sync records it: each
 // database's tables and views with their columns, and each view's
 // definition as information_schema holds it.
-func spanCatalog(fx testcontainer.SpanFixture) Catalog {
+func spanCatalog(fx testcontainer.SpanFixture) catalog {
 	databases := map[string]spanDatabase{}
 	for _, d := range fx.Databases {
 		db := spanDatabase{
@@ -137,8 +137,8 @@ func spanCatalog(fx testcontainer.SpanFixture) Catalog {
 		}
 		databases[d.Name] = db
 	}
-	return Catalog{
-		GetDatabase: func(name string) (Database, error) {
+	return catalog{
+		GetDatabase: func(name string) (database, error) {
 			if db, ok := databases[name]; ok {
 				return db, nil
 			}

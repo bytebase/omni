@@ -100,7 +100,7 @@ var expressionKeywords = []string{
 	"TRY_CAST",
 }
 
-// QuoteIdentifierIfNeeded returns name wrapped in double quotes when it would
+// quoteIdentifierIfNeeded returns name wrapped in double quotes when it would
 // otherwise be lexed as something other than a single unquoted identifier, and
 // returns it unchanged when it is a clean unquoted identifier.
 //
@@ -115,7 +115,7 @@ var expressionKeywords = []string{
 // one; we re-quote only when the *characters* require it, so a normalized
 // "MyTable" (which came from a quoted source) is re-quoted to preserve its
 // case, which is the correct, round-trippable completion.
-func QuoteIdentifierIfNeeded(name string) string {
+func quoteIdentifierIfNeeded(name string) string {
 	if needsQuoting(name) {
 		return `"` + escapeDoubleQuotes(name) + `"`
 	}

@@ -10,8 +10,8 @@ import (
 
 const maxCommentLength = 1000
 
-// RestoreOptions configures RestoreSQL.
-type RestoreOptions struct {
+// restoreOptions configures restoreSQL.
+type restoreOptions struct {
 	// OriginalDatabase, OriginalSchema and OriginalTable name the table the
 	// backup came from.
 	OriginalDatabase string
@@ -29,26 +29,26 @@ type RestoreOptions struct {
 	OriginalSQL string
 }
 
-// BackedUpDML is an UPDATE or DELETE of a script, with the positions a prior
+// backedUpDML is an UPDATE or DELETE of a script, with the positions a prior
 // backup records for it.
-type BackedUpDML struct {
+type backedUpDML struct {
 	Node ast.Node
 	// SQL is the statement's text without its trailing ";".
 	SQL           string
-	StartPosition Position
-	EndPosition   Position
+	StartPosition position
+	EndPosition   position
 }
 
-// BackedUpDMLs returns the UPDATE and DELETE statements of a parsed script,
+// backedUpDMLs returns the UPDATE and DELETE statements of a parsed script,
 // the statements a prior backup covers, in order.
-func BackedUpDMLs(stmts []ParsedStatement) []BackedUpDML {
-	var dmls []BackedUpDML
+func backedUpDMLs(stmts []parsedStatement) []backedUpDML {
+	var dmls []backedUpDML
 	for _, stmt := range stmts {
 		if stmt.Node == nil || !isRestorableDML(stmt.Node) {
 			continue
 		}
 		loc := dmlNodeLoc(stmt.Node)
-		dmls = append(dmls, BackedUpDML{
+		dmls = append(dmls, backedUpDML{
 			Node:          stmt.Node,
 			SQL:           strings.TrimSuffix(sourceFromLoc(stmt.Text, loc), ";"),
 			StartPosition: positionFromByteOffset(stmt, loc.Start),
@@ -73,14 +73,14 @@ func changesTable(node ast.Node, database, schema, table string) bool {
 	return err == nil && target != nil && target.Database == database && target.Schema == schema && target.Table == table
 }
 
-// RestoreSQL returns the statements that restore, from the backup table, the
+// restoreSQL returns the statements that restore, from the backup table, the
 // rows nodes, the UPDATE and DELETE statements one backup covers, changed:
 // when any is an UPDATE, a MERGE of every column the UPDATEs set on a unique
 // key none of them changes, which also inserts deleted rows again; otherwise
 // an INSERT of the deleted rows. A table with an IDENTITY column turns
 // IDENTITY_INSERT on around them and reseeds after. A comment quotes the
 // original SQL. UPDATEs that change every unique key are an error.
-func RestoreSQL(nodes []ast.Node, opts RestoreOptions) (string, error) {
+func restoreSQL(nodes []ast.Node, opts restoreOptions) (string, error) {
 	sqlForComment, truncated := truncateString(opts.OriginalSQL, maxCommentLength)
 	if truncated {
 		sqlForComment += "..."

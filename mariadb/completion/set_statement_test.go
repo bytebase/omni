@@ -21,7 +21,7 @@ func TestSetStatementCompletion(t *testing.T) {
 		t.Run(tc.sql+tc.want, func(t *testing.T) {
 			sql, cursor := splitCursor(t, tc.sql)
 			var got []string
-			for _, c := range Complete(sql, cursor, cat) {
+			for _, c := range complete(sql, cursor, cat) {
 				got = append(got, c.Text)
 			}
 			if !slices.Contains(got, tc.want) {
@@ -32,7 +32,7 @@ func TestSetStatementCompletion(t *testing.T) {
 
 	// An option takes no @@ name, which is what the variable candidates are.
 	sql, cursor := splitCursor(t, "set statement a = 1, <|>")
-	for _, c := range Complete(sql, cursor, cat) {
+	for _, c := range complete(sql, cursor, cat) {
 		if c.Text != "" && c.Text[0] == '@' {
 			t.Errorf("offered %s as an option", c.Text)
 		}

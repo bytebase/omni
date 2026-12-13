@@ -4,38 +4,39 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mssql"
 )
 
 func TestExtractChangedResources(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      StatementChanges
+		want      analysis.StatementChanges
 	}{
 		{
 			statement: "CREATE TABLE t (a INT)",
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "db", Schema: "dbo", Table: "t"}}},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "db", Schema: "dbo", Table: "t"}}},
 		},
 		{
 			statement: "DROP TABLE d2.s.t, u",
-			want: StatementChanges{Resources: []ChangedResource{
+			want: analysis.StatementChanges{Resources: []analysis.ChangedResource{
 				{Database: "d2", Schema: "s", Table: "t", AffectsData: true},
 				{Database: "db", Schema: "dbo", Table: "u", AffectsData: true},
 			}},
 		},
 		{
 			statement: "INSERT INTO t VALUES (1), (2)",
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "db", Schema: "dbo", Table: "t"}}, InsertCount: 2},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "db", Schema: "dbo", Table: "t"}}, InsertCount: 2},
 		},
 		{
 			statement: "INSERT INTO t EXEC p",
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "db", Schema: "dbo", Table: "t"}}, DMLCount: 1},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "db", Schema: "dbo", Table: "t"}}, DMLCount: 1},
 		},
 		{
 			// An unqualified target binds to the FROM table it aliases.
 			statement: "UPDATE x SET a = 1 FROM s.t AS x;  ",
-			want: StatementChanges{
-				Resources:     []ChangedResource{{Database: "db", Schema: "s", Table: "t"}},
+			want: analysis.StatementChanges{
+				Resources:     []analysis.ChangedResource{{Database: "db", Schema: "s", Table: "t"}},
 				DMLStatements: []string{"UPDATE x SET a = 1 FROM s.t AS x;"},
 				DMLCount:      1,
 			},
@@ -43,20 +44,20 @@ func TestExtractChangedResources(t *testing.T) {
 		{
 			// A CTE target stays as written.
 			statement: "WITH c AS (SELECT a FROM t) DELETE c FROM c",
-			want: StatementChanges{
-				Resources:     []ChangedResource{{Database: "db", Schema: "dbo", Table: "c"}},
+			want: analysis.StatementChanges{
+				Resources:     []analysis.ChangedResource{{Database: "db", Schema: "dbo", Table: "c"}},
 				DMLStatements: []string{"WITH c AS (SELECT a FROM t) DELETE c FROM c;"},
 				DMLCount:      1,
 			},
 		},
 		{
 			statement: "SELECT a INTO new_t FROM x UNION SELECT b FROM y",
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "db", Schema: "dbo", Table: "new_t"}}},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "db", Schema: "dbo", Table: "new_t"}}},
 		},
 		{statement: "SELECT a INTO #t FROM x"},
 		{
 			statement: "CREATE VIEW other.dbo.v AS SELECT 1 AS a",
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "other", DatabaseOnly: true}}},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "other", DatabaseOnly: true}}},
 		},
 		{statement: "CREATE VIEW dbo.v AS SELECT 1 AS a"},
 	}
@@ -65,7 +66,7 @@ func TestExtractChangedResources(t *testing.T) {
 		if err != nil || len(stmts) != 1 {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		got := ExtractChangedResources(stmts[0].AST, "db", "dbo", tc.statement)
+		got := extractChangedResources(stmts[0].AST, "db", "dbo", tc.statement)
 		if !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%q:\ngot  %+v\nwant %+v", tc.statement, got, tc.want)
 		}
@@ -109,8 +110,8 @@ func TestExtractChangedResourcesDMLWriteTarget(t *testing.T) {
 			if err != nil || len(stmts) != 1 {
 				t.Fatalf("%q: %v", tc.statement, err)
 			}
-			got := ExtractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
-			want := []ChangedResource{{Database: tc.database, Schema: tc.schema, Table: tc.table}}
+			got := extractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
+			want := []analysis.ChangedResource{{Database: tc.database, Schema: tc.schema, Table: tc.table}}
 			if !reflect.DeepEqual(got.Resources, want) {
 				t.Errorf("%q:\ngot  %+v\nwant %+v", tc.statement, got.Resources, want)
 			}
@@ -121,43 +122,43 @@ func TestExtractChangedResourcesDMLWriteTarget(t *testing.T) {
 func TestExtractChangedResourcesAdditionalDDLAndDML(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      StatementChanges
+		want      analysis.StatementChanges
 	}{
 		{
 			statement: `DROP INDEX idx1 ON t1;`,
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "DB", Schema: "dbo", Table: "t1"}}},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "DB", Schema: "dbo", Table: "t1"}}},
 		},
 		{
 			statement: `INSERT INTO t1 DEFAULT VALUES;`,
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "DB", Schema: "dbo", Table: "t1"}}, InsertCount: 1},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "DB", Schema: "dbo", Table: "t1"}}, InsertCount: 1},
 		},
 		{
 			statement: `TRUNCATE TABLE dbo.t;`,
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "DB", Schema: "dbo", Table: "t", AffectsData: true}}},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "DB", Schema: "dbo", Table: "t", AffectsData: true}}},
 		},
 		{
 			statement: `MERGE INTO other_db.dbo.tgt AS t USING dbo.src AS s ON (t.id = s.id) WHEN MATCHED THEN UPDATE SET t.a = s.a;`,
-			want: StatementChanges{
-				Resources:     []ChangedResource{{Database: "other_db", Schema: "dbo", Table: "tgt"}},
+			want: analysis.StatementChanges{
+				Resources:     []analysis.ChangedResource{{Database: "other_db", Schema: "dbo", Table: "tgt"}},
 				DMLStatements: []string{`MERGE INTO other_db.dbo.tgt AS t USING dbo.src AS s ON (t.id = s.id) WHEN MATCHED THEN UPDATE SET t.a = s.a;`},
 				DMLCount:      1,
 			},
 		},
 		{
 			statement: `DROP VIEW other_db.dbo.v;`,
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "other_db", DatabaseOnly: true}}},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "other_db", DatabaseOnly: true}}},
 		},
 		{
 			statement: `CREATE SEQUENCE other_db.dbo.s;`,
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "other_db", DatabaseOnly: true}}},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "other_db", DatabaseOnly: true}}},
 		},
 		{
 			statement: `CREATE SYNONYM other_db.dbo.syn FOR t;`,
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "other_db", DatabaseOnly: true}}},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "other_db", DatabaseOnly: true}}},
 		},
 		{
 			statement: `DROP TYPE other_db.dbo.ty;`,
-			want:      StatementChanges{Resources: []ChangedResource{{Database: "other_db", DatabaseOnly: true}}},
+			want:      analysis.StatementChanges{Resources: []analysis.ChangedResource{{Database: "other_db", DatabaseOnly: true}}},
 		},
 	}
 	for _, tc := range tests {
@@ -165,7 +166,7 @@ func TestExtractChangedResourcesAdditionalDDLAndDML(t *testing.T) {
 		if err != nil || len(stmts) != 1 {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		got := ExtractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
+		got := extractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
 		if !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%q:\ngot  %+v\nwant %+v", tc.statement, got, tc.want)
 		}

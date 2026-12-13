@@ -48,10 +48,10 @@ func TestBackupCorpus(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal(content, &cases))
 	require.NotEmpty(t, cases)
 
-	opts := BackupOptions{SourceDatabase: "DB", TargetDatabase: "backupDB", TablePrefix: "rollback"}
+	opts := backupOptions{SourceDatabase: "DB", TargetDatabase: "backupDB", TablePrefix: "rollback"}
 	for _, tc := range cases {
 		t.Run(tc.Input, func(t *testing.T) {
-			backups, err := TransformDMLToSelect(tc.Input, opts)
+			backups, err := transformDMLToSelect(tc.Input, opts)
 			require.NoError(t, err)
 			idx := review.Index(tc.Input)
 			got := make([]backupCorpusResult, 0, len(backups))
@@ -148,10 +148,10 @@ func TestBackupBoundaryCases(t *testing.T) {
 		},
 	}
 
-	opts := BackupOptions{SourceDatabase: "DB", TargetDatabase: "backupDB", TablePrefix: "rollback"}
+	opts := backupOptions{SourceDatabase: "DB", TargetDatabase: "backupDB", TablePrefix: "rollback"}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := TransformDMLToSelect(tc.input, opts)
+			got, err := transformDMLToSelect(tc.input, opts)
 			require.NoError(t, err)
 			require.Len(t, got, 1)
 			require.Equal(t, tc.wantSQL, got[0].Statement)
@@ -201,12 +201,12 @@ func TestRestoreCorpus(t *testing.T) {
 			var parts []string
 			var nodes []ast.StmtNode
 			for _, stmt := range SplitStatements(tc.Input) {
-				ok, err := ReferencesTable(stmt.Text, tc.OriginalDatabase, tc.OriginalTable)
+				ok, err := referencesTable(stmt.Text, tc.OriginalDatabase, tc.OriginalTable)
 				require.NoError(t, err)
 				if ok {
-					part := NormalizeRestoreSQL(stmt.Text)
+					part := normalizeRestoreSQL(stmt.Text)
 					parts = append(parts, part)
-					node, err := FindFirstDML(part)
+					node, err := findFirstDML(part)
 					require.NoError(t, err)
 					require.NotNil(t, node)
 					nodes = append(nodes, node)
@@ -223,7 +223,7 @@ func TestRestoreCorpus(t *testing.T) {
 					break
 				}
 			}
-			got, err := RestoreSQL(originalSQL, nodes, RestoreOptions{
+			got, err := restoreSQL(originalSQL, nodes, restoreOptions{
 				SourceDatabase: tc.OriginalDatabase,
 				SourceTable:    tc.OriginalTable,
 				BackupDatabase: tc.BackupDatabase,

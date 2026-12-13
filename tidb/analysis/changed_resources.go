@@ -9,17 +9,11 @@ import (
 	"github.com/bytebase/omni/tidb/ast"
 )
 
-// ChangedResource is a resource a statement writes.
-type ChangedResource = analysis.ChangedResource
-
-// StatementChanges is what one statement changes.
-type StatementChanges = analysis.StatementChanges
-
-// ExtractChangedResources returns the resources one statement writes and its
+// extractChangedResources returns the resources one statement writes and its
 // DML counts. database is the current database, and text is the statement's
 // text, which a DML statement is sampled from.
-func ExtractChangedResources(node ast.Node, database, text string) StatementChanges {
-	var changes StatementChanges
+func extractChangedResources(node ast.Node, database, text string) analysis.StatementChanges {
+	var changes analysis.StatementChanges
 	recordResourceChanges(database, node, &changes)
 	countDML(&changes, node, text)
 	return changes
@@ -32,7 +26,7 @@ func ExtractChangedResources(node ast.Node, database, text string) StatementChan
 // object DDL (view/sequence) records only its target database, and only when its
 // name carries an explicit qualifier; an unqualified name records nothing and
 // falls back to the request database.
-func recordResourceChanges(database string, node ast.Node, changes *StatementChanges) {
+func recordResourceChanges(database string, node ast.Node, changes *analysis.StatementChanges) {
 	addTable := func(ref *ast.TableRef, affectsData bool) {
 		if ref == nil {
 			return
@@ -41,11 +35,11 @@ func recordResourceChanges(database string, node ast.Node, changes *StatementCha
 		if d == "" {
 			d = database
 		}
-		changes.Resources = append(changes.Resources, ChangedResource{Database: d, Table: ref.Name, AffectsData: affectsData})
+		changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: d, Table: ref.Name, AffectsData: affectsData})
 	}
 	objectDatabase := func(ref *ast.TableRef) {
 		if ref != nil && ref.Schema != "" {
-			changes.Resources = append(changes.Resources, ChangedResource{Database: ref.Schema, DatabaseOnly: true})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: ref.Schema, DatabaseOnly: true})
 		}
 	}
 
@@ -125,7 +119,7 @@ func addDMLTables(addTable func(*ast.TableRef, bool), tableExprs []ast.TableExpr
 	}
 }
 
-func countDML(changes *StatementChanges, node ast.Node, text string) {
+func countDML(changes *analysis.StatementChanges, node ast.Node, text string) {
 	switch n := node.(type) {
 	case *ast.InsertStmt:
 		switch {
@@ -148,7 +142,7 @@ func countDML(changes *StatementChanges, node ast.Node, text string) {
 
 // addBatchSampleDML samples the DML inside a BATCH statement, because EXPLAIN
 // rejects the BATCH syntax.
-func addBatchSampleDML(changes *StatementChanges, batch *ast.BatchStmt, text string) {
+func addBatchSampleDML(changes *analysis.StatementChanges, batch *ast.BatchStmt, text string) {
 	// The parser reads the body of an executable comment, so the DML's location can fall inside one
 	// and the slice would leave the comment unclosed.
 	if strings.Contains(text, "/*!") || strings.Contains(text, "/*T!") || strings.Contains(text, "/*M!") {
@@ -178,7 +172,7 @@ func addBatchSampleDML(changes *StatementChanges, batch *ast.BatchStmt, text str
 	addSampleDML(changes, text[loc.Start:end])
 }
 
-func addSampleDML(changes *StatementChanges, text string) {
+func addSampleDML(changes *analysis.StatementChanges, text string) {
 	changes.DMLCount++
 	changes.DMLStatements = append(changes.DMLStatements, trimStatement(text))
 }

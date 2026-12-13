@@ -13,22 +13,22 @@ type MaskableAPI int
 const (
 	// APIUnsupported means the request cannot return user data (e.g. PUT, DELETE).
 	APIUnsupported MaskableAPI = iota
-	// APIMaskSearch means the request is a search that may return masked fields.
-	APIMaskSearch
-	// APIMaskGetDoc means the request fetches a single document via _doc.
-	APIMaskGetDoc
-	// APIMaskGetSource means the request fetches document source via _source.
-	APIMaskGetSource
-	// APIMaskMGet means the request uses the multi-get API (_mget).
-	APIMaskMGet
-	// APIMaskExplain means the request uses the explain API (_explain).
-	APIMaskExplain
+	// apiMaskSearch means the request is a search that may return masked fields.
+	apiMaskSearch
+	// apiMaskGetDoc means the request fetches a single document via _doc.
+	apiMaskGetDoc
+	// apiMaskGetSource means the request fetches document source via _source.
+	apiMaskGetSource
+	// apiMaskMGet means the request uses the multi-get API (_mget).
+	apiMaskMGet
+	// apiMaskExplain means the request uses the explain API (_explain).
+	apiMaskExplain
 	// APIBlocked means the endpoint cannot be safely masked (scroll, SQL, etc.).
 	APIBlocked
-	// APIMaskWrite means the request writes documents and may answer with
+	// apiMaskWrite means the request writes documents and may answer with
 	// them: an update's get, and each bulk item's get, holds the document's
 	// _source when the request asks for it.
-	APIMaskWrite
+	apiMaskWrite
 )
 
 // BlockedFeature identifies a request body feature that prevents safe masking.
@@ -36,27 +36,27 @@ type BlockedFeature int
 
 const (
 	BlockedFeatureAggs            BlockedFeature = iota // "aggs" / "aggregations"
-	BlockedFeatureSuggest                               // "suggest"
-	BlockedFeatureScriptFields                          // "script_fields"
-	BlockedFeatureRuntimeMappings                       // "runtime_mappings"
-	BlockedFeatureStoredFields                          // "stored_fields"
-	BlockedFeatureDocvalueFields                        // "docvalue_fields"
-	BlockedFeatureQueryString                           // the q parameter or a query_string query
-	BlockedFeatureUnreadQuery                           // a query whose fields cannot be read
-	BlockedFeatureInnerHitsSort                         // an inner_hits that sets its own sort
+	blockedFeatureSuggest                               // "suggest"
+	blockedFeatureScriptFields                          // "script_fields"
+	blockedFeatureRuntimeMappings                       // "runtime_mappings"
+	blockedFeatureStoredFields                          // "stored_fields"
+	blockedFeatureDocvalueFields                        // "docvalue_fields"
+	blockedFeatureQueryString                           // the q parameter or a query_string query
+	blockedFeatureUnreadQuery                           // a query whose fields cannot be read
+	blockedFeatureInnerHitsSort                         // an inner_hits that sets its own sort
 )
 
 // blockedFeatureNames maps BlockedFeature values to human-readable names.
 var blockedFeatureNames = map[BlockedFeature]string{
 	BlockedFeatureAggs:            "aggregations",
-	BlockedFeatureSuggest:         "suggest",
-	BlockedFeatureScriptFields:    "script_fields",
-	BlockedFeatureRuntimeMappings: "runtime_mappings",
-	BlockedFeatureStoredFields:    "stored_fields",
-	BlockedFeatureDocvalueFields:  "docvalue_fields",
-	BlockedFeatureQueryString:     "query strings (the q parameter or query_string)",
-	BlockedFeatureUnreadQuery:     "queries whose fields cannot be read (script, wrapper, retriever, a full-text query over every field or by wildcard, or a clause the masking check does not know)",
-	BlockedFeatureInnerHitsSort:   "inner_hits sorts",
+	blockedFeatureSuggest:         "suggest",
+	blockedFeatureScriptFields:    "script_fields",
+	blockedFeatureRuntimeMappings: "runtime_mappings",
+	blockedFeatureStoredFields:    "stored_fields",
+	blockedFeatureDocvalueFields:  "docvalue_fields",
+	blockedFeatureQueryString:     "query strings (the q parameter or query_string)",
+	blockedFeatureUnreadQuery:     "queries whose fields cannot be read (script, wrapper, retriever, a full-text query over every field or by wildcard, or a clause the masking check does not know)",
+	blockedFeatureInnerHitsSort:   "inner_hits sorts",
 }
 
 // RequestAnalysis is the result of analysing a single Elasticsearch request.
@@ -69,7 +69,7 @@ type RequestAnalysis struct {
 	// one search or document resolves, as written: the path's
 	// comma-separated target, URL-decoded; a multi-get doc's _index; a
 	// multi-search header's index. An empty expression reads every index.
-	// A write (APIMaskWrite) has none, which ExpandIndices and resolveTables
+	// A write (apiMaskWrite) has none, which ExpandIndices and resolveTables
 	// read as every index: it may create the index it names, and each
 	// document it answers with names its own _index.
 	// ExpandIndices resolves them against the indices a sync stores.
@@ -102,16 +102,16 @@ type RequestAnalysis struct {
 	// Searches holds, for each search the request runs (as SortFields), the
 	// fields its own query and fields parameter name, which PredicateFields
 	// and RequestedFields merge.
-	Searches []SearchFields
+	Searches []searchFields
 	// ExpandsHidden is true when the request lets its wildcards reach hidden
 	// indices, a data stream's backing indices among them. It is set for
 	// every API.
 	ExpandsHidden bool
 }
 
-// SearchFields is the fields one search names: those its query tests and
+// searchFields is the fields one search names: those its query tests and
 // the names and patterns of its fields parameter.
-type SearchFields struct {
+type searchFields struct {
 	PredicateFields []string
 	RequestedFields []string
 }
@@ -167,7 +167,7 @@ func ClassifyMaskableAPI(method, url string) (MaskableAPI, string) {
 		return classifyPostForMasking(path)
 	case "PUT":
 		if slices.Contains(strings.Split(path, "/"), "_bulk") {
-			return APIMaskWrite, extractIndex(path)
+			return apiMaskWrite, extractIndex(path)
 		}
 		return APIUnsupported, ""
 	default:
@@ -215,15 +215,15 @@ func classifyGetForMasking(path string) (MaskableAPI, string) {
 		// A count's number and a validation's rewritten query answer by the
 		// fields a search's query reads, so they take a search's checks.
 		case "_search", "_msearch", "_count", "_validate":
-			return APIMaskSearch, extractIndex(path)
+			return apiMaskSearch, extractIndex(path)
 		case "_doc":
-			return APIMaskGetDoc, extractIndex(path)
+			return apiMaskGetDoc, extractIndex(path)
 		case "_source":
-			return APIMaskGetSource, extractIndex(path)
+			return apiMaskGetSource, extractIndex(path)
 		case "_mget":
-			return APIMaskMGet, extractIndex(path)
+			return apiMaskMGet, extractIndex(path)
 		case "_explain":
-			return APIMaskExplain, extractIndex(path)
+			return apiMaskExplain, extractIndex(path)
 		}
 	}
 	return APIUnsupported, ""
@@ -234,13 +234,13 @@ func classifyPostForMasking(path string) (MaskableAPI, string) {
 	for part := range strings.SplitSeq(path, "/") {
 		switch part {
 		case "_search", "_msearch", "_count", "_validate":
-			return APIMaskSearch, extractIndex(path)
+			return apiMaskSearch, extractIndex(path)
 		case "_update", "_bulk":
-			return APIMaskWrite, extractIndex(path)
+			return apiMaskWrite, extractIndex(path)
 		case "_mget":
-			return APIMaskMGet, extractIndex(path)
+			return apiMaskMGet, extractIndex(path)
 		case "_explain":
-			return APIMaskExplain, extractIndex(path)
+			return apiMaskExplain, extractIndex(path)
 		}
 	}
 	return APIUnsupported, ""
@@ -286,9 +286,9 @@ func AnalyzeRequest(method, url, body string) *RequestAnalysis {
 
 	// Only analyze the body for APIs that accept a query body.
 	switch api {
-	case APIMaskSearch, APIMaskExplain:
+	case apiMaskSearch, apiMaskExplain:
 		var bodyResult *RequestAnalysis
-		if api == APIMaskSearch && isMultiSearch(urlPath) {
+		if api == apiMaskSearch && isMultiSearch(urlPath) {
 			bodyResult = analyzeMultiSearchBody(body)
 		} else {
 			bodyResult = analyzeRequestBody(body)
@@ -300,14 +300,14 @@ func AnalyzeRequest(method, url, body string) *RequestAnalysis {
 		result.RequestedFields = bodyResult.RequestedFields
 		result.HighlightFields = bodyResult.HighlightFields
 		result.SortFields = bodyResult.SortFields
-		if api == APIMaskSearch && !isMultiSearch(urlPath) {
+		if api == apiMaskSearch && !isMultiSearch(urlPath) {
 			result.SortFields[0] = append(result.SortFields[0], urlSortKeys(query)...)
 		}
 		result.HasInnerHits = bodyResult.HasInnerHits
 		result.PredicateFields = bodyResult.PredicateFields
 		result.Searches = bodyResult.Searches
 		if hasParam(query, "q") {
-			result.BlockedFeatures = appendNew(result.BlockedFeatures, BlockedFeatureQueryString)
+			result.BlockedFeatures = appendNew(result.BlockedFeatures, blockedFeatureQueryString)
 		}
 	default:
 		// No body analysis for other API types.

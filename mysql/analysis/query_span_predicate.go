@@ -3,6 +3,7 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mysql/ast"
 )
 
@@ -31,13 +32,13 @@ type outerScope struct {
 	// items is the select list the nested query can name, set only where
 	// MySQL lets it: the select list (items before it), GROUP BY, HAVING, and
 	// ORDER BY.
-	items []QuerySpanResult
+	items []analysis.QuerySpanResult
 }
 
 // selectPosition is the per-SELECT state a nested SELECT saves and restores.
 type selectPosition struct {
 	clause      clause
-	selectItems []QuerySpanResult
+	selectItems []analysis.QuerySpanResult
 	groupBy     []ast.ExprNode
 	inAggregate bool
 	inCondition bool
@@ -61,7 +62,7 @@ func (q *querySpanExtractor) setPosition(p selectPosition) {
 	q.inCondition = p.inCondition
 }
 
-func (q *querySpanExtractor) selectItemsVisibleToSubquery() []QuerySpanResult {
+func (q *querySpanExtractor) selectItemsVisibleToSubquery() []analysis.QuerySpanResult {
 	switch q.clause {
 	case clauseSelectList, clauseGroupBy, clauseHaving, clauseOrderBy:
 		return q.selectItems
@@ -71,8 +72,8 @@ func (q *querySpanExtractor) selectItemsVisibleToSubquery() []QuerySpanResult {
 }
 
 // resolveInCurrentSelect resolves a name in the SELECT being extracted.
-func (q *querySpanExtractor) resolveInCurrentSelect(databaseName, tableName, fieldName string) (QuerySpanResult, bool) {
-	fromClause := func(databaseName, tableName string) (QuerySpanResult, bool) {
+func (q *querySpanExtractor) resolveInCurrentSelect(databaseName, tableName, fieldName string) (analysis.QuerySpanResult, bool) {
+	fromClause := func(databaseName, tableName string) (analysis.QuerySpanResult, bool) {
 		if columns, ok := q.findColumnInTables(q.tableSourceFrom, databaseName, tableName, fieldName); ok {
 			return columns, true
 		}
@@ -116,8 +117,8 @@ func (q *querySpanExtractor) groupByColumnNamed(name string) *ast.ColumnRef {
 // selectItemsNamed returns the sources of every select item called name, a
 // plain field only if each item is. Two different items with one name make
 // MySQL refuse the query.
-func selectItemsNamed(items []QuerySpanResult, name string) (QuerySpanResult, bool) {
-	result := QuerySpanResult{Name: name, SourceColumns: make(ColumnSet), IsPlainField: true}
+func selectItemsNamed(items []analysis.QuerySpanResult, name string) (analysis.QuerySpanResult, bool) {
+	result := analysis.QuerySpanResult{Name: name, SourceColumns: make(analysis.ColumnSet), IsPlainField: true}
 	found := false
 	for _, item := range items {
 		if strings.EqualFold(item.Name, name) {
@@ -245,7 +246,7 @@ func (q *querySpanExtractor) recordColumnsNamed(databaseName, tableName, fieldNa
 			continue
 		}
 		for _, column := range q.metadataColumnsNamed(access.Database, access.Table, fieldName) {
-			q.predicateColumns[ColumnResource{Database: access.Database, Table: access.Table, Column: column}] = true
+			q.predicateColumns[analysis.ColumnResource{Database: access.Database, Table: access.Table, Column: column}] = true
 		}
 	}
 }
@@ -288,7 +289,7 @@ func isAggregateFunction(name string) bool {
 	}
 }
 
-func mergeSourceColumnSetInto(dst, src ColumnSet) {
+func mergeSourceColumnSetInto(dst, src analysis.ColumnSet) {
 	for column := range src {
 		dst[column] = true
 	}

@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
 )
 
 func TestCaretWordAt(t *testing.T) {
@@ -31,7 +33,7 @@ func TestCaretWordAt(t *testing.T) {
 	}
 	for _, tc := range tests {
 		stmt, line, col := caret(t, tc.input)
-		got, ok := caretWordAt(stmt, lineOffsetToBytePos(stmt, line, col))
+		got, ok := caretWordAt(stmt, analysis.CaretOffset(stmt, line, col))
 		require.Equal(t, tc.ok, ok, tc.input)
 		if ok {
 			require.Equal(t, tc.want, got, tc.input)
@@ -40,9 +42,9 @@ func TestCaretWordAt(t *testing.T) {
 }
 
 func TestFilterByPrefix(t *testing.T) {
-	cands := []Candidate{{Text: "orders"}, {Text: "Order Items"}, {Text: "events"}}
+	cands := []analysis.Candidate{{Text: "orders"}, {Text: "Order Items"}, {Text: "events"}}
 	require.Equal(t, cands, filterByPrefix(cands, ""))
-	require.Equal(t, []Candidate{{Text: "orders"}, {Text: "Order Items"}}, filterByPrefix(cands, "ORD"))
+	require.Equal(t, []analysis.Candidate{{Text: "orders"}, {Text: "Order Items"}}, filterByPrefix(cands, "ORD"))
 }
 
 // FuzzComplete holds complete to its contract on any text and caret: it

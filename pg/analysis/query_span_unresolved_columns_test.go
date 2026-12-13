@@ -153,11 +153,7 @@ func TestUnresolvedColumnsSignalResolvesRelationsNotRoutines(t *testing.T) {
 			{Name: "b", Tables: []*metadatapb.TableMetadata{{Name: "t"}}},
 		},
 	}
-	span, err := ResolveQuerySpan(context.Background(), "SELECT * FROM t", ResolveOptions{
-		DefaultDatabase: "db",
-		SearchPath:      []string{"a", "b"},
-		Catalog:         testCatalog(shadowed),
-	})
+	span, err := newQuerySpanExtractor("db", []string{"a", "b"}, testCatalog(shadowed)).getQuerySpan(context.Background(), "SELECT * FROM t")
 	require.NoError(t, err)
 	require.NotNil(t, span.UnresolvedColumnsError,
 		"a routine named like the table must not shadow it, or the column-less b.t goes unchecked")
@@ -171,11 +167,7 @@ func TestUnresolvedColumnsSignalResolvesRelationsNotRoutines(t *testing.T) {
 			{Name: "b", Tables: []*metadatapb.TableMetadata{{Name: "t"}}},
 		},
 	}
-	span, err = ResolveQuerySpan(context.Background(), "SELECT * FROM t", ResolveOptions{
-		DefaultDatabase: "db",
-		SearchPath:      []string{"a", "b"},
-		Catalog:         testCatalog(sequenceFirst),
-	})
+	span, err = newQuerySpanExtractor("db", []string{"a", "b"}, testCatalog(sequenceFirst)).getQuerySpan(context.Background(), "SELECT * FROM t")
 	require.NoError(t, err)
 	require.Nil(t, span.UnresolvedColumnsError,
 		"the sequence in a is the relation this query reads, and a sequence carries no column list to judge")

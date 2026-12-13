@@ -1,28 +1,28 @@
 package analysis
 
 import (
-	"strings"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/bytebase/omni/starrocks/parser"
+	"github.com/bytebase/omni/analysis"
 )
 
 // A statement cut out of a script reports its position in the script, not in
 // the segment: a caller highlighting the error must land on the right text.
 func TestValidateQueryReportsScriptPositions(t *testing.T) {
 	const script = "SELECT 1;\nSELECT FROM"
-	_, _, err := ValidateQuery(script)
+	_, _, err := Engine.ValidateQuery(script)
 	if err == nil {
 		t.Fatal("ValidateQuery accepted a syntax error")
 	}
-	errs := parser.AllErrors(err)
-	if len(errs) == 0 {
-		t.Fatalf("ValidateQuery error = %v, want a ParseError", err)
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) {
+		t.Fatalf("ValidateQuery error = %v, want a SyntaxError", err)
 	}
-	if want := strings.Index(script, "FROM"); errs[0].Position != want {
-		t.Errorf("error position = %d, want %d", errs[0].Position, want)
+	if want := (analysis.Position{Line: 2, Column: 8}); syntaxErr.Position != want {
+		t.Errorf("error position = %+v, want %+v", syntaxErr.Position, want)
 	}
 }
 
@@ -44,7 +44,7 @@ func TestValidateQueryServerState(t *testing.T) {
 		{"ADMIN SHOW FRONTEND CONFIG", false, true},
 	}
 	for _, tc := range tests {
-		readOnly, returnsData, err := ValidateQuery(tc.statement)
+		readOnly, returnsData, err := Engine.ValidateQuery(tc.statement)
 		if err != nil {
 			t.Errorf("%q: %v", tc.statement, err)
 			continue
@@ -57,7 +57,7 @@ func TestValidateQueryServerState(t *testing.T) {
 
 // CACHE SELECT returns the cache warm-up metrics, so the driver reads rows.
 func TestValidateQueryDataCacheSelect(t *testing.T) {
-	readOnly, returnsData, err := ValidateQuery("CACHE SELECT a FROM t")
+	readOnly, returnsData, err := Engine.ValidateQuery("CACHE SELECT a FROM t")
 	if err != nil {
 		t.Fatalf("ValidateQuery: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestValidateQueryDataCacheSelect(t *testing.T) {
 // SUBMIT TASK returns the task name and its status, so the driver must read
 // rows even though the statement is not read-only.
 func TestValidateQuerySubmitTask(t *testing.T) {
-	readOnly, returnsData, err := ValidateQuery("SUBMIT TASK AS INSERT INTO t SELECT 1")
+	readOnly, returnsData, err := Engine.ValidateQuery("SUBMIT TASK AS INSERT INTO t SELECT 1")
 	if err != nil {
 		t.Fatalf("ValidateQuery: %v", err)
 	}
@@ -96,7 +96,7 @@ func TestValidateQueryExplainDescOutfile(t *testing.T) {
 		{`EXPLAIN ANALYZE SELECT 1 UNION SELECT a FROM t INTO OUTFILE "s3://b/x"`, true},
 		{`EXPLAIN ANALYZE (SELECT 1) INTO OUTFILE "s3://b/x"`, true},
 	} {
-		readOnly, returnsData, err := ValidateQuery(tc.sql)
+		readOnly, returnsData, err := Engine.ValidateQuery(tc.sql)
 		if err != nil {
 			t.Errorf("%q: %v", tc.sql, err)
 			continue
@@ -114,7 +114,7 @@ func TestValidateQueryAnalyzeInsert(t *testing.T) {
 		"EXPLAIN ANALYZE INSERT INTO t SELECT 1",
 		"DESC ANALYZE INSERT INTO t SELECT 1",
 	} {
-		readOnly, returnsData, err := ValidateQuery(sql)
+		readOnly, returnsData, err := Engine.ValidateQuery(sql)
 		if err != nil {
 			t.Errorf("%q: %v", sql, err)
 			continue
@@ -133,7 +133,7 @@ func TestValidateQueryOptimizerTrace(t *testing.T) {
 		"TRACE LOGS SELECT * FROM t",
 		"TRACE ALL SELECT 1 INTO OUTFILE 's3://bucket/x'",
 	} {
-		readOnly, returnsData, err := ValidateQuery(sql)
+		readOnly, returnsData, err := Engine.ValidateQuery(sql)
 		if err != nil {
 			t.Errorf("%q: %v", sql, err)
 			continue
@@ -148,7 +148,7 @@ func TestValidateQueryOptimizerTrace(t *testing.T) {
 // editor's read-only mode admits it the way it admits DESC over a table.
 func TestValidateQueryDescStorageVolume(t *testing.T) {
 	for _, sql := range []string{"DESC STORAGE VOLUME v", "DESCRIBE STORAGE VOLUME v"} {
-		readOnly, returnsData, err := ValidateQuery(sql)
+		readOnly, returnsData, err := Engine.ValidateQuery(sql)
 		if err != nil {
 			t.Errorf("%q: %v", sql, err)
 			continue
@@ -186,7 +186,7 @@ func TestDescribeExplain(t *testing.T) {
 // sees it. The check runs on the whole text before splitting.
 func TestValidateQueryFailsClosedOnLexError(t *testing.T) {
 	for _, script := range []string{"/*", "SELECT 1; /*"} {
-		if readOnly, returnsData, err := ValidateQuery(script); err == nil {
+		if readOnly, returnsData, err := Engine.ValidateQuery(script); err == nil {
 			t.Errorf("ValidateQuery(%q) = %v, %v, nil; want the lex error", script, readOnly, returnsData)
 		}
 	}
@@ -197,12 +197,12 @@ func TestValidateQueryFailsClosedOnLexError(t *testing.T) {
 // at the c.
 func TestValidateQueryHashIsNoComment(t *testing.T) {
 	for _, script := range []string{"# DROP TABLE t", "#\nDROP TABLE t", "SELECT 1 # ; DROP TABLE t"} {
-		if readOnly, _, err := ValidateQuery(script); err != nil || readOnly {
+		if readOnly, _, err := Engine.ValidateQuery(script); err != nil || readOnly {
 			t.Errorf("ValidateQuery(%q) = %v, %v; want a statement that is not read-only", script, readOnly, err)
 		}
 	}
 	for _, script := range []string{"# c\nDROP TABLE t", "SELECT 1 # c\r+ 1", "SELECT 1 #\nDROP TABLE t"} {
-		if _, _, err := ValidateQuery(script); err == nil {
+		if _, _, err := Engine.ValidateQuery(script); err == nil {
 			t.Errorf("ValidateQuery(%q) accepted a statement the engine rejects", script)
 		}
 	}
@@ -212,10 +212,10 @@ func TestValidateQueryHashIsNoComment(t *testing.T) {
 // is `.+`, so `TRANSLATE presto;` reads but a bare `TRANSLATE presto` at the
 // end of the input does not.
 func TestValidateQueryKeepsTheTerminator(t *testing.T) {
-	if _, _, err := ValidateQuery("TRANSLATE presto;"); err != nil {
+	if _, _, err := Engine.ValidateQuery("TRANSLATE presto;"); err != nil {
 		t.Errorf("ValidateQuery(TRANSLATE presto;): %v", err)
 	}
-	if _, _, err := ValidateQuery("TRANSLATE presto"); err == nil {
+	if _, _, err := Engine.ValidateQuery("TRANSLATE presto"); err == nil {
 		t.Error("ValidateQuery(TRANSLATE presto) accepted, want a syntax error")
 	}
 }
@@ -223,7 +223,7 @@ func TestValidateQueryKeepsTheTerminator(t *testing.T) {
 // EXECUTE may run a prepared SELECT, so the driver reads rows from it rather
 // than Exec'ing them away.
 func TestValidateQueryExecuteReturnsData(t *testing.T) {
-	readOnly, returnsData, err := ValidateQuery("EXECUTE p")
+	readOnly, returnsData, err := Engine.ValidateQuery("EXECUTE p")
 	if err != nil {
 		t.Fatalf("ValidateQuery(EXECUTE p): %v", err)
 	}
@@ -236,7 +236,7 @@ func TestValidateQueryExecuteReturnsData(t *testing.T) {
 // driver reads rows from it.
 func TestValidateQueryTranslateReturnsData(t *testing.T) {
 	for _, sql := range []string{"TRANSLATE trino SELECT 1", "TRANSLATE trino SELECT 1;"} {
-		readOnly, returnsData, err := ValidateQuery(sql)
+		readOnly, returnsData, err := Engine.ValidateQuery(sql)
 		if err != nil {
 			t.Fatalf("ValidateQuery(%q): %v", sql, err)
 		}
@@ -301,7 +301,7 @@ func TestValidateQuery(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.description, func(t *testing.T) {
-			valid, _, err := ValidateQuery(tc.statement)
+			valid, _, err := Engine.ValidateQuery(tc.statement)
 			require.NoError(t, err)
 			require.Equal(t, tc.valid, valid, "statement: %s", tc.statement)
 		})
@@ -329,7 +329,7 @@ func TestValidateQuery(t *testing.T) {
 	}
 	for _, tc := range rejectCases {
 		t.Run(tc.description, func(t *testing.T) {
-			valid, _, err := ValidateQuery(tc.statement)
+			valid, _, err := Engine.ValidateQuery(tc.statement)
 			require.False(t, valid && err == nil, "expected rejection, statement: %s", tc.statement)
 		})
 	}
@@ -368,7 +368,7 @@ func TestValidateQuerySetStatements(t *testing.T) {
 		{"SET TRANSACTION", "SET TRANSACTION READ ONLY", true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			valid, explicitReadOnly, err := ValidateQuery(tc.statement)
+			valid, explicitReadOnly, err := Engine.ValidateQuery(tc.statement)
 			require.NoError(t, err)
 			require.Equal(t, tc.wantValid, valid)
 			require.Equal(t, tc.wantExplicitRead, explicitReadOnly)

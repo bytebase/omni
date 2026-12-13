@@ -3,10 +3,11 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/trino/parser"
 )
 
-// Diagnose returns statement's syntax diagnostics, leaving out the parser's
+// Diagnose returns the script's syntax diagnostics, leaving out the parser's
 // "not yet supported" stubs for forms that are valid Trino.
 //
 // The omni Trino parser emits a "<NAME> statement parsing is not yet supported"
@@ -19,16 +20,17 @@ import (
 // does not show a false positive on valid SQL; everything else passes through.
 // When omni implements DESCRIBE INPUT/OUTPUT the stub stops firing and this
 // filter becomes a no-op.
-func Diagnose(statement string) []parser.Diagnostic {
-	diags := parser.Diagnose(statement)
-	out := make([]parser.Diagnostic, 0, len(diags))
-	for _, d := range diags {
+func (engine) Diagnose(script string) []analysis.Diagnostic {
+	positions := analysis.NewPositions(script)
+	found := parser.Diagnose(script)
+	result := make([]analysis.Diagnostic, 0, len(found))
+	for _, d := range found {
 		if isValidButUnimplementedStub(d.Msg) {
 			continue
 		}
-		out = append(out, d)
+		result = append(result, analysis.Diagnostic{Start: positions.At(d.Loc.Start), Message: d.Msg})
 	}
-	return out
+	return result
 }
 
 // isValidButUnimplementedStub reports whether msg is an omni "not yet supported"

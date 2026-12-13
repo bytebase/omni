@@ -8,8 +8,8 @@ import (
 	"github.com/bytebase/omni/tidb/parser"
 )
 
-// TableRef is a table reference found in a SQL statement.
-type TableRef struct {
+// tableRef is a table reference found in a SQL statement.
+type tableRef struct {
 	Database string // database/schema qualifier
 	Table    string // table name
 	Alias    string // AS alias
@@ -19,7 +19,7 @@ type TableRef struct {
 // only the statement that holds the cursor, so another statement in the script
 // that does not parse, such as one still being typed, cannot cost this one its
 // table scope, and the tables another statement names do not leak into it.
-func extractTableRefs(sql string, cursorOffset int) (refs []TableRef) {
+func extractTableRefs(sql string, cursorOffset int) (refs []tableRef) {
 	stmt, cursor := cursorStatement(sql, cursorOffset)
 	defer func() {
 		if r := recover(); r != nil {
@@ -33,7 +33,7 @@ func extractTableRefs(sql string, cursorOffset int) (refs []TableRef) {
 // offset within it. It picks the text parser.Collect completes, so the table
 // references come from the statement the candidates are for: the segment of
 // parser.Split that contains the cursor, else the text after the last segment
-// when the cursor is past it, else the whole input. A TableRef carries no
+// when the cursor is past it, else the whole input. A tableRef carries no
 // position, so the statement is parsed on its own.
 func cursorStatement(sql string, cursorOffset int) (string, int) {
 	// Empty segments are skipped, as parser.Collect skips them, so "last" is
@@ -58,7 +58,7 @@ func cursorStatement(sql string, cursorOffset int) (string, int) {
 	return sql, cursorOffset
 }
 
-func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
+func extractTableRefsInner(sql string, cursorOffset int) []tableRef {
 	list, err := parseClosingTokens(sql)
 	if err != nil || list == nil || len(list.Items) == 0 {
 		// Fallback: try with placeholder appended at cursor.
@@ -76,7 +76,7 @@ func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
 		}
 	}
 
-	var refs []TableRef
+	var refs []tableRef
 	for _, item := range list.Items {
 		refs = append(refs, extractRefsFromStmt(item)...)
 	}
@@ -141,7 +141,7 @@ func closingDelimiter(sql string, pos int) string {
 }
 
 // extractRefsFromStmt extracts table references from a single statement node.
-func extractRefsFromStmt(n ast.Node) []TableRef {
+func extractRefsFromStmt(n ast.Node) []tableRef {
 	if n == nil {
 		return nil
 	}
@@ -160,11 +160,11 @@ func extractRefsFromStmt(n ast.Node) []TableRef {
 
 // extractRefsFromSelect extracts table references from a SELECT statement.
 // Does not recurse into subqueries (their tables don't leak to the outer scope).
-func extractRefsFromSelect(s *ast.SelectStmt) []TableRef {
+func extractRefsFromSelect(s *ast.SelectStmt) []tableRef {
 	if s == nil {
 		return nil
 	}
-	var refs []TableRef
+	var refs []tableRef
 
 	// Set operations: walk both sides.
 	if s.SetOp != ast.SetOpNone {
@@ -181,7 +181,7 @@ func extractRefsFromSelect(s *ast.SelectStmt) []TableRef {
 	// CTEs.
 	for _, cte := range s.CTEs {
 		if cte != nil && cte.Name != "" {
-			refs = append(refs, TableRef{Table: cte.Name})
+			refs = append(refs, tableRef{Table: cte.Name})
 		}
 	}
 
@@ -193,17 +193,17 @@ func extractRefsFromSelect(s *ast.SelectStmt) []TableRef {
 }
 
 // extractRefsFromTableExpr extracts table references from a TableExpr node.
-func extractRefsFromTableExpr(te ast.TableExpr) []TableRef {
+func extractRefsFromTableExpr(te ast.TableExpr) []tableRef {
 	if te == nil {
 		return nil
 	}
 	switch v := te.(type) {
 	case *ast.TableRef:
 		if v.Name != "" {
-			return []TableRef{{Database: v.Schema, Table: v.Name, Alias: v.Alias}}
+			return []tableRef{{Database: v.Schema, Table: v.Name, Alias: v.Alias}}
 		}
 	case *ast.JoinClause:
-		var refs []TableRef
+		var refs []tableRef
 		refs = append(refs, extractRefsFromTableExpr(v.Left)...)
 		refs = append(refs, extractRefsFromTableExpr(v.Right)...)
 		return refs
@@ -215,19 +215,19 @@ func extractRefsFromTableExpr(te ast.TableExpr) []TableRef {
 }
 
 // extractRefsFromInsert extracts the target table from an INSERT statement.
-func extractRefsFromInsert(s *ast.InsertStmt) []TableRef {
+func extractRefsFromInsert(s *ast.InsertStmt) []tableRef {
 	if s == nil || s.Table == nil {
 		return nil
 	}
-	return []TableRef{{Database: s.Table.Schema, Table: s.Table.Name, Alias: s.Table.Alias}}
+	return []tableRef{{Database: s.Table.Schema, Table: s.Table.Name, Alias: s.Table.Alias}}
 }
 
 // extractRefsFromUpdate extracts table references from an UPDATE statement.
-func extractRefsFromUpdate(s *ast.UpdateStmt) []TableRef {
+func extractRefsFromUpdate(s *ast.UpdateStmt) []tableRef {
 	if s == nil {
 		return nil
 	}
-	var refs []TableRef
+	var refs []tableRef
 	for _, te := range s.Tables {
 		refs = append(refs, extractRefsFromTableExpr(te)...)
 	}
@@ -235,11 +235,11 @@ func extractRefsFromUpdate(s *ast.UpdateStmt) []TableRef {
 }
 
 // extractRefsFromDelete extracts table references from a DELETE statement.
-func extractRefsFromDelete(s *ast.DeleteStmt) []TableRef {
+func extractRefsFromDelete(s *ast.DeleteStmt) []tableRef {
 	if s == nil {
 		return nil
 	}
-	var refs []TableRef
+	var refs []tableRef
 	for _, te := range s.Tables {
 		refs = append(refs, extractRefsFromTableExpr(te)...)
 	}
@@ -253,7 +253,7 @@ func extractRefsFromDelete(s *ast.DeleteStmt) []TableRef {
 // when the SQL doesn't parse (e.g., incomplete SQL being edited). The caller
 // passes only the statement that holds the cursor, so it reads all of it: the
 // FROM clause of `SELECT | FROM t WHERE ...` comes after the cursor.
-func extractTableRefsLexer(sql string) []TableRef {
+func extractTableRefsLexer(sql string) []tableRef {
 	lex := parser.NewLexer(sql)
 	var tokens []parser.Token
 	for {
@@ -264,7 +264,7 @@ func extractTableRefsLexer(sql string) []TableRef {
 		tokens = append(tokens, tok)
 	}
 
-	var refs []TableRef
+	var refs []tableRef
 
 	for i := 0; i < len(tokens); i++ {
 		typ := tokens[i].Type
@@ -321,12 +321,12 @@ func extractTableRefsLexer(sql string) []TableRef {
 }
 
 // lexerExtractTableAfter extracts a [db.]table [AS alias] reference starting at tokens[j].
-// Returns the TableRef (or nil) and the number of tokens consumed.
-func lexerExtractTableAfter(tokens []parser.Token, j int) (*TableRef, int) {
+// Returns the tableRef (or nil) and the number of tokens consumed.
+func lexerExtractTableAfter(tokens []parser.Token, j int) (*tableRef, int) {
 	if j >= len(tokens) || !parser.IsIdentTokenType(tokens[j].Type) {
 		return nil, 0
 	}
-	ref := TableRef{Table: tokens[j].Str}
+	ref := tableRef{Table: tokens[j].Str}
 	consumed := j + 1
 	// Check for db.table
 	if j+2 < len(tokens) && tokens[j+1].Type == '.' && parser.IsIdentTokenType(tokens[j+2].Type) {

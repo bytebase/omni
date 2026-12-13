@@ -16,9 +16,9 @@ import (
 
 func TestEngineSplitKeepsSemicolonsAndEmptySegments(t *testing.T) {
 	script := "SELECT 1;\n;"
-	segments := SplitStatements(script)
-	if len(segments) != 2 || segments[0].Text != "SELECT 1;" || !segments[1].Empty {
-		t.Fatalf("Split = %+v", segments)
+	segments, err := Engine.Split(script)
+	if err != nil || len(segments) != 2 || segments[0].Text != "SELECT 1;" || !segments[1].Empty {
+		t.Fatalf("Split = %+v, %v", segments, err)
 	}
 	for _, s := range segments {
 		if script[s.Start:s.End] != s.Text {
@@ -196,7 +196,7 @@ func TestEngineQuerySpansShiftASyntaxErrorToItsStatementStart(t *testing.T) {
 func parseDorisForChanges(t *testing.T, script string) []analysis.ParsedStatement {
 	t.Helper()
 	var statements []analysis.ParsedStatement
-	for _, statement := range SplitStatements(script) {
+	for _, statement := range splitScript(script) {
 		if statement.Empty {
 			continue
 		}
@@ -249,13 +249,13 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	counts := map[QueryType]int{}
+	counts := map[analysis.QueryType]int{}
 	for _, row := range file.Rows {
 		if row.Omni != compat.Accept || row.Expected != compat.Accept {
 			continue
 		}
 		var statements []analysis.QuerySpanStatement
-		for _, segment := range SplitStatements(row.Statement) {
+		for _, segment := range splitScript(row.Statement) {
 			if !segment.Empty {
 				statements = append(statements, analysis.QuerySpanStatement{Text: segment.Text})
 			}
@@ -264,7 +264,7 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 			continue
 		}
 		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, statements)
-		if errors.Is(err, ErrMixUserSystemTables) {
+		if errors.Is(err, errMixUserSystemTables) {
 			continue
 		}
 		if err != nil {
@@ -280,7 +280,7 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 			if readOnly && !isRead(span.Type) && !isSessionRebind(t, statements[i].Text) {
 				t.Errorf("QuerySpans(%q).Type = %s, but ValidateQuery admits it as read-only", statements[i].Text, span.Type)
 			}
-			if span.Type == QueryTypeUnknown && !isSessionRebind(t, statements[i].Text) {
+			if span.Type == analysis.QueryTypeUnknown && !isSessionRebind(t, statements[i].Text) {
 				t.Errorf("QuerySpans(%q).Type = Unknown", statements[i].Text)
 			}
 		}
@@ -304,6 +304,6 @@ func isSessionRebind(t *testing.T, text string) bool {
 	return !followed
 }
 
-func isRead(queryType QueryType) bool {
+func isRead(queryType analysis.QueryType) bool {
 	return queryType == analysis.Select || queryType == analysis.SelectInfoSchema || queryType == analysis.Explain
 }

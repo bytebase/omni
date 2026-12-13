@@ -3,6 +3,7 @@ package completion
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/oceanbase/catalog"
 )
 
@@ -19,8 +20,8 @@ func TestRemoteTableOffersNoLocalColumns(t *testing.T) {
 		"SELECT  FROM ext_catalog.db.orders",
 		"SELECT o. FROM ext_catalog.db.orders AS o",
 	} {
-		for _, c := range Complete(sql, len(sql), cat) {
-			if c.Type == CandidateColumn {
+		for _, c := range complete(sql, len(sql), cat) {
+			if c.Type == analysis.CandidateColumn {
 				t.Errorf("%q offered local column %q", sql, c.Text)
 			}
 		}

@@ -3,11 +3,12 @@ package completion
 import (
 	"context"
 	"slices"
-	"strings"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
@@ -33,7 +34,7 @@ func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
 	return "", 0, 0
 }
 
-func hasSessionCandidate(cands []Candidate, text string, typ CandidateType) bool {
+func hasSessionCandidate(cands []analysis.Candidate, text string, typ analysis.CandidateType) bool {
 	for _, c := range cands {
 		if c.Text == text && c.Type == typ {
 			return true
@@ -141,14 +142,6 @@ func mssqlTestDatabases() map[string]*metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func TestLineOffsetToBytePos(t *testing.T) {
-	input := "SELECT '😀', | FROM Employees"
-	stmt, line, col := catchCaretUTF16(t, input)
-	require.Equal(t, strings.Index(input, "|"), LineOffsetToBytePos(stmt, line, col))
-	require.Equal(t, 3, LineOffsetToBytePos("abc\ndef", 1, 99))
-	require.Equal(t, 7, LineOffsetToBytePos("abc\ndef", 9, 0))
-}
-
 func TestCaretTokenIsQuoted(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -172,74 +165,76 @@ func TestCaretTokenIsQuoted(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
-			pos := LineOffsetToBytePos(stmt, line, col)
-			require.Equal(t, tc.want, CaretTokenIsQuoted(stmt, pos))
+			pos := analysis.CaretOffset(stmt, line, col)
+			require.Equal(t, tc.want, caretTokenIsQuoted(stmt, pos))
 		})
 	}
 }
 
 func TestQuoteIdentifierIfNeeded(t *testing.T) {
-	require.Equal(t, "Employees", QuoteIdentifierIfNeeded("Employees", false))
-	require.Equal(t, "_temp", QuoteIdentifierIfNeeded("_temp", false))
-	require.Equal(t, "#temp", QuoteIdentifierIfNeeded("#temp", false))
-	require.Equal(t, "[@amount]", QuoteIdentifierIfNeeded("@amount", false))
-	require.Equal(t, "[Order Items]", QuoteIdentifierIfNeeded("Order Items", false))
-	require.Equal(t, "[Select]", QuoteIdentifierIfNeeded("Select", false))
-	require.Equal(t, "[123col]", QuoteIdentifierIfNeeded("123col", false))
-	require.Equal(t, "[a]]b]", QuoteIdentifierIfNeeded("a]b", false))
-	require.Equal(t, "[]", QuoteIdentifierIfNeeded("", false))
+	require.Equal(t, "Employees", quoteIdentifierIfNeeded("Employees", false))
+	require.Equal(t, "_temp", quoteIdentifierIfNeeded("_temp", false))
+	require.Equal(t, "#temp", quoteIdentifierIfNeeded("#temp", false))
+	require.Equal(t, "[@amount]", quoteIdentifierIfNeeded("@amount", false))
+	require.Equal(t, "[Order Items]", quoteIdentifierIfNeeded("Order Items", false))
+	require.Equal(t, "[Select]", quoteIdentifierIfNeeded("Select", false))
+	require.Equal(t, "[123col]", quoteIdentifierIfNeeded("123col", false))
+	require.Equal(t, "[a]]b]", quoteIdentifierIfNeeded("a]b", false))
+	require.Equal(t, "[]", quoteIdentifierIfNeeded("", false))
 
-	require.Equal(t, "Order Items", QuoteIdentifierIfNeeded("Order Items", true))
-	require.Equal(t, "a]]b", QuoteIdentifierIfNeeded("a]b", true))
+	require.Equal(t, "Order Items", quoteIdentifierIfNeeded("Order Items", true))
+	require.Equal(t, "a]]b", quoteIdentifierIfNeeded("a]b", true))
 }
 
 func TestCompleteSession_QuotingFunctionsAndPseudoColumn(t *testing.T) {
 	dbs := mssqlTestDatabases()
-	cfg := SessionConfig{
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "Company",
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"Company", "School", "Warehouse"}, nil
-		},
-		LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return dbs[name], nil
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"Company", "School", "Warehouse"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				return &analysis.Database{Name: name, Metadata: dbs[name]}, nil
+			},
 		},
 	}
 
 	// Regular identifiers stay unquoted; identifiers with spaces, brackets, or keywords get bracket-quoted.
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM |")
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "Employees", CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "[Order Items]", CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "[a]]b]", CandidateTable), "got %v", got)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
+	require.True(t, hasSessionCandidate(got, "Employees", analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "[Order Items]", analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "[a]]b]", analysis.CandidateTable), "got %v", got)
 	require.True(t, slices.IsSortedFunc(got, compareSessionCandidates))
 
 	// Inside bracketed or double-quoted identifiers, omit outer delimiters while escaping the active delimiter.
 	stmtBrk, lineB, colB := catchCaretUTF16(t, "SELECT * FROM [a|]")
-	gotBrk := CompleteSession(context.Background(), cfg, stmtBrk, lineB, colB)
-	require.True(t, hasSessionCandidate(gotBrk, "a]]b", CandidateTable), "got %v", gotBrk)
-	require.False(t, hasSessionCandidate(gotBrk, "a]b", CandidateTable), "got %v", gotBrk)
+	gotBrk := Engine.Complete(context.Background(), request, stmtBrk, lineB, colB)
+	require.True(t, hasSessionCandidate(gotBrk, "a]]b", analysis.CandidateTable), "got %v", gotBrk)
+	require.False(t, hasSessionCandidate(gotBrk, "a]b", analysis.CandidateTable), "got %v", gotBrk)
 
 	stmtDQ, lineDQ, colDQ := catchCaretUTF16(t, `SELECT * FROM "a|"`)
-	gotDQ := CompleteSession(context.Background(), cfg, stmtDQ, lineDQ, colDQ)
-	require.True(t, hasSessionCandidate(gotDQ, `a""b`, CandidateTable), "got %v", gotDQ)
-	require.False(t, hasSessionCandidate(gotDQ, `a"b`, CandidateTable), "got %v", gotDQ)
+	gotDQ := Engine.Complete(context.Background(), request, stmtDQ, lineDQ, colDQ)
+	require.True(t, hasSessionCandidate(gotDQ, `a""b`, analysis.CandidateTable), "got %v", gotDQ)
+	require.False(t, hasSessionCandidate(gotDQ, `a"b`, analysis.CandidateTable), "got %v", gotDQ)
 
 	// Columns with spaces / reserved keywords / leading '@' are bracket-quoted.
 	stmtC, lineC, colC := catchCaretUTF16(t, "SELECT | FROM [Order Items]")
-	gotC := CompleteSession(context.Background(), cfg, stmtC, lineC, colC)
-	require.True(t, hasSessionCandidate(gotC, "[Item ID]", CandidateColumn), "got %v", gotC)
-	require.True(t, hasSessionCandidate(gotC, "[Select]", CandidateColumn), "got %v", gotC)
-	require.True(t, hasSessionCandidate(gotC, "[@amount]", CandidateColumn), "got %v", gotC)
-	require.False(t, hasSessionCandidate(gotC, "@amount", CandidateColumn), "got %v", gotC)
+	gotC := Engine.Complete(context.Background(), request, stmtC, lineC, colC)
+	require.True(t, hasSessionCandidate(gotC, "[Item ID]", analysis.CandidateColumn), "got %v", gotC)
+	require.True(t, hasSessionCandidate(gotC, "[Select]", analysis.CandidateColumn), "got %v", gotC)
+	require.True(t, hasSessionCandidate(gotC, "[@amount]", analysis.CandidateColumn), "got %v", gotC)
+	require.False(t, hasSessionCandidate(gotC, "@amount", analysis.CandidateColumn), "got %v", gotC)
 
 	// Built-in functions stay unquoted with "()"; non-regular user functions are bracket-quoted before "()".
 	stmtF, lineF, colF := catchCaretUTF16(t, "SELECT COU| FROM Employees")
-	gotF := CompleteSession(context.Background(), cfg, stmtF, lineF, colF)
-	require.True(t, hasSessionCandidate(gotF, "COUNT()", CandidateFunction), "got %v", gotF)
+	gotF := Engine.Complete(context.Background(), request, stmtF, lineF, colF)
+	require.True(t, hasSessionCandidate(gotF, "COUNT()", analysis.CandidateFunction), "got %v", gotF)
 
 	stmtCoalesce, lineCo, colCo := catchCaretUTF16(t, "SELECT COAL| FROM Employees")
-	gotCo := CompleteSession(context.Background(), cfg, stmtCoalesce, lineCo, colCo)
-	require.True(t, hasSessionCandidate(gotCo, "COALESCE()", CandidateFunction), "got %v", gotCo)
+	gotCo := Engine.Complete(context.Background(), request, stmtCoalesce, lineCo, colCo)
+	require.True(t, hasSessionCandidate(gotCo, "COALESCE()", analysis.CandidateFunction), "got %v", gotCo)
 
 	// Niladic built-in functions are emitted without parentheses (invalid T-SQL with "()").
 	for _, tc := range []struct {
@@ -253,46 +248,48 @@ func TestCompleteSession_QuotingFunctionsAndPseudoColumn(t *testing.T) {
 		{"SELECT US|", "USER"},
 	} {
 		stmtN, lineN, colN := catchCaretUTF16(t, tc.sql)
-		gotN := CompleteSession(context.Background(), cfg, stmtN, lineN, colN)
-		require.True(t, hasSessionCandidate(gotN, tc.want, CandidateFunction), "%q: missing %s in %v", tc.sql, tc.want, gotN)
-		require.False(t, hasSessionCandidate(gotN, tc.want+"()", CandidateFunction), "%q: unexpected %s() in %v", tc.sql, tc.want, gotN)
+		gotN := Engine.Complete(context.Background(), request, stmtN, lineN, colN)
+		require.True(t, hasSessionCandidate(gotN, tc.want, analysis.CandidateFunction), "%q: missing %s in %v", tc.sql, tc.want, gotN)
+		require.False(t, hasSessionCandidate(gotN, tc.want+"()", analysis.CandidateFunction), "%q: unexpected %s() in %v", tc.sql, tc.want, gotN)
 	}
 
-	require.Equal(t, "[Calc Total]()", formatSessionCandidateText(Candidate{Text: "Calc Total", Type: CandidateFunction}, 0, true))
-	require.Equal(t, "[Calc Total]", formatSessionCandidateText(Candidate{Text: "Calc Total", Type: CandidateFunction}, 0, false))
-	require.Equal(t, "Calc Total", formatSessionCandidateText(Candidate{Text: "Calc Total", Type: CandidateFunction}, '[', true))
+	require.Equal(t, "[Calc Total]()", formatSessionCandidateText(analysis.Candidate{Text: "Calc Total", Type: analysis.CandidateFunction}, 0, true))
+	require.Equal(t, "[Calc Total]", formatSessionCandidateText(analysis.Candidate{Text: "Calc Total", Type: analysis.CandidateFunction}, 0, false))
+	require.Equal(t, "Calc Total", formatSessionCandidateText(analysis.Candidate{Text: "Calc Total", Type: analysis.CandidateFunction}, '[', true))
 
 	// DDL object-reference context omits "()" on function names.
 	stmtDropFn, lineDF, colDF := catchCaretUTF16(t, "DROP FUNCTION dbo.|")
-	gotDropFn := CompleteSession(context.Background(), cfg, stmtDropFn, lineDF, colDF)
-	require.True(t, hasSessionCandidate(gotDropFn, "[Calc Total]", CandidateFunction), "got %v", gotDropFn)
-	require.False(t, hasSessionCandidate(gotDropFn, "[Calc Total]()", CandidateFunction), "got %v", gotDropFn)
+	gotDropFn := Engine.Complete(context.Background(), request, stmtDropFn, lineDF, colDF)
+	require.True(t, hasSessionCandidate(gotDropFn, "[Calc Total]", analysis.CandidateFunction), "got %v", gotDropFn)
+	require.False(t, hasSessionCandidate(gotDropFn, "[Calc Total]()", analysis.CandidateFunction), "got %v", gotDropFn)
 
 	// $action pseudo-column is NOT bracket-quoted.
 	stmtA, lineA, colA := catchCaretUTF16(t, "MERGE INTO Employees AS d USING Address AS s ON d.Id = s.EmployeeId WHEN MATCHED THEN UPDATE SET d.Name = s.Street OUTPUT |")
-	gotA := CompleteSession(context.Background(), cfg, stmtA, lineA, colA)
-	require.True(t, hasSessionCandidate(gotA, "$action", CandidateColumn), "got %v", gotA)
-	require.False(t, hasSessionCandidate(gotA, "[$action]", CandidateColumn), "got %v", gotA)
+	gotA := Engine.Complete(context.Background(), request, stmtA, lineA, colA)
+	require.True(t, hasSessionCandidate(gotA, "$action", analysis.CandidateColumn), "got %v", gotA)
+	require.False(t, hasSessionCandidate(gotA, "[$action]", analysis.CandidateColumn), "got %v", gotA)
 }
 
 func TestCompleteSession_StatementScopedDatabaseLoading(t *testing.T) {
 	dbs := mssqlTestDatabases()
 	loads := map[string]int{}
-	cfg := SessionConfig{
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "company", // case-folded; canonicalizes to "Company"
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"Company", "School", "Warehouse"}, nil
-		},
-		LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			loads[name]++
-			return dbs[name], nil
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"Company", "School", "Warehouse"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				loads[name]++
+				return &analysis.Database{Name: name, Metadata: dbs[name]}, nil
+			},
 		},
 	}
 
 	// Default-DB query loads only Company, not School or Warehouse.
 	stmt, line, col := catchCaretUTF16(t, "SELECT | FROM Employees")
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "Id", CandidateColumn), "got %v", got)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
+	require.True(t, hasSessionCandidate(got, "Id", analysis.CandidateColumn), "got %v", got)
 	require.Equal(t, 1, loads["Company"])
 	require.Zero(t, loads["School"])
 	require.Zero(t, loads["Warehouse"])
@@ -300,67 +297,71 @@ func TestCompleteSession_StatementScopedDatabaseLoading(t *testing.T) {
 	// USE lists all databases without loading School or Warehouse metadata.
 	clear(loads)
 	stmtUse, lineUse, colUse := catchCaretUTF16(t, "USE |")
-	gotUse := CompleteSession(context.Background(), cfg, stmtUse, lineUse, colUse)
-	require.True(t, hasSessionCandidate(gotUse, "School", CandidateDatabase), "got %v", gotUse)
-	require.True(t, hasSessionCandidate(gotUse, "Warehouse", CandidateDatabase), "got %v", gotUse)
+	gotUse := Engine.Complete(context.Background(), request, stmtUse, lineUse, colUse)
+	require.True(t, hasSessionCandidate(gotUse, "School", analysis.CandidateDatabase), "got %v", gotUse)
+	require.True(t, hasSessionCandidate(gotUse, "Warehouse", analysis.CandidateDatabase), "got %v", gotUse)
 	require.Zero(t, loads["School"])
 	require.Zero(t, loads["Warehouse"])
 
 	// Cross-database reference loads School, still skips Warehouse.
 	clear(loads)
 	stmtCross, lineCross, colCross := catchCaretUTF16(t, "SELECT School.dbo.Student.|")
-	gotCross := CompleteSession(context.Background(), cfg, stmtCross, lineCross, colCross)
-	require.True(t, hasSessionCandidate(gotCross, "ParentName", CandidateColumn), "got %v", gotCross)
+	gotCross := Engine.Complete(context.Background(), request, stmtCross, lineCross, colCross)
+	require.True(t, hasSessionCandidate(gotCross, "ParentName", analysis.CandidateColumn), "got %v", gotCross)
 	require.Equal(t, 1, loads["School"])
 	require.Zero(t, loads["Warehouse"])
 
 	// Database referenced only in a preceding statement is isolated away and not loaded.
 	clear(loads)
 	stmtMulti, lineMulti, colMulti := catchCaretUTF16(t, "SELECT * FROM School.dbo.Student; SELECT | FROM Employees")
-	gotMulti := CompleteSession(context.Background(), cfg, stmtMulti, lineMulti, colMulti)
-	require.True(t, hasSessionCandidate(gotMulti, "Name", CandidateColumn), "got %v", gotMulti)
+	gotMulti := Engine.Complete(context.Background(), request, stmtMulti, lineMulti, colMulti)
+	require.True(t, hasSessionCandidate(gotMulti, "Name", analysis.CandidateColumn), "got %v", gotMulti)
 	require.Zero(t, loads["School"])
 }
 
 func TestCompleteSession_StatementIsolationAndUnsyncedDB(t *testing.T) {
 	dbs := mssqlTestDatabases()
-	cfg := SessionConfig{
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "Company",
 		DefaultSchema:   "MySchema",
-		LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return dbs[name], nil
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				return &analysis.Database{Name: name, Metadata: dbs[name]}, nil
+			},
 		},
 	}
 
 	// DefaultSchema resolves SalaryLevel unqualified.
 	stmtS, lineS, colS := catchCaretUTF16(t, "SELECT | FROM SalaryLevel")
-	gotS := CompleteSession(context.Background(), cfg, stmtS, lineS, colS)
-	require.True(t, hasSessionCandidate(gotS, "SalaryUpBound", CandidateColumn), "got %v", gotS)
+	gotS := Engine.Complete(context.Background(), request, stmtS, lineS, colS)
+	require.True(t, hasSessionCandidate(gotS, "SalaryUpBound", analysis.CandidateColumn), "got %v", gotS)
 
 	// Following statement after semicolon does not leak alias scope.
 	stmtFollow, lineF, colF := catchCaretUTF16(t, "SELECT a.|; SELECT * FROM dbo.Address AS a")
-	gotF := CompleteSession(context.Background(), cfg, stmtFollow, lineF, colF)
-	require.False(t, hasSessionCandidate(gotF, "Street", CandidateColumn), "got %v", gotF)
+	gotF := Engine.Complete(context.Background(), request, stmtFollow, lineF, colF)
+	require.False(t, hasSessionCandidate(gotF, "Street", analysis.CandidateColumn), "got %v", gotF)
 
 	// GO batch separator isolates statements.
 	stmtGo, lineGo, colGo := catchCaretUTF16(t, "SELECT 1\nGO\nSELECT * FROM |")
-	gotGo := CompleteSession(context.Background(), cfg, stmtGo, lineGo, colGo)
-	require.True(t, hasSessionCandidate(gotGo, "SalaryLevel", CandidateTable), "got %v", gotGo)
+	gotGo := Engine.Complete(context.Background(), request, stmtGo, lineGo, colGo)
+	require.True(t, hasSessionCandidate(gotGo, "SalaryLevel", analysis.CandidateTable), "got %v", gotGo)
 
 	// Unsynced database returns no schema/table/column candidates.
-	unsyncedCfg := SessionConfig{
+	unsyncedRequest := analysis.CompletionRequest{
 		DefaultDatabase: "Company",
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"Company"}, nil
-		},
-		LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return nil, nil
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"Company"}, nil
+			},
+			GetDatabase: func(context.Context, string) (*analysis.Database, error) {
+				return nil, nil
+			},
 		},
 	}
 	for _, input := range []string{"SELECT * FROM |", "SELECT |"} {
 		stmtU, lineU, colU := catchCaretUTF16(t, input)
-		for _, c := range CompleteSession(context.Background(), unsyncedCfg, stmtU, lineU, colU) {
-			require.NotContains(t, []CandidateType{CandidateSchema, CandidateTable, CandidateColumn}, c.Type, input)
+		for _, c := range Engine.Complete(context.Background(), unsyncedRequest, stmtU, lineU, colU) {
+			require.NotContains(t, []analysis.CandidateType{analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateColumn}, c.Type, input)
 		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -18,13 +19,13 @@ import (
 // silently empty or misaligned attribution (Bytebase's masker is positional and
 // fails open).
 
-func resolvePin(t *testing.T, opts ResolveOptions, statement, defaultDatabase string, schemas []*metadata.SchemaMetadata) *ResolvedQuerySpan {
+func resolvePin(t *testing.T, opts resolveOptions, statement, defaultDatabase string, schemas []*metadata.SchemaMetadata) *analysis.ResolvedSpan {
 	t.Helper()
 	dbMetadata := &metadata.DatabaseSchemaMetadata{Name: defaultDatabase, Schemas: schemas}
 	caseOpts := opts
 	caseOpts.DefaultDatabase = defaultDatabase
 	caseOpts.GetDatabaseMetadata = corpusGetter(dbMetadata)
-	span, err := ResolveQuerySpan(statement, caseOpts)
+	span, err := newQuerySpanResolver(caseOpts).getQuerySpan(statement)
 	require.NoError(t, err, "statement: %s", statement)
 	return span
 }
@@ -34,7 +35,7 @@ func pinTables(tables ...*metadata.TableMetadata) []*metadata.SchemaMetadata {
 }
 
 // sourcesOf renders a result's lineage as sorted "[schema.]table.column" names.
-func sourcesOf(r ResolvedQuerySpanResult) []string {
+func sourcesOf(r analysis.QuerySpanResult) []string {
 	out := make([]string, 0, len(r.SourceColumns))
 	for c := range r.SourceColumns {
 		name := c.Table + "." + c.Column
@@ -93,7 +94,7 @@ func TestLeakPin_UnnestWithOffsetNoLineage(t *testing.T) {
 // ordinal merge would attribute the right arm's sensitive column to the wrong
 // output position.
 func TestLeakPin_ByNameMerge(t *testing.T) {
-	for name, opts := range map[string]ResolveOptions{"bigquery": bigqueryResolveOptions()} {
+	for name, opts := range map[string]resolveOptions{"bigquery": bigqueryResolveOptions()} {
 		t.Run(name, func(t *testing.T) {
 			span := resolvePin(t, opts, "SELECT id, label FROM lt UNION ALL BY NAME SELECT b_secret AS label, id FROM rt", "ds1", pinTables(
 				&metadata.TableMetadata{Name: "lt", Columns: []*metadata.ColumnMetadata{{Name: "id"}, {Name: "label"}}},
@@ -161,7 +162,7 @@ func TestLeakPin_DeferredStarLineage(t *testing.T) {
 		{"SELECT 1 FROM (SELECT phone FROM t UNION ALL BY NAME SELECT * FROM u) s WHERE phone = 'x'", []string{"t.phone", "u.secret"}},
 	} {
 		span := resolvePin(t, bigqueryResolveOptions(), tc.statement, "db", schemas)
-		require.Equal(t, tc.want, sourcesOf(ResolvedQuerySpanResult{SourceColumns: span.PredicateColumns}), tc.statement)
+		require.Equal(t, tc.want, sourcesOf(analysis.QuerySpanResult{SourceColumns: span.PredicateColumns}), tc.statement)
 	}
 	span := resolvePin(t, bigqueryResolveOptions(), "WITH c AS (SELECT phone AS p FROM t UNION ALL SELECT * FROM u) SELECT p FROM c", "db", schemas)
 	require.Len(t, span.Results, 1)
@@ -169,12 +170,12 @@ func TestLeakPin_DeferredStarLineage(t *testing.T) {
 }
 
 func TestQuerySpanSingleStatement(t *testing.T) {
-	empty, err := ResolveQuerySpan("", bigqueryResolveOptions())
+	empty, err := newQuerySpanResolver(bigqueryResolveOptions()).getQuerySpan("")
 	require.NoError(t, err)
 	require.Empty(t, empty.Results)
 	require.Empty(t, empty.SourceColumns)
 
-	_, err = ResolveQuerySpan("SELECT 1; SELECT 2", bigqueryResolveOptions())
+	_, err = newQuerySpanResolver(bigqueryResolveOptions()).getQuerySpan("SELECT 1; SELECT 2")
 	require.EqualError(t, err, "expecting only one statement to get query span, but got 2")
 }
 
@@ -185,11 +186,11 @@ func TestQuerySpanMissingMetadata(t *testing.T) {
 	opts := bigqueryResolveOptions()
 	opts.DefaultDatabase = "ds1"
 	opts.GetDatabaseMetadata = corpusGetter(&metadata.DatabaseSchemaMetadata{Name: "ds1"})
-	span, err := ResolveQuerySpan("SELECT id FROM missing", opts)
+	span, err := newQuerySpanResolver(opts).getQuerySpan("SELECT id FROM missing")
 	require.NoError(t, err)
-	require.Equal(t, Select, span.Type)
+	require.Equal(t, analysis.Select, span.Type)
 	require.NotNil(t, span.NotFoundError)
-	require.Equal(t, ColumnSet{{Database: "ds1", Table: "missing"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "ds1", Table: "missing"}: true}, span.SourceColumns)
 }
 
 // TestQuerySpanMetadataErrorIsFatal: a metadata lookup failure that is not a
@@ -201,7 +202,7 @@ func TestQuerySpanMetadataErrorIsFatal(t *testing.T) {
 	opts.GetDatabaseMetadata = func(string) (*metadata.DatabaseSchemaMetadata, error) {
 		return nil, errors.New("store unavailable")
 	}
-	_, err := ResolveQuerySpan("SELECT id FROM t", opts)
+	_, err := newQuerySpanResolver(opts).getQuerySpan("SELECT id FROM t")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "failed to get database metadata for database: ds1")
 }
@@ -210,9 +211,9 @@ func TestQuerySpanMetadataErrorIsFatal(t *testing.T) {
 // (testdata/span.tsv), and a wide select list is named in linear time.
 func TestNameResults(t *testing.T) {
 	named := func(names ...string) []string {
-		var in []ResolvedQuerySpanResult
+		var in []analysis.QuerySpanResult
 		for _, n := range names {
-			in = append(in, ResolvedQuerySpanResult{Name: n})
+			in = append(in, analysis.QuerySpanResult{Name: n})
 		}
 		var out []string
 		for _, r := range nameResults(in) {

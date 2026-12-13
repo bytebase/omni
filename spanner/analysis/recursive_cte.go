@@ -114,7 +114,7 @@ func (w *spanWalker) recursiveFixpoint(arm ast.Node, anchor []projColumn, scope 
 			if j, ok := phA[ref]; ok {
 				w.span.filterColumns.add(cols[j].sources)
 			} else {
-				w.span.filterColumns.add([]ColumnRef{ref})
+				w.span.filterColumns.add([]columnRef{ref})
 			}
 		}
 	}
@@ -126,7 +126,7 @@ func (w *spanWalker) recursiveFixpoint(arm ast.Node, anchor []projColumn, scope 
 		start := len(cur[i].refs)
 		for _, t := range terms[i] {
 			if t.col < 0 {
-				cur[i].add([]ColumnRef{t.ref})
+				cur[i].add([]columnRef{t.ref})
 			} else {
 				cur[i].add(anchor[t.col].sources)
 			}
@@ -241,19 +241,19 @@ func (s *recursiveWithScan) markParent(held bool) {
 // col, or, when col is -1, the source ref.
 type armTerm struct {
 	col int
-	ref ColumnRef
+	ref columnRef
 }
 
 // placeholderProjection returns anchor with each column's sources replaced by
 // one placeholder ref of the given family, and the column of each
 // placeholder. A placeholder has an empty Column, which no source has (the
 // parser rejects an empty identifier); armTerms checks that anyway.
-func placeholderProjection(anchor []projColumn, family string) ([]projColumn, map[ColumnRef]int) {
+func placeholderProjection(anchor []projColumn, family string) ([]projColumn, map[columnRef]int) {
 	cols := make([]projColumn, len(anchor))
-	index := make(map[ColumnRef]int, len(anchor))
+	index := make(map[columnRef]int, len(anchor))
 	for j, c := range anchor {
-		ref := ColumnRef{Catalog: family, Table: strconv.Itoa(j)}
-		c.sources = []ColumnRef{ref}
+		ref := columnRef{Catalog: family, Table: strconv.Itoa(j)}
+		c.sources = []columnRef{ref}
 		cols[j] = c
 		index[ref] = j
 	}
@@ -265,7 +265,7 @@ func placeholderProjection(anchor []projColumn, family string) ([]projColumn, ma
 // resolutions must agree term by term: a placeholder of column j in one where
 // the other has column j's, or the same ref with a non-empty Column in both.
 // ok is false when they do not, or when an arm is not n concrete columns.
-func armTerms(armA, armB []projColumn, phA, phB map[ColumnRef]int, n int) ([][]armTerm, bool) {
+func armTerms(armA, armB []projColumn, phA, phB map[columnRef]int, n int) ([][]armTerm, bool) {
 	if len(armA) != n || len(armB) != n || !allConcrete(armA) || !allConcrete(armB) {
 		return nil, false
 	}

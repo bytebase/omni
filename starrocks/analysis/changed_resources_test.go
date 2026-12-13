@@ -3,16 +3,17 @@ package analysis
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/starrocks/ast"
 	"github.com/bytebase/omni/starrocks/parser"
 )
 
 // changesFor scripts the same way a caller does: split, parse each segment,
 // and merge one statement's changes at a time.
-func changesFor(t *testing.T, script, database string) StatementChanges {
+func changesFor(t *testing.T, script, database string) analysis.StatementChanges {
 	t.Helper()
-	var merged StatementChanges
-	for _, statement := range SplitStatements(script) {
+	var merged analysis.StatementChanges
+	for _, statement := range splitScript(script) {
 		if statement.Empty {
 			continue
 		}
@@ -20,7 +21,7 @@ func changesFor(t *testing.T, script, database string) StatementChanges {
 		if err != nil {
 			t.Fatalf("parse %q: %v", statement.Text, err)
 		}
-		changes := ExtractChangedResources(file.Stmts[0], database, statement.Text)
+		changes := extractChangedResources(file.Stmts[0], database, statement.Text)
 		merged.Resources = append(merged.Resources, changes.Resources...)
 		merged.DMLStatements = append(merged.DMLStatements, changes.DMLStatements...)
 		merged.DMLCount += changes.DMLCount
@@ -29,7 +30,7 @@ func changesFor(t *testing.T, script, database string) StatementChanges {
 	return merged
 }
 
-func resourceNames(changes StatementChanges) []string {
+func resourceNames(changes analysis.StatementChanges) []string {
 	var names []string
 	for _, resource := range changes.Resources {
 		if resource.DatabaseOnly {
@@ -188,7 +189,7 @@ func TestExtractChangedResourcesAffectsData(t *testing.T) {
 }
 
 func TestExtractChangedResourcesNilNode(t *testing.T) {
-	if changes := ExtractChangedResources(nil, "db", "SELECT 1;"); len(changes.Resources) != 0 || changes.DMLCount != 0 {
+	if changes := extractChangedResources(nil, "db", "SELECT 1;"); len(changes.Resources) != 0 || changes.DMLCount != 0 {
 		t.Errorf("nil node changes = %+v, want zero", changes)
 	}
 }
@@ -337,7 +338,7 @@ func TestChangedResourcesCreatePipe(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	changes := ExtractChangedResources(file.Stmts[0], "", sql)
+	changes := extractChangedResources(file.Stmts[0], "", sql)
 	// The body inserts no VALUES rows, so it is one DML statement rather than
 	// a row count.
 	if changes.DMLCount != 1 {

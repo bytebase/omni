@@ -3,6 +3,8 @@ package completion
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -28,18 +30,18 @@ func TestTypeKeywords(t *testing.T) {
 }
 
 func TestFormatNames(t *testing.T) {
-	in := []Candidate{
-		{Text: "SUBSTRING", Type: CandidateKeyword},
-		{Text: "substring", Type: CandidateFunction},
-		{Text: "order", Type: CandidateFunction},
-		{Text: "CalculateTotal", Type: CandidateFunction},
-		{Text: "now", Type: CandidateFunction},
+	in := []analysis.Candidate{
+		{Text: "SUBSTRING", Type: analysis.CandidateKeyword},
+		{Text: "substring", Type: analysis.CandidateFunction},
+		{Text: "order", Type: analysis.CandidateFunction},
+		{Text: "CalculateTotal", Type: analysis.CandidateFunction},
+		{Text: "now", Type: analysis.CandidateFunction},
 	}
-	require.Equal(t, []Candidate{
-		{Text: "substring()", Type: CandidateFunction},
-		{Text: `"order"()`, Type: CandidateFunction},
-		{Text: `"CalculateTotal"()`, Type: CandidateFunction},
-		{Text: "now()", Type: CandidateFunction},
+	require.Equal(t, []analysis.Candidate{
+		{Text: "substring()", Type: analysis.CandidateFunction},
+		{Text: `"order"()`, Type: analysis.CandidateFunction},
+		{Text: `"CalculateTotal"()`, Type: analysis.CandidateFunction},
+		{Text: "now()", Type: analysis.CandidateFunction},
 	}, formatNames("SELECT ", pending(in), false, true))
 
 	// Before an existing "(", and inside double quotes, no parentheses.
@@ -48,24 +50,24 @@ func TestFormatNames(t *testing.T) {
 }
 
 func TestFormatNamesTypes(t *testing.T) {
-	in := []Candidate{
-		{Text: "INT8", Type: CandidateType_},
-		{Text: "INT", Type: CandidateType_},
-		{Text: "OrderStatus", Type: CandidateType_},
-		{Text: "order-status", Type: CandidateType_},
-		{Text: "status", Type: CandidateType_},
+	in := []analysis.Candidate{
+		{Text: "INT8", Type: analysis.CandidateType_},
+		{Text: "INT", Type: analysis.CandidateType_},
+		{Text: "OrderStatus", Type: analysis.CandidateType_},
+		{Text: "order-status", Type: analysis.CandidateType_},
+		{Text: "status", Type: analysis.CandidateType_},
 	}
-	require.Equal(t, []Candidate{
-		{Text: "INT8", Type: CandidateType_},
-		{Text: "INT", Type: CandidateType_},
-		{Text: `"OrderStatus"`, Type: CandidateType_},
-		{Text: `"order-status"`, Type: CandidateType_},
-		{Text: "status", Type: CandidateType_},
+	require.Equal(t, []analysis.Candidate{
+		{Text: "INT8", Type: analysis.CandidateType_},
+		{Text: "INT", Type: analysis.CandidateType_},
+		{Text: `"OrderStatus"`, Type: analysis.CandidateType_},
+		{Text: `"order-status"`, Type: analysis.CandidateType_},
+		{Text: "status", Type: analysis.CandidateType_},
 	}, formatNames("SELECT 1::", pending(in), false, false))
 	require.Equal(t, "OrderStatus", formatNames("SELECT 1::", pending(in[2:3]), true, false)[0].Text)
 }
 
-func pending(cands []Candidate) []pendingName {
+func pending(cands []analysis.Candidate) []pendingName {
 	out := make([]pendingName, len(cands))
 	for i, c := range cands {
 		out[i] = pendingName{Candidate: c}
@@ -75,13 +77,13 @@ func pending(cands []Candidate) []pendingName {
 
 func TestFormatNamesQualifies(t *testing.T) {
 	in := []pendingName{
-		{Candidate: Candidate{Text: "status", Type: CandidateType_}, schema: "analytics"},
-		{Candidate: Candidate{Text: "Calc", Type: CandidateFunction}, schema: "My Schema"},
-		{Candidate: Candidate{Text: "order", Type: CandidateFunction}, schema: "analytics"},
+		{Candidate: analysis.Candidate{Text: "status", Type: analysis.CandidateType_}, schema: "analytics"},
+		{Candidate: analysis.Candidate{Text: "Calc", Type: analysis.CandidateFunction}, schema: "My Schema"},
+		{Candidate: analysis.Candidate{Text: "order", Type: analysis.CandidateFunction}, schema: "analytics"},
 	}
-	require.Equal(t, []Candidate{
-		{Text: "analytics.status", Type: CandidateType_},
-		{Text: `"My Schema"."Calc"()`, Type: CandidateFunction},
-		{Text: `analytics."order"()`, Type: CandidateFunction},
+	require.Equal(t, []analysis.Candidate{
+		{Text: "analytics.status", Type: analysis.CandidateType_},
+		{Text: `"My Schema"."Calc"()`, Type: analysis.CandidateFunction},
+		{Text: `analytics."order"()`, Type: analysis.CandidateFunction},
 	}, formatNames("SELECT ", in, false, true))
 }

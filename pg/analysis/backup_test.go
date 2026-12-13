@@ -27,7 +27,7 @@ func searchPublicOrApp(searchPath []string, name string) string {
 	return ""
 }
 
-func backupsOf(t *testing.T, script string, searchPath []string) ([]BackupStatement, error) {
+func backupsOf(t *testing.T, script string, searchPath []string) ([]backupStatement, error) {
 	t.Helper()
 	return TransformDMLToSelect(parseScript(t, script), script, BackupOptions{
 		SearchPath:     searchPath,
@@ -41,7 +41,7 @@ func TestTransformDMLToSelect(t *testing.T) {
 	script := "UPDATE t SET a = 1 WHERE id = 1; DELETE FROM o AS x USING t WHERE x.id = t.id; UPDATE t SET b = 2"
 	backups, err := backupsOf(t, script, nil)
 	require.NoError(t, err)
-	require.Equal(t, []BackupStatement{
+	require.Equal(t, []backupStatement{
 		{
 			Statement:       "CREATE TABLE \"bbdataarchive\".\"_bb__t_public\" AS\n  SELECT \"public\".\"t\".* FROM t WHERE id = 1\n  UNION\n  SELECT \"public\".\"t\".* FROM t;",
 			SourceSchema:    "public",
@@ -119,7 +119,7 @@ func TestPrependStatements(t *testing.T) {
 		"SET work_mem = '1MB'; SET role = 'admin'; SET search_path = public; SELECT 1": "SET role = 'admin'",
 		"SET search_path = public; SET role = 'admin'; SELECT 1":                       "SET search_path = public",
 	} {
-		require.Equal(t, want, PrependStatements(parseScript(t, script)), script)
+		require.Equal(t, want, prependStatements(parseScript(t, script)), script)
 	}
 }
 
@@ -147,13 +147,13 @@ func TestRestoreSQL(t *testing.T) {
 	stmts := parseScript(t, script)
 	dmls := BackedUpDMLs(stmts)
 	require.Len(t, dmls, 4)
-	require.Equal(t, "SET search_path = public", PrependStatements(stmts))
+	require.Equal(t, "SET search_path = public", prependStatements(stmts))
 
 	got, err := RestoreSQL([]ast.Node{dmls[0].Node}, options)
 	require.NoError(t, err)
 	require.Equal(t, "/*\nOriginal SQL:\nDELETE FROM t\n*/\nINSERT INTO \"public\".\"t\" (\"id\", \"a\") SELECT \"id\", \"a\" FROM \"bbdataarchive\".\"_bb__t_public\";", got)
 
-	options.PrependStatements = PrependStatements(stmts)
+	options.PrependStatements = prependStatements(stmts)
 	got, err = RestoreSQL([]ast.Node{dmls[1].Node}, options)
 	require.NoError(t, err)
 	require.Equal(t, "SET search_path = public;\n/*\nOriginal SQL:\nDELETE FROM t\n*/\nINSERT INTO \"public\".\"t\" (\"id\", \"a\") SELECT \"id\", \"a\" FROM \"bbdataarchive\".\"_bb__t_public\" ON CONFLICT ON CONSTRAINT \"t_pkey\" DO UPDATE SET \"a\" = EXCLUDED.\"a\";", got)
