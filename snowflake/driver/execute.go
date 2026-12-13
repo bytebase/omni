@@ -21,8 +21,12 @@ import (
 // which reports one answer and one error for all of it; a recorded run confirms
 // that sending the statements one at a time executes the same script.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
+	statements, err := snowflakeanalysis.Engine.Split(script)
+	if err != nil {
+		return 0, err
+	}
 	var commands []driver.Command
-	for _, statement := range snowflakeanalysis.SplitStatements(script) {
+	for _, statement := range statements {
 		if statement.Empty {
 			continue
 		}

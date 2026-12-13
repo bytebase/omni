@@ -25,64 +25,30 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// QueryType classifies a CQL statement. The values mirror Bytebase's
-// base.QueryType so the adapter maps them 1:1.
-type QueryType = analysis.QueryType
-
-const (
-	// QueryTypeUnknown is the type of a text that holds no statement.
-	QueryTypeUnknown = analysis.QueryTypeUnknown
-	// Select is a read-only SELECT.
-	Select = analysis.Select
-	// Explain is reserved: CQL has no EXPLAIN statement.
-	Explain = analysis.Explain
-	// SelectInfoSchema reads metadata: DESCRIBE and LIST.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema, users, roles or permissions.
-	DDL = analysis.DDL
-	// DML changes table data (INSERT, UPDATE, DELETE, BATCH, TRUNCATE) or
-	// the session's keyspace (USE).
-	DML = analysis.DML
-)
-
-// ColumnResource identifies a keyspace/table/column resource.
-type ColumnResource = analysis.ColumnResource
-
-// ColumnSet is a set of column resources.
-type ColumnSet = analysis.ColumnSet
-
-// ResolvedQuerySpanResult describes one output column of a resolved span.
-type ResolvedQuerySpanResult = analysis.QuerySpanResult
-
-// ResolvedQuerySpan is a query span resolved against the caller's metadata.
-// SourceColumns holds table-level resources (Column empty) for every table the
-// statement touches; PredicateColumns holds the columns its WHERE clause reads.
-type ResolvedQuerySpan = analysis.ResolvedSpan
-
-// ResolveOptions carries the facts the caller resolves from its metadata store.
+// resolveOptions carries the facts the caller resolves from its metadata store.
 // DefaultKeyspace is the session keyspace used for a table reference without a
 // keyspace qualifier. GetDatabaseMetadata is keyed by keyspace and may be nil,
 // in which case a star cannot be expanded.
-type ResolveOptions struct {
+type resolveOptions struct {
 	DefaultKeyspace     string
 	GetDatabaseMetadata func(keyspace string) (*metadata.DatabaseSchemaMetadata, error)
 }
 
-// ResolveQuerySpan analyzes a single CQL statement and returns the tables it
+// resolveQuerySpan analyzes a single CQL statement and returns the tables it
 // touches, the columns its WHERE clause reads, its output columns with their
 // lineage, and its classification.
 //
 // A statement text with no statement yields an empty span; more than one is an
 // error, matching the one-statement contract every engine's query span keeps.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan, error) {
+func resolveQuerySpan(statement string, opts resolveOptions) (*analysis.ResolvedSpan, error) {
 	stmts, err := cassandra.Parse(statement)
 	if err != nil {
 		return nil, err
 	}
 	if len(stmts) == 0 {
-		return &ResolvedQuerySpan{
-			SourceColumns: ColumnSet{},
-			Results:       []ResolvedQuerySpanResult{},
+		return &analysis.ResolvedSpan{
+			SourceColumns: analysis.ColumnSet{},
+			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	}
 	if len(stmts) != 1 {
@@ -91,23 +57,23 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 
 	e := &querySpanExtractor{
 		opts: opts,
-		querySpan: &ResolvedQuerySpan{
+		querySpan: &analysis.ResolvedSpan{
 			Type:              queryType(stmts[0].AST),
-			Results:           []ResolvedQuerySpanResult{},
-			SourceColumns:     ColumnSet{},
-			TablesBehindViews: ColumnSet{},
-			PredicateColumns:  ColumnSet{},
+			Results:           []analysis.QuerySpanResult{},
+			SourceColumns:     analysis.ColumnSet{},
+			TablesBehindViews: analysis.ColumnSet{},
+			PredicateColumns:  analysis.ColumnSet{},
 		},
 	}
 	return e.extract(stmts[0].AST)
 }
 
 type querySpanExtractor struct {
-	opts      ResolveOptions
-	querySpan *ResolvedQuerySpan
+	opts      resolveOptions
+	querySpan *analysis.ResolvedSpan
 }
 
-func (e *querySpanExtractor) extract(node ast.Node) (*ResolvedQuerySpan, error) {
+func (e *querySpanExtractor) extract(node ast.Node) (*analysis.ResolvedSpan, error) {
 	switch stmt := node.(type) {
 	case *ast.SelectStmt:
 		if err := e.extractSelect(stmt); err != nil {
@@ -130,19 +96,19 @@ func (e *querySpanExtractor) extract(node ast.Node) (*ResolvedQuerySpan, error) 
 
 // queryType classifies a statement node. Every statement node is listed:
 // TestQueryTypeListsEveryStatementNode fails on one that is not.
-func queryType(node ast.Node) QueryType {
+func queryType(node ast.Node) analysis.QueryType {
 	switch node.(type) {
 	case *ast.SelectStmt:
-		return Select
+		return analysis.Select
 	case *ast.DescribeStmt, *ast.ListPermissionsStmt, *ast.ListRolesStmt, *ast.ListUsersStmt:
 		// DESCRIBE reads the schema and LIST the auth tables.
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.BatchStmt, *ast.TruncateStmt:
-		return DML
+		return analysis.DML
 	case *ast.UseStmt:
 		// USE changes the session's keyspace, which a read-only grant does
 		// not cover. The gocql driver refuses USE on a session anyway.
-		return DML
+		return analysis.DML
 	case *ast.CreateTableStmt, *ast.AlterTableStmt, *ast.DropTableStmt,
 		*ast.CreateKeyspaceStmt, *ast.AlterKeyspaceStmt, *ast.DropKeyspaceStmt,
 		*ast.CreateIndexStmt, *ast.DropIndexStmt,
@@ -155,18 +121,18 @@ func queryType(node ast.Node) QueryType {
 		*ast.CreateUserStmt, *ast.AlterUserStmt, *ast.DropUserStmt,
 		*ast.GrantStmt, *ast.RevokeStmt, *ast.GrantRoleStmt, *ast.RevokeRoleStmt,
 		*ast.AddIdentityStmt, *ast.DropIdentityStmt:
-		return DDL
+		return analysis.DDL
 	}
 	// A node that is not a statement takes the write type, the safe upper
 	// bound.
-	return DDL
+	return analysis.DDL
 }
 
 func (e *querySpanExtractor) extractSelect(stmt *ast.SelectStmt) error {
 	keyspace, table := e.qualifiedNameParts(stmt.From)
 
 	if table != "" {
-		e.querySpan.SourceColumns[ColumnResource{
+		e.querySpan.SourceColumns[analysis.ColumnResource{
 			Database: keyspace,
 			Table:    table,
 		}] = true
@@ -189,21 +155,21 @@ func (e *querySpanExtractor) extractSelect(stmt *ast.SelectStmt) error {
 // names it: a JSON object of every selected column, so it reads what they
 // read. A star nothing could expand stays a SelectAsterisk marker, which the
 // masking consumer rejects.
-func jsonResult(results []ResolvedQuerySpanResult) []ResolvedQuerySpanResult {
-	out := ResolvedQuerySpanResult{Name: "[json]", SourceColumns: ColumnSet{}}
+func jsonResult(results []analysis.QuerySpanResult) []analysis.QuerySpanResult {
+	out := analysis.QuerySpanResult{Name: "[json]", SourceColumns: analysis.ColumnSet{}}
 	for _, r := range results {
 		out.SelectAsterisk = out.SelectAsterisk || r.SelectAsterisk
 		for c := range r.SourceColumns {
 			out.SourceColumns[c] = true
 		}
 	}
-	return []ResolvedQuerySpanResult{out}
+	return []analysis.QuerySpanResult{out}
 }
 
 func (e *querySpanExtractor) extractInsert(stmt *ast.InsertStmt) {
 	keyspace, table := e.qualifiedNameParts(stmt.Table)
 	if table != "" {
-		e.querySpan.SourceColumns[ColumnResource{
+		e.querySpan.SourceColumns[analysis.ColumnResource{
 			Database: keyspace,
 			Table:    table,
 		}] = true
@@ -213,7 +179,7 @@ func (e *querySpanExtractor) extractInsert(stmt *ast.InsertStmt) {
 func (e *querySpanExtractor) extractUpdate(stmt *ast.UpdateStmt) {
 	keyspace, table := e.qualifiedNameParts(stmt.Table)
 	if table != "" {
-		e.querySpan.SourceColumns[ColumnResource{
+		e.querySpan.SourceColumns[analysis.ColumnResource{
 			Database: keyspace,
 			Table:    table,
 		}] = true
@@ -224,7 +190,7 @@ func (e *querySpanExtractor) extractUpdate(stmt *ast.UpdateStmt) {
 func (e *querySpanExtractor) extractDelete(stmt *ast.DeleteStmt) {
 	keyspace, table := e.qualifiedNameParts(stmt.From)
 	if table != "" {
-		e.querySpan.SourceColumns[ColumnResource{
+		e.querySpan.SourceColumns[analysis.ColumnResource{
 			Database: keyspace,
 			Table:    table,
 		}] = true
@@ -258,7 +224,7 @@ func identName(id *ast.Identifier) string {
 	return strings.ToLower(id.Name)
 }
 
-func (e *querySpanExtractor) selectElements(elems []*ast.SelectElement, keyspace, table string) ([]ResolvedQuerySpanResult, error) {
+func (e *querySpanExtractor) selectElements(elems []*ast.SelectElement, keyspace, table string) ([]analysis.QuerySpanResult, error) {
 	if len(elems) == 0 {
 		return nil, nil
 	}
@@ -269,18 +235,18 @@ func (e *querySpanExtractor) selectElements(elems []*ast.SelectElement, keyspace
 	}
 
 	rel := e.relation(keyspace, table)
-	var results []ResolvedQuerySpanResult
+	var results []analysis.QuerySpanResult
 	for _, elem := range elems {
 		name := selectorName(elem.Expr)
 		if elem.Alias != nil {
 			name = identName(elem.Alias)
 		}
-		sc := ColumnSet{}
+		sc := analysis.ColumnSet{}
 		for _, column := range collectColumnNames(elem.Expr) {
 			rel.addSources(sc, keyspace, table, column)
 		}
 		_, plain := elem.Expr.(*ast.Identifier)
-		results = append(results, ResolvedQuerySpanResult{
+		results = append(results, analysis.QuerySpanResult{
 			Name:          name,
 			SourceColumns: sc,
 			IsPlainField:  plain,
@@ -420,9 +386,9 @@ func typeName(t *ast.DataType) string {
 // masking consumer rejects rather than masks by guess. A table and a view are
 // expanded the same way, from the relation's own ordered column list; a
 // materialized view's columns also read the base-table columns it copies.
-func (e *querySpanExtractor) expandSelectAsterisk(keyspace, table string) ([]ResolvedQuerySpanResult, error) {
-	unexpanded := []ResolvedQuerySpanResult{{
-		SourceColumns:  ColumnSet{},
+func (e *querySpanExtractor) expandSelectAsterisk(keyspace, table string) ([]analysis.QuerySpanResult, error) {
+	unexpanded := []analysis.QuerySpanResult{{
+		SourceColumns:  analysis.ColumnSet{},
 		SelectAsterisk: true,
 	}}
 	if e.opts.GetDatabaseMetadata == nil || table == "" {
@@ -438,11 +404,11 @@ func (e *querySpanExtractor) expandSelectAsterisk(keyspace, table string) ([]Res
 		return unexpanded, nil
 	}
 	e.addBaseTables(rel, keyspace)
-	var results []ResolvedQuerySpanResult
+	var results []analysis.QuerySpanResult
 	for _, col := range rel.columns {
-		sc := ColumnSet{}
+		sc := analysis.ColumnSet{}
 		rel.addSources(sc, keyspace, table, col.GetName())
-		results = append(results, ResolvedQuerySpanResult{
+		results = append(results, analysis.QuerySpanResult{
 			Name:          col.GetName(),
 			SourceColumns: sc,
 			IsPlainField:  true,
@@ -472,7 +438,7 @@ func (e *querySpanExtractor) relation(keyspace, table string) relationInfo {
 // behind the views the statement reads.
 func (e *querySpanExtractor) addBaseTables(rel relationInfo, keyspace string) {
 	for _, dep := range rel.dependencies {
-		e.querySpan.TablesBehindViews[ColumnResource{Database: keyspace, Table: dep.GetTable()}] = true
+		e.querySpan.TablesBehindViews[analysis.ColumnResource{Database: keyspace, Table: dep.GetTable()}] = true
 	}
 }
 
@@ -485,11 +451,11 @@ type relationInfo struct {
 
 // addSources adds column of the relation, and the base-table column a
 // materialized view copies into it, to sc.
-func (r relationInfo) addSources(sc ColumnSet, keyspace, table, column string) {
-	sc[ColumnResource{Database: keyspace, Table: table, Column: column}] = true
+func (r relationInfo) addSources(sc analysis.ColumnSet, keyspace, table, column string) {
+	sc[analysis.ColumnResource{Database: keyspace, Table: table, Column: column}] = true
 	for _, dep := range r.dependencies {
 		if dep.GetColumn() == column {
-			sc[ColumnResource{Database: keyspace, Table: dep.GetTable(), Column: column}] = true
+			sc[analysis.ColumnResource{Database: keyspace, Table: dep.GetTable(), Column: column}] = true
 		}
 	}
 }
@@ -522,7 +488,7 @@ func (e *querySpanExtractor) extractColumnRefsFromExpr(expr ast.ExprNode, keyspa
 
 func (e *querySpanExtractor) addPredicateColumnsFromExpr(expr ast.ExprNode, keyspace, table string) {
 	for _, name := range collectColumnNames(expr) {
-		e.querySpan.PredicateColumns[ColumnResource{
+		e.querySpan.PredicateColumns[analysis.ColumnResource{
 			Database: keyspace,
 			Table:    table,
 			Column:   name,

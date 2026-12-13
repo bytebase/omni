@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/enginetest/tape"
 	"github.com/bytebase/omni/metadata"
@@ -24,7 +25,7 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to OceanBase: for each query of
+// TestQuerySpanFidelity holds resolveQuerySpan to OceanBase: for each query of
 // testdata/span/queries.sql, the output column names, each column's lineage
 // and the tables read, as omni resolves them against the schema OceanBase
 // stored for the fixture, and as OceanBase states them. testdata/README.md says
@@ -68,12 +69,12 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it
+// omniSpan is resolveQuerySpan's answer, resolved as Bytebase resolves it
 // for OceanBase: the session's database is the default database, against the
 // metadata a sync stores, ignoring case, as on a server with
 // lower_case_table_names 1, the pinned server's.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase:     session,
 		IgnoreCaseSensitive: true,
 		Catalog:             spanCatalog(fx),
@@ -97,7 +98,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 		}
 	}
 	var a span.Answer
-	for _, tables := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, tables := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range tables {
 			a.Tables = append(a.Tables, c.Database+"."+c.Table)
 		}
@@ -141,7 +142,7 @@ func spanCatalog(fx testcontainer.SpanFixture) Catalog {
 	}
 	return Catalog{
 		ListDatabaseNames: func() ([]string, error) { return names, nil },
-		GetDatabase: func(name string) (Database, error) {
+		GetDatabase: func(name string) (database, error) {
 			if db, ok := databases[name]; ok {
 				return db, nil
 			}

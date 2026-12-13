@@ -4,10 +4,12 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/stretchr/testify/require"
 )
 
-func predicateColumnNames(cols ColumnSet) []string {
+func predicateColumnNames(cols analysis.ColumnSet) []string {
 	names := []string{}
 	for c := range cols {
 		names = append(names, c.Table+"."+c.Column)

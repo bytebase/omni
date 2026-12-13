@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/internal/testcontainer"
@@ -79,7 +80,7 @@ func omniSpan(fx *spanFixture, session, statement string) span.Answer {
 	}
 	var a span.Answer
 	tables := map[string]bool{}
-	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range read {
 			tables[spanName(c.Database, c.Schema, c.Table)] = true
 		}
@@ -101,7 +102,7 @@ func omniSpan(fx *spanFixture, session, statement string) span.Answer {
 // omniRefusal names why omni gives no span: the number of the error SQL
 // Server reports for the same refusal, where omni's error is one, and omni
 // otherwise.
-func omniRefusal(err error, resolved *ResolvedSpan) string {
+func omniRefusal(err error, resolved *analysis.ResolvedSpan) string {
 	var (
 		unknown   *unknownColumnError
 		ambiguous *ambiguousColumnError

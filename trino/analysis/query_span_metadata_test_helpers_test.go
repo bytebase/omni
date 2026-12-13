@@ -4,7 +4,7 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// buildMockDatabaseMetadataGetter mirrors the ResolveOptions contract: a
+// buildMockDatabaseMetadataGetter mirrors the resolveOptions contract: a
 // database that is not synced returns nil metadata and no error.
 func buildMockDatabaseMetadataGetter(databaseMetadata []*metadatapb.DatabaseSchemaMetadata) (func(string) (*metadatapb.DatabaseSchemaMetadata, error), func() ([]string, error)) {
 	return func(databaseName string) (*metadatapb.DatabaseSchemaMetadata, error) {

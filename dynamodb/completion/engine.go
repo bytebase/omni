@@ -3,7 +3,6 @@ package completion
 import (
 	"context"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/dynamodb/catalog"
@@ -28,33 +27,15 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 			cat.LoadMetadata(meta)
 		}
 	}
-	candidates := CompleteWithMetadata(script, lineOffsetToBytePos(script, caretLine, caretOffset), cat, meta)
+	candidates := completeWithMetadata(script, analysis.CaretOffset(script, caretLine, caretOffset), cat, meta)
 	var result []analysis.Candidate
 	for _, c := range candidates {
-		if request.ReadOnly && c.Type == CandidateKeyword && isDMLKeyword(c.Text) {
+		if request.ReadOnly && c.Type == analysis.CandidateKeyword && isDMLKeyword(c.Text) {
 			continue
 		}
-		result = append(result, analysis.Candidate{Text: c.Text, Type: c.Type})
+		result = append(result, c)
 	}
 	return result
-}
-
-// lineOffsetToBytePos converts a 1-based line and a 0-based offset counted in
-// runes, not UTF-16 code units, to a byte position in s.
-func lineOffsetToBytePos(s string, line, offset int) int {
-	pos := 0
-	currentLine := 1
-	for pos < len(s) && currentLine < line {
-		if s[pos] == '\n' {
-			currentLine++
-		}
-		pos++
-	}
-	for i := 0; i < offset && pos < len(s); i++ {
-		_, size := utf8.DecodeRuneInString(s[pos:])
-		pos += size
-	}
-	return pos
 }
 
 func isDMLKeyword(w string) bool {

@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/analysis"
 	"github.com/bytebase/omni/pg/catalog"
@@ -325,7 +326,7 @@ func sdlDefinition(m *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if findings := analysis.Engine.CheckSDL([]analysis.SDLFile{{Path: "sdl", Text: sdl}})[0]; len(findings) > 0 {
+	if findings := analysis.Engine.CheckSDL([]omnianalysis.SDLFile{{Path: "sdl", Text: sdl}})[0]; len(findings) > 0 {
 		return "", fmt.Errorf("the SDL check reports %+v", findings)
 	}
 	return sdl, nil

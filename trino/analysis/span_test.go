@@ -8,12 +8,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/trino/internal/testcontainer"
 )
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to Trino: for each query of
+// TestQuerySpanFidelity holds Engine.QuerySpans to Trino: for each query of
 // testdata/span/queries.sql, the output column names, each column's lineage
 // and the tables read, as omni resolves them against the schema Trino stored
 // for the fixture, and as Trino states them. testdata/README.md says where
@@ -56,14 +57,14 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it
+// omniSpan is resolveQuerySpan's answer, resolved as Bytebase resolves it
 // for Trino: the session's catalog is the database and its schema the
 // default schema, against the metadata a sync stores, case-sensitively
 // (Bytebase's store.IsObjectCaseSensitive holds for Trino).
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
 	catalog, schema, _ := strings.Cut(session, ".")
 	meta := spanMetadata(fx)
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase: catalog,
 		DefaultSchema:   schema,
 		ListDatabases:   func() ([]string, error) { return []string{meta.Name}, nil },
@@ -80,7 +81,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 	var a span.Answer
 	tables := map[string]bool{}
 	for c := range resolved.SourceColumns {
-		tables[Column{Database: c.Database, Schema: c.Schema, Table: c.Table}.String()] = true
+		tables[analysis.ColumnResource{Database: c.Database, Schema: c.Schema, Table: c.Table}.String()] = true
 	}
 	for name := range tables {
 		a.Tables = append(a.Tables, name)

@@ -9,13 +9,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/tidb/internal/testcontainer"
 	"github.com/bytebase/omni/tidb/parser"
 )
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to TiDB: for each query of
+// TestQuerySpanFidelity holds resolveQuerySpan to TiDB: for each query of
 // testdata/span/queries.sql, the output column names, each column's lineage
 // and the tables read, as omni resolves them against the schema TiDB stored
 // for the fixture, and as TiDB states them. testdata/README.md says where
@@ -59,11 +60,11 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it
+// omniSpan is resolveQuerySpan's answer, resolved as Bytebase resolves it
 // for TiDB: the session's database is the default database, against the
 // metadata a sync stores.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase: session,
 		Catalog:         spanCatalog(fx),
 	})
@@ -86,7 +87,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 		}
 	}
 	var a span.Answer
-	for _, tables := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, tables := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range tables {
 			a.Tables = append(a.Tables, c.Database+"."+c.Table)
 		}

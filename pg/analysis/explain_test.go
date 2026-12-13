@@ -5,26 +5,28 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 )
 
-func TestExplainStatement(t *testing.T) {
+func TestExplain(t *testing.T) {
 	tests := []struct {
 		statement string
-		format    string
+		format    analysis.ExplainFormat
 		want      string
 	}{
-		{"SELECT 1", "", "EXPLAIN SELECT 1"},
-		{"SELECT 1", "json", "EXPLAIN (FORMAT JSON) SELECT 1"},
-		{"SELECT 1", "xml", "EXPLAIN (FORMAT XML) SELECT 1"},
-		{"SELECT 1", "yaml", "EXPLAIN (FORMAT YAML) SELECT 1"},
-		{"DELETE FROM t", "", "EXPLAIN DELETE FROM t"},
+		{"SELECT 1", analysis.ExplainFormatDefault, "EXPLAIN SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN (FORMAT JSON) SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatXML, "EXPLAIN (FORMAT XML) SELECT 1"},
+		{"SELECT 1", analysis.ExplainFormatYAML, "EXPLAIN (FORMAT YAML) SELECT 1"},
+		{"DELETE FROM t", analysis.ExplainFormatDefault, "EXPLAIN DELETE FROM t"},
 		// An EXPLAIN is rebuilt around the statement it plans.
-		{"EXPLAIN (FORMAT XML) SELECT 1", "json", "EXPLAIN (FORMAT JSON) SELECT 1"},
-		{"EXPLAIN WITH x AS (SELECT 1) SELECT * FROM x", "", "EXPLAIN WITH x AS (SELECT 1) SELECT * FROM x"},
-		{"EXPLAIN (ANALYZE false) SELECT 1", "", "EXPLAIN SELECT 1"},
+		{"EXPLAIN (FORMAT XML) SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN (FORMAT JSON) SELECT 1"},
+		{"EXPLAIN WITH x AS (SELECT 1) SELECT * FROM x", analysis.ExplainFormatDefault, "EXPLAIN WITH x AS (SELECT 1) SELECT * FROM x"},
+		{"EXPLAIN (ANALYZE false) SELECT 1", analysis.ExplainFormatDefault, "EXPLAIN SELECT 1"},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement, tc.format)
+		got, err := Engine.Explain(tc.statement, tc.format)
 		require.NoError(t, err, tc.statement)
 		require.Equal(t, tc.want, got, tc.statement)
 	}
@@ -40,22 +42,22 @@ func TestExplainStatement(t *testing.T) {
 		"",
 		"-- nothing here",
 	} {
-		_, err := ExplainStatement(statement, "")
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.Errorf(t, err, "%q", statement)
 	}
 	for _, statement := range []string{"EXPLAIN ANALYZE SELECT 1", "EXPLAIN (ANALYZE) DELETE FROM t"} {
-		_, err := ExplainStatement(statement, "")
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.ErrorIs(t, err, ErrExplainAnalyzeExecutes)
-		_, err = CockroachExplainStatement(statement, true)
+		_, err = cockroachExplainStatement(statement, true)
 		require.ErrorIs(t, err, ErrExplainAnalyzeExecutes)
 	}
-	_, err := ExplainStatement("SELECT 1; SELECT 2", "")
+	_, err := Engine.Explain("SELECT 1; SELECT 2", analysis.ExplainFormatDefault)
 	require.EqualError(t, err, "EXPLAIN plans a single statement")
-	_, err = ExplainStatement(";", "")
+	_, err = Engine.Explain(";", analysis.ExplainFormatDefault)
 	require.EqualError(t, err, "EXPLAIN needs a statement to plan")
 }
 
-func TestExplainStatementNeverPlansAPlan(t *testing.T) {
+func TestExplainNeverPlansAPlan(t *testing.T) {
 	for _, statement := range []string{
 		"EXPLAIN SELECT 1",
 		"EXPLAIN INSERT INTO t VALUES (1)",
@@ -65,8 +67,8 @@ func TestExplainStatementNeverPlansAPlan(t *testing.T) {
 		"EXPLAIN (COSTS OFF) VALUES (1)",
 		"EXPLAIN TABLE t",
 	} {
-		for _, format := range []string{"", "json"} {
-			got, err := ExplainStatement(statement, format)
+		for _, format := range []analysis.ExplainFormat{analysis.ExplainFormatDefault, analysis.ExplainFormatJSON} {
+			got, err := Engine.Explain(statement, format)
 			require.NoErrorf(t, err, "%q", statement)
 			require.Equalf(t, 1, strings.Count(strings.ToUpper(got), "EXPLAIN"), "%q became %q", statement, got)
 		}
@@ -87,7 +89,7 @@ func TestCockroachExplainStatement(t *testing.T) {
 		{"EXPLAIN (DISTSQL) SELECT 1", true, "EXPLAIN (DISTSQL) SELECT 1"},
 	}
 	for _, tc := range tests {
-		got, err := CockroachExplainStatement(tc.statement, tc.distsql)
+		got, err := cockroachExplainStatement(tc.statement, tc.distsql)
 		require.NoError(t, err, tc.statement)
 		require.Equal(t, tc.want, got, tc.statement)
 	}

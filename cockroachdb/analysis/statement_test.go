@@ -10,77 +10,77 @@ func TestClassifyExecution(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		stmt string
-		want ExecutionFlags
+		want executionFlags
 	}{
 		{
 			name: "drop database is non-transactional",
 			stmt: "DROP DATABASE mydb",
-			want: ExecutionFlags{NonTransactional: true},
+			want: executionFlags{NonTransactional: true},
 		},
 		{
 			name: "create index concurrently is non-transactional",
 			stmt: "CREATE INDEX CONCURRENTLY idx ON t (a)",
-			want: ExecutionFlags{NonTransactional: true},
+			want: executionFlags{NonTransactional: true},
 		},
 		{
 			name: "create index without concurrently is transactional",
 			stmt: "CREATE INDEX idx ON t (a)",
-			want: ExecutionFlags{},
+			want: executionFlags{},
 		},
 		{
 			name: "drop index concurrently is non-transactional",
 			stmt: "DROP INDEX CONCURRENTLY t@idx",
-			want: ExecutionFlags{NonTransactional: true},
+			want: executionFlags{NonTransactional: true},
 		},
 		{
 			name: "drop index without concurrently is transactional",
 			stmt: "DROP INDEX t@idx",
-			want: ExecutionFlags{},
+			want: executionFlags{},
 		},
 		{
 			name: "set role is session role",
 			stmt: "SET ROLE app_user",
-			want: ExecutionFlags{SessionRole: true},
+			want: executionFlags{SessionRole: true},
 		},
 		{
 			name: "set local role is not session role",
 			stmt: "SET LOCAL ROLE app_user",
-			want: ExecutionFlags{},
+			want: executionFlags{},
 		},
 		{
 			name: "set other var is not session role",
 			stmt: "SET search_path = app",
-			want: ExecutionFlags{},
+			want: executionFlags{},
 		},
 		{
 			name: "grant needs superuser",
 			stmt: "GRANT SELECT ON TABLE t TO app_user",
-			want: ExecutionFlags{Superuser: true},
+			want: executionFlags{Superuser: true},
 		},
 		{
 			name: "grant role needs superuser",
 			stmt: "GRANT admin TO app_user",
-			want: ExecutionFlags{Superuser: true},
+			want: executionFlags{Superuser: true},
 		},
 		{
 			name: "create extension needs superuser",
 			stmt: "CREATE EXTENSION IF NOT EXISTS pgcrypto",
-			want: ExecutionFlags{Superuser: true},
+			want: executionFlags{Superuser: true},
 		},
 		{
 			name: "keyword in string literal does not trigger flag",
 			stmt: "INSERT INTO t VALUES ('DROP DATABASE')",
-			want: ExecutionFlags{},
+			want: executionFlags{},
 		},
 		{
 			name: "multiple statements return zero flags",
 			stmt: "DROP DATABASE a; DROP DATABASE b",
-			want: ExecutionFlags{},
+			want: executionFlags{},
 		},
 		{
 			name: "invalid sql returns zero flags",
 			stmt: "NOT VALID SQL",
-			want: ExecutionFlags{},
+			want: executionFlags{},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -186,7 +186,7 @@ func TestIsSelectStatement(t *testing.T) {
 		{"SELECT 1; SELECT 2", false},
 		{"SELECT FROM", false},
 	} {
-		if got := IsSelectStatement(tc.stmt); got != tc.want {
+		if got := isSelectStatement(tc.stmt); got != tc.want {
 			t.Errorf("IsSelectStatement(%q) = %v, want %v", tc.stmt, got, tc.want)
 		}
 	}
@@ -196,13 +196,13 @@ func TestParseIndexDefinition(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		stmt    string
-		want    *IndexDefinition
+		want    *indexDefinition
 		wantErr bool
 	}{
 		{
 			name: "unique multi-column with direction",
 			stmt: "CREATE UNIQUE INDEX idx_user_email ON public.users (email ASC, created_at DESC)",
-			want: &IndexDefinition{
+			want: &indexDefinition{
 				Expressions: []string{"email", "created_at"},
 				Descending:  []bool{false, true},
 				Unique:      true,
@@ -211,7 +211,7 @@ func TestParseIndexDefinition(t *testing.T) {
 		{
 			name: "expression index",
 			stmt: "CREATE INDEX idx_lower_name ON public.users (lower(name) DESC)",
-			want: &IndexDefinition{
+			want: &indexDefinition{
 				Expressions: []string{"lower(name)"},
 				Descending:  []bool{true},
 				Unique:      false,

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mongo"
 	"github.com/bytebase/omni/mongo/ast"
 )
@@ -30,7 +31,7 @@ var explainableMethods = map[string]bool{
 	"find":                   true,
 }
 
-// ExplainStatement returns the statement that asks MongoDB for a plan.
+// Explain returns the statement that asks MongoDB for a plan.
 //
 // MongoDB states a plan as one document and has no second format, so a caller's
 // format has nowhere to go; the driver capability table offers this engine JSON
@@ -39,7 +40,7 @@ var explainableMethods = map[string]bool{
 // A statement that already asks for its own plan has its verbosity replaced
 // rather than kept, which is what keeps an explain request from running the
 // query it is meant to describe.
-func ExplainStatement(statement string) (string, error) {
+func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
 	collection, err := singleCollectionStatement(statement)
 	if err != nil {
 		return "", err

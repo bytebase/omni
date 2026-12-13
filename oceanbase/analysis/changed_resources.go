@@ -7,23 +7,17 @@ import (
 	"github.com/bytebase/omni/oceanbase/ast"
 )
 
-// ChangedResource is a resource a statement writes.
-type ChangedResource = analysis.ChangedResource
-
-// StatementChanges is what one statement changes.
-type StatementChanges = analysis.StatementChanges
-
-// ExtractChangedResources returns the resources one statement writes and its
+// extractChangedResources returns the resources one statement writes and its
 // DML counts. database is the current database, and text is the statement's
 // text, which a DML statement is sampled from.
-func ExtractChangedResources(node ast.Node, database, text string) StatementChanges {
-	var changes StatementChanges
+func extractChangedResources(node ast.Node, database, text string) analysis.StatementChanges {
+	var changes analysis.StatementChanges
 	addTable := func(db, table string, affectsData bool) {
 		// tableRef answers nothing for a table this database does not hold.
 		if table == "" {
 			return
 		}
-		changes.Resources = append(changes.Resources, ChangedResource{Database: db, Table: table, AffectsData: affectsData})
+		changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Table: table, AffectsData: affectsData})
 	}
 	// addObjectDatabase records a database-only write target for a non-table object DDL
 	// (view/function/routine/trigger) ONLY when the object's own name carries an explicit
@@ -31,7 +25,7 @@ func ExtractChangedResources(node ast.Node, database, text string) StatementChan
 	// fallback). The object's own qualifier is used — never an ON-table reference.
 	addObjectDatabase := func(ref *ast.TableRef) {
 		if ref != nil && ref.Schema != "" && ref.Catalog == "" && ref.Dblink == "" {
-			changes.Resources = append(changes.Resources, ChangedResource{Database: ref.Schema, DatabaseOnly: true})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: ref.Schema, DatabaseOnly: true})
 		}
 	}
 
@@ -212,8 +206,8 @@ func tableRef(ref *ast.TableRef, defaultDB string) (string, string) {
 }
 
 // extractTableExprs collects the tables from a slice of TableExpr.
-func extractTableExprs(exprs []ast.TableExpr, defaultDB string) []ChangedResource {
-	var result []ChangedResource
+func extractTableExprs(exprs []ast.TableExpr, defaultDB string) []analysis.ChangedResource {
+	var result []analysis.ChangedResource
 	for _, expr := range exprs {
 		result = append(result, extractTableExpr(expr, defaultDB)...)
 	}
@@ -221,16 +215,16 @@ func extractTableExprs(exprs []ast.TableExpr, defaultDB string) []ChangedResourc
 }
 
 // extractTableExpr recursively extracts the tables from a single TableExpr.
-func extractTableExpr(expr ast.TableExpr, defaultDB string) []ChangedResource {
+func extractTableExpr(expr ast.TableExpr, defaultDB string) []analysis.ChangedResource {
 	if expr == nil {
 		return nil
 	}
 	switch n := expr.(type) {
 	case *ast.TableRef:
 		db, table := tableRef(n, defaultDB)
-		return []ChangedResource{{Database: db, Table: table}}
+		return []analysis.ChangedResource{{Database: db, Table: table}}
 	case *ast.JoinClause:
-		var res []ChangedResource
+		var res []analysis.ChangedResource
 		res = append(res, extractTableExpr(n.Left, defaultDB)...)
 		res = append(res, extractTableExpr(n.Right, defaultDB)...)
 		return res

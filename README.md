@@ -81,7 +81,7 @@ Root-package entry points differ per engine:
 |--------|----------------------|
 | `pg`, `redshift`, `mssql`, `oracle`, `mongo`, `cassandra`, `cosmosdb` | `Parse` (plus `Split`, `CollectCompletion`, and engine-specific helpers where present) |
 | `dynamodb` | `Split` only; parsing is in `dynamodb/parser` |
-| `elasticsearch` | `ParseElasticsearchREST`, `SplitMultiSQL`, `ClassifyRequest`, `Diagnose`, `GetQuerySpan`, `GetStatementRanges` |
+| `elasticsearch` | `ParseElasticsearchREST`, `ClassifyRequest`, `Engine` |
 | all others | no root package; import `<engine>/parser` |
 
 ## Repository Layout

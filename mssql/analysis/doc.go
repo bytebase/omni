@@ -20,7 +20,7 @@
 //     describes the relation, and a loopback linked server returns exactly the
 //     rows a local read of the same table returns
 //     (TestOracleLinkedServerRead). ResolveQuerySpan returns a
-//     *LinkedServerError, so the statement is refused. Naming the relation on
+//     *linkedServerError, so the statement is refused. Naming the relation on
 //     the span with no columns is not an option: a masking caller reads that as
 //     a statement that touches nothing sensitive and returns the rows. A
 //     statement that only writes returns no rows, so it keeps its span: a
@@ -34,20 +34,21 @@
 //     UPDATE ... FROM, MERGE ... USING; TestOracleTempTableRows). The caller
 //     carries those tables from one statement to the next as names and columns
 //     (ResolveOptions.TempTables), not as lineage, and a temp table outlives
-//     the GO that ends a batch. So a read of one is reported in
-//     ResolvedSpan.Untraced: the result columns still point at the temp table,
-//     and the field says the chain stops there. Tracing it would need every
+//     the GO that ends a batch. So a read of one comes back with an
+//     *untracedError beside its span: the result columns still point at the temp
+//     table, and the error says the chain stops there. Tracing it would need every
 //     write shape modelled and each column's lineage carried across calls; a
 //     shape left out would claim a trace that is wrong.
 //   - A local variable, which a statement of the same batch assigned from a
 //     column (DECLARE @v = (SELECT ...), SET @v = (SELECT ...), SELECT @v =
 //     column; TestOracleVariableRows). Variable scope is the batch, so no
 //     caller-side state spans it; a statement that reads a local variable is
-//     reported in ResolvedSpan.Untraced. A @@name is a system function, whose
+//     reported by the same *untracedError. A @@name is a system function, whose
 //     value is the server's state, so it is not a variable here.
 //
-// A masking caller must therefore withhold the rows of a span whose Untraced
-// field is set, and must treat a *LinkedServerError as a refusal, as it treats
-// a statement that does not parse. A caller that masks by column position and
-// ignores Untraced returns rows masking could not evaluate.
+// A masking caller must therefore withhold the rows of a span that comes with
+// an *untracedError, and must treat a *linkedServerError as a refusal, as it
+// treats a statement that does not parse. A caller that masks by column
+// position and ignores the *untracedError returns rows masking could not
+// evaluate. Engine.QuerySpans does not report it.
 package analysis

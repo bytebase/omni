@@ -315,10 +315,10 @@ func TestEngineQuerySpansCarryTheBatchStateAcrossStatements(t *testing.T) {
 	if len(spans[1].Results) != 1 || spans[1].Results[0].Name != "c1" {
 		t.Fatalf("temp table read = %+v", spans[1])
 	}
-	if spans[3].Type != Explain || spans[6].Type != Select || !spans[6].ExplainAnalyze {
+	if spans[3].Type != analysis.Explain || spans[6].Type != analysis.Select || !spans[6].ExplainAnalyze {
 		t.Fatalf("plan output: %+v, %+v", spans[3], spans[6])
 	}
-	if spans := mssqlQuerySpans(t, "", "SELECT id FROM t;"); spans[0].Type != Select || spans[0].ExplainAnalyze {
+	if spans := mssqlQuerySpans(t, "", "SELECT id FROM t;"); spans[0].Type != analysis.Select || spans[0].ExplainAnalyze {
 		t.Fatalf("a new script starts with no plan option on: %+v", spans[0])
 	}
 }

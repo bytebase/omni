@@ -3,8 +3,8 @@ package analysis
 
 import "strings"
 
-// Selector represents one step in a document property path.
-type Selector struct {
+// selector represents one step in a document property path.
+type selector struct {
 	Name       string // property name
 	ArrayIndex int    // -1 for item access (.name), >= 0 for array index ([n]), anyItem for each item
 }
@@ -14,28 +14,28 @@ type Selector struct {
 const anyItem = -2
 
 // itemStep steps into each item of an array.
-func itemStep() Selector {
-	return Selector{ArrayIndex: anyItem}
+func itemStep() selector {
+	return selector{ArrayIndex: anyItem}
 }
 
 // ItemSelector creates a Selector for property access.
-func ItemSelector(name string) Selector {
-	return Selector{Name: name, ArrayIndex: -1}
+func ItemSelector(name string) selector {
+	return selector{Name: name, ArrayIndex: -1}
 }
 
 // ArraySelector creates a Selector for array index access.
-func ArraySelector(name string, index int) Selector {
-	return Selector{Name: name, ArrayIndex: index}
+func ArraySelector(name string, index int) selector {
+	return selector{Name: name, ArrayIndex: index}
 }
 
 // IsArray returns true if this selector represents an array index access,
 // or a step into each item.
-func (s Selector) IsArray() bool {
+func (s selector) IsArray() bool {
 	return s.ArrayIndex >= 0 || s.ArrayIndex == anyItem
 }
 
 // FieldPath represents a path through a JSON document.
-type FieldPath []Selector
+type FieldPath []selector
 
 // String returns a human-readable representation like "container.addresses[1].country".
 func (fp FieldPath) String() string {

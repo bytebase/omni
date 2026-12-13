@@ -43,8 +43,8 @@ func TestCompletionFinishesAtEveryOffset(t *testing.T) {
 	for _, sql := range tableSourceForms {
 		for off := 0; off <= len(sql); off++ {
 			cputime.Within(t, 10*time.Second, fmt.Sprintf("completion at %q|%q", sql[:off], sql[off:]), func() {
-				Complete(sql, off, nil)
-				Complete(sql[:off], off, nil)
+				complete(sql, off, nil)
+				complete(sql[:off], off, nil)
 				parser.CollectCompletion(sql, off)
 			})
 		}

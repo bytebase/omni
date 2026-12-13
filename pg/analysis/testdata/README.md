@@ -2,7 +2,7 @@
 
 ## span.tsv: query spans judged by PostgreSQL
 
-`span.tsv` holds `ResolveQuerySpan` to PostgreSQL 18.7 (the `pg18` row of
+`span.tsv` holds `Engine.QuerySpans` to PostgreSQL 18.7 (the `pg18` row of
 `pg/testdata/pins.tsv`, the release `pg_proc_generated.go` is read from). For
 each query of `span/queries.sql`, run under a search_path on a fixture of
 `span/fixtures`, it has three rows, one per aspect of the span, each with
@@ -35,8 +35,8 @@ How PostgreSQL's answers are read, all in `span_test.go` and
   number, read as its name (`ctid`).
 - PostgreSQL's span stops at a view: the RowDescription names the view's
   column, and the view's rule depends on the view, not on what the view
-  reads. `ResolveQuerySpan` stops there too unless `ThroughViews` is set; the
-  engine's spans go through views.
+  reads. The test asks omni's resolver to stop there too; `Engine.QuerySpans`
+  goes through views.
 - The tables are a temporary view's dependencies, not `EXPLAIN`'s scans:
   the plan replaces a view with what it reads and drops relations the
   planner removes (a constant-false condition, an unused LEFT JOIN), while
@@ -44,7 +44,7 @@ How PostgreSQL's answers are read, all in `span_test.go` and
 
 The metadata holds tables and views but no functions, as a sync that
 predates a function would. A star over `tags()`, which the fixture defines,
-is a function omni cannot expand, so those queries reach `ResolveQuerySpan`'s
+is a function omni cannot expand, so those queries reach the resolver's
 parse-tree fallback, which takes the function to return one column.
 
 The conversation with PostgreSQL is on `tapes/TestQuerySpanFidelity.tape`,
@@ -74,7 +74,7 @@ anonymous `record`) fails the recording; pick another form of it.
 
 - `SELECT j.id, j.name FROM customers JOIN orders USING (id) AS j`:
   PostgreSQL refuses it (`j` names only the merged `id`), and omni's
-  analyzer does too, but `ResolveQuerySpan` fails open into its parse-tree
+  analyzer does too, but the resolver fails open into its parse-tree
   fallback and returns a best-effort span. Bytebase runs the query and
   PostgreSQL refuses it, so no data flows either way.
 

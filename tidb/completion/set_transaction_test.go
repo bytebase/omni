@@ -32,7 +32,7 @@ func TestSetTransactionCompletion(t *testing.T) {
 		t.Run(tc.sql, func(t *testing.T) {
 			sql, cursor := splitCursor(t, tc.sql)
 			var got []string
-			for _, c := range Complete(sql, cursor, cat) {
+			for _, c := range complete(sql, cursor, cat) {
 				got = append(got, c.Text)
 			}
 			slices.Sort(got)
@@ -66,7 +66,7 @@ func TestSetListCompletion(t *testing.T) {
 		t.Run(tc.sql, func(t *testing.T) {
 			sql, cursor := splitCursor(t, tc.sql)
 			var got []string
-			for _, c := range Complete(sql, cursor, cat) {
+			for _, c := range complete(sql, cursor, cat) {
 				got = append(got, c.Text)
 			}
 			for _, w := range tc.want {

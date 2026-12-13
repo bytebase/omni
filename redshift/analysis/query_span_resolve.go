@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/ast"
@@ -16,7 +17,9 @@ const redshiftGetDatabaseMetadataError = "failed to get database metadata for da
 type querySpanResolver struct {
 	defaultDatabase string
 	searchPath      []string
-	opts            ResolveOptions
+	// loadDatabase returns a database's synced metadata, or nil for one that is
+	// not synced.
+	loadDatabase func(database string) (*metadata.DatabaseSchemaMetadata, error)
 	// scriptSearchPath, when set, records the search path change of the
 	// statement resolved, for the script's next statement.
 	scriptSearchPath *scriptSearchPath
@@ -32,11 +35,11 @@ type functionProjectionCacheEntry struct {
 	issues     functionBodyIssues
 }
 
-func newQuerySpanResolver(defaultDatabase string, searchPath []string, opts ResolveOptions) *querySpanResolver {
+func newQuerySpanResolver(defaultDatabase string, searchPath []string, loadDatabase func(database string) (*metadata.DatabaseSchemaMetadata, error)) *querySpanResolver {
 	return &querySpanResolver{
 		defaultDatabase: defaultDatabase,
 		searchPath:      normalizeSearchPath(searchPath),
-		opts:            opts,
+		loadDatabase:    loadDatabase,
 	}
 }
 
@@ -53,17 +56,17 @@ func normalizeSearchPath(searchPath []string) []string {
 	return result
 }
 
-func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
+func (q *querySpanResolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	return q.getQuerySpanWithFunctionStack(statement, map[string]bool{})
 }
 
-func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, functionStack map[string]bool) (*ResolvedQuerySpan, error) {
+func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, functionStack map[string]bool) (*analysis.ResolvedSpan, error) {
 	stmts, err := parseRedshiftSpan(statement)
 	if err != nil {
 		return nil, err
 	}
 	if len(stmts) == 0 || stmts[0].Empty() {
-		return emptyQuerySpan(Select), nil
+		return emptyQuerySpan(analysis.Select), nil
 	}
 	if len(stmts) != 1 {
 		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
@@ -73,7 +76,7 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 	queryType := querySpanType(node, false /* allSystems */)
 	// A plain EXPLAIN runs nothing, so it calls nothing.
 	if explain, ok := node.(*ast.ExplainStmt); (!ok || hasExplainAnalyze(explain)) && callsSearchPathSetConfig(node) {
-		return emptyQuerySpan(QueryTypeUnknown), nil
+		return emptyQuerySpan(analysis.QueryTypeUnknown), nil
 	}
 	if explain, ok := node.(*ast.ExplainStmt); ok && hasExplainAnalyze(explain) {
 		return q.getExplainAnalyzeQuerySpan(explain.Query, queryType)
@@ -92,7 +95,7 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 		return emptyQuerySpan(queryType), nil
 	default:
 	}
-	if queryType != Select {
+	if queryType != analysis.Select {
 		return emptyQuerySpan(queryType), nil
 	}
 
@@ -126,25 +129,26 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 		accessTables[source] = true
 	}
 	if functionIssues.functionNotSupportedError != nil && len(accessTables) == 0 {
-		accessTables[ColumnResource{Database: q.defaultDatabase}] = true
+		accessTables[analysis.ColumnResource{Database: q.defaultDatabase}] = true
 	}
 	mergeFunctionResultSources(results, functionResultSources)
 	if hasRangeVar(node) && hasResultWithoutSource(results) && !q.allAccessTablesExist(accessTables) {
-		return q.notFoundQuerySpan(&ResourceNotFoundError{Database: &q.defaultDatabase}), nil
+		return q.notFoundQuerySpan(&analysis.ResourceNotFoundError{Database: &q.defaultDatabase}), nil
 	}
 
-	return &ResolvedQuerySpan{
-		Type:                      Select,
+	resolved := &analysis.ResolvedSpan{
+		Type:                      analysis.Select,
 		SourceColumns:             accessTables,
 		PredicateColumns:          q.convertColumnList(span.PredicateColumns),
 		Results:                   results,
-		NotFoundError:             functionIssues.notFoundError,
 		FunctionNotSupportedError: functionIssues.functionNotSupportedError,
-	}, nil
+	}
+	setLookupFailure(resolved, functionIssues.lookupFailure)
+	return resolved, nil
 }
 
-func (q *querySpanResolver) getExplainAnalyzeQuerySpan(query ast.Node, queryType QueryType) (*ResolvedQuerySpan, error) {
-	if queryType != Select {
+func (q *querySpanResolver) getExplainAnalyzeQuerySpan(query ast.Node, queryType analysis.QueryType) (*analysis.ResolvedSpan, error) {
+	if queryType != analysis.Select {
 		return emptyQuerySpan(queryType), nil
 	}
 
@@ -155,33 +159,34 @@ func (q *querySpanResolver) getExplainAnalyzeQuerySpan(query ast.Node, queryType
 	if earlySpan != nil {
 		return earlySpan, nil
 	}
-	return &ResolvedQuerySpan{
-		Type:             Select,
+	return &analysis.ResolvedSpan{
+		Type:             analysis.Select,
 		SourceColumns:    accessTables,
-		PredicateColumns: ColumnSet{},
-		Results:          []ResolvedQuerySpanResult{},
+		PredicateColumns: analysis.ColumnSet{},
+		Results:          []analysis.QuerySpanResult{},
 	}, nil
 }
 
-func (q *querySpanResolver) getUnloadQuerySpan(unload *ast.UnloadStmt, functionStack map[string]bool) (*ResolvedQuerySpan, error) {
+func (q *querySpanResolver) getUnloadQuerySpan(unload *ast.UnloadStmt, functionStack map[string]bool) (*analysis.ResolvedSpan, error) {
 	span, err := q.getQuerySpanWithFunctionStack(unload.Query, functionStack)
 	if err != nil {
 		return nil, err
 	}
-	return &ResolvedQuerySpan{
-		Type:                      DML,
+	return &analysis.ResolvedSpan{
+		Type:                      analysis.DML,
 		SourceColumns:             span.SourceColumns,
 		PredicateColumns:          span.PredicateColumns,
-		Results:                   []ResolvedQuerySpanResult{},
+		Results:                   []analysis.QuerySpanResult{},
 		NotFoundError:             span.NotFoundError,
+		LookupError:               span.LookupError,
 		FunctionNotSupportedError: span.FunctionNotSupportedError,
 	}, nil
 }
 
-func (q *querySpanResolver) collectSelectAccessTables(node ast.Node) (ColumnSet, *ResolvedQuerySpan, error) {
+func (q *querySpanResolver) collectSelectAccessTables(node ast.Node) (analysis.ColumnSet, *analysis.ResolvedSpan, error) {
 	accessTables, err := q.collectAccessTables(node)
 	if err != nil {
-		var resourceNotFound *ResourceNotFoundError
+		var resourceNotFound *analysis.ResourceNotFoundError
 		if errors.As(err, &resourceNotFound) {
 			return nil, q.notFoundQuerySpan(resourceNotFound), nil
 		}
@@ -189,36 +194,46 @@ func (q *querySpanResolver) collectSelectAccessTables(node ast.Node) (ColumnSet,
 	}
 	allSystems, mixed := isMixedQuery(accessTables)
 	if mixed {
-		return nil, nil, ErrMixUserSystemTables
+		return nil, nil, errMixUserSystemTables
 	}
 	if allSystems {
-		return nil, emptyQuerySpan(SelectInfoSchema), nil
+		return nil, emptyQuerySpan(analysis.SelectInfoSchema), nil
 	}
 	return accessTables, nil, nil
 }
 
-func (q *querySpanResolver) notFoundQuerySpan(err error) *ResolvedQuerySpan {
-	return &ResolvedQuerySpan{
-		Type: Select,
-		SourceColumns: ColumnSet{
+func (q *querySpanResolver) notFoundQuerySpan(err error) *analysis.ResolvedSpan {
+	span := &analysis.ResolvedSpan{
+		Type: analysis.Select,
+		SourceColumns: analysis.ColumnSet{
 			{Database: q.defaultDatabase}: true,
 		},
-		PredicateColumns: ColumnSet{},
-		Results:          []ResolvedQuerySpanResult{},
-		NotFoundError:    err,
+		PredicateColumns: analysis.ColumnSet{},
+		Results:          []analysis.QuerySpanResult{},
+	}
+	setLookupFailure(span, err)
+	return span
+}
+
+// setLookupFailure records err as the span's NotFoundError when it names a
+// missing resource, and otherwise as its LookupError, such as the catalog's
+// error for a missing column.
+func setLookupFailure(span *analysis.ResolvedSpan, err error) {
+	if !errors.As(err, &span.NotFoundError) {
+		span.LookupError = err
 	}
 }
 
-func emptyQuerySpan(queryType QueryType) *ResolvedQuerySpan {
-	return &ResolvedQuerySpan{
+func emptyQuerySpan(queryType analysis.QueryType) *analysis.ResolvedSpan {
+	return &analysis.ResolvedSpan{
 		Type:          queryType,
-		SourceColumns: ColumnSet{},
-		Results:       []ResolvedQuerySpanResult{},
+		SourceColumns: analysis.ColumnSet{},
+		Results:       []analysis.QuerySpanResult{},
 	}
 }
 
 func (q *querySpanResolver) newQuerySpanCatalog() (*catalog.Catalog, error) {
-	if q.opts.GetDatabaseMetadata == nil {
+	if q.loadDatabase == nil {
 		return nil, errors.New("GetDatabaseMetadataFunc is not set in GetQuerySpanContext")
 	}
 	dbMeta, err := q.getDatabaseMetadata(q.defaultDatabase)
@@ -226,7 +241,7 @@ func (q *querySpanResolver) newQuerySpanCatalog() (*catalog.Catalog, error) {
 		return nil, err
 	}
 	if dbMeta == nil {
-		return nil, &ResourceNotFoundError{Database: &q.defaultDatabase}
+		return nil, &analysis.ResourceNotFoundError{Database: &q.defaultDatabase}
 	}
 	cat := catalog.New()
 	cat.SetSearchPath(q.searchPath)
@@ -235,19 +250,19 @@ func (q *querySpanResolver) newQuerySpanCatalog() (*catalog.Catalog, error) {
 }
 
 type functionBodySources struct {
-	accessTables ColumnSet
-	results      []ResolvedQuerySpanResult
+	accessTables analysis.ColumnSet
+	results      []analysis.QuerySpanResult
 	issues       functionBodyIssues
 }
 
 type functionBodyIssues struct {
-	notFoundError             error
-	functionNotSupportedError error
+	lookupFailure             error
+	functionNotSupportedError *analysis.FunctionNotSupportedError
 }
 
 func (i *functionBodyIssues) merge(other functionBodyIssues) {
-	if i.notFoundError == nil {
-		i.notFoundError = other.notFoundError
+	if i.lookupFailure == nil {
+		i.lookupFailure = other.lookupFailure
 	}
 	if i.functionNotSupportedError == nil {
 		i.functionNotSupportedError = other.functionNotSupportedError
@@ -256,7 +271,7 @@ func (i *functionBodyIssues) merge(other functionBodyIssues) {
 
 type functionSourceProjection struct {
 	names   []string
-	sources []ColumnSet
+	sources []analysis.ColumnSet
 	// opaque marks a projection with an unresolved star, whose output width is
 	// unknown; expanding a star over it would misalign the following columns.
 	opaque bool
@@ -265,7 +280,7 @@ type functionSourceProjection struct {
 // functionResultSource is one output column's name and SQL-function sources.
 type functionResultSource struct {
 	Name    string
-	Sources ColumnSet
+	Sources analysis.ColumnSet
 }
 
 // functionProjection is a FROM item's output, kept as a concatenation tree for
@@ -352,15 +367,15 @@ type functionScopeLevel struct {
 	projection *functionProjectionSource
 }
 
-func (q *querySpanResolver) collectAccessTables(node ast.Node) (ColumnSet, error) {
-	result := make(ColumnSet)
+func (q *querySpanResolver) collectAccessTables(node ast.Node) (analysis.ColumnSet, error) {
+	result := make(analysis.ColumnSet)
 	if err := q.collectAccessTablesFromNode(node, map[string]bool{}, result); err != nil {
 		return nil, err
 	}
 	return result, nil
 }
 
-func (q *querySpanResolver) collectAccessTablesFromNode(node ast.Node, ctes map[string]bool, result ColumnSet) error {
+func (q *querySpanResolver) collectAccessTablesFromNode(node ast.Node, ctes map[string]bool, result analysis.ColumnSet) error {
 	if node == nil {
 		return nil
 	}
@@ -403,7 +418,7 @@ func (q *querySpanResolver) collectAccessTablesFromNode(node ast.Node, ctes map[
 	return nil
 }
 
-func (q *querySpanResolver) collectAccessTablesFromSelect(selectStmt *ast.SelectStmt, ctes map[string]bool, result ColumnSet) error {
+func (q *querySpanResolver) collectAccessTablesFromSelect(selectStmt *ast.SelectStmt, ctes map[string]bool, result analysis.ColumnSet) error {
 	localCTEs := cloneCTENameSet(ctes)
 	if selectStmt.WithClause != nil && selectStmt.WithClause.Ctes != nil {
 		cteScope := cloneCTENameSet(ctes)
@@ -477,7 +492,7 @@ func (q *querySpanResolver) collectAccessTablesFromSelect(selectStmt *ast.Select
 	return nil
 }
 
-func (q *querySpanResolver) collectAccessTablesFromList(list *ast.List, ctes map[string]bool, result ColumnSet) error {
+func (q *querySpanResolver) collectAccessTablesFromList(list *ast.List, ctes map[string]bool, result analysis.ColumnSet) error {
 	if list == nil {
 		return nil
 	}
@@ -489,7 +504,7 @@ func (q *querySpanResolver) collectAccessTablesFromList(list *ast.List, ctes map
 	return nil
 }
 
-func (q *querySpanResolver) collectFunctionBodySources(node ast.Node, functionStack map[string]bool, cache map[string]functionBodySources) (ColumnSet, []functionResultSource, functionBodyIssues, error) {
+func (q *querySpanResolver) collectFunctionBodySources(node ast.Node, functionStack map[string]bool, cache map[string]functionBodySources) (analysis.ColumnSet, []functionResultSource, functionBodyIssues, error) {
 	accessTables, issues, err := q.collectFunctionBodyAccessTables(node, functionStack, cache)
 	if err != nil {
 		return nil, nil, functionBodyIssues{}, err
@@ -520,8 +535,8 @@ func functionSourcesFromProjection(projection functionSourceProjection) []functi
 	return result
 }
 
-func (q *querySpanResolver) collectFunctionBodyAccessTables(node ast.Node, functionStack map[string]bool, cache map[string]functionBodySources) (ColumnSet, functionBodyIssues, error) {
-	result := make(ColumnSet)
+func (q *querySpanResolver) collectFunctionBodyAccessTables(node ast.Node, functionStack map[string]bool, cache map[string]functionBodySources) (analysis.ColumnSet, functionBodyIssues, error) {
+	result := make(analysis.ColumnSet)
 	if node == nil {
 		return result, functionBodyIssues{}, nil
 	}
@@ -626,7 +641,7 @@ func (q *querySpanResolver) collectSelectFunctionProjectionUncached(selectStmt *
 
 	result := functionSourceProjection{
 		names:   make([]string, 0, selectStmt.TargetList.Len()),
-		sources: make([]ColumnSet, 0, selectStmt.TargetList.Len()),
+		sources: make([]analysis.ColumnSet, 0, selectStmt.TargetList.Len()),
 	}
 	for _, item := range selectStmt.TargetList.Items {
 		target, ok := item.(*ast.ResTarget)
@@ -670,7 +685,7 @@ func applyFunctionExclude(projection *functionSourceProjection, exclude []string
 		excluded[strings.ToLower(name)] = true
 	}
 	names := make([]string, 0, len(projection.names))
-	sources := make([]ColumnSet, 0, len(projection.sources))
+	sources := make([]analysis.ColumnSet, 0, len(projection.sources))
 	for i, name := range projection.names {
 		if excluded[strings.ToLower(name)] {
 			continue
@@ -851,7 +866,7 @@ func (q *querySpanResolver) functionProjectionForNode(node ast.Node, scope funct
 // functionBaseTableProjection builds a base relation's output names from
 // metadata, with no lineage: it exists so a star over it has the right width.
 func (q *querySpanResolver) functionBaseTableProjection(n *ast.RangeVar) (functionSourceProjection, bool) {
-	if n == nil || q.opts.GetDatabaseMetadata == nil {
+	if n == nil || q.loadDatabase == nil {
 		return functionSourceProjection{}, false
 	}
 	database := q.defaultDatabase
@@ -913,7 +928,7 @@ func (q *querySpanResolver) functionBaseTableProjection(n *ast.RangeVar) (functi
 	if n.Alias != nil {
 		names = applyFunctionColumnAliases(names, redshiftStringList(n.Alias.Colnames))
 	}
-	return functionSourceProjection{names: names, sources: make([]ColumnSet, len(names))}, true
+	return functionSourceProjection{names: names, sources: make([]analysis.ColumnSet, len(names))}, true
 }
 
 // functionDefinitionCatalogNames analyzes a view definition against the span
@@ -1003,7 +1018,7 @@ func functionDefinitionOutputNames(definition string) ([]string, bool) {
 		}
 		names = append(names, redshiftTargetOutputName(target))
 	}
-	projection := functionSourceProjection{names: names, sources: make([]ColumnSet, len(names))}
+	projection := functionSourceProjection{names: names, sources: make([]analysis.ColumnSet, len(names))}
 	applyFunctionExclude(&projection, redshiftStringList(selectStmt.ExcludeList))
 	return applyFunctionColumnAliases(projection.names, aliases), true
 }
@@ -1085,7 +1100,7 @@ func mergeFunctionJoinProjection(left, right functionSourceProjection, n *ast.Jo
 		if !ok {
 			return functionSourceProjection{}, false
 		}
-		merged := make(ColumnSet)
+		merged := make(analysis.ColumnSet)
 		mergeSourceColumnSet(merged, left.sources[li])
 		mergeSourceColumnSet(merged, right.sources[ri])
 		result.names = append(result.names, left.names[li])
@@ -1144,14 +1159,14 @@ func redshiftStarTarget(target *ast.ResTarget) (string, bool) {
 
 // mergeFunctionArmResultSources merges set-operation arms positionally: output
 // column i carries the union of the arms' column i sources.
-func mergeFunctionArmResultSources(left, right []ColumnSet) []ColumnSet {
+func mergeFunctionArmResultSources(left, right []analysis.ColumnSet) []analysis.ColumnSet {
 	n := len(left)
 	if len(right) > n {
 		n = len(right)
 	}
-	result := make([]ColumnSet, n)
+	result := make([]analysis.ColumnSet, n)
 	for i := 0; i < n; i++ {
-		merged := make(ColumnSet)
+		merged := make(analysis.ColumnSet)
 		if i < len(left) {
 			mergeSourceColumnSet(merged, left[i])
 		}
@@ -1273,8 +1288,8 @@ func (q *querySpanResolver) collectFunctionSourceScopeFromNode(node ast.Node, fu
 	}
 }
 
-func (q *querySpanResolver) collectFunctionBodyResultSources(node ast.Node, functionStack map[string]bool, cache map[string]functionBodySources, scope functionSourceScope) (ColumnSet, functionBodyIssues, error) {
-	result := make(ColumnSet)
+func (q *querySpanResolver) collectFunctionBodyResultSources(node ast.Node, functionStack map[string]bool, cache map[string]functionBodySources, scope functionSourceScope) (analysis.ColumnSet, functionBodyIssues, error) {
+	result := make(analysis.ColumnSet)
 	if node == nil {
 		return result, functionBodyIssues{}, nil
 	}
@@ -1335,8 +1350,8 @@ func (q *querySpanResolver) collectFunctionBodyResultSources(node ast.Node, func
 // collectSubqueryFunctionSources resolves everything a subquery reads in its
 // own scopes: each set-operation arm gets its own FROM bindings, and a simple
 // arm collects its target and predicate functions together.
-func (q *querySpanResolver) collectSubqueryFunctionSources(selectStmt *ast.SelectStmt, functionStack map[string]bool, cache map[string]functionBodySources, outerScope functionSourceScope) (ColumnSet, functionBodyIssues, error) {
-	result := make(ColumnSet)
+func (q *querySpanResolver) collectSubqueryFunctionSources(selectStmt *ast.SelectStmt, functionStack map[string]bool, cache map[string]functionBodySources, outerScope functionSourceScope) (analysis.ColumnSet, functionBodyIssues, error) {
+	result := make(analysis.ColumnSet)
 	issues := functionBodyIssues{}
 	scope, sourceIssues, err := q.functionSourceScopeForSelect(selectStmt, functionStack, cache, outerScope)
 	if err != nil {
@@ -1405,8 +1420,8 @@ func (q *querySpanResolver) collectSubqueryFunctionSources(selectStmt *ast.Selec
 // collectWithClauseSubquerySources collects the predicate and FROM
 // dependencies of a subquery's CTE bodies. Their projections are already part
 // of the scope; their clause functions still determine the result values.
-func (q *querySpanResolver) collectWithClauseSubquerySources(selectStmt *ast.SelectStmt, functionStack map[string]bool, cache map[string]functionBodySources, outerScope functionSourceScope) (ColumnSet, functionBodyIssues, error) {
-	result := make(ColumnSet)
+func (q *querySpanResolver) collectWithClauseSubquerySources(selectStmt *ast.SelectStmt, functionStack map[string]bool, cache map[string]functionBodySources, outerScope functionSourceScope) (analysis.ColumnSet, functionBodyIssues, error) {
+	result := make(analysis.ColumnSet)
 	issues := functionBodyIssues{}
 	if selectStmt.WithClause == nil || selectStmt.WithClause.Ctes == nil {
 		return result, issues, nil
@@ -1442,8 +1457,8 @@ func (q *querySpanResolver) collectWithClauseSubquerySources(selectStmt *ast.Sel
 
 // collectSelectClauseSources collects functions in a SELECT's expression-bearing
 // clauses without revisiting its target list.
-func (q *querySpanResolver) collectSelectClauseSources(selectStmt *ast.SelectStmt, functionStack map[string]bool, cache map[string]functionBodySources, scope functionSourceScope) (ColumnSet, functionBodyIssues, error) {
-	result := make(ColumnSet)
+func (q *querySpanResolver) collectSelectClauseSources(selectStmt *ast.SelectStmt, functionStack map[string]bool, cache map[string]functionBodySources, scope functionSourceScope) (analysis.ColumnSet, functionBodyIssues, error) {
+	result := make(analysis.ColumnSet)
 	issues := functionBodyIssues{}
 	for _, clause := range []ast.Node{
 		selectStmt.DistinctClause,
@@ -1477,23 +1492,23 @@ func (q *querySpanResolver) collectSelectClauseSources(selectStmt *ast.SelectStm
 func cloneFunctionProjection(projection functionSourceProjection) functionSourceProjection {
 	result := functionSourceProjection{
 		names:   append([]string(nil), projection.names...),
-		sources: make([]ColumnSet, len(projection.sources)),
+		sources: make([]analysis.ColumnSet, len(projection.sources)),
 		opaque:  projection.opaque,
 	}
 	for i, sources := range projection.sources {
 		if sources == nil {
 			continue
 		}
-		result.sources[i] = make(ColumnSet, len(sources))
+		result.sources[i] = make(analysis.ColumnSet, len(sources))
 		mergeSourceColumnSet(result.sources[i], sources)
 	}
 	return result
 }
 
-func mergeClauseSources(projection *functionSourceProjection, sources ColumnSet) {
+func mergeClauseSources(projection *functionSourceProjection, sources analysis.ColumnSet) {
 	for i := range projection.sources {
 		if projection.sources[i] == nil {
-			projection.sources[i] = make(ColumnSet)
+			projection.sources[i] = make(analysis.ColumnSet)
 		}
 		mergeSourceColumnSet(projection.sources[i], sources)
 	}
@@ -1501,8 +1516,8 @@ func mergeClauseSources(projection *functionSourceProjection, sources ColumnSet)
 
 // collectFunctionFromClauseSources collects the function dependencies in FROM
 // joins and derived tables without walking their target expressions again.
-func (q *querySpanResolver) collectFunctionFromClauseSources(list *ast.List, functionStack map[string]bool, cache map[string]functionBodySources, scope functionSourceScope) (ColumnSet, functionBodyIssues, error) {
-	result := make(ColumnSet)
+func (q *querySpanResolver) collectFunctionFromClauseSources(list *ast.List, functionStack map[string]bool, cache map[string]functionBodySources, scope functionSourceScope) (analysis.ColumnSet, functionBodyIssues, error) {
+	result := make(analysis.ColumnSet)
 	issues := functionBodyIssues{}
 	if list == nil {
 		return result, issues, nil
@@ -1518,8 +1533,8 @@ func (q *querySpanResolver) collectFunctionFromClauseSources(list *ast.List, fun
 	return result, issues, nil
 }
 
-func (q *querySpanResolver) collectFunctionFromNodeSources(node ast.Node, functionStack map[string]bool, cache map[string]functionBodySources, scope functionSourceScope) (ColumnSet, functionBodyIssues, error) {
-	result := make(ColumnSet)
+func (q *querySpanResolver) collectFunctionFromNodeSources(node ast.Node, functionStack map[string]bool, cache map[string]functionBodySources, scope functionSourceScope) (analysis.ColumnSet, functionBodyIssues, error) {
+	result := make(analysis.ColumnSet)
 	issues := functionBodyIssues{}
 	switch n := node.(type) {
 	case *ast.JoinExpr:
@@ -1572,13 +1587,13 @@ func (q *querySpanResolver) collectFunctionFromNodeSources(node ast.Node, functi
 
 func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, functionStack map[string]bool, cache map[string]functionBodySources) (functionBodySources, error) {
 	schemaName, functionName := functionCallName(call.Funcname)
-	if functionName == "" || IsSystemFunction(functionName, "") {
-		return functionBodySources{accessTables: ColumnSet{}}, nil
+	if functionName == "" || isSystemFunction(functionName, "") {
+		return functionBodySources{accessTables: analysis.ColumnSet{}}, nil
 	}
 
 	functionSchema, function, findErr := q.findFunctionMetadata(schemaName, functionName, call.Args.Len())
 	if findErr != nil || function == nil {
-		return functionBodySources{accessTables: ColumnSet{}}, findErr
+		return functionBodySources{accessTables: analysis.ColumnSet{}}, findErr
 	}
 
 	cacheKey := strings.ToLower(functionSchema + "." + function.GetName() + "/" + function.GetSignature())
@@ -1586,17 +1601,17 @@ func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, funct
 		return sources, nil
 	}
 	if functionStack[cacheKey] {
-		return functionBodySources{accessTables: ColumnSet{}}, nil
+		return functionBodySources{accessTables: analysis.ColumnSet{}}, nil
 	}
 
 	body, ok, bodyErr := extractSQLFunctionBody(function.GetDefinition())
 	if bodyErr != nil {
-		// Body extraction failures should fail closed through QuerySpan.FunctionNotSupportedError.
+		// Body extraction failures should fail closed through ResolvedSpan.FunctionNotSupportedError.
 		//nolint:nilerr
 		return functionBodySources{
-			accessTables: ColumnSet{},
+			accessTables: analysis.ColumnSet{},
 			issues: functionBodyIssues{
-				functionNotSupportedError: &FunctionNotSupportedError{
+				functionNotSupportedError: &analysis.FunctionNotSupportedError{
 					Err:        bodyErr,
 					Function:   functionSchema + "." + function.GetName(),
 					Definition: function.GetDefinition(),
@@ -1606,9 +1621,9 @@ func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, funct
 	}
 	if !ok {
 		return functionBodySources{
-			accessTables: ColumnSet{},
+			accessTables: analysis.ColumnSet{},
 			issues: functionBodyIssues{
-				functionNotSupportedError: &FunctionNotSupportedError{
+				functionNotSupportedError: &analysis.FunctionNotSupportedError{
 					Err:        errors.New("unsupported or empty SQL function body"),
 					Function:   functionSchema + "." + function.GetName(),
 					Definition: function.GetDefinition(),
@@ -1627,18 +1642,18 @@ func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, funct
 		accessTables: span.SourceColumns,
 		results:      span.Results,
 		issues: functionBodyIssues{
-			notFoundError:             span.NotFoundError,
+			lookupFailure:             span.LookupFailure(),
 			functionNotSupportedError: span.FunctionNotSupportedError,
 		},
 	}
-	if sources.issues.notFoundError == nil && sources.issues.functionNotSupportedError == nil {
+	if sources.issues.lookupFailure == nil && sources.issues.functionNotSupportedError == nil {
 		cache[cacheKey] = sources
 	}
 	return sources, nil
 }
 
 func (q *querySpanResolver) findFunctionMetadata(schemaName, functionName string, argCount int) (string, *metadata.FunctionMetadata, error) {
-	if q.opts.GetDatabaseMetadata == nil {
+	if q.loadDatabase == nil {
 		return "", nil, nil
 	}
 	metadata, err := q.getDatabaseMetadata(q.defaultDatabase)
@@ -1757,7 +1772,7 @@ func defElemString(node ast.Node) string {
 	}
 }
 
-func mergeFunctionResultSources(results []ResolvedQuerySpanResult, functionResultSources []functionResultSource) {
+func mergeFunctionResultSources(results []analysis.QuerySpanResult, functionResultSources []functionResultSource) {
 	if len(functionResultSources) == len(results) {
 		for i, source := range functionResultSources {
 			for column := range source.Sources {
@@ -1822,13 +1837,13 @@ func enterFunctionSourceScope(outer functionSourceScope) functionSourceScope {
 	return result
 }
 
-func mergeSourceColumnSet(dst, src ColumnSet) {
+func mergeSourceColumnSet(dst, src analysis.ColumnSet) {
 	for source := range src {
 		dst[source] = true
 	}
 }
 
-func resolveFunctionColumnRef(scope functionSourceScope, columnRef *ast.ColumnRef) ColumnSet {
+func resolveFunctionColumnRef(scope functionSourceScope, columnRef *ast.ColumnRef) analysis.ColumnSet {
 	parts := redshiftColumnRefParts(columnRef)
 	switch len(parts) {
 	case 1:
@@ -1843,13 +1858,13 @@ func resolveFunctionColumnRef(scope functionSourceScope, columnRef *ast.ColumnRe
 				return projection.functionSourcesForColumn(parts[1])
 			}
 		}
-		return ColumnSet{}
+		return analysis.ColumnSet{}
 	default:
-		return ColumnSet{}
+		return analysis.ColumnSet{}
 	}
 }
 
-func resolveUnqualifiedFunctionColumn(scope functionSourceScope, columnName string) ColumnSet {
+func resolveUnqualifiedFunctionColumn(scope functionSourceScope, columnName string) analysis.ColumnSet {
 	if sources, handled := resolveUnqualifiedScopeLevel(scope.bindings, scope.projection, columnName); handled {
 		return sources
 	}
@@ -1859,12 +1874,12 @@ func resolveUnqualifiedFunctionColumn(scope functionSourceScope, columnName stri
 			return sources
 		}
 	}
-	return ColumnSet{}
+	return analysis.ColumnSet{}
 }
 
 // resolveUnqualifiedScopeLevel searches one query scope. handled is true when
 // the level has the column (sources may be empty) or reports it ambiguous.
-func resolveUnqualifiedScopeLevel(bindings map[string]functionSourceProjection, projection *functionProjectionSource, columnName string) (ColumnSet, bool) {
+func resolveUnqualifiedScopeLevel(bindings map[string]functionSourceProjection, projection *functionProjectionSource, columnName string) (analysis.ColumnSet, bool) {
 	if p, ok := projection.get(); ok {
 		if index, ok := functionColumnIndex(p, columnName); ok {
 			return p.sources[index], true
@@ -1873,7 +1888,7 @@ func resolveUnqualifiedScopeLevel(bindings map[string]functionSourceProjection, 
 	}
 	sources, found, ambiguous := lookupUnqualifiedFunctionColumn(bindings, columnName)
 	if ambiguous {
-		return ColumnSet{}, true
+		return analysis.ColumnSet{}, true
 	}
 	return sources, found
 }
@@ -1881,7 +1896,7 @@ func resolveUnqualifiedScopeLevel(bindings map[string]functionSourceProjection, 
 // lookupUnqualifiedFunctionColumn searches one scope level. found reports a
 // single visible relation exposing the name (its sources may be empty);
 // ambiguous reports that several do.
-func lookupUnqualifiedFunctionColumn(bindings map[string]functionSourceProjection, columnName string) (sources ColumnSet, found, ambiguous bool) {
+func lookupUnqualifiedFunctionColumn(bindings map[string]functionSourceProjection, columnName string) (sources analysis.ColumnSet, found, ambiguous bool) {
 	for _, projection := range bindings {
 		index, ok := functionColumnIndex(projection, columnName)
 		if !ok {
@@ -1914,14 +1929,14 @@ func applyFunctionColumnAliases(names, aliases []string) []string {
 	return out
 }
 
-func (p functionSourceProjection) functionSourcesForColumn(columnName string) ColumnSet {
+func (p functionSourceProjection) functionSourcesForColumn(columnName string) analysis.ColumnSet {
 	for i, name := range p.names {
 		if !strings.EqualFold(name, columnName) || i >= len(p.sources) {
 			continue
 		}
 		return p.sources[i]
 	}
-	return ColumnSet{}
+	return analysis.ColumnSet{}
 }
 
 func redshiftTargetOutputName(target *ast.ResTarget) string {
@@ -1979,7 +1994,7 @@ func isCTEReference(rangeVar *ast.RangeVar, ctes map[string]bool) bool {
 	return ctes[strings.ToLower(rangeVar.Relname)]
 }
 
-func hasResultWithoutSource(results []ResolvedQuerySpanResult) bool {
+func hasResultWithoutSource(results []analysis.QuerySpanResult) bool {
 	for _, result := range results {
 		if len(result.SourceColumns) == 0 {
 			return true
@@ -2000,8 +2015,8 @@ func hasRangeVar(node ast.Node) bool {
 	return found
 }
 
-func (q *querySpanResolver) allAccessTablesExist(accessTables ColumnSet) bool {
-	if len(accessTables) == 0 || q.opts.GetDatabaseMetadata == nil {
+func (q *querySpanResolver) allAccessTablesExist(accessTables analysis.ColumnSet) bool {
+	if len(accessTables) == 0 || q.loadDatabase == nil {
 		return false
 	}
 	for resource := range accessTables {
@@ -2012,7 +2027,7 @@ func (q *querySpanResolver) allAccessTablesExist(accessTables ColumnSet) bool {
 	return true
 }
 
-func (q *querySpanResolver) accessTableExists(resource ColumnResource) bool {
+func (q *querySpanResolver) accessTableExists(resource analysis.ColumnResource) bool {
 	if isSystemResource(resource) {
 		return true
 	}
@@ -2036,8 +2051,8 @@ func (q *querySpanResolver) accessTableExists(resource ColumnResource) bool {
 	return schemaHasRelation(schema, resource.Table)
 }
 
-func (q *querySpanResolver) resolveRangeVar(rangeVar *ast.RangeVar) (ColumnResource, error) {
-	resource := ColumnResource{
+func (q *querySpanResolver) resolveRangeVar(rangeVar *ast.RangeVar) (analysis.ColumnResource, error) {
+	resource := analysis.ColumnResource{
 		Database: q.defaultDatabase,
 		Schema:   rangeVar.Schemaname,
 		Table:    rangeVar.Relname,
@@ -2045,20 +2060,20 @@ func (q *querySpanResolver) resolveRangeVar(rangeVar *ast.RangeVar) (ColumnResou
 	if rangeVar.Catalogname != "" {
 		resource.Database = rangeVar.Catalogname
 	}
-	if resource.Schema != "" || isSystemResource(resource) || q.opts.GetDatabaseMetadata == nil {
+	if resource.Schema != "" || isSystemResource(resource) || q.loadDatabase == nil {
 		return resource, nil
 	}
 
 	metadata, err := q.getDatabaseMetadata(resource.Database)
 	if err != nil {
-		return ColumnResource{}, err
+		return analysis.ColumnResource{}, err
 	}
 	if metadata == nil {
 		return resource, nil
 	}
 	schemaName, objectName := searchRelation(metadata, q.searchPath, resource.Table)
 	if schemaName == "" && objectName == "" {
-		return ColumnResource{}, &ResourceNotFoundError{
+		return analysis.ColumnResource{}, &analysis.ResourceNotFoundError{
 			Database: &resource.Database,
 			Table:    &resource.Table,
 		}
@@ -2068,10 +2083,10 @@ func (q *querySpanResolver) resolveRangeVar(rangeVar *ast.RangeVar) (ColumnResou
 	return resource, nil
 }
 
-func (q *querySpanResolver) convertResults(results []QuerySpanResult) []ResolvedQuerySpanResult {
-	converted := make([]ResolvedQuerySpanResult, 0, len(results))
+func (q *querySpanResolver) convertResults(results []querySpanResult) []analysis.QuerySpanResult {
+	converted := make([]analysis.QuerySpanResult, 0, len(results))
 	for _, result := range results {
-		converted = append(converted, ResolvedQuerySpanResult{
+		converted = append(converted, analysis.QuerySpanResult{
 			Name:          result.Name,
 			SourceColumns: q.convertColumnList(result.SourceColumns),
 			IsPlainField:  result.IsPlainField,
@@ -2080,14 +2095,14 @@ func (q *querySpanResolver) convertResults(results []QuerySpanResult) []Resolved
 	return converted
 }
 
-func (q *querySpanResolver) convertColumnList(columns []ColumnResource) ColumnSet {
-	result := make(ColumnSet)
+func (q *querySpanResolver) convertColumnList(columns []analysis.ColumnResource) analysis.ColumnSet {
+	result := make(analysis.ColumnSet)
 	for _, column := range columns {
 		database := column.Database
 		if database == "" {
 			database = q.defaultDatabase
 		}
-		result[ColumnResource{
+		result[analysis.ColumnResource{
 			Database: database,
 			Schema:   column.Schema,
 			Table:    column.Table,
@@ -2097,40 +2112,40 @@ func (q *querySpanResolver) convertColumnList(columns []ColumnResource) ColumnSe
 	return result
 }
 
-func querySpanType(node ast.Node, allSystems bool) QueryType {
+func querySpanType(node ast.Node, allSystems bool) analysis.QueryType {
 	switch n := node.(type) {
 	case *ast.SelectStmt:
 		if hasSelectIntoClause(n) {
-			return DDL
+			return analysis.DDL
 		}
 		if hasDMLInWithClause(n.WithClause) {
-			return DML
+			return analysis.DML
 		}
 		if allSystems {
-			return SelectInfoSchema
+			return analysis.SelectInfoSchema
 		}
-		return Select
+		return analysis.Select
 	case *ast.ExplainStmt:
 		if hasExplainAnalyze(n) {
 			return querySpanType(n.Query, allSystems)
 		}
-		return Explain
+		return analysis.Explain
 	case *ast.RedshiftShowStmt, *ast.RedshiftDescStmt, *ast.VariableShowStmt:
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 	case *ast.VariableSetStmt:
-		return Select
+		return analysis.Select
 	case *ast.FetchStmt:
 		// FETCH reads a cursor's rows and MOVE repositions it; ValidateQuery
 		// lets both run read-only.
-		return Select
+		return analysis.Select
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt,
 		*ast.CopyStmt, *ast.UnloadStmt, *ast.RefreshMatViewStmt, *ast.CallStmt:
-		return DML
+		return analysis.DML
 	case *ast.TransactionStmt, *ast.PrepareStmt, *ast.ExecuteStmt, *ast.DeallocateStmt,
 		*ast.DeclareCursorStmt, *ast.ClosePortalStmt,
 		*ast.ListenStmt, *ast.UnlistenStmt, *ast.NotifyStmt:
 		// Session state, or for EXECUTE whatever its prepared statement holds.
-		return DML
+		return analysis.DML
 	case *ast.CreateStmt, *ast.CreateTableAsStmt, *ast.ViewStmt, *ast.IndexStmt, *ast.CreateSeqStmt,
 		*ast.CreateSchemaStmt, *ast.CreateFunctionStmt, *ast.CreatedbStmt, *ast.CreateTrigStmt,
 		*ast.CreateEnumStmt, *ast.CreateDomainStmt, *ast.CreateEventTrigStmt, *ast.CreatePLangStmt,
@@ -2160,9 +2175,9 @@ func querySpanType(node ast.Node, allSystems bool) QueryType {
 		*ast.LoadStmt, *ast.ConstraintsSetStmt, *ast.SecLabelStmt,
 		*ast.DoStmt, *ast.ImportForeignSchemaStmt, *ast.ReassignOwnedStmt,
 		*ast.RedshiftObjectStmt:
-		return DDL
+		return analysis.DDL
 	default:
-		return QueryTypeUnknown
+		return analysis.QueryTypeUnknown
 	}
 }
 

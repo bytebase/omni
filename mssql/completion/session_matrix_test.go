@@ -4,16 +4,18 @@ import (
 	"context"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 type matrixCandidateSpec struct {
 	text string
-	typ  CandidateType
+	typ  analysis.CandidateType
 }
 
-func mssqlMatrixSessionConfig() SessionConfig {
+func mssqlMatrixRequest() analysis.CompletionRequest {
 	dbs := map[string]*metadatapb.DatabaseSchemaMetadata{
 		"Company": {
 			Name: "Company",
@@ -92,13 +94,15 @@ func mssqlMatrixSessionConfig() SessionConfig {
 		},
 	}
 
-	return SessionConfig{
+	return analysis.CompletionRequest{
 		DefaultDatabase: "Company",
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"Company", "School"}, nil
-		},
-		LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return dbs[name], nil
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"Company", "School"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				return &analysis.Database{Name: name, Metadata: dbs[name]}, nil
+			},
 		},
 	}
 }
@@ -1277,11 +1281,11 @@ func TestCompleteSession_CoverageMatrix(t *testing.T) {
 		},
 	}
 
-	cfg := mssqlMatrixSessionConfig()
+	request := mssqlMatrixRequest()
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.sql)
-			got := CompleteSession(context.Background(), cfg, stmt, line, col)
+			got := Engine.Complete(context.Background(), request, stmt, line, col)
 			for _, want := range tc.want {
 				require.Truef(t, hasSessionCandidate(got, want.text, want.typ), "missing %v candidate %q in %#v", want.typ, want.text, got)
 			}
@@ -1293,52 +1297,52 @@ func TestCompleteSession_CoverageMatrix(t *testing.T) {
 
 	// ALTER TABLE column completion scopes to target table and preserves column Definition.
 	stmtAlter, lineA, colA := catchCaretUTF16(t, "ALTER TABLE Employees ADD CONSTRAINT pk PRIMARY KEY (|")
-	gotAlter := CompleteSession(context.Background(), cfg, stmtAlter, lineA, colA)
-	require.Contains(t, gotAlter, Candidate{
+	gotAlter := Engine.Complete(context.Background(), request, stmtAlter, lineA, colA)
+	require.Contains(t, gotAlter, analysis.Candidate{
 		Text:       "Name",
-		Type:       CandidateColumn,
+		Type:       analysis.CandidateColumn,
 		Definition: "Company.dbo.Employees | varchar, NOT NULL",
 	})
-	require.False(t, hasSessionCandidate(gotAlter, "Street", CandidateColumn))
+	require.False(t, hasSessionCandidate(gotAlter, "Street", analysis.CandidateColumn))
 }
 
 func matrixColumns(texts ...string) []matrixCandidateSpec {
-	return matrixSpecs(CandidateColumn, texts...)
+	return matrixSpecs(analysis.CandidateColumn, texts...)
 }
 
 func matrixTables(texts ...string) []matrixCandidateSpec {
-	return matrixSpecs(CandidateTable, texts...)
+	return matrixSpecs(analysis.CandidateTable, texts...)
 }
 
 func matrixViews(texts ...string) []matrixCandidateSpec {
-	return matrixSpecs(CandidateView, texts...)
+	return matrixSpecs(analysis.CandidateView, texts...)
 }
 
 func matrixSchemas(texts ...string) []matrixCandidateSpec {
-	return matrixSpecs(CandidateSchema, texts...)
+	return matrixSpecs(analysis.CandidateSchema, texts...)
 }
 
 func matrixDatabases(texts ...string) []matrixCandidateSpec {
-	return matrixSpecs(CandidateDatabase, texts...)
+	return matrixSpecs(analysis.CandidateDatabase, texts...)
 }
 
 func matrixSequences(texts ...string) []matrixCandidateSpec {
-	return matrixSpecs(CandidateSequence, texts...)
+	return matrixSpecs(analysis.CandidateSequence, texts...)
 }
 
 func matrixKeywords(texts ...string) []matrixCandidateSpec {
-	return matrixSpecs(CandidateKeyword, texts...)
+	return matrixSpecs(analysis.CandidateKeyword, texts...)
 }
 
 func matrixTypes(texts ...string) []matrixCandidateSpec {
-	return matrixSpecs(CandidateType_, texts...)
+	return matrixSpecs(analysis.CandidateType_, texts...)
 }
 
 func matrixProcedures(texts ...string) []matrixCandidateSpec {
-	return matrixSpecs(CandidateProcedure, texts...)
+	return matrixSpecs(analysis.CandidateProcedure, texts...)
 }
 
-func matrixSpecs(typ CandidateType, texts ...string) []matrixCandidateSpec {
+func matrixSpecs(typ analysis.CandidateType, texts ...string) []matrixCandidateSpec {
 	specs := make([]matrixCandidateSpec, 0, len(texts))
 	for _, text := range texts {
 		specs = append(specs, matrixCandidateSpec{text: text, typ: typ})

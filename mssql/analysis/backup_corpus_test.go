@@ -50,7 +50,7 @@ func TestBackupCorpus(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.Input, func(t *testing.T) {
-			backups, err := TransformDMLToSelect(parseScript(t, tc.Input), "db", "backupDB", "rollback", false, false, nil)
+			backups, err := transformDMLToSelect(parseScript(t, tc.Input), "db", "backupDB", "rollback", false, false, nil)
 			require.NoError(t, err)
 
 			got := make([]backupCorpusResult, 0, len(backups))
@@ -224,7 +224,7 @@ func TestBackupBoundaryCases(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			result, err := TransformDMLToSelect(parseScript(t, tc.input), "db", "backupDB", "rollback", false, false, nil)
+			result, err := transformDMLToSelect(parseScript(t, tc.input), "db", "backupDB", "rollback", false, false, nil)
 			if tc.wantErrPart != "" {
 				require.ErrorContains(t, err, tc.wantErrPart)
 				return
@@ -254,24 +254,24 @@ func TestBackupRejectsCTETarget(t *testing.T) {
 		"after other dml": "DELETE FROM test WHERE id = 2; WITH c AS (SELECT id FROM test) UPDATE c SET c1 = 1 WHERE id = 1;",
 	} {
 		t.Run(name, func(t *testing.T) {
-			result, err := TransformDMLToSelect(parseScript(t, input), "db", "backupDB", "rollback", false, false, nil)
+			result, err := transformDMLToSelect(parseScript(t, input), "db", "backupDB", "rollback", false, false, nil)
 			require.ErrorContains(t, err, `does not support DML targeting CTE "c"`)
 			require.Empty(t, result)
 		})
 	}
 
-	result, err := TransformDMLToSelect(parseScript(t, "WITH c AS (SELECT id FROM src) UPDATE dbo.c SET c1 = 1 WHERE id IN (SELECT id FROM c);"), "db", "backupDB", "rollback", false, false, nil)
+	result, err := transformDMLToSelect(parseScript(t, "WITH c AS (SELECT id FROM src) UPDATE dbo.c SET c1 = 1 WHERE id IN (SELECT id FROM c);"), "db", "backupDB", "rollback", false, false, nil)
 	require.NoError(t, err)
 	require.Len(t, result, 1)
 	require.Equal(t, "c", result[0].SourceTableName)
 	require.True(t, strings.HasPrefix(result[0].Statement, "WITH c AS (SELECT id FROM src)\n"))
 
-	result, err = TransformDMLToSelect(parseScript(t, "WITH C AS (SELECT id FROM src) UPDATE c SET c1 = 1 WHERE id IN (SELECT id FROM C);"), "db", "backupDB", "rollback", true, false, nil)
+	result, err = transformDMLToSelect(parseScript(t, "WITH C AS (SELECT id FROM src) UPDATE c SET c1 = 1 WHERE id IN (SELECT id FROM C);"), "db", "backupDB", "rollback", true, false, nil)
 	require.NoError(t, err)
 	require.Len(t, result, 1)
 	require.Equal(t, "c", result[0].SourceTableName)
 
-	_, err = TransformDMLToSelect(parseScript(t, "WITH c AS (SELECT id, c1 FROM test) UPDATE c SET c1 = 1 WHERE id = 1;"), "db", "backupDB", "rollback", true, false, nil)
+	_, err = transformDMLToSelect(parseScript(t, "WITH c AS (SELECT id, c1 FROM test) UPDATE c SET c1 = 1 WHERE id = 1;"), "db", "backupDB", "rollback", true, false, nil)
 	require.ErrorContains(t, err, `does not support DML targeting CTE "c"`)
 }
 
@@ -287,7 +287,7 @@ func TestBackupSkipsTempTableTargets(t *testing.T) {
 		{"mixed temp and real", "UPDATE #tmp SET c1 = 1 WHERE c2 = 2;\nUPDATE test SET c1 = 2 WHERE c1 = 1;", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			result, err := TransformDMLToSelect(parseScript(t, tc.input), "db", "backupDB", "rollback", false, false, nil)
+			result, err := transformDMLToSelect(parseScript(t, tc.input), "db", "backupDB", "rollback", false, false, nil)
 			require.NoError(t, err)
 			require.Len(t, result, tc.wantLen)
 		})
@@ -324,7 +324,7 @@ func TestRestoreCorpus(t *testing.T) {
 	tables := fixedRestoreCorpusTables()
 	for _, tc := range cases {
 		t.Run(tc.Input, func(t *testing.T) {
-			dmls := BackedUpDMLs(parseScript(t, tc.Input))
+			dmls := backedUpDMLs(parseScript(t, tc.Input))
 			require.NotEmpty(t, dmls)
 			var sqls []string
 			var nodes []ast.Node
@@ -341,7 +341,7 @@ func TestRestoreCorpus(t *testing.T) {
 					break
 				}
 			}
-			got, err := RestoreSQL(nodes, RestoreOptions{
+			got, err := restoreSQL(nodes, restoreOptions{
 				OriginalDatabase: tc.OriginalDatabase,
 				OriginalSchema:   "dbo",
 				OriginalTable:    tc.OriginalTable,
@@ -379,9 +379,9 @@ func TestRestoreVariableAssignments(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dmls := BackedUpDMLs(parseScript(t, tc.sql))
+			dmls := backedUpDMLs(parseScript(t, tc.sql))
 			require.Len(t, dmls, 1)
-			got, err := RestoreSQL([]ast.Node{dmls[0].Node}, RestoreOptions{
+			got, err := restoreSQL([]ast.Node{dmls[0].Node}, restoreOptions{
 				OriginalDatabase: "db",
 				OriginalSchema:   "dbo",
 				OriginalTable:    "test",

@@ -215,7 +215,7 @@ func TestRewriteResultLimit(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		got, err := RewriteResultLimit(tc.stmt, tc.count)
+		got, err := rewriteResultLimit(tc.stmt, tc.count)
 		require.NoError(t, err, tc.stmt)
 		require.Equal(t, tc.want, got, tc.stmt)
 	}
@@ -256,7 +256,7 @@ func TestRewriteResultLimitErrors(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		got, err := RewriteResultLimit(tc.stmt, tc.count)
+		got, err := rewriteResultLimit(tc.stmt, tc.count)
 		if tc.wantErr {
 			require.Error(t, err, tc.stmt)
 			continue
@@ -267,7 +267,7 @@ func TestRewriteResultLimitErrors(t *testing.T) {
 }
 
 func TestRewriteResultLimitUnicodeBeforeInto(t *testing.T) {
-	got, err := RewriteResultLimit("SELECT 'ı' FROM t INTO OUTFILE '/tmp/a';", 10)
+	got, err := rewriteResultLimit("SELECT 'ı' FROM t INTO OUTFILE '/tmp/a';", 10)
 	require.NoError(t, err)
 	require.Equal(t, "SELECT 'ı' FROM t LIMIT 10 INTO OUTFILE '/tmp/a';", got)
 }
@@ -292,7 +292,7 @@ func TestRewriteResultLimitBeforeLockingClauseAndInto(t *testing.T) {
 		{"SELECT a FROM t2 UNION SELECT a INTO @x FROM t ORDER BY a", "SELECT a FROM t2 UNION SELECT a INTO @x FROM t ORDER BY a LIMIT 10"},
 	}
 	for _, tc := range testCases {
-		got, err := RewriteResultLimit(tc.stmt, 10)
+		got, err := rewriteResultLimit(tc.stmt, 10)
 		require.NoError(t, err, tc.stmt)
 		require.Equal(t, tc.want, got, tc.stmt)
 		_, err = parser.Parse(got)

@@ -3,8 +3,10 @@ package analysis
 import (
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // These tests pin the seven under-masking vectors from the Trino masking audit
@@ -12,7 +14,7 @@ import (
 // result column backed by a sensitive base column must carry that base column
 // in its lineage, so the result masker attaches the configured masker instead
 // of falling through to NoneMasker. The lineage resolution itself lives in
-// omni's trino/analysis (catalog-aware since GetQuerySpanWithCatalog); this
+// omni's trino/analysis (catalog-aware since getQuerySpanWithCatalog); this
 // exercises the full extractor path metadata -> catalog -> omni -> resource
 // mapping. The view vectors are covered in query_span_view_test.go.
 
@@ -38,10 +40,10 @@ func lineageAuditMetadata() *metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func lineageAuditSpan(t *testing.T, sql string) *ResolvedQuerySpan {
+func lineageAuditSpan(t *testing.T, sql string) *analysis.ResolvedSpan {
 	t.Helper()
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{lineageAuditMetadata()})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -51,8 +53,8 @@ func lineageAuditSpan(t *testing.T, sql string) *ResolvedQuerySpan {
 	return span
 }
 
-func auditCol(col string) Column {
-	return Column{Database: "catalog1", Schema: "public", Table: "customer", Column: col}
+func auditCol(col string) analysis.ColumnResource {
+	return analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "customer", Column: col}
 }
 
 // BYT-9674: a column projected through a derived table and re-aliased.

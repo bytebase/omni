@@ -3,9 +3,11 @@ package analysis
 import (
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // These tests exercise the omni-backed query-span extractor end-to-end through
@@ -19,9 +21,9 @@ import (
 // withoutMetadata builds an extractor with no metadata getter, so source tables
 // stay at the table level (Column empty); useful for asserting which physical
 // tables a query reads.
-func tablesFromSpan(t *testing.T, sql, defaultDatabase string) ColumnSet {
+func tablesFromSpan(t *testing.T, sql, defaultDatabase string) analysis.ColumnSet {
 	t.Helper()
-	extractor := newResolver(defaultDatabase, "public", ResolveOptions{})
+	extractor := newResolver(defaultDatabase, "public", resolveOptions{})
 	span, err := extractor.getQuerySpan(sql)
 	require.NoError(t, err)
 	return span.SourceColumns
@@ -48,7 +50,7 @@ func TestQuerySpan_PredicateExtraction(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -76,22 +78,22 @@ func TestQuerySpan_CTEHandling(t *testing.T) {
 	sources := tablesFromSpan(t, "WITH temp_cte AS (SELECT id FROM users) SELECT id FROM temp_cte", "catalog1")
 
 	assert.Equal(t, 1, len(sources), "expected exactly one physical source table")
-	_, hasUsers := sources[Column{Database: "catalog1", Schema: "public", Table: "users"}]
+	_, hasUsers := sources[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users"}]
 	assert.True(t, hasUsers, "expected physical table catalog1.public.users; got %v", sources)
-	_, hasCTE := sources[Column{Database: "catalog1", Schema: "public", Table: "temp_cte"}]
+	_, hasCTE := sources[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "temp_cte"}]
 	assert.False(t, hasCTE, "CTE name temp_cte must not appear as a source table")
 }
 
 func TestQuerySpan_UnnestAndLateral(t *testing.T) {
 	// UNNEST over a column of a base table still reports the base table.
 	unnest := tablesFromSpan(t, "SELECT id, t.name FROM users CROSS JOIN UNNEST(names) AS t(name)", "catalog1")
-	_, hasUsers := unnest[Column{Database: "catalog1", Schema: "public", Table: "users"}]
+	_, hasUsers := unnest[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users"}]
 	assert.True(t, hasUsers, "UNNEST query should still report base table users; got %v", unnest)
 
 	// A LATERAL derived table that selects only computed expressions reports the
 	// outer base table.
 	lateral := tablesFromSpan(t, "SELECT u.id, t.x FROM users u, LATERAL (SELECT id + 1 AS x) t", "catalog1")
-	_, hasUsersLateral := lateral[Column{Database: "catalog1", Schema: "public", Table: "users"}]
+	_, hasUsersLateral := lateral[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users"}]
 	assert.True(t, hasUsersLateral, "LATERAL query should report base table users; got %v", lateral)
 }
 
@@ -121,7 +123,7 @@ func TestQuerySpan_SelectStarColumnOrder(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -164,7 +166,7 @@ func TestQuerySpan_AliasedColumnSourceColumns(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -175,7 +177,7 @@ func TestQuerySpan_AliasedColumnSourceColumns(t *testing.T) {
 	require.Len(t, span.Results, 1)
 	res := span.Results[0]
 	assert.Equal(t, "email", res.Name)
-	_, ok := res.SourceColumns[Column{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
+	_, ok := res.SourceColumns[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
 	assert.True(t, ok, "aliased column u.email must resolve to physical users.email; got %v", res.SourceColumns)
 }
 
@@ -190,7 +192,7 @@ func TestQuerySpan_SystemSchemaNoNotFoundError(t *testing.T) {
 		Schemas: []*metadatapb.SchemaMetadata{{Name: "public"}},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -202,7 +204,7 @@ func TestQuerySpan_SystemSchemaNoNotFoundError(t *testing.T) {
 	} {
 		span, err := extractor.getQuerySpan(stmt)
 		require.NoError(t, err, "stmt: %s", stmt)
-		assert.Equal(t, SelectInfoSchema, span.Type, "stmt %q should classify as SelectInfoSchema", stmt)
+		assert.Equal(t, analysis.SelectInfoSchema, span.Type, "stmt %q should classify as SelectInfoSchema", stmt)
 		assert.Nil(t, span.NotFoundError, "system query %q must not set NotFoundError", stmt)
 	}
 }
@@ -230,7 +232,7 @@ func TestQuerySpan_SystemSubstringDoesNotBypassMasking(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -238,9 +240,9 @@ func TestQuerySpan_SystemSubstringDoesNotBypassMasking(t *testing.T) {
 	span, err := extractor.getQuerySpan("SELECT email FROM users WHERE 'system.' = 'system.'")
 	require.NoError(t, err)
 
-	require.Equal(t, Select, span.Type)
+	require.Equal(t, analysis.Select, span.Type)
 	require.Len(t, span.Results, 1)
-	_, ok := span.Results[0].SourceColumns[Column{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
+	_, ok := span.Results[0].SourceColumns[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
 	assert.True(t, ok, "users.email must stay masked despite the 'system.' literal; got %v", span.Results[0].SourceColumns)
 }
 
@@ -250,18 +252,18 @@ func TestQuerySpan_SystemTypeFollowsTheTables(t *testing.T) {
 		Schemas: []*metadatapb.SchemaMetadata{{Name: "public", Tables: []*metadatapb.TableMetadata{{Name: "users", Columns: []*metadatapb.ColumnMetadata{{Name: "email"}}}}}},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	extractor := newResolver("hive_catalog", "public", ResolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
+	extractor := newResolver("hive_catalog", "public", resolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
 	for _, tc := range []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"SELECT * FROM system.runtime.nodes", SelectInfoSchema},
-		{"SELECT * FROM information_schema.tables", SelectInfoSchema},
-		{"EXPLAIN SELECT * FROM system.runtime.nodes", SelectInfoSchema},
-		{"SELECT email FROM hive_catalog.public.users", Select},
-		{"SELECT 'system.'", Select},
-		{"SELECT u.email FROM users u JOIN system.runtime.nodes n ON true", Select},
-		{"EXPLAIN SELECT email FROM users WHERE 'metadata.' <> ''", Explain},
+		{"SELECT * FROM system.runtime.nodes", analysis.SelectInfoSchema},
+		{"SELECT * FROM information_schema.tables", analysis.SelectInfoSchema},
+		{"EXPLAIN SELECT * FROM system.runtime.nodes", analysis.SelectInfoSchema},
+		{"SELECT email FROM hive_catalog.public.users", analysis.Select},
+		{"SELECT 'system.'", analysis.Select},
+		{"SELECT u.email FROM users u JOIN system.runtime.nodes n ON true", analysis.Select},
+		{"EXPLAIN SELECT email FROM users WHERE 'metadata.' <> ''", analysis.Explain},
 	} {
 		span, err := extractor.getQuerySpan(tc.statement)
 		require.NoError(t, err, tc.statement)
@@ -292,7 +294,7 @@ func TestQuerySpan_SelfJoinStarColumnCount(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -343,7 +345,7 @@ func TestQuerySpan_ShadowedAliasStillMasked(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -351,9 +353,9 @@ func TestQuerySpan_ShadowedAliasStillMasked(t *testing.T) {
 	span, err := extractor.getQuerySpan("SELECT u.email FROM users u WHERE EXISTS (SELECT 1 FROM orders u)")
 	require.NoError(t, err)
 
-	require.Equal(t, Select, span.Type)
+	require.Equal(t, analysis.Select, span.Type)
 	require.Len(t, span.Results, 1)
-	_, ok := span.Results[0].SourceColumns[Column{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
+	_, ok := span.Results[0].SourceColumns[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
 	assert.True(t, ok, "u.email must resolve to users.email despite the shadowing inner alias; got %v", span.Results[0].SourceColumns)
 }
 
@@ -386,7 +388,7 @@ func TestQuerySpan_QualifiedStarSourceColumns(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -406,9 +408,9 @@ func TestQuerySpan_QualifiedStarSourceColumns(t *testing.T) {
 		require.Lenf(t, span.Results, 2, "qualified star must yield exactly 2 result columns; stmt: %s", stmt)
 		assert.Equalf(t, "id", span.Results[0].Name, "stmt: %s", stmt)
 		assert.Equalf(t, "email", span.Results[1].Name, "stmt: %s", stmt)
-		_, ok := span.Results[0].SourceColumns[Column{Database: "catalog1", Schema: "public", Table: "users", Column: "id"}]
+		_, ok := span.Results[0].SourceColumns[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users", Column: "id"}]
 		assert.Truef(t, ok, "result id must map to users.id; stmt: %s got %v", stmt, span.Results[0].SourceColumns)
-		_, ok = span.Results[1].SourceColumns[Column{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
+		_, ok = span.Results[1].SourceColumns[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
 		assert.Truef(t, ok, "result email must map to users.email; stmt: %s got %v", stmt, span.Results[1].SourceColumns)
 		for _, r := range span.Results {
 			for sc := range r.SourceColumns {
@@ -441,7 +443,7 @@ func TestQuerySpan_QualifiedStarDistinguishesSameNamedTables(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -450,7 +452,7 @@ func TestQuerySpan_QualifiedStarDistinguishesSameNamedTables(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Len(t, span.Results, 2, "s1.users.* must expand to exactly s1.users' two columns")
-	_, hasSecret := span.Results[1].SourceColumns[Column{Database: "catalog1", Schema: "s1", Table: "users", Column: "secret"}]
+	_, hasSecret := span.Results[1].SourceColumns[analysis.ColumnResource{Database: "catalog1", Schema: "s1", Table: "users", Column: "secret"}]
 	assert.True(t, hasSecret, "expected s1.users.secret; got %v", span.Results[1].SourceColumns)
 	// No column may resolve to schema s2.
 	for _, r := range span.Results {
@@ -484,7 +486,7 @@ func TestQuerySpan_AliasEndingInStarIsNotExpanded(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -493,7 +495,7 @@ func TestQuerySpan_AliasEndingInStarIsNotExpanded(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Len(t, span.Results, 1, `SELECT email AS "u.*" is one column, not a star expansion`)
-	_, ok := span.Results[0].SourceColumns[Column{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
+	_, ok := span.Results[0].SourceColumns[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
 	assert.True(t, ok, "the aliased column must still resolve to users.email; got %v", span.Results[0].SourceColumns)
 }
 
@@ -505,8 +507,8 @@ func TestQuerySpan_ThreePartNaming(t *testing.T) {
 		"SELECT a.id, b.id FROM catalog1.public.users a JOIN catalog2.public.orders b ON a.id = b.user_id",
 		"catalog3")
 
-	_, hasUsers := sources[Column{Database: "catalog1", Schema: "public", Table: "users"}]
-	_, hasOrders := sources[Column{Database: "catalog2", Schema: "public", Table: "orders"}]
+	_, hasUsers := sources[analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "users"}]
+	_, hasOrders := sources[analysis.ColumnResource{Database: "catalog2", Schema: "public", Table: "orders"}]
 	assert.True(t, hasUsers, "expected catalog1.public.users; got %v", sources)
 	assert.True(t, hasOrders, "expected catalog2.public.orders; got %v", sources)
 }
@@ -534,7 +536,7 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{cat1, cat2})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -543,38 +545,38 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 		sql := "WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users"
 		span, err := newResolver("cat1", "public", gCtx).getQuerySpan(sql)
 		require.NoError(t, err)
-		assert.Equal(t, Select, span.Type)
+		assert.Equal(t, analysis.Select, span.Type)
 		require.Len(t, span.Results, 2)
-		assert.True(t, span.Results[0].SourceColumns[Column{Database: "cat2", Schema: "public", Table: "users", Column: "id"}])
-		assert.True(t, span.Results[1].SourceColumns[Column{Database: "cat2", Schema: "public", Table: "users", Column: "email"}])
+		assert.True(t, span.Results[0].SourceColumns[analysis.ColumnResource{Database: "cat2", Schema: "public", Table: "users", Column: "id"}])
+		assert.True(t, span.Results[1].SourceColumns[analysis.ColumnResource{Database: "cat2", Schema: "public", Table: "users", Column: "email"}])
 	})
 
 	t.Run("with CTE", func(t *testing.T) {
 		sql := "WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 WITH c AS (SELECT id, email FROM cat2.public.users) SELECT f(id) AS fid, email FROM c"
 		span, err := newResolver("cat1", "public", gCtx).getQuerySpan(sql)
 		require.NoError(t, err)
-		assert.Equal(t, Select, span.Type)
+		assert.Equal(t, analysis.Select, span.Type)
 		require.Len(t, span.Results, 2)
-		assert.True(t, span.Results[0].SourceColumns[Column{Database: "cat2", Schema: "public", Table: "users", Column: "id"}])
-		assert.True(t, span.Results[1].SourceColumns[Column{Database: "cat2", Schema: "public", Table: "users", Column: "email"}])
+		assert.True(t, span.Results[0].SourceColumns[analysis.ColumnResource{Database: "cat2", Schema: "public", Table: "users", Column: "id"}])
+		assert.True(t, span.Results[1].SourceColumns[analysis.ColumnResource{Database: "cat2", Schema: "public", Table: "users", Column: "email"}])
 	})
 
 	t.Run("explain and explain analyze", func(t *testing.T) {
 		for _, tc := range []struct {
 			sql         string
-			wantType    QueryType
+			wantType    analysis.QueryType
 			wantAnalyze bool
 		}{
-			{"EXPLAIN WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", Explain, false},
-			{"EXPLAIN ANALYZE WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", Select, true},
+			{"EXPLAIN WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", analysis.Explain, false},
+			{"EXPLAIN ANALYZE WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", analysis.Select, true},
 		} {
 			span, err := newResolver("cat1", "public", gCtx).getQuerySpan(tc.sql)
 			require.NoError(t, err)
 			assert.Equal(t, tc.wantType, span.Type)
 			assert.Equal(t, tc.wantAnalyze, span.ExplainAnalyze)
 			require.Len(t, span.Results, 2)
-			assert.True(t, span.Results[0].SourceColumns[Column{Database: "cat2", Schema: "public", Table: "users", Column: "id"}])
-			assert.True(t, span.Results[1].SourceColumns[Column{Database: "cat2", Schema: "public", Table: "users", Column: "email"}])
+			assert.True(t, span.Results[0].SourceColumns[analysis.ColumnResource{Database: "cat2", Schema: "public", Table: "users", Column: "id"}])
+			assert.True(t, span.Results[1].SourceColumns[analysis.ColumnResource{Database: "cat2", Schema: "public", Table: "users", Column: "email"}])
 		}
 	})
 
@@ -582,7 +584,7 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 		sql := "WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT * FROM system.runtime.nodes"
 		span, err := newResolver("cat1", "public", gCtx).getQuerySpan(sql)
 		require.NoError(t, err)
-		assert.Equal(t, SelectInfoSchema, span.Type)
+		assert.Equal(t, analysis.SelectInfoSchema, span.Type)
 		assert.Nil(t, span.NotFoundError)
 	})
 }
@@ -630,7 +632,7 @@ func TestQuerySpan_PredicateResolution(t *testing.T) {
 		{`SELECT name, count(*) FROM users GROUP BY name ORDER BY name`, nil},
 		{`SELECT ssn FROM users WHERE id = '1' ORDER BY ssn LIMIT 1`, []string{users("id")}},
 	} {
-		extractor := newResolver("catalog1", "public", ResolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
+		extractor := newResolver("catalog1", "public", resolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
 		span, err := extractor.getQuerySpan(tc.sql)
 		require.NoError(t, err, tc.sql)
 		var got []string

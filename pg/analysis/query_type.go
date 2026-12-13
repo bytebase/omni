@@ -3,42 +3,43 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/pg/ast"
 )
 
 // classifyQueryType classifies an omni AST node into a QueryType.
 // allSystems indicates whether all referenced tables are system/info_schema tables.
-func classifyQueryType(node ast.Node, allSystems bool) (queryType QueryType, isExplainAnalyze bool) {
+func classifyQueryType(node ast.Node, allSystems bool) (queryType analysis.QueryType, isExplainAnalyze bool) {
 	if node == nil {
-		return QueryTypeUnknown, false
+		return analysis.QueryTypeUnknown, false
 	}
 
 	switch n := node.(type) {
 	// DML statements
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt, *ast.CopyStmt:
-		return DML, false
+		return analysis.DML, false
 
 	// SELECT: check for INTO clause (becomes DDL)
 	case *ast.SelectStmt:
 		if hasIntoClause(n) {
-			return DDL, false
+			return analysis.DDL, false
 		}
 		// A data-modifying CTE writes, so the SELECT needs DML permission.
 		if containsWriteCTE(n) {
-			return DML, false
+			return analysis.DML, false
 		}
 		if allSystems {
-			return SelectInfoSchema, false
+			return analysis.SelectInfoSchema, false
 		}
-		return Select, false
+		return analysis.Select, false
 
 	// SET is treated as safe (Select)
 	case *ast.VariableSetStmt:
-		return Select, false
+		return analysis.Select, false
 
 	// SHOW → info schema
 	case *ast.VariableShowStmt:
-		return SelectInfoSchema, false
+		return analysis.SelectInfoSchema, false
 
 	// EXPLAIN: check for ANALYZE option
 	case *ast.ExplainStmt:
@@ -46,15 +47,15 @@ func classifyQueryType(node ast.Node, allSystems bool) (queryType QueryType, isE
 			qt := classifyExplainedQuery(n.Query)
 			return qt, true
 		}
-		return Explain, false
+		return analysis.Explain, false
 
 	// REFRESH MATERIALIZED VIEW is DML
 	case *ast.RefreshMatViewStmt:
-		return DML, false
+		return analysis.DML, false
 
 	// CALL stored procedure is DML
 	case *ast.CallStmt:
-		return DML, false
+		return analysis.DML, false
 
 	// Transaction control, prepared statements, cursors, notifications and
 	// LOAD change session state or run code whose effect is not visible here.
@@ -62,7 +63,7 @@ func classifyQueryType(node ast.Node, allSystems bool) (queryType QueryType, isE
 	case *ast.TransactionStmt, *ast.PrepareStmt, *ast.ExecuteStmt, *ast.DeallocateStmt,
 		*ast.DeclareCursorStmt, *ast.ClosePortalStmt,
 		*ast.ListenStmt, *ast.UnlistenStmt, *ast.NotifyStmt, *ast.LoadStmt:
-		return DML, false
+		return analysis.DML, false
 
 	// All DDL statements
 	case *ast.CreateStmt, *ast.DropStmt, *ast.AlterTableStmt,
@@ -105,10 +106,10 @@ func classifyQueryType(node ast.Node, allSystems bool) (queryType QueryType, isE
 		*ast.DoStmt, *ast.DiscardStmt,
 		*ast.FetchStmt, *ast.ConstraintsSetStmt, *ast.CheckPointStmt,
 		*ast.CreateEnumStmt:
-		return DDL, false
+		return analysis.DDL, false
 
 	default:
-		return QueryTypeUnknown, false
+		return analysis.QueryTypeUnknown, false
 	}
 }
 
@@ -213,32 +214,32 @@ func getWithClause(node ast.Node) *ast.WithClause {
 // EXPLAIN target (CALL, TRUNCATE, COPY, DDL like DROP/ALTER do not parse
 // there), matching classifyQueryType's DML/DDL classification for the same
 // node types; the default exists only for a future grammar addition.
-func classifyExplainedQuery(query ast.Node) QueryType {
+func classifyExplainedQuery(query ast.Node) analysis.QueryType {
 	if query == nil {
-		return Select
+		return analysis.Select
 	}
 	switch n := query.(type) {
 	case *ast.SelectStmt:
 		if hasIntoClause(n) {
-			return DDL
+			return analysis.DDL
 		}
 		if containsWriteCTE(n) {
-			return DML
+			return analysis.DML
 		}
-		return Select
+		return analysis.Select
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt:
-		return DML
+		return analysis.DML
 	case *ast.DeclareCursorStmt:
 		return classifyExplainedQuery(n.Query)
 	case *ast.CreateTableAsStmt:
-		return DDL
+		return analysis.DDL
 	case *ast.RefreshMatViewStmt:
-		return DML
+		return analysis.DML
 	case *ast.ExecuteStmt:
 		// The prepared statement it runs may write.
-		return DML
+		return analysis.DML
 	default:
-		return QueryTypeUnknown
+		return analysis.QueryTypeUnknown
 	}
 }
 

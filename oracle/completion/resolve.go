@@ -7,6 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oracle"
 	"github.com/bytebase/omni/oracle/analysis"
@@ -323,35 +324,35 @@ func findCaretTokenIndex(tokens []parser.Token, byteOffset int) int {
 	return len(tokens)
 }
 
-func (r *resolver) resolve() []Candidate {
+func (r *resolver) resolve() []omnianalysis.Candidate {
 	if r.completionCtx == nil {
 		return nil
 	}
 	cs := r.completionCtx.Candidates
 
 	var (
-		keywords    []Candidate
-		functions   []Candidate
-		schemas     []Candidate
-		tables      []Candidate
-		columns     []Candidate
-		views       []Candidate
-		mviews      []Candidate
-		sequences   []Candidate
-		synonyms    []Candidate
-		dbLinks     []Candidate
-		procs       []Candidate
-		packages    []Candidate
-		indexes     []Candidate
-		triggers    []Candidate
-		constraints []Candidate
-		variables   []Candidate
-		types       []Candidate
+		keywords    []omnianalysis.Candidate
+		functions   []omnianalysis.Candidate
+		schemas     []omnianalysis.Candidate
+		tables      []omnianalysis.Candidate
+		columns     []omnianalysis.Candidate
+		views       []omnianalysis.Candidate
+		mviews      []omnianalysis.Candidate
+		sequences   []omnianalysis.Candidate
+		synonyms    []omnianalysis.Candidate
+		dbLinks     []omnianalysis.Candidate
+		procs       []omnianalysis.Candidate
+		packages    []omnianalysis.Candidate
+		indexes     []omnianalysis.Candidate
+		triggers    []omnianalysis.Candidate
+		constraints []omnianalysis.Candidate
+		variables   []omnianalysis.Candidate
+		types       []omnianalysis.Candidate
 	)
 
 	addSchemaCandidates := func() {
 		for _, name := range r.store.listSchemas() {
-			schemas = append(schemas, Candidate{Type: CandidateSchema, Text: name})
+			schemas = append(schemas, omnianalysis.Candidate{Type: omnianalysis.CandidateSchema, Text: name})
 		}
 	}
 
@@ -363,7 +364,7 @@ func (r *resolver) resolve() []Candidate {
 		r.insertSchemaCompositeTypes(&types, schema, quoted)
 		if !objectOnly {
 			for _, typ := range oracleDataTypes {
-				types = append(types, Candidate{Type: CandidateType_, Text: typ})
+				types = append(types, omnianalysis.Candidate{Type: omnianalysis.CandidateType_, Text: typ})
 			}
 		}
 	}
@@ -373,7 +374,7 @@ func (r *resolver) resolve() []Candidate {
 		for sq := range schemaSet {
 			if sq.name == "" && len(r.cteTables) > 0 && includeTables {
 				for _, cte := range r.cteTables {
-					tables = append(tables, Candidate{Type: CandidateTable, Text: cte.Table})
+					tables = append(tables, omnianalysis.Candidate{Type: omnianalysis.CandidateTable, Text: cte.Table})
 				}
 			}
 			if sq.name == "" {
@@ -388,36 +389,36 @@ func (r *resolver) resolve() []Candidate {
 			}
 			if includeTables {
 				for _, t := range sm.GetTables() {
-					tables = append(tables, Candidate{Type: CandidateTable, Text: t.GetName()})
+					tables = append(tables, omnianalysis.Candidate{Type: omnianalysis.CandidateTable, Text: t.GetName()})
 				}
 				for _, ext := range sm.GetExternalTables() {
-					tables = append(tables, Candidate{Type: CandidateTable, Text: ext.GetName()})
+					tables = append(tables, omnianalysis.Candidate{Type: omnianalysis.CandidateTable, Text: ext.GetName()})
 				}
 			}
 			if includeViews {
 				for _, v := range sm.GetViews() {
-					views = append(views, Candidate{Type: CandidateView, Text: v.GetName()})
+					views = append(views, omnianalysis.Candidate{Type: omnianalysis.CandidateView, Text: v.GetName()})
 				}
 			}
 			if includeMViews {
 				for _, mv := range sm.GetMaterializedViews() {
-					mviews = append(mviews, Candidate{Type: CandidateMaterializedView, Text: mv.GetName()})
+					mviews = append(mviews, omnianalysis.Candidate{Type: omnianalysis.CandidateMaterializedView, Text: mv.GetName()})
 				}
 			}
 			if includeSeqs {
 				for _, seq := range sm.GetSequences() {
-					sequences = append(sequences, Candidate{Type: CandidateSequence, Text: seq.GetName()})
+					sequences = append(sequences, omnianalysis.Candidate{Type: omnianalysis.CandidateSequence, Text: seq.GetName()})
 				}
 			}
 			if includeSyns {
 				for _, syn := range sm.GetSynonyms() {
-					synonyms = append(synonyms, Candidate{Type: CandidateSynonym, Text: syn.GetName()})
+					synonyms = append(synonyms, omnianalysis.Candidate{Type: omnianalysis.CandidateSynonym, Text: syn.GetName()})
 				}
 			}
 		}
 		if includeSyns && includePublicSyns {
 			for _, syn := range r.store.publicSynonyms {
-				synonyms = append(synonyms, Candidate{Type: CandidateSynonym, Text: syn.GetName()})
+				synonyms = append(synonyms, omnianalysis.Candidate{Type: omnianalysis.CandidateSynonym, Text: syn.GetName()})
 			}
 		}
 	}
@@ -431,7 +432,7 @@ func (r *resolver) resolve() []Candidate {
 			if name == "" {
 				continue
 			}
-			keywords = append(keywords, Candidate{Type: CandidateKeyword, Text: name})
+			keywords = append(keywords, omnianalysis.Candidate{Type: omnianalysis.CandidateKeyword, Text: name})
 		}
 
 		for _, rule := range cs.Rules {
@@ -440,7 +441,7 @@ func (r *resolver) resolve() []Candidate {
 				for _, tok := range cs.Tokens {
 					name := parser.TokenName(tok)
 					if oracleBuiltinFunctionKeywords[name] {
-						functions = append(functions, Candidate{Type: CandidateFunction, Text: name})
+						functions = append(functions, omnianalysis.Candidate{Type: omnianalysis.CandidateFunction, Text: name})
 					}
 				}
 				schema, quoted := r.completionSchemaQualifier()
@@ -590,7 +591,7 @@ func (r *resolver) resolve() []Candidate {
 		r.insertColumnContextCandidates(&tables, &columns, addSchemaCandidates, addRelationCandidates)
 	}
 
-	var result []Candidate
+	var result []omnianalysis.Candidate
 	result = append(result, keywords...)
 	result = append(result, types...)
 	result = append(result, functions...)
@@ -647,13 +648,13 @@ func (r *resolver) completionSchemas(schema string, quoted bool) map[schemaQuery
 	return schemas
 }
 
-func (r *resolver) insertDatabaseLinkCandidates(dst *[]Candidate) {
+func (r *resolver) insertDatabaseLinkCandidates(dst *[]omnianalysis.Candidate) {
 	for _, link := range r.store.linkedDatabases {
-		*dst = append(*dst, Candidate{Type: CandidateDatabaseLink, Text: link.GetName()})
+		*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateDatabaseLink, Text: link.GetName()})
 	}
 }
 
-func (r *resolver) insertSchemaFunctions(dst *[]Candidate, schema string, quoted bool) {
+func (r *resolver) insertSchemaFunctions(dst *[]omnianalysis.Candidate, schema string, quoted bool) {
 	for sq := range r.completionSchemas(schema, quoted) {
 		if sq.name == "" && r.store.defaultSchema != "" {
 			continue
@@ -663,12 +664,12 @@ func (r *resolver) insertSchemaFunctions(dst *[]Candidate, schema string, quoted
 			continue
 		}
 		for _, fn := range sm.GetFunctions() {
-			*dst = append(*dst, Candidate{Type: CandidateFunction, Text: fn.GetName(), Comment: fn.GetComment()})
+			*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateFunction, Text: fn.GetName(), Comment: fn.GetComment()})
 		}
 	}
 }
 
-func (r *resolver) insertSchemaProcedures(dst *[]Candidate, schema string, quoted bool) {
+func (r *resolver) insertSchemaProcedures(dst *[]omnianalysis.Candidate, schema string, quoted bool) {
 	for sq := range r.completionSchemas(schema, quoted) {
 		if sq.name == "" && r.store.defaultSchema != "" {
 			continue
@@ -678,12 +679,12 @@ func (r *resolver) insertSchemaProcedures(dst *[]Candidate, schema string, quote
 			continue
 		}
 		for _, p := range sm.GetProcedures() {
-			*dst = append(*dst, Candidate{Type: CandidateProcedure, Text: p.GetName(), Comment: p.GetComment()})
+			*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateProcedure, Text: p.GetName(), Comment: p.GetComment()})
 		}
 	}
 }
 
-func (r *resolver) insertSchemaCompositeTypes(dst *[]Candidate, schema string, quoted bool) {
+func (r *resolver) insertSchemaCompositeTypes(dst *[]omnianalysis.Candidate, schema string, quoted bool) {
 	for sq := range r.completionSchemas(schema, quoted) {
 		if sq.name == "" && r.store.defaultSchema != "" {
 			continue
@@ -694,7 +695,7 @@ func (r *resolver) insertSchemaCompositeTypes(dst *[]Candidate, schema string, q
 		}
 		for _, ct := range sm.GetCompositeTypes() {
 			if ct.GetName() != "" {
-				*dst = append(*dst, Candidate{Type: CandidateType_, Text: ct.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateType_, Text: ct.GetName()})
 			}
 		}
 	}
@@ -754,7 +755,7 @@ func (r *resolver) isGrantExecuteContext() bool {
 	return rest == 2 && r.isIdentifierToken(r.tokens[onIdx+1]) && r.tokens[onIdx+2].Type == '.'
 }
 
-func (r *resolver) insertSchemaPackages(dst *[]Candidate, schema string, quoted bool) {
+func (r *resolver) insertSchemaPackages(dst *[]omnianalysis.Candidate, schema string, quoted bool) {
 	for sq := range r.completionSchemas(schema, quoted) {
 		if sq.name == "" && r.store.defaultSchema != "" {
 			continue
@@ -764,12 +765,12 @@ func (r *resolver) insertSchemaPackages(dst *[]Candidate, schema string, quoted 
 			continue
 		}
 		for _, pkg := range sm.GetPackages() {
-			*dst = append(*dst, Candidate{Type: CandidatePackage, Text: pkg.GetName()})
+			*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidatePackage, Text: pkg.GetName()})
 		}
 	}
 }
 
-func (r *resolver) insertSchemaIndexes(dst *[]Candidate, schema string, quoted bool) {
+func (r *resolver) insertSchemaIndexes(dst *[]omnianalysis.Candidate, schema string, quoted bool) {
 	for sq := range r.completionSchemas(schema, quoted) {
 		if sq.name == "" && r.store.defaultSchema != "" {
 			continue
@@ -780,18 +781,18 @@ func (r *resolver) insertSchemaIndexes(dst *[]Candidate, schema string, quoted b
 		}
 		for _, t := range sm.GetTables() {
 			for _, idx := range t.GetIndexes() {
-				*dst = append(*dst, Candidate{Type: CandidateIndex, Text: idx.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateIndex, Text: idx.GetName()})
 			}
 		}
 		for _, mv := range sm.GetMaterializedViews() {
 			for _, idx := range mv.GetIndexes() {
-				*dst = append(*dst, Candidate{Type: CandidateIndex, Text: idx.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateIndex, Text: idx.GetName()})
 			}
 		}
 	}
 }
 
-func (r *resolver) insertPackageMemberCandidates(procsOut, funcsOut *[]Candidate) {
+func (r *resolver) insertPackageMemberCandidates(procsOut, funcsOut *[]omnianalysis.Candidate) {
 	schema, pkgName, schemaQuoted, pkgQuoted := r.columnQualifier()
 	if pkgName == "" && r.completionIntent != nil {
 		pkgName = r.completionIntent.Qualifier.Object
@@ -811,10 +812,10 @@ func (r *resolver) insertPackageMemberCandidates(procsOut, funcsOut *[]Candidate
 			if nameMatches(pkg.GetName(), pkgName, pkgQuoted) {
 				procs, funcs := parsePackageMembers(pkg.GetDefinition())
 				for _, p := range procs {
-					*procsOut = append(*procsOut, Candidate{Type: CandidateProcedure, Text: p})
+					*procsOut = append(*procsOut, omnianalysis.Candidate{Type: omnianalysis.CandidateProcedure, Text: p})
 				}
 				for _, f := range funcs {
-					*funcsOut = append(*funcsOut, Candidate{Type: CandidateFunction, Text: f})
+					*funcsOut = append(*funcsOut, omnianalysis.Candidate{Type: omnianalysis.CandidateFunction, Text: f})
 				}
 				return
 			}
@@ -822,7 +823,7 @@ func (r *resolver) insertPackageMemberCandidates(procsOut, funcsOut *[]Candidate
 	}
 }
 
-func (r *resolver) insertConstraintCandidates(dst *[]Candidate) {
+func (r *resolver) insertConstraintCandidates(dst *[]omnianalysis.Candidate) {
 	for _, ref := range r.references {
 		phys, ok := ref.(*physicalTableRef)
 		if !ok {
@@ -844,29 +845,29 @@ func (r *resolver) insertConstraintCandidates(dst *[]Candidate) {
 		}
 		for _, cc := range t.GetCheckConstraints() {
 			if cc.GetName() != "" {
-				*dst = append(*dst, Candidate{Type: CandidateConstraint, Text: cc.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateConstraint, Text: cc.GetName()})
 			}
 		}
 		for _, fk := range t.GetForeignKeys() {
 			if fk.GetName() != "" {
-				*dst = append(*dst, Candidate{Type: CandidateConstraint, Text: fk.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateConstraint, Text: fk.GetName()})
 			}
 		}
 		for _, idx := range t.GetIndexes() {
 			if len(idx.GetConstraints()) > 0 {
 				for _, c := range idx.GetConstraints() {
 					if c.GetName() != "" {
-						*dst = append(*dst, Candidate{Type: CandidateConstraint, Text: c.GetName()})
+						*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateConstraint, Text: c.GetName()})
 					}
 				}
 			} else if idx.GetIsConstraint() && idx.GetName() != "" {
-				*dst = append(*dst, Candidate{Type: CandidateConstraint, Text: idx.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateConstraint, Text: idx.GetName()})
 			}
 		}
 	}
 }
 
-func (r *resolver) insertSchemaTriggers(dst *[]Candidate, schema string, quoted bool) {
+func (r *resolver) insertSchemaTriggers(dst *[]omnianalysis.Candidate, schema string, quoted bool) {
 	for sq := range r.completionSchemas(schema, quoted) {
 		if sq.name == "" && r.store.defaultSchema != "" {
 			continue
@@ -877,28 +878,28 @@ func (r *resolver) insertSchemaTriggers(dst *[]Candidate, schema string, quoted 
 		}
 		for _, t := range sm.GetTables() {
 			for _, trig := range t.GetTriggers() {
-				*dst = append(*dst, Candidate{Type: CandidateTrigger, Text: trig.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateTrigger, Text: trig.GetName()})
 			}
 		}
 		for _, ext := range sm.GetExternalTables() {
 			for _, trig := range ext.GetTriggers() {
-				*dst = append(*dst, Candidate{Type: CandidateTrigger, Text: trig.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateTrigger, Text: trig.GetName()})
 			}
 		}
 		for _, v := range sm.GetViews() {
 			for _, trig := range v.GetTriggers() {
-				*dst = append(*dst, Candidate{Type: CandidateTrigger, Text: trig.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateTrigger, Text: trig.GetName()})
 			}
 		}
 		for _, mv := range sm.GetMaterializedViews() {
 			for _, trig := range mv.GetTriggers() {
-				*dst = append(*dst, Candidate{Type: CandidateTrigger, Text: trig.GetName()})
+				*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateTrigger, Text: trig.GetName()})
 			}
 		}
 	}
 }
 
-func (r *resolver) insertSequenceMemberCandidates(keywords *[]Candidate) {
+func (r *resolver) insertSequenceMemberCandidates(keywords *[]omnianalysis.Candidate) {
 	schema, seqName, schemaQuoted, seqQuoted := r.columnQualifier()
 	if seqName == "" && r.completionIntent != nil {
 		seqName = r.completionIntent.Qualifier.Object
@@ -917,8 +918,8 @@ func (r *resolver) insertSequenceMemberCandidates(keywords *[]Candidate) {
 		for _, seq := range sm.GetSequences() {
 			if nameMatches(seq.GetName(), seqName, seqQuoted) {
 				*keywords = append(*keywords,
-					Candidate{Type: CandidateKeyword, Text: "NEXTVAL"},
-					Candidate{Type: CandidateKeyword, Text: "CURRVAL"},
+					omnianalysis.Candidate{Type: omnianalysis.CandidateKeyword, Text: "NEXTVAL"},
+					omnianalysis.Candidate{Type: omnianalysis.CandidateKeyword, Text: "CURRVAL"},
 				)
 				return
 			}
@@ -927,7 +928,7 @@ func (r *resolver) insertSequenceMemberCandidates(keywords *[]Candidate) {
 }
 
 func (r *resolver) insertColumnContextCandidates(
-	tablesOut, columnsOut *[]Candidate,
+	tablesOut, columnsOut *[]omnianalysis.Candidate,
 	addSchemaCandidates func(),
 	addRelationCandidates func(schemaSet map[schemaQuery]bool, includeTables, includeViews, includeMViews, includeSeqs, includeSyns bool),
 ) {
@@ -993,7 +994,7 @@ func (r *resolver) insertColumnContextCandidates(
 				case *virtualTableRef:
 					if schema == "" && nameMatches(ref.Table, table, tableQuoted) {
 						for _, col := range ref.Columns {
-							*columnsOut = append(*columnsOut, Candidate{Type: CandidateColumn, Text: col})
+							*columnsOut = append(*columnsOut, omnianalysis.Candidate{Type: omnianalysis.CandidateColumn, Text: col})
 						}
 						matchedRef = true
 					}
@@ -1014,7 +1015,7 @@ func (r *resolver) insertColumnContextCandidates(
 				addTarget(ref.Schema, ref.Table, ref.SchemaQuoted, ref.TableQuoted)
 			case *virtualTableRef:
 				for _, col := range ref.Columns {
-					*columnsOut = append(*columnsOut, Candidate{Type: CandidateColumn, Text: col})
+					*columnsOut = append(*columnsOut, omnianalysis.Candidate{Type: omnianalysis.CandidateColumn, Text: col})
 				}
 			}
 		}
@@ -1031,7 +1032,7 @@ func (r *resolver) insertColumnContextCandidates(
 		addSchemaCandidates()
 		addRelationCandidates(schemas, true, true, true, true, true)
 		for _, alias := range r.selectItemAliases() {
-			*columnsOut = append(*columnsOut, Candidate{Type: CandidateColumn, Text: alias})
+			*columnsOut = append(*columnsOut, omnianalysis.Candidate{Type: omnianalysis.CandidateColumn, Text: alias})
 		}
 		r.insertReferenceAliasCandidates(tablesOut)
 	}
@@ -1077,7 +1078,7 @@ func (r *resolver) isCommentOnColumnContext() bool {
 		strings.EqualFold(parser.TokenName(r.tokens[stmtStart+2].Type), "COLUMN")
 }
 
-func (r *resolver) insertAllColumns(columnsOut *[]Candidate) {
+func (r *resolver) insertAllColumns(columnsOut *[]omnianalysis.Candidate) {
 	for _, schema := range r.store.listSchemas() {
 		resolvedSchema, sm := r.store.getSchema(schema)
 		if sm == nil {
@@ -1100,13 +1101,13 @@ func (r *resolver) insertAllColumns(columnsOut *[]Candidate) {
 	}
 }
 
-func (r *resolver) insertColumnsForTargets(columnsOut *[]Candidate, targets []tableTarget) {
+func (r *resolver) insertColumnsForTargets(columnsOut *[]omnianalysis.Candidate, targets []tableTarget) {
 	for _, target := range targets {
 		if !target.schemaExplicit {
 			for _, cte := range r.cteTables {
 				if nameMatches(cte.Table, target.table, cte.Quoted || target.tableQuoted) {
 					for _, col := range cte.Columns {
-						*columnsOut = append(*columnsOut, Candidate{Type: CandidateColumn, Text: col})
+						*columnsOut = append(*columnsOut, omnianalysis.Candidate{Type: omnianalysis.CandidateColumn, Text: col})
 					}
 				}
 			}
@@ -1115,7 +1116,7 @@ func (r *resolver) insertColumnsForTargets(columnsOut *[]Candidate, targets []ta
 	}
 }
 
-func (r *resolver) insertColumnsForObject(columnsOut *[]Candidate, schema, name string, schemaQuoted, nameQuoted, allowPublicSyn bool, visited map[string]bool) {
+func (r *resolver) insertColumnsForObject(columnsOut *[]omnianalysis.Candidate, schema, name string, schemaQuoted, nameQuoted, allowPublicSyn bool, visited map[string]bool) {
 	if name == "" {
 		return
 	}
@@ -1209,10 +1210,10 @@ func findMaterializedViewMeta(sm *metadatapb.SchemaMetadata, name string, quoted
 	return nil
 }
 
-func (r *resolver) insertResolvedRelationColumns(columnsOut *[]Candidate, schema, objectName, definition string) {
+func (r *resolver) insertResolvedRelationColumns(columnsOut *[]omnianalysis.Candidate, schema, objectName, definition string) {
 	if cols := extractExplicitViewColumns(definition); len(cols) > 0 {
 		for _, col := range cols {
-			*columnsOut = append(*columnsOut, Candidate{Type: CandidateColumn, Text: col})
+			*columnsOut = append(*columnsOut, omnianalysis.Candidate{Type: omnianalysis.CandidateColumn, Text: col})
 		}
 		return
 	}
@@ -1239,7 +1240,7 @@ func (r *resolver) insertResolvedRelationColumns(columnsOut *[]Candidate, schema
 	}
 	for _, col := range span.Results {
 		if col.Name != "" {
-			*columnsOut = append(*columnsOut, Candidate{Type: CandidateColumn, Text: col.Name})
+			*columnsOut = append(*columnsOut, omnianalysis.Candidate{Type: omnianalysis.CandidateColumn, Text: col.Name})
 		}
 	}
 }
@@ -1316,7 +1317,7 @@ func findViewMeta(sm *metadatapb.SchemaMetadata, name string, quoted bool) *meta
 	return nil
 }
 
-func columnCandidate(schema, table string, col *metadatapb.ColumnMetadata) Candidate {
+func columnCandidate(schema, table string, col *metadatapb.ColumnMetadata) omnianalysis.Candidate {
 	target := table
 	if schema != "" {
 		target = schema + "." + table
@@ -1325,8 +1326,8 @@ func columnCandidate(schema, table string, col *metadatapb.ColumnMetadata) Candi
 	if !col.GetNullable() {
 		definition += ", NOT NULL"
 	}
-	return Candidate{
-		Type:       CandidateColumn,
+	return omnianalysis.Candidate{
+		Type:       omnianalysis.CandidateColumn,
 		Text:       col.GetName(),
 		Definition: definition,
 		Comment:    col.GetComment(),
@@ -1561,7 +1562,7 @@ func (r *resolver) isQuotedToken(tok parser.Token) bool {
 	return tok.Loc >= 0 && tok.Loc < len(r.sql) && r.sql[tok.Loc] == '"'
 }
 
-func (r *resolver) insertAliasColumns(columnsOut *[]Candidate, alias string, aliasQuoted bool) {
+func (r *resolver) insertAliasColumns(columnsOut *[]omnianalysis.Candidate, alias string, aliasQuoted bool) {
 	for _, level := range r.scopeLevels {
 		matched := false
 		for _, ref := range level.scopeRefs {
@@ -1582,7 +1583,7 @@ func (r *resolver) insertAliasColumns(columnsOut *[]Candidate, alias string, ali
 				columns = r.inferCompletionVirtualColumns(ref)
 			}
 			for _, col := range columns {
-				*columnsOut = append(*columnsOut, Candidate{Type: CandidateColumn, Text: col})
+				*columnsOut = append(*columnsOut, omnianalysis.Candidate{Type: omnianalysis.CandidateColumn, Text: col})
 			}
 		}
 		if matched {
@@ -1591,7 +1592,7 @@ func (r *resolver) insertAliasColumns(columnsOut *[]Candidate, alias string, ali
 	}
 }
 
-func (r *resolver) insertLocalVariableCandidates(dst *[]Candidate) {
+func (r *resolver) insertLocalVariableCandidates(dst *[]omnianalysis.Candidate) {
 	if r.caretTokenIndex <= 0 || r.caretTokenIndex > len(r.tokens) {
 		return
 	}
@@ -1741,7 +1742,7 @@ func (r *resolver) insertLocalVariableCandidates(dst *[]Candidate) {
 
 	for _, sc := range scopes {
 		for _, v := range sc.vars {
-			*dst = append(*dst, Candidate{Type: CandidateVariable, Text: v})
+			*dst = append(*dst, omnianalysis.Candidate{Type: omnianalysis.CandidateVariable, Text: v})
 		}
 	}
 }
@@ -1792,16 +1793,16 @@ func findMatchingTokenIdx(toks []parser.Token, openIdx int) int {
 	return len(toks)
 }
 
-func (r *resolver) insertReferenceAliasCandidates(tablesOut *[]Candidate) {
+func (r *resolver) insertReferenceAliasCandidates(tablesOut *[]omnianalysis.Candidate) {
 	for _, ref := range r.references {
 		switch ref := ref.(type) {
 		case *physicalTableRef:
 			if ref.Alias == "" || sameIdentifierName(ref.Alias, ref.AliasQuoted, ref.Table, ref.TableQuoted) {
 				continue
 			}
-			*tablesOut = append(*tablesOut, Candidate{Type: CandidateTable, Text: ref.Alias})
+			*tablesOut = append(*tablesOut, omnianalysis.Candidate{Type: omnianalysis.CandidateTable, Text: ref.Alias})
 		case *virtualTableRef:
-			*tablesOut = append(*tablesOut, Candidate{Type: CandidateTable, Text: ref.Table})
+			*tablesOut = append(*tablesOut, omnianalysis.Candidate{Type: omnianalysis.CandidateTable, Text: ref.Table})
 		}
 	}
 }

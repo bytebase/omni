@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/bytebase/omni/bigquery/parser"
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestValidateQueryShared(t *testing.T) {
@@ -137,13 +137,13 @@ func TestValidateQueryShared(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			readOnly, returnsData, err := ValidateQuery(tc.sql)
+			readOnly, returnsData, err := Engine.ValidateQuery(tc.sql)
 			if tc.wantErr {
 				require.Error(t, err, "sql: %s", tc.sql)
 				require.False(t, readOnly)
 				require.False(t, returnsData)
-				var perr *parser.ParseError
-				require.ErrorAs(t, err, &perr)
+				var syntaxErr *analysis.SyntaxError
+				require.ErrorAs(t, err, &syntaxErr)
 				return
 			}
 			require.NoError(t, err, "sql: %s", tc.sql)
@@ -178,7 +178,7 @@ func TestValidateQueryDialectSpecific(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			readOnly, returnsData, err := ValidateQuery(tc.sql)
+			readOnly, returnsData, err := Engine.ValidateQuery(tc.sql)
 			if tc.wantErr {
 				require.Error(t, err, "sql: %s", tc.sql)
 				require.False(t, readOnly)

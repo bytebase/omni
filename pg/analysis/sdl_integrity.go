@@ -8,55 +8,52 @@ import (
 	"github.com/bytebase/omni/pg/ast"
 )
 
-// Conditions CheckSDLIntegrity reports, besides SDLSyntaxError. Schemas are
+// Conditions CheckSDLIntegrity reports, besides sdlSyntaxError. Schemas are
 // "public" where the SQL names none. Start is the later definition or the
 // offending object; First is the earlier definition.
 const (
-	// SDLDuplicateTable: a file creates a table twice. Schema, Table,
+	// sdlDuplicateTable: a file creates a table twice. Schema, Table,
 	// First.Start.
-	SDLDuplicateTable SDLCode = "DUPLICATE_TABLE"
-	// SDLDuplicateColumn: a table defines a column twice. Schema, Table,
+	sdlDuplicateTable sdlCode = "DUPLICATE_TABLE"
+	// sdlDuplicateColumn: a table defines a column twice. Schema, Table,
 	// Column.
-	SDLDuplicateColumn SDLCode = "DUPLICATE_COLUMN"
-	// SDLDuplicateConstraint: a file reuses a PRIMARY KEY or UNIQUE name within
+	sdlDuplicateColumn sdlCode = "DUPLICATE_COLUMN"
+	// sdlDuplicateConstraint: a file reuses a PRIMARY KEY or UNIQUE name within
 	// a schema, or a CHECK or FOREIGN KEY name within a table. Name,
 	// ConstraintType, Schema, Table, First.ConstraintType, First.Table,
 	// First.Start.
-	SDLDuplicateConstraint SDLCode = "DUPLICATE_CONSTRAINT"
-	// SDLDuplicateIndex: a file creates an index name twice within a schema.
+	sdlDuplicateConstraint sdlCode = "DUPLICATE_CONSTRAINT"
+	// sdlDuplicateIndex: a file creates an index name twice within a schema.
 	// Schema, Name, First.Start.
-	SDLDuplicateIndex SDLCode = "DUPLICATE_INDEX"
-	// SDLDuplicateTableAcrossFiles: an earlier file creates the same table.
+	sdlDuplicateIndex sdlCode = "DUPLICATE_INDEX"
+	// sdlDuplicateTableAcrossFiles: an earlier file creates the same table.
 	// Schema, Table, First.Path, First.Start.
-	SDLDuplicateTableAcrossFiles SDLCode = "DUPLICATE_TABLE_ACROSS_FILES"
-	// SDLDuplicateIndexAcrossFiles: an earlier file creates the same index.
+	sdlDuplicateTableAcrossFiles sdlCode = "DUPLICATE_TABLE_ACROSS_FILES"
+	// sdlDuplicateIndexAcrossFiles: an earlier file creates the same index.
 	// Schema, Name, First.Path, First.Start.
-	SDLDuplicateIndexAcrossFiles SDLCode = "DUPLICATE_INDEX_ACROSS_FILES"
-	// SDLDuplicateViewAcrossFiles: an earlier file creates the same view.
+	sdlDuplicateIndexAcrossFiles sdlCode = "DUPLICATE_INDEX_ACROSS_FILES"
+	// sdlDuplicateViewAcrossFiles: an earlier file creates the same view.
 	// Schema, Name, First.Path, First.Start.
-	SDLDuplicateViewAcrossFiles SDLCode = "DUPLICATE_VIEW_ACROSS_FILES"
-	// SDLDuplicateConstraintAcrossFiles: an earlier file uses the same PRIMARY
+	sdlDuplicateViewAcrossFiles sdlCode = "DUPLICATE_VIEW_ACROSS_FILES"
+	// sdlDuplicateConstraintAcrossFiles: an earlier file uses the same PRIMARY
 	// KEY or UNIQUE name in the schema. Name, Schema, ConstraintType, Table,
 	// First.Path, First.ConstraintType, First.Table, First.Start.
-	SDLDuplicateConstraintAcrossFiles SDLCode = "DUPLICATE_CONSTRAINT_ACROSS_FILES"
-	// SDLMultiplePrimaryKeys: a table has more than one table-level PRIMARY
+	sdlDuplicateConstraintAcrossFiles sdlCode = "DUPLICATE_CONSTRAINT_ACROSS_FILES"
+	// sdlMultiplePrimaryKeys: a table has more than one table-level PRIMARY
 	// KEY. Schema, Table, PrimaryKeys (Name, Start); Start is the second one's.
-	SDLMultiplePrimaryKeys SDLCode = "MULTIPLE_PRIMARY_KEYS"
-	// SDLForeignKeyTableNotFound: no file creates the referenced table. Name
+	sdlMultiplePrimaryKeys sdlCode = "MULTIPLE_PRIMARY_KEYS"
+	// sdlForeignKeyTableNotFound: no file creates the referenced table. Name
 	// (the constraint, empty when unnamed), Schema, Table, RefSchema, RefTable,
 	// Columns (the key's own).
-	SDLForeignKeyTableNotFound SDLCode = "FOREIGN_KEY_TABLE_NOT_FOUND"
-	// SDLForeignKeyColumnNotFound: the referenced table lacks a referenced
+	sdlForeignKeyTableNotFound sdlCode = "FOREIGN_KEY_TABLE_NOT_FOUND"
+	// sdlForeignKeyColumnNotFound: the referenced table lacks a referenced
 	// column. Name, Schema, Table, Column (the key's own), RefSchema, RefTable,
 	// RefColumn, Columns (the referenced table's, in declaration order).
-	SDLForeignKeyColumnNotFound SDLCode = "FOREIGN_KEY_COLUMN_NOT_FOUND"
-	// SDLViewDependencyNotFound: a view reads a relation no file creates.
+	sdlForeignKeyColumnNotFound sdlCode = "FOREIGN_KEY_COLUMN_NOT_FOUND"
+	// sdlViewDependencyNotFound: a view reads a relation no file creates.
 	// Schema, Name (the view), RefSchema, RefTable.
-	SDLViewDependencyNotFound SDLCode = "VIEW_DEPENDENCY_NOT_FOUND"
+	sdlViewDependencyNotFound sdlCode = "VIEW_DEPENDENCY_NOT_FOUND"
 )
-
-// SDLFile is one file of a declarative schema project.
-type SDLFile = analysis.SDLFile
 
 // CheckSDLIntegrity checks the files of one declarative schema project
 // together and returns each file's findings, keyed by Path. Paths must be
@@ -81,8 +78,8 @@ type SDLFile = analysis.SDLFile
 //     schema when unqualified; system schemas, and system table and view names in
 //     any schema, are skipped.
 //
-// If a file fails parseSDL, the result holds only that file's SDLSyntaxError.
-func CheckSDLIntegrity(files []SDLFile) map[string][]SDLFinding {
+// If a file fails parseSDL, the result holds only that file's sdlSyntaxError.
+func CheckSDLIntegrity(files []analysis.SDLFile) map[string][]SDLFinding {
 	if len(files) == 0 {
 		return make(map[string][]SDLFinding)
 	}
@@ -104,7 +101,7 @@ func CheckSDLIntegrity(files []SDLFile) map[string][]SDLFinding {
 }
 
 // checkSDLIntegrity is CheckSDLIntegrity on the statements of each file.
-func checkSDLIntegrity(files []SDLFile, parsed [][]omnipg.Statement) map[string][]SDLFinding {
+func checkSDLIntegrity(files []analysis.SDLFile, parsed [][]omnipg.Statement) map[string][]SDLFinding {
 	texts := make(map[string]string, len(files))
 	symbols := make([]*sdlSymbols, 0, len(files))
 	for i, file := range files {
@@ -208,7 +205,7 @@ func sdlSchemaOrPublic(schema string) string {
 	return schema
 }
 
-func buildSDLSymbols(file SDLFile, stmts []omnipg.Statement) *sdlSymbols {
+func buildSDLSymbols(file analysis.SDLFile, stmts []omnipg.Statement) *sdlSymbols {
 	st := &sdlSymbols{
 		path:              file.Path,
 		tables:            make(map[string]*sdlTable),
@@ -257,11 +254,11 @@ func (st *sdlSymbols) addCreateStmt(n *ast.CreateStmt) {
 	key := sdlQualifiedName(schemaName, tableName)
 	if existing := st.tables[key]; existing != nil {
 		st.findings = append(st.findings, SDLFinding{
-			Code:   SDLDuplicateTable,
+			Code:   sdlDuplicateTable,
 			Start:  start,
 			Schema: schemaName,
 			Table:  tableName,
-			First:  &SDLDefinition{Start: existing.start},
+			First:  &sdlDefinition{Start: existing.start},
 		})
 		return
 	}
@@ -299,7 +296,7 @@ func (st *sdlSymbols) addCreateStmt(n *ast.CreateStmt) {
 func (st *sdlSymbols) addColumn(table *sdlTable, col *ast.ColumnDef) {
 	if table.columns[col.Colname] {
 		st.findings = append(st.findings, SDLFinding{
-			Code:   SDLDuplicateColumn,
+			Code:   sdlDuplicateColumn,
 			Start:  col.Loc.Start,
 			Schema: table.schema,
 			Table:  table.name,
@@ -354,13 +351,13 @@ func (st *sdlSymbols) addConstraint(table *sdlTable, c *ast.Constraint) {
 		}
 		if existing, ok := names[constraint.name]; ok {
 			st.findings = append(st.findings, SDLFinding{
-				Code:           SDLDuplicateConstraint,
+				Code:           sdlDuplicateConstraint,
 				Start:          constraint.start,
 				Schema:         table.schema,
 				Table:          table.name,
 				Name:           constraint.name,
 				ConstraintType: constraint.constraintType,
-				First: &SDLDefinition{
+				First: &sdlDefinition{
 					Table:          existing.table,
 					ConstraintType: existing.constraintType,
 					Start:          existing.start,
@@ -397,11 +394,11 @@ func (st *sdlSymbols) addIndexStmt(n *ast.IndexStmt) {
 	key := sdlQualifiedName(schemaName, n.Idxname)
 	if existing, ok := st.indexes[key]; ok {
 		st.findings = append(st.findings, SDLFinding{
-			Code:   SDLDuplicateIndex,
+			Code:   sdlDuplicateIndex,
 			Start:  start,
 			Schema: schemaName,
 			Name:   n.Idxname,
-			First:  &SDLDefinition{Start: existing.start},
+			First:  &sdlDefinition{Start: existing.start},
 		})
 		return
 	}
@@ -450,59 +447,59 @@ func mergeSDLSymbols(symbols []*sdlSymbols) *sdlMerged {
 // and schema-scoped constraint names an earlier file already defines.
 func sdlCrossFileDuplicates(symbols []*sdlSymbols) map[int][]SDLFinding {
 	findings := make(map[int][]SDLFinding)
-	seenTables := make(map[string]SDLDefinition)
-	seenIndexes := make(map[string]SDLDefinition)
-	seenViews := make(map[string]SDLDefinition)
-	seenConstraints := make(map[string]SDLDefinition)
+	seenTables := make(map[string]sdlDefinition)
+	seenIndexes := make(map[string]sdlDefinition)
+	seenViews := make(map[string]sdlDefinition)
+	seenConstraints := make(map[string]sdlDefinition)
 
 	for i, st := range symbols {
 		for _, table := range st.tableOrder {
 			key := sdlQualifiedName(table.schema, table.name)
 			if first, ok := seenTables[key]; ok {
 				findings[i] = append(findings[i], SDLFinding{
-					Code:   SDLDuplicateTableAcrossFiles,
+					Code:   sdlDuplicateTableAcrossFiles,
 					Start:  table.start,
 					Schema: table.schema,
 					Table:  table.name,
 					First:  &first,
 				})
 			} else {
-				seenTables[key] = SDLDefinition{Path: st.path, Start: table.start}
+				seenTables[key] = sdlDefinition{Path: st.path, Start: table.start}
 			}
 		}
 		for _, index := range st.indexOrder {
 			key := sdlQualifiedName(index.schema, index.name)
 			if first, ok := seenIndexes[key]; ok {
 				findings[i] = append(findings[i], SDLFinding{
-					Code:   SDLDuplicateIndexAcrossFiles,
+					Code:   sdlDuplicateIndexAcrossFiles,
 					Start:  index.start,
 					Schema: index.schema,
 					Name:   index.name,
 					First:  &first,
 				})
 			} else {
-				seenIndexes[key] = SDLDefinition{Path: st.path, Start: index.start}
+				seenIndexes[key] = sdlDefinition{Path: st.path, Start: index.start}
 			}
 		}
 		for _, key := range st.viewOrder {
 			view := st.views[key]
 			if first, ok := seenViews[key]; ok {
 				findings[i] = append(findings[i], SDLFinding{
-					Code:   SDLDuplicateViewAcrossFiles,
+					Code:   sdlDuplicateViewAcrossFiles,
 					Start:  view.start,
 					Schema: view.schema,
 					Name:   view.name,
 					First:  &first,
 				})
 			} else {
-				seenViews[key] = SDLDefinition{Path: st.path, Start: view.start}
+				seenViews[key] = sdlDefinition{Path: st.path, Start: view.start}
 			}
 		}
 		for _, constraint := range st.schemaConstraintOrder {
 			key := constraint.schema + "\x00" + constraint.name
 			if first, ok := seenConstraints[key]; ok {
 				findings[i] = append(findings[i], SDLFinding{
-					Code:           SDLDuplicateConstraintAcrossFiles,
+					Code:           sdlDuplicateConstraintAcrossFiles,
 					Start:          constraint.start,
 					Schema:         constraint.schema,
 					Table:          constraint.table,
@@ -511,7 +508,7 @@ func sdlCrossFileDuplicates(symbols []*sdlSymbols) map[int][]SDLFinding {
 					First:          &first,
 				})
 			} else {
-				seenConstraints[key] = SDLDefinition{
+				seenConstraints[key] = sdlDefinition{
 					Path:           st.path,
 					Table:          constraint.table,
 					ConstraintType: constraint.constraintType,
@@ -528,12 +525,12 @@ func (st *sdlSymbols) appendMultiplePrimaryKeys(findings []SDLFinding) []SDLFind
 		if len(table.primaryKeys) <= 1 {
 			continue
 		}
-		keys := make([]SDLDefinition, 0, len(table.primaryKeys))
+		keys := make([]sdlDefinition, 0, len(table.primaryKeys))
 		for _, pk := range table.primaryKeys {
-			keys = append(keys, SDLDefinition{Name: pk.name, Start: pk.start})
+			keys = append(keys, sdlDefinition{Name: pk.name, Start: pk.start})
 		}
 		findings = append(findings, SDLFinding{
-			Code:        SDLMultiplePrimaryKeys,
+			Code:        sdlMultiplePrimaryKeys,
 			Start:       table.primaryKeys[1].start,
 			Schema:      table.schema,
 			Table:       table.name,
@@ -552,7 +549,7 @@ func (st *sdlSymbols) appendForeignKeys(findings []SDLFinding, merged *sdlMerged
 			refTable := merged.tables[sdlQualifiedName(constraint.refSchema, constraint.refTable)]
 			if refTable == nil {
 				findings = append(findings, SDLFinding{
-					Code:      SDLForeignKeyTableNotFound,
+					Code:      sdlForeignKeyTableNotFound,
 					Start:     constraint.start,
 					Schema:    table.schema,
 					Table:     table.name,
@@ -572,7 +569,7 @@ func (st *sdlSymbols) appendForeignKeys(findings []SDLFinding, merged *sdlMerged
 					continue
 				}
 				findings = append(findings, SDLFinding{
-					Code:      SDLForeignKeyColumnNotFound,
+					Code:      sdlForeignKeyColumnNotFound,
 					Start:     constraint.start,
 					Schema:    table.schema,
 					Table:     table.name,
@@ -604,7 +601,7 @@ func (st *sdlSymbols) appendViewDependencies(findings []SDLFinding, merged *sdlM
 				continue
 			}
 			findings = append(findings, SDLFinding{
-				Code:      SDLViewDependencyNotFound,
+				Code:      sdlViewDependencyNotFound,
 				Start:     view.start,
 				Schema:    view.schema,
 				Name:      view.name,

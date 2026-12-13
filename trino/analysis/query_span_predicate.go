@@ -18,8 +18,8 @@ import (
 // through a derived table or CTE resolves to the columns beneath it. Where a
 // relation's columns are unknown the written reference is kept, and the
 // caller matches it by name, which over-includes rather than misses a column.
-func predicateRefs(q *parser.Query, vs *viewState) []ColumnRef {
-	p := &predicateWalk{out: refSet{refs: []ColumnRef{}, seen: make(map[ColumnRef]bool)}}
+func predicateRefs(q *parser.Query, vs *viewState) []columnRef {
+	p := &predicateWalk{out: refSet{refs: []columnRef{}, seen: make(map[columnRef]bool)}}
 	p.query(q, &cteDefs{views: vs, defined: make(map[string]int), memo: make(map[*parser.Query][]outCol)})
 	return p.out.refs
 }
@@ -118,7 +118,7 @@ func (p *predicateWalk) relation(rel parser.Relation, cte *cteDefs) {
 		p.condition(n.On, cte)
 		for _, id := range n.Using {
 			if name := identName(id); name != "" {
-				p.resolve(ColumnRef{Column: name})
+				p.resolve(columnRef{Column: name})
 			}
 		}
 	case *parser.SubqueryRelation:
@@ -193,7 +193,7 @@ func (p *predicateWalk) nested(expr parser.Expr, cte *cteDefs) {
 
 // resolve collects the columns ref reads, resolved in the innermost select
 // block with a relation that has the column.
-func (p *predicateWalk) resolve(ref ColumnRef) {
+func (p *predicateWalk) resolve(ref columnRef) {
 	for i := len(p.scopes) - 1; i >= 0; i-- {
 		s := p.scopes[i]
 		if s.binds(ref) {
@@ -226,7 +226,7 @@ func (p *predicateWalk) addCols(cols []outCol) {
 }
 
 // binds reports whether a relation in s has the column ref names.
-func (s *rscope) binds(ref ColumnRef) bool {
+func (s *rscope) binds(ref columnRef) bool {
 	for _, rb := range s.rels {
 		if ref.Table != "" && !strings.EqualFold(rb.name, ref.Table) {
 			continue

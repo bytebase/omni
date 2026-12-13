@@ -3,6 +3,7 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -11,9 +12,9 @@ import (
 // Every statement node has a case; QueryTypeUnknown is only for a nil node,
 // USE and a block that holds one. The span of a USE that is a statement of
 // its own is a Select, which QuerySpans follows.
-func classifyQueryType(node ast.Node, allSystems bool) QueryType {
+func classifyQueryType(node ast.Node, allSystems bool) analysis.QueryType {
 	if node == nil {
-		return QueryTypeUnknown
+		return analysis.QueryTypeUnknown
 	}
 
 	switch n := node.(type) {
@@ -24,12 +25,12 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 		// (or ##temp) target stays a read: it materialises a session-scoped tempdb table
 		// that the extractor registers in TempTables for follow-up statements.
 		if target := selectIntoTarget(n); target != nil && !strings.HasPrefix(target.Object, "#") {
-			return DDL
+			return analysis.DDL
 		}
 		if allSystems {
-			return SelectInfoSchema
+			return analysis.SelectInfoSchema
 		}
-		return Select
+		return analysis.Select
 
 	// Session statements that read nothing are treated as Select, as are
 	// statements that change nothing: flow that jumps or ends, messages to
@@ -37,14 +38,14 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 	case *ast.SetStmt, *ast.SetOptionStmt, *ast.DeclareStmt,
 		*ast.GoStmt, *ast.BreakStmt, *ast.ContinueStmt, *ast.GotoStmt, *ast.LabelStmt,
 		*ast.ReturnStmt, *ast.LinenoStmt, *ast.PrintStmt, *ast.ThrowStmt:
-		return Select
+		return analysis.Select
 
 	case *ast.RaiseErrorStmt:
 		// WITH LOG writes the message to the server's error log.
 		if hasOption(n.Options, "LOG") {
-			return DML
+			return analysis.DML
 		}
-		return Select
+		return analysis.Select
 
 	case *ast.WaitForStmt:
 		// WAITFOR (RECEIVE ...) and WAITFOR (GET CONVERSATION GROUP ...) run
@@ -52,7 +53,7 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 		if n.InnerStmt != nil {
 			return blockQueryType(n)
 		}
-		return Select
+		return analysis.Select
 
 	// IF, WHILE, BEGIN ... END and TRY ... CATCH run the statements they hold.
 	case *ast.IfStmt, *ast.WhileStmt, *ast.BeginEndStmt, *ast.TryCatchStmt:
@@ -60,32 +61,32 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 
 	case *ast.DbccStmt:
 		if dbccReportsServerState(n) {
-			return SelectInfoSchema
+			return analysis.SelectInfoSchema
 		}
-		return DML
+		return analysis.DML
 
 	case *ast.ServiceBrokerStmt:
 		switch n.Action {
 		case "CREATE", "ALTER", "DROP":
-			return DDL
+			return analysis.DDL
 		default:
 			// SEND, BEGIN and END CONVERSATION, MOVE CONVERSATION, GET
 			// CONVERSATION GROUP and BEGIN CONVERSATION TIMER.
-			return DML
+			return analysis.DML
 		}
 
 	case *ast.RestoreStmt:
 		if n.Type == "DATABASE" || n.Type == "LOG" {
-			return DDL
+			return analysis.DDL
 		}
 		// HEADERONLY, FILELISTONLY, LABELONLY, VERIFYONLY and REWINDONLY read
 		// or rewind backup media.
-		return DML
+		return analysis.DML
 
 	// A USE run inside a block, perhaps conditionally, switches the database
 	// for the statements after the block in a way the span cannot follow.
 	case *ast.UseStmt:
-		return QueryTypeUnknown
+		return analysis.QueryTypeUnknown
 
 	// DML statements, and statements with other side effects: transactions,
 	// cursors (a cursor's rows reach the client outside the span's lineage),
@@ -100,7 +101,7 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 		*ast.CloseCursorStmt, *ast.DeallocateCursorStmt,
 		*ast.BackupStmt, *ast.CheckpointStmt, *ast.ShutdownStmt,
 		*ast.KillStmt, *ast.KillStatsJobStmt, *ast.KillQueryNotificationStmt:
-		return DML
+		return analysis.DML
 
 	// DDL statements.
 	case *ast.CreateTableStmt, *ast.AlterTableStmt, *ast.DropStmt,
@@ -133,10 +134,10 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 		*ast.CreateTableAsSelectStmt, *ast.CreateRemoteTableAsSelectStmt,
 		*ast.CreateFederationStmt, *ast.AlterFederationStmt, *ast.DropFederationStmt, *ast.UseFederationStmt,
 		*ast.AlterServerConfigurationStmt, *ast.ReconfigureStmt:
-		return DDL
+		return analysis.DDL
 
 	default:
-		return QueryTypeUnknown
+		return analysis.QueryTypeUnknown
 	}
 }
 
@@ -144,18 +145,18 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 // they return reach the client outside the span's lineage, so a block is a
 // write even when it only reads: Unknown when it holds a statement of that
 // type, DDL when it holds DDL, DML otherwise.
-func blockQueryType(block ast.Node) QueryType {
-	queryType := DML
+func blockQueryType(block ast.Node) analysis.QueryType {
+	queryType := analysis.DML
 	ast.Inspect(block, func(node ast.Node) bool {
 		stmt, ok := node.(ast.StmtNode)
 		if !ok || node == block {
-			return queryType != QueryTypeUnknown
+			return queryType != analysis.QueryTypeUnknown
 		}
 		switch classifyQueryType(stmt, false) {
-		case QueryTypeUnknown:
-			queryType = QueryTypeUnknown
-		case DDL:
-			queryType = DDL
+		case analysis.QueryTypeUnknown:
+			queryType = analysis.QueryTypeUnknown
+		case analysis.DDL:
+			queryType = analysis.DDL
 		default:
 		}
 		return false

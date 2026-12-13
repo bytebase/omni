@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestValidateQuery(t *testing.T) {
@@ -290,7 +292,7 @@ func TestValidateQuery(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			readOnly, returnsData, err := ValidateQuery(tc.sql)
+			readOnly, returnsData, err := Engine.ValidateQuery(tc.sql)
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("ValidateQuery(%q) = (%v, %v, nil), want error", tc.sql, readOnly, returnsData)
@@ -314,7 +316,7 @@ func TestValidateQueryNestingAndScale(t *testing.T) {
 	t.Run("deep nesting within limit stays linear", func(t *testing.T) {
 		const depth = 5000
 		sql := strings.Repeat("(", depth) + "SELECT 1" + strings.Repeat(")", depth)
-		readOnly, returnsData, err := ValidateQuery(sql)
+		readOnly, returnsData, err := Engine.ValidateQuery(sql)
 		if err != nil {
 			t.Fatalf("ValidateQuery(depth=%d) err = %v", depth, err)
 		}
@@ -326,9 +328,14 @@ func TestValidateQueryNestingAndScale(t *testing.T) {
 	t.Run("nesting past maxNestingDepth fails closed with error", func(t *testing.T) {
 		const depth = maxNestingDepth + 1
 		sql := strings.Repeat("(", depth) + "SELECT 1" + strings.Repeat(")", depth)
-		readOnly, returnsData, err := ValidateQuery(sql)
-		if !errors.Is(err, errNestingDepthExceeded) {
-			t.Fatalf("ValidateQuery(depth=%d) err = %v, want %v", depth, err, errNestingDepthExceeded)
+		readOnly, returnsData, err := Engine.ValidateQuery(sql)
+		var syntaxErr *analysis.SyntaxError
+		if !errors.As(err, &syntaxErr) || *syntaxErr != (analysis.SyntaxError{
+			Position:   analysis.Position{Line: 1, Column: maxNestingDepth},
+			Message:    "maximum nesting depth exceeded: syntax error at position 9999: maximum nesting depth exceeded",
+			RawMessage: "maximum nesting depth exceeded",
+		}) {
+			t.Fatalf("ValidateQuery(depth=%d) err = %#v", depth, err)
 		}
 		if readOnly || returnsData {
 			t.Errorf("ValidateQuery(depth=%d) = (%v, %v), want (false, false)", depth, readOnly, returnsData)
@@ -341,7 +348,7 @@ func TestValidateQueryNestingAndScale(t *testing.T) {
 		for i := 0; i < 15000; i++ {
 			b.WriteString(" UNION ALL (SELECT 1)")
 		}
-		readOnly, returnsData, err := ValidateQuery(b.String())
+		readOnly, returnsData, err := Engine.ValidateQuery(b.String())
 		if err != nil {
 			t.Fatalf("ValidateQuery(long union) err = %v", err)
 		}
@@ -360,7 +367,7 @@ func TestValidateQueryNestingAndScale(t *testing.T) {
 				b.WriteString(term)
 			}
 			b.WriteString(" FROM t")
-			readOnly, returnsData, err := ValidateQuery(b.String())
+			readOnly, returnsData, err := Engine.ValidateQuery(b.String())
 			if err != nil {
 				t.Fatalf("ValidateQuery(long bitwise-OR %q) err = %v", term, err)
 			}

@@ -35,9 +35,9 @@ func renderSDLStyleFinding(sql string, f *SDLFinding) {
 	}
 	f.Title = "sdl.require-schema-name"
 	switch f.Code {
-	case SDLTableWithoutSchema:
+	case sdlTableWithoutSchema:
 		f.Content = sdlObjectWithoutSchema("Table", f.Table, "created", "CREATE TABLE", " (...);")
-	case SDLColumnForeignKeyWithoutSchema:
+	case sdlColumnForeignKeyWithoutSchema:
 		f.Content = fmt.Sprintf(
 			"Column '%s' in table '%s' has a foreign key reference to table '%s' without explicit schema name.\n\n"+
 				"SDL requires all table references in foreign keys to specify their schema explicitly.\n"+
@@ -55,7 +55,7 @@ func renderSDLStyleFinding(sql string, f *SDLFinding) {
 			f.Table, f.Column, f.RefTable,
 			f.Table, f.Column, f.Column, f.RefTable,
 		)
-	case SDLColumnConstraint:
+	case sdlColumnConstraint:
 		exampleConstraint := f.ConstraintTypes[0]
 		f.Title = "sdl.disallow-column-constraint"
 		f.Content = fmt.Sprintf(
@@ -75,7 +75,7 @@ func renderSDLStyleFinding(sql string, f *SDLFinding) {
 			f.Table, f.Column, exampleConstraint,
 			f.Table, f.Column, exampleConstraint, f.Column,
 		)
-	case SDLUnnamedConstraint:
+	case sdlUnnamedConstraint:
 		constraintExample := sdlTableConstraintExample(f.ConstraintType)
 		f.Title = "sdl.require-constraint-name"
 		f.Content = fmt.Sprintf(
@@ -95,7 +95,7 @@ func renderSDLStyleFinding(sql string, f *SDLFinding) {
 			f.Table, constraintExample,
 			f.Table, constraintExample,
 		)
-	case SDLForeignKeyWithoutSchema:
+	case sdlForeignKeyWithoutSchema:
 		f.Content = fmt.Sprintf(
 			"Foreign key constraint in table '%s' references table '%s' without explicit schema name.\n\n"+
 				"SDL requires all table references in foreign keys to specify their schema explicitly.\n\n"+
@@ -113,7 +113,7 @@ func renderSDLStyleFinding(sql string, f *SDLFinding) {
 			f.Table, f.RefTable,
 			f.Table, f.RefTable,
 		)
-	case SDLUnnamedIndex:
+	case sdlUnnamedIndex:
 		f.Title = "sdl.require-index-name"
 		f.Content = "Index is created without an explicit name.\n\n" +
 			"SDL requires all indexes to have explicit names.\n\n" +
@@ -121,7 +121,7 @@ func renderSDLStyleFinding(sql string, f *SDLFinding) {
 			"  CREATE INDEX ON table_name (column);\n\n" +
 			"Use:\n" +
 			"  CREATE INDEX idx_table_column ON table_name (column);"
-	case SDLIndexWithoutSchema:
+	case sdlIndexWithoutSchema:
 		if f.Name != "" {
 			f.Content = fmt.Sprintf(
 				"Index '%s' is created on table '%s' without explicit schema name.\n\n"+
@@ -144,13 +144,13 @@ func renderSDLStyleFinding(sql string, f *SDLFinding) {
 				f.Table,
 			)
 		}
-	case SDLViewWithoutSchema:
+	case sdlViewWithoutSchema:
 		f.Content = sdlObjectWithoutSchema("View", f.Name, "created", "CREATE VIEW", " AS ...;")
-	case SDLSequenceWithoutSchema:
+	case sdlSequenceWithoutSchema:
 		f.Content = sdlObjectWithoutSchema("Sequence", f.Name, "created", "CREATE SEQUENCE", " ...;")
-	case SDLFunctionWithoutSchema:
+	case sdlFunctionWithoutSchema:
 		f.Content = sdlObjectWithoutSchema("Function", f.Name, "created", "CREATE FUNCTION", "(...) ...;")
-	case SDLAlterSequenceWithoutSchema:
+	case sdlAlterSequenceWithoutSchema:
 		f.Content = sdlObjectWithoutSchema("Sequence", f.Name, "altered", "ALTER SEQUENCE", " ...;")
 	default:
 	}
@@ -207,11 +207,11 @@ func renderSDLIntegrityFinding(texts map[string]string, path string, f *SDLFindi
 	}
 	f.Line = line
 	switch f.Code {
-	case SDLSyntaxError:
+	case sdlSyntaxError:
 		f.Line = 0
 		f.Title = "SQL syntax error"
 		f.Content = fmt.Sprintf("Failed to parse SQL in file '%s': %v", path, f.Detail)
-	case SDLDuplicateTable:
+	case sdlDuplicateTable:
 		f.Title = "Duplicate table name"
 		f.Content = fmt.Sprintf(
 			"Table '%s.%s' is defined multiple times in the SDL.\n\n"+
@@ -220,14 +220,14 @@ func renderSDLIntegrityFinding(texts map[string]string, path string, f *SDLFindi
 				"Each table can only be defined once per schema.",
 			f.Schema, f.Table, firstLine, line,
 		)
-	case SDLDuplicateColumn:
+	case sdlDuplicateColumn:
 		f.Title = "Duplicate column name"
 		f.Content = fmt.Sprintf(
 			"Column '%s' is defined multiple times in table '%s.%s'.\n\n"+
 				"Each column can only be defined once per table.",
 			f.Column, f.Schema, f.Table,
 		)
-	case SDLDuplicateConstraint:
+	case sdlDuplicateConstraint:
 		scope := "table"
 		scopeDetail := "PostgreSQL requires CHECK and FOREIGN KEY constraint names to be unique within a table."
 		if f.ConstraintType == "PRIMARY KEY" || f.ConstraintType == "UNIQUE" {
@@ -246,7 +246,7 @@ func renderSDLIntegrityFinding(texts map[string]string, path string, f *SDLFindi
 			f.ConstraintType, f.Table, line,
 			scopeDetail,
 		)
-	case SDLDuplicateIndex:
+	case sdlDuplicateIndex:
 		f.Title = "Duplicate index name"
 		f.Content = fmt.Sprintf(
 			"Index '%s.%s' is defined multiple times in the SDL.\n\n"+
@@ -255,13 +255,13 @@ func renderSDLIntegrityFinding(texts map[string]string, path string, f *SDLFindi
 				"Each index name must be unique within a schema.",
 			f.Schema, f.Name, firstLine, line,
 		)
-	case SDLDuplicateTableAcrossFiles:
+	case sdlDuplicateTableAcrossFiles:
 		f.Title, f.Content = sdlDuplicateAcrossFiles("Table", "table", f.Schema, f.Table, f.First.Path, firstLine, path, line)
-	case SDLDuplicateIndexAcrossFiles:
+	case sdlDuplicateIndexAcrossFiles:
 		f.Title, f.Content = sdlDuplicateAcrossFiles("Index", "index", f.Schema, f.Name, f.First.Path, firstLine, path, line)
-	case SDLDuplicateViewAcrossFiles:
+	case sdlDuplicateViewAcrossFiles:
 		f.Title, f.Content = sdlDuplicateAcrossFiles("View", "view", f.Schema, f.Name, f.First.Path, firstLine, path, line)
-	case SDLDuplicateConstraintAcrossFiles:
+	case sdlDuplicateConstraintAcrossFiles:
 		f.Title = "Duplicate constraint name across files"
 		f.Content = fmt.Sprintf(
 			"Constraint '%s' in schema '%s' is defined in multiple SDL files.\n\n"+
@@ -273,7 +273,7 @@ func renderSDLIntegrityFinding(texts map[string]string, path string, f *SDLFindi
 			f.First.ConstraintType, f.First.Table, f.First.Path, firstLine,
 			f.ConstraintType, f.Table, path, line,
 		)
-	case SDLMultiplePrimaryKeys:
+	case sdlMultiplePrimaryKeys:
 		var pkDescriptions []string
 		for i, pk := range f.PrimaryKeys {
 			pkDescriptions = append(pkDescriptions, fmt.Sprintf("  %d. %s at line %d", i+1, sdlConstraintName(pk.Name), fileLine(path, pk.Start)))
@@ -288,7 +288,7 @@ func renderSDLIntegrityFinding(texts map[string]string, path string, f *SDLFindi
 			len(f.PrimaryKeys),
 			strings.Join(pkDescriptions, "\n"),
 		)
-	case SDLForeignKeyTableNotFound:
+	case sdlForeignKeyTableNotFound:
 		f.Title = "Foreign key references non-existent table"
 		f.Content = fmt.Sprintf(
 			"Foreign key constraint '%s' on table '%s.%s' references table '%s.%s' which does not exist in any SDL file.\n\n"+
@@ -299,7 +299,7 @@ func renderSDLIntegrityFinding(texts map[string]string, path string, f *SDLFindi
 			f.RefSchema, f.RefTable,
 			sdlJoinOr(f.Columns, "<none>"),
 		)
-	case SDLForeignKeyColumnNotFound:
+	case sdlForeignKeyColumnNotFound:
 		f.Title = "Foreign key references non-existent column"
 		f.Content = fmt.Sprintf(
 			"Foreign key constraint '%s' on table '%s.%s' references column '%s' in table '%s.%s', but this column does not exist.\n\n"+
@@ -316,7 +316,7 @@ func renderSDLIntegrityFinding(texts map[string]string, path string, f *SDLFindi
 			f.RefSchema, f.RefTable,
 			sdlJoinOr(f.Columns, "<no columns>"),
 		)
-	case SDLViewDependencyNotFound:
+	case sdlViewDependencyNotFound:
 		objectType := "table or view"
 		f.Title = "View references non-existent table or view"
 		f.Content = fmt.Sprintf(

@@ -3,8 +3,10 @@ package analysis
 import (
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // viewLineageMetadata builds a catalog with a base table customer(id, phone,
@@ -63,9 +65,9 @@ func viewLineageMetadata() *metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func viewLineageSpan(t *testing.T, sql string) *ResolvedQuerySpan {
+func viewLineageSpan(t *testing.T, sql string) *analysis.ResolvedSpan {
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{viewLineageMetadata()})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -75,7 +77,7 @@ func viewLineageSpan(t *testing.T, sql string) *ResolvedQuerySpan {
 	return span
 }
 
-func resultSources(t *testing.T, span *ResolvedQuerySpan, name string) ColumnSet {
+func resultSources(t *testing.T, span *analysis.ResolvedSpan, name string) analysis.ColumnSet {
 	t.Helper()
 	for _, r := range span.Results {
 		if r.Name == name {
@@ -86,8 +88,8 @@ func resultSources(t *testing.T, span *ResolvedQuerySpan, name string) ColumnSet
 	return nil
 }
 
-func customerCol(col string) Column {
-	return Column{Database: "catalog1", Schema: "public", Table: "customer", Column: col}
+func customerCol(col string) analysis.ColumnResource {
+	return analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "customer", Column: col}
 }
 
 // TestQuerySpan_ViewColumnResolvesToBase covers BYT-9679: a column selected
@@ -194,7 +196,7 @@ func TestQuerySpan_CrossCatalogViewResolvesToBase(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{cat1, cat2})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -202,7 +204,7 @@ func TestQuerySpan_CrossCatalogViewResolvesToBase(t *testing.T) {
 	span, err := extractor.getQuerySpan("SELECT phone FROM xcat_v")
 	require.NoError(t, err)
 	srcs := resultSources(t, span, "phone")
-	want := Column{Database: "catalog2", Schema: "public", Table: "customer", Column: "phone"}
+	want := analysis.ColumnResource{Database: "catalog2", Schema: "public", Table: "customer", Column: "phone"}
 	require.True(t, srcs[want], "phone should resolve through xcat_v to catalog2.public.customer.phone; got %+v", srcs)
 }
 

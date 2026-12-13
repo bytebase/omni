@@ -12,16 +12,16 @@ import (
 	"github.com/bytebase/omni/document"
 )
 
-// Masking decides how the schemas of a database's tables mask its requests.
-type Masking struct {
+// masking decides how the schemas of a database's tables mask its requests.
+type masking struct {
 	db     *document.Database
 	known  map[string]bool
 	masked map[string]*document.Schema
 }
 
 // NewMasking returns the Masking of the requests run against db.
-func NewMasking(db *document.Database) *Masking {
-	m := &Masking{db: db, known: map[string]bool{}, masked: map[string]*document.Schema{}}
+func NewMasking(db *document.Database) *masking {
+	m := &masking{db: db, known: map[string]bool{}, masked: map[string]*document.Schema{}}
 	for _, schema := range db.Metadata.GetSchemas() {
 		for _, table := range schema.GetTables() {
 			m.known[table.GetName()] = true
@@ -72,8 +72,8 @@ type MaskingRefusal struct {
 // and MaskRow need for a request: those it reads, unless Check refuses it
 // whatever their fields. It is nil when the request reads no masked table,
 // and for a write or a _source read, whose answers name no field.
-func (m *Masking) TablesNeedingMapping(a *RequestAnalysis) []string {
-	if a == nil || a.API == APIMaskWrite || a.API == APIMaskGetSource {
+func (m *masking) TablesNeedingMapping(a *RequestAnalysis) []string {
+	if a == nil || a.API == apiMaskWrite || a.API == apiMaskGetSource {
 		return nil
 	}
 	masked, _ := m.readMasked(a)
@@ -83,7 +83,7 @@ func (m *Masking) TablesNeedingMapping(a *RequestAnalysis) []string {
 // readMasked returns the masked tables a request reads, or the refusal of a
 // request that reads one and that masking does not cover whatever their
 // fields; neither when it reads none.
-func (m *Masking) readMasked(a *RequestAnalysis) ([]string, *MaskingRefusal) {
+func (m *masking) readMasked(a *RequestAnalysis) ([]string, *MaskingRefusal) {
 	if len(m.masked) == 0 || a == nil || a.API == APIUnsupported {
 		return nil, nil
 	}
@@ -99,7 +99,7 @@ func (m *Masking) readMasked(a *RequestAnalysis) ([]string, *MaskingRefusal) {
 		return nil, &MaskingRefusal{}
 	case len(a.BlockedFeatures) > 0:
 		return nil, &MaskingRefusal{Features: a.BlockedFeatures}
-	case a.API == APIMaskGetSource && len(tables) > 1:
+	case a.API == apiMaskGetSource && len(tables) > 1:
 		return nil, &MaskingRefusal{SourceTables: tables}
 	}
 	return masked, nil
@@ -112,7 +112,7 @@ func (m *Masking) readMasked(a *RequestAnalysis) ([]string, *MaskingRefusal) {
 // field mapping of each table TablesNeedingMapping names, read for this
 // request. A request it refuses is not to be run: an error or the time it
 // takes could tell a masked value.
-func (m *Masking) Check(a *RequestAnalysis, mappings Mappings) *MaskingRefusal {
+func (m *masking) Check(a *RequestAnalysis, mappings Mappings) *MaskingRefusal {
 	masked, refusal := m.readMasked(a)
 	if len(masked) == 0 {
 		return refusal
@@ -143,12 +143,12 @@ func (m *Masking) Check(a *RequestAnalysis, mappings Mappings) *MaskingRefusal {
 // Requests returns the masking of a request's statements, their analyses in
 // order, by the field mappings Check reads from reader, whose errors it
 // returns as they are.
-func (m *Masking) Requests(requests []*RequestAnalysis, reader document.MappingReader) document.Masking {
+func (m *masking) Requests(requests []*RequestAnalysis, reader document.MappingReader) document.Masking {
 	return &requestsMasking{masking: m, requests: requests, reader: reader}
 }
 
 type requestsMasking struct {
-	masking  *Masking
+	masking  *masking
 	requests []*RequestAnalysis
 	reader   document.MappingReader
 	// mappings is, per request, the field mappings Check read for it.
@@ -234,11 +234,11 @@ func (r *MaskingRefusal) refusal() *document.Refusal {
 // a *document.Refusal for a document of an index that reads no synced table,
 // so nothing tells whether it is masked, or wraps ErrUnmaskable for a row
 // masking does not cover.
-func (m *Masking) MaskRow(a *RequestAnalysis, mappings Mappings, columns, values []string, mask document.MaskFunc) error {
+func (m *masking) MaskRow(a *RequestAnalysis, mappings Mappings, columns, values []string, mask document.MaskFunc) error {
 	if len(m.masked) == 0 || a == nil {
 		return nil
 	}
-	if a.API == APIMaskGetSource {
+	if a.API == apiMaskGetSource {
 		return m.maskSource(a, columns, values, mask)
 	}
 	return maskResponse(a.API, columns, values, a.SortFields, func(index string) (documentMasker, error) {
@@ -256,7 +256,7 @@ func (m *Masking) MaskRow(a *RequestAnalysis, mappings Mappings, columns, values
 
 // maskSource masks a _source read, whose columns are the document's top-level
 // fields.
-func (m *Masking) maskSource(a *RequestAnalysis, columns, values []string, mask document.MaskFunc) error {
+func (m *masking) maskSource(a *RequestAnalysis, columns, values []string, mask document.MaskFunc) error {
 	tables, unresolved := resolveTables(a.Targets, a.ExpandsHidden, m.db.Metadata)
 	if len(unresolved) > 0 {
 		return (&MaskingRefusal{Unresolved: unresolved}).refusal()
@@ -285,7 +285,7 @@ func (m *Masking) maskSource(a *RequestAnalysis, columns, values []string, mask 
 }
 
 // schemas returns the schemas of the masked ones of tables.
-func (m *Masking) schemas(tables []string) []*document.Schema {
+func (m *masking) schemas(tables []string) []*document.Schema {
 	var schemas []*document.Schema
 	for _, table := range tables {
 		if schema := m.masked[table]; schema != nil {
@@ -470,7 +470,7 @@ func (scope fieldScope) check(table string, mapping FieldMapping) *MaskingRefusa
 }
 
 // maskSourceField masks the value of a document's top-level field a _source
-// read (APIMaskGetSource) answers as a column, JSON-encoded, by the schema of
+// read (apiMaskGetSource) answers as a column, JSON-encoded, by the schema of
 // the index it reads: by the tag of a document tagged whole, or else by the
 // field's schema. A field the schema does not name is returned as it is.
 func maskSourceField(field, value string, schema *document.Schema, mask document.MaskFunc) (string, error) {

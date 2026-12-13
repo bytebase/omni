@@ -33,11 +33,11 @@ func (s ParsedStatement) Text() string {
 	return s.stmt.SQL
 }
 
-// ParseErrorInfo holds normalized error fields extracted from a CockroachDB
+// parseErrorInfo holds normalized error fields extracted from a CockroachDB
 // parser error so callers outside this package do not depend on vendor error
 // types. Position is the byte offset into the parsed SQL; when the parser
 // reports no source location it is the start of the statement that failed.
-type ParseErrorInfo struct {
+type parseErrorInfo struct {
 	Message  string
 	Position int
 	Code     string
@@ -46,7 +46,7 @@ type ParseErrorInfo struct {
 // ParseRaw parses sql unmodified into opaque ParsedStatement values. On a
 // parse failure it returns normalized error details with the byte offset into
 // sql.
-func ParseRaw(sql string) ([]ParsedStatement, *ParseErrorInfo, error) {
+func ParseRaw(sql string) ([]ParsedStatement, *parseErrorInfo, error) {
 	stmts, err := crrawparser.Parse(sql)
 	if err != nil {
 		return nil, extractParseErrorInfo(sql, err), err
@@ -61,7 +61,7 @@ func ParseRaw(sql string) ([]ParsedStatement, *ParseErrorInfo, error) {
 // ParseScript parses script, the whole script or one statement, into opaque
 // ParsedStatement values.
 func ParseScript(script string) ([]ParsedStatement, error) {
-	stmts, err := Parse(script)
+	stmts, err := parse(script)
 	if err != nil {
 		return nil, err
 	}
@@ -86,11 +86,11 @@ func unwrapStatements(stmts []ParsedStatement) statements.Statements {
 	return out
 }
 
-// Parse parses script, the whole script or one statement, into statements
+// parse parses script, the whole script or one statement, into statements
 // carrying the AST and the text CockroachDB's parser read. A trailing
 // semicolon is written so a script without one parses as CockroachDB's
 // parser expects.
-func Parse(script string) (statements.Statements, error) {
+func parse(script string) (statements.Statements, error) {
 	return crrawparser.Parse(parseText(script))
 }
 
@@ -118,9 +118,9 @@ func Split(script string) []string {
 	return result
 }
 
-// Segment is one statement's span of a script: the text from the end of the
+// segment is one statement's span of a script: the text from the end of the
 // previous segment through its terminating semicolon.
-type Segment struct {
+type segment struct {
 	Text      string
 	ByteStart int
 	ByteEnd   int
@@ -129,7 +129,7 @@ type Segment struct {
 
 // Empty reports whether the segment holds no statement: only whitespace,
 // comments and semicolons.
-func (s Segment) Empty() bool {
+func (s segment) Empty() bool {
 	return s.empty
 }
 
@@ -137,12 +137,12 @@ func (s Segment) Empty() bool {
 // CockroachDB's parser bounds statements: a semicolon inside a BEGIN ATOMIC
 // body does not end its CREATE FUNCTION. After a lexical error, such as an
 // unterminated string, the rest of the script is one segment.
-func SplitSegments(script string) []Segment {
+func SplitSegments(script string) []segment {
 	var sc scanner.SQLScanner
 	sc.Init(script)
 	defer sc.Cleanup()
 
-	var segments []Segment
+	var segments []segment
 	var lval scanSym
 	start, holds, bodyDepth := 0, false, 0
 	var prevID int32
@@ -154,7 +154,7 @@ func SplitSegments(script string) []Segment {
 		}
 		if lval.id == ';' && bodyDepth == 0 {
 			end := sc.Pos()
-			segments = append(segments, Segment{Text: script[start:end], ByteStart: start, ByteEnd: end, empty: !holds})
+			segments = append(segments, segment{Text: script[start:end], ByteStart: start, ByteEnd: end, empty: !holds})
 			start, holds = end, false
 			prevID = lval.id
 			continue
@@ -172,7 +172,7 @@ func SplitSegments(script string) []Segment {
 		prevID = lval.id
 	}
 	if start < len(script) {
-		segments = append(segments, Segment{Text: script[start:], ByteStart: start, ByteEnd: len(script), empty: !holds})
+		segments = append(segments, segment{Text: script[start:], ByteStart: start, ByteEnd: len(script), empty: !holds})
 	}
 	return segments
 }
@@ -251,12 +251,12 @@ func scanStmtSpans(sql string) []stmtSpan {
 	}
 }
 
-func extractParseErrorInfo(sql string, err error) *ParseErrorInfo {
+func extractParseErrorInfo(sql string, err error) *parseErrorInfo {
 	flat := pgerror.Flatten(err)
 	// A failure the parser does not locate (a help token, or a grammar
 	// action's error such as DO's "no inline code specified") falls back to
 	// the start of the statement that failed, or 0 when no token was read.
-	info := &ParseErrorInfo{
+	info := &parseErrorInfo{
 		Message:  flat.Message,
 		Position: 0,
 		Code:     flat.Code,

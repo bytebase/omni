@@ -3,8 +3,20 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/oceanbase/ast"
+	"github.com/bytebase/omni/oceanbase/parser"
 )
+
+// ValidateQuery positions a syntax error in the script.
+func (engine) ValidateQuery(script string) (bool, bool, error) {
+	list, err := parser.Parse(script)
+	if err != nil {
+		return false, false, syntaxError(err, script, analysis.Position{Line: 1, Column: 1})
+	}
+	readOnly, returnsData := ValidateQuery(list.Items)
+	return readOnly, returnsData, nil
+}
 
 // ValidateQuery reports whether parsed statements may run in the SQL editor's
 // read-only mode, and whether they return rows rather than only setting

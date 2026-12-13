@@ -7,7 +7,7 @@ import (
 )
 
 // viewState carries the catalog-aware resolution state for one
-// GetQuerySpanWithCatalog call, shared across the recursive analysis of view
+// getQuerySpanWithCatalog call, shared across the recursive analysis of view
 // definitions. It supplies:
 //   - the catalog itself and the CURRENT resolution context for unqualified
 //     names (the session catalog/schema at the top level; a view's own
@@ -38,10 +38,10 @@ type viewState struct {
 	// memo caches each view's resolved projection (nil entry = unresolvable).
 	memo map[viewKey]*viewProjection
 
-	// qualified is set by ResolveQuerySpan, which matches the lineage's
+	// qualified is set by resolveQuerySpan, which matches the lineage's
 	// refs to physical columns: a ref resolved to catalog-qualified columns
 	// through a known scope is replaced by them (see rscope.resolveRef).
-	// GetQuerySpanWithCatalog keeps every written ref beside them.
+	// getQuerySpanWithCatalog keeps every written ref beside them.
 	qualified bool
 
 	// tablesOut collects, for the statement currently being analyzed, the
@@ -81,7 +81,7 @@ func newViewState(cat *catalog.Catalog) *viewState {
 	}
 }
 
-// resolving reports whether the lineage is for ResolveQuerySpan (see
+// resolving reports whether the lineage is for resolveQuerySpan (see
 // qualified).
 func (vs *viewState) resolving() bool { return vs != nil && vs.qualified }
 
@@ -155,7 +155,7 @@ func tableCols(key viewKey, t *catalog.Table) []outCol {
 			name:   c.Name,
 			quoted: c.Name != strings.ToLower(c.Name),
 			plain:  true,
-			sources: []ColumnRef{{
+			sources: []columnRef{{
 				Catalog: key.catalog,
 				Schema:  key.schema,
 				Table:   key.view,

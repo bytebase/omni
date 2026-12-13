@@ -5,11 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
@@ -35,7 +36,7 @@ func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
 	return "", 0, 0
 }
 
-func hasSessionCandidate(cands []Candidate, text string, typ CandidateType) bool {
+func hasSessionCandidate(cands []analysis.Candidate, text string, typ analysis.CandidateType) bool {
 	for _, c := range cands {
 		if c.Text == text && c.Type == typ {
 			return true
@@ -111,23 +112,15 @@ func redshiftTestMetadata() *metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func redshiftSessionConfig() SessionConfig {
+func redshiftCompletionRequest() analysis.CompletionRequest {
 	meta := redshiftTestMetadata()
-	return SessionConfig{
+	return analysis.CompletionRequest{
 		DefaultDatabase: "db",
 		DefaultSchema:   "public",
-		LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return meta, nil
-		},
+		Catalog: analysis.Catalog{GetDatabase: func(context.Context, string) (*analysis.Database, error) {
+			return &analysis.Database{Name: "db", Metadata: meta}, nil
+		}},
 	}
-}
-
-func TestLineOffsetToBytePos(t *testing.T) {
-	input := "SELECT '😀', | FROM orders"
-	stmt, line, col := catchCaretUTF16(t, input)
-	require.Equal(t, strings.Index(input, "|"), LineOffsetToBytePos(stmt, line, col))
-	require.Equal(t, 3, LineOffsetToBytePos("abc\ndef", 1, 99))
-	require.Equal(t, 7, LineOffsetToBytePos("abc\ndef", 9, 0))
 }
 
 func TestCaretInsideDoubleQuotes(t *testing.T) {
@@ -146,123 +139,123 @@ func TestCaretInsideDoubleQuotes(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
-			pos := LineOffsetToBytePos(stmt, line, col)
-			require.Equal(t, tc.want, CaretInsideDoubleQuotes(stmt, pos))
+			pos := analysis.CaretOffset(stmt, line, col)
+			require.Equal(t, tc.want, caretInsideDoubleQuotes(stmt, pos))
 		})
 	}
 }
 
 func TestQuoteIdentifierIfNeeded(t *testing.T) {
-	require.Equal(t, "orders", QuoteIdentifierIfNeeded("orders", false))
-	require.Equal(t, `"order"`, QuoteIdentifierIfNeeded("order", false))
-	require.Equal(t, `"Order Items"`, QuoteIdentifierIfNeeded("Order Items", false))
-	require.Equal(t, `"1abc"`, QuoteIdentifierIfNeeded("1abc", false))
-	require.Equal(t, `"a""b"`, QuoteIdentifierIfNeeded(`a"b`, false))
-	require.Equal(t, `""`, QuoteIdentifierIfNeeded("", false))
+	require.Equal(t, "orders", quoteIdentifierIfNeeded("orders", false))
+	require.Equal(t, `"order"`, quoteIdentifierIfNeeded("order", false))
+	require.Equal(t, `"Order Items"`, quoteIdentifierIfNeeded("Order Items", false))
+	require.Equal(t, `"1abc"`, quoteIdentifierIfNeeded("1abc", false))
+	require.Equal(t, `"a""b"`, quoteIdentifierIfNeeded(`a"b`, false))
+	require.Equal(t, `""`, quoteIdentifierIfNeeded("", false))
 
-	require.Equal(t, "order", QuoteIdentifierIfNeeded("order", true))
-	require.Equal(t, `a""b`, QuoteIdentifierIfNeeded(`a"b`, true))
+	require.Equal(t, "order", quoteIdentifierIfNeeded("order", true))
+	require.Equal(t, `a""b`, quoteIdentifierIfNeeded(`a"b`, true))
 }
 
-func TestCompleteSession_QuotingSlotsAndMetadata(t *testing.T) {
-	cfg := redshiftSessionConfig()
+func TestEngineComplete_QuotingSlotsAndMetadata(t *testing.T) {
+	request := redshiftCompletionRequest()
 
 	stmt, line, col := catchCaretUTF16(t, "SELECT 1 FROM |")
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "public", CandidateSchema), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "analytics", CandidateSchema), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "orders", CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "spectrum_orders", CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, `"order"`, CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, `"Order Items"`, CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "active_orders", CandidateView), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "orders_summary", CandidateMaterializedView), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "order_seq", CandidateSequence), "got %v", got)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
+	require.True(t, hasSessionCandidate(got, "public", analysis.CandidateSchema), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "analytics", analysis.CandidateSchema), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "orders", analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "spectrum_orders", analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, `"order"`, analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, `"Order Items"`, analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "active_orders", analysis.CandidateView), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "orders_summary", analysis.CandidateMaterializedView), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "order_seq", analysis.CandidateSequence), "got %v", got)
 	require.True(t, slices.IsSortedFunc(got, compareSessionCandidates))
 
 	// Quoted columns are surfaced quoted.
 	stmtCol, lineCol, colCol := catchCaretUTF16(t, `SELECT | FROM "Order Items"`)
-	gotCol := CompleteSession(context.Background(), cfg, stmtCol, lineCol, colCol)
-	require.True(t, hasSessionCandidate(gotCol, `"Item ID"`, CandidateColumn), "got %v", gotCol)
-	require.True(t, hasSessionCandidate(gotCol, `"Order ID"`, CandidateColumn), "got %v", gotCol)
+	gotCol := Engine.Complete(context.Background(), request, stmtCol, lineCol, colCol)
+	require.True(t, hasSessionCandidate(gotCol, `"Item ID"`, analysis.CandidateColumn), "got %v", gotCol)
+	require.True(t, hasSessionCandidate(gotCol, `"Order ID"`, analysis.CandidateColumn), "got %v", gotCol)
 
 	// Inside double quotes, outer quotes are omitted.
 	stmtQ, lineQ, colQ := catchCaretUTF16(t, `SELECT * FROM "ord|"`)
-	gotQ := CompleteSession(context.Background(), cfg, stmtQ, lineQ, colQ)
-	require.True(t, hasSessionCandidate(gotQ, "order", CandidateTable), "got %v", gotQ)
-	require.True(t, hasSessionCandidate(gotQ, "orders", CandidateTable), "got %v", gotQ)
+	gotQ := Engine.Complete(context.Background(), request, stmtQ, lineQ, colQ)
+	require.True(t, hasSessionCandidate(gotQ, "order", analysis.CandidateTable), "got %v", gotQ)
+	require.True(t, hasSessionCandidate(gotQ, "orders", analysis.CandidateTable), "got %v", gotQ)
 
 	// Redshift-specific slot keywords remain available.
 	stmtCopy, lineCopy, colCopy := catchCaretUTF16(t, "COPY orders FROM 's3://bucket/file' |")
-	gotCopy := CompleteSession(context.Background(), cfg, stmtCopy, lineCopy, colCopy)
-	require.True(t, hasSessionCandidate(gotCopy, "IAM_ROLE", CandidateKeyword), "got %v", gotCopy)
-	require.True(t, hasSessionCandidate(gotCopy, "FORMAT", CandidateKeyword), "got %v", gotCopy)
+	gotCopy := Engine.Complete(context.Background(), request, stmtCopy, lineCopy, colCopy)
+	require.True(t, hasSessionCandidate(gotCopy, "IAM_ROLE", analysis.CandidateKeyword), "got %v", gotCopy)
+	require.True(t, hasSessionCandidate(gotCopy, "FORMAT", analysis.CandidateKeyword), "got %v", gotCopy)
 }
 
-func TestCompleteSession_StatementIsolationAndUTF16(t *testing.T) {
-	cfg := redshiftSessionConfig()
+func TestEngineComplete_StatementIsolationAndUTF16(t *testing.T) {
+	request := redshiftCompletionRequest()
 
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM orders; SELECT | FROM analytics.events")
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "event_id", CandidateColumn), "got %v", got)
-	require.False(t, hasSessionCandidate(got, "amount", CandidateColumn), "got %v", got)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
+	require.True(t, hasSessionCandidate(got, "event_id", analysis.CandidateColumn), "got %v", got)
+	require.False(t, hasSessionCandidate(got, "amount", analysis.CandidateColumn), "got %v", got)
 
 	// Caret immediately after the final semicolon (no trailing space) starts an empty scope.
 	stmtFinalSemi, lineFS, colFS := catchCaretUTF16(t, "SELECT 1;|")
-	gotFinalSemi := CompleteSession(context.Background(), cfg, stmtFinalSemi, lineFS, colFS)
-	require.True(t, hasSessionCandidate(gotFinalSemi, "SELECT", CandidateKeyword), "got %v", gotFinalSemi)
+	gotFinalSemi := Engine.Complete(context.Background(), request, stmtFinalSemi, lineFS, colFS)
+	require.True(t, hasSessionCandidate(gotFinalSemi, "SELECT", analysis.CandidateKeyword), "got %v", gotFinalSemi)
 
 	// Quoted user-defined functions are quoted when needed.
-	require.Equal(t, `"CalculateTotal"`, formatSessionCandidateText(Candidate{Text: "CalculateTotal", Type: CandidateFunction}, false))
-	require.Equal(t, "CalculateTotal", formatSessionCandidateText(Candidate{Text: "CalculateTotal", Type: CandidateFunction}, true))
+	require.Equal(t, `"CalculateTotal"`, formatSessionCandidateText(analysis.Candidate{Text: "CalculateTotal", Type: analysis.CandidateFunction}, false))
+	require.Equal(t, "CalculateTotal", formatSessionCandidateText(analysis.Candidate{Text: "CalculateTotal", Type: analysis.CandidateFunction}, true))
 
 	stmtEmoji, lineE, colE := catchCaretUTF16(t, "SELECT '😀', | FROM orders")
-	gotE := CompleteSession(context.Background(), cfg, stmtEmoji, lineE, colE)
-	require.True(t, hasSessionCandidate(gotE, "id", CandidateColumn), "got %v", gotE)
-	require.True(t, hasSessionCandidate(gotE, "amount", CandidateColumn), "got %v", gotE)
+	gotE := Engine.Complete(context.Background(), request, stmtEmoji, lineE, colE)
+	require.True(t, hasSessionCandidate(gotE, "id", analysis.CandidateColumn), "got %v", gotE)
+	require.True(t, hasSessionCandidate(gotE, "amount", analysis.CandidateColumn), "got %v", gotE)
 
 	// Non-public DefaultSchema resolves analytics tables unqualified.
-	analyticsCfg := redshiftSessionConfig()
-	analyticsCfg.DefaultSchema = "analytics"
+	analyticsRequest := redshiftCompletionRequest()
+	analyticsRequest.DefaultSchema = "analytics"
 	stmtA, lineA, colA := catchCaretUTF16(t, "SELECT | FROM events")
-	gotA := CompleteSession(context.Background(), analyticsCfg, stmtA, lineA, colA)
-	require.True(t, hasSessionCandidate(gotA, "event_id", CandidateColumn), "got %v", gotA)
+	gotA := Engine.Complete(context.Background(), analyticsRequest, stmtA, lineA, colA)
+	require.True(t, hasSessionCandidate(gotA, "event_id", analysis.CandidateColumn), "got %v", gotA)
 }
 
-func TestCompleteSession_NilOrFailedMetadata(t *testing.T) {
-	for _, cfg := range []SessionConfig{
+func TestEngineComplete_NilOrFailedMetadata(t *testing.T) {
+	for _, request := range []analysis.CompletionRequest{
 		{DefaultDatabase: "db", DefaultSchema: "public"},
 		{
 			DefaultDatabase: "db",
 			DefaultSchema:   "public",
-			LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
+			Catalog: analysis.Catalog{GetDatabase: func(context.Context, string) (*analysis.Database, error) {
 				return nil, errors.New("boom")
-			},
+			}},
 		},
 	} {
 		stmt, line, col := catchCaretUTF16(t, "SELECT 1 FROM |")
-		for _, c := range CompleteSession(context.Background(), cfg, stmt, line, col) {
-			require.NotContains(t, []CandidateType{
-				CandidateSchema, CandidateTable, CandidateView,
-				CandidateMaterializedView, CandidateColumn, CandidateSequence,
+		for _, c := range Engine.Complete(context.Background(), request, stmt, line, col) {
+			require.NotContains(t, []analysis.CandidateType{
+				analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateView,
+				analysis.CandidateMaterializedView, analysis.CandidateColumn, analysis.CandidateSequence,
 			}, c.Type)
 		}
 
 		// Statement-local scopes (CTEs and alias columns) remain available without metadata.
 		stmtCTE, lineC, colC := catchCaretUTF16(t, "WITH c(x) AS (SELECT 1) SELECT | FROM c")
-		gotCTE := CompleteSession(context.Background(), cfg, stmtCTE, lineC, colC)
-		require.True(t, hasSessionCandidate(gotCTE, "x", CandidateColumn), "got %v", gotCTE)
+		gotCTE := Engine.Complete(context.Background(), request, stmtCTE, lineC, colC)
+		require.True(t, hasSessionCandidate(gotCTE, "x", analysis.CandidateColumn), "got %v", gotCTE)
 
 		stmtCTERel, lineR, colR := catchCaretUTF16(t, "WITH c(x) AS (SELECT 1) SELECT * FROM |")
-		gotCTERel := CompleteSession(context.Background(), cfg, stmtCTERel, lineR, colR)
-		require.True(t, hasSessionCandidate(gotCTERel, "c", CandidateTable), "got %v", gotCTERel)
+		gotCTERel := Engine.Complete(context.Background(), request, stmtCTERel, lineR, colR)
+		require.True(t, hasSessionCandidate(gotCTERel, "c", analysis.CandidateTable), "got %v", gotCTERel)
 	}
 }
 
-func TestCompleteSession_RedshiftSlotsAndCoverageMatrix(t *testing.T) {
+func TestEngineComplete_RedshiftSlotsAndCoverageMatrix(t *testing.T) {
 	type wantSpec struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	type matrixCase struct {
 		name       string
@@ -273,101 +266,101 @@ func TestCompleteSession_RedshiftSlotsAndCoverageMatrix(t *testing.T) {
 
 	// Redshift grammar slot and prefix cases (no metadata needed).
 	slotCases := []matrixCase{
-		{name: "statement start", input: "|", want: []wantSpec{{"SELECT", CandidateKeyword}, {"COPY", CandidateKeyword}, {"UNLOAD", CandidateKeyword}, {"SHOW", CandidateKeyword}}},
-		{name: "prefix filtering", input: "SH|", want: []wantSpec{{"SHOW", CandidateKeyword}}, absentText: []string{"SELECT", "COPY"}},
-		{name: "create dispatch", input: "CREATE |", want: []wantSpec{{"TABLE", CandidateKeyword}, {"VIEW", CandidateKeyword}, {"SCHEMA", CandidateKeyword}, {"DATABASE", CandidateKeyword}}},
-		{name: "alter dispatch", input: "ALTER |", want: []wantSpec{{"TABLE", CandidateKeyword}, {"DATABASE", CandidateKeyword}, {"ROLE", CandidateKeyword}, {"SCHEMA", CandidateKeyword}}},
-		{name: "drop dispatch", input: "DROP |", want: []wantSpec{{"TABLE", CandidateKeyword}, {"VIEW", CandidateKeyword}, {"INDEX", CandidateKeyword}, {"FUNCTION", CandidateKeyword}}},
-		{name: "create table options", input: "CREATE TABLE t (id INT) |", want: []wantSpec{{"DISTSTYLE", CandidateKeyword}, {"DISTKEY", CandidateKeyword}, {"SORTKEY", CandidateKeyword}, {"ENCODE", CandidateKeyword}}},
-		{name: "create table option prefix DIS", input: "CREATE TABLE t (id INT) DIS|", want: []wantSpec{{"DISTSTYLE", CandidateKeyword}, {"DISTKEY", CandidateKeyword}}, absentText: []string{"SORTKEY", "ENCODE"}},
-		{name: "create table option prefix D", input: "CREATE TABLE t (id INT) D|", want: []wantSpec{{"DISTSTYLE", CandidateKeyword}}, absentText: []string{"ENCODE"}},
-		{name: "create table option prefix DI", input: "CREATE TABLE t (id INT) DI|", want: []wantSpec{{"DISTKEY", CandidateKeyword}}, absentText: []string{"ENCODE"}},
-		{name: "create table option prefix S", input: "CREATE TABLE t (id INT) S|", want: []wantSpec{{"SORTKEY", CandidateKeyword}}, absentText: []string{"ENCODE"}},
-		{name: "create table option prefix E", input: "CREATE TABLE t (id INT) E|", want: []wantSpec{{"ENCODE", CandidateKeyword}}, absentText: []string{"SORTKEY"}},
-		{name: "copy options", input: "COPY t FROM 's3://bucket/file' |", want: []wantSpec{{"IAM_ROLE", CandidateKeyword}, {"CREDENTIALS", CandidateKeyword}, {"FORMAT", CandidateKeyword}, {"MANIFEST", CandidateKeyword}}},
-		{name: "copy option prefix C", input: "COPY orders FROM 's3://bucket/file' C|", want: []wantSpec{{"CREDENTIALS", CandidateKeyword}}, absentText: []string{"FORMAT"}},
-		{name: "copy option prefix F", input: "COPY orders FROM 's3://bucket/file' F|", want: []wantSpec{{"FORMAT", CandidateKeyword}}, absentText: []string{"MANIFEST"}},
-		{name: "copy option prefix M", input: "COPY orders FROM 's3://bucket/file' M|", want: []wantSpec{{"MANIFEST", CandidateKeyword}}, absentText: []string{"FORMAT"}},
-		{name: "copy option prefix G", input: "COPY orders FROM 's3://bucket/file' G|", want: []wantSpec{{"GZIP", CandidateKeyword}}, absentText: []string{"BZIP2", "MANIFEST"}},
-		{name: "copy option prefix B", input: "COPY orders FROM 's3://bucket/file' B|", want: []wantSpec{{"BZIP2", CandidateKeyword}}, absentText: []string{"GZIP"}},
-		{name: "unload options", input: "UNLOAD ('SELECT * FROM t') TO 's3://bucket/out' |", want: []wantSpec{{"IAM_ROLE", CandidateKeyword}, {"FORMAT", CandidateKeyword}, {"MANIFEST", CandidateKeyword}, {"HEADER", CandidateKeyword}}},
-		{name: "unload option prefix F", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' F|", want: []wantSpec{{"FORMAT", CandidateKeyword}}, absentText: []string{"MANIFEST"}},
-		{name: "unload option prefix M", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' M|", want: []wantSpec{{"MANIFEST", CandidateKeyword}}, absentText: []string{"FORMAT"}},
-		{name: "unload option prefix G", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' G|", want: []wantSpec{{"GZIP", CandidateKeyword}}, absentText: []string{"BZIP2"}},
-		{name: "unload option prefix B", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' B|", want: []wantSpec{{"BZIP2", CandidateKeyword}}, absentText: []string{"GZIP"}},
-		{name: "unload option prefix H", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' H|", want: []wantSpec{{"HEADER", CandidateKeyword}}, absentText: []string{"MANIFEST", "FORMAT"}},
-		{name: "show subcommands", input: "SHOW |", want: []wantSpec{{"DATABASES", CandidateKeyword}, {"SCHEMAS", CandidateKeyword}, {"TABLES", CandidateKeyword}, {"DATASHARES", CandidateKeyword}}},
-		{name: "show subcommand prefix DATA", input: "SHOW DATA|", want: []wantSpec{{"DATABASES", CandidateKeyword}, {"DATASHARES", CandidateKeyword}}, absentText: []string{"TABLES", "COLUMNS"}},
-		{name: "show subcommand prefix D", input: "SHOW D|", want: []wantSpec{{"DATASHARES", CandidateKeyword}}, absentText: []string{"TABLES"}},
-		{name: "show subcommand prefix S", input: "SHOW S|", want: []wantSpec{{"SCHEMAS", CandidateKeyword}}, absentText: []string{"TABLES"}},
-		{name: "show subcommand prefix T", input: "SHOW T|", want: []wantSpec{{"TABLES", CandidateKeyword}}, absentText: []string{"SCHEMAS"}},
-		{name: "show subcommand prefix C", input: "SHOW C|", want: []wantSpec{{"COLUMNS", CandidateKeyword}}, absentText: []string{"DATASHARES"}},
-		{name: "show subcommand prefix G", input: "SHOW G|", want: []wantSpec{{"GRANTS", CandidateKeyword}}, absentText: []string{"TABLES"}},
+		{name: "statement start", input: "|", want: []wantSpec{{"SELECT", analysis.CandidateKeyword}, {"COPY", analysis.CandidateKeyword}, {"UNLOAD", analysis.CandidateKeyword}, {"SHOW", analysis.CandidateKeyword}}},
+		{name: "prefix filtering", input: "SH|", want: []wantSpec{{"SHOW", analysis.CandidateKeyword}}, absentText: []string{"SELECT", "COPY"}},
+		{name: "create dispatch", input: "CREATE |", want: []wantSpec{{"TABLE", analysis.CandidateKeyword}, {"VIEW", analysis.CandidateKeyword}, {"SCHEMA", analysis.CandidateKeyword}, {"DATABASE", analysis.CandidateKeyword}}},
+		{name: "alter dispatch", input: "ALTER |", want: []wantSpec{{"TABLE", analysis.CandidateKeyword}, {"DATABASE", analysis.CandidateKeyword}, {"ROLE", analysis.CandidateKeyword}, {"SCHEMA", analysis.CandidateKeyword}}},
+		{name: "drop dispatch", input: "DROP |", want: []wantSpec{{"TABLE", analysis.CandidateKeyword}, {"VIEW", analysis.CandidateKeyword}, {"INDEX", analysis.CandidateKeyword}, {"FUNCTION", analysis.CandidateKeyword}}},
+		{name: "create table options", input: "CREATE TABLE t (id INT) |", want: []wantSpec{{"DISTSTYLE", analysis.CandidateKeyword}, {"DISTKEY", analysis.CandidateKeyword}, {"SORTKEY", analysis.CandidateKeyword}, {"ENCODE", analysis.CandidateKeyword}}},
+		{name: "create table option prefix DIS", input: "CREATE TABLE t (id INT) DIS|", want: []wantSpec{{"DISTSTYLE", analysis.CandidateKeyword}, {"DISTKEY", analysis.CandidateKeyword}}, absentText: []string{"SORTKEY", "ENCODE"}},
+		{name: "create table option prefix D", input: "CREATE TABLE t (id INT) D|", want: []wantSpec{{"DISTSTYLE", analysis.CandidateKeyword}}, absentText: []string{"ENCODE"}},
+		{name: "create table option prefix DI", input: "CREATE TABLE t (id INT) DI|", want: []wantSpec{{"DISTKEY", analysis.CandidateKeyword}}, absentText: []string{"ENCODE"}},
+		{name: "create table option prefix S", input: "CREATE TABLE t (id INT) S|", want: []wantSpec{{"SORTKEY", analysis.CandidateKeyword}}, absentText: []string{"ENCODE"}},
+		{name: "create table option prefix E", input: "CREATE TABLE t (id INT) E|", want: []wantSpec{{"ENCODE", analysis.CandidateKeyword}}, absentText: []string{"SORTKEY"}},
+		{name: "copy options", input: "COPY t FROM 's3://bucket/file' |", want: []wantSpec{{"IAM_ROLE", analysis.CandidateKeyword}, {"CREDENTIALS", analysis.CandidateKeyword}, {"FORMAT", analysis.CandidateKeyword}, {"MANIFEST", analysis.CandidateKeyword}}},
+		{name: "copy option prefix C", input: "COPY orders FROM 's3://bucket/file' C|", want: []wantSpec{{"CREDENTIALS", analysis.CandidateKeyword}}, absentText: []string{"FORMAT"}},
+		{name: "copy option prefix F", input: "COPY orders FROM 's3://bucket/file' F|", want: []wantSpec{{"FORMAT", analysis.CandidateKeyword}}, absentText: []string{"MANIFEST"}},
+		{name: "copy option prefix M", input: "COPY orders FROM 's3://bucket/file' M|", want: []wantSpec{{"MANIFEST", analysis.CandidateKeyword}}, absentText: []string{"FORMAT"}},
+		{name: "copy option prefix G", input: "COPY orders FROM 's3://bucket/file' G|", want: []wantSpec{{"GZIP", analysis.CandidateKeyword}}, absentText: []string{"BZIP2", "MANIFEST"}},
+		{name: "copy option prefix B", input: "COPY orders FROM 's3://bucket/file' B|", want: []wantSpec{{"BZIP2", analysis.CandidateKeyword}}, absentText: []string{"GZIP"}},
+		{name: "unload options", input: "UNLOAD ('SELECT * FROM t') TO 's3://bucket/out' |", want: []wantSpec{{"IAM_ROLE", analysis.CandidateKeyword}, {"FORMAT", analysis.CandidateKeyword}, {"MANIFEST", analysis.CandidateKeyword}, {"HEADER", analysis.CandidateKeyword}}},
+		{name: "unload option prefix F", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' F|", want: []wantSpec{{"FORMAT", analysis.CandidateKeyword}}, absentText: []string{"MANIFEST"}},
+		{name: "unload option prefix M", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' M|", want: []wantSpec{{"MANIFEST", analysis.CandidateKeyword}}, absentText: []string{"FORMAT"}},
+		{name: "unload option prefix G", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' G|", want: []wantSpec{{"GZIP", analysis.CandidateKeyword}}, absentText: []string{"BZIP2"}},
+		{name: "unload option prefix B", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' B|", want: []wantSpec{{"BZIP2", analysis.CandidateKeyword}}, absentText: []string{"GZIP"}},
+		{name: "unload option prefix H", input: "UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' H|", want: []wantSpec{{"HEADER", analysis.CandidateKeyword}}, absentText: []string{"MANIFEST", "FORMAT"}},
+		{name: "show subcommands", input: "SHOW |", want: []wantSpec{{"DATABASES", analysis.CandidateKeyword}, {"SCHEMAS", analysis.CandidateKeyword}, {"TABLES", analysis.CandidateKeyword}, {"DATASHARES", analysis.CandidateKeyword}}},
+		{name: "show subcommand prefix DATA", input: "SHOW DATA|", want: []wantSpec{{"DATABASES", analysis.CandidateKeyword}, {"DATASHARES", analysis.CandidateKeyword}}, absentText: []string{"TABLES", "COLUMNS"}},
+		{name: "show subcommand prefix D", input: "SHOW D|", want: []wantSpec{{"DATASHARES", analysis.CandidateKeyword}}, absentText: []string{"TABLES"}},
+		{name: "show subcommand prefix S", input: "SHOW S|", want: []wantSpec{{"SCHEMAS", analysis.CandidateKeyword}}, absentText: []string{"TABLES"}},
+		{name: "show subcommand prefix T", input: "SHOW T|", want: []wantSpec{{"TABLES", analysis.CandidateKeyword}}, absentText: []string{"SCHEMAS"}},
+		{name: "show subcommand prefix C", input: "SHOW C|", want: []wantSpec{{"COLUMNS", analysis.CandidateKeyword}}, absentText: []string{"DATASHARES"}},
+		{name: "show subcommand prefix G", input: "SHOW G|", want: []wantSpec{{"GRANTS", analysis.CandidateKeyword}}, absentText: []string{"TABLES"}},
 	}
 
 	// Metadata relation, schema-qualified, column, qualifier, prefix, and CTE cases.
 	metaCases := []matrixCase{
 		// Relation contexts
-		{name: "select from", input: "SELECT * FROM |", want: []wantSpec{{"orders", CandidateTable}}},
-		{name: "select join", input: "SELECT * FROM orders JOIN |", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "select comma join", input: "SELECT * FROM orders, |", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "left join", input: "SELECT * FROM orders LEFT JOIN |", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "right join", input: "SELECT * FROM orders RIGHT JOIN |", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "full join", input: "SELECT * FROM orders FULL JOIN |", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "cross join", input: "SELECT * FROM orders CROSS JOIN |", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "insert into", input: "INSERT INTO |", want: []wantSpec{{"orders", CandidateTable}, {"events", CandidateTable}}},
-		{name: "copy relation", input: "COPY | FROM 's3://bucket/file'", want: []wantSpec{{"orders", CandidateTable}}},
-		{name: "update relation", input: "UPDATE |", want: []wantSpec{{"orders", CandidateTable}}},
-		{name: "delete relation", input: "DELETE FROM |", want: []wantSpec{{"orders", CandidateTable}}},
-		{name: "truncate relation", input: "TRUNCATE TABLE |", want: []wantSpec{{"orders", CandidateTable}}},
-		{name: "create table as from", input: "CREATE TABLE new_orders AS SELECT * FROM |", want: []wantSpec{{"orders", CandidateTable}}},
-		{name: "create view as from", input: "CREATE VIEW v AS SELECT * FROM |", want: []wantSpec{{"orders", CandidateTable}}},
-		{name: "create materialized view as from", input: "CREATE MATERIALIZED VIEW mv AS SELECT * FROM |", want: []wantSpec{{"orders", CandidateTable}}},
-		{name: "subquery from", input: "SELECT * FROM (SELECT * FROM |) s", want: []wantSpec{{"orders", CandidateTable}}},
-		{name: "exists subquery from", input: "SELECT * FROM orders WHERE EXISTS (SELECT 1 FROM |)", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "in subquery from", input: "SELECT * FROM orders WHERE id IN (SELECT event_id FROM |)", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "union right from", input: "SELECT * FROM orders UNION ALL SELECT * FROM |", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "with body from", input: "WITH x AS (SELECT * FROM |) SELECT * FROM x", want: []wantSpec{{"orders", CandidateTable}}},
+		{name: "select from", input: "SELECT * FROM |", want: []wantSpec{{"orders", analysis.CandidateTable}}},
+		{name: "select join", input: "SELECT * FROM orders JOIN |", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "select comma join", input: "SELECT * FROM orders, |", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "left join", input: "SELECT * FROM orders LEFT JOIN |", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "right join", input: "SELECT * FROM orders RIGHT JOIN |", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "full join", input: "SELECT * FROM orders FULL JOIN |", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "cross join", input: "SELECT * FROM orders CROSS JOIN |", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "insert into", input: "INSERT INTO |", want: []wantSpec{{"orders", analysis.CandidateTable}, {"events", analysis.CandidateTable}}},
+		{name: "copy relation", input: "COPY | FROM 's3://bucket/file'", want: []wantSpec{{"orders", analysis.CandidateTable}}},
+		{name: "update relation", input: "UPDATE |", want: []wantSpec{{"orders", analysis.CandidateTable}}},
+		{name: "delete relation", input: "DELETE FROM |", want: []wantSpec{{"orders", analysis.CandidateTable}}},
+		{name: "truncate relation", input: "TRUNCATE TABLE |", want: []wantSpec{{"orders", analysis.CandidateTable}}},
+		{name: "create table as from", input: "CREATE TABLE new_orders AS SELECT * FROM |", want: []wantSpec{{"orders", analysis.CandidateTable}}},
+		{name: "create view as from", input: "CREATE VIEW v AS SELECT * FROM |", want: []wantSpec{{"orders", analysis.CandidateTable}}},
+		{name: "create materialized view as from", input: "CREATE MATERIALIZED VIEW mv AS SELECT * FROM |", want: []wantSpec{{"orders", analysis.CandidateTable}}},
+		{name: "subquery from", input: "SELECT * FROM (SELECT * FROM |) s", want: []wantSpec{{"orders", analysis.CandidateTable}}},
+		{name: "exists subquery from", input: "SELECT * FROM orders WHERE EXISTS (SELECT 1 FROM |)", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "in subquery from", input: "SELECT * FROM orders WHERE id IN (SELECT event_id FROM |)", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "union right from", input: "SELECT * FROM orders UNION ALL SELECT * FROM |", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "with body from", input: "WITH x AS (SELECT * FROM |) SELECT * FROM x", want: []wantSpec{{"orders", analysis.CandidateTable}}},
 
 		// Column contexts
-		{name: "projection", input: "SELECT | FROM orders", want: []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}}},
-		{name: "projection after expression", input: "SELECT count(*), | FROM orders", want: []wantSpec{{"id", CandidateColumn}}},
-		{name: "where", input: "SELECT * FROM orders WHERE |", want: []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}}},
-		{name: "where after predicate", input: "SELECT * FROM orders WHERE amount > 10 AND |", want: []wantSpec{{"id", CandidateColumn}}},
-		{name: "group by", input: "SELECT id, sum(amount) FROM orders GROUP BY |", want: []wantSpec{{"id", CandidateColumn}}},
-		{name: "order by", input: "SELECT id, amount FROM orders ORDER BY |", want: []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}}},
-		{name: "having", input: "SELECT id, sum(amount) FROM orders GROUP BY id HAVING |", want: []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}}},
-		{name: "join on left", input: "SELECT * FROM orders o JOIN analytics.events e ON |", want: []wantSpec{{"id", CandidateColumn}, {"event_id", CandidateColumn}}},
-		{name: "join on right predicate", input: "SELECT * FROM orders o JOIN analytics.events e ON o.id = e.event_id AND |", want: []wantSpec{{"id", CandidateColumn}, {"event_id", CandidateColumn}}},
-		{name: "subquery projection", input: "SELECT * FROM (SELECT | FROM orders) s", want: []wantSpec{{"id", CandidateColumn}}},
-		{name: "exists projection", input: "SELECT * FROM orders WHERE EXISTS (SELECT | FROM analytics.events)", want: []wantSpec{{"event_id", CandidateColumn}}},
-		{name: "with body projection", input: "WITH x AS (SELECT | FROM orders) SELECT * FROM x", want: []wantSpec{{"id", CandidateColumn}}},
-		{name: "view projection", input: "SELECT | FROM active_orders", want: []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}}},
-		{name: "materialized view projection", input: "SELECT | FROM orders_summary", want: []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}}},
-		{name: "external table projection", input: "SELECT | FROM spectrum_orders", want: []wantSpec{{"external_id", CandidateColumn}}},
+		{name: "projection", input: "SELECT | FROM orders", want: []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}}},
+		{name: "projection after expression", input: "SELECT count(*), | FROM orders", want: []wantSpec{{"id", analysis.CandidateColumn}}},
+		{name: "where", input: "SELECT * FROM orders WHERE |", want: []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}}},
+		{name: "where after predicate", input: "SELECT * FROM orders WHERE amount > 10 AND |", want: []wantSpec{{"id", analysis.CandidateColumn}}},
+		{name: "group by", input: "SELECT id, sum(amount) FROM orders GROUP BY |", want: []wantSpec{{"id", analysis.CandidateColumn}}},
+		{name: "order by", input: "SELECT id, amount FROM orders ORDER BY |", want: []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}}},
+		{name: "having", input: "SELECT id, sum(amount) FROM orders GROUP BY id HAVING |", want: []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}}},
+		{name: "join on left", input: "SELECT * FROM orders o JOIN analytics.events e ON |", want: []wantSpec{{"id", analysis.CandidateColumn}, {"event_id", analysis.CandidateColumn}}},
+		{name: "join on right predicate", input: "SELECT * FROM orders o JOIN analytics.events e ON o.id = e.event_id AND |", want: []wantSpec{{"id", analysis.CandidateColumn}, {"event_id", analysis.CandidateColumn}}},
+		{name: "subquery projection", input: "SELECT * FROM (SELECT | FROM orders) s", want: []wantSpec{{"id", analysis.CandidateColumn}}},
+		{name: "exists projection", input: "SELECT * FROM orders WHERE EXISTS (SELECT | FROM analytics.events)", want: []wantSpec{{"event_id", analysis.CandidateColumn}}},
+		{name: "with body projection", input: "WITH x AS (SELECT | FROM orders) SELECT * FROM x", want: []wantSpec{{"id", analysis.CandidateColumn}}},
+		{name: "view projection", input: "SELECT | FROM active_orders", want: []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}}},
+		{name: "materialized view projection", input: "SELECT | FROM orders_summary", want: []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}}},
+		{name: "external table projection", input: "SELECT | FROM spectrum_orders", want: []wantSpec{{"external_id", analysis.CandidateColumn}}},
 
 		// Qualifier contexts
-		{name: "alias o", input: "SELECT o.| FROM orders AS o", want: []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}}, absentText: []string{"event_id"}},
-		{name: "alias e", input: "SELECT e.| FROM orders o JOIN analytics.events e ON o.id = e.event_id", want: []wantSpec{{"event_id", CandidateColumn}}},
-		{name: "table alias named orders", input: "SELECT orders.| FROM orders AS orders", want: []wantSpec{{"id", CandidateColumn}}},
-		{name: "table events", input: "SELECT events.| FROM analytics.events", want: []wantSpec{{"event_id", CandidateColumn}}, absentText: []string{"amount"}},
-		{name: "cte alias", input: "WITH x(a, b) AS (SELECT id, amount FROM orders) SELECT x.| FROM x", want: []wantSpec{{"a", CandidateColumn}, {"b", CandidateColumn}}},
+		{name: "alias o", input: "SELECT o.| FROM orders AS o", want: []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}}, absentText: []string{"event_id"}},
+		{name: "alias e", input: "SELECT e.| FROM orders o JOIN analytics.events e ON o.id = e.event_id", want: []wantSpec{{"event_id", analysis.CandidateColumn}}},
+		{name: "table alias named orders", input: "SELECT orders.| FROM orders AS orders", want: []wantSpec{{"id", analysis.CandidateColumn}}},
+		{name: "table events", input: "SELECT events.| FROM analytics.events", want: []wantSpec{{"event_id", analysis.CandidateColumn}}, absentText: []string{"amount"}},
+		{name: "cte alias", input: "WITH x(a, b) AS (SELECT id, amount FROM orders) SELECT x.| FROM x", want: []wantSpec{{"a", analysis.CandidateColumn}, {"b", analysis.CandidateColumn}}},
 		{name: "unknown qualifier", input: "SELECT nope.| FROM orders", absentText: []string{"id", "amount", "event_id"}},
 
 		// Prefix contexts
-		{name: "relation prefix ord", input: "SELECT * FROM ord|", want: []wantSpec{{"orders", CandidateTable}, {"orders_summary", CandidateMaterializedView}}, absentText: []string{"events", "active_orders"}},
-		{name: "relation prefix act", input: "SELECT * FROM act|", want: []wantSpec{{"active_orders", CandidateView}}, absentText: []string{"orders"}},
-		{name: "relation prefix spec", input: "SELECT * FROM spec|", want: []wantSpec{{"spectrum_orders", CandidateTable}}, absentText: []string{"active_orders"}},
-		{name: "schema prefix ana", input: "SELECT * FROM ana|", want: []wantSpec{{"analytics", CandidateSchema}}, absentText: []string{"public"}},
-		{name: "column prefix am", input: "SELECT am| FROM orders", want: []wantSpec{{"amount", CandidateColumn}}, absentText: []string{"id"}},
-		{name: "column prefix event", input: "SELECT event| FROM analytics.events", want: []wantSpec{{"event_id", CandidateColumn}}, absentText: []string{"amount"}},
+		{name: "relation prefix ord", input: "SELECT * FROM ord|", want: []wantSpec{{"orders", analysis.CandidateTable}, {"orders_summary", analysis.CandidateMaterializedView}}, absentText: []string{"events", "active_orders"}},
+		{name: "relation prefix act", input: "SELECT * FROM act|", want: []wantSpec{{"active_orders", analysis.CandidateView}}, absentText: []string{"orders"}},
+		{name: "relation prefix spec", input: "SELECT * FROM spec|", want: []wantSpec{{"spectrum_orders", analysis.CandidateTable}}, absentText: []string{"active_orders"}},
+		{name: "schema prefix ana", input: "SELECT * FROM ana|", want: []wantSpec{{"analytics", analysis.CandidateSchema}}, absentText: []string{"public"}},
+		{name: "column prefix am", input: "SELECT am| FROM orders", want: []wantSpec{{"amount", analysis.CandidateColumn}}, absentText: []string{"id"}},
+		{name: "column prefix event", input: "SELECT event| FROM analytics.events", want: []wantSpec{{"event_id", analysis.CandidateColumn}}, absentText: []string{"amount"}},
 
 		// CTE contexts
-		{name: "cte from", input: "WITH x AS (SELECT * FROM orders) SELECT * FROM |", want: []wantSpec{{"x", CandidateTable}}},
-		{name: "cte projection alias cols", input: "WITH x(a, b) AS (SELECT id, amount FROM orders) SELECT | FROM x", want: []wantSpec{{"a", CandidateColumn}, {"b", CandidateColumn}}},
-		{name: "cte prefix", input: "WITH recent_orders AS (SELECT * FROM orders) SELECT * FROM recent_|", want: []wantSpec{{"recent_orders", CandidateTable}}},
-		{name: "cte join relation", input: "WITH x AS (SELECT * FROM orders) SELECT * FROM x JOIN |", want: []wantSpec{{"events", CandidateTable}}},
-		{name: "cte join columns", input: "WITH x(a, b) AS (SELECT id, amount FROM orders) SELECT | FROM x JOIN analytics.events e ON x.a = e.event_id", want: []wantSpec{{"a", CandidateColumn}, {"event_id", CandidateColumn}}},
+		{name: "cte from", input: "WITH x AS (SELECT * FROM orders) SELECT * FROM |", want: []wantSpec{{"x", analysis.CandidateTable}}},
+		{name: "cte projection alias cols", input: "WITH x(a, b) AS (SELECT id, amount FROM orders) SELECT | FROM x", want: []wantSpec{{"a", analysis.CandidateColumn}, {"b", analysis.CandidateColumn}}},
+		{name: "cte prefix", input: "WITH recent_orders AS (SELECT * FROM orders) SELECT * FROM recent_|", want: []wantSpec{{"recent_orders", analysis.CandidateTable}}},
+		{name: "cte join relation", input: "WITH x AS (SELECT * FROM orders) SELECT * FROM x JOIN |", want: []wantSpec{{"events", analysis.CandidateTable}}},
+		{name: "cte join columns", input: "WITH x(a, b) AS (SELECT id, amount FROM orders) SELECT | FROM x JOIN analytics.events e ON x.a = e.event_id", want: []wantSpec{{"a", analysis.CandidateColumn}, {"event_id", analysis.CandidateColumn}}},
 	}
 
 	// Schema-qualified relation templates across both schemas.
@@ -395,17 +388,17 @@ func TestCompleteSession_RedshiftSlotsAndCoverageMatrix(t *testing.T) {
 			metaCases = append(metaCases, matrixCase{
 				name:       fmt.Sprintf("schema qualified %s %02d", s.schema, i),
 				input:      fmt.Sprintf(tmpl, s.schema),
-				want:       []wantSpec{{s.want, CandidateTable}},
+				want:       []wantSpec{{s.want, analysis.CandidateTable}},
 				absentText: s.absent,
 			})
 		}
 	}
 
-	runCases := func(cfg SessionConfig, cases []matrixCase) {
+	runCases := func(request analysis.CompletionRequest, cases []matrixCase) {
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
 				stmt, line, col := catchCaretUTF16(t, tc.input)
-				got := CompleteSession(context.Background(), cfg, stmt, line, col)
+				got := Engine.Complete(context.Background(), request, stmt, line, col)
 				for _, w := range tc.want {
 					require.Truef(t, hasSessionCandidate(got, w.text, w.typ), "missing {%s, %v} in %v", w.text, w.typ, got)
 				}
@@ -418,6 +411,6 @@ func TestCompleteSession_RedshiftSlotsAndCoverageMatrix(t *testing.T) {
 		}
 	}
 
-	runCases(SessionConfig{DefaultDatabase: "db", DefaultSchema: "public"}, slotCases)
-	runCases(redshiftSessionConfig(), metaCases)
+	runCases(analysis.CompletionRequest{DefaultDatabase: "db", DefaultSchema: "public"}, slotCases)
+	runCases(redshiftCompletionRequest(), metaCases)
 }

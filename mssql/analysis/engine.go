@@ -116,45 +116,19 @@ func syntaxError(text string, err error, base analysis.Position) error {
 	}
 }
 
-// Diagnose reports the script's first syntax error. An error the parser did
-// not locate is marked at the script's start.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	err := Diagnose(script)
-	if err == nil {
-		return diagnostics
-	}
-	position := analysis.Position{Line: 1, Column: 1}
-	if err.Offset >= 0 {
-		position = analysis.PositionAt(err.Text, err.Offset)
-	}
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   position,
-		Message: err.Message,
-	})
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	statements, err := mssql.ParseScript(script)
-	if err != nil {
-		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
-	}
-	valid, allQuery := ValidateQuery(statements)
-	return valid, allQuery, nil
-}
-
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves the statements as one batch: the temp tables, plan
-// options and USE a statement declares hold for the ones after it. A span
-// leaves out Untraced.
+// options and USE a statement declares hold for the ones after it. It leaves
+// out the *untracedError a statement's span comes with, which
+// analysis.ResolvedSpan has no field for.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	opts := ResolveOptions{
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 		ServerCaseSensitive: request.CaseSensitiveDatabaseNames,
 		Catalog:             spanCatalog(ctx, request.Catalog),
-		TempTables:          map[string]*TempTable{},
+		TempTables:          map[string]*tempTable{},
 		PlanOutput:          map[string]bool{},
 	}
 	if err := useDatabase(ctx, request.Catalog, &opts, request.DefaultDatabase); err != nil {
@@ -162,13 +136,12 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, opts)
+		span, use, _, err := resolveQuerySpan(statement.Text, opts)
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
-		var database string
 		if opts.DefaultDatabase != request.DefaultDatabase {
-			database = opts.DefaultDatabase
+			span.Database = opts.DefaultDatabase
 		}
 		if use != "" {
 			name, err := request.Catalog.DatabaseName(ctx, use)
@@ -179,16 +152,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 				return nil, err
 			}
 		}
-		spans = append(spans, &analysis.ResolvedSpan{
-			Type:              span.Type,
-			Database:          database,
-			ExplainAnalyze:    span.ExplainAnalyze,
-			SourceColumns:     span.SourceColumns,
-			TablesBehindViews: span.TablesBehindViews,
-			Results:           span.Results,
-			PredicateColumns:  span.PredicateColumns,
-			NotFoundError:     span.NotFoundError,
-		})
+		spans = append(spans, span)
 	}
 	return spans, nil
 }
@@ -285,12 +249,12 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		if !ok {
 			return nil, errors.New("expected AST for MSSQL")
 		}
-		appendChanges(changes, ExtractChangedResources(node, request.DefaultDatabase, schema, statement.Text))
+		appendChanges(changes, extractChangedResources(node, request.DefaultDatabase, schema, statement.Text))
 	}
 	return changes, nil
 }
 
-func appendChanges(changes *analysis.Changes, statement StatementChanges) {
+func appendChanges(changes *analysis.Changes, statement analysis.StatementChanges) {
 	changes.Resources = append(changes.Resources, statement.Resources...)
 	for _, text := range statement.DMLStatements {
 		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: statementShape(text)})
@@ -303,7 +267,7 @@ var _ analysis.BackupGenerator = Engine
 
 // Backups backs up the script's UPDATE and DELETE statements, whose
 // unqualified tables are in the source database, into the backup database.
-// A backup's positions are TransformDMLToSelect's.
+// A backup's positions are transformDMLToSelect's.
 func (e engine) Backups(ctx context.Context, request analysis.BackupRequest, script string) ([]analysis.Backup, error) {
 	stmts, err := e.parseForBackup(script)
 	if err != nil {
@@ -315,7 +279,7 @@ func (e engine) Backups(ctx context.Context, request analysis.BackupRequest, scr
 			return nil, fmt.Errorf("failed to list databases: %w", err)
 		}
 	}
-	backups, err := TransformDMLToSelect(stmts, request.SourceDatabase, request.BackupDatabase, request.TablePrefix, request.CaseSensitive, request.CaseSensitiveDatabaseNames, databases)
+	backups, err := transformDMLToSelect(stmts, request.SourceDatabase, request.BackupDatabase, request.TablePrefix, request.CaseSensitive, request.CaseSensitiveDatabaseNames, databases)
 	if err != nil {
 		return nil, err
 	}
@@ -360,9 +324,9 @@ func (e engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest)
 	if err != nil {
 		return "", fmt.Errorf("failed to extract single SQL: failed to parse statement: %v", err)
 	}
-	var dmls []BackedUpDML
+	var dmls []backedUpDML
 	var sqls []string
-	for _, dml := range BackedUpDMLs(stmts) {
+	for _, dml := range backedUpDMLs(stmts) {
 		if analysis.InRange(analysis.Position(dml.StartPosition), analysis.Position(dml.EndPosition), request.Start, request.End) {
 			dmls = append(dmls, dml)
 			sqls = append(sqls, dml.SQL)
@@ -386,7 +350,7 @@ func (e engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest)
 	if len(nodes) == 0 {
 		return "", analysis.StatementNotFoundError(request)
 	}
-	return RestoreSQL(nodes, RestoreOptions{
+	return restoreSQL(nodes, restoreOptions{
 		OriginalDatabase: request.SourceDatabase,
 		OriginalSchema:   table.Schema,
 		OriginalTable:    request.SourceTable,
@@ -399,17 +363,17 @@ func (e engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest)
 }
 
 // parseForBackup is Parse's statements with where each starts in the script.
-func (e engine) parseForBackup(script string) ([]ParsedStatement, error) {
+func (e engine) parseForBackup(script string) ([]parsedStatement, error) {
 	parsed, err := e.Parse(script)
 	if err != nil {
 		return nil, err
 	}
 	positions := analysis.NewPositions(script)
-	stmts := make([]ParsedStatement, 0, len(parsed))
+	stmts := make([]parsedStatement, 0, len(parsed))
 	for _, statement := range parsed {
 		node, _ := statement.Node.(ast.Node)
 		start := positions.At(statement.Start)
-		stmts = append(stmts, ParsedStatement{Text: statement.Text, Node: node, StartLine: start.Line, StartColumn: start.Column - 1})
+		stmts = append(stmts, parsedStatement{Text: statement.Text, Node: node, StartLine: start.Line, StartColumn: start.Column - 1})
 	}
 	return stmts, nil
 }

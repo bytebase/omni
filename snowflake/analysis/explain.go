@@ -3,15 +3,17 @@ package analysis
 import (
 	"errors"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/snowflake/ast"
 	"github.com/bytebase/omni/snowflake/parser"
 )
 
-// ExplainStatement returns the statement that plans statement: EXPLAIN USING
-// JSON when json is set, otherwise EXPLAIN, which returns a table. An EXPLAIN
-// is rebuilt around the statement it plans; one whose planned statement cannot
-// be located is returned as written.
-func ExplainStatement(statement string, json bool) (string, error) {
+// Explain returns the statement that plans statement: EXPLAIN USING JSON for
+// the JSON format, otherwise EXPLAIN, which returns a table. An EXPLAIN is
+// rebuilt around the statement it plans; one whose planned statement cannot be
+// located is returned as written. A statement that does not parse returns the
+// parser's error.
+func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	node, text, err := singleStatement(statement)
 	if err != nil {
 		return "", err
@@ -24,7 +26,7 @@ func ExplainStatement(statement string, json bool) (string, error) {
 		}
 		planned = inner
 	}
-	if json {
+	if format == analysis.ExplainFormatJSON {
 		return "EXPLAIN USING JSON " + planned, nil
 	}
 	return "EXPLAIN " + planned, nil
@@ -56,8 +58,8 @@ var errNoStatement = errors.New("EXPLAIN needs a statement to plan")
 // text, which its node's positions are relative to: an explain request plans
 // one statement at a time.
 func singleStatement(text string) (ast.Node, string, error) {
-	var stmts []Statement
-	for _, stmt := range SplitStatements(text) {
+	var stmts []analysis.Statement
+	for _, stmt := range splitScript(text) {
 		if !stmt.Empty {
 			stmts = append(stmts, stmt)
 		}

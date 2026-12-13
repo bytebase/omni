@@ -17,12 +17,12 @@ type entryPoint struct {
 }
 
 var (
-	parseREST          = entryPoint{"ParseElasticsearchREST", func(s string) (int, error) { r, err := es.ParseElasticsearchREST(s); return countRequests(r), err }}
-	splitMultiSQL      = entryPoint{"SplitMultiSQL", func(s string) (int, error) { r, err := es.SplitMultiSQL(s); return len(r), err }}
-	diagnose           = entryPoint{"Diagnose", func(s string) (int, error) { r, err := es.Diagnose(s); return len(r), err }}
-	getStatementRanges = entryPoint{"GetStatementRanges", func(s string) (int, error) { r, err := es.GetStatementRanges(s); return len(r), err }}
-	getQuerySpan       = entryPoint{"GetQuerySpan", func(s string) (int, error) { _, err := es.GetQuerySpan(s); return 0, err }}
-	allEntryPoints     = []entryPoint{parseREST, splitMultiSQL, diagnose, getStatementRanges, getQuerySpan}
+	parseREST       = entryPoint{"ParseElasticsearchREST", func(s string) (int, error) { r, err := es.ParseElasticsearchREST(s); return countRequests(r), err }}
+	split           = entryPoint{"Split", func(s string) (int, error) { r, err := es.Engine.Split(s); return len(r), err }}
+	diagnose        = entryPoint{"Diagnose", func(s string) (int, error) { return len(es.Engine.Diagnose(s)), nil }}
+	statementRanges = entryPoint{"StatementRanges", func(s string) (int, error) { return len(es.Engine.StatementRanges(s)), nil }}
+	querySpans      = entryPoint{"QuerySpans", func(s string) (int, error) { _, err := querySpan(s); return 0, err }}
+	allEntryPoints  = []entryPoint{parseREST, split, diagnose, statementRanges, querySpans}
 )
 
 func countRequests(r *es.ParseResult) int {
@@ -90,7 +90,7 @@ func TestRequestBodiesStayLinear(t *testing.T) {
 		{"many comments", "GET /_search\n{" + strings.Repeat("/* c */ // d\n", 80000) + "\"a\": 1}\n"},
 	} {
 		counts := runWithin(t, tc.name, tc.text, 10*time.Second, allEntryPoints...)
-		if counts["SplitMultiSQL"] != 1 || counts["Diagnose"] != 0 {
+		if counts["Split"] != 1 || counts["Diagnose"] != 0 {
 			t.Errorf("%s: %v, want one statement and no diagnostics", tc.name, counts)
 		}
 	}
@@ -100,13 +100,13 @@ func TestRequestBodiesStayLinear(t *testing.T) {
 // document that holds comments as indented JSON. hjson.Unmarshal, which it
 // called, converts the HJSON tree to JSON by marshaling each object once for
 // every object it is nested in, so a 1MB string under 1,000 objects took
-// 18s, and 2,000 objects 37s. ParseElasticsearchREST and GetQuerySpan
+// 18s, and 2,000 objects 37s. ParseElasticsearchREST and QuerySpans
 // rewrite this body in well under a second now.
 func TestCommentedBodiesStayLinear(t *testing.T) {
 	const depth = 1000
 	text := "GET /_search\n" + strings.Repeat("{\"a\": // c\n", depth) +
 		"\"" + strings.Repeat("x", 1000000) + "\"" + strings.Repeat("}", depth) + "\n"
-	counts := runWithin(t, "body with comments", text, 10*time.Second, parseREST, getQuerySpan)
+	counts := runWithin(t, "body with comments", text, 10*time.Second, parseREST, querySpans)
 	if counts["ParseElasticsearchREST"] != 1 {
 		t.Errorf("%v, want one request", counts)
 	}
@@ -114,14 +114,14 @@ func TestCommentedBodiesStayLinear(t *testing.T) {
 
 // TestDeepCommentedBodiesStayLinear: the indented JSON IndentData writes
 // grows with the square of the depth, its indentation alone 200MB for a
-// document nested 10,000 deep, and SplitMultiSQL, Diagnose and
-// GetStatementRanges, which do not read it, no longer have it written. They
+// document nested 10,000 deep, and Split, Diagnose and
+// StatementRanges, which do not read it, no longer have it written. They
 // took 1.5s each at 5,000 levels and four times that at 10,000.
 func TestDeepCommentedBodiesStayLinear(t *testing.T) {
 	const depth = 10000 // the parser's limit
 	text := "GET /_search\n" + strings.Repeat("{\"a\": // c\n", depth) + "1" + strings.Repeat("}", depth) + "\n"
-	counts := runWithin(t, "deep body with comments", text, 5*time.Second, splitMultiSQL, diagnose, getStatementRanges)
-	if counts["SplitMultiSQL"] != 1 || counts["Diagnose"] != 0 {
+	counts := runWithin(t, "deep body with comments", text, 5*time.Second, split, diagnose, statementRanges)
+	if counts["Split"] != 1 || counts["Diagnose"] != 0 {
 		t.Errorf("%v, want one statement and no diagnostics", counts)
 	}
 }
@@ -142,23 +142,23 @@ func TestManyRequestsStayLinear(t *testing.T) {
 		{
 			"requests with bodies",
 			strings.Repeat("GET /idx/_search\n{\"query\": {\"match_all\": {}}}\n\n", n),
-			map[string]int{"ParseElasticsearchREST": n, "SplitMultiSQL": n, "Diagnose": 0, "GetStatementRanges": n},
+			map[string]int{"ParseElasticsearchREST": n, "Split": n, "Diagnose": 0, "StatementRanges": n},
 		},
 		{
 			"requests without bodies",
 			strings.Repeat("GET /idx/_doc/1\n", n),
-			map[string]int{"ParseElasticsearchREST": n, "SplitMultiSQL": n, "Diagnose": 0, "GetStatementRanges": n},
+			map[string]int{"ParseElasticsearchREST": n, "Split": n, "Diagnose": 0, "StatementRanges": n},
 		},
 		{
 			// The parser resumes at the next request after each failed body;
-			// GetStatementRanges leaves the failed requests out. Without a
+			// StatementRanges leaves the failed requests out. Without a
 			// request after the last failed body the whole parse fails.
 			"requests whose bodies fail",
 			strings.Repeat("GET /idx/_search\n{\"query\": x}\n", n) + "GET /idx/_doc/1\n",
-			map[string]int{"ParseElasticsearchREST": n + 1, "SplitMultiSQL": n + 1, "Diagnose": n, "GetStatementRanges": 1},
+			map[string]int{"ParseElasticsearchREST": n + 1, "Split": n + 1, "Diagnose": n, "StatementRanges": 1},
 		},
 	} {
-		counts := runWithin(t, tc.name, tc.text, 10*time.Second, parseREST, splitMultiSQL, diagnose, getStatementRanges)
+		counts := runWithin(t, tc.name, tc.text, 10*time.Second, parseREST, split, diagnose, statementRanges)
 		for name, w := range tc.want {
 			if counts[name] != w {
 				t.Errorf("%s: %s returned %d, want %d", tc.name, name, counts[name], w)

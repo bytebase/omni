@@ -42,7 +42,7 @@ func TestAsOfCompletion(t *testing.T) {
 	}
 	texts := func(sql string, cursor int) []string {
 		var got []string
-		for _, c := range Complete(sql, cursor, cat) {
+		for _, c := range complete(sql, cursor, cat) {
 			got = append(got, c.Text)
 		}
 		return got

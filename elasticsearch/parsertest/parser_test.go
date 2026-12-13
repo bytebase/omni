@@ -226,7 +226,7 @@ func TestParseNULIsAnOrdinaryCharacter(t *testing.T) {
 			require.Equal(t, tc.want, result.Requests)
 			require.Empty(t, result.Errors)
 
-			stmts, err := es.SplitMultiSQL(tc.input)
+			stmts, err := es.Engine.Split(tc.input)
 			require.NoError(t, err)
 			require.Len(t, stmts, len(tc.want))
 			for i, r := range tc.want {
@@ -239,7 +239,7 @@ func TestParseNULIsAnOrdinaryCharacter(t *testing.T) {
 // TestParseRecordsTextLeftAfterTheLastError: when a request fails and no
 // request follows to resume at, text is left over. Parse returned "Syntax
 // error" as its error then, and lost the requests and errors it had read, so
-// SplitMultiSQL failed and Diagnose reported nothing. The upstream records the
+// Split failed and Diagnose reported nothing. The upstream records the
 // leftover as one more error, "Syntax error", and returns the rest. Each want
 // holds the request offsets and error offsets the upstream parser (Kibana's
 // console parser.js) returns for the same input.

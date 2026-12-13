@@ -11,11 +11,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/redshift"
-	"github.com/stretchr/testify/require"
 )
 
 func TestRedshiftQuerySpanSupportedShapes(t *testing.T) {
@@ -24,61 +25,61 @@ func TestRedshiftQuerySpanSupportedShapes(t *testing.T) {
 	tests := []struct {
 		name             string
 		statement        string
-		wantResults      []ResolvedQuerySpanResult
-		wantSource       []ColumnResource
-		wantPredicate    []ColumnResource
+		wantResults      []analysis.QuerySpanResult
+		wantSource       []analysis.ColumnResource
+		wantPredicate    []analysis.ColumnResource
 		wantNotFoundText string
 	}{
 		{
 			name:      "plain columns and expression",
 			statement: "SELECT id, amount AS total, amount + tax AS gross FROM orders WHERE status = 'open'",
-			wantResults: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
-				{Name: "total", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
-				{Name: "gross", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+			wantResults: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+				{Name: "total", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
+				{Name: "gross", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 					{Database: "db", Schema: "public", Table: "orders", Column: "amount"},
 					{Database: "db", Schema: "public", Table: "orders", Column: "tax"},
 				})},
 			},
-			wantSource: []ColumnResource{
+			wantSource: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "orders"},
 			},
-			wantPredicate: []ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "status"}},
+			wantPredicate: []analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "status"}},
 		},
 		{
 			name:      "schema-qualified external table",
 			statement: "SELECT external_id FROM spectrum.spectrum_orders",
-			wantResults: []ResolvedQuerySpanResult{
-				{Name: "external_id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "spectrum", Table: "spectrum_orders", Column: "external_id"}}), IsPlainField: true},
+			wantResults: []analysis.QuerySpanResult{
+				{Name: "external_id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "spectrum", Table: "spectrum_orders", Column: "external_id"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{{Database: "db", Schema: "spectrum", Table: "spectrum_orders"}},
+			wantSource: []analysis.ColumnResource{{Database: "db", Schema: "spectrum", Table: "spectrum_orders"}},
 		},
 		{
 			name:      "cte lineage",
 			statement: "WITH q(x) AS (SELECT id FROM orders) SELECT x FROM q",
-			wantResults: []ResolvedQuerySpanResult{
-				{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+			wantResults: []analysis.QuerySpanResult{
+				{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{
+			wantSource: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "orders"},
 			},
 		},
 		{
 			name:      "view definition lineage",
 			statement: "SELECT id, amount FROM active_orders",
-			wantResults: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
-				{Name: "amount", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
+			wantResults: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+				{Name: "amount", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{
+			wantSource: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "active_orders"},
 			},
 		},
 		{
 			name:             "missing relation returns NotFoundError span",
 			statement:        "SELECT id FROM missing_orders",
-			wantResults:      []ResolvedQuerySpanResult{},
-			wantSource:       []ColumnResource{{Database: "db"}},
+			wantResults:      []analysis.QuerySpanResult{},
+			wantSource:       []analysis.ColumnResource{{Database: "db"}},
 			wantNotFoundText: "missing_orders",
 		},
 	}
@@ -88,15 +89,15 @@ func TestRedshiftQuerySpanSupportedShapes(t *testing.T) {
 			span, err := q.getQuerySpan(test.statement)
 			require.NoError(t, err)
 			require.NotNil(t, span)
-			require.Equal(t, Select, span.Type)
+			require.Equal(t, analysis.Select, span.Type)
 			require.Equal(t, test.wantResults, span.Results)
 			require.Equal(t, redshiftSourceColumnSetFromList(test.wantSource), span.SourceColumns)
 			require.Equal(t, redshiftSourceColumnSetFromList(test.wantPredicate), span.PredicateColumns)
 			if test.wantNotFoundText != "" {
-				require.Error(t, span.NotFoundError)
-				require.ErrorContains(t, span.NotFoundError, test.wantNotFoundText)
+				require.Error(t, span.LookupFailure())
+				require.ErrorContains(t, span.LookupFailure(), test.wantNotFoundText)
 			} else {
-				require.NoError(t, span.NotFoundError)
+				require.NoError(t, span.LookupFailure())
 			}
 		})
 	}
@@ -108,82 +109,82 @@ func TestRedshiftQuerySpanNonSelectTypes(t *testing.T) {
 	tests := []struct {
 		name      string
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
 		{
 			name:      "copy is dml",
 			statement: "COPY orders FROM 's3://bucket/orders.csv' IAM_ROLE 'arn:aws:iam::123456789012:role/redshift';",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "call is dml",
 			statement: "CALL refresh_orders();",
-			want:      DML,
+			want:      analysis.DML,
 		},
 		{
 			name:      "create table is ddl",
 			statement: "CREATE TABLE created_orders(id int);",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "comment is ddl",
 			statement: "COMMENT ON TABLE orders IS 'hello';",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "create user is ddl",
 			statement: "CREATE USER report_user PASSWORD 'Password1';",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "alter user is ddl",
 			statement: "ALTER USER report_user RENAME TO report_user2;",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "alter user options is ddl",
 			statement: "ALTER USER report_user PASSWORD 'Password2';",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "alter user set is ddl",
 			statement: "ALTER USER report_user SET search_path TO public;",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "drop user is ddl",
 			statement: "DROP USER report_user;",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "grant role is ddl",
 			statement: "GRANT report_role TO report_user;",
-			want:      DDL,
+			want:      analysis.DDL,
 		},
 		{
 			name:      "show tables is information schema",
 			statement: "SHOW TABLES;",
-			want:      SelectInfoSchema,
+			want:      analysis.SelectInfoSchema,
 		},
 		{
 			name:      "desc table is information schema",
 			statement: "DESC TABLE orders;",
-			want:      SelectInfoSchema,
+			want:      analysis.SelectInfoSchema,
 		},
 		{
 			name:      "system table query is information schema",
 			statement: "SELECT oid FROM pg_class;",
-			want:      SelectInfoSchema,
+			want:      analysis.SelectInfoSchema,
 		},
 		{
 			name:      "explain select is explain",
 			statement: "EXPLAIN SELECT id FROM orders;",
-			want:      Explain,
+			want:      analysis.Explain,
 		},
 		{
 			name:      "explain analyze select has sources but no result columns",
 			statement: "EXPLAIN ANALYZE SELECT id FROM orders;",
-			want:      Select,
+			want:      analysis.Select,
 		},
 	}
 
@@ -195,7 +196,7 @@ func TestRedshiftQuerySpanNonSelectTypes(t *testing.T) {
 			require.Equal(t, test.want, span.Type)
 			require.Empty(t, span.Results)
 			if test.name == "explain analyze select has sources but no result columns" {
-				require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders"}}), span.SourceColumns)
+				require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders"}}), span.SourceColumns)
 			} else {
 				require.Empty(t, span.SourceColumns)
 			}
@@ -206,41 +207,35 @@ func TestRedshiftQuerySpanNonSelectTypes(t *testing.T) {
 		span, err := q.getQuerySpan("UNLOAD ('SELECT id FROM orders WHERE status = ''open''') TO 's3://bucket/out' IAM_ROLE DEFAULT;")
 		require.NoError(t, err)
 		require.NotNil(t, span)
-		require.Equal(t, DML, span.Type)
+		require.Equal(t, analysis.DML, span.Type)
 		require.Empty(t, span.Results)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders"}}), span.SourceColumns)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "status"}}), span.PredicateColumns)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders"}}), span.SourceColumns)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "status"}}), span.PredicateColumns)
 	})
 }
 
 func TestRedshiftQuerySpanUsesPath(t *testing.T) {
-	opts := redshiftQuerySpanContext(t)
-	opts.SearchPath = []string{"public"}
-	span, err := ResolveQuerySpan("SELECT id FROM orders", opts)
+	span, err := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t)).getQuerySpan("SELECT id FROM orders")
 	require.NoError(t, err)
 	require.NotNil(t, span)
-	require.Equal(t, []ResolvedQuerySpanResult{
-		{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+	require.Equal(t, []analysis.QuerySpanResult{
+		{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
 	}, span.Results)
 }
 
 func TestRedshiftQuerySpanUnsyncedDatabase(t *testing.T) {
-	_, err := ResolveQuerySpan("SELECT id FROM orders", ResolveOptions{
-		DefaultDatabase: "db",
-		GetDatabaseMetadata: func(string) (*metadata.DatabaseSchemaMetadata, error) {
-			return nil, nil
-		},
-	})
+	unsynced := func(string) (*metadata.DatabaseSchemaMetadata, error) { return nil, nil }
+	_, err := newQuerySpanResolver("db", nil, unsynced).getQuerySpan("SELECT id FROM orders")
 	require.ErrorContains(t, err, "database: db")
 }
 
 func TestRedshiftQuerySpanDefaultSearchPath(t *testing.T) {
 	span, err := newQuerySpanResolver("db", nil, redshiftQuerySpanContext(t)).getQuerySpan("SELECT id FROM orders")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{
-		{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+	require.Equal(t, []analysis.QuerySpanResult{
+		{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
 	}, span.Results)
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders"}}), span.SourceColumns)
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders"}}), span.SourceColumns)
 }
 
 func TestRedshiftQuerySpanRootAndQueryTypeCoverage(t *testing.T) {
@@ -249,7 +244,7 @@ func TestRedshiftQuerySpanRootAndQueryTypeCoverage(t *testing.T) {
 	t.Run("empty statement returns empty select span", func(t *testing.T) {
 		span, err := q.getQuerySpan("")
 		require.NoError(t, err)
-		require.Equal(t, Select, span.Type)
+		require.Equal(t, analysis.Select, span.Type)
 		require.Empty(t, span.Results)
 		require.Empty(t, span.SourceColumns)
 	})
@@ -262,19 +257,19 @@ func TestRedshiftQuerySpanRootAndQueryTypeCoverage(t *testing.T) {
 	tests := []struct {
 		name      string
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{name: "set is select", statement: "SET search_path TO public;", want: Select},
-		{name: "select into is ddl", statement: "SELECT id INTO new_orders FROM orders;", want: DDL},
-		{name: "set operation select into is ddl", statement: "SELECT id INTO new_orders FROM orders UNION SELECT id FROM orders;", want: DDL},
-		{name: "create table as is ddl", statement: "CREATE TABLE copied_orders AS SELECT id FROM orders;", want: DDL},
-		{name: "drop table is ddl", statement: "DROP TABLE orders;", want: DDL},
-		{name: "alter table is ddl", statement: "ALTER TABLE orders ADD COLUMN note varchar(100);", want: DDL},
-		{name: "truncate is ddl", statement: "TRUNCATE TABLE orders;", want: DDL},
-		{name: "insert is dml", statement: "INSERT INTO orders(id) SELECT event_id FROM analytics.events;", want: DML},
-		{name: "update is dml", statement: "UPDATE orders SET amount = amount + 1 WHERE id = 1;", want: DML},
-		{name: "delete is dml", statement: "DELETE FROM orders WHERE id = 1;", want: DML},
-		{name: "refresh materialized view is dml", statement: "REFRESH MATERIALIZED VIEW order_totals_mv;", want: DML},
+		{name: "set is select", statement: "SET search_path TO public;", want: analysis.Select},
+		{name: "select into is ddl", statement: "SELECT id INTO new_orders FROM orders;", want: analysis.DDL},
+		{name: "set operation select into is ddl", statement: "SELECT id INTO new_orders FROM orders UNION SELECT id FROM orders;", want: analysis.DDL},
+		{name: "create table as is ddl", statement: "CREATE TABLE copied_orders AS SELECT id FROM orders;", want: analysis.DDL},
+		{name: "drop table is ddl", statement: "DROP TABLE orders;", want: analysis.DDL},
+		{name: "alter table is ddl", statement: "ALTER TABLE orders ADD COLUMN note varchar(100);", want: analysis.DDL},
+		{name: "truncate is ddl", statement: "TRUNCATE TABLE orders;", want: analysis.DDL},
+		{name: "insert is dml", statement: "INSERT INTO orders(id) SELECT event_id FROM analytics.events;", want: analysis.DML},
+		{name: "update is dml", statement: "UPDATE orders SET amount = amount + 1 WHERE id = 1;", want: analysis.DML},
+		{name: "delete is dml", statement: "DELETE FROM orders WHERE id = 1;", want: analysis.DML},
+		{name: "refresh materialized view is dml", statement: "REFRESH MATERIALIZED VIEW order_totals_mv;", want: analysis.DML},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -292,57 +287,57 @@ func TestRedshiftQuerySpanExpressionCoverage(t *testing.T) {
 	tests := []struct {
 		name      string
 		statement string
-		want      []ResolvedQuerySpanResult
+		want      []analysis.QuerySpanResult
 	}{
 		{
 			name:      "star expands table columns",
 			statement: "SELECT * FROM orders",
-			want: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
-				{Name: "amount", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
-				{Name: "tax", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "tax"}}), IsPlainField: true},
-				{Name: "status", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "status"}}), IsPlainField: true},
-				{Name: "customer_id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+				{Name: "amount", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
+				{Name: "tax", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "tax"}}), IsPlainField: true},
+				{Name: "status", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "status"}}), IsPlainField: true},
+				{Name: "customer_id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "table alias star expands aliased table",
 			statement: "SELECT o.* FROM orders AS o",
-			want: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
-				{Name: "amount", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
-				{Name: "tax", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "tax"}}), IsPlainField: true},
-				{Name: "status", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "status"}}), IsPlainField: true},
-				{Name: "customer_id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+				{Name: "amount", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
+				{Name: "tax", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "tax"}}), IsPlainField: true},
+				{Name: "status", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "status"}}), IsPlainField: true},
+				{Name: "customer_id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "duplicate output names are preserved",
 			statement: "SELECT amount AS value, tax AS value FROM orders",
-			want: []ResolvedQuerySpanResult{
-				{Name: "value", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
-				{Name: "value", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "tax"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "value", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
+				{Name: "value", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "tax"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "quoted identifiers preserve exact output names",
 			statement: `SELECT "select", "Camel" AS "ExactCase" FROM keyword_table`,
-			want: []ResolvedQuerySpanResult{
-				{Name: "select", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "keyword_table", Column: "select"}}), IsPlainField: true},
-				{Name: "ExactCase", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "keyword_table", Column: "Camel"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "select", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "keyword_table", Column: "select"}}), IsPlainField: true},
+				{Name: "ExactCase", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "keyword_table", Column: "Camel"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "case cast and coalesce merge expression sources",
 			statement: "SELECT CASE WHEN amount > 0 THEN tax ELSE customer_id END AS case_value, CAST(amount AS decimal(10,2)) AS cast_value, COALESCE(amount, tax) AS coalesced FROM orders",
-			want: []ResolvedQuerySpanResult{
-				{Name: "case_value", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "case_value", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 					{Database: "db", Schema: "public", Table: "orders", Column: "amount"},
 					{Database: "db", Schema: "public", Table: "orders", Column: "tax"},
 					{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"},
 				})},
-				{Name: "cast_value", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}})},
-				{Name: "coalesced", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+				{Name: "cast_value", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}})},
+				{Name: "coalesced", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 					{Database: "db", Schema: "public", Table: "orders", Column: "amount"},
 					{Database: "db", Schema: "public", Table: "orders", Column: "tax"},
 				})},
@@ -351,9 +346,9 @@ func TestRedshiftQuerySpanExpressionCoverage(t *testing.T) {
 		{
 			name:      "aggregate expressions keep argument sources",
 			statement: "SELECT SUM(amount) AS total, AVG(tax) AS avg_tax FROM orders",
-			want: []ResolvedQuerySpanResult{
-				{Name: "total", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}})},
-				{Name: "avg_tax", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "tax"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "total", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}})},
+				{Name: "avg_tax", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "tax"}})},
 			},
 		},
 	}
@@ -373,22 +368,22 @@ func TestRedshiftQuerySpanJoinAndScopeCoverage(t *testing.T) {
 	tests := []struct {
 		name          string
 		statement     string
-		wantResults   []ResolvedQuerySpanResult
-		wantSource    []ColumnResource
-		wantPredicate []ColumnResource
+		wantResults   []analysis.QuerySpanResult
+		wantSource    []analysis.ColumnResource
+		wantPredicate []analysis.ColumnResource
 	}{
 		{
 			name:      "join aliases resolve both sides",
 			statement: "SELECT o.id, c.name FROM orders AS o JOIN customers AS c ON o.customer_id = c.id WHERE c.region = 'apac'",
-			wantResults: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
-				{Name: "name", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "customers", Column: "name"}}), IsPlainField: true},
+			wantResults: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+				{Name: "name", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "customers", Column: "name"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{
+			wantSource: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "orders"},
 				{Database: "db", Schema: "public", Table: "customers"},
 			},
-			wantPredicate: []ColumnResource{
+			wantPredicate: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"},
 				{Database: "db", Schema: "public", Table: "customers", Column: "id"},
 				{Database: "db", Schema: "public", Table: "customers", Column: "region"},
@@ -397,15 +392,15 @@ func TestRedshiftQuerySpanJoinAndScopeCoverage(t *testing.T) {
 		{
 			name:      "comma separated tables preserve access tables",
 			statement: "SELECT o.id, c.name FROM orders o, customers c WHERE o.customer_id = c.id",
-			wantResults: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
-				{Name: "name", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "customers", Column: "name"}}), IsPlainField: true},
+			wantResults: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+				{Name: "name", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "customers", Column: "name"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{
+			wantSource: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "orders"},
 				{Database: "db", Schema: "public", Table: "customers"},
 			},
-			wantPredicate: []ColumnResource{
+			wantPredicate: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"},
 				{Database: "db", Schema: "public", Table: "customers", Column: "id"},
 			},
@@ -413,22 +408,22 @@ func TestRedshiftQuerySpanJoinAndScopeCoverage(t *testing.T) {
 		{
 			name:      "derived table aliases flow source columns",
 			statement: "SELECT d.order_id, d.gross FROM (SELECT id AS order_id, amount + tax AS gross FROM orders) AS d",
-			wantResults: []ResolvedQuerySpanResult{
-				{Name: "order_id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
-				{Name: "gross", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+			wantResults: []analysis.QuerySpanResult{
+				{Name: "order_id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+				{Name: "gross", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 					{Database: "db", Schema: "public", Table: "orders", Column: "amount"},
 					{Database: "db", Schema: "public", Table: "orders", Column: "tax"},
 				}), IsPlainField: false},
 			},
-			wantSource: []ColumnResource{{Database: "db", Schema: "public", Table: "orders"}},
+			wantSource: []analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders"}},
 		},
 		{
 			name:      "search path resolves analytics before public",
 			statement: "SELECT event_id FROM events",
-			wantResults: []ResolvedQuerySpanResult{
-				{Name: "event_id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"}}), IsPlainField: true},
+			wantResults: []analysis.QuerySpanResult{
+				{Name: "event_id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{{Database: "db", Schema: "analytics", Table: "events"}},
+			wantSource: []analysis.ColumnResource{{Database: "db", Schema: "analytics", Table: "events"}},
 		},
 	}
 
@@ -449,16 +444,16 @@ func TestRedshiftQuerySpanSubqueryAndCTECoverage(t *testing.T) {
 	tests := []struct {
 		name       string
 		statement  string
-		want       []ResolvedQuerySpanResult
-		wantSource []ColumnResource
+		want       []analysis.QuerySpanResult
+		wantSource []analysis.ColumnResource
 	}{
 		{
 			name:      "target subquery carries inner lineage",
 			statement: "SELECT (SELECT name FROM customers WHERE customers.id = orders.customer_id) AS customer_name FROM orders",
-			want: []ResolvedQuerySpanResult{
-				{Name: "customer_name", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "customers", Column: "name"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "customer_name", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "customers", Column: "name"}})},
 			},
-			wantSource: []ColumnResource{
+			wantSource: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "orders"},
 				{Database: "db", Schema: "public", Table: "customers"},
 			},
@@ -466,10 +461,10 @@ func TestRedshiftQuerySpanSubqueryAndCTECoverage(t *testing.T) {
 		{
 			name:      "where exists contributes access tables",
 			statement: "SELECT id FROM orders WHERE EXISTS (SELECT 1 FROM line_items WHERE line_items.order_id = orders.id)",
-			want: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{
+			wantSource: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "orders"},
 				{Database: "db", Schema: "public", Table: "line_items"},
 			},
@@ -477,19 +472,19 @@ func TestRedshiftQuerySpanSubqueryAndCTECoverage(t *testing.T) {
 		{
 			name:      "cte name shadows physical table",
 			statement: "WITH orders AS (SELECT id FROM line_items) SELECT id FROM orders",
-			want: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "line_items", Column: "id"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "line_items", Column: "id"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{{Database: "db", Schema: "public", Table: "line_items"}},
+			wantSource: []analysis.ColumnResource{{Database: "db", Schema: "public", Table: "line_items"}},
 		},
 		{
 			name:      "multiple independent ctes join",
 			statement: "WITH base AS (SELECT id FROM orders), named AS (SELECT name FROM customers) SELECT base.id, named.name FROM base JOIN named ON true",
-			want: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
-				{Name: "name", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "customers", Column: "name"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+				{Name: "name", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "customers", Column: "name"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{
+			wantSource: []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "orders"},
 				{Database: "db", Schema: "public", Table: "customers"},
 			},
@@ -497,10 +492,10 @@ func TestRedshiftQuerySpanSubqueryAndCTECoverage(t *testing.T) {
 		{
 			name:      "nested cte shadow does not hide outer physical table",
 			statement: "SELECT id FROM orders WHERE EXISTS (WITH orders AS (SELECT 1) SELECT 1 FROM orders)",
-			want: []ResolvedQuerySpanResult{
-				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
 			},
-			wantSource: []ColumnResource{{Database: "db", Schema: "public", Table: "orders"}},
+			wantSource: []analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders"}},
 		},
 	}
 
@@ -520,20 +515,20 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 	t.Run("materialized view definition lineage", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT customer_id, total_amount FROM order_totals_mv")
 		require.NoError(t, err)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "customer_id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"}}), IsPlainField: true},
-			{Name: "total_amount", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: false},
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "customer_id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"}}), IsPlainField: true},
+			{Name: "total_amount", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: false},
 		}, span.Results)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "order_totals_mv"}}), span.SourceColumns)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "order_totals_mv"}}), span.SourceColumns)
 	})
 
 	t.Run("view definition waits for later dependency", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT id FROM a_view")
 		require.NoError(t, err)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
 		}, span.Results)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "a_view"}}), span.SourceColumns)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "a_view"}}), span.SourceColumns)
 	})
 
 	t.Run("view definition resolves unqualified dependencies from view schema", func(t *testing.T) {
@@ -572,131 +567,125 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 			},
 		}
 		getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-		localQ := newQuerySpanResolver("db", []string{"analytics", "public"}, ResolveOptions{
-			GetDatabaseMetadata: getter,
-		})
+		localQ := newQuerySpanResolver("db", []string{"analytics", "public"}, getter)
 		span, err := localQ.getQuerySpan("SELECT id FROM unqualified_orders_view")
 		require.NoError(t, err)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
 		}, span.Results)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "unqualified_orders_view"}}), span.SourceColumns)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "unqualified_orders_view"}}), span.SourceColumns)
 	})
 
 	t.Run("full create view definition applies column aliases", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT order_id FROM aliased_orders")
 		require.NoError(t, err)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "order_id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "order_id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
 		}, span.Results)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "aliased_orders"}}), span.SourceColumns)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "aliased_orders"}}), span.SourceColumns)
 	})
 
 	t.Run("full create materialized view definition applies column aliases", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT order_id FROM aliased_orders_mv")
 		require.NoError(t, err)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "order_id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "order_id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
 		}, span.Results)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "aliased_orders_mv"}}), span.SourceColumns)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "aliased_orders_mv"}}), span.SourceColumns)
 	})
 
 	t.Run("sql udf body contributes source columns", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT reporting_fn()")
 		require.NoError(t, err)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders"}}), span.SourceColumns)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "reporting_fn", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}})},
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders"}}), span.SourceColumns)
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "reporting_fn", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}})},
 		}, span.Results)
 	})
 
 	t.Run("schema qualified sql udf body contributes source columns", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT analytics.reporting_fn()")
 		require.NoError(t, err)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "analytics", Table: "events"}}), span.SourceColumns)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "reporting_fn", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"}})},
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "analytics", Table: "events"}}), span.SourceColumns)
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "reporting_fn", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"}})},
 		}, span.Results)
 	})
 
 	t.Run("sql udf body result sources propagate through cte", func(t *testing.T) {
 		span, err := q.getQuerySpan("WITH c AS (SELECT reporting_fn() AS x) SELECT x FROM c")
 		require.NoError(t, err)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: false},
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: false},
 		}, span.Results)
 	})
 
 	t.Run("sql udf body result sources propagate through subquery", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT c.x FROM (SELECT reporting_fn() AS x) AS c")
 		require.NoError(t, err)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: false},
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: false},
 		}, span.Results)
 	})
 
 	t.Run("sql udf body missing relation returns not found span", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT stale_reporting_fn()")
 		require.NoError(t, err)
-		require.Error(t, span.NotFoundError)
-		require.ErrorContains(t, span.NotFoundError, "missing_orders")
-		require.Equal(t, Select, span.Type)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db"}}), span.SourceColumns)
+		require.Error(t, span.LookupFailure())
+		require.ErrorContains(t, span.LookupFailure(), "missing_orders")
+		require.Equal(t, analysis.Select, span.Type)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db"}}), span.SourceColumns)
 	})
 
 	t.Run("unsupported sql udf body returns function not supported span", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT unsupported_reporting_fn()")
 		require.NoError(t, err)
-		require.Error(t, span.FunctionNotSupportedError)
+		require.NotNil(t, span.FunctionNotSupportedError)
 		require.ErrorContains(t, span.FunctionNotSupportedError, "public.unsupported_reporting_fn")
-		require.Equal(t, Select, span.Type)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db"}}), span.SourceColumns)
+		require.Equal(t, analysis.Select, span.Type)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db"}}), span.SourceColumns)
 	})
 
 	t.Run("sequence read uses default sequence columns", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT last_value, log_cnt, is_called FROM order_id_seq")
 		require.NoError(t, err)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq"}}), span.SourceColumns)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "last_value", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq", Column: "last_value"}}), IsPlainField: true},
-			{Name: "log_cnt", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq", Column: "log_cnt"}}), IsPlainField: true},
-			{Name: "is_called", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq", Column: "is_called"}}), IsPlainField: true},
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq"}}), span.SourceColumns)
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "last_value", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq", Column: "last_value"}}), IsPlainField: true},
+			{Name: "log_cnt", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq", Column: "log_cnt"}}), IsPlainField: true},
+			{Name: "is_called", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq", Column: "is_called"}}), IsPlainField: true},
 		}, span.Results)
 	})
 
 	t.Run("view fallback uses declared columns when definition is missing", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT id, amount FROM fallback_view")
 		require.NoError(t, err)
-		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "fallback_view", Column: "id"}}), IsPlainField: true},
-			{Name: "amount", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "fallback_view", Column: "amount"}}), IsPlainField: true},
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "id", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "fallback_view", Column: "id"}}), IsPlainField: true},
+			{Name: "amount", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "fallback_view", Column: "amount"}}), IsPlainField: true},
 		}, span.Results)
 	})
 
 	t.Run("missing relation inside subquery returns not found span", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT id FROM orders WHERE EXISTS (SELECT 1 FROM missing_orders)")
 		require.NoError(t, err)
-		require.Error(t, span.NotFoundError)
-		require.ErrorContains(t, span.NotFoundError, "missing_orders")
+		require.Error(t, span.LookupFailure())
+		require.ErrorContains(t, span.LookupFailure(), "missing_orders")
 		require.Empty(t, span.Results)
-		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db"}}), span.SourceColumns)
+		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db"}}), span.SourceColumns)
 	})
 
 	t.Run("mixed system and user tables are rejected", func(t *testing.T) {
 		_, err := q.getQuerySpan("SELECT orders.id FROM orders, pg_class")
-		require.ErrorIs(t, err, ErrMixUserSystemTables)
+		require.ErrorIs(t, err, errMixUserSystemTables)
 	})
 
 }
 
-func redshiftQuerySpanContext(t *testing.T) ResolveOptions {
+func redshiftQuerySpanContext(t *testing.T) func(string) (*metadata.DatabaseSchemaMetadata, error) {
 	t.Helper()
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{redshiftQuerySpanMetadata()})
-	return ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"analytics", "public"},
-		GetDatabaseMetadata: getter,
-	}
+	return getter
 }
 
 func redshiftQuerySpanMetadata() *metadata.DatabaseSchemaMetadata {
@@ -862,8 +851,8 @@ func redshiftMockDatabaseMetadataGetter(databaseMetadata []*metadata.DatabaseSch
 			return names, nil
 		}
 }
-func redshiftSourceColumnSetFromList(columns []ColumnResource) ColumnSet {
-	result := make(ColumnSet)
+func redshiftSourceColumnSetFromList(columns []analysis.ColumnResource) analysis.ColumnSet {
+	result := make(analysis.ColumnSet)
 	for _, column := range columns {
 		result[column] = true
 	}
@@ -874,19 +863,18 @@ func redshiftSourceColumnSetFromList(columns []ColumnResource) ColumnSet {
 // reads through START WITH and CONNECT BY: a subquery in either one names a
 // table the rest of the statement may not.
 func TestRedshiftQuerySpanHierarchicalClauses(t *testing.T) {
-	span, err := ResolveQuerySpan(
+	span, err := newQuerySpanResolver("db", []string{"analytics", "public"}, redshiftQuerySpanContext(t)).getQuerySpan(
 		"SELECT id FROM orders START WITH id IN (SELECT order_id FROM line_items) CONNECT BY PRIOR id = tax",
-		redshiftQuerySpanContext(t),
 	)
 	require.NoError(t, err)
 	require.NotNil(t, span)
-	for _, want := range []ColumnResource{
+	for _, want := range []analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders"},
 		{Database: "db", Schema: "public", Table: "line_items"},
 	} {
 		require.Contains(t, span.SourceColumns, want)
 	}
-	for _, want := range []ColumnResource{
+	for _, want := range []analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "tax"},
 	} {
 		require.Contains(t, span.PredicateColumns, want)
@@ -906,7 +894,7 @@ func TestQuerySpanTypeCoversCompatCorpus(t *testing.T) {
 		if err == nil {
 			got = spans[0].Type
 		}
-		if got == QueryTypeUnknown {
+		if got == analysis.QueryTypeUnknown {
 			t.Errorf("%q (%T) is QueryTypeUnknown", stmt.Text, stmt.AST)
 		}
 	}
@@ -1015,32 +1003,32 @@ func switchCaseTypes(t *testing.T, file, fn string) map[string]bool {
 func TestQuerySpanType(t *testing.T) {
 	testCases := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"BEGIN", DML},
-		{"START TRANSACTION", DML},
-		{"COMMIT", DML},
-		{"END", DML},
-		{"ROLLBACK", DML},
-		{"ABORT", DML},
-		{"PREPARE p AS SELECT 1", DML},
-		{"EXECUTE p", DML},
-		{"DEALLOCATE p", DML},
-		{"DECLARE c CURSOR FOR SELECT * FROM t", DML},
-		{"CLOSE c", DML},
-		{"LISTEN ch", DML},
-		{"UNLISTEN ch", DML},
-		{"NOTIFY ch", DML},
-		{"CREATE AGGREGATE a (int) (SFUNC = f, STYPE = int)", DDL},
-		{"CREATE TYPE ty AS (a int)", DDL},
+		{"BEGIN", analysis.DML},
+		{"START TRANSACTION", analysis.DML},
+		{"COMMIT", analysis.DML},
+		{"END", analysis.DML},
+		{"ROLLBACK", analysis.DML},
+		{"ABORT", analysis.DML},
+		{"PREPARE p AS SELECT 1", analysis.DML},
+		{"EXECUTE p", analysis.DML},
+		{"DEALLOCATE p", analysis.DML},
+		{"DECLARE c CURSOR FOR SELECT * FROM t", analysis.DML},
+		{"CLOSE c", analysis.DML},
+		{"LISTEN ch", analysis.DML},
+		{"UNLISTEN ch", analysis.DML},
+		{"NOTIFY ch", analysis.DML},
+		{"CREATE AGGREGATE a (int) (SFUNC = f, STYPE = int)", analysis.DDL},
+		{"CREATE TYPE ty AS (a int)", analysis.DDL},
 		// ValidateQuery runs FETCH and MOVE read-only, and UntracedRows
 		// withholds FETCH's rows under masking.
-		{"FETCH NEXT FROM c", Select},
-		{"MOVE NEXT FROM c", Select},
+		{"FETCH NEXT FROM c", analysis.Select},
+		{"MOVE NEXT FROM c", analysis.Select},
 		// A data-modifying CTE writes, as ValidateQuery also judges it.
-		{"WITH x AS (DELETE FROM t RETURNING id) SELECT * FROM x", DML},
-		{"EXPLAIN ANALYZE WITH x AS (DELETE FROM t RETURNING id) SELECT * FROM x", DML},
-		{"EXPLAIN ANALYZE EXECUTE p", DML},
+		{"WITH x AS (DELETE FROM t RETURNING id) SELECT * FROM x", analysis.DML},
+		{"EXPLAIN ANALYZE WITH x AS (DELETE FROM t RETURNING id) SELECT * FROM x", analysis.DML},
+		{"EXPLAIN ANALYZE EXECUTE p", analysis.DML},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.statement, func(t *testing.T) {
@@ -1056,7 +1044,7 @@ func TestQuerySpanType(t *testing.T) {
 // permission check to the same answer: a statement ValidateQuery lets run
 // read-only must be typed as a read.
 func TestQuerySpanTypeAgreesWithValidateQuery(t *testing.T) {
-	reads := []QueryType{Select, SelectInfoSchema, Explain}
+	reads := []analysis.QueryType{analysis.Select, analysis.SelectInfoSchema, analysis.Explain}
 	for _, stmt := range acceptedCorpusStatements(t) {
 		readOnly, _ := validateEditorStatement(stmt.AST)
 		if got := querySpanType(stmt.AST, false); readOnly && !slices.Contains(reads, got) {

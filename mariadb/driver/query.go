@@ -128,7 +128,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, cmd := range rawStmts {
 		statement := cmd.Text
 		if opts.Explain {
-			explained, err := mariadbanalysis.ExplainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
+			explained, err := mariadbanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
 				return nil, err
 			}
@@ -197,7 +197,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 // reset the ROW_COUNT(), FOUND_ROWS() and warnings the caller may read next.
 func mayChangeLexing(node ast.Node) bool {
 	t := mariadbanalysis.StatementTypeOf(node)
-	return t == mariadbanalysis.StatementTypeUnspecified || t == mariadbanalysis.Execute
+	return t == analysis.StatementTypeUnspecified || t == analysis.Execute
 }
 
 func (s *session) runStatement(ctx context.Context, statement string, returnsData bool, maxResultBytes int64) (*driver.Result, error) {

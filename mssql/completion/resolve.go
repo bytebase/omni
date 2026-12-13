@@ -9,6 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/ast"
 	"github.com/bytebase/omni/mssql/catalog"
@@ -78,11 +79,11 @@ const asciiWhitespace = " \t\r\n"
 
 // resolve converts parser CandidateSet into completion Candidates.
 // cat may be nil; in that case only keyword and hardcoded type candidates are returned.
-func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
+func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int) []analysis.Candidate {
 	if cs == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 
 	// Token candidates -> keywords
 	for _, tok := range cs.Tokens {
@@ -90,7 +91,7 @@ func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOf
 		if name == "" {
 			continue
 		}
-		result = append(result, Candidate{Text: name, Type: CandidateKeyword})
+		result = append(result, analysis.Candidate{Text: name, Type: analysis.CandidateKeyword})
 	}
 
 	result = append(result, contextualKeywordCandidates(sql, cursorOffset)...)
@@ -115,7 +116,7 @@ func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOf
 }
 
 // resolveRule resolves a single grammar rule into completion candidates.
-func resolveRule(rule string, cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
+func resolveRule(rule string, cat *catalog.Catalog, sql string, cursorOffset int) []analysis.Candidate {
 	// type_name always returns hardcoded T-SQL types regardless of catalog.
 	if rule == "type_name" {
 		return resolveTypeNames()
@@ -124,7 +125,7 @@ func resolveRule(rule string, cat *catalog.Catalog, sql string, cursorOffset int
 	// pseudocolumn_action suggests the $action pseudo-column (OUTPUT clause);
 	// static, no catalog needed.
 	if rule == "pseudocolumn_action" {
-		return []Candidate{{Text: "$action", Type: CandidateColumn}}
+		return []analysis.Candidate{{Text: "$action", Type: analysis.CandidateColumn}}
 	}
 
 	// All other rules require a catalog.
@@ -147,24 +148,24 @@ func resolveRule(rule string, cat *catalog.Catalog, sql string, cursorOffset int
 }
 
 // resolveTypeNames returns hardcoded T-SQL type keyword candidates.
-func resolveTypeNames() []Candidate {
-	result := make([]Candidate, 0, len(tsqlTypes))
+func resolveTypeNames() []analysis.Candidate {
+	result := make([]analysis.Candidate, 0, len(tsqlTypes))
 	for _, t := range tsqlTypes {
-		result = append(result, Candidate{Text: t, Type: CandidateType_})
+		result = append(result, analysis.Candidate{Text: t, Type: analysis.CandidateType_})
 	}
 	return result
 }
 
-func resolveBuiltinFunctions() []Candidate {
+func resolveBuiltinFunctions() []analysis.Candidate {
 	fns := builtinFunctions()
-	result := make([]Candidate, 0, len(fns))
+	result := make([]analysis.Candidate, 0, len(fns))
 	for _, fn := range fns {
-		result = append(result, Candidate{Text: fn, Type: CandidateFunction})
+		result = append(result, analysis.Candidate{Text: fn, Type: analysis.CandidateFunction})
 	}
 	return result
 }
 
-func contextualKeywordCandidates(sql string, cursorOffset int) []Candidate {
+func contextualKeywordCandidates(sql string, cursorOffset int) []analysis.Candidate {
 	if cursorOffset < 0 || len(sql) == 0 {
 		return nil
 	}
@@ -172,10 +173,10 @@ func contextualKeywordCandidates(sql string, cursorOffset int) []Candidate {
 	if before == "" {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	appendKeywords := func(keywords ...string) {
 		for _, kw := range keywords {
-			result = append(result, Candidate{Text: kw, Type: CandidateKeyword})
+			result = append(result, analysis.Candidate{Text: kw, Type: analysis.CandidateKeyword})
 		}
 	}
 	if hasUnclosedKeywordParen(before, "WITH") {
@@ -292,19 +293,19 @@ func (r *catalogResolver) defaultSchema() string {
 	return r.cat.DefaultSchema()
 }
 
-func (r *catalogResolver) resolveCandidates(cs *parser.CandidateSet) []Candidate {
+func (r *catalogResolver) resolveCandidates(cs *parser.CandidateSet) []analysis.Candidate {
 	var (
-		typeEntries     []Candidate
-		functionEntries []Candidate
-		databaseEntries []Candidate
-		schemaEntries   []Candidate
-		tableEntries    []Candidate
-		columnEntries   []Candidate
-		viewEntries     []Candidate
-		sequenceEntries []Candidate
-		routineEntries  []Candidate
-		indexEntries    []Candidate
-		triggerEntries  []Candidate
+		typeEntries     []analysis.Candidate
+		functionEntries []analysis.Candidate
+		databaseEntries []analysis.Candidate
+		schemaEntries   []analysis.Candidate
+		tableEntries    []analysis.Candidate
+		columnEntries   []analysis.Candidate
+		viewEntries     []analysis.Candidate
+		sequenceEntries []analysis.Candidate
+		routineEntries  []analysis.Candidate
+		indexEntries    []analysis.Candidate
+		triggerEntries  []analysis.Candidate
 	)
 
 	handledDotted := r.insertDottedObjectContextCandidates(&databaseEntries, &schemaEntries, &tableEntries, &viewEntries, &sequenceEntries, &routineEntries)
@@ -362,7 +363,7 @@ func (r *catalogResolver) resolveCandidates(cs *parser.CandidateSet) []Candidate
 					}
 				}
 			case "pseudocolumn_action":
-				columnEntries = append(columnEntries, Candidate{Text: "$action", Type: CandidateColumn})
+				columnEntries = append(columnEntries, analysis.Candidate{Text: "$action", Type: analysis.CandidateColumn})
 			case "columnref":
 				r.resolveColumnRefCandidates(cs, &databaseEntries, &schemaEntries, &tableEntries, &viewEntries, &sequenceEntries, &columnEntries)
 			}
@@ -371,7 +372,7 @@ func (r *catalogResolver) resolveCandidates(cs *parser.CandidateSet) []Candidate
 
 	r.applyContextualColumnCandidates(&columnEntries)
 
-	var result []Candidate
+	var result []analysis.Candidate
 	result = append(result, typeEntries...)
 	result = append(result, functionEntries...)
 	result = append(result, databaseEntries...)
@@ -388,7 +389,7 @@ func (r *catalogResolver) resolveCandidates(cs *parser.CandidateSet) []Candidate
 
 func (r *catalogResolver) resolveColumnRefCandidates(
 	cs *parser.CandidateSet,
-	databaseEntries, schemaEntries, tableEntries, viewEntries, sequenceEntries, columnEntries *[]Candidate,
+	databaseEntries, schemaEntries, tableEntries, viewEntries, sequenceEntries, columnEntries *[]analysis.Candidate,
 ) {
 	for _, ctx := range r.determineColumnNameContext() {
 		r.insertObjectCandidates(ctx, databaseEntries, schemaEntries, tableEntries, viewEntries, sequenceEntries)
@@ -401,11 +402,11 @@ func (r *catalogResolver) resolveColumnRefCandidates(
 					}
 					if ctx.linkedServer == "" && strings.EqualFold(p.Database, ctx.database) &&
 						strings.EqualFold(p.Schema, ctx.schema) {
-						*tableEntries = append(*tableEntries, Candidate{Text: tableName, Type: CandidateTable})
+						*tableEntries = append(*tableEntries, analysis.Candidate{Text: tableName, Type: analysis.CandidateTable})
 					}
 				} else if v := ref.virtual; v != nil {
 					if ctx.linkedServer == "" && ctx.database == "" && ctx.schema == "" {
-						*tableEntries = append(*tableEntries, Candidate{Text: v.Table, Type: CandidateTable})
+						*tableEntries = append(*tableEntries, analysis.Candidate{Text: v.Table, Type: analysis.CandidateTable})
 					}
 				}
 			}
@@ -413,7 +414,7 @@ func (r *catalogResolver) resolveColumnRefCandidates(
 		if ctx.flags&objectFlagShowColumn != 0 {
 			if aliasStartOffset, ok := r.selectItemAliasStartOffset(); ok && cs != nil {
 				for _, alias := range r.fetchSelectItemAliases(cs.SelectAliasPositions, aliasStartOffset) {
-					*columnEntries = append(*columnEntries, Candidate{Text: alias, Type: CandidateColumn})
+					*columnEntries = append(*columnEntries, analysis.Candidate{Text: alias, Type: analysis.CandidateColumn})
 				}
 			}
 			if !ctx.empty() || len(r.references) == 0 {
@@ -463,7 +464,7 @@ func (r *catalogResolver) resolveColumnRefCandidates(
 							continue
 						}
 						for _, col := range v.Columns {
-							*columnEntries = append(*columnEntries, Candidate{Text: col, Type: CandidateColumn})
+							*columnEntries = append(*columnEntries, analysis.Candidate{Text: col, Type: analysis.CandidateColumn})
 						}
 						matchedQualified = ctx.object != ""
 					}
@@ -476,7 +477,7 @@ func (r *catalogResolver) resolveColumnRefCandidates(
 				for _, cte := range r.cteTables {
 					if strings.EqualFold(cte.Table, ctx.object) {
 						for _, col := range cte.Columns {
-							*columnEntries = append(*columnEntries, Candidate{Text: col, Type: CandidateColumn})
+							*columnEntries = append(*columnEntries, analysis.Candidate{Text: col, Type: analysis.CandidateColumn})
 						}
 					}
 				}
@@ -489,7 +490,7 @@ func (r *catalogResolver) resolveColumnRefCandidates(
 }
 
 func (r *catalogResolver) insertCompletionIntentCandidates(
-	typeEntries, functionEntries, databaseEntries, schemaEntries, tableEntries, viewEntries, sequenceEntries, routineEntries *[]Candidate,
+	typeEntries, functionEntries, databaseEntries, schemaEntries, tableEntries, viewEntries, sequenceEntries, routineEntries *[]analysis.Candidate,
 ) {
 	if r.completionIntent == nil {
 		return
@@ -530,7 +531,7 @@ func (r *catalogResolver) insertCompletionIntentCandidates(
 
 func (r *catalogResolver) insertObjectCandidates(
 	ctx *objectRefContext,
-	databaseEntries, schemaEntries, tableEntries, viewEntries, sequenceEntries *[]Candidate,
+	databaseEntries, schemaEntries, tableEntries, viewEntries, sequenceEntries *[]analysis.Candidate,
 ) {
 	if ctx.flags&objectFlagShowDatabase != 0 {
 		*databaseEntries = append(*databaseEntries, r.metadataDatabases(ctx.linkedServer)...)
@@ -546,13 +547,13 @@ func (r *catalogResolver) insertObjectCandidates(
 	*sequenceEntries = append(*sequenceEntries, r.metadataSequences(ctx.linkedServer, ctx.database, ctx.schema)...)
 	if ctx.linkedServer == "" && ctx.database == "" && ctx.schema == "" {
 		for _, cte := range r.cteTables {
-			*tableEntries = append(*tableEntries, Candidate{Text: cte.Table, Type: CandidateTable})
+			*tableEntries = append(*tableEntries, analysis.Candidate{Text: cte.Table, Type: analysis.CandidateTable})
 		}
 	}
 }
 
 func (r *catalogResolver) insertDottedObjectContextCandidates(
-	databaseEntries, schemaEntries, tableEntries, viewEntries, sequenceEntries, routineEntries *[]Candidate,
+	databaseEntries, schemaEntries, tableEntries, viewEntries, sequenceEntries, routineEntries *[]analysis.Candidate,
 ) bool {
 	if len(*databaseEntries) > 0 || len(*schemaEntries) > 0 || len(*tableEntries) > 0 ||
 		len(*viewEntries) > 0 || len(*sequenceEntries) > 0 || len(*routineEntries) > 0 {
@@ -671,7 +672,7 @@ func (r *catalogResolver) dottedObjectKindBefore(idx int) (dottedObjectKind, boo
 func (r *catalogResolver) insertDottedObjectCandidatesForParts(
 	kind dottedObjectKind,
 	parts []string,
-	schemaEntries, tableEntries, viewEntries, sequenceEntries, routineEntries *[]Candidate,
+	schemaEntries, tableEntries, viewEntries, sequenceEntries, routineEntries *[]analysis.Candidate,
 ) {
 	switch len(parts) {
 	case 0:
@@ -693,7 +694,7 @@ func (r *catalogResolver) insertDottedObjectCandidatesForParts(
 func (r *catalogResolver) insertDottedObjectCandidatesForSchema(
 	kind dottedObjectKind,
 	database, schema string,
-	tableEntries, viewEntries, sequenceEntries, routineEntries *[]Candidate,
+	tableEntries, viewEntries, sequenceEntries, routineEntries *[]analysis.Candidate,
 ) {
 	switch kind {
 	case dottedObjectKindView:
@@ -709,7 +710,7 @@ func (r *catalogResolver) insertDottedObjectCandidatesForSchema(
 	}
 }
 
-func (r *catalogResolver) applyContextualColumnCandidates(columnEntries *[]Candidate) {
+func (r *catalogResolver) applyContextualColumnCandidates(columnEntries *[]analysis.Candidate) {
 	if database, schema, table, usedColumns, ok := r.insertColumnListContext(); ok {
 		cols := r.metadataColumnsExcept("", database, schema, table, usedColumns)
 		if len(cols) > 0 {
@@ -723,9 +724,9 @@ func (r *catalogResolver) applyContextualColumnCandidates(columnEntries *[]Candi
 		}
 	}
 	if cols := r.createTableForeignKeySourceColumns(); len(cols) > 0 {
-		*columnEntries = make([]Candidate, 0, len(cols))
+		*columnEntries = make([]analysis.Candidate, 0, len(cols))
 		for _, col := range cols {
-			*columnEntries = append(*columnEntries, Candidate{Text: col, Type: CandidateColumn})
+			*columnEntries = append(*columnEntries, analysis.Candidate{Text: col, Type: analysis.CandidateColumn})
 		}
 	}
 	if database, schema, table, ok := r.referencesColumnListContext(); ok {
@@ -814,14 +815,14 @@ func (r *catalogResolver) qualifiedObjectBeforeCaret() (string, bool) {
 	return name, true
 }
 
-func (r *catalogResolver) derivedTableColumns(alias string) []Candidate {
-	var result []Candidate
+func (r *catalogResolver) derivedTableColumns(alias string) []analysis.Candidate {
+	var result []analysis.Candidate
 	for _, derived := range extractDerivedTables(r.sql) {
 		if !strings.EqualFold(derived.alias, alias) {
 			continue
 		}
 		for _, col := range r.inferQueryOutputColumns(derived.query) {
-			result = append(result, Candidate{Text: col, Type: CandidateColumn})
+			result = append(result, analysis.Candidate{Text: col, Type: analysis.CandidateColumn})
 		}
 	}
 	return result
@@ -829,21 +830,21 @@ func (r *catalogResolver) derivedTableColumns(alias string) []Candidate {
 
 // --- Catalog lookup helpers ---
 
-func (r *catalogResolver) metadataDatabases(linkedServer string) []Candidate {
+func (r *catalogResolver) metadataDatabases(linkedServer string) []analysis.Candidate {
 	if linkedServer != "" || r.cat == nil {
 		return nil
 	}
 	dbs := r.cat.Databases()
-	result := make([]Candidate, 0, len(dbs))
+	result := make([]analysis.Candidate, 0, len(dbs))
 	for _, db := range dbs {
 		if db != "" {
-			result = append(result, Candidate{Text: db, Type: CandidateDatabase})
+			result = append(result, analysis.Candidate{Text: db, Type: analysis.CandidateDatabase})
 		}
 	}
 	return result
 }
 
-func (r *catalogResolver) metadataSchemas(linkedServer, database string) []Candidate {
+func (r *catalogResolver) metadataSchemas(linkedServer, database string) []analysis.Candidate {
 	if linkedServer != "" || r.cat == nil {
 		return nil
 	}
@@ -852,9 +853,9 @@ func (r *catalogResolver) metadataSchemas(linkedServer, database string) []Candi
 		return nil
 	}
 	names := target.ListSchemaNames()
-	result := make([]Candidate, 0, len(names))
+	result := make([]analysis.Candidate, 0, len(names))
 	for _, s := range names {
-		result = append(result, Candidate{Text: s, Type: CandidateSchema})
+		result = append(result, analysis.Candidate{Text: s, Type: analysis.CandidateSchema})
 	}
 	return result
 }
@@ -884,112 +885,112 @@ func (r *catalogResolver) lookupSchema(linkedServer, database, schema string) *m
 	return target.GetSchema(schemaName)
 }
 
-func (r *catalogResolver) metadataTables(linkedServer, database, schema string) []Candidate {
+func (r *catalogResolver) metadataTables(linkedServer, database, schema string) []analysis.Candidate {
 	s := r.lookupSchema(linkedServer, database, schema)
 	if s == nil {
 		return nil
 	}
-	result := make([]Candidate, 0, len(s.Tables))
+	result := make([]analysis.Candidate, 0, len(s.Tables))
 	for _, t := range s.Tables {
-		result = append(result, Candidate{Text: t.Name, Type: CandidateTable})
+		result = append(result, analysis.Candidate{Text: t.Name, Type: analysis.CandidateTable})
 	}
 	return result
 }
 
-func (r *catalogResolver) metadataViews(linkedServer, database, schema string) []Candidate {
+func (r *catalogResolver) metadataViews(linkedServer, database, schema string) []analysis.Candidate {
 	s := r.lookupSchema(linkedServer, database, schema)
 	if s == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, v := range s.Views {
-		result = append(result, Candidate{Text: v.Name, Type: CandidateView})
+		result = append(result, analysis.Candidate{Text: v.Name, Type: analysis.CandidateView})
 	}
 	for _, mv := range s.MaterializedViews {
-		result = append(result, Candidate{Text: mv.Name, Type: CandidateView})
+		result = append(result, analysis.Candidate{Text: mv.Name, Type: analysis.CandidateView})
 	}
 	for _, et := range s.ExternalTables {
-		result = append(result, Candidate{Text: et.Name, Type: CandidateView})
+		result = append(result, analysis.Candidate{Text: et.Name, Type: analysis.CandidateView})
 	}
 	return result
 }
 
-func (r *catalogResolver) metadataSequences(linkedServer, database, schema string) []Candidate {
+func (r *catalogResolver) metadataSequences(linkedServer, database, schema string) []analysis.Candidate {
 	s := r.lookupSchema(linkedServer, database, schema)
 	if s == nil {
 		return nil
 	}
-	result := make([]Candidate, 0, len(s.Sequences))
+	result := make([]analysis.Candidate, 0, len(s.Sequences))
 	for _, seq := range s.Sequences {
-		result = append(result, Candidate{Text: seq.Name, Type: CandidateSequence})
+		result = append(result, analysis.Candidate{Text: seq.Name, Type: analysis.CandidateSequence})
 	}
 	return result
 }
 
-func (r *catalogResolver) metadataProcedures(linkedServer, database, schema string) []Candidate {
+func (r *catalogResolver) metadataProcedures(linkedServer, database, schema string) []analysis.Candidate {
 	s := r.lookupSchema(linkedServer, database, schema)
 	if s == nil {
 		return nil
 	}
-	result := make([]Candidate, 0, len(s.Procedures))
+	result := make([]analysis.Candidate, 0, len(s.Procedures))
 	for _, p := range s.Procedures {
-		result = append(result, Candidate{Text: p.Name, Type: CandidateProcedure})
+		result = append(result, analysis.Candidate{Text: p.Name, Type: analysis.CandidateProcedure})
 	}
 	return result
 }
 
-func (r *catalogResolver) metadataFunctions(linkedServer, database, schema string) []Candidate {
+func (r *catalogResolver) metadataFunctions(linkedServer, database, schema string) []analysis.Candidate {
 	s := r.lookupSchema(linkedServer, database, schema)
 	if s == nil {
 		return nil
 	}
-	result := make([]Candidate, 0, len(s.Functions))
+	result := make([]analysis.Candidate, 0, len(s.Functions))
 	for _, fn := range s.Functions {
-		result = append(result, Candidate{Text: fn.Name, Type: CandidateFunction})
+		result = append(result, analysis.Candidate{Text: fn.Name, Type: analysis.CandidateFunction})
 	}
 	return result
 }
 
-func (r *catalogResolver) metadataIndexes(linkedServer, database, schema string) []Candidate {
+func (r *catalogResolver) metadataIndexes(linkedServer, database, schema string) []analysis.Candidate {
 	s := r.lookupSchema(linkedServer, database, schema)
 	if s == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, t := range s.Tables {
 		for _, idx := range t.Indexes {
 			if idx.Name != "" {
-				result = append(result, Candidate{Text: idx.Name, Type: CandidateIndex})
+				result = append(result, analysis.Candidate{Text: idx.Name, Type: analysis.CandidateIndex})
 			}
 		}
 	}
 	return result
 }
 
-func (r *catalogResolver) metadataTriggers(linkedServer, database, schema string) []Candidate {
+func (r *catalogResolver) metadataTriggers(linkedServer, database, schema string) []analysis.Candidate {
 	s := r.lookupSchema(linkedServer, database, schema)
 	if s == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, t := range s.Tables {
 		for _, trig := range t.Triggers {
 			if trig.Name != "" {
-				result = append(result, Candidate{Text: trig.Name, Type: CandidateTrigger})
+				result = append(result, analysis.Candidate{Text: trig.Name, Type: analysis.CandidateTrigger})
 			}
 		}
 	}
 	for _, v := range s.Views {
 		for _, trig := range v.Triggers {
 			if trig.Name != "" {
-				result = append(result, Candidate{Text: trig.Name, Type: CandidateTrigger})
+				result = append(result, analysis.Candidate{Text: trig.Name, Type: analysis.CandidateTrigger})
 			}
 		}
 	}
 	return result
 }
 
-func (r *catalogResolver) metadataColumns(linkedServer, database, schema, table string) []Candidate {
+func (r *catalogResolver) metadataColumns(linkedServer, database, schema, table string) []analysis.Candidate {
 	if linkedServer != "" || r.cat == nil {
 		return nil
 	}
@@ -1006,7 +1007,7 @@ func (r *catalogResolver) metadataColumns(linkedServer, database, schema, table 
 	if s == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, t := range s.Tables {
 		if table != "" && !strings.EqualFold(t.Name, table) {
 			continue
@@ -1016,9 +1017,9 @@ func (r *catalogResolver) metadataColumns(linkedServer, database, schema, table 
 			if !col.Nullable {
 				def += ", NOT NULL"
 			}
-			result = append(result, Candidate{
+			result = append(result, analysis.Candidate{
 				Text:       col.Name,
-				Type:       CandidateColumn,
+				Type:       analysis.CandidateColumn,
 				Definition: def,
 				Comment:    col.Comment,
 			})
@@ -1029,9 +1030,9 @@ func (r *catalogResolver) metadataColumns(linkedServer, database, schema, table 
 			continue
 		}
 		for _, col := range v.Columns {
-			result = append(result, Candidate{
+			result = append(result, analysis.Candidate{
 				Text:    col.Name,
-				Type:    CandidateColumn,
+				Type:    analysis.CandidateColumn,
 				Comment: col.Comment,
 			})
 		}
@@ -1039,12 +1040,12 @@ func (r *catalogResolver) metadataColumns(linkedServer, database, schema, table 
 	return result
 }
 
-func (r *catalogResolver) metadataColumnsExcept(linkedServer, database, schema, table string, excluded map[string]bool) []Candidate {
+func (r *catalogResolver) metadataColumnsExcept(linkedServer, database, schema, table string, excluded map[string]bool) []analysis.Candidate {
 	cols := r.metadataColumns(linkedServer, database, schema, table)
 	if len(cols) == 0 || len(excluded) == 0 {
 		return cols
 	}
-	var filtered []Candidate
+	var filtered []analysis.Candidate
 	for _, c := range cols {
 		if !excluded[strings.ToLower(unquoteIdent(c.Text))] {
 			filtered = append(filtered, c)
@@ -1053,12 +1054,12 @@ func (r *catalogResolver) metadataColumnsExcept(linkedServer, database, schema, 
 	return filtered
 }
 
-func (r *catalogResolver) allColumns() []Candidate {
+func (r *catalogResolver) allColumns() []analysis.Candidate {
 	if r.cat == nil {
 		return nil
 	}
 	dbName := r.defaultDatabase()
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, s := range r.cat.Schemas("") {
 		for _, t := range s.Tables {
 			for _, col := range t.Columns {
@@ -1066,9 +1067,9 @@ func (r *catalogResolver) allColumns() []Candidate {
 				if !col.Nullable {
 					def += ", NOT NULL"
 				}
-				result = append(result, Candidate{
+				result = append(result, analysis.Candidate{
 					Text:       col.Name,
-					Type:       CandidateColumn,
+					Type:       analysis.CandidateColumn,
 					Definition: def,
 					Comment:    col.Comment,
 				})
@@ -1783,13 +1784,13 @@ func readAliasAfter(sql string, start int) (string, bool) {
 }
 
 // dedup removes duplicate candidates (same text+type, case-insensitive).
-func dedup(cs []Candidate) []Candidate {
+func dedup(cs []analysis.Candidate) []analysis.Candidate {
 	type key struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	seen := make(map[key]bool, len(cs))
-	result := make([]Candidate, 0, len(cs))
+	result := make([]analysis.Candidate, 0, len(cs))
 	for _, c := range cs {
 		k := key{strings.ToLower(c.Text), c.Type}
 		if seen[k] {

@@ -35,99 +35,78 @@ import (
 	"github.com/bytebase/omni/spanner/parser"
 )
 
-// QueryType classifies a GoogleSQL statement.
-type QueryType = analysis.QueryType
-
-const (
-	// Unknown is returned for empty input, a parse failure, or a nil node.
-	Unknown = analysis.QueryTypeUnknown
-	// Select is a statement that reads user data and has no side effect.
-	Select = analysis.Select
-	// Explain is an EXPLAIN statement, which plans its statement without
-	// running it.
-	Explain = analysis.Explain
-	// SelectInfoSchema is a read of metadata only: a query reading only system
-	// schemas, SHOW, or DESCRIBE.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema objects, privileges, or database configuration.
-	DDL = analysis.DDL
-	// DML changes data or has another side effect: transaction and batch
-	// control, CALL, EXECUTE IMMEDIATE, export and load, and procedural code.
-	DML = analysis.DML
-)
-
-// Classify returns the QueryType of a single parsed statement node. Every
+// classify returns the QueryType of a single parsed statement node. Every
 // statement node the parser builds has a case; only a nil node, or a node
 // that is not a statement, is Unknown.
 //
 // A query is Select, promoted to SelectInfoSchema when it reads exclusively
 // from a system schema (the legacy queryTypeListener's allSystems rule over the
 // parsed AST's table paths).
-func Classify(node ast.Node) QueryType {
+func classify(node ast.Node) analysis.QueryType {
 	if node == nil {
-		return Unknown
+		return analysis.QueryTypeUnknown
 	}
 	switch n := node.(type) {
 	// A query with a pipe suffix is Select unless one of its operators writes
 	// (a pipe INSERT or EXPORT DATA is DML, a pipe CREATE TABLE is DDL).
 	case *ast.QueryStmt:
 		if n.Pipe != nil {
-			if t := classifyPipe(n.Pipe); t != Select {
+			if t := classifyPipe(n.Pipe); t != analysis.Select {
 				return t
 			}
 		}
 		if isAllSystemQuery(node) {
-			return SelectInfoSchema
+			return analysis.SelectInfoSchema
 		}
-		return Select
+		return analysis.Select
 	case *ast.SelectStmt, *ast.SetOperation:
 		if isAllSystemQuery(node) {
-			return SelectInfoSchema
+			return analysis.SelectInfoSchema
 		}
-		return Select
+		return analysis.Select
 
 	// A statement that is only a pipe suffix, and a table-returning statement
 	// followed by one (sql_statement_body): the head and the operators decide.
 	case *ast.SubpipelineStmt:
 		return classifyPipe(n.Pipeline)
 	case *ast.PipeStatement:
-		head := Select
+		head := analysis.Select
 		if n.Head != nil {
-			head = Classify(n.Head)
+			head = classify(n.Head)
 		}
 		return mergeQueryTypes(head, classifyPipe(n.Pipeline))
 
 	// A GQL graph query reads the graph's tables and writes nothing.
 	case *ast.GQLStmt:
-		return Select
+		return analysis.Select
 
 	// SET assigns a variable or the transaction's mode, DECLARE declares a
 	// variable, and ASSERT raises an error when its condition is false: none
 	// changes data. Their expressions may read tables, which the span records.
 	case *ast.SetStmt, *ast.DeclareStmt, *ast.AssertStmt:
-		return Select
+		return analysis.Select
 
 	case *ast.ShowStmt, *ast.DescribeStmt:
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 
 	case *ast.ExplainStmt:
-		return Explain
+		return analysis.Explain
 
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt,
 		*ast.MergeStmt, *ast.TruncateStmt:
-		return DML
+		return analysis.DML
 
 	// EXPORT writes rows or a model outside the database; LOAD DATA and CLONE
 	// DATA write rows into a table.
 	case *ast.ExportDataStmt, *ast.ExportModelStmt, *ast.ExportMetadataStmt,
 		*ast.LoadDataStmt, *ast.CloneDataStmt:
-		return DML
+		return analysis.DML
 
 	// Transaction and batch control, and code whose effect the statement does
 	// not show: a procedure body or a run-time SQL string.
 	case *ast.TransactionStmt, *ast.BatchStmt,
 		*ast.CallStmt, *ast.ExecuteImmediateStmt:
-		return DML
+		return analysis.DML
 
 	// Procedural control flow runs the statements in its body; on its own a
 	// BREAK, CONTINUE, RETURN or RAISE is script code.
@@ -135,7 +114,7 @@ func Classify(node ast.Node) QueryType {
 		*ast.LoopStmt, *ast.RepeatStmt, *ast.ForInStmt, *ast.LabeledStmt:
 		return classifyScript(n)
 	case *ast.BreakStmt, *ast.ContinueStmt, *ast.ReturnStmt, *ast.RaiseStmt:
-		return DML
+		return analysis.DML
 
 	case *ast.CreateTableStmt, *ast.CreateViewStmt, *ast.CreateIndexStmt,
 		*ast.CreateSchemaStmt, *ast.CreateDatabaseStmt,
@@ -155,16 +134,16 @@ func Classify(node ast.Node) QueryType {
 		*ast.DefineTableStmt, *ast.CreateModelStmt, *ast.AlterModelStmt, *ast.CreateConnectionStmt,
 		*ast.CreateConstantStmt, *ast.PrivilegeRestrictionStmt, *ast.AlterRowAccessPolicyStmt,
 		*ast.GrantStmt, *ast.RevokeStmt:
-		return DDL
+		return analysis.DDL
 
 	// ANALYZE builds a new optimizer statistics package, which Spanner's DDL
 	// reference lists among its DDL statements. IMPORT and MODULE bring
 	// definitions into the script.
 	case *ast.AnalyzeStmt, *ast.ImportStmt, *ast.ModuleStmt:
-		return DDL
+		return analysis.DDL
 
 	default:
-		return Unknown
+		return analysis.QueryTypeUnknown
 	}
 }
 
@@ -172,14 +151,14 @@ func Classify(node ast.Node) QueryType {
 // bodies run: DDL when one of them is DDL, otherwise DML, since running a
 // block is code whatever it holds. A nested statement this package cannot
 // classify makes the block Unknown.
-func classifyScript(node ast.Node) QueryType {
-	t := DML
+func classifyScript(node ast.Node) analysis.QueryType {
+	t := analysis.DML
 	for _, stmt := range scriptBody(node) {
-		switch nested := Classify(stmt); nested {
-		case Unknown:
-			return Unknown
-		case DDL:
-			t = DDL
+		switch nested := classify(stmt); nested {
+		case analysis.QueryTypeUnknown:
+			return analysis.QueryTypeUnknown
+		case analysis.DDL:
+			t = analysis.DDL
 		}
 	}
 	return t
@@ -227,11 +206,11 @@ func scriptBody(node ast.Node) []ast.Node {
 // classifyPipe classifies a pipe suffix by what its operators do. It is Select
 // unless an operator writes rows (pipe INSERT, or EXPORT DATA, which writes
 // outside the database) or schema (pipe CREATE TABLE).
-func classifyPipe(p *ast.Subpipeline) QueryType {
+func classifyPipe(p *ast.Subpipeline) analysis.QueryType {
 	if p == nil {
-		return Select
+		return analysis.Select
 	}
-	t := Select
+	t := analysis.Select
 	for _, op := range p.Ops {
 		t = mergeQueryTypes(t, classifyPipeOp(op))
 	}
@@ -240,34 +219,34 @@ func classifyPipe(p *ast.Subpipeline) QueryType {
 
 // classifyPipeOp classifies one pipe operator, including the subpipelines a
 // branching operator holds.
-func classifyPipeOp(op ast.Node) QueryType {
+func classifyPipeOp(op ast.Node) analysis.QueryType {
 	switch n := op.(type) {
 	case *ast.PipeInsert, *ast.PipeExportData:
-		return DML
+		return analysis.DML
 	case *ast.PipeCreateTable:
-		return DDL
+		return analysis.DDL
 	case *ast.PipeLog:
 		return classifyPipe(n.Pipeline)
 	case *ast.PipeIf:
-		t := Select
+		t := analysis.Select
 		for _, c := range n.Cases {
 			t = mergeQueryTypes(t, classifyPipe(c.Then))
 		}
 		return mergeQueryTypes(t, classifyPipe(n.Else))
 	case *ast.PipeFork:
-		t := Select
+		t := analysis.Select
 		for _, branch := range n.Pipelines {
 			t = mergeQueryTypes(t, classifyPipe(branch))
 		}
 		return t
 	case *ast.PipeTee:
-		t := Select
+		t := analysis.Select
 		for _, branch := range n.Pipelines {
 			t = mergeQueryTypes(t, classifyPipe(branch))
 		}
 		return t
 	}
-	return Select
+	return analysis.Select
 }
 
 // mergeQueryTypes combines two classifications of paths a statement can take.
@@ -275,41 +254,41 @@ func classifyPipeOp(op ast.Node) QueryType {
 // schema makes the statement DDL even when another path writes rows, as CREATE
 // TABLE AS SELECT is DDL. A path this package cannot classify makes the whole
 // statement Unknown.
-func mergeQueryTypes(a, b QueryType) QueryType {
+func mergeQueryTypes(a, b analysis.QueryType) analysis.QueryType {
 	switch {
-	case a == Unknown || b == Unknown:
-		return Unknown
-	case a == DDL || b == DDL:
-		return DDL
-	case a == DML || b == DML:
-		return DML
+	case a == analysis.QueryTypeUnknown || b == analysis.QueryTypeUnknown:
+		return analysis.QueryTypeUnknown
+	case a == analysis.DDL || b == analysis.DDL:
+		return analysis.DDL
+	case a == analysis.DML || b == analysis.DML:
+		return analysis.DML
 	case a == b:
 		return a
 	}
 	// Two different reads: a query is Select unless all of it reads metadata.
-	return Select
+	return analysis.Select
 }
 
-// ClassifySQL parses sql and returns the QueryType of its first statement in
+// classifySQL parses sql and returns the QueryType of its first statement in
 // the given dialect. Input that does not parse completely yields Unknown: a
 // truncated statement could classify as a read when the engine would execute
 // something else, and Unknown is the verdict that grants nothing. Empty,
 // whitespace, or comment-only input is Unknown as well.
-func ClassifySQL(sql string) QueryType {
+func classifySQL(sql string) analysis.QueryType {
 	file, err := parseFile(sql)
 	if err != nil {
-		return Unknown
+		return analysis.QueryTypeUnknown
 	}
-	return ClassifyFromFile(file)
+	return classifyFromFile(file)
 }
 
-// ClassifyFromFile classifies the first statement of an already-parsed file.
+// classifyFromFile classifies the first statement of an already-parsed file.
 // Returns Unknown for a nil/empty file.
-func ClassifyFromFile(file *ast.File) QueryType {
+func classifyFromFile(file *ast.File) analysis.QueryType {
 	if file == nil || len(file.Stmts) == 0 {
-		return Unknown
+		return analysis.QueryTypeUnknown
 	}
-	return Classify(file.Stmts[0])
+	return classify(file.Stmts[0])
 }
 
 // parseFile runs the strict parser. It is the single parse entry point

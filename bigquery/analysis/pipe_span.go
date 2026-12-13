@@ -219,7 +219,7 @@ func (w *spanWalker) pipeConcrete(cols []projColumn) ([]projColumn, bool) {
 				}
 				ref := *c.baseStar
 				ref.Column = name
-				out = append(out, projColumn{name: name, sources: []ColumnRef{ref}, plain: c.plain})
+				out = append(out, projColumn{name: name, sources: []columnRef{ref}, plain: c.plain})
 			}
 		case c.starGroup != nil:
 			expanded, ok := w.pipeStarGroup(c.starGroup)
@@ -439,7 +439,7 @@ func (w *spanWalker) pipeJoin(in *pipeTable, join *ast.JoinExpr) *pipeTable {
 	w.walkFilter(join.On, nil)
 	for _, col := range join.Using {
 		if col != "" {
-			w.addPredicateColumn(ColumnRef{Column: col})
+			w.addPredicateColumn(columnRef{Column: col})
 		}
 	}
 	if join.Natural {

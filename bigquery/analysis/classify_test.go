@@ -19,143 +19,143 @@ func TestClassifySQL(t *testing.T) {
 	tests := []struct {
 		name string
 		sql  string
-		want QueryType
+		want analysis.QueryType
 	}{
 		// --- SELECT family ---
-		{"plain select", "SELECT 1", Select},
-		{"select from", "SELECT a, b FROM t", Select},
-		{"select star", "SELECT * FROM t", Select},
-		{"with cte", "WITH c AS (SELECT 1 AS n) SELECT n FROM c", Select},
-		{"set op union", "SELECT a FROM t UNION ALL SELECT a FROM u", Select},
-		{"parenthesized query", "(SELECT 1) UNION ALL (SELECT 2)", Select},
+		{"plain select", "SELECT 1", analysis.Select},
+		{"select from", "SELECT a, b FROM t", analysis.Select},
+		{"select star", "SELECT * FROM t", analysis.Select},
+		{"with cte", "WITH c AS (SELECT 1 AS n) SELECT n FROM c", analysis.Select},
+		{"set op union", "SELECT a FROM t UNION ALL SELECT a FROM u", analysis.Select},
+		{"parenthesized query", "(SELECT 1) UNION ALL (SELECT 2)", analysis.Select},
 		// The `TABLE t` query primary (query_primary: table_clause_reserved) is a
 		// read of that table, exactly like `SELECT * FROM t`.
-		{"table clause", "TABLE t", Select},
-		{"table clause tvf", "TABLE ds.f(a)", Select},
+		{"table clause", "TABLE t", analysis.Select},
+		{"table clause tvf", "TABLE ds.f(a)", analysis.Select},
 
 		// --- DML ---
-		{"insert", "INSERT INTO t (a) VALUES (1)", DML},
-		{"insert select", "INSERT INTO t SELECT a FROM u", DML},
-		{"insert or update (spanner upsert)", "INSERT OR UPDATE INTO t (a) VALUES (1)", DML},
-		{"update", "UPDATE t SET a = 1 WHERE b = 2", DML},
-		{"delete", "DELETE FROM t WHERE a = 1", DML},
-		{"merge", "MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN DELETE", DML},
-		{"truncate", "TRUNCATE TABLE t", DML},
+		{"insert", "INSERT INTO t (a) VALUES (1)", analysis.DML},
+		{"insert select", "INSERT INTO t SELECT a FROM u", analysis.DML},
+		{"insert or update (spanner upsert)", "INSERT OR UPDATE INTO t (a) VALUES (1)", analysis.DML},
+		{"update", "UPDATE t SET a = 1 WHERE b = 2", analysis.DML},
+		{"delete", "DELETE FROM t WHERE a = 1", analysis.DML},
+		{"merge", "MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN DELETE", analysis.DML},
+		{"truncate", "TRUNCATE TABLE t", analysis.DML},
 
 		// --- DDL ---
-		{"create view", "CREATE VIEW v AS SELECT 1", DDL},
-		{"create index", "CREATE INDEX idx ON t (a)", DDL},
-		{"create schema", "CREATE SCHEMA s", DDL},
-		{"create database", "CREATE DATABASE d", DDL},
-		{"alter table", "ALTER TABLE t ADD COLUMN b INT64", DDL},
-		{"drop table", "DROP TABLE t", DDL},
-		{"drop view", "DROP VIEW v", DDL},
-		{"grant", "GRANT SELECT ON t TO 'user@example.com'", DDL},
-		{"revoke", "REVOKE SELECT ON t FROM 'user@example.com'", DDL},
+		{"create view", "CREATE VIEW v AS SELECT 1", analysis.DDL},
+		{"create index", "CREATE INDEX idx ON t (a)", analysis.DDL},
+		{"create schema", "CREATE SCHEMA s", analysis.DDL},
+		{"create database", "CREATE DATABASE d", analysis.DDL},
+		{"alter table", "ALTER TABLE t ADD COLUMN b INT64", analysis.DDL},
+		{"drop table", "DROP TABLE t", analysis.DDL},
+		{"drop view", "DROP VIEW v", analysis.DDL},
+		{"grant", "GRANT SELECT ON t TO 'user@example.com'", analysis.DDL},
+		{"revoke", "REVOKE SELECT ON t FROM 'user@example.com'", analysis.DDL},
 
 		// --- DDL — BigQuery-only objects (parser-ddl-bigquery node) ---
-		{"create function", "CREATE FUNCTION ds.f(x INT64) RETURNS INT64 AS (x + 1)", DDL},
-		{"create table function", "CREATE TABLE FUNCTION ds.f(y INT64) AS SELECT 1 AS n", DDL},
-		{"create procedure", "CREATE PROCEDURE ds.p() BEGIN SELECT 1; END", DDL},
-		{"create materialized view", "CREATE MATERIALIZED VIEW ds.mv AS SELECT 1 AS n", DDL},
-		{"create search index", "CREATE SEARCH INDEX i ON ds.t(ALL COLUMNS)", DDL},
-		{"create vector index", "CREATE VECTOR INDEX i ON ds.t(c) OPTIONS(distance_type='COSINE')", DDL},
-		{"create snapshot table", "CREATE SNAPSHOT TABLE ds.s CLONE ds.t", DDL},
-		{"create row access policy", "CREATE ROW ACCESS POLICY p ON ds.t FILTER USING (TRUE)", DDL},
-		{"create capacity (generic entity)", "CREATE CAPACITY `p.r.c` OPTIONS(slot_count=100)", DDL},
-		{"alter materialized view", "ALTER MATERIALIZED VIEW ds.mv SET OPTIONS(x=1)", DDL},
-		{"alter vector index rebuild", "ALTER VECTOR INDEX i ON ds.t REBUILD", DDL},
-		{"drop function", "DROP FUNCTION ds.f", DDL},
-		{"drop materialized view", "DROP MATERIALIZED VIEW ds.mv", DDL},
-		{"drop snapshot table", "DROP SNAPSHOT TABLE ds.s", DDL},
-		{"drop search index", "DROP SEARCH INDEX i ON ds.t", DDL},
-		{"drop row access policy", "DROP ROW ACCESS POLICY p ON ds.t", DDL},
-		{"drop all row access policies", "DROP ALL ROW ACCESS POLICIES ON ds.t", DDL},
-		{"drop capacity (generic entity)", "DROP CAPACITY `p.r.c`", DDL},
+		{"create function", "CREATE FUNCTION ds.f(x INT64) RETURNS INT64 AS (x + 1)", analysis.DDL},
+		{"create table function", "CREATE TABLE FUNCTION ds.f(y INT64) AS SELECT 1 AS n", analysis.DDL},
+		{"create procedure", "CREATE PROCEDURE ds.p() BEGIN SELECT 1; END", analysis.DDL},
+		{"create materialized view", "CREATE MATERIALIZED VIEW ds.mv AS SELECT 1 AS n", analysis.DDL},
+		{"create search index", "CREATE SEARCH INDEX i ON ds.t(ALL COLUMNS)", analysis.DDL},
+		{"create vector index", "CREATE VECTOR INDEX i ON ds.t(c) OPTIONS(distance_type='COSINE')", analysis.DDL},
+		{"create snapshot table", "CREATE SNAPSHOT TABLE ds.s CLONE ds.t", analysis.DDL},
+		{"create row access policy", "CREATE ROW ACCESS POLICY p ON ds.t FILTER USING (TRUE)", analysis.DDL},
+		{"create capacity (generic entity)", "CREATE CAPACITY `p.r.c` OPTIONS(slot_count=100)", analysis.DDL},
+		{"alter materialized view", "ALTER MATERIALIZED VIEW ds.mv SET OPTIONS(x=1)", analysis.DDL},
+		{"alter vector index rebuild", "ALTER VECTOR INDEX i ON ds.t REBUILD", analysis.DDL},
+		{"drop function", "DROP FUNCTION ds.f", analysis.DDL},
+		{"drop materialized view", "DROP MATERIALIZED VIEW ds.mv", analysis.DDL},
+		{"drop snapshot table", "DROP SNAPSHOT TABLE ds.s", analysis.DDL},
+		{"drop search index", "DROP SEARCH INDEX i ON ds.t", analysis.DDL},
+		{"drop row access policy", "DROP ROW ACCESS POLICY p ON ds.t", analysis.DDL},
+		{"drop all row access policies", "DROP ALL ROW ACCESS POLICIES ON ds.t", analysis.DDL},
+		{"drop capacity (generic entity)", "DROP CAPACITY `p.r.c`", analysis.DDL},
 
 		// --- DDL — Spanner-only objects (parser-ddl-spanner node). These now PARSE
 		// (previously over-rejected), so classification must report DDL, not Unknown. ---
-		{"create change stream", "CREATE CHANGE STREAM s FOR ALL", DDL},
-		{"alter change stream", "ALTER CHANGE STREAM s SET FOR ALL", DDL},
-		{"drop change stream", "DROP CHANGE STREAM s", DDL},
-		{"create sequence", "CREATE SEQUENCE q", DDL},
-		{"alter sequence", "ALTER SEQUENCE q SET OPTIONS (start_with_counter=1)", DDL},
-		{"drop sequence", "DROP SEQUENCE q", DDL},
-		{"create role", "CREATE ROLE analyst", DDL},
-		{"drop role", "DROP ROLE analyst", DDL},
-		{"alter locality group", "ALTER LOCALITY GROUP g SET OPTIONS (storage='hdd')", DDL},
-		{"drop locality group", "DROP LOCALITY GROUP g", DDL},
-		{"create proto bundle", "CREATE PROTO BUNDLE (`a.b.C`)", DDL},
-		{"alter proto bundle", "ALTER PROTO BUNDLE INSERT (`a.b.C`)", DDL},
-		{"grant to role", "GRANT SELECT ON TABLE t TO ROLE r", DDL},
-		{"undrop schema", "UNDROP SCHEMA s", DDL},
-		{"grant role to role", "GRANT ROLE a TO ROLE b", DDL},
-		{"revoke role from role", "REVOKE ROLE a FROM ROLE b", DDL},
+		{"create change stream", "CREATE CHANGE STREAM s FOR ALL", analysis.DDL},
+		{"alter change stream", "ALTER CHANGE STREAM s SET FOR ALL", analysis.DDL},
+		{"drop change stream", "DROP CHANGE STREAM s", analysis.DDL},
+		{"create sequence", "CREATE SEQUENCE q", analysis.DDL},
+		{"alter sequence", "ALTER SEQUENCE q SET OPTIONS (start_with_counter=1)", analysis.DDL},
+		{"drop sequence", "DROP SEQUENCE q", analysis.DDL},
+		{"create role", "CREATE ROLE analyst", analysis.DDL},
+		{"drop role", "DROP ROLE analyst", analysis.DDL},
+		{"alter locality group", "ALTER LOCALITY GROUP g SET OPTIONS (storage='hdd')", analysis.DDL},
+		{"drop locality group", "DROP LOCALITY GROUP g", analysis.DDL},
+		{"create proto bundle", "CREATE PROTO BUNDLE (`a.b.C`)", analysis.DDL},
+		{"alter proto bundle", "ALTER PROTO BUNDLE INSERT (`a.b.C`)", analysis.DDL},
+		{"grant to role", "GRANT SELECT ON TABLE t TO ROLE r", analysis.DDL},
+		{"undrop schema", "UNDROP SCHEMA s", analysis.DDL},
+		{"grant role to role", "GRANT ROLE a TO ROLE b", analysis.DDL},
+		{"revoke role from role", "REVOKE ROLE a FROM ROLE b", analysis.DDL},
 
 		// --- DDL — CREATE PROPERTY GRAPH (parser-gql node). Every CREATE form is
 		// DDL; the legacy queryTypeListener lists create_property_graph_statement
 		// directly among the DDL alternatives. ---
-		{"create property graph", "CREATE PROPERTY GRAPH g NODE TABLES (Person)", DDL},
-		{"create or replace property graph", "CREATE OR REPLACE PROPERTY GRAPH g NODE TABLES (Person) EDGE TABLES (Knows SOURCE KEY (a) REFERENCES Person DESTINATION KEY (b) REFERENCES Person)", DDL},
+		{"create property graph", "CREATE PROPERTY GRAPH g NODE TABLES (Person)", analysis.DDL},
+		{"create or replace property graph", "CREATE OR REPLACE PROPERTY GRAPH g NODE TABLES (Person) EDGE TABLES (Knows SOURCE KEY (a) REFERENCES Person DESTINATION KEY (b) REFERENCES Person)", analysis.DDL},
 
 		// --- Statements beyond query / DML / DDL ---
-		{"show", "SHOW TABLES", SelectInfoSchema},
-		{"describe", "DESCRIBE t", SelectInfoSchema},
-		{"assert", "ASSERT (SELECT COUNT(*) FROM t) > 0 AS 'non-empty'", Select},
-		{"set transaction", "SET TRANSACTION READ ONLY", Select},
-		{"begin transaction", "BEGIN TRANSACTION", DML},
-		{"commit", "COMMIT", DML},
-		{"rollback", "ROLLBACK", DML},
-		{"start batch", "START BATCH DDL", DML},
-		{"run batch", "RUN BATCH", DML},
-		{"abort batch", "ABORT BATCH", DML},
-		{"call", "CALL p(1)", DML},
-		{"execute immediate", "EXECUTE IMMEDIATE 'DELETE FROM t WHERE true'", DML},
-		{"export data", "EXPORT DATA OPTIONS(uri='gs://b/*.csv', format='CSV') AS SELECT * FROM t", DML},
-		{"export model", "EXPORT MODEL m OPTIONS(uri='gs://b/m')", DML},
-		{"export table metadata", "EXPORT TABLE METADATA FROM t", DML},
-		{"load data", "LOAD DATA INTO t FROM FILES(format='CSV', uris=['gs://b/f.csv'])", DML},
-		{"clone data", "CLONE DATA INTO t FROM u", DML},
-		{"analyze", "ANALYZE", DDL},
-		{"rename table", "RENAME TABLE a TO b", DDL},
-		{"import module", "IMPORT MODULE a.b", DDL},
-		{"module", "MODULE a.b", DDL},
-		{"set variable", "SET x = (SELECT MAX(a) FROM t)", Select},
-		{"declare", "DECLARE x INT64 DEFAULT (SELECT MAX(a) FROM t)", Select},
+		{"show", "SHOW TABLES", analysis.SelectInfoSchema},
+		{"describe", "DESCRIBE t", analysis.SelectInfoSchema},
+		{"assert", "ASSERT (SELECT COUNT(*) FROM t) > 0 AS 'non-empty'", analysis.Select},
+		{"set transaction", "SET TRANSACTION READ ONLY", analysis.Select},
+		{"begin transaction", "BEGIN TRANSACTION", analysis.DML},
+		{"commit", "COMMIT", analysis.DML},
+		{"rollback", "ROLLBACK", analysis.DML},
+		{"start batch", "START BATCH DDL", analysis.DML},
+		{"run batch", "RUN BATCH", analysis.DML},
+		{"abort batch", "ABORT BATCH", analysis.DML},
+		{"call", "CALL p(1)", analysis.DML},
+		{"execute immediate", "EXECUTE IMMEDIATE 'DELETE FROM t WHERE true'", analysis.DML},
+		{"export data", "EXPORT DATA OPTIONS(uri='gs://b/*.csv', format='CSV') AS SELECT * FROM t", analysis.DML},
+		{"export model", "EXPORT MODEL m OPTIONS(uri='gs://b/m')", analysis.DML},
+		{"export table metadata", "EXPORT TABLE METADATA FROM t", analysis.DML},
+		{"load data", "LOAD DATA INTO t FROM FILES(format='CSV', uris=['gs://b/f.csv'])", analysis.DML},
+		{"clone data", "CLONE DATA INTO t FROM u", analysis.DML},
+		{"analyze", "ANALYZE", analysis.DDL},
+		{"rename table", "RENAME TABLE a TO b", analysis.DDL},
+		{"import module", "IMPORT MODULE a.b", analysis.DDL},
+		{"module", "MODULE a.b", analysis.DDL},
+		{"set variable", "SET x = (SELECT MAX(a) FROM t)", analysis.Select},
+		{"declare", "DECLARE x INT64 DEFAULT (SELECT MAX(a) FROM t)", analysis.Select},
 
 		// --- Procedural scripts: DDL when a body statement is DDL, else DML ---
-		{"begin end block of reads", "BEGIN SELECT 1; END", DML},
-		{"begin end block with ddl", "BEGIN CREATE TEMP TABLE x AS SELECT 1; INSERT INTO x VALUES (2); END", DDL},
-		{"block exception handler with ddl", "BEGIN SELECT 1; EXCEPTION WHEN ERROR THEN DROP TABLE t; END", DDL},
-		{"if", "IF (SELECT COUNT(*) FROM t) > 0 THEN SELECT 1; ELSEIF TRUE THEN SELECT 2; ELSE SELECT 3; END IF", DML},
-		{"if with ddl in elseif", "IF FALSE THEN SELECT 1; ELSEIF TRUE THEN DROP TABLE t; END IF", DDL},
-		{"case", "CASE WHEN TRUE THEN SELECT 1; ELSE DROP TABLE t; END CASE", DDL},
-		{"while", "WHILE FALSE DO SELECT 1; END WHILE", DML},
-		{"loop", "LOOP BREAK; END LOOP", DML},
-		{"repeat", "REPEAT SELECT 1; UNTIL TRUE END REPEAT", DML},
-		{"for in", "FOR r IN (SELECT a FROM t) DO SELECT r.a; END FOR", DML},
-		{"labeled block", "lbl: BEGIN CREATE TABLE u (a INT64); END lbl", DDL},
-		{"break", "BREAK", DML},
-		{"leave", "LEAVE", DML},
-		{"continue", "CONTINUE", DML},
-		{"iterate", "ITERATE", DML},
-		{"return", "RETURN", DML},
-		{"raise", "RAISE USING MESSAGE = 'x'", DML},
+		{"begin end block of reads", "BEGIN SELECT 1; END", analysis.DML},
+		{"begin end block with ddl", "BEGIN CREATE TEMP TABLE x AS SELECT 1; INSERT INTO x VALUES (2); END", analysis.DDL},
+		{"block exception handler with ddl", "BEGIN SELECT 1; EXCEPTION WHEN ERROR THEN DROP TABLE t; END", analysis.DDL},
+		{"if", "IF (SELECT COUNT(*) FROM t) > 0 THEN SELECT 1; ELSEIF TRUE THEN SELECT 2; ELSE SELECT 3; END IF", analysis.DML},
+		{"if with ddl in elseif", "IF FALSE THEN SELECT 1; ELSEIF TRUE THEN DROP TABLE t; END IF", analysis.DDL},
+		{"case", "CASE WHEN TRUE THEN SELECT 1; ELSE DROP TABLE t; END CASE", analysis.DDL},
+		{"while", "WHILE FALSE DO SELECT 1; END WHILE", analysis.DML},
+		{"loop", "LOOP BREAK; END LOOP", analysis.DML},
+		{"repeat", "REPEAT SELECT 1; UNTIL TRUE END REPEAT", analysis.DML},
+		{"for in", "FOR r IN (SELECT a FROM t) DO SELECT r.a; END FOR", analysis.DML},
+		{"labeled block", "lbl: BEGIN CREATE TABLE u (a INT64); END lbl", analysis.DDL},
+		{"break", "BREAK", analysis.DML},
+		{"leave", "LEAVE", analysis.DML},
+		{"continue", "CONTINUE", analysis.DML},
+		{"iterate", "ITERATE", analysis.DML},
+		{"return", "RETURN", analysis.DML},
+		{"raise", "RAISE USING MESSAGE = 'x'", analysis.DML},
 
 		// --- Unknown / empty ---
-		{"empty", "", Unknown},
-		{"whitespace only", "   \n  ", Unknown},
-		{"comment only", "-- just a comment\n", Unknown},
-		{"garbage", "this is not sql", Unknown},
+		{"empty", "", analysis.QueryTypeUnknown},
+		{"whitespace only", "   \n  ", analysis.QueryTypeUnknown},
+		{"comment only", "-- just a comment\n", analysis.QueryTypeUnknown},
+		{"garbage", "this is not sql", analysis.QueryTypeUnknown},
 
 		// --- GQL graph query: a read of the graph's tables. ---
-		{"gql graph query", "GRAPH g MATCH (n) RETURN n", Select},
-		{"gql graph query with ops", "GRAPH g MATCH (a)-[e]->(b) WHERE a.id = 1 RETURN a, b", Select},
+		{"gql graph query", "GRAPH g MATCH (n) RETURN n", analysis.Select},
+		{"gql graph query with ops", "GRAPH g MATCH (a)-[e]->(b) WHERE a.id = 1 RETURN a, b", analysis.Select},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := ClassifySQL(tc.sql)
+			got := classifySQL(tc.sql)
 			if got != tc.want {
 				t.Errorf("ClassifySQL(%q) = %v, want %v", tc.sql, got, tc.want)
 			}
@@ -171,38 +171,38 @@ func TestClassify_InfoSchema(t *testing.T) {
 	tests := []struct {
 		name string
 		sql  string
-		want QueryType
+		want analysis.QueryType
 	}{
 		{
 			name: "information_schema both",
 			sql:  "SELECT * FROM INFORMATION_SCHEMA.TABLES",
-			want: SelectInfoSchema,
+			want: analysis.SelectInfoSchema,
 		},
 		{
 			name: "dataset qualified information_schema",
 			sql:  "SELECT * FROM mydataset.INFORMATION_SCHEMA.COLUMNS",
-			want: SelectInfoSchema,
+			want: analysis.SelectInfoSchema,
 		},
 		{
 			name: "spanner_sys only spanner",
 			sql:  "SELECT * FROM SPANNER_SYS.QUERY_STATS_TOP_MINUTE",
-			want: Select, // BigQuery has no SPANNER_SYS notion
+			want: analysis.Select, // BigQuery has no SPANNER_SYS notion
 		},
 		{
 			name: "user table stays select",
 			sql:  "SELECT * FROM mydataset.users",
-			want: Select,
+			want: analysis.Select,
 		},
 		{
 			name: "non-select referencing info schema is not promoted",
 			sql:  "CREATE VIEW v AS SELECT * FROM INFORMATION_SCHEMA.TABLES",
-			want: DDL,
+			want: analysis.DDL,
 		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := ClassifySQL(tc.sql); got != tc.want {
+			if got := classifySQL(tc.sql); got != tc.want {
 				t.Errorf("ClassifySQL(%q) = %v, want %v", tc.sql, got, tc.want)
 			}
 		})
@@ -250,7 +250,7 @@ func TestClassifyRecordsTheSpanTables(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse %q: %v", sql, err)
 		}
-		full := &QuerySpan{}
+		full := &querySpan{}
 		newSpanWalker(full).analyzeStmt(file.Stmts[0])
 		got := collectAccessTables(file.Stmts[0])
 		if !reflect.DeepEqual(got, full.AccessTables) {
@@ -261,26 +261,26 @@ func TestClassifyRecordsTheSpanTables(t *testing.T) {
 
 func TestClassify_Node(t *testing.T) {
 	// nil node is Unknown.
-	if got := Classify(nil); got != Unknown {
+	if got := Classify(nil); got != analysis.QueryTypeUnknown {
 		t.Errorf("Classify(nil) = %v, want Unknown", got)
 	}
 	// An unrecognized node type is Unknown.
-	if got := Classify(&ast.File{}); got != Unknown {
+	if got := Classify(&ast.File{}); got != analysis.QueryTypeUnknown {
 		t.Errorf("Classify(*ast.File) = %v, want Unknown", got)
 	}
 }
 
 func TestQueryType_String(t *testing.T) {
 	tests := []struct {
-		qt   QueryType
+		qt   analysis.QueryType
 		want string
 	}{
-		{Unknown, "UNKNOWN"},
-		{Select, "SELECT"},
-		{Explain, "EXPLAIN"},
-		{SelectInfoSchema, "SELECT_INFO_SCHEMA"},
-		{DDL, "DDL"},
-		{DML, "DML"},
+		{analysis.QueryTypeUnknown, "UNKNOWN"},
+		{analysis.Select, "SELECT"},
+		{analysis.Explain, "EXPLAIN"},
+		{analysis.SelectInfoSchema, "SELECT_INFO_SCHEMA"},
+		{analysis.DDL, "DDL"},
+		{analysis.DML, "DML"},
 	}
 	for _, tc := range tests {
 		if got := tc.qt.String(); got != tc.want {
@@ -316,12 +316,12 @@ func TestClassifyCompatCorpus(t *testing.T) {
 			if err == nil {
 				got = spans[0].Type
 			}
-			if got == Unknown {
+			if got == analysis.QueryTypeUnknown {
 				t.Errorf("%s: %T is Unknown: %q", row.Rule, node, stmt.Text)
 				continue
 			}
 			readOnly, _, err := Engine.ValidateQuery(stmt.Text)
-			if err == nil && readOnly && got != Select && got != SelectInfoSchema && got != Explain {
+			if err == nil && readOnly && got != analysis.Select && got != analysis.SelectInfoSchema && got != analysis.Explain {
 				t.Errorf("%s: the validator calls %T read-only but it classifies as %v: %q", row.Rule, node, got, stmt.Text)
 			}
 		}

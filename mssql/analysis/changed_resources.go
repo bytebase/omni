@@ -8,17 +8,11 @@ import (
 	"github.com/bytebase/omni/mssql/ast"
 )
 
-// ChangedResource is a resource a statement writes.
-type ChangedResource = analysis.ChangedResource
-
-// StatementChanges is what one statement changes.
-type StatementChanges = analysis.StatementChanges
-
-// ExtractChangedResources returns the resources one statement writes and its
+// extractChangedResources returns the resources one statement writes and its
 // DML counts. database and schema are the current ones, and text is the
 // statement's text, which a DML statement is sampled from.
-func ExtractChangedResources(node ast.Node, database, schema, text string) StatementChanges {
-	var changes StatementChanges
+func extractChangedResources(node ast.Node, database, schema, text string) analysis.StatementChanges {
+	var changes analysis.StatementChanges
 
 	addDML := func() {
 		changes.DMLCount++
@@ -30,7 +24,7 @@ func ExtractChangedResources(node ast.Node, database, schema, text string) State
 		if t == "" {
 			return
 		}
-		changes.Resources = append(changes.Resources, ChangedResource{Database: d, Schema: s, Table: t, AffectsData: affectData})
+		changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: d, Schema: s, Table: t, AffectsData: affectData})
 	}
 
 	// addObjectDatabase records a database-only write target for a non-table
@@ -39,7 +33,7 @@ func ExtractChangedResources(node ast.Node, database, schema, text string) State
 	// The object's own qualifier is used — never an ON-table or body reference.
 	addObjectDatabase := func(ref *ast.TableRef) {
 		if ref != nil && ref.Database != "" {
-			changes.Resources = append(changes.Resources, ChangedResource{Database: ref.Database, DatabaseOnly: true})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: ref.Database, DatabaseOnly: true})
 		}
 	}
 

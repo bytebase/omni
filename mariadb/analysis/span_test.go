@@ -9,13 +9,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/mariadb/internal/testcontainer"
 	"github.com/bytebase/omni/mariadb/parser"
 	"github.com/bytebase/omni/metadata"
 )
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to MariaDB: for each query of
+// TestQuerySpanFidelity holds resolveQuerySpan to MariaDB: for each query of
 // testdata/span/queries.sql, the output column names, each column's lineage
 // and the tables read, as omni resolves them against the schema MariaDB
 // stored for the fixture, and as MariaDB states them. testdata/README.md says
@@ -59,12 +60,12 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it
+// omniSpan is resolveQuerySpan's answer, resolved as Bytebase resolves it
 // for MariaDB: the session's database is the default database, against the
 // metadata a sync stores, case-sensitively, as on a server with
 // lower_case_table_names 0, the pinned server's.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase: session,
 		Catalog:         spanCatalog(fx),
 	})
@@ -87,7 +88,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 		}
 	}
 	var a span.Answer
-	for _, tables := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, tables := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range tables {
 			a.Tables = append(a.Tables, c.Database+"."+c.Table)
 		}

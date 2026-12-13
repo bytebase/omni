@@ -11,40 +11,14 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// QueryType is the permission class of a statement. The values mirror
-// Bytebase's base.QueryType.
-type QueryType = analysis.QueryType
-
-const (
-	// QueryTypeUnknown is a statement not deliberately mapped. Bytebase's SQL
-	// service denies it before execution.
-	QueryTypeUnknown = analysis.QueryTypeUnknown
-	// Select is a read-only query.
-	Select = analysis.Select
-	// Explain is an EXPLAIN statement.
-	Explain = analysis.Explain
-	// SelectInfoSchema reads system metadata.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema.
-	DDL = analysis.DDL
-	// DML changes table data.
-	DML = analysis.DML
-)
-
-// ColumnResource identifies a column, or a whole table when Column is empty.
-type ColumnResource = analysis.ColumnResource
-
-// ColumnSet is a set of columns.
-type ColumnSet = analysis.ColumnSet
-
 // sortedColumnSet returns the set's resources in order, for walks whose answer
 // must not depend on map iteration order.
-func sortedColumnSet(s ColumnSet) []ColumnResource {
-	resources := make([]ColumnResource, 0, len(s))
+func sortedColumnSet(s analysis.ColumnSet) []analysis.ColumnResource {
+	resources := make([]analysis.ColumnResource, 0, len(s))
 	for resource := range s {
 		resources = append(resources, resource)
 	}
-	slices.SortFunc(resources, func(a, b ColumnResource) int {
+	slices.SortFunc(resources, func(a, b analysis.ColumnResource) int {
 		return cmp.Or(
 			cmp.Compare(a.Database, b.Database),
 			cmp.Compare(a.Schema, b.Schema),
@@ -55,40 +29,20 @@ func sortedColumnSet(s ColumnSet) []ColumnResource {
 	return resources
 }
 
-// QuerySpanResult is one result column of a query and the columns it reads.
-type QuerySpanResult = analysis.QuerySpanResult
-
-// ResolvedSpan is the lineage ResolveQuerySpan returns.
-type ResolvedSpan = analysis.ResolvedSpan
-
-// UnresolvedColumnsError identifies relations whose synced metadata has no
-// columns.
-type UnresolvedColumnsError = analysis.UnresolvedColumnsError
-
-// SyntaxError reports a statement that does not parse. Err is the parser's
-// error, a *parser.ParseError when the parser located the failure.
-type SyntaxError struct {
-	Err error
-}
-
-func (e *SyntaxError) Error() string { return e.Err.Error() }
-
-func (e *SyntaxError) Unwrap() error { return e.Err }
-
-// ErrMixUserSystemTables reports a statement that reads user and system
+// errMixUserSystemTables reports a statement that reads user and system
 // tables together.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables
 
 // Catalog is the synced metadata of the instance a statement runs on.
 type Catalog struct {
 	// GetDatabase returns a database's metadata, or a nil Database when the
 	// database has not been synced.
-	GetDatabase func(name string) (Database, error)
+	GetDatabase func(name string) (database, error)
 }
 
-// Database is one database's synced metadata. The lookups follow the
+// database is one database's synced metadata. The lookups follow the
 // metadata's own name matching, so the caller decides case sensitivity.
-type Database interface {
+type database interface {
 	// Metadata is the whole snapshot, which loads the analysis catalog.
 	Metadata() *metadata.DatabaseSchemaMetadata
 	// GetTable returns the table named table in schema, or the table a

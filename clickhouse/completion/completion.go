@@ -20,26 +20,6 @@ import (
 	"github.com/bytebase/omni/clickhouse/parser"
 )
 
-// CandidateType classifies a completion candidate.
-type CandidateType = analysis.CandidateType
-
-const (
-	CandidateKeyword          = analysis.CandidateKeyword          // SQL keyword
-	CandidateDatabase         = analysis.CandidateDatabase         // database name
-	CandidateTable            = analysis.CandidateTable            // table name
-	CandidateView             = analysis.CandidateView             // view name
-	CandidateMaterializedView = analysis.CandidateMaterializedView // materialized view name
-	CandidateColumn           = analysis.CandidateColumn           // column name
-)
-
-// Candidate is a single completion suggestion.
-type Candidate struct {
-	Text       string        // the completion text
-	Type       CandidateType // what kind of object this is
-	Definition string        // optional definition
-	Comment    string        // optional doc comment
-}
-
 // completionBudget caps the time keyword probing takes when ctx allows
 // longer, so a long statement never blocks a keystroke; probing returns what
 // it found by then. Tests raise it, so their answers do not depend on the
@@ -56,7 +36,7 @@ type caretWord struct {
 
 // complete returns the candidates for the statement stmt at byte offset
 // caret.
-func complete(ctx context.Context, stmt string, caret int, cat *catalog) []Candidate {
+func complete(ctx context.Context, stmt string, caret int, cat *catalog) []analysis.Candidate {
 	caret = max(0, min(caret, len(stmt)))
 	word, ok := caretWordAt(stmt, caret)
 	if !ok {
@@ -66,12 +46,12 @@ func complete(ctx context.Context, stmt string, caret int, cat *catalog) []Candi
 	before := significantTokens(prefix)
 	qualifier := qualifierBefore(before)
 
-	var out []Candidate
+	var out []analysis.Candidate
 	if word.quote == 0 && len(qualifier) == 0 {
 		ctx, cancel := context.WithTimeout(ctx, completionBudget)
 		defer cancel()
 		for _, kw := range parser.ExpectedKeywords(ctx, prefix) {
-			out = append(out, Candidate{Text: kw, Type: CandidateKeyword})
+			out = append(out, analysis.Candidate{Text: kw, Type: analysis.CandidateKeyword})
 		}
 	}
 	// The tables of the statement without the caret word, innermost query
@@ -84,7 +64,7 @@ func complete(ctx context.Context, stmt string, caret int, cat *catalog) []Candi
 			q := string(word.quote)
 			c.Text = strings.ReplaceAll(strings.ReplaceAll(c.Text, `\`, `\\`), q, q+q)
 		} else {
-			c.Text = QuoteIdentifierIfNeeded(c.Text)
+			c.Text = quoteIdentifierIfNeeded(c.Text)
 		}
 		out = append(out, c)
 	}
@@ -93,11 +73,11 @@ func complete(ctx context.Context, stmt string, caret int, cat *catalog) []Candi
 
 // nameCandidates returns the names that fit after the tokens before, the
 // last of which may be a qualifier.
-func nameCandidates(before []parser.Token, qualifier []string, refs []tableRef, cat *catalog) []Candidate {
+func nameCandidates(before []parser.Token, qualifier []string, refs []tableRef, cat *catalog) []analysis.Candidate {
 	if cat == nil {
 		cat = &catalog{}
 	}
-	var out []Candidate
+	var out []analysis.Candidate
 	switch len(qualifier) {
 	case 0:
 	case 1:
@@ -140,32 +120,32 @@ func nameCandidates(before []parser.Token, qualifier []string, refs []tableRef, 
 	return out
 }
 
-func columnCandidates(rel *relation) []Candidate {
+func columnCandidates(rel *relation) []analysis.Candidate {
 	if rel == nil {
 		return nil
 	}
-	out := make([]Candidate, 0, len(rel.columns))
+	out := make([]analysis.Candidate, 0, len(rel.columns))
 	for _, c := range rel.columns {
-		out = append(out, Candidate{Text: c.name, Type: CandidateColumn, Definition: rel.name + "." + c.name + " | " + c.typ, Comment: c.comment})
+		out = append(out, analysis.Candidate{Text: c.name, Type: analysis.CandidateColumn, Definition: rel.name + "." + c.name + " | " + c.typ, Comment: c.comment})
 	}
 	return out
 }
 
-func relationCandidates(db *database) []Candidate {
+func relationCandidates(db *database) []analysis.Candidate {
 	if db == nil {
 		return nil
 	}
-	out := make([]Candidate, 0, len(db.relations))
+	out := make([]analysis.Candidate, 0, len(db.relations))
 	for _, r := range db.relations {
-		out = append(out, Candidate{Text: r.name, Type: r.kind, Definition: db.name + "." + r.name, Comment: r.comment})
+		out = append(out, analysis.Candidate{Text: r.name, Type: r.kind, Definition: db.name + "." + r.name, Comment: r.comment})
 	}
 	return out
 }
 
-func databaseCandidates(cat *catalog) []Candidate {
-	var out []Candidate
+func databaseCandidates(cat *catalog) []analysis.Candidate {
+	var out []analysis.Candidate
 	for _, name := range cat.databaseNames() {
-		out = append(out, Candidate{Text: name, Type: CandidateDatabase})
+		out = append(out, analysis.Candidate{Text: name, Type: analysis.CandidateDatabase})
 	}
 	return out
 }
@@ -669,12 +649,12 @@ func quotedEnd(stmt string, caret int, quote byte) int {
 
 // filterByPrefix keeps the candidates whose text starts with typed, ignoring
 // case and a leading quote.
-func filterByPrefix(candidates []Candidate, typed string) []Candidate {
+func filterByPrefix(candidates []analysis.Candidate, typed string) []analysis.Candidate {
 	if typed == "" {
 		return candidates
 	}
 	upper := strings.ToUpper(typed)
-	return slices.DeleteFunc(candidates, func(c Candidate) bool {
+	return slices.DeleteFunc(candidates, func(c analysis.Candidate) bool {
 		return !strings.HasPrefix(strings.ToUpper(strings.TrimLeft(c.Text, "`")), upper)
 	})
 }

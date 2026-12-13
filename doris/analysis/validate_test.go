@@ -1,28 +1,28 @@
 package analysis
 
 import (
-	"strings"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/bytebase/omni/doris/parser"
+	"github.com/bytebase/omni/analysis"
 )
 
 // A statement cut out of a script reports its position in the script, not in
 // the segment: a caller highlighting the error must land on the right text.
 func TestValidateQueryReportsScriptPositions(t *testing.T) {
 	const script = "SELECT 1;\nSELECT FROM"
-	_, _, err := ValidateQuery(script)
+	_, _, err := Engine.ValidateQuery(script)
 	if err == nil {
 		t.Fatal("ValidateQuery accepted a syntax error")
 	}
-	errs := parser.AllErrors(err)
-	if len(errs) == 0 {
-		t.Fatalf("ValidateQuery error = %v, want a ParseError", err)
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) {
+		t.Fatalf("ValidateQuery error = %v, want a SyntaxError", err)
 	}
-	if want := strings.Index(script, "FROM"); errs[0].Position != want {
-		t.Errorf("error position = %d, want %d", errs[0].Position, want)
+	if want := (analysis.Position{Line: 2, Column: 8}); syntaxErr.Position != want {
+		t.Errorf("error position = %+v, want %+v", syntaxErr.Position, want)
 	}
 }
 
@@ -44,7 +44,7 @@ func TestValidateQueryServerState(t *testing.T) {
 		{"ADMIN SHOW FRONTEND CONFIG", false, true},
 	}
 	for _, tc := range tests {
-		readOnly, returnsData, err := ValidateQuery(tc.statement)
+		readOnly, returnsData, err := Engine.ValidateQuery(tc.statement)
 		if err != nil {
 			t.Errorf("%q: %v", tc.statement, err)
 			continue
@@ -78,7 +78,7 @@ func TestDescribeExplain(t *testing.T) {
 // sees it. The check runs on the whole text before splitting.
 func TestValidateQueryFailsClosedOnLexError(t *testing.T) {
 	for _, script := range []string{"/*", "SELECT 1; /*"} {
-		if readOnly, returnsData, err := ValidateQuery(script); err == nil {
+		if readOnly, returnsData, err := Engine.ValidateQuery(script); err == nil {
 			t.Errorf("ValidateQuery(%q) = %v, %v, nil; want the lex error", script, readOnly, returnsData)
 		}
 	}
@@ -88,7 +88,7 @@ func TestValidateQueryFailsClosedOnLexError(t *testing.T) {
 // at the '#', so none of them may read as an empty, read-only script.
 func TestValidateQueryRejectsHash(t *testing.T) {
 	for _, script := range []string{"# DROP TABLE t", "#\nDROP TABLE t", "SELECT 1 # ; DROP TABLE t", "SELECT 1 # c\r+ 1"} {
-		if readOnly, _, err := ValidateQuery(script); err == nil {
+		if readOnly, _, err := Engine.ValidateQuery(script); err == nil {
 			t.Errorf("ValidateQuery(%q) = %v, nil; want the lex error", script, readOnly)
 		}
 	}
@@ -142,7 +142,7 @@ func TestValidateQuery(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.description, func(t *testing.T) {
-			valid, _, err := ValidateQuery(tc.statement)
+			valid, _, err := Engine.ValidateQuery(tc.statement)
 			require.NoError(t, err)
 			require.Equal(t, tc.valid, valid, "statement: %s", tc.statement)
 		})
@@ -164,7 +164,7 @@ func TestValidateQuery(t *testing.T) {
 	}
 	for _, tc := range rejectCases {
 		t.Run(tc.description, func(t *testing.T) {
-			valid, _, err := ValidateQuery(tc.statement)
+			valid, _, err := Engine.ValidateQuery(tc.statement)
 			require.False(t, valid && err == nil, "expected rejection, statement: %s", tc.statement)
 		})
 	}
@@ -199,7 +199,7 @@ func TestValidateQuerySetStatements(t *testing.T) {
 		{"a user variable", "SET @a = 1", true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			valid, explicitReadOnly, err := ValidateQuery(tc.statement)
+			valid, explicitReadOnly, err := Engine.ValidateQuery(tc.statement)
 			require.NoError(t, err)
 			require.Equal(t, tc.wantValid, valid)
 			require.Equal(t, tc.wantExplicitRead, explicitReadOnly)
@@ -229,7 +229,7 @@ func TestValidateQueryFileExport(t *testing.T) {
 		{"a plain read", "SELECT * FROM t", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			valid, _, err := ValidateQuery(tc.statement)
+			valid, _, err := Engine.ValidateQuery(tc.statement)
 			require.NoError(t, err)
 			require.Equal(t, tc.wantValid, valid)
 		})
@@ -243,7 +243,7 @@ func TestValidateQueryFileExport(t *testing.T) {
 		"SELECT 'unterminated",
 	} {
 		t.Run("syntax error: "+statement, func(t *testing.T) {
-			_, _, err := ValidateQuery(statement)
+			_, _, err := Engine.ValidateQuery(statement)
 			require.Error(t, err)
 		})
 	}

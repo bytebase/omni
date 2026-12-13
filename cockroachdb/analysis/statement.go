@@ -9,8 +9,8 @@ import (
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 )
 
-// ExecutionFlags describes how a driver must execute a single statement.
-type ExecutionFlags struct {
+// executionFlags describes how a driver must execute a single statement.
+type executionFlags struct {
 	// NonTransactional is true for statements that cannot run inside an
 	// explicit transaction block (DROP DATABASE, CREATE/DROP INDEX CONCURRENTLY,
 	// and VACUUM).
@@ -31,30 +31,30 @@ var vacuumReg = regexp.MustCompile(`(?i)^\s*VACUUM`)
 // CockroachDB's own AST decides, so keywords inside string literals or comments
 // do not affect classification. Unparseable or multi-statement input returns
 // zero flags.
-func ClassifyExecution(stmt string) ExecutionFlags {
-	parsed, err := Parse(stmt)
+func ClassifyExecution(stmt string) executionFlags {
+	parsed, err := parse(stmt)
 	if err != nil || len(parsed) != 1 {
-		return ExecutionFlags{}
+		return executionFlags{}
 	}
 	switch node := parsed[0].AST.(type) {
 	case *tree.DropDatabase:
-		return ExecutionFlags{NonTransactional: true}
+		return executionFlags{NonTransactional: true}
 	case *tree.CreateIndex:
-		return ExecutionFlags{NonTransactional: node.Concurrently}
+		return executionFlags{NonTransactional: node.Concurrently}
 	case *tree.DropIndex:
-		return ExecutionFlags{NonTransactional: node.Concurrently}
+		return executionFlags{NonTransactional: node.Concurrently}
 	case *tree.SetVar:
-		return ExecutionFlags{SessionRole: strings.EqualFold(node.Name, "role") && !node.Local}
+		return executionFlags{SessionRole: strings.EqualFold(node.Name, "role") && !node.Local}
 	case *tree.Grant, *tree.GrantRole, *tree.CreateExtension:
-		return ExecutionFlags{Superuser: true}
+		return executionFlags{Superuser: true}
 	}
-	return ExecutionFlags{NonTransactional: vacuumReg.MatchString(stmt)}
+	return executionFlags{NonTransactional: vacuumReg.MatchString(stmt)}
 }
 
 // CreateDatabaseName parses script and returns the target database name from
 // the first CREATE DATABASE statement it contains.
 func CreateDatabaseName(script string) (string, error) {
-	parsed, err := Parse(script)
+	parsed, err := parse(script)
 	if err != nil {
 		return "", err
 	}
@@ -69,7 +69,7 @@ func CreateDatabaseName(script string) (string, error) {
 // IsDoBlock reports whether stmt parses as a single PL/pgSQL anonymous code
 // block (DO statement).
 func IsDoBlock(stmt string) bool {
-	stmts, err := Parse(stmt)
+	stmts, err := parse(stmt)
 	if err != nil || len(stmts) != 1 {
 		return false
 	}
@@ -80,7 +80,7 @@ func IsDoBlock(stmt string) bool {
 // ReturnsRows parses statement and reports whether any statement in it returns
 // result rows according to CockroachDB's parser.
 func ReturnsRows(statement string) (bool, error) {
-	parsed, err := Parse(statement)
+	parsed, err := parse(statement)
 	if err != nil {
 		return false, err
 	}
@@ -92,10 +92,10 @@ func ReturnsRows(statement string) (bool, error) {
 	return false, nil
 }
 
-// IsSelectStatement reports whether statement parses as a single SELECT
+// isSelectStatement reports whether statement parses as a single SELECT
 // (including parenthesized SELECT) statement.
-func IsSelectStatement(statement string) bool {
-	parsed, err := Parse(statement)
+func isSelectStatement(statement string) bool {
+	parsed, err := parse(statement)
 	if err != nil || len(parsed) != 1 {
 		return false
 	}
@@ -106,9 +106,9 @@ func IsSelectStatement(statement string) bool {
 	return false
 }
 
-// IndexDefinition holds the parsed structure of a CockroachDB CREATE INDEX
+// indexDefinition holds the parsed structure of a CockroachDB CREATE INDEX
 // statement.
-type IndexDefinition struct {
+type indexDefinition struct {
 	Expressions []string
 	Descending  []bool
 	Unique      bool
@@ -117,8 +117,8 @@ type IndexDefinition struct {
 // ParseIndexDefinition parses a single CREATE INDEX statement (such as
 // pg_indexes.indexdef) and extracts its key expressions, sort directions, and
 // uniqueness.
-func ParseIndexDefinition(statement string) (*IndexDefinition, error) {
-	nodes, err := Parse(statement)
+func ParseIndexDefinition(statement string) (*indexDefinition, error) {
+	nodes, err := parse(statement)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func ParseIndexDefinition(statement string) (*IndexDefinition, error) {
 	if !ok {
 		return nil, fmt.Errorf("invalid statement type %T, expecting CreateIndex", nodes[0].AST)
 	}
-	def := &IndexDefinition{
+	def := &indexDefinition{
 		Unique: node.Unique,
 	}
 	for _, indexElem := range node.Columns {

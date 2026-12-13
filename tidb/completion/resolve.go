@@ -3,6 +3,7 @@ package completion
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/tidb/catalog"
 	"github.com/bytebase/omni/tidb/parser"
 )
@@ -103,11 +104,11 @@ var typeKeywords = []string{
 	"SERIAL",
 }
 
-func resolveRulesWithOptions(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []Candidate {
+func resolveRulesWithOptions(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []analysis.Candidate {
 	if cs == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, rc := range cs.Rules {
 		result = append(result, resolveRuleWithOptions(rc.Rule, cat, sql, cursorOffset, opts)...)
 	}
@@ -115,11 +116,11 @@ func resolveRulesWithOptions(cs *parser.CandidateSet, cat *catalog.Catalog, sql 
 }
 
 // resolveRule resolves a single grammar rule name into completion candidates.
-func resolveRule(rule string, cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
+func resolveRule(rule string, cat *catalog.Catalog, sql string, cursorOffset int) []analysis.Candidate {
 	return resolveRuleWithOptions(rule, cat, sql, cursorOffset, resolveOptions{})
 }
 
-func resolveRuleWithOptions(rule string, cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []Candidate {
+func resolveRuleWithOptions(rule string, cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []analysis.Candidate {
 	switch rule {
 	case "table_ref":
 		switch qualifiedObjectRuleAtDot(sql, cursorOffset) {
@@ -275,17 +276,17 @@ func resolveTargetDBWithOptions(cat *catalog.Catalog, sql string, cursorOffset i
 	return currentDB(cat), false
 }
 
-func resolveTableRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
+func resolveTableRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []analysis.Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, t := range db.Tables {
-		result = append(result, Candidate{Text: t.Name, Type: CandidateTable})
+		result = append(result, analysis.Candidate{Text: t.Name, Type: analysis.CandidateTable})
 	}
 	for _, v := range db.Views {
-		result = append(result, Candidate{Text: v.Name, Type: CandidateView})
+		result = append(result, analysis.Candidate{Text: v.Name, Type: analysis.CandidateView})
 	}
 	return result
 }
@@ -295,11 +296,11 @@ func resolveTableRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset i
 // current database when nothing else resolves; a qualified reference (e.g.
 // `a.col`) is restricted to the matching table and returns no columns when the
 // qualifier matches no in-scope table.
-func resolveColumnRefScoped(cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
+func resolveColumnRefScoped(cat *catalog.Catalog, sql string, cursorOffset int) []analysis.Candidate {
 	return resolveColumnRefScopedWithOptions(cat, sql, cursorOffset, resolveOptions{})
 }
 
-func resolveColumnRefScopedWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []Candidate {
+func resolveColumnRefScopedWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []analysis.Candidate {
 	if cat == nil {
 		return nil
 	}
@@ -320,7 +321,7 @@ func resolveColumnRefScopedWithOptions(cat *catalog.Catalog, sql string, cursorO
 	}
 
 	seen := make(map[string]bool)
-	var result []Candidate
+	var result []analysis.Candidate
 	localRefs := 0
 	for _, ref := range refs {
 		if qName != "" {
@@ -353,7 +354,7 @@ func resolveColumnRefScopedWithOptions(cat *catalog.Catalog, sql string, cursorO
 				for _, col := range t.Columns {
 					if !seen[col.Name] {
 						seen[col.Name] = true
-						result = append(result, Candidate{Text: col.Name, Type: CandidateColumn})
+						result = append(result, analysis.Candidate{Text: col.Name, Type: analysis.CandidateColumn})
 					}
 				}
 				break
@@ -365,7 +366,7 @@ func resolveColumnRefScopedWithOptions(cat *catalog.Catalog, sql string, cursorO
 				for _, colName := range v.Columns {
 					if !seen[colName] {
 						seen[colName] = true
-						result = append(result, Candidate{Text: colName, Type: CandidateColumn})
+						result = append(result, analysis.Candidate{Text: colName, Type: analysis.CandidateColumn})
 					}
 				}
 				break
@@ -382,7 +383,7 @@ func resolveColumnRefScopedWithOptions(cat *catalog.Catalog, sql string, cursorO
 }
 
 // resolveColumnRef returns columns from all tables in the current database.
-func resolveColumnRef(cat *catalog.Catalog) []Candidate {
+func resolveColumnRef(cat *catalog.Catalog) []analysis.Candidate {
 	if cat == nil {
 		return nil
 	}
@@ -391,12 +392,12 @@ func resolveColumnRef(cat *catalog.Catalog) []Candidate {
 		return nil
 	}
 	seen := make(map[string]bool)
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, t := range db.Tables {
 		for _, col := range t.Columns {
 			if !seen[col.Name] {
 				seen[col.Name] = true
-				result = append(result, Candidate{Text: col.Name, Type: CandidateColumn})
+				result = append(result, analysis.Candidate{Text: col.Name, Type: analysis.CandidateColumn})
 			}
 		}
 	}
@@ -404,7 +405,7 @@ func resolveColumnRef(cat *catalog.Catalog) []Candidate {
 		for _, colName := range v.Columns {
 			if !seen[colName] {
 				seen[colName] = true
-				result = append(result, Candidate{Text: colName, Type: CandidateColumn})
+				result = append(result, analysis.Candidate{Text: colName, Type: analysis.CandidateColumn})
 			}
 		}
 	}
@@ -412,121 +413,121 @@ func resolveColumnRef(cat *catalog.Catalog) []Candidate {
 }
 
 // resolveDatabaseRef returns all databases from the catalog.
-func resolveDatabaseRef(cat *catalog.Catalog) []Candidate {
+func resolveDatabaseRef(cat *catalog.Catalog) []analysis.Candidate {
 	if cat == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, db := range cat.Databases() {
-		result = append(result, Candidate{Text: db.Name, Type: CandidateDatabase})
+		result = append(result, analysis.Candidate{Text: db.Name, Type: analysis.CandidateDatabase})
 	}
 	return result
 }
 
-func resolveFunctionRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
+func resolveFunctionRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []analysis.Candidate {
 	db, qualified := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if qualified {
 		if db == nil {
 			return nil
 		}
-		var result []Candidate
+		var result []analysis.Candidate
 		for _, fn := range db.Functions {
-			result = append(result, Candidate{Text: fn.Name, Type: CandidateFunction})
+			result = append(result, analysis.Candidate{Text: fn.Name, Type: analysis.CandidateFunction})
 		}
 		return result
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	// Built-in functions always available.
 	for _, name := range builtinFunctions {
-		result = append(result, Candidate{Text: name, Type: CandidateFunction})
+		result = append(result, analysis.Candidate{Text: name, Type: analysis.CandidateFunction})
 	}
 	// Catalog functions from current database.
 	if db != nil {
 		for _, fn := range db.Functions {
-			result = append(result, Candidate{Text: fn.Name, Type: CandidateFunction})
+			result = append(result, analysis.Candidate{Text: fn.Name, Type: analysis.CandidateFunction})
 		}
 	}
 	return result
 }
 
-func resolveProcedureRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
+func resolveProcedureRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []analysis.Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, p := range db.Procedures {
-		result = append(result, Candidate{Text: p.Name, Type: CandidateProcedure})
+		result = append(result, analysis.Candidate{Text: p.Name, Type: analysis.CandidateProcedure})
 	}
 	return result
 }
 
-func resolveIndexRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
+func resolveIndexRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []analysis.Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
 		return nil
 	}
 	seen := make(map[string]bool)
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, t := range db.Tables {
 		for _, idx := range t.Indexes {
 			if idx.Name != "" && !seen[idx.Name] {
 				seen[idx.Name] = true
-				result = append(result, Candidate{Text: idx.Name, Type: CandidateIndex})
+				result = append(result, analysis.Candidate{Text: idx.Name, Type: analysis.CandidateIndex})
 			}
 		}
 	}
 	return result
 }
 
-func resolveTriggerRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
+func resolveTriggerRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []analysis.Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, tr := range db.Triggers {
-		result = append(result, Candidate{Text: tr.Name, Type: CandidateTrigger})
+		result = append(result, analysis.Candidate{Text: tr.Name, Type: analysis.CandidateTrigger})
 	}
 	return result
 }
 
-func resolveEventRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
+func resolveEventRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []analysis.Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, ev := range db.Events {
-		result = append(result, Candidate{Text: ev.Name, Type: CandidateEvent})
+		result = append(result, analysis.Candidate{Text: ev.Name, Type: analysis.CandidateEvent})
 	}
 	return result
 }
 
-func resolveViewRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
+func resolveViewRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []analysis.Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, v := range db.Views {
-		result = append(result, Candidate{Text: v.Name, Type: CandidateView})
+		result = append(result, analysis.Candidate{Text: v.Name, Type: analysis.CandidateView})
 	}
 	return result
 }
 
-func resolveConstraintRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []Candidate {
+func resolveConstraintRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []analysis.Candidate {
 	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
 	if db == nil {
 		return nil
 	}
 	seen := make(map[string]bool)
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, t := range db.Tables {
 		for _, c := range t.Constraints {
 			if c.Name != "" && !seen[c.Name] {
 				seen[c.Name] = true
-				result = append(result, Candidate{Text: c.Name, Type: CandidateIndex})
+				result = append(result, analysis.Candidate{Text: c.Name, Type: analysis.CandidateIndex})
 			}
 		}
 	}
@@ -534,34 +535,34 @@ func resolveConstraintRefWithOptions(cat *catalog.Catalog, sql string, cursorOff
 }
 
 // resolveCharset returns known MySQL charset names.
-func resolveCharset() []Candidate {
-	result := make([]Candidate, len(knownCharsets))
+func resolveCharset() []analysis.Candidate {
+	result := make([]analysis.Candidate, len(knownCharsets))
 	for i, name := range knownCharsets {
-		result[i] = Candidate{Text: name, Type: CandidateCharset}
+		result[i] = analysis.Candidate{Text: name, Type: analysis.CandidateCharset}
 	}
 	return result
 }
 
 // resolveEngine returns known MySQL engine names.
-func resolveEngine() []Candidate {
-	result := make([]Candidate, len(knownEngines))
+func resolveEngine() []analysis.Candidate {
+	result := make([]analysis.Candidate, len(knownEngines))
 	for i, name := range knownEngines {
-		result[i] = Candidate{Text: name, Type: CandidateEngine}
+		result[i] = analysis.Candidate{Text: name, Type: analysis.CandidateEngine}
 	}
 	return result
 }
 
 // resolveTypeName returns MySQL type keywords.
-func resolveTypeName() []Candidate {
-	result := make([]Candidate, len(typeKeywords))
+func resolveTypeName() []analysis.Candidate {
+	result := make([]analysis.Candidate, len(typeKeywords))
 	for i, name := range typeKeywords {
-		result[i] = Candidate{Text: name, Type: CandidateType_}
+		result[i] = analysis.Candidate{Text: name, Type: analysis.CandidateType_}
 	}
 	return result
 }
 
 // resolveVariable returns common MySQL system variable names.
-func resolveVariable() []Candidate {
+func resolveVariable() []analysis.Candidate {
 	vars := []string{
 		"@@autocommit", "@@character_set_client", "@@character_set_connection",
 		"@@character_set_results", "@@collation_connection", "@@max_connections",
@@ -570,9 +571,9 @@ func resolveVariable() []Candidate {
 		"@@global.max_connections", "@@session.sql_mode",
 		"NAMES", "CHARACTER SET", "PASSWORD",
 	}
-	result := make([]Candidate, len(vars))
+	result := make([]analysis.Candidate, len(vars))
 	for i, name := range vars {
-		result[i] = Candidate{Text: name, Type: CandidateVariable}
+		result[i] = analysis.Candidate{Text: name, Type: analysis.CandidateVariable}
 	}
 	return result
 }

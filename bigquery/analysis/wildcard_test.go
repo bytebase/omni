@@ -45,7 +45,7 @@ func TestResolveQuerySpanWildcardTable(t *testing.T) {
 		{"SELECT _TABLE_SUFFIX AS y, Kind FROM `events_*`", []string{"", both("Kind")}},
 		{"FROM `events_*` |> SELECT Kind", []string{both("Kind")}},
 	} {
-		span, err := ResolveQuerySpan(tc.query, opts)
+		span, err := newQuerySpanResolver(opts).getQuerySpan(tc.query)
 		if err != nil {
 			t.Fatalf("%s: %v", tc.query, err)
 		}
@@ -68,7 +68,7 @@ func TestResolveQuerySpanWildcardTable(t *testing.T) {
 
 	// Tables whose columns differ leave the wildcard's columns unknown, since
 	// BigQuery takes them from the newest table, so the read is not found.
-	span, err := ResolveQuerySpan("SELECT Id FROM `logs_*`", opts)
+	span, err := newQuerySpanResolver(opts).getQuerySpan("SELECT Id FROM `logs_*`")
 	if err != nil {
 		t.Fatal(err)
 	}

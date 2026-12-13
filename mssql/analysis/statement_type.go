@@ -5,86 +5,61 @@ import (
 	"github.com/bytebase/omni/mssql/ast"
 )
 
-// StatementType is the kind of change a statement makes.
-type StatementType = analysis.StatementType
-
-const (
-	StatementTypeUnspecified = analysis.StatementTypeUnspecified
-	AlterDatabase            = analysis.AlterDatabase
-	AlterIndex               = analysis.AlterIndex
-	AlterTable               = analysis.AlterTable
-	CreateDatabase           = analysis.CreateDatabase
-	CreateIndex              = analysis.CreateIndex
-	CreateSchema             = analysis.CreateSchema
-	CreateTable              = analysis.CreateTable
-	CreateView               = analysis.CreateView
-	DropDatabase             = analysis.DropDatabase
-	DropIndex                = analysis.DropIndex
-	DropSchema               = analysis.DropSchema
-	DropTable                = analysis.DropTable
-	DropView                 = analysis.DropView
-	Truncate                 = analysis.Truncate
-	Delete                   = analysis.Delete
-	Insert                   = analysis.Insert
-	Update                   = analysis.Update
-	Execute                  = analysis.Execute
-)
-
-// StatementTypeOf returns the type of a statement. A statement the switch does
+// statementTypeOf returns the type of a statement. A statement the switch does
 // not name is StatementTypeUnspecified.
-func StatementTypeOf(node ast.Node) StatementType {
+func statementTypeOf(node ast.Node) analysis.StatementType {
 	switch n := node.(type) {
 	case *ast.AlterDatabaseStmt:
-		return AlterDatabase
+		return analysis.AlterDatabase
 	case *ast.AlterIndexStmt:
-		return AlterIndex
+		return analysis.AlterIndex
 	case *ast.AlterTableStmt:
-		return AlterTable
+		return analysis.AlterTable
 	case *ast.CreateDatabaseStmt:
-		return CreateDatabase
+		return analysis.CreateDatabase
 	case *ast.CreateIndexStmt:
-		return CreateIndex
+		return analysis.CreateIndex
 	case *ast.CreateSchemaStmt:
-		return CreateSchema
+		return analysis.CreateSchema
 	case *ast.CreateTableStmt:
-		return CreateTable
+		return analysis.CreateTable
 	case *ast.CreateViewStmt:
-		return CreateView
+		return analysis.CreateView
 	case *ast.DropStmt:
 		switch n.ObjectType {
 		case ast.DropDatabase:
-			return DropDatabase
+			return analysis.DropDatabase
 		case ast.DropIndex:
-			return DropIndex
+			return analysis.DropIndex
 		case ast.DropSchema:
-			return DropSchema
+			return analysis.DropSchema
 		case ast.DropTable:
-			return DropTable
+			return analysis.DropTable
 		case ast.DropView:
-			return DropView
+			return analysis.DropView
 		default:
 		}
 	case *ast.TruncateStmt:
-		return Truncate
+		return analysis.Truncate
 	case *ast.DeleteStmt:
-		return Delete
+		return analysis.Delete
 	case *ast.InsertStmt:
-		return Insert
+		return analysis.Insert
 	case *ast.UpdateStmt:
-		return Update
+		return analysis.Update
 	case *ast.ExecStmt:
-		return Execute
+		return analysis.Execute
 	default:
 	}
-	return StatementTypeUnspecified
+	return analysis.StatementTypeUnspecified
 }
 
 var _ analysis.StatementClassifier = Engine
 
 // StatementTypes returns the statement's one type. A statement without a node,
-// or one StatementTypeOf does not name, is StatementTypeUnspecified rather than
+// or one statementTypeOf does not name, is StatementTypeUnspecified rather than
 // nothing, so a caller cannot read the script as holding only what it named.
-func (engine) StatementTypes(statement analysis.ParsedStatement) []StatementType {
+func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.StatementType {
 	node, _ := statement.Node.(ast.Node)
-	return []StatementType{StatementTypeOf(node)}
+	return []analysis.StatementType{statementTypeOf(node)}
 }

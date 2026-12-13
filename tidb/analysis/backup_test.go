@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/tidb/analysis"
 )
@@ -195,7 +196,7 @@ func TestClassifyColumns(t *testing.T) {
 	require.Equal(t, analysis.TableColumns{Generated: []string{"g_c"}, Normal: []string{"a", "b"}, RowKey: true, RowKeyColumns: []string{"g_c"}}, columns)
 
 	_, err = analysis.ClassifyColumns(backupCatalog(), true, "db", "tg")
-	var notFound *analysis.NotFoundError
+	var notFound *omnianalysis.ResourceNotFoundError
 	require.ErrorAs(t, err, &notFound)
 
 	catalog := backupCatalog()

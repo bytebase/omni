@@ -5,43 +5,6 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// QueryType is the permission class of a statement. The values mirror
-// Bytebase's base.QueryType.
-type QueryType = analysis.QueryType
-
-const (
-	// QueryTypeUnknown is a statement not deliberately mapped. Bytebase's SQL
-	// service denies it before execution.
-	QueryTypeUnknown = analysis.QueryTypeUnknown
-	// Select is a read-only query.
-	Select = analysis.Select
-	// Explain is an EXPLAIN statement.
-	Explain = analysis.Explain
-	// SelectInfoSchema reads system metadata.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema.
-	DDL = analysis.DDL
-	// DML changes table data.
-	DML = analysis.DML
-)
-
-// ColumnResource identifies a column, or a whole table when Column is empty.
-// Schema is always empty here.
-type ColumnResource = analysis.ColumnResource
-
-// ColumnSet is a set of columns.
-type ColumnSet = analysis.ColumnSet
-
-// QuerySpanResult is one result column of a query and the columns it reads.
-type QuerySpanResult = analysis.QuerySpanResult
-
-// ResolvedSpan is the lineage ResolveQuerySpan returns.
-type ResolvedSpan = analysis.ResolvedSpan
-
-// NotFoundError reports a database, schema, table or column the catalog does
-// not have. A nil field is not part of the report.
-type NotFoundError = analysis.ResourceNotFoundError
-
 // ErrMixUserSystemTables reports a statement that reads user and system
 // tables together.
 var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
@@ -52,13 +15,13 @@ type Catalog struct {
 	ListDatabaseNames func() ([]string, error)
 	// GetDatabase returns a database's metadata, or nil when the database
 	// has not been synced. A nil GetDatabase means no metadata is available.
-	GetDatabase func(name string) (Database, error)
+	GetDatabase func(name string) (database, error)
 }
 
-// Database is one database's synced metadata. OceanBase keeps its tables and
+// database is one database's synced metadata. OceanBase keeps its tables and
 // views in the database's single unnamed schema, which the list and get
 // methods read.
-type Database interface {
+type database interface {
 	// Name is the database's name as the metadata spells it.
 	Name() string
 	// HasSchema reports whether the metadata has the unnamed schema.
@@ -72,8 +35,8 @@ type Database interface {
 }
 
 // mergeColumnSet returns the union of m and n, and whether it is larger than m.
-func mergeColumnSet(m, n ColumnSet) (ColumnSet, bool) {
-	r := make(ColumnSet)
+func mergeColumnSet(m, n analysis.ColumnSet) (analysis.ColumnSet, bool) {
+	r := make(analysis.ColumnSet)
 	for k := range m {
 		r[k] = true
 	}
@@ -101,7 +64,7 @@ type tableSource interface {
 	// GetQuerySpanResult returns the relation's columns. A pseudoTable and a
 	// physicalView return their own slice, which callers must copy before
 	// modifying.
-	GetQuerySpanResult() []QuerySpanResult
+	GetQuerySpanResult() []analysis.QuerySpanResult
 }
 
 // pseudoTable is a derived relation: a CTE, subquery, alias or join.
@@ -116,15 +79,15 @@ type pseudoTable struct {
 	// Aliased records that Name is the relation's alias, which no catalog
 	// qualifier travels with.
 	Aliased bool
-	Columns []QuerySpanResult
+	Columns []analysis.QuerySpanResult
 }
 
-func (p *pseudoTable) GetEffectiveName() string              { return p.Name }
-func (p *pseudoTable) HasAlias() bool                        { return p.Aliased }
-func (p *pseudoTable) GetTableName() string                  { return p.Name }
-func (p *pseudoTable) GetDatabaseName() string               { return p.DBName }
-func (p *pseudoTable) GetCatalogName() string                { return p.CatalogName }
-func (p *pseudoTable) GetQuerySpanResult() []QuerySpanResult { return p.Columns }
+func (p *pseudoTable) GetEffectiveName() string                       { return p.Name }
+func (p *pseudoTable) HasAlias() bool                                 { return p.Aliased }
+func (p *pseudoTable) GetTableName() string                           { return p.Name }
+func (p *pseudoTable) GetDatabaseName() string                        { return p.DBName }
+func (p *pseudoTable) GetCatalogName() string                         { return p.CatalogName }
+func (p *pseudoTable) GetQuerySpanResult() []analysis.QuerySpanResult { return p.Columns }
 
 // unknownColumnsTable is a relation whose columns are known only when the query
 // runs: a table read from an external location, or an expression-backed table
@@ -132,7 +95,7 @@ func (p *pseudoTable) GetQuerySpanResult() []QuerySpanResult { return p.Columns 
 // to it resolves and inherits SourceColumns when its argument reads local columns.
 type unknownColumnsTable struct {
 	pseudoTable
-	SourceColumns ColumnSet
+	SourceColumns analysis.ColumnSet
 	// Local marks a table-function / collection source in the local query
 	// (TABLE(...), UNNEST, RB_ITERATE) whose runtime columns shadow outer query
 	// tables, unlike remote/external tables which defer to known local tables.
@@ -144,15 +107,15 @@ type physicalView struct {
 	Database string
 	Schema   string
 	Name     string
-	Columns  []QuerySpanResult
+	Columns  []analysis.QuerySpanResult
 }
 
-func (p *physicalView) GetTableName() string                  { return p.Name }
-func (p *physicalView) GetDatabaseName() string               { return p.Database }
-func (p *physicalView) GetCatalogName() string                { return "" }
-func (p *physicalView) GetEffectiveName() string              { return p.Name }
-func (p *physicalView) HasAlias() bool                        { return false }
-func (p *physicalView) GetQuerySpanResult() []QuerySpanResult { return p.Columns }
+func (p *physicalView) GetTableName() string                           { return p.Name }
+func (p *physicalView) GetDatabaseName() string                        { return p.Database }
+func (p *physicalView) GetCatalogName() string                         { return "" }
+func (p *physicalView) GetEffectiveName() string                       { return p.Name }
+func (p *physicalView) HasAlias() bool                                 { return false }
+func (p *physicalView) GetQuerySpanResult() []analysis.QuerySpanResult { return p.Columns }
 
 // physicalTable is a catalog table; each column is its own plain source.
 type physicalTable struct {
@@ -168,17 +131,17 @@ func (p *physicalTable) GetCatalogName() string   { return "" }
 func (p *physicalTable) GetEffectiveName() string { return p.Name }
 func (p *physicalTable) HasAlias() bool           { return false }
 
-func (p *physicalTable) GetQuerySpanResult() []QuerySpanResult {
-	result := make([]QuerySpanResult, 0, len(p.Columns))
+func (p *physicalTable) GetQuerySpanResult() []analysis.QuerySpanResult {
+	result := make([]analysis.QuerySpanResult, 0, len(p.Columns))
 	for _, column := range p.Columns {
-		sourceColumnSet := make(ColumnSet, 1)
-		sourceColumnSet[ColumnResource{
+		sourceColumnSet := make(analysis.ColumnSet, 1)
+		sourceColumnSet[analysis.ColumnResource{
 			Database: p.Database,
 			Schema:   p.Schema,
 			Table:    p.Name,
 			Column:   column,
 		}] = true
-		result = append(result, QuerySpanResult{
+		result = append(result, analysis.QuerySpanResult{
 			Name:          column,
 			SourceColumns: sourceColumnSet,
 			IsPlainField:  true,

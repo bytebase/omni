@@ -9,12 +9,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to PostgreSQL: for each query
+// TestQuerySpanFidelity holds getQuerySpan to PostgreSQL: for each query
 // of testdata/span/queries.sql, the output column names, each column's
 // lineage and the relations read, as omni resolves them against the schema
 // PostgreSQL stored for the fixture, and as PostgreSQL states them.
@@ -59,16 +60,12 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it for
+// omniSpan is getQuerySpan's answer, resolved as Bytebase resolves it for
 // PostgreSQL: in the fixture's database, under the session's search_path,
 // against the metadata a sync stores, with names matched exactly.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
 	meta := spanMetadata(fx)
-	resolved, err := ResolveQuerySpan(context.Background(), statement, ResolveOptions{
-		DefaultDatabase: meta.GetName(),
-		SearchPath:      strings.Split(session, ","),
-		Catalog:         testCatalog(meta),
-	})
+	resolved, err := newQuerySpanExtractor(meta.GetName(), strings.Split(session, ","), testCatalog(meta)).getQuerySpan(context.Background(), statement)
 	switch {
 	case err != nil:
 		return span.Answer{Error: "omni"}
@@ -77,7 +74,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 	}
 	var a span.Answer
 	for c := range resolved.SourceColumns {
-		a.Tables = append(a.Tables, ColumnResource{Database: c.Database, Schema: c.Schema, Table: c.Table}.String())
+		a.Tables = append(a.Tables, analysis.ColumnResource{Database: c.Database, Schema: c.Schema, Table: c.Table}.String())
 	}
 	for _, r := range resolved.Results {
 		a.Results = append(a.Results, r.Name)

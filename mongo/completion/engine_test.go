@@ -28,13 +28,6 @@ func TestEngineCompletesFromTheDefaultDatabase(t *testing.T) {
 	}
 }
 
-func TestEngineOffersAnUntypedCandidateAsAFunction(t *testing.T) {
-	converted := convertCandidates([]Candidate{{Text: "f"}, {Text: "find", Type: CandidateMethod}})
-	if converted[0].Type != analysis.CandidateFunction || converted[1].Type != analysis.CandidateMethod {
-		t.Fatalf("got types %v and %v", converted[0].Type, converted[1].Type)
-	}
-}
-
 func mongoOffers(candidates []analysis.Candidate, text string, typ analysis.CandidateType) bool {
 	for _, c := range candidates {
 		if c.Text == text && c.Type == typ {

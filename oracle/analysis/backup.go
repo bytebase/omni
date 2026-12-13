@@ -17,8 +17,8 @@ const (
 	maxTableNameLengthBefore12_2 = 30
 )
 
-// ErrNoBackupableDML reports a script with no UPDATE or DELETE to back up.
-var ErrNoBackupableDML = errors.New("no parse results")
+// errNoBackupableDML reports a script with no UPDATE or DELETE to back up.
+var errNoBackupableDML = errors.New("no parse results")
 
 // Version is an Oracle release, such as 12.2.
 type Version struct {
@@ -57,8 +57,8 @@ func (v *Version) GTE(base *Version) bool {
 	return false
 }
 
-// BackupOptions is what TransformDMLToSelect needs besides the script.
-type BackupOptions struct {
+// backupOptions is what transformDMLToSelect needs besides the script.
+type backupOptions struct {
 	// SourceDatabase is the schema unqualified tables are in.
 	SourceDatabase string
 	// TargetDatabase is the schema the backup tables are created in.
@@ -70,9 +70,9 @@ type BackupOptions struct {
 	Version *Version
 }
 
-// BackupStatement is the CTAS that backs up the rows one table's statements
+// backupStatement is the CTAS that backs up the rows one table's statements
 // change.
-type BackupStatement struct {
+type backupStatement struct {
 	Statement       string
 	SourceSchema    string
 	SourceTableName string
@@ -111,11 +111,11 @@ type statementInfo struct {
 	fullSQL   string
 }
 
-// TransformDMLToSelect turns a script's UPDATE and DELETE statements into one
+// transformDMLToSelect turns a script's UPDATE and DELETE statements into one
 // CTAS per table that copies the rows they change, ordered by where each
 // table's statements start. Statements on one table must be all UPDATE or all
 // DELETE, and a table reached through a database link is refused.
-func TransformDMLToSelect(statement string, opts BackupOptions) ([]BackupStatement, error) {
+func transformDMLToSelect(statement string, opts backupOptions) ([]backupStatement, error) {
 	statementInfoList, err := prepareTransformation(opts.SourceDatabase, statement)
 	if err != nil {
 		return nil, fmt.Errorf("failed to prepare transformation: %w", err)
@@ -124,12 +124,12 @@ func TransformDMLToSelect(statement string, opts BackupOptions) ([]BackupStateme
 	return generateSQL(opts, statementInfoList, opts.TargetDatabase, opts.TablePrefix)
 }
 
-// ReferencesTable reports whether a script backs up table in database: it has
+// referencesTable reports whether a script backs up table in database: it has
 // an UPDATE or DELETE of it. The error is a parse error.
-func ReferencesTable(statement, database, table string) (bool, error) {
+func referencesTable(statement, database, table string) (bool, error) {
 	infos, err := prepareTransformation(database, statement)
 	if err != nil {
-		if err == ErrNoBackupableDML {
+		if err == errNoBackupableDML {
 			return false, nil
 		}
 		return false, err
@@ -142,7 +142,7 @@ func ReferencesTable(statement, database, table string) (bool, error) {
 	return false, nil
 }
 
-func generateSQL(opts BackupOptions, statementInfoList []statementInfo, targetDatabase string, tablePrefix string) ([]BackupStatement, error) {
+func generateSQL(opts backupOptions, statementInfoList []statementInfo, targetDatabase string, tablePrefix string) ([]backupStatement, error) {
 	// Tables are visited in the order the script first changes them, so an
 	// error names the same table on every run.
 	groupByTable := make(map[string][]statementInfo)
@@ -169,7 +169,7 @@ func generateSQL(opts BackupOptions, statementInfoList []statementInfo, targetDa
 		}
 	}
 
-	var result []BackupStatement
+	var result []backupStatement
 	for _, key := range tableOrder {
 		list := groupByTable[key]
 		backupStatement, err := generateSQLForTable(opts, list, targetDatabase, tablePrefix)
@@ -179,7 +179,7 @@ func generateSQL(opts BackupOptions, statementInfoList []statementInfo, targetDa
 		result = append(result, *backupStatement)
 	}
 
-	slices.SortFunc(result, func(i, j BackupStatement) int {
+	slices.SortFunc(result, func(i, j backupStatement) int {
 		if i.Start != j.Start {
 			if i.Start < j.Start {
 				return -1
@@ -198,7 +198,7 @@ func generateSQL(opts BackupOptions, statementInfoList []statementInfo, targetDa
 	return result, nil
 }
 
-func generateSQLForTable(opts BackupOptions, statementInfoList []statementInfo, targetDatabase string, tablePrefix string) (*BackupStatement, error) {
+func generateSQLForTable(opts backupOptions, statementInfoList []statementInfo, targetDatabase string, tablePrefix string) (*backupStatement, error) {
 	table := statementInfoList[0].table
 
 	// Prior backup cannot round-trip a table referenced through a database
@@ -266,7 +266,7 @@ func generateSQLForTable(opts BackupOptions, statementInfoList []statementInfo, 
 		return nil, fmt.Errorf("failed to write to buffer: %w", err)
 	}
 
-	return &BackupStatement{
+	return &backupStatement{
 		Statement:       buf.String(),
 		SourceSchema:    table.Schema,
 		SourceTableName: table.Table,
@@ -306,7 +306,7 @@ func prepareTransformation(databaseName, statement string) ([]statementInfo, err
 	}
 
 	if len(result) == 0 {
-		return nil, ErrNoBackupableDML
+		return nil, errNoBackupableDML
 	}
 	return result, nil
 }

@@ -8,12 +8,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/bigquery/internal/testcontainer"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/metadata"
 )
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to BigQuery: for each query of
+// TestQuerySpanFidelity holds the resolver to BigQuery: for each query of
 // testdata/span/queries.sql, the output column names and the tables read, as
 // omni resolves them against the relations BigQuery stored for the fixture,
 // and as a dry run of the query states them. testdata/README.md says where
@@ -58,7 +59,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it for
+// omniSpan is the resolver's answer, resolved as Bytebase resolves it for
 // BigQuery, with the session's dataset as the default one, against the
 // metadata its sync stores.
 func omniSpan(relations []testcontainer.SpanRelation, session, statement string) span.Answer {
@@ -69,15 +70,15 @@ func omniSpan(relations []testcontainer.SpanRelation, session, statement string)
 		if database == session {
 			return meta, nil
 		}
-		return nil, &ResourceNotFoundError{Database: &database}
+		return nil, &analysis.ResourceNotFoundError{Database: &database}
 	}
-	resolved, err := ResolveQuerySpan(statement, opts)
+	resolved, err := newQuerySpanResolver(opts).getQuerySpan(statement)
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}
 	var a span.Answer
 	tables := map[string]bool{}
-	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range read {
 			tables[qualifySpan(c)] = true
 		}
@@ -98,7 +99,7 @@ func omniSpan(relations []testcontainer.SpanRelation, session, statement string)
 
 // qualifySpan names a table as BigQuery's dry run does: dataset.table, or
 // dataset.INFORMATION_SCHEMA.view for a system view.
-func qualifySpan(c ColumnResource) string {
+func qualifySpan(c analysis.ColumnResource) string {
 	if c.Schema != "" {
 		return c.Database + "." + c.Schema + "." + c.Table
 	}

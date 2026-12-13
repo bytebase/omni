@@ -95,43 +95,6 @@ func syntaxError(err error, text string, base analysis.Position) error {
 	return &analysis.SyntaxError{Position: position, Message: message, RawMessage: parseErr.Message}
 }
 
-// Diagnose reports the script's first syntax error. An error the parser did
-// not locate is marked at the script's start.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	err := Diagnose(script)
-	if err == nil {
-		return diagnostics
-	}
-	position := analysis.Position{Line: 1, Column: 1}
-	if err.Offset >= 0 {
-		position = analysis.PositionAt(err.Text, err.Offset)
-	}
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   position,
-		Message: err.Message,
-	})
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	list, err := parser.Parse(script)
-	if err != nil {
-		return false, false, syntaxError(err, script, analysis.Position{Line: 1, Column: 1})
-	}
-	readOnly, returnsData := ValidateQuery(list.Items)
-	return readOnly, returnsData, nil
-}
-
-// Explain writes EXPLAIN FORMAT=JSON for the JSON format and a plain EXPLAIN
-// for every other one.
-func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
-	explain, err := ExplainStatement(statement, format == analysis.ExplainFormatJSON)
-	if err != nil {
-		return "", syntaxError(err, statement, analysis.Position{Line: 1, Column: 1})
-	}
-	return explain, nil
-}
-
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement in the default database, or in the one
@@ -142,7 +105,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{
+		span, use, err := resolveQuerySpan(statement.Text, resolveOptions{
 			DefaultDatabase:     database,
 			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 			Catalog:             catalog,
@@ -213,7 +176,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		if !ok && statement.Node != nil {
 			return nil, errors.New("expected AST for MySQL")
 		}
-		c := ExtractChangedResources(node, request.DefaultDatabase, statement.Text)
+		c := extractChangedResources(node, request.DefaultDatabase, statement.Text)
 		changes.Resources = append(changes.Resources, c.Resources...)
 		for _, text := range c.DMLStatements {
 			changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: statementShape(text)})
@@ -273,7 +236,7 @@ func (e engine) BackupComment(request analysis.BackupCommentRequest) (string, er
 func columnClassifier(catalog Catalog, caseSensitive bool) func(database, table string) (TableColumns, error) {
 	return func(database, table string) (TableColumns, error) {
 		columns, err := ClassifyColumns(catalog, caseSensitive, database, table)
-		var notFound *NotFoundError
+		var notFound *analysis.ResourceNotFoundError
 		if errors.As(err, &notFound) {
 			return TableColumns{}, fmt.Errorf("failed to get database metadata for Database %q", database)
 		}

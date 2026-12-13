@@ -679,9 +679,9 @@ func analyzeStatementQualifiers(statement string, pos int, defaultDB string, cas
 	return out, caretDBs
 }
 
-// StatementReferencesDatabase reports whether dbName appears as a database
+// statementReferencesDatabase reports whether dbName appears as a database
 // qualifier (`dbName.`) in statement, at an identifier token boundary.
-func StatementReferencesDatabase(statement, dbName string) bool {
+func statementReferencesDatabase(statement, dbName string) bool {
 	if dbName == "" {
 		return false
 	}

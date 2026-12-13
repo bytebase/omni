@@ -2,7 +2,7 @@
 
 ## span.tsv: query spans judged by StarRocks
 
-`span.tsv` holds `ResolveQuerySpan` to StarRocks 3.4.10 (the `default` row of
+`span.tsv` holds `Engine.QuerySpans` to StarRocks 3.4.10 (the `default` row of
 `starrocks/testdata/pins.tsv`). For each query of `span/queries.sql`, run with
 a database selected on a fixture of `span/fixtures`, it has three rows, one
 per aspect of the span, each with omni's answer and StarRocks's:

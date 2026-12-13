@@ -1,11 +1,12 @@
 package analysis
 
 import (
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/spanner/ast"
 	"github.com/bytebase/omni/spanner/parser"
 )
 
-// ValidateQuery reports whether statement may run in the SQL editor's read-only
+// ValidateQuery reports whether script may run in the SQL editor's read-only
 // mode, and whether every statement in it returns rows:
 // (readOnly, returnsData, error).
 //
@@ -19,10 +20,10 @@ import (
 // and procedural scripting blocks are rejected. Empty, whitespace-only, or
 // comment-only input carries no statements to refuse and returns
 // (true, true, nil). Syntax and lex errors are returned so callers fail closed.
-func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error) {
-	file, err := parser.Parse(statement)
+func (engine) ValidateQuery(script string) (bool, bool, error) {
+	file, err := parser.Parse(script)
 	if err != nil {
-		return false, false, err
+		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
 	if file == nil {
 		return true, true, nil

@@ -10,30 +10,26 @@ import (
 	"github.com/bytebase/omni/redshift/catalog"
 )
 
-// ColumnResource identifies a source or predicate column. Database is empty
-// when the analysis has no database context.
-type ColumnResource = analysis.ColumnResource
-
-// QuerySpanResult describes one output column.
-type QuerySpanResult struct {
+// querySpanResult describes one output column.
+type querySpanResult struct {
 	Name          string
-	SourceColumns []ColumnResource
+	SourceColumns []analysis.ColumnResource
 	IsPlainField  bool
 }
 
 // QuerySpan contains Redshift SELECT lineage.
 type QuerySpan struct {
-	Results          []QuerySpanResult
-	SourceColumns    []ColumnResource
-	PredicateColumns []ColumnResource
+	Results          []querySpanResult
+	SourceColumns    []analysis.ColumnResource
+	PredicateColumns []analysis.ColumnResource
 }
 
 // parseRedshiftSpan is redshift.Parse behind a variable so a test can prove a
 // statement is parsed once per analysis.
 var parseRedshiftSpan = redshift.Parse
 
-// GetQuerySpan parses and analyzes a single Redshift SELECT statement.
-func GetQuerySpan(c *catalog.Catalog, sql string) (*QuerySpan, error) {
+// getQuerySpan parses and analyzes a single Redshift SELECT statement.
+func getQuerySpan(c *catalog.Catalog, sql string) (*QuerySpan, error) {
 	if c == nil {
 		return nil, fmt.Errorf("catalog is nil")
 	}
@@ -85,7 +81,7 @@ func buildQuerySpan(c *catalog.Catalog, q *catalog.Query) *QuerySpan {
 
 // collectResults returns the output columns of q, nested in the queries of
 // parents: the set operations whose branch it is, whose CTEs it may read.
-func collectResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Query) []QuerySpanResult {
+func collectResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Query) []querySpanResult {
 	if q == nil {
 		return nil
 	}
@@ -93,12 +89,12 @@ func collectResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Que
 		return collectSetOpResults(c, parents, q)
 	}
 	stack := pushQuery(parents, q)
-	var results []QuerySpanResult
+	var results []querySpanResult
 	for _, te := range q.TargetList {
 		if te == nil || te.ResJunk {
 			continue
 		}
-		results = append(results, QuerySpanResult{
+		results = append(results, querySpanResult{
 			Name:          te.ResName,
 			SourceColumns: collectExprColumns(c, stack, te.Expr),
 		})
@@ -106,7 +102,7 @@ func collectResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Que
 	return results
 }
 
-func collectSetOpResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Query) []QuerySpanResult {
+func collectSetOpResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Query) []querySpanResult {
 	branchParents := pushQuery(parents, q)
 	left := collectResults(c, branchParents, q.LArg)
 	right := collectResults(c, branchParents, q.RArg)
@@ -114,9 +110,9 @@ func collectSetOpResults(c *catalog.Catalog, parents []*catalog.Query, q *catalo
 	if len(q.TargetList) > resultCount {
 		resultCount = len(q.TargetList)
 	}
-	results := make([]QuerySpanResult, 0, resultCount)
+	results := make([]querySpanResult, 0, resultCount)
 	for i := 0; i < resultCount; i++ {
-		result := QuerySpanResult{}
+		result := querySpanResult{}
 		if i < len(q.TargetList) && q.TargetList[i] != nil {
 			result.Name = q.TargetList[i].ResName
 		} else if i < len(left) {
@@ -234,9 +230,9 @@ func (c *plainChecker) isPlainVar(stack []*catalog.Query, expr catalog.AnalyzedE
 	return false
 }
 
-func collectAllSourceColumns(c *catalog.Catalog, q *catalog.Query) []ColumnResource {
-	seen := make(map[ColumnResource]bool)
-	var cols []ColumnResource
+func collectAllSourceColumns(c *catalog.Catalog, q *catalog.Query) []analysis.ColumnResource {
+	seen := make(map[analysis.ColumnResource]bool)
+	var cols []analysis.ColumnResource
 	for _, result := range collectResults(c, nil, q) {
 		appendSeenColumns(&cols, seen, result.SourceColumns...)
 	}
@@ -244,8 +240,8 @@ func collectAllSourceColumns(c *catalog.Catalog, q *catalog.Query) []ColumnResou
 	return sortedColumns(cols)
 }
 
-func collectPredicateColumns(c *catalog.Catalog, q *catalog.Query) []ColumnResource {
-	p := &predicateCollector{c: c, seen: make(map[ColumnResource]bool), visited: make(map[*catalog.Query]bool)}
+func collectPredicateColumns(c *catalog.Catalog, q *catalog.Query) []analysis.ColumnResource {
+	p := &predicateCollector{c: c, seen: make(map[analysis.ColumnResource]bool), visited: make(map[*catalog.Query]bool)}
 	p.collectQuery([]*catalog.Query{q})
 	return sortedColumns(p.cols)
 }
@@ -258,8 +254,8 @@ func collectPredicateColumns(c *catalog.Catalog, q *catalog.Query) []ColumnResou
 // these columns decide which rows come back even when their values are masked.
 type predicateCollector struct {
 	c       *catalog.Catalog
-	seen    map[ColumnResource]bool
-	cols    []ColumnResource
+	seen    map[analysis.ColumnResource]bool
+	cols    []analysis.ColumnResource
 	visited map[*catalog.Query]bool
 }
 
@@ -372,8 +368,8 @@ func (p *predicateCollector) collectNested(stack []*catalog.Query, expr catalog.
 // collectExprColumns returns the columns expr, an expression of the last
 // query of stack, reads. The queries before it enclose it, so an outer
 // reference or a CTE an enclosing query defines resolves against them.
-func collectExprColumns(c *catalog.Catalog, stack []*catalog.Query, expr catalog.AnalyzedExpr) []ColumnResource {
-	w := &exprWalker{c: c, seen: make(map[ColumnResource]bool), visited: make(map[queryExpr]bool)}
+func collectExprColumns(c *catalog.Catalog, stack []*catalog.Query, expr catalog.AnalyzedExpr) []analysis.ColumnResource {
+	w := &exprWalker{c: c, seen: make(map[analysis.ColumnResource]bool), visited: make(map[queryExpr]bool)}
 	w.walkExpr(stack, expr)
 	return sortedColumns(w.cols)
 }
@@ -381,8 +377,8 @@ func collectExprColumns(c *catalog.Catalog, stack []*catalog.Query, expr catalog
 // exprWalker collects the columns expressions read.
 type exprWalker struct {
 	c    *catalog.Catalog
-	seen map[ColumnResource]bool
-	cols []ColumnResource
+	seen map[analysis.ColumnResource]bool
+	cols []analysis.ColumnResource
 	// visited stops a walk that comes back to an expression of the same
 	// query, as a recursive CTE's reference to itself does.
 	visited map[queryExpr]bool
@@ -481,7 +477,7 @@ func (w *exprWalker) resolveVar(stack []*catalog.Query, v *catalog.VarExpr) {
 		if colIdx >= 0 && colIdx < len(rel.Columns) {
 			colName = rel.Columns[colIdx].Name
 		}
-		appendSeenColumns(&w.cols, w.seen, ColumnResource{Database: rte.CatalogName, Schema: rel.Schema.Name, Table: rel.Name, Column: colName})
+		appendSeenColumns(&w.cols, w.seen, analysis.ColumnResource{Database: rte.CatalogName, Schema: rel.Schema.Name, Table: rel.Name, Column: colName})
 	case catalog.RTESubquery:
 		if rte.Subquery != nil && colIdx >= 0 && colIdx < len(rte.Subquery.TargetList) {
 			w.walkExpr(extend(stack, rte.Subquery), rte.Subquery.TargetList[colIdx].Expr)
@@ -532,8 +528,8 @@ func appendQuery(stack []*catalog.Query, q *catalog.Query) []*catalog.Query {
 	return append(stack[:len(stack):len(stack)], q)
 }
 
-func appendUniqueColumns(cols []ColumnResource, items ...ColumnResource) []ColumnResource {
-	seen := make(map[ColumnResource]bool)
+func appendUniqueColumns(cols []analysis.ColumnResource, items ...analysis.ColumnResource) []analysis.ColumnResource {
+	seen := make(map[analysis.ColumnResource]bool)
 	for _, col := range cols {
 		seen[col] = true
 	}
@@ -541,7 +537,7 @@ func appendUniqueColumns(cols []ColumnResource, items ...ColumnResource) []Colum
 	return cols
 }
 
-func appendSeenColumns(cols *[]ColumnResource, seen map[ColumnResource]bool, items ...ColumnResource) {
+func appendSeenColumns(cols *[]analysis.ColumnResource, seen map[analysis.ColumnResource]bool, items ...analysis.ColumnResource) {
 	for _, col := range items {
 		if col.Column == "" || seen[col] {
 			continue
@@ -551,7 +547,7 @@ func appendSeenColumns(cols *[]ColumnResource, seen map[ColumnResource]bool, ite
 	}
 }
 
-func sortedColumns(cols []ColumnResource) []ColumnResource {
+func sortedColumns(cols []analysis.ColumnResource) []analysis.ColumnResource {
 	sort.Slice(cols, func(i, j int) bool {
 		if cols[i].Schema != cols[j].Schema {
 			return cols[i].Schema < cols[j].Schema

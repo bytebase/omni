@@ -32,39 +32,7 @@ import (
 	"github.com/bytebase/omni/trino/catalog"
 )
 
-// CandidateType classifies a completion candidate so a consumer (LSP) can pick
-// an icon / sort bucket. The values mirror the candidate kinds the bytebase
-// Trino completer emits: keyword, catalog (database), schema, table, view,
-// column. Functions are categorized by the legacy completer but its function
-// table is never populated, so this package does not emit function candidates.
-type CandidateType = analysis.CandidateType
-
-const (
-	// CandidateKeyword is a SQL keyword (SELECT, FROM, JOIN, ...).
-	CandidateKeyword = analysis.CandidateKeyword
-	// CandidateCatalog is a Trino catalog name (the top namespace level).
-	CandidateCatalog = analysis.CandidateCatalog
-	// CandidateSchema is a schema name within a catalog.
-	CandidateSchema = analysis.CandidateSchema
-	// CandidateTable is a base-table name.
-	CandidateTable = analysis.CandidateTable
-	// CandidateView is a view (or materialized view) name.
-	CandidateView = analysis.CandidateView
-	// CandidateColumn is a column name of an in-scope table/view/CTE.
-	CandidateColumn = analysis.CandidateColumn
-)
-
-// Candidate is a single completion suggestion. Text is the completion string
-// (already quoted when the identifier needs quoting, via QuoteIdentifierIfNeeded
-// at the call sites that emit catalog object names).
-type Candidate struct {
-	// Text is the suggestion to insert.
-	Text string
-	// Type classifies the suggestion.
-	Type CandidateType
-}
-
-// Complete returns completion candidates for sql at byte offset cursorOffset.
+// complete returns completion candidates for sql at byte offset cursorOffset.
 // cat may be nil, in which case only keyword candidates (and CTE names found in
 // the statement text) are produced — object candidates need catalog metadata.
 //
@@ -74,7 +42,7 @@ type Candidate struct {
 // filtered to those whose Text matches the partial word under the caret
 // (case-insensitively — Trino folds unquoted identifiers and keywords to lower
 // case, so a lower-case prefix must match a Candidate regardless of its case).
-func Complete(sql string, cursorOffset int, cat *catalog.Catalog) []Candidate {
+func complete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	if cursorOffset > len(sql) {
 		cursorOffset = len(sql)
 	}
@@ -119,7 +87,7 @@ func isIdentByte(c byte) bool {
 // prefix. An empty prefix keeps everything. Matching is case-insensitive
 // because Trino folds unquoted names to lower case: a user typing "ORD" or
 // "ord" should both match a table candidate "orders".
-func filterByPrefix(candidates []Candidate, prefix string) []Candidate {
+func filterByPrefix(candidates []analysis.Candidate, prefix string) []analysis.Candidate {
 	if prefix == "" {
 		return candidates
 	}
@@ -139,13 +107,13 @@ func filterByPrefix(candidates []Candidate, prefix string) []Candidate {
 // Trino objects and must both survive. Names that genuinely coincide already
 // share an identical (normalized, then quoted) Text, so exact-match dedup still
 // collapses the catalog-and-CTE-both-surface case.
-func dedup(candidates []Candidate) []Candidate {
+func dedup(candidates []analysis.Candidate) []analysis.Candidate {
 	type key struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	seen := make(map[key]struct{}, len(candidates))
-	result := make([]Candidate, 0, len(candidates))
+	result := make([]analysis.Candidate, 0, len(candidates))
 	for _, c := range candidates {
 		k := key{c.Text, c.Type}
 		if _, ok := seen[k]; ok {

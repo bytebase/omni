@@ -1,10 +1,13 @@
 package completion
 
-import "github.com/bytebase/omni/mongo/catalog"
+import (
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/mongo/catalog"
+)
 
 // candidatesForContext returns the raw candidate list for a given context,
 // optionally enriched by the catalog.
-func candidatesForContext(ctx completionContext, cat *catalog.Catalog) []Candidate {
+func candidatesForContext(ctx completionContext, cat *catalog.Catalog) []analysis.Candidate {
 	switch ctx {
 	case contextTopLevel:
 		return topLevelCandidates()
@@ -35,115 +38,115 @@ func candidatesForContext(ctx completionContext, cat *catalog.Catalog) []Candida
 	}
 }
 
-func topLevelCandidates() []Candidate {
+func topLevelCandidates() []analysis.Candidate {
 	keywords := []string{
 		"db", "rs", "sh", "sp", "show",
 		"sleep", "load", "print", "printjson",
 		"quit", "exit", "help", "it", "cls", "version",
 	}
-	candidates := make([]Candidate, 0, len(keywords)+len(bsonHelpers))
+	candidates := make([]analysis.Candidate, 0, len(keywords)+len(bsonHelpers))
 	for _, kw := range keywords {
-		candidates = append(candidates, Candidate{Text: kw, Type: CandidateKeyword})
+		candidates = append(candidates, analysis.Candidate{Text: kw, Type: analysis.CandidateKeyword})
 	}
 	for _, h := range bsonHelpers {
-		candidates = append(candidates, Candidate{Text: h, Type: CandidateBSONHelper})
+		candidates = append(candidates, analysis.Candidate{Text: h, Type: analysis.CandidateBSONHelper})
 	}
 	return candidates
 }
 
-func afterDbDotCandidates(cat *catalog.Catalog) []Candidate {
-	var candidates []Candidate
+func afterDbDotCandidates(cat *catalog.Catalog) []analysis.Candidate {
+	var candidates []analysis.Candidate
 	if cat != nil {
 		for _, name := range cat.Collections() {
-			candidates = append(candidates, Candidate{Text: name, Type: CandidateCollection})
+			candidates = append(candidates, analysis.Candidate{Text: name, Type: analysis.CandidateCollection})
 		}
 	}
 	for _, m := range dbMethods {
-		candidates = append(candidates, Candidate{Text: m, Type: CandidateDbMethod})
+		candidates = append(candidates, analysis.Candidate{Text: m, Type: analysis.CandidateDbMethod})
 	}
 	return candidates
 }
 
-func collectionMethodCandidates() []Candidate {
-	candidates := make([]Candidate, 0, len(collectionMethods))
+func collectionMethodCandidates() []analysis.Candidate {
+	candidates := make([]analysis.Candidate, 0, len(collectionMethods))
 	for _, m := range collectionMethods {
-		candidates = append(candidates, Candidate{Text: m, Type: CandidateMethod})
+		candidates = append(candidates, analysis.Candidate{Text: m, Type: analysis.CandidateMethod})
 	}
 	return candidates
 }
 
-func bracketCandidates(cat *catalog.Catalog) []Candidate {
+func bracketCandidates(cat *catalog.Catalog) []analysis.Candidate {
 	if cat == nil {
 		return nil
 	}
-	var candidates []Candidate
+	var candidates []analysis.Candidate
 	for _, name := range cat.Collections() {
-		candidates = append(candidates, Candidate{Text: name, Type: CandidateCollection})
+		candidates = append(candidates, analysis.Candidate{Text: name, Type: analysis.CandidateCollection})
 	}
 	return candidates
 }
 
-func cursorMethodCandidates() []Candidate {
-	candidates := make([]Candidate, 0, len(cursorMethods))
+func cursorMethodCandidates() []analysis.Candidate {
+	candidates := make([]analysis.Candidate, 0, len(cursorMethods))
 	for _, m := range cursorMethods {
-		candidates = append(candidates, Candidate{Text: m, Type: CandidateCursorMethod})
+		candidates = append(candidates, analysis.Candidate{Text: m, Type: analysis.CandidateCursorMethod})
 	}
 	return candidates
 }
 
-func showTargetCandidates() []Candidate {
-	candidates := make([]Candidate, 0, len(showTargets))
+func showTargetCandidates() []analysis.Candidate {
+	candidates := make([]analysis.Candidate, 0, len(showTargets))
 	for _, t := range showTargets {
-		candidates = append(candidates, Candidate{Text: t, Type: CandidateShowTarget})
+		candidates = append(candidates, analysis.Candidate{Text: t, Type: analysis.CandidateShowTarget})
 	}
 	return candidates
 }
 
-func rsMethodCandidates() []Candidate {
-	candidates := make([]Candidate, 0, len(rsMethods))
+func rsMethodCandidates() []analysis.Candidate {
+	candidates := make([]analysis.Candidate, 0, len(rsMethods))
 	for _, m := range rsMethods {
-		candidates = append(candidates, Candidate{Text: m, Type: CandidateRsMethod})
+		candidates = append(candidates, analysis.Candidate{Text: m, Type: analysis.CandidateRsMethod})
 	}
 	return candidates
 }
 
-func shMethodCandidates() []Candidate {
-	candidates := make([]Candidate, 0, len(shMethods))
+func shMethodCandidates() []analysis.Candidate {
+	candidates := make([]analysis.Candidate, 0, len(shMethods))
 	for _, m := range shMethods {
-		candidates = append(candidates, Candidate{Text: m, Type: CandidateShMethod})
+		candidates = append(candidates, analysis.Candidate{Text: m, Type: analysis.CandidateShMethod})
 	}
 	return candidates
 }
 
-func aggStageCandidates() []Candidate {
-	candidates := make([]Candidate, 0, len(aggStages))
+func aggStageCandidates() []analysis.Candidate {
+	candidates := make([]analysis.Candidate, 0, len(aggStages))
 	for _, s := range aggStages {
-		candidates = append(candidates, Candidate{Text: s, Type: CandidateAggStage})
+		candidates = append(candidates, analysis.Candidate{Text: s, Type: analysis.CandidateAggStage})
 	}
 	return candidates
 }
 
-func queryOperatorCandidates() []Candidate {
-	candidates := make([]Candidate, 0, len(queryOperators))
+func queryOperatorCandidates() []analysis.Candidate {
+	candidates := make([]analysis.Candidate, 0, len(queryOperators))
 	for _, op := range queryOperators {
-		candidates = append(candidates, Candidate{Text: op, Type: CandidateQueryOperator})
+		candidates = append(candidates, analysis.Candidate{Text: op, Type: analysis.CandidateQueryOperator})
 	}
 	return candidates
 }
 
-func insideArgsCandidates() []Candidate {
+func insideArgsCandidates() []analysis.Candidate {
 	literals := []string{"true", "false", "null"}
-	candidates := make([]Candidate, 0, len(bsonHelpers)+len(literals))
+	candidates := make([]analysis.Candidate, 0, len(bsonHelpers)+len(literals))
 	for _, h := range bsonHelpers {
-		candidates = append(candidates, Candidate{Text: h, Type: CandidateBSONHelper})
+		candidates = append(candidates, analysis.Candidate{Text: h, Type: analysis.CandidateBSONHelper})
 	}
 	for _, l := range literals {
-		candidates = append(candidates, Candidate{Text: l, Type: CandidateKeyword})
+		candidates = append(candidates, analysis.Candidate{Text: l, Type: analysis.CandidateKeyword})
 	}
 	return candidates
 }
 
-func documentKeyCandidates() []Candidate {
+func documentKeyCandidates() []analysis.Candidate {
 	candidates := queryOperatorCandidates()
 	candidates = append(candidates, insideArgsCandidates()...)
 	return candidates

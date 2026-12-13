@@ -1,4 +1,4 @@
-package analysis_test
+package analysis
 
 import (
 	"fmt"
@@ -11,8 +11,8 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/snowflake/analysis"
 )
 
 type spanCorpusCase struct {
@@ -46,8 +46,8 @@ type spanCorpusColumn struct {
 	Column   string `yaml:"column"`
 }
 
-func resolveFromMetadata(db *metadata.DatabaseSchemaMetadata) func(database, schema, table string) (*analysis.Table, error) {
-	return func(database, schema, table string) (*analysis.Table, error) {
+func resolveFromMetadata(db *metadata.DatabaseSchemaMetadata) func(database, schema, table string) (*Table, error) {
+	return func(database, schema, table string) (*Table, error) {
 		if database != "" && database != db.GetName() {
 			return nil, fmt.Errorf("table %s.%s.%s is not found", database, schema, table)
 		}
@@ -63,7 +63,7 @@ func resolveFromMetadata(db *metadata.DatabaseSchemaMetadata) func(database, sch
 				for _, c := range tbl.GetColumns() {
 					cols = append(cols, c.GetName())
 				}
-				return &analysis.Table{Name: tbl.GetName(), Columns: cols}, nil
+				return &Table{Name: tbl.GetName(), Columns: cols}, nil
 			}
 		}
 		return nil, fmt.Errorf("table %s.%s.%s is not found", database, schema, table)
@@ -113,7 +113,7 @@ func renderCorpusSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 	return out
 }
 
-func TestResolveQuerySpanCorpus(t *testing.T) {
+func TestQuerySpanCorpus(t *testing.T) {
 	paths := []string{
 		"testdata/query-span/standard.yaml",
 		"testdata/query-span/subquery.yaml",
@@ -134,7 +134,7 @@ func TestResolveQuerySpanCorpus(t *testing.T) {
 					dbMetadata := &metadata.DatabaseSchemaMetadata{}
 					require.NoErrorf(t, protojson.Unmarshal([]byte(tc.Metadata), dbMetadata), "case %d", i+1)
 
-					span, err := analysis.ResolveQuerySpan(tc.Statement, analysis.ResolveOptions{
+					span, _, err := resolveQuerySpan(tc.Statement, resolveOptions{
 						DefaultDatabase:     tc.DefaultDatabase,
 						DefaultSchema:       "PUBLIC",
 						IgnoreCaseSensitive: tc.IgnoreCaseSensitive,
@@ -148,10 +148,10 @@ func TestResolveQuerySpanCorpus(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanPivotCorpusFailsClosed preserves testdata/query-span/pivot.yaml
+// TestQuerySpanPivotCorpusFailsClosed preserves testdata/query-span/pivot.yaml
 // for future pivot projection support while pinning the current fail-closed contract:
-// ResolveQuerySpan must return an explicit PIVOT/UNPIVOT error rather than mis-attributing.
-func TestResolveQuerySpanPivotCorpusFailsClosed(t *testing.T) {
+// resolveQuerySpan must return an explicit PIVOT/UNPIVOT error rather than mis-attributing.
+func TestQuerySpanPivotCorpusFailsClosed(t *testing.T) {
 	raw, err := os.ReadFile("testdata/query-span/pivot.yaml")
 	require.NoError(t, err)
 	var cases []spanCorpusCase
@@ -163,7 +163,7 @@ func TestResolveQuerySpanPivotCorpusFailsClosed(t *testing.T) {
 			dbMetadata := &metadata.DatabaseSchemaMetadata{}
 			require.NoError(t, protojson.Unmarshal([]byte(tc.Metadata), dbMetadata))
 
-			_, err := analysis.ResolveQuerySpan(tc.Statement, analysis.ResolveOptions{
+			_, _, err := resolveQuerySpan(tc.Statement, resolveOptions{
 				DefaultDatabase:     tc.DefaultDatabase,
 				DefaultSchema:       "PUBLIC",
 				IgnoreCaseSensitive: tc.IgnoreCaseSensitive,

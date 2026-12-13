@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mariadb/ast"
 	"github.com/bytebase/omni/mariadb/catalog"
 )
@@ -25,7 +26,7 @@ func resolveColumnsASTScoped(
 	caseSensitive bool,
 	qDB string,
 	qName string,
-) (candidates []Candidate, handled bool) {
+) (candidates []analysis.Candidate, handled bool) {
 	stmt, cursor := cursorStatement(sql, cursorOffset)
 	list, err := parseClosingTokens(stmt)
 	if err != nil || list == nil || len(list.Items) == 0 {
@@ -79,14 +80,14 @@ func resolveColumnsASTScoped(
 	}
 
 	seen := make(map[string]bool)
-	var result []Candidate
+	var result []analysis.Candidate
 	appendCols := func(cols []string) {
 		for _, col := range cols {
 			if col == "" || seen[col] {
 				continue
 			}
 			seen[col] = true
-			result = append(result, Candidate{Text: col, Type: CandidateColumn})
+			result = append(result, analysis.Candidate{Text: col, Type: analysis.CandidateColumn})
 		}
 	}
 

@@ -61,7 +61,7 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		}
 		statements, err := redshift.Parse(segment.Text)
 		if err != nil {
-			return nil, segmentSyntaxError(script, segment, err)
+			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
 		}
 		for _, statement := range statements {
 			if statement.Empty() {
@@ -73,12 +73,14 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	return parsed, nil
 }
 
-func segmentSyntaxError(script string, segment analysis.Statement, err error) error {
+// syntaxError converts a parse error in text, which starts at base in the
+// script, into a *analysis.SyntaxError. Any other error is returned as is.
+func syntaxError(text string, err error, base analysis.Position) error {
 	var parseErr *parser.ParseError
 	if !errors.As(err, &parseErr) {
 		return err
 	}
-	position := analysis.PositionAt(segment.Text, parseErr.Position).Shift(analysis.PositionAt(script, segment.Start))
+	position := analysis.PositionAt(text, parseErr.Position).Shift(base)
 	return &analysis.SyntaxError{
 		Position:   position,
 		Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, parseErr.Message),
@@ -86,46 +88,10 @@ func segmentSyntaxError(script string, segment analysis.Statement, err error) er
 	}
 }
 
-func (engine) StatementRanges(script string) []analysis.LSPRange {
-	return analysis.LSPRanges(script, StatementRanges(script))
-}
-
-// Diagnose reports the script's first syntax error.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	diag := Diagnose(script)
-	if diag == nil {
-		return diagnostics
-	}
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   analysis.PositionAt(script, diag.Offset),
-		Message: diag.Message,
-	})
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	readOnly, returnsData, err := ValidateQuery(script)
-	var parseErr *parser.ParseError
-	if errors.As(err, &parseErr) {
-		position := analysis.PositionAt(script, parseErr.Position)
-		err = &analysis.SyntaxError{
-			Position:   position,
-			Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, parseErr.Message),
-			RawMessage: parseErr.Message,
-		}
-	}
-	return readOnly, returnsData, err
-}
-
-// Explain ignores format: Redshift's EXPLAIN has no machine-readable form.
-func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
-	return ExplainStatement(statement)
-}
-
 // ExtractChanges reports what the request's script writes, re-parsing the
 // script rather than reading the statements.
 func (engine) ExtractChanges(request analysis.ChangeRequest, _ []analysis.ParsedStatement) (*analysis.Changes, error) {
-	extracted, err := ExtractChangedResources(request.Script, request.DefaultDatabase, request.DefaultSchema)
+	extracted, err := extractChangedResources(request.Script, request.DefaultDatabase, request.DefaultSchema)
 	if err != nil {
 		return nil, err
 	}
@@ -177,46 +143,17 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 }
 
 func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement analysis.QuerySpanStatement, script *scriptSearchPath) (*analysis.ResolvedSpan, error) {
-	opts := ResolveOptions{
-		DefaultDatabase: request.DefaultDatabase,
-		SearchPath:      script.current(),
-		GetDatabaseMetadata: func(name string) (*metadata.DatabaseSchemaMetadata, error) {
-			database, err := request.Catalog.GetDatabase(ctx, name)
-			if err != nil || database == nil {
-				return nil, err
-			}
-			return database.Metadata, nil
-		},
-	}
-	resolver := newQuerySpanResolver(opts.DefaultDatabase, opts.SearchPath, opts)
-	resolver.scriptSearchPath = script
-	resolved, err := resolver.getQuerySpan(statement.Text)
-	if errors.Is(err, analysis.ErrMixUserSystemTables) {
-		return nil, err
-	}
-	if err != nil {
-		var parseErr *parser.ParseError
-		if errors.As(err, &parseErr) {
-			position := analysis.PositionAt(statement.Text, parseErr.Position).Shift(statement.Start)
-			err = &analysis.SyntaxError{
-				Position:   position,
-				Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, parseErr.Message),
-				RawMessage: parseErr.Message,
-			}
+	resolver := newQuerySpanResolver(request.DefaultDatabase, script.current(), func(name string) (*metadata.DatabaseSchemaMetadata, error) {
+		database, err := request.Catalog.GetDatabase(ctx, name)
+		if err != nil || database == nil {
+			return nil, err
 		}
-		return nil, err
-	}
-	span := &analysis.ResolvedSpan{
-		Type:             resolved.Type,
-		SourceColumns:    resolved.SourceColumns,
-		PredicateColumns: resolved.PredicateColumns,
-		Results:          resolved.Results,
-	}
-	errors.As(resolved.FunctionNotSupportedError, &span.FunctionNotSupportedError)
-	// A catalog error the resolver reports as not found, such as a missing
-	// column, is not a typed not-found error.
-	if !errors.As(resolved.NotFoundError, &span.NotFoundError) {
-		span.LookupError = resolved.NotFoundError
+		return database.Metadata, nil
+	})
+	resolver.scriptSearchPath = script
+	span, err := resolver.getQuerySpan(statement.Text)
+	if err != nil {
+		return nil, syntaxError(statement.Text, err, statement.Start)
 	}
 	return span, nil
 }

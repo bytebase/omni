@@ -38,7 +38,7 @@ func TestExplainStatement(t *testing.T) {
 		{"; EXPLAIN EXECUTE p", "EXPLAIN EXECUTE p"},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement, false)
+		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatDefault)
 		require.NoErrorf(t, err, "%q", tc.statement)
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
@@ -58,7 +58,7 @@ func TestExplainStatementJSON(t *testing.T) {
 		{"EXPLAIN EXECUTE p", "EXPLAIN EXECUTE p"},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement, true)
+		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatJSON)
 		require.NoErrorf(t, err, "%q", tc.statement)
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
@@ -73,25 +73,24 @@ func TestExplainStatementRejects(t *testing.T) {
 		"EXPLAIN ANALYZE VERBOSE SELECT 1",
 		"EXPLAIN ANALYZE DELETE FROM t",
 	} {
-		_, err := ExplainStatement(statement, false)
-		require.ErrorIsf(t, err, ErrExplainAnalyzeExecutes, "%q", statement)
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.ErrorIsf(t, err, analysis.ErrExplainAnalyzeExecutes, "%q", statement)
 
-		_, err = ExplainStatement(statement, true)
-		require.ErrorIsf(t, err, ErrExplainAnalyzeExecutes, "%q", statement)
+		_, err = Engine.Explain(statement, analysis.ExplainFormatJSON)
+		require.ErrorIsf(t, err, analysis.ErrExplainAnalyzeExecutes, "%q", statement)
 	}
 
-	_, err := ExplainStatement("ANALYZE DELETE FROM t", false)
+	_, err := Engine.Explain("ANALYZE DELETE FROM t", analysis.ExplainFormatDefault)
 	require.Error(t, err)
-	var pe *parser.ParseError
-	require.ErrorAs(t, err, &pe)
+	var syntaxErr *analysis.SyntaxError
+	require.ErrorAs(t, err, &syntaxErr)
 
 	for _, empty := range []string{"", "   ", ";", "-- comment"} {
-		_, err := ExplainStatement(empty, false)
+		_, err := Engine.Explain(empty, analysis.ExplainFormatDefault)
 		require.EqualErrorf(t, err, "EXPLAIN needs a statement to plan", "%q", empty)
 	}
 
-	_, err = ExplainStatement("SELECT 1; SELECT 2", false)
+	_, err = Engine.Explain("SELECT 1; SELECT 2", analysis.ExplainFormatDefault)
 	require.EqualError(t, err, "EXPLAIN plans a single statement")
 }
 

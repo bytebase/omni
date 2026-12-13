@@ -29,7 +29,7 @@ func TestValidateQueryExplainAndViews(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ro, rd, err := ValidateQuery(tc.statement)
+			ro, rd, err := Engine.ValidateQuery(tc.statement)
 			if err != nil {
 				t.Fatalf("ValidateQuery(%q) unexpected error: %v", tc.statement, err)
 			}
@@ -50,7 +50,7 @@ func TestValidateQueryExplainAndViews(t *testing.T) {
 func TestClassify(t *testing.T) {
 	cases := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 		wantErr   bool
 	}{
 		{"", analysis.QueryTypeUnknown, false},
@@ -84,7 +84,7 @@ func TestClassify(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		got, err := Classify(tc.statement)
+		got, err := classify(tc.statement)
 		if tc.wantErr {
 			if err == nil {
 				t.Errorf("Classify(%q) = (%v, nil), want error", tc.statement, got)
@@ -100,7 +100,7 @@ func TestClassify(t *testing.T) {
 		}
 	}
 
-	_, err := Classify("  SELECT 1 +")
+	_, err := classify("  SELECT 1 +")
 	var pe *parser.ParseError
 	if !errors.As(err, &pe) || pe.Position != 12 {
 		t.Errorf("Classify syntax error = %v, want *parser.ParseError at byte 12", err)
@@ -118,7 +118,7 @@ func TestPlanFormatAndTrimStatement(t *testing.T) {
 		{"EXPLAIN json = 1 SELECT 1", "JSON", true},
 		{"EXPLAIN CURRENT TRANSACTION", "TEXT", true},
 	} {
-		format, ok := PlanFormat(tc.statement)
+		format, ok := planFormat(tc.statement)
 		if ok != tc.ok || format != tc.format {
 			t.Errorf("PlanFormat(%q) = (%q, %v), want (%q, %v)", tc.statement, format, ok, tc.format, tc.ok)
 		}
@@ -130,7 +130,7 @@ func TestPlanFormatAndTrimStatement(t *testing.T) {
 		{"  ", ""},
 		{";;", ""},
 	} {
-		if got := TrimStatement(tc.in); got != tc.want {
+		if got := trimStatement(tc.in); got != tc.want {
 			t.Errorf("TrimStatement(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/redshift/catalog"
 )
 
@@ -16,12 +17,12 @@ func TestQuerySpanSimpleColumnsAndStar(t *testing.T) {
 	}
 
 	span := mustQuerySpan(t, c, `SELECT id, users.name, amount AS total, users.* FROM users`)
-	assertResult(t, span.Results[0], "id", true, []ColumnResource{{Schema: "public", Table: "users", Column: "id"}})
-	assertResult(t, span.Results[1], "name", true, []ColumnResource{{Schema: "public", Table: "users", Column: "name"}})
-	assertResult(t, span.Results[2], "total", true, []ColumnResource{{Schema: "public", Table: "users", Column: "amount"}})
-	assertResult(t, span.Results[3], "id", true, []ColumnResource{{Schema: "public", Table: "users", Column: "id"}})
-	assertResult(t, span.Results[4], "name", true, []ColumnResource{{Schema: "public", Table: "users", Column: "name"}})
-	assertResult(t, span.Results[5], "email", true, []ColumnResource{{Schema: "public", Table: "users", Column: "email"}})
+	assertResult(t, span.Results[0], "id", true, []analysis.ColumnResource{{Schema: "public", Table: "users", Column: "id"}})
+	assertResult(t, span.Results[1], "name", true, []analysis.ColumnResource{{Schema: "public", Table: "users", Column: "name"}})
+	assertResult(t, span.Results[2], "total", true, []analysis.ColumnResource{{Schema: "public", Table: "users", Column: "amount"}})
+	assertResult(t, span.Results[3], "id", true, []analysis.ColumnResource{{Schema: "public", Table: "users", Column: "id"}})
+	assertResult(t, span.Results[4], "name", true, []analysis.ColumnResource{{Schema: "public", Table: "users", Column: "name"}})
+	assertResult(t, span.Results[5], "email", true, []analysis.ColumnResource{{Schema: "public", Table: "users", Column: "email"}})
 }
 
 func TestQuerySpanExpressionsAndPredicates(t *testing.T) {
@@ -39,18 +40,18 @@ FROM users
 JOIN payments ON users.id = payments.user_id
 WHERE payments.amount > 10
 `)
-	assertResult(t, span.Results[0], "name", true, []ColumnResource{{Schema: "public", Table: "users", Column: "name"}})
-	assertResult(t, span.Results[1], "adjusted", false, []ColumnResource{{Schema: "public", Table: "payments", Column: "amount"}})
+	assertResult(t, span.Results[0], "name", true, []analysis.ColumnResource{{Schema: "public", Table: "users", Column: "name"}})
+	assertResult(t, span.Results[1], "adjusted", false, []analysis.ColumnResource{{Schema: "public", Table: "payments", Column: "amount"}})
 	assertColumnsContain(t, span.SourceColumns,
-		ColumnResource{Schema: "public", Table: "users", Column: "name"},
-		ColumnResource{Schema: "public", Table: "payments", Column: "amount"},
-		ColumnResource{Schema: "public", Table: "users", Column: "id"},
-		ColumnResource{Schema: "public", Table: "payments", Column: "user_id"},
+		analysis.ColumnResource{Schema: "public", Table: "users", Column: "name"},
+		analysis.ColumnResource{Schema: "public", Table: "payments", Column: "amount"},
+		analysis.ColumnResource{Schema: "public", Table: "users", Column: "id"},
+		analysis.ColumnResource{Schema: "public", Table: "payments", Column: "user_id"},
 	)
 	assertColumnsEqual(t, span.PredicateColumns,
-		ColumnResource{Schema: "public", Table: "payments", Column: "amount"},
-		ColumnResource{Schema: "public", Table: "payments", Column: "user_id"},
-		ColumnResource{Schema: "public", Table: "users", Column: "id"},
+		analysis.ColumnResource{Schema: "public", Table: "payments", Column: "amount"},
+		analysis.ColumnResource{Schema: "public", Table: "payments", Column: "user_id"},
+		analysis.ColumnResource{Schema: "public", Table: "users", Column: "id"},
 	)
 }
 
@@ -65,12 +66,12 @@ CREATE TABLE right_t (id int, status text);
 
 	span := mustQuerySpan(t, c, `SELECT * FROM left_t JOIN right_t USING(id)`)
 	assertColumnsContain(t, span.SourceColumns,
-		ColumnResource{Schema: "public", Table: "left_t", Column: "id"},
-		ColumnResource{Schema: "public", Table: "right_t", Column: "id"},
+		analysis.ColumnResource{Schema: "public", Table: "left_t", Column: "id"},
+		analysis.ColumnResource{Schema: "public", Table: "right_t", Column: "id"},
 	)
 	assertColumnsContain(t, span.PredicateColumns,
-		ColumnResource{Schema: "public", Table: "left_t", Column: "id"},
-		ColumnResource{Schema: "public", Table: "right_t", Column: "id"},
+		analysis.ColumnResource{Schema: "public", Table: "left_t", Column: "id"},
+		analysis.ColumnResource{Schema: "public", Table: "right_t", Column: "id"},
 	)
 }
 
@@ -84,16 +85,16 @@ CREATE TABLE t2 (c int, d text);
 	}
 
 	cteSpan := mustQuerySpan(t, c, `WITH q(x, y) AS (SELECT a, b FROM t1) SELECT y FROM q`)
-	assertResult(t, cteSpan.Results[0], "y", true, []ColumnResource{{Schema: "public", Table: "t1", Column: "b"}})
+	assertResult(t, cteSpan.Results[0], "y", true, []analysis.ColumnResource{{Schema: "public", Table: "t1", Column: "b"}})
 
 	implicitCTESpan := mustQuerySpan(t, c, `WITH q AS (SELECT a, b FROM t1) SELECT b FROM q`)
-	assertResult(t, implicitCTESpan.Results[0], "b", true, []ColumnResource{{Schema: "public", Table: "t1", Column: "b"}})
+	assertResult(t, implicitCTESpan.Results[0], "b", true, []analysis.ColumnResource{{Schema: "public", Table: "t1", Column: "b"}})
 
 	subquerySpan := mustQuerySpan(t, c, `SELECT x FROM (SELECT a AS x FROM t1) s`)
-	assertResult(t, subquerySpan.Results[0], "x", true, []ColumnResource{{Schema: "public", Table: "t1", Column: "a"}})
+	assertResult(t, subquerySpan.Results[0], "x", true, []analysis.ColumnResource{{Schema: "public", Table: "t1", Column: "a"}})
 
 	setSpan := mustQuerySpan(t, c, `SELECT a FROM t1 UNION ALL SELECT c FROM t2`)
-	assertResult(t, setSpan.Results[0], "a", true, []ColumnResource{
+	assertResult(t, setSpan.Results[0], "a", true, []analysis.ColumnResource{
 		{Schema: "public", Table: "t1", Column: "a"},
 		{Schema: "public", Table: "t2", Column: "c"},
 	})
@@ -109,8 +110,8 @@ CREATE VIEW v AS SELECT a, b FROM base;
 	}
 
 	span := mustQuerySpan(t, c, `SELECT * FROM v`)
-	assertResult(t, span.Results[0], "a", true, []ColumnResource{{Schema: "public", Table: "base", Column: "a"}})
-	assertResult(t, span.Results[1], "b", true, []ColumnResource{{Schema: "public", Table: "base", Column: "b"}})
+	assertResult(t, span.Results[0], "a", true, []analysis.ColumnResource{{Schema: "public", Table: "base", Column: "a"}})
+	assertResult(t, span.Results[1], "b", true, []analysis.ColumnResource{{Schema: "public", Table: "base", Column: "b"}})
 }
 
 func TestQuerySpanRedshiftSelectExtensions(t *testing.T) {
@@ -123,12 +124,12 @@ func TestQuerySpanRedshiftSelectExtensions(t *testing.T) {
 	if len(excludeSpan.Results) != 2 {
 		t.Fatalf("EXCLUDE result count = %d, want 2: %#v", len(excludeSpan.Results), excludeSpan.Results)
 	}
-	assertResult(t, excludeSpan.Results[0], "id", true, []ColumnResource{{Schema: "public", Table: "users", Column: "id"}})
-	assertResult(t, excludeSpan.Results[1], "amount", true, []ColumnResource{{Schema: "public", Table: "users", Column: "amount"}})
+	assertResult(t, excludeSpan.Results[0], "id", true, []analysis.ColumnResource{{Schema: "public", Table: "users", Column: "id"}})
+	assertResult(t, excludeSpan.Results[1], "amount", true, []analysis.ColumnResource{{Schema: "public", Table: "users", Column: "amount"}})
 
 	qualifySpan := mustQuerySpan(t, c, `SELECT id FROM users QUALIFY amount > 10`)
 	assertColumnsEqual(t, qualifySpan.PredicateColumns,
-		ColumnResource{Schema: "public", Table: "users", Column: "amount"},
+		analysis.ColumnResource{Schema: "public", Table: "users", Column: "amount"},
 	)
 }
 
@@ -142,10 +143,10 @@ CREATE TABLE discontinued_products (product_id int);
 	}
 
 	topSpan := mustQuerySpan(t, c, `SELECT TOP 10 product_id FROM all_products ORDER BY product_id`)
-	assertResult(t, topSpan.Results[0], "product_id", true, []ColumnResource{{Schema: "public", Table: "all_products", Column: "product_id"}})
+	assertResult(t, topSpan.Results[0], "product_id", true, []analysis.ColumnResource{{Schema: "public", Table: "all_products", Column: "product_id"}})
 
 	minusSpan := mustQuerySpan(t, c, `SELECT product_id FROM all_products MINUS SELECT product_id FROM discontinued_products`)
-	assertResult(t, minusSpan.Results[0], "product_id", true, []ColumnResource{
+	assertResult(t, minusSpan.Results[0], "product_id", true, []analysis.ColumnResource{
 		{Schema: "public", Table: "all_products", Column: "product_id"},
 		{Schema: "public", Table: "discontinued_products", Column: "product_id"},
 	})
@@ -156,7 +157,7 @@ func TestQuerySpanRejectsMutatingRedshiftSelect(t *testing.T) {
 	if _, err := c.Exec(`CREATE TABLE users (id int, manager_id int);`, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := GetQuerySpan(c, `SELECT id INTO new_users FROM users`); err == nil {
+	if _, err := getQuerySpan(c, `SELECT id INTO new_users FROM users`); err == nil {
 		t.Fatalf("expected SELECT INTO query span to be rejected")
 	}
 }
@@ -168,7 +169,7 @@ func TestQuerySpanHierarchicalSelect(t *testing.T) {
 	if _, err := c.Exec(`CREATE TABLE users (id int, manager_id int, name text);`, nil); err != nil {
 		t.Fatal(err)
 	}
-	span, err := GetQuerySpan(c, `SELECT id FROM users START WITH manager_id IS NULL CONNECT BY PRIOR id = manager_id`)
+	span, err := getQuerySpan(c, `SELECT id FROM users START WITH manager_id IS NULL CONNECT BY PRIOR id = manager_id`)
 	if err != nil {
 		t.Fatalf("GetQuerySpan: %v", err)
 	}
@@ -191,31 +192,33 @@ func TestQuerySpanColumnAliases(t *testing.T) {
 	if _, err := c.Exec(`CREATE TABLE t (id int, email text, ssn text);`, nil); err != nil {
 		t.Fatal(err)
 	}
-	col := func(name string) ColumnResource { return ColumnResource{Schema: "public", Table: "t", Column: name} }
+	col := func(name string) analysis.ColumnResource {
+		return analysis.ColumnResource{Schema: "public", Table: "t", Column: name}
+	}
 
 	span := mustQuerySpan(t, c, `SELECT v.x, email FROM (SELECT ssn, email FROM t) v(x) WHERE v.x = '1'`)
-	assertResult(t, span.Results[0], "x", true, []ColumnResource{col("ssn")})
-	assertResult(t, span.Results[1], "email", true, []ColumnResource{col("email")})
+	assertResult(t, span.Results[0], "x", true, []analysis.ColumnResource{col("ssn")})
+	assertResult(t, span.Results[1], "email", true, []analysis.ColumnResource{col("email")})
 	assertColumnsEqual(t, span.PredicateColumns, col("ssn"))
 
 	span = mustQuerySpan(t, c, `SELECT x FROM t AS v(x, y) WHERE y = 'a'`)
-	assertResult(t, span.Results[0], "x", true, []ColumnResource{col("id")})
+	assertResult(t, span.Results[0], "x", true, []analysis.ColumnResource{col("id")})
 	assertColumnsEqual(t, span.PredicateColumns, col("email"))
 
 	span = mustQuerySpan(t, c, `WITH c AS (SELECT ssn FROM t) SELECT x FROM c AS v(x)`)
-	assertResult(t, span.Results[0], "x", true, []ColumnResource{col("ssn")})
+	assertResult(t, span.Results[0], "x", true, []analysis.ColumnResource{col("ssn")})
 }
 
 func mustQuerySpan(t *testing.T, c *catalog.Catalog, sql string) *QuerySpan {
 	t.Helper()
-	span, err := GetQuerySpan(c, sql)
+	span, err := getQuerySpan(c, sql)
 	if err != nil {
 		t.Fatalf("GetQuerySpan(%q) returned error: %v", sql, err)
 	}
 	return span
 }
 
-func assertResult(t *testing.T, got QuerySpanResult, name string, plain bool, sources []ColumnResource) {
+func assertResult(t *testing.T, got querySpanResult, name string, plain bool, sources []analysis.ColumnResource) {
 	t.Helper()
 	if got.Name != name {
 		t.Fatalf("result name = %q, want %q", got.Name, name)
@@ -226,7 +229,7 @@ func assertResult(t *testing.T, got QuerySpanResult, name string, plain bool, so
 	assertColumnsEqual(t, got.SourceColumns, sources...)
 }
 
-func assertColumnsContain(t *testing.T, got []ColumnResource, want ...ColumnResource) {
+func assertColumnsContain(t *testing.T, got []analysis.ColumnResource, want ...analysis.ColumnResource) {
 	t.Helper()
 	for _, w := range want {
 		found := false
@@ -242,7 +245,7 @@ func assertColumnsContain(t *testing.T, got []ColumnResource, want ...ColumnReso
 	}
 }
 
-func assertColumnsEqual(t *testing.T, got []ColumnResource, want ...ColumnResource) {
+func assertColumnsEqual(t *testing.T, got []analysis.ColumnResource, want ...analysis.ColumnResource) {
 	t.Helper()
 	if len(got) != len(want) {
 		t.Fatalf("columns = %#v, want %#v", got, want)
@@ -262,25 +265,25 @@ CREATE TABLE right_t (id int, status text);
 `, nil); err != nil {
 		t.Fatal(err)
 	}
-	leftID := ColumnResource{Schema: "public", Table: "left_t", Column: "id"}
-	rightID := ColumnResource{Schema: "public", Table: "right_t", Column: "id"}
-	secret := ColumnResource{Schema: "public", Table: "left_t", Column: "secret"}
-	status := ColumnResource{Schema: "public", Table: "right_t", Column: "status"}
+	leftID := analysis.ColumnResource{Schema: "public", Table: "left_t", Column: "id"}
+	rightID := analysis.ColumnResource{Schema: "public", Table: "right_t", Column: "id"}
+	secret := analysis.ColumnResource{Schema: "public", Table: "left_t", Column: "secret"}
+	status := analysis.ColumnResource{Schema: "public", Table: "right_t", Column: "status"}
 
 	// An unqualified column of a join reads the input it comes from; a FULL
 	// JOIN USING column reads both inputs.
 	span := mustQuerySpan(t, c, `SELECT status, id FROM left_t FULL JOIN right_t USING (id)`)
-	assertResult(t, span.Results[0], "status", true, []ColumnResource{status})
-	assertResult(t, span.Results[1], "id", false, []ColumnResource{leftID, rightID})
+	assertResult(t, span.Results[0], "status", true, []analysis.ColumnResource{status})
+	assertResult(t, span.Results[1], "id", false, []analysis.ColumnResource{leftID, rightID})
 
 	span = mustQuerySpan(t, c, `SELECT id, status FROM left_t NATURAL JOIN right_t`)
-	assertResult(t, span.Results[0], "id", true, []ColumnResource{leftID})
+	assertResult(t, span.Results[0], "id", true, []analysis.ColumnResource{leftID})
 	assertColumnsEqual(t, span.PredicateColumns, leftID, rightID)
 
 	// FILTER and the ORDER BY of an aggregate are read too.
 	span = mustQuerySpan(t, c, `SELECT count(*) FILTER (WHERE secret = 'x') AS n, string_agg(name, ',' ORDER BY secret) AS s FROM left_t`)
 	assertColumnsEqual(t, span.Results[0].SourceColumns, secret)
-	assertColumnsEqual(t, span.Results[1].SourceColumns, ColumnResource{Schema: "public", Table: "left_t", Column: "name"}, secret)
+	assertColumnsEqual(t, span.Results[1].SourceColumns, analysis.ColumnResource{Schema: "public", Table: "left_t", Column: "name"}, secret)
 
 	// A set operation in FROM reads the column from both branches.
 	span = mustQuerySpan(t, c, `SELECT s.v FROM (SELECT secret AS v FROM left_t UNION SELECT status FROM right_t) s`)
@@ -295,7 +298,7 @@ func TestQuerySpanSubqueryColumnAfterWindow(t *testing.T) {
 	// The window's PARTITION BY entry must not shift the subquery's
 	// later columns.
 	span := mustQuerySpan(t, c, `SELECT s.v FROM (SELECT id, sum(id) OVER (PARTITION BY name) AS w, secret AS v FROM left_t) s`)
-	assertColumnsEqual(t, span.Results[0].SourceColumns, ColumnResource{Schema: "public", Table: "left_t", Column: "secret"})
+	assertColumnsEqual(t, span.Results[0].SourceColumns, analysis.ColumnResource{Schema: "public", Table: "left_t", Column: "secret"})
 }
 
 func TestQuerySpanOuterQueryReferences(t *testing.T) {
@@ -306,21 +309,21 @@ CREATE TABLE o (id int);
 `, nil); err != nil {
 		t.Fatal(err)
 	}
-	ssn := ColumnResource{Schema: "public", Table: "t", Column: "ssn"}
-	email := ColumnResource{Schema: "public", Table: "t", Column: "email"}
+	ssn := analysis.ColumnResource{Schema: "public", Table: "t", Column: "ssn"}
+	email := analysis.ColumnResource{Schema: "public", Table: "t", Column: "email"}
 
 	// A CTE of the enclosing query, not the nested query's own.
 	span := mustQuerySpan(t, c, `WITH c AS (SELECT ssn AS x FROM t) SELECT (WITH d AS (SELECT email AS x FROM t) SELECT x FROM c LIMIT 1) AS y`)
-	assertResult(t, span.Results[0], "y", false, []ColumnResource{ssn})
+	assertResult(t, span.Results[0], "y", false, []analysis.ColumnResource{ssn})
 	// A column of the enclosing query.
 	span = mustQuerySpan(t, c, `SELECT (SELECT t.ssn FROM o LIMIT 1) AS y FROM t`)
-	assertResult(t, span.Results[0], "y", false, []ColumnResource{ssn})
+	assertResult(t, span.Results[0], "y", false, []analysis.ColumnResource{ssn})
 	// A recursive CTE's reference to itself ends the walk.
 	span = mustQuerySpan(t, c, `WITH RECURSIVE c(x) AS (SELECT ssn FROM t UNION ALL SELECT x FROM c) SELECT x FROM c`)
-	assertResult(t, span.Results[0], "x", true, []ColumnResource{ssn})
+	assertResult(t, span.Results[0], "x", true, []analysis.ColumnResource{ssn})
 	// A CTE of the set operation a branch belongs to.
 	span = mustQuerySpan(t, c, `WITH c AS (SELECT ssn FROM t) SELECT ssn FROM c UNION ALL SELECT email FROM t`)
-	assertResult(t, span.Results[0], "ssn", true, []ColumnResource{ssn, email})
+	assertResult(t, span.Results[0], "ssn", true, []analysis.ColumnResource{ssn, email})
 }
 
 // Each CTE reads the one before it twice, so the check must not walk a CTE's
@@ -414,25 +417,25 @@ CREATE TABLE orders (id int, user_id int, note text);
 `, nil); err != nil {
 		t.Fatal(err)
 	}
-	users := func(name string) ColumnResource {
-		return ColumnResource{Schema: "public", Table: "users", Column: name}
+	users := func(name string) analysis.ColumnResource {
+		return analysis.ColumnResource{Schema: "public", Table: "users", Column: name}
 	}
-	orders := func(name string) ColumnResource {
-		return ColumnResource{Schema: "public", Table: "orders", Column: name}
+	orders := func(name string) analysis.ColumnResource {
+		return analysis.ColumnResource{Schema: "public", Table: "orders", Column: name}
 	}
 	for _, tc := range []struct {
 		sql  string
-		want []ColumnResource
+		want []analysis.ColumnResource
 	}{
-		{`SELECT name FROM users WHERE id IN (SELECT user_id FROM orders WHERE note = 'x')`, []ColumnResource{orders("note"), orders("user_id"), users("id")}},
-		{`SELECT name FROM users WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = users.id AND users.ssn = 'x')`, []ColumnResource{orders("user_id"), users("id"), users("ssn")}},
-		{`WITH c AS (SELECT id FROM users WHERE ssn = 'x') SELECT id FROM c`, []ColumnResource{users("ssn")}},
-		{`SELECT id FROM (SELECT id FROM users WHERE ssn = 'x') s`, []ColumnResource{users("ssn")}},
-		{`SELECT o.note FROM orders o JOIN (SELECT id, ssn FROM users) u ON u.id = o.user_id WHERE u.ssn = 'x'`, []ColumnResource{orders("user_id"), users("id"), users("ssn")}},
-		{`SELECT (SELECT max(note) FROM orders WHERE user_id = users.id) FROM users`, []ColumnResource{orders("user_id"), users("id")}},
-		{`SELECT note FROM orders INTERSECT SELECT ssn FROM users`, []ColumnResource{orders("note"), users("ssn")}},
-		{`SELECT note FROM orders EXCEPT SELECT ssn FROM users WHERE id = 1`, []ColumnResource{orders("note"), users("id"), users("ssn")}},
-		{`SELECT name FROM users UNION ALL SELECT note FROM orders WHERE user_id = 2`, []ColumnResource{orders("user_id")}},
+		{`SELECT name FROM users WHERE id IN (SELECT user_id FROM orders WHERE note = 'x')`, []analysis.ColumnResource{orders("note"), orders("user_id"), users("id")}},
+		{`SELECT name FROM users WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = users.id AND users.ssn = 'x')`, []analysis.ColumnResource{orders("user_id"), users("id"), users("ssn")}},
+		{`WITH c AS (SELECT id FROM users WHERE ssn = 'x') SELECT id FROM c`, []analysis.ColumnResource{users("ssn")}},
+		{`SELECT id FROM (SELECT id FROM users WHERE ssn = 'x') s`, []analysis.ColumnResource{users("ssn")}},
+		{`SELECT o.note FROM orders o JOIN (SELECT id, ssn FROM users) u ON u.id = o.user_id WHERE u.ssn = 'x'`, []analysis.ColumnResource{orders("user_id"), users("id"), users("ssn")}},
+		{`SELECT (SELECT max(note) FROM orders WHERE user_id = users.id) FROM users`, []analysis.ColumnResource{orders("user_id"), users("id")}},
+		{`SELECT note FROM orders INTERSECT SELECT ssn FROM users`, []analysis.ColumnResource{orders("note"), users("ssn")}},
+		{`SELECT note FROM orders EXCEPT SELECT ssn FROM users WHERE id = 1`, []analysis.ColumnResource{orders("note"), users("id"), users("ssn")}},
+		{`SELECT name FROM users UNION ALL SELECT note FROM orders WHERE user_id = 2`, []analysis.ColumnResource{orders("user_id")}},
 		{`SELECT ssn FROM users ORDER BY ssn`, nil},
 	} {
 		span := mustQuerySpan(t, c, tc.sql)

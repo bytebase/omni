@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/spanner/parser"
 )
@@ -20,9 +21,9 @@ import (
 // set-operation merges with star markers, SELECT * EXCEPT/REPLACE, JOIN USING
 // coalescing, UNNEST element lineage) before handing over; the one piece left to
 // this metadata-aware layer is enumerating a PHYSICAL table's columns
-// (StarSegment.BaseTable), which the walker cannot do catalog-free.
+// (starSegment.BaseTable), which the walker cannot do catalog-free.
 type querySpanResolver struct {
-	opts ResolveOptions
+	opts resolveOptions
 
 	// metaCache memoises database metadata lookups within a single span.
 	metaCache map[string]*metadata.DatabaseSchemaMetadata
@@ -31,38 +32,42 @@ type querySpanResolver struct {
 	// table-level resource with its metadata names. A view being resolved maps
 	// to nil, so a definition that reaches its own view stops there. The
 	// resolvers of a span and of the views it reads share both caches.
-	views map[ColumnResource]*resolvedView
+	views map[analysis.ColumnResource]*resolvedView
 }
 
 // resolvedView is a view's definition resolved against the metadata: its
 // columns as the metadata lists them, and the span of its query.
 type resolvedView struct {
 	columns []string
-	span    *ResolvedQuerySpan
+	span    *analysis.ResolvedSpan
 }
 
-func newQuerySpanResolver(opts ResolveOptions) *querySpanResolver {
+func newQuerySpanResolver(opts resolveOptions) *querySpanResolver {
 	return &querySpanResolver{
 		opts:      opts,
 		metaCache: make(map[string]*metadata.DatabaseSchemaMetadata),
-		views:     make(map[ColumnResource]*resolvedView),
+		views:     make(map[analysis.ColumnResource]*resolvedView),
 	}
 }
 
-func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
+// getQuerySpan analyzes a single GoogleSQL statement in the dialect the options
+// name and returns the physical columns it reads, the per-output-column lineage
+// (expanded against catalog metadata), its statement classification, and the
+// first relation whose metadata was missing.
+func (q *querySpanResolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	// Query-span analysis expects exactly one non-empty statement.
 	single, count := q.singleNonEmptyStatement(statement)
 	switch {
 	case count == 0:
-		return &ResolvedQuerySpan{
-			SourceColumns: ColumnSet{},
-			Results:       []ResolvedQuerySpanResult{},
+		return &analysis.ResolvedSpan{
+			SourceColumns: analysis.ColumnSet{},
+			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	case count > 1:
 		return nil, fmt.Errorf("expecting only one statement to get query span, but got %d", count)
 	}
 
-	rawSpan, err := getQuerySpan(single, func(ref ColumnRef) ([]string, bool) {
+	rawSpan, err := getQuerySpan(single, func(ref columnRef) ([]string, bool) {
 		_, columns, err := q.tableColumns(ref.Database, ref.Schema, ref.Table)
 		return columns, err == nil && len(columns) > 0
 	})
@@ -73,22 +78,22 @@ func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, 
 }
 
 // resolveSpan resolves the walker's span against the metadata.
-func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan, error) {
+func (q *querySpanResolver) resolveSpan(rawSpan *querySpan) (*analysis.ResolvedSpan, error) {
 	// Reject a statement that reads from both user and system
 	// (INFORMATION_SCHEMA / SPANNER_SYS) tables.
 	allSystems, mixed := classifyAccess(rawSpan)
 	if mixed {
-		return nil, ErrMixUserSystemTables
+		return nil, errMixUserSystemTables
 	}
-	if allSystems && q.opts.SystemOnlyEmptySpan && rawSpan.Type != DML && rawSpan.Type != DDL {
+	if allSystems && q.opts.SystemOnlyEmptySpan && rawSpan.Type != analysis.DML && rawSpan.Type != analysis.DDL {
 		// A read of system tables alone early-returns an EMPTY SelectInfoSchema
 		// span — no source columns, no results, no metadata access. System
 		// metadata is never masked, and resolving these pseudo-tables would
 		// only risk a spurious ResourceNotFoundError. A write keeps its type.
-		return &ResolvedQuerySpan{
-			Type:          SelectInfoSchema,
-			SourceColumns: ColumnSet{},
-			Results:       []ResolvedQuerySpanResult{},
+		return &analysis.ResolvedSpan{
+			Type:          analysis.SelectInfoSchema,
+			SourceColumns: analysis.ColumnSet{},
+			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	}
 
@@ -97,8 +102,8 @@ func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan,
 	// walker's classifier already promotes this, but recompute from the access
 	// table system flags too so the result is robust if the two ever disagree
 	// (the legacy extractors derived allSystems from the access tables).
-	if queryType == Select && allSystems {
-		queryType = SelectInfoSchema
+	if queryType == analysis.Select && allSystems {
+		queryType = analysis.SelectInfoSchema
 	}
 
 	// Top-level SourceColumns is the set of accessed tables at the TABLE level
@@ -110,12 +115,12 @@ func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan,
 	// Only a read-only query produces per-column results; DML/DDL/Explain/
 	// Unknown keep the accessed tables and no per-column lineage.
 	// SelectInfoSchema is a read so it is treated like Select here.
-	if queryType != Select && queryType != SelectInfoSchema {
-		return &ResolvedQuerySpan{
+	if queryType != analysis.Select && queryType != analysis.SelectInfoSchema {
+		return &analysis.ResolvedSpan{
 			Type:              queryType,
 			SourceColumns:     accessTables,
 			TablesBehindViews: behindViews,
-			Results:           []ResolvedQuerySpanResult{},
+			Results:           []analysis.QuerySpanResult{},
 		}, nil
 	}
 
@@ -137,24 +142,21 @@ func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan,
 	q.addViewLineage(results)
 	predicates := q.predicateColumns(rawSpan, fullSourceColumns, aliasMap)
 
-	span := &ResolvedQuerySpan{
+	return &analysis.ResolvedSpan{
 		Type:              queryType,
 		SourceColumns:     accessTables,
 		TablesBehindViews: behindViews,
 		PredicateColumns:  predicates,
 		Results:           results,
-	}
-	if notFound != nil {
-		span.NotFoundError = notFound
-	}
-	return span, nil
+		NotFoundError:     notFound,
+	}, nil
 }
 
 // predicateColumns matches the walker's filter columns against the statement's
 // tables, and adds what a view's column among them reads, as addViewLineage
 // does for a result.
-func (q *querySpanResolver) predicateColumns(rawSpan *QuerySpan, fullSourceColumns ColumnSet, aliasMap map[string][]string) ColumnSet {
-	predicates := []ResolvedQuerySpanResult{{SourceColumns: ColumnSet{}}}
+func (q *querySpanResolver) predicateColumns(rawSpan *querySpan, fullSourceColumns analysis.ColumnSet, aliasMap map[string][]string) analysis.ColumnSet {
+	predicates := []analysis.QuerySpanResult{{SourceColumns: analysis.ColumnSet{}}}
 	for _, ref := range rawSpan.filterColumns.refs {
 		addMatchingColumns(predicates[0].SourceColumns, fullSourceColumns, ref.Column, ref.Table, aliasMap)
 	}
@@ -181,7 +183,7 @@ func (q *querySpanResolver) singleNonEmptyStatement(statement string) (string, i
 // Spanner: INFORMATION_SCHEMA and SPANNER_SYS). It reproduces the legacy
 // isMixedQuery: mixed when both a system and a user table are present;
 // allSystems when at least one system table is present and no user table is.
-func classifyAccess(span *QuerySpan) (allSystems, mixed bool) {
+func classifyAccess(span *querySpan) (allSystems, mixed bool) {
 	if span == nil {
 		return false, false
 	}
@@ -221,9 +223,9 @@ func (q *querySpanResolver) resourceDatabase(written string) string {
 // names are case-insensitive). It also returns the tables and views every
 // view read reads, through nested views, as the emulator resolves them
 // (testdata/span.tsv), that the statement does not name.
-func (q *querySpanResolver) toTableResources(span *QuerySpan) (ColumnSet, ColumnSet) {
-	named, behindViews := ColumnSet{}, ColumnSet{}
-	q.addTableResources(named, behindViews, span, map[ColumnResource]bool{})
+func (q *querySpanResolver) toTableResources(span *querySpan) (analysis.ColumnSet, analysis.ColumnSet) {
+	named, behindViews := analysis.ColumnSet{}, analysis.ColumnSet{}
+	q.addTableResources(named, behindViews, span, map[analysis.ColumnResource]bool{})
 	for r := range named {
 		delete(behindViews, r)
 	}
@@ -232,13 +234,13 @@ func (q *querySpanResolver) toTableResources(span *QuerySpan) (ColumnSet, Column
 
 // addTableResources adds the tables and views span reads to out, and those
 // behind each view among them to behindViews.
-func (q *querySpanResolver) addTableResources(out, behindViews ColumnSet, span *QuerySpan, views map[ColumnResource]bool) {
+func (q *querySpanResolver) addTableResources(out, behindViews analysis.ColumnSet, span *querySpan, views map[analysis.ColumnResource]bool) {
 	if span == nil {
 		return
 	}
 	refs := span.AccessTables
 	for _, t := range refs {
-		r := ColumnResource{Database: q.resourceDatabase(t.Database), Schema: t.Schema, Table: t.Table}
+		r := analysis.ColumnResource{Database: q.resourceDatabase(t.Database), Schema: t.Schema, Table: t.Table}
 		if !t.IsSystem {
 			r.Schema = q.schemaName(t.Schema)
 			if canonical, view := q.spannerRelation(t.Schema, t.Table); canonical != "" {
@@ -248,7 +250,7 @@ func (q *querySpanResolver) addTableResources(out, behindViews ColumnSet, span *
 					// The view's definition is one Spanner stored, so it
 					// parses; one that does not adds no tables, and the view
 					// itself stays listed.
-					if viewSpan, err := GetQuerySpan(view.GetDefinition()); err == nil {
+					if viewSpan, err := syntacticQuerySpan(view.GetDefinition()); err == nil {
 						q.addTableResources(behindViews, behindViews, viewSpan, views)
 					}
 				}
@@ -264,9 +266,9 @@ func (q *querySpanResolver) addTableResources(out, behindViews ColumnSet, span *
 // semantic type on a table, never on a view, so without it a masked column read
 // through a view would come back unmasked. A result is a plain field only when
 // the view's column is one too.
-func (q *querySpanResolver) addViewLineage(results []ResolvedQuerySpanResult) {
+func (q *querySpanResolver) addViewLineage(results []analysis.QuerySpanResult) {
 	for i := range results {
-		var add []ColumnSet
+		var add []analysis.ColumnSet
 		plain := results[i].IsPlainField
 		for c := range results[i].SourceColumns {
 			if c.Column == "" {
@@ -296,7 +298,7 @@ func (q *querySpanResolver) addViewLineage(results []ResolvedQuerySpanResult) {
 // order of its query's results, so the column's position names the result;
 // when omni resolves another number of results than the metadata lists (a star
 // it does not expand), the result of that name is taken instead.
-func (v *resolvedView) result(column string) *ResolvedQuerySpanResult {
+func (v *resolvedView) result(column string) *analysis.QuerySpanResult {
 	if v == nil {
 		return nil
 	}
@@ -329,12 +331,12 @@ func (q *querySpanResolver) resolveView(schema, table string) *resolvedView {
 	if view == nil {
 		return nil
 	}
-	key := ColumnResource{Database: q.opts.DefaultDatabase, Schema: q.schemaName(schema), Table: canonical}
+	key := analysis.ColumnResource{Database: q.opts.DefaultDatabase, Schema: q.schemaName(schema), Table: canonical}
 	if resolved, ok := q.views[key]; ok {
 		return resolved
 	}
 	q.views[key] = nil
-	rawSpan, err := GetQuerySpan(view.GetDefinition())
+	rawSpan, err := syntacticQuerySpan(view.GetDefinition())
 	if err != nil {
 		// The definition is one Spanner stored, so it parses; one omni cannot
 		// parse adds nothing.
@@ -386,9 +388,9 @@ func (q *querySpanResolver) spannerRelation(schema, name string) (string, *metad
 // data unmasked after a transient infrastructure failure.
 // Each per-column resource uses the METADATA-canonical table/column names, so
 // result lineage carries metadata casing.
-func (q *querySpanResolver) expandTablesToColumns(span *QuerySpan) (ColumnSet, *ResourceNotFoundError, error) {
-	set := make(ColumnSet)
-	var firstNotFound *ResourceNotFoundError
+func (q *querySpanResolver) expandTablesToColumns(span *querySpan) (analysis.ColumnSet, *analysis.ResourceNotFoundError, error) {
+	set := make(analysis.ColumnSet)
+	var firstNotFound *analysis.ResourceNotFoundError
 	if span == nil {
 		return set, nil, nil
 	}
@@ -402,12 +404,12 @@ func (q *querySpanResolver) expandTablesToColumns(span *QuerySpan) (ColumnSet, *
 			// keep the table-level resource and skip the lookup. (A system-only
 			// query already early-returned under SystemOnlyEmptySpan, and a
 			// mixed user/system query was rejected.)
-			set[ColumnResource{Database: db, Schema: t.Schema, Table: t.Table}] = true
+			set[analysis.ColumnResource{Database: db, Schema: t.Schema, Table: t.Table}] = true
 			continue
 		}
 		canonicalTable, columns, err := q.tableColumns(t.Database, t.Schema, t.Table)
 		if err != nil {
-			var notFound *ResourceNotFoundError
+			var notFound *analysis.ResourceNotFoundError
 			if !errors.As(err, &notFound) {
 				return nil, nil, err
 			}
@@ -415,29 +417,29 @@ func (q *querySpanResolver) expandTablesToColumns(span *QuerySpan) (ColumnSet, *
 				firstNotFound = notFound
 			}
 			// Keep the table-level resource for the missing object.
-			set[ColumnResource{Database: db, Schema: q.schemaName(t.Schema), Table: t.Table}] = true
+			set[analysis.ColumnResource{Database: db, Schema: q.schemaName(t.Schema), Table: t.Table}] = true
 			continue
 		}
 		if len(columns) == 0 {
-			set[ColumnResource{Database: db, Schema: q.schemaName(t.Schema), Table: canonicalTable}] = true
+			set[analysis.ColumnResource{Database: db, Schema: q.schemaName(t.Schema), Table: canonicalTable}] = true
 			continue
 		}
 		for _, col := range columns {
-			set[ColumnResource{Database: db, Schema: q.schemaName(t.Schema), Table: canonicalTable, Column: col}] = true
+			set[analysis.ColumnResource{Database: db, Schema: q.schemaName(t.Schema), Table: canonicalTable, Column: col}] = true
 		}
 	}
 	return set, firstNotFound, nil
 }
 
-// expandColumnInfos expands a list of ColumnInfo (one query body's resolved
+// expandColumnInfos expands a list of columnInfo (one query body's resolved
 // projection) into ResolvedQuerySpanResult. It is called for the top-level
 // results and RECURSIVELY by buildSetOpMergeResults for each arm of a deferred
-// set-op merge. Each ColumnInfo is one of: a star item (StarSegments, expanded
+// set-op merge. Each columnInfo is one of: a star item (StarSegments, expanded
 // + its EXCEPT/REPLACE applied), a per-position base-star set-op merge
 // (StarMerge), a whole deferred set-op merge (SetOpMerge, both arms expanded
 // then position-merged), or a concrete output column.
-func (q *querySpanResolver) expandColumnInfos(infos []ColumnInfo, fullSourceColumns ColumnSet, aliasMap map[string][]string) []ResolvedQuerySpanResult {
-	results := make([]ResolvedQuerySpanResult, 0, len(infos))
+func (q *querySpanResolver) expandColumnInfos(infos []columnInfo, fullSourceColumns analysis.ColumnSet, aliasMap map[string][]string) []analysis.QuerySpanResult {
+	results := make([]analysis.QuerySpanResult, 0, len(infos))
 	for _, r := range infos {
 		switch {
 		case r.StarSegments != nil:
@@ -458,7 +460,7 @@ func (q *querySpanResolver) expandColumnInfos(infos []ColumnInfo, fullSourceColu
 			// column.
 			results = append(results, q.buildStarMergeResult(r, fullSourceColumns, aliasMap))
 		default:
-			sourceColumns := ColumnSet{}
+			sourceColumns := analysis.ColumnSet{}
 			for _, ref := range r.SourceColumns {
 				addMatchingColumns(sourceColumns, fullSourceColumns, ref.Column, ref.Table, aliasMap)
 			}
@@ -472,7 +474,7 @@ func (q *querySpanResolver) expandColumnInfos(infos []ColumnInfo, fullSourceColu
 					name = canon
 				}
 			}
-			results = append(results, ResolvedQuerySpanResult{
+			results = append(results, analysis.QuerySpanResult{
 				Name:          name,
 				SourceColumns: sourceColumns,
 				IsPlainField:  r.IsPlain,
@@ -499,7 +501,7 @@ func (q *querySpanResolver) expandColumnInfos(infos []ColumnInfo, fullSourceColu
 // dropped sensitive column would under-attribute). The shorter arm simply
 // contributes nothing past its length. Equal-width arms (the only valid set
 // operations) merge exactly.
-func (q *querySpanResolver) buildSetOpMergeResults(m *SetOpMergeInfo, fullSourceColumns ColumnSet, aliasMap map[string][]string) []ResolvedQuerySpanResult {
+func (q *querySpanResolver) buildSetOpMergeResults(m *setOpMergeInfo, fullSourceColumns analysis.ColumnSet, aliasMap map[string][]string) []analysis.QuerySpanResult {
 	left := q.expandColumnInfos(m.Left, fullSourceColumns, aliasMap)
 	right := q.expandColumnInfos(m.Right, fullSourceColumns, aliasMap)
 	if m.ByName {
@@ -514,9 +516,9 @@ func (q *querySpanResolver) buildSetOpMergeResults(m *SetOpMergeInfo, fullSource
 	if len(right) > n {
 		n = len(right)
 	}
-	merged := make([]ResolvedQuerySpanResult, 0, n)
+	merged := make([]analysis.QuerySpanResult, 0, n)
 	for i := 0; i < n; i++ {
-		sourceColumns := ColumnSet{}
+		sourceColumns := analysis.ColumnSet{}
 		name := ""
 		if i < len(left) {
 			name = left[i].Name
@@ -534,7 +536,7 @@ func (q *querySpanResolver) buildSetOpMergeResults(m *SetOpMergeInfo, fullSource
 				sourceColumns[sc] = true
 			}
 		}
-		merged = append(merged, ResolvedQuerySpanResult{
+		merged = append(merged, analysis.QuerySpanResult{
 			Name:          name,
 			SourceColumns: sourceColumns,
 			IsPlainField:  i < len(left) && i < len(right) && left[i].IsPlainField && right[i].IsPlainField,
@@ -551,10 +553,10 @@ func (q *querySpanResolver) buildSetOpMergeResults(m *SetOpMergeInfo, fullSource
 // (over-inclusion is masking-safe: a trailing extra never shifts earlier
 // positions). Each output column's lineage is the union of BOTH arms'
 // same-named columns, and it is plain when each of them is.
-func mergeExpandedByName(left, right []ResolvedQuerySpanResult, matchColumns []string) []ResolvedQuerySpanResult {
-	mergedFor := func(name string) ResolvedQuerySpanResult {
-		merged := ResolvedQuerySpanResult{Name: name, SourceColumns: ColumnSet{}, IsPlainField: true}
-		for _, arm := range [][]ResolvedQuerySpanResult{left, right} {
+func mergeExpandedByName(left, right []analysis.QuerySpanResult, matchColumns []string) []analysis.QuerySpanResult {
+	mergedFor := func(name string) analysis.QuerySpanResult {
+		merged := analysis.QuerySpanResult{Name: name, SourceColumns: analysis.ColumnSet{}, IsPlainField: true}
+		for _, arm := range [][]analysis.QuerySpanResult{left, right} {
 			for _, r := range arm {
 				if strings.EqualFold(r.Name, name) {
 					for sc := range r.SourceColumns {
@@ -567,13 +569,13 @@ func mergeExpandedByName(left, right []ResolvedQuerySpanResult, matchColumns []s
 		return merged
 	}
 	if len(matchColumns) > 0 {
-		out := make([]ResolvedQuerySpanResult, 0, len(matchColumns))
+		out := make([]analysis.QuerySpanResult, 0, len(matchColumns))
 		for _, name := range matchColumns {
 			out = append(out, mergedFor(name))
 		}
 		return out
 	}
-	out := make([]ResolvedQuerySpanResult, 0, len(left)+len(right))
+	out := make([]analysis.QuerySpanResult, 0, len(left)+len(right))
 	for _, l := range left {
 		out = append(out, mergedFor(l.Name))
 	}
@@ -587,7 +589,7 @@ func mergeExpandedByName(left, right []ResolvedQuerySpanResult, matchColumns []s
 
 // containsResultName reports whether any result in list has the given output
 // name under case-insensitive comparison.
-func containsResultName(list []ResolvedQuerySpanResult, name string) bool {
+func containsResultName(list []analysis.QuerySpanResult, name string) bool {
 	for _, r := range list {
 		if strings.EqualFold(r.Name, name) {
 			return true
@@ -604,8 +606,8 @@ func containsResultName(list []ResolvedQuerySpanResult, name string) bool {
 // keyed by output name with last-wins on a name collision — the legacy
 // starModify semantics (two FROM relations contributing a like-named column
 // keep the later one before EXCEPT removes a name).
-func (q *querySpanResolver) expandStarSegments(r ColumnInfo, fullSourceColumns ColumnSet, aliasMap map[string][]string) []ResolvedQuerySpanResult {
-	var expanded []ResolvedQuerySpanResult
+func (q *querySpanResolver) expandStarSegments(r columnInfo, fullSourceColumns analysis.ColumnSet, aliasMap map[string][]string) []analysis.QuerySpanResult {
+	var expanded []analysis.QuerySpanResult
 	for _, seg := range r.StarSegments {
 		if seg.BaseTable != nil {
 			expanded = append(expanded, q.expandBaseTableColumns(*seg.BaseTable, seg.Plain, seg.ExceptColumns)...)
@@ -613,7 +615,7 @@ func (q *querySpanResolver) expandStarSegments(r ColumnInfo, fullSourceColumns C
 		}
 		// A concrete segment (a CTE/derived/explicit column resolved by the
 		// walker).
-		sourceColumns := ColumnSet{}
+		sourceColumns := analysis.ColumnSet{}
 		for _, ref := range seg.Sources {
 			addMatchingColumns(sourceColumns, fullSourceColumns, ref.Column, ref.Table, aliasMap)
 		}
@@ -626,7 +628,7 @@ func (q *querySpanResolver) expandStarSegments(r ColumnInfo, fullSourceColumns C
 				name = canon
 			}
 		}
-		expanded = append(expanded, ResolvedQuerySpanResult{
+		expanded = append(expanded, analysis.QuerySpanResult{
 			Name:          name,
 			SourceColumns: sourceColumns,
 			IsPlainField:  seg.Plain,
@@ -644,21 +646,21 @@ func (q *querySpanResolver) expandStarSegments(r ColumnInfo, fullSourceColumns C
 // projected once as a coalesced concrete segment ahead of the side stars, so
 // each side's star must not expand it again — re-expanding would shift every
 // later position and misalign the positional masker.
-func (q *querySpanResolver) expandBaseTableColumns(rel ColumnRef, plain bool, except []string) []ResolvedQuerySpanResult {
+func (q *querySpanResolver) expandBaseTableColumns(rel columnRef, plain bool, except []string) []analysis.QuerySpanResult {
 	canonicalTable, columns, err := q.tableColumns(rel.Database, rel.Schema, rel.Table)
 	if err != nil || len(columns) == 0 {
 		return nil
 	}
 	db := q.resourceDatabase(rel.Database)
-	out := make([]ResolvedQuerySpanResult, 0, len(columns))
+	out := make([]analysis.QuerySpanResult, 0, len(columns))
 	for _, col := range columns {
 		if containsFold(except, col) {
 			continue
 		}
-		res := ColumnResource{Database: db, Schema: q.schemaName(rel.Schema), Table: canonicalTable, Column: col}
-		out = append(out, ResolvedQuerySpanResult{
+		res := analysis.ColumnResource{Database: db, Schema: q.schemaName(rel.Schema), Table: canonicalTable, Column: col}
+		out = append(out, analysis.QuerySpanResult{
 			Name:          col,
-			SourceColumns: ColumnSet{res: true},
+			SourceColumns: analysis.ColumnSet{res: true},
 			IsPlainField:  plain,
 		})
 	}
@@ -668,7 +670,7 @@ func (q *querySpanResolver) expandBaseTableColumns(rel ColumnRef, plain bool, ex
 // canonicalColumnCase returns the metadata-canonical spelling of column in the
 // table named by ref (case-folded match), or "" when the table or column cannot
 // be resolved.
-func (q *querySpanResolver) canonicalColumnCase(ref ColumnRef, column string) string {
+func (q *querySpanResolver) canonicalColumnCase(ref columnRef, column string) string {
 	_, columns, err := q.tableColumns(ref.Database, ref.Schema, ref.Table)
 	if err != nil {
 		return ""
@@ -688,13 +690,13 @@ func (q *querySpanResolver) canonicalColumnCase(ref ColumnRef, column string) st
 // column's lineage to the replacement expression's sources and clears its
 // plain-field flag. Original order is preserved. When the star has no modifiers
 // the expanded list is returned unchanged.
-func applyStarModifiers(expanded []ResolvedQuerySpanResult, r ColumnInfo, fullSourceColumns ColumnSet, aliasMap map[string][]string) []ResolvedQuerySpanResult {
+func applyStarModifiers(expanded []analysis.QuerySpanResult, r columnInfo, fullSourceColumns analysis.ColumnSet, aliasMap map[string][]string) []analysis.QuerySpanResult {
 	if len(r.StarExcept) == 0 && len(r.StarReplace) == 0 {
 		return expanded
 	}
 	type item struct {
 		id    int
-		field ResolvedQuerySpanResult
+		field analysis.QuerySpanResult
 	}
 	// Key by output name; a name collision keeps the LAST occurrence (legacy
 	// fieldItemMap overwrite), but the surviving entry keeps its FIRST ordinal
@@ -723,13 +725,13 @@ func applyStarModifiers(expanded []ResolvedQuerySpanResult, r ColumnInfo, fullSo
 		if _, ok := byName[key]; !ok {
 			continue
 		}
-		set := ColumnSet{}
+		set := analysis.ColumnSet{}
 		for _, ref := range rep.Sources {
 			addMatchingColumns(set, fullSourceColumns, ref.Column, ref.Table, aliasMap)
 		}
 		byName[key] = item{
 			id:    byName[key].id,
-			field: ResolvedQuerySpanResult{Name: rep.Name, SourceColumns: set, IsPlainField: false},
+			field: analysis.QuerySpanResult{Name: rep.Name, SourceColumns: set, IsPlainField: false},
 		}
 	}
 	items := make([]item, 0, len(byName))
@@ -737,7 +739,7 @@ func applyStarModifiers(expanded []ResolvedQuerySpanResult, r ColumnInfo, fullSo
 		items = append(items, it)
 	}
 	slices.SortFunc(items, func(a, b item) int { return a.id - b.id })
-	out := make([]ResolvedQuerySpanResult, 0, len(items))
+	out := make([]analysis.QuerySpanResult, 0, len(items))
 	for _, it := range items {
 		out = append(out, it.field)
 	}
@@ -757,8 +759,8 @@ func applyStarModifiers(expanded []ResolvedQuerySpanResult, r ColumnInfo, fullSo
 // BigQuery model but keeps the star column's metadata case under the spanner
 // model (the legacy spanner first-arm rule passed the PhysicalTable field name
 // through unchanged).
-func (q *querySpanResolver) buildStarMergeResult(r ColumnInfo, fullSourceColumns ColumnSet, aliasMap map[string][]string) ResolvedQuerySpanResult {
-	sourceColumns := ColumnSet{}
+func (q *querySpanResolver) buildStarMergeResult(r columnInfo, fullSourceColumns analysis.ColumnSet, aliasMap map[string][]string) analysis.QuerySpanResult {
+	sourceColumns := analysis.ColumnSet{}
 	for _, ref := range r.SourceColumns {
 		addMatchingColumns(sourceColumns, fullSourceColumns, ref.Column, ref.Table, aliasMap)
 	}
@@ -778,7 +780,7 @@ func (q *querySpanResolver) buildStarMergeResult(r ColumnInfo, fullSourceColumns
 			}
 		}
 	}
-	return ResolvedQuerySpanResult{
+	return analysis.QuerySpanResult{
 		Name:          name,
 		SourceColumns: sourceColumns,
 		IsPlainField:  r.IsPlain,
@@ -793,7 +795,7 @@ func (q *querySpanResolver) buildStarMergeResult(r ColumnInfo, fullSourceColumns
 // column the expression's DFS surfaced (e.g. `ID+1` → "ID"), which is the
 // walker's first source column. A name-less expression with no column reference
 // (a literal, or an opaque scalar subquery) stays "".
-func (q *querySpanResolver) resultName(r ColumnInfo) string {
+func (q *querySpanResolver) resultName(r columnInfo) string {
 	return r.Name
 }
 
@@ -802,7 +804,7 @@ func (q *querySpanResolver) resultName(r ColumnInfo) string {
 // and whose table matches refTable when refTable is non-empty) to dst. refTable
 // may be a relation alias; see tableMatches. A refColumn of "*" on a table
 // matches every column of it: a subquery's star (subquerySources).
-func addMatchingColumns(dst, fullSourceColumns ColumnSet, refColumn, refTable string, aliasMap map[string][]string) {
+func addMatchingColumns(dst, fullSourceColumns analysis.ColumnSet, refColumn, refTable string, aliasMap map[string][]string) {
 	star := refColumn == "*" && refTable != ""
 	for sc := range fullSourceColumns {
 		if !star && !strings.EqualFold(sc.Column, refColumn) {
@@ -840,7 +842,7 @@ func tableMatches(scTable, refTable string, aliasMap map[string][]string) bool {
 // reused in different scopes maps to several tables; all are kept so matching
 // can over-include rather than under-match. An alias equal to its own table name
 // carries no information and is skipped.
-func (q *querySpanResolver) buildAliasMap(span *QuerySpan) map[string][]string {
+func (q *querySpanResolver) buildAliasMap(span *querySpan) map[string][]string {
 	if span == nil {
 		return nil
 	}
@@ -898,7 +900,7 @@ func (q *querySpanResolver) tableColumns(writtenDatabase, schema, table string) 
 
 	schemaMeta := findSchema(dbMetadata, lookupSchema)
 	if schemaMeta == nil {
-		return "", nil, &ResourceNotFoundError{
+		return "", nil, &analysis.ResourceNotFoundError{
 			Database: &lookupDatabase,
 			Schema:   &lookupSchema,
 		}
@@ -945,7 +947,7 @@ func (q *querySpanResolver) tableColumns(writtenDatabase, schema, table string) 
 		}
 	}
 
-	return "", nil, &ResourceNotFoundError{
+	return "", nil, &analysis.ResourceNotFoundError{
 		Database: &lookupDatabase,
 		Schema:   &lookupSchema,
 		Table:    &table,
@@ -961,12 +963,12 @@ func (q *querySpanResolver) getDatabaseMetadata(database string) (*metadata.Data
 		return meta, nil
 	}
 	if q.opts.GetDatabaseMetadata == nil {
-		return nil, &ResourceNotFoundError{Database: &database}
+		return nil, &analysis.ResourceNotFoundError{Database: &database}
 	}
 	meta, err := q.opts.GetDatabaseMetadata(database)
 	switch {
 	case err != nil:
-		var notFound *ResourceNotFoundError
+		var notFound *analysis.ResourceNotFoundError
 		if errors.As(err, &notFound) {
 			return nil, err
 		}

@@ -21,74 +21,74 @@ type TableRef struct {
 	Name   string
 }
 
-// RenamePair captures the source and destination tables of a rename statement.
-type RenamePair struct {
+// renamePair captures the source and destination tables of a rename statement.
+type renamePair struct {
 	Old TableRef
 	New TableRef
 }
 
-// WalkThroughStatementKind classifies a statement for DDL walk-through precheck.
-type WalkThroughStatementKind int
+// walkThroughStatementKind classifies a statement for DDL walk-through precheck.
+type walkThroughStatementKind int
 
 const (
-	// WalkThroughStatementOther is any statement not needing walk-through precheck.
-	WalkThroughStatementOther WalkThroughStatementKind = iota
-	// WalkThroughStatementCreateDatabase is a CREATE DATABASE / CREATE SCHEMA statement.
-	WalkThroughStatementCreateDatabase
-	// WalkThroughStatementAlterDatabase is an ALTER DATABASE / ALTER SCHEMA statement.
-	WalkThroughStatementAlterDatabase
-	// WalkThroughStatementDropDatabase is a DROP DATABASE / DROP SCHEMA statement.
-	WalkThroughStatementDropDatabase
-	// WalkThroughStatementCreateTable is a CREATE TABLE statement.
-	WalkThroughStatementCreateTable
-	// WalkThroughStatementDropTable is a DROP TABLE statement.
-	WalkThroughStatementDropTable
-	// WalkThroughStatementTableRefCheck is a DDL statement whose table or object
+	// walkThroughStatementOther is any statement not needing walk-through precheck.
+	walkThroughStatementOther walkThroughStatementKind = iota
+	// walkThroughStatementCreateDatabase is a CREATE DATABASE / CREATE SCHEMA statement.
+	walkThroughStatementCreateDatabase
+	// walkThroughStatementAlterDatabase is an ALTER DATABASE / ALTER SCHEMA statement.
+	walkThroughStatementAlterDatabase
+	// walkThroughStatementDropDatabase is a DROP DATABASE / DROP SCHEMA statement.
+	walkThroughStatementDropDatabase
+	// walkThroughStatementCreateTable is a CREATE TABLE statement.
+	walkThroughStatementCreateTable
+	// walkThroughStatementDropTable is a DROP TABLE statement.
+	walkThroughStatementDropTable
+	// walkThroughStatementTableRefCheck is a DDL statement whose table or object
 	// references must belong to the current database.
-	WalkThroughStatementTableRefCheck
-	// WalkThroughStatementRenameTable is a RENAME TABLE statement.
-	WalkThroughStatementRenameTable
+	walkThroughStatementTableRefCheck
+	// walkThroughStatementRenameTable is a RENAME TABLE statement.
+	walkThroughStatementRenameTable
 )
 
 // String returns the canonical name of the walk-through statement kind.
-func (k WalkThroughStatementKind) String() string {
+func (k walkThroughStatementKind) String() string {
 	switch k {
-	case WalkThroughStatementCreateDatabase:
+	case walkThroughStatementCreateDatabase:
 		return "CREATE_DATABASE"
-	case WalkThroughStatementAlterDatabase:
+	case walkThroughStatementAlterDatabase:
 		return "ALTER_DATABASE"
-	case WalkThroughStatementDropDatabase:
+	case walkThroughStatementDropDatabase:
 		return "DROP_DATABASE"
-	case WalkThroughStatementCreateTable:
+	case walkThroughStatementCreateTable:
 		return "CREATE_TABLE"
-	case WalkThroughStatementDropTable:
+	case walkThroughStatementDropTable:
 		return "DROP_TABLE"
-	case WalkThroughStatementTableRefCheck:
+	case walkThroughStatementTableRefCheck:
 		return "TABLE_REF_CHECK"
-	case WalkThroughStatementRenameTable:
+	case walkThroughStatementRenameTable:
 		return "RENAME_TABLE"
 	default:
 		return "OTHER"
 	}
 }
 
-// WalkThroughStatement holds the fields extracted from an OceanBase AST statement
+// walkThroughStatement holds the fields extracted from an OceanBase AST statement
 // for DDL walk-through precheck and cross-database rename target discovery.
 // Source is the statement's text, for diagnostic formatting.
-type WalkThroughStatement struct {
-	Kind        WalkThroughStatementKind
+type walkThroughStatement struct {
+	Kind        walkThroughStatementKind
 	Source      string
 	Database    string
 	IfNotExists bool
 	IsCTAS      bool
 	TableRefs   []TableRef
-	RenamePairs []RenamePair
+	RenamePairs []renamePair
 }
 
-// ClassifyWalkThroughStatement inspects a parsed OceanBase AST node and
+// classifyWalkThroughStatement inspects a parsed OceanBase AST node and
 // extracts its engine-neutral walk-through classification and referenced
 // objects.
-func ClassifyWalkThroughStatement(node ast.Node) WalkThroughStatement {
+func classifyWalkThroughStatement(node ast.Node) walkThroughStatement {
 	toRef := func(t *ast.TableRef) TableRef {
 		if t == nil {
 			return TableRef{}
@@ -105,31 +105,31 @@ func ClassifyWalkThroughStatement(node ast.Node) WalkThroughStatement {
 		return refs
 	}
 
-	var info WalkThroughStatement
+	var info walkThroughStatement
 	switch n := node.(type) {
 	case *ast.CreateDatabaseStmt:
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementCreateDatabase
+		info.Kind = walkThroughStatementCreateDatabase
 		info.Database = n.Name
 	case *ast.AlterDatabaseStmt:
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementAlterDatabase
+		info.Kind = walkThroughStatementAlterDatabase
 		info.Database = n.Name
 	case *ast.DropDatabaseStmt:
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementDropDatabase
+		info.Kind = walkThroughStatementDropDatabase
 		info.Database = n.Name
 	case *ast.CreateTableStmt:
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementCreateTable
+		info.Kind = walkThroughStatementCreateTable
 		info.IfNotExists = n.IfNotExists
 		info.IsCTAS = n.Select != nil
 		if n.Table != nil {
@@ -139,13 +139,13 @@ func ClassifyWalkThroughStatement(node ast.Node) WalkThroughStatement {
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementTableRefCheck
+		info.Kind = walkThroughStatementTableRefCheck
 		if n.Table != nil {
 			info.TableRefs = []TableRef{toRef(n.Table)}
 		}
 		for _, cmd := range n.Commands {
 			if cmd != nil && cmd.Type == ast.ATRenameTable && n.Table != nil && cmd.NewTable != nil {
-				info.RenamePairs = append(info.RenamePairs, RenamePair{
+				info.RenamePairs = append(info.RenamePairs, renamePair{
 					Old: toRef(n.Table),
 					New: toRef(cmd.NewTable),
 				})
@@ -155,13 +155,13 @@ func ClassifyWalkThroughStatement(node ast.Node) WalkThroughStatement {
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementDropTable
+		info.Kind = walkThroughStatementDropTable
 		info.TableRefs = toRefs(n.Tables)
 	case *ast.CreateIndexStmt:
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementTableRefCheck
+		info.Kind = walkThroughStatementTableRefCheck
 		if n.Table != nil {
 			info.TableRefs = []TableRef{toRef(n.Table)}
 		}
@@ -169,7 +169,7 @@ func ClassifyWalkThroughStatement(node ast.Node) WalkThroughStatement {
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementTableRefCheck
+		info.Kind = walkThroughStatementTableRefCheck
 		if n.Table != nil {
 			info.TableRefs = []TableRef{toRef(n.Table)}
 		}
@@ -177,13 +177,13 @@ func ClassifyWalkThroughStatement(node ast.Node) WalkThroughStatement {
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementTableRefCheck
+		info.Kind = walkThroughStatementTableRefCheck
 		info.TableRefs = toRefs(n.Tables)
 	case *ast.RenameTableStmt:
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementRenameTable
+		info.Kind = walkThroughStatementRenameTable
 		for _, pair := range n.Pairs {
 			if pair == nil {
 				continue
@@ -193,7 +193,7 @@ func ClassifyWalkThroughStatement(node ast.Node) WalkThroughStatement {
 				info.TableRefs = append(info.TableRefs, oldRef)
 			}
 			if pair.Old != nil && pair.New != nil {
-				info.RenamePairs = append(info.RenamePairs, RenamePair{
+				info.RenamePairs = append(info.RenamePairs, renamePair{
 					Old: oldRef,
 					New: toRef(pair.New),
 				})
@@ -203,7 +203,7 @@ func ClassifyWalkThroughStatement(node ast.Node) WalkThroughStatement {
 		if n == nil {
 			return info
 		}
-		info.Kind = WalkThroughStatementTableRefCheck
+		info.Kind = walkThroughStatementTableRefCheck
 		if n.Name != nil {
 			info.TableRefs = []TableRef{toRef(n.Name)}
 		}
@@ -222,11 +222,11 @@ var (
 	ctasTokWith      = parser.NewLexer("WITH").NextToken().Type
 )
 
-// IsCreateTableAs reports whether statement is a CREATE [TEMPORARY | EXTERNAL]
+// isCreateTableAs reports whether statement is a CREATE [TEMPORARY | EXTERNAL]
 // TABLE ... query_expression (SELECT, VALUES, or parenthesized query) statement
 // by scanning its OceanBase token stream. It provides a lexer-backed fallback
 // for CTAS forms that do not produce a CreateTableStmt AST.
-func IsCreateTableAs(statement string) bool {
+func isCreateTableAs(statement string) bool {
 	lex := parser.NewLexer(statement)
 	if lex.NextToken().Type != ctasTokCreate {
 		return false
@@ -344,10 +344,10 @@ func (w walkThroughSimulation) walkThrough(ctx context.Context, request analysis
 		return analysis.WalkThroughResult{}
 	}
 	db := walkThroughDatabase{request.Database}
-	infos := make([]*WalkThroughStatement, len(statements))
+	infos := make([]*walkThroughStatement, len(statements))
 	for i, statement := range statements {
 		if n, ok := statement.Node.(ast.Node); ok {
-			info := ClassifyWalkThroughStatement(n)
+			info := classifyWalkThroughStatement(n)
 			info.Source = strings.TrimSpace(statement.Text)
 			infos[i] = &info
 		}
@@ -430,7 +430,7 @@ func (db walkThroughDatabase) tableExists(table TableRef) bool {
 
 // renameTargetDatabases lists, once each, the other databases that a rename of
 // a table of the reviewed database moves it into.
-func (db walkThroughDatabase) renameTargetDatabases(infos []*WalkThroughStatement) []string {
+func (db walkThroughDatabase) renameTargetDatabases(infos []*walkThroughStatement) []string {
 	seen := make(map[string]bool)
 	var targets []string
 	for _, info := range infos {
@@ -454,7 +454,7 @@ func (db walkThroughDatabase) renameTargetDatabases(infos []*WalkThroughStatemen
 // precheck reports the first statement the catalog would accept silently but
 // a review warns on: a reference to another database, a dropped database, or a
 // CREATE TABLE ... AS SELECT.
-func (db walkThroughDatabase) precheck(infos []*WalkThroughStatement) orderedFinding {
+func (db walkThroughDatabase) precheck(infos []*walkThroughStatement) orderedFinding {
 	for i, info := range infos {
 		if info == nil {
 			continue
@@ -467,20 +467,20 @@ func (db walkThroughDatabase) precheck(infos []*WalkThroughStatement) orderedFin
 	return orderedFinding{}
 }
 
-func (db walkThroughDatabase) precheckStatement(info WalkThroughStatement) *analysis.WalkThroughFinding {
+func (db walkThroughDatabase) precheckStatement(info walkThroughStatement) *analysis.WalkThroughFinding {
 	switch info.Kind {
-	case WalkThroughStatementCreateDatabase, WalkThroughStatementAlterDatabase:
+	case walkThroughStatementCreateDatabase, walkThroughStatementAlterDatabase:
 		if info.Database != "" && !db.isCurrent(info.Database) {
 			return db.notCurrent(info.Database)
 		}
-	case WalkThroughStatementDropDatabase:
+	case walkThroughStatementDropDatabase:
 		if info.Database != "" && !db.isCurrent(info.Database) {
 			return db.notCurrent(info.Database)
 		}
 		if info.Database != "" {
 			return walkThroughWarning(code.DatabaseIsDeleted, fmt.Sprintf("Database `%s` is deleted", info.Database))
 		}
-	case WalkThroughStatementCreateTable:
+	case walkThroughStatementCreateTable:
 		if len(info.TableRefs) > 0 {
 			table := info.TableRefs[0]
 			if table.Schema != "" && !db.isCurrent(table.Schema) {
@@ -493,7 +493,7 @@ func (db walkThroughDatabase) precheckStatement(info WalkThroughStatement) *anal
 		if info.IsCTAS {
 			return walkThroughWarning(code.StatementCreateTableAs, fmt.Sprintf("CREATE TABLE AS statement is used in \"%s\"", info.Source))
 		}
-	case WalkThroughStatementDropTable, WalkThroughStatementTableRefCheck, WalkThroughStatementRenameTable:
+	case walkThroughStatementDropTable, walkThroughStatementTableRefCheck, walkThroughStatementRenameTable:
 		for _, ref := range info.TableRefs {
 			if ref.Schema != "" && !db.isCurrent(ref.Schema) {
 				return db.notCurrent(ref.Schema)
@@ -511,7 +511,7 @@ func (db walkThroughDatabase) notCurrent(database string) *analysis.WalkThroughF
 // precheckRawCreateTableAs finds a CREATE TABLE ... AS by its text, for a form
 // the parser builds no node for. The n-th non-empty segment pairs with the
 // n-th statement.
-func (db walkThroughDatabase) precheckRawCreateTableAs(script string, infos []*WalkThroughStatement) orderedFinding {
+func (db walkThroughDatabase) precheckRawCreateTableAs(script string, infos []*walkThroughStatement) orderedFinding {
 	index := 0
 	for _, segment := range splitScript(script) {
 		if segment.Empty {
@@ -520,11 +520,11 @@ func (db walkThroughDatabase) precheckRawCreateTableAs(script string, infos []*W
 		current := index
 		index++
 		text := strings.TrimSpace(segment.Text)
-		if !IsCreateTableAs(text) {
+		if !isCreateTableAs(text) {
 			continue
 		}
 		if current < len(infos) {
-			if info := infos[current]; info != nil && info.Kind == WalkThroughStatementCreateTable && info.IsCTAS && info.IfNotExists && len(info.TableRefs) > 0 && db.tableExists(info.TableRefs[0]) {
+			if info := infos[current]; info != nil && info.Kind == walkThroughStatementCreateTable && info.IsCTAS && info.IfNotExists && len(info.TableRefs) > 0 && db.tableExists(info.TableRefs[0]) {
 				continue
 			}
 		}

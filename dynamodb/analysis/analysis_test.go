@@ -1,9 +1,11 @@
 package analysis
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/dynamodb/ast"
 	"github.com/bytebase/omni/dynamodb/parser"
 )
@@ -29,6 +31,16 @@ func parseSelect(t *testing.T, input string) *ast.SelectStmt {
 
 // --- ValidateQuery ---
 
+// checkValidateQuery checks that input parses, and is read-only and returns
+// rows exactly when allowed.
+func checkValidateQuery(t *testing.T, input string, allowed bool) {
+	t.Helper()
+	readOnly, returnsData, err := Engine.ValidateQuery(input)
+	if err != nil || readOnly != allowed || returnsData != allowed {
+		t.Errorf("ValidateQuery(%q) = %v, %v, %v, want %v, %v, nil", input, readOnly, returnsData, err, allowed, allowed)
+	}
+}
+
 func TestValidateQuery_DQLAllowed(t *testing.T) {
 	cases := []string{
 		"SELECT * FROM t",
@@ -41,9 +53,7 @@ func TestValidateQuery_DQLAllowed(t *testing.T) {
 	for _, input := range cases {
 		input := input
 		t.Run(input[:min(len(input), 30)], func(t *testing.T) {
-			if err := ValidateQuery(input); err != nil {
-				t.Errorf("ValidateQuery(%q) = %v, want nil", input, err)
-			}
+			checkValidateQuery(t, input, true)
 		})
 	}
 }
@@ -59,13 +69,7 @@ func TestValidateQuery_DMLRejected(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.input[:min(len(tc.input), 30)], func(t *testing.T) {
-			err := ValidateQuery(tc.input)
-			if err == nil {
-				t.Fatalf("ValidateQuery(%q) = nil, want DML error", tc.input)
-			}
-			if !strings.Contains(err.Error(), "DML") {
-				t.Errorf("error = %q, want to contain \"DML\"", err.Error())
-			}
+			checkValidateQuery(t, tc.input, false)
 		})
 	}
 }
@@ -80,32 +84,21 @@ func TestValidateQuery_DDLRejected(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.input[:min(len(tc.input), 30)], func(t *testing.T) {
-			err := ValidateQuery(tc.input)
-			if err == nil {
-				t.Fatalf("ValidateQuery(%q) = nil, want DDL error", tc.input)
-			}
-			if !strings.Contains(err.Error(), "DDL") {
-				t.Errorf("error = %q, want to contain \"DDL\"", err.Error())
-			}
+			checkValidateQuery(t, tc.input, false)
 		})
 	}
 }
 
 func TestValidateQuery_EXECRejected(t *testing.T) {
-	err := ValidateQuery("EXEC myProc")
-	if err == nil {
-		t.Fatal("ValidateQuery(\"EXEC myProc\") = nil, want EXEC error")
-	}
-	if !strings.Contains(err.Error(), "EXEC") {
-		t.Errorf("error = %q, want to contain \"EXEC\"", err.Error())
-	}
+	checkValidateQuery(t, "EXEC myProc", false)
 }
 
 func TestValidateQuery_ParseError(t *testing.T) {
 	// Should propagate a parse error, not panic.
-	err := ValidateQuery("SELECT FROM WHERE")
-	if err == nil {
-		t.Fatal("ValidateQuery(invalid SQL) = nil, want parse error")
+	readOnly, returnsData, err := Engine.ValidateQuery("SELECT FROM WHERE")
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) || readOnly || returnsData {
+		t.Fatalf("ValidateQuery(invalid SQL) = %v, %v, %v, want a syntax error", readOnly, returnsData, err)
 	}
 }
 
@@ -113,7 +106,7 @@ func TestValidateQuery_ParseError(t *testing.T) {
 
 func TestAnalyze_SelectStar(t *testing.T) {
 	sel := parseSelect(t, "SELECT * FROM t")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	if !qa.SelectStar {
 		t.Error("SelectStar: got false, want true")
 	}
@@ -127,7 +120,7 @@ func TestAnalyze_SelectStar(t *testing.T) {
 
 func TestAnalyze_SimpleProjections(t *testing.T) {
 	sel := parseSelect(t, "SELECT a, b FROM t")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	if qa.SelectStar {
 		t.Error("SelectStar: got true, want false")
 	}
@@ -138,7 +131,7 @@ func TestAnalyze_SimpleProjections(t *testing.T) {
 
 func TestAnalyze_AliasedProjection(t *testing.T) {
 	sel := parseSelect(t, "SELECT a AS myalias FROM t")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	if len(qa.Projections) != 1 {
 		t.Fatalf("Projections: got %d, want 1", len(qa.Projections))
 	}
@@ -149,7 +142,7 @@ func TestAnalyze_AliasedProjection(t *testing.T) {
 
 func TestAnalyze_SelectValue(t *testing.T) {
 	sel := parseSelect(t, "SELECT VALUE a FROM t")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	if qa.SelectStar {
 		t.Error("SelectStar: got true, want false")
 	}
@@ -163,7 +156,7 @@ func TestAnalyze_SelectValue(t *testing.T) {
 
 func TestAnalyze_Tables(t *testing.T) {
 	sel := parseSelect(t, "SELECT * FROM t")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	if len(qa.Tables) != 1 || qa.Tables[0] != "t" {
 		t.Errorf("Tables: got %v, want [t]", qa.Tables)
 	}
@@ -171,7 +164,7 @@ func TestAnalyze_Tables(t *testing.T) {
 
 func TestAnalyze_JoinTables(t *testing.T) {
 	sel := parseSelect(t, "SELECT * FROM t JOIN s ON t.id = s.id")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	if len(qa.Tables) != 2 {
 		t.Fatalf("Tables: got %v, want 2 entries", qa.Tables)
 	}
@@ -213,7 +206,7 @@ func TestAnalyze_MatchSource(t *testing.T) {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			sel := parseSelect(t, tc.input)
-			qa := Analyze(sel)
+			qa := analyze(sel)
 			if len(qa.Tables) != 1 || qa.Tables[0] != tc.want {
 				t.Errorf("Analyze(%q).Tables = %v, want [%s]", tc.input, qa.Tables, tc.want)
 			}
@@ -226,7 +219,7 @@ func TestAnalyze_MatchSource(t *testing.T) {
 // already treats an ordinary `FROM s.g` (a PathExpr rooted at VarRef{s}).
 func TestAnalyze_MatchSourcePath(t *testing.T) {
 	sel := parseSelect(t, "SELECT * FROM s.g MATCH (n)")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	if len(qa.Tables) != 1 || qa.Tables[0] != "s" {
 		t.Errorf("Analyze(%q).Tables = %v, want [s]", "SELECT * FROM s.g MATCH (n)", qa.Tables)
 	}
@@ -237,7 +230,7 @@ func TestAnalyze_MatchSourcePath(t *testing.T) {
 // keeps it a distinct join arm: `(g MATCH (n))` is *ast.MatchExpr, joined with t.
 func TestAnalyze_MatchSourceInJoin(t *testing.T) {
 	sel := parseSelect(t, "SELECT * FROM (g MATCH (n)), t")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	tableSet := map[string]bool{}
 	for _, tbl := range qa.Tables {
 		tableSet[tbl] = true
@@ -249,7 +242,7 @@ func TestAnalyze_MatchSourceInJoin(t *testing.T) {
 
 // TestAnalyze_ExprSource: a FROM source that is an expression other than a
 // path or a name, such as a function call or a collection, now reaches
-// Analyze as an *ast.ExprSource holding the expression. It names no
+// analyze as an *ast.ExprSource holding the expression. It names no
 // relation, so it adds no table, and the sources beside it still do.
 func TestAnalyze_ExprSource(t *testing.T) {
 	for _, tc := range []struct {
@@ -261,7 +254,7 @@ func TestAnalyze_ExprSource(t *testing.T) {
 		{"SELECT y FROM t, f(t.x) AS y", []string{"t"}},
 		{"SELECT * FROM f(x) AS y JOIN s ON y.a = s.a", []string{"s"}},
 	} {
-		qa := Analyze(parseSelect(t, tc.input))
+		qa := analyze(parseSelect(t, tc.input))
 		if strings.Join(qa.Tables, ",") != strings.Join(tc.want, ",") {
 			t.Errorf("Analyze(%q).Tables = %v, want %v", tc.input, qa.Tables, tc.want)
 		}
@@ -270,7 +263,7 @@ func TestAnalyze_ExprSource(t *testing.T) {
 
 func TestAnalyze_LiteralProjection(t *testing.T) {
 	sel := parseSelect(t, "SELECT 1 FROM t")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	if len(qa.Projections) != 1 {
 		t.Fatalf("Projections: got %d, want 1", len(qa.Projections))
 	}
@@ -282,7 +275,7 @@ func TestAnalyze_LiteralProjection(t *testing.T) {
 func TestAnalyze_WhereClause(t *testing.T) {
 	// WHERE doesn't affect Projections/SelectStar/Tables but should not panic.
 	sel := parseSelect(t, "SELECT * FROM t WHERE x = 1")
-	qa := Analyze(sel)
+	qa := analyze(sel)
 	if !qa.SelectStar {
 		t.Error("SelectStar: got false, want true")
 	}

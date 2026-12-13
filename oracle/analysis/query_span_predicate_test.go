@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -34,7 +35,7 @@ func predicateFixture() []*metadatapb.DatabaseSchemaMetadata {
 	}}
 }
 
-func predicateSpan(t *testing.T, statement string) *ResolvedSpan {
+func predicateSpan(t *testing.T, statement string) *analysis.ResolvedSpan {
 	t.Helper()
 	span, err := ResolveQuerySpan(statement, ResolveOptions{
 		Instance:        corpusInstanceIDA,
@@ -48,7 +49,7 @@ func predicateSpan(t *testing.T, statement string) *ResolvedSpan {
 
 // predicateColumnNames returns the TABLE.COLUMN names in columns, sorted,
 // skipping table-level entries.
-func predicateColumnNames(columns ColumnSet) []string {
+func predicateColumnNames(columns analysis.ColumnSet) []string {
 	names := []string{}
 	for column := range columns {
 		if column.Column != "" {

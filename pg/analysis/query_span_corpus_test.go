@@ -8,10 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // The corpora under testdata/query-span are Bytebase's PostgreSQL query-span
@@ -55,7 +57,7 @@ type spanCorpusColumn struct {
 	Column   string `yaml:"column"`
 }
 
-func renderSpanColumns(set ColumnSet) []spanCorpusColumn {
+func renderSpanColumns(set analysis.ColumnSet) []spanCorpusColumn {
 	out := make([]spanCorpusColumn, 0, len(set))
 	for resource := range set {
 		out = append(out, spanCorpusColumn{
@@ -82,7 +84,7 @@ func spanColumnKey(c spanCorpusColumn) string {
 	return strings.Join(parts, ".")
 }
 
-func renderSpan(span *ResolvedSpan) *spanCorpusSpan {
+func renderSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 	out := &spanCorpusSpan{
 		Type:             int(span.Type),
 		Results:          make([]spanCorpusResult, 0, len(span.Results)),
@@ -120,10 +122,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 				require.NotNil(t, tc.QuerySpan, "case %d has no querySpan", i)
 				dbMetadata := &metadatapb.DatabaseSchemaMetadata{}
 				require.NoError(t, unmarshaler.Unmarshal([]byte(tc.Metadata), dbMetadata))
-				span, err := ResolveQuerySpan(context.Background(), tc.Statement, ResolveOptions{
-					DefaultDatabase: tc.DefaultDatabase,
-					Catalog:         testCatalog(dbMetadata),
-				})
+				span, err := newQuerySpanExtractor(tc.DefaultDatabase, nil, testCatalog(dbMetadata)).getQuerySpan(context.Background(), tc.Statement)
 				require.NoError(t, err, "idx: %d statement: %s", i, tc.Statement)
 				require.Equal(t, tc.QuerySpan, renderSpan(span), "idx: %d statement: %s", i, tc.Statement)
 			})
@@ -131,9 +130,9 @@ func TestQuerySpanCorpus(t *testing.T) {
 	}
 }
 
-func mustHaveExactSource(t *testing.T, result QuerySpanResult, table, col string) {
+func mustHaveExactSource(t *testing.T, result analysis.QuerySpanResult, table, col string) {
 	t.Helper()
-	want := ColumnResource{
+	want := analysis.ColumnResource{
 		Database: testDB,
 		Schema:   testSchema,
 		Table:    table,
@@ -183,15 +182,11 @@ func TestQuerySpanWithSelectedSchemaFallsBackToPublic(t *testing.T) {
 			},
 		},
 	}
-	span, err := ResolveQuerySpan(context.Background(), `SELECT ssn FROM customer`, ResolveOptions{
-		DefaultDatabase: testDB,
-		SearchPath:      SearchPathForSelectedSchema("app", []string{"public"}),
-		Catalog:         testCatalog(meta),
-	})
+	span, err := newQuerySpanExtractor(testDB, searchPathForSelectedSchema("app", []string{"public"}), testCatalog(meta)).getQuerySpan(context.Background(), `SELECT ssn FROM customer`)
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	mustHaveExactSource(t, span.Results[0], "customer", "ssn")
-	require.True(t, span.SourceColumns[ColumnResource{Database: testDB, Schema: testSchema, Table: "customer"}])
+	require.True(t, span.SourceColumns[analysis.ColumnResource{Database: testDB, Schema: testSchema, Table: "customer"}])
 }
 
 func TestQuerySpanSelectedSchemaTakesPrecedenceOverPublic(t *testing.T) {
@@ -214,14 +209,10 @@ func TestQuerySpanSelectedSchemaTakesPrecedenceOverPublic(t *testing.T) {
 			},
 		},
 	}
-	span, err := ResolveQuerySpan(context.Background(), `SELECT email FROM customer`, ResolveOptions{
-		DefaultDatabase: testDB,
-		SearchPath:      SearchPathForSelectedSchema("app", []string{"public"}),
-		Catalog:         testCatalog(meta),
-	})
+	span, err := newQuerySpanExtractor(testDB, searchPathForSelectedSchema("app", []string{"public"}), testCatalog(meta)).getQuerySpan(context.Background(), `SELECT email FROM customer`)
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
-	want := ColumnResource{Database: testDB, Schema: "app", Table: "customer", Column: "email"}
+	want := analysis.ColumnResource{Database: testDB, Schema: "app", Table: "customer", Column: "email"}
 	require.True(t, span.Results[0].SourceColumns[want])
 }
 

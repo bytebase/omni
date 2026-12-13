@@ -42,7 +42,7 @@ func TestBatcherReadsGoLines(t *testing.T) {
 }
 
 type batchResult struct {
-	Statements Batch  `yaml:"statements"`
+	Statements batch  `yaml:"statements"`
 	Command    string `yaml:"command"`
 }
 
@@ -139,9 +139,9 @@ func TestBatcherCutsAtLinesHoldingOnlyGo(t *testing.T) {
 func TestBatcherRangesAreByteOffsets(t *testing.T) {
 	got := getBatchResults(require.New(t), "SELECT N'é€'\nGO\nSELECT N'😀' AS a\nGO 2\nSELECT 3\nGO\rSELECT 4")
 	want := []batchResult{
-		{Statements: Batch{Text: "SELECT N'é€'", Start: 0, End: 15}, Command: "GO 1"},
-		{Statements: Batch{Text: "SELECT N'😀' AS a", Start: 19, End: 38}, Command: "GO 2"},
-		{Statements: Batch{Text: "SELECT 3\nGO\rSELECT 4", Start: 44, End: 64}},
+		{Statements: batch{Text: "SELECT N'é€'", Start: 0, End: 15}, Command: "GO 1"},
+		{Statements: batch{Text: "SELECT N'😀' AS a", Start: 19, End: 38}, Command: "GO 2"},
+		{Statements: batch{Text: "SELECT 3\nGO\rSELECT 4", Start: 44, End: 64}},
 	}
 	require.Equal(t, want, got)
 }

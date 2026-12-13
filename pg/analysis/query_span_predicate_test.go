@@ -5,13 +5,15 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
-	"github.com/stretchr/testify/require"
 )
 
-func predicateColumnNames(columns ColumnSet) []string {
+func predicateColumnNames(columns analysis.ColumnSet) []string {
 	names := []string{}
 	for column := range columns {
 		if column.Column != "" {
@@ -224,7 +226,7 @@ func TestGetQuerySpanKeepsSQLBodyAccesses(t *testing.T) {
 		{Name: "probe_sql", Definition: "CREATE FUNCTION public.probe_sql() RETURNS int LANGUAGE sql AS $$ SELECT 1 FROM t WHERE secret = 'guess' $$"},
 	}
 	span := spanFor(t, "SELECT probe_sql() AS x", schema)
-	require.Contains(t, span.SourceColumns, ColumnResource{Database: "db", Schema: "public", Table: "t"})
+	require.Contains(t, span.SourceColumns, analysis.ColumnResource{Database: "db", Schema: "public", Table: "t"})
 	require.NotNil(t, span.UnresolvedColumnsError, "t, read only in the body's condition, was synced with no columns")
 }
 
@@ -235,7 +237,7 @@ func TestGetQuerySpanFallbackKeepsFunctionAccesses(t *testing.T) {
 	}
 	// * over an unknown function sends the statement to the fallback.
 	span := spanFor(t, "SELECT * FROM probe_t() p CROSS JOIN unknown_rows() u", schema)
-	require.Contains(t, span.SourceColumns, ColumnResource{Database: "db", Schema: "public", Table: "t"})
+	require.Contains(t, span.SourceColumns, analysis.ColumnResource{Database: "db", Schema: "public", Table: "t"})
 	require.NotNil(t, span.UnresolvedColumnsError, "t, read only inside the function, was synced with no columns")
 }
 
@@ -277,7 +279,7 @@ func TestCollectFallbackPredicateColumns(t *testing.T) {
 		{"set-returning function in select list", "SELECT generate_series(1, ascii(substr(ssn, 1, 1))) FROM t", []string{"t.ssn"}},
 		{"scalar function in select list", "SELECT upper(ssn) FROM t", []string{}},
 	}
-	accesses := ColumnSet{
+	accesses := analysis.ColumnSet{
 		{Database: "db", Schema: "public", Table: "t"}: true,
 		{Database: "db", Schema: "public", Table: "o"}: true,
 	}
@@ -329,7 +331,7 @@ func TestGetQuerySpanTableFunctionArgumentLineage(t *testing.T) {
 		t.Run(tc.statement, func(t *testing.T) {
 			span := spanFor(t, tc.statement, schema)
 			require.NotEmpty(t, span.Results)
-			got := ColumnSet{}
+			got := analysis.ColumnSet{}
 			for _, result := range span.Results {
 				mergeSourceColumnSetInto(got, result.SourceColumns)
 			}
@@ -353,7 +355,7 @@ func TestGetQuerySpanReadsFunctionsOutsideTheOutput(t *testing.T) {
 	} {
 		t.Run(statement, func(t *testing.T) {
 			span := spanFor(t, statement, schema)
-			require.Contains(t, span.SourceColumns, ColumnResource{Database: "db", Schema: "public", Table: "t"})
+			require.Contains(t, span.SourceColumns, analysis.ColumnResource{Database: "db", Schema: "public", Table: "t"})
 			require.Equal(t, []string{"t.ssn"}, predicateColumnNames(span.PredicateColumns))
 		})
 	}
@@ -521,7 +523,7 @@ func TestGetQuerySpanFallbackIsDeterministic(t *testing.T) {
 		for range 50 {
 			span := spanFor(t, "SELECT * FROM t, o", unsynced)
 			require.NotNil(t, span.UnresolvedColumnsError)
-			require.Equal(t, []ColumnResource{
+			require.Equal(t, []analysis.ColumnResource{
 				{Database: "db", Schema: "public", Table: "o"},
 				{Database: "db", Schema: "public", Table: "t"},
 			}, span.UnresolvedColumnsError.Relations)

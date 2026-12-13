@@ -6,15 +6,15 @@ import (
 	"github.com/bytebase/omni/pg/parser"
 )
 
-// TableRef is a table reference found in a FROM clause.
-type TableRef struct {
+// tableRef is a table reference found in a FROM clause.
+type tableRef struct {
 	Schema string
 	Table  string
 	Alias  string
 }
 
 // extractTableRefs parses the SQL and returns table references visible at cursor.
-func extractTableRefs(sql string, cursorOffset int) (refs []TableRef) {
+func extractTableRefs(sql string, cursorOffset int) (refs []tableRef) {
 	// Guard against nil-typed AST nodes that cause panics in Walk.
 	defer func() {
 		if r := recover(); r != nil {
@@ -25,7 +25,7 @@ func extractTableRefs(sql string, cursorOffset int) (refs []TableRef) {
 	return extractTableRefsInner(sql, cursorOffset)
 }
 
-func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
+func extractTableRefsInner(sql string, cursorOffset int) []tableRef {
 	const placeholderIdent = "__omni_placeholder__"
 	var list *ast.List
 	var err error
@@ -56,7 +56,7 @@ func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
 		}
 	}
 
-	var refs []TableRef
+	var refs []tableRef
 	for _, item := range list.Items {
 		raw, ok := item.(*ast.RawStmt)
 		if !ok || raw.Stmt == nil {
@@ -66,7 +66,7 @@ func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
 			switch v := n.(type) {
 			case *ast.RangeVar:
 				if v != nil && v.Relname != "" && v.Relname != placeholderIdent {
-					ref := TableRef{Schema: v.Schemaname, Table: v.Relname}
+					ref := tableRef{Schema: v.Schemaname, Table: v.Relname}
 					if v.Alias != nil {
 						ref.Alias = v.Alias.Aliasname
 					}
@@ -74,7 +74,7 @@ func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
 				}
 			case *ast.CommonTableExpr:
 				if v != nil && v.Ctename != "" {
-					refs = append(refs, TableRef{Table: v.Ctename})
+					refs = append(refs, tableRef{Table: v.Ctename})
 				}
 			case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt:
 				refs = append(refs, returningRowRefs(v)...)
@@ -94,7 +94,7 @@ func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
 // returningRowRefs returns the target of stmt, an INSERT, UPDATE, DELETE or
 // MERGE, under each name its RETURNING list reads the target's row before
 // and after the change by: PostgreSQL 18's OLD and NEW, or their aliases.
-func returningRowRefs(stmt ast.Node) []TableRef {
+func returningRowRefs(stmt ast.Node) []tableRef {
 	var target *ast.RangeVar
 	switch v := stmt.(type) {
 	case *ast.InsertStmt:
@@ -109,15 +109,15 @@ func returningRowRefs(stmt ast.Node) []TableRef {
 	if target == nil || target.Relname == "" {
 		return nil
 	}
-	var refs []TableRef
+	var refs []tableRef
 	for _, name := range catalog.ReturningRowNames(stmt) {
-		refs = append(refs, TableRef{Schema: target.Schemaname, Table: target.Relname, Alias: name})
+		refs = append(refs, tableRef{Schema: target.Schemaname, Table: target.Relname, Alias: name})
 	}
 	return refs
 }
 
 // extractTableRefsLexer is a fallback using lexer-based pattern matching.
-func extractTableRefsLexer(sql string, cursorOffset int) []TableRef {
+func extractTableRefsLexer(sql string, cursorOffset int) []tableRef {
 	lex := parser.NewLexer(sql)
 	var tokens []parser.Token
 	for {
@@ -130,7 +130,7 @@ func extractTableRefsLexer(sql string, cursorOffset int) []TableRef {
 		tokens = append(tokens, tok)
 	}
 
-	var refs []TableRef
+	var refs []tableRef
 
 	for i := 0; i < len(tokens); i++ {
 		typ := tokens[i].Type
@@ -196,14 +196,14 @@ func extractTableRefsLexer(sql string, cursorOffset int) []TableRef {
 							name2 := tokens[j+2].Str
 							if j+3 < len(tokens) && tokens[j+3].Type == '.' {
 								// schema.table[.col] — name1=schema, name2=table
-								refs = append(refs, TableRef{Schema: name1, Table: name2})
+								refs = append(refs, tableRef{Schema: name1, Table: name2})
 							} else {
 								// table.col — name1=table
-								refs = append(refs, TableRef{Table: name1})
+								refs = append(refs, tableRef{Table: name1})
 							}
 						} else {
 							// table. (incomplete, cursor after dot) — name1=table
-							refs = append(refs, TableRef{Table: name1})
+							refs = append(refs, tableRef{Table: name1})
 						}
 					}
 				}
@@ -234,8 +234,8 @@ func lexerAlterRelationStart(tokens []parser.Token, i int) int {
 }
 
 // lexerExtractTableAfter extracts a [schema.]table reference starting at tokens[j].
-// Returns the TableRef (or nil) and the number of tokens consumed.
-func lexerExtractTableAfter(tokens []parser.Token, j int) (*TableRef, int) {
+// Returns the tableRef (or nil) and the number of tokens consumed.
+func lexerExtractTableAfter(tokens []parser.Token, j int) (*tableRef, int) {
 	// Skip additional JOIN keyword if present (e.g. INNER JOIN, LEFT JOIN)
 	if j < len(tokens) && tokens[j].Type == parser.JOIN {
 		j++
@@ -243,7 +243,7 @@ func lexerExtractTableAfter(tokens []parser.Token, j int) (*TableRef, int) {
 	if j >= len(tokens) || !isIdentToken(tokens[j].Type) {
 		return nil, 0
 	}
-	ref := TableRef{Table: tokens[j].Str}
+	ref := tableRef{Table: tokens[j].Str}
 	consumed := j + 1
 	// Check for schema.table
 	if j+2 < len(tokens) && tokens[j+1].Type == '.' && isIdentToken(tokens[j+2].Type) {

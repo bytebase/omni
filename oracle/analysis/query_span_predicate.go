@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	oracleast "github.com/bytebase/omni/oracle/ast"
 )
 
@@ -26,7 +27,7 @@ func (q *querySpanExtractor) cloneForSubquery() *querySpanExtractor {
 // the queries nested in GROUP BY, WINDOW and ORDER BY, whose keys only group
 // or order rows, and the row limit. The clauses after WHERE can name the
 // items of selectItems by alias.
-func (q *querySpanExtractor) collectSelectClauses(stmt *oracleast.SelectStmt, selectItems []QuerySpanResult) {
+func (q *querySpanExtractor) collectSelectClauses(stmt *oracleast.SelectStmt, selectItems []analysis.QuerySpanResult) {
 	q.collectConditionColumns(stmt.WhereClause)
 	if hierarchical := stmt.Hierarchical; hierarchical != nil {
 		q.collectConditionColumns(hierarchical.StartWith)
@@ -50,7 +51,7 @@ func (q *querySpanExtractor) collectSelectClauses(stmt *oracleast.SelectStmt, se
 // collectTrailingClauses records the queries nested in ORDER BY, which can
 // name the items of selectItems by alias, and the OFFSET and FETCH FIRST row
 // counts.
-func (q *querySpanExtractor) collectTrailingClauses(stmt *oracleast.SelectStmt, selectItems []QuerySpanResult) {
+func (q *querySpanExtractor) collectTrailingClauses(stmt *oracleast.SelectStmt, selectItems []analysis.QuerySpanResult) {
 	q.selectItems = selectItems
 	defer func() { q.selectItems = nil }()
 	if stmt.OrderBy != nil {
@@ -88,7 +89,7 @@ func (q *querySpanExtractor) collectMatchRecognizeCondition(expr oracleast.ExprN
 	}
 	inCondition := q.inCondition
 	q.inCondition = true
-	sourceColumns, err := q.extractExprSourceColumnsWithResolver(expr, func(node *oracleast.ColumnRef) ColumnSet {
+	sourceColumns, err := q.extractExprSourceColumnsWithResolver(expr, func(node *oracleast.ColumnRef) analysis.ColumnSet {
 		if sourceColumns, ok := q.lookupFieldColumnSource(node.Schema, node.Table, node.Column); ok {
 			return sourceColumns
 		}
@@ -190,7 +191,7 @@ func (q *querySpanExtractor) recordColumnsNamed(schemaName, tableName, columnNam
 	}
 	qualifierMatched := false
 	if schemaName == "" && tableName == "" {
-		for _, items := range [][]QuerySpanResult{q.selectItems, q.outerSelectItems} {
+		for _, items := range [][]analysis.QuerySpanResult{q.selectItems, q.outerSelectItems} {
 			named, _ := selectItemsNamed(items, columnName)
 			mergeSourceColumnSetInto(q.predicateColumns, named)
 		}
@@ -222,15 +223,15 @@ func (q *querySpanExtractor) recordColumnsNamed(schemaName, tableName, columnNam
 		}
 		for _, column := range table.GetColumns() {
 			if strings.EqualFold(column.Name, columnName) {
-				q.predicateColumns[ColumnResource{Database: access.Database, Table: table.Name, Column: column.Name}] = true
+				q.predicateColumns[analysis.ColumnResource{Database: access.Database, Table: table.Name, Column: column.Name}] = true
 			}
 		}
 	}
 }
 
 // selectItemsNamed returns the sources of every select item called name.
-func selectItemsNamed(items []QuerySpanResult, name string) (ColumnSet, bool) {
-	sourceColumns := ColumnSet{}
+func selectItemsNamed(items []analysis.QuerySpanResult, name string) (analysis.ColumnSet, bool) {
+	sourceColumns := analysis.ColumnSet{}
 	found := false
 	for _, item := range items {
 		if item.Name == name {
@@ -241,7 +242,7 @@ func selectItemsNamed(items []QuerySpanResult, name string) (ColumnSet, bool) {
 	return sourceColumns, found
 }
 
-func mergeSourceColumnSetInto(dst, src ColumnSet) {
+func mergeSourceColumnSetInto(dst, src analysis.ColumnSet) {
 	for column := range src {
 		dst[column] = true
 	}

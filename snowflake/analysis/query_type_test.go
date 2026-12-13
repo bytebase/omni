@@ -36,7 +36,7 @@ func TestGetQueryType_CallExecuteAreDML(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse %q: %v", sql, err)
 		}
-		if got := analysis.QueryTypeOf(file.Stmts[0]); got != analysis.DML {
+		if got := analysis.QueryTypeOf(file.Stmts[0]); got != omnianalysis.DML {
 			t.Fatalf("QueryTypeOf(%q) = %v, want analysis.DML", sql, got)
 		}
 	}
@@ -45,54 +45,54 @@ func TestGetQueryType_CallExecuteAreDML(t *testing.T) {
 func TestQueryTypeOf(t *testing.T) {
 	for _, tc := range []struct {
 		sql  string
-		want analysis.QueryType
+		want omnianalysis.QueryType
 	}{
-		{"SELECT 1;", analysis.Select},
-		{"USE ROLE R1;", analysis.Select},
-		{"SET X = 1;", analysis.Select},
-		{"UNSET X;", analysis.Select},
-		{"SHOW TABLES;", analysis.SelectInfoSchema},
-		{"DESCRIBE TABLE T1;", analysis.SelectInfoSchema},
-		{"LIST @S;", analysis.SelectInfoSchema},
-		{"LS @S;", analysis.SelectInfoSchema},
-		{"EXPLAIN SELECT 1;", analysis.Explain},
-		{"SELECT 1 ->> SELECT * FROM $1;", analysis.Select},
-		{"DELETE FROM T1 ->> SELECT * FROM $1;", analysis.DML},
-		{"DROP TABLE T1 ->> SELECT * FROM $1;", analysis.DDL},
-		{"TRUNCATE TABLE T1;", analysis.DML},
-		{"TRUNCATE MATERIALIZED VIEW MV1;", analysis.DML},
-		{"COPY INTO @S FROM T1;", analysis.DML},
-		{"COPY FILES INTO @S FROM @T;", analysis.DML},
-		{"PUT file:///tmp/a @S;", analysis.DML},
-		{"GET @S file:///tmp/a;", analysis.DML},
-		{"REMOVE @S;", analysis.DML},
-		{"RM @S;", analysis.DML},
-		{"BEGIN;", analysis.DML},
-		{"START TRANSACTION;", analysis.DML},
-		{"COMMIT;", analysis.DML},
-		{"ROLLBACK;", analysis.DML},
-		{"BEGIN SELECT 1; END;", analysis.DML},
-		{"DECLARE X INT; BEGIN RETURN X; END;", analysis.DML},
-		{"LET X := 1;", analysis.DML},
-		{"OPEN C;", analysis.DML},
-		{"FETCH C INTO X;", analysis.DML},
-		{"EXECUTE NOTEBOOK N();", analysis.DML},
-		{"GRANT SELECT ON TABLE T1 TO ROLE R1;", analysis.DDL},
-		{"REVOKE SELECT ON TABLE T1 FROM ROLE R1;", analysis.DDL},
-		{"ALTER SESSION SET QUERY_TAG = 'x';", analysis.DDL},
-		{"UNDROP TABLE T1;", analysis.DDL},
-		{"COMMENT ON TABLE T1 IS 'x';", analysis.DDL},
-		{"CREATE TABLE T1 (A INT);", analysis.DDL},
-		{"ALTER TABLE T1 ADD COLUMN B INT;", analysis.DDL},
-		{"DROP TABLE T1;", analysis.DDL},
-		{"CREATE COMPUTE POOL P MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = CPU_X64_XS;", analysis.DDL},
-		{"ALTER COMPUTE POOL P SUSPEND;", analysis.DDL},
-		{"DROP COMPUTE POOL P;", analysis.DDL},
-		{"CREATE DBT PROJECT P FROM '@S/P';", analysis.DDL},
-		{"ALTER DCM PROJECT P UNSET COMMENT;", analysis.DDL},
-		{"DROP DBT PROJECT P;", analysis.DDL},
-		{"CREATE SERVICE S IN COMPUTE POOL P FROM SPECIFICATION 'spec';", analysis.DDL},
-		{"ALTER SERVICE S SUSPEND;", analysis.DDL},
+		{"SELECT 1;", omnianalysis.Select},
+		{"USE ROLE R1;", omnianalysis.Select},
+		{"SET X = 1;", omnianalysis.Select},
+		{"UNSET X;", omnianalysis.Select},
+		{"SHOW TABLES;", omnianalysis.SelectInfoSchema},
+		{"DESCRIBE TABLE T1;", omnianalysis.SelectInfoSchema},
+		{"LIST @S;", omnianalysis.SelectInfoSchema},
+		{"LS @S;", omnianalysis.SelectInfoSchema},
+		{"EXPLAIN SELECT 1;", omnianalysis.Explain},
+		{"SELECT 1 ->> SELECT * FROM $1;", omnianalysis.Select},
+		{"DELETE FROM T1 ->> SELECT * FROM $1;", omnianalysis.DML},
+		{"DROP TABLE T1 ->> SELECT * FROM $1;", omnianalysis.DDL},
+		{"TRUNCATE TABLE T1;", omnianalysis.DML},
+		{"TRUNCATE MATERIALIZED VIEW MV1;", omnianalysis.DML},
+		{"COPY INTO @S FROM T1;", omnianalysis.DML},
+		{"COPY FILES INTO @S FROM @T;", omnianalysis.DML},
+		{"PUT file:///tmp/a @S;", omnianalysis.DML},
+		{"GET @S file:///tmp/a;", omnianalysis.DML},
+		{"REMOVE @S;", omnianalysis.DML},
+		{"RM @S;", omnianalysis.DML},
+		{"BEGIN;", omnianalysis.DML},
+		{"START TRANSACTION;", omnianalysis.DML},
+		{"COMMIT;", omnianalysis.DML},
+		{"ROLLBACK;", omnianalysis.DML},
+		{"BEGIN SELECT 1; END;", omnianalysis.DML},
+		{"DECLARE X INT; BEGIN RETURN X; END;", omnianalysis.DML},
+		{"LET X := 1;", omnianalysis.DML},
+		{"OPEN C;", omnianalysis.DML},
+		{"FETCH C INTO X;", omnianalysis.DML},
+		{"EXECUTE NOTEBOOK N();", omnianalysis.DML},
+		{"GRANT SELECT ON TABLE T1 TO ROLE R1;", omnianalysis.DDL},
+		{"REVOKE SELECT ON TABLE T1 FROM ROLE R1;", omnianalysis.DDL},
+		{"ALTER SESSION SET QUERY_TAG = 'x';", omnianalysis.DDL},
+		{"UNDROP TABLE T1;", omnianalysis.DDL},
+		{"COMMENT ON TABLE T1 IS 'x';", omnianalysis.DDL},
+		{"CREATE TABLE T1 (A INT);", omnianalysis.DDL},
+		{"ALTER TABLE T1 ADD COLUMN B INT;", omnianalysis.DDL},
+		{"DROP TABLE T1;", omnianalysis.DDL},
+		{"CREATE COMPUTE POOL P MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = CPU_X64_XS;", omnianalysis.DDL},
+		{"ALTER COMPUTE POOL P SUSPEND;", omnianalysis.DDL},
+		{"DROP COMPUTE POOL P;", omnianalysis.DDL},
+		{"CREATE DBT PROJECT P FROM '@S/P';", omnianalysis.DDL},
+		{"ALTER DCM PROJECT P UNSET COMMENT;", omnianalysis.DDL},
+		{"DROP DBT PROJECT P;", omnianalysis.DDL},
+		{"CREATE SERVICE S IN COMPUTE POOL P FROM SPECIFICATION 'spec';", omnianalysis.DDL},
+		{"ALTER SERVICE S SUSPEND;", omnianalysis.DDL},
 	} {
 		file, err := parser.Parse(tc.sql)
 		if err != nil {
@@ -102,7 +102,7 @@ func TestQueryTypeOf(t *testing.T) {
 			t.Errorf("QueryTypeOf(%q) = %v, want %v", tc.sql, got, tc.want)
 		}
 	}
-	if got := analysis.QueryTypeOf(nil); got != analysis.QueryTypeUnknown {
+	if got := analysis.QueryTypeOf(nil); got != omnianalysis.QueryTypeUnknown {
 		t.Errorf("QueryTypeOf(nil) = %v", got)
 	}
 }
@@ -211,14 +211,14 @@ func TestGetQueryType_ShowPipeClassifiesByQuery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := analysis.QueryTypeOf(file.Stmts[0]); got != analysis.Select {
+	if got := analysis.QueryTypeOf(file.Stmts[0]); got != omnianalysis.Select {
 		t.Fatalf("got %v, want analysis.Select", got)
 	}
 	file, err = parser.Parse("SHOW TABLES;")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := analysis.QueryTypeOf(file.Stmts[0]); got != analysis.SelectInfoSchema {
+	if got := analysis.QueryTypeOf(file.Stmts[0]); got != omnianalysis.SelectInfoSchema {
 		t.Fatalf("got %v, want analysis.SelectInfoSchema", got)
 	}
 }

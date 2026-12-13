@@ -4,10 +4,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/trino/ast"
 	"github.com/bytebase/omni/trino/parser"
-	"github.com/stretchr/testify/require"
 )
 
 func fixSpanMetadata() *metadatapb.DatabaseSchemaMetadata {
@@ -27,7 +29,7 @@ func fixSpanMetadata() *metadatapb.DatabaseSchemaMetadata {
 func fixSpanResolver(t *testing.T) *resolver {
 	t.Helper()
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{fixSpanMetadata()})
-	return newResolver("catalog1", "public", ResolveOptions{
+	return newResolver("catalog1", "public", resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	})
@@ -41,7 +43,7 @@ func TestQuerySpan_UsingJoinStarUsesCoalescedProjection(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, span.Results, 3)
 	require.Equal(t, []string{"k", "p", "q"}, []string{span.Results[0].Name, span.Results[1].Name, span.Results[2].Name})
-	require.Equal(t, ColumnSet{
+	require.Equal(t, analysis.ColumnSet{
 		{Database: "catalog1", Schema: "public", Table: "a", Column: "k"}: true,
 		{Database: "catalog1", Schema: "public", Table: "b", Column: "k"}: true,
 	}, span.Results[0].SourceColumns)
@@ -54,7 +56,7 @@ func TestQuerySpan_ColumnAliasedStarIsNotWildcard(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	require.Equal(t, "*", span.Results[0].Name)
-	require.Equal(t, ColumnSet{
+	require.Equal(t, analysis.ColumnSet{
 		{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}: true,
 	}, span.Results[0].SourceColumns)
 }
@@ -77,7 +79,7 @@ func TestQuerySpan_MetadataFailureSurfaces(t *testing.T) {
 		return nil, errors.New("metadata backend unavailable")
 	}
 	lister := func() ([]string, error) { return []string{"catalog1"}, nil }
-	extractor := newResolver("catalog1", "public", ResolveOptions{
+	extractor := newResolver("catalog1", "public", resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	})
@@ -96,9 +98,9 @@ func TestQuerySpan_CreateAsSelectReadsDefiningQuery(t *testing.T) {
 		t.Run(statement, func(t *testing.T) {
 			span, err := fixSpanResolver(t).getQuerySpan(statement)
 			require.NoError(t, err)
-			require.Equal(t, DDL, span.Type)
+			require.Equal(t, analysis.DDL, span.Type)
 			require.Empty(t, span.Results)
-			require.Equal(t, ColumnSet{
+			require.Equal(t, analysis.ColumnSet{
 				{Database: "catalog1", Schema: "public", Table: "users"}: true,
 			}, span.SourceColumns)
 		})

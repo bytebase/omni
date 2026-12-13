@@ -85,37 +85,6 @@ func syntaxError(text string, err error, base analysis.Position) error {
 	}
 }
 
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	positions := analysis.NewPositions(script)
-	found := Diagnose(script)
-	result := make([]analysis.Diagnostic, 0, len(found))
-	for _, d := range found {
-		result = append(result, analysis.Diagnostic{
-			Start:   positions.At(d.Loc.Start),
-			Message: d.Msg,
-		})
-	}
-	return result
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	readOnly, returnsData, err := ValidateQuery(script)
-	if err != nil {
-		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
-	}
-	return readOnly, returnsData, nil
-}
-
-// Explain writes EXPLAIN (FORMAT JSON) for the JSON format and the text EXPLAIN
-// for any other.
-func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
-	explain, err := ExplainStatement(statement, format == analysis.ExplainFormatJSON)
-	if err != nil && !errors.Is(err, ErrExplainAnalyzeExecutes) {
-		return "", syntaxError(statement, err, analysis.Position{Line: 1, Column: 1})
-	}
-	return explain, err
-}
-
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement in the default catalog and schema, or in
@@ -123,7 +92,7 @@ var _ analysis.QuerySpanResolver = Engine
 // there is one, before each statement, so a USE then carries only its catalog
 // to the next.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
-	options := ResolveOptions{
+	options := resolveOptions{
 		DefaultDatabase:     request.DefaultDatabase,
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
@@ -140,9 +109,8 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
-		var database string
 		if options.DefaultDatabase != request.DefaultDatabase {
-			database = options.DefaultDatabase
+			span.Database = options.DefaultDatabase
 		}
 		if use != nil {
 			// Trino folds the names of USE as it folds a relation's.
@@ -153,16 +121,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 				options.DefaultSchema = strings.ToLower(use.Schema.Value)
 			}
 		}
-		resolved := &analysis.ResolvedSpan{
-			Type:             span.Type,
-			Database:         database,
-			ExplainAnalyze:   span.ExplainAnalyze,
-			SourceColumns:    span.SourceColumns,
-			Results:          span.Results,
-			PredicateColumns: span.PredicateColumns,
-		}
-		errors.As(span.NotFoundError, &resolved.NotFoundError)
-		spans = append(spans, resolved)
+		spans = append(spans, span)
 	}
 	return spans, nil
 }

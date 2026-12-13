@@ -15,11 +15,20 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/document"
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/elasticsearch"
 	"github.com/bytebase/omni/elasticsearch/analysis"
 )
+
+// requestAnalysis is the masking analysis Engine.QuerySpans gives one request.
+func requestAnalysis(t *testing.T, statement string) *analysis.RequestAnalysis {
+	t.Helper()
+	spans, err := elasticsearch.Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{}, []omnianalysis.QuerySpanStatement{{Text: statement}})
+	require.NoError(t, err)
+	return spans[0].Document.(*analysis.RequestAnalysis)
+}
 
 // TestFieldMappings holds the mappings of the tables testdata/mapping.http
 // creates to testdata/mappings.json: every field of an index's mapping by its
@@ -168,9 +177,7 @@ func TestMaskingOfDerivedFields(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			span, err := elasticsearch.GetQuerySpan(tc.statement)
-			require.NoError(t, err)
-			a := span.ElasticsearchAnalysis
+			a := requestAnalysis(t, tc.statement)
 			mappings, err := d.FieldMappings(context.Background(), masking.TablesNeedingMapping(a))
 			require.NoError(t, err)
 			refusal := masking.Check(a, mappings)

@@ -3,16 +3,17 @@ package completion
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/redshift/ast"
 	"github.com/bytebase/omni/redshift/catalog"
 	"github.com/bytebase/omni/redshift/parser"
 )
 
-func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
+func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int) []analysis.Candidate {
 	if cs == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 
 	// Token candidates -> keywords
 	for _, tok := range cs.Tokens {
@@ -20,12 +21,12 @@ func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOf
 		if name == "" {
 			continue
 		}
-		result = append(result, Candidate{Text: name, Type: CandidateKeyword})
+		result = append(result, analysis.Candidate{Text: name, Type: analysis.CandidateKeyword})
 	}
 
 	// Words are clause text no keyword names, such as PARTITIONED BY.
 	for _, word := range cs.Words {
-		result = append(result, Candidate{Text: word, Type: CandidateKeyword})
+		result = append(result, analysis.Candidate{Text: word, Type: analysis.CandidateKeyword})
 	}
 
 	// Rule candidates -> catalog objects and statement-local scopes (CTEs/aliases).
@@ -36,7 +37,7 @@ func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOf
 	return dedup(result)
 }
 
-func resolveRule(rule string, cat *catalog.Catalog, sql string, offset int) []Candidate {
+func resolveRule(rule string, cat *catalog.Catalog, sql string, offset int) []analysis.Candidate {
 	switch rule {
 	case "columnref":
 		return resolveColumns(cat, sql, offset)
@@ -47,7 +48,7 @@ func resolveRule(rule string, cat *catalog.Catalog, sql string, offset int) []Ca
 	case "any_name":
 		// any_name appears in contexts like COMMENT ON COLUMN schema.table.col
 		// where the name could be a column, table, or schema. Resolve all.
-		var result []Candidate
+		var result []analysis.Candidate
 		result = append(result, resolveColumns(cat, sql, offset)...)
 		result = append(result, resolveRelations(cat, sql, offset)...)
 		return result
@@ -55,7 +56,7 @@ func resolveRule(rule string, cat *catalog.Catalog, sql string, offset int) []Ca
 	return nil
 }
 
-func resolveRelations(cat *catalog.Catalog, sql string, offset int) []Candidate {
+func resolveRelations(cat *catalog.Catalog, sql string, offset int) []analysis.Candidate {
 	if schema := qualifierBeforeCursor(sql, offset); schema != "" {
 		if cat == nil {
 			return nil
@@ -63,10 +64,10 @@ func resolveRelations(cat *catalog.Catalog, sql string, offset int) []Candidate 
 		return resolveRelationsInSchema(cat, schema)
 	}
 
-	var result []Candidate
+	var result []analysis.Candidate
 	if cat != nil {
 		for _, s := range cat.UserSchemas() {
-			result = append(result, Candidate{Text: s.Name, Type: CandidateSchema})
+			result = append(result, analysis.Candidate{Text: s.Name, Type: analysis.CandidateSchema})
 			result = append(result, relationCandidatesForSchema(s)...)
 		}
 		// Include CTE names from the query as table candidates.
@@ -74,21 +75,21 @@ func resolveRelations(cat *catalog.Catalog, sql string, offset int) []Candidate 
 		for _, ref := range refs {
 			if ref.Schema == "" && cat.GetRelation("", ref.Table) == nil {
 				// This ref is not a real table — likely a CTE.
-				result = append(result, Candidate{Text: ref.Table, Type: CandidateTable})
+				result = append(result, analysis.Candidate{Text: ref.Table, Type: analysis.CandidateTable})
 			}
 		}
 	}
 	if ctx := parser.CollectCompletion(sql, offset); ctx != nil {
 		for _, cte := range ctx.CTEs {
 			if cte.Name != "" && (cat == nil || cat.GetRelation("", cte.Name) == nil) {
-				result = append(result, Candidate{Text: cte.Name, Type: CandidateTable})
+				result = append(result, analysis.Candidate{Text: cte.Name, Type: analysis.CandidateTable})
 			}
 		}
 	}
 	return result
 }
 
-func resolveRelationsInSchema(cat *catalog.Catalog, schemaName string) []Candidate {
+func resolveRelationsInSchema(cat *catalog.Catalog, schemaName string) []analysis.Candidate {
 	for _, s := range cat.UserSchemas() {
 		if strings.EqualFold(s.Name, schemaName) {
 			return relationCandidatesForSchema(s)
@@ -97,20 +98,20 @@ func resolveRelationsInSchema(cat *catalog.Catalog, schemaName string) []Candida
 	return nil
 }
 
-func relationCandidatesForSchema(s *catalog.Schema) []Candidate {
-	var result []Candidate
+func relationCandidatesForSchema(s *catalog.Schema) []analysis.Candidate {
+	var result []analysis.Candidate
 	for name, rel := range s.Relations {
-		ct := CandidateTable
+		ct := analysis.CandidateTable
 		switch rel.RelKind {
 		case 'v':
-			ct = CandidateView
+			ct = analysis.CandidateView
 		case 'm':
-			ct = CandidateMaterializedView
+			ct = analysis.CandidateMaterializedView
 		}
-		result = append(result, Candidate{Text: name, Type: ct})
+		result = append(result, analysis.Candidate{Text: name, Type: ct})
 	}
 	for name := range s.Sequences {
-		result = append(result, Candidate{Text: name, Type: CandidateSequence})
+		result = append(result, analysis.Candidate{Text: name, Type: analysis.CandidateSequence})
 	}
 	return result
 }
@@ -138,8 +139,8 @@ func qualifierBeforeCursor(sql string, offset int) string {
 	return sql[i : offset-1]
 }
 
-func resolveColumns(cat *catalog.Catalog, sql string, offset int) []Candidate {
-	var result []Candidate
+func resolveColumns(cat *catalog.Catalog, sql string, offset int) []analysis.Candidate {
+	var result []analysis.Candidate
 	if cat != nil {
 		refs := extractTableRefs(sql, offset)
 		for _, ref := range refs {
@@ -148,7 +149,7 @@ func resolveColumns(cat *catalog.Catalog, sql string, offset int) []Candidate {
 				continue
 			}
 			for _, col := range rel.Columns {
-				result = append(result, Candidate{Text: col.Name, Type: CandidateColumn})
+				result = append(result, analysis.Candidate{Text: col.Name, Type: analysis.CandidateColumn})
 			}
 		}
 	}
@@ -156,13 +157,13 @@ func resolveColumns(cat *catalog.Catalog, sql string, offset int) []Candidate {
 	return result
 }
 
-func resolveVirtualColumns(sql string, offset int) []Candidate {
+func resolveVirtualColumns(sql string, offset int) []analysis.Candidate {
 	ctx := parser.CollectCompletion(sql, offset)
 	if ctx == nil || ctx.Scope == nil {
 		return nil
 	}
 
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, ref := range ctx.Scope.References {
 		result = append(result, columnCandidates(ref.AliasColumns)...)
 		result = append(result, columnCandidates(syntaxOutputColumns(sql, ref))...)
@@ -170,10 +171,10 @@ func resolveVirtualColumns(sql string, offset int) []Candidate {
 	return result
 }
 
-func columnCandidates(cols []string) []Candidate {
-	result := make([]Candidate, 0, len(cols))
+func columnCandidates(cols []string) []analysis.Candidate {
+	result := make([]analysis.Candidate, 0, len(cols))
 	for _, col := range cols {
-		result = append(result, Candidate{Text: col, Type: CandidateColumn})
+		result = append(result, analysis.Candidate{Text: col, Type: analysis.CandidateColumn})
 	}
 	return result
 }
@@ -232,25 +233,25 @@ func columnRefOutputName(n ast.Node) string {
 	return name.Str
 }
 
-func resolveFunctions(cat *catalog.Catalog) []Candidate {
+func resolveFunctions(cat *catalog.Catalog) []analysis.Candidate {
 	if cat == nil {
 		return nil
 	}
 	names := cat.AllProcNames()
-	result := make([]Candidate, 0, len(names))
+	result := make([]analysis.Candidate, 0, len(names))
 	for _, name := range names {
-		result = append(result, Candidate{Text: name, Type: CandidateFunction})
+		result = append(result, analysis.Candidate{Text: name, Type: analysis.CandidateFunction})
 	}
 	return result
 }
 
-func dedup(cs []Candidate) []Candidate {
+func dedup(cs []analysis.Candidate) []analysis.Candidate {
 	type key struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	seen := make(map[key]bool, len(cs))
-	result := make([]Candidate, 0, len(cs))
+	result := make([]analysis.Candidate, 0, len(cs))
 	for _, c := range cs {
 		k := key{strings.ToLower(c.Text), c.Type}
 		if seen[k] {

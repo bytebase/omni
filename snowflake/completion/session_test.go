@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -49,21 +50,24 @@ func testDatabases() map[string]*metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func testConfig() SessionConfig {
-	dbs := testDatabases()
-	return SessionConfig{
+func testRequest() analysis.CompletionRequest {
+	return completionRequest(testDatabases())
+}
+
+func completionRequest(dbs map[string]*metadatapb.DatabaseSchemaMetadata) analysis.CompletionRequest {
+	return analysis.CompletionRequest{
 		DefaultDatabase: "DB",
-		LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
+		Catalog: analysis.Catalog{GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
 			if db, ok := dbs[name]; ok {
-				return db, nil
+				return &analysis.Database{Name: name, Metadata: db}, nil
 			}
 			return nil, fmt.Errorf("database %q not found", name)
-		},
+		}},
 	}
 }
 
 // completeAt completes text, whose caret is the first |.
-func completeAt(t *testing.T, cfg SessionConfig, text string) []Candidate {
+func completeAt(t *testing.T, request analysis.CompletionRequest, text string) []analysis.Candidate {
 	t.Helper()
 	i := strings.Index(text, "|")
 	if i < 0 {
@@ -72,10 +76,10 @@ func completeAt(t *testing.T, cfg SessionConfig, text string) []Candidate {
 	stmt := text[:i] + text[i+1:]
 	line := 1 + strings.Count(stmt[:i], "\n")
 	col := i - (strings.LastIndex(stmt[:i], "\n") + 1)
-	return CompleteSession(context.Background(), cfg, stmt, line, col)
+	return Engine.Complete(context.Background(), request, stmt, line, col)
 }
 
-func labels(got []Candidate) []string {
+func labels(got []analysis.Candidate) []string {
 	out := make([]string, len(got))
 	for i, c := range got {
 		out[i] = fmt.Sprintf("%v:%s", c.Type, c.Text)
@@ -83,7 +87,7 @@ func labels(got []Candidate) []string {
 	return out
 }
 
-func TestCompleteSession(t *testing.T) {
+func TestEngineComplete(t *testing.T) {
 	tests := []struct {
 		name   string
 		text   string
@@ -208,10 +212,10 @@ func TestCompleteSession(t *testing.T) {
 		{"after a semicolon", "SELECT * FROM orders WHERE id = 1;|", []string{"keyword:SELECT"}, []string{"column:ID"}},
 		{"broken earlier statement", "SELECT FROM FROM; SELECT | FROM customers", []string{"column:NAME"}, nil},
 	}
-	cfg := testConfig()
+	request := testRequest()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := labels(completeAt(t, cfg, tt.text))
+			got := labels(completeAt(t, request, tt.text))
 			for _, w := range tt.want {
 				if !slices.Contains(got, w) {
 					t.Errorf("%q: missing %s; got %v", tt.text, w, got)
@@ -226,11 +230,11 @@ func TestCompleteSession(t *testing.T) {
 	}
 }
 
-// TestCompleteSessionSearchPath: a query resolves an unqualified name in the
+// TestEngineCompleteSearchPath: a query resolves an unqualified name in the
 // current schema, then PUBLIC; DDL and DML in the current schema alone.
-func TestCompleteSessionSearchPath(t *testing.T) {
-	cfg := testConfig()
-	cfg.DefaultSchema = "SALES"
+func TestEngineCompleteSearchPath(t *testing.T) {
+	request := testRequest()
+	request.DefaultSchema = "SALES"
 	tests := []struct {
 		text   string
 		want   []string
@@ -246,7 +250,7 @@ func TestCompleteSessionSearchPath(t *testing.T) {
 		{"DELETE FROM deals WHERE |", []string{"column:AMOUNT", "function:SALES_UDF()"}, []string{"function:MY_UDF()"}},
 	}
 	for _, tt := range tests {
-		got := labels(completeAt(t, cfg, tt.text))
+		got := labels(completeAt(t, request, tt.text))
 		for _, w := range tt.want {
 			if !slices.Contains(got, w) {
 				t.Errorf("%q: missing %s; got %v", tt.text, w, got)
@@ -260,7 +264,7 @@ func TestCompleteSessionSearchPath(t *testing.T) {
 	}
 }
 
-func TestCompleteSessionNothing(t *testing.T) {
+func TestEngineCompleteNothing(t *testing.T) {
 	// Nothing completes in a semi-structured path, a stage, a variable, a
 	// string or a comment.
 	for _, text := range []string{
@@ -275,24 +279,24 @@ func TestCompleteSessionNothing(t *testing.T) {
 		"SELECT * FROM orders /* |",
 		"SELECT * FROM orders o AS |",
 	} {
-		if got := completeAt(t, testConfig(), text); len(got) > 0 {
+		if got := completeAt(t, testRequest(), text); len(got) > 0 {
 			t.Errorf("%q: got %v", text, labels(got))
 		}
 	}
 }
 
-func TestCompleteSessionWithoutMetadata(t *testing.T) {
-	for _, cfg := range []SessionConfig{
+func TestEngineCompleteWithoutMetadata(t *testing.T) {
+	for _, request := range []analysis.CompletionRequest{
 		{DefaultDatabase: "DB"},
-		{DefaultDatabase: "DB", LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
+		{DefaultDatabase: "DB", Catalog: analysis.Catalog{GetDatabase: func(context.Context, string) (*analysis.Database, error) {
 			return nil, errors.New("metadata unavailable")
-		}},
+		}}},
 	} {
-		got := completeAt(t, cfg, "SELECT | FROM orders")
+		got := completeAt(t, request, "SELECT | FROM orders")
 		for _, c := range got {
 			switch c.Type {
-			case CandidateKeyword, CandidateFunction:
-			case CandidateTable:
+			case analysis.CandidateKeyword, analysis.CandidateFunction:
+			case analysis.CandidateTable:
 				if c.Text != "orders" {
 					t.Errorf("unexpected %v", c)
 				}
@@ -306,15 +310,15 @@ func TestCompleteSessionWithoutMetadata(t *testing.T) {
 	}
 }
 
-func TestCompleteSessionBoundsDatabaseLoads(t *testing.T) {
+func TestEngineCompleteBoundsDatabaseLoads(t *testing.T) {
 	var loaded []string
-	cfg := testConfig()
-	load := cfg.LoadDatabase
-	cfg.LoadDatabase = func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
+	request := testRequest()
+	load := request.Catalog.GetDatabase
+	request.Catalog.GetDatabase = func(ctx context.Context, name string) (*analysis.Database, error) {
 		loaded = append(loaded, name)
 		return load(ctx, name)
 	}
-	completeAt(t, cfg, "SELECT | FROM a.s.t, b.s.t, c.s.t, d.s.t, otherdb.public.other_t, a.s.u")
+	completeAt(t, request, "SELECT | FROM a.s.t, b.s.t, c.s.t, d.s.t, otherdb.public.other_t, a.s.u")
 	if len(loaded) > 1+maxDatabaseLoads {
 		t.Errorf("loaded %v, want at most %d databases", loaded, 1+maxDatabaseLoads)
 	}
@@ -335,15 +339,15 @@ func countOf(list []string, s string) int {
 	return n
 }
 
-func TestCompleteSessionCaretPosition(t *testing.T) {
+func TestEngineCompleteCaretPosition(t *testing.T) {
 	// The caret is a UTF-16 column on its line: 😀 takes two code units.
 	stmt := "SELECT '😀', \nNAME, | FROM customers"
-	got := completeAt(t, testConfig(), stmt)
+	got := completeAt(t, testRequest(), stmt)
 	if !slices.Contains(labels(got), "column:NAME") {
 		t.Fatalf("got %v", labels(got))
 	}
 	text := "SELECT '😀', id FROM customers WHERE "
-	got = CompleteSession(context.Background(), testConfig(), text, 1, len([]rune(text))+1)
+	got = Engine.Complete(context.Background(), testRequest(), text, 1, len([]rune(text))+1)
 	if !slices.Contains(labels(got), "column:NAME") {
 		t.Fatalf("got %v", labels(got))
 	}
@@ -387,23 +391,21 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 		{`a"b`, true, `a""b`},
 	}
 	for _, tt := range tests {
-		if got := QuoteIdentifierIfNeeded(tt.name, tt.inQuotes); got != tt.want {
+		if got := quoteIdentifierIfNeeded(tt.name, tt.inQuotes); got != tt.want {
 			t.Errorf("QuoteIdentifierIfNeeded(%q, %v) = %q, want %q", tt.name, tt.inQuotes, got, tt.want)
 		}
 	}
 }
 
-// TestCompleteSessionLatency holds completion of a 2 KB statement to its
+// TestEngineCompleteLatency holds completion of a 2 KB statement to its
 // budget, with a catalog of a few thousand tables.
-func TestCompleteSessionLatency(t *testing.T) {
+func TestEngineCompleteLatency(t *testing.T) {
 	dbs := testDatabases()
 	public := dbs["DB"].Schemas[0]
 	for i := range 3000 {
 		public.Tables = append(public.Tables, &metadatapb.TableMetadata{Name: fmt.Sprintf("T%d", i), Columns: []*metadatapb.ColumnMetadata{col("A", "NUMBER"), col("B", "NUMBER")}})
 	}
-	cfg := SessionConfig{DefaultDatabase: "DB", LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-		return dbs[name], nil
-	}}
+	request := completionRequest(dbs)
 	var b strings.Builder
 	b.WriteString("SELECT ")
 	for i := 0; b.Len() < 1500; i++ {
@@ -422,7 +424,7 @@ func TestCompleteSessionLatency(t *testing.T) {
 		var took []time.Duration
 		for range 20 {
 			start := time.Now()
-			completeAt(t, cfg, text)
+			completeAt(t, request, text)
 			took = append(took, time.Since(start))
 		}
 		slices.Sort(took)

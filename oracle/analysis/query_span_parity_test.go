@@ -3,9 +3,11 @@ package analysis
 import (
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 func oracleLongTailOptions(t *testing.T) ResolveOptions {
@@ -50,8 +52,8 @@ func oracleLongTailOptions(t *testing.T) ResolveOptions {
 	}
 }
 
-func columnSetFromList(cols []ColumnResource) ColumnSet {
-	result := make(ColumnSet, len(cols))
+func columnSetFromList(cols []analysis.ColumnResource) analysis.ColumnSet {
+	result := make(analysis.ColumnSet, len(cols))
 	for _, c := range cols {
 		result[c] = true
 	}
@@ -63,36 +65,36 @@ func TestOracleLongTailTableSources(t *testing.T) {
 		name              string
 		statement         string
 		wantResult        string
-		wantSourceColumns []ColumnResource
-		wantQuerySources  []ColumnResource
+		wantSourceColumns []analysis.ColumnResource
+		wantQuerySources  []analysis.ColumnResource
 	}{
 		{
 			name:              "json table",
 			statement:         "SELECT JT.ID FROM T, JSON_TABLE(T.J, '$' COLUMNS (ID NUMBER PATH '$.id')) JT",
 			wantResult:        "ID",
-			wantSourceColumns: []ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}},
-			wantQuerySources:  []ColumnResource{{Database: "PUBLIC", Table: "T"}},
+			wantSourceColumns: []analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}},
+			wantQuerySources:  []analysis.ColumnResource{{Database: "PUBLIC", Table: "T"}},
 		},
 		{
 			name:              "xml table",
 			statement:         "SELECT XT.ID FROM T, XMLTABLE('/root' PASSING T.X COLUMNS ID NUMBER PATH 'id') XT",
 			wantResult:        "ID",
-			wantSourceColumns: []ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}},
-			wantQuerySources:  []ColumnResource{{Database: "PUBLIC", Table: "T"}},
+			wantSourceColumns: []analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}},
+			wantQuerySources:  []analysis.ColumnResource{{Database: "PUBLIC", Table: "T"}},
 		},
 		{
 			name:              "containers",
 			statement:         "SELECT A FROM CONTAINERS(T)",
 			wantResult:        "A",
-			wantSourceColumns: []ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}},
-			wantQuerySources:  []ColumnResource{{Database: "PUBLIC", Table: "T"}},
+			wantSourceColumns: []analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}},
+			wantQuerySources:  []analysis.ColumnResource{{Database: "PUBLIC", Table: "T"}},
 		},
 		{
 			name:              "inline external table",
 			statement:         "SELECT EXT.A FROM EXTERNAL ((A NUMBER, B VARCHAR2(20)) TYPE ORACLE_LOADER DEFAULT DIRECTORY D ACCESS PARAMETERS (FIELDS TERMINATED BY ',') LOCATION ('x.csv')) EXT",
 			wantResult:        "A",
-			wantSourceColumns: []ColumnResource{},
-			wantQuerySources:  []ColumnResource{},
+			wantSourceColumns: []analysis.ColumnResource{},
+			wantQuerySources:  []analysis.ColumnResource{},
 		},
 	}
 
@@ -116,7 +118,7 @@ func TestOracleAnalyticCountStarSources(t *testing.T) {
 	require.NotNil(t, span)
 	require.Len(t, span.Results, 1)
 	require.Equal(t, "C", span.Results[0].Name)
-	require.Equal(t, columnSetFromList([]ColumnResource{
+	require.Equal(t, columnSetFromList([]analysis.ColumnResource{
 		{Database: "PUBLIC", Table: "T", Column: "A"},
 		{Database: "PUBLIC", Table: "T", Column: "B"},
 	}), span.Results[0].SourceColumns)
@@ -126,59 +128,59 @@ func TestOracleUnqualifiedStarExpandsAllCommaSources(t *testing.T) {
 	tests := []struct {
 		name      string
 		statement string
-		want      []QuerySpanResult
+		want      []analysis.QuerySpanResult
 	}{
 		{
 			name:      "base tables",
 			statement: "SELECT * FROM T, T2",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
-				{Name: "B", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
-				{Name: "J", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
-				{Name: "X", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}})},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
-				{Name: "D", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "D"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "B", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
+				{Name: "J", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
+				{Name: "X", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
+				{Name: "D", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "D"}})},
 			},
 		},
 		{
 			name:      "json table",
 			statement: "SELECT * FROM T, JSON_TABLE(T.J, '$' COLUMNS (ID NUMBER PATH '$.id')) JT",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
-				{Name: "B", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
-				{Name: "J", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
-				{Name: "X", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}})},
-				{Name: "ID", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "B", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
+				{Name: "J", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
+				{Name: "X", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}})},
+				{Name: "ID", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
 			},
 		},
 		{
 			name:      "join",
 			statement: "SELECT * FROM T JOIN T2 ON T.A = T2.C",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
-				{Name: "B", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
-				{Name: "J", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
-				{Name: "X", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}})},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
-				{Name: "D", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "D"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "B", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
+				{Name: "J", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
+				{Name: "X", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
+				{Name: "D", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "D"}})},
 			},
 		},
 		{
 			name:      "natural join",
 			statement: "SELECT * FROM T NATURAL JOIN T2",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
-				{Name: "B", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "B", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "C"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
 				})},
-				{Name: "J", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
-				{Name: "X", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}})},
-				{Name: "D", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "D"}})},
+				{Name: "J", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "J"}})},
+				{Name: "X", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "X"}})},
+				{Name: "D", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "D"}})},
 			},
 		},
 	}
@@ -202,13 +204,13 @@ func TestOracleCTEScopeAndSetOperations(t *testing.T) {
 	tests := []struct {
 		name      string
 		statement string
-		want      []QuerySpanResult
+		want      []analysis.QuerySpanResult
 	}{
 		{
 			name:      "sibling cte references previous cte",
 			statement: "WITH C1 AS (SELECT A FROM T), C2 AS (SELECT A FROM C1 UNION SELECT C FROM T2) SELECT * FROM C2",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "A"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
 				}), IsPlainField: true},
@@ -217,30 +219,30 @@ func TestOracleCTEScopeAndSetOperations(t *testing.T) {
 		{
 			name:      "cte name shadows physical table",
 			statement: "WITH T AS (SELECT C FROM T2) SELECT * FROM T",
-			want: []QuerySpanResult{
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "nested cte name shadows outer cte",
 			statement: "WITH C AS (WITH C AS (SELECT C FROM T2) SELECT C FROM C) SELECT * FROM C",
-			want: []QuerySpanResult{
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "multiple ctes join",
 			statement: "WITH C1 AS (SELECT A FROM T), C2 AS (SELECT C FROM T2) SELECT C1.A, C2.C FROM C1 JOIN C2 ON C1.A = C2.C",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "intersect merges source columns positionally",
 			statement: "SELECT A FROM T INTERSECT SELECT C FROM T2",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "A"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
 				}), IsPlainField: true},
@@ -249,8 +251,8 @@ func TestOracleCTEScopeAndSetOperations(t *testing.T) {
 		{
 			name:      "minus merges source columns positionally",
 			statement: "SELECT A FROM T MINUS SELECT C FROM T2",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "A"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
 				}), IsPlainField: true},
@@ -259,8 +261,8 @@ func TestOracleCTEScopeAndSetOperations(t *testing.T) {
 		{
 			name:      "recursive cte reaches stable source closure",
 			statement: "WITH C(X) AS (SELECT A FROM T UNION ALL SELECT T2.C FROM T2 JOIN C ON C.X = T2.C) SELECT * FROM C",
-			want: []QuerySpanResult{
-				{Name: "X", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "X", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "A"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
 				}), IsPlainField: true},
@@ -294,24 +296,24 @@ FROM T`,
 		)
 		require.NoError(t, err)
 		require.NotNil(t, span)
-		want := []QuerySpanResult{
-			{Name: "CASE_VALUE", SourceColumns: columnSetFromList([]ColumnResource{
+		want := []analysis.QuerySpanResult{
+			{Name: "CASE_VALUE", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 				{Database: "PUBLIC", Table: "T", Column: "A"},
 				{Database: "PUBLIC", Table: "T", Column: "B"},
 				{Database: "PUBLIC", Table: "T", Column: "C"},
 			})},
-			{Name: "DECODE_VALUE", SourceColumns: columnSetFromList([]ColumnResource{
+			{Name: "DECODE_VALUE", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 				{Database: "PUBLIC", Table: "T", Column: "A"},
 				{Database: "PUBLIC", Table: "T", Column: "B"},
 				{Database: "PUBLIC", Table: "T", Column: "C"},
 			})},
-			{Name: "CAST_VALUE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
-			{Name: "BETWEEN_VALUE", SourceColumns: columnSetFromList([]ColumnResource{
+			{Name: "CAST_VALUE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+			{Name: "BETWEEN_VALUE", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 				{Database: "PUBLIC", Table: "T", Column: "A"},
 				{Database: "PUBLIC", Table: "T", Column: "B"},
 				{Database: "PUBLIC", Table: "T", Column: "C"},
 			})},
-			{Name: "LIKE_VALUE", SourceColumns: columnSetFromList([]ColumnResource{
+			{Name: "LIKE_VALUE", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 				{Database: "PUBLIC", Table: "T", Column: "J"},
 				{Database: "PUBLIC", Table: "T", Column: "X"},
 			})},
@@ -329,7 +331,7 @@ FROM T`,
 			span, err := ResolveQuerySpan(statement, opts)
 			require.NoError(t, err, statement)
 			require.NotNil(t, span, statement)
-			require.Equal(t, columnSetFromList([]ColumnResource{
+			require.Equal(t, columnSetFromList([]analysis.ColumnResource{
 				{Database: "PUBLIC", Table: "T"},
 				{Database: "PUBLIC", Table: "T2"},
 			}), span.SourceColumns, statement)
@@ -340,8 +342,8 @@ FROM T`,
 		span, err := ResolveQuerySpan("SELECT CURSOR(SELECT C FROM T2) AS CUR FROM T", opts)
 		require.NoError(t, err)
 		require.NotNil(t, span)
-		require.Equal(t, []QuerySpanResult{
-			{Name: "CUR", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
+		require.Equal(t, []analysis.QuerySpanResult{
+			{Name: "CUR", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}})},
 		}, span.Results)
 	})
 }
@@ -373,12 +375,12 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 	tests := []struct {
 		name      string
 		statement string
-		want      []QuerySpanResult
+		want      []analysis.QuerySpanResult
 	}{
 		{
 			name:      "table collection column aliases",
 			statement: "SELECT * FROM TABLE(pkg.values()) X(A, B)",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				{Name: "A", SourceColumns: columnSetFromList(nil)},
 				{Name: "B", SourceColumns: columnSetFromList(nil)},
 			},
@@ -386,25 +388,25 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 		{
 			name:      "pivot typed output",
 			statement: "SELECT * FROM (SELECT A, B FROM T) PIVOT (COUNT(*) AS CNT FOR B IN (1 AS ONE, 2 AS TWO))",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
-				{Name: "ONE_CNT", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
-				{Name: "TWO_CNT", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
+				{Name: "ONE_CNT", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+				{Name: "TWO_CNT", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
 			},
 		},
 		{
 			name:      "pivot trailing alias qualifies references",
 			statement: "SELECT P.A, P.ONE_CNT FROM (SELECT A, B FROM T) PIVOT (COUNT(*) AS CNT FOR B IN (1 AS ONE, 2 AS TWO)) P ORDER BY P.A",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
-				{Name: "ONE_CNT", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
+				{Name: "ONE_CNT", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
 			},
 		},
 		{
 			name:      "pivot over join source resolves merged columns",
 			statement: "SELECT C FROM (T JOIN T2 USING (C)) PIVOT (COUNT(*) AS CNT FOR B IN (1 AS ONE))",
-			want: []QuerySpanResult{
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "C"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
 				}), IsPlainField: true},
@@ -413,8 +415,8 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 		{
 			name:      "pivot aggregate over join source resolves merged input",
 			statement: "SELECT ONE_S FROM (T JOIN T2 USING (C)) PIVOT (SUM(C) AS S FOR B IN (1 AS ONE))",
-			want: []QuerySpanResult{
-				{Name: "ONE_S", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "ONE_S", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "B"},
 					{Database: "PUBLIC", Table: "T", Column: "C"},
 					{Database: "PUBLIC", Table: "T2", Column: "C"},
@@ -424,24 +426,24 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 		{
 			name:      "pivot alias joins another table",
 			statement: "SELECT P.ONE_CNT, T2.C FROM (SELECT A, B FROM T) PIVOT (COUNT(*) AS CNT FOR B IN (1 AS ONE)) P JOIN T2 ON P.A = T2.C",
-			want: []QuerySpanResult{
-				{Name: "ONE_CNT", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "ONE_CNT", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T2", Column: "C"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "pivot explicit projection",
 			statement: "SELECT A FROM (SELECT A, B FROM T) PIVOT (COUNT(*) AS CNT FOR B IN (1 AS ONE, 2 AS TWO))",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
 			},
 		},
 		{
 			name:      "pivot aggregate input is consumed",
 			statement: "SELECT * FROM (SELECT A, B, C FROM T) PIVOT (SUM(C) AS S FOR B IN (1 AS ONE))",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
-				{Name: "ONE_S", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
+				{Name: "ONE_S", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "B"},
 					{Database: "PUBLIC", Table: "T", Column: "C"},
 				})},
@@ -450,9 +452,9 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 		{
 			name:      "pivot aggregate projected alias input is consumed",
 			statement: "SELECT * FROM (SELECT A, B, C AS D FROM T) PIVOT (SUM(D) AS S FOR B IN (1 AS ONE))",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
-				{Name: "ONE_S", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
+				{Name: "ONE_S", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "B"},
 					{Database: "PUBLIC", Table: "T", Column: "C"},
 				})},
@@ -461,11 +463,11 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 		{
 			name:      "unpivot typed mappings",
 			statement: "SELECT * FROM (SELECT A, B, C FROM T) UNPIVOT (VAL FOR COL IN (B AS 'B', C AS 'C'))",
-			want: []QuerySpanResult{
+			want: []analysis.QuerySpanResult{
 				// Oracle puts the FOR column before the measure.
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}}), IsPlainField: true},
 				{Name: "COL", SourceColumns: columnSetFromList(nil)},
-				{Name: "VAL", SourceColumns: columnSetFromList([]ColumnResource{
+				{Name: "VAL", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "B"},
 					{Database: "PUBLIC", Table: "T", Column: "C"},
 				})},
@@ -474,8 +476,8 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 		{
 			name:      "unpivot explicit projection",
 			statement: "SELECT VAL FROM (SELECT A, B, C FROM T) UNPIVOT (VAL FOR COL IN (B AS 'B', C AS 'C'))",
-			want: []QuerySpanResult{
-				{Name: "VAL", SourceColumns: columnSetFromList([]ColumnResource{
+			want: []analysis.QuerySpanResult{
+				{Name: "VAL", SourceColumns: columnSetFromList([]analysis.ColumnResource{
 					{Database: "PUBLIC", Table: "T", Column: "B"},
 					{Database: "PUBLIC", Table: "T", Column: "C"},
 				})},
@@ -484,32 +486,32 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 		{
 			name:      "model dimension and measures",
 			statement: "SELECT * FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 1)",
-			want: []QuerySpanResult{
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
-				{Name: "B", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "B", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
 			},
 		},
 		{
 			name:      "model explicit projection",
 			statement: "SELECT B FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 1)",
-			want: []QuerySpanResult{
-				{Name: "B", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "B", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
 			},
 		},
 		{
 			name:      "model partition dimension and measures",
 			statement: "SELECT * FROM T MODEL PARTITION BY (C) DIMENSION BY (A) MEASURES (B) RULES (B[1] = 1)",
-			want: []QuerySpanResult{
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
-				{Name: "A", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
-				{Name: "B", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
+				{Name: "A", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "A"}})},
+				{Name: "B", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "B"}})},
 			},
 		},
 		{
 			name:      "model partition explicit projection",
 			statement: "SELECT C FROM T MODEL PARTITION BY (C) DIMENSION BY (A) MEASURES (B) RULES (B[1] = 1)",
-			want: []QuerySpanResult{
-				{Name: "C", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "C", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "T", Column: "C"}})},
 			},
 		},
 		{
@@ -522,10 +524,10 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
   PATTERN (A B+)
   DEFINE B AS B.PRICE > A.PRICE
 ) MR`,
-			want: []QuerySpanResult{
-				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}})},
-				{Name: "FIRST_PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
-				{Name: "LAST_PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}})},
+				{Name: "FIRST_PRICE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
+				{Name: "LAST_PRICE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
 			},
 		},
 		{
@@ -538,8 +540,8 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
   PATTERN (A B+)
   DEFINE B AS B.PRICE > A.PRICE
 ) MR`,
-			want: []QuerySpanResult{
-				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}})},
 			},
 		},
 		{
@@ -552,10 +554,10 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
   PATTERN (A B+)
   DEFINE B AS B.PRICE > A.PRICE
 ) MR`,
-			want: []QuerySpanResult{
-				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}})},
-				{Name: "FIRST_PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
-				{Name: "LAST_PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}})},
+				{Name: "FIRST_PRICE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
+				{Name: "LAST_PRICE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
 			},
 		},
 		{
@@ -568,11 +570,11 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
   PATTERN (A B+)
   DEFINE B AS B.PRICE > A.PRICE
 ) MR`,
-			want: []QuerySpanResult{
-				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}}), IsPlainField: true},
-				{Name: "TRADE_TIME", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "TRADE_TIME"}}), IsPlainField: true},
-				{Name: "PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}}), IsPlainField: true},
-				{Name: "FIRST_PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}}), IsPlainField: true},
+				{Name: "TRADE_TIME", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "TRADE_TIME"}}), IsPlainField: true},
+				{Name: "PRICE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}}), IsPlainField: true},
+				{Name: "FIRST_PRICE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
 			},
 		},
 		{
@@ -585,11 +587,11 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
   PATTERN (A B+)
   DEFINE B AS B.PRICE > A.PRICE
 ) MR`,
-			want: []QuerySpanResult{
-				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}}), IsPlainField: true},
-				{Name: "TRADE_TIME", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "TRADE_TIME"}}), IsPlainField: true},
-				{Name: "PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}}), IsPlainField: true},
-				{Name: "FIRST_PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
+			want: []analysis.QuerySpanResult{
+				{Name: "ACCOUNT_ID", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "ACCOUNT_ID"}}), IsPlainField: true},
+				{Name: "TRADE_TIME", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "TRADE_TIME"}}), IsPlainField: true},
+				{Name: "PRICE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}}), IsPlainField: true},
+				{Name: "FIRST_PRICE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}})},
 			},
 		},
 		{
@@ -602,8 +604,8 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
   PATTERN (A B+)
   DEFINE B AS B.PRICE > A.PRICE
 ) MR`,
-			want: []QuerySpanResult{
-				{Name: "PRICE", SourceColumns: columnSetFromList([]ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}}), IsPlainField: true},
+			want: []analysis.QuerySpanResult{
+				{Name: "PRICE", SourceColumns: columnSetFromList([]analysis.ColumnResource{{Database: "PUBLIC", Table: "TRADES", Column: "PRICE"}}), IsPlainField: true},
 			},
 		},
 	}

@@ -65,7 +65,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		statement := single.Text
 		planAsJSON := false
 		if opts.Explain {
-			explained, err := explainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
+			explained, err := crrawanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
 				return nil, err
 			}
@@ -161,14 +161,6 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		}
 	}
 	return results, nil
-}
-
-// explainStatement builds the statement that plans statement in CockroachDB's
-// grammar, around the statement an EXPLAIN already names so a plan never
-// plans another plan. EXPLAIN ANALYZE executes what it plans, which an
-// explain request never does.
-func explainStatement(statement string, json bool) (string, error) {
-	return crrawanalysis.ExplainStatement(statement, json)
 }
 
 // describeExplain reports a directly submitted EXPLAIN's format and whether

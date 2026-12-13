@@ -1,7 +1,6 @@
 package analysis
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -20,9 +19,9 @@ import (
 // omni parser and the ANTLR Script rule via a throwaway differential probe;
 // omni and ANTLR agreed on accept/reject for every case (zero divergences),
 // and the AST node type each input parses to was confirmed to land in the
-// expected validateStatement switch arm. "accept" for ValidateQuery means a
-// nil error; "reject" means a non-nil error whose message names the rejected
-// category (DML / DDL / EXEC), matching validateStatement in analysis.go.
+// expected isReadOnly switch arm. "accept" for ValidateQuery means read-only and
+// returning rows; "reject" means neither, with no error, as isReadOnly in
+// validate.go decides.
 //
 // Value-expression note: the RFC-0011 UPSERT/REPLACE grammar is
 // `UPSERT|REPLACE INTO symbolPrimitive asIdent? value=expr` — there is NO
@@ -38,7 +37,7 @@ import (
 // not exercised by analysis_test.go's DML test: UPSERT, REPLACE, REMOVE, SET.
 // Each parses to *ast.UpsertStmt / *ast.ReplaceStmt / *ast.RemoveStmt /
 // *ast.SetStmt, which
-// validateStatement classifies as DML and rejects.
+// isReadOnly rejects.
 func TestValidateQuery_DMLExtraRejected(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -58,13 +57,7 @@ func TestValidateQuery_DMLExtraRejected(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
-			err := ValidateQuery(tc.input)
-			if err == nil {
-				t.Fatalf("ValidateQuery(%q) = nil, want DML error", tc.input)
-			}
-			if !strings.Contains(err.Error(), "DML") {
-				t.Errorf("ValidateQuery(%q) error = %q, want to contain %q", tc.input, err.Error(), "DML")
-			}
+			checkValidateQuery(t, tc.input, false)
 		})
 	}
 }
@@ -73,8 +66,8 @@ func TestValidateQuery_DMLExtraRejected(t *testing.T) {
 
 // TestValidateQuery_DDLExtraRejected covers the index DDL not exercised by
 // analysis_test.go's DDL test: CREATE INDEX and DROP INDEX. These parse to
-// *ast.CreateIndexStmt / *ast.DropIndexStmt, which validateStatement
-// classifies as DDL and rejects.
+// *ast.CreateIndexStmt / *ast.DropIndexStmt, which isReadOnly
+// rejects.
 func TestValidateQuery_DDLExtraRejected(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -89,13 +82,7 @@ func TestValidateQuery_DDLExtraRejected(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
-			err := ValidateQuery(tc.input)
-			if err == nil {
-				t.Fatalf("ValidateQuery(%q) = nil, want DDL error", tc.input)
-			}
-			if !strings.Contains(err.Error(), "DDL") {
-				t.Errorf("ValidateQuery(%q) error = %q, want to contain %q", tc.input, err.Error(), "DDL")
-			}
+			checkValidateQuery(t, tc.input, false)
 		})
 	}
 }
@@ -116,30 +103,21 @@ func TestValidateQuery_DDLExtraRejected(t *testing.T) {
 // multi-statement script with one non-DQL statement must be rejected.
 func TestValidateQuery_MultiStatementRejectsNonDQL(t *testing.T) {
 	const input = "SELECT * FROM t; UPDATE t SET a=1"
-	err := ValidateQuery(input)
-	if err == nil {
-		t.Fatalf("ValidateQuery(%q) = nil, want DML error from the second statement", input)
-	}
-	if !strings.Contains(err.Error(), "DML") {
-		t.Errorf("ValidateQuery(%q) error = %q, want to contain %q", input, err.Error(), "DML")
-	}
+	checkValidateQuery(t, input, false)
 }
 
 // TestValidateQuery_MultiStatementAllDQL is the positive companion: a script
-// of only DQL statements is accepted (the loop returns nil after visiting
-// every item).
+// of only DQL statements is accepted (the loop visits every item).
 func TestValidateQuery_MultiStatementAllDQL(t *testing.T) {
 	const input = "SELECT * FROM t; SELECT a FROM s WHERE a = 1"
-	if err := ValidateQuery(input); err != nil {
-		t.Errorf("ValidateQuery(%q) = %v, want nil", input, err)
-	}
+	checkValidateQuery(t, input, true)
 }
 
 // --- ValidateQuery: remaining DQL accept shapes ---
 
 // TestValidateQuery_ExceptAccepted covers the EXCEPT set operation, the one
 // exprBagOp variant not in analysis_test.go's accept list (which has UNION
-// and INTERSECT). EXCEPT parses to *ast.SetOpStmt, which validateStatement
+// and INTERSECT). EXCEPT parses to *ast.SetOpStmt, which isReadOnly
 // accepts as DQL.
 func TestValidateQuery_ExceptAccepted(t *testing.T) {
 	cases := []string{
@@ -150,9 +128,7 @@ func TestValidateQuery_ExceptAccepted(t *testing.T) {
 	for _, input := range cases {
 		input := input
 		t.Run(input[:min(len(input), 30)], func(t *testing.T) {
-			if err := ValidateQuery(input); err != nil {
-				t.Errorf("ValidateQuery(%q) = %v, want nil", input, err)
-			}
+			checkValidateQuery(t, input, true)
 		})
 	}
 }
@@ -174,9 +150,7 @@ func TestValidateQuery_ExplainWithOptionsAccepted(t *testing.T) {
 	for _, input := range cases {
 		input := input
 		t.Run(input[:min(len(input), 30)], func(t *testing.T) {
-			if err := ValidateQuery(input); err != nil {
-				t.Errorf("ValidateQuery(%q) = %v, want nil", input, err)
-			}
+			checkValidateQuery(t, input, true)
 		})
 	}
 }

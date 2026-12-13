@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -34,44 +35,43 @@ var fuzzSeeds = []string{
 // TestCompleteEveryCaret completes each seed at every byte offset: no input
 // panics completion.
 func TestCompleteEveryCaret(t *testing.T) {
-	cfg := testConfig()
+	request := testRequest()
 	for _, seed := range fuzzSeeds {
 		for i := 0; i <= len(seed); i++ {
 			lines := strings.Split(seed[:i], "\n")
-			CompleteSession(context.Background(), cfg, seed, len(lines), len(lines[len(lines)-1]))
+			Engine.Complete(context.Background(), request, seed, len(lines), len(lines[len(lines)-1]))
 		}
 	}
 }
 
-func FuzzCompleteSession(f *testing.F) {
+func FuzzComplete(f *testing.F) {
 	for _, seed := range fuzzSeeds {
 		f.Add(seed, 1, len(seed)/2)
 	}
-	cfg := testConfig()
+	request := testRequest()
 	f.Fuzz(func(t *testing.T, stmt string, line, offset int) {
 		if len(stmt) > 4096 {
 			return
 		}
-		CompleteSession(context.Background(), cfg, stmt, line, offset)
+		Engine.Complete(context.Background(), request, stmt, line, offset)
 	})
 }
 
-// TestCompleteSessionLatency bounds one completion of a 2 KB statement over
+// TestCompleteLatency bounds one completion of a 2 KB statement over
 // a catalog of 3,000 tables. Each keyword probe parses the whole statement,
 // spread over every CPU; the median holds under a loaded machine, where
 // single runs stall.
-func TestCompleteSessionLatency(t *testing.T) {
+func TestCompleteLatency(t *testing.T) {
 	var tables []*metadatapb.TableMetadata
 	for i := range 3000 {
 		tables = append(tables, &metadatapb.TableMetadata{Name: fmt.Sprintf("t%d", i), Columns: []*metadatapb.ColumnMetadata{col("a", "INT"), col("b", "INT")}})
 	}
 	db := &metadatapb.DatabaseSchemaMetadata{Name: "big", Schemas: []*metadatapb.SchemaMetadata{{Tables: tables}}}
-	cfg := SessionConfig{
-		DefaultDatabase: "big",
-		LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return db, nil
+	request := analysis.CompletionRequest{DefaultDatabase: "big", Catalog: analysis.Catalog{
+		GetDatabase: func(context.Context, string) (*analysis.Database, error) {
+			return &analysis.Database{Name: "big", Metadata: db}, nil
 		},
-	}
+	}}
 	var cols []string
 	for i := 0; len(strings.Join(cols, ", ")) < 2048; i++ {
 		cols = append(cols, fmt.Sprintf("t1.a + %d AS c%d", i, i))
@@ -80,7 +80,7 @@ func TestCompleteSessionLatency(t *testing.T) {
 	var times []time.Duration
 	for range 20 {
 		start := time.Now()
-		completeAt(t, cfg, stmt)
+		completeAt(t, request, stmt)
 		times = append(times, time.Since(start))
 	}
 	slices.Sort(times)

@@ -3,8 +3,28 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/tidb/ast"
+	"github.com/bytebase/omni/tidb/parser"
 )
+
+// ValidateQuery parses each non-empty segment. A syntax error is positioned in
+// the script.
+func (engine) ValidateQuery(script string) (bool, bool, error) {
+	var nodes []ast.Node
+	for _, segment := range splitScript(script) {
+		if segment.Empty {
+			continue
+		}
+		list, err := parser.Parse(segment.Text)
+		if err != nil {
+			return false, false, syntaxError(err, segment.Text, analysis.PositionAt(script, segment.Start))
+		}
+		nodes = append(nodes, list.Items...)
+	}
+	readOnly, returnsData := ValidateQuery(nodes)
+	return readOnly, returnsData, nil
+}
 
 // ValidateQuery reports whether parsed statements may run in the SQL editor's
 // read-only mode, and whether they return rows rather than only setting

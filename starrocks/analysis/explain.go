@@ -3,21 +3,22 @@ package analysis
 import (
 	"errors"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/starrocks/ast"
 	"github.com/bytebase/omni/starrocks/parser"
 )
 
-// ExplainStatement returns the statement that plans statement. StarRocks returns
+// Explain returns the statement that plans statement. StarRocks returns
 // one plan format here whatever the caller asked for: its other EXPLAIN forms are
 // plans of their own shape that nothing downstream reads (the driver capability
 // table offers this engine the default plan only).
 //
 // An EXPLAIN is rebuilt around the statement it plans, so EXPLAIN SELECT 1
 // stays one plan rather than a plan of a plan.
-func ExplainStatement(statement string) (string, error) {
+func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
 	node, err := singleStatement(statement)
 	if err != nil {
-		return "", err
+		return "", syntaxError(statement, err, analysis.Position{Line: 1, Column: 1})
 	}
 	planned := statement
 	switch n := node.(type) {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/ast"
 )
@@ -54,10 +55,10 @@ func classifyPseudoColumn(name string) pseudoColumnKind {
 // Both kinds require the reference to bind to exactly one candidate table in
 // scope — the engine reports ambiguity errors itself, so mirroring that is
 // fail-closed.
-func (q *querySpanExtractor) resolvePseudoColumnRef(v *ast.ColumnRef) (QuerySpanResult, bool, error) {
+func (q *querySpanExtractor) resolvePseudoColumnRef(v *ast.ColumnRef) (analysis.QuerySpanResult, bool, error) {
 	kind := classifyPseudoColumn(v.Column)
 	if kind == pseudoColumnNone {
-		return QuerySpanResult{}, false, nil
+		return analysis.QuerySpanResult{}, false, nil
 	}
 	// Delimited identifiers are never pseudo-columns in T-SQL: [IDENTITYCOL]
 	// and [$node_id] reference real columns with those names. omni strips the
@@ -65,7 +66,7 @@ func (q *querySpanExtractor) resolvePseudoColumnRef(v *ast.ColumnRef) (QuerySpan
 	// delimited column segment makes the ref end with ']' or '"', which a
 	// bare pseudo-column or keyword never does.
 	if q.columnSegmentIsDelimited(v) {
-		return QuerySpanResult{}, false, nil
+		return analysis.QuerySpanResult{}, false, nil
 	}
 
 	sources := q.pseudoColumnCandidateSources(v)
@@ -80,7 +81,7 @@ func (q *querySpanExtractor) resolvePseudoColumnRef(v *ast.ColumnRef) (QuerySpan
 		r, err := q.resolveGraphPseudoColumn(v, sources)
 		return r, true, err
 	default:
-		return QuerySpanResult{}, false, nil
+		return analysis.QuerySpanResult{}, false, nil
 	}
 }
 
@@ -131,8 +132,8 @@ func (q *querySpanExtractor) pseudoColumnCandidateSources(v *ast.ColumnRef) []ta
 
 // resolveFlaggedPseudoColumn resolves a pseudo-column to the one column in
 // scope whose metadata has flag set; a table has at most one such column.
-func (q *querySpanExtractor) resolveFlaggedPseudoColumn(v *ast.ColumnRef, sources []tableSource, kind string, flag func(*metadata.ColumnMetadata) bool) (QuerySpanResult, error) {
-	var matches []QuerySpanResult
+func (q *querySpanExtractor) resolveFlaggedPseudoColumn(v *ast.ColumnRef, sources []tableSource, kind string, flag func(*metadata.ColumnMetadata) bool) (analysis.QuerySpanResult, error) {
+	var matches []analysis.QuerySpanResult
 	for _, ts := range sources {
 		for _, column := range ts.GetQuerySpanResult() {
 			if q.isFlaggedColumnResult(column, flag) {
@@ -143,13 +144,13 @@ func (q *querySpanExtractor) resolveFlaggedPseudoColumn(v *ast.ColumnRef, source
 	}
 	switch len(matches) {
 	case 0:
-		return QuerySpanResult{}, fmt.Errorf("no %s column found in scope for %q", kind, v.Column)
+		return analysis.QuerySpanResult{}, fmt.Errorf("no %s column found in scope for %q", kind, v.Column)
 	case 1:
 		r := matches[0]
 		r.IsPlainField = true
 		return r, nil
 	default:
-		return QuerySpanResult{}, fmt.Errorf("ambiguous %q: %d tables in scope have a %s column", v.Column, len(matches), kind)
+		return analysis.QuerySpanResult{}, fmt.Errorf("ambiguous %q: %d tables in scope have a %s column", v.Column, len(matches), kind)
 	}
 }
 
@@ -157,7 +158,7 @@ func (q *querySpanExtractor) resolveFlaggedPseudoColumn(v *ast.ColumnRef, source
 // exactly one physical column whose metadata has flag set. The lookup goes
 // through the column's source resource rather than the table source itself so
 // aliased tables (wrapped as PseudoTable) resolve too.
-func (q *querySpanExtractor) isFlaggedColumnResult(column QuerySpanResult, flag func(*metadata.ColumnMetadata) bool) bool {
+func (q *querySpanExtractor) isFlaggedColumnResult(column analysis.QuerySpanResult, flag func(*metadata.ColumnMetadata) bool) bool {
 	if !column.IsPlainField || len(column.SourceColumns) != 1 {
 		return false
 	}
@@ -186,14 +187,14 @@ func (q *querySpanExtractor) isFlaggedColumnResult(column QuerySpanResult, flag 
 	return false
 }
 
-func (*querySpanExtractor) resolveGraphPseudoColumn(v *ast.ColumnRef, sources []tableSource) (QuerySpanResult, error) {
+func (*querySpanExtractor) resolveGraphPseudoColumn(v *ast.ColumnRef, sources []tableSource) (analysis.QuerySpanResult, error) {
 	if len(sources) == 0 {
-		return QuerySpanResult{}, fmt.Errorf("no table in scope for graph pseudo-column %q", v.Column)
+		return analysis.QuerySpanResult{}, fmt.Errorf("no table in scope for graph pseudo-column %q", v.Column)
 	}
 	if len(sources) > 1 && v.Table == "" {
-		return QuerySpanResult{}, fmt.Errorf("ambiguous graph pseudo-column %q: qualify it with the table name", v.Column)
+		return analysis.QuerySpanResult{}, fmt.Errorf("ambiguous graph pseudo-column %q: qualify it with the table name", v.Column)
 	}
-	sourceColumns := make(ColumnSet)
+	sourceColumns := make(analysis.ColumnSet)
 	for _, column := range sources[0].GetQuerySpanResult() {
 		sourceColumns, _ = mergeColumnSet(sourceColumns, column.SourceColumns)
 	}
@@ -203,9 +204,9 @@ func (*querySpanExtractor) resolveGraphPseudoColumn(v *ast.ColumnRef, sources []
 	// fail-open this table-level lineage is meant to prevent. Fail closed: a
 	// table-only resource would not match column-level masking rules either.
 	if len(sourceColumns) == 0 {
-		return QuerySpanResult{}, fmt.Errorf("cannot derive lineage for graph pseudo-column %q: table has no columns in the catalog", v.Column)
+		return analysis.QuerySpanResult{}, fmt.Errorf("cannot derive lineage for graph pseudo-column %q: table has no columns in the catalog", v.Column)
 	}
-	return QuerySpanResult{
+	return analysis.QuerySpanResult{
 		Name:          v.Column,
 		SourceColumns: sourceColumns,
 		IsPlainField:  false,

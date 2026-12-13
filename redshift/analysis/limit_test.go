@@ -140,7 +140,7 @@ func TestRewriteResultLimit(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := RewriteResultLimit(tt.statement, tt.limit)
+			got, err := rewriteResultLimit(tt.statement, tt.limit)
 			if tt.wantErr {
 				require.Error(t, err)
 				return
@@ -195,7 +195,7 @@ func TestRewriteResultLimitClauseOrder(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := RewriteResultLimit(tt.statement, tt.limit)
+			got, err := rewriteResultLimit(tt.statement, tt.limit)
 			require.NoError(t, err)
 			if tt.want != "" {
 				assert.Equal(t, tt.want, got)

@@ -12,13 +12,13 @@ import (
 // subquery, or a join resolves to that relation's RESOLVED output projection —
 // concrete columns with base-column lineage, or a base-table-star segment the
 // catalog-aware consumer expands — and a set operation position-merges resolved
-// projections. They assert the omni-side ColumnInfo wire form (the bytebase
+// projections. They assert the omni-side columnInfo wire form (the bytebase
 // extractor's behaviour on top of it is covered by the bigquery query-span
 // corpus, recorded from the legacy resolver).
 
-// resolvedSources renders one resolved ColumnInfo's source lineage as sorted
+// resolvedSources renders one resolved columnInfo's source lineage as sorted
 // "table.column" (or "column" when unqualified) strings.
-func resolvedSources(info ColumnInfo) []string {
+func resolvedSources(info columnInfo) []string {
 	var out []string
 	for _, sc := range info.SourceColumns {
 		if sc.Table != "" {
@@ -37,7 +37,7 @@ func resolvedSources(info ColumnInfo) []string {
 // under-attribution guard: a `*` over `WITH c AS (SELECT email FROM users)` must
 // surface only email, never ssn/name.
 func TestProjection_CTESubsetThenStar(t *testing.T) {
-	span, err := GetQuerySpan("WITH c AS (SELECT email FROM users) SELECT * FROM c")
+	span, err := syntacticQuerySpan("WITH c AS (SELECT email FROM users) SELECT * FROM c")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestProjection_CTESubsetThenStar(t *testing.T) {
 // subquery's resolved projection (its explicit columns), not the base table's
 // columns.
 func TestProjection_DerivedStar(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM (SELECT a, b FROM t) d")
+	span, err := syntacticQuerySpan("SELECT * FROM (SELECT a, b FROM t) d")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -81,9 +81,9 @@ func TestProjection_DerivedStar(t *testing.T) {
 // qualified reference through a derived relation that wraps a base-table star
 // (`result.ID` over `(SELECT * FROM A)` where A = `SELECT * FROM people`)
 // resolves to the base column people.ID, while a sibling `*` reproduces the whole
-// base-table star (one StarSegment over people).
+// base-table star (one starSegment over people).
 func TestProjection_DerivedQualifiedColumnAndStar(t *testing.T) {
-	span, err := GetQuerySpan("WITH A AS (SELECT * FROM people) SELECT result.ID, * FROM (SELECT * FROM A) result")
+	span, err := syntacticQuerySpan("WITH A AS (SELECT * FROM people) SELECT result.ID, * FROM (SELECT * FROM A) result")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -118,7 +118,7 @@ func TestProjection_DerivedQualifiedColumnAndStar(t *testing.T) {
 func TestProjection_SetOpMergesResolvedCTEs(t *testing.T) {
 	sql := "WITH a AS (SELECT id, name FROM users), b AS (SELECT pid, label FROM members) " +
 		"SELECT * FROM a UNION ALL SELECT * FROM b"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -138,7 +138,7 @@ func TestProjection_SetOpMergesResolvedCTEs(t *testing.T) {
 // lineage AND attaches a StarMerge so the consumer expands the base table and
 // position-merges its i-th column (omni cannot know the base table's arity).
 func TestProjection_SetOpConcreteAndBaseStarArm(t *testing.T) {
-	span, err := GetQuerySpan("SELECT a, b FROM t1 UNION ALL SELECT * FROM t2")
+	span, err := syntacticQuerySpan("SELECT a, b FROM t1 UNION ALL SELECT * FROM t2")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestProjection_SetOpConcreteAndBaseStarArm(t *testing.T) {
 // is a single base-table-star segment (the consumer enumerates the columns), not
 // a flat set of concrete columns omni cannot know.
 func TestProjection_BaseTableStarSegment(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM people")
+	span, err := syntacticQuerySpan("SELECT * FROM people")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -182,7 +182,7 @@ func TestProjection_BaseTableStarSegment(t *testing.T) {
 // tables yields one base-table-star item per side, in FROM order (a modifier-free
 // star inlines its segments), each side's columns plain.
 func TestProjection_StarOverJoinSegmentsAndPlainness(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM a JOIN b ON a.id = b.aid")
+	span, err := syntacticQuerySpan("SELECT * FROM a JOIN b ON a.id = b.aid")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -213,7 +213,7 @@ func TestProjection_StarOverJoinSegmentsAndPlainness(t *testing.T) {
 func TestProjection_QualifiedColumnThroughCTE(t *testing.T) {
 	sql := "WITH c AS (SELECT id, parent_id FROM nodes) " +
 		"SELECT x.id, y.parent_id FROM c x JOIN c y ON x.parent_id = y.id"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -234,7 +234,7 @@ func TestProjection_RecursiveCTEFixpoint(t *testing.T) {
 		"(SELECT a AS c1, b AS c2, c AS c3 FROM t) " +
 		"UNION ALL SELECT c1*c2, c2+c1, c3*c2 FROM c" +
 		") SELECT c1, c2, c3 FROM c"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -262,23 +262,23 @@ func TestProjection_RecursiveCTEPlainness(t *testing.T) {
 		{"WITH RECURSIVE r AS (SELECT a, b FROM t UNION ALL SELECT b, a FROM r) SELECT a, b FROM r", []bool{true, true}},
 		{"WITH RECURSIVE r AS (SELECT a, b FROM t UNION ALL SELECT b, UPPER(a) FROM r) SELECT a, b FROM r", []bool{false, false}},
 	} {
-		span, err := GetQuerySpan(tc.sql)
+		span, err := syntacticQuerySpan(tc.sql)
 		if err != nil {
-			t.Fatalf("GetQuerySpan(%q) error: %v", tc.sql, err)
+			t.Fatalf("syntacticQuerySpan(%q) error: %v", tc.sql, err)
 		}
 		var plain []bool
 		for _, r := range span.Results {
 			plain = append(plain, r.IsPlain)
 		}
 		if !reflect.DeepEqual(plain, tc.plain) {
-			t.Errorf("GetQuerySpan(%q) plain = %v, want %v", tc.sql, plain, tc.plain)
+			t.Errorf("syntacticQuerySpan(%q) plain = %v, want %v", tc.sql, plain, tc.plain)
 		}
 	}
-	span, err := GetQuerySpan("WITH RECURSIVE r AS (SELECT a FROM t UNION ALL SELECT r.a FROM r JOIN u ON r.a = u.x) SELECT a FROM r")
+	span, err := syntacticQuerySpan("WITH RECURSIVE r AS (SELECT a FROM t UNION ALL SELECT r.a FROM r JOIN u ON r.a = u.x) SELECT a FROM r")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
-	want := []ColumnRef{{Table: "t", Column: "a"}, {Table: "u", Column: "x"}}
+	want := []columnRef{{Table: "t", Column: "a"}, {Table: "u", Column: "x"}}
 	if !reflect.DeepEqual(span.filterColumns.refs, want) {
 		t.Errorf("filter columns = %+v, want %+v", span.filterColumns.refs, want)
 	}
@@ -288,7 +288,7 @@ func TestProjection_RecursiveCTEPlainness(t *testing.T) {
 // CTEReferences (not AccessTables), so the consumer can surface it in the
 // table-level source set while never column-expanding it.
 func TestProjection_CTEReferenceRecorded(t *testing.T) {
-	span, err := GetQuerySpan("WITH c AS (SELECT id FROM users) SELECT id FROM c")
+	span, err := syntacticQuerySpan("WITH c AS (SELECT id FROM users) SELECT id FROM c")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -304,7 +304,7 @@ func TestProjection_CTEReferenceRecorded(t *testing.T) {
 // of the lambda-parameter exclusion: a bound lambda parameter must not appear in
 // a resolved select item's source lineage (only the free columns do).
 func TestProjection_LambdaParamExcludedFromResolvedLineage(t *testing.T) {
-	span, err := GetQuerySpan("SELECT ARRAY_TRANSFORM(arr, e -> e + threshold) AS r FROM t")
+	span, err := syntacticQuerySpan("SELECT ARRAY_TRANSFORM(arr, e -> e + threshold) AS r FROM t")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -333,7 +333,7 @@ func TestProjection_LambdaParamExcludedFromResolvedLineage(t *testing.T) {
 // from BOTH sides), then one base-table star per side carrying the key in its
 // ExceptColumns so the consumer's expansion skips it.
 func TestProjection_JoinUsingStarCoalescesLowercase(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM lt JOIN rt USING (k)")
+	span, err := syntacticQuerySpan("SELECT * FROM lt JOIN rt USING (k)")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -377,7 +377,7 @@ func TestProjection_JoinUsingStarCoalescesLowercase(t *testing.T) {
 // (GoogleSQL identifier rule): an uppercase-written `USING (K)` coalesces the
 // same way (this is also the legacy-recordable corpus shape).
 func TestProjection_JoinUsingCaseInsensitive(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM lt JOIN rt USING (K)")
+	span, err := syntacticQuerySpan("SELECT * FROM lt JOIN rt USING (K)")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -394,7 +394,7 @@ func TestProjection_JoinUsingCaseInsensitive(t *testing.T) {
 // the outer join's keys come first, then the left side's remaining columns
 // (which start with the inner join's coalesced keys), then the right side's.
 func TestProjection_JoinUsingMultiKeyAndChain(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM a JOIN b USING (k, j) JOIN c USING (m)")
+	span, err := syntacticQuerySpan("SELECT * FROM a JOIN b USING (k, j) JOIN c USING (m)")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -437,7 +437,7 @@ func TestProjection_JoinUsingMultiKeyAndChain(t *testing.T) {
 func TestProjection_JoinUsingConcreteSides(t *testing.T) {
 	sql := "WITH lc AS (SELECT lk AS k, note FROM t1), rc AS (SELECT rk AS k, sec FROM t2) " +
 		"SELECT * FROM lc JOIN rc USING (k)"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -459,7 +459,7 @@ func TestProjection_JoinUsingConcreteSides(t *testing.T) {
 // derived table keeps its star-group (the key joins its EXCEPT set; the key's
 // lineage is read from the group's segments).
 func TestProjection_JoinUsingStarGroupSide(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM (SELECT * EXCEPT (x) FROM a) d JOIN b USING (k)")
+	span, err := syntacticQuerySpan("SELECT * FROM (SELECT * EXCEPT (x) FROM a) d JOIN b USING (k)")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -490,7 +490,7 @@ func TestProjection_JoinUsingStarGroupSide(t *testing.T) {
 // fails closed (structural rule: correct lineage or an error, never silent
 // misalignment for shapes legacy could not parse).
 func TestProjection_NaturalJoinFailsClosed(t *testing.T) {
-	if _, err := GetQuerySpan("SELECT * FROM a NATURAL JOIN b"); err == nil {
+	if _, err := syntacticQuerySpan("SELECT * FROM a NATURAL JOIN b"); err == nil {
 		t.Fatalf("NATURAL JOIN: want a fail-closed error, got nil")
 	}
 }
@@ -501,7 +501,7 @@ func TestProjection_NaturalJoinFailsClosed(t *testing.T) {
 // analysis fails closed rather than emitting misaligned lineage.
 func TestProjection_JoinUsingDeferredSideFailsClosed(t *testing.T) {
 	sql := "SELECT * FROM (SELECT a, b FROM t UNION ALL SELECT * FROM u) d JOIN r USING (a)"
-	if _, err := GetQuerySpan(sql); err == nil {
+	if _, err := syntacticQuerySpan(sql); err == nil {
 		t.Fatalf("USING over a deferred set-op side: want a fail-closed error, got nil")
 	}
 }
@@ -518,7 +518,7 @@ func TestProjection_JoinUsingDeferredSideFailsClosed(t *testing.T) {
 
 // TestProjection_UnnestElementLineage pins the core F2 contract.
 func TestProjection_UnnestElementLineage(t *testing.T) {
-	span, err := GetQuerySpan("SELECT elem FROM victim, UNNEST(victim.secret_tokens) AS elem")
+	span, err := syntacticQuerySpan("SELECT elem FROM victim, UNNEST(victim.secret_tokens) AS elem")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -541,7 +541,7 @@ func TestProjection_UnnestElementLineage(t *testing.T) {
 // column (after the base table's star) and the WITH OFFSET companion column;
 // the offset is positional, not data, so it has NO lineage.
 func TestProjection_UnnestStarAndOffset(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM victim, UNNEST(victim.secret_tokens) AS elem WITH OFFSET AS pos")
+	span, err := syntacticQuerySpan("SELECT * FROM victim, UNNEST(victim.secret_tokens) AS elem WITH OFFSET AS pos")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -564,7 +564,7 @@ func TestProjection_UnnestStarAndOffset(t *testing.T) {
 // (the GoogleSQL implicit-alias rule), and an UNNEST over a literal array has
 // a RESOLVED-empty lineage (not an unresolved name to be matched fail-open).
 func TestProjection_UnnestImplicitAliasAndLiteral(t *testing.T) {
-	span, err := GetQuerySpan("SELECT secret_tokens FROM victim, UNNEST(victim.secret_tokens)")
+	span, err := syntacticQuerySpan("SELECT secret_tokens FROM victim, UNNEST(victim.secret_tokens)")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -572,7 +572,7 @@ func TestProjection_UnnestImplicitAliasAndLiteral(t *testing.T) {
 		t.Errorf("implicit-alias element sources = %v, want [victim.secret_tokens]", got)
 	}
 
-	span2, err := GetQuerySpan("SELECT e FROM UNNEST([1, 2, 3]) AS e")
+	span2, err := syntacticQuerySpan("SELECT e FROM UNNEST([1, 2, 3]) AS e")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -589,7 +589,7 @@ func TestProjection_UnnestImplicitAliasAndLiteral(t *testing.T) {
 // reference through the element alias (`a.child`) resolves to the element's
 // array lineage.
 func TestProjection_CorrelatedArrayPathRelation(t *testing.T) {
-	span, err := GetQuerySpan("SELECT a FROM t, t.arr AS a")
+	span, err := syntacticQuerySpan("SELECT a FROM t, t.arr AS a")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -597,7 +597,7 @@ func TestProjection_CorrelatedArrayPathRelation(t *testing.T) {
 		t.Errorf("element sources = %v, want [t.arr]", got)
 	}
 
-	span2, err := GetQuerySpan("SELECT elem.child FROM victim, UNNEST(victim.kids) AS elem")
+	span2, err := syntacticQuerySpan("SELECT elem.child FROM victim, UNNEST(victim.kids) AS elem")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -622,7 +622,7 @@ func TestProjection_CorrelatedArrayPathRelation(t *testing.T) {
 func TestProjection_SetOpByNameConcrete(t *testing.T) {
 	sql := "WITH l AS (SELECT a AS id, b AS sec FROM t1), r AS (SELECT c AS sec, d AS id FROM t2) " +
 		"SELECT * FROM l UNION ALL BY NAME SELECT * FROM r"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -646,7 +646,7 @@ func TestProjection_SetOpByNameConcrete(t *testing.T) {
 func TestProjection_SetOpByNameRightOnlyAppends(t *testing.T) {
 	sql := "WITH l AS (SELECT a AS id FROM t1), r AS (SELECT d AS id, e AS extra FROM t2) " +
 		"SELECT * FROM l UNION ALL BY NAME SELECT * FROM r"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -667,7 +667,7 @@ func TestProjection_SetOpByNameRightOnlyAppends(t *testing.T) {
 func TestProjection_SetOpByNameMatchColumns(t *testing.T) {
 	sql := "WITH l AS (SELECT a AS id, b AS sec FROM t1), r AS (SELECT c AS sec, d AS id FROM t2) " +
 		"SELECT * FROM l UNION ALL BY NAME ON (sec) SELECT * FROM r"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -684,7 +684,7 @@ func TestProjection_SetOpByNameMatchColumns(t *testing.T) {
 func TestProjection_SetOpCorrespondingMergesByName(t *testing.T) {
 	sql := "WITH l AS (SELECT a AS id, b AS sec FROM t1), r AS (SELECT c AS sec, d AS id FROM t2) " +
 		"SELECT * FROM l UNION ALL CORRESPONDING SELECT * FROM r"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -697,7 +697,7 @@ func TestProjection_SetOpCorrespondingMergesByName(t *testing.T) {
 // base-table star cannot be name-merged metadata-free — the whole merge defers
 // to the consumer with the ByName flag (NEVER a silent ordinal merge).
 func TestProjection_SetOpByNameDeferredStarArm(t *testing.T) {
-	span, err := GetQuerySpan("SELECT id, sec FROM lt UNION ALL BY NAME SELECT * FROM rt")
+	span, err := syntacticQuerySpan("SELECT id, sec FROM lt UNION ALL BY NAME SELECT * FROM rt")
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -725,16 +725,16 @@ func TestProjection_StructFieldStarFailsClosed(t *testing.T) {
 		"SELECT d.s.* FROM (SELECT public, STRUCT(secret AS ssn) AS s FROM t) AS d",
 		"SELECT t.s.* FROM t",
 	} {
-		if _, err := GetQuerySpan(sql); err == nil {
-			t.Errorf("GetQuerySpan(%q) = nil error, want fail-closed (struct-field star is not enumerable)", sql)
+		if _, err := syntacticQuerySpan(sql); err == nil {
+			t.Errorf("syntacticQuerySpan(%q) = nil error, want fail-closed (struct-field star is not enumerable)", sql)
 		}
 	}
 	// Single-part rel.* still resolves (no error).
-	if _, err := GetQuerySpan("SELECT d.* FROM (SELECT a, b FROM t) AS d"); err != nil {
+	if _, err := syntacticQuerySpan("SELECT d.* FROM (SELECT a, b FROM t) AS d"); err != nil {
 		t.Errorf("rel.* should still resolve, got error: %v", err)
 	}
 	// Schema-qualified table star still resolves (the head is not a relation).
-	if _, err := GetQuerySpan("SELECT analytics.events.* FROM analytics.events"); err != nil {
+	if _, err := syntacticQuerySpan("SELECT analytics.events.* FROM analytics.events"); err != nil {
 		t.Errorf("schema-qualified star should still resolve, got error: %v", err)
 	}
 }
@@ -750,12 +750,12 @@ func TestProjection_DotStarQualifierTightening(t *testing.T) {
 		"SELECT elem.* FROM t, UNNEST(t.structs) AS elem",
 		"SELECT wrongschema.t.* FROM t",
 	} {
-		if _, err := GetQuerySpan(sql); err == nil {
-			t.Errorf("GetQuerySpan(%q) = nil error, want fail-closed", sql)
+		if _, err := syntacticQuerySpan(sql); err == nil {
+			t.Errorf("syntacticQuerySpan(%q) = nil error, want fail-closed", sql)
 		}
 	}
 	// BigQuery: a dataset-qualified star matches the relation's Database bucket.
-	span, err := GetQuerySpan("SELECT ds.t.* FROM ds.t")
+	span, err := syntacticQuerySpan("SELECT ds.t.* FROM ds.t")
 	if err != nil {
 		t.Fatalf("dataset-qualified star should resolve, got error: %v", err)
 	}

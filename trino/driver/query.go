@@ -10,7 +10,6 @@ import (
 
 	trinodb "github.com/trinodb/trino-go-client/trino"
 
-	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	trinoanalysis "github.com/bytebase/omni/trino/analysis"
 	"github.com/bytebase/omni/trino/parser"
@@ -83,7 +82,7 @@ func (s *session) runStatement(ctx context.Context, statement string, opts drive
 	// which discards the rows it returns.
 	returnsData := returnsRows(statement)
 	if opts.Explain {
-		explained, err := explainStatement(statement, opts.ExplainFormat)
+		explained, err := trinoanalysis.Engine.Explain(statement, opts.ExplainFormat)
 		if err != nil {
 			return &driver.Result{Statement: statement}, err
 		}
@@ -173,13 +172,6 @@ func readRows(rows *sql.Rows, maxResultBytes int64) (*driver.Result, error) {
 		return nil, err
 	}
 	return result, nil
-}
-
-// explainStatement returns the statement that plans statement. Trino spells
-// its structured plan (FORMAT JSON); any other format gets the engine's own
-// text plan.
-func explainStatement(statement string, format analysis.ExplainFormat) (string, error) {
-	return trinoanalysis.ExplainStatement(statement, format == analysis.ExplainFormatJSON)
 }
 
 // describeExplain reports the plan a statement answered with, when it is one:

@@ -60,7 +60,7 @@ func TestRewriteResultLimit(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		got, err := RewriteResultLimit(tc.stmt, tc.count)
+		got, err := rewriteResultLimit(tc.stmt, tc.count)
 		require.NoError(t, err, tc.stmt)
 		require.Equal(t, tc.want, got, tc.stmt)
 	}
@@ -68,10 +68,10 @@ func TestRewriteResultLimit(t *testing.T) {
 
 func TestRewriteResultLimitErrors(t *testing.T) {
 	for _, stmt := range []string{"SELEC 1", "SELECT 1; SELECT 2", ""} {
-		_, err := RewriteResultLimit(stmt, 10)
+		_, err := rewriteResultLimit(stmt, 10)
 		require.Error(t, err, stmt)
 	}
-	got, err := RewriteResultLimit("UPDATE t SET a = 1", 10)
+	got, err := rewriteResultLimit("UPDATE t SET a = 1", 10)
 	require.NoError(t, err)
 	require.Equal(t, "UPDATE t SET a = 1", got)
 }
@@ -92,7 +92,7 @@ func TestRewriteResultLimitLockingClause(t *testing.T) {
 		{"TABLE t FOR UPDATE", "TABLE `t` LIMIT 10 FOR UPDATE"},
 	}
 	for _, tc := range testCases {
-		got, err := RewriteResultLimit(tc.stmt, 10)
+		got, err := rewriteResultLimit(tc.stmt, 10)
 		require.NoError(t, err, tc.stmt)
 		require.Equal(t, tc.want, got, tc.stmt)
 	}
@@ -108,7 +108,7 @@ func TestRewriteResultLimitNestedLock(t *testing.T) {
 		"WITH c AS (SELECT * FROM t FOR UPDATE) SELECT * FROM c",
 		"SELECT (SELECT a FROM t FOR UPDATE) x",
 	} {
-		_, err := RewriteResultLimit(stmt, 10)
+		_, err := rewriteResultLimit(stmt, 10)
 		require.ErrorIs(t, err, errNestedLock, stmt)
 	}
 }

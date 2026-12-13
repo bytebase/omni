@@ -72,7 +72,7 @@ func resolveDerivedLineageQuery(q *parser.Query, span *QuerySpan, vs *viewState)
 	if queryHasCorresponding(q.Body) {
 		span.Results = span.Results[:0]
 		for _, c := range cols {
-			span.Results = append(span.Results, ColumnInfo{Name: c.name, SourceColumns: c.sources, Star: c.opaque, Quoted: c.quoted, Plain: c.plain})
+			span.Results = append(span.Results, columnInfo{Name: c.name, SourceColumns: c.sources, Star: c.opaque, Quoted: c.quoted, Plain: c.plain})
 		}
 		return
 	}
@@ -87,14 +87,14 @@ func resolveDerivedLineageQuery(q *parser.Query, span *QuerySpan, vs *viewState)
 	if len(span.Results) == 0 {
 		if len(cols) > 0 && !hasOpaque(cols) {
 			for _, c := range cols {
-				span.Results = append(span.Results, ColumnInfo{Name: c.name, SourceColumns: c.sources, Quoted: c.quoted, Plain: c.plain})
+				span.Results = append(span.Results, columnInfo{Name: c.name, SourceColumns: c.sources, Quoted: c.quoted, Plain: c.plain})
 			}
 		}
 		return
 	}
 
 	groups := groupByItem(cols)
-	newResults := make([]ColumnInfo, 0, len(span.Results))
+	newResults := make([]columnInfo, 0, len(span.Results))
 	for i := range span.Results {
 		r := span.Results[i]
 		var g []outCol
@@ -124,7 +124,7 @@ func resolveDerivedLineageQuery(q *parser.Query, span *QuerySpan, vs *viewState)
 		default:
 			// Resolved star: splice the expanded projection in place of the "*".
 			for _, c := range g {
-				newResults = append(newResults, ColumnInfo{Name: c.name, SourceColumns: c.sources, Quoted: c.quoted, Plain: c.plain})
+				newResults = append(newResults, columnInfo{Name: c.name, SourceColumns: c.sources, Quoted: c.quoted, Plain: c.plain})
 			}
 		}
 	}
@@ -132,7 +132,7 @@ func resolveDerivedLineageQuery(q *parser.Query, span *QuerySpan, vs *viewState)
 }
 
 // allQualified reports whether every ref names its catalog, schema and table.
-func allQualified(refs []ColumnRef) bool {
+func allQualified(refs []columnRef) bool {
 	for _, r := range refs {
 		if r.Catalog == "" || r.Schema == "" || r.Table == "" {
 			return false
@@ -173,7 +173,7 @@ func groupByItem(cols []outCol) [][]outCol {
 //     unknown.
 type outCol struct {
 	name    string
-	sources []ColumnRef
+	sources []columnRef
 	// item is the select-item ordinal this column came from, used by the
 	// top-level splice to align resolved columns with the primary walk's
 	// Results (a resolved star yields several columns with the same item).
@@ -187,7 +187,7 @@ type outCol struct {
 	// CORRESPONDING matches case-sensitively (see outColKey).
 	quoted bool
 	// plain marks a column that returns one base column's values as stored
-	// (see ColumnInfo.Plain).
+	// (see columnInfo.Plain).
 	plain bool
 }
 
@@ -378,12 +378,12 @@ func resolveValuesCols(n *parser.ValuesQuery, cte *cteDefs) []outCol {
 	}
 	scope := &rscope{cte: cte}
 	var cols []outCol
-	var seen []map[ColumnRef]bool
+	var seen []map[columnRef]bool
 	for _, row := range n.Rows {
 		for i, e := range valuesRowElements(row) {
 			for len(cols) <= i {
-				cols = append(cols, outCol{item: len(cols), sources: []ColumnRef{}})
-				seen = append(seen, make(map[ColumnRef]bool))
+				cols = append(cols, outCol{item: len(cols), sources: []columnRef{}})
+				seen = append(seen, make(map[columnRef]bool))
 			}
 			for _, r := range scope.resolveExprRefs(e) {
 				if !seen[i][r] {
@@ -462,7 +462,7 @@ type armMerger struct {
 	cols   []outCol
 	opaque bool // hasOpaque(cols), which no merge changes
 	copied bool // cols is the merger's own copy
-	seen   []map[ColumnRef]bool
+	seen   []map[columnRef]bool
 }
 
 func newArmMerger(first []outCol) *armMerger {
@@ -491,7 +491,7 @@ func (m *armMerger) merge(right []outCol) {
 	}
 	if !m.copied {
 		m.cols = append([]outCol(nil), m.cols...)
-		m.seen = make([]map[ColumnRef]bool, len(m.cols))
+		m.seen = make([]map[columnRef]bool, len(m.cols))
 		m.copied = true
 	}
 	for i := 0; i < len(m.cols) && i < len(right); i++ {
@@ -500,8 +500,8 @@ func (m *armMerger) merge(right []outCol) {
 			// The column's first merge: the union drops a repeated source of
 			// the column's own too.
 			left := m.cols[i].sources
-			seen = make(map[ColumnRef]bool, len(left)+len(right[i].sources))
-			out := make([]ColumnRef, 0, len(left)+len(right[i].sources))
+			seen = make(map[columnRef]bool, len(left)+len(right[i].sources))
+			out := make([]columnRef, 0, len(left)+len(right[i].sources))
 			for _, r := range left {
 				if !seen[r] {
 					seen[r] = true
@@ -556,12 +556,12 @@ func (m *armMerger) mergeCorresponding(right []outCol, by []*ast.Identifier) {
 		}
 	}
 	var cols []outCol
-	var seen []map[ColumnRef]bool
+	var seen []map[columnRef]bool
 	add := func(left outCol, right outCol) {
 		merged := left
-		seenMap := make(map[ColumnRef]bool, len(left.sources)+len(right.sources))
-		out := make([]ColumnRef, 0, len(left.sources)+len(right.sources))
-		for _, ref := range append(append([]ColumnRef(nil), left.sources...), right.sources...) {
+		seenMap := make(map[columnRef]bool, len(left.sources)+len(right.sources))
+		out := make([]columnRef, 0, len(left.sources)+len(right.sources))
+		for _, ref := range append(append([]columnRef(nil), left.sources...), right.sources...) {
 			if !seenMap[ref] {
 				seenMap[ref] = true
 				out = append(out, ref)
@@ -1065,7 +1065,7 @@ func (s *rscope) add(rel parser.Relation, alias string, colAliases []*ast.Identi
 func viewColumns(key viewKey, cols []outCol) []outCol {
 	out := make([]outCol, len(cols))
 	for i, c := range cols {
-		c.sources = append([]ColumnRef{{Catalog: key.catalog, Schema: key.schema, Table: key.view, Column: c.name}}, c.sources...)
+		c.sources = append([]columnRef{{Catalog: key.catalog, Schema: key.schema, Table: key.view, Column: c.name}}, c.sources...)
 		out[i] = c
 	}
 	return out
@@ -1170,7 +1170,7 @@ func findOutCol(cols []outCol, name string) (int, bool) {
 // is additive this never regresses below the prior behaviour; the inner lineage
 // is picked up once scalar-subquery resolution lands (BYT-9676).
 func (s *rscope) unnestColumns(n *parser.UnnestRelation, colAliases []*ast.Identifier) []outCol {
-	var srcs []ColumnRef
+	var srcs []columnRef
 	for _, e := range n.Exprs {
 		srcs = append(srcs, s.resolveExprRefs(e)...)
 	}
@@ -1195,7 +1195,7 @@ func (s *rscope) unnestColumns(n *parser.UnnestRelation, colAliases []*ast.Ident
 // columns are still named, so references through the relation can resolve to
 // no lineage instead of staying opaque.
 func (s *rscope) jsonTableColumns(n *parser.JSONTableRelation, colAliases []*ast.Identifier) []outCol {
-	var input []ColumnRef
+	var input []columnRef
 	if n.Path != nil {
 		if n.Path.Input != nil {
 			input = append(input, s.resolveExprRefs(n.Path.Input.Expr)...)
@@ -1216,7 +1216,7 @@ func (s *rscope) jsonTableColumns(n *parser.JSONTableRelation, colAliases []*ast
 			case parser.JSONTableOrdinalityColumn:
 				cols = append(cols, outCol{name: outputName(col.Name), quoted: col.Name != nil && col.Name.Quoted})
 			default:
-				sources := append([]ColumnRef(nil), input...)
+				sources := append([]columnRef(nil), input...)
 				if col.OnEmpty != nil {
 					sources = append(sources, s.resolveExprRefs(col.OnEmpty.Default)...)
 				}
@@ -1309,7 +1309,7 @@ func (s *rscope) starExpansion(qualifier string) []outCol {
 // relation are appended. This guarantees the resolved source set is a superset
 // of the original, so the pass can only ever deepen lineage (mask more), never
 // drop a previously-correct ref (which would under-mask and leak). The one
-// exception is ResolveQuerySpan's resolution (viewState.resolving): in a known
+// exception is resolveQuerySpan's resolution (viewState.resolving): in a known
 // scope (see known) the catalog-qualified columns a ref recovers are its whole
 // lineage and replace it.
 //
@@ -1326,12 +1326,12 @@ func (s *rscope) starExpansion(qualifier string) []outCol {
 // column, while the recovered derived sources broaden coverage. A ref that names
 // no derived relation (a base table or an unknown relation) is returned
 // unchanged.
-func (s *rscope) resolveRef(ref ColumnRef) []ColumnRef {
+func (s *rscope) resolveRef(ref columnRef) []columnRef {
 	out := s.recoverRef(ref)
 	if len(out) > 1 && s.cte.viewState().resolving() && allQualified(out[1:]) && s.known() {
 		// Every relation in scope has a known projection, so the relation the
 		// ref names is among them and the qualified columns it recovered are
-		// its whole lineage. ResolveQuerySpan matches a written ref by name
+		// its whole lineage. resolveQuerySpan matches a written ref by name
 		// alone, which would also reach a same-named column of a relation it
 		// does not name.
 		return out[1:]
@@ -1341,8 +1341,8 @@ func (s *rscope) resolveRef(ref ColumnRef) []ColumnRef {
 
 // recoverRef returns ref followed by the sources recovered for it from the
 // relations in scope.
-func (s *rscope) recoverRef(ref ColumnRef) []ColumnRef {
-	out := []ColumnRef{ref}
+func (s *rscope) recoverRef(ref columnRef) []columnRef {
+	out := []columnRef{ref}
 	s.eachRefMatch(ref, func(rel, col int) {
 		if col >= 0 {
 			out = append(out, s.rels[rel].cols[col].sources...)
@@ -1354,7 +1354,7 @@ func (s *rscope) recoverRef(ref ColumnRef) []ColumnRef {
 // eachRefMatch calls fn for each relation in scope that ref names, with the
 // index of its column named ref.Column, or -1 when it has none. A bare ref
 // names each relation that has a column of its name.
-func (s *rscope) eachRefMatch(ref ColumnRef, fn func(rel, col int)) {
+func (s *rscope) eachRefMatch(ref columnRef, fn func(rel, col int)) {
 	if vs := s.cte.viewState(); vs != nil && ref.Schema != "" {
 		// A ref qualified by a schema names a catalog relation, not an
 		// alias: one written so (memory.sales.v.c), or one an inner scope
@@ -1427,7 +1427,7 @@ func (s *rscope) plainRef(expr parser.Expr) bool {
 		}
 		expr = paren.Expr
 	}
-	var ref ColumnRef
+	var ref columnRef
 	var ok bool
 	switch e := expr.(type) {
 	case *parser.ColumnRef:
@@ -1493,9 +1493,9 @@ func (s *rscope) known() bool {
 // then the subqueries' sources resolved through it, where resolving a list
 // replaces each ref by what resolveRef returns for it. See lineage for how
 // it is computed.
-func (s *rscope) resolveExprRefs(expr parser.Expr) []ColumnRef {
+func (s *rscope) resolveExprRefs(expr parser.Expr) []columnRef {
 	l := &lineage{
-		out:    refSet{refs: []ColumnRef{}, seen: make(map[ColumnRef]bool)},
+		out:    refSet{refs: []columnRef{}, seen: make(map[columnRef]bool)},
 		levels: []lineageLevel{{scope: s}},
 	}
 	l.expr(expr, 0)
@@ -1537,7 +1537,7 @@ type lineage struct {
 
 type lineageLevel struct {
 	scope *rscope
-	seen  map[ColumnRef]bool // the refs resolved at this level already
+	seen  map[columnRef]bool // the refs resolved at this level already
 	keys  []refKey           // the keys registered for this level
 }
 
@@ -1545,17 +1545,17 @@ type lineageLevel struct {
 // ref, and its column, each by foldKey.
 type refKey struct{ table, column string }
 
-func keyOf(ref ColumnRef) refKey {
+func keyOf(ref columnRef) refKey {
 	return refKey{table: foldKey(ref.Table), column: foldKey(ref.Column)}
 }
 
 // refSet collects refs in the order they first come, each once.
 type refSet struct {
-	refs []ColumnRef
-	seen map[ColumnRef]bool
+	refs []columnRef
+	seen map[columnRef]bool
 }
 
-func (a *refSet) add(ref ColumnRef) {
+func (a *refSet) add(ref columnRef) {
 	if !a.seen[ref] {
 		a.seen[ref] = true
 		a.refs = append(a.refs, ref)
@@ -1565,10 +1565,10 @@ func (a *refSet) add(ref ColumnRef) {
 // expr passes on the lineage of expr, at level i: its direct refs resolved
 // through the level's scope, then its scalar subqueries' sources.
 func (l *lineage) expr(expr parser.Expr, i int) {
-	var refs []ColumnRef
+	var refs []columnRef
 	var subs []*parser.SubqueryExpr
 	exprWalk{
-		onColumn:   func(ref ColumnRef) { refs = append(refs, ref) },
+		onColumn:   func(ref columnRef) { refs = append(refs, ref) },
 		onSubquery: func(sub *parser.SubqueryExpr) { subs = append(subs, sub) },
 	}.walk(expr)
 	s := l.levels[i].scope
@@ -1587,7 +1587,7 @@ func (l *lineage) expr(expr parser.Expr, i int) {
 }
 
 // up passes ref, a ref of level i, on through the levels below i.
-func (l *lineage) up(ref ColumnRef, i int) {
+func (l *lineage) up(ref columnRef, i int) {
 	if i == 0 {
 		l.out.add(ref)
 		return
@@ -1620,7 +1620,7 @@ func (l *lineage) up(ref ColumnRef, i int) {
 		return
 	}
 	if lv.seen == nil {
-		lv.seen = make(map[ColumnRef]bool)
+		lv.seen = make(map[columnRef]bool)
 	}
 	lv.seen[ref] = true
 	for _, r := range lv.scope.resolveRef(ref) {
@@ -1757,9 +1757,9 @@ func (l *lineage) cols(cols []outCol, i int) {
 
 // unionRefs returns the deduplicated concatenation of a and b, preserving a's
 // order first and then b's new entries.
-func unionRefs(a, b []ColumnRef) []ColumnRef {
-	out := make([]ColumnRef, 0, len(a)+len(b))
-	seen := make(map[ColumnRef]bool, len(a)+len(b))
+func unionRefs(a, b []columnRef) []columnRef {
+	out := make([]columnRef, 0, len(a)+len(b))
+	seen := make(map[columnRef]bool, len(a)+len(b))
 	for _, r := range a {
 		if !seen[r] {
 			seen[r] = true
@@ -1782,7 +1782,7 @@ func unionRefs(a, b []ColumnRef) []ColumnRef {
 // lookupOutCol returns the sources of the output column named name (case-
 // insensitively), and whether such a column exists. found can be true with
 // empty sources (e.g. a literal projection), which correctly yields no lineage.
-func lookupOutCol(cols []outCol, name string) ([]ColumnRef, bool) {
+func lookupOutCol(cols []outCol, name string) ([]columnRef, bool) {
 	if i := outColIndex(cols, name); i >= 0 {
 		return cols[i].sources, true
 	}

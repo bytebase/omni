@@ -36,7 +36,7 @@ ORDER BY 1`)
 	// CockroachDB spells some types its own way (text is STRING, bytea is
 	// BYTES): a column of each type reports that spelling.
 	for i, typ := range pgTypes {
-		if _, err := db.Exec(fmt.Sprintf("CREATE TABLE t%d (c %s)", i, QuoteIdentifierIfNeeded(typ, false))); err != nil {
+		if _, err := db.Exec(fmt.Sprintf("CREATE TABLE t%d (c %s)", i, quoteIdentifierIfNeeded(typ, false))); err != nil {
 			t.Logf("type %s takes no column: %v", typ, err)
 		}
 	}

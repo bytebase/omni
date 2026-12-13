@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/internal/testcontainer"
 )
 
@@ -19,16 +20,17 @@ var spanFixture = testcontainer.SpanFixture{Databases: []testcontainer.SpanDatab
 	},
 }}}
 
-func resolveWithCatalog(t *testing.T, statement string) (*ResolvedQuerySpan, error) {
+func resolveWithCatalog(t *testing.T, statement string) (*analysis.ResolvedSpan, error) {
 	t.Helper()
-	return ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)})
+	span, _, err := resolveQuerySpan(statement, resolveOptions{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)})
+	return span, err
 }
 
 // A view whose stored definition does not parse fails the span: resolving
 // it without its definition would leave out the tables it reads.
 func TestResolveQuerySpanViewDefinitionFails(t *testing.T) {
 	if span, err := resolveWithCatalog(t, "SELECT * FROM broken"); err == nil {
-		t.Fatalf("ResolveQuerySpan = %+v, want an error", span)
+		t.Fatalf("resolveQuerySpan = %+v, want an error", span)
 	}
 }
 
@@ -69,7 +71,7 @@ func TestResolveQuerySpanValuesWithScopesSetOp(t *testing.T) {
 	if span.NotFoundError != nil {
 		t.Fatalf("NotFoundError %v", span.NotFoundError)
 	}
-	if len(span.Results) != 1 || !span.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "orders", Column: "id"}] {
+	if len(span.Results) != 1 || !span.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "orders", Column: "id"}] {
 		t.Errorf("results %+v, want orders.id", span.Results)
 	}
 }
@@ -83,8 +85,8 @@ func TestResolveQuerySpanEncryptKey(t *testing.T) {
 	if span.NotFoundError != nil {
 		t.Fatalf("NotFoundError %v", span.NotFoundError)
 	}
-	want := SourceColumnSet{ColumnResource{Database: "shop", Table: "orders", Column: "amount"}: true}
-	if len(span.Results) != 1 || len(span.Results[0].SourceColumns) != 1 || !span.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "orders", Column: "amount"}] {
+	want := analysis.ColumnSet{analysis.ColumnResource{Database: "shop", Table: "orders", Column: "amount"}: true}
+	if len(span.Results) != 1 || len(span.Results[0].SourceColumns) != 1 || !span.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "orders", Column: "amount"}] {
 		t.Errorf("results %+v, want %v", span.Results, want)
 	}
 }
@@ -113,11 +115,11 @@ func TestResolveQuerySpanExternalStar(t *testing.T) {
 // SelectAsterisk marks a star, never a column a star names.
 func TestResolveQuerySpanSelectAsterisk(t *testing.T) {
 	for _, statement := range []string{"SELECT '*'", "SELECT 1 AS '*'", "SELECT id AS 'o.*' FROM orders"} {
-		for _, opts := range []ResolveOptions{
+		for _, opts := range []resolveOptions{
 			{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)},
 			{DefaultDatabase: "shop"},
 		} {
-			span, err := ResolveQuerySpan(statement, opts)
+			span, _, err := resolveQuerySpan(statement, opts)
 			if err != nil {
 				t.Fatalf("%s: %v", statement, err)
 			}

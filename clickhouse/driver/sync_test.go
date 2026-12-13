@@ -43,7 +43,7 @@ func execCorpus(t *testing.T, db *sql.DB, script string) {
 		t.Fatal(err)
 	}
 	defer func() { _ = conn.Close() }()
-	statements, err := chanalysis.Split(script)
+	statements, err := chanalysis.Engine.Split(script)
 	if err != nil {
 		t.Fatal(err)
 	}

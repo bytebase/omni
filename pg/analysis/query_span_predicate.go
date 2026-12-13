@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 )
@@ -19,7 +20,7 @@ func (e *querySpanExtractor) collectPredicateColumns(q *catalog.Query) {
 
 // collectStatementPredicateColumns records the predicate columns of sel,
 // analyzed as query, that reads accesses.
-func (e *querySpanExtractor) collectStatementPredicateColumns(query *catalog.Query, sel *ast.SelectStmt, accesses ColumnSet) {
+func (e *querySpanExtractor) collectStatementPredicateColumns(query *catalog.Query, sel *ast.SelectStmt, accesses analysis.ColumnSet) {
 	e.collectPredicateColumns(query)
 	// The analyzer leaves a set operation's LIMIT and OFFSET out of its tree,
 	// so they are resolved by name.
@@ -45,7 +46,7 @@ func (e *querySpanExtractor) collectStatementPredicateColumns(query *catalog.Que
 // collectDiscardedOutputColumns records the columns a SELECT whose rows are
 // discarded reads in its output. It still evaluates the output, so those
 // columns decide how long it takes. query is nil when sel failed analysis.
-func (e *querySpanExtractor) collectDiscardedOutputColumns(query *catalog.Query, sel *ast.SelectStmt, accesses ColumnSet) {
+func (e *querySpanExtractor) collectDiscardedOutputColumns(query *catalog.Query, sel *ast.SelectStmt, accesses analysis.ColumnSet) {
 	if query != nil {
 		for _, set := range e.extractFuncLineage(query) {
 			mergeSourceColumnSetInto(e.predicateColumns, set)
@@ -291,7 +292,7 @@ func (e *querySpanExtractor) returnsSet(oid uint32) bool {
 // collectFallbackPredicateColumns stands in for collectPredicateColumns when
 // analysis fails. Without scopes it over-approximates by name, so that an
 // analysis failure never lets a condition on a masked column through.
-func (e *querySpanExtractor) collectFallbackPredicateColumns(stmt ast.Node, accesses ColumnSet) {
+func (e *querySpanExtractor) collectFallbackPredicateColumns(stmt ast.Node, accesses analysis.ColumnSet) {
 	e.analyzeFunctionsCalledIn(stmt)
 	r := newPredicateNameResolver(stmt, e.namedFunctionReturnsSet)
 	for _, name := range r.usingNames {
@@ -312,13 +313,13 @@ func (e *querySpanExtractor) collectFallbackPredicateColumns(stmt ast.Node, acce
 	e.recordPredicateNames(r, accesses)
 }
 
-func (e *querySpanExtractor) recordPredicateNames(r *predicateNameResolver, accesses ColumnSet) {
+func (e *querySpanExtractor) recordPredicateNames(r *predicateNameResolver, accesses analysis.ColumnSet) {
 	mergeSourceColumnSetInto(e.predicateColumns, e.columnsNamed(r, accesses))
 }
 
 // columnsNamed returns the columns of accesses that r's names match.
-func (e *querySpanExtractor) columnsNamed(r *predicateNameResolver, accesses ColumnSet) ColumnSet {
-	columns := make(ColumnSet)
+func (e *querySpanExtractor) columnsNamed(r *predicateNameResolver, accesses analysis.ColumnSet) analysis.ColumnSet {
+	columns := make(analysis.ColumnSet)
 	for resource := range accesses {
 		rel := e.cat.GetRelation(resource.Schema, resource.Table)
 		if rel == nil {
@@ -328,7 +329,7 @@ func (e *querySpanExtractor) columnsNamed(r *predicateNameResolver, accesses Col
 		for _, column := range rel.Columns {
 			name := strings.ToLower(column.Name)
 			if r.wholeRows[table] || r.anyTable[name] || r.ofTable[table][name] {
-				columns[ColumnResource{
+				columns[analysis.ColumnResource{
 					Database: resource.Database,
 					Schema:   resource.Schema,
 					Table:    resource.Table,
@@ -343,7 +344,7 @@ func (e *querySpanExtractor) columnsNamed(r *predicateNameResolver, accesses Col
 // returningLineage returns, for each column a DML statement's RETURNING list
 // outputs, the columns of accesses it reads, matched by name. It returns nil
 // for a statement without RETURNING.
-func (e *querySpanExtractor) returningLineage(stmt ast.Node, accesses ColumnSet) []ColumnSet {
+func (e *querySpanExtractor) returningLineage(stmt ast.Node, accesses analysis.ColumnSet) []analysis.ColumnSet {
 	var returning *ast.ReturningClause
 	var target *ast.RangeVar
 	switch v := stmt.(type) {
@@ -370,7 +371,7 @@ func (e *querySpanExtractor) returningLineage(stmt ast.Node, accesses ColumnSet)
 		}
 		return r
 	}
-	var lineage []ColumnSet
+	var lineage []analysis.ColumnSet
 	for _, item := range returning.Exprs.Items {
 		rt, ok := item.(*ast.ResTarget)
 		if !ok {
@@ -469,11 +470,11 @@ func fromItemNamed(items []ast.Node, name string) (ast.Node, bool) {
 // JOIN's USING alias outputs, the USING columns, as the SELECT analysis
 // reads SELECT alias.* FROM join; where that fails, each USING column
 // matched by name.
-func (e *querySpanExtractor) usingAliasStarLineage(stmt ast.Node, join *ast.JoinExpr, accesses ColumnSet, resolver func() *predicateNameResolver) []ColumnSet {
+func (e *querySpanExtractor) usingAliasStarLineage(stmt ast.Node, join *ast.JoinExpr, accesses analysis.ColumnSet, resolver func() *predicateNameResolver) []analysis.ColumnSet {
 	if lineage, ok := e.analyzedStarLineage(stmt, join, join.JoinUsing.Aliasname); ok {
 		return lineage
 	}
-	var lineage []ColumnSet
+	var lineage []analysis.ColumnSet
 	for _, column := range astStrings(join.UsingClause) {
 		r := resolver()
 		r.addName(column)
@@ -491,7 +492,7 @@ func (e *querySpanExtractor) usingAliasStarLineage(stmt ast.Node, join *ast.Join
 // fails, a join's sides are expanded in turn, a subquery's or CTE's outputs
 // are matched by name one by one, and anything else is one set of every
 // column its name reads.
-func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses ColumnSet, resolver func() *predicateNameResolver) []ColumnSet {
+func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses analysis.ColumnSet, resolver func() *predicateNameResolver) []analysis.ColumnSet {
 	var cte *ast.CommonTableExpr
 	if rv, ok := item.(*ast.RangeVar); ok {
 		// The statement's target is a table, whatever CTE shares its name
@@ -510,9 +511,9 @@ func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses Colum
 					continue
 				}
 				if rel := e.cat.GetRelation(resource.Schema, resource.Table); rel != nil {
-					var lineage []ColumnSet
+					var lineage []analysis.ColumnSet
 					for _, column := range rel.Columns {
-						lineage = append(lineage, ColumnSet{{
+						lineage = append(lineage, analysis.ColumnSet{{
 							Database: resource.Database,
 							Schema:   resource.Schema,
 							Table:    resource.Table,
@@ -544,7 +545,7 @@ func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses Colum
 	}
 	if sel, ok := query.(*ast.SelectStmt); ok {
 		if n := starFreeOutputCount(sel); n > 0 {
-			lineage := make([]ColumnSet, 0, n)
+			lineage := make([]analysis.ColumnSet, 0, n)
 			for i := 0; i < n; i++ {
 				r := resolver()
 				for _, output := range outputsAt(sel, i) {
@@ -560,7 +561,7 @@ func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses Colum
 	}
 	r := resolver()
 	r.addWholeRow(name)
-	return []ColumnSet{e.columnsNamed(r, accesses)}
+	return []analysis.ColumnSet{e.columnsNamed(r, accesses)}
 }
 
 // cteNamed returns the CTE of stmt's WITH that name refers to, nil for none.
@@ -580,7 +581,7 @@ func cteNamed(stmt ast.Node, name string) *ast.CommonTableExpr {
 // analyzedStarLineage analyzes SELECT * FROM item, or SELECT qualifier.*
 // FROM item, under stmt's WITH, and returns the lineage of each column it
 // outputs.
-func (e *querySpanExtractor) analyzedStarLineage(stmt, item ast.Node, qualifier string) ([]ColumnSet, bool) {
+func (e *querySpanExtractor) analyzedStarLineage(stmt, item ast.Node, qualifier string) ([]analysis.ColumnSet, bool) {
 	if e.cat == nil {
 		return nil, false
 	}
@@ -603,7 +604,7 @@ func (e *querySpanExtractor) analyzedStarLineage(stmt, item ast.Node, qualifier 
 	if err != nil {
 		return nil, false
 	}
-	var lineage []ColumnSet
+	var lineage []analysis.ColumnSet
 	for _, result := range e.extractLineage(query, sel) {
 		lineage = append(lineage, result.SourceColumns)
 	}

@@ -227,7 +227,7 @@ func TestRestoreCorpus(t *testing.T) {
 				Table:             table,
 				PrimaryKey:        pk,
 				OriginalSQL:       strings.Join(sqls, ";\n"),
-				PrependStatements: PrependStatements(stmts),
+				PrependStatements: prependStatements(stmts),
 			})
 			require.NoError(t, err)
 			require.Equal(t, tc.Result, got)

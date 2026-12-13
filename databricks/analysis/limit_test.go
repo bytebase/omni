@@ -276,7 +276,7 @@ func TestStatementWithResultLimit(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := StatementWithResultLimit(tc.statement, tc.limit)
+			got := statementWithResultLimit(tc.statement, tc.limit)
 			if got != tc.want {
 				t.Errorf("StatementWithResultLimit(%q, %d) =\n  %q\nwant:\n  %q", tc.statement, tc.limit, got, tc.want)
 			}
@@ -290,7 +290,7 @@ func TestStatementWithResultLimit(t *testing.T) {
 }
 
 func TestWrapResultLimit(t *testing.T) {
-	got := WrapResultLimit("  SELECT 1 FROM t; -- trailing\n/* nested /* c */ */ ", 50)
+	got := wrapResultLimit("  SELECT 1 FROM t; -- trailing\n/* nested /* c */ */ ", 50)
 	want := "SELECT * FROM (SELECT 1 FROM t) AS result LIMIT 50;"
 	if got != want {
 		t.Errorf("WrapResultLimit = %q, want %q", got, want)

@@ -4024,7 +4024,7 @@ var (
 // `LOAD DATA INTO FROM FILES()` too). The union parser accepts them on the
 // authority of the grammar + the BigQuery truth1 corpus (OTHER-001 EXPORT DATA,
 // OTHER-003 LOAD DATA), so Diagnose reports them as valid rather than a false
-// syntax error, and GetQuerySpan can reach the embedded query of EXPORT DATA /
+// syntax error, and syntacticQuerySpan can reach the embedded query of EXPORT DATA /
 // the table targets of LOAD/CLONE.
 
 // ExportDataStmt is `EXPORT DATA [WITH CONNECTION conn] [OPTIONS(...)] AS query`
@@ -4149,7 +4149,7 @@ var (
 // generic-entity mechanism (or rejects them outright). The omni parser, whose
 // authoritative oracle for Spanner DDL is the live Cloud Spanner emulator
 // (oracle.md), parses these as dedicated statements so bytebase's Spanner
-// consumers (Diagnose / GetQuerySpan / SplitSQL) see a real tree instead of a
+// consumers (Diagnose / syntacticQuerySpan / SplitSQL) see a real tree instead of a
 // false "syntax error". The forms (all emulator-accept-verified) are:
 //
 //	CHANGE STREAM  — CREATE / ALTER / DROP CHANGE STREAM       (DDL-024/025/026)

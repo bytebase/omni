@@ -9,24 +9,18 @@ import (
 	"github.com/bytebase/omni/trino/parser"
 )
 
-// ErrExplainAnalyzeExecutes is ExplainStatement's error for EXPLAIN ANALYZE,
-// which executes the statement it plans.
-var ErrExplainAnalyzeExecutes = analysis.ErrExplainAnalyzeExecutes
-
-// ExplainStatement returns the statement that plans statement:
-// EXPLAIN (FORMAT JSON) when json is set, otherwise EXPLAIN, the engine's
-// default text plan. An EXPLAIN is rebuilt around the statement it plans;
-// one whose inner statement cannot be located is returned as written.
-// EXPLAIN ANALYZE returns ErrExplainAnalyzeExecutes, and a statement that
-// does not parse returns the parser's first error.
-func ExplainStatement(statement string, json bool) (string, error) {
+// Explain writes EXPLAIN (FORMAT JSON) for the JSON format and EXPLAIN, the
+// engine's default text plan, for any other. An EXPLAIN is rebuilt around the
+// statement it plans; one whose inner statement cannot be located is returned
+// as written.
+func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	node, planned, err := singleStatement(statement)
 	if err != nil {
-		return "", err
+		return "", syntaxError(statement, err, analysis.Position{Line: 1, Column: 1})
 	}
 	if explain, ok := node.(*parser.ExplainStmt); ok {
 		if explain.Analyze {
-			return "", ErrExplainAnalyzeExecutes
+			return "", analysis.ErrExplainAnalyzeExecutes
 		}
 		if inner, ok := explainedText(explain, statement); ok {
 			planned = inner
@@ -36,7 +30,7 @@ func ExplainStatement(statement string, json bool) (string, error) {
 			return planned, nil
 		}
 	}
-	if json {
+	if format == analysis.ExplainFormatJSON {
 		return "EXPLAIN (FORMAT JSON) " + planned, nil
 	}
 	return "EXPLAIN " + planned, nil

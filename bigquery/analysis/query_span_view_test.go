@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -46,7 +47,7 @@ func viewSchemas() []*metadata.SchemaMetadata {
 	}}
 }
 
-func viewTableNames(set ColumnSet) []string {
+func viewTableNames(set analysis.ColumnSet) []string {
 	var out []string
 	for c := range set {
 		out = append(out, c.Database+"."+c.Table)
@@ -121,7 +122,7 @@ func TestViewMetadataFailureIsFatal(t *testing.T) {
 		}
 		return nil, outage
 	}
-	_, err := ResolveQuerySpan("SELECT x FROM v", opts)
+	_, err := newQuerySpanResolver(opts).getQuerySpan("SELECT x FROM v")
 	require.ErrorIs(t, err, outage)
 }
 

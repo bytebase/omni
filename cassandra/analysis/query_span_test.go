@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
+	"github.com/bytebase/omni/analysis"
 	cassandraparser "github.com/bytebase/omni/cassandra/parser"
 	"github.com/bytebase/omni/metadata"
 )
@@ -71,8 +72,8 @@ func corpusMetadata() *metadata.DatabaseSchemaMetadata {
 	}
 }
 
-func corpusOptions(withMetadata bool) ResolveOptions {
-	opts := ResolveOptions{DefaultKeyspace: "test_keyspace"}
+func corpusOptions(withMetadata bool) resolveOptions {
+	opts := resolveOptions{DefaultKeyspace: "test_keyspace"}
 	if withMetadata {
 		opts.GetDatabaseMetadata = func(keyspace string) (*metadata.DatabaseSchemaMetadata, error) {
 			if keyspace != "test_keyspace" {
@@ -84,7 +85,7 @@ func corpusOptions(withMetadata bool) ResolveOptions {
 	return opts
 }
 
-func renderResources(set ColumnSet) []corpusResource {
+func renderResources(set analysis.ColumnSet) []corpusResource {
 	out := make([]corpusResource, 0, len(set))
 	for r := range set {
 		out = append(out, corpusResource{Database: r.Database, Table: r.Table, Column: r.Column})
@@ -106,7 +107,7 @@ func compareResource(a, b corpusResource) int {
 	return 0
 }
 
-func renderResults(results []ResolvedQuerySpanResult) []corpusResult {
+func renderResults(results []analysis.QuerySpanResult) []corpusResult {
 	if len(results) == 0 {
 		return nil
 	}
@@ -132,7 +133,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 
 	for i, tc := range cases {
 		t.Run(tc.Statement, func(t *testing.T) {
-			span, err := ResolveQuerySpan(tc.Statement, corpusOptions(tc.WithMetadata))
+			span, err := resolveQuerySpan(tc.Statement, corpusOptions(tc.WithMetadata))
 			if tc.Error {
 				require.Errorf(t, err, "case %d", i+1)
 				// The adapter turns the raw parse error into Bytebase's
@@ -142,7 +143,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 				return
 			}
 			require.NoErrorf(t, err, "case %d", i+1)
-			require.Equal(t, QueryType(tc.Type), span.Type, "case %d", i+1)
+			require.Equal(t, analysis.QueryType(tc.Type), span.Type, "case %d", i+1)
 			require.Equal(t, tc.SourceColumns, renderResources(span.SourceColumns), "case %d source columns", i+1)
 			require.Equal(t, tc.PredicateColumns, renderResources(span.PredicateColumns), "case %d predicate columns", i+1)
 			require.Equal(t, tc.Results, renderResults(span.Results), "case %d results", i+1)
@@ -152,7 +153,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 
 // TestQuerySpanMultiStatement: the span covers exactly one statement.
 func TestQuerySpanMultiStatement(t *testing.T) {
-	_, err := ResolveQuerySpan("SELECT * FROM a; SELECT * FROM b", corpusOptions(false))
+	_, err := resolveQuerySpan("SELECT * FROM a; SELECT * FROM b", corpusOptions(false))
 	require.EqualError(t, err, "expecting only one statement to get query span, but got 2")
 }
 
@@ -162,7 +163,7 @@ func TestQuerySpanMultiStatement(t *testing.T) {
 // statement that genuinely reads nothing.
 func TestQuerySpanMetadataError(t *testing.T) {
 	errStore := errors.New("store unavailable")
-	span, err := ResolveQuerySpan("SELECT * FROM users", ResolveOptions{
+	span, err := resolveQuerySpan("SELECT * FROM users", resolveOptions{
 		DefaultKeyspace: "test_keyspace",
 		GetDatabaseMetadata: func(string) (*metadata.DatabaseSchemaMetadata, error) {
 			return nil, errStore
@@ -175,31 +176,31 @@ func TestQuerySpanMetadataError(t *testing.T) {
 
 	// A keyspace the caller does not hold is not an error: the star stays a
 	// SelectAsterisk marker so the read is still recorded.
-	span, err = ResolveQuerySpan("SELECT * FROM users", ResolveOptions{
+	span, err = resolveQuerySpan("SELECT * FROM users", resolveOptions{
 		DefaultKeyspace: "test_keyspace",
 		GetDatabaseMetadata: func(string) (*metadata.DatabaseSchemaMetadata, error) {
 			return nil, nil
 		},
 	})
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{SourceColumns: ColumnSet{}, SelectAsterisk: true}}, span.Results)
+	require.Equal(t, []analysis.QuerySpanResult{{SourceColumns: analysis.ColumnSet{}, SelectAsterisk: true}}, span.Results)
 }
 
 // TestQuerySpanStarOverView expands a star over a view the way a table's is
 // expanded: from the relation's own ordered column list.
 func TestQuerySpanStarOverView(t *testing.T) {
-	span, err := ResolveQuerySpan("SELECT * FROM user_summary", corpusOptions(true))
+	span, err := resolveQuerySpan("SELECT * FROM user_summary", corpusOptions(true))
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{
-		{Name: "id", SourceColumns: ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "id"}: true}, IsPlainField: true},
-		{Name: "name", SourceColumns: ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "name"}: true}, IsPlainField: true},
+	require.Equal(t, []analysis.QuerySpanResult{
+		{Name: "id", SourceColumns: analysis.ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "id"}: true}, IsPlainField: true},
+		{Name: "name", SourceColumns: analysis.ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "name"}: true}, IsPlainField: true},
 	}, span.Results)
 }
 
 // TestQuerySpanStarTableNotFound: a star over a table the keyspace metadata
 // does not describe stays unexpanded rather than dropping the read.
 func TestQuerySpanStarTableNotFound(t *testing.T) {
-	span, err := ResolveQuerySpan("SELECT * FROM missing", corpusOptions(true))
+	span, err := resolveQuerySpan("SELECT * FROM missing", corpusOptions(true))
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	require.True(t, span.Results[0].SelectAsterisk)
@@ -211,40 +212,40 @@ func TestQuerySpanStarTableNotFound(t *testing.T) {
 func TestQuerySpanTypesEachStatementKind(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"SELECT * FROM t", Select},
-		{"DESCRIBE CLUSTER", SelectInfoSchema},
-		{"DESCRIBE KEYSPACES", SelectInfoSchema},
-		{"DESC TABLE ks.t", SelectInfoSchema},
-		{"LIST ALL", SelectInfoSchema},
-		{"LIST ROLES", SelectInfoSchema},
-		{"LIST USERS", SelectInfoSchema},
-		{"INSERT INTO t (a) VALUES (1)", DML},
-		{"BEGIN BATCH INSERT INTO t (a) VALUES (1); APPLY BATCH", DML},
-		{"TRUNCATE t", DML},
-		{"USE ks", DML},
-		{"CREATE TABLE t (a int PRIMARY KEY)", DDL},
-		{"CREATE ROLE a", DDL},
-		{"ALTER ROLE a WITH LOGIN = true", DDL},
-		{"DROP ROLE a", DDL},
-		{"CREATE USER a", DDL},
-		{"ALTER USER a SUPERUSER", DDL},
-		{"DROP USER a", DDL},
-		{"GRANT ALL ON KEYSPACE ks TO a", DDL},
-		{"REVOKE ALL ON KEYSPACE ks FROM a", DDL},
-		{"GRANT a TO a", DDL},
-		{"REVOKE a FROM a", DDL},
-		{"ADD IDENTITY a TO ROLE a", DDL},
-		{"DROP IDENTITY a", DDL},
+		{"SELECT * FROM t", analysis.Select},
+		{"DESCRIBE CLUSTER", analysis.SelectInfoSchema},
+		{"DESCRIBE KEYSPACES", analysis.SelectInfoSchema},
+		{"DESC TABLE ks.t", analysis.SelectInfoSchema},
+		{"LIST ALL", analysis.SelectInfoSchema},
+		{"LIST ROLES", analysis.SelectInfoSchema},
+		{"LIST USERS", analysis.SelectInfoSchema},
+		{"INSERT INTO t (a) VALUES (1)", analysis.DML},
+		{"BEGIN BATCH INSERT INTO t (a) VALUES (1); APPLY BATCH", analysis.DML},
+		{"TRUNCATE t", analysis.DML},
+		{"USE ks", analysis.DML},
+		{"CREATE TABLE t (a int PRIMARY KEY)", analysis.DDL},
+		{"CREATE ROLE a", analysis.DDL},
+		{"ALTER ROLE a WITH LOGIN = true", analysis.DDL},
+		{"DROP ROLE a", analysis.DDL},
+		{"CREATE USER a", analysis.DDL},
+		{"ALTER USER a SUPERUSER", analysis.DDL},
+		{"DROP USER a", analysis.DDL},
+		{"GRANT ALL ON KEYSPACE ks TO a", analysis.DDL},
+		{"REVOKE ALL ON KEYSPACE ks FROM a", analysis.DDL},
+		{"GRANT a TO a", analysis.DDL},
+		{"REVOKE a FROM a", analysis.DDL},
+		{"ADD IDENTITY a TO ROLE a", analysis.DDL},
+		{"DROP IDENTITY a", analysis.DDL},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultKeyspace: "ks"})
+			span, err := resolveQuerySpan(tc.statement, resolveOptions{DefaultKeyspace: "ks"})
 			if err != nil {
-				t.Fatalf("ResolveQuerySpan(%q): %v", tc.statement, err)
+				t.Fatalf("resolveQuerySpan(%q): %v", tc.statement, err)
 			}
 			if span.Type != tc.want {
-				t.Errorf("ResolveQuerySpan(%q).Type = %s, want %s", tc.statement, span.Type, tc.want)
+				t.Errorf("resolveQuerySpan(%q).Type = %s, want %s", tc.statement, span.Type, tc.want)
 			}
 		})
 	}

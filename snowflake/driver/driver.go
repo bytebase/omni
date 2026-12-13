@@ -105,7 +105,7 @@
 // statement and the client's one-statement limit is lifted for it, as Bytebase
 // lifted it.
 //
-// Execute ships the script's statements as snowflake/analysis.SplitStatements
+// Execute ships the script's statements as snowflake/analysis's Engine.Split
 // finds them, one statement per request, in one transaction unless
 // ExecuteOptions.Transaction is AutoCommit, in which case each statement commits
 // itself and the first failure leaves the rest of the script unrun. A statement

@@ -1,6 +1,10 @@
 package completion
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/bytebase/omni/analysis"
+)
 
 var redshiftTopLevelKeywords = []string{
 	"SELECT",
@@ -57,11 +61,11 @@ var redshiftShowSubcommands = []string{
 	"DATASHARES",
 }
 
-func redshiftContextCandidates(sql string, offset int) []Candidate {
+func redshiftContextCandidates(sql string, offset int) []analysis.Candidate {
 	stmt := statementBeforeCursor(sql, offset)
 	stmtUpper := strings.ToUpper(stmt)
 
-	var result []Candidate
+	var result []analysis.Candidate
 	if stmt == "" {
 		result = appendKeywords(result, redshiftTopLevelKeywords...)
 	}
@@ -94,9 +98,9 @@ func statementBeforeCursor(sql string, offset int) string {
 	return strings.TrimSpace(before)
 }
 
-func appendKeywords(result []Candidate, keywords ...string) []Candidate {
+func appendKeywords(result []analysis.Candidate, keywords ...string) []analysis.Candidate {
 	for _, keyword := range keywords {
-		result = append(result, Candidate{Text: keyword, Type: CandidateKeyword})
+		result = append(result, analysis.Candidate{Text: keyword, Type: analysis.CandidateKeyword})
 	}
 	return result
 }

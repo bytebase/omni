@@ -5,6 +5,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/lexbase"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/types"
@@ -96,23 +98,23 @@ var typeKeywords = sync.OnceValue(func() []string {
 // "name(" parses there, as substring( and session_user( do in CockroachDB,
 // and is quoted otherwise. A function or type with a schema is qualified by
 // it. Keyword candidates a bare function covers are dropped.
-func formatNames(prefix string, candidates []pendingName, quoted, call bool) []Candidate {
+func formatNames(prefix string, candidates []pendingName, quoted, call bool) []analysis.Candidate {
 	base := ""
-	out := make([]Candidate, 0, len(candidates))
+	out := make([]analysis.Candidate, 0, len(candidates))
 	covered := map[string]bool{}
 	for _, p := range candidates {
 		c := p.Candidate
 		qualifier := ""
 		if p.schema != "" {
-			qualifier = QuoteIdentifierIfNeeded(p.schema, false) + "."
+			qualifier = quoteIdentifierIfNeeded(p.schema, false) + "."
 		}
 		switch c.Type {
-		case CandidateType_:
+		case analysis.CandidateType_:
 			if qualifier != "" || !isBuiltinType(c.Text) {
-				c.Text = qualifier + QuoteIdentifierIfNeeded(c.Text, quoted)
+				c.Text = qualifier + quoteIdentifierIfNeeded(c.Text, quoted)
 			}
-		case CandidateFunction:
-			name := QuoteIdentifierIfNeeded(c.Text, quoted)
+		case analysis.CandidateFunction:
+			name := quoteIdentifierIfNeeded(c.Text, quoted)
 			if _, keyword := lexbase.KeywordsCategories[c.Text]; keyword && !quoted && qualifier == "" {
 				if base == "" {
 					base = probePrefix(prefix) + " "
@@ -129,8 +131,8 @@ func formatNames(prefix string, candidates []pendingName, quoted, call bool) []C
 		}
 		out = append(out, c)
 	}
-	return slices.DeleteFunc(out, func(c Candidate) bool {
-		return c.Type == CandidateKeyword && covered[c.Text]
+	return slices.DeleteFunc(out, func(c analysis.Candidate) bool {
+		return c.Type == analysis.CandidateKeyword && covered[c.Text]
 	})
 }
 

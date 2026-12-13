@@ -95,12 +95,7 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	return diagnostics
 }
 
-// Explain ignores format: MongoDB states a plan as one document.
-func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
-	return ExplainStatement(statement)
-}
-
-// QuerySpans classifies each statement as ClassifyStatement does, and a
+// QuerySpans classifies each statement as classifyStatement does, and a
 // statement that is a single read carries its analysis as the span's Document.
 func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	var spans []*analysis.ResolvedSpan
@@ -115,10 +110,10 @@ func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, stateme
 				nodes = append(nodes, parsed[i].AST)
 			}
 		}
-		span := &analysis.ResolvedSpan{Type: DML}
+		span := &analysis.ResolvedSpan{Type: analysis.DML}
 		if len(nodes) == 1 {
 			a := Analyze(nodes[0])
-			span.Type = QueryTypeOf(a)
+			span.Type = queryTypeOf(a)
 			if len(parsed) == 1 && a != nil && a.Operation.IsRead() {
 				span.Document = a
 			}

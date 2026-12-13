@@ -1,4 +1,4 @@
-package analysis_test
+package analysis
 
 import (
 	"errors"
@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/cputime"
-	"github.com/bytebase/omni/snowflake/analysis"
 )
 
 // testCatalog resolves "DATABASE.SCHEMA.TABLE" keys to column lists.
@@ -20,12 +20,12 @@ type testCatalog map[string][]string
 
 var errTableNotFound = errors.New("table not found")
 
-func (c testCatalog) resolve(database, schema, table string) (*analysis.Table, error) {
+func (c testCatalog) resolve(database, schema, table string) (*Table, error) {
 	columns, ok := c[database+"."+schema+"."+table]
 	if !ok {
 		return nil, fmt.Errorf("%s.%s.%s: %w", database, schema, table, errTableNotFound)
 	}
-	return &analysis.Table{Name: table, Columns: columns}, nil
+	return &Table{Name: table, Columns: columns}, nil
 }
 
 var catalog = testCatalog{
@@ -38,10 +38,11 @@ var catalog = testCatalog{
 
 func resolveSpan(t *testing.T, sql string) (*analysis.ResolvedSpan, error) {
 	t.Helper()
-	return analysis.ResolveQuerySpan(sql, analysis.ResolveOptions{
+	span, _, err := resolveQuerySpan(sql, resolveOptions{
 		DefaultDatabase: "DB",
 		ResolveTable:    catalog.resolve,
 	})
+	return span, err
 }
 
 // render prints each result as NAME<-sources, with "plain" for a plain field.
@@ -62,7 +63,7 @@ func render(span *analysis.ResolvedSpan) []string {
 	return out
 }
 
-func TestResolveQuerySpanResults(t *testing.T) {
+func TestQuerySpanResults(t *testing.T) {
 	tests := []struct {
 		sql  string
 		want []string
@@ -118,7 +119,7 @@ func TestResolveQuerySpanResults(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanNestedExpressionsLinear(t *testing.T) {
+func TestQuerySpanNestedExpressionsLinear(t *testing.T) {
 	const depth = 60
 	nest := func(open, leaf, closing string) string {
 		return strings.Repeat(open, depth) + leaf + strings.Repeat(closing, depth)
@@ -143,7 +144,7 @@ func TestResolveQuerySpanNestedExpressionsLinear(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanSubqueryScope(t *testing.T) {
+func TestQuerySpanSubqueryScope(t *testing.T) {
 	tests := []struct {
 		sql  string
 		want []string
@@ -171,7 +172,7 @@ func TestResolveQuerySpanSubqueryScope(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanAccessTables(t *testing.T) {
+func TestQuerySpanAccessTables(t *testing.T) {
 	span, err := resolveSpan(t, "WITH C AS (SELECT A FROM T1) SELECT * FROM C WHERE EXISTS (SELECT 1 FROM OTHER.T1)")
 	require.NoError(t, err)
 	require.Equal(t, analysis.ColumnSet{
@@ -181,7 +182,7 @@ func TestResolveQuerySpanAccessTables(t *testing.T) {
 	}, span.SourceColumns)
 }
 
-func TestResolveQuerySpanNonQuery(t *testing.T) {
+func TestQuerySpanNonQuery(t *testing.T) {
 	tests := []struct {
 		sql  string
 		want analysis.QueryType
@@ -215,10 +216,10 @@ func TestResolveQuerySpanNonQuery(t *testing.T) {
 	}, span.SourceColumns)
 }
 
-func TestResolveQuerySpanErrors(t *testing.T) {
-	// A resolver error comes back inside a ResolveError with the accessed tables.
+func TestQuerySpanErrors(t *testing.T) {
+	// A resolver error comes back inside a resolveError with the accessed tables.
 	_, err := resolveSpan(t, "SELECT A FROM NOPE")
-	var resolveErr *analysis.ResolveError
+	var resolveErr *resolveError
 	require.ErrorAs(t, err, &resolveErr)
 	require.ErrorIs(t, err, errTableNotFound)
 	require.Equal(t, analysis.ColumnSet{{Database: "DB", Schema: "PUBLIC", Table: "NOPE"}: true}, resolveErr.SourceColumns)

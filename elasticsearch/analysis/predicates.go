@@ -96,7 +96,7 @@ func extractPredicates(parsed map[string]any) *predicates {
 					p.query(q)
 				}
 			default:
-				p.block(BlockedFeatureUnreadQuery)
+				p.block(blockedFeatureUnreadQuery)
 			}
 		}
 	}
@@ -120,7 +120,7 @@ func extractPredicates(parsed map[string]any) *predicates {
 	}
 	for _, key := range []string{"retriever", "sub_searches", "rank"} {
 		if _, ok := parsed[key]; ok {
-			p.block(BlockedFeatureUnreadQuery)
+			p.block(blockedFeatureUnreadQuery)
 		}
 	}
 	return p
@@ -220,13 +220,13 @@ func (p *predicates) queries(v any) {
 func (p *predicates) query(v any) {
 	queryMap, ok := v.(map[string]any)
 	if !ok {
-		p.block(BlockedFeatureUnreadQuery)
+		p.block(blockedFeatureUnreadQuery)
 		return
 	}
 	for clauseType, clauseVal := range queryMap {
 		clauseObj, ok := clauseVal.(map[string]any)
 		if !ok {
-			p.block(BlockedFeatureUnreadQuery)
+			p.block(blockedFeatureUnreadQuery)
 			continue
 		}
 		switch {
@@ -236,14 +236,14 @@ func (p *predicates) query(v any) {
 			if field, ok := clauseObj["field"].(string); ok {
 				p.fields = append(p.fields, field)
 			} else {
-				p.block(BlockedFeatureUnreadQuery)
+				p.block(blockedFeatureUnreadQuery)
 			}
 		case fieldListClauses[clauseType]:
 			p.fieldList(clauseObj["fields"])
 		case noFieldClauses[clauseType]:
 		case clauseType == "query_string":
 			// A query string names fields in its own syntax (email:alice*).
-			p.block(BlockedFeatureQueryString)
+			p.block(blockedFeatureQueryString)
 		case clauseType == "function_score":
 			p.functionScore(clauseObj)
 		case compoundClauses[clauseType] != nil:
@@ -253,7 +253,7 @@ func (p *predicates) query(v any) {
 				}
 			}
 		default:
-			p.block(BlockedFeatureUnreadQuery)
+			p.block(blockedFeatureUnreadQuery)
 		}
 	}
 }
@@ -288,7 +288,7 @@ func (p *predicates) directFields(clauseType string, clauseObj map[string]any) {
 		}
 		p.fields = append(p.fields, fieldName)
 		if params, ok := value.(map[string]any); ok && slices.ContainsFunc(otherFieldParams, func(key string) bool { return containsKey(params, key) }) {
-			p.block(BlockedFeatureUnreadQuery)
+			p.block(blockedFeatureUnreadQuery)
 		}
 	}
 }
@@ -299,7 +299,7 @@ func (p *predicates) directFields(clauseType string, clauseObj map[string]any) {
 func (p *predicates) fieldList(v any) {
 	list, _ := v.([]any)
 	if len(list) == 0 {
-		p.block(BlockedFeatureUnreadQuery)
+		p.block(blockedFeatureUnreadQuery)
 		return
 	}
 	for _, item := range list {
@@ -308,7 +308,7 @@ func (p *predicates) fieldList(v any) {
 			field = field[:i]
 		}
 		if !ok || field == "" || strings.Contains(field, "*") {
-			p.block(BlockedFeatureUnreadQuery)
+			p.block(blockedFeatureUnreadQuery)
 			continue
 		}
 		p.fields = append(p.fields, field)
@@ -320,7 +320,7 @@ func (p *predicates) functionScore(clauseObj map[string]any) {
 	for _, function := range append([]map[string]any{clauseObj}, objects(clauseObj["functions"])...) {
 		for key, value := range function {
 			if !functionScoreKeys[key] {
-				p.block(BlockedFeatureUnreadQuery)
+				p.block(blockedFeatureUnreadQuery)
 				continue
 			}
 			if key == "query" || key == "filter" {

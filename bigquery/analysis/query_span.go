@@ -5,14 +5,15 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/bigquery/ast"
 	"github.com/bytebase/omni/bigquery/parser"
 )
 
-// QuerySpan captures the tables and columns a GoogleSQL statement references. It
+// querySpan captures the tables and columns a GoogleSQL statement references. It
 // is the data structure Bytebase consumes for field-level lineage (masking) and
 // for SQL-editor access tracking (read/write permission checks); it is the omni
-// counterpart of the legacy plugin/parser/{bigquery,spanner} GetQuerySpan result
+// counterpart of the legacy plugin/parser/{bigquery,spanner} syntacticQuerySpan result
 // (which the bytebase-switch node maps onto base.QuerySpan).
 //
 // The extraction is best-effort and parser-driven: it walks the fully-connected
@@ -27,26 +28,26 @@ import (
 //     resolved to which FROM relation actually owns it.
 //   - Table-valued-function and UNNEST sources contribute their argument column
 //     references (as predicates) but no resolved output columns.
-type QuerySpan struct {
+type querySpan struct {
 	// Type is the statement classification (Select / SelectInfoSchema / DML / DDL
 	// / Explain / Unknown).
-	Type QueryType
+	Type analysis.QueryType
 
 	// AccessTables is the set of base tables the statement reads from or writes
 	// to: every physical table path in FROM clauses, JOINs, subqueries, and DML/
 	// DDL targets. Entries are deduplicated on (catalog, schema, table, alias);
 	// CTE references and derived-table aliases are excluded.
-	AccessTables []TableAccess
+	AccessTables []tableAccess
 
 	// Results is the list of output columns produced by the outermost query (for
 	// a query statement). For a set operation the left arm wins, matching SQL's
 	// "column names come from the first select" rule. Empty for non-query
 	// statements.
-	Results []ColumnInfo
+	Results []columnInfo
 
 	// PredicateColumns is the set of columns referenced in filter/join positions
 	// (WHERE, JOIN ON / USING, HAVING, QUALIFY, GROUP BY). Deduplicated.
-	PredicateColumns []ColumnRef
+	PredicateColumns []columnRef
 
 	// CTEs lists the names defined by WITH clauses at any scope, in declaration
 	// order.
@@ -61,20 +62,20 @@ type QuerySpan struct {
 	// catalog-aware consumer unions CTEReferences into the span's table-level
 	// SourceColumns to reproduce that (a CTE reference surfaces as a
 	// {default-dataset, cteName} resource).
-	CTEReferences []TableAccess
+	CTEReferences []tableAccess
 
 	// filterColumns is the lineage of the columns read by WHERE, JOIN ON and
 	// USING, HAVING and QUALIFY conditions, the value of a subquery in one
-	// included: ResolvedQuerySpan.PredicateColumns before metadata matching.
+	// included: analysis.ResolvedSpan.PredicateColumns before metadata matching.
 	filterColumns refUnion
 }
 
-// TableAccess represents one physical table referenced in a statement. The
+// tableAccess represents one physical table referenced in a statement. The
 // qualifier fields are dialect-bucketed (contract.md §4): for BigQuery a
 // 2-part name is dataset.table (Database.Table, no Schema) unless the qualifier
 // is INFORMATION_SCHEMA; for Spanner a 2-part name is schema.table. The
 // rightmost component is always the table.
-type TableAccess struct {
+type tableAccess struct {
 	Catalog  string  // optional catalog/project qualifier (empty when none)
 	Database string  // optional database/dataset qualifier (empty when none)
 	Schema   string  // optional schema qualifier (empty when none)
@@ -84,10 +85,10 @@ type TableAccess struct {
 	Loc      ast.Loc // source location of the table reference
 }
 
-// ColumnInfo represents one output column of a query result — or, when
+// columnInfo represents one output column of a query result — or, when
 // StarSegments is set, one `*`/`rel.*` star item that the catalog-aware consumer
 // expands.
-type ColumnInfo struct {
+type columnInfo struct {
 	// Name is the output column name: the explicit alias if present, otherwise a
 	// best-effort rendering (the column name for a bare column reference, "*"/
 	// "t.*" for a star item, or "" when none can be derived).
@@ -101,7 +102,7 @@ type ColumnInfo struct {
 	// relation (a bare column over a base table whose columns omni cannot
 	// enumerate), they carry the written qualifier parts for the consumer to match
 	// against catalog metadata.
-	SourceColumns []ColumnRef
+	SourceColumns []columnRef
 
 	// IsPlain is true when this output column returns one column's values as
 	// stored: a column reference, a star's column, or either passed through a
@@ -116,7 +117,7 @@ type ColumnInfo struct {
 	// instead of the written or upper-cased form.
 	BaseFieldName bool
 
-	// StarSegments, when non-nil, marks this ColumnInfo as a `*` / `rel.*` star item
+	// StarSegments, when non-nil, marks this columnInfo as a `*` / `rel.*` star item
 	// (a bare star, a qualified star, or a `SELECT *` over a CTE / derived relation)
 	// that the catalog-aware consumer expands IN ORDER into one output column per
 	// segment-column. A segment is either a base-table star (BaseTable set — expand
@@ -126,7 +127,7 @@ type ColumnInfo struct {
 	// fully expanded column list. When StarSegments is set, Name/SourceColumns are
 	// not consumed for output (they remain only for star-shape detection back-compat
 	// — Name is "*" or "rel.*").
-	StarSegments []StarSegment
+	StarSegments []starSegment
 
 	// StarExcept holds the column names of a `SELECT * EXCEPT (a, b)` modifier on a
 	// star item; nil for a non-star item or a star with no EXCEPT. The catalog-aware
@@ -139,7 +140,7 @@ type ColumnInfo struct {
 	// star item; nil for a non-star item or a star with no REPLACE. The consumer
 	// replaces the star-expanded output column named Name with one whose lineage is
 	// the replacement expression's Sources.
-	StarReplace []StarReplaceItem
+	StarReplace []starReplaceItem
 
 	// StarMerge, when non-nil, marks this output position as a set-operation merge
 	// against a base-table-star arm whose arity only the metadata-aware consumer
@@ -148,9 +149,9 @@ type ColumnInfo struct {
 	// StarMerge.LeftStar) takes this position's output Name from that column. This
 	// reproduces the legacy "expand the star arm against metadata, then position-
 	// merge" behaviour for `concrete UNION ALL (SELECT * FROM base)`.
-	StarMerge *StarMergeInfo
+	StarMerge *starMergeInfo
 
-	// SetOpMerge, when non-nil, marks this ColumnInfo as a WHOLE deferred set-
+	// SetOpMerge, when non-nil, marks this columnInfo as a WHOLE deferred set-
 	// operation merge whose arms could not be position-merged inline because at
 	// least one arm carries an un-enumerable star (a base-table star, an
 	// EXCEPT/REPLACE star, or a nested merge). The metadata-aware consumer expands
@@ -163,13 +164,13 @@ type ColumnInfo struct {
 	// base-star (one merged output column per expanded position, not two
 	// concatenated stars) and an EXCEPT/REPLACE star arm in a set operation. When
 	// set, Name is "*" and Star*/SourceColumns are not consumed for output.
-	SetOpMerge *SetOpMergeInfo
+	SetOpMerge *setOpMergeInfo
 }
 
-// SetOpMergeInfo carries a deferred set-operation merge: the Left and Right arms'
-// resolved projections, each a list of ColumnInfo the consumer expands fully (a
+// setOpMergeInfo carries a deferred set-operation merge: the Left and Right arms'
+// resolved projections, each a list of columnInfo the consumer expands fully (a
 // base-table star against metadata, an EXCEPT/REPLACE star with its modifiers, a
-// nested merge recursively) before merging them. See ColumnInfo.SetOpMerge.
+// nested merge recursively) before merging them. See columnInfo.SetOpMerge.
 //
 // ByName marks a BY NAME / CORRESPONDING set operation (fix F3): after expanding
 // both arms the consumer merges them by case-insensitive column NAME — output
@@ -177,26 +178,26 @@ type ColumnInfo struct {
 // unioning both arms' same-named lineage — instead of by ordinal. MatchColumns,
 // when non-empty, is the `ON (cols)` / `BY (cols)` restriction list: the output
 // is exactly those columns, in list order. Both are zero for an ordinal merge.
-type SetOpMergeInfo struct {
-	Left         []ColumnInfo
-	Right        []ColumnInfo
+type setOpMergeInfo struct {
+	Left         []columnInfo
+	Right        []columnInfo
 	ByName       bool
 	MatchColumns []string
 }
 
-// StarMergeInfo carries a set-operation merge against a base-table-star arm: the
+// starMergeInfo carries a set-operation merge against a base-table-star arm: the
 // base Table to expand, the output ordinal (Index) whose lineage gains that
 // table's Index-th column, and LeftStar (the star arm was the LEFT one, so the
 // output name is taken from the expanded base column rather than from a concrete
-// arm). See ColumnInfo.StarMerge.
-type StarMergeInfo struct {
-	Table    ColumnRef
+// arm). See columnInfo.StarMerge.
+type starMergeInfo struct {
+	Table    columnRef
 	Index    int
 	LeftStar bool
 }
 
-// StarSegment is one element of a star item's resolved expansion (see
-// ColumnInfo.StarSegments). Exactly one shape applies:
+// starSegment is one element of a star item's resolved expansion (see
+// columnInfo.StarSegments). Exactly one shape applies:
 //   - BaseTable set: a base-table star — the consumer expands EVERY column of the
 //     named physical table (via catalog metadata), emitting each with IsPlain
 //     (Plain). This is the only piece omni leaves to the metadata-aware consumer,
@@ -208,26 +209,26 @@ type StarMergeInfo struct {
 //   - BaseTable nil: an already-resolved concrete projection column (a CTE /
 //     derived / explicit column reached through a relation), with its base lineage
 //     in Sources, output Name, and plainness Plain. The consumer emits it directly.
-type StarSegment struct {
-	BaseTable     *ColumnRef  // base table to expand; nil for a concrete segment
+type starSegment struct {
+	BaseTable     *columnRef  // base table to expand; nil for a concrete segment
 	ExceptColumns []string    // base-table column names to skip when expanding
 	Name          string      // concrete segment output column name
-	Sources       []ColumnRef // concrete segment base lineage
+	Sources       []columnRef // concrete segment base lineage
 	Plain         bool        // IsPlainField for this segment's column(s)
-	BaseFieldName bool        // Name is a base-table field passthrough (see ColumnInfo.BaseFieldName)
+	BaseFieldName bool        // Name is a base-table field passthrough (see columnInfo.BaseFieldName)
 }
 
-// StarReplaceItem is one `expr AS name` entry of a star REPLACE modifier: the
+// starReplaceItem is one `expr AS name` entry of a star REPLACE modifier: the
 // output column Name whose value is overridden, and the source columns the
 // replacement expression directly references (Sources).
-type StarReplaceItem struct {
+type starReplaceItem struct {
 	Name    string
-	Sources []ColumnRef
+	Sources []columnRef
 }
 
-// ColumnRef identifies a column by its optional qualifier parts and its name.
+// columnRef identifies a column by its optional qualifier parts and its name.
 // The rightmost component is always the column.
-type ColumnRef struct {
+type columnRef struct {
 	Catalog  string
 	Database string
 	Schema   string
@@ -235,30 +236,30 @@ type ColumnRef struct {
 	Column   string
 }
 
-// GetQuerySpan analyzes a single GoogleSQL statement in the given dialect and
+// syntacticQuerySpan analyzes a single GoogleSQL statement in the given dialect and
 // returns its query span: the statement classification, the base tables it
 // touches, the CTE names it defines, its output columns with their source
 // columns, and the columns used in predicate positions.
 //
-// GetQuerySpan fails closed on parse errors. Masking and access checks consume
+// syntacticQuerySpan fails closed on parse errors. Masking and access checks consume
 // the span, and a partial AST understates what the statement reads, so a
 // statement (or any of its embedded subqueries, which the parser re-parses and
 // reports through the same error list) that does not fully parse yields an
 // error, never a silently smaller span. On empty input it returns a zero-valued
 // span with Type=Unknown.
-func GetQuerySpan(statement string) (*QuerySpan, error) {
+func syntacticQuerySpan(statement string) (*querySpan, error) {
 	return getQuerySpan(statement, nil)
 }
 
-// getQuerySpan is GetQuerySpan with a metadata lookup of base-table columns,
+// getQuerySpan is syntacticQuerySpan with a metadata lookup of base-table columns,
 // which a pipe operator that changes the projection needs (see
 // spanWalker.columnsOf).
-func getQuerySpan(statement string, columnsOf func(ColumnRef) ([]string, bool)) (*QuerySpan, error) {
+func getQuerySpan(statement string, columnsOf func(columnRef) ([]string, bool)) (*querySpan, error) {
 	file, err := parseFile(statement)
 	if err != nil {
 		return nil, parser.FirstError(err)
 	}
-	span := &QuerySpan{Type: ClassifyFromFile(file)}
+	span := &querySpan{Type: classifyFromFile(file)}
 	if file == nil || len(file.Stmts) == 0 {
 		return span, nil
 	}
@@ -325,21 +326,21 @@ func (s *cteScope) cteColumns(name string) ([]projColumn, bool) {
 // Walker
 // ---------------------------------------------------------------------------
 
-// spanWalker walks the connected googlesql AST to populate a QuerySpan. It
+// spanWalker walks the connected googlesql AST to populate a querySpan. It
 // maintains a CTE scope stack (so bare references that name a CTE are filtered
 // out of AccessTables), dedup maps for AccessTables and PredicateColumns, and
 // the current SELECT block's FROM aliases (so a correlated array/field path off
 // an earlier FROM source is not mistaken for a base table).
 //
 // Output columns (Results) are computed bottom-up: every query body — a SELECT,
-// a set operation, or a parenthesized QueryStmt — RETURNS its output ColumnInfo
+// a set operation, or a parenthesized QueryStmt — RETURNS its output columnInfo
 // list, and the outermost caller assigns it to span.Results. Returning (rather
 // than appending the first SELECT's items as a side effect) is what lets a set
 // operation MERGE both arms' per-position lineage (the masking-grade union
 // semantics): an out-col[i]'s sources are left.results[i].sources ∪
 // right.results[i].sources.
 type spanWalker struct {
-	span        *QuerySpan
+	span        *querySpan
 	scope       *cteScope
 	fromAliases map[string]bool // alias + bare table name of the current SELECT's FROM sources
 	// leaves is the current SELECT's leaf FROM relations (base tables, CTE
@@ -356,10 +357,10 @@ type spanWalker struct {
 	// operands fails closed instead of returning an incomplete projection.
 	fromUnresolved bool
 	accessed       map[tableKey]bool
-	predSeen       map[ColumnRef]bool
+	predSeen       map[columnRef]bool
 	// failure, when set, marks the span as fail-closed: the walker met a shape it
 	// parses but cannot resolve to correct lineage without catalog metadata
-	// (NATURAL JOIN; JOIN USING over a deferred set-op projection). GetQuerySpan
+	// (NATURAL JOIN; JOIN USING over a deferred set-op projection). syntacticQuerySpan
 	// returns it as an error so the masking consumer rejects the statement instead
 	// of consuming silently wrong lineage. The first failure wins. Classification
 	// paths (collectAccessTables) deliberately ignore it — classification is
@@ -376,7 +377,7 @@ type spanWalker struct {
 	// that renames, drops or replaces a column can place it among the input's
 	// columns. nil when the span is resolved without metadata; such a pipe
 	// operator then fails closed.
-	columnsOf func(ColumnRef) ([]string, bool)
+	columnsOf func(columnRef) ([]string, bool)
 	// outRanges is the range variables of the table the last query body
 	// visited returns: a FROM-first query's FROM leaves, kept through a pipe
 	// that keeps them and through parentheses. BigQuery lets the next pipe
@@ -420,12 +421,12 @@ type tableKey struct {
 	Alias    string
 }
 
-func newSpanWalker(span *QuerySpan) *spanWalker {
+func newSpanWalker(span *querySpan) *spanWalker {
 	return &spanWalker{
 		span:     span,
 		leaves:   &leafSet{},
 		accessed: make(map[tableKey]bool),
-		predSeen: make(map[ColumnRef]bool),
+		predSeen: make(map[columnRef]bool),
 	}
 }
 
@@ -1053,7 +1054,7 @@ func projectionsEqual(a, b []projColumn) bool {
 		if !starShapeEqual(a[i], b[i]) {
 			return false
 		}
-		seen := make(map[ColumnRef]bool, len(a[i].sources))
+		seen := make(map[columnRef]bool, len(a[i].sources))
 		for _, r := range a[i].sources {
 			seen[r] = true
 		}
@@ -1228,13 +1229,13 @@ func (w *spanWalker) visitSetOp(n *ast.SetOperation) []projColumn {
 }
 
 // unionColumnRefs returns the order-preserving, deduplicated union of two
-// ColumnRef slices (left first, then any right ref not already present).
-func unionColumnRefs(left, right []ColumnRef) []ColumnRef {
+// columnRef slices (left first, then any right ref not already present).
+func unionColumnRefs(left, right []columnRef) []columnRef {
 	if len(right) == 0 {
 		return left
 	}
-	seen := make(map[ColumnRef]bool, len(left)+len(right))
-	out := make([]ColumnRef, 0, len(left)+len(right))
+	seen := make(map[columnRef]bool, len(left)+len(right))
+	out := make([]columnRef, 0, len(left)+len(right))
 	for _, r := range left {
 		if !seen[r] {
 			seen[r] = true
@@ -1255,13 +1256,13 @@ func unionColumnRefs(left, right []ColumnRef) []ColumnRef {
 // gathered so far at every addition. Until the first non-empty addition refs
 // is the initial slice, unchanged and unaliased by any write.
 type refUnion struct {
-	refs []ColumnRef
-	seen map[ColumnRef]bool // nil until the first non-empty addition
+	refs []columnRef
+	seen map[columnRef]bool // nil until the first non-empty addition
 }
 
 // truncate drops the refs after the first n and returns them.
-func (u *refUnion) truncate(n int) []ColumnRef {
-	dropped := append([]ColumnRef(nil), u.refs[n:]...)
+func (u *refUnion) truncate(n int) []columnRef {
+	dropped := append([]columnRef(nil), u.refs[n:]...)
 	for _, r := range dropped {
 		delete(u.seen, r)
 	}
@@ -1269,14 +1270,14 @@ func (u *refUnion) truncate(n int) []ColumnRef {
 	return dropped
 }
 
-func (u *refUnion) add(more []ColumnRef) {
+func (u *refUnion) add(more []columnRef) {
 	if len(more) == 0 {
 		return
 	}
 	if u.seen == nil {
 		initial := u.refs
-		u.refs = make([]ColumnRef, 0, len(initial)+len(more))
-		u.seen = make(map[ColumnRef]bool, len(initial)+len(more))
+		u.refs = make([]columnRef, 0, len(initial)+len(more))
+		u.seen = make(map[columnRef]bool, len(initial)+len(more))
 		for _, r := range initial {
 			if !u.seen[r] {
 				u.seen[r] = true
@@ -1495,7 +1496,7 @@ func (w *spanWalker) buildJoinPart(b *joinBuilder, top *ast.JoinExpr) joinPart {
 		w.walkFilter(join.On, nil)
 		for _, col := range join.Using {
 			if col != "" {
-				w.addPredicateColumn(ColumnRef{Column: col})
+				w.addPredicateColumn(columnRef{Column: col})
 			}
 		}
 		if join.MatchRecognize != nil {
@@ -1516,7 +1517,7 @@ func (w *spanWalker) addUsingFilters(keys []string, cols []projColumn, coalesced
 		if coalesced {
 			w.span.filterColumns.add(cols[i].sources)
 		} else if key != "" && !w.tablesOnly {
-			w.span.filterColumns.add([]ColumnRef{{Column: key}})
+			w.span.filterColumns.add([]columnRef{{Column: key}})
 		}
 	}
 }
@@ -1687,7 +1688,7 @@ func (w *spanWalker) buildTableSource(n *ast.TableExpr) *relation {
 		// defined (not resolvable from SQL alone). Walk its operators and
 		// COLUMNS expressions through a graph boundary walker so any embedded
 		// SQL subqueries / CALL(TABLE ...) still record their AccessTables for
-		// Classify, and fail closed so GetQuerySpan never returns an empty
+		// Classify, and fail closed so syntacticQuerySpan never returns an empty
 		// span to masking or access-check consumers.
 		ew := &exprWalk{w: w, followSub: true}
 		ew.walkGraphNode(n.GraphTable)
@@ -1821,7 +1822,7 @@ func (w *spanWalker) buildPathRelation(path *ast.PathExpr, alias string) *relati
 	// A physical base table: omni cannot enumerate its columns, so its projection is
 	// a single baseStar the consumer expands. Plain (a base-table column passthrough
 	// is a plain field) until a join-left/set-op/explicit-select rewraps it.
-	baseRef := ColumnRef{Catalog: cat, Database: db, Schema: schema, Table: table}
+	baseRef := columnRef{Catalog: cat, Database: db, Schema: schema, Table: table}
 	rel := &relation{
 		name:    strings.ToLower(refName),
 		isBase:  true,
@@ -2185,7 +2186,7 @@ func (w *spanWalker) recordTable(path *ast.PathExpr, alias string) {
 
 // recordParts buckets the dotted name components per the dialect's metadata
 // model, applies the CTE-shadowing rule for a bare name, dedups, and appends a
-// TableAccess. The qualifier bucketing is shared with column references (see
+// tableAccess. The qualifier bucketing is shared with column references (see
 // bucketNameParts) so a column's qualifier fields line up with the table's.
 func (w *spanWalker) recordParts(parts []string, alias string, loc ast.Loc) {
 	if len(parts) == 0 {
@@ -2194,7 +2195,7 @@ func (w *spanWalker) recordParts(parts []string, alias string, loc ast.Loc) {
 
 	cat, db, schema, table := bucketNameParts(tablePath(parts))
 
-	ta := TableAccess{
+	ta := tableAccess{
 		Catalog:  cat,
 		Database: db,
 		Schema:   schema,
@@ -2312,12 +2313,12 @@ func bucketNameParts(parts []string) (catalog, database, schema, table string) {
 	return catalog, database, schema, table
 }
 
-// tableIsSystem reports whether a recorded TableAccess is a system/information
+// tableIsSystem reports whether a recorded tableAccess is a system/information
 // schema reference for the walker's dialect, matching the legacy isSystemResource
 // (BigQuery: Schema EqualFold INFORMATION_SCHEMA; Spanner: INFORMATION_SCHEMA OR
 // SPANNER_SYS). For Spanner, SPANNER_SYS appears as the table's Schema (e.g.
 // SPANNER_SYS.X → Schema=SPANNER_SYS); for both, INFORMATION_SCHEMA does too.
-func (w *spanWalker) tableIsSystem(ta TableAccess) bool {
+func (w *spanWalker) tableIsSystem(ta tableAccess) bool {
 	return isSystemSchemaName(ta.Schema)
 }
 
@@ -2327,7 +2328,7 @@ func (w *spanWalker) tableIsSystem(ta TableAccess) bool {
 
 // addPredicateColumn appends a column reference to PredicateColumns,
 // deduplicating against earlier predicate columns.
-func (w *spanWalker) addPredicateColumn(ref ColumnRef) {
+func (w *spanWalker) addPredicateColumn(ref columnRef) {
 	if w.predSeen[ref] {
 		return
 	}
@@ -2432,7 +2433,7 @@ func (w *spanWalker) walkWindowSpec(spec *ast.WindowSpec) {
 // boundary).
 type exprWalk struct {
 	w         *spanWalker
-	onColumn  func(ColumnRef)
+	onColumn  func(columnRef)
 	onParts   func([]string) // raw dotted-name parts of a column reference (for relation-aware resolution); nil to ignore
 	followSub bool
 	// onSubquery, when set, is called for each subquery or graph subquery the
@@ -2457,14 +2458,14 @@ func (ew *exprWalk) walk(node ast.Node) {
 
 	// --- Column references ---
 	case *ast.Identifier:
-		ew.emit(ColumnRef{Column: e.Name})
+		ew.emit(columnRef{Column: e.Name})
 		ew.emitParts([]string{e.Name})
 	case *ast.PathExpr:
 		ew.emit(columnRefFromParts(e.Parts))
 		ew.emitParts(e.Parts)
 	case *ast.FieldAccess:
 		// A dotted name (t.a / a.b.c) is a FieldAccess chain over a leading
-		// Identifier. Flatten it into a single qualified ColumnRef; if the base is
+		// Identifier. Flatten it into a single qualified columnRef; if the base is
 		// not a plain name chain (field access on a function result, etc.), fall
 		// back to walking the base expression.
 		if e == nil {
@@ -2613,7 +2614,7 @@ func (ew *exprWalk) walk(node ast.Node) {
 
 // emit invokes onColumn for a resolved column reference, when collecting columns
 // and the reference has a non-empty column name.
-func (ew *exprWalk) emit(ref ColumnRef) {
+func (ew *exprWalk) emit(ref columnRef) {
 	if ew.onColumn == nil || ref.Column == "" {
 		return
 	}
@@ -2622,7 +2623,7 @@ func (ew *exprWalk) emit(ref ColumnRef) {
 
 // emitParts invokes onParts with a column reference's raw dotted-name components
 // (relation-aware resolution needs the flat parts, not the dialect-bucketed
-// ColumnRef, so a 2-part `rel.col` is resolved as relation.column rather than
+// columnRef, so a 2-part `rel.col` is resolved as relation.column rather than
 // dataset.column). A no-op when onParts is unset or parts is empty.
 func (ew *exprWalk) emitParts(parts []string) {
 	if ew.onParts == nil || len(parts) == 0 {
@@ -2987,7 +2988,7 @@ func (ew *exprWalk) walkBoundBody(bound []string, body ast.Node) {
 	inner := &exprWalk{w: ew.w, followSub: ew.followSub, onSubquery: ew.onSubquery, onValueSubquery: ew.onValueSubquery}
 	if ew.onColumn != nil {
 		outer := ew.onColumn
-		inner.onColumn = func(ref ColumnRef) {
+		inner.onColumn = func(ref columnRef) {
 			if names[strings.ToLower(rootName(ref))] {
 				return
 			}
@@ -3078,19 +3079,19 @@ func fieldAccessPath(f *ast.FieldAccess) (parts []string, outer int, base ast.No
 }
 
 // columnRefFromParts maps the components of a dotted column reference to a
-// ColumnRef, in the given dialect. The rightmost part is the column; the
+// columnRef, in the given dialect. The rightmost part is the column; the
 // preceding parts name its qualifying table and are bucketed by the SAME
-// dialect rule as a table path (bucketNameParts), so a ColumnRef's
+// dialect rule as a table path (bucketNameParts), so a columnRef's
 // Catalog/Database/Schema/Table fields line up exactly with the corresponding
-// TableAccess (the consistency Codex finding #1 flagged). E.g. BigQuery
+// tableAccess (the consistency Codex finding #1 flagged). E.g. BigQuery
 // `proj.ds.t.c` → {Catalog:proj, Database:ds, Table:t, Column:c}, matching the
-// TableAccess for `proj.ds.t`.
-func columnRefFromParts(parts []string) ColumnRef {
+// tableAccess for `proj.ds.t`.
+func columnRefFromParts(parts []string) columnRef {
 	n := len(parts)
 	if n == 0 {
-		return ColumnRef{}
+		return columnRef{}
 	}
-	ref := ColumnRef{Column: parts[n-1]}
+	ref := columnRef{Column: parts[n-1]}
 	if n >= 2 {
 		ref.Catalog, ref.Database, ref.Schema, ref.Table = bucketNameParts(parts[:n-1])
 	}
@@ -3098,7 +3099,7 @@ func columnRefFromParts(parts []string) ColumnRef {
 }
 
 // rootName returns the leftmost (most-qualifying) name of a column reference.
-func rootName(ref ColumnRef) string {
+func rootName(ref columnRef) string {
 	switch {
 	case ref.Catalog != "":
 		return ref.Catalog
@@ -3114,10 +3115,10 @@ func rootName(ref ColumnRef) string {
 }
 
 // collectAccessTables runs a lightweight access-table-only pass over a statement
-// node and returns its TableAccess set. Used by Classify's isAllSystemQuery to
+// node and returns its tableAccess set. Used by Classify's isAllSystemQuery to
 // decide SelectInfoSchema without building a full span.
-func collectAccessTables(node ast.Node) []TableAccess {
-	span := &QuerySpan{}
+func collectAccessTables(node ast.Node) []tableAccess {
+	span := &querySpan{}
 	w := newSpanWalker(span)
 	w.tablesOnly = true
 	w.analyzeStmt(node)

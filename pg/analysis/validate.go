@@ -1,8 +1,25 @@
 package analysis
 
 import (
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
+
+// ValidateQuery judges the script's statements with the package function of the
+// same name, which takes them parsed.
+func (engine) ValidateQuery(script string) (bool, bool, error) {
+	statements, err := pg.Parse(script)
+	if err != nil {
+		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
+	}
+	nodes := make([]ast.Node, 0, len(statements))
+	for _, statement := range statements {
+		nodes = append(nodes, statement.AST)
+	}
+	readOnly, returnsData := ValidateQuery(nodes)
+	return readOnly, returnsData, nil
+}
 
 // ValidateQuery reports whether parsed statements may run in the SQL editor's
 // read-only mode, and whether they all return data rather than set session

@@ -1,4 +1,4 @@
-package analysis_test
+package analysis
 
 import (
 	"os"
@@ -7,11 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
-
-	"github.com/bytebase/omni/snowflake/analysis"
 )
 
-func TestSplitStatementsCorpus(t *testing.T) {
+func TestSplitCorpus(t *testing.T) {
 	type lineCol struct {
 		Line   int `yaml:"line"`
 		Column int `yaml:"column"`
@@ -39,7 +37,7 @@ func TestSplitStatementsCorpus(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.Description, func(t *testing.T) {
-			got := analysis.SplitStatements(tc.Input)
+			got := splitScript(tc.Input)
 			require.Len(t, got, len(tc.Result))
 			for i, want := range tc.Result {
 				require.Equal(t, want.Text, got[i].Text)
@@ -55,9 +53,9 @@ func TestSplitStatementsCorpus(t *testing.T) {
 	}
 }
 
-// TestSplitStatementsEmptyKept pins one entry per ';': a segment holding no
+// TestSplitEmptyKept pins one entry per ';': a segment holding no
 // statement is returned with Empty set, and the entries tile the script.
-func TestSplitStatementsEmptyKept(t *testing.T) {
+func TestSplitEmptyKept(t *testing.T) {
 	cases := []struct {
 		in    string
 		empty []bool
@@ -70,7 +68,7 @@ func TestSplitStatementsEmptyKept(t *testing.T) {
 		{"SELECT 1; -- tail", []bool{false, true}},
 	}
 	for _, tc := range cases {
-		got := analysis.SplitStatements(tc.in)
+		got := splitScript(tc.in)
 		require.Len(t, got, len(tc.empty), "input %q", tc.in)
 		end := 0
 		for i, st := range got {

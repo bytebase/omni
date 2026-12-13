@@ -8,46 +8,35 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/analysis"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/parser"
 )
 
-// SessionConfig configures session-aware PostgreSQL completion.
-type SessionConfig struct {
-	// DefaultDatabase is the active database name passed to LoadDatabase.
-	DefaultDatabase string
-	// DefaultSchema is prepended to the catalog search_path before "public"
-	// when non-empty.
-	DefaultSchema string
-	// LoadDatabase fetches metadata for DefaultDatabase. When nil or failing,
-	// completion runs without catalog objects and returns only keywords and
-	// statement-local scopes.
-	LoadDatabase func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error)
-}
+// Complete offers completions at the 1-based caretLine and 0-based UTF-16
+// code-unit caretOffset. The default schema goes before "public" on the search
+// path. Without the default database's metadata it offers only keywords and
+// what the statement itself names.
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []analysis.Candidate {
+	cat := buildSessionCatalog(ctx, request)
 
-// CompleteSession runs session-aware PostgreSQL auto-completion over statement
-// at the 1-based line and 0-based UTF-16 code-unit caretOffset.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	cat := buildSessionCatalog(ctx, cfg)
-
-	bytePos := LineOffsetToBytePos(statement, caretLine, caretOffset)
+	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
 	stmt, pos := statementAtCaret(statement, bytePos)
-	caretInQuotes := CaretInsideDoubleQuotes(stmt, pos)
+	caretInQuotes := caretInsideDoubleQuotes(stmt, pos)
 	inFuncCall := isPGFunctionCallContext(stmt, pos)
-	raw := Complete(stmt, pos, cat)
+	raw := complete(stmt, pos, cat)
 
 	type candKey struct {
-		typ        CandidateType
+		typ        analysis.CandidateType
 		text       string
 		definition string
 	}
 	seen := make(map[candKey]bool, len(raw))
-	result := make([]Candidate, 0, len(raw))
+	result := make([]analysis.Candidate, 0, len(raw))
 	for _, c := range raw {
-		candidate := Candidate{
+		candidate := analysis.Candidate{
 			Text:       formatSessionCandidateText(c, caretInQuotes, inFuncCall),
 			Type:       c.Type,
 			Definition: c.Definition,
@@ -64,14 +53,14 @@ func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, c
 	return result
 }
 
-// CaretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
+// caretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
 // unclosed double-quoted identifier, respecting PostgreSQL comments, string
 // literals, and dollar-quoted strings.
-func CaretInsideDoubleQuotes(sql string, byteOffset int) bool {
+func caretInsideDoubleQuotes(sql string, byteOffset int) bool {
 	return insideDoubleQuotes(sql, byteOffset)
 }
 
-// QuoteIdentifierIfNeeded double-quotes a PostgreSQL identifier when it is not
+// quoteIdentifierIfNeeded double-quotes a PostgreSQL identifier when it is not
 // a valid lowercase unquoted identifier or is a keyword other than an
 // unreserved one. quote_identifier quotes the same keywords: a
 // type_func_name keyword such as LEFT is no table or column name unquoted,
@@ -81,7 +70,7 @@ func CaretInsideDoubleQuotes(sql string, byteOffset int) bool {
 // doubled.
 //
 // pg: src/backend/utils/adt/ruleutils.c — quote_identifier
-func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
+func quoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	if caretInQuotes {
 		return strings.ReplaceAll(name, `"`, `""`)
 	}
@@ -92,32 +81,6 @@ func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 		return quoteIdent(name)
 	}
 	return name
-}
-
-// LineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column offset into a byte offset into s, matching LSP/Monaco positions.
-func LineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }
 
 // statementAtCaret isolates the single statement containing bytePos so neither
@@ -148,19 +111,20 @@ func statementAtCaret(statement string, bytePos int) (string, int) {
 	return last.Text, bytePos - last.ByteStart
 }
 
-func buildSessionCatalog(ctx context.Context, cfg SessionConfig) *catalog.Catalog {
-	if cfg.LoadDatabase == nil || cfg.DefaultDatabase == "" {
+func buildSessionCatalog(ctx context.Context, request analysis.CompletionRequest) *catalog.Catalog {
+	loadDatabase := request.Catalog.MetadataLoader()
+	if loadDatabase == nil || request.DefaultDatabase == "" {
 		return nil
 	}
-	protoMeta, err := cfg.LoadDatabase(ctx, cfg.DefaultDatabase)
+	protoMeta, err := loadDatabase(ctx, request.DefaultDatabase)
 	if err != nil || protoMeta == nil {
 		return nil
 	}
 
 	cat := catalog.New()
 	searchPath := []string{"public"}
-	if cfg.DefaultSchema != "" && cfg.DefaultSchema != "public" {
-		searchPath = []string{cfg.DefaultSchema, "public"}
+	if request.DefaultSchema != "" && request.DefaultSchema != "public" {
+		searchPath = []string{request.DefaultSchema, "public"}
 	}
 	cat.SetSearchPath(searchPath)
 	_, _ = cat.LoadMetadata(ctx, protoMeta, catalog.LoadMetadataOptions{})
@@ -182,19 +146,19 @@ func buildSessionCatalog(ctx context.Context, cfg SessionConfig) *catalog.Catalo
 	return cat
 }
 
-func formatSessionCandidateText(c Candidate, caretInQuotes, inFuncCall bool) string {
+func formatSessionCandidateText(c analysis.Candidate, caretInQuotes, inFuncCall bool) string {
 	switch c.Type {
-	case CandidateKeyword, CandidateType_:
+	case analysis.CandidateKeyword, analysis.CandidateType_:
 		return c.Text
-	case CandidateFunction:
+	case analysis.CandidateFunction:
 		name := strings.TrimSuffix(c.Text, "()")
-		quoted := QuoteIdentifierIfNeeded(name, caretInQuotes)
+		quoted := quoteIdentifierIfNeeded(name, caretInQuotes)
 		if caretInQuotes || !inFuncCall {
 			return quoted
 		}
 		return quoted + "()"
 	default:
-		return QuoteIdentifierIfNeeded(c.Text, caretInQuotes)
+		return quoteIdentifierIfNeeded(c.Text, caretInQuotes)
 	}
 }
 
@@ -256,7 +220,7 @@ func isValidUnquotedIdentifier(s string) bool {
 	return true
 }
 
-func compareSessionCandidates(a, b Candidate) int {
+func compareSessionCandidates(a, b analysis.Candidate) int {
 	return cmp.Or(
 		cmp.Compare(a.Type, b.Type),
 		cmp.Compare(a.Text, b.Text),

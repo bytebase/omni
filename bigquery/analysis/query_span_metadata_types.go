@@ -5,13 +5,13 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// ResolveOptions carries the facts the caller resolves from its metadata store,
+// resolveOptions carries the facts the caller resolves from its metadata store,
 // plus the dialect deltas that decide how the resolved span is shaped.
 //
 // The metadata model flags are the BigQuery vs Spanner seams the two legacy
 // extractors differed on; testdata/query-span and the dialect tests beside this
 // file pin them.
-type ResolveOptions struct {
+type resolveOptions struct {
 
 	// DefaultDatabase is the database/dataset a reference without one resolves
 	// against, and the database the metadata lookup falls back to.
@@ -53,40 +53,6 @@ type ResolveOptions struct {
 	GetDatabaseMetadata func(database string) (*metadata.DatabaseSchemaMetadata, error)
 }
 
-// ColumnResource identifies a physical column resource. Database is a BigQuery
-// dataset or a Spanner database; Schema is empty under the BigQuery model.
-type ColumnResource = analysis.ColumnResource
-
-// ColumnSet is a set of physical column resources.
-type ColumnSet = analysis.ColumnSet
-
-// ResolvedQuerySpanResult describes one output column of a resolved span.
-type ResolvedQuerySpanResult = analysis.QuerySpanResult
-
-// ResolvedQuerySpan is a query span resolved against metadata.
-type ResolvedQuerySpan struct {
-	Type QueryType
-	// SourceColumns holds the tables and views the statement names.
-	SourceColumns ColumnSet
-	// TablesBehindViews holds the tables and views the views in SourceColumns
-	// read, through nested views, that SourceColumns does not hold.
-	TablesBehindViews ColumnSet
-	PredicateColumns  ColumnSet
-	Results           []ResolvedQuerySpanResult
-	NotFoundError     error
-}
-
-// ResourceNotFoundError reports a resource missing from the synced metadata.
-type ResourceNotFoundError = analysis.ResourceNotFoundError
-
-// ErrMixUserSystemTables reports a statement that reads user and system
+// errMixUserSystemTables reports a statement that reads user and system
 // (INFORMATION_SCHEMA / SPANNER_SYS) tables at the same time.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
-
-// ResolveQuerySpan analyzes a single GoogleSQL statement in the dialect the
-// options name and returns the physical columns it reads, the per-output-column
-// lineage (expanded against catalog metadata), its statement classification,
-// and the first relation whose metadata was missing.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan, error) {
-	return newQuerySpanResolver(opts).getQuerySpan(statement)
-}
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables

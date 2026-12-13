@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -11,7 +12,8 @@ import (
 // and others loaded when a statement names them.
 type catalog struct {
 	ctx       context.Context
-	cfg       SessionConfig
+	load      func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error)
+	list      func(ctx context.Context) ([]string, error)
 	current   string
 	databases map[string]*database // nil when a load failed
 	names     []string
@@ -25,7 +27,7 @@ type database struct {
 
 type relation struct {
 	name    string
-	kind    CandidateType
+	kind    analysis.CandidateType
 	comment string
 	columns []column
 }
@@ -34,8 +36,14 @@ type column struct {
 	name, typ, comment string
 }
 
-func newCatalog(ctx context.Context, cfg SessionConfig) *catalog {
-	return &catalog{ctx: ctx, cfg: cfg, current: cfg.DefaultDatabase, databases: map[string]*database{}}
+func newCatalog(ctx context.Context, request analysis.CompletionRequest) *catalog {
+	return &catalog{
+		ctx:       ctx,
+		load:      request.Catalog.MetadataLoader(),
+		list:      request.Catalog.ListDatabaseNames,
+		current:   request.DefaultDatabase,
+		databases: map[string]*database{},
+	}
 }
 
 // database returns the database named name, the current one when name is
@@ -44,13 +52,13 @@ func (c *catalog) database(name string) *database {
 	if name == "" {
 		name = c.current
 	}
-	if name == "" || c.cfg.LoadDatabase == nil {
+	if name == "" || c.load == nil {
 		return nil
 	}
 	if db, ok := c.databases[name]; ok {
 		return db
 	}
-	meta, err := c.cfg.LoadDatabase(c.ctx, name)
+	meta, err := c.load(c.ctx, name)
 	var db *database
 	if err == nil && meta != nil {
 		db = newDatabase(name, meta)
@@ -65,13 +73,13 @@ func newDatabase(name string, meta *metadatapb.DatabaseSchemaMetadata) *database
 	db := &database{name: name}
 	for _, s := range meta.GetSchemas() {
 		for _, t := range s.GetTables() {
-			db.relations = append(db.relations, &relation{name: t.GetName(), kind: CandidateTable, comment: t.GetComment(), columns: columnsOf(t.GetColumns())})
+			db.relations = append(db.relations, &relation{name: t.GetName(), kind: analysis.CandidateTable, comment: t.GetComment(), columns: columnsOf(t.GetColumns())})
 		}
 		for _, v := range s.GetViews() {
-			db.relations = append(db.relations, &relation{name: v.GetName(), kind: CandidateView, comment: v.GetComment(), columns: columnsOf(v.GetColumns())})
+			db.relations = append(db.relations, &relation{name: v.GetName(), kind: analysis.CandidateView, comment: v.GetComment(), columns: columnsOf(v.GetColumns())})
 		}
 		for _, mv := range s.GetMaterializedViews() {
-			db.relations = append(db.relations, &relation{name: mv.GetName(), kind: CandidateMaterializedView, comment: mv.GetComment(), columns: columnsOf(mv.GetColumns())})
+			db.relations = append(db.relations, &relation{name: mv.GetName(), kind: analysis.CandidateMaterializedView, comment: mv.GetComment(), columns: columnsOf(mv.GetColumns())})
 		}
 	}
 	return db
@@ -105,8 +113,8 @@ func (c *catalog) relation(db, name string) *relation {
 func (c *catalog) databaseNames() []string {
 	if !c.listed {
 		c.listed = true
-		if c.cfg.ListDatabaseNames != nil {
-			if names, err := c.cfg.ListDatabaseNames(c.ctx); err == nil {
+		if c.list != nil {
+			if names, err := c.list(c.ctx); err == nil {
 				c.names = names
 			}
 		}

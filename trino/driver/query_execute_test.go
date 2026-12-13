@@ -12,6 +12,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
+	trinoanalysis "github.com/bytebase/omni/trino/analysis"
 )
 
 // TestQuery runs scripts through a session and holds what each statement
@@ -707,22 +708,22 @@ func TestWithFunctionRowCapAndExplain(t *testing.T) {
 		t.Errorf("limitable(EXPLAIN ANALYZE ...) = true, want false")
 	}
 
-	explained, err := explainStatement(baseSQL, analysis.ExplainFormatJSON)
+	explained, err := trinoanalysis.Engine.Explain(baseSQL, analysis.ExplainFormatJSON)
 	if err != nil {
-		t.Fatalf("explainStatement: %v", err)
+		t.Fatalf("Explain: %v", err)
 	}
 	if explained != "EXPLAIN (FORMAT JSON) "+baseSQL {
-		t.Errorf("explainStatement = %q", explained)
+		t.Errorf("Explain = %q", explained)
 	}
-	reexplained, err := explainStatement("EXPLAIN "+baseSQL, analysis.ExplainFormatText)
+	reexplained, err := trinoanalysis.Engine.Explain("EXPLAIN "+baseSQL, analysis.ExplainFormatText)
 	if err != nil {
-		t.Fatalf("explainStatement(EXPLAIN ...): %v", err)
+		t.Fatalf("Explain(EXPLAIN ...): %v", err)
 	}
 	if reexplained != "EXPLAIN "+baseSQL {
-		t.Errorf("explainStatement(EXPLAIN ...) = %q", reexplained)
+		t.Errorf("Explain(EXPLAIN ...) = %q", reexplained)
 	}
-	if _, err := explainStatement("EXPLAIN ANALYZE "+baseSQL, analysis.ExplainFormatText); err == nil {
-		t.Errorf("explainStatement(EXPLAIN ANALYZE ...) succeeded, want error")
+	if _, err := trinoanalysis.Engine.Explain("EXPLAIN ANALYZE "+baseSQL, analysis.ExplainFormatText); err == nil {
+		t.Errorf("Explain(EXPLAIN ANALYZE ...) succeeded, want error")
 	}
 }
 

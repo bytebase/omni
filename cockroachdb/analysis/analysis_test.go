@@ -106,7 +106,7 @@ func TestSplitKeepsFunctionBodies(t *testing.T) {
 }
 
 func TestParseDoBlock(t *testing.T) {
-	parsed, err := Parse(`DO $$ BEGIN DELETE FROM t; END $$`)
+	parsed, err := parse(`DO $$ BEGIN DELETE FROM t; END $$`)
 	if err != nil {
 		t.Fatalf("Parse(DO block): %v", err)
 	}

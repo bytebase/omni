@@ -1,11 +1,24 @@
 package parsertest
 
 import (
+	"context"
 	"os"
 	"testing"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/bytebase/omni/analysis"
+	es "github.com/bytebase/omni/elasticsearch"
 )
+
+// querySpan is Engine.QuerySpans on one statement.
+func querySpan(statement string) (*analysis.ResolvedSpan, error) {
+	spans, err := es.Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: statement}})
+	if err != nil {
+		return nil, err
+	}
+	return spans[0], nil
+}
 
 // loadYAML loads a YAML file from testdata/ and unmarshals into a slice of T.
 // Each feature node's test file defines its own case struct with YAML tags

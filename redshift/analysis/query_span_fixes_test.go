@@ -6,10 +6,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/cputime"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/redshift"
-	"github.com/stretchr/testify/require"
 )
 
 // TestRedshiftQuerySpanFunctionLineageMergesSetOpArms covers defect 6: a
@@ -19,9 +21,9 @@ func TestRedshiftQuerySpanFunctionLineageMergesSetOpArms(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("SELECT reporting_fn() AS x UNION SELECT analytics.reporting_fn() AS x")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "x",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 			{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 		}),
@@ -34,9 +36,9 @@ func TestRedshiftQuerySpanStarOverFunctionCTE(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH c AS (SELECT reporting_fn() AS x) SELECT * FROM c")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "x",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 		IsPlainField: false,
@@ -52,12 +54,12 @@ func TestRedshiftQuerySpanStarOverUsingJoinKeepsFunctionAligned(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, span.Results, 2)
 	require.Equal(t, "k", span.Results[0].Name)
-	require.Equal(t, ColumnSet{
+	require.Equal(t, analysis.ColumnSet{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"}: true,
 	}, span.Results[0].SourceColumns)
-	require.Equal(t, ResolvedQuerySpanResult{
+	require.Equal(t, analysis.QuerySpanResult{
 		Name: "y",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 		}),
 	}, span.Results[1])
@@ -70,9 +72,9 @@ func TestRedshiftQuerySpanScalarSubqueryFunctionCTE(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH c AS (SELECT reporting_fn() AS x) SELECT (SELECT x FROM c) AS y")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "y",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -85,9 +87,9 @@ func TestRedshiftQuerySpanStarOverCrossJoin(t *testing.T) {
 	span, err := q.getQuerySpan("SELECT * FROM (SELECT reporting_fn() AS x) a CROSS JOIN (SELECT 0 AS y) b")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 2)
-	require.Equal(t, ResolvedQuerySpanResult{
+	require.Equal(t, analysis.QuerySpanResult{
 		Name: "x",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 		IsPlainField: false,
@@ -102,9 +104,9 @@ func TestRedshiftQuerySpanScalarSubqueryShadowsOuterBinding(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH c AS (SELECT reporting_fn() AS x) SELECT (SELECT x FROM c AS cc) AS y FROM c")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "y",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -116,9 +118,9 @@ func TestRedshiftQuerySpanUsingJoinUnqualifiedColumn(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH a AS (SELECT reporting_fn() AS k), b AS (SELECT 0 AS k) SELECT k FROM a JOIN b USING (k)")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "k",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 		IsPlainField: false,
@@ -136,9 +138,9 @@ func TestRedshiftQuerySpanSubqueryPredicateFunction(t *testing.T) {
 		t.Run(statement, func(t *testing.T) {
 			span, err := q.getQuerySpan(statement)
 			require.NoError(t, err)
-			require.Equal(t, []ResolvedQuerySpanResult{{
+			require.Equal(t, []analysis.QuerySpanResult{{
 				Name: "x",
-				SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+				SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 					{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 				}),
 			}}, span.Results)
@@ -155,7 +157,7 @@ func TestRedshiftQuerySpanOpaqueStarKeepsFollowingFunction(t *testing.T) {
 	require.NoError(t, err)
 	last := span.Results[len(span.Results)-1]
 	require.Equal(t, "y", last.Name)
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 	}), last.SourceColumns)
 }
@@ -166,9 +168,9 @@ func TestRedshiftQuerySpanSubquerySetOpFunction(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH c AS (SELECT reporting_fn() AS x) SELECT (SELECT x FROM c UNION ALL SELECT 0 LIMIT 1) AS y")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "y",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -183,7 +185,7 @@ func TestRedshiftQuerySpanSetOpOpaqueStarKeepsFollowingFunction(t *testing.T) {
 	require.NoError(t, err)
 	last := span.Results[len(span.Results)-1]
 	require.Equal(t, "y", last.Name)
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 	}), last.SourceColumns)
 }
@@ -197,7 +199,7 @@ func TestRedshiftQuerySpanMixedStarKeepsFollowingFunction(t *testing.T) {
 	require.NoError(t, err)
 	last := span.Results[len(span.Results)-1]
 	require.Equal(t, "y", last.Name)
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 	}), last.SourceColumns)
 }
@@ -210,7 +212,7 @@ func TestRedshiftQuerySpanBaseStarKeepsUnnamedFunction(t *testing.T) {
 	span, err := q.getQuerySpan("SELECT o.*, reporting_fn() + 1 FROM orders o")
 	require.NoError(t, err)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), last.SourceColumns)
 }
@@ -224,7 +226,7 @@ func TestRedshiftQuerySpanPartialColumnAliasKeepsWidth(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, span.Results, 6)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), last.SourceColumns)
 }
@@ -236,9 +238,9 @@ func TestRedshiftQuerySpanPartialCTEAliasKeepsWidth(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH c AS (SELECT 0 AS n, reporting_fn() AS x), b AS (SELECT c.*, analytics.reporting_fn() AS y FROM c AS c(nn)) SELECT y FROM b")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "y",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 		}),
 		IsPlainField: false,
@@ -252,9 +254,9 @@ func TestRedshiftQuerySpanCorrelatedReferenceUsesNearestScope(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH a AS (SELECT 0 AS x), b AS (SELECT reporting_fn() AS x) SELECT (SELECT (SELECT (SELECT x) FROM orders) FROM b) AS y FROM a")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "y",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -269,7 +271,7 @@ func TestRedshiftQuerySpanSchemaQualifiedTableShadowsCTE(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, span.Results, 6)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), last.SourceColumns)
 }
@@ -283,7 +285,7 @@ func TestRedshiftQuerySpanMaterializedViewStarKeepsFunction(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, span.Results, 3)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), last.SourceColumns)
 }
@@ -295,9 +297,9 @@ func TestRedshiftQuerySpanScalarSubqueryStarThroughDerived(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH c AS (SELECT reporting_fn() AS x) SELECT (SELECT * FROM (SELECT x AS y FROM c) d) AS z")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "z",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -309,9 +311,9 @@ func TestRedshiftQuerySpanSubqueryOffsetFunction(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("SELECT (SELECT 1 OFFSET reporting_fn()) AS x")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "x",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -324,9 +326,9 @@ func TestRedshiftQuerySpanStarKeepsFollowingFunctionAligned(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH a AS (SELECT 0 AS n, reporting_fn() AS x), b AS (SELECT *, analytics.reporting_fn() AS y FROM a) SELECT y FROM b")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "y",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 		}),
 		IsPlainField: false,
@@ -344,9 +346,9 @@ func TestRedshiftQuerySpanAliasedCTEIsNotAmbiguous(t *testing.T) {
 		t.Run(statement, func(t *testing.T) {
 			span, err := q.getQuerySpan(statement)
 			require.NoError(t, err)
-			require.Equal(t, []ResolvedQuerySpanResult{{
+			require.Equal(t, []analysis.QuerySpanResult{{
 				Name: "x",
-				SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+				SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 					{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 				}),
 				IsPlainField: false,
@@ -370,21 +372,17 @@ func TestRedshiftQuerySpanCrossDatabaseSourceColumn(t *testing.T) {
 		}},
 	}
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{redshiftQuerySpanMetadata(), other})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT id FROM other_db.public.orders")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "id",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "other_db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 		IsPlainField: true,
 	}}, span.Results)
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "other_db", Schema: "public", Table: "orders"},
 	}), span.SourceColumns)
 }
@@ -432,9 +430,9 @@ func TestRedshiftQuerySpanSetOpOffsetFunction(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("SELECT (SELECT 1 UNION ALL SELECT 2 OFFSET reporting_fn() LIMIT 1) AS x")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "x",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -468,11 +466,7 @@ func TestRedshiftQuerySpanSetOpClauseWithNilSources(t *testing.T) {
 		Definition: "CREATE MATERIALIZED VIEW public.star_mv AS SELECT * FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT * FROM orders UNION ALL SELECT * FROM star_mv OFFSET reporting_fn()")
 	require.NoError(t, err)
 	require.NotEmpty(t, span.Results)
@@ -486,7 +480,7 @@ func TestRedshiftQuerySpanExcludeKeepsFollowingFunction(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, span.Results, 5)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), last.SourceColumns)
 }
@@ -497,9 +491,9 @@ func TestRedshiftQuerySpanSubqueryCTEPredicateFunction(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("SELECT (WITH c AS (SELECT 1 AS x WHERE reporting_fn() > 0) SELECT x FROM c) AS y")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "y",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -511,9 +505,9 @@ func TestRedshiftQuerySpanSubqueryFromFunction(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("SELECT EXISTS (SELECT 1 FROM generate_series(1, reporting_fn())) AS x")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "x",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -529,16 +523,12 @@ func TestRedshiftQuerySpanSetOpClauseDoesNotMutateCTE(t *testing.T) {
 		Definition: "CREATE MATERIALIZED VIEW public.star_mv AS SELECT * FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("WITH c AS (SELECT reporting_fn() AS x), unused AS (SELECT c.*, m.* FROM c CROSS JOIN star_mv m UNION ALL SELECT c.*, m.* FROM c CROSS JOIN star_mv m OFFSET analytics.reporting_fn()) SELECT x FROM c")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "x",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 		IsPlainField: false,
@@ -553,7 +543,7 @@ func TestRedshiftQuerySpanMaterializedViewAliasKeepsFunction(t *testing.T) {
 	span, err := q.getQuerySpan("SELECT m.*, reporting_fn() + 1 EXCLUDE (order_id) FROM aliased_orders_mv m")
 	require.NoError(t, err)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), last.SourceColumns)
 }
@@ -567,16 +557,12 @@ func TestRedshiftQuerySpanMaterializedViewDefinitionExclude(t *testing.T) {
 		Definition: "CREATE MATERIALIZED VIEW public.excluded_mv AS SELECT id, amount EXCLUDE (amount) FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT m.*, reporting_fn() + 1 FROM excluded_mv m")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 2)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), last.SourceColumns)
 }
@@ -591,16 +577,12 @@ func TestRedshiftQuerySpanStarDefinedMaterializedViewKeepsFunction(t *testing.T)
 		Definition: "CREATE MATERIALIZED VIEW public.star_mv AS SELECT * FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT m.*, reporting_fn() + 1 FROM star_mv m")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 6)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), last.SourceColumns)
 }
@@ -615,15 +597,11 @@ func TestRedshiftQuerySpanAliasedStarDefinedViewKeepsFunction(t *testing.T) {
 		Definition: "CREATE MATERIALIZED VIEW public.aliased_star_mv(order_id) AS SELECT d.* FROM (SELECT id FROM public.orders) d;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT m.*, reporting_fn() + 1 EXCLUDE (order_id) FROM aliased_star_mv m")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), span.Results[0].SourceColumns)
 }
@@ -635,7 +613,7 @@ func TestRedshiftQuerySpanExcludeImplicitName(t *testing.T) {
 	span, err := q.getQuerySpan(`SELECT CASE WHEN true THEN 0 END, reporting_fn() + 1 EXCLUDE ("case")`)
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 	}), span.Results[0].SourceColumns)
 }
@@ -646,9 +624,9 @@ func TestRedshiftQuerySpanCTEPredicateSeesPrecedingSibling(t *testing.T) {
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	span, err := q.getQuerySpan("WITH a AS (SELECT reporting_fn() AS x) SELECT (WITH b AS (SELECT 1 WHERE (SELECT x FROM a) > 0), a AS (SELECT 0 AS x) SELECT * FROM b) AS y")
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{
+	require.Equal(t, []analysis.QuerySpanResult{{
 		Name: "y",
-		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
+		SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
 	}}, span.Results)
@@ -663,16 +641,12 @@ func TestRedshiftQuerySpanViewWithoutColumnsKeepsFunction(t *testing.T) {
 		Definition: "CREATE VIEW public.definition_only_v AS SELECT id FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT v.*, analytics.reporting_fn() + v.id AS y FROM definition_only_v v")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 2)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 	}), last.SourceColumns)
@@ -691,16 +665,12 @@ func TestRedshiftQuerySpanViewWidthUsesOwnSchema(t *testing.T) {
 		Definition: "CREATE VIEW analytics.v AS SELECT * FROM orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT v.*, analytics.reporting_fn() + v.id AS y FROM analytics.v v")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 2)
 	last := span.Results[len(span.Results)-1]
-	require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{
+	require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{
 		{Database: "db", Schema: "analytics", Table: "orders", Column: "id"},
 		{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 	}), last.SourceColumns)

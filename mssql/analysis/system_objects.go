@@ -28,7 +28,7 @@ var (
 	}
 )
 
-func IsSystemDatabase(databaseName string, caseSensitive bool) bool {
+func isSystemDatabase(databaseName string, caseSensitive bool) bool {
 	if caseSensitive {
 		origin, ok := systemDatabases[strings.ToUpper(databaseName)]
 		if !ok {
@@ -40,7 +40,7 @@ func IsSystemDatabase(databaseName string, caseSensitive bool) bool {
 	return in
 }
 
-func IsSystemSchema(schemaName string, caseSensitive bool) bool {
+func isSystemSchema(schemaName string, caseSensitive bool) bool {
 	if caseSensitive {
 		origin, ok := systemSchemas[strings.ToUpper(schemaName)]
 		if !ok {
