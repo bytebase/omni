@@ -1265,8 +1265,9 @@ func (q *querySpanExtractor) extractJoin(node *ast.JoinClause) (tableSource, err
 // mergeJoinTableSource returns the columns a join exposes, in the order TiDB
 // returns them. A column merged by USING or NATURAL carries both sides'
 // sources, as in matched rows both sides hold its value. Merged columns come
-// first, in the order of the join's first table (the right one for RIGHT
-// JOIN), then that table's other columns, then the other table's.
+// first, in the order of the join's first table, then that table's other
+// columns, then the other table's. The first table is the right one for
+// NATURAL RIGHT JOIN and RIGHT JOIN ... USING, but not for RIGHT JOIN ... ON.
 func (*querySpanExtractor) mergeJoinTableSource(node *ast.JoinClause, leftTableSource, rightTableSource tableSource) *pseudoTable {
 	first, second := leftTableSource.GetQuerySpanResult(), rightTableSource.GetQuerySpanResult()
 	// Column names in TiDB are case insensitive.
@@ -1274,10 +1275,7 @@ func (*querySpanExtractor) mergeJoinTableSource(node *ast.JoinClause, leftTableS
 	for _, name := range joinedColumnNames(node, leftTableSource, rightTableSource) {
 		joined[strings.ToLower(name)] = true
 	}
-	if len(joined) == 0 {
-		return &pseudoTable{Columns: append(append([]analysis.QuerySpanResult{}, first...), second...)}
-	}
-	if node.Type == ast.JoinRight || node.Type == ast.JoinNaturalRight {
+	if node.Type == ast.JoinNaturalRight || node.Type == ast.JoinRight && len(joined) > 0 {
 		first, second = second, first
 	}
 	result := new(pseudoTable)

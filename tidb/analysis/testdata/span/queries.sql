@@ -61,6 +61,14 @@ SELECT * FROM orders JOIN customers USING (id)
 SELECT * FROM orders o LEFT JOIN customers c USING (id)
 SELECT * FROM orders NATURAL JOIN customers
 SELECT id, name FROM orders NATURAL LEFT JOIN customers
+SELECT * FROM orders NATURAL RIGHT JOIN customers
+SELECT * FROM customers NATURAL RIGHT JOIN items
+SELECT * FROM customers NATURAL LEFT JOIN items
+SELECT * FROM customers c RIGHT JOIN items i ON i.order_id = c.id
+SELECT * FROM (customers NATURAL RIGHT JOIN items) JOIN orders USING (id)
+SELECT * FROM orders NATURAL JOIN (customers NATURAL RIGHT JOIN items)
+SELECT * FROM (customers c RIGHT JOIN items i ON i.order_id = c.id) JOIN orders USING (id)
+SELECT * FROM (customers c RIGHT JOIN items i ON i.order_id = c.id) NATURAL RIGHT JOIN hr.depts
 SELECT i.sku, o.status, c.region FROM items i JOIN orders o ON o.id = i.order_id JOIN customers c ON c.id = o.customer_id
 SELECT a.id, b.id FROM orders a JOIN orders b ON b.customer_id = a.customer_id
 SELECT o.id FROM orders o JOIN (customers c JOIN items i ON i.order_id = c.id) ON c.id = o.customer_id
