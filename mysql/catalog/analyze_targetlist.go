@@ -2,6 +2,8 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	nodes "github.com/bytebase/omni/mysql/ast"
 	"github.com/bytebase/omni/mysql/deparse"
@@ -92,15 +94,11 @@ func expandStar(schemaName, tableName string, q *Query, scope *analyzerScope, re
 	var result []*TargetEntryQ
 
 	if tableName == "" {
-		// SELECT * — expand all tables in scope order, omitting coalesced
-		// USING/NATURAL join columns from the right side.
-		for _, e := range scope.allEntries() {
-			entries, err := expandScopeEntry(e, q, scope, resNo, true)
-			if err != nil {
-				return nil, err
-			}
-			result = append(result, entries...)
+		star := starExpander{q: q, scope: scope, resNo: resNo, listed: make(map[string]bool)}
+		for _, node := range q.JoinTree.FromList {
+			star.expand(node, false, nil)
 		}
+		result = star.result
 	} else {
 		// SELECT t.* / SELECT db.t.* — expand all columns of the named table,
 		// including columns coalesced by USING/NATURAL (MySQL keeps every
@@ -118,11 +116,7 @@ func expandStar(schemaName, tableName string, q *Query, scope *analyzerScope, re
 			idx = scope.entryIndex(toLower(tableName))
 		}
 		if idx >= 0 {
-			entries, err := expandScopeEntry(scope.entry(idx), q, scope, resNo, false)
-			if err != nil {
-				return nil, err
-			}
-			result = append(result, entries...)
+			result = expandScopeEntry(scope.entry(idx), q, resNo)
 		} else {
 			name := tableName
 			if schemaName != "" {
@@ -142,32 +136,96 @@ func expandStar(schemaName, tableName string, q *Query, scope *analyzerScope, re
 	return result, nil
 }
 
-// expandScopeEntry expands all columns from a single scope entry, optionally
-// skipping columns marked as coalesced by USING/NATURAL (true for unqualified
-// SELECT *, false for qualified SELECT t.*).
-func expandScopeEntry(e scopeEntry, q *Query, scope *analyzerScope, resNo *int, skipCoalesced bool) ([]*TargetEntryQ, error) {
-	var result []*TargetEntryQ
-	rte := q.RangeTable[e.rteIdx]
-	for i, col := range e.columns {
-		// Skip columns that were coalesced away by USING/NATURAL on unqualified *.
-		if skipCoalesced && scope.isCoalesced(e.name, col.Name) {
-			continue
+// starExpander lists the columns of SELECT * in MySQL's order, the order
+// in which mysql/deparse's fromScope names them.
+type starExpander struct {
+	q     *Query
+	scope *analyzerScope
+	resNo *int
+	// listed holds the lowered names of the columns that the joins enclosing
+	// the node being expanded join on, which they have listed.
+	listed map[string]bool
+	result []*TargetEntryQ
+}
+
+// expand appends the columns of a FROM item, or only the named ones. A NATURAL
+// or USING join lists the columns it joins on first, once, in the order its
+// first input lists them, then the rest of its first input and of its second.
+// A RIGHT join that is a NATURAL or USING join, or lies within one's inputs,
+// lists its right input first.
+//
+// merged is set within the inputs of a NATURAL or USING join.
+func (s *starExpander) expand(node JoinNode, merged bool, only []string) {
+	switch n := node.(type) {
+	case *RangeTableRefQ:
+		entry, ok := s.scope.entryOfRTE(n.RTIndex)
+		if !ok {
+			return
 		}
-		te := &TargetEntryQ{
-			Expr: &VarExprQ{
-				RangeIdx: e.rteIdx,
-				AttNum:   i + 1,
-			},
-			ResNo:        *resNo,
-			ResName:      col.Name,
-			ResOrigDB:    rte.DBName,
-			ResOrigTable: rte.TableName,
-			ResOrigCol:   col.Name,
+		e := s.scope.entry(entry)
+		for i, col := range e.columns {
+			name := strings.ToLower(col.Name)
+			if s.listed[name] || only != nil && !slices.Contains(only, name) {
+				continue
+			}
+			s.result = append(s.result, newStarTarget(e, i, s.q, s.resNo))
 		}
-		*resNo++
-		result = append(result, te)
+	case *JoinExprNodeQ:
+		first, second := n.Left, n.Right
+		merged = merged || n.Natural || len(n.UsingClause) > 0
+		if merged && n.JoinType == JoinRight {
+			first, second = second, first
+		}
+		var keys []string
+		for _, col := range n.UsingClause {
+			name := strings.ToLower(col)
+			if !s.listed[name] && (only == nil || slices.Contains(only, name)) {
+				keys = append(keys, name)
+			}
+		}
+		if len(keys) > 0 {
+			s.expand(first, merged, keys)
+			if len(keys) == len(only) {
+				return
+			}
+			for _, name := range keys {
+				s.listed[name] = true
+			}
+		}
+		s.expand(first, merged, only)
+		s.expand(second, merged, only)
+		for _, name := range keys {
+			delete(s.listed, name)
+		}
 	}
-	return result, nil
+}
+
+// expandScopeEntry expands a qualified star: every column of one scope entry,
+// those a NATURAL or USING join joins on included.
+func expandScopeEntry(e scopeEntry, q *Query, resNo *int) []*TargetEntryQ {
+	var result []*TargetEntryQ
+	for i := range e.columns {
+		result = append(result, newStarTarget(e, i, q, resNo))
+	}
+	return result
+}
+
+// newStarTarget returns the target entry of column i of a scope entry.
+func newStarTarget(e scopeEntry, i int, q *Query, resNo *int) *TargetEntryQ {
+	rte := q.RangeTable[e.rteIdx]
+	te := &TargetEntryQ{
+		Expr: &VarExprQ{
+			RangeIdx: e.rteIdx,
+			AttNum:   i + 1,
+		},
+		ResNo:        *resNo,
+		ResName:      e.columns[i].Name,
+		ResOrigDB:    rte.DBName,
+		ResOrigTable: rte.TableName,
+		ResOrigCol:   e.columns[i].Name,
+	}
+	*resNo++
+	return te
 }
 
 // deriveColumnName generates the output column name for an unaliased

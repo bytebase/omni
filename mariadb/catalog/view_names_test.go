@@ -19,18 +19,20 @@ import (
 // a NATURAL or USING join over a join qualifies each column it joins on by the
 // table its input takes it from.
 
+// viewNameSchema gives every column the b cases join its own length, so a view
+// column's type tells which table's column it is.
 var viewNameSchema = []string{
 	`CREATE TABLE n1 (a INT, b INT)`,
-	`CREATE TABLE j1 (k1 INT, a INT)`,
-	`CREATE TABLE j2 (k1 INT, k2 INT, b INT)`,
-	`CREATE TABLE j3 (k2 INT, k3 INT, c INT)`,
-	`CREATE TABLE j4 (k3 INT, d INT)`,
-	`CREATE TABLE j5 (a INT, k1 INT, b INT, k2 INT)`,
-	`CREATE TABLE p (k INT, p1 INT)`,
-	`CREATE TABLE q (q1 INT, q2 INT)`,
-	`CREATE TABLE r (r1 INT, k INT)`,
-	`CREATE TABLE s (s1 INT, s2 INT)`,
-	`CREATE TABLE u (k INT, u1 INT)`,
+	`CREATE TABLE j1 (k1 VARCHAR(11), a VARCHAR(12))`,
+	`CREATE TABLE j2 (k1 VARCHAR(21), k2 VARCHAR(22), b VARCHAR(23))`,
+	`CREATE TABLE j3 (k2 VARCHAR(31), k3 VARCHAR(32), c VARCHAR(33))`,
+	`CREATE TABLE j4 (k3 VARCHAR(41), d VARCHAR(42))`,
+	`CREATE TABLE j5 (a VARCHAR(51), k1 VARCHAR(52), b VARCHAR(53), k2 VARCHAR(54))`,
+	`CREATE TABLE p (k VARCHAR(61), p1 VARCHAR(62))`,
+	`CREATE TABLE q (q1 VARCHAR(71), q2 VARCHAR(72))`,
+	`CREATE TABLE r (r1 VARCHAR(81), k VARCHAR(82))`,
+	`CREATE TABLE s (s1 VARCHAR(91), s2 VARCHAR(92))`,
+	`CREATE TABLE u (k VARCHAR(101), u1 VARCHAR(102))`,
 }
 
 var viewNameCases = []struct{ name, sql string }{
@@ -76,6 +78,14 @@ var viewNameCases = []struct{ name, sql string }{
 	{`b23`, `SELECT * FROM p NATURAL RIGHT JOIN q`},
 	{`b24`, `SELECT * FROM u NATURAL JOIN (p NATURAL RIGHT JOIN q)`},
 	{`b25`, `SELECT * FROM (q NATURAL LEFT JOIN p) NATURAL JOIN u`},
+	{`b26`, `SELECT * FROM r JOIN p USING (k)`},
+	{`b27`, `SELECT * FROM j2 RIGHT JOIN (SELECT a, k1, k2 FROM j5) d USING (k2, k1)`},
+	{`b28`, `SELECT * FROM (SELECT * FROM j1 RIGHT JOIN j2 USING (k1)) d`},
+	{`b29`, `SELECT * FROM j1 RIGHT JOIN (j2 RIGHT JOIN j3 USING (k2)) USING (k1)`},
+	{`b30`, `SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) RIGHT JOIN (SELECT k1, k2 FROM j5) d USING (k2, k1)`},
+	{`b31`, `SELECT * FROM (j1 JOIN j2 USING (k1)) JOIN (SELECT k1 FROM j5) d USING (k1)`},
+	{`b32`, `SELECT j2.* FROM j1 JOIN j2 USING (k1)`},
+	{`b33`, `SELECT j1.* FROM j1 RIGHT JOIN j2 USING (k1)`},
 }
 
 // viewNameCatalog creates viewNameSchema and every case's view in a fresh
@@ -139,6 +149,20 @@ func TestViewNamesAndJoinColumns(t *testing.T) {
 
 var qualifiedColumnRef = regexp.MustCompile("`[^`]+`\\.`[^`]+`")
 
+// viewColumnTypes returns the name and type of each column the catalog's
+// metadata gives a view.
+func viewColumnTypes(c *Catalog, database, view string) []string {
+	var out []string
+	for _, v := range c.DatabaseMetadata(database).Schemas[0].Views {
+		if v.Name == view {
+			for _, col := range v.Columns {
+				out = append(out, col.Name+" "+col.Type)
+			}
+		}
+	}
+	return out
+}
+
 // TestViewNamesAndJoinColumnsOracle creates every case's view on MariaDB 11.8
 // and compares its columns in information_schema, and the qualified column
 // references of its SHOW CREATE VIEW, with the catalog's.
@@ -170,21 +194,25 @@ func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
 		if err := conn.QueryRowContext(ctx, "SHOW CREATE VIEW "+tc.name).Scan(&name, &show, &cs, &coll); err != nil {
 			t.Fatal(err)
 		}
-		rows, err := conn.QueryContext(ctx, "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", database, tc.name)
+		rows, err := conn.QueryContext(ctx, "SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", database, tc.name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		var cols []string
+		var cols, types []string
 		for rows.Next() {
-			var col string
-			if err := rows.Scan(&col); err != nil {
+			var col, typ string
+			if err := rows.Scan(&col, &typ); err != nil {
 				t.Fatal(err)
 			}
 			cols = append(cols, col)
+			types = append(types, col+" "+typ)
 		}
 		rows.Close()
 		if got := c.GetDatabase(database).Views[tc.name].Columns; !reflect.DeepEqual(got, cols) {
 			t.Errorf("%s: catalog columns %q, MariaDB columns %q", tc.name, got, cols)
+		}
+		if got := viewColumnTypes(c, database, tc.name); strings.HasPrefix(tc.name, "b") && !reflect.DeepEqual(got, types) {
+			t.Errorf("%s: %s\n  catalog: %q\n  MariaDB: %q", tc.name, tc.sql, got, types)
 		}
 		mine := c.ShowCreateView(database, tc.name)
 		if got, want := qualifiedColumnRef.FindAllString(mine, -1), qualifiedColumnRef.FindAllString(show, -1); !reflect.DeepEqual(got, want) {

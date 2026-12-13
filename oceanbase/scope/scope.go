@@ -260,8 +260,3 @@ func (s *Scope) IsCoalesced(tableName, colName string) bool {
 func (s *Scope) MarkCoalescedEntry(entryIdx int, colName string) {
 	s.coalescedEntries[entryColKey{entry: entryIdx, col: strings.ToLower(colName)}] = true
 }
-
-// IsCoalescedEntry reports whether the column on entryIdx is hidden by USING/NATURAL.
-func (s *Scope) IsCoalescedEntry(entryIdx int, colName string) bool {
-	return s.coalescedEntries[entryColKey{entry: entryIdx, col: strings.ToLower(colName)}]
-}

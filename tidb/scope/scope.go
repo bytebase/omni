@@ -50,11 +50,17 @@ type Entry struct {
 	Table *Table
 }
 
+// colKey identifies a column of a scope entry by its lowered name.
+type colKey struct {
+	entry int
+	col   string
+}
+
 // Scope tracks visible table references for column resolution.
 type Scope struct {
-	entries       []Entry
-	byName        map[string]int  // lowered name -> index into entries
-	coalescedCols map[string]bool // "tablename.colname" (lowered) -> hidden by USING/NATURAL
+	entries   []Entry
+	byName    map[string]int  // lowered name -> index into entries
+	coalesced map[colKey]bool // columns hidden by USING/NATURAL
 
 	// Indexes over entries[:indexed], extended when FirstEqualFold or
 	// FirstWithColumn needs them, so that resolving each column reference
@@ -67,8 +73,8 @@ type Scope struct {
 // New creates an empty scope.
 func New() *Scope {
 	return &Scope{
-		byName:        make(map[string]int),
-		coalescedCols: make(map[string]bool),
+		byName:    make(map[string]int),
+		coalesced: make(map[colKey]bool),
 	}
 }
 
@@ -88,7 +94,9 @@ func (s *Scope) ResolveColumn(colName string) (int, int, error) {
 	foundPos := 0
 	for i, e := range s.entries {
 		for j, c := range e.Table.Columns {
-			if strings.ToLower(c.Name) == lower {
+			// A USING or NATURAL join lists its key once: the copy it hides is
+			// no second match.
+			if strings.ToLower(c.Name) == lower && !s.coalesced[colKey{entry: i, col: lower}] {
 				if foundIdx >= 0 {
 					return 0, 0, fmt.Errorf("column '%s' is ambiguous", colName)
 				}
@@ -207,14 +215,7 @@ func foldKey(name string) string {
 	return b.String()
 }
 
-// MarkCoalesced marks a column from a table as hidden by USING/NATURAL.
-func (s *Scope) MarkCoalesced(tableName, colName string) {
-	key := strings.ToLower(tableName) + "." + strings.ToLower(colName)
-	s.coalescedCols[key] = true
-}
-
-// IsCoalesced returns true if the column is hidden by USING/NATURAL.
-func (s *Scope) IsCoalesced(tableName, colName string) bool {
-	key := strings.ToLower(tableName) + "." + strings.ToLower(colName)
-	return s.coalescedCols[key]
+// MarkCoalesced marks a column of an entry as hidden by USING/NATURAL.
+func (s *Scope) MarkCoalesced(entry int, colName string) {
+	s.coalesced[colKey{entry: entry, col: strings.ToLower(colName)}] = true
 }

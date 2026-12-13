@@ -5,34 +5,34 @@
 | CREATE TABLE n1 (a INT, b INT)
 < ok 0 0
 > exec
-| CREATE TABLE j1 (k1 INT, a INT)
+| CREATE TABLE j1 (k1 VARCHAR(11), a VARCHAR(12))
 < ok 0 0
 > exec
-| CREATE TABLE j2 (k1 INT, k2 INT, b INT)
+| CREATE TABLE j2 (k1 VARCHAR(21), k2 VARCHAR(22), b VARCHAR(23))
 < ok 0 0
 > exec
-| CREATE TABLE j3 (k2 INT, k3 INT, c INT)
+| CREATE TABLE j3 (k2 VARCHAR(31), k3 VARCHAR(32), c VARCHAR(33))
 < ok 0 0
 > exec
-| CREATE TABLE j4 (k3 INT, d INT)
+| CREATE TABLE j4 (k3 VARCHAR(41), d VARCHAR(42))
 < ok 0 0
 > exec
-| CREATE TABLE j5 (a INT, k1 INT, b INT, k2 INT)
+| CREATE TABLE j5 (a VARCHAR(51), k1 VARCHAR(52), b VARCHAR(53), k2 VARCHAR(54))
 < ok 0 0
 > exec
-| CREATE TABLE p (k INT, p1 INT)
+| CREATE TABLE p (k VARCHAR(61), p1 VARCHAR(62))
 < ok 0 0
 > exec
-| CREATE TABLE q (q1 INT, q2 INT)
+| CREATE TABLE q (q1 VARCHAR(71), q2 VARCHAR(72))
 < ok 0 0
 > exec
-| CREATE TABLE r (r1 INT, k INT)
+| CREATE TABLE r (r1 VARCHAR(81), k VARCHAR(82))
 < ok 0 0
 > exec
-| CREATE TABLE s (s1 INT, s2 INT)
+| CREATE TABLE s (s1 VARCHAR(91), s2 VARCHAR(92))
 < ok 0 0
 > exec
-| CREATE TABLE u (k INT, u1 INT)
+| CREATE TABLE u (k VARCHAR(101), u1 VARCHAR(102))
 < ok 0 0
 > exec
 | CREATE VIEW a01 AS SELECT (WITH c AS (SELECT 1 AS x) SELECT x FROM c UNION SELECT 2) FROM n1
@@ -40,10 +40,10 @@
 > query
 | SHOW CREATE VIEW a01
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a01
@@ -66,10 +66,10 @@
 > query
 | SHOW CREATE VIEW a02
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a02
@@ -92,10 +92,10 @@
 > query
 | SHOW CREATE VIEW a03
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a03
@@ -118,10 +118,10 @@
 > query
 | SHOW CREATE VIEW a04
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a04
@@ -147,10 +147,10 @@
 > query
 | SHOW CREATE VIEW a05
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a05
@@ -182,10 +182,10 @@
 > query
 | SHOW CREATE VIEW a06
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a06
@@ -238,10 +238,10 @@
 > query
 | SHOW CREATE VIEW a07
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a07
@@ -267,10 +267,10 @@
 > query
 | SHOW CREATE VIEW a08
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a08
@@ -293,10 +293,10 @@
 > query
 | SHOW CREATE VIEW a09
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a09
@@ -319,10 +319,10 @@
 > query
 | SHOW CREATE VIEW a10
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a10
@@ -348,10 +348,10 @@
 > query
 | SHOW CREATE VIEW a11
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a11
@@ -377,10 +377,10 @@
 > query
 | SHOW CREATE VIEW a12
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a12
@@ -406,10 +406,10 @@
 > query
 | SHOW CREATE VIEW a13
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a13
@@ -435,10 +435,10 @@
 > query
 | SHOW CREATE VIEW a14
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a14
@@ -464,10 +464,10 @@
 > query
 | SHOW CREATE VIEW a15
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a15
@@ -490,10 +490,10 @@
 > query
 | SHOW CREATE VIEW a16
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a16
@@ -516,10 +516,10 @@
 > query
 | SHOW CREATE VIEW a17
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | a17
@@ -542,10 +542,10 @@
 > query
 | SHOW CREATE VIEW b01
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b01
@@ -577,16 +577,38 @@
 < row
 : bytes
 | c
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b01' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| k3 varchar(32)
+< row
+: bytes
+| c varchar(33)
 > exec
 | CREATE VIEW b02 AS SELECT * FROM j3 JOIN (j1 JOIN j2 USING (k1)) USING (k2)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b02
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b02
@@ -618,16 +640,38 @@
 < row
 : bytes
 | b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b02' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k2 varchar(31)
+< row
+: bytes
+| k3 varchar(32)
+< row
+: bytes
+| c varchar(33)
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| b varchar(23)
 > exec
 | CREATE VIEW b03 AS SELECT j1.a, k2, c FROM (j1 JOIN j2 ON j1.k1 = j2.k1) JOIN j3 USING (k2)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b03
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b03
@@ -650,16 +694,29 @@
 < row
 : bytes
 | c
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b03' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| c varchar(33)
 > exec
 | CREATE VIEW b04 AS SELECT * FROM (j1 NATURAL JOIN j2) NATURAL JOIN j3
 < ok 0 0
 > query
 | SHOW CREATE VIEW b04
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b04
@@ -691,16 +748,38 @@
 < row
 : bytes
 | c
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b04' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| k3 varchar(32)
+< row
+: bytes
+| c varchar(33)
 > exec
 | CREATE VIEW b05 AS SELECT * FROM j3 NATURAL JOIN (j1 NATURAL JOIN j2)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b05
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b05
@@ -732,16 +811,38 @@
 < row
 : bytes
 | b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b05' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k2 varchar(31)
+< row
+: bytes
+| k3 varchar(32)
+< row
+: bytes
+| c varchar(33)
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| b varchar(23)
 > exec
 | CREATE VIEW b06 AS SELECT * FROM j1 RIGHT JOIN j2 USING (k1)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b06
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b06
@@ -767,16 +868,32 @@
 < row
 : bytes
 | a
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b06' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(21)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| a varchar(12)
 > exec
 | CREATE VIEW b07 AS SELECT k1 FROM j1 RIGHT JOIN j2 USING (k1)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b07
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b07
@@ -793,16 +910,23 @@
 < row
 : bytes
 | k1
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b07' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(21)
 > exec
 | CREATE VIEW b08 AS SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) JOIN j3 USING (k2)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b08
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b08
@@ -834,16 +958,38 @@
 < row
 : bytes
 | c
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b08' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| k1 varchar(21)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| k3 varchar(32)
+< row
+: bytes
+| c varchar(33)
 > exec
 | CREATE VIEW b09 AS SELECT * FROM (j1 JOIN j2 USING (k1)) RIGHT JOIN j3 USING (k2)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b09
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b09
@@ -875,16 +1021,38 @@
 < row
 : bytes
 | b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b09' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k2 varchar(31)
+< row
+: bytes
+| k3 varchar(32)
+< row
+: bytes
+| c varchar(33)
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| b varchar(23)
 > exec
 | CREATE VIEW b10 AS SELECT * FROM j1 NATURAL RIGHT JOIN j2
 < ok 0 0
 > query
 | SHOW CREATE VIEW b10
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b10
@@ -910,16 +1078,32 @@
 < row
 : bytes
 | a
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b10' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(21)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| a varchar(12)
 > exec
 | CREATE VIEW b11 AS SELECT * FROM ((j1 JOIN j2 USING (k1)) JOIN j3 USING (k2)) JOIN j4 USING (k3)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b11
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b11
@@ -954,16 +1138,41 @@
 < row
 : bytes
 | d
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b11' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k3 varchar(32)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| c varchar(33)
+< row
+: bytes
+| d varchar(42)
 > exec
 | CREATE VIEW b12 AS SELECT * FROM (SELECT k1, a FROM j1) d JOIN j2 USING (k1)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b12
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b12
@@ -989,16 +1198,32 @@
 < row
 : bytes
 | b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b12' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
 > exec
 | CREATE VIEW b13 AS SELECT * FROM j2 JOIN (SELECT k2, c FROM j3) d USING (k2)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b13
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b13
@@ -1024,16 +1249,32 @@
 < row
 : bytes
 | c
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b13' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| k1 varchar(21)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| c varchar(33)
 > exec
 | CREATE VIEW b14 AS SELECT * FROM (SELECT k1, a FROM j1) d NATURAL JOIN j2
 < ok 0 0
 > query
 | SHOW CREATE VIEW b14
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b14
@@ -1059,16 +1300,32 @@
 < row
 : bytes
 | b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b14' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
 > exec
 | CREATE VIEW b15 AS SELECT * FROM j5 JOIN (SELECT k1, k2 FROM j2) d USING (k2, k1)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b15
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b15
@@ -1094,16 +1351,32 @@
 < row
 : bytes
 | b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b15' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(52)
+< row
+: bytes
+| k2 varchar(54)
+< row
+: bytes
+| a varchar(51)
+< row
+: bytes
+| b varchar(53)
 > exec
 | CREATE VIEW b16 AS SELECT * FROM j1 RIGHT JOIN j2 USING (k1) WHERE k1 > 0 ORDER BY k1
 < ok 0 0
 > query
 | SHOW CREATE VIEW b16
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b16
@@ -1129,16 +1402,32 @@
 < row
 : bytes
 | a
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b16' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(21)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| a varchar(12)
 > exec
 | CREATE VIEW b17 AS SELECT * FROM u JOIN ((q RIGHT JOIN p ON 1=1) JOIN s ON 1=1) USING (k)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b17
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b17
@@ -1173,16 +1462,41 @@
 < row
 : bytes
 | s2
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b17' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k varchar(101)
+< row
+: bytes
+| u1 varchar(102)
+< row
+: bytes
+| p1 varchar(62)
+< row
+: bytes
+| q1 varchar(71)
+< row
+: bytes
+| q2 varchar(72)
+< row
+: bytes
+| s1 varchar(91)
+< row
+: bytes
+| s2 varchar(92)
 > exec
 | CREATE VIEW b18 AS SELECT * FROM (p JOIN r USING (k)) RIGHT JOIN q ON 1=1
 < ok 0 0
 > query
 | SHOW CREATE VIEW b18
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b18
@@ -1211,16 +1525,35 @@
 < row
 : bytes
 | q2
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b18' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k varchar(61)
+< row
+: bytes
+| p1 varchar(62)
+< row
+: bytes
+| r1 varchar(81)
+< row
+: bytes
+| q1 varchar(71)
+< row
+: bytes
+| q2 varchar(72)
 > exec
 | CREATE VIEW b19 AS SELECT * FROM j1 JOIN j2 USING (K1)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b19
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b19
@@ -1246,16 +1579,32 @@
 < row
 : bytes
 | b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b19' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
 > exec
 | CREATE VIEW b20 AS SELECT * FROM j4, j1 JOIN j2 USING (k1)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b20
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b20
@@ -1287,16 +1636,38 @@
 < row
 : bytes
 | b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b20' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k3 varchar(41)
+< row
+: bytes
+| d varchar(42)
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
 > exec
 | CREATE VIEW b21 AS SELECT * FROM j4 JOIN j1 ON j4.d = j1.a JOIN j2 USING (k1)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b21
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b21
@@ -1328,16 +1699,38 @@
 < row
 : bytes
 | b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b21' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| k3 varchar(41)
+< row
+: bytes
+| d varchar(42)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
 > exec
 | CREATE VIEW b22 AS SELECT * FROM u JOIN (q RIGHT JOIN (s RIGHT JOIN p ON 1=1) ON 1=1) USING (k)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b22
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b22
@@ -1372,16 +1765,41 @@
 < row
 : bytes
 | q2
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b22' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k varchar(101)
+< row
+: bytes
+| u1 varchar(102)
+< row
+: bytes
+| p1 varchar(62)
+< row
+: bytes
+| s1 varchar(91)
+< row
+: bytes
+| s2 varchar(92)
+< row
+: bytes
+| q1 varchar(71)
+< row
+: bytes
+| q2 varchar(72)
 > exec
 | CREATE VIEW b23 AS SELECT * FROM p NATURAL RIGHT JOIN q
 < ok 0 0
 > query
 | SHOW CREATE VIEW b23
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b23
@@ -1407,16 +1825,32 @@
 < row
 : bytes
 | p1
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b23' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| q1 varchar(71)
+< row
+: bytes
+| q2 varchar(72)
+< row
+: bytes
+| k varchar(61)
+< row
+: bytes
+| p1 varchar(62)
 > exec
 | CREATE VIEW b24 AS SELECT * FROM u NATURAL JOIN (p NATURAL RIGHT JOIN q)
 < ok 0 0
 > query
 | SHOW CREATE VIEW b24
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b24
@@ -1445,16 +1879,35 @@
 < row
 : bytes
 | p1
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b24' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k varchar(101)
+< row
+: bytes
+| u1 varchar(102)
+< row
+: bytes
+| q1 varchar(71)
+< row
+: bytes
+| q2 varchar(72)
+< row
+: bytes
+| p1 varchar(62)
 > exec
 | CREATE VIEW b25 AS SELECT * FROM (q NATURAL LEFT JOIN p) NATURAL JOIN u
 < ok 0 0
 > query
 | SHOW CREATE VIEW b25
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | b25
@@ -1483,3 +1936,418 @@
 < row
 : bytes
 | u1
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b25' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k varchar(61)
+< row
+: bytes
+| q1 varchar(71)
+< row
+: bytes
+| q2 varchar(72)
+< row
+: bytes
+| p1 varchar(62)
+< row
+: bytes
+| u1 varchar(102)
+> exec
+| CREATE VIEW b26 AS SELECT * FROM r JOIN p USING (k)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b26
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b26
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b26` AS select `r`.`k` AS `k`,`r`.`r1` AS `r1`,`p`.`p1` AS `p1` from (`r` join `p` on((`r`.`k` = `p`.`k`)))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b26' ORDER BY ORDINAL_POSITION
+< result
+< column "COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| k
+< row
+: bytes
+| r1
+< row
+: bytes
+| p1
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b26' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k varchar(82)
+< row
+: bytes
+| r1 varchar(81)
+< row
+: bytes
+| p1 varchar(62)
+> exec
+| CREATE VIEW b27 AS SELECT * FROM j2 RIGHT JOIN (SELECT a, k1, k2 FROM j5) d USING (k2, k1)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b27
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b27
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b27` AS select `d`.`k1` AS `k1`,`d`.`k2` AS `k2`,`d`.`a` AS `a`,`j2`.`b` AS `b` from ((select `j5`.`a` AS `a`,`j5`.`k1` AS `k1`,`j5`.`k2` AS `k2` from `j5`) `d` left join `j2` on(((`d`.`k1` = `j2`.`k1`) and (`d`.`k2` = `j2`.`k2`))))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b27' ORDER BY ORDINAL_POSITION
+< result
+< column "COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| k1
+< row
+: bytes
+| k2
+< row
+: bytes
+| a
+< row
+: bytes
+| b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b27' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(52)
+< row
+: bytes
+| k2 varchar(54)
+< row
+: bytes
+| a varchar(51)
+< row
+: bytes
+| b varchar(23)
+> exec
+| CREATE VIEW b28 AS SELECT * FROM (SELECT * FROM j1 RIGHT JOIN j2 USING (k1)) d
+< ok 0 0
+> query
+| SHOW CREATE VIEW b28
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b28
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b28` AS select `d`.`k1` AS `k1`,`d`.`k2` AS `k2`,`d`.`b` AS `b`,`d`.`a` AS `a` from (select `j2`.`k1` AS `k1`,`j2`.`k2` AS `k2`,`j2`.`b` AS `b`,`j1`.`a` AS `a` from (`j2` left join `j1` on((`j2`.`k1` = `j1`.`k1`)))) `d`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b28' ORDER BY ORDINAL_POSITION
+< result
+< column "COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| k1
+< row
+: bytes
+| k2
+< row
+: bytes
+| b
+< row
+: bytes
+| a
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b28' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(21)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| a varchar(12)
+> exec
+| CREATE VIEW b29 AS SELECT * FROM j1 RIGHT JOIN (j2 RIGHT JOIN j3 USING (k2)) USING (k1)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b29
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b29
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b29` AS select `j2`.`k1` AS `k1`,`j3`.`k2` AS `k2`,`j3`.`k3` AS `k3`,`j3`.`c` AS `c`,`j2`.`b` AS `b`,`j1`.`a` AS `a` from ((`j3` left join `j2` on((`j3`.`k2` = `j2`.`k2`))) left join `j1` on((`j2`.`k1` = `j1`.`k1`)))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b29' ORDER BY ORDINAL_POSITION
+< result
+< column "COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| k1
+< row
+: bytes
+| k2
+< row
+: bytes
+| k3
+< row
+: bytes
+| c
+< row
+: bytes
+| b
+< row
+: bytes
+| a
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b29' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(21)
+< row
+: bytes
+| k2 varchar(31)
+< row
+: bytes
+| k3 varchar(32)
+< row
+: bytes
+| c varchar(33)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| a varchar(12)
+> exec
+| CREATE VIEW b30 AS SELECT * FROM (j1 RIGHT JOIN j2 USING (k1)) RIGHT JOIN (SELECT k2, k1 FROM j5) d USING (k1, k2)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b30
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b30
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b30` AS select `d`.`k2` AS `k2`,`d`.`k1` AS `k1`,`j2`.`b` AS `b`,`j1`.`a` AS `a` from ((select `j5`.`k2` AS `k2`,`j5`.`k1` AS `k1` from `j5`) `d` left join (`j2` left join `j1` on((`j2`.`k1` = `j1`.`k1`))) on(((`d`.`k2` = `j2`.`k2`) and (`d`.`k1` = `j2`.`k1`))))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b30' ORDER BY ORDINAL_POSITION
+< result
+< column "COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| k2
+< row
+: bytes
+| k1
+< row
+: bytes
+| b
+< row
+: bytes
+| a
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b30' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k2 varchar(54)
+< row
+: bytes
+| k1 varchar(52)
+< row
+: bytes
+| b varchar(23)
+< row
+: bytes
+| a varchar(12)
+> exec
+| CREATE VIEW b31 AS SELECT * FROM (j1 JOIN j2 USING (k1)) JOIN (SELECT k1 FROM j5) d USING (k1)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b31
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b31
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b31` AS select `j1`.`k1` AS `k1`,`j1`.`a` AS `a`,`j2`.`k2` AS `k2`,`j2`.`b` AS `b` from ((`j1` join `j2` on((`j1`.`k1` = `j2`.`k1`))) join (select `j5`.`k1` AS `k1` from `j5`) `d` on((`j1`.`k1` = `d`.`k1`)))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b31' ORDER BY ORDINAL_POSITION
+< result
+< column "COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| k1
+< row
+: bytes
+| a
+< row
+: bytes
+| k2
+< row
+: bytes
+| b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b31' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
+> exec
+| CREATE VIEW b32 AS SELECT j2.* FROM j1 JOIN j2 USING (k1)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b32
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b32
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b32` AS select `j2`.`k1` AS `k1`,`j2`.`k2` AS `k2`,`j2`.`b` AS `b` from (`j1` join `j2` on((`j1`.`k1` = `j2`.`k1`)))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b32' ORDER BY ORDINAL_POSITION
+< result
+< column "COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| k1
+< row
+: bytes
+| k2
+< row
+: bytes
+| b
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b32' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(21)
+< row
+: bytes
+| k2 varchar(22)
+< row
+: bytes
+| b varchar(23)
+> exec
+| CREATE VIEW b33 AS SELECT j1.* FROM j1 RIGHT JOIN j2 USING (k1)
+< ok 0 0
+> query
+| SHOW CREATE VIEW b33
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b33
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b33` AS select `j1`.`k1` AS `k1`,`j1`.`a` AS `a` from (`j2` left join `j1` on((`j2`.`k1` = `j1`.`k1`)))
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b33' ORDER BY ORDINAL_POSITION
+< result
+< column "COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| k1
+< row
+: bytes
+| a
+> query
+| SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = 'b33' ORDER BY ORDINAL_POSITION
+< result
+< column "CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE)" "TEXT"
+< row
+: bytes
+| k1 varchar(11)
+< row
+: bytes
+| a varchar(12)
