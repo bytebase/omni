@@ -3,6 +3,8 @@ package completion
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -61,11 +63,11 @@ func TestNameCandidatesWithoutCatalog(t *testing.T) {
 	}
 	// Built-in functions and types need no catalog.
 	for _, c := range nameCandidates(&nameContext{kind: kindExpr, scope: []source{{ref: "t", name: "t"}}}, nil, "", false) {
-		require.Equal(t, CandidateFunction, c.Type)
+		require.Equal(t, analysis.CandidateFunction, c.Type)
 	}
 	for _, c := range nameCandidates(&nameContext{kind: kindType}, nil, "", false) {
-		require.Equal(t, CandidateType_, c.Type)
+		require.Equal(t, analysis.CandidateType_, c.Type)
 	}
 	nc := &nameContext{kind: kindObject, ctes: []string{"c"}}
-	require.Equal(t, []pendingName{{Candidate: Candidate{Text: "c", Type: CandidateTable}}}, nameCandidates(nc, nil, "", false))
+	require.Equal(t, []pendingName{{Candidate: analysis.Candidate{Text: "c", Type: analysis.CandidateTable}}}, nameCandidates(nc, nil, "", false))
 }

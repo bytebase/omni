@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/ast"
 	"github.com/bytebase/omni/doris/parser"
 )
@@ -424,14 +425,14 @@ func lexicalItem(toks []parser.Token, j int) (tableItem, int, bool) {
 }
 
 // nameCandidates returns the names nc offers, unquoted.
-func nameCandidates(nc *nameContext, cat *catalog) []Candidate {
-	var out []Candidate
+func nameCandidates(nc *nameContext, cat *catalog) []analysis.Candidate {
+	var out []analysis.Candidate
 	switch nc.kind {
 	case kindRelation:
 		switch len(nc.qualifier) {
 		case 0:
 			for _, cte := range nc.ctes {
-				out = append(out, Candidate{Text: cte, Type: CandidateTable})
+				out = append(out, analysis.Candidate{Text: cte, Type: analysis.CandidateTable})
 			}
 			out = append(out, cat.relations(cat.currentDatabase())...)
 			out = append(out, cat.databaseNames()...)
@@ -452,7 +453,7 @@ func nameCandidates(nc *nameContext, cat *catalog) []Candidate {
 				out = append(out, cat.columns(item.parts, nc.ctes)...)
 			}
 			for _, alias := range nc.aliases {
-				out = append(out, Candidate{Text: alias, Type: CandidateColumn})
+				out = append(out, analysis.Candidate{Text: alias, Type: analysis.CandidateColumn})
 			}
 		case 1:
 			// t. is a table or alias in scope, else one of the statement
@@ -482,14 +483,14 @@ func nameCandidates(nc *nameContext, cat *catalog) []Candidate {
 
 // usingColumns returns the columns of the join's right operand that its
 // left operand has too.
-func usingColumns(nc *nameContext, cat *catalog) []Candidate {
+func usingColumns(nc *nameContext, cat *catalog) []analysis.Candidate {
 	left := map[string]bool{}
 	for _, item := range nc.using[0] {
 		for _, c := range cat.columns(item.parts, nc.ctes) {
 			left[strings.ToLower(c.Text)] = true
 		}
 	}
-	var out []Candidate
+	var out []analysis.Candidate
 	for _, item := range nc.using[1] {
 		for _, c := range cat.columns(item.parts, nc.ctes) {
 			if left[strings.ToLower(c.Text)] {

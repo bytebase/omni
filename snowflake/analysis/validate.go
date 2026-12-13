@@ -48,7 +48,7 @@ func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err
 
 // classifyForEditor returns whether a statement may run in the read-only
 // editor, and whether it is a SET or UNSET (read-only, but returns no data).
-func classifyForEditor(qt QueryType, node ast.Node) (bool, bool) {
+func classifyForEditor(qt analysis.QueryType, node ast.Node) (bool, bool) {
 	if sh, ok := node.(*ast.ShowStmt); ok && sh.Pipe != nil {
 		return classifyForEditor(QueryTypeOf(sh.Pipe), sh.Pipe)
 	}
@@ -66,7 +66,7 @@ func classifyForEditor(qt QueryType, node ast.Node) (bool, bool) {
 	default:
 	}
 	switch qt {
-	case Select, SelectInfoSchema, Explain:
+	case analysis.Select, analysis.SelectInfoSchema, analysis.Explain:
 		return true, false
 	default:
 		return false, false

@@ -33,7 +33,7 @@ func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
 	return "", 0, 0
 }
 
-func hasSessionCandidate(cands []Candidate, text string, typ CandidateType) bool {
+func hasSessionCandidate(cands []analysis.Candidate, text string, typ analysis.CandidateType) bool {
 	for _, c := range cands {
 		if c.Text == text && c.Type == typ {
 			return true
@@ -145,12 +145,12 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	// while loading full metadata only for DefaultDatabase.
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM |")
 	got := Engine.Complete(context.Background(), request, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "company", CandidateCatalog), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "school", CandidateCatalog), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "warehouse", CandidateCatalog), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "dbo", CandidateSchema), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "myschema", CandidateSchema), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "employees", CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "company", analysis.CandidateCatalog), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "school", analysis.CandidateCatalog), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "warehouse", analysis.CandidateCatalog), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "dbo", analysis.CandidateSchema), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "myschema", analysis.CandidateSchema), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "employees", analysis.CandidateTable), "got %v", got)
 	require.Equal(t, 1, loads["Company"])
 	require.Zero(t, loads["School"])
 	require.Zero(t, loads["Warehouse"])
@@ -159,7 +159,7 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	clear(loads)
 	stmtSchool, lineS, colS := catchCaretUTF16(t, "SELECT * FROM School.|")
 	gotSchool := Engine.Complete(context.Background(), request, stmtSchool, lineS, colS)
-	require.True(t, hasSessionCandidate(gotSchool, "sch", CandidateSchema), "got %v", gotSchool)
+	require.True(t, hasSessionCandidate(gotSchool, "sch", analysis.CandidateSchema), "got %v", gotSchool)
 	require.Equal(t, 1, loads["School"])
 	require.Zero(t, loads["Warehouse"])
 
@@ -167,7 +167,7 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	clear(loads)
 	stmtThree, line3, col3 := catchCaretUTF16(t, "SELECT * FROM School.sch.|")
 	gotThree := Engine.Complete(context.Background(), request, stmtThree, line3, col3)
-	require.True(t, hasSessionCandidate(gotThree, "student", CandidateTable), "got %v", gotThree)
+	require.True(t, hasSessionCandidate(gotThree, "student", analysis.CandidateTable), "got %v", gotThree)
 	require.Equal(t, 1, loads["School"])
 	require.Zero(t, loads["Warehouse"])
 
@@ -175,8 +175,8 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	clear(loads)
 	stmtMulti, lineM, colM := catchCaretUTF16(t, "SELECT * FROM School.sch.Student; SELECT | FROM Employees")
 	gotMulti := Engine.Complete(context.Background(), request, stmtMulti, lineM, colM)
-	require.True(t, hasSessionCandidate(gotMulti, "id", CandidateColumn), "got %v", gotMulti)
-	require.True(t, hasSessionCandidate(gotMulti, "name", CandidateColumn), "got %v", gotMulti)
+	require.True(t, hasSessionCandidate(gotMulti, "id", analysis.CandidateColumn), "got %v", gotMulti)
+	require.True(t, hasSessionCandidate(gotMulti, "name", analysis.CandidateColumn), "got %v", gotMulti)
 	require.Zero(t, loads["School"])
 	require.Zero(t, loads["Warehouse"])
 
@@ -184,23 +184,23 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	clear(loads)
 	stmtAfterSemi, lineAS, colAS := catchCaretUTF16(t, "SELECT * FROM School.sch.Student; |")
 	gotAS := Engine.Complete(context.Background(), request, stmtAfterSemi, lineAS, colAS)
-	require.True(t, hasSessionCandidate(gotAS, "SELECT", CandidateKeyword), "got %v", gotAS)
+	require.True(t, hasSessionCandidate(gotAS, "SELECT", analysis.CandidateKeyword), "got %v", gotAS)
 	require.Zero(t, loads["School"])
 	require.Zero(t, loads["Warehouse"])
 
 	// UTF-16 caret after emoji resolves in-scope columns.
 	stmtEmoji, lineE, colE := catchCaretUTF16(t, "SELECT '😀', | FROM Employees")
 	gotEmoji := Engine.Complete(context.Background(), request, stmtEmoji, lineE, colE)
-	require.True(t, hasSessionCandidate(gotEmoji, "id", CandidateColumn), "got %v", gotEmoji)
-	require.True(t, hasSessionCandidate(gotEmoji, "name", CandidateColumn), "got %v", gotEmoji)
+	require.True(t, hasSessionCandidate(gotEmoji, "id", analysis.CandidateColumn), "got %v", gotEmoji)
+	require.True(t, hasSessionCandidate(gotEmoji, "name", analysis.CandidateColumn), "got %v", gotEmoji)
 }
 
 func TestCompleteSession_NilAndDefaultOnlyConfig(t *testing.T) {
 	// Nil callbacks return no object candidates and never panic.
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM |")
 	for _, c := range Engine.Complete(context.Background(), analysis.CompletionRequest{}, stmt, line, col) {
-		require.NotContains(t, []CandidateType{
-			CandidateCatalog, CandidateSchema, CandidateTable, CandidateView, CandidateColumn,
+		require.NotContains(t, []analysis.CandidateType{
+			analysis.CandidateCatalog, analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateView, analysis.CandidateColumn,
 		}, c.Type)
 	}
 
@@ -216,7 +216,7 @@ func TestCompleteSession_NilAndDefaultOnlyConfig(t *testing.T) {
 		},
 	}
 	got := Engine.Complete(context.Background(), request, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "employees", CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "employees", analysis.CandidateTable), "got %v", got)
 
 	// DefaultDatabase is loaded even when ListDatabaseNames returns a non-empty list omitting it.
 	loads := map[string]int{}
@@ -234,9 +234,9 @@ func TestCompleteSession_NilAndDefaultOnlyConfig(t *testing.T) {
 		},
 	}
 	gotOmitted := Engine.Complete(context.Background(), omittedRequest, stmt, line, col)
-	require.True(t, hasSessionCandidate(gotOmitted, "company", CandidateCatalog), "got %v", gotOmitted)
-	require.True(t, hasSessionCandidate(gotOmitted, "school", CandidateCatalog), "got %v", gotOmitted)
-	require.True(t, hasSessionCandidate(gotOmitted, "employees", CandidateTable), "got %v", gotOmitted)
+	require.True(t, hasSessionCandidate(gotOmitted, "company", analysis.CandidateCatalog), "got %v", gotOmitted)
+	require.True(t, hasSessionCandidate(gotOmitted, "school", analysis.CandidateCatalog), "got %v", gotOmitted)
+	require.True(t, hasSessionCandidate(gotOmitted, "employees", analysis.CandidateTable), "got %v", gotOmitted)
 	require.Equal(t, 1, loads["Company"])
 	require.Zero(t, loads["School"])
 }
@@ -258,7 +258,7 @@ func TestCompleteSession_CoverageMatrix(t *testing.T) {
 
 	type wantSpec struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	tests := []struct {
 		name       string
@@ -270,44 +270,44 @@ func TestCompleteSession_CoverageMatrix(t *testing.T) {
 			name:  "FROM offers catalogs, schemas, and current-schema tables",
 			input: "SELECT * FROM |",
 			want: []wantSpec{
-				{"company", CandidateCatalog},
-				{"school", CandidateCatalog},
-				{"dbo", CandidateSchema},
-				{"myschema", CandidateSchema},
-				{"address", CandidateTable},
-				{"employees", CandidateTable},
+				{"company", analysis.CandidateCatalog},
+				{"school", analysis.CandidateCatalog},
+				{"dbo", analysis.CandidateSchema},
+				{"myschema", analysis.CandidateSchema},
+				{"address", analysis.CandidateTable},
+				{"employees", analysis.CandidateTable},
 			},
 		},
 		{
 			name:       "schema-qualified FROM offers that schema's tables",
 			input:      "SELECT * FROM dbo.|",
-			want:       []wantSpec{{"address", CandidateTable}, {"employees", CandidateTable}},
+			want:       []wantSpec{{"address", analysis.CandidateTable}, {"employees", analysis.CandidateTable}},
 			absentText: []string{"salarylevel"},
 		},
 		{
 			name:  "schema-qualified FROM for non-current schema",
 			input: "SELECT * FROM myschema.|",
-			want:  []wantSpec{{"salarylevel", CandidateTable}},
+			want:  []wantSpec{{"salarylevel", analysis.CandidateTable}},
 		},
 		{
 			name:  "SELECT column context offers in-scope columns",
 			input: "SELECT | FROM Employees",
-			want:  []wantSpec{{"id", CandidateColumn}, {"name", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"name", analysis.CandidateColumn}},
 		},
 		{
 			name:  "WHERE column context offers in-scope columns",
 			input: "SELECT * FROM Employees WHERE |",
-			want:  []wantSpec{{"id", CandidateColumn}, {"name", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"name", analysis.CandidateColumn}},
 		},
 		{
 			name:  "alias-qualified column context",
 			input: "SELECT tableAlias.| FROM Employees AS tableAlias",
-			want:  []wantSpec{{"id", CandidateColumn}, {"name", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"name", analysis.CandidateColumn}},
 		},
 		{
 			name:  "CTE name offered as a relation after FROM",
 			input: "WITH MyCTE_01 AS (SELECT * FROM dbo.Employees) SELECT * FROM |",
-			want:  []wantSpec{{"mycte_01", CandidateTable}},
+			want:  []wantSpec{{"mycte_01", analysis.CandidateTable}},
 		},
 	}
 

@@ -236,7 +236,7 @@ func (e engine) BackupComment(request analysis.BackupCommentRequest) (string, er
 func columnClassifier(catalog Catalog, caseSensitive bool) func(database, table string) (TableColumns, error) {
 	return func(database, table string) (TableColumns, error) {
 		columns, err := ClassifyColumns(catalog, caseSensitive, database, table)
-		var notFound *NotFoundError
+		var notFound *analysis.ResourceNotFoundError
 		if errors.As(err, &notFound) {
 			return TableColumns{}, fmt.Errorf("failed to get database metadata for Database %q", database)
 		}

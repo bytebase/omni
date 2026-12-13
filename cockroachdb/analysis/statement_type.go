@@ -3,57 +3,15 @@ package analysis
 import (
 	"slices"
 
-	"github.com/bytebase/omni/analysis"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser/statements"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
-)
 
-// StatementType is the kind of change a statement makes.
-type StatementType = analysis.StatementType
-
-// StatementTypeUnspecified is a statement the classifier does not name.
-const StatementTypeUnspecified = analysis.StatementTypeUnspecified
-
-const (
-	AlterDatabase   = analysis.AlterDatabase
-	AlterIndex      = analysis.AlterIndex
-	AlterSequence   = analysis.AlterSequence
-	AlterTable      = analysis.AlterTable
-	AlterType       = analysis.AlterType
-	AlterView       = analysis.AlterView
-	Comment         = analysis.Comment
-	CreateDatabase  = analysis.CreateDatabase
-	CreateExtension = analysis.CreateExtension
-	CreateFunction  = analysis.CreateFunction
-	CreateIndex     = analysis.CreateIndex
-	CreateSchema    = analysis.CreateSchema
-	CreateSequence  = analysis.CreateSequence
-	CreateTable     = analysis.CreateTable
-	CreateTrigger   = analysis.CreateTrigger
-	CreateType      = analysis.CreateType
-	CreateView      = analysis.CreateView
-	Delete          = analysis.Delete
-	DropDatabase    = analysis.DropDatabase
-	DropFunction    = analysis.DropFunction
-	DropIndex       = analysis.DropIndex
-	DropSchema      = analysis.DropSchema
-	DropSequence    = analysis.DropSequence
-	DropTable       = analysis.DropTable
-	DropTrigger     = analysis.DropTrigger
-	DropType        = analysis.DropType
-	DropView        = analysis.DropView
-	Execute         = analysis.Execute
-	Insert          = analysis.Insert
-	RenameIndex     = analysis.RenameIndex
-	RenameSchema    = analysis.RenameSchema
-	RenameSequence  = analysis.RenameSequence
-	Truncate        = analysis.Truncate
-	Update          = analysis.Update
+	"github.com/bytebase/omni/analysis"
 )
 
 // StatementTypesFromParsed returns the StatementTypes of opaque
 // ParsedStatement values, keeping cockroachdb-parser types out of callers.
-func StatementTypesFromParsed(stmts []ParsedStatement) []StatementType {
+func StatementTypesFromParsed(stmts []ParsedStatement) []analysis.StatementType {
 	return StatementTypes(unwrapStatements(stmts))
 }
 
@@ -61,12 +19,12 @@ func StatementTypesFromParsed(stmts []ParsedStatement) []StatementType {
 // each followed by the types of the mutations in its CTEs and statement
 // sources, each type once per statement. EXPLAIN ANALYZE takes the types of
 // the statement it runs. A statement the classifier does not name adds none.
-func StatementTypes(stmts statements.Statements) []StatementType {
-	var statementTypes []StatementType
+func StatementTypes(stmts statements.Statements) []analysis.StatementType {
+	var statementTypes []analysis.StatementType
 	for _, parsed := range stmts {
-		var types []StatementType
-		add := func(statementType StatementType) {
-			if statementType != StatementTypeUnspecified && !slices.Contains(types, statementType) {
+		var types []analysis.StatementType
+		add := func(statementType analysis.StatementType) {
+			if statementType != analysis.StatementTypeUnspecified && !slices.Contains(types, statementType) {
 				types = append(types, statementType)
 			}
 		}
@@ -87,142 +45,142 @@ func StatementTypes(stmts statements.Statements) []StatementType {
 	return statementTypes
 }
 
-func getStatementType(stmt tree.Statement) StatementType {
+func getStatementType(stmt tree.Statement) analysis.StatementType {
 	switch n := stmt.(type) {
 	case *tree.CreateDatabase:
-		return CreateDatabase
+		return analysis.CreateDatabase
 	case *tree.CreateTable:
-		return CreateTable
+		return analysis.CreateTable
 	case *tree.CreateView:
-		return CreateView
+		return analysis.CreateView
 	case *tree.CreateIndex:
-		return CreateIndex
+		return analysis.CreateIndex
 	case *tree.CreateSequence:
-		return CreateSequence
+		return analysis.CreateSequence
 	case *tree.CreateSchema:
-		return CreateSchema
+		return analysis.CreateSchema
 	case *tree.CreateRoutine:
 		// Procedures are functions here, as PostgreSQL classifies CREATE PROCEDURE.
-		return CreateFunction
+		return analysis.CreateFunction
 	case *tree.CreateTrigger:
-		return CreateTrigger
+		return analysis.CreateTrigger
 	case *tree.CreateExtension:
-		return CreateExtension
+		return analysis.CreateExtension
 	case *tree.CreateType:
-		return CreateType
+		return analysis.CreateType
 
 	case *tree.DropDatabase:
-		return DropDatabase
+		return analysis.DropDatabase
 	case *tree.DropTable:
-		return DropTable
+		return analysis.DropTable
 	case *tree.DropView:
 		// A materialized view holds data, so dropping one is as risky as dropping a table.
 		if n.IsMaterialized {
-			return DropTable
+			return analysis.DropTable
 		}
-		return DropView
+		return analysis.DropView
 	case *tree.DropIndex:
-		return DropIndex
+		return analysis.DropIndex
 	case *tree.DropSequence:
-		return DropSequence
+		return analysis.DropSequence
 	case *tree.DropSchema:
-		return DropSchema
+		return analysis.DropSchema
 	case *tree.DropType:
-		return DropType
+		return analysis.DropType
 	case *tree.DropTrigger:
-		return DropTrigger
+		return analysis.DropTrigger
 	case *tree.DropRoutine:
-		return DropFunction
+		return analysis.DropFunction
 	case *tree.Truncate:
-		return Truncate
+		return analysis.Truncate
 
 	case *tree.RenameDatabase, *tree.AlterDatabaseOwner, *tree.ReparentDatabase,
 		*tree.AlterDatabaseAddRegion, *tree.AlterDatabaseDropRegion, *tree.AlterDatabasePrimaryRegion,
 		*tree.AlterDatabaseSurvivalGoal, *tree.AlterDatabasePlacement, *tree.AlterDatabaseAddSuperRegion,
 		*tree.AlterDatabaseDropSuperRegion, *tree.AlterDatabaseAlterSuperRegion, *tree.AlterDatabaseSecondaryRegion,
 		*tree.AlterDatabaseDropSecondaryRegion, *tree.AlterDatabaseSetZoneConfigExtension:
-		return AlterDatabase
+		return analysis.AlterDatabase
 	case *tree.SetZoneConfig:
 		switch {
 		case n.Database != "":
-			return AlterDatabase
+			return analysis.AlterDatabase
 		case n.TableOrIndex.Index != "":
-			return AlterIndex
+			return analysis.AlterIndex
 		case n.TableOrIndex.Table.ObjectName != "":
-			return AlterTable
+			return analysis.AlterTable
 		default:
-			return StatementTypeUnspecified
+			return analysis.StatementTypeUnspecified
 		}
 	case *tree.AlterRoleSet:
 		// ALTER DATABASE d SET parses as ALTER ROLE ALL IN DATABASE d SET, which sets the same defaults.
 		if n.AllRoles && n.DatabaseName != "" {
-			return AlterDatabase
+			return analysis.AlterDatabase
 		}
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	case *tree.AlterTable, *tree.AlterTableLocality:
-		return AlterTable
+		return analysis.AlterTable
 	case *tree.AlterTableSetSchema:
 		return getRelationAlterType(n.IsView && !n.IsMaterialized, n.IsSequence)
 	case *tree.AlterTableOwner:
 		return getRelationAlterType(n.IsView && !n.IsMaterialized, n.IsSequence)
 	case *tree.AlterIndex, *tree.AlterIndexVisible:
-		return AlterIndex
+		return analysis.AlterIndex
 	case *tree.AlterSequence:
-		return AlterSequence
+		return analysis.AlterSequence
 	case *tree.AlterType:
-		return AlterType
+		return analysis.AlterType
 
 	case *tree.RenameTable:
 		switch {
 		case n.IsSequence:
-			return RenameSequence
+			return analysis.RenameSequence
 		case n.IsView && !n.IsMaterialized:
-			return AlterView
+			return analysis.AlterView
 		default:
-			return AlterTable
+			return analysis.AlterTable
 		}
 	case *tree.RenameIndex:
-		return RenameIndex
+		return analysis.RenameIndex
 	case *tree.AlterSchema:
 		if _, ok := n.Cmd.(*tree.AlterSchemaRename); ok {
-			return RenameSchema
+			return analysis.RenameSchema
 		}
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 
 	case *tree.CommentOnColumn, *tree.CommentOnConstraint, *tree.CommentOnDatabase, *tree.CommentOnIndex,
 		*tree.CommentOnSchema, *tree.CommentOnTable, *tree.CommentOnType:
-		return Comment
+		return analysis.Comment
 
 	case *tree.Insert:
-		return Insert
+		return analysis.Insert
 	case *tree.Update:
-		return Update
+		return analysis.Update
 	case *tree.Delete:
-		return Delete
+		return analysis.Delete
 
 	// A procedure, DO block or prepared statement runs code this classifier does not look into.
 	case *tree.Call, *tree.DoBlock, *tree.Execute:
-		return Execute
+		return analysis.Execute
 	default:
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 }
 
-func getRelationAlterType(isView bool, isSequence bool) StatementType {
+func getRelationAlterType(isView bool, isSequence bool) analysis.StatementType {
 	switch {
 	case isSequence:
-		return AlterSequence
+		return analysis.AlterSequence
 	case isView:
-		return AlterView
+		return analysis.AlterView
 	default:
-		return AlterTable
+		return analysis.AlterTable
 	}
 }
 
 var _ analysis.StatementClassifier = Engine
 
 // StatementTypes returns StatementTypes of the ParsedStatement the node holds.
-func (engine) StatementTypes(statement analysis.ParsedStatement) []StatementType {
+func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.StatementType {
 	parsed, ok := statement.Node.(ParsedStatement)
 	if !ok {
 		return nil

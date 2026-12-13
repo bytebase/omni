@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/trino/internal/testcontainer"
 )
 
@@ -45,30 +46,30 @@ func oracleAccepts(t *testing.T, o *testcontainer.Oracle, sql string) bool {
 // accept/reject of the SYNTAX, which is what we cross-check.
 var readOnlyCorpus = []struct {
 	sql        string
-	wantType   QueryType
+	wantType   analysis.QueryType
 	isReadOnly bool
 }{
-	{"SELECT a FROM t", Select, true},
-	{"SELECT * FROM t1 JOIN t2 ON t1.id = t2.id", Select, true},
-	{"WITH c AS (SELECT a FROM t) SELECT a FROM c", Select, true},
-	{"SELECT a FROM t WHERE b IN (SELECT b FROM t2)", Select, true},
-	{"SELECT a FROM t UNION SELECT a2 FROM t2", Select, true},
-	{"SELECT * FROM information_schema.tables", SelectInfoSchema, true},
-	{"SHOW TABLES", SelectInfoSchema, true},
-	{"SHOW SCHEMAS", SelectInfoSchema, true},
-	{"DESCRIBE t", SelectInfoSchema, true},
-	{"EXPLAIN SELECT a FROM t", Explain, true},
-	{"EXPLAIN ANALYZE SELECT a FROM t", Explain, true},
+	{"SELECT a FROM t", analysis.Select, true},
+	{"SELECT * FROM t1 JOIN t2 ON t1.id = t2.id", analysis.Select, true},
+	{"WITH c AS (SELECT a FROM t) SELECT a FROM c", analysis.Select, true},
+	{"SELECT a FROM t WHERE b IN (SELECT b FROM t2)", analysis.Select, true},
+	{"SELECT a FROM t UNION SELECT a2 FROM t2", analysis.Select, true},
+	{"SELECT * FROM information_schema.tables", analysis.SelectInfoSchema, true},
+	{"SHOW TABLES", analysis.SelectInfoSchema, true},
+	{"SHOW SCHEMAS", analysis.SelectInfoSchema, true},
+	{"DESCRIBE t", analysis.SelectInfoSchema, true},
+	{"EXPLAIN SELECT a FROM t", analysis.Explain, true},
+	{"EXPLAIN ANALYZE SELECT a FROM t", analysis.Explain, true},
 	// EXPLAIN ANALYZE executes its inner statement: a mutating inner statement
 	// is NOT read-only (oracle confirms Trino runs it).
-	{"EXPLAIN ANALYZE INSERT INTO t VALUES (1)", DML, false},
+	{"EXPLAIN ANALYZE INSERT INTO t VALUES (1)", analysis.DML, false},
 	// Plain EXPLAIN never executes, so EXPLAIN of a DML stays read-only.
-	{"EXPLAIN INSERT INTO t VALUES (1)", Explain, true},
-	{"INSERT INTO t VALUES (1)", DML, false},
-	{"DELETE FROM t WHERE a = 1", DML, false},
-	{"UPDATE t SET a = 2 WHERE a = 1", DML, false},
-	{"CREATE TABLE t3 (a integer)", DDL, false},
-	{"DROP TABLE t3", DDL, false},
+	{"EXPLAIN INSERT INTO t VALUES (1)", analysis.Explain, true},
+	{"INSERT INTO t VALUES (1)", analysis.DML, false},
+	{"DELETE FROM t WHERE a = 1", analysis.DML, false},
+	{"UPDATE t SET a = 2 WHERE a = 1", analysis.DML, false},
+	{"CREATE TABLE t3 (a integer)", analysis.DDL, false},
+	{"DROP TABLE t3", analysis.DDL, false},
 }
 
 // TestAnalysis_ClassificationDifferential confirms each corpus statement is
@@ -124,6 +125,6 @@ func TestAnalysis_ClassificationDifferential(t *testing.T) {
 
 // isReadOnly mirrors the bytebase validateQuery read-only guard: a statement is
 // read-only iff it is a Select, Explain, or SelectInfoSchema.
-func isReadOnly(qt QueryType) bool {
-	return qt == Select || qt == Explain || qt == SelectInfoSchema
+func isReadOnly(qt analysis.QueryType) bool {
+	return qt == analysis.Select || qt == analysis.Explain || qt == analysis.SelectInfoSchema
 }

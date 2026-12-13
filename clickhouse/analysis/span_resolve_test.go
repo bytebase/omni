@@ -12,7 +12,7 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-func names(set SourceColumnSet) []string {
+func names(set analysis.ColumnSet) []string {
 	var out []string
 	for c := range set {
 		out = append(out, c.String())
@@ -243,7 +243,7 @@ func TestResolveQuerySpanAliasColumnChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "t", Column: "email"}] {
+	if !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "t", Column: "email"}] {
 		t.Errorf("a%d reads %v, want shop.t.email among them", n, names(got.Results[0].SourceColumns))
 	}
 }
@@ -327,7 +327,7 @@ func TestResolveQuerySpanReplaceWithoutCatalog(t *testing.T) {
 	if want := []string{"shop.customers", "shop.secrets"}; !slices.Equal(names(got.SourceColumns), want) {
 		t.Errorf("tables %v, want %v", names(got.SourceColumns), want)
 	}
-	if !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "secrets", Column: "email"}] {
+	if !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "secrets", Column: "email"}] {
 		t.Errorf("* reads %v, want shop.secrets.email among them", names(got.Results[0].SourceColumns))
 	}
 }
@@ -425,7 +425,7 @@ func TestResolveQuerySpanReplaceThroughDerived(t *testing.T) {
 		t.Fatal(err)
 	}
 	sources := got.Results[0].SourceColumns
-	if !sources[ColumnResource{Database: "shop", Table: "secrets", Column: "secret"}] || sources[ColumnResource{Database: "shop", Table: "secrets", Column: "email"}] {
+	if !sources[analysis.ColumnResource{Database: "shop", Table: "secrets", Column: "secret"}] || sources[analysis.ColumnResource{Database: "shop", Table: "secrets", Column: "email"}] {
 		t.Errorf("reads %v, want shop.secrets.secret and no shop.secrets.email", names(sources))
 	}
 }
@@ -465,7 +465,7 @@ func TestResolveQuerySpanOpenRelationNamedColumn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "secrets", Column: "secret"}] {
+	if !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "secrets", Column: "secret"}] {
 		t.Errorf("reads %v, want shop.secrets.secret among them", names(got.Results[0].SourceColumns))
 	}
 }
@@ -582,7 +582,7 @@ func TestResolveQuerySpanInGuessedName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.SourceColumns[ColumnResource{Database: "shop", Table: "allowed_ids"}] {
+	if !got.SourceColumns[analysis.ColumnResource{Database: "shop", Table: "allowed_ids"}] {
 		t.Errorf("tables %v, want shop.allowed_ids among them", names(got.SourceColumns))
 	}
 }
@@ -597,7 +597,7 @@ func TestResolveQuerySpanJoinConditionAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.NotFoundError != nil || !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "customers", Column: "id"}] {
+	if got.NotFoundError != nil || !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "customers", Column: "id"}] {
 		t.Fatalf("%+v", got)
 	}
 }
@@ -608,7 +608,7 @@ func TestResolveQuerySpanLocalWith(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "customers", Column: "email"}] {
+	if !got.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "customers", Column: "email"}] {
 		t.Errorf("reads %v, want shop.customers.email among them", names(got.Results[0].SourceColumns))
 	}
 }

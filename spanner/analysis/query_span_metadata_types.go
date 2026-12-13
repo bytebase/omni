@@ -54,19 +54,6 @@ type ResolveOptions struct {
 	GetDatabaseMetadata func(database string) (*metadata.DatabaseSchemaMetadata, error)
 }
 
-// ColumnResource identifies a physical column resource. Database is a BigQuery
-// dataset or a Spanner database; Schema is empty under the BigQuery model.
-type ColumnResource = analysis.ColumnResource
-
-// ColumnSet is a set of physical column resources.
-type ColumnSet = analysis.ColumnSet
-
-// ResolvedQuerySpanResult describes one output column of a resolved span.
-type ResolvedQuerySpanResult = analysis.QuerySpanResult
-
-// ResourceNotFoundError reports a resource missing from the synced metadata.
-type ResourceNotFoundError = analysis.ResourceNotFoundError
-
 // ErrMixUserSystemTables reports a statement that reads user and system
 // (INFORMATION_SCHEMA / SPANNER_SYS) tables at the same time.
 var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables

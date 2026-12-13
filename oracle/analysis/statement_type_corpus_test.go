@@ -5,9 +5,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/bytebase/omni/oracle/ast"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/oracle/ast"
 )
 
 type statementTypeCorpusCase struct {
@@ -15,40 +17,40 @@ type statementTypeCorpusCase struct {
 	Want      []string `yaml:"want"`
 }
 
-var statementTypeNames = map[StatementType]string{
-	StatementTypeUnspecified: "STATEMENT_TYPE_UNSPECIFIED",
-	CreateDatabase:           "CREATE_DATABASE",
-	CreateTable:              "CREATE_TABLE",
-	CreateIndex:              "CREATE_INDEX",
-	CreateView:               "CREATE_VIEW",
-	CreateSequence:           "CREATE_SEQUENCE",
-	CreateSchema:             "CREATE_SCHEMA",
-	CreateFunction:           "CREATE_FUNCTION",
-	CreateTrigger:            "CREATE_TRIGGER",
-	CreateProcedure:          "CREATE_PROCEDURE",
-	CreateType:               "CREATE_TYPE",
-	DropDatabase:             "DROP_DATABASE",
-	DropTable:                "DROP_TABLE",
-	DropView:                 "DROP_VIEW",
-	DropIndex:                "DROP_INDEX",
-	DropSequence:             "DROP_SEQUENCE",
-	DropFunction:             "DROP_FUNCTION",
-	DropTrigger:              "DROP_TRIGGER",
-	DropProcedure:            "DROP_PROCEDURE",
-	DropType:                 "DROP_TYPE",
-	AlterDatabase:            "ALTER_DATABASE",
-	AlterTable:               "ALTER_TABLE",
-	AlterIndex:               "ALTER_INDEX",
-	AlterView:                "ALTER_VIEW",
-	AlterSequence:            "ALTER_SEQUENCE",
-	AlterType:                "ALTER_TYPE",
-	Truncate:                 "TRUNCATE",
-	Rename:                   "RENAME",
-	Comment:                  "COMMENT",
-	Insert:                   "INSERT",
-	Update:                   "UPDATE",
-	Delete:                   "DELETE",
-	Execute:                  "EXECUTE",
+var statementTypeNames = map[analysis.StatementType]string{
+	analysis.StatementTypeUnspecified: "STATEMENT_TYPE_UNSPECIFIED",
+	analysis.CreateDatabase:           "CREATE_DATABASE",
+	analysis.CreateTable:              "CREATE_TABLE",
+	analysis.CreateIndex:              "CREATE_INDEX",
+	analysis.CreateView:               "CREATE_VIEW",
+	analysis.CreateSequence:           "CREATE_SEQUENCE",
+	analysis.CreateSchema:             "CREATE_SCHEMA",
+	analysis.CreateFunction:           "CREATE_FUNCTION",
+	analysis.CreateTrigger:            "CREATE_TRIGGER",
+	analysis.CreateProcedure:          "CREATE_PROCEDURE",
+	analysis.CreateType:               "CREATE_TYPE",
+	analysis.DropDatabase:             "DROP_DATABASE",
+	analysis.DropTable:                "DROP_TABLE",
+	analysis.DropView:                 "DROP_VIEW",
+	analysis.DropIndex:                "DROP_INDEX",
+	analysis.DropSequence:             "DROP_SEQUENCE",
+	analysis.DropFunction:             "DROP_FUNCTION",
+	analysis.DropTrigger:              "DROP_TRIGGER",
+	analysis.DropProcedure:            "DROP_PROCEDURE",
+	analysis.DropType:                 "DROP_TYPE",
+	analysis.AlterDatabase:            "ALTER_DATABASE",
+	analysis.AlterTable:               "ALTER_TABLE",
+	analysis.AlterIndex:               "ALTER_INDEX",
+	analysis.AlterView:                "ALTER_VIEW",
+	analysis.AlterSequence:            "ALTER_SEQUENCE",
+	analysis.AlterType:                "ALTER_TYPE",
+	analysis.Truncate:                 "TRUNCATE",
+	analysis.Rename:                   "RENAME",
+	analysis.Comment:                  "COMMENT",
+	analysis.Insert:                   "INSERT",
+	analysis.Update:                   "UPDATE",
+	analysis.Delete:                   "DELETE",
+	analysis.Execute:                  "EXECUTE",
 }
 
 func TestStatementTypeCorpus(t *testing.T) {

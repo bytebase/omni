@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/redshift/catalog"
 	"github.com/bytebase/omni/redshift/parser"
 )
@@ -41,7 +42,7 @@ func TestDiag(t *testing.T) {
 		candidates := Complete(tc.sql, offset, cat)
 		var colCandidates []string
 		for _, c := range candidates {
-			if c.Type == CandidateColumn {
+			if c.Type == analysis.CandidateColumn {
 				colCandidates = append(colCandidates, c.Text)
 			}
 		}

@@ -9,35 +9,6 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// QueryType is the permission class of a statement. The values mirror
-// Bytebase's base.QueryType.
-type QueryType = analysis.QueryType
-
-const (
-	// QueryTypeUnknown is a statement not deliberately mapped. Bytebase's SQL
-	// service denies it before execution.
-	QueryTypeUnknown = analysis.QueryTypeUnknown
-	// Select is a read-only query.
-	Select = analysis.Select
-	// Explain is a statement whose result is a plan.
-	Explain = analysis.Explain
-	// SelectInfoSchema reads system metadata.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema.
-	DDL = analysis.DDL
-	// DML changes table data.
-	DML = analysis.DML
-)
-
-// ColumnResource identifies a column, or a whole table when Column is empty.
-type ColumnResource = analysis.ColumnResource
-
-// ColumnSet is a set of columns.
-type ColumnSet = analysis.ColumnSet
-
-// QuerySpanResult is one result column of a query and the columns it reads.
-type QuerySpanResult = analysis.QuerySpanResult
-
 // UntracedError reports the values a statement reads that this package cannot
 // trace to a column of a table the synced metadata describes, so a masking
 // caller must withhold the rows the statement returns. ResolveQuerySpan sees
@@ -48,7 +19,7 @@ type UntracedError struct {
 	// Relations are the temp tables and table variables the statement reads,
 	// each with an empty Column field. The batch's own statements wrote their
 	// rows.
-	Relations []ColumnResource
+	Relations []analysis.ColumnResource
 	// Variables are the local variables the statement reads, with their
 	// leading @. A statement of the same batch assigned each value, from a
 	// column this package did not see.
@@ -107,14 +78,6 @@ func (e *LinkedServerError) Error() string {
 	}
 }
 
-// NotFoundError reports a database, schema, table or column the catalog does
-// not have. A nil field is not part of the report.
-type NotFoundError = analysis.ResourceNotFoundError
-
-// TypeNotSupportedError reports a construct whose lineage is not modeled,
-// such as a table source the resolver does not model.
-type TypeNotSupportedError = analysis.TypeNotSupportedError
-
 // ErrMixUserSystemTables reports a statement that reads user and system
 // tables together.
 var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
@@ -156,8 +119,8 @@ type TempTable struct {
 }
 
 // mergeColumnSet returns the union of m and n, and whether it is larger than m.
-func mergeColumnSet(m, n ColumnSet) (ColumnSet, bool) {
-	r := make(ColumnSet)
+func mergeColumnSet(m, n analysis.ColumnSet) (analysis.ColumnSet, bool) {
+	r := make(analysis.ColumnSet)
 	for k := range m {
 		r[k] = true
 	}
@@ -177,32 +140,32 @@ type tableSource interface {
 	// GetQuerySpanResult returns the relation's columns. A pseudoTable and a
 	// physicalView return their own slice, which callers must copy before
 	// modifying.
-	GetQuerySpanResult() []QuerySpanResult
+	GetQuerySpanResult() []analysis.QuerySpanResult
 }
 
 // pseudoTable is a derived relation: a CTE, subquery, alias or join.
 type pseudoTable struct {
 	Name    string
-	Columns []QuerySpanResult
+	Columns []analysis.QuerySpanResult
 }
 
-func (p *pseudoTable) GetTableName() string                  { return p.Name }
-func (*pseudoTable) GetSchemaName() string                   { return "" }
-func (*pseudoTable) GetDatabaseName() string                 { return "" }
-func (p *pseudoTable) GetQuerySpanResult() []QuerySpanResult { return p.Columns }
+func (p *pseudoTable) GetTableName() string                           { return p.Name }
+func (*pseudoTable) GetSchemaName() string                            { return "" }
+func (*pseudoTable) GetDatabaseName() string                          { return "" }
+func (p *pseudoTable) GetQuerySpanResult() []analysis.QuerySpanResult { return p.Columns }
 
 // physicalView is a catalog view with its resolved columns.
 type physicalView struct {
 	Database string
 	Schema   string
 	Name     string
-	Columns  []QuerySpanResult
+	Columns  []analysis.QuerySpanResult
 }
 
-func (p *physicalView) GetTableName() string                  { return p.Name }
-func (p *physicalView) GetSchemaName() string                 { return p.Schema }
-func (p *physicalView) GetDatabaseName() string               { return p.Database }
-func (p *physicalView) GetQuerySpanResult() []QuerySpanResult { return p.Columns }
+func (p *physicalView) GetTableName() string                           { return p.Name }
+func (p *physicalView) GetSchemaName() string                          { return p.Schema }
+func (p *physicalView) GetDatabaseName() string                        { return p.Database }
+func (p *physicalView) GetQuerySpanResult() []analysis.QuerySpanResult { return p.Columns }
 
 // physicalTable is a catalog or temp table; each column is its own plain
 // source.
@@ -218,18 +181,18 @@ func (p *physicalTable) GetTableName() string    { return p.Name }
 func (p *physicalTable) GetSchemaName() string   { return p.Schema }
 func (p *physicalTable) GetDatabaseName() string { return p.Database }
 
-func (p *physicalTable) GetQuerySpanResult() []QuerySpanResult {
-	result := make([]QuerySpanResult, 0, len(p.Columns))
+func (p *physicalTable) GetQuerySpanResult() []analysis.QuerySpanResult {
+	result := make([]analysis.QuerySpanResult, 0, len(p.Columns))
 	for _, column := range p.Columns {
-		sourceColumnSet := make(ColumnSet, 1)
-		sourceColumnSet[ColumnResource{
+		sourceColumnSet := make(analysis.ColumnSet, 1)
+		sourceColumnSet[analysis.ColumnResource{
 			Server:   p.Server,
 			Database: p.Database,
 			Schema:   p.Schema,
 			Table:    p.Name,
 			Column:   column,
 		}] = true
-		result = append(result, QuerySpanResult{
+		result = append(result, analysis.QuerySpanResult{
 			Name:          column,
 			SourceColumns: sourceColumnSet,
 			IsPlainField:  true,

@@ -8,10 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // The corpora under testdata/query-span are Bytebase's PostgreSQL query-span
@@ -55,7 +57,7 @@ type spanCorpusColumn struct {
 	Column   string `yaml:"column"`
 }
 
-func renderSpanColumns(set ColumnSet) []spanCorpusColumn {
+func renderSpanColumns(set analysis.ColumnSet) []spanCorpusColumn {
 	out := make([]spanCorpusColumn, 0, len(set))
 	for resource := range set {
 		out = append(out, spanCorpusColumn{
@@ -82,7 +84,7 @@ func spanColumnKey(c spanCorpusColumn) string {
 	return strings.Join(parts, ".")
 }
 
-func renderSpan(span *ResolvedSpan) *spanCorpusSpan {
+func renderSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 	out := &spanCorpusSpan{
 		Type:             int(span.Type),
 		Results:          make([]spanCorpusResult, 0, len(span.Results)),
@@ -128,9 +130,9 @@ func TestQuerySpanCorpus(t *testing.T) {
 	}
 }
 
-func mustHaveExactSource(t *testing.T, result QuerySpanResult, table, col string) {
+func mustHaveExactSource(t *testing.T, result analysis.QuerySpanResult, table, col string) {
 	t.Helper()
-	want := ColumnResource{
+	want := analysis.ColumnResource{
 		Database: testDB,
 		Schema:   testSchema,
 		Table:    table,
@@ -184,7 +186,7 @@ func TestQuerySpanWithSelectedSchemaFallsBackToPublic(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	mustHaveExactSource(t, span.Results[0], "customer", "ssn")
-	require.True(t, span.SourceColumns[ColumnResource{Database: testDB, Schema: testSchema, Table: "customer"}])
+	require.True(t, span.SourceColumns[analysis.ColumnResource{Database: testDB, Schema: testSchema, Table: "customer"}])
 }
 
 func TestQuerySpanSelectedSchemaTakesPrecedenceOverPublic(t *testing.T) {
@@ -210,7 +212,7 @@ func TestQuerySpanSelectedSchemaTakesPrecedenceOverPublic(t *testing.T) {
 	span, err := newQuerySpanExtractor(testDB, SearchPathForSelectedSchema("app", []string{"public"}), testCatalog(meta)).getQuerySpan(context.Background(), `SELECT email FROM customer`)
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
-	want := ColumnResource{Database: testDB, Schema: "app", Table: "customer", Column: "email"}
+	want := analysis.ColumnResource{Database: testDB, Schema: "app", Table: "customer", Column: "email"}
 	require.True(t, span.Results[0].SourceColumns[want])
 }
 

@@ -3,19 +3,20 @@ package completion
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/redshift/catalog"
 	"github.com/bytebase/omni/redshift/parser"
 )
 
 func TestCompleteCandidateTypes(t *testing.T) {
 	// Verify all candidate types are distinct.
-	types := []CandidateType{
-		CandidateKeyword, CandidateSchema, CandidateTable, CandidateView,
-		CandidateMaterializedView, CandidateColumn, CandidateFunction,
-		CandidateSequence, CandidateIndex, CandidateType_, CandidateTrigger,
-		CandidatePolicy, CandidateExtension,
+	types := []analysis.CandidateType{
+		analysis.CandidateKeyword, analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateView,
+		analysis.CandidateMaterializedView, analysis.CandidateColumn, analysis.CandidateFunction,
+		analysis.CandidateSequence, analysis.CandidateIndex, analysis.CandidateType_, analysis.CandidateTrigger,
+		analysis.CandidatePolicy, analysis.CandidateExtension,
 	}
-	seen := make(map[CandidateType]bool)
+	seen := make(map[analysis.CandidateType]bool)
 	for _, ct := range types {
 		if seen[ct] {
 			t.Errorf("duplicate CandidateType value: %d", ct)
@@ -41,7 +42,7 @@ func TestCompleteTableFromCatalog(t *testing.T) {
 	candidates := Complete("SELECT * FROM ", 14, cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateTable && c.Text == "users" {
+		if c.Type == analysis.CandidateTable && c.Text == "users" {
 			found = true
 		}
 	}
@@ -54,7 +55,7 @@ func TestCompleteKeywords(t *testing.T) {
 	candidates := Complete("", 0, nil)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}
@@ -66,13 +67,13 @@ func TestCompleteKeywords(t *testing.T) {
 func TestCompletePrefixFilter(t *testing.T) {
 	candidates := Complete("SEL", 3, nil)
 	for _, c := range candidates {
-		if c.Type == CandidateKeyword && c.Text == "INSERT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "INSERT" {
 			t.Error("INSERT should be filtered out by prefix 'SEL'")
 		}
 	}
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}
@@ -110,7 +111,7 @@ func TestTrickyCompletePartialSQL(t *testing.T) {
 	candidates := Complete("SELECT * FROM ", 14, cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateTable && c.Text == "orders" {
+		if c.Type == analysis.CandidateTable && c.Text == "orders" {
 			found = true
 		}
 	}
@@ -131,7 +132,7 @@ func TestCompleteJoinUsing(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -207,7 +208,7 @@ func TestCompleteCreateIndexColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -259,7 +260,7 @@ func TestCompleteAlterTableRenameColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -304,7 +305,7 @@ func TestCompleteCommentOnColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -342,7 +343,7 @@ func TestCompleteParenthesizedSubquery(t *testing.T) {
 	candidates := Complete("SELECT * FROM (", 15, nil)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 			break
 		}
@@ -372,7 +373,7 @@ func TestCompleteDropColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -398,7 +399,7 @@ func TestCompleteAlterColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -424,7 +425,7 @@ func TestCompleteParenthesizedUnion(t *testing.T) {
 	candidates := Complete(sql, 34, cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -534,7 +535,7 @@ func TestCompleteAlterViewRenameColumn(t *testing.T) {
 	} {
 		found := false
 		for _, c := range Complete(sql, len(sql), cat) {
-			if c.Type == CandidateColumn {
+			if c.Type == analysis.CandidateColumn {
 				found = true
 				break
 			}

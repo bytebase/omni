@@ -3,6 +3,8 @@ package analysis
 import (
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 // TestResolveQuerySpanLinkedServer pins the answer for a statement that reads
@@ -79,8 +81,8 @@ func TestLinkedServerErrorText(t *testing.T) {
 // through a linked server returns no rows, so its span names the table it
 // writes, with Server set, and needs no lineage to mask.
 func TestResolveQuerySpanLinkedServerWrite(t *testing.T) {
-	server := ColumnResource{Server: "srv", Database: "db", Schema: "dbo", Table: "t"}
-	for statement, want := range map[string]ColumnSet{
+	server := analysis.ColumnResource{Server: "srv", Database: "db", Schema: "dbo", Table: "t"}
+	for statement, want := range map[string]analysis.ColumnSet{
 		"UPDATE srv.db.dbo.t SET a = 1":             set(server),
 		"INSERT srv.db.dbo.t (a) VALUES (1)":        set(server),
 		"DELETE srv.db.dbo.t WHERE a = 1":           set(server),
@@ -186,7 +188,7 @@ func TestUntracedTempTableKeepsColumns(t *testing.T) {
 	if len(span.Results) != 1 || span.Results[0].Name != "secret" {
 		t.Fatalf("got results %+v", span.Results)
 	}
-	if want := set(ColumnResource{Table: "#t", Column: "secret"}); !equalSet(span.Results[0].SourceColumns, want) {
+	if want := set(analysis.ColumnResource{Table: "#t", Column: "secret"}); !equalSet(span.Results[0].SourceColumns, want) {
 		t.Errorf("got sources %v, want %v", span.Results[0].SourceColumns, want)
 	}
 	want := "the statement's rows cannot be traced to columns: it reads #t (whose rows the batch's own statements wrote)"
@@ -263,7 +265,7 @@ func TestResolveQuerySpanSystemMetadata(t *testing.T) {
 			t.Errorf("%q: %v", tc.statement, err)
 			continue
 		}
-		if span.Type != SelectInfoSchema {
+		if span.Type != analysis.SelectInfoSchema {
 			t.Errorf("%q: type %v, want SelectInfoSchema", tc.statement, span.Type)
 		}
 		var got []string
@@ -311,7 +313,7 @@ func TestClassifySelectAssign(t *testing.T) {
 		}
 	}
 	span := resolve(t, "SELECT @v = a FROM t")
-	if !equalSet(span.SourceColumns, set(ColumnResource{Database: "db", Schema: "dbo", Table: "t"})) {
+	if !equalSet(span.SourceColumns, set(analysis.ColumnResource{Database: "db", Schema: "dbo", Table: "t"})) {
 		t.Errorf("got sources %v, want the table the value reads", span.SourceColumns)
 	}
 }

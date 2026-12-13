@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	omnipg "github.com/bytebase/omni/pg"
 )
@@ -62,7 +63,7 @@ func TestReturningLineageOfOldAndNew(t *testing.T) {
 			e := newFallbackTestExtractor(t)
 			stmts, err := omnipg.Parse(tc.statement)
 			require.NoError(t, err)
-			accesses := ColumnSet{
+			accesses := analysis.ColumnSet{
 				{Database: "db", Schema: "public", Table: "t"}: true,
 				{Database: "db", Schema: "public", Table: "o"}: true,
 			}

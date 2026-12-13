@@ -7,14 +7,11 @@ import (
 	"github.com/bytebase/omni/databricks/parser"
 )
 
-// QueryType is the permission class of a statement.
-type QueryType = analysis.QueryType
-
 // Classify parses a single Databricks SQL statement and returns its QueryType.
 // Empty, whitespace-only, comment-only, or semicolon-only input returns
 // QueryTypeUnknown with a nil error; multi-statement input or lexical/syntax
 // errors return an error with statement-relative byte offsets.
-func Classify(statement string) (QueryType, error) {
+func Classify(statement string) (analysis.QueryType, error) {
 	if err := firstLexError(statement); err != nil {
 		return analysis.QueryTypeUnknown, err
 	}
@@ -120,7 +117,7 @@ func astReadsRows(stmt parser.Statement) bool {
 	}
 }
 
-func classifyParsedStatement(stmt parser.Statement) QueryType {
+func classifyParsedStatement(stmt parser.Statement) analysis.QueryType {
 	ps, ok := stmt.(*parser.ParsedStmt)
 	if !ok || ps == nil {
 		return analysis.QueryTypeUnknown

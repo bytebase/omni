@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/trino/ast"
 	"github.com/bytebase/omni/trino/parser"
 )
@@ -22,31 +23,31 @@ import (
 //     prepared-statement family, whose EXECUTE runs a statement this one
 //     cannot see.
 //   - Statements that change objects, privileges or roles are DDL.
-func QueryTypeOf(node ast.Node) (QueryType, bool) {
+func QueryTypeOf(node ast.Node) (analysis.QueryType, bool) {
 	switch n := node.(type) {
 	case *parser.QueryStmt, *parser.WithFunctionStmt:
-		return Select, false
+		return analysis.Select, false
 	case *parser.SetSessionStmt, *parser.ResetSessionStmt,
 		*parser.SetSessionAuthorizationStmt, *parser.ResetSessionAuthorizationStmt,
 		*parser.SetPathStmt, *parser.SetRoleStmt, *parser.SetTimeZoneStmt,
 		*parser.UseStmt:
-		return Select, false
+		return analysis.Select, false
 
 	case *parser.ShowStmt,
 		*parser.DescribeInputStmt, *parser.DescribeOutputStmt:
-		return SelectInfoSchema, false
+		return analysis.SelectInfoSchema, false
 	case *parser.BranchStmt:
 		if n.Kind == parser.BranchShow {
-			return SelectInfoSchema, false
+			return analysis.SelectInfoSchema, false
 		}
-		return DDL, false
+		return analysis.DDL, false
 
 	case *parser.ExplainStmt:
 		if n.Analyze {
 			innerType, _ := QueryTypeOf(n.Statement)
 			return innerType, true
 		}
-		return Explain, false
+		return analysis.Explain, false
 
 	case *parser.InsertStmt, *parser.UpdateStmt, *parser.DeleteStmt,
 		*parser.MergeStmt, *parser.TruncateStmt,
@@ -55,7 +56,7 @@ func QueryTypeOf(node ast.Node) (QueryType, bool) {
 		*parser.StartTransactionStmt, *parser.CommitStmt, *parser.RollbackStmt,
 		*parser.PrepareStmt, *parser.ExecuteStmt, *parser.ExecuteImmediateStmt,
 		*parser.DeallocateStmt:
-		return DML, false
+		return analysis.DML, false
 
 	case *parser.CreateTableStmt, *parser.CreateTableAsStmt, *parser.AlterTableStmt,
 		*parser.CreateSchemaStmt, *parser.AlterSchemaStmt,
@@ -68,9 +69,9 @@ func QueryTypeOf(node ast.Node) (QueryType, bool) {
 		*parser.CreateRoleStmt, *parser.DropRoleStmt,
 		*parser.GrantPrivStmt, *parser.RevokePrivStmt, *parser.DenyStmt,
 		*parser.GrantRolesStmt, *parser.RevokeRolesStmt:
-		return DDL, false
+		return analysis.DDL, false
 	}
-	return Unknown, false
+	return analysis.QueryTypeUnknown, false
 }
 
 // queryTypeFromText parses statement and classifies its single top-level
@@ -79,16 +80,16 @@ func QueryTypeOf(node ast.Node) (QueryType, bool) {
 // SelectInfoSchema. EXPLAIN over such a query is likewise promoted.
 //
 // On parse failure or empty/multi input it returns Unknown.
-func queryTypeFromText(statement string) QueryType {
+func queryTypeFromText(statement string) analysis.QueryType {
 	file, err := parser.Parse(statement)
 	if err != nil || file == nil || len(file.Stmts) == 0 {
-		return Unknown
+		return analysis.QueryTypeUnknown
 	}
 	qt, _ := QueryTypeOf(file.Stmts[0])
 	switch qt {
-	case Select, Explain:
+	case analysis.Select, analysis.Explain:
 		if hasSystemSchema(statement) {
-			return SelectInfoSchema
+			return analysis.SelectInfoSchema
 		}
 	default:
 	}
@@ -99,19 +100,19 @@ func queryTypeFromText(statement string) QueryType {
 // statement (SELECT family, EXPLAIN, SHOW/DESCRIBE, session-state).
 func IsReadOnlyStatement(node ast.Node) bool {
 	queryType, _ := QueryTypeOf(node)
-	return queryType == Select ||
-		queryType == Explain ||
-		queryType == SelectInfoSchema
+	return queryType == analysis.Select ||
+		queryType == analysis.Explain ||
+		queryType == analysis.SelectInfoSchema
 }
 
 // IsDataChangingStatement reports whether the node is a DML statement.
 func IsDataChangingStatement(node ast.Node) bool {
 	queryType, _ := QueryTypeOf(node)
-	return queryType == DML
+	return queryType == analysis.DML
 }
 
 // IsSchemaChangingStatement reports whether the node is a DDL statement.
 func IsSchemaChangingStatement(node ast.Node) bool {
 	queryType, _ := QueryTypeOf(node)
-	return queryType == DDL
+	return queryType == analysis.DDL
 }

@@ -5,13 +5,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oracle/catalog"
 )
 
 type candidateSpec struct {
 	text string
-	typ  CandidateType
+	typ  analysis.CandidateType
 	def  string
 }
 
@@ -19,184 +20,184 @@ func TestCompletionGoldenCases(t *testing.T) {
 	tests := []struct {
 		name  string
 		input string
-		want  []Candidate
+		want  []analysis.Candidate
 	}{
 		{
 			name: "multiple statements limits to current statement",
 			input: `select count(1) from t1 where id; SELECT * FROM |
 select * from QRTZ_J0B_DETAILS qjd where J0B_NAME like '%gray';`,
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: analysis.CandidateTable, Text: "T1"},
+				{Type: analysis.CandidateTable, Text: "T2"},
+				{Type: analysis.CandidateView, Text: "V1"},
+				{Type: analysis.CandidateSequence, Text: "SEQ1"},
+				{Type: analysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "derived table star expansion",
 			input: "SELECT x.| FROM (SELECT * FROM t2) x",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1"},
-				{Type: CandidateColumn, Text: "C2"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateColumn, Text: "C1"},
+				{Type: analysis.CandidateColumn, Text: "C2"},
 			},
 		},
 		{
 			name:  "cte star expansion",
 			input: "WITH x AS (SELECT * FROM t2) SELECT x.| FROM x;",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1"},
-				{Type: CandidateColumn, Text: "C2"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateColumn, Text: "C1"},
+				{Type: analysis.CandidateColumn, Text: "C2"},
 			},
 		},
 		{
 			name:  "cte explicit column list",
 			input: "WITH x(x1, x2) AS (SELECT * FROM t2) SELECT x.| FROM x;",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "X1"},
-				{Type: CandidateColumn, Text: "X2"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateColumn, Text: "X1"},
+				{Type: analysis.CandidateColumn, Text: "X2"},
 			},
 		},
 		{
 			name:  "cte explicit columns unqualified select",
 			input: "WITH x(x1, x2) AS (SELECT * FROM t2) SELECT | FROM x",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateTable, Text: "X"},
-				{Type: CandidateColumn, Text: "X1"},
-				{Type: CandidateColumn, Text: "X2"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: analysis.CandidateTable, Text: "T1"},
+				{Type: analysis.CandidateTable, Text: "T2"},
+				{Type: analysis.CandidateTable, Text: "X"},
+				{Type: analysis.CandidateColumn, Text: "X1"},
+				{Type: analysis.CandidateColumn, Text: "X2"},
+				{Type: analysis.CandidateView, Text: "V1"},
+				{Type: analysis.CandidateSequence, Text: "SEQ1"},
+				{Type: analysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "select aliases in group by",
 			input: "SELECT c1 as eid, c2 as xid FROM t2 GROUP BY |",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "EID"},
-				{Type: CandidateColumn, Text: "XID"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: analysis.CandidateTable, Text: "T1"},
+				{Type: analysis.CandidateTable, Text: "T2"},
+				{Type: analysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: analysis.CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: analysis.CandidateColumn, Text: "EID"},
+				{Type: analysis.CandidateColumn, Text: "XID"},
+				{Type: analysis.CandidateView, Text: "V1"},
+				{Type: analysis.CandidateSequence, Text: "SEQ1"},
+				{Type: analysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "select aliases in order by",
 			input: "SELECT c1 as eid, c2 as xid FROM t2 ORDER BY |",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "EID"},
-				{Type: CandidateColumn, Text: "XID"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: analysis.CandidateTable, Text: "T1"},
+				{Type: analysis.CandidateTable, Text: "T2"},
+				{Type: analysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: analysis.CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: analysis.CandidateColumn, Text: "EID"},
+				{Type: analysis.CandidateColumn, Text: "XID"},
+				{Type: analysis.CandidateView, Text: "V1"},
+				{Type: analysis.CandidateSequence, Text: "SEQ1"},
+				{Type: analysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name: "select columns after invalid first statement",
 			input: `SELECT FROM basdkfjasldf;
 SELECT | FROM t1`,
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: analysis.CandidateTable, Text: "T1"},
+				{Type: analysis.CandidateTable, Text: "T2"},
+				{Type: analysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+				{Type: analysis.CandidateView, Text: "V1"},
+				{Type: analysis.CandidateSequence, Text: "SEQ1"},
+				{Type: analysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "derived table alias and columns",
 			input: "SELECT | FROM (SELECT c1 FROM t1) cc1",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "CC1"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: analysis.CandidateTable, Text: "CC1"},
+				{Type: analysis.CandidateTable, Text: "T1"},
+				{Type: analysis.CandidateTable, Text: "T2"},
+				{Type: analysis.CandidateColumn, Text: "C1"},
+				{Type: analysis.CandidateView, Text: "V1"},
+				{Type: analysis.CandidateSequence, Text: "SEQ1"},
+				{Type: analysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "join left alias qualified",
 			input: "SELECT cc1.| FROM t1 cc1 JOIN t2 on NOT cc1.c1 = t2.c1",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
 			},
 		},
 		{
 			name:  "join right table qualified in on",
 			input: "SELECT * from t1 cc1 JOIN t2 on cc1.c1 = t2.|",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: analysis.CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
 			},
 		},
 		{
 			name:  "function argument qualified alias",
 			input: "SELECT MAX(cc1.|) FROM t2 cc1",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: analysis.CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
 			},
 		},
 		{
 			name:  "select list physical alias offered as table",
 			input: "SELECT | FROM t1 x",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateTable, Text: "X"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: analysis.CandidateTable, Text: "T1"},
+				{Type: analysis.CandidateTable, Text: "T2"},
+				{Type: analysis.CandidateTable, Text: "X"},
+				{Type: analysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+				{Type: analysis.CandidateView, Text: "V1"},
+				{Type: analysis.CandidateSequence, Text: "SEQ1"},
+				{Type: analysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "schema qualified table in from",
 			input: "SELECT | FROM schema1.t1",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []analysis.Candidate{
+				{Type: analysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: analysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: analysis.CandidateTable, Text: "T1"},
+				{Type: analysis.CandidateTable, Text: "T2"},
+				{Type: analysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+				{Type: analysis.CandidateView, Text: "V1"},
+				{Type: analysis.CandidateSequence, Text: "SEQ1"},
+				{Type: analysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 	}
@@ -204,9 +205,9 @@ SELECT | FROM t1`,
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := completeTestSQL(t, tt.input)
-			var filtered []Candidate
+			var filtered []analysis.Candidate
 			for _, c := range result {
-				if c.Type == CandidateKeyword || c.Type == CandidateFunction {
+				if c.Type == analysis.CandidateKeyword || c.Type == analysis.CandidateFunction {
 					continue
 				}
 				filtered = append(filtered, c)
@@ -252,7 +253,7 @@ func TestCompletionLongTailTableSources(t *testing.T) {
 			result := completeTestSQL(t, tt.input)
 			var got []string
 			for _, c := range result {
-				if c.Type == CandidateColumn {
+				if c.Type == analysis.CandidateColumn {
 					got = append(got, c.Text)
 				}
 			}
@@ -563,17 +564,17 @@ func TestCompletionCoverageMatrix(t *testing.T) {
 		{
 			name:  "function offered in select list",
 			input: "SELECT | FROM t1",
-			want:  []candidateSpec{{text: "FN1", typ: CandidateFunction}, {text: "CAST", typ: CandidateFunction}},
+			want:  []candidateSpec{{text: "FN1", typ: analysis.CandidateFunction}, {text: "CAST", typ: analysis.CandidateFunction}},
 		},
 		{
 			name:  "procedure offered in alter procedure",
 			input: "ALTER PROCEDURE |",
-			want:  []candidateSpec{{text: "PROC1", typ: CandidateProcedure}},
+			want:  []candidateSpec{{text: "PROC1", typ: analysis.CandidateProcedure}},
 		},
 		{
 			name:  "sequence member nextval currval offered after sequence dot",
 			input: "SELECT seq1.| FROM dual",
-			want:  []candidateSpec{{text: "NEXTVAL", typ: CandidateKeyword}, {text: "CURRVAL", typ: CandidateKeyword}},
+			want:  []candidateSpec{{text: "NEXTVAL", typ: analysis.CandidateKeyword}, {text: "CURRVAL", typ: analysis.CandidateKeyword}},
 		},
 	}
 
@@ -615,7 +616,7 @@ func TestCompleteMaterializedViewsAndPackages(t *testing.T) {
 
 	sql, pos := splitCaret(t, "SELECT * FROM |")
 	res := Complete(sql, pos, meta)
-	if !hasSpec(res, candidateSpec{text: "MV1", typ: CandidateMaterializedView}) {
+	if !hasSpec(res, candidateSpec{text: "MV1", typ: analysis.CandidateMaterializedView}) {
 		t.Fatalf("expected MV1 materialized view candidate, got %v", res)
 	}
 }
@@ -704,10 +705,10 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("synonyms in relation completion", func(t *testing.T) {
 		sql, pos := splitCaret(t, "SELECT * FROM |")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if !hasSpec(res, candidateSpec{text: "PRIV_SYN", typ: CandidateSynonym}) {
+		if !hasSpec(res, candidateSpec{text: "PRIV_SYN", typ: analysis.CandidateSynonym}) {
 			t.Fatalf("expected PRIV_SYN synonym candidate, got %v", res)
 		}
-		if !hasSpec(res, candidateSpec{text: "PUB_SYN", typ: CandidateSynonym}) {
+		if !hasSpec(res, candidateSpec{text: "PUB_SYN", typ: analysis.CandidateSynonym}) {
 			t.Fatalf("expected PUB_SYN public synonym candidate, got %v", res)
 		}
 	})
@@ -715,7 +716,7 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("database links after at sign", func(t *testing.T) {
 		sql, pos := splitCaret(t, "SELECT * FROM t1@|")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if !hasSpec(res, candidateSpec{text: "REMOTE_DB", typ: CandidateDatabaseLink}) {
+		if !hasSpec(res, candidateSpec{text: "REMOTE_DB", typ: analysis.CandidateDatabaseLink}) {
 			t.Fatalf("expected REMOTE_DB link candidate, got %v", res)
 		}
 	})
@@ -724,7 +725,7 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 		sql, pos := splitCaret(t, "DROP TRIGGER |")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
 		for _, want := range []string{"TBL_TRG", "VIEW_TRG", "MV_TRG"} {
-			if !hasSpec(res, candidateSpec{text: want, typ: CandidateTrigger}) {
+			if !hasSpec(res, candidateSpec{text: want, typ: analysis.CandidateTrigger}) {
 				t.Fatalf("missing trigger %q in %v", want, res)
 			}
 		}
@@ -733,12 +734,12 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("schema table pairs do not cartesian product", func(t *testing.T) {
 		sql, pos := splitCaret(t, "SELECT | FROM S1.T1, S2.T2")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if !hasSpec(res, candidateSpec{text: "S1_T1_COL", typ: CandidateColumn}) ||
-			!hasSpec(res, candidateSpec{text: "S2_T2_COL", typ: CandidateColumn}) {
+		if !hasSpec(res, candidateSpec{text: "S1_T1_COL", typ: analysis.CandidateColumn}) ||
+			!hasSpec(res, candidateSpec{text: "S2_T2_COL", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected S1_T1_COL and S2_T2_COL in %v", res)
 		}
-		if hasSpec(res, candidateSpec{text: "S1_T2_COL", typ: CandidateColumn}) ||
-			hasSpec(res, candidateSpec{text: "S2_T1_COL", typ: CandidateColumn}) {
+		if hasSpec(res, candidateSpec{text: "S1_T2_COL", typ: analysis.CandidateColumn}) ||
+			hasSpec(res, candidateSpec{text: "S2_T1_COL", typ: analysis.CandidateColumn}) {
 			t.Fatalf("unexpected cross-product columns in %v", res)
 		}
 	})
@@ -746,10 +747,10 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("later cte hidden inside earlier cte body", func(t *testing.T) {
 		sql, pos := splitCaret(t, "WITH first AS (SELECT * FROM |), later AS (SELECT * FROM t1) SELECT * FROM later")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if hasSpec(res, candidateSpec{text: "later", typ: CandidateTable}) || hasSpec(res, candidateSpec{text: "LATER", typ: CandidateTable}) {
+		if hasSpec(res, candidateSpec{text: "later", typ: analysis.CandidateTable}) || hasSpec(res, candidateSpec{text: "LATER", typ: analysis.CandidateTable}) {
 			t.Fatalf("unexpected later CTE in earlier CTE body: %v", res)
 		}
-		if hasSpec(res, candidateSpec{text: "first", typ: CandidateTable}) || hasSpec(res, candidateSpec{text: "FIRST", typ: CandidateTable}) {
+		if hasSpec(res, candidateSpec{text: "first", typ: analysis.CandidateTable}) || hasSpec(res, candidateSpec{text: "FIRST", typ: analysis.CandidateTable}) {
 			t.Fatalf("unexpected self CTE before completion: %v", res)
 		}
 	})
@@ -757,7 +758,7 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("expression operand not suggested as select alias", func(t *testing.T) {
 		sql, pos := splitCaret(t, "SELECT S1_T2_COL + S1_T1_COL FROM t2 ORDER BY |")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if hasSpec(res, candidateSpec{text: "S1_T1_COL", typ: CandidateColumn}) {
+		if hasSpec(res, candidateSpec{text: "S1_T1_COL", typ: analysis.CandidateColumn}) {
 			t.Fatalf("unexpected definitionless operand alias S1_T1_COL in %v", res)
 		}
 	})
@@ -765,7 +766,7 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("synonym target columns resolved", func(t *testing.T) {
 		sql, pos := splitCaret(t, "SELECT | FROM PRIV_SYN")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if !hasSpec(res, candidateSpec{text: "S1_T1_COL", typ: CandidateColumn}) {
+		if !hasSpec(res, candidateSpec{text: "S1_T1_COL", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected S1_T1_COL via PRIV_SYN, got %v", res)
 		}
 	})
@@ -773,7 +774,7 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("materialized view indexes offered", func(t *testing.T) {
 		sql, pos := splitCaret(t, "DROP INDEX |")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if !hasSpec(res, candidateSpec{text: "MV_IDX", typ: CandidateIndex}) {
+		if !hasSpec(res, candidateSpec{text: "MV_IDX", typ: analysis.CandidateIndex}) {
 			t.Fatalf("expected MV_IDX index candidate, got %v", res)
 		}
 	})
@@ -782,7 +783,7 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 		sql, pos := splitCaret(t, "ALTER TABLE T1 DROP CONSTRAINT |")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
 		for _, want := range []string{"CHK_T1_POS", "FK_T1_T2", "PK_T1"} {
-			if !hasSpec(res, candidateSpec{text: want, typ: CandidateConstraint}) {
+			if !hasSpec(res, candidateSpec{text: want, typ: analysis.CandidateConstraint}) {
 				t.Fatalf("missing constraint %q in %v", want, res)
 			}
 		}
@@ -791,10 +792,10 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("package members offered after package dot", func(t *testing.T) {
 		sql, pos := splitCaret(t, "BEGIN PKG1.|; END;")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if !hasSpec(res, candidateSpec{text: "DO_WORK", typ: CandidateProcedure}) {
+		if !hasSpec(res, candidateSpec{text: "DO_WORK", typ: analysis.CandidateProcedure}) {
 			t.Fatalf("expected DO_WORK procedure, got %v", res)
 		}
-		if !hasSpec(res, candidateSpec{text: "GET_COUNT", typ: CandidateFunction}) {
+		if !hasSpec(res, candidateSpec{text: "GET_COUNT", typ: analysis.CandidateFunction}) {
 			t.Fatalf("expected GET_COUNT function, got %v", res)
 		}
 	})
@@ -802,7 +803,7 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("external tables offered in from clause", func(t *testing.T) {
 		sql, pos := splitCaret(t, "SELECT * FROM |")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if !hasSpec(res, candidateSpec{text: "EXT1", typ: CandidateTable}) {
+		if !hasSpec(res, candidateSpec{text: "EXT1", typ: analysis.CandidateTable}) {
 			t.Fatalf("expected EXT1 external table candidate, got %v", res)
 		}
 	})
@@ -810,7 +811,7 @@ func TestCompleteCodexReviewFixes(t *testing.T) {
 	t.Run("materialized view columns resolved from definition", func(t *testing.T) {
 		sql, pos := splitCaret(t, "SELECT | FROM MV1")
 		res := Complete(sql, pos, meta, WithDefaultSchema("S1"))
-		if !hasSpec(res, candidateSpec{text: "S1_T1_COL", typ: CandidateColumn}) {
+		if !hasSpec(res, candidateSpec{text: "S1_T1_COL", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected S1_T1_COL from MV1 definition, got %v", res)
 		}
 	})
@@ -831,22 +832,22 @@ func TestCompleteWithSingleCatalogAndNoOptions(t *testing.T) {
 
 	sql, pos := splitCaret(t, "SELECT | FROM employees")
 	result := Complete(sql, pos, nil, WithCatalog(cat))
-	if !hasSpec(result, candidateSpec{text: "EMP_ID", typ: CandidateColumn}) {
+	if !hasSpec(result, candidateSpec{text: "EMP_ID", typ: analysis.CandidateColumn}) {
 		t.Fatalf("expected EMP_ID column from catalog, got %v", result)
 	}
-	if !hasSpec(result, candidateSpec{text: "EMP_NAME", typ: CandidateColumn}) {
+	if !hasSpec(result, candidateSpec{text: "EMP_NAME", typ: analysis.CandidateColumn}) {
 		t.Fatalf("expected EMP_NAME column from catalog, got %v", result)
 	}
 
 	sql2, pos2 := splitCaret(t, "SELECT * FROM |")
 	result2 := Complete(sql2, pos2, cat.Metadata())
-	if !hasSpec(result2, candidateSpec{text: "EMPLOYEES", typ: CandidateTable}) {
+	if !hasSpec(result2, candidateSpec{text: "EMPLOYEES", typ: analysis.CandidateTable}) {
 		t.Fatalf("expected EMPLOYEES table, got %v", result2)
 	}
-	if !hasSpec(result2, candidateSpec{text: "EMP_V", typ: CandidateView}) {
+	if !hasSpec(result2, candidateSpec{text: "EMP_V", typ: analysis.CandidateView}) {
 		t.Fatalf("expected EMP_V view, got %v", result2)
 	}
-	if !hasSpec(result2, candidateSpec{text: "EMP_SEQ", typ: CandidateSequence}) {
+	if !hasSpec(result2, candidateSpec{text: "EMP_SEQ", typ: analysis.CandidateSequence}) {
 		t.Fatalf("expected EMP_SEQ sequence, got %v", result2)
 	}
 }
@@ -872,7 +873,7 @@ func TestCompleteOutOfRangeAndNilMetadata(t *testing.T) {
 func TestCompleteTrickySelectWithoutSemicolon(t *testing.T) {
 	input := "SELECT * FROM broken(\nSELECT | FROM t2"
 	result := completeTestSQL(t, input)
-	if !hasSpec(result, candidateSpec{text: "C1", typ: CandidateColumn}) || !hasSpec(result, candidateSpec{text: "C2", typ: CandidateColumn}) {
+	if !hasSpec(result, candidateSpec{text: "C1", typ: analysis.CandidateColumn}) || !hasSpec(result, candidateSpec{text: "C2", typ: analysis.CandidateColumn}) {
 		t.Fatalf("expected C1 and C2 after unseparated SELECT, got %v", result)
 	}
 }
@@ -880,7 +881,7 @@ func TestCompleteTrickySelectWithoutSemicolon(t *testing.T) {
 func TestCompleteInsideQuotedPrefix(t *testing.T) {
 	input := `SELECT * FROM "T|`
 	result := completeTestSQL(t, input)
-	if !hasSpec(result, candidateSpec{text: "T1", typ: CandidateTable}) || !hasSpec(result, candidateSpec{text: "T2", typ: CandidateTable}) {
+	if !hasSpec(result, candidateSpec{text: "T1", typ: analysis.CandidateTable}) || !hasSpec(result, candidateSpec{text: "T2", typ: analysis.CandidateTable}) {
 		t.Fatalf("expected T1 and T2 inside open quote, got %v", result)
 	}
 }
@@ -930,10 +931,10 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("shadowed alias stops at nearest scope", func(t *testing.T) {
 		sql, pos := splitCaret(t, "SELECT * FROM album x WHERE EXISTS (SELECT 1 FROM music x WHERE x.|)")
 		res := Complete(sql, pos, meta, WithDefaultSchema("HR"))
-		if !hasSpec(res, candidateSpec{text: "MUSIC_ID", typ: CandidateColumn}) || !hasSpec(res, candidateSpec{text: "SONG_TITLE", typ: CandidateColumn}) {
+		if !hasSpec(res, candidateSpec{text: "MUSIC_ID", typ: analysis.CandidateColumn}) || !hasSpec(res, candidateSpec{text: "SONG_TITLE", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected inner x (MUSIC) columns, got %v", res)
 		}
-		if hasSpec(res, candidateSpec{text: "ALBUM_ID", typ: CandidateColumn}) || hasSpec(res, candidateSpec{text: "TITLE", typ: CandidateColumn}) {
+		if hasSpec(res, candidateSpec{text: "ALBUM_ID", typ: analysis.CandidateColumn}) || hasSpec(res, candidateSpec{text: "TITLE", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect shadowed outer x (ALBUM) columns, got %v", res)
 		}
 	})
@@ -941,19 +942,19 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("recursive CTE visible in recursive member but hidden in anchor", func(t *testing.T) {
 		sql, pos := splitCaret(t, "WITH t(n) AS (SELECT 1 FROM dual UNION ALL SELECT n+1 FROM | WHERE n < 10) SELECT * FROM t")
 		res := Complete(sql, pos, meta, WithDefaultSchema("HR"))
-		if !hasSpec(res, candidateSpec{text: "T", typ: CandidateTable}) {
+		if !hasSpec(res, candidateSpec{text: "T", typ: analysis.CandidateTable}) {
 			t.Fatalf("expected recursive CTE T in recursive member FROM, got %v", res)
 		}
 
 		sqlCols, posCols := splitCaret(t, "WITH t(n) AS (SELECT 1 FROM dual UNION ALL SELECT | FROM t) SELECT * FROM t")
 		resCols := Complete(sqlCols, posCols, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resCols, candidateSpec{text: "N", typ: CandidateColumn}) {
+		if !hasSpec(resCols, candidateSpec{text: "N", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected recursive CTE column N in recursive member SELECT, got %v", resCols)
 		}
 
 		sqlAnchor, posAnchor := splitCaret(t, "WITH t(n) AS (SELECT 1 FROM | UNION ALL SELECT n+1 FROM t WHERE n < 10) SELECT * FROM t")
 		resAnchor := Complete(sqlAnchor, posAnchor, meta, WithDefaultSchema("HR"))
-		if hasSpec(resAnchor, candidateSpec{text: "T", typ: CandidateTable}) {
+		if hasSpec(resAnchor, candidateSpec{text: "T", typ: analysis.CandidateTable}) {
 			t.Fatalf("did not expect CTE T inside its own anchor member, got %v", resAnchor)
 		}
 	})
@@ -961,31 +962,31 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("quoted identifier preserves exact case", func(t *testing.T) {
 		sqlMiss, posMiss := splitCaret(t, `SELECT | FROM "employees"`)
 		resMiss := Complete(sqlMiss, posMiss, meta, WithDefaultSchema("HR"))
-		if hasSpec(resMiss, candidateSpec{text: "UPPER_ID", typ: CandidateColumn}) {
+		if hasSpec(resMiss, candidateSpec{text: "UPPER_ID", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect uppercase EMPLOYEES columns for quoted lowercase table, got %v", resMiss)
 		}
 
 		sqlHit, posHit := splitCaret(t, `SELECT | FROM "hr"."employees"`)
 		resHit := Complete(sqlHit, posHit, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resHit, candidateSpec{text: "lower_id", typ: CandidateColumn}) {
+		if !hasSpec(resHit, candidateSpec{text: "lower_id", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected lowercase employees column for quoted schema and table, got %v", resHit)
 		}
-		if hasSpec(resHit, candidateSpec{text: "UPPER_ID", typ: CandidateColumn}) {
+		if hasSpec(resHit, candidateSpec{text: "UPPER_ID", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect uppercase HR.EMPLOYEES column, got %v", resHit)
 		}
 
 		sqlQualMiss, posQualMiss := splitCaret(t, `SELECT "employees".| FROM EMPLOYEES`)
 		resQualMiss := Complete(sqlQualMiss, posQualMiss, meta, WithDefaultSchema("HR"))
-		if hasSpec(resQualMiss, candidateSpec{text: "UPPER_ID", typ: CandidateColumn}) {
+		if hasSpec(resQualMiss, candidateSpec{text: "UPPER_ID", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect uppercase EMPLOYEES column for lowercase quoted qualifier, got %v", resQualMiss)
 		}
 
 		sqlSchema, posSchema := splitCaret(t, `SELECT * FROM "hr".|`)
 		resSchema := Complete(sqlSchema, posSchema, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resSchema, candidateSpec{text: "employees", typ: CandidateTable}) {
+		if !hasSpec(resSchema, candidateSpec{text: "employees", typ: analysis.CandidateTable}) {
 			t.Fatalf("expected lowercase hr.employees table, got %v", resSchema)
 		}
-		if hasSpec(resSchema, candidateSpec{text: "EMPLOYEES", typ: CandidateTable}) {
+		if hasSpec(resSchema, candidateSpec{text: "EMPLOYEES", typ: analysis.CandidateTable}) {
 			t.Fatalf("did not expect uppercase HR.EMPLOYEES table for quoted hr., got %v", resSchema)
 		}
 	})
@@ -1007,10 +1008,10 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		for _, query := range []string{"DROP MATERIALIZED VIEW |", "ALTER MATERIALIZED VIEW S1.|"} {
 			sqlMV, posMV := splitCaret(t, query)
 			resMV := Complete(sqlMV, posMV, mvMeta, WithDefaultSchema("S1"))
-			if !hasSpec(resMV, candidateSpec{text: "MV1", typ: CandidateMaterializedView}) {
+			if !hasSpec(resMV, candidateSpec{text: "MV1", typ: analysis.CandidateMaterializedView}) {
 				t.Fatalf("%q: expected MV1 materialized view candidate, got %v", query, resMV)
 			}
-			if hasSpec(resMV, candidateSpec{text: "V1", typ: CandidateView}) {
+			if hasSpec(resMV, candidateSpec{text: "V1", typ: analysis.CandidateView}) {
 				t.Fatalf("%q: did not expect regular view V1, got %v", query, resMV)
 			}
 		}
@@ -1040,10 +1041,10 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlCon, posCon := splitCaret(t, "ALTER TABLE t1 DROP CONSTRAINT |")
 		resCon := Complete(sqlCon, posCon, conMeta, WithDefaultSchema("S1"))
-		if !hasSpec(resCon, candidateSpec{text: "UQ_T1_CODE", typ: CandidateConstraint}) {
+		if !hasSpec(resCon, candidateSpec{text: "UQ_T1_CODE", typ: analysis.CandidateConstraint}) {
 			t.Fatalf("expected constraint name UQ_T1_CODE, got %v", resCon)
 		}
-		if hasSpec(resCon, candidateSpec{text: "IDX_SHARED_UQ", typ: CandidateConstraint}) {
+		if hasSpec(resCon, candidateSpec{text: "IDX_SHARED_UQ", typ: analysis.CandidateConstraint}) {
 			t.Fatalf("did not expect backing index name IDX_SHARED_UQ, got %v", resCon)
 		}
 	})
@@ -1051,13 +1052,13 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("quoted virtual relation name is case sensitive", func(t *testing.T) {
 		sqlMiss, posMiss := splitCaret(t, `WITH "x"(col_a) AS (SELECT 1 FROM dual) SELECT "X".| FROM "x"`)
 		resMiss := Complete(sqlMiss, posMiss, meta, WithDefaultSchema("HR"))
-		if hasSpec(resMiss, candidateSpec{text: "COL_A", typ: CandidateColumn}) || hasSpec(resMiss, candidateSpec{text: "col_a", typ: CandidateColumn}) {
+		if hasSpec(resMiss, candidateSpec{text: "COL_A", typ: analysis.CandidateColumn}) || hasSpec(resMiss, candidateSpec{text: "col_a", typ: analysis.CandidateColumn}) {
 			t.Fatalf(`did not expect "x" columns for "X". qualifier, got %v`, resMiss)
 		}
 
 		sqlHit, posHit := splitCaret(t, `WITH "x"(col_a) AS (SELECT 1 FROM dual) SELECT "x".| FROM "x"`)
 		resHit := Complete(sqlHit, posHit, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resHit, candidateSpec{text: "COL_A", typ: CandidateColumn}) {
+		if !hasSpec(resHit, candidateSpec{text: "COL_A", typ: analysis.CandidateColumn}) {
 			t.Fatalf(`expected COL_A for matching "x". qualifier, got %v`, resHit)
 		}
 	})
@@ -1071,7 +1072,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlLink, posLink := splitCaret(t, "SELECT * FROM employees@REMOTE.E|")
 		resLink := Complete(sqlLink, posLink, linkMeta, WithDefaultSchema("S1"))
-		if !hasSpec(resLink, candidateSpec{text: "REMOTE.EXAMPLE.COM", typ: CandidateDatabaseLink}) {
+		if !hasSpec(resLink, candidateSpec{text: "REMOTE.EXAMPLE.COM", typ: analysis.CandidateDatabaseLink}) {
 			t.Fatalf("expected REMOTE.EXAMPLE.COM after dotted @REMOTE.E prefix, got %v", resLink)
 		}
 	})
@@ -1079,7 +1080,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("PIVOT unsupported range does not leak base table columns", func(t *testing.T) {
 		sqlPivot, posPivot := splitCaret(t, "SELECT | FROM album PIVOT (COUNT(*) FOR album_id IN (1 AS one))")
 		resPivot := Complete(sqlPivot, posPivot, meta, WithDefaultSchema("HR"))
-		if hasSpec(resPivot, candidateSpec{text: "TITLE", typ: CandidateColumn}) || hasSpec(resPivot, candidateSpec{text: "ALBUM_ID", typ: CandidateColumn}) {
+		if hasSpec(resPivot, candidateSpec{text: "TITLE", typ: analysis.CandidateColumn}) || hasSpec(resPivot, candidateSpec{text: "ALBUM_ID", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect base ALBUM columns after PIVOT, got %v", resPivot)
 		}
 	})
@@ -1087,7 +1088,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("quoted prefix filters case sensitively", func(t *testing.T) {
 		sqlPrefix, posPrefix := splitCaret(t, `SELECT * FROM "emp|`)
 		resPrefix := Complete(sqlPrefix, posPrefix, meta, WithDefaultSchema("HR"))
-		if hasSpec(resPrefix, candidateSpec{text: "EMPLOYEES", typ: CandidateTable}) {
+		if hasSpec(resPrefix, candidateSpec{text: "EMPLOYEES", typ: analysis.CandidateTable}) {
 			t.Fatalf(`did not expect uppercase EMPLOYEES for lowercase quoted prefix "emp, got %v`, resPrefix)
 		}
 	})
@@ -1095,7 +1096,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("lone SQL statement after SQL*Plus command isolates statement", func(t *testing.T) {
 		sqlPlus, posPlus := splitCaret(t, "SET DEFINE OFF\n  SELECT * FROM |")
 		resPlus := Complete(sqlPlus, posPlus, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resPlus, candidateSpec{text: "ALBUM", typ: CandidateTable}) {
+		if !hasSpec(resPlus, candidateSpec{text: "ALBUM", typ: analysis.CandidateTable}) {
 			t.Fatalf("expected ALBUM table candidate after SQL*Plus SET command, got %v", resPlus)
 		}
 	})
@@ -1103,13 +1104,13 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("PL/SQL local variables and parameters offered in INTO", func(t *testing.T) {
 		sqlVar, posVar := splitCaret(t, "DECLARE v_id NUMBER; BEGIN SELECT album_id INTO | FROM album; END;")
 		resVar := Complete(sqlVar, posVar, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resVar, candidateSpec{text: "V_ID", typ: CandidateVariable}) {
+		if !hasSpec(resVar, candidateSpec{text: "V_ID", typ: analysis.CandidateVariable}) {
 			t.Fatalf("expected V_ID variable candidate in INTO, got %v", resVar)
 		}
 
 		sqlProc, posProc := splitCaret(t, "CREATE OR REPLACE PROCEDURE p_emp(p_in NUMBER) IS v_out NUMBER; BEGIN SELECT album_id INTO | FROM album; END;")
 		resProc := Complete(sqlProc, posProc, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resProc, candidateSpec{text: "P_IN", typ: CandidateVariable}) || !hasSpec(resProc, candidateSpec{text: "V_OUT", typ: CandidateVariable}) {
+		if !hasSpec(resProc, candidateSpec{text: "P_IN", typ: analysis.CandidateVariable}) || !hasSpec(resProc, candidateSpec{text: "V_OUT", typ: analysis.CandidateVariable}) {
 			t.Fatalf("expected P_IN and V_OUT variable candidates, got %v", resProc)
 		}
 	})
@@ -1117,10 +1118,10 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("compound query ORDER BY uses first arm aliases", func(t *testing.T) {
 		sqlOrder, posOrder := splitCaret(t, "SELECT album_id AS left_name FROM album UNION SELECT music_id AS right_name FROM music ORDER BY |")
 		resOrder := Complete(sqlOrder, posOrder, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resOrder, candidateSpec{text: "LEFT_NAME", typ: CandidateColumn}) {
+		if !hasSpec(resOrder, candidateSpec{text: "LEFT_NAME", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected first-arm alias LEFT_NAME in compound ORDER BY, got %v", resOrder)
 		}
-		if hasSpec(resOrder, candidateSpec{text: "RIGHT_NAME", typ: CandidateColumn}) {
+		if hasSpec(resOrder, candidateSpec{text: "RIGHT_NAME", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect second-arm alias RIGHT_NAME in compound ORDER BY, got %v", resOrder)
 		}
 	})
@@ -1128,13 +1129,13 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("aliased relation stops matching base table name", func(t *testing.T) {
 		sqlBase, posBase := splitCaret(t, "SELECT album.| FROM album a")
 		resBase := Complete(sqlBase, posBase, meta, WithDefaultSchema("HR"))
-		if hasSpec(resBase, candidateSpec{text: "ALBUM_ID", typ: CandidateColumn}) || hasSpec(resBase, candidateSpec{text: "TITLE", typ: CandidateColumn}) {
+		if hasSpec(resBase, candidateSpec{text: "ALBUM_ID", typ: analysis.CandidateColumn}) || hasSpec(resBase, candidateSpec{text: "TITLE", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect base table columns when relation has alias a, got %v", resBase)
 		}
 
 		sqlAlias, posAlias := splitCaret(t, "SELECT a.| FROM album a")
 		resAlias := Complete(sqlAlias, posAlias, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resAlias, candidateSpec{text: "ALBUM_ID", typ: CandidateColumn}) || !hasSpec(resAlias, candidateSpec{text: "TITLE", typ: CandidateColumn}) {
+		if !hasSpec(resAlias, candidateSpec{text: "ALBUM_ID", typ: analysis.CandidateColumn}) || !hasSpec(resAlias, candidateSpec{text: "TITLE", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected alias a columns, got %v", resAlias)
 		}
 	})
@@ -1164,7 +1165,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlSyn, posSyn := splitCaret(t, "SELECT | FROM syn1")
 		resSyn := Complete(sqlSyn, posSyn, synMeta, WithDefaultSchema("S1"))
-		if !hasSpec(resSyn, candidateSpec{text: "TARGET_COL", typ: CandidateColumn}) {
+		if !hasSpec(resSyn, candidateSpec{text: "TARGET_COL", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected TARGET_COL through 5-hop synonym chain, got %v", resSyn)
 		}
 	})
@@ -1185,13 +1186,13 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlQual, posQual := splitCaret(t, "SELECT * FROM HR.|")
 		resQual := Complete(sqlQual, posQual, pubMeta, WithDefaultSchema("HR"))
-		if hasSpec(resQual, candidateSpec{text: "PUB_SYN", typ: CandidateSynonym}) {
+		if hasSpec(resQual, candidateSpec{text: "PUB_SYN", typ: analysis.CandidateSynonym}) {
 			t.Fatalf("did not expect public synonym PUB_SYN under HR., got %v", resQual)
 		}
 
 		sqlUnqual, posUnqual := splitCaret(t, "SELECT * FROM |")
 		resUnqual := Complete(sqlUnqual, posUnqual, pubMeta, WithDefaultSchema("HR"))
-		if !hasSpec(resUnqual, candidateSpec{text: "PUB_SYN", typ: CandidateSynonym}) {
+		if !hasSpec(resUnqual, candidateSpec{text: "PUB_SYN", typ: analysis.CandidateSynonym}) {
 			t.Fatalf("expected public synonym PUB_SYN in unqualified FROM, got %v", resUnqual)
 		}
 	})
@@ -1210,10 +1211,10 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		for _, q := range []string{"DROP TYPE |", "ALTER TYPE |", "GRANT EXECUTE ON HR.|"} {
 			sqlT, posT := splitCaret(t, q)
 			resT := Complete(sqlT, posT, typeMeta, WithDefaultSchema("HR"))
-			if !hasSpec(resT, candidateSpec{text: "ADDRESS_T", typ: CandidateType_}) {
+			if !hasSpec(resT, candidateSpec{text: "ADDRESS_T", typ: analysis.CandidateType_}) {
 				t.Fatalf("%q: expected ADDRESS_T candidate, got %v", q, resT)
 			}
-			if hasSpec(resT, candidateSpec{text: "NUMBER", typ: CandidateType_}) {
+			if hasSpec(resT, candidateSpec{text: "NUMBER", typ: analysis.CandidateType_}) {
 				t.Fatalf("%q: did not expect scalar NUMBER candidate, got %v", q, resT)
 			}
 		}
@@ -1222,7 +1223,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("direct database-link relation does not resolve local table columns", func(t *testing.T) {
 		sqlRemote, posRemote := splitCaret(t, "SELECT | FROM album@REMOTE")
 		resRemote := Complete(sqlRemote, posRemote, meta, WithDefaultSchema("HR"))
-		if hasSpec(resRemote, candidateSpec{text: "ALBUM_ID", typ: CandidateColumn}) || hasSpec(resRemote, candidateSpec{text: "TITLE", typ: CandidateColumn}) {
+		if hasSpec(resRemote, candidateSpec{text: "ALBUM_ID", typ: analysis.CandidateColumn}) || hasSpec(resRemote, candidateSpec{text: "TITLE", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect local ALBUM columns for remote @REMOTE relation, got %v", resRemote)
 		}
 	})
@@ -1230,13 +1231,13 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("unaliased quoted table preserves case on qualifier", func(t *testing.T) {
 		sqlQ, posQ := splitCaret(t, `SELECT employees.| FROM "employees"`)
 		resQ := Complete(sqlQ, posQ, meta, WithDefaultSchema("hr"))
-		if hasSpec(resQ, candidateSpec{text: "lower_id", typ: CandidateColumn}) {
+		if hasSpec(resQ, candidateSpec{text: "lower_id", typ: analysis.CandidateColumn}) {
 			t.Fatalf(`did not expect "employees" columns for unquoted employees. qualifier, got %v`, resQ)
 		}
 
 		sqlExact, posExact := splitCaret(t, `SELECT "employees".| FROM "employees"`)
 		resExact := Complete(sqlExact, posExact, meta, WithDefaultSchema("hr"))
-		if !hasSpec(resExact, candidateSpec{text: "lower_id", typ: CandidateColumn}) {
+		if !hasSpec(resExact, candidateSpec{text: "lower_id", typ: analysis.CandidateColumn}) {
 			t.Fatalf(`expected "employees" columns for matching "employees". qualifier, got %v`, resExact)
 		}
 	})
@@ -1244,7 +1245,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("CASE expression END does not close enclosing PL/SQL declaration scope", func(t *testing.T) {
 		sqlCase, posCase := splitCaret(t, "DECLARE v NUMBER; BEGIN v := CASE WHEN 1=1 THEN 1 END; SELECT album_id INTO | FROM album; END;")
 		resCase := Complete(sqlCase, posCase, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resCase, candidateSpec{text: "V", typ: CandidateVariable}) {
+		if !hasSpec(resCase, candidateSpec{text: "V", typ: analysis.CandidateVariable}) {
 			t.Fatalf("expected V variable candidate after CASE ... END, got %v", resCase)
 		}
 	})
@@ -1252,13 +1253,13 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("case-distinct unquoted and quoted CTEs remain separate", func(t *testing.T) {
 		sqlLower, posLower := splitCaret(t, `WITH q(c1) AS (SELECT 1 FROM dual), "q"(c2) AS (SELECT 2 FROM dual) SELECT | FROM "q"`)
 		resLower := Complete(sqlLower, posLower, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resLower, candidateSpec{text: "C2", typ: CandidateColumn}) || hasSpec(resLower, candidateSpec{text: "C1", typ: CandidateColumn}) {
+		if !hasSpec(resLower, candidateSpec{text: "C2", typ: analysis.CandidateColumn}) || hasSpec(resLower, candidateSpec{text: "C1", typ: analysis.CandidateColumn}) {
 			t.Fatalf(`expected only C2 for "q", got %v`, resLower)
 		}
 
 		sqlUpper, posUpper := splitCaret(t, `WITH q(c1) AS (SELECT 1 FROM dual), "q"(c2) AS (SELECT 2 FROM dual) SELECT * FROM |`)
 		resUpper := Complete(sqlUpper, posUpper, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resUpper, candidateSpec{text: "Q", typ: CandidateTable}) || !hasSpec(resUpper, candidateSpec{text: "q", typ: CandidateTable}) {
+		if !hasSpec(resUpper, candidateSpec{text: "Q", typ: analysis.CandidateTable}) || !hasSpec(resUpper, candidateSpec{text: "q", typ: analysis.CandidateTable}) {
 			t.Fatalf(`expected both Q and q CTE candidates, got %v`, resUpper)
 		}
 	})
@@ -1293,7 +1294,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlRem, posRem := splitCaret(t, "SELECT | FROM rem_album")
 		resRem := Complete(sqlRem, posRem, synMeta, WithDefaultSchema("HR"))
-		if hasSpec(resRem, candidateSpec{text: "ALBUM_ID", typ: CandidateColumn}) {
+		if hasSpec(resRem, candidateSpec{text: "ALBUM_ID", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect local ALBUM_ID through remote synonym TargetDbLink, got %v", resRem)
 		}
 	})
@@ -1301,7 +1302,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("package body variables offered inside package block", func(t *testing.T) {
 		sqlPkg, posPkg := splitCaret(t, "CREATE PACKAGE BODY p_pkg AS g_cnt NUMBER; BEGIN SELECT album_id INTO | FROM album; END;")
 		resPkg := Complete(sqlPkg, posPkg, meta, WithDefaultSchema("HR"))
-		if !hasSpec(resPkg, candidateSpec{text: "G_CNT", typ: CandidateVariable}) {
+		if !hasSpec(resPkg, candidateSpec{text: "G_CNT", typ: analysis.CandidateVariable}) {
 			t.Fatalf("expected G_CNT package variable in INTO, got %v", resPkg)
 		}
 	})
@@ -1335,13 +1336,13 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlUnq, posUnq := splitCaret(t, "SELECT | FROM employees")
 		resUnq := Complete(sqlUnq, posUnq, lowerOnlyMeta, WithDefaultSchema("HR"))
-		if hasSpec(resUnq, candidateSpec{text: "lower_id", typ: CandidateColumn}) {
+		if hasSpec(resUnq, candidateSpec{text: "lower_id", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect lowercase table columns for unquoted employees reference, got %v", resUnq)
 		}
 
 		sqlSchemaUnq, posSchemaUnq := splitCaret(t, `SELECT * FROM hr.|`)
 		resSchemaUnq := Complete(sqlSchemaUnq, posSchemaUnq, meta, WithDefaultSchema("HR"))
-		if hasSpec(resSchemaUnq, candidateSpec{text: "employees", typ: CandidateTable}) {
+		if hasSpec(resSchemaUnq, candidateSpec{text: "employees", typ: analysis.CandidateTable}) {
 			t.Fatalf("did not expect lowercase hr.employees under unquoted hr. qualifier, got %v", resSchemaUnq)
 		}
 	})
@@ -1359,7 +1360,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 			},
 		}
 		sqlFrom, posFrom := splitCaret(t, "SELECT * FROM |")
-		if res := Complete(sqlFrom, posFrom, dbNamedMeta); !hasSpec(res, candidateSpec{text: "JOBS", typ: CandidateTable}) {
+		if res := Complete(sqlFrom, posFrom, dbNamedMeta); !hasSpec(res, candidateSpec{text: "JOBS", typ: analysis.CandidateTable}) {
 			t.Fatalf("expected JOBS from sole schema HR when DatabaseSchemaMetadata.Name is ORCL, got %v", res)
 		}
 
@@ -1367,7 +1368,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LoadSQL failed: %v", err)
 		}
-		if resCat := Complete(sqlFrom, posFrom, nil, WithCatalog(cat)); !hasSpec(resCat, candidateSpec{text: "JOBS", typ: CandidateTable}) {
+		if resCat := Complete(sqlFrom, posFrom, nil, WithCatalog(cat)); !hasSpec(resCat, candidateSpec{text: "JOBS", typ: analysis.CandidateTable}) {
 			t.Fatalf("expected JOBS from WithCatalog sole schema HR without WithDefaultSchema, got %v", resCat)
 		}
 
@@ -1379,7 +1380,7 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 				{Name: "SCOTT", Tables: []*metadatapb.TableMetadata{{Name: "EMP"}}},
 			},
 		}
-		if resMulti := Complete(sqlFrom, posFrom, multiMeta); !hasSpec(resMulti, candidateSpec{text: "EMP", typ: CandidateTable}) || hasSpec(resMulti, candidateSpec{text: "JOBS", typ: CandidateTable}) {
+		if resMulti := Complete(sqlFrom, posFrom, multiMeta); !hasSpec(resMulti, candidateSpec{text: "EMP", typ: analysis.CandidateTable}) || hasSpec(resMulti, candidateSpec{text: "JOBS", typ: analysis.CandidateTable}) {
 			t.Fatalf("expected DefaultSchema SCOTT table EMP only, got %v", resMulti)
 		}
 	})
@@ -1408,16 +1409,16 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlTab, posTab := splitCaret(t, `SELECT * FROM "Order-I|`)
 		resTab := Complete(sqlTab, posTab, punctMeta, WithDefaultSchema("HR"))
-		if !hasSpec(resTab, candidateSpec{text: "Order-Items", typ: CandidateTable}) {
+		if !hasSpec(resTab, candidateSpec{text: "Order-Items", typ: analysis.CandidateTable}) {
 			t.Fatalf(`expected "Order-Items" for quoted prefix "Order-I, got %v`, resTab)
 		}
-		if hasSpec(resTab, candidateSpec{text: "ItemMaster", typ: CandidateTable}) {
+		if hasSpec(resTab, candidateSpec{text: "ItemMaster", typ: analysis.CandidateTable}) {
 			t.Fatalf(`did not expect ItemMaster for quoted prefix "Order-I, got %v`, resTab)
 		}
 
 		sqlCol, posCol := splitCaret(t, `SELECT "Item-C| FROM "Order-Items"`)
 		resCol := Complete(sqlCol, posCol, punctMeta, WithDefaultSchema("HR"))
-		if !hasSpec(resCol, candidateSpec{text: "Item-Code", typ: CandidateColumn}) {
+		if !hasSpec(resCol, candidateSpec{text: "Item-Code", typ: analysis.CandidateColumn}) {
 			t.Fatalf(`expected "Item-Code" for quoted column prefix "Item-C, got %v`, resCol)
 		}
 	})
@@ -1436,10 +1437,10 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlUni, posUni := splitCaret(t, "SELECT * FROM ÉC|")
 		resUni := Complete(sqlUni, posUni, uniMeta, WithDefaultSchema("HR"))
-		if !hasSpec(resUni, candidateSpec{text: "ÉCOLE", typ: CandidateTable}) {
+		if !hasSpec(resUni, candidateSpec{text: "ÉCOLE", typ: analysis.CandidateTable}) {
 			t.Fatalf("expected ÉCOLE for ÉC prefix, got %v", resUni)
 		}
-		if hasSpec(resUni, candidateSpec{text: "CATHÉDRALE", typ: CandidateTable}) {
+		if hasSpec(resUni, candidateSpec{text: "CATHÉDRALE", typ: analysis.CandidateTable}) {
 			t.Fatalf("did not expect CATHÉDRALE for ÉC prefix, got %v", resUni)
 		}
 	})
@@ -1447,10 +1448,10 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 	t.Run("derived subquery resolves quoted lowercase table exactly via analysis catalog", func(t *testing.T) {
 		sqlDer, posDer := splitCaret(t, `SELECT s.| FROM (SELECT * FROM "employees") s`)
 		resDer := Complete(sqlDer, posDer, meta, WithDefaultSchema("hr"))
-		if !hasSpec(resDer, candidateSpec{text: "lower_id", typ: CandidateColumn}) {
+		if !hasSpec(resDer, candidateSpec{text: "lower_id", typ: analysis.CandidateColumn}) {
 			t.Fatalf(`expected lower_id for derived subquery over quoted "employees", got %v`, resDer)
 		}
-		if hasSpec(resDer, candidateSpec{text: "UPPER_ID", typ: CandidateColumn}) {
+		if hasSpec(resDer, candidateSpec{text: "UPPER_ID", typ: analysis.CandidateColumn}) {
 			t.Fatalf(`did not expect UPPER_ID for quoted "employees", got %v`, resDer)
 		}
 	})
@@ -1486,19 +1487,19 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlV, posV := splitCaret(t, "SELECT | FROM V_ALIAS")
 		resV := Complete(sqlV, posV, viewAliasMeta, WithDefaultSchema("S1"))
-		if !hasSpec(resV, candidateSpec{text: "A", typ: CandidateColumn}) || !hasSpec(resV, candidateSpec{text: "B", typ: CandidateColumn}) {
+		if !hasSpec(resV, candidateSpec{text: "A", typ: analysis.CandidateColumn}) || !hasSpec(resV, candidateSpec{text: "B", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected explicit view aliases A, B, got %v", resV)
 		}
-		if hasSpec(resV, candidateSpec{text: "X", typ: CandidateColumn}) || hasSpec(resV, candidateSpec{text: "Y", typ: CandidateColumn}) {
+		if hasSpec(resV, candidateSpec{text: "X", typ: analysis.CandidateColumn}) || hasSpec(resV, candidateSpec{text: "Y", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect underlying X, Y instead of explicit view aliases, got %v", resV)
 		}
 
 		sqlMV, posMV := splitCaret(t, "SELECT | FROM MV_ALIAS")
 		resMV := Complete(sqlMV, posMV, viewAliasMeta, WithDefaultSchema("S1"))
-		if !hasSpec(resMV, candidateSpec{text: "M_A", typ: CandidateColumn}) || !hasSpec(resMV, candidateSpec{text: "M_B", typ: CandidateColumn}) {
+		if !hasSpec(resMV, candidateSpec{text: "M_A", typ: analysis.CandidateColumn}) || !hasSpec(resMV, candidateSpec{text: "M_B", typ: analysis.CandidateColumn}) {
 			t.Fatalf("expected explicit MV aliases M_A, M_B, got %v", resMV)
 		}
-		if hasSpec(resMV, candidateSpec{text: "X", typ: CandidateColumn}) || hasSpec(resMV, candidateSpec{text: "Y", typ: CandidateColumn}) {
+		if hasSpec(resMV, candidateSpec{text: "X", typ: analysis.CandidateColumn}) || hasSpec(resMV, candidateSpec{text: "Y", typ: analysis.CandidateColumn}) {
 			t.Fatalf("did not expect underlying X, Y instead of explicit MV aliases, got %v", resMV)
 		}
 	})
@@ -1516,13 +1517,13 @@ func TestCompleteShadowedAliasRecursiveCTEAndQuotedCase(t *testing.T) {
 		}
 		sqlAlias, posAlias := splitCaret(t, `SELECT * FROM emp "emp" WHERE "e|`)
 		resAlias := Complete(sqlAlias, posAlias, aliasMeta, WithDefaultSchema("HR"))
-		if !hasSpec(resAlias, candidateSpec{text: "emp", typ: CandidateTable}) {
+		if !hasSpec(resAlias, candidateSpec{text: "emp", typ: analysis.CandidateTable}) {
 			t.Fatalf(`expected quoted alias "emp" candidate, got %v`, resAlias)
 		}
 	})
 }
 
-func completeTestSQL(t *testing.T, input string) []Candidate {
+func completeTestSQL(t *testing.T, input string) []analysis.Candidate {
 	t.Helper()
 	sql, pos := splitCaret(t, input)
 	return Complete(
@@ -1544,7 +1545,7 @@ func splitCaret(t *testing.T, input string) (string, int) {
 	return input[:idx] + input[idx+1:], idx
 }
 
-func hasSpec(candidates []Candidate, want candidateSpec) bool {
+func hasSpec(candidates []analysis.Candidate, want candidateSpec) bool {
 	for _, c := range candidates {
 		if c.Type == want.typ && c.Text == want.text {
 			if want.def == "" || c.Definition == want.def {
@@ -1555,13 +1556,13 @@ func hasSpec(candidates []Candidate, want candidateSpec) bool {
 	return false
 }
 
-func cols(texts ...string) []candidateSpec { return specs(CandidateColumn, texts...) }
-func tbls(texts ...string) []candidateSpec { return specs(CandidateTable, texts...) }
-func vws(texts ...string) []candidateSpec  { return specs(CandidateView, texts...) }
-func seqs(texts ...string) []candidateSpec { return specs(CandidateSequence, texts...) }
-func typs(texts ...string) []candidateSpec { return specs(CandidateType_, texts...) }
+func cols(texts ...string) []candidateSpec { return specs(analysis.CandidateColumn, texts...) }
+func tbls(texts ...string) []candidateSpec { return specs(analysis.CandidateTable, texts...) }
+func vws(texts ...string) []candidateSpec  { return specs(analysis.CandidateView, texts...) }
+func seqs(texts ...string) []candidateSpec { return specs(analysis.CandidateSequence, texts...) }
+func typs(texts ...string) []candidateSpec { return specs(analysis.CandidateType_, texts...) }
 
-func specs(typ CandidateType, texts ...string) []candidateSpec {
+func specs(typ analysis.CandidateType, texts ...string) []candidateSpec {
 	out := make([]candidateSpec, 0, len(texts))
 	for _, t := range texts {
 		out = append(out, candidateSpec{text: t, typ: typ})

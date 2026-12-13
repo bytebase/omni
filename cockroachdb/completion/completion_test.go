@@ -42,9 +42,9 @@ func TestCaretWordAt(t *testing.T) {
 }
 
 func TestFilterByPrefix(t *testing.T) {
-	cands := []Candidate{{Text: "orders"}, {Text: "Order Items"}, {Text: "events"}}
+	cands := []analysis.Candidate{{Text: "orders"}, {Text: "Order Items"}, {Text: "events"}}
 	require.Equal(t, cands, filterByPrefix(cands, ""))
-	require.Equal(t, []Candidate{{Text: "orders"}, {Text: "Order Items"}}, filterByPrefix(cands, "ORD"))
+	require.Equal(t, []analysis.Candidate{{Text: "orders"}, {Text: "Order Items"}}, filterByPrefix(cands, "ORD"))
 }
 
 // FuzzComplete holds complete to its contract on any text and caret: it

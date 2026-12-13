@@ -17,11 +17,11 @@ var _ analysis.SDLChecker = Engine
 // CheckSDL reports CheckSDLStyle's findings about a file, then
 // CheckSDLIntegrity's. Of files with one path, the integrity check reads the
 // last, and it reads none when one of them does not parse.
-func (e engine) CheckSDL(files []SDLFile) [][]analysis.SDLFinding {
+func (e engine) CheckSDL(files []analysis.SDLFile) [][]analysis.SDLFinding {
 	parsed := make([][]omnipg.Statement, len(files))
 	results := make([][]analysis.SDLFinding, len(files))
 	parses := true
-	var distinct []SDLFile
+	var distinct []analysis.SDLFile
 	var distinctParsed [][]omnipg.Statement
 	for i, file := range files {
 		stmts, syntaxError := parseSDL(file.Text)
@@ -31,7 +31,7 @@ func (e engine) CheckSDL(files []SDLFile) [][]analysis.SDLFinding {
 			continue
 		}
 		parsed[i] = stmts
-		if !slices.ContainsFunc(files[i+1:], func(later SDLFile) bool { return later.Path == file.Path }) {
+		if !slices.ContainsFunc(files[i+1:], func(later analysis.SDLFile) bool { return later.Path == file.Path }) {
 			distinct = append(distinct, file)
 			distinctParsed = append(distinctParsed, stmts)
 		}
@@ -68,11 +68,11 @@ func reviewSDLFinding(f SDLFinding) analysis.SDLFinding {
 
 // allowedInSDL allows the statements the SDL writer emits. An ALTER TABLE is
 // one that enables row security or attaches a partition's index.
-func allowedInSDL(statement analysis.ParsedStatement, statementType StatementType) bool {
+func allowedInSDL(statement analysis.ParsedStatement, statementType analysis.StatementType) bool {
 	switch statementType {
-	case CreateExtension, CreateFunction, CreateIndex, CreateSchema, CreateSequence, CreateTable, CreateTrigger, CreateType, CreateView, AlterSequence, Comment:
+	case analysis.CreateExtension, analysis.CreateFunction, analysis.CreateIndex, analysis.CreateSchema, analysis.CreateSequence, analysis.CreateTable, analysis.CreateTrigger, analysis.CreateType, analysis.CreateView, analysis.AlterSequence, analysis.Comment:
 		return true
-	case AlterTable:
+	case analysis.AlterTable:
 		node, ok := statement.Node.(ast.Node)
 		return ok && catalog.ValidateSDLStatement(node) == nil
 	default:

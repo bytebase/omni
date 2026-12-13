@@ -3,9 +3,10 @@ package analysis
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/stretchr/testify/require"
 )
 
 // These tests pin the seven under-masking vectors from the Trino masking audit
@@ -52,8 +53,8 @@ func lineageAuditSpan(t *testing.T, sql string) *analysis.ResolvedSpan {
 	return span
 }
 
-func auditCol(col string) Column {
-	return Column{Database: "catalog1", Schema: "public", Table: "customer", Column: col}
+func auditCol(col string) analysis.ColumnResource {
+	return analysis.ColumnResource{Database: "catalog1", Schema: "public", Table: "customer", Column: col}
 }
 
 // BYT-9674: a column projected through a derived table and re-aliased.

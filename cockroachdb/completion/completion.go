@@ -29,25 +29,6 @@ import (
 	"github.com/bytebase/omni/analysis"
 )
 
-// CandidateType classifies a completion candidate.
-type CandidateType = analysis.CandidateType
-
-const (
-	CandidateKeyword          = analysis.CandidateKeyword          // SQL keyword
-	CandidateSchema           = analysis.CandidateSchema           // schema name
-	CandidateTable            = analysis.CandidateTable            // table name
-	CandidateView             = analysis.CandidateView             // view name
-	CandidateMaterializedView = analysis.CandidateMaterializedView // materialized view name
-	CandidateColumn           = analysis.CandidateColumn           // column name
-	CandidateFunction         = analysis.CandidateFunction         // function name
-	CandidateSequence         = analysis.CandidateSequence         // sequence name
-	CandidateIndex            = analysis.CandidateIndex            // index name
-	CandidateType_            = analysis.CandidateType_            // type name
-)
-
-// Candidate is one completion the editor offers.
-type Candidate = analysis.Candidate
-
 // caretWord is the word being typed at the caret: the bytes the placeholder
 // replaces and the text typed before the caret.
 type caretWord struct {
@@ -59,7 +40,7 @@ type caretWord struct {
 // completion is what complete found: the candidates, with their final
 // texts.
 type completion struct {
-	candidates []Candidate
+	candidates []analysis.Candidate
 }
 
 // complete returns the candidates for the statement stmt at byte offset
@@ -77,18 +58,18 @@ func complete(ctx context.Context, stmt string, caret int, cat *catalog) complet
 	defer cancel()
 
 	nc := nameContextAt(ctx, stmt, word, cat)
-	var out []Candidate
+	var out []analysis.Candidate
 	if !word.quoted && !afterQualifier(prefix) {
 		objectName := nc != nil && nc.kind == kindObject
 		for _, kw := range keywordCandidates(ctx, prefix, objectName) {
-			out = append(out, Candidate{Text: kw, Type: CandidateKeyword})
+			out = append(out, analysis.Candidate{Text: kw, Type: analysis.CandidateKeyword})
 		}
 		out = filterByPrefix(out, word.typed)
 	}
 	names := nameCandidates(nc, cat, word.typed, word.quoted)
 	if nc != nil && nc.kind == kindType {
 		// A type keyword such as INT8 is offered once, as a type.
-		out = slices.DeleteFunc(out, func(c Candidate) bool {
+		out = slices.DeleteFunc(out, func(c analysis.Candidate) bool {
 			return slices.ContainsFunc(names, func(n pendingName) bool { return n.schema == "" && strings.EqualFold(n.Text, c.Text) })
 		})
 	}
@@ -174,12 +155,12 @@ func isIdentMiddle(c byte) bool {
 
 // filterByPrefix keeps the candidates whose text starts with typed, ignoring
 // case.
-func filterByPrefix(candidates []Candidate, typed string) []Candidate {
+func filterByPrefix(candidates []analysis.Candidate, typed string) []analysis.Candidate {
 	if typed == "" {
 		return candidates
 	}
 	upper := strings.ToUpper(typed)
-	var out []Candidate
+	var out []analysis.Candidate
 	for _, c := range candidates {
 		if strings.HasPrefix(strings.ToUpper(c.Text), upper) {
 			out = append(out, c)

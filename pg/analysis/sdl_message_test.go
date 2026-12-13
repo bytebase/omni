@@ -3,6 +3,8 @@ package analysis
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -165,13 +167,13 @@ func TestSDLIntegrityMessages(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			requireSDLMessages(t, tc.want, CheckSDLIntegrity([]SDLFile{{Path: "f.sql", Text: tc.sql}})["f.sql"])
+			requireSDLMessages(t, tc.want, CheckSDLIntegrity([]analysis.SDLFile{{Path: "f.sql", Text: tc.sql}})["f.sql"])
 		})
 	}
 
 	t.Run("duplicates across files", func(t *testing.T) {
 		const text = "CREATE TABLE s.t (a int, CONSTRAINT k UNIQUE (a));\nCREATE INDEX i ON s.t (a);\nCREATE VIEW s.v AS SELECT 1;"
-		got := CheckSDLIntegrity([]SDLFile{{Path: "a.sql", Text: text}, {Path: "b.sql", Text: "-- é\r" + text}})
+		got := CheckSDLIntegrity([]analysis.SDLFile{{Path: "a.sql", Text: text}, {Path: "b.sql", Text: "-- é\r" + text}})
 		requireSDLMessages(t, []sdlMessage{
 			{SDLDuplicateTableAcrossFiles, 2, "Duplicate table name across files", "Table 's.t' is defined in multiple SDL files.\n\n" +
 				"First definition: a.sql (line 1)\nDuplicate definition: b.sql (line 2)\n\n" +

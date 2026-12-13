@@ -33,9 +33,9 @@ func (e engine) CheckSDL(files []analysis.SDLFile) [][]analysis.SDLFinding {
 			results = append(results, []analysis.SDLFinding{finding})
 			continue
 		}
-		results = append(results, analysis.DisallowedSDLStatements(e, text, statements, func(_ analysis.ParsedStatement, statementType StatementType) bool {
+		results = append(results, analysis.DisallowedSDLStatements(e, text, statements, func(_ analysis.ParsedStatement, statementType analysis.StatementType) bool {
 			switch statementType {
-			case CreateTable, CreateIndex, CreateView, CreateFunction, CreateProcedure, CreateTrigger, CreateEvent:
+			case analysis.CreateTable, analysis.CreateIndex, analysis.CreateView, analysis.CreateFunction, analysis.CreateProcedure, analysis.CreateTrigger, analysis.CreateEvent:
 				return true
 			default:
 				return false

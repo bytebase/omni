@@ -17,7 +17,7 @@ import (
 	"github.com/bytebase/omni/trino/parser"
 )
 
-func queryTypeOfText(t *testing.T, statement string) (QueryType, bool) {
+func queryTypeOfText(t *testing.T, statement string) (omnianalysis.QueryType, bool) {
 	t.Helper()
 	file, err := parser.Parse(statement)
 	require.NoErrorf(t, err, "%q", statement)
@@ -34,56 +34,56 @@ func TestQueryTypeClassification(t *testing.T) {
 	tests := []struct {
 		name          string
 		sql           string
-		wantQueryType QueryType
+		wantQueryType omnianalysis.QueryType
 		wantIsAnalyze bool
 	}{
-		{name: "SELECT statement", sql: "SELECT * FROM users", wantQueryType: Select},
-		{name: "WITH FUNCTION query", sql: "WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(10)", wantQueryType: Select},
-		{name: "EXPLAIN statement", sql: "EXPLAIN SELECT * FROM users", wantQueryType: Explain},
-		{name: "EXPLAIN ANALYZE statement", sql: "EXPLAIN ANALYZE SELECT * FROM users", wantQueryType: Select, wantIsAnalyze: true},
-		{name: "INSERT statement", sql: "INSERT INTO users (id, name) VALUES (1, 'John')", wantQueryType: DML},
-		{name: "UPDATE statement", sql: "UPDATE users SET name = 'John' WHERE id = 1", wantQueryType: DML},
-		{name: "DELETE statement", sql: "DELETE FROM users WHERE id = 1", wantQueryType: DML},
-		{name: "CREATE TABLE statement", sql: "CREATE TABLE users (id INT, name VARCHAR)", wantQueryType: DDL},
-		{name: "CREATE TABLE AS SELECT statement", sql: "CREATE TABLE new_users AS SELECT * FROM users", wantQueryType: DDL},
-		{name: "CREATE VIEW statement", sql: "CREATE VIEW user_view AS SELECT id, name FROM users", wantQueryType: DDL},
-		{name: "ALTER TABLE ADD COLUMN", sql: "ALTER TABLE users ADD COLUMN email VARCHAR", wantQueryType: DDL},
-		{name: "ALTER TABLE DROP COLUMN", sql: "ALTER TABLE users DROP COLUMN email", wantQueryType: DDL},
-		{name: "ALTER TABLE RENAME COLUMN", sql: "ALTER TABLE users RENAME COLUMN old_name TO new_name", wantQueryType: DDL},
-		{name: "ALTER TABLE SET COLUMN TYPE", sql: "ALTER TABLE users ALTER COLUMN name SET DATA TYPE VARCHAR(100)", wantQueryType: DDL},
-		{name: "DROP TABLE statement", sql: "DROP TABLE users", wantQueryType: DDL},
-		{name: "DROP VIEW statement", sql: "DROP VIEW user_view", wantQueryType: DDL},
-		{name: "CREATE SCHEMA statement", sql: "CREATE SCHEMA new_schema", wantQueryType: DDL},
-		{name: "DROP SCHEMA statement", sql: "DROP SCHEMA old_schema", wantQueryType: DDL},
-		{name: "RENAME TABLE statement", sql: "ALTER TABLE users RENAME TO new_users", wantQueryType: DDL},
-		{name: "RENAME SCHEMA statement", sql: "ALTER SCHEMA old_schema RENAME TO new_schema", wantQueryType: DDL},
-		{name: "SHOW TABLES statement", sql: "SHOW TABLES", wantQueryType: SelectInfoSchema},
-		{name: "SHOW SCHEMAS statement", sql: "SHOW SCHEMAS", wantQueryType: SelectInfoSchema},
-		{name: "SHOW COLUMNS statement", sql: "SHOW COLUMNS FROM users", wantQueryType: SelectInfoSchema},
-		{name: "SET SESSION statement", sql: "SET SESSION optimize_hash_generation = true", wantQueryType: Select},
-		{name: "USE statement", sql: "USE hive.web", wantQueryType: Select},
-		{name: "SET ROLE statement", sql: "SET ROLE ALL", wantQueryType: Select},
-		{name: "DESCRIBE OUTPUT statement", sql: "DESCRIBE OUTPUT q", wantQueryType: SelectInfoSchema},
-		{name: "SHOW BRANCHES statement", sql: "SHOW BRANCHES FROM TABLE t", wantQueryType: SelectInfoSchema},
-		{name: "CREATE BRANCH statement", sql: "CREATE BRANCH b IN TABLE t", wantQueryType: DDL},
-		{name: "TRUNCATE statement", sql: "TRUNCATE TABLE users", wantQueryType: DML},
-		{name: "CALL statement", sql: "CALL system.flush_metadata_cache()", wantQueryType: DML},
-		{name: "ANALYZE statement", sql: "ANALYZE users", wantQueryType: DML},
-		{name: "REFRESH MATERIALIZED VIEW statement", sql: "REFRESH MATERIALIZED VIEW mv", wantQueryType: DML},
-		{name: "START TRANSACTION statement", sql: "START TRANSACTION", wantQueryType: DML},
-		{name: "COMMIT statement", sql: "COMMIT", wantQueryType: DML},
-		{name: "ROLLBACK statement", sql: "ROLLBACK", wantQueryType: DML},
-		{name: "PREPARE statement", sql: "PREPARE q FROM SELECT 1", wantQueryType: DML},
-		{name: "EXECUTE statement", sql: "EXECUTE q", wantQueryType: DML},
-		{name: "EXECUTE IMMEDIATE statement", sql: "EXECUTE IMMEDIATE 'DELETE FROM users'", wantQueryType: DML},
-		{name: "DEALLOCATE PREPARE statement", sql: "DEALLOCATE PREPARE q", wantQueryType: DML},
-		{name: "EXPLAIN ANALYZE COMMIT", sql: "EXPLAIN ANALYZE COMMIT", wantQueryType: DML, wantIsAnalyze: true},
-		{name: "COMMENT statement", sql: "COMMENT ON TABLE users IS 'x'", wantQueryType: DDL},
-		{name: "GRANT statement", sql: "GRANT SELECT ON users TO alice", wantQueryType: DDL},
-		{name: "DENY statement", sql: "DENY SELECT ON users TO alice", wantQueryType: DDL},
-		{name: "CREATE ROLE statement", sql: "CREATE ROLE r", wantQueryType: DDL},
-		{name: "CREATE CATALOG statement", sql: "CREATE CATALOG c USING memory", wantQueryType: DDL},
-		{name: "CREATE FUNCTION statement", sql: "CREATE FUNCTION f() RETURNS bigint RETURN 1", wantQueryType: DDL},
+		{name: "SELECT statement", sql: "SELECT * FROM users", wantQueryType: omnianalysis.Select},
+		{name: "WITH FUNCTION query", sql: "WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(10)", wantQueryType: omnianalysis.Select},
+		{name: "EXPLAIN statement", sql: "EXPLAIN SELECT * FROM users", wantQueryType: omnianalysis.Explain},
+		{name: "EXPLAIN ANALYZE statement", sql: "EXPLAIN ANALYZE SELECT * FROM users", wantQueryType: omnianalysis.Select, wantIsAnalyze: true},
+		{name: "INSERT statement", sql: "INSERT INTO users (id, name) VALUES (1, 'John')", wantQueryType: omnianalysis.DML},
+		{name: "UPDATE statement", sql: "UPDATE users SET name = 'John' WHERE id = 1", wantQueryType: omnianalysis.DML},
+		{name: "DELETE statement", sql: "DELETE FROM users WHERE id = 1", wantQueryType: omnianalysis.DML},
+		{name: "CREATE TABLE statement", sql: "CREATE TABLE users (id INT, name VARCHAR)", wantQueryType: omnianalysis.DDL},
+		{name: "CREATE TABLE AS SELECT statement", sql: "CREATE TABLE new_users AS SELECT * FROM users", wantQueryType: omnianalysis.DDL},
+		{name: "CREATE VIEW statement", sql: "CREATE VIEW user_view AS SELECT id, name FROM users", wantQueryType: omnianalysis.DDL},
+		{name: "ALTER TABLE ADD COLUMN", sql: "ALTER TABLE users ADD COLUMN email VARCHAR", wantQueryType: omnianalysis.DDL},
+		{name: "ALTER TABLE DROP COLUMN", sql: "ALTER TABLE users DROP COLUMN email", wantQueryType: omnianalysis.DDL},
+		{name: "ALTER TABLE RENAME COLUMN", sql: "ALTER TABLE users RENAME COLUMN old_name TO new_name", wantQueryType: omnianalysis.DDL},
+		{name: "ALTER TABLE SET COLUMN TYPE", sql: "ALTER TABLE users ALTER COLUMN name SET DATA TYPE VARCHAR(100)", wantQueryType: omnianalysis.DDL},
+		{name: "DROP TABLE statement", sql: "DROP TABLE users", wantQueryType: omnianalysis.DDL},
+		{name: "DROP VIEW statement", sql: "DROP VIEW user_view", wantQueryType: omnianalysis.DDL},
+		{name: "CREATE SCHEMA statement", sql: "CREATE SCHEMA new_schema", wantQueryType: omnianalysis.DDL},
+		{name: "DROP SCHEMA statement", sql: "DROP SCHEMA old_schema", wantQueryType: omnianalysis.DDL},
+		{name: "RENAME TABLE statement", sql: "ALTER TABLE users RENAME TO new_users", wantQueryType: omnianalysis.DDL},
+		{name: "RENAME SCHEMA statement", sql: "ALTER SCHEMA old_schema RENAME TO new_schema", wantQueryType: omnianalysis.DDL},
+		{name: "SHOW TABLES statement", sql: "SHOW TABLES", wantQueryType: omnianalysis.SelectInfoSchema},
+		{name: "SHOW SCHEMAS statement", sql: "SHOW SCHEMAS", wantQueryType: omnianalysis.SelectInfoSchema},
+		{name: "SHOW COLUMNS statement", sql: "SHOW COLUMNS FROM users", wantQueryType: omnianalysis.SelectInfoSchema},
+		{name: "SET SESSION statement", sql: "SET SESSION optimize_hash_generation = true", wantQueryType: omnianalysis.Select},
+		{name: "USE statement", sql: "USE hive.web", wantQueryType: omnianalysis.Select},
+		{name: "SET ROLE statement", sql: "SET ROLE ALL", wantQueryType: omnianalysis.Select},
+		{name: "DESCRIBE OUTPUT statement", sql: "DESCRIBE OUTPUT q", wantQueryType: omnianalysis.SelectInfoSchema},
+		{name: "SHOW BRANCHES statement", sql: "SHOW BRANCHES FROM TABLE t", wantQueryType: omnianalysis.SelectInfoSchema},
+		{name: "CREATE BRANCH statement", sql: "CREATE BRANCH b IN TABLE t", wantQueryType: omnianalysis.DDL},
+		{name: "TRUNCATE statement", sql: "TRUNCATE TABLE users", wantQueryType: omnianalysis.DML},
+		{name: "CALL statement", sql: "CALL system.flush_metadata_cache()", wantQueryType: omnianalysis.DML},
+		{name: "ANALYZE statement", sql: "ANALYZE users", wantQueryType: omnianalysis.DML},
+		{name: "REFRESH MATERIALIZED VIEW statement", sql: "REFRESH MATERIALIZED VIEW mv", wantQueryType: omnianalysis.DML},
+		{name: "START TRANSACTION statement", sql: "START TRANSACTION", wantQueryType: omnianalysis.DML},
+		{name: "COMMIT statement", sql: "COMMIT", wantQueryType: omnianalysis.DML},
+		{name: "ROLLBACK statement", sql: "ROLLBACK", wantQueryType: omnianalysis.DML},
+		{name: "PREPARE statement", sql: "PREPARE q FROM SELECT 1", wantQueryType: omnianalysis.DML},
+		{name: "EXECUTE statement", sql: "EXECUTE q", wantQueryType: omnianalysis.DML},
+		{name: "EXECUTE IMMEDIATE statement", sql: "EXECUTE IMMEDIATE 'DELETE FROM users'", wantQueryType: omnianalysis.DML},
+		{name: "DEALLOCATE PREPARE statement", sql: "DEALLOCATE PREPARE q", wantQueryType: omnianalysis.DML},
+		{name: "EXPLAIN ANALYZE COMMIT", sql: "EXPLAIN ANALYZE COMMIT", wantQueryType: omnianalysis.DML, wantIsAnalyze: true},
+		{name: "COMMENT statement", sql: "COMMENT ON TABLE users IS 'x'", wantQueryType: omnianalysis.DDL},
+		{name: "GRANT statement", sql: "GRANT SELECT ON users TO alice", wantQueryType: omnianalysis.DDL},
+		{name: "DENY statement", sql: "DENY SELECT ON users TO alice", wantQueryType: omnianalysis.DDL},
+		{name: "CREATE ROLE statement", sql: "CREATE ROLE r", wantQueryType: omnianalysis.DDL},
+		{name: "CREATE CATALOG statement", sql: "CREATE CATALOG c USING memory", wantQueryType: omnianalysis.DDL},
+		{name: "CREATE FUNCTION statement", sql: "CREATE FUNCTION f() RETURNS bigint RETURN 1", wantQueryType: omnianalysis.DDL},
 	}
 
 	for _, tt := range tests {
@@ -97,9 +97,9 @@ func TestQueryTypeClassification(t *testing.T) {
 			assert.Equal(t, tt.wantQueryType, queryType, "Query type mismatch")
 			assert.Equal(t, tt.wantIsAnalyze, isAnalyze, "isAnalyze mismatch")
 
-			assert.Equal(t, tt.wantQueryType == Select || tt.wantQueryType == Explain || tt.wantQueryType == SelectInfoSchema, IsReadOnlyStatement(node), "IsReadOnlyStatement mismatch")
-			assert.Equal(t, tt.wantQueryType == DML, IsDataChangingStatement(node), "IsDataChangingStatement mismatch")
-			assert.Equal(t, tt.wantQueryType == DDL, IsSchemaChangingStatement(node), "IsSchemaChangingStatement mismatch")
+			assert.Equal(t, tt.wantQueryType == omnianalysis.Select || tt.wantQueryType == omnianalysis.Explain || tt.wantQueryType == omnianalysis.SelectInfoSchema, IsReadOnlyStatement(node), "IsReadOnlyStatement mismatch")
+			assert.Equal(t, tt.wantQueryType == omnianalysis.DML, IsDataChangingStatement(node), "IsDataChangingStatement mismatch")
+			assert.Equal(t, tt.wantQueryType == omnianalysis.DDL, IsSchemaChangingStatement(node), "IsSchemaChangingStatement mismatch")
 		})
 	}
 }
@@ -127,7 +127,7 @@ func TestQueryTypeOfCoversTheCompatCorpus(t *testing.T) {
 		if !assert.NoError(t, err, row.Statement) {
 			continue
 		}
-		assert.NotEqual(t, Unknown, spans[0].Type, "%T is untyped: %s", parsed.Stmts[0], row.Statement)
+		assert.NotEqual(t, omnianalysis.QueryTypeUnknown, spans[0].Type, "%T is untyped: %s", parsed.Stmts[0], row.Statement)
 	}
 	require.NotZero(t, accepted)
 }
@@ -187,7 +187,7 @@ func TestQueryTypeOfNamesEveryStatementNode(t *testing.T) {
 // a read-only Explain.
 func TestQueryTypeOfEXPLAINANALYZEWrite(t *testing.T) {
 	queryType, isAnalyze := queryTypeOfText(t, "EXPLAIN ANALYZE UPDATE users SET name = 'John'")
-	require.Equal(t, DML, queryType)
+	require.Equal(t, omnianalysis.DML, queryType)
 	require.True(t, isAnalyze)
 }
 
@@ -196,17 +196,17 @@ func TestQueryTypeOfEXPLAINANALYZEWrite(t *testing.T) {
 func TestQueryTypeFromText(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      QueryType
+		want      omnianalysis.QueryType
 	}{
-		{"SELECT * FROM users", Select},
-		{"SELECT * FROM system.runtime.nodes", SelectInfoSchema},
-		{"SELECT * FROM information_schema.tables", SelectInfoSchema},
-		{"SELECT * FROM catalog.schemas", SelectInfoSchema},
-		{"SELECT * FROM metadata.schemas", SelectInfoSchema},
-		{"EXPLAIN SELECT * FROM system.runtime.nodes", SelectInfoSchema},
-		{"INSERT INTO users VALUES (1)", DML},
-		{"", Unknown},
-		{"SELECT * FROM", Unknown},
+		{"SELECT * FROM users", omnianalysis.Select},
+		{"SELECT * FROM system.runtime.nodes", omnianalysis.SelectInfoSchema},
+		{"SELECT * FROM information_schema.tables", omnianalysis.SelectInfoSchema},
+		{"SELECT * FROM catalog.schemas", omnianalysis.SelectInfoSchema},
+		{"SELECT * FROM metadata.schemas", omnianalysis.SelectInfoSchema},
+		{"EXPLAIN SELECT * FROM system.runtime.nodes", omnianalysis.SelectInfoSchema},
+		{"INSERT INTO users VALUES (1)", omnianalysis.DML},
+		{"", omnianalysis.QueryTypeUnknown},
+		{"SELECT * FROM", omnianalysis.QueryTypeUnknown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.statement, func(t *testing.T) {

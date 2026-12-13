@@ -3,17 +3,19 @@ package completion
 import (
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestCompleteCandidateTypes(t *testing.T) {
 	// Verify all candidate types are distinct.
-	types := []CandidateType{
-		CandidateKeyword, CandidateSchema, CandidateTable, CandidateView,
-		CandidateColumn, CandidateFunction, CandidateProcedure, CandidateIndex,
-		CandidateTrigger, CandidateSequence, CandidateType_, CandidateLogin,
-		CandidateUser, CandidateRole, CandidateDatabase,
+	types := []analysis.CandidateType{
+		analysis.CandidateKeyword, analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateView,
+		analysis.CandidateColumn, analysis.CandidateFunction, analysis.CandidateProcedure, analysis.CandidateIndex,
+		analysis.CandidateTrigger, analysis.CandidateSequence, analysis.CandidateType_, analysis.CandidateLogin,
+		analysis.CandidateUser, analysis.CandidateRole, analysis.CandidateDatabase,
 	}
-	seen := make(map[CandidateType]bool)
+	seen := make(map[analysis.CandidateType]bool)
 	for _, ct := range types {
 		if seen[ct] {
 			t.Errorf("duplicate CandidateType value: %d", ct)
@@ -26,13 +28,13 @@ func TestCompleteCandidateTypes(t *testing.T) {
 }
 
 func TestCandidateStructFields(t *testing.T) {
-	c := Candidate{
+	c := analysis.Candidate{
 		Text:       "SELECT",
-		Type:       CandidateKeyword,
+		Type:       analysis.CandidateKeyword,
 		Definition: "SQL keyword",
 		Comment:    "Retrieves rows",
 	}
-	if c.Text != "SELECT" || c.Type != CandidateKeyword || c.Definition != "SQL keyword" || c.Comment != "Retrieves rows" {
+	if c.Text != "SELECT" || c.Type != analysis.CandidateKeyword || c.Definition != "SQL keyword" || c.Comment != "Retrieves rows" {
 		t.Error("Candidate struct fields not set correctly")
 	}
 }
@@ -44,13 +46,13 @@ func TestCompleteSignature(t *testing.T) {
 	if result == nil {
 		t.Fatal("expected non-nil result for empty input")
 	}
-	var _ []Candidate = result
+	var _ []analysis.Candidate = result
 }
 
 func TestCompleteNilCatalogReturnsKeywordsOnly(t *testing.T) {
 	result := Complete("", 0, nil)
 	for _, c := range result {
-		if c.Type != CandidateKeyword {
+		if c.Type != analysis.CandidateKeyword {
 			t.Errorf("expected only keyword candidates with nil catalog, got type %d for %q", c.Type, c.Text)
 		}
 	}
@@ -64,7 +66,7 @@ func TestCompleteEmptyReturnsTopLevelKeywords(t *testing.T) {
 	// Should contain SELECT
 	found := false
 	for _, c := range result {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}
@@ -78,10 +80,10 @@ func TestCompletePrefixFiltering(t *testing.T) {
 	result := Complete("SEL", 3, nil)
 	foundSelect := false
 	for _, c := range result {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			foundSelect = true
 		}
-		if c.Type == CandidateKeyword && c.Text == "INSERT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "INSERT" {
 			t.Error("INSERT should be filtered out by prefix 'SEL'")
 		}
 	}
@@ -95,7 +97,7 @@ func TestCompletePrefixCaseInsensitive(t *testing.T) {
 	result := Complete("sel", 3, nil)
 	found := false
 	for _, c := range result {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}
@@ -108,7 +110,7 @@ func TestCompleteDeduplication(t *testing.T) {
 	result := Complete("", 0, nil)
 	type key struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	seen := make(map[key]bool)
 	for _, c := range result {
@@ -136,7 +138,7 @@ func TestTrickyCompleteTruncatedKeyword(t *testing.T) {
 	result := Complete("SELE", 4, nil)
 	found := false
 	for _, c := range result {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}

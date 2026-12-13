@@ -197,6 +197,6 @@ func TestValidateQueryDialectSpecific(t *testing.T) {
 func TestClassifySQLDialectSpanner(t *testing.T) {
 	// Spanner-specific syntax that requires parser.DialectSpanner:
 	// unreserved QUALIFY table alias and LANGUAGE REMOTE functions.
-	require.Equal(t, Select, ClassifySQL("SELECT qualify.a FROM t qualify"))
-	require.Equal(t, DDL, ClassifySQL("CREATE FUNCTION f(x INT64) RETURNS INT64 LANGUAGE REMOTE OPTIONS (endpoint='https://example.com')"))
+	require.Equal(t, analysis.Select, ClassifySQL("SELECT qualify.a FROM t qualify"))
+	require.Equal(t, analysis.DDL, ClassifySQL("CREATE FUNCTION f(x INT64) RETURNS INT64 LANGUAGE REMOTE OPTIONS (endpoint='https://example.com')"))
 }

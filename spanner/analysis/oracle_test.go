@@ -30,6 +30,7 @@ package analysis
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/spanner/ast"
 	"github.com/bytebase/omni/spanner/internal/testcontainer"
 	"github.com/bytebase/omni/spanner/parser"
@@ -56,25 +57,25 @@ func parseFirstStmt(t *testing.T, sql string) ast.Node {
 // mean the classification assertion rests on invalid syntax.
 var classifyCorpus = []struct {
 	sql        string
-	wantType   QueryType
+	wantType   analysis.QueryType
 	isReadOnly bool
 }{
 	// --- read-only queries ---
-	{"SELECT a FROM t", Select, true},
-	{"SELECT * FROM t1 JOIN t2 ON t1.id = t2.id", Select, true},
-	{"WITH c AS (SELECT a FROM t) SELECT a FROM c", Select, true},
-	{"SELECT a FROM t WHERE b IN (SELECT b FROM t2)", Select, true},
-	{"SELECT a FROM t UNION ALL SELECT a2 FROM t2", Select, true},
-	{"SELECT * FROM INFORMATION_SCHEMA.TABLES", SelectInfoSchema, true},
-	{"SELECT * FROM SPANNER_SYS.QUERY_STATS_TOP_MINUTE", SelectInfoSchema, true},
+	{"SELECT a FROM t", analysis.Select, true},
+	{"SELECT * FROM t1 JOIN t2 ON t1.id = t2.id", analysis.Select, true},
+	{"WITH c AS (SELECT a FROM t) SELECT a FROM c", analysis.Select, true},
+	{"SELECT a FROM t WHERE b IN (SELECT b FROM t2)", analysis.Select, true},
+	{"SELECT a FROM t UNION ALL SELECT a2 FROM t2", analysis.Select, true},
+	{"SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema, true},
+	{"SELECT * FROM SPANNER_SYS.QUERY_STATS_TOP_MINUTE", analysis.SelectInfoSchema, true},
 	// --- data-changing (DML) ---
-	{"INSERT INTO t (a) VALUES (1)", DML, false},
-	{"DELETE FROM t WHERE a = 1", DML, false},
-	{"UPDATE t SET a = 2 WHERE a = 1", DML, false},
+	{"INSERT INTO t (a) VALUES (1)", analysis.DML, false},
+	{"DELETE FROM t WHERE a = 1", analysis.DML, false},
+	{"UPDATE t SET a = 2 WHERE a = 1", analysis.DML, false},
 	// --- schema-changing (DDL) ---
-	{"CREATE TABLE t3 (a INT64) PRIMARY KEY (a)", DDL, false},
-	{"DROP TABLE t3", DDL, false},
-	{"ALTER TABLE t ADD COLUMN c INT64", DDL, false},
+	{"CREATE TABLE t3 (a INT64) PRIMARY KEY (a)", analysis.DDL, false},
+	{"DROP TABLE t3", analysis.DDL, false},
+	{"ALTER TABLE t ADD COLUMN c INT64", analysis.DDL, false},
 }
 
 // TestAnalysisDifferential confirms each corpus statement's grammar verdict
@@ -116,6 +117,6 @@ func TestAnalysisDifferential(t *testing.T) {
 
 // isReadOnly mirrors the bytebase read-only guard: a statement is read-only iff
 // it is a Select, Explain, or SelectInfoSchema.
-func isReadOnly(qt QueryType) bool {
-	return qt == Select || qt == Explain || qt == SelectInfoSchema
+func isReadOnly(qt analysis.QueryType) bool {
+	return qt == analysis.Select || qt == analysis.Explain || qt == analysis.SelectInfoSchema
 }

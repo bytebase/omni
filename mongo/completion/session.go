@@ -28,18 +28,18 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	inBracket, quote := bracketContextAt(script, bytePos)
 
 	type candKey struct {
-		typ        CandidateType
+		typ        analysis.CandidateType
 		text       string
 		definition string
 	}
 	seen := make(map[candKey]bool, len(raw))
-	result := make([]Candidate, 0, len(raw))
+	result := make([]analysis.Candidate, 0, len(raw))
 	for _, c := range raw {
 		text := c.Text
-		if c.Type == CandidateCollection {
+		if c.Type == analysis.CandidateCollection {
 			text = formatCollectionCandidate(c.Text, inBracket, quote)
 		}
-		candidate := Candidate{
+		candidate := analysis.Candidate{
 			Text:       text,
 			Type:       c.Type,
 			Definition: c.Definition,
@@ -126,7 +126,7 @@ func isValidJSIdentifier(name string) bool {
 	return true
 }
 
-func compareSessionCandidates(a, b Candidate) int {
+func compareSessionCandidates(a, b analysis.Candidate) int {
 	return cmp.Or(
 		cmp.Compare(a.Type, b.Type),
 		cmp.Compare(a.Text, b.Text),

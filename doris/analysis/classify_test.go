@@ -9,105 +9,106 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/parser"
 )
 
 func TestClassify(t *testing.T) {
 	tests := []struct {
 		input string
-		want  QueryType
+		want  analysis.QueryType
 	}{
 		// SELECT / WITH
-		{"SELECT 1", QueryTypeSelect},
-		{"select * from t", QueryTypeSelect},
-		{"WITH cte AS (SELECT 1) SELECT * FROM cte", QueryTypeSelect},
-		{"((SELECT 1))", QueryTypeSelect},
-		{"(SELECT 1) UNION SELECT 2", QueryTypeSelect},
-		{"with cte as (select 1) select * from cte", QueryTypeSelect},
+		{"SELECT 1", analysis.Select},
+		{"select * from t", analysis.Select},
+		{"WITH cte AS (SELECT 1) SELECT * FROM cte", analysis.Select},
+		{"((SELECT 1))", analysis.Select},
+		{"(SELECT 1) UNION SELECT 2", analysis.Select},
+		{"with cte as (select 1) select * from cte", analysis.Select},
 		// VALUES is a query primary (DorisParser.g4:1186), so its rows are a
 		// SELECT-shaped read, not a DML keyword.
-		{"VALUES(1)", QueryTypeSelect},
-		{"values(1), (2)", QueryTypeSelect},
+		{"VALUES(1)", analysis.Select},
+		{"values(1), (2)", analysis.Select},
 
 		// Info-schema / admin reads
-		{"SHOW TABLES", QueryTypeSelectInfoSchema},
-		{"show databases", QueryTypeSelectInfoSchema},
-		{"DESCRIBE t", QueryTypeSelectInfoSchema},
-		{"describe my_table", QueryTypeSelectInfoSchema},
-		{"DESC t", QueryTypeSelectInfoSchema},
-		{"desc my_table", QueryTypeSelectInfoSchema},
-		{"EXPLAIN SELECT 1", QueryTypeSelectInfoSchema},
-		{"explain select * from t", QueryTypeSelectInfoSchema},
-		{"HELP", QueryTypeSelectInfoSchema},
-		{"help topics", QueryTypeSelectInfoSchema},
+		{"SHOW TABLES", analysis.SelectInfoSchema},
+		{"show databases", analysis.SelectInfoSchema},
+		{"DESCRIBE t", analysis.SelectInfoSchema},
+		{"describe my_table", analysis.SelectInfoSchema},
+		{"DESC t", analysis.SelectInfoSchema},
+		{"desc my_table", analysis.SelectInfoSchema},
+		{"EXPLAIN SELECT 1", analysis.SelectInfoSchema},
+		{"explain select * from t", analysis.SelectInfoSchema},
+		{"HELP", analysis.SelectInfoSchema},
+		{"help topics", analysis.SelectInfoSchema},
 
 		// DML
-		{"INSERT INTO t VALUES (1)", QueryTypeDML},
-		{"insert into t values (1)", QueryTypeDML},
-		{"UPDATE t SET c=1", QueryTypeDML},
-		{"update t set c=1 where id=2", QueryTypeDML},
-		{"DELETE FROM t", QueryTypeDML},
-		{"delete from t where id=1", QueryTypeDML},
-		{"TRUNCATE TABLE t", QueryTypeDML},
-		{"truncate table t", QueryTypeDML},
-		{"MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN DELETE", QueryTypeDML},
-		{"LOAD DATA INFILE 'f' INTO TABLE t", QueryTypeDML},
-		{"EXPORT TABLE t TO 's3://bucket'", QueryTypeDML},
-		{"COPY INTO t FROM 's3://bucket'", QueryTypeDML},
+		{"INSERT INTO t VALUES (1)", analysis.DML},
+		{"insert into t values (1)", analysis.DML},
+		{"UPDATE t SET c=1", analysis.DML},
+		{"update t set c=1 where id=2", analysis.DML},
+		{"DELETE FROM t", analysis.DML},
+		{"delete from t where id=1", analysis.DML},
+		{"TRUNCATE TABLE t", analysis.DML},
+		{"truncate table t", analysis.DML},
+		{"MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN DELETE", analysis.DML},
+		{"LOAD DATA INFILE 'f' INTO TABLE t", analysis.DML},
+		{"EXPORT TABLE t TO 's3://bucket'", analysis.DML},
+		{"COPY INTO t FROM 's3://bucket'", analysis.DML},
 
 		// DDL / session control
-		{"CREATE TABLE t (id INT)", QueryTypeDDL},
-		{"create table t (id int)", QueryTypeDDL},
-		{"ALTER TABLE t ADD COLUMN c INT", QueryTypeDDL},
-		{"alter table t drop column c", QueryTypeDDL},
-		{"DROP TABLE t", QueryTypeDDL},
+		{"CREATE TABLE t (id INT)", analysis.DDL},
+		{"create table t (id int)", analysis.DDL},
+		{"ALTER TABLE t ADD COLUMN c INT", analysis.DDL},
+		{"alter table t drop column c", analysis.DDL},
+		{"DROP TABLE t", analysis.DDL},
 		// REPLACE leads a procedure statement alone (DorisParser.g4:43), so
 		// the keyword alone says DDL.
-		{"REPLACE PROCEDURE a()", QueryTypeDDL},
-		{"drop view v", QueryTypeDDL},
-		{"GRANT SELECT ON t TO u", QueryTypeDDL},
-		{"REVOKE INSERT ON t FROM u", QueryTypeDDL},
-		{"SET x = 1", QueryTypeDDL},
-		{"set names utf8", QueryTypeDDL},
-		{"UNSET x", QueryTypeDDL},
-		{"BEGIN", QueryTypeDDL},
-		{"BEGIN TRANSACTION", QueryTypeDDL},
-		{"COMMIT", QueryTypeDDL},
-		{"ROLLBACK", QueryTypeDDL},
-		{"USE db", QueryTypeDDL},
-		{"use mydb", QueryTypeDDL},
-		{"KILL 123", QueryTypeDDL},
-		{"ADMIN SET FRONTEND CONFIG ('key'='value')", QueryTypeDDL},
-		{"ANALYZE TABLE t", QueryTypeDDL},
-		{"REFRESH CATALOG my_catalog", QueryTypeDDL},
-		{"CANCEL LOAD FROM db WHERE LABEL = 'lbl'", QueryTypeDDL},
-		{"RECOVER TABLE t", QueryTypeDDL},
-		{"CLEAN LABEL 'lbl' FROM db", QueryTypeDDL},
-		{"BACKUP SNAPSHOT snap TO repo", QueryTypeDDL},
-		{"RESTORE SNAPSHOT snap FROM repo", QueryTypeDDL},
-		{"LOCK TABLES t READ", QueryTypeDDL},
-		{"UNLOCK TABLES", QueryTypeDDL},
-		{"INSTALL PLUGIN FROM '/path/plugin.so'", QueryTypeDDL},
-		{"UNINSTALL PLUGIN plugin_name", QueryTypeDDL},
-		{"SYNC", QueryTypeDDL},
-		{"PAUSE ROUTINE LOAD FOR job", QueryTypeDDL},
-		{"RESUME ROUTINE LOAD FOR job", QueryTypeDDL},
-		{"WARM UP CLUSTER c WITH TABLE t", QueryTypeDDL},
+		{"REPLACE PROCEDURE a()", analysis.DDL},
+		{"drop view v", analysis.DDL},
+		{"GRANT SELECT ON t TO u", analysis.DDL},
+		{"REVOKE INSERT ON t FROM u", analysis.DDL},
+		{"SET x = 1", analysis.DDL},
+		{"set names utf8", analysis.DDL},
+		{"UNSET x", analysis.DDL},
+		{"BEGIN", analysis.DDL},
+		{"BEGIN TRANSACTION", analysis.DDL},
+		{"COMMIT", analysis.DDL},
+		{"ROLLBACK", analysis.DDL},
+		{"USE db", analysis.DDL},
+		{"use mydb", analysis.DDL},
+		{"KILL 123", analysis.DDL},
+		{"ADMIN SET FRONTEND CONFIG ('key'='value')", analysis.DDL},
+		{"ANALYZE TABLE t", analysis.DDL},
+		{"REFRESH CATALOG my_catalog", analysis.DDL},
+		{"CANCEL LOAD FROM db WHERE LABEL = 'lbl'", analysis.DDL},
+		{"RECOVER TABLE t", analysis.DDL},
+		{"CLEAN LABEL 'lbl' FROM db", analysis.DDL},
+		{"BACKUP SNAPSHOT snap TO repo", analysis.DDL},
+		{"RESTORE SNAPSHOT snap FROM repo", analysis.DDL},
+		{"LOCK TABLES t READ", analysis.DDL},
+		{"UNLOCK TABLES", analysis.DDL},
+		{"INSTALL PLUGIN FROM '/path/plugin.so'", analysis.DDL},
+		{"UNINSTALL PLUGIN plugin_name", analysis.DDL},
+		{"SYNC", analysis.DDL},
+		{"PAUSE ROUTINE LOAD FOR job", analysis.DDL},
+		{"RESUME ROUTINE LOAD FOR job", analysis.DDL},
+		{"WARM UP CLUSTER c WITH TABLE t", analysis.DDL},
 
 		// Comment skipping
-		{"-- comment\nSELECT 1", QueryTypeSelect},
-		{"/* block comment */ SELECT 1", QueryTypeSelect},
+		{"-- comment\nSELECT 1", analysis.Select},
+		{"/* block comment */ SELECT 1", analysis.Select},
 		// '#' is no comment in either engine, so this is not the INSERT.
-		{"# hash comment\nINSERT INTO t VALUES (1)", QueryTypeUnknown},
-		{"-- leading comment\nCREATE TABLE t (id INT)", QueryTypeDDL},
+		{"# hash comment\nINSERT INTO t VALUES (1)", analysis.QueryTypeUnknown},
+		{"-- leading comment\nCREATE TABLE t (id INT)", analysis.DDL},
 
 		// Unknown / edge cases
-		{"", QueryTypeUnknown},
-		{"FOOBAR", QueryTypeUnknown},
-		{"42", QueryTypeUnknown},
+		{"", analysis.QueryTypeUnknown},
+		{"FOOBAR", analysis.QueryTypeUnknown},
+		{"42", analysis.QueryTypeUnknown},
 		// Query-grouping parens are transparent: (SELECT 1) is a SELECT
 		// (engine-verified; the paren dispatch parses it as one).
-		{"(SELECT 1)", QueryTypeSelect},
+		{"(SELECT 1)", analysis.Select},
 	}
 
 	for _, tc := range tests {
@@ -122,15 +123,15 @@ func TestClassify(t *testing.T) {
 
 func TestQueryTypeString(t *testing.T) {
 	tests := []struct {
-		qt   QueryType
+		qt   analysis.QueryType
 		want string
 	}{
-		{QueryTypeUnknown, "UNKNOWN"},
-		{QueryTypeSelect, "SELECT"},
-		{QueryTypeSelectInfoSchema, "SELECT_INFO_SCHEMA"},
-		{QueryTypeDML, "DML"},
-		{QueryTypeDDL, "DDL"},
-		{QueryType(999), "UNKNOWN"},
+		{analysis.QueryTypeUnknown, "UNKNOWN"},
+		{analysis.Select, "SELECT"},
+		{analysis.SelectInfoSchema, "SELECT_INFO_SCHEMA"},
+		{analysis.DML, "DML"},
+		{analysis.DDL, "DDL"},
+		{analysis.QueryType(999), "UNKNOWN"},
 	}
 	for _, tc := range tests {
 		got := tc.qt.String()
@@ -146,13 +147,13 @@ func TestClassifyStatementCTEPrefixedDML(t *testing.T) {
 	// the tree's real operation keeps a write from being permitted as a read.
 	for _, tc := range []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"WITH c AS (SELECT 1 AS a) INSERT INTO t (a) SELECT a FROM c", QueryTypeDML},
-		{"WITH c AS (SELECT 1 AS a) UPDATE t SET a = 2 WHERE a IN (SELECT a FROM c)", QueryTypeDML},
-		{"WITH c AS (SELECT 1 AS a) DELETE FROM t WHERE a IN (SELECT a FROM c)", QueryTypeDML},
-		{"EXPLAIN WITH c AS (SELECT 1 AS a) DELETE FROM t", QueryTypeExplain},
-		{"WITH c AS (SELECT 1 AS a) SELECT * FROM c", QueryTypeSelect},
+		{"WITH c AS (SELECT 1 AS a) INSERT INTO t (a) SELECT a FROM c", analysis.DML},
+		{"WITH c AS (SELECT 1 AS a) UPDATE t SET a = 2 WHERE a IN (SELECT a FROM c)", analysis.DML},
+		{"WITH c AS (SELECT 1 AS a) DELETE FROM t WHERE a IN (SELECT a FROM c)", analysis.DML},
+		{"EXPLAIN WITH c AS (SELECT 1 AS a) DELETE FROM t", analysis.Explain},
+		{"WITH c AS (SELECT 1 AS a) SELECT * FROM c", analysis.Select},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			if got := ClassifyStatement(tc.statement); got != tc.want {
@@ -162,8 +163,8 @@ func TestClassifyStatementCTEPrefixedDML(t *testing.T) {
 			// token, so it answers SELECT for the forms that begin with one.
 			// That fallback answer is what the AST path replaces.
 			if strings.HasPrefix(tc.statement, "WITH") {
-				if got := Classify(tc.statement); got != QueryTypeSelect {
-					t.Errorf("Classify(%q) = %s, want the keyword fallback %s", tc.statement, got, QueryTypeSelect)
+				if got := Classify(tc.statement); got != analysis.Select {
+					t.Errorf("Classify(%q) = %s, want the keyword fallback %s", tc.statement, got, analysis.Select)
 				}
 			}
 		})
@@ -174,7 +175,7 @@ func TestClassifyStatementCTEPrefixedDML(t *testing.T) {
 // keyword fallback classified `DELETE ON 1` as DML.
 func TestClassifyStatementLoadProperty(t *testing.T) {
 	for _, sql := range []string{"DELETE ON 1", "ORDER BY a", "COLUMNS(a)"} {
-		if got := ClassifyStatement(sql); got != QueryTypeDML {
+		if got := ClassifyStatement(sql); got != analysis.DML {
 			t.Errorf("ClassifyStatement(%q) = %s, want DML", sql, got)
 		}
 	}
@@ -186,15 +187,15 @@ func TestClassifyStatementLoadProperty(t *testing.T) {
 func TestClassifyStatementCopyAndProcedures(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"COPY INTO t FROM @stage", QueryTypeDML},
-		{"COPY INTO t(c) FROM (SELECT a FROM @stage)", QueryTypeDML},
-		{"ALTER PROCEDURE a()", QueryTypeDDL},
-		{"CREATE PROCEDURE a()", QueryTypeDDL},
-		{"REPLACE PROCEDURE a()", QueryTypeDDL},
-		{"DROP PROC a", QueryTypeDDL},
-		{"SHOW CREATE PROCEDURE a", QueryTypeSelectInfoSchema},
+		{"COPY INTO t FROM @stage", analysis.DML},
+		{"COPY INTO t(c) FROM (SELECT a FROM @stage)", analysis.DML},
+		{"ALTER PROCEDURE a()", analysis.DDL},
+		{"CREATE PROCEDURE a()", analysis.DDL},
+		{"REPLACE PROCEDURE a()", analysis.DDL},
+		{"DROP PROC a", analysis.DDL},
+		{"SHOW CREATE PROCEDURE a", analysis.SelectInfoSchema},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			if got := ClassifyStatement(tc.statement); got != tc.want {
@@ -213,77 +214,77 @@ func TestClassifyStatementCopyAndProcedures(t *testing.T) {
 func TestClassifyStatementTypesEachStatementKind(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
 		// An export writes the result out of the database.
-		{"SELECT 1", QueryTypeSelect},
-		{"SELECT * FROM t INTO OUTFILE 's3://b/x'", QueryTypeDML},
-		{"SELECT a FROM t1 UNION SELECT a FROM t2 INTO OUTFILE '/tmp/x'", QueryTypeDML},
-		{"(SELECT 1 ORDER BY 1) ORDER BY 1 INTO OUTFILE '/tmp/x'", QueryTypeDML},
-		{"VALUES (1) INTO OUTFILE '/tmp/x'", QueryTypeDML},
+		{"SELECT 1", analysis.Select},
+		{"SELECT * FROM t INTO OUTFILE 's3://b/x'", analysis.DML},
+		{"SELECT a FROM t1 UNION SELECT a FROM t2 INTO OUTFILE '/tmp/x'", analysis.DML},
+		{"(SELECT 1 ORDER BY 1) ORDER BY 1 INTO OUTFILE '/tmp/x'", analysis.DML},
+		{"VALUES (1) INTO OUTFILE '/tmp/x'", analysis.DML},
 		// EXPLAIN only plans a query or DML.
-		{"EXPLAIN SELECT 1", QueryTypeExplain},
-		{"EXPLAIN VERBOSE SELECT * FROM t", QueryTypeExplain},
-		{"DESCRIBE INSERT INTO t SELECT 1", QueryTypeExplain},
-		{"EXPLAIN UPDATE t SET a = 1", QueryTypeExplain},
-		{"EXPLAIN DELETE FROM t", QueryTypeExplain},
-		{"EXPLAIN a", QueryTypeSelectInfoSchema},
-		{"EXPLAIN FUNCTION a()", QueryTypeSelectInfoSchema},
-		{"EXPLAIN SELECT 1 INTO OUTFILE '/tmp/x'", QueryTypeDML},
+		{"EXPLAIN SELECT 1", analysis.Explain},
+		{"EXPLAIN VERBOSE SELECT * FROM t", analysis.Explain},
+		{"DESCRIBE INSERT INTO t SELECT 1", analysis.Explain},
+		{"EXPLAIN UPDATE t SET a = 1", analysis.Explain},
+		{"EXPLAIN DELETE FROM t", analysis.Explain},
+		{"EXPLAIN a", analysis.SelectInfoSchema},
+		{"EXPLAIN FUNCTION a()", analysis.SelectInfoSchema},
+		{"EXPLAIN SELECT 1 INTO OUTFILE '/tmp/x'", analysis.DML},
 		// A session variable is read-only; server state is configuration.
-		{"SET query_timeout = 3600", QueryTypeSelect},
-		{"SET NAMES utf8mb4", QueryTypeSelect},
-		{"UNSET VARIABLE ALL", QueryTypeSelect},
-		{"SET GLOBAL query_timeout = 3600", QueryTypeDDL},
-		{"UNSET GLOBAL VARIABLE ALL", QueryTypeDDL},
-		{"SET PROPERTY FOR 'u' 'max_user_connections' = '1000'", QueryTypeDDL},
-		{"SET PASSWORD = 'a'", QueryTypeDDL},
+		{"SET query_timeout = 3600", analysis.Select},
+		{"SET NAMES utf8mb4", analysis.Select},
+		{"UNSET VARIABLE ALL", analysis.Select},
+		{"SET GLOBAL query_timeout = 3600", analysis.DDL},
+		{"UNSET GLOBAL VARIABLE ALL", analysis.DDL},
+		{"SET PROPERTY FOR 'u' 'max_user_connections' = '1000'", analysis.DDL},
+		{"SET PASSWORD = 'a'", analysis.DDL},
 		// Data changes.
-		{"LOAD LABEL a(DATA FROM TABLE a INTO TABLE a)", QueryTypeDML},
-		{"EXPORT TABLE a TO 'a'", QueryTypeDML},
-		{"SYNC", QueryTypeDML},
-		{"REFRESH MATERIALIZED VIEW a COMPLETE", QueryTypeDML},
-		{"REFRESH DICTIONARY a", QueryTypeDML},
+		{"LOAD LABEL a(DATA FROM TABLE a INTO TABLE a)", analysis.DML},
+		{"EXPORT TABLE a TO 'a'", analysis.DML},
+		{"SYNC", analysis.DML},
+		{"REFRESH MATERIALIZED VIEW a COMPLETE", analysis.DML},
+		{"REFRESH DICTIONARY a", analysis.DML},
 		// Side effects that change no schema.
-		{"BEGIN", QueryTypeDML},
-		{"START TRANSACTION", QueryTypeDML},
-		{"COMMIT", QueryTypeDML},
-		{"ROLLBACK", QueryTypeDML},
-		{"LOCK TABLES a READ", QueryTypeDML},
-		{"UNLOCK TABLES", QueryTypeDML},
-		{"KILL 1", QueryTypeDML},
-		{"KILL ANALYZE 1", QueryTypeDML},
-		{"CALL a()", QueryTypeDML},
-		{"PLAN REPLAYER DUMP SELECT 1", QueryTypeDML},
-		{"ANALYZE TABLE a", QueryTypeDML},
-		{"DROP STATS a", QueryTypeDML},
-		{"REFRESH TABLE a", QueryTypeDML},
-		{"REFRESH CATALOG a", QueryTypeDML},
-		{"CLEAN ALL PROFILE", QueryTypeDML},
-		{"WARM UP CLUSTER a WITH CLUSTER a", QueryTypeDML},
-		{"BACKUP SNAPSHOT a TO a", QueryTypeDML},
-		{"CANCEL LOAD", QueryTypeDML},
-		{"PAUSE ROUTINE LOAD FOR a", QueryTypeDML},
-		{"RESUME ROUTINE LOAD FOR a", QueryTypeDML},
-		{"STOP ROUTINE LOAD FOR a", QueryTypeDML},
-		{"PAUSE JOB WHERE jobName = 'a'", QueryTypeDML},
-		{"RESUME JOB WHERE jobName = 'a'", QueryTypeDML},
-		{"CANCEL TASK WHERE jobName = 'a' AND taskId = 1", QueryTypeDML},
-		{"PAUSE MATERIALIZED VIEW JOB ON a", QueryTypeDML},
-		{"RESUME MATERIALIZED VIEW JOB ON a", QueryTypeDML},
-		{"CANCEL MATERIALIZED VIEW TASK 1 ON a", QueryTypeDML},
+		{"BEGIN", analysis.DML},
+		{"START TRANSACTION", analysis.DML},
+		{"COMMIT", analysis.DML},
+		{"ROLLBACK", analysis.DML},
+		{"LOCK TABLES a READ", analysis.DML},
+		{"UNLOCK TABLES", analysis.DML},
+		{"KILL 1", analysis.DML},
+		{"KILL ANALYZE 1", analysis.DML},
+		{"CALL a()", analysis.DML},
+		{"PLAN REPLAYER DUMP SELECT 1", analysis.DML},
+		{"ANALYZE TABLE a", analysis.DML},
+		{"DROP STATS a", analysis.DML},
+		{"REFRESH TABLE a", analysis.DML},
+		{"REFRESH CATALOG a", analysis.DML},
+		{"CLEAN ALL PROFILE", analysis.DML},
+		{"WARM UP CLUSTER a WITH CLUSTER a", analysis.DML},
+		{"BACKUP SNAPSHOT a TO a", analysis.DML},
+		{"CANCEL LOAD", analysis.DML},
+		{"PAUSE ROUTINE LOAD FOR a", analysis.DML},
+		{"RESUME ROUTINE LOAD FOR a", analysis.DML},
+		{"STOP ROUTINE LOAD FOR a", analysis.DML},
+		{"PAUSE JOB WHERE jobName = 'a'", analysis.DML},
+		{"RESUME JOB WHERE jobName = 'a'", analysis.DML},
+		{"CANCEL TASK WHERE jobName = 'a' AND taskId = 1", analysis.DML},
+		{"PAUSE MATERIALIZED VIEW JOB ON a", analysis.DML},
+		{"RESUME MATERIALIZED VIEW JOB ON a", analysis.DML},
+		{"CANCEL MATERIALIZED VIEW TASK 1 ON a", analysis.DML},
 		// Schema objects, privileges and the server.
-		{"RESTORE SNAPSHOT a FROM a", QueryTypeDDL},
-		{"RECOVER TABLE a", QueryTypeDDL},
-		{"ADMIN SHOW FRONTEND CONFIG", QueryTypeDDL},
-		{"ALTER SYSTEM ADD BACKEND 'a'", QueryTypeDDL},
-		{"GRANT a ON a TO a", QueryTypeDDL},
+		{"RESTORE SNAPSHOT a FROM a", analysis.DDL},
+		{"RECOVER TABLE a", analysis.DDL},
+		{"ADMIN SHOW FRONTEND CONFIG", analysis.DDL},
+		{"ALTER SYSTEM ADD BACKEND 'a'", analysis.DDL},
+		{"GRANT a ON a TO a", analysis.DDL},
 		// USE of another catalog and SWITCH rebind the session to databases
 		// the catalog does not sync.
-		{"USE a", QueryTypeSelect},
-		{"USE internal.a", QueryTypeSelect},
-		{"USE c.a", QueryTypeUnknown},
-		{"SWITCH a", QueryTypeUnknown},
+		{"USE a", analysis.Select},
+		{"USE internal.a", analysis.Select},
+		{"USE c.a", analysis.QueryTypeUnknown},
+		{"SWITCH a", analysis.QueryTypeUnknown},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			if _, err := parser.Parse(tc.statement); err != nil {

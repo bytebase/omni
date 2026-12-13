@@ -9,29 +9,9 @@ import (
 	"github.com/bytebase/omni/mongo/parser"
 )
 
-// CandidateType classifies a completion candidate.
-type CandidateType = analysis.CandidateType
-
-const (
-	CandidateKeyword       = analysis.CandidateKeyword       // top-level keywords (db, rs, sh, show, ...)
-	CandidateCollection    = analysis.CandidateCollection    // collection name from catalog
-	CandidateMethod        = analysis.CandidateMethod        // collection method (find, insertOne, ...)
-	CandidateCursorMethod  = analysis.CandidateCursorMethod  // cursor modifier (sort, limit, ...)
-	CandidateAggStage      = analysis.CandidateAggStage      // aggregation stage ($match, $group, ...)
-	CandidateQueryOperator = analysis.CandidateQueryOperator // query operator ($gt, $in, ...)
-	CandidateBSONHelper    = analysis.CandidateBSONHelper    // BSON constructor (ObjectId, NumberLong, ...)
-	CandidateShowTarget    = analysis.CandidateShowTarget    // show command target (dbs, collections, ...)
-	CandidateDbMethod      = analysis.CandidateDbMethod      // database method (getName, runCommand, ...)
-	CandidateRsMethod      = analysis.CandidateRsMethod      // replica set method (status, conf, ...)
-	CandidateShMethod      = analysis.CandidateShMethod      // sharding method (addShard, status, ...)
-)
-
-// Candidate is one completion the editor offers.
-type Candidate = analysis.Candidate
-
 // Complete returns completion candidates for the given mongosh input at the cursor offset.
 // cat may be nil if no catalog context is available.
-func Complete(input string, cursorOffset int, cat *catalog.Catalog) []Candidate {
+func Complete(input string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	if cursorOffset > len(input) {
 		cursorOffset = len(input)
 	}
@@ -85,11 +65,11 @@ func extractPrefix(input string, cursorOffset int) string {
 
 // filterByPrefix filters candidates whose Text starts with prefix.
 // Matching is case-sensitive (mongosh is case-sensitive).
-func filterByPrefix(candidates []Candidate, prefix string) []Candidate {
+func filterByPrefix(candidates []analysis.Candidate, prefix string) []analysis.Candidate {
 	if prefix == "" {
 		return candidates
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, c := range candidates {
 		if strings.HasPrefix(c.Text, prefix) {
 			result = append(result, c)

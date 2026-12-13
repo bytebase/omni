@@ -67,7 +67,7 @@ func completionRequest(dbs map[string]*metadatapb.DatabaseSchemaMetadata) analys
 }
 
 // completeAt completes text, whose caret is the first |.
-func completeAt(t *testing.T, request analysis.CompletionRequest, text string) []Candidate {
+func completeAt(t *testing.T, request analysis.CompletionRequest, text string) []analysis.Candidate {
 	t.Helper()
 	i := strings.Index(text, "|")
 	if i < 0 {
@@ -79,7 +79,7 @@ func completeAt(t *testing.T, request analysis.CompletionRequest, text string) [
 	return Engine.Complete(context.Background(), request, stmt, line, col)
 }
 
-func labels(got []Candidate) []string {
+func labels(got []analysis.Candidate) []string {
 	out := make([]string, len(got))
 	for i, c := range got {
 		out[i] = fmt.Sprintf("%v:%s", c.Type, c.Text)
@@ -295,8 +295,8 @@ func TestEngineCompleteWithoutMetadata(t *testing.T) {
 		got := completeAt(t, request, "SELECT | FROM orders")
 		for _, c := range got {
 			switch c.Type {
-			case CandidateKeyword, CandidateFunction:
-			case CandidateTable:
+			case analysis.CandidateKeyword, analysis.CandidateFunction:
+			case analysis.CandidateTable:
 				if c.Text != "orders" {
 					t.Errorf("unexpected %v", c)
 				}

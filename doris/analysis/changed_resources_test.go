@@ -3,14 +3,15 @@ package analysis
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/parser"
 )
 
 // changesFor scripts the same way a caller does: split, parse each segment,
 // and merge one statement's changes at a time.
-func changesFor(t *testing.T, script, database string) StatementChanges {
+func changesFor(t *testing.T, script, database string) analysis.StatementChanges {
 	t.Helper()
-	var merged StatementChanges
+	var merged analysis.StatementChanges
 	for _, statement := range splitScript(script) {
 		if statement.Empty {
 			continue
@@ -28,7 +29,7 @@ func changesFor(t *testing.T, script, database string) StatementChanges {
 	return merged
 }
 
-func resourceNames(changes StatementChanges) []string {
+func resourceNames(changes analysis.StatementChanges) []string {
 	var names []string
 	for _, resource := range changes.Resources {
 		if resource.DatabaseOnly {

@@ -38,7 +38,7 @@ func caret(t *testing.T, input string) (string, int, int) {
 	return "", 0, 0
 }
 
-func has(cands []Candidate, text string, typ CandidateType) bool {
+func has(cands []analysis.Candidate, text string, typ analysis.CandidateType) bool {
 	for _, c := range cands {
 		if c.Text == text && c.Type == typ {
 			return true
@@ -47,7 +47,7 @@ func has(cands []Candidate, text string, typ CandidateType) bool {
 	return false
 }
 
-func hasText(cands []Candidate, text string) bool {
+func hasText(cands []analysis.Candidate, text string) bool {
 	for _, c := range cands {
 		if c.Text == text {
 			return true
@@ -165,7 +165,7 @@ func completionRequest(meta *metadatapb.DatabaseSchemaMetadata) analysis.Complet
 	}
 }
 
-func completeAt(t *testing.T, request analysis.CompletionRequest, input string) []Candidate {
+func completeAt(t *testing.T, request analysis.CompletionRequest, input string) []analysis.Candidate {
 	t.Helper()
 	stmt, line, col := caret(t, input)
 	return Engine.Complete(context.Background(), request, stmt, line, col)
@@ -191,61 +191,61 @@ func TestEngineCompleteQuotingAndSearchPath(t *testing.T) {
 	request := testRequest()
 
 	got := completeAt(t, request, "SELECT 1 FROM |")
-	for _, want := range []Candidate{
-		{Text: "public", Type: CandidateSchema},
-		{Text: "analytics", Type: CandidateSchema},
-		{Text: "orders", Type: CandidateTable},
-		{Text: `"order"`, Type: CandidateTable},
-		{Text: `"Order Items"`, Type: CandidateTable},
-		{Text: `"my-table"`, Type: CandidateTable},
-		{Text: "active_orders", Type: CandidateView},
-		{Text: "orders_summary", Type: CandidateMaterializedView},
-		{Text: "order_seq", Type: CandidateSequence},
+	for _, want := range []analysis.Candidate{
+		{Text: "public", Type: analysis.CandidateSchema},
+		{Text: "analytics", Type: analysis.CandidateSchema},
+		{Text: "orders", Type: analysis.CandidateTable},
+		{Text: `"order"`, Type: analysis.CandidateTable},
+		{Text: `"Order Items"`, Type: analysis.CandidateTable},
+		{Text: `"my-table"`, Type: analysis.CandidateTable},
+		{Text: "active_orders", Type: analysis.CandidateView},
+		{Text: "orders_summary", Type: analysis.CandidateMaterializedView},
+		{Text: "order_seq", Type: analysis.CandidateSequence},
 	} {
 		require.Truef(t, has(got, want.Text, want.Type), "missing %v in %v", want, got)
 	}
 
 	// Inside double quotes the outer quotes are left out.
 	got = completeAt(t, request, `SELECT * FROM "ord|"`)
-	require.True(t, has(got, "order", CandidateTable), "got %v", got)
-	require.True(t, has(got, "orders", CandidateTable), "got %v", got)
-	require.False(t, has(got, "SELECT", CandidateKeyword), "got %v", got)
+	require.True(t, has(got, "order", analysis.CandidateTable), "got %v", got)
+	require.True(t, has(got, "orders", analysis.CandidateTable), "got %v", got)
+	require.False(t, has(got, "SELECT", analysis.CandidateKeyword), "got %v", got)
 
 	got = completeAt(t, request, `SELECT * FROM "Ord|`)
-	require.True(t, has(got, "Order Items", CandidateTable), "got %v", got)
+	require.True(t, has(got, "Order Items", analysis.CandidateTable), "got %v", got)
 
 	// A quote in a comment or a dollar-quoted string does not open one.
 	got = completeAt(t, request, `SELECT * FROM /* " */ |`)
-	require.True(t, has(got, `"Order Items"`, CandidateTable), "got %v", got)
+	require.True(t, has(got, `"Order Items"`, analysis.CandidateTable), "got %v", got)
 	got = completeAt(t, request, `SELECT $tag$"$tag$, | FROM "Order Items"`)
-	require.True(t, has(got, `"Item ID"`, CandidateColumn), "got %v", got)
+	require.True(t, has(got, `"Item ID"`, analysis.CandidateColumn), "got %v", got)
 
 	// A non-public DefaultSchema resolves unqualified names first.
 	analyticsRequest := testRequest()
 	analyticsRequest.DefaultSchema = "analytics"
 	got = completeAt(t, analyticsRequest, "SELECT | FROM events")
-	require.True(t, has(got, "event_id", CandidateColumn), "got %v", got)
+	require.True(t, has(got, "event_id", analysis.CandidateColumn), "got %v", got)
 	got = completeAt(t, analyticsRequest, "SELECT * FROM ev|")
-	require.True(t, has(got, "events", CandidateTable), "got %v", got)
+	require.True(t, has(got, "events", analysis.CandidateTable), "got %v", got)
 }
 
 func TestEngineCompleteStatementIsolation(t *testing.T) {
 	request := testRequest()
 
 	got := completeAt(t, request, "SELECT * FROM orders; SELECT | FROM analytics.events")
-	require.True(t, has(got, "event_id", CandidateColumn), "got %v", got)
-	require.False(t, has(got, "amount", CandidateColumn), "got %v", got)
+	require.True(t, has(got, "event_id", analysis.CandidateColumn), "got %v", got)
+	require.False(t, has(got, "amount", analysis.CandidateColumn), "got %v", got)
 
 	got = completeAt(t, request, "SELECT * FROM orders;| SELECT 1")
-	require.True(t, has(got, "SELECT", CandidateKeyword), "got %v", got)
+	require.True(t, has(got, "SELECT", analysis.CandidateKeyword), "got %v", got)
 
 	got = completeAt(t, request, "SELECT 1;|")
-	require.True(t, has(got, "SELECT", CandidateKeyword), "got %v", got)
-	require.True(t, has(got, "UPSERT", CandidateKeyword), "got %v", got)
+	require.True(t, has(got, "SELECT", analysis.CandidateKeyword), "got %v", got)
+	require.True(t, has(got, "UPSERT", analysis.CandidateKeyword), "got %v", got)
 
 	got = completeAt(t, request, "SELECT '😀', | FROM orders")
-	require.True(t, has(got, "id", CandidateColumn), "got %v", got)
-	require.True(t, has(got, "amount", CandidateColumn), "got %v", got)
+	require.True(t, has(got, "id", analysis.CandidateColumn), "got %v", got)
+	require.True(t, has(got, "amount", analysis.CandidateColumn), "got %v", got)
 
 	// Broken later statements and a long script do not stall completion.
 	var sheet strings.Builder
@@ -257,21 +257,21 @@ func TestEngineCompleteStatementIsolation(t *testing.T) {
 	started := time.Now()
 	got = Engine.Complete(context.Background(), request, sheet.String(), 1, 7)
 	require.Less(t, time.Since(started), 2*time.Second)
-	require.True(t, has(got, "id", CandidateColumn), "got %v", got)
-	require.True(t, has(got, "event_id", CandidateColumn), "got %v", got)
+	require.True(t, has(got, "id", analysis.CandidateColumn), "got %v", got)
+	require.True(t, has(got, "event_id", analysis.CandidateColumn), "got %v", got)
 }
 
 func TestEngineCompleteFunctions(t *testing.T) {
 	request := testRequest()
 
 	got := completeAt(t, request, "SELECT | FROM orders")
-	require.True(t, has(got, `"CalculateTotal"()`, CandidateFunction), "got %v", got)
+	require.True(t, has(got, `"CalculateTotal"()`, analysis.CandidateFunction), "got %v", got)
 
 	got = completeAt(t, request, "SELECT Calc|(1) FROM orders")
-	require.True(t, has(got, `"CalculateTotal"`, CandidateFunction), "got %v", got)
+	require.True(t, has(got, `"CalculateTotal"`, analysis.CandidateFunction), "got %v", got)
 
 	got = completeAt(t, request, `SELECT "Calc| FROM orders`)
-	require.True(t, has(got, "CalculateTotal", CandidateFunction), "got %v", got)
+	require.True(t, has(got, "CalculateTotal", analysis.CandidateFunction), "got %v", got)
 }
 
 func TestEngineCompleteWithoutMetadata(t *testing.T) {
@@ -286,18 +286,18 @@ func TestEngineCompleteWithoutMetadata(t *testing.T) {
 		},
 	} {
 		for _, c := range completeAt(t, request, "SELECT 1 FROM |") {
-			require.NotContains(t, []CandidateType{
-				CandidateSchema, CandidateTable, CandidateView,
-				CandidateMaterializedView, CandidateColumn, CandidateSequence,
+			require.NotContains(t, []analysis.CandidateType{
+				analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateView,
+				analysis.CandidateMaterializedView, analysis.CandidateColumn, analysis.CandidateSequence,
 			}, c.Type)
 		}
 
 		// Statement-local names stay available.
 		got := completeAt(t, request, "WITH c(x) AS (SELECT 1) SELECT | FROM c")
-		require.True(t, has(got, "x", CandidateColumn), "got %v", got)
+		require.True(t, has(got, "x", analysis.CandidateColumn), "got %v", got)
 
 		got = completeAt(t, request, "WITH c(x) AS (SELECT 1) SELECT * FROM |")
-		require.True(t, has(got, "c", CandidateTable), "got %v", got)
+		require.True(t, has(got, "c", analysis.CandidateTable), "got %v", got)
 	}
 }
 
@@ -305,45 +305,45 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 	tests := []struct {
 		name   string
 		input  string
-		want   []Candidate
+		want   []analysis.Candidate
 		absent []string
 	}{
 		{
 			name:   "schema-qualified FROM offers that schema's tables",
 			input:  "SELECT 1 FROM analytics.|",
-			want:   []Candidate{{Text: "events", Type: CandidateTable}},
+			want:   []analysis.Candidate{{Text: "events", Type: analysis.CandidateTable}},
 			absent: []string{"orders", "active_orders", "SELECT"},
 		},
 		{
 			name:  "database-qualified FROM reads the public schema",
 			input: "SELECT 1 FROM db.|",
-			want:  []Candidate{{Text: "orders", Type: CandidateTable}},
+			want:  []analysis.Candidate{{Text: "orders", Type: analysis.CandidateTable}},
 		},
 		{
 			name:  "projection offers table columns",
 			input: "SELECT | FROM orders",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "WHERE offers table columns",
 			input: "SELECT * FROM orders WHERE |",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "JOIN ON offers both sides' columns",
 			input: "SELECT * FROM orders o JOIN analytics.events e ON |",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "event_id", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "event_id", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "alias-qualified columns",
 			input:  "SELECT o.| FROM orders AS o",
-			want:   []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 			absent: []string{"event_id", "SELECT"},
 		},
 		{
 			name:   "schema table-qualified columns",
 			input:  "SELECT events.| FROM analytics.events",
-			want:   []Candidate{{Text: "event_id", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "event_id", Type: analysis.CandidateColumn}},
 			absent: []string{"amount"},
 		},
 		{
@@ -354,53 +354,53 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 		{
 			name:  "view columns",
 			input: "SELECT | FROM active_orders",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "materialized view columns come from its definition",
 			input: "SELECT | FROM orders_summary",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "CTE relation after FROM",
 			input: "WITH recent_orders AS (SELECT * FROM orders) SELECT * FROM |",
-			want:  []Candidate{{Text: "recent_orders", Type: CandidateTable}},
+			want:  []analysis.Candidate{{Text: "recent_orders", Type: analysis.CandidateTable}},
 		},
 		{
 			name:  "CTE columns from its column list",
 			input: "WITH recent_orders(id_alias, amount_alias) AS (SELECT id, amount FROM orders) SELECT | FROM recent_orders",
-			want:  []Candidate{{Text: "id_alias", Type: CandidateColumn}, {Text: "amount_alias", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id_alias", Type: analysis.CandidateColumn}, {Text: "amount_alias", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "CTE columns from a star",
 			input: "WITH r AS (SELECT * FROM orders) SELECT r.| FROM r",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "set-operation CTE takes its left branch's columns",
 			input: "WITH combined AS (SELECT id, amount FROM orders UNION SELECT event_id, event_id FROM analytics.events) SELECT combined.| FROM combined",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "subquery alias columns",
 			input: "SELECT s.| FROM (SELECT id AS order_id FROM orders) AS s",
-			want:  []Candidate{{Text: "order_id", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "order_id", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "correlated subquery sees the outer table",
 			input: "SELECT * FROM orders o WHERE EXISTS (SELECT 1 FROM analytics.events e WHERE e.event_id = o.|)",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "INSERT INTO offers tables, qualified outside the search path",
 			input:  "INSERT INTO |",
-			want:   []Candidate{{Text: "orders", Type: CandidateTable}, {Text: "analytics.events", Type: CandidateTable}},
+			want:   []analysis.Candidate{{Text: "orders", Type: analysis.CandidateTable}, {Text: "analytics.events", Type: analysis.CandidateTable}},
 			absent: []string{"events"},
 		},
 		{
 			name:   "a table outside the search path is offered with its schema",
 			input:  "SELECT * FROM ev|",
-			want:   []Candidate{{Text: "analytics.events", Type: CandidateTable}},
+			want:   []analysis.Candidate{{Text: "analytics.events", Type: analysis.CandidateTable}},
 			absent: []string{"events"},
 		},
 		{
@@ -411,118 +411,118 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 		{
 			name:   "a qualified column resolves in the innermost query",
 			input:  "SELECT (SELECT o.| FROM analytics.events AS o) FROM orders AS o",
-			want:   []Candidate{{Text: "event_id", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "event_id", Type: analysis.CandidateColumn}},
 			absent: []string{"amount", "id"},
 		},
 		{
 			name:  "an outer alias stays visible where no inner one hides it",
 			input: "SELECT (SELECT o.am| FROM analytics.events AS e) FROM orders AS o",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "JOIN USING offers the columns both sides have",
 			input: "SELECT * FROM orders AS a JOIN orders AS b USING (am|)",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "JOIN USING offers no column one side lacks",
 			input:  "SELECT * FROM orders AS a JOIN active_orders AS b USING (|)",
-			want:   []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 			absent: []string{"event_id"},
 		},
 		{
 			name:  "a function in FROM names its one column after the alias",
 			input: "SELECT g.| FROM generate_series(1, 3) AS g",
-			want:  []Candidate{{Text: "g", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "g", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "an unaliased function in FROM is named after the function",
 			input: "SELECT generate_series.| FROM generate_series(1, 3)",
-			want:  []Candidate{{Text: "generate_series", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "generate_series", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "json_each returns key and value",
 			input: "SELECT j.| FROM json_each('{}') AS j",
-			want:  []Candidate{{Text: "key", Type: CandidateColumn}, {Text: "value", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "key", Type: analysis.CandidateColumn}, {Text: "value", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "unnest of two arrays returns two columns",
 			input: "SELECT u.| FROM unnest(ARRAY[1], ARRAY[2]) AS u(a)",
-			want:  []Candidate{{Text: "a", Type: CandidateColumn}, {Text: "unnest", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "a", Type: analysis.CandidateColumn}, {Text: "unnest", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "WITH ORDINALITY adds a column",
 			input: "SELECT g.| FROM generate_series(1, 3) WITH ORDINALITY AS g",
-			want:  []Candidate{{Text: "g", Type: CandidateColumn}, {Text: `"ordinality"`, Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "g", Type: analysis.CandidateColumn}, {Text: `"ordinality"`, Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a recursive CTE's recursive term sees its non-recursive term's columns",
 			input: "WITH RECURSIVE c AS (SELECT id, amount FROM orders UNION ALL SELECT c.| FROM c) SELECT * FROM c",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "a recursive CTE's column list wins",
 			input:  "WITH RECURSIVE c(x, y) AS (SELECT id, amount FROM orders UNION ALL SELECT c.| FROM c) SELECT 1",
-			want:   []Candidate{{Text: "x", Type: CandidateColumn}, {Text: "y", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "x", Type: analysis.CandidateColumn}, {Text: "y", Type: analysis.CandidateColumn}},
 			absent: []string{"id", "amount"},
 		},
 		{
 			name:   "INSERT column list offers the target's columns",
 			input:  "INSERT INTO orders (|",
-			want:   []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 			absent: []string{"event_id"},
 		},
 		{
 			name:  "UPDATE offers tables",
 			input: "UPDATE |",
-			want:  []Candidate{{Text: "orders", Type: CandidateTable}},
+			want:  []analysis.Candidate{{Text: "orders", Type: analysis.CandidateTable}},
 		},
 		{
 			name:  "UPDATE SET offers the target's columns",
 			input: "UPDATE orders SET |",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "UPDATE WHERE offers the target's columns",
 			input: "UPDATE orders SET amount = 1 WHERE |",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "DELETE FROM offers tables",
 			input: "DELETE FROM |",
-			want:  []Candidate{{Text: "orders", Type: CandidateTable}},
+			want:  []analysis.Candidate{{Text: "orders", Type: analysis.CandidateTable}},
 		},
 		{
 			name:  "DELETE WHERE offers the target's columns",
 			input: "DELETE FROM orders WHERE |",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "quoted column names are quoted",
 			input: `SELECT | FROM "Order Items"`,
-			want:  []Candidate{{Text: `"Item ID"`, Type: CandidateColumn}, {Text: `"Order ID"`, Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: `"Item ID"`, Type: analysis.CandidateColumn}, {Text: `"Order ID"`, Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "typed prefix filters objects",
 			input:  "SELECT 1 FROM ord|",
-			want:   []Candidate{{Text: "orders", Type: CandidateTable}, {Text: "orders_summary", Type: CandidateMaterializedView}},
+			want:   []analysis.Candidate{{Text: "orders", Type: analysis.CandidateTable}, {Text: "orders_summary", Type: analysis.CandidateMaterializedView}},
 			absent: []string{"events", "active_orders"},
 		},
 		{
 			name:  "incomplete trailing clause still sees the FROM table",
 			input: "SELECT | FROM orders WHERE",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "hidden rowid is not offered unprompted",
 			input:  "SELECT | FROM events_log",
-			want:   []Candidate{{Text: "message", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "message", Type: analysis.CandidateColumn}},
 			absent: []string{"rowid"},
 		},
 		{
 			name:  "hidden rowid is offered once named",
 			input: "SELECT row| FROM events_log",
-			want:  []Candidate{{Text: "rowid", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "rowid", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "star in a CTE leaves out the hidden rowid",
@@ -532,12 +532,12 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 		{
 			name:  "schema-qualified function",
 			input: "SELECT public.Calc|() FROM orders",
-			want:  []Candidate{{Text: `"CalculateTotal"`, Type: CandidateFunction}},
+			want:  []analysis.Candidate{{Text: `"CalculateTotal"`, Type: analysis.CandidateFunction}},
 		},
 		{
 			name:  "pg_catalog-qualified built-in function",
 			input: "SELECT pg_catalog.now| FROM orders",
-			want:  []Candidate{{Text: "now()", Type: CandidateFunction}},
+			want:  []analysis.Candidate{{Text: "now()", Type: analysis.CandidateFunction}},
 		},
 		{
 			name:   "pg_catalog-qualified call leaves out grammar special forms",
@@ -547,28 +547,28 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 		{
 			name:  "an unqualified call offers grammar special forms",
 			input: "SELECT coa| FROM orders",
-			want:  []Candidate{{Text: "coalesce()", Type: CandidateFunction}},
+			want:  []analysis.Candidate{{Text: "coalesce()", Type: analysis.CandidateFunction}},
 		},
 		{
 			name:   "pg_catalog-qualified type leaves out type keywords",
 			input:  "SELECT amount::pg_catalog.IN| FROM orders",
-			want:   []Candidate{{Text: "INT8", Type: CandidateType_}},
+			want:   []analysis.Candidate{{Text: "INT8", Type: analysis.CandidateType_}},
 			absent: []string{"INT", "INTEGER"},
 		},
 		{
 			name:  "schema-qualified type",
 			input: "SELECT amount::public.st| FROM orders",
-			want:  []Candidate{{Text: "status", Type: CandidateType_}},
+			want:  []analysis.Candidate{{Text: "status", Type: analysis.CandidateType_}},
 		},
 		{
 			name:  "LATERAL subquery sees the FROM items before it",
 			input: "SELECT * FROM orders o, LATERAL (SELECT o.| FROM analytics.events e) x",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "LATERAL join sees its left side",
 			input: "SELECT * FROM orders o JOIN LATERAL (SELECT o.|) x ON true",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "a plain FROM subquery does not see the items before it",
@@ -578,37 +578,37 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 		{
 			name:  "a FROM subquery sees enclosing queries",
 			input: "SELECT * FROM orders o WHERE EXISTS (SELECT * FROM (SELECT o.|) s)",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a partial alias list keeps the columns it does not rename",
 			input: "SELECT t.| FROM orders AS t(order_id)",
-			want:  []Candidate{{Text: "order_id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "order_id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a partial CTE column list keeps the columns it does not rename",
 			input: "WITH c(x) AS (SELECT id, amount FROM orders) SELECT c.| FROM c",
-			want:  []Candidate{{Text: "x", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "x", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "ORDER BY offers output aliases",
 			input: "SELECT amount AS total FROM orders ORDER BY tot|",
-			want:  []Candidate{{Text: "total", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "total", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "GROUP BY offers output aliases",
 			input: "SELECT amount AS total FROM orders GROUP BY tot|",
-			want:  []Candidate{{Text: "total", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "total", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "an unaliased FROM subquery's columns are visible",
 			input: "SELECT x| FROM (SELECT 1 AS x)",
-			want:  []Candidate{{Text: "x", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "x", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "a table behind a pg_catalog relation of its name is qualified",
 			input:  "SELECT * FROM pg_cl|",
-			want:   []Candidate{{Text: "public.pg_class", Type: CandidateTable}},
+			want:   []analysis.Candidate{{Text: "public.pg_class", Type: analysis.CandidateTable}},
 			absent: []string{"pg_class"},
 		},
 		{
@@ -619,29 +619,29 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 		{
 			name:  "a qualified name reads the user's table",
 			input: "SELECT mi| FROM public.pg_class",
-			want:  []Candidate{{Text: "mine", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "mine", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "a type outside the search path is qualified",
 			input:  "SELECT 1::lev|",
-			want:   []Candidate{{Text: "analytics.level", Type: CandidateType_}},
+			want:   []analysis.Candidate{{Text: "analytics.level", Type: analysis.CandidateType_}},
 			absent: []string{"level"},
 		},
 		{
 			name:  "a type behind one of its name on the search path is qualified",
 			input: "SELECT 1::sta|",
-			want:  []Candidate{{Text: "status", Type: CandidateType_}, {Text: "analytics.status", Type: CandidateType_}},
+			want:  []analysis.Candidate{{Text: "status", Type: analysis.CandidateType_}, {Text: "analytics.status", Type: analysis.CandidateType_}},
 		},
 		{
 			name:   "a function outside the search path is qualified",
 			input:  "SELECT sco| FROM orders",
-			want:   []Candidate{{Text: "analytics.score()", Type: CandidateFunction}},
+			want:   []analysis.Candidate{{Text: "analytics.score()", Type: analysis.CandidateFunction}},
 			absent: []string{"score()"},
 		},
 		{
 			name:  "a built-in hides a user function of its name",
 			input: "SELECT now| FROM orders",
-			want:  []Candidate{{Text: "now()", Type: CandidateFunction}, {Text: "public.now()", Type: CandidateFunction}},
+			want:  []analysis.Candidate{{Text: "now()", Type: analysis.CandidateFunction}, {Text: "public.now()", Type: analysis.CandidateFunction}},
 		},
 		{
 			name:   "a call's name offers functions, not columns",
@@ -651,19 +651,19 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 		{
 			name:   "USING merges its column in a CTE's star",
 			input:  "WITH c(x, y, z) AS (SELECT * FROM orders a JOIN orders b USING (id)) SELECT c.| FROM c",
-			want:   []Candidate{{Text: "x", Type: CandidateColumn}, {Text: "y", Type: CandidateColumn}, {Text: "z", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "x", Type: analysis.CandidateColumn}, {Text: "y", Type: analysis.CandidateColumn}, {Text: "z", Type: analysis.CandidateColumn}},
 			absent: []string{"amount", "id"},
 		},
 		{
 			name:   "NATURAL merges the common columns",
 			input:  "WITH c(x, y) AS (SELECT * FROM orders a NATURAL JOIN active_orders b) SELECT c.| FROM c",
-			want:   []Candidate{{Text: "x", Type: CandidateColumn}, {Text: "y", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "x", Type: analysis.CandidateColumn}, {Text: "y", Type: analysis.CandidateColumn}},
 			absent: []string{"id", "amount"},
 		},
 		{
 			name:  "a USING join's sides keep their columns",
 			input: "SELECT b.| FROM orders a JOIN orders b USING (id)",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "an ON condition does not see later FROM items",
@@ -673,38 +673,38 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 		{
 			name:   "a later FROM item does not hide an enclosing alias in ON",
 			input:  "SELECT (SELECT 1 FROM orders a JOIN orders b ON o.am| = a.id, analytics.events o) FROM orders o",
-			want:   []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:   []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 			absent: []string{"event_id"},
 		},
 		{
 			name:  "DISTINCT ON offers output aliases",
 			input: "SELECT DISTINCT ON (tot|) amount AS total FROM orders",
-			want:  []Candidate{{Text: "total", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "total", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a database-qualified table resolves in public",
 			input: "SELECT o.| FROM db.orders AS o",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a three-part table name resolves",
 			input: "SELECT o.| FROM db.analytics.events AS o",
-			want:  []Candidate{{Text: "event_id", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "event_id", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a schema-qualified column matches a database-qualified table",
 			input: "SELECT public.orders.am| FROM db.orders",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a database-qualified table's indexes",
 			input: "SELECT * FROM db.orders@ord|",
-			want:  []Candidate{{Text: "orders_amount_idx", Type: CandidateIndex}},
+			want:  []analysis.Candidate{{Text: "orders_amount_idx", Type: analysis.CandidateIndex}},
 		},
 		{
 			name:  "a quoted alias does not hide an unquoted one",
 			input: `SELECT (SELECT o.am| FROM analytics.events AS "O") FROM orders AS o`,
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "a quoted qualifier names only its quoted alias",
@@ -724,67 +724,67 @@ func TestEngineCompleteMetadataMatrix(t *testing.T) {
 		{
 			name:  "a nested CTE is visible inside its query",
 			input: "WITH q AS (WITH hidden AS (SELECT 1) SELECT * FROM hi|) SELECT 1",
-			want:  []Candidate{{Text: "hidden", Type: CandidateTable}},
+			want:  []analysis.Candidate{{Text: "hidden", Type: analysis.CandidateTable}},
 		},
 		{
 			name:  "unaliased expressions take CockroachDB's column names",
 			input: "WITH c AS (SELECT count(*), 1 + 1, amount::INT8 FROM orders) SELECT c.| FROM c",
-			want:  []Candidate{{Text: "count", Type: CandidateColumn}, {Text: `"?column?"`, Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "count", Type: analysis.CandidateColumn}, {Text: `"?column?"`, Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "an aliased parenthesized join offers both tables' columns",
 			input: "SELECT j.| FROM (orders o JOIN analytics.events e ON true) AS j",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}, {Text: "event_id", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}, {Text: "event_id", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "an unaliased parenthesized join keeps its tables' names",
 			input: "SELECT e.| FROM (orders o JOIN analytics.events e ON o.id = e.event_id)",
-			want:  []Candidate{{Text: "event_id", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "event_id", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a parenthesized join's ON sees both tables",
 			input: "SELECT * FROM (orders o JOIN analytics.events e ON e.|) AS j",
-			want:  []Candidate{{Text: "event_id", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "event_id", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a DELETE CTE takes its RETURNING columns",
 			input: "WITH d AS (DELETE FROM orders RETURNING id, amount AS total) SELECT d.| FROM d",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "total", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "total", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "an INSERT CTE expands RETURNING *",
 			input: "WITH i AS (INSERT INTO orders VALUES (1, 2) RETURNING *) SELECT i.| FROM i",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}, {Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}, {Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "an UPDATE statement source takes its RETURNING columns",
 			input: "SELECT u.| FROM [UPDATE orders SET amount = 1 RETURNING id] AS u",
-			want:  []Candidate{{Text: "id", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "id", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a named window sees the query's sources",
 			input: "WITH c AS (SELECT amount AS total FROM orders) SELECT sum(total) OVER w FROM c WINDOW w AS (ORDER BY c.to|)",
-			want:  []Candidate{{Text: "total", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "total", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "a named window's partition sees the query's sources",
 			input: "SELECT rank() OVER w FROM orders WINDOW w AS (PARTITION BY am|)",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "an inline window sees the query's sources",
 			input: "SELECT rank() OVER (ORDER BY am|) FROM orders",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "an ON CONFLICT arbiter predicate sees the target",
 			input: "INSERT INTO orders VALUES (1) ON CONFLICT (id) WHERE am| DO NOTHING",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "user-defined types are quoted",
 			input: "SELECT 1::Ord|",
-			want:  []Candidate{{Text: `"OrderStatus"`, Type: CandidateType_}},
+			want:  []analysis.Candidate{{Text: `"OrderStatus"`, Type: analysis.CandidateType_}},
 		},
 		{
 			name:   "a new alias offers no objects",
@@ -811,104 +811,104 @@ func TestEngineCompleteCockroachDBSyntax(t *testing.T) {
 	tests := []struct {
 		name   string
 		input  string
-		want   []Candidate
+		want   []analysis.Candidate
 		absent []string
 	}{
 		{
 			name:  "UPSERT starts a statement",
 			input: "UPS|",
-			want:  []Candidate{{Text: "UPSERT", Type: CandidateKeyword}},
+			want:  []analysis.Candidate{{Text: "UPSERT", Type: analysis.CandidateKeyword}},
 		},
 		{
 			name:  "UPSERT INTO offers tables",
 			input: "UPSERT INTO |",
-			want:  []Candidate{{Text: "orders", Type: CandidateTable}},
+			want:  []analysis.Candidate{{Text: "orders", Type: analysis.CandidateTable}},
 		},
 		{
 			name:  "UPSERT column list offers the target's columns",
 			input: "UPSERT INTO orders (|) VALUES (1)",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "AS OF SYSTEM TIME",
 			input: "SELECT * FROM orders AS OF |",
-			want:  []Candidate{{Text: "SYSTEM", Type: CandidateKeyword}},
+			want:  []analysis.Candidate{{Text: "SYSTEM", Type: analysis.CandidateKeyword}},
 		},
 		{
 			name:  "index hint offers the table's indexes",
 			input: "SELECT * FROM orders@|",
-			want:  []Candidate{{Text: "orders_pkey", Type: CandidateIndex}, {Text: "orders_amount_idx", Type: CandidateIndex}},
+			want:  []analysis.Candidate{{Text: "orders_pkey", Type: analysis.CandidateIndex}, {Text: "orders_amount_idx", Type: analysis.CandidateIndex}},
 		},
 		{
 			name:  "aliased index hint",
 			input: "SELECT o.id FROM orders@ord| AS o",
-			want:  []Candidate{{Text: "orders_amount_idx", Type: CandidateIndex}},
+			want:  []analysis.Candidate{{Text: "orders_amount_idx", Type: analysis.CandidateIndex}},
 		},
 		{
 			name:  "ALTER TABLE offers CockroachDB's commands",
 			input: "ALTER TABLE orders |",
-			want: []Candidate{
-				{Text: "CONFIGURE", Type: CandidateKeyword},
-				{Text: "SCATTER", Type: CandidateKeyword},
-				{Text: "SPLIT", Type: CandidateKeyword},
-				{Text: "UNSPLIT", Type: CandidateKeyword},
+			want: []analysis.Candidate{
+				{Text: "CONFIGURE", Type: analysis.CandidateKeyword},
+				{Text: "SCATTER", Type: analysis.CandidateKeyword},
+				{Text: "SPLIT", Type: analysis.CandidateKeyword},
+				{Text: "UNSPLIT", Type: analysis.CandidateKeyword},
 			},
 		},
 		{
 			name:  "CONFIGURE ZONE",
 			input: "ALTER TABLE orders CONFIGURE |",
-			want:  []Candidate{{Text: "ZONE", Type: CandidateKeyword}},
+			want:  []analysis.Candidate{{Text: "ZONE", Type: analysis.CandidateKeyword}},
 		},
 		{
 			name:  "SHOW RANGES",
 			input: "SHOW RAN|",
-			want:  []Candidate{{Text: "RANGES", Type: CandidateKeyword}},
+			want:  []analysis.Candidate{{Text: "RANGES", Type: analysis.CandidateKeyword}},
 		},
 		{
 			name:  "SHOW RANGES FROM TABLE offers tables",
 			input: "SHOW RANGES FROM TABLE |",
-			want:  []Candidate{{Text: "orders", Type: CandidateTable}},
+			want:  []analysis.Candidate{{Text: "orders", Type: analysis.CandidateTable}},
 		},
 		{
 			name:  "SHOW COLUMNS FROM offers tables",
 			input: "SHOW COLUMNS FROM |",
-			want:  []Candidate{{Text: "orders", Type: CandidateTable}},
+			want:  []analysis.Candidate{{Text: "orders", Type: analysis.CandidateTable}},
 		},
 		{
 			name:  "CREATE TABLE offers IF",
 			input: "CREATE TABLE |",
-			want:  []Candidate{{Text: "IF", Type: CandidateKeyword}},
+			want:  []analysis.Candidate{{Text: "IF", Type: analysis.CandidateKeyword}},
 		},
 		{
 			name:   "keywords used only as names are not offered",
 			input:  "SELECT * FROM orders WHERE |",
-			want:   []Candidate{{Text: "NOT", Type: CandidateKeyword}, {Text: "EXISTS", Type: CandidateKeyword}},
+			want:   []analysis.Candidate{{Text: "NOT", Type: analysis.CandidateKeyword}, {Text: "EXISTS", Type: analysis.CandidateKeyword}},
 			absent: []string{"ABORT", "ZONE"},
 		},
 		{
 			name:  "lookahead keywords: NOT before IN",
 			input: "SELECT * FROM orders WHERE id |",
-			want:  []Candidate{{Text: "NOT", Type: CandidateKeyword}, {Text: "IN", Type: CandidateKeyword}},
+			want:  []analysis.Candidate{{Text: "NOT", Type: analysis.CandidateKeyword}, {Text: "IN", Type: analysis.CandidateKeyword}},
 		},
 		{
 			name:  "CREATE INDEX column list offers the table's columns",
 			input: "CREATE INDEX ON orders (|)",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "ALTER TABLE DROP COLUMN offers the table's columns",
 			input: "ALTER TABLE orders DROP COLUMN |",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "computed column sees the declared columns",
 			input: "CREATE TABLE t (amount INT, doubled INT AS (am| * 2) STORED)",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "CHECK sees the declared columns",
 			input: "CREATE TABLE t (amount INT, CHECK (t.am| > 0))",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:   "DEFAULT sees no column",
@@ -923,47 +923,47 @@ func TestEngineCompleteCockroachDBSyntax(t *testing.T) {
 		{
 			name:  "unfinished RENAME COLUMN offers the table's columns",
 			input: "ALTER TABLE orders RENAME COLUMN am|",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "unfinished DROP COLUMN offers the table's columns",
 			input: "ALTER TABLE orders DROP COLUMN am|",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "unfinished ALTER COLUMN offers the table's columns",
 			input: "ALTER TABLE orders ALTER COLUMN am|",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "unfinished CREATE INDEX column list offers the table's columns",
 			input: "CREATE INDEX ON orders (am|",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "unfinished STORING offers the table's columns",
 			input: "CREATE INDEX ON orders (id) STORING (am|",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "unfinished COMMENT ON COLUMN offers the table's columns",
 			input: "COMMENT ON COLUMN orders.am|",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "unfinished INSERT column list offers the table's columns",
 			input: "INSERT INTO orders (am|",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "unfinished UPDATE SET offers the table's columns",
 			input: "UPDATE orders SET am|",
-			want:  []Candidate{{Text: "amount", Type: CandidateColumn}},
+			want:  []analysis.Candidate{{Text: "amount", Type: analysis.CandidateColumn}},
 		},
 		{
 			name:  "statement source",
 			input: "SELECT * FROM [SHOW COLUMNS FROM |]",
-			want:  []Candidate{{Text: "orders", Type: CandidateTable}},
+			want:  []analysis.Candidate{{Text: "orders", Type: analysis.CandidateTable}},
 		},
 	}
 
@@ -985,10 +985,10 @@ func TestEngineCompleteCockroachDBSyntax(t *testing.T) {
 // expression positions users type most. A keyword the grammar only reads as
 // a name or a function call there is not offered as a keyword.
 func TestEngineCompleteKeywordSets(t *testing.T) {
-	keywords := func(cands []Candidate) []string {
+	keywords := func(cands []analysis.Candidate) []string {
 		var out []string
 		for _, c := range cands {
-			if c.Type == CandidateKeyword {
+			if c.Type == analysis.CandidateKeyword {
 				out = append(out, c.Text)
 			}
 		}
@@ -1018,24 +1018,24 @@ func TestEngineCompleteKeywordSets(t *testing.T) {
 func TestEngineCompleteFunctionForms(t *testing.T) {
 	request := testRequest()
 	got := completeAt(t, request, "SELECT sub|")
-	require.True(t, has(got, "substring()", CandidateFunction), "got %v", got)
+	require.True(t, has(got, "substring()", analysis.CandidateFunction), "got %v", got)
 	require.False(t, hasText(got, "SUBSTRING"), "got %v", got)
 	require.False(t, hasText(got, `"substring"()`), "got %v", got)
 
 	// CockroachDB, unlike PostgreSQL, takes session_user() as a call; the
 	// pinned server answers it.
 	got = completeAt(t, request, "SELECT sess|")
-	require.Equal(t, []Candidate{{Text: "session_user()", Type: CandidateFunction}}, got)
+	require.Equal(t, []analysis.Candidate{{Text: "session_user()", Type: analysis.CandidateFunction}}, got)
 
 	got = completeAt(t, request, "SELECT coal|")
-	require.Equal(t, []Candidate{{Text: "coalesce()", Type: CandidateFunction}}, got)
+	require.Equal(t, []analysis.Candidate{{Text: "coalesce()", Type: analysis.CandidateFunction}}, got)
 
 	got = completeAt(t, request, "SELECT current_d|")
-	require.True(t, has(got, "current_date()", CandidateFunction), "got %v", got)
-	require.False(t, has(got, "CURRENT_DATE", CandidateKeyword), "got %v", got)
+	require.True(t, has(got, "current_date()", analysis.CandidateFunction), "got %v", got)
+	require.False(t, has(got, "CURRENT_DATE", analysis.CandidateKeyword), "got %v", got)
 
 	got = completeAt(t, request, "SELECT substr|ing('abc', 2)")
-	require.True(t, has(got, "substring", CandidateFunction), "got %v", got)
+	require.True(t, has(got, "substring", analysis.CandidateFunction), "got %v", got)
 
 	// Functions are not offered where a table name goes.
 	got = completeAt(t, request, "SELECT * FROM cur|")
@@ -1046,26 +1046,26 @@ func TestEngineCompleteFunctionForms(t *testing.T) {
 	meta.Schemas[0].Functions = append(meta.Schemas[0].Functions, &metadatapb.FunctionMetadata{Name: "order"})
 	orderRequest := completionRequest(meta)
 	got = completeAt(t, orderRequest, "SELECT ord| FROM orders")
-	require.True(t, has(got, `"order"()`, CandidateFunction), "got %v", got)
+	require.True(t, has(got, `"order"()`, analysis.CandidateFunction), "got %v", got)
 }
 
 func TestEngineCompleteBuiltins(t *testing.T) {
 	request := testRequest()
 	for _, tc := range []struct {
 		input  string
-		want   []Candidate
+		want   []analysis.Candidate
 		absent []string
 	}{
-		{input: "SELECT gen_random_u| FROM orders", want: []Candidate{{Text: "gen_random_uuid()", Type: CandidateFunction}}},
-		{input: "SELECT * FROM orders WHERE amount > now|", want: []Candidate{{Text: "now()", Type: CandidateFunction}}},
-		{input: "SELECT now|() FROM orders", want: []Candidate{{Text: "now", Type: CandidateFunction}}},
+		{input: "SELECT gen_random_u| FROM orders", want: []analysis.Candidate{{Text: "gen_random_uuid()", Type: analysis.CandidateFunction}}},
+		{input: "SELECT * FROM orders WHERE amount > now|", want: []analysis.Candidate{{Text: "now()", Type: analysis.CandidateFunction}}},
+		{input: "SELECT now|() FROM orders", want: []analysis.Candidate{{Text: "now", Type: analysis.CandidateFunction}}},
 		{input: "SELECT o.now| FROM orders o", absent: []string{"now", "now()"}},
-		{input: "CREATE TABLE t (a |", want: []Candidate{{Text: "INT8", Type: CandidateType_}, {Text: "JSONB", Type: CandidateType_}, {Text: "UUID", Type: CandidateType_}, {Text: "STRING", Type: CandidateType_}, {Text: "TIMESTAMPTZ", Type: CandidateType_}, {Text: "BYTES", Type: CandidateType_}, {Text: "status", Type: CandidateType_}}},
-		{input: "CREATE TABLE t (a JS|", want: []Candidate{{Text: "JSONB", Type: CandidateType_}}, absent: []string{"orders"}},
-		{input: "SELECT CAST(amount AS |) FROM orders", want: []Candidate{{Text: "DECIMAL", Type: CandidateType_}}, absent: []string{"orders", "amount"}},
-		{input: "SELECT amount::ST| FROM orders", want: []Candidate{{Text: "STRING", Type: CandidateType_}}},
-		{input: "ALTER TABLE orders ADD COLUMN note |", want: []Candidate{{Text: "STRING", Type: CandidateType_}}},
-		{input: "ALTER TABLE orders ALTER COLUMN amount TYPE |", want: []Candidate{{Text: "FLOAT8", Type: CandidateType_}}},
+		{input: "CREATE TABLE t (a |", want: []analysis.Candidate{{Text: "INT8", Type: analysis.CandidateType_}, {Text: "JSONB", Type: analysis.CandidateType_}, {Text: "UUID", Type: analysis.CandidateType_}, {Text: "STRING", Type: analysis.CandidateType_}, {Text: "TIMESTAMPTZ", Type: analysis.CandidateType_}, {Text: "BYTES", Type: analysis.CandidateType_}, {Text: "status", Type: analysis.CandidateType_}}},
+		{input: "CREATE TABLE t (a JS|", want: []analysis.Candidate{{Text: "JSONB", Type: analysis.CandidateType_}}, absent: []string{"orders"}},
+		{input: "SELECT CAST(amount AS |) FROM orders", want: []analysis.Candidate{{Text: "DECIMAL", Type: analysis.CandidateType_}}, absent: []string{"orders", "amount"}},
+		{input: "SELECT amount::ST| FROM orders", want: []analysis.Candidate{{Text: "STRING", Type: analysis.CandidateType_}}},
+		{input: "ALTER TABLE orders ADD COLUMN note |", want: []analysis.Candidate{{Text: "STRING", Type: analysis.CandidateType_}}},
+		{input: "ALTER TABLE orders ALTER COLUMN amount TYPE |", want: []analysis.Candidate{{Text: "FLOAT8", Type: analysis.CandidateType_}}},
 	} {
 		got := completeAt(t, request, tc.input)
 		for _, w := range tc.want {
@@ -1075,7 +1075,7 @@ func TestEngineCompleteBuiltins(t *testing.T) {
 			require.Falsef(t, hasText(got, a), "%s: unexpected %q in %v", tc.input, a, got)
 		}
 		// A type keyword is offered once, as a type.
-		require.Falsef(t, has(got, "STRING", CandidateKeyword) && has(got, "STRING", CandidateType_), "%s: STRING twice", tc.input)
+		require.Falsef(t, has(got, "STRING", analysis.CandidateKeyword) && has(got, "STRING", analysis.CandidateType_), "%s: STRING twice", tc.input)
 	}
 }
 
@@ -1084,10 +1084,10 @@ func TestEngineCompleteBudget(t *testing.T) {
 	// after it takes seconds. Cut short by the budget, completion returns
 	// fewer keywords, and the columns still.
 	stmt := "SELECT * FROM orders WHERE amount = 0" + strings.Repeat(" + 1", 4000) + " AND "
-	countKeywords := func(cands []Candidate) int {
+	countKeywords := func(cands []analysis.Candidate) int {
 		n := 0
 		for _, c := range cands {
-			if c.Type == CandidateKeyword {
+			if c.Type == analysis.CandidateKeyword {
 				n++
 			}
 		}
@@ -1099,13 +1099,13 @@ func TestEngineCompleteBudget(t *testing.T) {
 	withBudget(t, time.Millisecond)
 	keywordCache.reset()
 	got := Engine.Complete(context.Background(), testRequest(), stmt, 1, len(stmt))
-	require.True(t, has(got, "amount", CandidateColumn), "got %v", got)
+	require.True(t, has(got, "amount", analysis.CandidateColumn), "got %v", got)
 	require.Less(t, countKeywords(got), countKeywords(all))
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	got = Engine.Complete(ctx, testRequest(), "SELECT * FROM orders WHERE ", 1, 27)
-	require.True(t, has(got, "amount", CandidateColumn), "got %v", got)
+	require.True(t, has(got, "amount", analysis.CandidateColumn), "got %v", got)
 }
 
 func TestEngineCompleteNestedCTEsAreLinear(t *testing.T) {
@@ -1121,7 +1121,7 @@ func TestEngineCompleteNestedCTEsAreLinear(t *testing.T) {
 	withBudget(t, time.Second)
 	keywordCache.reset()
 	got := completeAt(t, testRequest(), stmt)
-	require.True(t, has(got, "n", CandidateColumn), "got %v", got)
+	require.True(t, has(got, "n", analysis.CandidateColumn), "got %v", got)
 }
 
 // withBudget sets completionBudget for the rest of the test.

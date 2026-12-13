@@ -3,6 +3,8 @@ package completion
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -46,5 +48,5 @@ func TestLexicalContext(t *testing.T) {
 
 func TestEngineCompleteLexicalFallback(t *testing.T) {
 	got := completeAt(t, testRequest(), "SELECT o.| FROM orders o WHERE id = = 1")
-	require.True(t, has(got, "amount", CandidateColumn), "got %v", got)
+	require.True(t, has(got, "amount", analysis.CandidateColumn), "got %v", got)
 }

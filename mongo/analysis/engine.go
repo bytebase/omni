@@ -110,7 +110,7 @@ func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, stateme
 				nodes = append(nodes, parsed[i].AST)
 			}
 		}
-		span := &analysis.ResolvedSpan{Type: DML}
+		span := &analysis.ResolvedSpan{Type: analysis.DML}
 		if len(nodes) == 1 {
 			a := Analyze(nodes[0])
 			span.Type = QueryTypeOf(a)

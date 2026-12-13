@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
+	"github.com/bytebase/omni/analysis"
 	cassandraparser "github.com/bytebase/omni/cassandra/parser"
 	"github.com/bytebase/omni/metadata"
 )
@@ -84,7 +85,7 @@ func corpusOptions(withMetadata bool) ResolveOptions {
 	return opts
 }
 
-func renderResources(set ColumnSet) []corpusResource {
+func renderResources(set analysis.ColumnSet) []corpusResource {
 	out := make([]corpusResource, 0, len(set))
 	for r := range set {
 		out = append(out, corpusResource{Database: r.Database, Table: r.Table, Column: r.Column})
@@ -106,7 +107,7 @@ func compareResource(a, b corpusResource) int {
 	return 0
 }
 
-func renderResults(results []ResolvedQuerySpanResult) []corpusResult {
+func renderResults(results []analysis.QuerySpanResult) []corpusResult {
 	if len(results) == 0 {
 		return nil
 	}
@@ -142,7 +143,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 				return
 			}
 			require.NoErrorf(t, err, "case %d", i+1)
-			require.Equal(t, QueryType(tc.Type), span.Type, "case %d", i+1)
+			require.Equal(t, analysis.QueryType(tc.Type), span.Type, "case %d", i+1)
 			require.Equal(t, tc.SourceColumns, renderResources(span.SourceColumns), "case %d source columns", i+1)
 			require.Equal(t, tc.PredicateColumns, renderResources(span.PredicateColumns), "case %d predicate columns", i+1)
 			require.Equal(t, tc.Results, renderResults(span.Results), "case %d results", i+1)
@@ -182,7 +183,7 @@ func TestQuerySpanMetadataError(t *testing.T) {
 		},
 	})
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{{SourceColumns: ColumnSet{}, SelectAsterisk: true}}, span.Results)
+	require.Equal(t, []analysis.QuerySpanResult{{SourceColumns: analysis.ColumnSet{}, SelectAsterisk: true}}, span.Results)
 }
 
 // TestQuerySpanStarOverView expands a star over a view the way a table's is
@@ -190,9 +191,9 @@ func TestQuerySpanMetadataError(t *testing.T) {
 func TestQuerySpanStarOverView(t *testing.T) {
 	span, err := resolveQuerySpan("SELECT * FROM user_summary", corpusOptions(true))
 	require.NoError(t, err)
-	require.Equal(t, []ResolvedQuerySpanResult{
-		{Name: "id", SourceColumns: ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "id"}: true}, IsPlainField: true},
-		{Name: "name", SourceColumns: ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "name"}: true}, IsPlainField: true},
+	require.Equal(t, []analysis.QuerySpanResult{
+		{Name: "id", SourceColumns: analysis.ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "id"}: true}, IsPlainField: true},
+		{Name: "name", SourceColumns: analysis.ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "name"}: true}, IsPlainField: true},
 	}, span.Results)
 }
 
@@ -211,32 +212,32 @@ func TestQuerySpanStarTableNotFound(t *testing.T) {
 func TestQuerySpanTypesEachStatementKind(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"SELECT * FROM t", Select},
-		{"DESCRIBE CLUSTER", SelectInfoSchema},
-		{"DESCRIBE KEYSPACES", SelectInfoSchema},
-		{"DESC TABLE ks.t", SelectInfoSchema},
-		{"LIST ALL", SelectInfoSchema},
-		{"LIST ROLES", SelectInfoSchema},
-		{"LIST USERS", SelectInfoSchema},
-		{"INSERT INTO t (a) VALUES (1)", DML},
-		{"BEGIN BATCH INSERT INTO t (a) VALUES (1); APPLY BATCH", DML},
-		{"TRUNCATE t", DML},
-		{"USE ks", DML},
-		{"CREATE TABLE t (a int PRIMARY KEY)", DDL},
-		{"CREATE ROLE a", DDL},
-		{"ALTER ROLE a WITH LOGIN = true", DDL},
-		{"DROP ROLE a", DDL},
-		{"CREATE USER a", DDL},
-		{"ALTER USER a SUPERUSER", DDL},
-		{"DROP USER a", DDL},
-		{"GRANT ALL ON KEYSPACE ks TO a", DDL},
-		{"REVOKE ALL ON KEYSPACE ks FROM a", DDL},
-		{"GRANT a TO a", DDL},
-		{"REVOKE a FROM a", DDL},
-		{"ADD IDENTITY a TO ROLE a", DDL},
-		{"DROP IDENTITY a", DDL},
+		{"SELECT * FROM t", analysis.Select},
+		{"DESCRIBE CLUSTER", analysis.SelectInfoSchema},
+		{"DESCRIBE KEYSPACES", analysis.SelectInfoSchema},
+		{"DESC TABLE ks.t", analysis.SelectInfoSchema},
+		{"LIST ALL", analysis.SelectInfoSchema},
+		{"LIST ROLES", analysis.SelectInfoSchema},
+		{"LIST USERS", analysis.SelectInfoSchema},
+		{"INSERT INTO t (a) VALUES (1)", analysis.DML},
+		{"BEGIN BATCH INSERT INTO t (a) VALUES (1); APPLY BATCH", analysis.DML},
+		{"TRUNCATE t", analysis.DML},
+		{"USE ks", analysis.DML},
+		{"CREATE TABLE t (a int PRIMARY KEY)", analysis.DDL},
+		{"CREATE ROLE a", analysis.DDL},
+		{"ALTER ROLE a WITH LOGIN = true", analysis.DDL},
+		{"DROP ROLE a", analysis.DDL},
+		{"CREATE USER a", analysis.DDL},
+		{"ALTER USER a SUPERUSER", analysis.DDL},
+		{"DROP USER a", analysis.DDL},
+		{"GRANT ALL ON KEYSPACE ks TO a", analysis.DDL},
+		{"REVOKE ALL ON KEYSPACE ks FROM a", analysis.DDL},
+		{"GRANT a TO a", analysis.DDL},
+		{"REVOKE a FROM a", analysis.DDL},
+		{"ADD IDENTITY a TO ROLE a", analysis.DDL},
+		{"DROP IDENTITY a", analysis.DDL},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			span, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultKeyspace: "ks"})

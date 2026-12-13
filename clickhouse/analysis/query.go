@@ -9,9 +9,6 @@ import (
 	"github.com/bytebase/omni/clickhouse/parser"
 )
 
-// QueryType is the permission class of a statement.
-type QueryType = analysis.QueryType
-
 // ValidateQuery reports whether script is a single read-only ClickHouse
 // query that returns rows.
 //
@@ -41,7 +38,7 @@ func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err
 // Classify parses a single ClickHouse SQL statement and returns its QueryType.
 // Empty or comment-only input returns QueryTypeUnknown with a nil error;
 // multi-statement input or invalid syntax returns an error.
-func Classify(statement string) (QueryType, error) {
+func Classify(statement string) (analysis.QueryType, error) {
 	var nonEmpty []parser.Segment
 	for _, seg := range parser.Split(statement) {
 		if !seg.Empty() {
@@ -144,7 +141,7 @@ func astReadsRows(stmt parser.Statement) bool {
 	}
 }
 
-func classifyParsedStatement(stmt parser.Statement) QueryType {
+func classifyParsedStatement(stmt parser.Statement) analysis.QueryType {
 	if stmt == nil {
 		return analysis.QueryTypeUnknown
 	}

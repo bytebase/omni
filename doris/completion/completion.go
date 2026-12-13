@@ -22,21 +22,6 @@ import (
 	"github.com/bytebase/omni/doris/parser"
 )
 
-// CandidateType classifies a completion candidate.
-type CandidateType = analysis.CandidateType
-
-const (
-	CandidateKeyword          = analysis.CandidateKeyword          // SQL keyword
-	CandidateDatabase         = analysis.CandidateDatabase         // database name
-	CandidateTable            = analysis.CandidateTable            // table name
-	CandidateView             = analysis.CandidateView             // view name
-	CandidateMaterializedView = analysis.CandidateMaterializedView // materialized view name
-	CandidateColumn           = analysis.CandidateColumn           // column name
-)
-
-// Candidate is one completion the editor offers.
-type Candidate = analysis.Candidate
-
 // caretWord is the word being typed at the caret: the bytes the placeholder
 // replaces and the text typed before the caret, without its backtick.
 type caretWord struct {
@@ -47,7 +32,7 @@ type caretWord struct {
 
 // complete returns the candidates for the statement stmt at byte offset
 // caret. cat may be nil.
-func complete(stmt string, caret int, cat *catalog) []Candidate {
+func complete(stmt string, caret int, cat *catalog) []analysis.Candidate {
 	caret = max(0, min(caret, len(stmt)))
 	stmt, caret, outer := innermostQuery(stmt, caret)
 	word, ok := caretWordAt(stmt, caret)
@@ -55,10 +40,10 @@ func complete(stmt string, caret int, cat *catalog) []Candidate {
 		return nil
 	}
 	prefix := stmt[:word.start]
-	var out []Candidate
+	var out []analysis.Candidate
 	if !word.quoted && lastTokenKind(prefix) != '.' {
 		for _, kw := range parser.ExpectedKeywords(prefix) {
-			out = append(out, Candidate{Text: kw, Type: CandidateKeyword})
+			out = append(out, analysis.Candidate{Text: kw, Type: analysis.CandidateKeyword})
 		}
 	}
 	out = filterByPrefix(out, word.typed)
@@ -214,12 +199,12 @@ func lastTokenKind(text string) int {
 
 // filterByPrefix keeps the candidates whose text starts with typed,
 // ignoring case.
-func filterByPrefix(candidates []Candidate, typed string) []Candidate {
+func filterByPrefix(candidates []analysis.Candidate, typed string) []analysis.Candidate {
 	if typed == "" {
 		return candidates
 	}
 	upper := strings.ToUpper(typed)
-	return slices.DeleteFunc(candidates, func(c Candidate) bool {
+	return slices.DeleteFunc(candidates, func(c analysis.Candidate) bool {
 		return !strings.HasPrefix(strings.ToUpper(c.Text), upper)
 	})
 }

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mysql/ast"
 	"github.com/bytebase/omni/mysql/parser"
@@ -131,7 +132,7 @@ func prepareTransformation(databaseName, statement string, catalog Catalog, case
 	var result []DMLTarget
 	// written holds the tables the statements before the current one change,
 	// and assigned the variables they set.
-	var written []ColumnResource
+	var written []analysis.ColumnResource
 	assigned := make(map[string]bool)
 	// used is the database a USE switched to, if not databaseName.
 	var used string
@@ -182,7 +183,7 @@ func prepareTransformation(databaseName, statement string, catalog Catalog, case
 				}
 				// The first table changed is named; reads, a set, are sorted
 				// so a case variant is named the same on every run.
-				reads := slices.SortedFunc(maps.Keys(statementReads(databaseName, node, text, tables)), func(a, b ColumnResource) int {
+				reads := slices.SortedFunc(maps.Keys(statementReads(databaseName, node, text, tables)), func(a, b analysis.ColumnResource) int {
 					return strings.Compare(a.String(), b.String())
 				})
 				for _, changed := range written {
@@ -416,8 +417,8 @@ func volatileFunction(node ast.Node, fullSQL string) string {
 // statementReads returns the tables an UPDATE or DELETE reads other than
 // through its targets: subqueries, CTEs, the other tables it joins, and every
 // target when it changes more than one table.
-func statementReads(databaseName string, node ast.Node, fullSQL string, targets []DMLTarget) ColumnSet {
-	result := make(ColumnSet)
+func statementReads(databaseName string, node ast.Node, fullSQL string, targets []DMLTarget) analysis.ColumnSet {
+	result := make(analysis.ColumnSet)
 	scope := &accessScope{defaultDatabase: databaseName}
 	// A target reads only its own rows, unless the statement changes another
 	// table too, whose rows pick its rows.
@@ -488,17 +489,17 @@ func statementReads(databaseName string, node ast.Node, fullSQL string, targets 
 
 // statementWrites returns the tables a statement changes: an UPDATE's or
 // DELETE's targets, or an INSERT's or REPLACE's table.
-func statementWrites(databaseName string, node ast.Node, targets []DMLTarget) []ColumnResource {
-	var result []ColumnResource
+func statementWrites(databaseName string, node ast.Node, targets []DMLTarget) []analysis.ColumnResource {
+	var result []analysis.ColumnResource
 	for _, t := range targets {
-		result = append(result, ColumnResource{Database: t.Table.Database, Table: t.Table.Table})
+		result = append(result, analysis.ColumnResource{Database: t.Table.Database, Table: t.Table.Table})
 	}
 	if insert, ok := node.(*ast.InsertStmt); ok && insert.Table != nil {
 		database := insert.Table.Schema
 		if database == "" {
 			database = databaseName
 		}
-		result = append(result, ColumnResource{Database: database, Table: insert.Table.Name})
+		result = append(result, analysis.ColumnResource{Database: database, Table: insert.Table.Name})
 	}
 	return result
 }
@@ -1505,7 +1506,7 @@ func ClassifyColumns(catalog Catalog, caseSensitive bool, database, table string
 		}
 	}
 	if db == nil {
-		return TableColumns{}, &NotFoundError{Database: &database}
+		return TableColumns{}, &analysis.ResourceNotFoundError{Database: &database}
 	}
 
 	if !db.HasSchema() {

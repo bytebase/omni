@@ -8,9 +8,6 @@ import (
 	"github.com/bytebase/omni/hive/parser"
 )
 
-// QueryType is the permission class of a statement.
-type QueryType = analysis.QueryType
-
 // ValidateQuery reports whether every statement in script is a read-only HiveQL
 // query that returns rows.
 //
@@ -43,7 +40,7 @@ func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err
 // Classify parses a single HiveQL statement and returns its QueryType.
 // Empty or comment-only input returns QueryTypeUnknown with a nil error;
 // multi-statement input or invalid syntax returns an error.
-func Classify(statement string) (QueryType, error) {
+func Classify(statement string) (analysis.QueryType, error) {
 	if err := firstLexError(statement); err != nil {
 		return analysis.QueryTypeUnknown, err
 	}
@@ -85,7 +82,7 @@ func isReadOnlyStatement(stmt *parser.Statement) bool {
 	}
 }
 
-func classifyParsedStatement(stmt *parser.Statement) QueryType {
+func classifyParsedStatement(stmt *parser.Statement) analysis.QueryType {
 	if stmt == nil {
 		return analysis.QueryTypeUnknown
 	}

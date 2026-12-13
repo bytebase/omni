@@ -27,13 +27,13 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	raw := Complete(stmt, pos, cat)
 
 	type candKey struct {
-		typ        CandidateType
+		typ        analysis.CandidateType
 		text       string
 		definition string
 	}
-	seen := make(map[candKey]Candidate, len(raw))
+	seen := make(map[candKey]analysis.Candidate, len(raw))
 	for _, c := range raw {
-		candidate := Candidate{
+		candidate := analysis.Candidate{
 			Type:       c.Type,
 			Text:       formatSessionCandidateText(c, quoteDelim, inFuncCall),
 			Definition: c.Definition,
@@ -45,7 +45,7 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 		}
 	}
 
-	result := make([]Candidate, 0, len(seen))
+	result := make([]analysis.Candidate, 0, len(seen))
 	for _, c := range seen {
 		result = append(result, c)
 	}
@@ -193,11 +193,11 @@ var niladicBuiltinFunctions = map[string]bool{
 	"USER":              true,
 }
 
-func formatSessionCandidateText(c Candidate, quoteDelim byte, inFuncCall bool) string {
+func formatSessionCandidateText(c analysis.Candidate, quoteDelim byte, inFuncCall bool) string {
 	switch {
-	case c.Type == CandidateKeyword || c.Type == CandidateType_:
+	case c.Type == analysis.CandidateKeyword || c.Type == analysis.CandidateType_:
 		return c.Text
-	case c.Type == CandidateFunction:
+	case c.Type == analysis.CandidateFunction:
 		name := strings.TrimSuffix(c.Text, "()")
 		if quoteDelim != 0 {
 			return formatQuotedIdentifier(name, quoteDelim)
@@ -293,7 +293,7 @@ func isRegularIdentifier(identifier string) bool {
 	return true
 }
 
-func compareSessionCandidates(a, b Candidate) int {
+func compareSessionCandidates(a, b analysis.Candidate) int {
 	return cmp.Or(
 		cmp.Compare(a.Type, b.Type),
 		cmp.Compare(a.Text, b.Text),

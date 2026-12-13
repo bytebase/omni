@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/cputime"
 )
 
@@ -56,8 +57,8 @@ func TestAnalysisChainsStayLinear(t *testing.T) {
 	} {
 		var err error
 		cputime.Within(t, 2*time.Second, fmt.Sprintf("%s: ClassifySQL and GetQuerySpan", tc.name), func() {
-			if got := ClassifySQL(tc.sql); got != Select {
-				err = fmt.Errorf("ClassifySQL = %v, want %v", got, Select)
+			if got := ClassifySQL(tc.sql); got != analysis.Select {
+				err = fmt.Errorf("ClassifySQL = %v, want %v", got, analysis.Select)
 				return
 			}
 			if tc.classifyOnly {

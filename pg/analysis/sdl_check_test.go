@@ -277,7 +277,7 @@ func TestCheckSDL(t *testing.T) {
 
 func TestCheckSDLFiles(t *testing.T) {
 	const table = "CREATE TABLE public.t (id int);"
-	got := Engine.CheckSDL([]SDLFile{{Path: "a", Text: table}, {Path: "b", Text: table}, {Path: "c", Text: "DROP TABLE t;"}, {Path: "c", Text: table}})
+	got := Engine.CheckSDL([]analysis.SDLFile{{Path: "a", Text: table}, {Path: "b", Text: table}, {Path: "c", Text: "DROP TABLE t;"}, {Path: "c", Text: table}})
 	require.Len(t, got, 4)
 	require.Empty(t, got[0])
 	require.Equal(t, code.SDLDuplicateTableName, got[1][0].Code)

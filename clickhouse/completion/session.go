@@ -21,11 +21,11 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	got := complete(ctx, stmt, pos, newCatalog(ctx, request))
 
 	type key struct {
-		typ  CandidateType
+		typ  analysis.CandidateType
 		text string
 	}
 	seen := make(map[key]bool, len(got))
-	result := make([]Candidate, 0, len(got))
+	result := make([]analysis.Candidate, 0, len(got))
 	for _, c := range got {
 		k := key{c.Type, c.Text}
 		if seen[k] {
@@ -34,7 +34,7 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 		seen[k] = true
 		result = append(result, c)
 	}
-	slices.SortFunc(result, func(a, b Candidate) int {
+	slices.SortFunc(result, func(a, b analysis.Candidate) int {
 		return cmp.Or(cmp.Compare(a.Type, b.Type), cmp.Compare(a.Text, b.Text))
 	})
 	return result

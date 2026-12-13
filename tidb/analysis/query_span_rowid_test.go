@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/tidb/analysis"
 )
 
 func rowIDTestMetadata() []*metadata.DatabaseSchemaMetadata {
@@ -40,7 +40,7 @@ func rowIDTestMetadata() []*metadata.DatabaseSchemaMetadata {
 	return []*metadata.DatabaseSchemaMetadata{app, other}
 }
 
-func getRowIDTestSpan(t *testing.T, statement string) *analysis.ResolvedSpan {
+func getRowIDTestSpan(t *testing.T, statement string) *omnianalysis.ResolvedSpan {
 	t.Helper()
 	span, err := querySpan(statement, "app", buildTiDBCatalog(rowIDTestMetadata()))
 	require.NoError(t, err, statement)
@@ -53,7 +53,7 @@ type rowIDResult struct {
 	lineage []string
 }
 
-func flattenRowIDResults(span *analysis.ResolvedSpan) []rowIDResult {
+func flattenRowIDResults(span *omnianalysis.ResolvedSpan) []rowIDResult {
 	var got []rowIDResult
 	for _, r := range span.Results {
 		lineage := []string{}
@@ -249,7 +249,7 @@ func TestResolveQuerySpanTiDBRowIDKeepsNotFound(t *testing.T) {
 		t.Run(tc.description, func(t *testing.T) {
 			span := getRowIDTestSpan(t, tc.statement)
 			require.NotNil(t, span.NotFoundError)
-			var resourceNotFound *analysis.NotFoundError
+			var resourceNotFound *omnianalysis.ResourceNotFoundError
 			require.True(t, errors.As(span.NotFoundError, &resourceNotFound))
 			require.NotNil(t, resourceNotFound.Column)
 			require.Equal(t, tc.wantColumn, *resourceNotFound.Column)

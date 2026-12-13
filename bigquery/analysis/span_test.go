@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/bigquery/internal/testcontainer"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/metadata"
@@ -69,7 +70,7 @@ func omniSpan(relations []testcontainer.SpanRelation, session, statement string)
 		if database == session {
 			return meta, nil
 		}
-		return nil, &ResourceNotFoundError{Database: &database}
+		return nil, &analysis.ResourceNotFoundError{Database: &database}
 	}
 	resolved, err := newQuerySpanResolver(opts).getQuerySpan(statement)
 	if err != nil {
@@ -77,7 +78,7 @@ func omniSpan(relations []testcontainer.SpanRelation, session, statement string)
 	}
 	var a span.Answer
 	tables := map[string]bool{}
-	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range read {
 			tables[qualifySpan(c)] = true
 		}
@@ -98,7 +99,7 @@ func omniSpan(relations []testcontainer.SpanRelation, session, statement string)
 
 // qualifySpan names a table as BigQuery's dry run does: dataset.table, or
 // dataset.INFORMATION_SCHEMA.view for a system view.
-func qualifySpan(c ColumnResource) string {
+func qualifySpan(c analysis.ColumnResource) string {
 	if c.Schema != "" {
 		return c.Database + "." + c.Schema + "." + c.Table
 	}

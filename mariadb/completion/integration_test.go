@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mariadb/catalog"
 )
 
@@ -22,7 +23,7 @@ func setupIntegrationCatalog(t *testing.T) *catalog.Catalog {
 }
 
 // assertContains checks that at least one candidate has the given text and type.
-func assertContains(t *testing.T, candidates []Candidate, text string, typ CandidateType) {
+func assertContains(t *testing.T, candidates []analysis.Candidate, text string, typ analysis.CandidateType) {
 	t.Helper()
 	if !containsCandidate(candidates, text, typ) {
 		t.Errorf("expected candidate %q (type %d) not found in %d candidates", text, typ, len(candidates))
@@ -30,7 +31,7 @@ func assertContains(t *testing.T, candidates []Candidate, text string, typ Candi
 }
 
 // assertHasType checks that at least one candidate has the given type.
-func assertHasType(t *testing.T, candidates []Candidate, typ CandidateType) {
+func assertHasType(t *testing.T, candidates []analysis.Candidate, typ analysis.CandidateType) {
 	t.Helper()
 	for _, c := range candidates {
 		if c.Type == typ {
@@ -41,8 +42,8 @@ func assertHasType(t *testing.T, candidates []Candidate, typ CandidateType) {
 }
 
 // candidatesOfType returns candidates matching the given type.
-func candidatesOfType(candidates []Candidate, typ CandidateType) []Candidate {
-	var result []Candidate
+func candidatesOfType(candidates []analysis.Candidate, typ analysis.CandidateType) []analysis.Candidate {
+	var result []analysis.Candidate
 	for _, c := range candidates {
 		if c.Type == typ {
 			result = append(result, c)
@@ -64,16 +65,16 @@ func TestIntegration_9_1_MultiTableSchema(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// Columns from users.
-		assertContains(t, candidates, "name", CandidateColumn)
-		assertContains(t, candidates, "email", CandidateColumn)
+		assertContains(t, candidates, "name", analysis.CandidateColumn)
+		assertContains(t, candidates, "email", analysis.CandidateColumn)
 
 		// Columns from orders.
-		assertContains(t, candidates, "user_id", CandidateColumn)
-		assertContains(t, candidates, "amount", CandidateColumn)
-		assertContains(t, candidates, "status", CandidateColumn)
+		assertContains(t, candidates, "user_id", analysis.CandidateColumn)
+		assertContains(t, candidates, "amount", analysis.CandidateColumn)
+		assertContains(t, candidates, "status", analysis.CandidateColumn)
 
 		// Shared column (id) should appear once (dedup).
-		assertContains(t, candidates, "id", CandidateColumn)
+		assertContains(t, candidates, "id", analysis.CandidateColumn)
 	})
 
 	t.Run("unqualified_columns_from_all_tables", func(t *testing.T) {
@@ -83,14 +84,14 @@ func TestIntegration_9_1_MultiTableSchema(t *testing.T) {
 		cursor := len("SELECT ")
 		candidates := Complete(sql, cursor, cat)
 
-		cols := candidatesOfType(candidates, CandidateColumn)
+		cols := candidatesOfType(candidates, analysis.CandidateColumn)
 		// Should have columns from users: id, name, email
-		assertContains(t, candidates, "name", CandidateColumn)
-		assertContains(t, candidates, "email", CandidateColumn)
+		assertContains(t, candidates, "name", analysis.CandidateColumn)
+		assertContains(t, candidates, "email", analysis.CandidateColumn)
 		// Should have columns from orders: user_id, amount, status
-		assertContains(t, candidates, "user_id", CandidateColumn)
-		assertContains(t, candidates, "amount", CandidateColumn)
-		assertContains(t, candidates, "status", CandidateColumn)
+		assertContains(t, candidates, "user_id", analysis.CandidateColumn)
+		assertContains(t, candidates, "amount", analysis.CandidateColumn)
+		assertContains(t, candidates, "status", analysis.CandidateColumn)
 		_ = cols
 	})
 
@@ -103,9 +104,9 @@ func TestIntegration_9_1_MultiTableSchema(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// The ref extractor sees alias x for users, so users columns available.
-		assertContains(t, candidates, "id", CandidateColumn)
-		assertContains(t, candidates, "name", CandidateColumn)
-		assertContains(t, candidates, "email", CandidateColumn)
+		assertContains(t, candidates, "id", analysis.CandidateColumn)
+		assertContains(t, candidates, "name", analysis.CandidateColumn)
+		assertContains(t, candidates, "email", analysis.CandidateColumn)
 	})
 
 	t.Run("view_column_completion", func(t *testing.T) {
@@ -115,8 +116,8 @@ func TestIntegration_9_1_MultiTableSchema(t *testing.T) {
 		cursor := len("SELECT ")
 		candidates := Complete(sql, cursor, cat)
 
-		assertContains(t, candidates, "id", CandidateColumn)
-		assertContains(t, candidates, "name", CandidateColumn)
+		assertContains(t, candidates, "id", analysis.CandidateColumn)
+		assertContains(t, candidates, "name", analysis.CandidateColumn)
 	})
 
 	t.Run("cte_column_completion", func(t *testing.T) {
@@ -127,7 +128,7 @@ func TestIntegration_9_1_MultiTableSchema(t *testing.T) {
 
 		// CTE resolves to the users table, so should have some columns.
 		// At minimum, columns from the referenced table should be available.
-		assertHasType(t, candidates, CandidateColumn)
+		assertHasType(t, candidates, analysis.CandidateColumn)
 	})
 
 	t.Run("database_qualified_table", func(t *testing.T) {
@@ -137,9 +138,9 @@ func TestIntegration_9_1_MultiTableSchema(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// Should have tables from the "test" database.
-		assertContains(t, candidates, "users", CandidateTable)
-		assertContains(t, candidates, "orders", CandidateTable)
-		assertContains(t, candidates, "products", CandidateTable)
+		assertContains(t, candidates, "users", analysis.CandidateTable)
+		assertContains(t, candidates, "orders", analysis.CandidateTable)
+		assertContains(t, candidates, "products", analysis.CandidateTable)
 	})
 }
 
@@ -158,7 +159,7 @@ func TestIntegration_9_2_EdgeCases(t *testing.T) {
 		if len(candidates) == 0 {
 			t.Fatal("expected top-level keywords at cursor position 0")
 		}
-		assertContains(t, candidates, "SELECT", CandidateKeyword)
+		assertContains(t, candidates, "SELECT", analysis.CandidateKeyword)
 	})
 
 	t.Run("cursor_in_middle_of_identifier", func(t *testing.T) {
@@ -185,7 +186,7 @@ func TestIntegration_9_2_EdgeCases(t *testing.T) {
 		if len(candidates) == 0 {
 			t.Fatal("expected candidates after semicolon in new statement")
 		}
-		assertHasType(t, candidates, CandidateKeyword)
+		assertHasType(t, candidates, analysis.CandidateKeyword)
 	})
 
 	t.Run("empty_sql", func(t *testing.T) {
@@ -195,11 +196,11 @@ func TestIntegration_9_2_EdgeCases(t *testing.T) {
 		if len(candidates) == 0 {
 			t.Fatal("expected top-level keywords for empty SQL")
 		}
-		assertContains(t, candidates, "SELECT", CandidateKeyword)
-		assertContains(t, candidates, "INSERT", CandidateKeyword)
-		assertContains(t, candidates, "UPDATE", CandidateKeyword)
-		assertContains(t, candidates, "DELETE", CandidateKeyword)
-		assertContains(t, candidates, "CREATE", CandidateKeyword)
+		assertContains(t, candidates, "SELECT", analysis.CandidateKeyword)
+		assertContains(t, candidates, "INSERT", analysis.CandidateKeyword)
+		assertContains(t, candidates, "UPDATE", analysis.CandidateKeyword)
+		assertContains(t, candidates, "DELETE", analysis.CandidateKeyword)
+		assertContains(t, candidates, "CREATE", analysis.CandidateKeyword)
 	})
 
 	t.Run("whitespace_only", func(t *testing.T) {
@@ -211,7 +212,7 @@ func TestIntegration_9_2_EdgeCases(t *testing.T) {
 		if len(candidates) == 0 {
 			t.Fatal("expected top-level keywords for whitespace-only SQL")
 		}
-		assertContains(t, candidates, "SELECT", CandidateKeyword)
+		assertContains(t, candidates, "SELECT", analysis.CandidateKeyword)
 	})
 
 	t.Run("very_long_sql", func(t *testing.T) {
@@ -276,9 +277,9 @@ func TestIntegration_9_3_ComplexSQLPatterns(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// Should return some column candidates.
-		assertHasType(t, candidates, CandidateColumn)
+		assertHasType(t, candidates, analysis.CandidateColumn)
 		// Should also have keyword/function candidates for SELECT context.
-		assertHasType(t, candidates, CandidateKeyword)
+		assertHasType(t, candidates, analysis.CandidateKeyword)
 	})
 
 	t.Run("correlated_subquery", func(t *testing.T) {
@@ -288,7 +289,7 @@ func TestIntegration_9_3_ComplexSQLPatterns(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// Should return column and keyword/function candidates.
-		assertHasType(t, candidates, CandidateColumn)
+		assertHasType(t, candidates, analysis.CandidateColumn)
 	})
 
 	t.Run("union_select", func(t *testing.T) {
@@ -299,9 +300,9 @@ func TestIntegration_9_3_ComplexSQLPatterns(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// Should return column candidates (from the combined table refs).
-		assertHasType(t, candidates, CandidateColumn)
+		assertHasType(t, candidates, analysis.CandidateColumn)
 		// Both users and products columns should be available via UNION ref extraction.
-		assertContains(t, candidates, "name", CandidateColumn)
+		assertContains(t, candidates, "name", analysis.CandidateColumn)
 	})
 
 	t.Run("multiple_joins", func(t *testing.T) {
@@ -311,10 +312,10 @@ func TestIntegration_9_3_ComplexSQLPatterns(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// Should have columns from all 3 tables.
-		assertContains(t, candidates, "email", CandidateColumn)   // users
-		assertContains(t, candidates, "user_id", CandidateColumn) // orders
-		assertContains(t, candidates, "amount", CandidateColumn)  // orders
-		assertContains(t, candidates, "price", CandidateColumn)   // products
+		assertContains(t, candidates, "email", analysis.CandidateColumn)   // users
+		assertContains(t, candidates, "user_id", analysis.CandidateColumn) // orders
+		assertContains(t, candidates, "amount", analysis.CandidateColumn)  // orders
+		assertContains(t, candidates, "price", analysis.CandidateColumn)   // products
 	})
 
 	t.Run("insert_select", func(t *testing.T) {
@@ -325,9 +326,9 @@ func TestIntegration_9_3_ComplexSQLPatterns(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// Should have column candidates (from users and/or products).
-		assertHasType(t, candidates, CandidateColumn)
+		assertHasType(t, candidates, analysis.CandidateColumn)
 		// The INSERT target (users) columns should be available.
-		assertContains(t, candidates, "name", CandidateColumn)
+		assertContains(t, candidates, "name", analysis.CandidateColumn)
 	})
 
 	t.Run("complex_alter_table", func(t *testing.T) {
@@ -338,8 +339,8 @@ func TestIntegration_9_3_ComplexSQLPatterns(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// ADD INDEX (|) should produce columnref candidates for users.
-		assertContains(t, candidates, "id", CandidateColumn)
-		assertContains(t, candidates, "name", CandidateColumn)
-		assertContains(t, candidates, "email", CandidateColumn)
+		assertContains(t, candidates, "id", analysis.CandidateColumn)
+		assertContains(t, candidates, "name", analysis.CandidateColumn)
+		assertContains(t, candidates, "email", analysis.CandidateColumn)
 	})
 }

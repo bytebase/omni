@@ -5,10 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 type querySpanYAMLType struct {
@@ -48,7 +50,7 @@ func TestQuerySpanMetadataCorpus(t *testing.T) {
 				})
 				require.NoError(t, err)
 				if tc.QuerySpan != nil {
-					require.Equal(t, QueryType(tc.QuerySpan.Type.QueryType), span.Type)
+					require.Equal(t, analysis.QueryType(tc.QuerySpan.Type.QueryType), span.Type)
 				}
 			})
 		}

@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 )
@@ -50,8 +52,8 @@ func TestSplitCorpus(t *testing.T) {
 	}
 }
 
-func filterNonEmpty(stmts []Statement) []Statement {
-	var out []Statement
+func filterNonEmpty(stmts []analysis.Statement) []analysis.Statement {
+	var out []analysis.Statement
 	for _, s := range stmts {
 		if !s.Empty {
 			out = append(out, s)

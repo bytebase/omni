@@ -5,6 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/oceanbase/parser"
 )
 
@@ -31,16 +32,16 @@ func backtickIdentifier(name string) string {
 	return "`" + strings.ReplaceAll(name, "`", "``") + "`"
 }
 
-func isObjectIdentifierCandidate(t CandidateType) bool {
+func isObjectIdentifierCandidate(t analysis.CandidateType) bool {
 	switch t {
-	case CandidateDatabase,
-		CandidateTable,
-		CandidateView,
-		CandidateColumn,
-		CandidateIndex,
-		CandidateTrigger,
-		CandidateEvent,
-		CandidateProcedure:
+	case analysis.CandidateDatabase,
+		analysis.CandidateTable,
+		analysis.CandidateView,
+		analysis.CandidateColumn,
+		analysis.CandidateIndex,
+		analysis.CandidateTrigger,
+		analysis.CandidateEvent,
+		analysis.CandidateProcedure:
 		return true
 	default:
 		return false

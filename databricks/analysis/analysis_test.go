@@ -232,7 +232,7 @@ func TestClassifyAndStatementReadsRows(t *testing.T) {
 	cases := []struct {
 		name      string
 		statement string
-		wantType  QueryType
+		wantType  analysis.QueryType
 		wantRows  bool
 		wantErr   bool
 	}{

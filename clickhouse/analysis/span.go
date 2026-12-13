@@ -12,20 +12,6 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// QuerySpanResult is one result column of a query and the columns it reads.
-type QuerySpanResult = analysis.QuerySpanResult
-
-// ColumnResource is a column, or a table when Column is empty. ClickHouse
-// has no schemas: Schema is always empty.
-type ColumnResource = analysis.ColumnResource
-
-// SourceColumnSet is a set of columns or tables.
-type SourceColumnSet = analysis.ColumnSet
-
-// NotFoundError reports a database, table or column the catalog does not
-// have. A nil field is not part of the report.
-type NotFoundError = analysis.ResourceNotFoundError
-
 // ResolveOptions configures ResolveQuerySpan.
 type ResolveOptions struct {
 	// DefaultDatabase is where an unqualified table name resolves: the
@@ -101,7 +87,7 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*analysis.Resolved
 	if len(stmts) != 1 {
 		return nil, errors.New("expected a single ClickHouse statement")
 	}
-	out := &analysis.ResolvedSpan{Type: classifyParsedStatement(stmts[0]), SourceColumns: SourceColumnSet{}}
+	out := &analysis.ResolvedSpan{Type: classifyParsedStatement(stmts[0]), SourceColumns: analysis.ColumnSet{}}
 	query, ok := stmts[0].(*parser.SelectUnionStmt)
 	if !ok {
 		return out, nil
@@ -120,7 +106,7 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*analysis.Resolved
 		return out, nil
 	}
 	for _, c := range cols {
-		out.Results = append(out.Results, QuerySpanResult{
+		out.Results = append(out.Results, analysis.QuerySpanResult{
 			Name:           c.name,
 			SourceColumns:  c.sources,
 			IsPlainField:   c.plain,
@@ -179,7 +165,7 @@ func setting(q *parser.SelectUnionStmt, name string) (on, set bool) {
 // spanColumn is one column a relation or a query produces.
 type spanColumn struct {
 	name    string
-	sources SourceColumnSet
+	sources analysis.ColumnSet
 	plain   bool
 	// star marks a * no metadata could expand.
 	star bool
@@ -223,7 +209,7 @@ type relation struct {
 	// starTables are the tables an unexpanded * of a derived relation
 	// read, whose columns an unknown name of it reads; starColumns are the
 	// columns the * is known to read, which such a name reads too.
-	starTables, starColumns SourceColumnSet
+	starTables, starColumns analysis.ColumnSet
 	// r resolves a catalog table's ALIAS columns when they are read.
 	r *spanResolver
 }
@@ -239,12 +225,12 @@ func (rel *relation) column(name string) (spanColumn, bool) {
 		}
 	}
 	if rel.open || rel.virtual && virtualColumns[name] {
-		c := spanColumn{name: name, sources: SourceColumnSet{}, plain: true, rel: rel}
+		c := spanColumn{name: name, sources: analysis.ColumnSet{}, plain: true, rel: rel}
 		if rel.table != "" {
-			c.sources[ColumnResource{Database: rel.database, Table: rel.table, Column: name}] = true
+			c.sources[analysis.ColumnResource{Database: rel.database, Table: rel.table, Column: name}] = true
 		}
 		for t := range rel.starTables {
-			c.sources[ColumnResource{Database: t.Database, Table: t.Table, Column: name}] = true
+			c.sources[analysis.ColumnResource{Database: t.Database, Table: t.Table, Column: name}] = true
 		}
 		for col := range rel.starColumns {
 			c.sources[col] = true
@@ -297,8 +283,8 @@ type spanResolver struct {
 	// text is the SQL being resolved, which names an expression no rule
 	// names.
 	text     string
-	tables   SourceColumnSet
-	notFound *NotFoundError
+	tables   analysis.ColumnSet
+	notFound *analysis.ResourceNotFoundError
 	// ambiguous is the first name more than one joined table has.
 	ambiguous string
 	// subqueries counts the unnamed subqueries the select lists name
@@ -321,18 +307,18 @@ type spanResolver struct {
 	// aliasMemo holds what an alias read where it was used; skips are the
 	// aliases and ALIAS columns passed over because they were being
 	// resolved.
-	aliasMemo map[aliasUse]SourceColumnSet
+	aliasMemo map[aliasUse]analysis.ColumnSet
 	skips     []any
 	// expansions counts alias expansions against maxExpansions, and
 	// materialized the memo's sources against maxMaterialized.
 	expansions, materialized int
 	overBudget               bool
 	// aliasCols holds what each ALIAS column of a table reads.
-	aliasCols map[ColumnResource]SourceColumnSet
+	aliasCols map[analysis.ColumnResource]analysis.ColumnSet
 	// err is why a view's definition could not be read: the span fails
 	// rather than omit what the view reads.
 	err   error
-	views map[ColumnResource][]spanColumn
+	views map[analysis.ColumnResource][]spanColumn
 	// resolving holds the views and aliases being resolved, so one that
 	// reads itself stops.
 	resolving map[any]bool
@@ -346,18 +332,18 @@ type aliasUse struct {
 
 func newSpanResolver(opts ResolveOptions, text string) *spanResolver {
 	return &spanResolver{
-		aliasMemo: map[aliasUse]SourceColumnSet{},
-		aliasCols: map[ColumnResource]SourceColumnSet{},
+		aliasMemo: map[aliasUse]analysis.ColumnSet{},
+		aliasCols: map[analysis.ColumnResource]analysis.ColumnSet{},
 		opts:      opts,
 		database:  opts.DefaultDatabase,
 		text:      text,
-		tables:    SourceColumnSet{},
-		views:     map[ColumnResource][]spanColumn{},
+		tables:    analysis.ColumnSet{},
+		views:     map[analysis.ColumnResource][]spanColumn{},
 		resolving: map[any]bool{},
 	}
 }
 
-func (r *spanResolver) missing(nf NotFoundError) {
+func (r *spanResolver) missing(nf analysis.ResourceNotFoundError) {
 	if r.notFound == nil {
 		r.notFound = &nf
 	}
@@ -545,16 +531,16 @@ func (r *spanResolver) selectStmt(s *parser.SelectStmt, outer *spanScope, ctes *
 	return out, with, ctes
 }
 
-func (r *spanResolver) exprs(list []parser.Expr, sc *spanScope, ctes *cteBinding) SourceColumnSet {
-	out := SourceColumnSet{}
+func (r *spanResolver) exprs(list []parser.Expr, sc *spanScope, ctes *cteBinding) analysis.ColumnSet {
+	out := analysis.ColumnSet{}
 	for _, e := range list {
 		r.exprInto(out, e, sc, ctes)
 	}
 	return out
 }
 
-func (r *spanResolver) orderBy(items []*parser.OrderByItem, sc *spanScope, ctes *cteBinding) SourceColumnSet {
-	out := SourceColumnSet{}
+func (r *spanResolver) orderBy(items []*parser.OrderByItem, sc *spanScope, ctes *cteBinding) analysis.ColumnSet {
+	out := analysis.ColumnSet{}
 	if len(items) == 1 && r.isKeyword(items[0].Expr, "ALL") {
 		// ORDER BY ALL sorts by the select list, which reads nothing more.
 		return out
@@ -565,7 +551,7 @@ func (r *spanResolver) orderBy(items []*parser.OrderByItem, sc *spanScope, ctes 
 	return out
 }
 
-func (r *spanResolver) window(w *parser.WindowSpec, sc *spanScope, ctes *cteBinding) SourceColumnSet {
+func (r *spanResolver) window(w *parser.WindowSpec, sc *spanScope, ctes *cteBinding) analysis.ColumnSet {
 	if w == nil {
 		return nil
 	}
@@ -628,7 +614,7 @@ func (r *spanResolver) from(j *parser.JoinExpr, sc, outer *spanScope, ctes *cteB
 		}
 		// A USING column is one column, read from both sides; the right
 		// side's column of that name is hidden from *.
-		sources := SourceColumnSet{}
+		sources := analysis.ColumnSet{}
 		found := false
 		for i, rel := range sc.relations {
 			c, ok := rel.column(name)
@@ -646,7 +632,7 @@ func (r *spanResolver) from(j *parser.JoinExpr, sc, outer *spanScope, ctes *cteB
 			}
 		}
 		if !found {
-			r.missing(NotFoundError{Column: &name})
+			r.missing(analysis.ResourceNotFoundError{Column: &name})
 			continue
 		}
 		for _, rel := range sc.relations[:left] {
@@ -702,7 +688,7 @@ func (r *spanResolver) tableExpr(t *parser.TableExpr, outer *spanScope, ctes *ct
 			return derived(name, renamed(view, t.ColumnAliases))
 		}
 		if col, ok := tableFunctionColumns[strings.ToLower(t.Func.Name)]; ok {
-			return &relation{name: name, columns: renamed([]spanColumn{{name: col, sources: SourceColumnSet{}, plain: true}}, t.ColumnAliases)}
+			return &relation{name: name, columns: renamed([]spanColumn{{name: col, sources: analysis.ColumnSet{}, plain: true}}, t.ColumnAliases)}
 		}
 		if strings.EqualFold(t.Func.Name, "merge") {
 			rel := r.merge(t.Func, name)
@@ -726,7 +712,7 @@ func (r *spanResolver) tableExpr(t *parser.TableExpr, outer *spanScope, ctes *ct
 			if db, d, ok := strings.Cut(dict, "."); ok {
 				database, table = db, d
 			}
-			r.tables[ColumnResource{Database: database, Table: table}] = true
+			r.tables[analysis.ColumnResource{Database: database, Table: table}] = true
 			return &relation{database: database, table: table, name: name, open: true}
 		}
 		return &relation{name: name, open: true}
@@ -763,7 +749,7 @@ func (r *spanResolver) tableExpr(t *parser.TableExpr, outer *spanScope, ctes *ct
 	if name == "" {
 		name = t.Table
 	}
-	_, isView := r.views[ColumnResource{Database: database, Table: t.Table}]
+	_, isView := r.views[analysis.ColumnResource{Database: database, Table: t.Table}]
 	return &relation{database: database, table: t.Table, name: name, columns: renamed(cols, t.ColumnAliases), open: open, virtual: !open && !isView, r: r}
 }
 
@@ -899,7 +885,7 @@ func (r *spanResolver) merge(f *parser.FuncCallExpr, name string) *relation {
 	}
 	// _table is the merged table a row comes from: a name reads it, * does
 	// not, and it reads no column.
-	rel := &relation{name: name, columns: []spanColumn{{name: "_table", sources: SourceColumnSet{}, plain: true, virtual: true}}}
+	rel := &relation{name: name, columns: []spanColumn{{name: "_table", sources: analysis.ColumnSet{}, plain: true, virtual: true}}}
 	for _, table := range lister.TableNames() {
 		if !re.MatchString(table) {
 			continue
@@ -940,7 +926,7 @@ func derived(name string, cols []spanColumn) *relation {
 		// The * stays in its place, so a * over the relation keeps it.
 		rel.open = true
 		if rel.starTables == nil {
-			rel.starTables, rel.starColumns = SourceColumnSet{}, SourceColumnSet{}
+			rel.starTables, rel.starColumns = analysis.ColumnSet{}, analysis.ColumnSet{}
 		}
 		for t := range c.sources {
 			if t.Column == "" {
@@ -971,7 +957,7 @@ func renamed(cols []spanColumn, names []string) []spanColumn {
 // when the catalog does not have it; open is true when its columns are not
 // known.
 func (r *spanResolver) relation(database, table string) (cols []spanColumn, open, ok bool) {
-	r.tables[ColumnResource{Database: database, Table: table}] = true
+	r.tables[analysis.ColumnResource{Database: database, Table: table}] = true
 	if systemDatabases[database] || r.opts.Catalog.GetDatabase == nil {
 		return nil, true, true
 	}
@@ -981,14 +967,14 @@ func (r *spanResolver) relation(database, table string) (cols []spanColumn, open
 		return nil, false, false
 	}
 	if db == nil {
-		r.missing(NotFoundError{Database: &database})
+		r.missing(analysis.ResourceNotFoundError{Database: &database})
 		return nil, false, false
 	}
 	if t := db.GetTable(table); t != nil {
 		for _, c := range t.Columns {
 			col := spanColumn{
 				name:    c.Name,
-				sources: SourceColumnSet{{Database: database, Table: table, Column: c.Name}: true},
+				sources: analysis.ColumnSet{{Database: database, Table: table, Column: c.Name}: true},
 				plain:   true,
 				// An ALIAS or MATERIALIZED column is not one of *'s.
 				omitted: c.Generation != nil,
@@ -1005,7 +991,7 @@ func (r *spanResolver) relation(database, table string) (cols []spanColumn, open
 	if v := db.GetView(table); v != nil {
 		return r.view(database, v), false, true
 	}
-	r.missing(NotFoundError{Database: &database, Table: &table})
+	r.missing(analysis.ResourceNotFoundError{Database: &database, Table: &table})
 	return nil, false, false
 }
 
@@ -1013,8 +999,8 @@ func (r *spanResolver) relation(database, table string) (cols []spanColumn, open
 // Each is resolved once, and an ALIAS column read by another's expression
 // is followed to the columns it reads in turn; one that reads itself, which
 // ClickHouse refuses, stops.
-func (r *spanResolver) aliasColumn(database, table, column, expression string) SourceColumnSet {
-	key := ColumnResource{Database: database, Table: table, Column: column}
+func (r *spanResolver) aliasColumn(database, table, column, expression string) analysis.ColumnSet {
+	key := analysis.ColumnResource{Database: database, Table: table, Column: column}
 	if out, ok := r.aliasCols[key]; ok {
 		return out
 	}
@@ -1044,7 +1030,7 @@ func (r *spanResolver) aliasColumn(database, table, column, expression string) S
 	cols := r.query(q, nil, nil)
 	r.database, r.text = savedDB, savedText
 	delete(r.resolving, key)
-	out := SourceColumnSet{}
+	out := analysis.ColumnSet{}
 	for _, c := range cols {
 		addAll(out, c.sources)
 	}
@@ -1086,7 +1072,7 @@ func (r *spanResolver) exhaust() {
 const maxMaterialized = 1 << 20
 
 // remember counts a memoized answer's sources against maxMaterialized.
-func (r *spanResolver) remember(s SourceColumnSet) {
+func (r *spanResolver) remember(s analysis.ColumnSet) {
 	r.materialized += len(s)
 	if r.materialized > maxMaterialized {
 		r.exhaust()
@@ -1109,7 +1095,7 @@ func (r *spanResolver) whole(mark int) bool {
 // view resolves a view's stored definition in the view's database, once: its
 // columns read the view's column and what the definition reads for it.
 func (r *spanResolver) view(database string, v *metadata.ViewMetadata) []spanColumn {
-	key := ColumnResource{Database: database, Table: v.Name}
+	key := analysis.ColumnResource{Database: database, Table: v.Name}
 	if cols, ok := r.views[key]; ok {
 		return cols
 	}
@@ -1129,7 +1115,7 @@ func (r *spanResolver) view(database string, v *metadata.ViewMetadata) []spanCol
 	}
 	var cols []spanColumn
 	for i, c := range v.Columns {
-		sources := SourceColumnSet{{Database: database, Table: v.Name, Column: c.Name}: true}
+		sources := analysis.ColumnSet{{Database: database, Table: v.Name, Column: c.Name}: true}
 		if i < len(inner) {
 			sources = union(sources, inner[i].sources)
 		}
@@ -1167,9 +1153,9 @@ func (r *spanResolver) star(s *parser.StarExpr, sc *spanScope, ctes *cteBinding)
 			r.err = errors.Join(r.err, fmt.Errorf("* over %s.%s with asterisk_include_virtual_columns: its virtual columns, and so the result's, are not known", rel.database, rel.table))
 		}
 		if rel.open && len(rel.columns) == 0 {
-			sources := union(union(SourceColumnSet{}, rel.starTables), rel.starColumns)
+			sources := union(union(analysis.ColumnSet{}, rel.starTables), rel.starColumns)
 			if rel.table != "" {
-				sources[ColumnResource{Database: rel.database, Table: rel.table}] = true
+				sources[analysis.ColumnResource{Database: rel.database, Table: rel.table}] = true
 			}
 			out = append(out, spanColumn{name: "*", sources: sources, star: true})
 			continue
@@ -1194,7 +1180,7 @@ func (r *spanResolver) star(s *parser.StarExpr, sc *spanScope, ctes *cteBinding)
 	}
 	if len(s.Qualifier) > 0 && out == nil {
 		q := strings.Join(s.Qualifier, ".")
-		r.missing(NotFoundError{Table: &q})
+		r.missing(analysis.ResourceNotFoundError{Table: &q})
 	}
 	except := map[string]bool{}
 	var exceptRe []*regexp.Regexp
@@ -1348,7 +1334,7 @@ func nameParts(parts []string, name string) int {
 func nestedGroup(sc *spanScope, name string) bool {
 	found := false
 	for _, rel := range sc.relations {
-		group := SourceColumnSet{}
+		group := analysis.ColumnSet{}
 		for _, c := range rel.columns {
 			if strings.HasPrefix(c.name, name+".") {
 				group = union(group, c.sources)
@@ -1460,9 +1446,9 @@ func (r *spanResolver) matching(re *regexp.Regexp, sc *spanScope) []spanColumn {
 		if rel.open {
 			// Columns no metadata lists may match too: as an unexpanded *,
 			// what they read is the relation's tables.
-			sources := union(union(SourceColumnSet{}, rel.starTables), rel.starColumns)
+			sources := union(union(analysis.ColumnSet{}, rel.starTables), rel.starColumns)
 			if rel.table != "" {
-				sources[ColumnResource{Database: rel.database, Table: rel.table}] = true
+				sources[analysis.ColumnResource{Database: rel.database, Table: rel.table}] = true
 			}
 			out = append(out, spanColumn{name: "*", sources: sources, star: true})
 		}
@@ -1472,8 +1458,8 @@ func (r *spanResolver) matching(re *regexp.Regexp, sc *spanScope) []spanColumn {
 
 // expr resolves an expression to the columns it reads, recording the tables
 // its subqueries read.
-func (r *spanResolver) expr(e parser.Expr, sc *spanScope, ctes *cteBinding) SourceColumnSet {
-	out := SourceColumnSet{}
+func (r *spanResolver) expr(e parser.Expr, sc *spanScope, ctes *cteBinding) analysis.ColumnSet {
+	out := analysis.ColumnSet{}
 	r.exprInto(out, e, sc, ctes)
 	return out
 }
@@ -1481,7 +1467,7 @@ func (r *spanResolver) expr(e parser.Expr, sc *spanScope, ctes *cteBinding) Sour
 // exprInto adds what an expression reads to dst, which the caller owns:
 // every subexpression adds to the one set, so a long chain (a + b + ...)
 // stays linear.
-func (r *spanResolver) exprInto(dst SourceColumnSet, e parser.Expr, sc *spanScope, ctes *cteBinding) {
+func (r *spanResolver) exprInto(dst analysis.ColumnSet, e parser.Expr, sc *spanScope, ctes *cteBinding) {
 	if e == nil {
 		return
 	}
@@ -1627,8 +1613,8 @@ func lookupFunction(name string) bool {
 
 // lookupSources is what a joinGet or dictGet call reads from the table or
 // dictionary it names, and records that table as read.
-func (r *spanResolver) lookupSources(f *parser.FuncCallExpr) SourceColumnSet {
-	out := SourceColumnSet{}
+func (r *spanResolver) lookupSources(f *parser.FuncCallExpr) analysis.ColumnSet {
+	out := analysis.ColumnSet{}
 	if len(f.Args) < 1 {
 		return out
 	}
@@ -1641,7 +1627,7 @@ func (r *spanResolver) lookupSources(f *parser.FuncCallExpr) SourceColumnSet {
 	if db, t, ok := strings.Cut(table.Val, "."); ok {
 		database, name = db, t
 	}
-	r.tables[ColumnResource{Database: database, Table: name}] = true
+	r.tables[analysis.ColumnResource{Database: database, Table: name}] = true
 	// The second argument names the column (or, for dictGet, a tuple of
 	// attributes) when it is a string; dictHas, dictIsIn and the
 	// hierarchy functions take keys there, and read the dictionary itself.
@@ -1664,10 +1650,10 @@ func (r *spanResolver) lookupSources(f *parser.FuncCallExpr) SourceColumnSet {
 		columns = nil
 	}
 	if len(columns) == 0 {
-		out[ColumnResource{Database: database, Table: name}] = true
+		out[analysis.ColumnResource{Database: database, Table: name}] = true
 	}
 	for _, c := range columns {
-		out[ColumnResource{Database: database, Table: name, Column: c}] = true
+		out[analysis.ColumnResource{Database: database, Table: name, Column: c}] = true
 	}
 	return out
 }
@@ -1729,10 +1715,10 @@ func identParts(e parser.Expr) ([]string, bool) {
 
 // ident resolves a name: a lambda parameter reads nothing; an alias reads
 // what its expression reads; a column, qualified or not, reads its sources.
-func (r *spanResolver) ident(parts []string, sc *spanScope, ctes *cteBinding) SourceColumnSet {
+func (r *spanResolver) ident(parts []string, sc *spanScope, ctes *cteBinding) analysis.ColumnSet {
 	for s := sc; s != nil; s = s.parent {
 		if s.lambda[parts[0]] {
-			return SourceColumnSet{}
+			return analysis.ColumnSet{}
 		}
 	}
 	name := strings.Join(parts, ".")
@@ -1775,8 +1761,8 @@ func (r *spanResolver) ident(parts []string, sc *spanScope, ctes *cteBinding) So
 		}
 		lv = next
 	}
-	r.missing(NotFoundError{Column: &name})
-	return SourceColumnSet{}
+	r.missing(analysis.ResourceNotFoundError{Column: &name})
+	return analysis.ColumnSet{}
 }
 
 // qualifierInScope reports whether a relation of the scopes is named q,
@@ -1808,7 +1794,7 @@ func level(s *spanScope) (scopes []*spanScope, next *spanScope) {
 }
 
 // alias resolves name as an alias of one level's scopes, used in sc.
-func (r *spanResolver) alias(name string, scopes []*spanScope, sc *spanScope, ctes *cteBinding) (SourceColumnSet, bool) {
+func (r *spanResolver) alias(name string, scopes []*spanScope, sc *spanScope, ctes *cteBinding) (analysis.ColumnSet, bool) {
 	{
 		for _, s := range scopes {
 			if e, ok := s.aliases[name]; ok && !r.resolving[e] {
@@ -1820,7 +1806,7 @@ func (r *spanResolver) alias(name string, scopes []*spanScope, sc *spanScope, ct
 					return out, true
 				}
 				if !r.spend() {
-					return SourceColumnSet{}, true
+					return analysis.ColumnSet{}, true
 				}
 				mark := len(r.skips)
 				r.resolving[e] = true
@@ -1832,7 +1818,7 @@ func (r *spanResolver) alias(name string, scopes []*spanScope, sc *spanScope, ct
 				}
 				if r.overBudget {
 					// The span has failed: carry nothing further up.
-					return SourceColumnSet{}, true
+					return analysis.ColumnSet{}, true
 				}
 				return out, true
 			}
@@ -1885,23 +1871,23 @@ func (r *spanResolver) inTableExists(parts []string, ctes *cteBinding) bool {
 // inTable resolves the table of x IN t: a CTE, or a table or view of the
 // catalog. A name that is neither is a missing identifier, as ClickHouse
 // reports it.
-func (r *spanResolver) inTable(parts []string, sc *spanScope, ctes *cteBinding) SourceColumnSet {
+func (r *spanResolver) inTable(parts []string, sc *spanScope, ctes *cteBinding) analysis.ColumnSet {
 	t := &parser.TableExpr{Table: parts[len(parts)-1]}
 	if len(parts) == 2 {
 		t.Database = parts[0]
 	} else if cte := ctes.find(t.Table); cte == nil && !r.tableExists(r.database, t.Table) {
 		name := strings.Join(parts, ".")
-		r.missing(NotFoundError{Column: &name})
-		return SourceColumnSet{}
+		r.missing(analysis.ResourceNotFoundError{Column: &name})
+		return analysis.ColumnSet{}
 	}
-	out := SourceColumnSet{}
+	out := analysis.ColumnSet{}
 	if rel := r.tableExpr(t, sc, ctes); rel != nil {
 		for _, c := range rel.columns {
 			addAll(out, c.sources)
 		}
 		if rel.open && rel.table != "" {
 			// A table no metadata describes: all of it.
-			out[ColumnResource{Database: rel.database, Table: rel.table}] = true
+			out[analysis.ColumnResource{Database: rel.database, Table: rel.table}] = true
 		}
 		// A CTE whose * no metadata expanded: what the * read.
 		out = union(union(out, rel.starTables), rel.starColumns)
@@ -2026,14 +2012,14 @@ func lookup(parts []string, sc *spanScope) (spanColumn, found) {
 
 // addAll adds src's entries to dst, which the caller owns: accumulating
 // into one set stays linear where union, copying, would not.
-func addAll(dst, src SourceColumnSet) {
+func addAll(dst, src analysis.ColumnSet) {
 	for k := range src {
 		dst[k] = true
 	}
 }
 
-func union(a, b SourceColumnSet) SourceColumnSet {
-	out := SourceColumnSet{}
+func union(a, b analysis.ColumnSet) analysis.ColumnSet {
+	out := analysis.ColumnSet{}
 	for k := range a {
 		out[k] = true
 	}

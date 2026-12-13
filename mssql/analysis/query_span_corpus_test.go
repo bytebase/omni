@@ -8,11 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/analysis"
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // The corpora under testdata/query-span are Bytebase's SQL Server query-span
@@ -88,7 +89,7 @@ func catalogFromMetadata(databases []*metadatapb.DatabaseSchemaMetadata) Catalog
 	}
 }
 
-func renderSpanColumns(set ColumnSet) []spanCorpusColumn {
+func renderSpanColumns(set analysis.ColumnSet) []spanCorpusColumn {
 	out := make([]spanCorpusColumn, 0, len(set))
 	for resource := range set {
 		out = append(out, spanCorpusColumn{
@@ -250,29 +251,29 @@ func TestResolveQuerySpanMarksPlanOutput(t *testing.T) {
 	planOutput := map[string]bool{}
 	cases := []struct {
 		statement      string
-		queryType      QueryType
+		queryType      analysis.QueryType
 		explainAnalyze bool
 	}{
-		{"SELECT 1", Select, false},
-		{"SET /* x */ STATISTICS XML ON -- y", Select, true},
-		{"SELECT 2", Select, true},
-		{"SET NOCOUNT ON", Select, true},
-		{"DELETE FROM t", DML, true},
-		{"SET STATISTICS PROFILE OFF", Select, true},
-		{"SELECT 8", Select, true},
-		{"SET STATISTICS XML OFF", Select, true},
-		{"SELECT 3", Select, false},
-		{"SET STATISTICS IO ON", Select, false},
-		{"SELECT 4", Select, false},
-		{"set statistics io, profile on", Select, true},
-		{"SELECT 5", Select, true},
-		{"SET STATISTICS PROFILE OFF", Select, true},
-		{"SET SHOWPLAN_TEXT ON -- z", Explain, false},
-		{"SET NOCOUNT OFF", Explain, false},
-		{"SET SHOWPLAN_ALL OFF", Explain, false},
-		{"SELECT 6", Explain, false},
-		{"SET SHOWPLAN_TEXT OFF", Explain, false},
-		{"SELECT 7", Select, false},
+		{"SELECT 1", analysis.Select, false},
+		{"SET /* x */ STATISTICS XML ON -- y", analysis.Select, true},
+		{"SELECT 2", analysis.Select, true},
+		{"SET NOCOUNT ON", analysis.Select, true},
+		{"DELETE FROM t", analysis.DML, true},
+		{"SET STATISTICS PROFILE OFF", analysis.Select, true},
+		{"SELECT 8", analysis.Select, true},
+		{"SET STATISTICS XML OFF", analysis.Select, true},
+		{"SELECT 3", analysis.Select, false},
+		{"SET STATISTICS IO ON", analysis.Select, false},
+		{"SELECT 4", analysis.Select, false},
+		{"set statistics io, profile on", analysis.Select, true},
+		{"SELECT 5", analysis.Select, true},
+		{"SET STATISTICS PROFILE OFF", analysis.Select, true},
+		{"SET SHOWPLAN_TEXT ON -- z", analysis.Explain, false},
+		{"SET NOCOUNT OFF", analysis.Explain, false},
+		{"SET SHOWPLAN_ALL OFF", analysis.Explain, false},
+		{"SELECT 6", analysis.Explain, false},
+		{"SET SHOWPLAN_TEXT OFF", analysis.Explain, false},
+		{"SELECT 7", analysis.Select, false},
 	}
 	for _, c := range cases {
 		span, err := ResolveQuerySpan(c.statement, ResolveOptions{

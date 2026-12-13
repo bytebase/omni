@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/snowflake/ast"
 	"github.com/bytebase/omni/snowflake/parser"
 )
@@ -33,7 +34,7 @@ type nameContext struct {
 	targets []*rangeItem
 	// kinds narrows a kindRelation word to these kinds of relation: a DROP
 	// VIEW names a view. Any kind when empty.
-	kinds []CandidateType
+	kinds []analysis.CandidateType
 	// query is set when the statement is a query, where unqualified names
 	// resolve through the search path.
 	query bool
@@ -344,8 +345,8 @@ func isQuery(stmt ast.Node) bool {
 // objectNameKind returns what an object name holding the placeholder names,
 // from the node that holds the name: its kind, the targets of a column name,
 // and the relation kinds a relation name is narrowed to.
-func objectNameKind(n *ast.ObjectName, parent ast.Node, b *scopeBuilder) (nameKind, []*rangeItem, []CandidateType) {
-	tables := []CandidateType{CandidateTable}
+func objectNameKind(n *ast.ObjectName, parent ast.Node, b *scopeBuilder) (nameKind, []*rangeItem, []analysis.CandidateType) {
+	tables := []analysis.CandidateType{analysis.CandidateTable}
 	switch p := parent.(type) {
 	case *ast.TableRef:
 		if p.Name == n {
@@ -363,7 +364,7 @@ func objectNameKind(n *ast.ObjectName, parent ast.Node, b *scopeBuilder) (nameKi
 		}
 	case *ast.TruncateStmt:
 		if p.MaterializedView {
-			return kindRelation, nil, []CandidateType{CandidateMaterializedView}
+			return kindRelation, nil, []analysis.CandidateType{analysis.CandidateMaterializedView}
 		}
 		return kindRelation, nil, tables
 	case *ast.UpdateStmt:
@@ -382,9 +383,9 @@ func objectNameKind(n *ast.ObjectName, parent ast.Node, b *scopeBuilder) (nameKi
 		case ast.DropTable, ast.DropDynamicTable, ast.DropExternalTable:
 			return kindRelation, nil, tables
 		case ast.DropView:
-			return kindRelation, nil, []CandidateType{CandidateView}
+			return kindRelation, nil, []analysis.CandidateType{analysis.CandidateView}
 		case ast.DropMaterializedView:
-			return kindRelation, nil, []CandidateType{CandidateMaterializedView}
+			return kindRelation, nil, []analysis.CandidateType{analysis.CandidateMaterializedView}
 		}
 	case *ast.DescribeStmt:
 		switch p.ObjectType {

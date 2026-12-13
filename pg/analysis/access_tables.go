@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/bytebase/omni/analysis"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
@@ -12,7 +13,7 @@ import (
 // unqualified names through the search path. A name the synced metadata does
 // not have, such as a CTE or a pseudo table, is left out; system relations
 // are kept as written.
-func (e *querySpanExtractor) extractAccessTables(statement string) ([]ColumnResource, error) {
+func (e *querySpanExtractor) extractAccessTables(statement string) ([]analysis.ColumnResource, error) {
 	stmts, err := omnipg.Parse(statement)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse PostgreSQL statement: %w", err)
@@ -25,7 +26,7 @@ func (e *querySpanExtractor) extractAccessTables(statement string) ([]ColumnReso
 }
 
 // accessTablesOfNode is extractAccessTables for a statement already parsed.
-func (e *querySpanExtractor) accessTablesOfNode(node ast.Node) ([]ColumnResource, error) {
+func (e *querySpanExtractor) accessTablesOfNode(node ast.Node) ([]analysis.ColumnResource, error) {
 	extractor := &accessTableExtractor{
 		defaultDatabase: e.defaultDatabase,
 		searchPath:      e.searchPath,
@@ -45,7 +46,7 @@ type accessTableExtractor struct {
 	err             error
 	defaultDatabase string
 	searchPath      []string
-	accessTables    []ColumnResource
+	accessTables    []analysis.ColumnResource
 	getDatabase     func(name string) (Database, error)
 	// targets holds the target relations of the DML statements walked.
 	targets map[*ast.RangeVar]bool
@@ -144,7 +145,7 @@ func withClauseOf(n ast.Node) *ast.WithClause {
 }
 
 func (a *accessTableExtractor) processRangeVar(rv *ast.RangeVar) {
-	resource := ColumnResource{
+	resource := analysis.ColumnResource{
 		Database: a.defaultDatabase,
 	}
 
@@ -185,7 +186,7 @@ func (a *accessTableExtractor) processRangeVar(rv *ast.RangeVar) {
 }
 
 // isMixedQuery checks whether the query accesses the user table and system table at the same time.
-func isMixedQuery(m ColumnSet) (bool, bool) {
+func isMixedQuery(m analysis.ColumnSet) (bool, bool) {
 	hasSystem, hasUser := false, false
 	for table := range m {
 		if isSystemResource(table) {
@@ -202,7 +203,7 @@ func isMixedQuery(m ColumnSet) (bool, bool) {
 	return !hasUser && hasSystem, false
 }
 
-func isSystemResource(resource ColumnResource) bool {
+func isSystemResource(resource analysis.ColumnResource) bool {
 	// User can access the system table/view by name directly without database/schema name.
 	// For example: `SELECT * FROM pg_database`, which will access the system table `pg_database`.
 	// Additionally, user can create a table/view with the same name with system table/view and access them

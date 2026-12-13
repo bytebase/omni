@@ -22,22 +22,6 @@ import (
 	"github.com/bytebase/omni/snowflake/parser"
 )
 
-// CandidateType classifies a completion candidate.
-type CandidateType = analysis.CandidateType
-
-const (
-	CandidateKeyword          = analysis.CandidateKeyword          // SQL keyword
-	CandidateSchema           = analysis.CandidateSchema           // schema name
-	CandidateTable            = analysis.CandidateTable            // table name
-	CandidateView             = analysis.CandidateView             // view name
-	CandidateMaterializedView = analysis.CandidateMaterializedView // materialized view name
-	CandidateColumn           = analysis.CandidateColumn           // column name
-	CandidateFunction         = analysis.CandidateFunction         // function name
-)
-
-// Candidate is one completion the editor offers.
-type Candidate = analysis.Candidate
-
 // caretWord is the word being typed at the caret: the bytes the placeholder
 // replaces and the text typed before the caret, unquoted.
 type caretWord struct {
@@ -49,7 +33,7 @@ type caretWord struct {
 // name is a candidate whose text is a name still to be quoted or, when
 // written is set, a built-in function spelled as the docs spell it.
 type name struct {
-	Candidate
+	analysis.Candidate
 	written bool
 	builtin bool
 	// qualifier, when set, is the identifier a qualifier candidate offers;
@@ -59,14 +43,14 @@ type name struct {
 
 // complete returns the candidates for the statement stmt at byte offset
 // caret. cat may be nil.
-func complete(stmt string, caret int, cat *catalog) []Candidate {
+func complete(stmt string, caret int, cat *catalog) []analysis.Candidate {
 	caret = max(0, min(caret, len(stmt)))
 	word, ok := caretWordAt(stmt, caret)
 	if !ok {
 		return nil
 	}
 	prefix := stmt[:word.start]
-	var out []Candidate
+	var out []analysis.Candidate
 	switch before := lastTokenType(prefix); before {
 	case '@', '$':
 		// A stage or a variable: nothing in the catalog names it.
@@ -76,7 +60,7 @@ func complete(stmt string, caret int, cat *catalog) []Candidate {
 	default:
 		if !word.quoted {
 			for _, kw := range parser.ExpectedKeywords(prefix) {
-				out = append(out, Candidate{Text: kw, Type: CandidateKeyword})
+				out = append(out, analysis.Candidate{Text: kw, Type: analysis.CandidateKeyword})
 			}
 		}
 	}
@@ -102,7 +86,7 @@ func complete(stmt string, caret int, cat *catalog) []Candidate {
 		case !n.written:
 			c.Text = QuoteIdentifierIfNeeded(c.Text, word.quoted)
 		}
-		if c.Type == CandidateFunction && call && !word.quoted {
+		if c.Type == analysis.CandidateFunction && call && !word.quoted {
 			c.Text += "()"
 		}
 		out = append(out, c)
@@ -197,12 +181,12 @@ func followedByParen(rest string) bool {
 
 // filterByPrefix keeps the candidates whose text starts with typed, ignoring
 // case.
-func filterByPrefix(candidates []Candidate, typed string) []Candidate {
+func filterByPrefix(candidates []analysis.Candidate, typed string) []analysis.Candidate {
 	if typed == "" {
 		return candidates
 	}
 	upper := strings.ToUpper(typed)
-	return slices.DeleteFunc(candidates, func(c Candidate) bool {
+	return slices.DeleteFunc(candidates, func(c analysis.Candidate) bool {
 		return !strings.HasPrefix(strings.ToUpper(c.Text), upper)
 	})
 }
@@ -226,7 +210,7 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 	addColumns := func(items []*rangeItem) {
 		for _, item := range items {
 			for _, c := range item.columns() {
-				add(name{Candidate: Candidate{Text: c.name, Type: CandidateColumn, Definition: c.definition, Comment: c.comment}})
+				add(name{Candidate: analysis.Candidate{Text: c.name, Type: analysis.CandidateColumn, Definition: c.definition, Comment: c.comment}})
 			}
 		}
 	}
@@ -238,7 +222,7 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 			if len(nc.kinds) > 0 && !slices.Contains(nc.kinds, r.kind) {
 				continue
 			}
-			add(name{Candidate: Candidate{Text: r.name, Type: r.kind, Definition: r.qualifiedName(), Comment: r.comment}})
+			add(name{Candidate: analysis.Candidate{Text: r.name, Type: r.kind, Definition: r.qualifiedName(), Comment: r.comment}})
 		}
 	}
 	addSchemas := func(db *database) {
@@ -246,18 +230,18 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 			return
 		}
 		for _, s := range db.schemas {
-			add(name{Candidate: Candidate{Text: s.name, Type: CandidateSchema}})
+			add(name{Candidate: analysis.Candidate{Text: s.name, Type: analysis.CandidateSchema}})
 		}
 	}
 	addFunctions := func(s *schema, builtins bool) {
 		if builtins {
 			for _, f := range builtinFunctions() {
-				add(name{Candidate: Candidate{Text: f.name, Type: CandidateFunction, Comment: f.comment}, written: true, builtin: true})
+				add(name{Candidate: analysis.Candidate{Text: f.name, Type: analysis.CandidateFunction, Comment: f.comment}, written: true, builtin: true})
 			}
 		}
 		if s != nil {
 			for _, f := range s.functions {
-				add(name{Candidate: Candidate{Text: f.name, Type: CandidateFunction, Definition: f.definition, Comment: f.comment}})
+				add(name{Candidate: analysis.Candidate{Text: f.name, Type: analysis.CandidateFunction, Definition: f.definition, Comment: f.comment}})
 			}
 		}
 	}
@@ -300,7 +284,7 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 		switch len(nc.qualifier) {
 		case 0:
 			for _, cte := range nc.scope.ctes {
-				add(name{Candidate: Candidate{Text: cte, Type: CandidateTable}})
+				add(name{Candidate: analysis.Candidate{Text: cte, Type: analysis.CandidateTable}})
 			}
 			addUnqualified(addRelations)
 			if cat != nil {
@@ -332,12 +316,12 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 				addColumns(level)
 				for _, item := range level {
 					if !item.qualifier.IsEmpty() {
-						add(name{Candidate: Candidate{Type: CandidateTable}, qualifier: &item.qualifier})
+						add(name{Candidate: analysis.Candidate{Type: analysis.CandidateTable}, qualifier: &item.qualifier})
 					}
 				}
 			}
 			for _, alias := range nc.scope.aliases {
-				add(name{Candidate: Candidate{Text: alias, Type: CandidateColumn}})
+				add(name{Candidate: analysis.Candidate{Text: alias, Type: analysis.CandidateColumn}})
 			}
 			addFunctions(nil, true)
 			addUnqualified(func(s *schema) { addFunctions(s, false) })

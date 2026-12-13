@@ -35,7 +35,7 @@ func pinTables(tables ...*metadata.TableMetadata) []*metadata.SchemaMetadata {
 }
 
 // sourcesOf renders a result's lineage as sorted "[schema.]table.column" names.
-func sourcesOf(r ResolvedQuerySpanResult) []string {
+func sourcesOf(r analysis.QuerySpanResult) []string {
 	out := make([]string, 0, len(r.SourceColumns))
 	for c := range r.SourceColumns {
 		name := c.Table + "." + c.Column
@@ -239,21 +239,21 @@ func TestLeakPin_MixedUserSystemRejected(t *testing.T) {
 
 	span, err := newQuerySpanResolver(opts).getQuerySpan("SELECT * FROM INFORMATION_SCHEMA.TABLES")
 	require.NoError(t, err)
-	require.Equal(t, SelectInfoSchema, span.Type)
+	require.Equal(t, analysis.SelectInfoSchema, span.Type)
 	require.Empty(t, span.Results, "system-only query early-returns an empty span (legacy behavior)")
 	require.Empty(t, span.SourceColumns)
 
 	span, err = newQuerySpanResolver(opts).getQuerySpan("SELECT * FROM SPANNER_SYS.QUERY_STATS_TOP_MINUTE")
 	require.NoError(t, err)
-	require.Equal(t, SelectInfoSchema, span.Type, "SPANNER_SYS is a system schema for the Spanner dialect")
+	require.Equal(t, analysis.SelectInfoSchema, span.Type, "SPANNER_SYS is a system schema for the Spanner dialect")
 	require.Empty(t, span.Results)
 
 	// A write that names only system tables keeps its write type.
-	for statement, want := range map[string]QueryType{
-		"DELETE FROM INFORMATION_SCHEMA.TABLES WHERE TRUE": DML,
-		"CALL p(TABLE INFORMATION_SCHEMA.TABLES)":          DML,
-		"ASSERT (SELECT COUNT(*) FROM SPANNER_SYS.X) > 0":  SelectInfoSchema,
-		"EXPLAIN SELECT * FROM INFORMATION_SCHEMA.TABLES":  SelectInfoSchema,
+	for statement, want := range map[string]analysis.QueryType{
+		"DELETE FROM INFORMATION_SCHEMA.TABLES WHERE TRUE": analysis.DML,
+		"CALL p(TABLE INFORMATION_SCHEMA.TABLES)":          analysis.DML,
+		"ASSERT (SELECT COUNT(*) FROM SPANNER_SYS.X) > 0":  analysis.SelectInfoSchema,
+		"EXPLAIN SELECT * FROM INFORMATION_SCHEMA.TABLES":  analysis.SelectInfoSchema,
 	} {
 		span, err := newQuerySpanResolver(opts).getQuerySpan(statement)
 		require.NoError(t, err, statement)
@@ -284,7 +284,7 @@ func TestLeakPin_DeferredStarLineage(t *testing.T) {
 		{"SELECT 1 FROM (SELECT phone FROM t UNION ALL BY NAME SELECT * FROM u) s WHERE phone = 'x'", []string{"t.phone", "u.secret"}},
 	} {
 		span := resolvePin(t, spannerResolveOptions(), tc.statement, "db", schemas)
-		require.Equal(t, tc.want, sourcesOf(ResolvedQuerySpanResult{SourceColumns: span.PredicateColumns}), tc.statement)
+		require.Equal(t, tc.want, sourcesOf(analysis.QuerySpanResult{SourceColumns: span.PredicateColumns}), tc.statement)
 	}
 	span := resolvePin(t, spannerResolveOptions(), "WITH c AS (SELECT phone AS p FROM t UNION ALL SELECT * FROM u) SELECT p FROM c", "db", schemas)
 	require.Len(t, span.Results, 1)
@@ -310,9 +310,9 @@ func TestQuerySpanMissingMetadata(t *testing.T) {
 	opts.GetDatabaseMetadata = corpusGetter(&metadata.DatabaseSchemaMetadata{Name: "ds1"})
 	span, err := newQuerySpanResolver(opts).getQuerySpan("SELECT id FROM missing")
 	require.NoError(t, err)
-	require.Equal(t, Select, span.Type)
+	require.Equal(t, analysis.Select, span.Type)
 	require.NotNil(t, span.NotFoundError)
-	require.Equal(t, ColumnSet{{Database: "ds1", Table: "missing"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "ds1", Table: "missing"}: true}, span.SourceColumns)
 }
 
 // TestQuerySpanMetadataErrorIsFatal: a metadata lookup failure that is not a

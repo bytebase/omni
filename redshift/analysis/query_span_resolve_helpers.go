@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/redshift/ast"
 )
 
@@ -20,7 +21,7 @@ func hasExplainAnalyze(stmt *ast.ExplainStmt) bool {
 	return false
 }
 
-func isMixedQuery(m ColumnSet) (bool, bool) {
+func isMixedQuery(m analysis.ColumnSet) (bool, bool) {
 	hasSystem, hasUser := false, false
 	for table := range m {
 		if isSystemResource(table) {
@@ -35,7 +36,7 @@ func isMixedQuery(m ColumnSet) (bool, bool) {
 	return !hasUser && hasSystem, false
 }
 
-func isSystemResource(resource ColumnResource) bool {
+func isSystemResource(resource analysis.ColumnResource) bool {
 	if isSystemSchema(resource.Schema) {
 		return true
 	}

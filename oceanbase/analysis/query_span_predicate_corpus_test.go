@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -265,7 +266,7 @@ var predicateCases = []predicateCase{
 
 // predicateCaseSpan returns the span of one fixture case, with the fixture
 // metadata as its catalog.
-func predicateCaseSpan(database, statement string) (*ResolvedSpan, error) {
+func predicateCaseSpan(database, statement string) (*analysis.ResolvedSpan, error) {
 	span, _, err := resolveQuerySpan(statement, ResolveOptions{
 		DefaultDatabase: database,
 		Catalog:         corpusCatalog(predicateFixtureMetadata(database)),
@@ -351,7 +352,7 @@ func TestQuerySpanPredicateColumnsNestedWindows(t *testing.T) {
 		for range 30 {
 			statement = fmt.Sprintf("SELECT %s FROM t WINDOW w AS (ORDER BY (%s))", functions, statement)
 		}
-		done := make(chan *ResolvedSpan, 1)
+		done := make(chan *analysis.ResolvedSpan, 1)
 		go func() {
 			span, err := predicateCaseSpan("db", statement)
 			if err != nil {
@@ -371,7 +372,7 @@ func TestQuerySpanPredicateColumnsNestedWindows(t *testing.T) {
 
 // columnNames returns the table.column names in columns, sorted, skipping
 // table-level entries.
-func columnNames(columns ColumnSet) []string {
+func columnNames(columns analysis.ColumnSet) []string {
 	names := []string{}
 	for column := range columns {
 		if column.Column != "" {

@@ -71,7 +71,7 @@ func (c *catalog) database(name string) *metadatapb.DatabaseSchemaMetadata {
 }
 
 // databaseNames returns the instance's databases as candidates.
-func (c *catalog) databaseNames() []Candidate {
+func (c *catalog) databaseNames() []analysis.Candidate {
 	if c == nil || c.list == nil {
 		return nil
 	}
@@ -79,25 +79,25 @@ func (c *catalog) databaseNames() []Candidate {
 	if err != nil {
 		return nil
 	}
-	out := make([]Candidate, 0, len(names))
+	out := make([]analysis.Candidate, 0, len(names))
 	for _, n := range names {
-		out = append(out, Candidate{Text: n, Type: CandidateDatabase})
+		out = append(out, analysis.Candidate{Text: n, Type: analysis.CandidateDatabase})
 	}
 	return out
 }
 
 // relations returns the tables, views and materialized views of db.
-func (c *catalog) relations(db *metadatapb.DatabaseSchemaMetadata) []Candidate {
-	var out []Candidate
+func (c *catalog) relations(db *metadatapb.DatabaseSchemaMetadata) []analysis.Candidate {
+	var out []analysis.Candidate
 	for _, s := range db.GetSchemas() {
 		for _, t := range s.GetTables() {
-			out = append(out, Candidate{Text: t.GetName(), Type: CandidateTable, Definition: db.GetName() + "." + t.GetName(), Comment: t.GetComment()})
+			out = append(out, analysis.Candidate{Text: t.GetName(), Type: analysis.CandidateTable, Definition: db.GetName() + "." + t.GetName(), Comment: t.GetComment()})
 		}
 		for _, v := range s.GetViews() {
-			out = append(out, Candidate{Text: v.GetName(), Type: CandidateView, Definition: db.GetName() + "." + v.GetName(), Comment: v.GetComment()})
+			out = append(out, analysis.Candidate{Text: v.GetName(), Type: analysis.CandidateView, Definition: db.GetName() + "." + v.GetName(), Comment: v.GetComment()})
 		}
 		for _, v := range s.GetMaterializedViews() {
-			out = append(out, Candidate{Text: v.GetName(), Type: CandidateMaterializedView, Definition: db.GetName() + "." + v.GetName(), Comment: v.GetComment()})
+			out = append(out, analysis.Candidate{Text: v.GetName(), Type: analysis.CandidateMaterializedView, Definition: db.GetName() + "." + v.GetName(), Comment: v.GetComment()})
 		}
 	}
 	return out
@@ -106,7 +106,7 @@ func (c *catalog) relations(db *metadatapb.DatabaseSchemaMetadata) []Candidate {
 // columns returns the columns of the relation named by parts: table,
 // db.table, or default_catalog.db.table. A name that is one of ctes is the CTE and
 // has no columns in the catalog.
-func (c *catalog) columns(parts []string, ctes []string) []Candidate {
+func (c *catalog) columns(parts []string, ctes []string) []analysis.Candidate {
 	var db *metadatapb.DatabaseSchemaMetadata
 	switch len(parts) {
 	case 1:
@@ -127,10 +127,10 @@ func (c *catalog) columns(parts []string, ctes []string) []Candidate {
 		return nil
 	}
 	name := parts[len(parts)-1]
-	var out []Candidate
+	var out []analysis.Candidate
 	add := func(cols []*metadatapb.ColumnMetadata) {
 		for _, col := range cols {
-			out = append(out, Candidate{Text: col.GetName(), Type: CandidateColumn, Definition: name + " | " + col.GetType(), Comment: col.GetComment()})
+			out = append(out, analysis.Candidate{Text: col.GetName(), Type: analysis.CandidateColumn, Definition: name + " | " + col.GetType(), Comment: col.GetComment()})
 		}
 	}
 	for _, s := range db.GetSchemas() {

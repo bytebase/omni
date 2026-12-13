@@ -221,7 +221,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 // reset the ROW_COUNT(), FOUND_ROWS() and warnings the caller may read next.
 func mayChangeLexing(node ast.Node) bool {
 	t := mysqlanalysis.StatementTypeOf(node)
-	return t == mysqlanalysis.StatementTypeUnspecified || t == mysqlanalysis.Execute
+	return t == analysis.StatementTypeUnspecified || t == analysis.Execute
 }
 
 // serverReturnsRows reports whether the server answers node with a result set

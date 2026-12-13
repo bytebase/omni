@@ -14,19 +14,6 @@ import (
 	"github.com/bytebase/omni/snowflake/parser"
 )
 
-// ColumnResource identifies a column, or a whole table when Column is empty,
-// by its folded names.
-type ColumnResource = analysis.ColumnResource
-
-// ColumnSet is a set of columns.
-type ColumnSet = analysis.ColumnSet
-
-// QuerySpanResult is one result column of a query and the columns it reads.
-type QuerySpanResult = analysis.QuerySpanResult
-
-// ResolvedSpan is the lineage of one statement.
-type ResolvedSpan = analysis.ResolvedSpan
-
 // Table is a table as the catalog describes it.
 type Table struct {
 	// Name is the table's name as the catalog spells it.
@@ -59,8 +46,8 @@ var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
 // statement's type and the tables it accesses are known by then and carried
 // with it.
 type ResolveError struct {
-	Type          QueryType
-	SourceColumns ColumnSet
+	Type          analysis.QueryType
+	SourceColumns analysis.ColumnSet
 	Err           error
 }
 
@@ -69,8 +56,8 @@ func (e *ResolveError) Error() string { return e.Err.Error() }
 func (e *ResolveError) Unwrap() error { return e.Err }
 
 // mergeColumnSet returns the union of m and n, and whether it is larger than m.
-func mergeColumnSet(m, n ColumnSet) (ColumnSet, bool) {
-	r := make(ColumnSet)
+func mergeColumnSet(m, n analysis.ColumnSet) (analysis.ColumnSet, bool) {
+	r := make(analysis.ColumnSet)
 	for k := range m {
 		r[k] = true
 	}
@@ -89,19 +76,19 @@ type tableSource interface {
 	databaseName() string
 	// querySpanResult returns the relation's columns. A derivedTable returns
 	// its own slice, which callers must copy before modifying.
-	querySpanResult() []QuerySpanResult
+	querySpanResult() []analysis.QuerySpanResult
 }
 
 // derivedTable is a derived relation: a CTE, subquery, or join.
 type derivedTable struct {
 	Name    string
-	Columns []QuerySpanResult
+	Columns []analysis.QuerySpanResult
 }
 
-func (p *derivedTable) tableName() string                  { return p.Name }
-func (*derivedTable) schemaName() string                   { return "" }
-func (*derivedTable) databaseName() string                 { return "" }
-func (p *derivedTable) querySpanResult() []QuerySpanResult { return p.Columns }
+func (p *derivedTable) tableName() string                           { return p.Name }
+func (*derivedTable) schemaName() string                            { return "" }
+func (*derivedTable) databaseName() string                          { return "" }
+func (p *derivedTable) querySpanResult() []analysis.QuerySpanResult { return p.Columns }
 
 // catalogTable is a catalog table; each column is its own plain source.
 type catalogTable struct {
@@ -115,18 +102,18 @@ func (p *catalogTable) tableName() string    { return p.Name }
 func (p *catalogTable) schemaName() string   { return p.Schema }
 func (p *catalogTable) databaseName() string { return p.Database }
 
-func (p *catalogTable) querySpanResult() []QuerySpanResult {
-	result := make([]QuerySpanResult, 0, len(p.Columns))
+func (p *catalogTable) querySpanResult() []analysis.QuerySpanResult {
+	result := make([]analysis.QuerySpanResult, 0, len(p.Columns))
 	for _, column := range p.Columns {
 		result = append(result, p.column(column))
 	}
 	return result
 }
 
-func (p *catalogTable) column(name string) QuerySpanResult {
-	return QuerySpanResult{
+func (p *catalogTable) column(name string) analysis.QuerySpanResult {
+	return analysis.QuerySpanResult{
 		Name: name,
-		SourceColumns: ColumnSet{{
+		SourceColumns: analysis.ColumnSet{{
 			Database: p.Database,
 			Schema:   p.Schema,
 			Table:    p.Name,
@@ -139,8 +126,8 @@ func (p *catalogTable) column(name string) QuerySpanResult {
 // columnsNamed returns the columns of source whose names accept takes. It
 // builds a catalog table's lineage only for those columns, so a name looked up
 // through many enclosing scopes costs no allocation per scope.
-func columnsNamed(source tableSource, accept func(string) bool) []QuerySpanResult {
-	var result []QuerySpanResult
+func columnsNamed(source tableSource, accept func(string) bool) []analysis.QuerySpanResult {
+	var result []analysis.QuerySpanResult
 	if table, ok := source.(*catalogTable); ok {
 		for _, column := range table.Columns {
 			if accept(column) {
@@ -170,7 +157,7 @@ func columnsNamed(source tableSource, accept func(string) bool) []QuerySpanResul
 //
 // Statements that are not queries return their QueryType and the tables they
 // access, with empty Results.
-func resolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, string, error) {
+func resolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, string, error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.ResolveTable, opts.IgnoreCaseSensitive)
 	q.schemaSelected = opts.DefaultSchema != ""
 	span, err := q.getQuerySpan(statement)
@@ -207,15 +194,15 @@ type querySpanExtractor struct {
 
 	// accessTables are the tables the statement names, which a condition
 	// column that cannot be resolved is matched against by name.
-	accessTables ColumnSet
+	accessTables analysis.ColumnSet
 	// tableColumns caches the catalog columns of accessTables.
-	tableColumns map[ColumnResource]*catalogTable
+	tableColumns map[analysis.ColumnResource]*catalogTable
 	// predicateColumns collects the columns that decide which rows return,
 	// shared by every nested query of the statement.
-	predicateColumns ColumnSet
+	predicateColumns analysis.ColumnSet
 	// ctePredicateColumns holds each CTE's predicate columns until a query
 	// reads the CTE.
-	ctePredicateColumns map[*derivedTable]ColumnSet
+	ctePredicateColumns map[*derivedTable]analysis.ColumnSet
 	// inCondition and outputInCondition hide an EXISTS subquery's output,
 	// which decides nothing: inCondition within a condition of the SELECT
 	// being extracted, outputInCondition when that SELECT's output feeds a
@@ -234,7 +221,7 @@ type fromScope struct {
 	source  tableSource
 	members []tableSource
 	// items is the SELECT's select list, which a condition may name by alias.
-	items []QuerySpanResult
+	items []analysis.QuerySpanResult
 }
 
 // candidates returns the relations a reference can resolve against in s.
@@ -266,13 +253,13 @@ func newQuerySpanExtractor(defaultDatabase, defaultSchema string, resolveTable T
 		defaultSchema:       defaultSchema,
 		ignoreCaseSensitive: ignoreCaseSensitive,
 		resolveTable:        resolveTable,
-		tableColumns:        make(map[ColumnResource]*catalogTable),
-		predicateColumns:    make(ColumnSet),
-		ctePredicateColumns: make(map[*derivedTable]ColumnSet),
+		tableColumns:        make(map[analysis.ColumnResource]*catalogTable),
+		predicateColumns:    make(analysis.ColumnSet),
+		ctePredicateColumns: make(map[*derivedTable]analysis.ColumnSet),
 	}
 }
 
-func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, error) {
+func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	q.statementText = statement
 
 	file, err := parser.Parse(statement)
@@ -296,7 +283,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		// the span cannot tell, so such a USE is refused when no schema is
 		// selected.
 		if schema != "" && schema != "PUBLIC" && !q.schemaSelected {
-			return &ResolvedSpan{Type: QueryTypeUnknown, SourceColumns: ColumnSet{}, Results: []QuerySpanResult{}}, nil
+			return &analysis.ResolvedSpan{Type: analysis.QueryTypeUnknown, SourceColumns: analysis.ColumnSet{}, Results: []analysis.QuerySpanResult{}}, nil
 		}
 		q.use = database
 	}
@@ -314,15 +301,15 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	queryType := QueryTypeOf(node)
 	// A SELECT/set-op that touches only system tables is reclassified as
 	// SelectInfoSchema.
-	if queryType == Select && allSystems {
-		queryType = SelectInfoSchema
+	if queryType == analysis.Select && allSystems {
+		queryType = analysis.SelectInfoSchema
 	}
 
-	if queryType != Select {
-		return &ResolvedSpan{
+	if queryType != analysis.Select {
+		return &analysis.ResolvedSpan{
 			Type:          queryType,
 			SourceColumns: accessTables,
-			Results:       []QuerySpanResult{},
+			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	}
 
@@ -330,10 +317,10 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	// Select, but they are not query expressions and produce no result columns.
 	switch node.(type) {
 	case *ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
-		return &ResolvedSpan{
+		return &analysis.ResolvedSpan{
 			Type:          queryType,
 			SourceColumns: accessTables,
-			Results:       []QuerySpanResult{},
+			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	default:
 	}
@@ -343,7 +330,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		return nil, &ResolveError{Type: queryType, SourceColumns: accessTables, Err: err}
 	}
 
-	return &ResolvedSpan{
+	return &analysis.ResolvedSpan{
 		Type:             queryType,
 		SourceColumns:    accessTables,
 		Results:          result.querySpanResult(),
@@ -459,7 +446,7 @@ func isRecursiveWith(ctes []*ast.CTE) bool {
 func (q *querySpanExtractor) extractCTEFromWith(ctes []*ast.CTE, recursiveWith bool) error {
 	for _, cte := range ctes {
 		readerPredicateColumns := q.predicateColumns
-		q.predicateColumns = make(ColumnSet)
+		q.predicateColumns = make(analysis.ColumnSet)
 		err := q.extractCTE(cte, recursiveWith)
 		ctePredicateColumns := q.predicateColumns
 		q.predicateColumns = readerPredicateColumns
@@ -585,13 +572,13 @@ func applyCTEColumnList(cteName string, pseudoTable *derivedTable, columns []ast
 	if pseudoTable == nil {
 		pseudoTable = &derivedTable{
 			Name:    cteName,
-			Columns: []QuerySpanResult{},
+			Columns: []analysis.QuerySpanResult{},
 		}
 	}
 
 	result := &derivedTable{
 		Name:    cteName,
-		Columns: make([]QuerySpanResult, len(pseudoTable.querySpanResult())),
+		Columns: make([]analysis.QuerySpanResult, len(pseudoTable.querySpanResult())),
 	}
 	copy(result.Columns, pseudoTable.querySpanResult())
 
@@ -607,12 +594,12 @@ func applyCTEColumnList(cteName string, pseudoTable *derivedTable, columns []ast
 	return result, nil
 }
 
-func mergeQuerySpanResults(currentColumns, newColumns []QuerySpanResult, cteName string) ([]QuerySpanResult, bool, error) {
+func mergeQuerySpanResults(currentColumns, newColumns []analysis.QuerySpanResult, cteName string) ([]analysis.QuerySpanResult, bool, error) {
 	if len(currentColumns) != len(newColumns) {
 		return nil, false, fmt.Errorf("recursive clause returns %d fields, but anchor clause returns %d fields in recursive CTE %q", len(newColumns), len(currentColumns), cteName)
 	}
 
-	mergedColumns := make([]QuerySpanResult, len(currentColumns))
+	mergedColumns := make([]analysis.QuerySpanResult, len(currentColumns))
 	copy(mergedColumns, currentColumns)
 	changed := false
 	for i := range mergedColumns {
@@ -670,12 +657,12 @@ func mergeSetOperatorColumns(left, right *derivedTable, byName bool) error {
 		// column, then append the right-only columns. Names are already
 		// normalized, so comparing them exactly folds unquoted identifiers and
 		// keeps quoted ones case-sensitive, as Snowflake matches them.
-		rightByName := make(map[string]QuerySpanResult, len(rightColumns))
+		rightByName := make(map[string]analysis.QuerySpanResult, len(rightColumns))
 		for _, rightColumn := range rightColumns {
 			rightByName[rightColumn.Name] = rightColumn
 		}
 		seen := make(map[string]bool, len(leftColumns))
-		merged := make([]QuerySpanResult, 0, len(leftColumns))
+		merged := make([]analysis.QuerySpanResult, 0, len(leftColumns))
 		for _, leftColumn := range leftColumns {
 			seen[leftColumn.Name] = true
 			if rightColumn, ok := rightByName[leftColumn.Name]; ok {
@@ -724,7 +711,7 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 
 	result := &derivedTable{
 		Name:    "",
-		Columns: make([]QuerySpanResult, 0),
+		Columns: make([]analysis.QuerySpanResult, 0),
 	}
 
 	for _, target := range ctx.Targets {
@@ -761,7 +748,7 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 		if !target.Alias.IsEmpty() {
 			columnName = normalizeIdentifier(target.Alias)
 		}
-		result.Columns = append(result.Columns, QuerySpanResult{
+		result.Columns = append(result.Columns, analysis.QuerySpanResult{
 			Name:          columnName,
 			SourceColumns: querySpanResult.SourceColumns,
 			IsPlainField:  querySpanResult.IsPlainField,
@@ -778,7 +765,7 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 // (the IsPlainField case) is resolved against the FROM scope back to its
 // physical source column; any compound expression instead unions the source
 // columns of every column reference inside it (IsPlainField=false).
-func (q *querySpanExtractor) extractQuerySpanResultFromTargetExpr(expr ast.Node) (string, QuerySpanResult, error) {
+func (q *querySpanExtractor) extractQuerySpanResultFromTargetExpr(expr ast.Node) (string, analysis.QuerySpanResult, error) {
 	for {
 		paren, ok := expr.(*ast.ParenExpr)
 		if !ok {
@@ -790,7 +777,7 @@ func (q *querySpanExtractor) extractQuerySpanResultFromTargetExpr(expr ast.Node)
 		normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName := normalizeColumnRef(colRef)
 		querySpanResult, err := q.getField(normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName)
 		if err != nil {
-			return "", QuerySpanResult{}, fmt.Errorf("failed to check whether the column %q is sensitive: %w", normalizedColumnName, err)
+			return "", analysis.QuerySpanResult{}, fmt.Errorf("failed to check whether the column %q is sensitive: %w", normalizedColumnName, err)
 		}
 		return querySpanResult.Name, querySpanResult, nil
 	}
@@ -801,7 +788,7 @@ func (q *querySpanExtractor) extractQuerySpanResultFromTargetExpr(expr ast.Node)
 	if dollar, ok := expr.(*ast.DollarRef); ok && dollar.Positional {
 		querySpanResult, err := q.resolvePositionalRef(dollar)
 		if err != nil {
-			return "", QuerySpanResult{}, err
+			return "", analysis.QuerySpanResult{}, err
 		}
 		return querySpanResult.Name, querySpanResult, nil
 	}
@@ -809,9 +796,9 @@ func (q *querySpanExtractor) extractQuerySpanResultFromTargetExpr(expr ast.Node)
 	name := q.exprDisplayName(expr)
 	sourceColumns, err := q.collectSourceColumnsFromExpr(expr)
 	if err != nil {
-		return "", QuerySpanResult{}, err
+		return "", analysis.QuerySpanResult{}, err
 	}
-	return name, QuerySpanResult{
+	return name, analysis.QuerySpanResult{
 		Name:          name,
 		SourceColumns: sourceColumns,
 		IsPlainField:  false,
@@ -822,8 +809,8 @@ func (q *querySpanExtractor) extractQuerySpanResultFromTargetExpr(expr ast.Node)
 // expression and unions the source columns of every column reference it
 // contains. Column references are resolved against the current FROM scope;
 // subqueries nested in the expression contribute their own source columns.
-func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (ColumnSet, error) {
-	result := make(ColumnSet)
+func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (analysis.ColumnSet, error) {
+	result := make(analysis.ColumnSet)
 	if expr == nil {
 		return result, nil
 	}
@@ -946,7 +933,7 @@ func normalizeColumnRef(ref *ast.ColumnRef) (database, schema, table, column str
 	}
 }
 
-func filterExcludedColumns(columns []QuerySpanResult, exclude []ast.Ident) []QuerySpanResult {
+func filterExcludedColumns(columns []analysis.QuerySpanResult, exclude []ast.Ident) []analysis.QuerySpanResult {
 	if len(exclude) == 0 {
 		return columns
 	}
@@ -956,7 +943,7 @@ func filterExcludedColumns(columns []QuerySpanResult, exclude []ast.Ident) []Que
 		excludedColumns[normalizeIdentifier(columnName)] = true
 	}
 
-	var result []QuerySpanResult
+	var result []analysis.QuerySpanResult
 	for _, column := range columns {
 		if !excludedColumns[column.Name] {
 			result = append(result, column)
@@ -1028,7 +1015,7 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 		q.addJoinMember(right)
 	}
 
-	var leftColumns, rightColumns []QuerySpanResult
+	var leftColumns, rightColumns []analysis.QuerySpanResult
 	if left != nil {
 		leftColumns = left.querySpanResult()
 	}
@@ -1053,7 +1040,7 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 			}
 		}
 		sharedNames := make(map[string]bool)
-		var result []QuerySpanResult
+		var result []analysis.QuerySpanResult
 		for _, leftColumn := range leftColumns {
 			if i, ok := rightIndexByName[leftColumn.Name]; ok {
 				sharedNames[leftColumn.Name] = true
@@ -1097,9 +1084,9 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 			usingNames = append(usingNames, name)
 		}
 
-		var result []QuerySpanResult
+		var result []analysis.QuerySpanResult
 		for _, name := range usingNames {
-			var merged *QuerySpanResult
+			var merged *analysis.QuerySpanResult
 			for _, leftColumn := range leftColumns {
 				if leftColumn.Name == name {
 					columnCopy := leftColumn
@@ -1122,9 +1109,9 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 				// The USING column resolves on neither side (invalid SQL or an
 				// unresolvable source); emit an empty-lineage column to keep the
 				// positional column count stable.
-				merged = &QuerySpanResult{
+				merged = &analysis.QuerySpanResult{
 					Name:          name,
-					SourceColumns: make(ColumnSet),
+					SourceColumns: make(analysis.ColumnSet),
 					IsPlainField:  false,
 				}
 			}
@@ -1178,7 +1165,7 @@ func (q *querySpanExtractor) extractTableSourceFromTableRef(ref *ast.TableRef) (
 		return nil, errors.New("MATCH_RECOGNIZE table sources are not supported for query span extraction yet")
 	}
 
-	var result []QuerySpanResult
+	var result []analysis.QuerySpanResult
 	// underlying keeps the resolved (named) table source so an unaliased
 	// reference retains its identity — qualified references (T2.B, T2.*) must
 	// resolve by the original table name.
@@ -1267,7 +1254,7 @@ func (q *querySpanExtractor) findTableSchema(objectName *ast.ObjectName, normali
 	}, nil
 }
 
-func (q *querySpanExtractor) getAllFieldsOfTableInFromOrOuterCTE(normalizedDatabaseName, normalizedSchemaName, normalizedTableName string) ([]QuerySpanResult, error) {
+func (q *querySpanExtractor) getAllFieldsOfTableInFromOrOuterCTE(normalizedDatabaseName, normalizedSchemaName, normalizedTableName string) ([]analysis.QuerySpanResult, error) {
 	type maskType = uint8
 	const (
 		maskNone         maskType = 0
@@ -1292,7 +1279,7 @@ func (q *querySpanExtractor) getAllFieldsOfTableInFromOrOuterCTE(normalizedDatab
 		mask |= maskDatabaseName
 	}
 
-	var result []QuerySpanResult
+	var result []analysis.QuerySpanResult
 
 	if mask&maskDatabaseName == 0 && mask&maskSchemaName == 0 && mask&maskTableName != 0 {
 		// Newest-first: inner-scope CTEs shadow outer ones (see findTableSchema).
@@ -1326,7 +1313,7 @@ func (q *querySpanExtractor) getAllFieldsOfTableInFromOrOuterCTE(normalizedDatab
 
 // getField returns the first column matching the reference, searching the FROM
 // scopes from the innermost out.
-func (q *querySpanExtractor) getField(normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName string) (QuerySpanResult, error) {
+func (q *querySpanExtractor) getField(normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName string) (analysis.QuerySpanResult, error) {
 	type maskType = uint8
 	const (
 		maskNone         maskType = 0
@@ -1341,25 +1328,25 @@ func (q *querySpanExtractor) getField(normalizedDatabaseName, normalizedSchemaNa
 	}
 	if normalizedTableName != "" {
 		if mask&maskColumnName == 0 {
-			return QuerySpanResult{}, fmt.Errorf(`table name %s is specified without column name`, normalizedTableName)
+			return analysis.QuerySpanResult{}, fmt.Errorf(`table name %s is specified without column name`, normalizedTableName)
 		}
 		mask |= maskTableName
 	}
 	if normalizedSchemaName != "" {
 		if mask&maskTableName == 0 {
-			return QuerySpanResult{}, fmt.Errorf(`schema name %s is specified without table name`, normalizedSchemaName)
+			return analysis.QuerySpanResult{}, fmt.Errorf(`schema name %s is specified without table name`, normalizedSchemaName)
 		}
 		mask |= maskSchemaName
 	}
 	if normalizedDatabaseName != "" {
 		if mask&maskSchemaName == 0 {
-			return QuerySpanResult{}, fmt.Errorf(`database name %s is specified without schema name`, normalizedDatabaseName)
+			return analysis.QuerySpanResult{}, fmt.Errorf(`database name %s is specified without schema name`, normalizedDatabaseName)
 		}
 		mask |= maskDatabaseName
 	}
 
 	if mask == maskNone {
-		return QuerySpanResult{}, fmt.Errorf(`no object name is specified`)
+		return analysis.QuerySpanResult{}, fmt.Errorf(`no object name is specified`)
 	}
 
 	// Within one scope the first match wins. It is safe if two relations of a scope have the same column name, because the executor
@@ -1391,7 +1378,7 @@ func (q *querySpanExtractor) getField(normalizedDatabaseName, normalizedSchemaNa
 		}
 	}
 
-	return QuerySpanResult{}, fmt.Errorf(`no matching column %q.%q.%q.%q`, normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName)
+	return analysis.QuerySpanResult{}, fmt.Errorf(`no matching column %q.%q.%q.%q`, normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName)
 }
 
 // getAccessTables extracts the list of resources from the SELECT statement, and
@@ -1401,8 +1388,8 @@ func (q *querySpanExtractor) getField(normalizedDatabaseName, normalizedSchemaNa
 //
 // It descends into a SelectStmt's parts by hand rather than trusting
 // ast.Inspect alone, so it does not depend on the generated walker's coverage.
-func getAccessTables(currentNormalizedDatabase, currentNormalizedSchema string, node ast.Node) ColumnSet {
-	resourceMap := make(ColumnSet)
+func getAccessTables(currentNormalizedDatabase, currentNormalizedSchema string, node ast.Node) analysis.ColumnSet {
+	resourceMap := make(analysis.ColumnSet)
 	collectAccessTables(node, currentNormalizedDatabase, currentNormalizedSchema, resourceMap)
 	return resourceMap
 }
@@ -1411,7 +1398,7 @@ func getAccessTables(currentNormalizedDatabase, currentNormalizedSchema string, 
 // node into resourceMap. It explicitly descends into the SelectStmt sub-parts
 // (WITH/targets/GROUP BY/ORDER BY/FETCH; redundant with the fixed omni walker,
 // see getAccessTables); for everything else it falls back to ast.Inspect.
-func collectAccessTables(node ast.Node, defaultDatabase, defaultSchema string, resourceMap ColumnSet) {
+func collectAccessTables(node ast.Node, defaultDatabase, defaultSchema string, resourceMap analysis.ColumnSet) {
 	if node == nil {
 		return
 	}
@@ -1459,7 +1446,7 @@ func collectAccessTables(node ast.Node, defaultDatabase, defaultSchema string, r
 	case *ast.TableRef:
 		if n.Name != nil {
 			database, schema, table := normalizeObjectName(n.Name, defaultDatabase, defaultSchema)
-			resourceMap[ColumnResource{
+			resourceMap[analysis.ColumnResource{
 				Database: database,
 				Schema:   schema,
 				Table:    table,
@@ -1498,7 +1485,7 @@ func collectAccessTables(node ast.Node, defaultDatabase, defaultSchema string, r
 }
 
 // isMixedQuery checks whether the query accesses the user table and system table at the same time.
-func isMixedQuery(m ColumnSet, ignoreCaseSensitive bool) (bool, bool) {
+func isMixedQuery(m analysis.ColumnSet, ignoreCaseSensitive bool) (bool, bool) {
 	hasSystem, hasUser := false, false
 	for table := range m {
 		if isSystemResource(table, ignoreCaseSensitive) {
@@ -1517,20 +1504,20 @@ func isMixedQuery(m ColumnSet, ignoreCaseSensitive bool) (bool, bool) {
 
 // isSystemResource recognizes no system table yet, so ErrMixUserSystemTables
 // never fires and no query is reclassified as SelectInfoSchema.
-func isSystemResource(ColumnResource, bool) bool {
+func isSystemResource(analysis.ColumnResource, bool) bool {
 	return false
 }
 
 // resolvePositionalRef resolves a positional column reference $N (optionally
 // qualified, d.$1) to the N-th column of the FROM scope (or of the qualified
 // relation): errors on a non-numeric, < 1, or out-of-range position.
-func (q *querySpanExtractor) resolvePositionalRef(dollar *ast.DollarRef) (QuerySpanResult, error) {
+func (q *querySpanExtractor) resolvePositionalRef(dollar *ast.DollarRef) (analysis.QuerySpanResult, error) {
 	position, err := strconv.Atoi(dollar.Name)
 	if err != nil {
-		return QuerySpanResult{}, fmt.Errorf("failed to parse column position %q to integer: %w", dollar.Name, err)
+		return analysis.QuerySpanResult{}, fmt.Errorf("failed to parse column position %q to integer: %w", dollar.Name, err)
 	}
 	if position < 1 {
-		return QuerySpanResult{}, fmt.Errorf("column position %d is invalid because it is less than 1", position)
+		return analysis.QuerySpanResult{}, fmt.Errorf("column position %d is invalid because it is less than 1", position)
 	}
 	var normalizedDatabaseName, normalizedSchemaName, normalizedTableName string
 	if dollar.Qualifier != nil {
@@ -1538,10 +1525,10 @@ func (q *querySpanExtractor) resolvePositionalRef(dollar *ast.DollarRef) (QueryS
 	}
 	left, err := q.getAllFieldsOfTableInFromOrOuterCTE(normalizedDatabaseName, normalizedSchemaName, normalizedTableName)
 	if err != nil {
-		return QuerySpanResult{}, fmt.Errorf("failed to resolve positional column reference $%s: %w", dollar.Name, err)
+		return analysis.QuerySpanResult{}, fmt.Errorf("failed to resolve positional column reference $%s: %w", dollar.Name, err)
 	}
 	if position > len(left) {
-		return QuerySpanResult{}, fmt.Errorf("column position $%d is invalid: the FROM clause only returns %d columns", position, len(left))
+		return analysis.QuerySpanResult{}, fmt.Errorf("column position $%d is invalid: the FROM clause only returns %d columns", position, len(left))
 	}
 	return left[position-1], nil
 }
@@ -1550,7 +1537,7 @@ func (q *querySpanExtractor) resolvePositionalRef(dollar *ast.DollarRef) (QueryS
 // to a star expansion: the matching result columns keep their lineage but take
 // the alias as their output name (Snowflake returns the renamed column).
 // Matching uses normalized identifiers, like the rest of the resolver.
-func applyStarRenames(columns []QuerySpanResult, renames []ast.StarRename) []QuerySpanResult {
+func applyStarRenames(columns []analysis.QuerySpanResult, renames []ast.StarRename) []analysis.QuerySpanResult {
 	if len(renames) == 0 {
 		return columns
 	}
@@ -1562,7 +1549,7 @@ func applyStarRenames(columns []QuerySpanResult, renames []ast.StarRename) []Que
 	// internal slice (getAllFieldsOfTableInFromOrOuterCTE returns it directly,
 	// and pseudoTable documents that callers must copy before modifying);
 	// mutating it in place would corrupt the scope for later references.
-	renamed := make([]QuerySpanResult, len(columns))
+	renamed := make([]analysis.QuerySpanResult, len(columns))
 	copy(renamed, columns)
 	for i := range renamed {
 		if alias, ok := aliasByColumn[renamed[i].Name]; ok {
@@ -1578,12 +1565,12 @@ func applyStarRenames(columns []QuerySpanResult, renames []ast.StarRename) []Que
 // EXCLUDE/REPLACE/RENAME, per the documented transform order. The positional
 // masker depends on the span matching the actual result-set shape, so this
 // must genuinely filter (not over-attribute).
-func filterIlikeColumns(columns []QuerySpanResult, pattern *ast.Literal) []QuerySpanResult {
+func filterIlikeColumns(columns []analysis.QuerySpanResult, pattern *ast.Literal) []analysis.QuerySpanResult {
 	if pattern == nil {
 		return columns
 	}
 	matcher := ilikeMatcher(pattern.Value)
-	filtered := make([]QuerySpanResult, 0, len(columns))
+	filtered := make([]analysis.QuerySpanResult, 0, len(columns))
 	for _, column := range columns {
 		if matcher(column.Name) {
 			filtered = append(filtered, column)
@@ -1624,7 +1611,7 @@ func ilikeMatcher(pattern string) func(string) bool {
 // but its lineage becomes the replacement EXPRESSION's source columns
 // (Snowflake returns expr in place of the original column value). Copy-on-write
 // like applyStarRenames — the input may be a table source's internal slice.
-func (q *querySpanExtractor) applyStarReplaces(columns []QuerySpanResult, replaces []ast.StarReplace) ([]QuerySpanResult, error) {
+func (q *querySpanExtractor) applyStarReplaces(columns []analysis.QuerySpanResult, replaces []ast.StarReplace) ([]analysis.QuerySpanResult, error) {
 	if len(replaces) == 0 {
 		return columns, nil
 	}
@@ -1632,7 +1619,7 @@ func (q *querySpanExtractor) applyStarReplaces(columns []QuerySpanResult, replac
 	for _, r := range replaces {
 		exprByColumn[normalizeIdentifier(r.Col)] = r.Expr
 	}
-	replaced := make([]QuerySpanResult, len(columns))
+	replaced := make([]analysis.QuerySpanResult, len(columns))
 	copy(replaced, columns)
 	for i := range replaced {
 		expr, ok := exprByColumn[replaced[i].Name]

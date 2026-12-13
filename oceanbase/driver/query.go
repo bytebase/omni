@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	oceanbaseanalysis "github.com/bytebase/omni/oceanbase/analysis"
 	"github.com/bytebase/omni/oceanbase/ast"
@@ -189,7 +190,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 // reset the ROW_COUNT(), FOUND_ROWS() and warnings the caller may read next.
 func mayChangeLexing(node ast.Node) bool {
 	t := oceanbaseanalysis.StatementTypeOf(node)
-	return t == oceanbaseanalysis.StatementTypeUnspecified || t == oceanbaseanalysis.Execute
+	return t == analysis.StatementTypeUnspecified || t == analysis.Execute
 }
 
 func (s *session) runStatement(ctx context.Context, statement string, returnsData bool, maxResultBytes int64) (*driver.Result, error) {

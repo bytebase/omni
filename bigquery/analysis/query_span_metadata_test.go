@@ -35,7 +35,7 @@ func pinTables(tables ...*metadata.TableMetadata) []*metadata.SchemaMetadata {
 }
 
 // sourcesOf renders a result's lineage as sorted "[schema.]table.column" names.
-func sourcesOf(r ResolvedQuerySpanResult) []string {
+func sourcesOf(r analysis.QuerySpanResult) []string {
 	out := make([]string, 0, len(r.SourceColumns))
 	for c := range r.SourceColumns {
 		name := c.Table + "." + c.Column
@@ -162,7 +162,7 @@ func TestLeakPin_DeferredStarLineage(t *testing.T) {
 		{"SELECT 1 FROM (SELECT phone FROM t UNION ALL BY NAME SELECT * FROM u) s WHERE phone = 'x'", []string{"t.phone", "u.secret"}},
 	} {
 		span := resolvePin(t, bigqueryResolveOptions(), tc.statement, "db", schemas)
-		require.Equal(t, tc.want, sourcesOf(ResolvedQuerySpanResult{SourceColumns: span.PredicateColumns}), tc.statement)
+		require.Equal(t, tc.want, sourcesOf(analysis.QuerySpanResult{SourceColumns: span.PredicateColumns}), tc.statement)
 	}
 	span := resolvePin(t, bigqueryResolveOptions(), "WITH c AS (SELECT phone AS p FROM t UNION ALL SELECT * FROM u) SELECT p FROM c", "db", schemas)
 	require.Len(t, span.Results, 1)
@@ -188,9 +188,9 @@ func TestQuerySpanMissingMetadata(t *testing.T) {
 	opts.GetDatabaseMetadata = corpusGetter(&metadata.DatabaseSchemaMetadata{Name: "ds1"})
 	span, err := newQuerySpanResolver(opts).getQuerySpan("SELECT id FROM missing")
 	require.NoError(t, err)
-	require.Equal(t, Select, span.Type)
+	require.Equal(t, analysis.Select, span.Type)
 	require.NotNil(t, span.NotFoundError)
-	require.Equal(t, ColumnSet{{Database: "ds1", Table: "missing"}: true}, span.SourceColumns)
+	require.Equal(t, analysis.ColumnSet{{Database: "ds1", Table: "missing"}: true}, span.SourceColumns)
 }
 
 // TestQuerySpanMetadataErrorIsFatal: a metadata lookup failure that is not a
@@ -211,9 +211,9 @@ func TestQuerySpanMetadataErrorIsFatal(t *testing.T) {
 // (testdata/span.tsv), and a wide select list is named in linear time.
 func TestNameResults(t *testing.T) {
 	named := func(names ...string) []string {
-		var in []ResolvedQuerySpanResult
+		var in []analysis.QuerySpanResult
 		for _, n := range names {
-			in = append(in, ResolvedQuerySpanResult{Name: n})
+			in = append(in, analysis.QuerySpanResult{Name: n})
 		}
 		var out []string
 		for _, r := range nameResults(in) {

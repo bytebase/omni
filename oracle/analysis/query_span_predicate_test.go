@@ -49,7 +49,7 @@ func predicateSpan(t *testing.T, statement string) *analysis.ResolvedSpan {
 
 // predicateColumnNames returns the TABLE.COLUMN names in columns, sorted,
 // skipping table-level entries.
-func predicateColumnNames(columns ColumnSet) []string {
+func predicateColumnNames(columns analysis.ColumnSet) []string {
 	names := []string{}
 	for column := range columns {
 		if column.Column != "" {

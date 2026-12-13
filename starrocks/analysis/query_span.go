@@ -3,6 +3,7 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/starrocks/ast"
 	"github.com/bytebase/omni/starrocks/parser"
 )
@@ -12,7 +13,7 @@ import (
 // editor access-tracking (read/write permission checks).
 type QuerySpan struct {
 	// Type is the classification of the query (SELECT, DML, DDL, etc.).
-	Type QueryType
+	Type analysis.QueryType
 
 	// AccessTables is the set of tables the query reads from: every physical
 	// table reference in the FROM clause, JOINs, and subqueries. Entries are
@@ -87,7 +88,7 @@ func GetQuerySpan(statement string) (*QuerySpan, error) {
 
 // getQuerySpan analyzes an already parsed file under the given
 // classification, so a caller that has the tree does not parse again.
-func getQuerySpan(queryType QueryType, file *ast.File) (*QuerySpan, error) {
+func getQuerySpan(queryType analysis.QueryType, file *ast.File) (*QuerySpan, error) {
 	span := &QuerySpan{Type: queryType}
 	if file == nil || len(file.Stmts) == 0 {
 		return span, nil

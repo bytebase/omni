@@ -71,7 +71,7 @@ func TestResolveQuerySpanValuesWithScopesSetOp(t *testing.T) {
 	if span.NotFoundError != nil {
 		t.Fatalf("NotFoundError %v", span.NotFoundError)
 	}
-	if len(span.Results) != 1 || !span.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "orders", Column: "id"}] {
+	if len(span.Results) != 1 || !span.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "orders", Column: "id"}] {
 		t.Errorf("results %+v, want orders.id", span.Results)
 	}
 }
@@ -85,8 +85,8 @@ func TestResolveQuerySpanEncryptKey(t *testing.T) {
 	if span.NotFoundError != nil {
 		t.Fatalf("NotFoundError %v", span.NotFoundError)
 	}
-	want := SourceColumnSet{ColumnResource{Database: "shop", Table: "orders", Column: "amount"}: true}
-	if len(span.Results) != 1 || len(span.Results[0].SourceColumns) != 1 || !span.Results[0].SourceColumns[ColumnResource{Database: "shop", Table: "orders", Column: "amount"}] {
+	want := analysis.ColumnSet{analysis.ColumnResource{Database: "shop", Table: "orders", Column: "amount"}: true}
+	if len(span.Results) != 1 || len(span.Results[0].SourceColumns) != 1 || !span.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "orders", Column: "amount"}] {
 		t.Errorf("results %+v, want %v", span.Results, want)
 	}
 }

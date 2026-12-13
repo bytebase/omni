@@ -1,6 +1,7 @@
 package completion
 
 import (
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/trino/catalog"
 )
 
@@ -8,7 +9,7 @@ import (
 // scanLimit identify the caret (with the partial word stripped) so column
 // contexts can resolve the in-scope tables via query-span analysis. cat may be
 // nil.
-func candidatesFor(ctx completionContext, sql string, scanLimit int, cat *catalog.Catalog) []Candidate {
+func candidatesFor(ctx completionContext, sql string, scanLimit int, cat *catalog.Catalog) []analysis.Candidate {
 	switch ctx.kind {
 	case kindStatementStart:
 		return keywordCandidates(statementStartKeywords)
@@ -27,10 +28,10 @@ func candidatesFor(ctx completionContext, sql string, scanLimit int, cat *catalo
 }
 
 // keywordCandidates wraps a keyword list as Candidates.
-func keywordCandidates(words []string) []Candidate {
-	result := make([]Candidate, 0, len(words))
+func keywordCandidates(words []string) []analysis.Candidate {
+	result := make([]analysis.Candidate, 0, len(words))
 	for _, w := range words {
-		result = append(result, Candidate{Text: w, Type: CandidateKeyword})
+		result = append(result, analysis.Candidate{Text: w, Type: analysis.CandidateKeyword})
 	}
 	return result
 }
@@ -41,18 +42,18 @@ func keywordCandidates(words []string) []Candidate {
 // defined earlier in the statement are added as table candidates (a CTE is a
 // relation you can select FROM). cat may be nil, in which case only CTE names
 // from the statement are returned.
-func relationCandidates(sql string, scanLimit int, cat *catalog.Catalog) []Candidate {
-	var result []Candidate
+func relationCandidates(sql string, scanLimit int, cat *catalog.Catalog) []analysis.Candidate {
+	var result []analysis.Candidate
 	if cat != nil {
 		// All catalog names (top-level qualifier drill-down).
 		for _, name := range cat.Catalogs() {
-			result = append(result, Candidate{Text: QuoteIdentifierIfNeeded(name), Type: CandidateCatalog})
+			result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(name), Type: analysis.CandidateCatalog})
 		}
 		// Schemas + relations in the session catalog/schema.
 		if cur := cat.CurrentCatalog(); cur != "" {
 			if db := cat.GetCatalog(cur); db != nil {
 				for _, sname := range db.Schemas() {
-					result = append(result, Candidate{Text: QuoteIdentifierIfNeeded(sname), Type: CandidateSchema})
+					result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(sname), Type: analysis.CandidateSchema})
 				}
 				if cs := cat.CurrentSchema(); cs != "" {
 					if sch := db.GetSchema(cs); sch != nil {
@@ -64,19 +65,19 @@ func relationCandidates(sql string, scanLimit int, cat *catalog.Catalog) []Candi
 	}
 	// CTE names declared in this statement are select-able relations.
 	for _, name := range cteNames(sql, scanLimit) {
-		result = append(result, Candidate{Text: QuoteIdentifierIfNeeded(name), Type: CandidateTable})
+		result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(name), Type: analysis.CandidateTable})
 	}
 	return result
 }
 
 // relationsOf returns the table and view candidates of a schema.
-func relationsOf(sch *catalog.Schema) []Candidate {
-	var result []Candidate
+func relationsOf(sch *catalog.Schema) []analysis.Candidate {
+	var result []analysis.Candidate
 	for _, name := range sch.Tables() {
-		result = append(result, Candidate{Text: QuoteIdentifierIfNeeded(name), Type: CandidateTable})
+		result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(name), Type: analysis.CandidateTable})
 	}
 	for _, name := range sch.Views() {
-		result = append(result, Candidate{Text: QuoteIdentifierIfNeeded(name), Type: CandidateView})
+		result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(name), Type: analysis.CandidateView})
 	}
 	return result
 }
@@ -87,14 +88,14 @@ func relationsOf(sch *catalog.Schema) []Candidate {
 // against the catalog to its column list. When no catalog is available, or no
 // table resolves, the result is empty (and the caller still offers expression
 // keywords). cat may be nil.
-func columnCandidates(sql string, scanLimit int, cat *catalog.Catalog) []Candidate {
+func columnCandidates(sql string, scanLimit int, cat *catalog.Catalog) []analysis.Candidate {
 	if cat == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, names := range inScopeColumnNames(sql, scanLimit, cat) {
 		for _, c := range names {
-			result = append(result, Candidate{Text: QuoteIdentifierIfNeeded(c), Type: CandidateColumn})
+			result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(c), Type: analysis.CandidateColumn})
 		}
 	}
 	return result
@@ -115,11 +116,11 @@ func columnCandidates(sql string, scanLimit int, cat *catalog.Catalog) []Candida
 //
 // cat may be nil, in which case only the FROM-scope alias interpretation (which
 // needs the catalog too) is unavailable and the result is empty.
-func dottedCandidates(qualifier []string, sql string, scanLimit int, cat *catalog.Catalog) []Candidate {
+func dottedCandidates(qualifier []string, sql string, scanLimit int, cat *catalog.Catalog) []analysis.Candidate {
 	if cat == nil || len(qualifier) == 0 {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 
 	switch len(qualifier) {
 	case 1:
@@ -127,7 +128,7 @@ func dottedCandidates(qualifier []string, sql string, scanLimit int, cat *catalo
 		// (a) table/alias in scope -> columns.
 		if names, ok := scopeColumnsFor(sql, scanLimit, cat, x); ok {
 			for _, c := range names {
-				result = append(result, Candidate{Text: QuoteIdentifierIfNeeded(c), Type: CandidateColumn})
+				result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(c), Type: analysis.CandidateColumn})
 			}
 		}
 		// (b) schema in the session catalog -> relations.
@@ -141,7 +142,7 @@ func dottedCandidates(qualifier []string, sql string, scanLimit int, cat *catalo
 		// (c) catalog -> schemas.
 		if db := cat.GetCatalog(x); db != nil {
 			for _, sname := range db.Schemas() {
-				result = append(result, Candidate{Text: QuoteIdentifierIfNeeded(sname), Type: CandidateSchema})
+				result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(sname), Type: analysis.CandidateSchema})
 			}
 		}
 
@@ -167,15 +168,15 @@ func dottedCandidates(qualifier []string, sql string, scanLimit int, cat *catalo
 
 // columnsOfRelation resolves parts to a relation and returns its column
 // candidates, or nil if it does not resolve.
-func columnsOfRelation(cat *catalog.Catalog, parts []string) []Candidate {
+func columnsOfRelation(cat *catalog.Catalog, parts []string) []analysis.Candidate {
 	rr := cat.ResolveRelation(parts)
 	if !rr.Found {
 		return nil
 	}
 	names := rr.ColumnNames()
-	result := make([]Candidate, 0, len(names))
+	result := make([]analysis.Candidate, 0, len(names))
 	for _, c := range names {
-		result = append(result, Candidate{Text: QuoteIdentifierIfNeeded(c), Type: CandidateColumn})
+		result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(c), Type: analysis.CandidateColumn})
 	}
 	return result
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/spanner/ast"
 	"github.com/bytebase/omni/spanner/parser"
 )
@@ -29,7 +30,7 @@ import (
 type QuerySpan struct {
 	// Type is the statement classification (Select / SelectInfoSchema / DML / DDL
 	// / Explain / Unknown).
-	Type QueryType
+	Type analysis.QueryType
 
 	// AccessTables is the set of base tables the statement reads from or writes
 	// to: every physical table path in FROM clauses, JOINs, subqueries, and DML/

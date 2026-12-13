@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/cputime"
 	"github.com/bytebase/omni/starrocks/ast"
 	"github.com/bytebase/omni/starrocks/parser"
@@ -41,7 +42,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 	tests := []struct {
 		name        string
 		sql         string
-		wantType    QueryType
+		wantType    analysis.QueryType
 		wantTables  []tableSig
 		wantResults []string // output column names, in order
 		wantCTEs    []string
@@ -49,42 +50,42 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 		{
 			name:        "simple select",
 			sql:         "SELECT a FROM t",
-			wantType:    QueryTypeSelect,
+			wantType:    analysis.Select,
 			wantTables:  []tableSig{{Table: "t"}},
 			wantResults: []string{"a"},
 		},
 		{
 			name:        "qualified table",
 			sql:         "SELECT * FROM db.t",
-			wantType:    QueryTypeSelect,
+			wantType:    analysis.Select,
 			wantTables:  []tableSig{{Database: "db", Table: "t"}},
 			wantResults: []string{"*"},
 		},
 		{
 			name:        "three-part table name",
 			sql:         "SELECT * FROM catalog1.db1.t1",
-			wantType:    QueryTypeSelect,
+			wantType:    analysis.Select,
 			wantTables:  []tableSig{{Database: "db1", Table: "t1"}},
 			wantResults: []string{"*"},
 		},
 		{
 			name:        "alias",
 			sql:         "SELECT a FROM t AS x",
-			wantType:    QueryTypeSelect,
+			wantType:    analysis.Select,
 			wantTables:  []tableSig{{Table: "t", Alias: "x"}},
 			wantResults: []string{"a"},
 		},
 		{
 			name:        "select item alias",
 			sql:         "SELECT a AS col_a, b FROM t",
-			wantType:    QueryTypeSelect,
+			wantType:    analysis.Select,
 			wantTables:  []tableSig{{Table: "t"}},
 			wantResults: []string{"col_a", "b"},
 		},
 		{
 			name:     "join of two tables",
 			sql:      "SELECT a, b FROM t1 JOIN t2 ON t1.id = t2.id",
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "t1"},
 				{Table: "t2"},
@@ -94,7 +95,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 		{
 			name:     "inner and left join",
 			sql:      "SELECT a FROM t1 INNER JOIN t2 ON t1.id = t2.id LEFT JOIN db.t3 ON t1.x = t3.x",
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "t1"},
 				{Table: "t2"},
@@ -105,7 +106,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 		{
 			name:     "cte exclusion",
 			sql:      "WITH c AS (SELECT * FROM real_t) SELECT * FROM c",
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "real_t"},
 			},
@@ -117,7 +118,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 			sql: `WITH a AS (SELECT id FROM t1),
 			      b AS (SELECT id FROM a JOIN t2 ON a.id = t2.id)
 			      SELECT id FROM b`,
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "t1"},
 				{Table: "t2"},
@@ -128,7 +129,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 		{
 			name:     "subquery in where IN",
 			sql:      "SELECT a FROM t WHERE b IN (SELECT b FROM other)",
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "t"},
 				{Table: "other"},
@@ -138,7 +139,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 		{
 			name:     "scalar subquery in select",
 			sql:      "SELECT a, (SELECT MAX(x) FROM agg) FROM t",
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "t"},
 				{Table: "agg"},
@@ -147,7 +148,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 		{
 			name:     "exists subquery",
 			sql:      "SELECT a FROM t WHERE EXISTS (SELECT 1 FROM other WHERE other.id = t.id)",
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "t"},
 				{Table: "other"},
@@ -157,7 +158,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 		{
 			name:     "from subquery",
 			sql:      "SELECT x.a FROM (SELECT a FROM inner_t) AS x",
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "inner_t"},
 			},
@@ -165,7 +166,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 		{
 			name:     "union two tables",
 			sql:      "SELECT a FROM t1 UNION SELECT a FROM t2",
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "t1"},
 				{Table: "t2"},
@@ -175,7 +176,7 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 		{
 			name:     "union all three tables",
 			sql:      "SELECT a FROM t1 UNION ALL SELECT a FROM t2 UNION ALL SELECT a FROM db.t3",
-			wantType: QueryTypeSelect,
+			wantType: analysis.Select,
 			wantTables: []tableSig{
 				{Table: "t1"},
 				{Table: "t2"},
@@ -235,11 +236,11 @@ func TestGetQuerySpan_Basics(t *testing.T) {
 func TestGetQuerySpan_NonSelect(t *testing.T) {
 	tests := []struct {
 		sql      string
-		wantType QueryType
+		wantType analysis.QueryType
 	}{
-		{"CREATE TABLE t (id INT)", QueryTypeDDL},
-		{"SHOW TABLES", QueryTypeSelectInfoSchema},
-		{"INSERT INTO t VALUES (1)", QueryTypeDML},
+		{"CREATE TABLE t (id INT)", analysis.DDL},
+		{"SHOW TABLES", analysis.SelectInfoSchema},
+		{"INSERT INTO t VALUES (1)", analysis.DML},
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
@@ -262,7 +263,7 @@ func TestGetQuerySpan_Empty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQuerySpan returned error: %v", err)
 	}
-	if span.Type != QueryTypeUnknown {
+	if span.Type != analysis.QueryTypeUnknown {
 		t.Errorf("Type = %v, want QueryTypeUnknown", span.Type)
 	}
 	if len(span.AccessTables) != 0 {
@@ -729,7 +730,7 @@ func TestGetQuerySpan_FailsClosedOnParseError(t *testing.T) {
 
 	// Empty input keeps the zero-span contract.
 	span, err := GetQuerySpan("")
-	if err != nil || span == nil || span.Type != QueryTypeUnknown {
+	if err != nil || span == nil || span.Type != analysis.QueryTypeUnknown {
 		t.Fatalf("empty input: span=%+v err=%v, want zero span and nil error", span, err)
 	}
 }
@@ -1132,13 +1133,13 @@ func TestGetQuerySpanNestedLambdasStayLinear(t *testing.T) {
 func TestGetQuerySpanNewStatements(t *testing.T) {
 	for _, tc := range []struct {
 		sql      string
-		wantType QueryType
+		wantType analysis.QueryType
 	}{
-		{"TRACE ALL SELECT a FROM t", QueryTypeExplain},
-		{"CACHE SELECT a FROM t", QueryTypeDDL},
-		{"SUBMIT TASK AS INSERT INTO t SELECT 1", QueryTypeDDL},
-		{"DROP TASK t", QueryTypeDDL},
-		{"ALTER LOAD FOR t", QueryTypeDDL},
+		{"TRACE ALL SELECT a FROM t", analysis.Explain},
+		{"CACHE SELECT a FROM t", analysis.DDL},
+		{"SUBMIT TASK AS INSERT INTO t SELECT 1", analysis.DDL},
+		{"DROP TASK t", analysis.DDL},
+		{"ALTER LOAD FOR t", analysis.DDL},
 	} {
 		t.Run(tc.sql, func(t *testing.T) {
 			span, err := GetQuerySpan(tc.sql)

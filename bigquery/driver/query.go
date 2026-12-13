@@ -12,6 +12,7 @@ import (
 	"cloud.google.com/go/bigquery"
 	"cloud.google.com/go/civil"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/bigquery/analysis"
 	"github.com/bytebase/omni/bigquery/ast"
 	"github.com/bytebase/omni/bigquery/parser"
@@ -85,7 +86,7 @@ func returnsRows(node ast.Node) bool {
 	switch node.(type) {
 	case *ast.QueryStmt, *ast.SelectStmt, *ast.SetOperation, *ast.SubpipelineStmt:
 		t := analysis.Classify(node)
-		return t == analysis.Select || t == analysis.SelectInfoSchema
+		return t == omnianalysis.Select || t == omnianalysis.SelectInfoSchema
 	}
 	return false
 }
@@ -257,7 +258,7 @@ func mayReturnRows(node ast.Node) bool {
 		return true
 	}
 	t := analysis.Classify(node)
-	return t != analysis.DML && t != analysis.DDL
+	return t != omnianalysis.DML && t != omnianalysis.DDL
 }
 
 // jobReturnsRows reports whether a finished job answered a result set.

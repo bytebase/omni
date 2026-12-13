@@ -90,8 +90,8 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 // metadataTableNames names each table of sources as its database's metadata
 // does, matching case-insensitively; a table the catalog lacks keeps its
 // written name. databases caches each database's metadata.
-func metadataTableNames(ctx context.Context, load func(context.Context, string) (*metadata.DatabaseSchemaMetadata, error), databases map[string]*metadata.DatabaseSchemaMetadata, sources SourceColumnSet) (SourceColumnSet, error) {
-	out := make(SourceColumnSet, len(sources))
+func metadataTableNames(ctx context.Context, load func(context.Context, string) (*metadata.DatabaseSchemaMetadata, error), databases map[string]*metadata.DatabaseSchemaMetadata, sources analysis.ColumnSet) (analysis.ColumnSet, error) {
+	out := make(analysis.ColumnSet, len(sources))
 	for resource := range sources {
 		meta, ok := databases[resource.Database]
 		if !ok {

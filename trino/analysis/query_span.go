@@ -3,6 +3,7 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/trino/ast"
 	"github.com/bytebase/omni/trino/catalog"
 	"github.com/bytebase/omni/trino/parser"
@@ -28,7 +29,7 @@ import (
 //     specific OVER-w result column.
 type QuerySpan struct {
 	// Type is the statement classification (Select, DML, DDL, ...).
-	Type QueryType
+	Type analysis.QueryType
 
 	// AccessTables is the set of base tables the query reads from: every
 	// physical table reference in FROM clauses, JOINs, and subqueries. Entries
@@ -151,7 +152,7 @@ func getQuerySpanWithViews(statement string, vs *viewState) (*QuerySpan, error) 
 // getQuerySpanFromFile analyzes an already-parsed file. Callers that parsed a
 // statement to classify or validate it pass the same tree here, so a statement
 // is parsed once.
-func getQuerySpanFromFile(file *ast.File, queryType QueryType, vs *viewState) (*QuerySpan, error) {
+func getQuerySpanFromFile(file *ast.File, queryType analysis.QueryType, vs *viewState) (*QuerySpan, error) {
 	span := &QuerySpan{Type: queryType}
 	if file == nil || len(file.Stmts) == 0 {
 		return span, nil
@@ -186,7 +187,7 @@ func getQuerySpanFromFile(file *ast.File, queryType QueryType, vs *viewState) (*
 // getQuerySpanForQuery analyzes one already-parsed query node. It is the
 // single-query counterpart of getQuerySpanFromFile, for a statement whose
 // defining query was unwrapped from its AST (EXPLAIN, CREATE … AS SELECT).
-func getQuerySpanForQuery(q *parser.Query, queryType QueryType, vs *viewState) (*QuerySpan, error) {
+func getQuerySpanForQuery(q *parser.Query, queryType analysis.QueryType, vs *viewState) (*QuerySpan, error) {
 	span := &QuerySpan{Type: queryType}
 	if q == nil {
 		return span, nil

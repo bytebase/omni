@@ -99,7 +99,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	return spans, nil
 }
 
-func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database, statement string) (*ResolvedSpan, string, error) {
+func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database, statement string) (*analysis.ResolvedSpan, string, error) {
 	span, use, err := resolveQuerySpan(statement, ResolveOptions{
 		DefaultDatabase:     database,
 		DefaultSchema:       request.DefaultSchema,
@@ -117,7 +117,7 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database,
 	}
 	var notFound *analysis.ResourceNotFoundError
 	if errors.As(resolveErr.Err, &notFound) {
-		return &ResolvedSpan{Type: resolveErr.Type, SourceColumns: resolveErr.SourceColumns, Results: []QuerySpanResult{}, NotFoundError: notFound}, use, nil
+		return &analysis.ResolvedSpan{Type: resolveErr.Type, SourceColumns: resolveErr.SourceColumns, Results: []analysis.QuerySpanResult{}, NotFoundError: notFound}, use, nil
 	}
 	return nil, "", resolveErr.Err
 }

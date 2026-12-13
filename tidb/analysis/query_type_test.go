@@ -20,53 +20,53 @@ import (
 func TestGetQueryType(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"SET PASSWORD = 'p'", DDL},
-		{"SET PASSWORD FOR u = 'p'", DDL},
-		{"SET DEFAULT ROLE r TO u", DDL},
-		{"SET CONFIG tikv `log.level` = 'info'", DDL},
-		{"SET BINDING DISABLED FOR SELECT * FROM t", DDL},
-		{"SET GLOBAL tidb_mem_quota_query = 1", DDL},
-		{"SET @@GLOBAL.tidb_mem_quota_query = 1", DDL},
-		{"SET @@global.tidb_mem_quota_query = 1", DDL},
-		{"SET sql_mode = '', GLOBAL tidb_mem_quota_query = 1", DDL},
-		{"SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED", DDL},
-		{"SET sql_mode = ''", Select},
-		{"SET SESSION sql_mode = ''", Select},
-		{"SET @@SESSION.sql_mode = ''", Select},
-		{"SET @x = 1", Select},
-		{"SET NAMES utf8mb4", Select},
-		{"SET TRANSACTION ISOLATION LEVEL READ COMMITTED", Select},
-		{"SET RESOURCE GROUP rg", Select},
-		{"SET ROLE r", Select},
-		{"USE db", Select},
-		{"HELP 'select'", SelectInfoSchema},
-		{"CALIBRATE RESOURCE WORKLOAD TPCC", SelectInfoSchema},
-		{"ADMIN SHOW DDL JOBS", SelectInfoSchema},
-		{"ADMIN SHOW SLOW RECENT 10", SelectInfoSchema},
-		{"ADMIN CHECK TABLE t", DML},
-		{"ADMIN CANCEL DDL JOBS 1", DML},
-		{"ADMIN FLUSH BINDINGS", DML},
-		{"ADMIN PLUGINS ENABLE p", DDL},
-		{"ADMIN REPAIR TABLE t CREATE TABLE t (a INT)", DDL},
-		{"BACKUP DATABASE * TO 's3://bucket/path'", DML},
-		{"BACKUP LOGS TO 's3://bucket/path'", DML},
-		{"STOP BACKUP LOGS", DML},
-		{"RESTORE DATABASE * FROM 's3://bucket/path'", DDL},
-		{"RESTORE POINT FROM 's3://bucket/path'", DDL},
-		{"SHOW BACKUP LOGS STATUS", SelectInfoSchema},
-		{"SHOW BR JOB 1", SelectInfoSchema},
-		{"CANCEL BR JOB 1", DML},
-		{"RECOMMEND INDEX RUN", DML},
-		{"RECOMMEND INDEX SET max_num_index = 10", DML},
-		{"RECOMMEND INDEX SHOW", SelectInfoSchema},
-		{"LOCK STATS t", DML},
-		{"UNLOCK STATS t", DML},
-		{"DISTRIBUTE TABLE t RULE 'leader-scatter' ENGINE 'tikv'", DML},
-		{"CANCEL DISTRIBUTION JOB 1", DML},
-		{"CANCEL IMPORT JOB 1", DML},
-		{"BINLOG 'x'", DML},
+		{"SET PASSWORD = 'p'", analysis.DDL},
+		{"SET PASSWORD FOR u = 'p'", analysis.DDL},
+		{"SET DEFAULT ROLE r TO u", analysis.DDL},
+		{"SET CONFIG tikv `log.level` = 'info'", analysis.DDL},
+		{"SET BINDING DISABLED FOR SELECT * FROM t", analysis.DDL},
+		{"SET GLOBAL tidb_mem_quota_query = 1", analysis.DDL},
+		{"SET @@GLOBAL.tidb_mem_quota_query = 1", analysis.DDL},
+		{"SET @@global.tidb_mem_quota_query = 1", analysis.DDL},
+		{"SET sql_mode = '', GLOBAL tidb_mem_quota_query = 1", analysis.DDL},
+		{"SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED", analysis.DDL},
+		{"SET sql_mode = ''", analysis.Select},
+		{"SET SESSION sql_mode = ''", analysis.Select},
+		{"SET @@SESSION.sql_mode = ''", analysis.Select},
+		{"SET @x = 1", analysis.Select},
+		{"SET NAMES utf8mb4", analysis.Select},
+		{"SET TRANSACTION ISOLATION LEVEL READ COMMITTED", analysis.Select},
+		{"SET RESOURCE GROUP rg", analysis.Select},
+		{"SET ROLE r", analysis.Select},
+		{"USE db", analysis.Select},
+		{"HELP 'select'", analysis.SelectInfoSchema},
+		{"CALIBRATE RESOURCE WORKLOAD TPCC", analysis.SelectInfoSchema},
+		{"ADMIN SHOW DDL JOBS", analysis.SelectInfoSchema},
+		{"ADMIN SHOW SLOW RECENT 10", analysis.SelectInfoSchema},
+		{"ADMIN CHECK TABLE t", analysis.DML},
+		{"ADMIN CANCEL DDL JOBS 1", analysis.DML},
+		{"ADMIN FLUSH BINDINGS", analysis.DML},
+		{"ADMIN PLUGINS ENABLE p", analysis.DDL},
+		{"ADMIN REPAIR TABLE t CREATE TABLE t (a INT)", analysis.DDL},
+		{"BACKUP DATABASE * TO 's3://bucket/path'", analysis.DML},
+		{"BACKUP LOGS TO 's3://bucket/path'", analysis.DML},
+		{"STOP BACKUP LOGS", analysis.DML},
+		{"RESTORE DATABASE * FROM 's3://bucket/path'", analysis.DDL},
+		{"RESTORE POINT FROM 's3://bucket/path'", analysis.DDL},
+		{"SHOW BACKUP LOGS STATUS", analysis.SelectInfoSchema},
+		{"SHOW BR JOB 1", analysis.SelectInfoSchema},
+		{"CANCEL BR JOB 1", analysis.DML},
+		{"RECOMMEND INDEX RUN", analysis.DML},
+		{"RECOMMEND INDEX SET max_num_index = 10", analysis.DML},
+		{"RECOMMEND INDEX SHOW", analysis.SelectInfoSchema},
+		{"LOCK STATS t", analysis.DML},
+		{"UNLOCK STATS t", analysis.DML},
+		{"DISTRIBUTE TABLE t RULE 'leader-scatter' ENGINE 'tikv'", analysis.DML},
+		{"CANCEL DISTRIBUTION JOB 1", analysis.DML},
+		{"CANCEL IMPORT JOB 1", analysis.DML},
+		{"BINLOG 'x'", analysis.DML},
 	}
 	request := analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: emptyDatabaseCatalog("db")}
 	for _, tc := range tests {
@@ -93,7 +93,7 @@ func TestGetQueryType(t *testing.T) {
 		&ast.StartGroupReplicationStmt{}, &ast.StopGroupReplicationStmt{},
 	} {
 		got, _ := getQueryType(node, false)
-		require.Equal(t, DML, got, "%T", node)
+		require.Equal(t, analysis.DML, got, "%T", node)
 	}
 }
 
@@ -126,11 +126,11 @@ func TestQueryTypeOfEveryAcceptedStatement(t *testing.T) {
 			}
 			resolved++
 			queryType := spans[0].Type
-			if queryType == QueryTypeUnknown {
+			if queryType == analysis.QueryTypeUnknown {
 				t.Errorf("%T %q: QueryTypeUnknown", list.Items[0], statement.Text)
 			}
 			readOnly, _ := ValidateQuery(list.Items)
-			if readOnly && queryType != Select && queryType != SelectInfoSchema && queryType != Explain {
+			if readOnly && queryType != analysis.Select && queryType != analysis.SelectInfoSchema && queryType != analysis.Explain {
 				t.Errorf("%T %q: read-only, typed %s", list.Items[0], statement.Text, queryType)
 			}
 		}

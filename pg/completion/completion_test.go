@@ -4,19 +4,20 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/parser"
 )
 
 func TestCompleteCandidateTypes(t *testing.T) {
 	// Verify all candidate types are distinct.
-	types := []CandidateType{
-		CandidateKeyword, CandidateSchema, CandidateTable, CandidateView,
-		CandidateMaterializedView, CandidateColumn, CandidateFunction,
-		CandidateSequence, CandidateIndex, CandidateType_, CandidateTrigger,
-		CandidatePolicy, CandidateExtension,
+	types := []analysis.CandidateType{
+		analysis.CandidateKeyword, analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateView,
+		analysis.CandidateMaterializedView, analysis.CandidateColumn, analysis.CandidateFunction,
+		analysis.CandidateSequence, analysis.CandidateIndex, analysis.CandidateType_, analysis.CandidateTrigger,
+		analysis.CandidatePolicy, analysis.CandidateExtension,
 	}
-	seen := make(map[CandidateType]bool)
+	seen := make(map[analysis.CandidateType]bool)
 	for _, ct := range types {
 		if seen[ct] {
 			t.Errorf("duplicate CandidateType value: %d", ct)
@@ -42,7 +43,7 @@ func TestCompleteTableFromCatalog(t *testing.T) {
 	candidates := Complete("SELECT * FROM ", 14, cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateTable && c.Text == "users" {
+		if c.Type == analysis.CandidateTable && c.Text == "users" {
 			found = true
 		}
 	}
@@ -55,7 +56,7 @@ func TestCompleteKeywords(t *testing.T) {
 	candidates := Complete("", 0, nil)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}
@@ -67,13 +68,13 @@ func TestCompleteKeywords(t *testing.T) {
 func TestCompletePrefixFilter(t *testing.T) {
 	candidates := Complete("SEL", 3, nil)
 	for _, c := range candidates {
-		if c.Type == CandidateKeyword && c.Text == "INSERT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "INSERT" {
 			t.Error("INSERT should be filtered out by prefix 'SEL'")
 		}
 	}
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 		}
 	}
@@ -111,7 +112,7 @@ func TestTrickyCompletePartialSQL(t *testing.T) {
 	candidates := Complete("SELECT * FROM ", 14, cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateTable && c.Text == "orders" {
+		if c.Type == analysis.CandidateTable && c.Text == "orders" {
 			found = true
 		}
 	}
@@ -132,7 +133,7 @@ func TestCompleteJoinUsing(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -208,7 +209,7 @@ func TestCompleteCreateIndexColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -260,7 +261,7 @@ func TestCompleteAlterTableRenameColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -305,7 +306,7 @@ func TestCompleteCommentOnColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -343,7 +344,7 @@ func TestCompleteParenthesizedSubquery(t *testing.T) {
 	candidates := Complete("SELECT * FROM (", 15, nil)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateKeyword && c.Text == "SELECT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "SELECT" {
 			found = true
 			break
 		}
@@ -373,7 +374,7 @@ func TestCompleteDropColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -399,7 +400,7 @@ func TestCompleteAlterColumn(t *testing.T) {
 	candidates := Complete(sql, len(sql), cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -425,7 +426,7 @@ func TestCompleteParenthesizedUnion(t *testing.T) {
 	candidates := Complete(sql, 34, cat)
 	found := false
 	for _, c := range candidates {
-		if c.Type == CandidateColumn {
+		if c.Type == analysis.CandidateColumn {
 			found = true
 			break
 		}
@@ -535,7 +536,7 @@ func TestCompleteAlterViewRenameColumn(t *testing.T) {
 	} {
 		found := false
 		for _, c := range Complete(sql, len(sql), cat) {
-			if c.Type == CandidateColumn {
+			if c.Type == analysis.CandidateColumn {
 				found = true
 				break
 			}
@@ -580,7 +581,7 @@ func TestCompleteSchemaQualifiedAndVirtualColumns(t *testing.T) {
 
 	// Schema-qualified FROM offers only that schema's relations and excludes composite types.
 	relCandidates := Complete("SELECT * FROM analytics.", len("SELECT * FROM analytics."), cat)
-	hasCandidate := func(cs []Candidate, text string, typ CandidateType) bool {
+	hasCandidate := func(cs []analysis.Candidate, text string, typ analysis.CandidateType) bool {
 		for _, c := range cs {
 			if c.Text == text && c.Type == typ {
 				return true
@@ -588,57 +589,57 @@ func TestCompleteSchemaQualifiedAndVirtualColumns(t *testing.T) {
 		}
 		return false
 	}
-	if !hasCandidate(relCandidates, "events", CandidateTable) {
+	if !hasCandidate(relCandidates, "events", analysis.CandidateTable) {
 		t.Fatalf("missing analytics.events in %#v", relCandidates)
 	}
-	if hasCandidate(relCandidates, "users", CandidateTable) {
+	if hasCandidate(relCandidates, "users", analysis.CandidateTable) {
 		t.Fatalf("unexpected public.users after analytics. in %#v", relCandidates)
 	}
 
 	unqualifiedRels := Complete("SELECT * FROM ", len("SELECT * FROM "), cat)
-	if hasCandidate(unqualifiedRels, "user_pair", CandidateTable) {
+	if hasCandidate(unqualifiedRels, "user_pair", analysis.CandidateTable) {
 		t.Fatalf("composite type user_pair should not be offered as a table in %#v", unqualifiedRels)
 	}
 
 	// Alias-qualified column completion scopes to the matching alias.
 	aliasCols := Complete("SELECT e. FROM users u JOIN analytics.events e ON u.id = e.event_id", len("SELECT e."), cat)
-	if !hasCandidate(aliasCols, "event_id", CandidateColumn) {
+	if !hasCandidate(aliasCols, "event_id", analysis.CandidateColumn) {
 		t.Fatalf("missing event_id for alias e in %#v", aliasCols)
 	}
-	if hasCandidate(aliasCols, "name", CandidateColumn) {
+	if hasCandidate(aliasCols, "name", analysis.CandidateColumn) {
 		t.Fatalf("unexpected users.name for alias e in %#v", aliasCols)
 	}
 
 	// Unknown qualifier does not return columns from unrelated FROM tables.
 	unknownQualCols := Complete("SELECT missing. FROM users", len("SELECT missing."), cat)
-	if hasCandidate(unknownQualCols, "id", CandidateColumn) || hasCandidate(unknownQualCols, "name", CandidateColumn) {
+	if hasCandidate(unknownQualCols, "id", analysis.CandidateColumn) || hasCandidate(unknownQualCols, "name", analysis.CandidateColumn) {
 		t.Fatalf("unexpected columns for unknown qualifier in %#v", unknownQualCols)
 	}
 
 	// Virtual columns from CTE and subquery.
 	cteCols := Complete("WITH active(x, y) AS (SELECT id, name FROM users) SELECT  FROM active", len("WITH active(x, y) AS (SELECT id, name FROM users) SELECT "), cat)
 	for _, col := range []string{"x", "y"} {
-		if !hasCandidate(cteCols, col, CandidateColumn) {
+		if !hasCandidate(cteCols, col, analysis.CandidateColumn) {
 			t.Fatalf("missing CTE alias column %q in %#v", col, cteCols)
 		}
 	}
 
 	subqueryCols := Complete("SELECT  FROM (SELECT id AS user_id, name FROM users) u", len("SELECT "), cat)
 	for _, col := range []string{"user_id", "name"} {
-		if !hasCandidate(subqueryCols, col, CandidateColumn) {
+		if !hasCandidate(subqueryCols, col, analysis.CandidateColumn) {
 			t.Fatalf("missing subquery output column %q in %#v", col, subqueryCols)
 		}
 	}
 
 	// Dollar-signed qualifier identifier in alias-qualified column completion.
 	dollarAlias := Complete("SELECT t$1. FROM users AS t$1", len("SELECT t$1."), cat)
-	if !hasCandidate(dollarAlias, "id", CandidateColumn) || !hasCandidate(dollarAlias, "name", CandidateColumn) {
+	if !hasCandidate(dollarAlias, "id", analysis.CandidateColumn) || !hasCandidate(dollarAlias, "name", analysis.CandidateColumn) {
 		t.Fatalf("missing columns for t$1 qualifier in %#v", dollarAlias)
 	}
 
 	// Set-operation CTE infers output columns from its left branch.
 	unionCTE := Complete("WITH u AS (SELECT id FROM users UNION SELECT id FROM users) SELECT u. FROM u", len("WITH u AS (SELECT id FROM users UNION SELECT id FROM users) SELECT u."), cat)
-	if !hasCandidate(unionCTE, "id", CandidateColumn) {
+	if !hasCandidate(unionCTE, "id", analysis.CandidateColumn) {
 		t.Fatalf("missing id column from UNION CTE left branch in %#v", unionCTE)
 	}
 
@@ -649,15 +650,15 @@ func TestCompleteSchemaQualifiedAndVirtualColumns(t *testing.T) {
 	}
 	prefDollar := "SELECT t$1.col$ FROM users AS t$1 JOIN orders AS o ON true"
 	prefDollarCands := Complete(prefDollar, strings.Index(prefDollar, " FROM"), cat2)
-	if !hasCandidate(prefDollarCands, "col$1", CandidateColumn) {
+	if !hasCandidate(prefDollarCands, "col$1", analysis.CandidateColumn) {
 		t.Fatalf("missing col$1 for t$1.col$ prefix in %#v", prefDollarCands)
 	}
 	prefUTF8 := "SELECT café$1.caf FROM users AS café$1 JOIN orders AS o ON true"
 	prefUTF8Cands := Complete(prefUTF8, strings.Index(prefUTF8, " FROM"), cat2)
-	if !hasCandidate(prefUTF8Cands, "café$1", CandidateColumn) {
+	if !hasCandidate(prefUTF8Cands, "café$1", analysis.CandidateColumn) {
 		t.Fatalf("missing café$1 for café$1.caf prefix in %#v", prefUTF8Cands)
 	}
-	if hasCandidate(prefUTF8Cands, "order_id", CandidateColumn) {
+	if hasCandidate(prefUTF8Cands, "order_id", analysis.CandidateColumn) {
 		t.Fatalf("unexpected orders.order_id for café$1 qualifier in %#v", prefUTF8Cands)
 	}
 }
@@ -692,7 +693,7 @@ func TestCompleteNotNullConstraints(t *testing.T) {
 	} {
 		candidates := Complete(tc.sql, len(tc.sql), nil)
 		for _, want := range tc.want {
-			if !hasCandidate(candidates, want, CandidateKeyword) {
+			if !hasCandidate(candidates, want, analysis.CandidateKeyword) {
 				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
 			}
 		}
@@ -717,7 +718,7 @@ func TestCompleteConstraintEnforcement(t *testing.T) {
 	} {
 		candidates := Complete(tc.sql, len(tc.sql), nil)
 		for _, want := range tc.want {
-			if !hasCandidate(candidates, want, CandidateKeyword) {
+			if !hasCandidate(candidates, want, analysis.CandidateKeyword) {
 				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
 			}
 		}
@@ -743,7 +744,7 @@ func TestCompleteGeneratedColumnKind(t *testing.T) {
 			}
 		}
 		for _, kw := range []string{"STORED", "VIRTUAL"} {
-			if !hasCandidate(candidates, kw, CandidateKeyword) {
+			if !hasCandidate(candidates, kw, analysis.CandidateKeyword) {
 				t.Errorf("%q: %s is not a keyword candidate", tc.sql, kw)
 			}
 		}
@@ -774,10 +775,10 @@ func TestCompleteVacuumRelation(t *testing.T) {
 		{"VACUUM ONLY (", false},
 	} {
 		candidates := Complete(tc.sql, len(tc.sql), cat)
-		if got := hasCandidate(candidates, "ONLY", CandidateKeyword); got != tc.wantOnly {
+		if got := hasCandidate(candidates, "ONLY", analysis.CandidateKeyword); got != tc.wantOnly {
 			t.Errorf("Complete(%q) offers ONLY = %v, want %v", tc.sql, got, tc.wantOnly)
 		}
-		if !hasCandidate(candidates, "users", CandidateTable) {
+		if !hasCandidate(candidates, "users", analysis.CandidateTable) {
 			t.Errorf("Complete(%q) offers no table users; it offers %v", tc.sql, candidates)
 		}
 	}
@@ -799,14 +800,14 @@ func TestCompleteDefaultPrivilegesLargeObjects(t *testing.T) {
 	} {
 		candidates := Complete(tc.sql, len(tc.sql), nil)
 		for _, want := range tc.want {
-			if !hasCandidate(candidates, want, CandidateKeyword) {
+			if !hasCandidate(candidates, want, analysis.CandidateKeyword) {
 				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
 			}
 		}
 	}
 	// DefACLAction has no GRANTED BY.
 	sql := "ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO r "
-	if hasCandidate(Complete(sql, len(sql), nil), "GRANTED", CandidateKeyword) {
+	if hasCandidate(Complete(sql, len(sql), nil), "GRANTED", analysis.CandidateKeyword) {
 		t.Errorf("Complete(%q) offers GRANTED", sql)
 	}
 }
@@ -829,7 +830,7 @@ func TestCompleteReturningWith(t *testing.T) {
 	} {
 		candidates := Complete(tc.sql, len(tc.sql), nil)
 		for _, want := range tc.want {
-			if !hasCandidate(candidates, want, CandidateKeyword) {
+			if !hasCandidate(candidates, want, analysis.CandidateKeyword) {
 				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
 			}
 		}
@@ -858,12 +859,12 @@ func TestCompleteReturningOldNewColumns(t *testing.T) {
 	} {
 		candidates := Complete(tc.sql, len(tc.sql), cat)
 		for _, want := range tc.want {
-			if !hasCandidate(candidates, want, CandidateColumn) {
+			if !hasCandidate(candidates, want, analysis.CandidateColumn) {
 				t.Errorf("Complete(%q) offers no column %s; it offers %v", tc.sql, want, candidates)
 			}
 		}
 		for _, unwanted := range tc.unwanted {
-			if hasCandidate(candidates, unwanted, CandidateColumn) {
+			if hasCandidate(candidates, unwanted, analysis.CandidateColumn) {
 				t.Errorf("Complete(%q) offers column %s", tc.sql, unwanted)
 			}
 		}
@@ -885,7 +886,7 @@ func TestCompleteTemporalConstraints(t *testing.T) {
 	} {
 		candidates := Complete(tc.sql, len(tc.sql), nil)
 		for _, want := range tc.want {
-			if !hasCandidate(candidates, want, CandidateKeyword) {
+			if !hasCandidate(candidates, want, analysis.CandidateKeyword) {
 				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
 			}
 		}
@@ -893,7 +894,7 @@ func TestCompleteTemporalConstraints(t *testing.T) {
 	// WITHOUT ends a key's columns; it starts none.
 	for _, sql := range []string{"ALTER TABLE t ADD UNIQUE (", "ALTER TABLE t ADD FOREIGN KEY ("} {
 		for _, unwanted := range []string{"WITHOUT", "PERIOD"} {
-			if hasCandidate(Complete(sql, len(sql), nil), unwanted, CandidateKeyword) {
+			if hasCandidate(Complete(sql, len(sql), nil), unwanted, analysis.CandidateKeyword) {
 				t.Errorf("Complete(%q) offers %s", sql, unwanted)
 			}
 		}

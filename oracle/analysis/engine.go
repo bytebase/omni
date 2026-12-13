@@ -214,7 +214,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 	return changes, nil
 }
 
-func appendChanges(changes *analysis.Changes, statement StatementChanges) {
+func appendChanges(changes *analysis.Changes, statement analysis.StatementChanges) {
 	changes.Resources = append(changes.Resources, statement.Resources...)
 	for _, text := range statement.DMLStatements {
 		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: statementShape(text)})

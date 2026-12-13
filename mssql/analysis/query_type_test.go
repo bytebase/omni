@@ -20,72 +20,72 @@ import (
 func TestQueryTypeStatements(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 	}{
-		{"GO", Select},
-		{"GOTO a", Select},
-		{"a:", Select},
-		{"RETURN", Select},
-		{"LINENO 1", Select},
-		{"PRINT 'a'", Select},
-		{"THROW 50000, 'a', 1", Select},
-		{"RAISERROR('a', 16, 1)", Select},
-		{"RAISERROR('a', 16, 1) WITH NOWAIT", Select},
-		{"RAISERROR('a', 16, 1) WITH LOG", DML},
-		{"WAITFOR DELAY '00:00:01'", Select},
-		{"WAITFOR TIME '10:00'", Select},
-		{"WAITFOR (RECEIVE * FROM q)", DML},
+		{"GO", analysis.Select},
+		{"GOTO a", analysis.Select},
+		{"a:", analysis.Select},
+		{"RETURN", analysis.Select},
+		{"LINENO 1", analysis.Select},
+		{"PRINT 'a'", analysis.Select},
+		{"THROW 50000, 'a', 1", analysis.Select},
+		{"RAISERROR('a', 16, 1)", analysis.Select},
+		{"RAISERROR('a', 16, 1) WITH NOWAIT", analysis.Select},
+		{"RAISERROR('a', 16, 1) WITH LOG", analysis.DML},
+		{"WAITFOR DELAY '00:00:01'", analysis.Select},
+		{"WAITFOR TIME '10:00'", analysis.Select},
+		{"WAITFOR (RECEIVE * FROM q)", analysis.DML},
 
-		{"IF 1 = 1 SELECT a FROM t", DML},
-		{"IF 1 = 1 INSERT INTO t (a) VALUES (1) ELSE DELETE FROM t", DML},
-		{"IF 1 = 1 SELECT 1 ELSE CREATE TABLE t2 (a INT)", DDL},
-		{"WHILE 1 = 1 SELECT 1", DML},
-		{"WHILE 1 = 1 BEGIN IF 1 = 1 DROP TABLE t END", DDL},
-		{"BEGIN SELECT 1 END", DML},
-		{"BEGIN SELECT a INTO t2 FROM t END", DDL},
-		{"BEGIN TRY SELECT 1 END TRY BEGIN CATCH END CATCH", DML},
-		{"BEGIN TRY SELECT 1 END TRY BEGIN CATCH EXEC sp_rename 't', 't2' END CATCH", DML},
-		{"BEGIN TRY ALTER TABLE t ADD d INT END TRY BEGIN CATCH END CATCH", DDL},
+		{"IF 1 = 1 SELECT a FROM t", analysis.DML},
+		{"IF 1 = 1 INSERT INTO t (a) VALUES (1) ELSE DELETE FROM t", analysis.DML},
+		{"IF 1 = 1 SELECT 1 ELSE CREATE TABLE t2 (a INT)", analysis.DDL},
+		{"WHILE 1 = 1 SELECT 1", analysis.DML},
+		{"WHILE 1 = 1 BEGIN IF 1 = 1 DROP TABLE t END", analysis.DDL},
+		{"BEGIN SELECT 1 END", analysis.DML},
+		{"BEGIN SELECT a INTO t2 FROM t END", analysis.DDL},
+		{"BEGIN TRY SELECT 1 END TRY BEGIN CATCH END CATCH", analysis.DML},
+		{"BEGIN TRY SELECT 1 END TRY BEGIN CATCH EXEC sp_rename 't', 't2' END CATCH", analysis.DML},
+		{"BEGIN TRY ALTER TABLE t ADD d INT END TRY BEGIN CATCH END CATCH", analysis.DDL},
 
-		{"BEGIN TRAN", DML},
-		{"BEGIN DISTRIBUTED TRAN", DML},
-		{"COMMIT", DML},
-		{"ROLLBACK", DML},
-		{"SAVE TRAN s", DML},
-		{"DECLARE c CURSOR FOR SELECT a FROM t", DML},
-		{"OPEN c", DML},
-		{"FETCH NEXT FROM c", DML},
-		{"CLOSE c", DML},
-		{"DEALLOCATE c", DML},
-		{"USE db", Select},
-		{"IF 1 = 1 USE db", QueryTypeUnknown},
-		{"BACKUP DATABASE db TO DISK = 'a.bak'", DML},
-		{"RESTORE HEADERONLY FROM DISK = 'a.bak'", DML},
-		{"RESTORE DATABASE db FROM DISK = 'a.bak'", DDL},
-		{"RESTORE LOG db FROM DISK = 'a.trn'", DDL},
-		{"CHECKPOINT", DML},
-		{"SHUTDOWN", DML},
-		{"KILL 1", DML},
-		{"KILL STATS JOB 1", DML},
-		{"KILL QUERY NOTIFICATION SUBSCRIPTION ALL", DML},
-		{"RECONFIGURE", DDL},
+		{"BEGIN TRAN", analysis.DML},
+		{"BEGIN DISTRIBUTED TRAN", analysis.DML},
+		{"COMMIT", analysis.DML},
+		{"ROLLBACK", analysis.DML},
+		{"SAVE TRAN s", analysis.DML},
+		{"DECLARE c CURSOR FOR SELECT a FROM t", analysis.DML},
+		{"OPEN c", analysis.DML},
+		{"FETCH NEXT FROM c", analysis.DML},
+		{"CLOSE c", analysis.DML},
+		{"DEALLOCATE c", analysis.DML},
+		{"USE db", analysis.Select},
+		{"IF 1 = 1 USE db", analysis.QueryTypeUnknown},
+		{"BACKUP DATABASE db TO DISK = 'a.bak'", analysis.DML},
+		{"RESTORE HEADERONLY FROM DISK = 'a.bak'", analysis.DML},
+		{"RESTORE DATABASE db FROM DISK = 'a.bak'", analysis.DDL},
+		{"RESTORE LOG db FROM DISK = 'a.trn'", analysis.DDL},
+		{"CHECKPOINT", analysis.DML},
+		{"SHUTDOWN", analysis.DML},
+		{"KILL 1", analysis.DML},
+		{"KILL STATS JOB 1", analysis.DML},
+		{"KILL QUERY NOTIFICATION SUBSCRIPTION ALL", analysis.DML},
+		{"RECONFIGURE", analysis.DDL},
 
-		{"DBCC OPENTRAN", SelectInfoSchema},
-		{"DBCC USEROPTIONS", SelectInfoSchema},
-		{"DBCC INPUTBUFFER(1)", SelectInfoSchema},
-		{"DBCC TRACESTATUS", SelectInfoSchema},
-		{"DBCC SQLPERF(LOGSPACE)", SelectInfoSchema},
-		{"DBCC SQLPERF('sys.dm_os_wait_stats', CLEAR)", DML},
-		{"DBCC SHOW_STATISTICS('t', a)", DML},
-		{"DBCC CHECKDB", DML},
-		{"DBCC FREEPROCCACHE", DML},
+		{"DBCC OPENTRAN", analysis.SelectInfoSchema},
+		{"DBCC USEROPTIONS", analysis.SelectInfoSchema},
+		{"DBCC INPUTBUFFER(1)", analysis.SelectInfoSchema},
+		{"DBCC TRACESTATUS", analysis.SelectInfoSchema},
+		{"DBCC SQLPERF(LOGSPACE)", analysis.SelectInfoSchema},
+		{"DBCC SQLPERF('sys.dm_os_wait_stats', CLEAR)", analysis.DML},
+		{"DBCC SHOW_STATISTICS('t', a)", analysis.DML},
+		{"DBCC CHECKDB", analysis.DML},
+		{"DBCC FREEPROCCACHE", analysis.DML},
 
-		{"CREATE QUEUE q", DDL},
-		{"ALTER QUEUE q WITH STATUS = OFF", DDL},
-		{"DROP SERVICE s", DDL},
-		{"SEND ON CONVERSATION @h MESSAGE TYPE m", DML},
-		{"END CONVERSATION @h", DML},
-		{"GET CONVERSATION GROUP @g FROM q", DML},
+		{"CREATE QUEUE q", analysis.DDL},
+		{"ALTER QUEUE q WITH STATUS = OFF", analysis.DDL},
+		{"DROP SERVICE s", analysis.DDL},
+		{"SEND ON CONVERSATION @h MESSAGE TYPE m", analysis.DML},
+		{"END CONVERSATION @h", analysis.DML},
+		{"GET CONVERSATION GROUP @g FROM q", analysis.DML},
 	}
 	for _, tc := range tests {
 		if got := resolve(t, tc.statement).Type; got != tc.want {
@@ -94,7 +94,7 @@ func TestQueryTypeStatements(t *testing.T) {
 	}
 	// BREAK and CONTINUE parse only inside a loop.
 	for _, node := range []ast.Node{&ast.BreakStmt{}, &ast.ContinueStmt{}} {
-		if got := classifyQueryType(node, false); got != Select {
+		if got := classifyQueryType(node, false); got != analysis.Select {
 			t.Errorf("%T: got %v, want Select", node, got)
 		}
 	}
@@ -122,7 +122,7 @@ func TestQueryTypeCompatCorpus(t *testing.T) {
 			}
 			queryType := corpusQueryType(t, segment.Text)
 			typed++
-			if queryType == QueryTypeUnknown && !isUse(segment.Text) {
+			if queryType == analysis.QueryTypeUnknown && !isUse(segment.Text) {
 				t.Errorf("%s: %q: QueryTypeUnknown", row.Rule, segment.Text)
 				continue
 			}
@@ -139,7 +139,7 @@ func TestQueryTypeCompatCorpus(t *testing.T) {
 // corpusQueryType returns the type QuerySpans gives a statement. A SELECT whose
 // lineage the resolver refuses returns an error, so its type is the
 // classifier's.
-func corpusQueryType(t *testing.T, statement string) QueryType {
+func corpusQueryType(t *testing.T, statement string) analysis.QueryType {
 	t.Helper()
 	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: mssqlSpanCatalog()}, []analysis.QuerySpanStatement{{Text: statement}})
 	if err == nil {
@@ -163,8 +163,8 @@ func isUse(statement string) bool {
 	return ok
 }
 
-func isReadQueryType(queryType QueryType) bool {
-	return queryType == Select || queryType == SelectInfoSchema || queryType == Explain
+func isReadQueryType(queryType analysis.QueryType) bool {
+	return queryType == analysis.Select || queryType == analysis.SelectInfoSchema || queryType == analysis.Explain
 }
 
 // TestQueryTypeHandlesEveryStatementNode fails when the AST gains a statement

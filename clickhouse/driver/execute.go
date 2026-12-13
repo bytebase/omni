@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/bytebase/omni/analysis"
 	chanalysis "github.com/bytebase/omni/clickhouse/analysis"
 	"github.com/bytebase/omni/driver"
 )
@@ -32,7 +33,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 	return d.executeInTransactionMode(ctx, statements, opts)
 }
 
-func (d *Driver) executeInTransactionMode(ctx context.Context, statements []chanalysis.Statement, opts driver.ExecuteOptions) (int64, error) {
+func (d *Driver) executeInTransactionMode(ctx context.Context, statements []analysis.Statement, opts driver.ExecuteOptions) (int64, error) {
 	tx, err := d.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -76,7 +77,7 @@ func (d *Driver) executeInTransactionMode(ctx context.Context, statements []chan
 	return 0, nil
 }
 
-func (d *Driver) executeInAutoCommitMode(ctx context.Context, statements []chanalysis.Statement, opts driver.ExecuteOptions) (int64, error) {
+func (d *Driver) executeInAutoCommitMode(ctx context.Context, statements []analysis.Statement, opts driver.ExecuteOptions) (int64, error) {
 	for _, single := range statements {
 		commandExecute(opts.Log, driver.Command{
 			Text:      single.Text,

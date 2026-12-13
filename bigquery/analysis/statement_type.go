@@ -5,41 +5,6 @@ import (
 	"github.com/bytebase/omni/bigquery/ast"
 )
 
-// StatementType is the kind of change a GoogleSQL statement makes.
-type StatementType = analysis.StatementType
-
-const (
-	StatementTypeUnspecified = analysis.StatementTypeUnspecified
-	Insert                   = analysis.Insert
-	Update                   = analysis.Update
-	Delete                   = analysis.Delete
-	Merge                    = analysis.Merge
-	Truncate                 = analysis.Truncate
-	CreateTable              = analysis.CreateTable
-	CreateView               = analysis.CreateView
-	CreateIndex              = analysis.CreateIndex
-	CreateSchema             = analysis.CreateSchema
-	CreateDatabase           = analysis.CreateDatabase
-	CreateFunction           = analysis.CreateFunction
-	CreateProcedure          = analysis.CreateProcedure
-	CreateSequence           = analysis.CreateSequence
-	AlterTable               = analysis.AlterTable
-	AlterView                = analysis.AlterView
-	AlterIndex               = analysis.AlterIndex
-	AlterDatabase            = analysis.AlterDatabase
-	AlterSequence            = analysis.AlterSequence
-	DropTable                = analysis.DropTable
-	DropView                 = analysis.DropView
-	DropIndex                = analysis.DropIndex
-	DropSchema               = analysis.DropSchema
-	DropDatabase             = analysis.DropDatabase
-	DropSequence             = analysis.DropSequence
-	DropFunction             = analysis.DropFunction
-	DropProcedure            = analysis.DropProcedure
-	Rename                   = analysis.Rename
-	Execute                  = analysis.Execute
-)
-
 // StatementTypeOf returns the type of a statement.
 //
 // CALL and EXECUTE IMMEDIATE report Execute: what they change is decided by
@@ -56,16 +21,16 @@ const (
 // rows.
 //
 // A new row-writing statement needs its own enum value before it lands here.
-func StatementTypeOf(node ast.Node) StatementType {
+func StatementTypeOf(node ast.Node) analysis.StatementType {
 	switch n := node.(type) {
 	case *ast.SubpipelineStmt:
 		return pipeStatementType(n.Pipeline)
 	case *ast.PipeStatement:
 		t, conflict := pipeStatementResult(n.Pipeline)
 		if conflict {
-			return StatementTypeUnspecified
+			return analysis.StatementTypeUnspecified
 		}
-		if t != StatementTypeUnspecified {
+		if t != analysis.StatementTypeUnspecified {
 			return t
 		}
 		// A reading suffix keeps the head's type: a piped CALL still executes.
@@ -76,65 +41,65 @@ func StatementTypeOf(node ast.Node) StatementType {
 		if n.Pipe != nil {
 			return pipeStatementType(n.Pipe)
 		}
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	case *ast.InsertStmt:
-		return Insert
+		return analysis.Insert
 	case *ast.UpdateStmt:
-		return Update
+		return analysis.Update
 	case *ast.DeleteStmt:
-		return Delete
+		return analysis.Delete
 	case *ast.MergeStmt:
-		return Merge
+		return analysis.Merge
 	case *ast.TruncateStmt:
-		return Truncate
+		return analysis.Truncate
 
 	case *ast.CreateTableStmt:
-		return CreateTable
+		return analysis.CreateTable
 	case *ast.CreateViewStmt:
-		return CreateView
+		return analysis.CreateView
 	case *ast.CreateMaterializedViewStmt:
-		return CreateView
+		return analysis.CreateView
 	case *ast.CreateIndexStmt:
-		return CreateIndex
+		return analysis.CreateIndex
 	case *ast.SearchVectorIndexStmt:
-		return CreateIndex
+		return analysis.CreateIndex
 	case *ast.CreateSchemaStmt:
-		return CreateSchema
+		return analysis.CreateSchema
 	case *ast.CreateDatabaseStmt:
-		return CreateDatabase
+		return analysis.CreateDatabase
 	case *ast.CreateFunctionStmt:
-		return CreateFunction
+		return analysis.CreateFunction
 	case *ast.CreateProcedureStmt:
-		return CreateProcedure
+		return analysis.CreateProcedure
 	case *ast.CreateSequenceStmt:
-		return CreateSequence
+		return analysis.CreateSequence
 	case *ast.CreateSnapshotStmt:
 		if n.Schema {
-			return CreateSchema
+			return analysis.CreateSchema
 		}
-		return CreateTable
+		return analysis.CreateTable
 
 	case *ast.AlterStmt:
 		return alterStatementType(n.Object)
 	case *ast.DropStmt:
 		return dropStatementType(n.Object)
 	case *ast.AlterSequenceStmt:
-		return AlterSequence
+		return analysis.AlterSequence
 	case *ast.DropSequenceStmt:
-		return DropSequence
+		return analysis.DropSequence
 	case *ast.BQAlterStmt:
 		return bqAlterStatementType(n.Object)
 	case *ast.BQDropStmt:
 		return bqDropStatementType(n.Object)
 
 	case *ast.RenameStmt:
-		return Rename
+		return analysis.Rename
 
 	case *ast.CallStmt, *ast.ExecuteImmediateStmt:
-		return Execute
+		return analysis.Execute
 
 	default:
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 }
 
@@ -143,17 +108,17 @@ func StatementTypeOf(node ast.Node) StatementType {
 // either makes the whole statement that kind. Every other operator only reads
 // or transforms the pipeline, so it reports Unspecified like a query does.
 type pipeStatementTypes struct {
-	t        StatementType
+	t        analysis.StatementType
 	conflict bool
 }
 
 // add records one path's type.
-func (a *pipeStatementTypes) add(t StatementType) {
-	if t == StatementTypeUnspecified {
+func (a *pipeStatementTypes) add(t analysis.StatementType) {
+	if t == analysis.StatementTypeUnspecified {
 		return
 	}
 	switch {
-	case a.t == StatementTypeUnspecified:
+	case a.t == analysis.StatementTypeUnspecified:
 		a.t = t
 	case a.t != t:
 		a.conflict = true
@@ -168,9 +133,9 @@ func (a *pipeStatementTypes) addAll(o pipeStatementTypes) {
 	a.add(o.t)
 }
 
-func (a pipeStatementTypes) result() StatementType {
+func (a pipeStatementTypes) result() analysis.StatementType {
 	if a.conflict {
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 	return a.t
 }
@@ -181,14 +146,14 @@ func (a pipeStatementTypes) result() StatementType {
 // or transforms the pipeline, so it reports Unspecified like a query does. Two
 // different writes on different runtime paths conflict (no single type covers
 // both) and report Unspecified.
-func pipeStatementType(p *ast.Subpipeline) StatementType {
+func pipeStatementType(p *ast.Subpipeline) analysis.StatementType {
 	t, _ := pipeStatementResult(p)
 	return t
 }
 
 // pipeStatementResult reports the pipe suffix's type and whether two runtime
 // paths make different changes, which no single type describes.
-func pipeStatementResult(p *ast.Subpipeline) (StatementType, bool) {
+func pipeStatementResult(p *ast.Subpipeline) (analysis.StatementType, bool) {
 	acc := pipeStatementTypesOf(p)
 	return acc.result(), acc.conflict
 }
@@ -201,9 +166,9 @@ func pipeStatementTypesOf(p *ast.Subpipeline) pipeStatementTypes {
 	for _, op := range p.Ops {
 		switch n := op.(type) {
 		case *ast.PipeInsert:
-			acc.add(Insert)
+			acc.add(analysis.Insert)
 		case *ast.PipeCreateTable:
-			acc.add(CreateTable)
+			acc.add(analysis.CreateTable)
 		case *ast.PipeLog:
 			acc.addAll(pipeStatementTypesOf(n.Pipeline))
 		case *ast.PipeIf:
@@ -224,66 +189,66 @@ func pipeStatementTypesOf(p *ast.Subpipeline) pipeStatementTypes {
 	return acc
 }
 
-func alterStatementType(kind ast.AlterObjectKind) StatementType {
+func alterStatementType(kind ast.AlterObjectKind) analysis.StatementType {
 	switch kind {
 	case ast.AlterTable:
-		return AlterTable
+		return analysis.AlterTable
 	case ast.AlterView:
-		return AlterView
+		return analysis.AlterView
 	case ast.AlterIndex, ast.AlterSearchIndex:
-		return AlterIndex
+		return analysis.AlterIndex
 	case ast.AlterDatabase:
-		return AlterDatabase
+		return analysis.AlterDatabase
 	default:
 		// ALTER SCHEMA has no enum value; see the deferral on StatementTypeOf.
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 }
 
-func dropStatementType(kind ast.DropObjectKind) StatementType {
+func dropStatementType(kind ast.DropObjectKind) analysis.StatementType {
 	switch kind {
 	case ast.DropTable:
-		return DropTable
+		return analysis.DropTable
 	case ast.DropView:
-		return DropView
+		return analysis.DropView
 	case ast.DropIndex:
-		return DropIndex
+		return analysis.DropIndex
 	case ast.DropSchema:
-		return DropSchema
+		return analysis.DropSchema
 	case ast.DropDatabase:
-		return DropDatabase
+		return analysis.DropDatabase
 	case ast.DropTableFunction:
-		return DropFunction
+		return analysis.DropFunction
 	default:
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 }
 
-func bqAlterStatementType(kind ast.BQAlterObjectKind) StatementType {
+func bqAlterStatementType(kind ast.BQAlterObjectKind) analysis.StatementType {
 	switch kind {
 	case ast.BQAlterMaterializedView, ast.BQAlterApproxView:
-		return AlterView
+		return analysis.AlterView
 	case ast.BQAlterSearchIndex, ast.BQAlterVectorIndex:
-		return AlterIndex
+		return analysis.AlterIndex
 	default:
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 }
 
-func bqDropStatementType(kind ast.BQDropObjectKind) StatementType {
+func bqDropStatementType(kind ast.BQDropObjectKind) analysis.StatementType {
 	switch kind {
 	case ast.BQDropFunction, ast.BQDropTableFunction:
-		return DropFunction
+		return analysis.DropFunction
 	case ast.BQDropProcedure:
-		return DropProcedure
+		return analysis.DropProcedure
 	case ast.BQDropMaterializedView, ast.BQDropApproxView:
-		return DropView
+		return analysis.DropView
 	case ast.BQDropSnapshotTable:
-		return DropTable
+		return analysis.DropTable
 	case ast.BQDropSearchIndex, ast.BQDropVectorIndex:
-		return DropIndex
+		return analysis.DropIndex
 	default:
-		return StatementTypeUnspecified
+		return analysis.StatementTypeUnspecified
 	}
 }
 
@@ -292,7 +257,7 @@ var _ analysis.StatementClassifier = Engine
 // StatementTypes returns the statement's one type. A statement without a node,
 // or one StatementTypeOf does not name, is StatementTypeUnspecified rather than
 // nothing, so a caller cannot read the script as holding only what it named.
-func (engine) StatementTypes(statement analysis.ParsedStatement) []StatementType {
+func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.StatementType {
 	node, _ := statement.Node.(ast.Node)
-	return []StatementType{StatementTypeOf(node)}
+	return []analysis.StatementType{StatementTypeOf(node)}
 }

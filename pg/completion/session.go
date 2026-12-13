@@ -19,7 +19,7 @@ import (
 // code-unit caretOffset. The default schema goes before "public" on the search
 // path. Without the default database's metadata it offers only keywords and
 // what the statement itself names.
-func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []Candidate {
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []analysis.Candidate {
 	cat := buildSessionCatalog(ctx, request)
 
 	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
@@ -29,14 +29,14 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	raw := Complete(stmt, pos, cat)
 
 	type candKey struct {
-		typ        CandidateType
+		typ        analysis.CandidateType
 		text       string
 		definition string
 	}
 	seen := make(map[candKey]bool, len(raw))
-	result := make([]Candidate, 0, len(raw))
+	result := make([]analysis.Candidate, 0, len(raw))
 	for _, c := range raw {
-		candidate := Candidate{
+		candidate := analysis.Candidate{
 			Text:       formatSessionCandidateText(c, caretInQuotes, inFuncCall),
 			Type:       c.Type,
 			Definition: c.Definition,
@@ -146,11 +146,11 @@ func buildSessionCatalog(ctx context.Context, request analysis.CompletionRequest
 	return cat
 }
 
-func formatSessionCandidateText(c Candidate, caretInQuotes, inFuncCall bool) string {
+func formatSessionCandidateText(c analysis.Candidate, caretInQuotes, inFuncCall bool) string {
 	switch c.Type {
-	case CandidateKeyword, CandidateType_:
+	case analysis.CandidateKeyword, analysis.CandidateType_:
 		return c.Text
-	case CandidateFunction:
+	case analysis.CandidateFunction:
 		name := strings.TrimSuffix(c.Text, "()")
 		quoted := QuoteIdentifierIfNeeded(name, caretInQuotes)
 		if caretInQuotes || !inFuncCall {
@@ -220,7 +220,7 @@ func isValidUnquotedIdentifier(s string) bool {
 	return true
 }
 
-func compareSessionCandidates(a, b Candidate) int {
+func compareSessionCandidates(a, b analysis.Candidate) int {
 	return cmp.Or(
 		cmp.Compare(a.Type, b.Type),
 		cmp.Compare(a.Text, b.Text),

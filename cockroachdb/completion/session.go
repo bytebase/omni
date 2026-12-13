@@ -18,7 +18,7 @@ import (
 // schema resolves unqualified names before "public". Without the default
 // database's metadata it offers only keywords and statement-local names such
 // as CTEs.
-func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []Candidate {
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []analysis.Candidate {
 	var cat *catalog
 	if loadDatabase := request.Catalog.MetadataLoader(); loadDatabase != nil && request.DefaultDatabase != "" {
 		if meta, err := loadDatabase(ctx, request.DefaultDatabase); err == nil && meta != nil {
@@ -30,11 +30,11 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	got := complete(ctx, stmt, pos, cat)
 
 	type key struct {
-		typ  CandidateType
+		typ  analysis.CandidateType
 		text string
 	}
 	seen := make(map[key]bool, len(got.candidates))
-	result := make([]Candidate, 0, len(got.candidates))
+	result := make([]analysis.Candidate, 0, len(got.candidates))
 	for _, c := range got.candidates {
 		k := key{c.Type, c.Text}
 		if seen[k] {
@@ -43,7 +43,7 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 		seen[k] = true
 		result = append(result, c)
 	}
-	slices.SortFunc(result, func(a, b Candidate) int {
+	slices.SortFunc(result, func(a, b analysis.Candidate) int {
 		return cmp.Or(cmp.Compare(a.Type, b.Type), cmp.Compare(a.Text, b.Text))
 	})
 	return result

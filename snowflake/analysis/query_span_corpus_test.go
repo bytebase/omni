@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -69,7 +70,7 @@ func resolveFromMetadata(db *metadata.DatabaseSchemaMetadata) func(database, sch
 	}
 }
 
-func renderSpanColumns(set ColumnSet) []spanCorpusColumn {
+func renderSpanColumns(set analysis.ColumnSet) []spanCorpusColumn {
 	out := make([]spanCorpusColumn, 0, len(set))
 	for r := range set {
 		out = append(out, spanCorpusColumn{
@@ -95,7 +96,7 @@ func spanColumnKey(c spanCorpusColumn) string {
 	return strings.Join(parts, ".")
 }
 
-func renderCorpusSpan(span *ResolvedSpan) *spanCorpusSpan {
+func renderCorpusSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 	out := &spanCorpusSpan{
 		Type:             int(span.Type),
 		Results:          make([]spanCorpusResult, 0, len(span.Results)),

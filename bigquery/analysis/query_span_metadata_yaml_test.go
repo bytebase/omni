@@ -72,11 +72,11 @@ func corpusGetter(dbMetadata *metadata.DatabaseSchemaMetadata) func(string) (*me
 		if name == dbMetadata.GetName() {
 			return dbMetadata, nil
 		}
-		return nil, &ResourceNotFoundError{Database: &name}
+		return nil, &analysis.ResourceNotFoundError{Database: &name}
 	}
 }
 
-func renderColumns(set ColumnSet) []spanCorpusColumn {
+func renderColumns(set analysis.ColumnSet) []spanCorpusColumn {
 	out := make([]spanCorpusColumn, 0, len(set))
 	for r := range set {
 		out = append(out, spanCorpusColumn{Database: r.Database, Schema: r.Schema, Table: r.Table, Column: r.Column})

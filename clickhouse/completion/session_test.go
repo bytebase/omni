@@ -8,9 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/stretchr/testify/require"
 )
 
 // caret removes the "|" marker from input and returns the text with the
@@ -70,14 +71,14 @@ func testRequest() analysis.CompletionRequest {
 	}
 }
 
-func completeAt(t *testing.T, request analysis.CompletionRequest, input string) []Candidate {
+func completeAt(t *testing.T, request analysis.CompletionRequest, input string) []analysis.Candidate {
 	t.Helper()
 	text, line, col := caret(t, input)
 	return Engine.Complete(context.Background(), request, text, line, col)
 }
 
 // texts returns the candidates of type typ, in order.
-func texts(cands []Candidate, typ CandidateType) []string {
+func texts(cands []analysis.Candidate, typ analysis.CandidateType) []string {
 	var out []string
 	for _, c := range cands {
 		if c.Type == typ {
@@ -109,7 +110,7 @@ func TestCompleteSessionKeywords(t *testing.T) {
 		{input: "SELECT 1; SEL|", has: []string{"SELECT"}},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
-			got := texts(completeAt(t, request, tc.input), CandidateKeyword)
+			got := texts(completeAt(t, request, tc.input), analysis.CandidateKeyword)
 			for _, kw := range tc.has {
 				require.Contains(t, got, kw)
 			}
@@ -124,103 +125,103 @@ func TestCompleteSessionNames(t *testing.T) {
 	request := testRequest()
 	for _, tc := range []struct {
 		input string
-		typ   CandidateType
+		typ   analysis.CandidateType
 		want  []string
 	}{
-		{input: "SELECT * FROM |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT * FROM |", typ: CandidateView, want: []string{"order_totals"}},
-		{input: "SELECT * FROM |", typ: CandidateMaterializedView, want: []string{"daily_orders"}},
-		{input: "SELECT * FROM |", typ: CandidateDatabase, want: []string{"db", "other"}},
-		{input: "SELECT * FROM ord|", typ: CandidateTable, want: []string{"orders"}},
-		{input: "SELECT * FROM my|", typ: CandidateTable, want: []string{"`my-table`"}},
-		{input: "SELECT * FROM `my|", typ: CandidateTable, want: []string{"my-table"}},
-		{input: "SELECT * FROM `back|", typ: CandidateTable, want: []string{`back\\slash`}},
-		{input: "SELECT * FROM other.|", typ: CandidateColumn},
-		{input: "SELECT other.| FROM other", typ: CandidateColumn, want: []string{"shadow"}},
-		{input: "SELECT * FROM orders, |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT * FROM orders o, |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT * FROM orders ORDER BY id, |", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT * FROM orders ORDER BY id, |", typ: CandidateTable},
-		{input: "SELECT user_id FROM orders GROUP BY user_id, |", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT * FROM other.|", typ: CandidateTable, want: []string{"events"}},
-		{input: "INSERT INTO |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "OPTIMIZE TABLE u|", typ: CandidateTable, want: []string{"users"}},
-		{input: "USE |", typ: CandidateDatabase, want: []string{"db", "other"}},
-		{input: "SELECT | FROM orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT u| FROM orders", typ: CandidateColumn, want: []string{"user_id"}},
-		{input: "SELECT * FROM orders WHERE a|", typ: CandidateColumn, want: []string{"amount"}},
-		{input: "SELECT o.| FROM orders AS o JOIN users u ON o.id = u.id", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT u.| FROM orders AS o JOIN users u ON o.id = u.id", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "SELECT * FROM orders o JOIN users u ON o.id = u.|", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "SELECT orders.| FROM orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT e.| FROM other.events e", typ: CandidateColumn, want: []string{"ts"}},
-		{input: "SELECT other.events.| FROM other.events", typ: CandidateColumn, want: []string{"ts"}},
-		{input: "SELECT | FROM `my-table`", typ: CandidateColumn, want: []string{"select"}},
-		{input: "SELECT * FROM orders WHERE id IN (SELECT | FROM users)", typ: CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
-		{input: "SELECT * FROM orders o WHERE id IN (SELECT o.| FROM users o)", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "SELECT * FROM orders o WHERE id IN (SELECT o.id FROM users o) AND o.|", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT * FROM orders o WHERE id IN (SELECT id FROM users u WHERE u.id = o.|)", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT EXTRACT(DAY FROM |) FROM orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT EXTRACT(DAY FROM |) FROM orders", typ: CandidateTable},
-		{input: "SELECT trim(BOTH 'x' FROM |) FROM users", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "SELECT * FROM (SELECT * FROM |)", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT id FROM orders o UNION ALL SELECT o.| FROM users o", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "SELECT o.| FROM orders o UNION ALL SELECT id FROM users o", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT | FROM orders EXCEPT SELECT id FROM users", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT * EXCEPT (id) FROM orders WHERE |", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT | FROM orders FINAL, users", typ: CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
-		{input: "SELECT | FROM orders SAMPLE 1/10 OFFSET 1/2, users", typ: CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
-		{input: "SELECT * FROM orders FINAL, |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT * FROM orders o SAMPLE 0.1, |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "ALTER TABLE orders UPDATE |", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "ALTER TABLE orders UPDATE |", typ: CandidateTable},
-		{input: "UPDATE |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "UPDATE orders SET | = 1", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT | FROM (orders o INNER JOIN users u ON o.user_id = u.id)", typ: CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
-		{input: "SELECT u.| FROM (orders o INNER JOIN users u ON o.user_id = u.id)", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "SELECT count(|) FROM orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT |, union FROM orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT |, intersect FROM orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "(SELECT id FROM orders o) UNION ALL (SELECT o.| FROM users o)", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "SELECT | FROM numbers(10), orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT | FROM (SELECT 1) AS x, orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT * FROM numbers(10) n, |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT * FROM orders WHERE id IN (1, |)", typ: CandidateTable},
-		{input: "SELECT * FROM orders ARRAY JOIN |", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT * FROM orders LEFT ARRAY JOIN |", typ: CandidateTable},
-		{input: "SELECT * FROM orders ARRAY JOIN [1] AS x JOIN users u ON u.|", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "WITH users AS (SELECT 1 AS one) SELECT | FROM users", typ: CandidateColumn},
-		{input: "WITH users AS (SELECT 1 AS one) SELECT users.| FROM users", typ: CandidateColumn},
-		{input: "WITH recent AS (SELECT amount FROM orders) SELECT | FROM recent, users", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "WITH 1 AS users SELECT | FROM users", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "SELECT | FROM users WHERE id IN (WITH users AS (SELECT 1 AS id) SELECT id FROM users)", typ: CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT * FROM |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT * FROM |", typ: analysis.CandidateView, want: []string{"order_totals"}},
+		{input: "SELECT * FROM |", typ: analysis.CandidateMaterializedView, want: []string{"daily_orders"}},
+		{input: "SELECT * FROM |", typ: analysis.CandidateDatabase, want: []string{"db", "other"}},
+		{input: "SELECT * FROM ord|", typ: analysis.CandidateTable, want: []string{"orders"}},
+		{input: "SELECT * FROM my|", typ: analysis.CandidateTable, want: []string{"`my-table`"}},
+		{input: "SELECT * FROM `my|", typ: analysis.CandidateTable, want: []string{"my-table"}},
+		{input: "SELECT * FROM `back|", typ: analysis.CandidateTable, want: []string{`back\\slash`}},
+		{input: "SELECT * FROM other.|", typ: analysis.CandidateColumn},
+		{input: "SELECT other.| FROM other", typ: analysis.CandidateColumn, want: []string{"shadow"}},
+		{input: "SELECT * FROM orders, |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT * FROM orders o, |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT * FROM orders ORDER BY id, |", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT * FROM orders ORDER BY id, |", typ: analysis.CandidateTable},
+		{input: "SELECT user_id FROM orders GROUP BY user_id, |", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT * FROM other.|", typ: analysis.CandidateTable, want: []string{"events"}},
+		{input: "INSERT INTO |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "OPTIMIZE TABLE u|", typ: analysis.CandidateTable, want: []string{"users"}},
+		{input: "USE |", typ: analysis.CandidateDatabase, want: []string{"db", "other"}},
+		{input: "SELECT | FROM orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT u| FROM orders", typ: analysis.CandidateColumn, want: []string{"user_id"}},
+		{input: "SELECT * FROM orders WHERE a|", typ: analysis.CandidateColumn, want: []string{"amount"}},
+		{input: "SELECT o.| FROM orders AS o JOIN users u ON o.id = u.id", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT u.| FROM orders AS o JOIN users u ON o.id = u.id", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT * FROM orders o JOIN users u ON o.id = u.|", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT orders.| FROM orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT e.| FROM other.events e", typ: analysis.CandidateColumn, want: []string{"ts"}},
+		{input: "SELECT other.events.| FROM other.events", typ: analysis.CandidateColumn, want: []string{"ts"}},
+		{input: "SELECT | FROM `my-table`", typ: analysis.CandidateColumn, want: []string{"select"}},
+		{input: "SELECT * FROM orders WHERE id IN (SELECT | FROM users)", typ: analysis.CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
+		{input: "SELECT * FROM orders o WHERE id IN (SELECT o.| FROM users o)", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT * FROM orders o WHERE id IN (SELECT o.id FROM users o) AND o.|", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT * FROM orders o WHERE id IN (SELECT id FROM users u WHERE u.id = o.|)", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT EXTRACT(DAY FROM |) FROM orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT EXTRACT(DAY FROM |) FROM orders", typ: analysis.CandidateTable},
+		{input: "SELECT trim(BOTH 'x' FROM |) FROM users", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT * FROM (SELECT * FROM |)", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT id FROM orders o UNION ALL SELECT o.| FROM users o", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT o.| FROM orders o UNION ALL SELECT id FROM users o", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT | FROM orders EXCEPT SELECT id FROM users", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT * EXCEPT (id) FROM orders WHERE |", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT | FROM orders FINAL, users", typ: analysis.CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
+		{input: "SELECT | FROM orders SAMPLE 1/10 OFFSET 1/2, users", typ: analysis.CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
+		{input: "SELECT * FROM orders FINAL, |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT * FROM orders o SAMPLE 0.1, |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "ALTER TABLE orders UPDATE |", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "ALTER TABLE orders UPDATE |", typ: analysis.CandidateTable},
+		{input: "UPDATE |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "UPDATE orders SET | = 1", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT | FROM (orders o INNER JOIN users u ON o.user_id = u.id)", typ: analysis.CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
+		{input: "SELECT u.| FROM (orders o INNER JOIN users u ON o.user_id = u.id)", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT count(|) FROM orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT |, union FROM orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT |, intersect FROM orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "(SELECT id FROM orders o) UNION ALL (SELECT o.| FROM users o)", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT | FROM numbers(10), orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT | FROM (SELECT 1) AS x, orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT * FROM numbers(10) n, |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT * FROM orders WHERE id IN (1, |)", typ: analysis.CandidateTable},
+		{input: "SELECT * FROM orders ARRAY JOIN |", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT * FROM orders LEFT ARRAY JOIN |", typ: analysis.CandidateTable},
+		{input: "SELECT * FROM orders ARRAY JOIN [1] AS x JOIN users u ON u.|", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "WITH users AS (SELECT 1 AS one) SELECT | FROM users", typ: analysis.CandidateColumn},
+		{input: "WITH users AS (SELECT 1 AS one) SELECT users.| FROM users", typ: analysis.CandidateColumn},
+		{input: "WITH recent AS (SELECT amount FROM orders) SELECT | FROM recent, users", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "WITH 1 AS users SELECT | FROM users", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT | FROM users WHERE id IN (WITH users AS (SELECT 1 AS id) SELECT id FROM users)", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
 		// The inner users is the WITH query; the outer table's columns are
 		// still there for a correlated reference.
-		{input: "SELECT * FROM users WHERE id IN (WITH users AS (SELECT 1 AS id) SELECT | FROM users)", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "SELECT * FROM orders WHERE id IN (WITH users AS (SELECT 1 AS id) SELECT users.| FROM users)", typ: CandidateColumn},
-		{input: "SELECT | FROM orders CROSS JOIN users, other.events", typ: CandidateColumn, want: []string{"amount", "id", "name", "ts", "user_id"}},
-		{input: "SELECT * FROM orders CROSS JOIN users, |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT * FROM orders o JOIN users u ON o.id = u.id, |", typ: CandidateTable},
-		{input: "INSERT INTO orders SELECT | FROM users", typ: CandidateColumn, want: []string{"id", "name"}},
-		{input: "INSERT INTO orders (|) SELECT id FROM users", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "INSERT INTO orders (|", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT | FROM system.settings, orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "SELECT * FROM system.settings, |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT | FROM settings, orders", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "DROP TABLE IF EXISTS |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "DROP DATABASE IF EXISTS |", typ: CandidateDatabase, want: []string{"db", "other"}},
-		{input: "CREATE TABLE IF NOT EXISTS |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "ALTER TABLE IF EXISTS orders UPDATE amount = 0 WHERE |", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
-		{input: "DROP VIEW |", typ: CandidateView, want: []string{"order_totals"}},
-		{input: "DETACH VIEW IF EXISTS |", typ: CandidateView, want: []string{"order_totals"}},
-		{input: "DROP MATERIALIZED VIEW |", typ: CandidateMaterializedView, want: []string{"daily_orders"}},
-		{input: "SELECT | FROM (orders, users)", typ: CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
-		{input: "SELECT * FROM (orders, |)", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT | FROM orders JOIN users USING (id), other.events", typ: CandidateColumn, want: []string{"amount", "id", "name", "ts", "user_id"}},
-		{input: "SELECT * FROM orders JOIN users USING (id), |", typ: CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
-		{input: "SELECT * FROM orders JOIN users USING (id, |)", typ: CandidateTable},
-		{input: "SELECT * FROM numbers(1, |)", typ: CandidateTable},
-		{input: "ALTER TABLE orders UPDATE amount = 0 WHERE |", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT * FROM users WHERE id IN (WITH users AS (SELECT 1 AS id) SELECT | FROM users)", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "SELECT * FROM orders WHERE id IN (WITH users AS (SELECT 1 AS id) SELECT users.| FROM users)", typ: analysis.CandidateColumn},
+		{input: "SELECT | FROM orders CROSS JOIN users, other.events", typ: analysis.CandidateColumn, want: []string{"amount", "id", "name", "ts", "user_id"}},
+		{input: "SELECT * FROM orders CROSS JOIN users, |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT * FROM orders o JOIN users u ON o.id = u.id, |", typ: analysis.CandidateTable},
+		{input: "INSERT INTO orders SELECT | FROM users", typ: analysis.CandidateColumn, want: []string{"id", "name"}},
+		{input: "INSERT INTO orders (|) SELECT id FROM users", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "INSERT INTO orders (|", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT | FROM system.settings, orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "SELECT * FROM system.settings, |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT | FROM settings, orders", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "DROP TABLE IF EXISTS |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "DROP DATABASE IF EXISTS |", typ: analysis.CandidateDatabase, want: []string{"db", "other"}},
+		{input: "CREATE TABLE IF NOT EXISTS |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "ALTER TABLE IF EXISTS orders UPDATE amount = 0 WHERE |", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
+		{input: "DROP VIEW |", typ: analysis.CandidateView, want: []string{"order_totals"}},
+		{input: "DETACH VIEW IF EXISTS |", typ: analysis.CandidateView, want: []string{"order_totals"}},
+		{input: "DROP MATERIALIZED VIEW |", typ: analysis.CandidateMaterializedView, want: []string{"daily_orders"}},
+		{input: "SELECT | FROM (orders, users)", typ: analysis.CandidateColumn, want: []string{"amount", "id", "name", "user_id"}},
+		{input: "SELECT * FROM (orders, |)", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT | FROM orders JOIN users USING (id), other.events", typ: analysis.CandidateColumn, want: []string{"amount", "id", "name", "ts", "user_id"}},
+		{input: "SELECT * FROM orders JOIN users USING (id), |", typ: analysis.CandidateTable, want: []string{"`back\\\\slash`", "`my-table`", "orders", "other", "users"}},
+		{input: "SELECT * FROM orders JOIN users USING (id, |)", typ: analysis.CandidateTable},
+		{input: "SELECT * FROM numbers(1, |)", typ: analysis.CandidateTable},
+		{input: "ALTER TABLE orders UPDATE amount = 0 WHERE |", typ: analysis.CandidateColumn, want: []string{"amount", "id", "user_id"}},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
 			require.Equal(t, tc.want, texts(completeAt(t, request, tc.input), tc.typ))
@@ -230,7 +231,7 @@ func TestCompleteSessionNames(t *testing.T) {
 
 func TestCompleteSessionQualifiedHasNoKeywords(t *testing.T) {
 	got := completeAt(t, testRequest(), "SELECT * FROM other.|")
-	require.Empty(t, texts(got, CandidateKeyword))
+	require.Empty(t, texts(got, analysis.CandidateKeyword))
 }
 
 func TestCompleteSessionNothingToComplete(t *testing.T) {
@@ -257,15 +258,15 @@ func TestCompleteSessionWithoutMetadata(t *testing.T) {
 	}
 	for _, request := range []analysis.CompletionRequest{{}, failing} {
 		got := completeAt(t, request, "SELECT * FROM |")
-		require.Empty(t, texts(got, CandidateTable))
+		require.Empty(t, texts(got, analysis.CandidateTable))
 		got = completeAt(t, request, "SELECT * FROM t |")
-		require.Contains(t, texts(got, CandidateKeyword), "WHERE")
+		require.Contains(t, texts(got, analysis.CandidateKeyword), "WHERE")
 	}
 }
 
 func TestCompleteSessionMultiLineUTF16(t *testing.T) {
 	got := completeAt(t, testRequest(), "SELECT '😀😀' AS x,\n  | FROM orders")
-	require.Contains(t, texts(got, CandidateColumn), "amount")
+	require.Contains(t, texts(got, analysis.CandidateColumn), "amount")
 }
 
 // TestCompleteSessionBudget holds a long statement to the completion budget.

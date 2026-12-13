@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mariadb/catalog"
 	"github.com/bytebase/omni/mariadb/parser"
 )
@@ -264,7 +265,7 @@ func TestCompleteColumnsWithOpenToken(t *testing.T) {
 		sql, cursor := splitCursor(t, script)
 		var got []string
 		for _, c := range Complete(sql, cursor, cat) {
-			if c.Type == CandidateColumn {
+			if c.Type == analysis.CandidateColumn {
 				got = append(got, c.Text)
 			}
 		}

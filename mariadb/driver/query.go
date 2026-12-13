@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	mariadbanalysis "github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/mariadb/ast"
@@ -196,7 +197,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 // reset the ROW_COUNT(), FOUND_ROWS() and warnings the caller may read next.
 func mayChangeLexing(node ast.Node) bool {
 	t := mariadbanalysis.StatementTypeOf(node)
-	return t == mariadbanalysis.StatementTypeUnspecified || t == mariadbanalysis.Execute
+	return t == analysis.StatementTypeUnspecified || t == analysis.Execute
 }
 
 func (s *session) runStatement(ctx context.Context, statement string, returnsData bool, maxResultBytes int64) (*driver.Result, error) {

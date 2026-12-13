@@ -55,7 +55,7 @@ func testCatalog() omnianalysis.Catalog {
 }
 
 // querySpan resolves statement on its own in database.
-func querySpan(statement, database string, catalog omnianalysis.Catalog) (*analysis.ResolvedSpan, error) {
+func querySpan(statement, database string, catalog omnianalysis.Catalog) (*omnianalysis.ResolvedSpan, error) {
 	spans, err := analysis.Engine.QuerySpans(context.Background(),
 		omnianalysis.QuerySpanRequest{DefaultDatabase: database, Catalog: catalog},
 		[]omnianalysis.QuerySpanStatement{{Text: statement, Start: omnianalysis.Position{Line: 1, Column: 1}}})
@@ -65,12 +65,12 @@ func querySpan(statement, database string, catalog omnianalysis.Catalog) (*analy
 	return spans[0], nil
 }
 
-func resolve(t *testing.T, statement string) (*analysis.ResolvedSpan, error) {
+func resolve(t *testing.T, statement string) (*omnianalysis.ResolvedSpan, error) {
 	t.Helper()
 	return querySpan(statement, "db", testCatalog())
 }
 
-func renderSet(set analysis.ColumnSet) string {
+func renderSet(set omnianalysis.ColumnSet) string {
 	var out []string
 	for c := range set {
 		out = append(out, strings.Join([]string{c.Database, c.Table, c.Column}, "."))
@@ -79,7 +79,7 @@ func renderSet(set analysis.ColumnSet) string {
 	return strings.Join(out, ",")
 }
 
-func renderResults(span *analysis.ResolvedSpan) []string {
+func renderResults(span *omnianalysis.ResolvedSpan) []string {
 	var out []string
 	for _, r := range span.Results {
 		s := r.Name + "<-" + renderSet(r.SourceColumns)
@@ -117,7 +117,7 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 		t.Run(tc.statement, func(t *testing.T) {
 			span, err := resolve(t, tc.statement)
 			require.NoError(t, err)
-			require.Equal(t, analysis.Select, span.Type)
+			require.Equal(t, omnianalysis.Select, span.Type)
 			require.Equal(t, tc.results, renderResults(span))
 			require.Equal(t, tc.predicates, renderSet(span.PredicateColumns))
 			require.Nil(t, span.NotFoundError)
@@ -159,16 +159,16 @@ func TestResolveQuerySpanErrors(t *testing.T) {
 func TestResolveQuerySpanNonQueries(t *testing.T) {
 	tests := []struct {
 		statement string
-		queryType analysis.QueryType
+		queryType omnianalysis.QueryType
 		analyze   bool
 		sources   string
 	}{
-		{"SELECT * FROM information_schema.tables", analysis.SelectInfoSchema, false, ""},
-		{"EXPLAIN SELECT * FROM t1", analysis.Explain, false, "db.t1."},
-		{"EXPLAIN ANALYZE SELECT * FROM t1", analysis.Select, true, "db.t1."},
-		{"SHOW TABLES", analysis.SelectInfoSchema, false, ""},
-		{"UPDATE t1 SET a = 1", analysis.DML, false, "db.t1."},
-		{"CREATE TABLE t3 (a INT)", analysis.DDL, false, "db.t3."},
+		{"SELECT * FROM information_schema.tables", omnianalysis.SelectInfoSchema, false, ""},
+		{"EXPLAIN SELECT * FROM t1", omnianalysis.Explain, false, "db.t1."},
+		{"EXPLAIN ANALYZE SELECT * FROM t1", omnianalysis.Select, true, "db.t1."},
+		{"SHOW TABLES", omnianalysis.SelectInfoSchema, false, ""},
+		{"UPDATE t1 SET a = 1", omnianalysis.DML, false, "db.t1."},
+		{"CREATE TABLE t3 (a INT)", omnianalysis.DDL, false, "db.t3."},
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {

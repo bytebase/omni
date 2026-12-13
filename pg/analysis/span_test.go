@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
@@ -73,7 +74,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 	}
 	var a span.Answer
 	for c := range resolved.SourceColumns {
-		a.Tables = append(a.Tables, ColumnResource{Database: c.Database, Schema: c.Schema, Table: c.Table}.String())
+		a.Tables = append(a.Tables, analysis.ColumnResource{Database: c.Database, Schema: c.Schema, Table: c.Table}.String())
 	}
 	for _, r := range resolved.Results {
 		a.Results = append(a.Results, r.Name)

@@ -80,7 +80,7 @@ func omniSpan(fx *spanFixture, session, statement string) span.Answer {
 	}
 	var a span.Answer
 	tables := map[string]bool{}
-	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range read {
 			tables[spanName(c.Database, c.Schema, c.Table)] = true
 		}

@@ -4,12 +4,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/stretchr/testify/require"
 )
 
 // checkSDLIntegrityLines runs CheckSDLIntegrity and turns every Start into a
 // 1-based line of the file it belongs to, so expectations read as lines.
-func checkSDLIntegrityLines(files []SDLFile) map[string][]SDLFinding {
+func checkSDLIntegrityLines(files []analysis.SDLFile) map[string][]SDLFinding {
 	texts := make(map[string]string)
 	for _, f := range files {
 		texts[f.Path] = f.Text
@@ -45,7 +47,7 @@ func checkSDLIntegrityLines(files []SDLFile) map[string][]SDLFinding {
 }
 
 func checkOneSDLFile(text string) []SDLFinding {
-	return checkSDLIntegrityLines([]SDLFile{{Path: "f.sql", Text: text}})["f.sql"]
+	return checkSDLIntegrityLines([]analysis.SDLFile{{Path: "f.sql", Text: text}})["f.sql"]
 }
 
 func TestCheckSDLIntegrityFile(t *testing.T) {
@@ -230,7 +232,7 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 
 func TestCheckSDLIntegrityFiles(t *testing.T) {
 	t.Run("cross-file duplicates and first-definition FK resolution", func(t *testing.T) {
-		files := []SDLFile{
+		files := []analysis.SDLFile{
 			{Path: "a.sql", Text: "CREATE TABLE s.t (a int, CONSTRAINT pk PRIMARY KEY (a));\nCREATE INDEX i ON s.t (a);\nCREATE VIEW s.v AS SELECT * FROM s.t;"},
 			{Path: "b.sql", Text: "\nCREATE TABLE s.t (b int, CONSTRAINT pk UNIQUE (b), CONSTRAINT c CHECK (b > 0));\nCREATE INDEX i ON s.t (b);\nCREATE VIEW s.v AS SELECT * FROM s.t;"},
 			{Path: "c.sql", Text: "CREATE TABLE s.r (x int, CONSTRAINT fk FOREIGN KEY (x) REFERENCES s.t(b), CONSTRAINT c CHECK (x > 0));"},
@@ -252,7 +254,7 @@ func TestCheckSDLIntegrityFiles(t *testing.T) {
 	})
 
 	t.Run("valid multi-file FKs, views, chained views, CTEs, system tables, table-scoped names, and empty files", func(t *testing.T) {
-		files := []SDLFile{
+		files := []analysis.SDLFile{
 			{Path: "empty1.sql", Text: ""},
 			{Path: "empty2.sql", Text: "   \n\n  "},
 			{Path: "01_base.sql", Text: `
@@ -309,7 +311,7 @@ func TestCheckSDLIntegrityFiles(t *testing.T) {
 	})
 
 	t.Run("multiple cross-file and local errors in one file, plus mixed system functions in view", func(t *testing.T) {
-		files := []SDLFile{
+		files := []analysis.SDLFile{
 			{Path: "base.sql", Text: "CREATE TABLE public.users (id int);\nCREATE TABLE public.products (id int, name text);"},
 			{Path: "errors.sql", Text: "CREATE TABLE public.users (id int);\n" +
 				"CREATE TABLE public.orders (\n  id int, customer_id int,\n" +
@@ -329,7 +331,7 @@ func TestCheckSDLIntegrityFiles(t *testing.T) {
 	})
 
 	t.Run("syntax errors stop at the first failing file", func(t *testing.T) {
-		got := CheckSDLIntegrity([]SDLFile{
+		got := CheckSDLIntegrity([]analysis.SDLFile{
 			{Path: "ok.sql", Text: "CREATE TABLE t (a int);"},
 			{Path: "bad1.sql", Text: "CREATE TABLE t (a int;"},
 			{Path: "bad2.sql", Text: "CREATE TABLEX t (a int);"},
@@ -344,7 +346,7 @@ func TestCheckSDLIntegrityFiles(t *testing.T) {
 			}},
 		}, got)
 
-		gotParse := CheckSDLIntegrity([]SDLFile{
+		gotParse := CheckSDLIntegrity([]analysis.SDLFile{
 			{Path: "ok.sql", Text: "CREATE TABLE t (a int);"},
 			{Path: "bad.sql", Text: "CREATE TABLEX t (a int);"},
 		})

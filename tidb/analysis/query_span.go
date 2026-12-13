@@ -1,5 +1,9 @@
 package analysis
 
+import (
+	"github.com/bytebase/omni/analysis"
+)
+
 // ResolveOptions configures resolveQuerySpan.
 type ResolveOptions struct {
 	// DefaultDatabase qualifies unqualified table names.
@@ -17,7 +21,7 @@ type ResolveOptions struct {
 // queries return their QueryType and the tables they access, with no Results.
 //
 // use is the database a USE statement switches the session to.
-func resolveQuerySpan(statement string, opts ResolveOptions) (span *ResolvedSpan, use string, err error) {
+func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.ResolvedSpan, use string, err error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.Catalog)
 	span, err = q.getQuerySpan(statement)
 	return span, q.use, err

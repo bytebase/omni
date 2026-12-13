@@ -6,9 +6,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/stretchr/testify/require"
 )
 
 var extractorTestMetadata = []*metadatapb.DatabaseSchemaMetadata{
@@ -66,145 +67,145 @@ func (s *extractorSession) resolve(statement string) (*analysis.ResolvedSpan, er
 	})
 }
 
-func sortedResources(set ColumnSet) []ColumnResource {
-	out := make([]ColumnResource, 0, len(set))
+func sortedResources(set analysis.ColumnSet) []analysis.ColumnResource {
+	out := make([]analysis.ColumnResource, 0, len(set))
 	for k := range set {
 		out = append(out, k)
 	}
-	slices.SortFunc(out, func(a, b ColumnResource) int { return cmp.Compare(a.String(), b.String()) })
+	slices.SortFunc(out, func(a, b analysis.ColumnResource) int { return cmp.Compare(a.String(), b.String()) })
 	return out
 }
 
 func TestQuerySpanExtractorSupportedShapes(t *testing.T) {
 	type expectedColumn struct {
 		name    string
-		sources []ColumnResource
+		sources []analysis.ColumnResource
 	}
-	src := func(db, schema, table, col string) ColumnResource {
-		return ColumnResource{Database: db, Schema: schema, Table: table, Column: col}
+	src := func(db, schema, table, col string) analysis.ColumnResource {
+		return analysis.ColumnResource{Database: db, Schema: schema, Table: table, Column: col}
 	}
-	access := func(db, schema, table string) ColumnResource {
-		return ColumnResource{Database: db, Schema: schema, Table: table}
+	access := func(db, schema, table string) analysis.ColumnResource {
+		return analysis.ColumnResource{Database: db, Schema: schema, Table: table}
 	}
 
 	cases := []struct {
 		name             string
 		sql              string
 		wantResults      []expectedColumn
-		wantPredicate    []ColumnResource
-		wantAccessTables []ColumnResource
+		wantPredicate    []analysis.ColumnResource
+		wantAccessTables []analysis.ColumnResource
 	}{
 		{
 			name:             "bare_column",
 			sql:              "SELECT a FROM t",
-			wantResults:      []expectedColumn{{"a", []ColumnResource{src("db", "dbo", "t", "a")}}},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantResults:      []expectedColumn{{"a", []analysis.ColumnResource{src("db", "dbo", "t", "a")}}},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name:             "qualified_column",
 			sql:              "SELECT t.a FROM t",
-			wantResults:      []expectedColumn{{"a", []ColumnResource{src("db", "dbo", "t", "a")}}},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantResults:      []expectedColumn{{"a", []analysis.ColumnResource{src("db", "dbo", "t", "a")}}},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name:             "alias_as",
 			sql:              "SELECT a AS x FROM t",
-			wantResults:      []expectedColumn{{"x", []ColumnResource{src("db", "dbo", "t", "a")}}},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantResults:      []expectedColumn{{"x", []analysis.ColumnResource{src("db", "dbo", "t", "a")}}},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name: "multi_columns",
 			sql:  "SELECT a, b FROM t",
 			wantResults: []expectedColumn{
-				{"a", []ColumnResource{src("db", "dbo", "t", "a")}},
-				{"b", []ColumnResource{src("db", "dbo", "t", "b")}},
+				{"a", []analysis.ColumnResource{src("db", "dbo", "t", "a")}},
+				{"b", []analysis.ColumnResource{src("db", "dbo", "t", "b")}},
 			},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name: "star_unqualified",
 			sql:  "SELECT * FROM t",
 			wantResults: []expectedColumn{
-				{"a", []ColumnResource{src("db", "dbo", "t", "a")}},
-				{"b", []ColumnResource{src("db", "dbo", "t", "b")}},
-				{"c", []ColumnResource{src("db", "dbo", "t", "c")}},
+				{"a", []analysis.ColumnResource{src("db", "dbo", "t", "a")}},
+				{"b", []analysis.ColumnResource{src("db", "dbo", "t", "b")}},
+				{"c", []analysis.ColumnResource{src("db", "dbo", "t", "c")}},
 			},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name:             "table_alias_qualified",
 			sql:              "SELECT x.a FROM t AS x",
-			wantResults:      []expectedColumn{{"a", []ColumnResource{src("db", "dbo", "t", "a")}}},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantResults:      []expectedColumn{{"a", []analysis.ColumnResource{src("db", "dbo", "t", "a")}}},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name: "table_alias_star",
 			sql:  "SELECT x.* FROM t AS x",
 			wantResults: []expectedColumn{
-				{"a", []ColumnResource{src("db", "dbo", "t", "a")}},
-				{"b", []ColumnResource{src("db", "dbo", "t", "b")}},
-				{"c", []ColumnResource{src("db", "dbo", "t", "c")}},
+				{"a", []analysis.ColumnResource{src("db", "dbo", "t", "a")}},
+				{"b", []analysis.ColumnResource{src("db", "dbo", "t", "b")}},
+				{"c", []analysis.ColumnResource{src("db", "dbo", "t", "c")}},
 			},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name:             "where_predicate_columns",
 			sql:              "SELECT a FROM t WHERE b > 1 AND c = 2",
-			wantResults:      []expectedColumn{{"a", []ColumnResource{src("db", "dbo", "t", "a")}}},
-			wantPredicate:    []ColumnResource{src("db", "dbo", "t", "b"), src("db", "dbo", "t", "c")},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantResults:      []expectedColumn{{"a", []analysis.ColumnResource{src("db", "dbo", "t", "a")}}},
+			wantPredicate:    []analysis.ColumnResource{src("db", "dbo", "t", "b"), src("db", "dbo", "t", "c")},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name:             "cross_database_table",
 			sql:              "SELECT x FROM db2.dbo.t2",
-			wantResults:      []expectedColumn{{"x", []ColumnResource{src("db2", "dbo", "t2", "x")}}},
-			wantAccessTables: []ColumnResource{access("db2", "dbo", "t2")},
+			wantResults:      []expectedColumn{{"x", []analysis.ColumnResource{src("db2", "dbo", "t2", "x")}}},
+			wantAccessTables: []analysis.ColumnResource{access("db2", "dbo", "t2")},
 		},
 		{
 			name:             "explicit_schema",
 			sql:              "SELECT a FROM dbo.t",
-			wantResults:      []expectedColumn{{"a", []ColumnResource{src("db", "dbo", "t", "a")}}},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantResults:      []expectedColumn{{"a", []analysis.ColumnResource{src("db", "dbo", "t", "a")}}},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name: "star_with_alias",
 			sql:  "SELECT y.* FROM t2 AS y",
 			wantResults: []expectedColumn{
-				{"a", []ColumnResource{src("db", "dbo", "t2", "a")}},
-				{"b", []ColumnResource{src("db", "dbo", "t2", "b")}},
+				{"a", []analysis.ColumnResource{src("db", "dbo", "t2", "a")}},
+				{"b", []analysis.ColumnResource{src("db", "dbo", "t2", "b")}},
 			},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t2")},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t2")},
 		},
 		{
 			name: "pivot",
 			sql:  "SELECT * FROM t PIVOT (SUM(a) FOR b IN ([1], [2])) AS p",
 			wantResults: []expectedColumn{
-				{"c", []ColumnResource{src("db", "dbo", "t", "c")}},
-				{"1", []ColumnResource{src("db", "dbo", "t", "a"), src("db", "dbo", "t", "b")}},
-				{"2", []ColumnResource{src("db", "dbo", "t", "a"), src("db", "dbo", "t", "b")}},
+				{"c", []analysis.ColumnResource{src("db", "dbo", "t", "c")}},
+				{"1", []analysis.ColumnResource{src("db", "dbo", "t", "a"), src("db", "dbo", "t", "b")}},
+				{"2", []analysis.ColumnResource{src("db", "dbo", "t", "a"), src("db", "dbo", "t", "b")}},
 			},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 		{
 			name: "pivot_over_join",
 			sql:  "SELECT p.a, p.[1] FROM t JOIN db2.dbo.t2 AS u ON t.a = u.x PIVOT (MAX(y) FOR b IN ([1])) AS p",
 			wantResults: []expectedColumn{
-				{"a", []ColumnResource{src("db", "dbo", "t", "a")}},
-				{"1", []ColumnResource{src("db", "dbo", "t", "b"), src("db2", "dbo", "t2", "y")}},
+				{"a", []analysis.ColumnResource{src("db", "dbo", "t", "a")}},
+				{"1", []analysis.ColumnResource{src("db", "dbo", "t", "b"), src("db2", "dbo", "t2", "y")}},
 			},
-			wantPredicate:    []ColumnResource{src("db", "dbo", "t", "a"), src("db2", "dbo", "t2", "x")},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t"), access("db2", "dbo", "t2")},
+			wantPredicate:    []analysis.ColumnResource{src("db", "dbo", "t", "a"), src("db2", "dbo", "t2", "x")},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t"), access("db2", "dbo", "t2")},
 		},
 		{
 			name: "unpivot",
 			sql:  "SELECT * FROM t UNPIVOT (v FOR k IN (a, b)) AS u",
 			wantResults: []expectedColumn{
-				{"c", []ColumnResource{src("db", "dbo", "t", "c")}},
-				{"v", []ColumnResource{src("db", "dbo", "t", "a"), src("db", "dbo", "t", "b")}},
+				{"c", []analysis.ColumnResource{src("db", "dbo", "t", "c")}},
+				{"v", []analysis.ColumnResource{src("db", "dbo", "t", "a"), src("db", "dbo", "t", "b")}},
 				{"k", nil},
 			},
-			wantPredicate:    []ColumnResource{src("db", "dbo", "t", "a"), src("db", "dbo", "t", "b")},
-			wantAccessTables: []ColumnResource{access("db", "dbo", "t")},
+			wantPredicate:    []analysis.ColumnResource{src("db", "dbo", "t", "a"), src("db", "dbo", "t", "b")},
+			wantAccessTables: []analysis.ColumnResource{access("db", "dbo", "t")},
 		},
 	}
 
@@ -212,7 +213,7 @@ func TestQuerySpanExtractorSupportedShapes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			span, err := newExtractorSession("db").resolve(tc.sql)
 			require.NoError(t, err)
-			require.Equal(t, Select, span.Type)
+			require.Equal(t, analysis.Select, span.Type)
 			require.Len(t, span.Results, len(tc.wantResults))
 			for i, want := range tc.wantResults {
 				require.Equal(t, want.name, span.Results[i].Name)
@@ -235,14 +236,14 @@ func TestQuerySpanExtractorUnsupportedTableSources(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := newExtractorSession("db").resolve(tc.sql)
 			require.Error(t, err)
-			var typeNotSupported *TypeNotSupportedError
+			var typeNotSupported *analysis.TypeNotSupportedError
 			require.True(t, errors.As(err, &typeNotSupported))
 		})
 	}
 }
 
 func TestQuerySpanExtractorSystemTableValuedFunctions(t *testing.T) {
-	wantT1A := []ColumnResource{{Database: "db", Schema: "dbo", Table: "t1", Column: "a"}}
+	wantT1A := []analysis.ColumnResource{{Database: "db", Schema: "dbo", Table: "t1", Column: "a"}}
 	for _, tc := range []struct {
 		name     string
 		sql      string
@@ -269,7 +270,7 @@ func TestQuerySpanExtractorTempTableRoundTrips(t *testing.T) {
 		s := newExtractorSession("db")
 		span1, err := s.resolve("CREATE TABLE #Tmp(id INT, name NVARCHAR(50))")
 		require.NoError(t, err)
-		require.Equal(t, DDL, span1.Type)
+		require.Equal(t, analysis.DDL, span1.Type)
 		span2, err := s.resolve("SELECT id, name FROM #tmp")
 		require.NoError(t, err)
 		require.Len(t, span2.Results, 2)
@@ -281,7 +282,7 @@ func TestQuerySpanExtractorTempTableRoundTrips(t *testing.T) {
 		s := newExtractorSession("db")
 		span1, err := s.resolve("SELECT a AS id, b INTO #selected FROM t")
 		require.NoError(t, err)
-		require.Equal(t, Select, span1.Type)
+		require.Equal(t, analysis.Select, span1.Type)
 		require.Equal(t, []string{"id", "b"}, s.tempTables["#selected"].Columns)
 		span2, err := s.resolve("SELECT * FROM #selected")
 		require.NoError(t, err)
@@ -317,7 +318,7 @@ func TestQuerySpanExtractorRegressions(t *testing.T) {
 		span, err := newExtractorSession("db").resolve("SELECT x FROM t1 CROSS APPLY (VALUES (t1.a), (t1.b)) AS v(x)")
 		require.NoError(t, err)
 		require.Len(t, span.Results, 1)
-		require.ElementsMatch(t, []ColumnResource{
+		require.ElementsMatch(t, []analysis.ColumnResource{
 			{Database: "db", Schema: "dbo", Table: "t1", Column: "a"},
 			{Database: "db", Schema: "dbo", Table: "t1", Column: "b"},
 		}, sortedResources(span.Results[0].SourceColumns))
@@ -326,14 +327,14 @@ func TestQuerySpanExtractorRegressions(t *testing.T) {
 	t.Run("window and within group order by sources", func(t *testing.T) {
 		span, err := newExtractorSession("db").resolve("SELECT SUM(a) OVER (ORDER BY b) FROM t")
 		require.NoError(t, err)
-		require.ElementsMatch(t, []ColumnResource{
+		require.ElementsMatch(t, []analysis.ColumnResource{
 			{Database: "db", Schema: "dbo", Table: "t", Column: "a"},
 			{Database: "db", Schema: "dbo", Table: "t", Column: "b"},
 		}, sortedResources(span.Results[0].SourceColumns))
 
 		span, err = newExtractorSession("db").resolve("SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY b) FROM t")
 		require.NoError(t, err)
-		require.ElementsMatch(t, []ColumnResource{
+		require.ElementsMatch(t, []analysis.ColumnResource{
 			{Database: "db", Schema: "dbo", Table: "t", Column: "b"},
 		}, sortedResources(span.Results[0].SourceColumns))
 	})
@@ -341,7 +342,7 @@ func TestQuerySpanExtractorRegressions(t *testing.T) {
 	t.Run("in list access tables", func(t *testing.T) {
 		span, err := newExtractorSession("db").resolve("SELECT a FROM t WHERE a IN (ABS((SELECT x FROM db2.dbo.t2)))")
 		require.NoError(t, err)
-		require.ElementsMatch(t, []ColumnResource{
+		require.ElementsMatch(t, []analysis.ColumnResource{
 			{Database: "db", Schema: "dbo", Table: "t"},
 			{Database: "db2", Schema: "dbo", Table: "t2"},
 		}, sortedResources(span.SourceColumns))
@@ -362,7 +363,7 @@ ORDER BY outer_t.a
 `
 		span, err := newExtractorSession("db").resolve(sql)
 		require.NoError(t, err)
-		require.ElementsMatch(t, []ColumnResource{
+		require.ElementsMatch(t, []analysis.ColumnResource{
 			{Database: "db", Schema: "dbo", Table: "t", Column: "a"},
 			{Database: "db", Schema: "dbo", Table: "t", Column: "b"},
 			{Database: "db", Schema: "dbo", Table: "t", Column: "c"},
@@ -391,7 +392,7 @@ ORDER BY outer_t.a
 		for _, sql := range []string{"", "GO", ";"} {
 			span, err := newExtractorSession("db").resolve(sql)
 			require.NoError(t, err, sql)
-			require.Equal(t, Select, span.Type, sql)
+			require.Equal(t, analysis.Select, span.Type, sql)
 			require.Empty(t, span.Results, sql)
 		}
 	})

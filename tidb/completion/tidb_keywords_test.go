@@ -3,6 +3,7 @@ package completion
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/tidb/catalog"
 )
 
@@ -243,7 +244,7 @@ func TestTiDBKeywords_Sequence(t *testing.T) {
 }
 
 // candidateTexts extracts the text of each candidate for error messages.
-func candidateTexts(cs []Candidate) []string {
+func candidateTexts(cs []analysis.Candidate) []string {
 	out := make([]string, 0, len(cs))
 	for _, c := range cs {
 		out = append(out, c.Text)

@@ -9,13 +9,6 @@ import (
 	"github.com/bytebase/omni/doris/parser"
 )
 
-// ColumnResource identifies a table a statement reads. Doris has no schema
-// level, so the resource key stops at the table.
-type ColumnResource = analysis.ColumnResource
-
-// SourceColumnSet is the table-level set of resources a statement reads.
-type SourceColumnSet = analysis.ColumnSet
-
 // ResolveOptions carries the session facts the caller resolves before the
 // analysis. DefaultDatabase fills in a table reference with no database
 // qualifier. IgnoreCaseSensitive folds database names when the caller's
@@ -67,8 +60,8 @@ func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.Res
 	}
 	if nonEmpty == 0 {
 		return &analysis.ResolvedSpan{
-			SourceColumns: SourceColumnSet{},
-			Results:       []QuerySpanResult{},
+			SourceColumns: analysis.ColumnSet{},
+			Results:       []analysis.QuerySpanResult{},
 		}, "", nil
 	}
 	if nonEmpty > 1 {
@@ -101,16 +94,16 @@ func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.Res
 		return nil, "", err
 	}
 
-	sources := make(SourceColumnSet, len(written.AccessTables))
+	sources := make(analysis.ColumnSet, len(written.AccessTables))
 	for _, table := range written.AccessTables {
 		database := table.Database
 		if database == "" {
 			database = opts.DefaultDatabase
 		}
-		sources[ColumnResource{Database: database, Table: table.Table}] = true
+		sources[analysis.ColumnResource{Database: database, Table: table.Table}] = true
 	}
 	results := syntacticResults(written.Results)
-	var notFound *NotFoundError
+	var notFound *analysis.ResourceNotFoundError
 	if opts.Catalog.GetDatabase != nil && isQuery(node) {
 		// The catalog resolves each column to the table columns it reads,
 		// and each view to the tables behind it, which the plan reads too.
@@ -156,16 +149,16 @@ func followedUse(use *ast.UseStmt) (string, bool) {
 
 // promoteAllSystemQuery promotes a user SELECT to SelectInfoSchema when every
 // table it reads is a system table.
-func promoteAllSystemQuery(queryType QueryType, allSystems bool) QueryType {
-	if queryType == QueryTypeSelect && allSystems {
-		return QueryTypeSelectInfoSchema
+func promoteAllSystemQuery(queryType analysis.QueryType, allSystems bool) analysis.QueryType {
+	if queryType == analysis.Select && allSystems {
+		return analysis.SelectInfoSchema
 	}
 	return queryType
 }
 
 // isMixedQuery reports whether the resources mix user and system tables, and
 // whether every resource is a system table.
-func isMixedQuery(resources SourceColumnSet, ignoreCaseSensitive bool) (bool, bool) {
+func isMixedQuery(resources analysis.ColumnSet, ignoreCaseSensitive bool) (bool, bool) {
 	hasSystem, hasUser := false, false
 	for resource := range resources {
 		if isSystemResource(resource, ignoreCaseSensitive) {
@@ -203,6 +196,6 @@ func IsSystemDatabase(name string, ignoreCaseSensitive bool) bool {
 	return systemDatabases[name]
 }
 
-func isSystemResource(resource ColumnResource, ignoreCaseSensitive bool) bool {
+func isSystemResource(resource analysis.ColumnResource, ignoreCaseSensitive bool) bool {
 	return IsSystemDatabase(resource.Database, ignoreCaseSensitive)
 }

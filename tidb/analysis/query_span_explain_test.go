@@ -61,99 +61,99 @@ func TestExplainAnalyzeAccessTables(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		statement string
-		queryType analysis.QueryType
-		sources   analysis.ColumnSet
+		queryType omnianalysis.QueryType
+		sources   omnianalysis.ColumnSet
 		wantMixed bool
 	}{
 		{
 			name:      "count with predicate",
 			statement: "EXPLAIN ANALYZE SELECT count(*) FROM t WHERE id = 839195265",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true},
 		},
 		{
 			name:      "join and cross database subquery",
 			statement: "EXPLAIN ANALYZE SELECT a.id FROM t a JOIN u b ON a.id = b.id WHERE a.id IN (SELECT id FROM other.t)",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "u"}: true, {Database: "other", Table: "t"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "u"}: true, {Database: "other", Table: "t"}: true},
 		},
 		{
 			name:      "derived join retains every table",
 			statement: "EXPLAIN ANALYZE SELECT * FROM (SELECT t.id FROM t JOIN u ON t.id = u.id) x",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "u"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "u"}: true},
 		},
 		{
 			name:      "nested derived join across databases",
 			statement: "EXPLAIN ANALYZE SELECT * FROM (SELECT * FROM (SELECT t.id FROM t JOIN other.t u ON t.id = u.id) x) y",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "other", Table: "t"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "other", Table: "t"}: true},
 		},
 		{
 			name:      "derived predicate subquery",
 			statement: "EXPLAIN ANALYZE SELECT * FROM (SELECT id FROM t WHERE id IN (SELECT id FROM other.u)) x",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "other", Table: "u"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "other", Table: "u"}: true},
 		},
 		{
 			name:      "subqueries inside compound expressions",
 			statement: "EXPLAIN ANALYZE SELECT COALESCE((SELECT max(id) FROM other.t), 0) FROM t WHERE id > 0 AND id IN (SELECT id FROM u)",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "u"}: true, {Database: "other", Table: "t"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "u"}: true, {Database: "other", Table: "t"}: true},
 		},
 		{
 			name:      "qualified table",
 			statement: "EXPLAIN ANALYZE SELECT count(*) FROM other.t",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "other", Table: "t"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "other", Table: "t"}: true},
 		},
 		{
 			name:      "uncached joined tables",
 			statement: "EXPLAIN ANALYZE SELECT * FROM t JOIN missing ON TRUE JOIN other.missing2 ON TRUE",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "missing"}: true, {Database: "other", Table: "missing2"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "missing"}: true, {Database: "other", Table: "missing2"}: true},
 		},
 		{
 			name:      "uncached nested predicate",
 			statement: "EXPLAIN ANALYZE SELECT * FROM t WHERE id IN (SELECT id FROM unsynced.missing)",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "unsynced", Table: "missing"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "unsynced", Table: "missing"}: true},
 		},
 		{
 			name:      "CTE references are not physical targets",
 			statement: "EXPLAIN ANALYZE WITH c AS (SELECT * FROM missing) SELECT * FROM c JOIN t ON TRUE",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "missing"}: true, {Database: "db", Table: "t"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "missing"}: true, {Database: "db", Table: "t"}: true},
 		},
 		{
 			name:      "qualified table sharing CTE name",
 			statement: "EXPLAIN ANALYZE WITH c AS (SELECT * FROM t) SELECT * FROM c JOIN other.c ON TRUE",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "other", Table: "c"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "other", Table: "c"}: true},
 		},
 		{
 			name:      "non recursive CTE reads same named physical table",
 			statement: "EXPLAIN ANALYZE WITH t AS (SELECT * FROM t) SELECT * FROM t",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true},
 		},
 		{
 			name:      "recursive CTE reference",
 			statement: "EXPLAIN ANALYZE WITH RECURSIVE c AS (SELECT id FROM missing UNION ALL SELECT id + 1 FROM c WHERE id < 5) SELECT * FROM c",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "missing"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "missing"}: true},
 		},
 		{
 			name:      "nested CTE does not hide outer physical table",
 			statement: "EXPLAIN ANALYZE SELECT * FROM (WITH missing AS (SELECT * FROM t) SELECT * FROM missing) x JOIN missing ON TRUE",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "missing"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "db", Table: "missing"}: true},
 		},
 		{
 			name:      "plain explain permits mixed tables",
 			statement: "EXPLAIN SELECT * FROM t JOIN information_schema.tables ON TRUE",
-			queryType: analysis.Explain,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true},
+			queryType: omnianalysis.Explain,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true},
 		},
 		{
 			name:      "analyze still rejects mixed tables",
@@ -163,20 +163,20 @@ func TestExplainAnalyzeAccessTables(t *testing.T) {
 		{
 			name:      "locking aliases are not physical tables",
 			statement: "EXPLAIN ANALYZE SELECT * FROM t AS a JOIN other.t AS b ON a.id = b.id FOR UPDATE OF a, b",
-			queryType: analysis.Select,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "other", Table: "t"}: true},
+			queryType: omnianalysis.Select,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true, {Database: "other", Table: "t"}: true},
 		},
 		{
 			name:      "plain explain",
 			statement: "EXPLAIN SELECT * FROM t",
-			queryType: analysis.Explain,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true},
+			queryType: omnianalysis.Explain,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true},
 		},
 		{
 			name:      "analyzed write remains dml",
 			statement: "EXPLAIN ANALYZE DELETE FROM t WHERE id = 1",
-			queryType: analysis.DML,
-			sources:   analysis.ColumnSet{{Database: "db", Table: "t"}: true},
+			queryType: omnianalysis.DML,
+			sources:   omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -206,7 +206,7 @@ func TestRecursiveCTEWithInnerWith(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, span.NotFoundError)
 	require.Len(t, span.Results, 1)
-	require.Equal(t, analysis.ColumnSet{{Database: "db", Table: "t", Column: "n"}: true}, span.Results[0].SourceColumns)
+	require.Equal(t, omnianalysis.ColumnSet{{Database: "db", Table: "t", Column: "n"}: true}, span.Results[0].SourceColumns)
 }
 
 func TestRecursiveCTEShadowedInitialReference(t *testing.T) {
@@ -221,5 +221,5 @@ func TestRecursiveCTEShadowedInitialReference(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, span.NotFoundError)
 	require.Len(t, span.Results, 1)
-	require.Equal(t, analysis.ColumnSet{{Database: "db", Table: "t"}: true}, span.SourceColumns)
+	require.Equal(t, omnianalysis.ColumnSet{{Database: "db", Table: "t"}: true}, span.SourceColumns)
 }

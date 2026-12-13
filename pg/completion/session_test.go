@@ -39,7 +39,7 @@ func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
 	return "", 0, 0
 }
 
-func hasSessionCandidate(cands []Candidate, text string, typ CandidateType) bool {
+func hasSessionCandidate(cands []analysis.Candidate, text string, typ analysis.CandidateType) bool {
 	for _, c := range cands {
 		if c.Text == text && c.Type == typ {
 			return true
@@ -198,38 +198,38 @@ func TestEngineComplete_QuotingSequencesAndSearchPath(t *testing.T) {
 
 	stmt, line, col := catchCaretUTF16(t, "SELECT 1 FROM |")
 	got := Engine.Complete(context.Background(), request, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "public", CandidateSchema), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "analytics", CandidateSchema), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "orders", CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, `"order"`, CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, `"Order Items"`, CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, `"my-table"`, CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "active_orders", CandidateView), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "orders_summary", CandidateMaterializedView), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "order_seq", CandidateSequence), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "public", analysis.CandidateSchema), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "analytics", analysis.CandidateSchema), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "orders", analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, `"order"`, analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, `"Order Items"`, analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, `"my-table"`, analysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "active_orders", analysis.CandidateView), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "orders_summary", analysis.CandidateMaterializedView), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "order_seq", analysis.CandidateSequence), "got %v", got)
 	require.True(t, slices.IsSortedFunc(got, compareSessionCandidates))
 
 	// Inside double quotes, outer quotes are omitted.
 	stmtQ, lineQ, colQ := catchCaretUTF16(t, `SELECT * FROM "ord|"`)
 	gotQ := Engine.Complete(context.Background(), request, stmtQ, lineQ, colQ)
-	require.True(t, hasSessionCandidate(gotQ, "order", CandidateTable), "got %v", gotQ)
-	require.True(t, hasSessionCandidate(gotQ, "orders", CandidateTable), "got %v", gotQ)
+	require.True(t, hasSessionCandidate(gotQ, "order", analysis.CandidateTable), "got %v", gotQ)
+	require.True(t, hasSessionCandidate(gotQ, "orders", analysis.CandidateTable), "got %v", gotQ)
 
 	// Quote in comment or dollar-quoted string does not suppress quoting.
 	stmtComment, lineCm, colCm := catchCaretUTF16(t, `SELECT * FROM /* " */ |`)
 	gotCm := Engine.Complete(context.Background(), request, stmtComment, lineCm, colCm)
-	require.True(t, hasSessionCandidate(gotCm, `"Order Items"`, CandidateTable), "got %v", gotCm)
+	require.True(t, hasSessionCandidate(gotCm, `"Order Items"`, analysis.CandidateTable), "got %v", gotCm)
 
 	stmtDollar, lineD, colD := catchCaretUTF16(t, `SELECT $tag$"$tag$, | FROM "Order Items"`)
 	gotD := Engine.Complete(context.Background(), request, stmtDollar, lineD, colD)
-	require.True(t, hasSessionCandidate(gotD, `"Item ID"`, CandidateColumn), "got %v", gotD)
+	require.True(t, hasSessionCandidate(gotD, `"Item ID"`, analysis.CandidateColumn), "got %v", gotD)
 
 	// Non-public DefaultSchema is prepended to search_path.
 	analyticsRequest := pgCompletionRequest()
 	analyticsRequest.DefaultSchema = "analytics"
 	stmtA, lineA, colA := catchCaretUTF16(t, "SELECT | FROM events")
 	gotA := Engine.Complete(context.Background(), analyticsRequest, stmtA, lineA, colA)
-	require.True(t, hasSessionCandidate(gotA, "event_id", CandidateColumn), "got %v", gotA)
+	require.True(t, hasSessionCandidate(gotA, "event_id", analysis.CandidateColumn), "got %v", gotA)
 }
 
 func TestEngineComplete_StatementIsolationAndTrailingBrokenSQL(t *testing.T) {
@@ -238,30 +238,30 @@ func TestEngineComplete_StatementIsolationAndTrailingBrokenSQL(t *testing.T) {
 	// Earlier statement does not leak columns.
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM orders; SELECT | FROM analytics.events")
 	got := Engine.Complete(context.Background(), request, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "event_id", CandidateColumn), "got %v", got)
-	require.False(t, hasSessionCandidate(got, "amount", CandidateColumn), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "event_id", analysis.CandidateColumn), "got %v", got)
+	require.False(t, hasSessionCandidate(got, "amount", analysis.CandidateColumn), "got %v", got)
 
 	// Caret immediately after semicolon begins a fresh statement.
 	stmtSemi, lineS, colS := catchCaretUTF16(t, "SELECT * FROM orders;| SELECT 1")
 	gotSemi := Engine.Complete(context.Background(), request, stmtSemi, lineS, colS)
-	require.True(t, hasSessionCandidate(gotSemi, "SELECT", CandidateKeyword), "got %v", gotSemi)
+	require.True(t, hasSessionCandidate(gotSemi, "SELECT", analysis.CandidateKeyword), "got %v", gotSemi)
 
 	// Caret immediately after the final semicolon (no trailing space) starts an empty scope.
 	stmtFinalSemi, lineFS, colFS := catchCaretUTF16(t, "SELECT 1;|")
 	gotFinalSemi := Engine.Complete(context.Background(), request, stmtFinalSemi, lineFS, colFS)
-	require.True(t, hasSessionCandidate(gotFinalSemi, "SELECT", CandidateKeyword), "got %v", gotFinalSemi)
+	require.True(t, hasSessionCandidate(gotFinalSemi, "SELECT", analysis.CandidateKeyword), "got %v", gotFinalSemi)
 
 	// Quoted user-defined functions are quoted before appending "()", and omit "()" in DDL contexts.
-	require.Equal(t, `"CalculateTotal"()`, formatSessionCandidateText(Candidate{Text: "CalculateTotal", Type: CandidateFunction}, false, true))
-	require.Equal(t, `"CalculateTotal"`, formatSessionCandidateText(Candidate{Text: "CalculateTotal", Type: CandidateFunction}, false, false))
-	require.Equal(t, "CalculateTotal", formatSessionCandidateText(Candidate{Text: "CalculateTotal", Type: CandidateFunction}, true, true))
-	require.Equal(t, "my_func()", formatSessionCandidateText(Candidate{Text: "my_func", Type: CandidateFunction}, false, true))
+	require.Equal(t, `"CalculateTotal"()`, formatSessionCandidateText(analysis.Candidate{Text: "CalculateTotal", Type: analysis.CandidateFunction}, false, true))
+	require.Equal(t, `"CalculateTotal"`, formatSessionCandidateText(analysis.Candidate{Text: "CalculateTotal", Type: analysis.CandidateFunction}, false, false))
+	require.Equal(t, "CalculateTotal", formatSessionCandidateText(analysis.Candidate{Text: "CalculateTotal", Type: analysis.CandidateFunction}, true, true))
+	require.Equal(t, "my_func()", formatSessionCandidateText(analysis.Candidate{Text: "my_func", Type: analysis.CandidateFunction}, false, true))
 
 	// UTF-16 caret after emoji resolves columns accurately.
 	stmtEmoji, lineE, colE := catchCaretUTF16(t, "SELECT '😀', | FROM orders")
 	gotE := Engine.Complete(context.Background(), request, stmtEmoji, lineE, colE)
-	require.True(t, hasSessionCandidate(gotE, "id", CandidateColumn), "got %v", gotE)
-	require.True(t, hasSessionCandidate(gotE, "amount", CandidateColumn), "got %v", gotE)
+	require.True(t, hasSessionCandidate(gotE, "id", analysis.CandidateColumn), "got %v", gotE)
+	require.True(t, hasSessionCandidate(gotE, "amount", analysis.CandidateColumn), "got %v", gotE)
 
 	// Broken trailing statements must not stall completion.
 	var sheet strings.Builder
@@ -273,8 +273,8 @@ func TestEngineComplete_StatementIsolationAndTrailingBrokenSQL(t *testing.T) {
 	started := time.Now()
 	gotBig := Engine.Complete(context.Background(), request, sheet.String(), 1, 7)
 	require.Less(t, time.Since(started), 2*time.Second)
-	require.True(t, hasSessionCandidate(gotBig, "id", CandidateColumn), "got %v", gotBig)
-	require.True(t, hasSessionCandidate(gotBig, "event_id", CandidateColumn), "got %v", gotBig)
+	require.True(t, hasSessionCandidate(gotBig, "id", analysis.CandidateColumn), "got %v", gotBig)
+	require.True(t, hasSessionCandidate(gotBig, "event_id", analysis.CandidateColumn), "got %v", gotBig)
 }
 
 func TestEngineComplete_NilOrFailedMetadata(t *testing.T) {
@@ -290,27 +290,27 @@ func TestEngineComplete_NilOrFailedMetadata(t *testing.T) {
 	} {
 		stmt, line, col := catchCaretUTF16(t, "SELECT 1 FROM |")
 		for _, c := range Engine.Complete(context.Background(), request, stmt, line, col) {
-			require.NotContains(t, []CandidateType{
-				CandidateSchema, CandidateTable, CandidateView,
-				CandidateMaterializedView, CandidateColumn, CandidateSequence,
+			require.NotContains(t, []analysis.CandidateType{
+				analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateView,
+				analysis.CandidateMaterializedView, analysis.CandidateColumn, analysis.CandidateSequence,
 			}, c.Type)
 		}
 
 		// Statement-local scopes (CTEs and alias columns) remain available without metadata.
 		stmtCTE, lineC, colC := catchCaretUTF16(t, "WITH c(x) AS (SELECT 1) SELECT | FROM c")
 		gotCTE := Engine.Complete(context.Background(), request, stmtCTE, lineC, colC)
-		require.True(t, hasSessionCandidate(gotCTE, "x", CandidateColumn), "got %v", gotCTE)
+		require.True(t, hasSessionCandidate(gotCTE, "x", analysis.CandidateColumn), "got %v", gotCTE)
 
 		stmtCTERel, lineR, colR := catchCaretUTF16(t, "WITH c(x) AS (SELECT 1) SELECT * FROM |")
 		gotCTERel := Engine.Complete(context.Background(), request, stmtCTERel, lineR, colR)
-		require.True(t, hasSessionCandidate(gotCTERel, "c", CandidateTable), "got %v", gotCTERel)
+		require.True(t, hasSessionCandidate(gotCTERel, "c", analysis.CandidateTable), "got %v", gotCTERel)
 	}
 }
 
 func TestEngineComplete_MetadataCoverageMatrix(t *testing.T) {
 	type wantSpec struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	tests := []struct {
 		name       string
@@ -322,54 +322,54 @@ func TestEngineComplete_MetadataCoverageMatrix(t *testing.T) {
 			name:  "FROM offers schemas and current-schema relations including foreign tables",
 			input: "SELECT 1 FROM |",
 			want: []wantSpec{
-				{"public", CandidateSchema},
-				{"analytics", CandidateSchema},
-				{"orders", CandidateTable},
-				{"spectrum_orders", CandidateTable},
-				{"active_orders", CandidateView},
-				{"orders_summary", CandidateMaterializedView},
-				{"order_seq", CandidateSequence},
-				{`"order"`, CandidateTable},
-				{`"Order Items"`, CandidateTable},
-				{`"my-table"`, CandidateTable},
+				{"public", analysis.CandidateSchema},
+				{"analytics", analysis.CandidateSchema},
+				{"orders", analysis.CandidateTable},
+				{"spectrum_orders", analysis.CandidateTable},
+				{"active_orders", analysis.CandidateView},
+				{"orders_summary", analysis.CandidateMaterializedView},
+				{"order_seq", analysis.CandidateSequence},
+				{`"order"`, analysis.CandidateTable},
+				{`"Order Items"`, analysis.CandidateTable},
+				{`"my-table"`, analysis.CandidateTable},
 			},
 		},
 		{
 			name:       "schema-qualified FROM offers that schema's tables",
 			input:      "SELECT 1 FROM analytics.|",
-			want:       []wantSpec{{"events", CandidateTable}},
+			want:       []wantSpec{{"events", analysis.CandidateTable}},
 			absentText: []string{"orders", "active_orders"},
 		},
 		{
 			name:  "projection offers table columns",
 			input: "SELECT | FROM orders",
-			want:  []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}},
 		},
 		{
 			name:  "WHERE offers table columns",
 			input: "SELECT * FROM orders WHERE |",
-			want:  []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}},
 		},
 		{
 			name:  "JOIN ON offers both sides' columns",
 			input: "SELECT * FROM orders o JOIN analytics.events e ON |",
-			want:  []wantSpec{{"id", CandidateColumn}, {"event_id", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"event_id", analysis.CandidateColumn}},
 		},
 		{
 			name:       "alias-qualified columns",
 			input:      "SELECT o.| FROM orders AS o",
-			want:       []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}},
+			want:       []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}},
 			absentText: []string{"event_id"},
 		},
 		{
 			name:  "dollar-signed qualifier columns",
 			input: "SELECT t$1.| FROM orders AS t$1",
-			want:  []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}},
 		},
 		{
 			name:       "schema table-qualified columns",
 			input:      "SELECT events.| FROM analytics.events",
-			want:       []wantSpec{{"event_id", CandidateColumn}},
+			want:       []wantSpec{{"event_id", analysis.CandidateColumn}},
 			absentText: []string{"amount"},
 		},
 		{
@@ -380,57 +380,57 @@ func TestEngineComplete_MetadataCoverageMatrix(t *testing.T) {
 		{
 			name:  "view columns are available",
 			input: "SELECT | FROM active_orders",
-			want:  []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}},
 		},
 		{
 			name:  "materialized view columns are available",
 			input: "SELECT | FROM orders_summary",
-			want:  []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}},
 		},
 		{
 			name:  "foreign table columns are available",
 			input: "SELECT | FROM spectrum_orders",
-			want:  []wantSpec{{"external_id", CandidateColumn}},
+			want:  []wantSpec{{"external_id", analysis.CandidateColumn}},
 		},
 		{
 			name:  "CTE relation is offered after FROM",
 			input: "WITH recent_orders AS (SELECT * FROM orders) SELECT * FROM |",
-			want:  []wantSpec{{"recent_orders", CandidateTable}},
+			want:  []wantSpec{{"recent_orders", analysis.CandidateTable}},
 		},
 		{
 			name:  "CTE columns are offered in projection",
 			input: "WITH recent_orders(id_alias, amount_alias) AS (SELECT id, amount FROM orders) SELECT | FROM recent_orders",
-			want:  []wantSpec{{"id_alias", CandidateColumn}, {"amount_alias", CandidateColumn}},
+			want:  []wantSpec{{"id_alias", analysis.CandidateColumn}, {"amount_alias", analysis.CandidateColumn}},
 		},
 		{
 			name:  "set-operation CTE infers output columns from left branch",
 			input: "WITH combined AS (SELECT id, amount FROM orders UNION SELECT event_id, event_id FROM analytics.events) SELECT combined.| FROM combined",
-			want:  []wantSpec{{"id", CandidateColumn}, {"amount", CandidateColumn}},
+			want:  []wantSpec{{"id", analysis.CandidateColumn}, {"amount", analysis.CandidateColumn}},
 		},
 		{
 			name:  "INSERT INTO offers tables",
 			input: "INSERT INTO |",
-			want:  []wantSpec{{"orders", CandidateTable}, {"events", CandidateTable}},
+			want:  []wantSpec{{"orders", analysis.CandidateTable}, {"events", analysis.CandidateTable}},
 		},
 		{
 			name:  "UPDATE table context offers tables",
 			input: "UPDATE |",
-			want:  []wantSpec{{"orders", CandidateTable}},
+			want:  []wantSpec{{"orders", analysis.CandidateTable}},
 		},
 		{
 			name:  "DELETE FROM offers tables",
 			input: "DELETE FROM |",
-			want:  []wantSpec{{"orders", CandidateTable}},
+			want:  []wantSpec{{"orders", analysis.CandidateTable}},
 		},
 		{
 			name:  "quoted column names are surfaced quoted",
 			input: `SELECT | FROM "Order Items"`,
-			want:  []wantSpec{{`"Item ID"`, CandidateColumn}, {`"Order ID"`, CandidateColumn}},
+			want:  []wantSpec{{`"Item ID"`, analysis.CandidateColumn}, {`"Order ID"`, analysis.CandidateColumn}},
 		},
 		{
 			name:       "typed prefix filters object candidates",
 			input:      "SELECT 1 FROM ord|",
-			want:       []wantSpec{{"orders", CandidateTable}, {"orders_summary", CandidateMaterializedView}},
+			want:       []wantSpec{{"orders", analysis.CandidateTable}, {"orders_summary", analysis.CandidateMaterializedView}},
 			absentText: []string{"events", "active_orders"},
 		},
 	}

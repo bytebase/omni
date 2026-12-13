@@ -11,40 +11,14 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// QueryType is the permission class of a statement. The values mirror
-// Bytebase's base.QueryType.
-type QueryType = analysis.QueryType
-
-const (
-	// QueryTypeUnknown is a statement not deliberately mapped. Bytebase's SQL
-	// service denies it before execution.
-	QueryTypeUnknown = analysis.QueryTypeUnknown
-	// Select is a read-only query.
-	Select = analysis.Select
-	// Explain is an EXPLAIN statement.
-	Explain = analysis.Explain
-	// SelectInfoSchema reads system metadata.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema.
-	DDL = analysis.DDL
-	// DML changes table data.
-	DML = analysis.DML
-)
-
-// ColumnResource identifies a column, or a whole table when Column is empty.
-type ColumnResource = analysis.ColumnResource
-
-// ColumnSet is a set of columns.
-type ColumnSet = analysis.ColumnSet
-
 // sortedColumnSet returns the set's resources in order, for walks whose answer
 // must not depend on map iteration order.
-func sortedColumnSet(s ColumnSet) []ColumnResource {
-	resources := make([]ColumnResource, 0, len(s))
+func sortedColumnSet(s analysis.ColumnSet) []analysis.ColumnResource {
+	resources := make([]analysis.ColumnResource, 0, len(s))
 	for resource := range s {
 		resources = append(resources, resource)
 	}
-	slices.SortFunc(resources, func(a, b ColumnResource) int {
+	slices.SortFunc(resources, func(a, b analysis.ColumnResource) int {
 		return cmp.Or(
 			cmp.Compare(a.Database, b.Database),
 			cmp.Compare(a.Schema, b.Schema),
@@ -54,16 +28,6 @@ func sortedColumnSet(s ColumnSet) []ColumnResource {
 	})
 	return resources
 }
-
-// QuerySpanResult is one result column of a query and the columns it reads.
-type QuerySpanResult = analysis.QuerySpanResult
-
-// ResolvedSpan is the lineage of one statement.
-type ResolvedSpan = analysis.ResolvedSpan
-
-// UnresolvedColumnsError identifies relations whose synced metadata has no
-// columns.
-type UnresolvedColumnsError = analysis.UnresolvedColumnsError
 
 // ErrMixUserSystemTables reports a statement that reads user and system
 // tables together.

@@ -12,12 +12,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/parser"
-	"github.com/stretchr/testify/require"
 )
 
 // protoDatabase answers Database lookups from a metadata proto, matching
@@ -112,7 +114,7 @@ func testCatalog(databases ...*metadatapb.DatabaseSchemaMetadata) Catalog {
 	}}
 }
 
-func spanFor(t *testing.T, statement string, metadata *metadatapb.DatabaseSchemaMetadata) *ResolvedSpan {
+func spanFor(t *testing.T, statement string, metadata *metadatapb.DatabaseSchemaMetadata) *analysis.ResolvedSpan {
 	t.Helper()
 	span, err := newQuerySpanExtractor(metadata.GetName(), nil, testCatalog(metadata)).getQuerySpan(context.Background(), statement)
 	require.NoError(t, err)
@@ -181,7 +183,7 @@ func partialSchema() *metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func columnNames(columns ColumnSet) []string {
+func columnNames(columns analysis.ColumnSet) []string {
 	names := []string{}
 	for column := range columns {
 		names = append(names, column.String())
@@ -192,7 +194,7 @@ func columnNames(columns ColumnSet) []string {
 
 func TestQuerySpanLineage(t *testing.T) {
 	span := spanFor(t, "SELECT t.id, upper(t.email) AS e, o.amt FROM t JOIN o ON o.id = t.id WHERE t.ssn = '1'", healthySchema())
-	require.Equal(t, Select, span.Type)
+	require.Equal(t, analysis.Select, span.Type)
 	require.False(t, span.ExplainAnalyze)
 	require.Equal(t, []string{"db.public.o", "db.public.t"}, columnNames(span.SourceColumns))
 	require.Equal(t, []string{"db.public.o.id", "db.public.t.id", "db.public.t.ssn"}, columnNames(span.PredicateColumns))
@@ -301,7 +303,7 @@ func TestQuerySpanHiddenColumns(t *testing.T) {
 		{Name: "rowid", Type: "int8", IsInvisible: true},
 		column("b", "text"),
 	}})
-	names := func(span *ResolvedSpan) []string {
+	names := func(span *analysis.ResolvedSpan) []string {
 		var out []string
 		for _, r := range span.Results {
 			out = append(out, r.Name)
@@ -413,19 +415,19 @@ func TestQuerySpanColumnAliases(t *testing.T) {
 func TestQuerySpanStatements(t *testing.T) {
 	testCases := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 		analyze   bool
 		sources   []string
 	}{
-		{"INSERT INTO t (id) SELECT id FROM o", DML, false, []string{"db.public.o", "db.public.t"}},
-		{"CREATE TABLE n (id int)", DDL, false, []string{}},
-		{"EXPLAIN SELECT * FROM t", Explain, false, []string{"db.public.t"}},
-		{"EXPLAIN ANALYZE DELETE FROM t", DML, true, []string{"db.public.t"}},
-		{"SELECT * FROM pg_catalog.pg_class", SelectInfoSchema, false, []string{"db.pg_catalog.pg_class"}},
-		{"SELECT * FROM pg_database", SelectInfoSchema, false, []string{"db.pg_database"}},
-		{"SHOW search_path", SelectInfoSchema, false, []string{}},
-		{"SET search_path TO public", Select, false, []string{}},
-		{"SELECT * FROM missing", Select, false, []string{}},
+		{"INSERT INTO t (id) SELECT id FROM o", analysis.DML, false, []string{"db.public.o", "db.public.t"}},
+		{"CREATE TABLE n (id int)", analysis.DDL, false, []string{}},
+		{"EXPLAIN SELECT * FROM t", analysis.Explain, false, []string{"db.public.t"}},
+		{"EXPLAIN ANALYZE DELETE FROM t", analysis.DML, true, []string{"db.public.t"}},
+		{"SELECT * FROM pg_catalog.pg_class", analysis.SelectInfoSchema, false, []string{"db.pg_catalog.pg_class"}},
+		{"SELECT * FROM pg_database", analysis.SelectInfoSchema, false, []string{"db.pg_database"}},
+		{"SHOW search_path", analysis.SelectInfoSchema, false, []string{}},
+		{"SET search_path TO public", analysis.Select, false, []string{}},
+		{"SELECT * FROM missing", analysis.Select, false, []string{}},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.statement, func(t *testing.T) {
@@ -479,7 +481,7 @@ func TestQuerySpanUnsyncedDatabase(t *testing.T) {
 func TestQuerySpanUnresolvedColumns(t *testing.T) {
 	span := spanFor(t, "SELECT * FROM public.t", degradedSchema())
 	require.NotNil(t, span.UnresolvedColumnsError)
-	require.Equal(t, []ColumnResource{{Database: "db", Schema: "public", Table: "t"}}, span.UnresolvedColumnsError.Relations)
+	require.Equal(t, []analysis.ColumnResource{{Database: "db", Schema: "public", Table: "t"}}, span.UnresolvedColumnsError.Relations)
 	require.EqualError(t, span.UnresolvedColumnsError, "the synced schema describes no columns for db.public.t")
 }
 
@@ -508,23 +510,23 @@ func TestQuerySpanThroughAPartition(t *testing.T) {
 func TestClassifyQueryTypeExplain(t *testing.T) {
 	testCases := []struct {
 		statement string
-		wantType  QueryType
+		wantType  analysis.QueryType
 		wantAlyze bool
 	}{
 		// Plain EXPLAIN only plans; it never executes, whatever it wraps.
-		{"EXPLAIN SELECT * FROM t", Explain, false},
-		{"EXPLAIN DELETE FROM t", Explain, false},
-		{"EXPLAIN INSERT INTO t VALUES (1)", Explain, false},
+		{"EXPLAIN SELECT * FROM t", analysis.Explain, false},
+		{"EXPLAIN DELETE FROM t", analysis.Explain, false},
+		{"EXPLAIN INSERT INTO t VALUES (1)", analysis.Explain, false},
 
 		// EXPLAIN ANALYZE executes the wrapped statement, so it inherits its type.
-		{"EXPLAIN ANALYZE SELECT * FROM t", Select, true},
-		{"EXPLAIN ANALYZE DELETE FROM t", DML, true},
-		{"EXPLAIN ANALYZE INSERT INTO t VALUES (1)", DML, true},
-		{"EXPLAIN ANALYZE UPDATE t SET a = 1", DML, true},
+		{"EXPLAIN ANALYZE SELECT * FROM t", analysis.Select, true},
+		{"EXPLAIN ANALYZE DELETE FROM t", analysis.DML, true},
+		{"EXPLAIN ANALYZE INSERT INTO t VALUES (1)", analysis.DML, true},
+		{"EXPLAIN ANALYZE UPDATE t SET a = 1", analysis.DML, true},
 
 		// Bare statements keep classifying as before.
-		{"SELECT * FROM t", Select, false},
-		{"DELETE FROM t", DML, false},
+		{"SELECT * FROM t", analysis.Select, false},
+		{"DELETE FROM t", analysis.DML, false},
 	}
 
 	for _, tc := range testCases {
@@ -591,7 +593,7 @@ func TestWalkExprStopsOnSelfReferentialFunction(t *testing.T) {
 		}
 		extractor := newQuerySpanExtractor(testDB, []string{testSchema}, Catalog{})
 		extractor.cat = catalog.New()
-		extractor.walkExpr(q, q.TargetList[0].Expr, make(ColumnSet))
+		extractor.walkExpr(q, q.TargetList[0].Expr, make(analysis.ColumnSet))
 	})
 }
 
@@ -655,7 +657,7 @@ func TestResolveThroughCTEStopsOnCyclicCTE(t *testing.T) {
 			scope:     newVariableScope(nil),
 			cteMap:    map[string]*ast.SelectStmt{"c": cteSel},
 		}
-		analyzer.resolveThroughCTE(cteSel, "x", nil, make(ColumnSet))
+		analyzer.resolveThroughCTE(cteSel, "x", nil, make(analysis.ColumnSet))
 	})
 }
 

@@ -6,27 +6,15 @@ import (
 	"github.com/bytebase/omni/starrocks/parser"
 )
 
-// QueryType classifies a SQL statement.
-type QueryType = analysis.QueryType
-
-const (
-	QueryTypeUnknown          = analysis.QueryTypeUnknown
-	QueryTypeSelect           = analysis.Select           // User SELECT query, or a session SET
-	QueryTypeSelectInfoSchema = analysis.SelectInfoSchema // SELECT from system tables, or SHOW/DESCRIBE
-	QueryTypeExplain          = analysis.Explain          // EXPLAIN of a query or DML, or TRACE
-	QueryTypeDML              = analysis.DML              // data changes, exports, transaction control, KILL, maintenance
-	QueryTypeDDL              = analysis.DDL              // CREATE, ALTER, DROP, GRANT, REVOKE, ADMIN, server configuration
-)
-
 // firstKeywordType maps a leading keyword TokenKind to its QueryType.
 // Populated in init() using parser.KeywordToken so we don't depend on the
 // numeric values of the unexported kw* constants.
-var firstKeywordType map[parser.TokenKind]QueryType
+var firstKeywordType map[parser.TokenKind]analysis.QueryType
 
 func init() {
-	firstKeywordType = make(map[parser.TokenKind]QueryType)
+	firstKeywordType = make(map[parser.TokenKind]analysis.QueryType)
 
-	register := func(qt QueryType, names ...string) {
+	register := func(qt analysis.QueryType, names ...string) {
 		for _, name := range names {
 			kind, ok := parser.KeywordToken(name)
 			if !ok {
@@ -37,13 +25,13 @@ func init() {
 	}
 
 	// User SELECT queries (may be refined by downstream analysis for CTEs).
-	register(QueryTypeSelect,
+	register(analysis.Select,
 		"SELECT",
 		"WITH",
 	)
 
 	// Administrative / info-schema reads.
-	register(QueryTypeSelectInfoSchema,
+	register(analysis.SelectInfoSchema,
 		"SHOW",
 		"DESCRIBE",
 		"DESC",
@@ -53,7 +41,7 @@ func init() {
 	)
 
 	// Data manipulation language.
-	register(QueryTypeDML,
+	register(analysis.DML,
 		"INSERT",
 		"UPDATE",
 		"DELETE",
@@ -64,7 +52,7 @@ func init() {
 	)
 
 	// Data definition language and session / administrative control.
-	register(QueryTypeDDL,
+	register(analysis.DDL,
 		"CREATE",
 		"EXECUTE",
 		"DEALLOCATE",
@@ -113,7 +101,7 @@ const tokEOF parser.TokenKind = 0
 // parse. AST inspection reads the real operation off the tree — a
 // `WITH ... INSERT` is DML and a `USE` is Unknown — rather than trusting the
 // leading keyword.
-func ClassifyStatement(statement string) QueryType {
+func ClassifyStatement(statement string) analysis.QueryType {
 	file, err := parser.Parse(statement)
 	if err != nil || file == nil || len(file.Stmts) == 0 {
 		return Classify(statement)
@@ -131,7 +119,7 @@ func ClassifyStatement(statement string) QueryType {
 // Every statement node is listed: TestAstQueryTypeListsEveryStatementNode
 // fails on one that is not. The default, DDL, is the safe upper bound for a
 // node that is not a statement.
-func astQueryType(node ast.Node) (QueryType, bool) {
+func astQueryType(node ast.Node) (analysis.QueryType, bool) {
 	if node == nil {
 		return 0, false
 	}
@@ -140,15 +128,15 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 		// INTO OUTFILE writes the result to S3 or HDFS, past masking and the
 		// export gate, as the read-only check holds (isReadOnlyQuery).
 		if isReadOnlyQuery(node) {
-			return QueryTypeSelect, true
+			return analysis.Select, true
 		}
-		return QueryTypeDML, true
+		return analysis.DML, true
 	case *ast.ShowStmt,
 		*ast.ShowRoutineLoadStmt, *ast.ShowRoutineLoadTaskStmt,
 		*ast.ShowJobStmt, *ast.ShowJobTaskStmt,
 		*ast.ShowConstraintsStmt, *ast.ShowAnalyzeStmt, *ast.ShowStatsStmt,
 		*ast.DescribeStmt, *ast.DescStorageVolumeStmt, *ast.DescPipeStmt, *ast.HelpStmt:
-		return QueryTypeSelectInfoSchema, true
+		return analysis.SelectInfoSchema, true
 	case *ast.ExplainStmt:
 		if n.Query == nil {
 			return 0, false
@@ -156,7 +144,7 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 		// EXPLAIN ANALYZE runs the statement it plans, so it is what it runs;
 		// so is a plan the read-only check refuses (an export).
 		if n.Type != "ANALYZE" && isExplainableInner(n.Query) {
-			return QueryTypeExplain, true
+			return analysis.Explain, true
 		}
 		return astQueryType(n.Query)
 	case *ast.OptimizerTraceStmt:
@@ -164,33 +152,33 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 			return 0, false
 		}
 		// TRACE plans the query it wraps and never runs it.
-		return QueryTypeExplain, true
+		return analysis.Explain, true
 	case *ast.SetStmt, *ast.UnsetStmt:
 		// SET CATALOG rebinds the session to databases the catalog does not
 		// sync, as a USE of another catalog does.
 		if set, ok := n.(*ast.SetStmt); ok && set.Type == "CATALOG" {
-			return QueryTypeUnknown, true
+			return analysis.QueryTypeUnknown, true
 		}
 		// A session variable, role or catalog is what the read-only check
 		// admits; a global variable, a user's default role, the LDAP password
 		// or the default storage volume is configuration.
 		if needsExecute(node) {
-			return QueryTypeSelect, true
+			return analysis.Select, true
 		}
-		return QueryTypeDDL, true
+		return analysis.DDL, true
 	case *ast.UseStmt:
 		// QuerySpans follows a USE of an internal database to the statements
 		// after it. A USE of another catalog rebinds the session to databases
 		// the catalog does not sync, so it stays Unknown, which the permission
 		// check refuses.
 		if _, ok := followedUse(n); ok {
-			return QueryTypeSelect, true
+			return analysis.Select, true
 		}
-		return QueryTypeUnknown, true
+		return analysis.QueryTypeUnknown, true
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.TruncateTableStmt,
 		*ast.LoadDataStmt, *ast.ExportStmt, *ast.SyncStmt,
 		*ast.RefreshMTMVStmt, *ast.RefreshDictionaryStmt:
-		return QueryTypeDML, true
+		return analysis.DML, true
 	case *ast.BeginStmt, *ast.CommitStmt, *ast.RollbackStmt,
 		*ast.LockTablesStmt, *ast.UnlockTablesStmt,
 		*ast.KillStmt, *ast.KillAnalyzeStmt,
@@ -204,12 +192,12 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 		// Transaction control, locks, KILL, prepared statements, statistics
 		// and cache maintenance, backups, and job control change no schema
 		// but have effects of their own.
-		return QueryTypeDML, true
+		return analysis.DML, true
 	case *ast.DataCacheSelectStmt:
 		// CACHE SELECT reads a table into StarRocks's data cache. It is a
 		// cache-management statement, not a read, so it stays DDL: classifying
 		// it as a query would let a read-only grant populate the cache.
-		return QueryTypeDDL, true
+		return analysis.DDL, true
 	case *ast.CreateDatabaseStmt, *ast.AlterDatabaseStmt, *ast.DropDatabaseStmt,
 		*ast.CreateTableStmt, *ast.AlterTableStmt, *ast.DropTableStmt,
 		*ast.CreateViewStmt, *ast.AlterViewStmt, *ast.DropViewStmt,
@@ -243,13 +231,13 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 		*ast.InstallPluginStmt, *ast.UninstallPluginStmt:
 		// ADMIN SHOW reads rows, but the read-only check refuses it with the
 		// rest of ADMIN.
-		return QueryTypeDDL, true
+		return analysis.DDL, true
 	case *ast.TranslateStmt:
 		// TRANSLATE answers with SQL rather than running it, but the
 		// read-only check refuses it, so it keeps the write type.
-		return QueryTypeDDL, true
+		return analysis.DDL, true
 	}
-	return QueryTypeDDL, true
+	return analysis.DDL, true
 }
 
 // Classify determines the QueryType for a SQL statement by lexing the first
@@ -258,7 +246,7 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 // Whitespace and comments are skipped automatically by the lexer. The
 // function returns QueryTypeUnknown for empty input or unrecognised leading
 // tokens.
-func Classify(statement string) QueryType {
+func Classify(statement string) analysis.QueryType {
 	l := parser.NewLexer(statement)
 	tok := l.NextToken()
 	// Query-grouping parentheses are transparent for classification:
@@ -268,10 +256,10 @@ func Classify(statement string) QueryType {
 		tok = l.NextToken()
 	}
 	if tok.Kind == tokEOF {
-		return QueryTypeUnknown
+		return analysis.QueryTypeUnknown
 	}
 	if qt, ok := firstKeywordType[tok.Kind]; ok {
 		return qt
 	}
-	return QueryTypeUnknown
+	return analysis.QueryTypeUnknown
 }

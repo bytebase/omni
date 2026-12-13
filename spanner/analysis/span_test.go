@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/spanner/internal/testcontainer"
@@ -72,7 +73,7 @@ func omniSpan(schemas []testcontainer.SpanSchema, statement string) span.Answer 
 		if database == spanDatabase {
 			return meta, nil
 		}
-		return nil, &ResourceNotFoundError{Database: &database}
+		return nil, &analysis.ResourceNotFoundError{Database: &database}
 	}
 	resolved, err := newQuerySpanResolver(opts).getQuerySpan(statement)
 	if err != nil {
@@ -80,7 +81,7 @@ func omniSpan(schemas []testcontainer.SpanSchema, statement string) span.Answer 
 	}
 	var a span.Answer
 	tables := map[string]bool{}
-	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range read {
 			tables[qualifySpan(c.Schema, c.Table)] = true
 		}

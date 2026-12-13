@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -131,12 +132,12 @@ func corpusCatalog(dbMetadata *metadata.DatabaseSchemaMetadata) Catalog {
 			if name == dbMetadata.GetName() {
 				return &corpusDatabase{proto: dbMetadata}, nil
 			}
-			return nil, &NotFoundError{Database: &name}
+			return nil, &analysis.ResourceNotFoundError{Database: &name}
 		},
 	}
 }
 
-func renderColumns(set ColumnSet) []spanCorpusColumn {
+func renderColumns(set analysis.ColumnSet) []spanCorpusColumn {
 	out := make([]spanCorpusColumn, 0, len(set))
 	for resource := range set {
 		out = append(out, spanCorpusColumn{
@@ -164,7 +165,7 @@ func columnKey(c spanCorpusColumn) string {
 	return strings.Join(parts, ".")
 }
 
-func renderSpan(span *ResolvedSpan) *spanCorpusSpan {
+func renderSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 	out := &spanCorpusSpan{
 		Type:             int(span.Type),
 		Results:          make([]spanCorpusResult, 0, len(span.Results)),

@@ -102,7 +102,7 @@ func markPlanOutput(span *analysis.ResolvedSpan, set *ast.SetOptionStmt, output 
 			switch {
 			case slices.Contains(showplanOptions, name):
 				output[name] = on
-				span.Type = Explain
+				span.Type = analysis.Explain
 			case slices.Contains(statisticsOptions, name):
 				output[name] = on
 				span.ExplainAnalyze = true
@@ -111,8 +111,8 @@ func markPlanOutput(span *analysis.ResolvedSpan, set *ast.SetOptionStmt, output 
 		}
 	}
 	isOn := func(name string) bool { return output[name] }
-	if slices.ContainsFunc(showplanOptions, isOn) && span.Type == Select {
-		span.Type = Explain
+	if slices.ContainsFunc(showplanOptions, isOn) && span.Type == analysis.Select {
+		span.Type = analysis.Explain
 	}
 	if slices.ContainsFunc(statisticsOptions, isOn) {
 		span.ExplainAnalyze = true

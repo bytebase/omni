@@ -7,9 +7,6 @@ import (
 	"github.com/bytebase/omni/oracle/parser"
 )
 
-// Statement is one statement of a script, as SplitStatements returns it.
-type Statement = analysis.Statement
-
 // Split returns SplitStatements's segments, whose text leaves out the ";"
 // Oracle rejects. An empty segment holds what lies between them: a ";", the
 // comments before it, or an SQL*Plus command.
@@ -37,20 +34,20 @@ func (engine) Split(script string) ([]analysis.Statement, error) {
 // source. A segment holding no statement — a lone ';', whitespace, a comment —
 // is kept untrimmed with Empty set, so a caller that accounts for every ';'
 // sees one entry per delimiter.
-func SplitStatements(statement string) []Statement {
+func SplitStatements(statement string) []analysis.Statement {
 	return splitStatements(statement, true)
 }
 
 // SplitStatementsForCompletion is SplitStatements without the trailing trim,
 // so a statement keeps the text up to the cursor.
-func SplitStatementsForCompletion(statement string) []Statement {
+func SplitStatementsForCompletion(statement string) []analysis.Statement {
 	return splitStatements(statement, false)
 }
 
-func splitStatements(statement string, trim bool) []Statement {
+func splitStatements(statement string, trim bool) []analysis.Statement {
 	segments := parser.Split(statement)
 
-	result := make([]Statement, 0, len(segments))
+	result := make([]analysis.Statement, 0, len(segments))
 	for i := 0; i < len(segments); i++ {
 		seg := segments[i]
 		if seg.Kind == parser.SegmentSQLPlusCommand {
@@ -68,7 +65,7 @@ func splitStatements(statement string, trim bool) []Statement {
 		if trim && !empty && seg.Kind != parser.SegmentEmbeddedSource {
 			byteEnd = byteStart + trimSegmentTrailingHidden(statement[byteStart:byteEnd])
 		}
-		result = append(result, Statement{
+		result = append(result, analysis.Statement{
 			Text:  statement[byteStart:byteEnd],
 			Empty: empty,
 			Start: byteStart,

@@ -9,16 +9,10 @@ import (
 	"github.com/bytebase/omni/redshift/ast"
 )
 
-// ChangedResource is a resource a script writes.
-type ChangedResource = analysis.ChangedResource
-
-// StatementChanges is what a script changes.
-type StatementChanges = analysis.StatementChanges
-
 // ExtractChangedResources returns the resources a script writes and its DML
 // counts. database and schema are the session's current database and schema;
 // an empty schema means "public".
-func ExtractChangedResources(statement, database, schema string) (*StatementChanges, error) {
+func ExtractChangedResources(statement, database, schema string) (*analysis.StatementChanges, error) {
 	if schema == "" {
 		schema = "public"
 	}
@@ -29,9 +23,9 @@ func ExtractChangedResources(statement, database, schema string) (*StatementChan
 	rawSummary := redshift.ExtractChangedResourcesFromStatements(stmts, database, schema)
 	ddlAffected := ddlAffectedTables(stmts, database, schema)
 
-	changes := &StatementChanges{}
+	changes := &analysis.StatementChanges{}
 	for _, table := range rawSummary.Tables {
-		changes.Resources = append(changes.Resources, ChangedResource{
+		changes.Resources = append(changes.Resources, analysis.ChangedResource{
 			Database:    table.Database,
 			Schema:      table.Schema,
 			Table:       table.Name,
@@ -63,7 +57,7 @@ func ExtractChangedResources(statement, database, schema string) (*StatementChan
 				tableSchema = current[0]
 			}
 		}
-		changes.Resources = append(changes.Resources, ChangedResource{
+		changes.Resources = append(changes.Resources, analysis.ChangedResource{
 			Database:    tableDatabase,
 			Schema:      tableSchema,
 			Table:       rv.Relname,

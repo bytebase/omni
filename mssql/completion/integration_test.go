@@ -4,13 +4,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mssql/parser"
 )
 
 // hasKeyword reports whether the candidate list contains a keyword with the given text.
-func hasKeyword(candidates []Candidate, kw string) bool {
+func hasKeyword(candidates []analysis.Candidate, kw string) bool {
 	for _, c := range candidates {
-		if c.Type == CandidateKeyword && strings.EqualFold(c.Text, kw) {
+		if c.Type == analysis.CandidateKeyword && strings.EqualFold(c.Text, kw) {
 			return true
 		}
 	}
@@ -18,7 +19,7 @@ func hasKeyword(candidates []Candidate, kw string) bool {
 }
 
 // hasTopLevelKeywords checks that candidates contain typical top-level SQL keywords.
-func hasTopLevelKeywords(t *testing.T, candidates []Candidate) {
+func hasTopLevelKeywords(t *testing.T, candidates []analysis.Candidate) {
 	t.Helper()
 	if len(candidates) == 0 {
 		t.Fatal("expected non-empty candidates with top-level keywords")

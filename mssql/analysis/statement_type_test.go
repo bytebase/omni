@@ -27,7 +27,7 @@ func TestStatementTypeOfExecute(t *testing.T) {
 		if len(stmts) != 1 {
 			t.Fatalf("Parse(%q): %d statements, want 1", sql, len(stmts))
 		}
-		if got := StatementTypeOf(stmts[0].AST); got != Execute {
+		if got := StatementTypeOf(stmts[0].AST); got != analysis.Execute {
 			t.Errorf("StatementTypeOf(%q) = %v, want Execute", sql, got)
 		}
 	}
@@ -36,10 +36,10 @@ func TestStatementTypeOfExecute(t *testing.T) {
 func TestEngineStatementTypes(t *testing.T) {
 	parsed, err := Engine.Parse("CREATE TABLE t (a INT); SELECT 1")
 	require.NoError(t, err)
-	var got [][]StatementType
+	var got [][]analysis.StatementType
 	for _, statement := range parsed {
 		got = append(got, Engine.StatementTypes(statement))
 	}
-	require.Equal(t, [][]StatementType{{CreateTable}, {StatementTypeUnspecified}}, got)
-	require.Equal(t, []StatementType{StatementTypeUnspecified}, Engine.StatementTypes(analysis.ParsedStatement{}))
+	require.Equal(t, [][]analysis.StatementType{{analysis.CreateTable}, {analysis.StatementTypeUnspecified}}, got)
+	require.Equal(t, []analysis.StatementType{analysis.StatementTypeUnspecified}, Engine.StatementTypes(analysis.ParsedStatement{}))
 }

@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/tidb/ast"
 )
 
@@ -8,41 +9,41 @@ import (
 // true for EXPLAIN ANALYZE over a read, which runs the wrapped statement. omni
 // has no DML/DDL marker interface (pingcap's DMLNode/DDLNode), so the
 // statement families are enumerated.
-func getQueryType(node ast.Node, allSystem bool) (QueryType, bool) {
+func getQueryType(node ast.Node, allSystem bool) (analysis.QueryType, bool) {
 	switch n := node.(type) {
 	case *ast.SelectStmt, *ast.TableStmt, *ast.ValuesStmt:
 		if allSystem {
-			return SelectInfoSchema, false
+			return analysis.SelectInfoSchema, false
 		}
-		return Select, false
+		return analysis.Select, false
 	case *ast.ExplainStmt:
 		if n.Analyze {
 			t, _ := getQueryType(n.Stmt, allSystem)
 			return t, true
 		}
-		return Explain, false
+		return analysis.Explain, false
 	case *ast.ShowStmt, *ast.HelpStmt, *ast.CalibrateResourceStmt:
-		return SelectInfoSchema, false
+		return analysis.SelectInfoSchema, false
 	case *ast.SetStmt, *ast.SetTransactionStmt:
 		if setsBeyondSession(n) {
-			return DDL, false
+			return analysis.DDL, false
 		}
-		return Select, false
+		return analysis.Select, false
 	case *ast.SetResourceGroupStmt, *ast.SetRoleStmt:
-		return Select, false
+		return analysis.Select, false
 	case *ast.UseStmt:
 		// QuerySpans follows USE to the statements after it.
-		return Select, false
+		return analysis.Select, false
 	case *ast.AdminStmt:
 		return adminQueryType(n.Kind), false
 	case *ast.BRIEStmt:
 		return brieQueryType(n.Kind), false
 	case *ast.RecommendIndexStmt:
 		if n.Action == ast.RecommendIndexShow {
-			return SelectInfoSchema, false
+			return analysis.SelectInfoSchema, false
 		}
 		// RUN stores its recommendations, and SET changes the advisor's options.
-		return DML, false
+		return analysis.DML, false
 	case *ast.SetConfigStmt, *ast.SetBindingStmt, *ast.SetDefaultRoleStmt, *ast.SetPasswordStmt,
 		*ast.CreateDatabaseStmt, *ast.CreateTableStmt, *ast.CreateViewStmt, *ast.CreateIndexStmt,
 		*ast.CreateSequenceStmt, *ast.CreateUserStmt, *ast.CreateRoleStmt, *ast.CreateEventStmt,
@@ -62,7 +63,7 @@ func getQueryType(node ast.Node, allSystem bool) (QueryType, bool) {
 		*ast.GrantStmt, *ast.RevokeStmt, *ast.GrantRoleStmt, *ast.RevokeRoleStmt,
 		*ast.AddQueryWatchStmt, *ast.CloneStmt, *ast.InstallPluginStmt, *ast.UninstallPluginStmt,
 		*ast.InstallComponentStmt, *ast.UninstallComponentStmt:
-		return DDL, false
+		return analysis.DDL, false
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.LoadDataStmt, *ast.ImportIntoStmt,
 		*ast.BatchStmt, *ast.SplitRegionStmt, *ast.CallStmt, *ast.DoStmt, *ast.PrepareStmt,
 		*ast.ExecuteStmt, *ast.DeallocateStmt, *ast.BeginStmt, *ast.CommitStmt, *ast.RollbackStmt,
@@ -84,10 +85,10 @@ func getQueryType(node ast.Node, allSystem bool) (QueryType, bool) {
 		*ast.BeginEndBlock, *ast.CaseStmtNode, *ast.IfStmt, *ast.WhileStmt, *ast.RepeatStmt,
 		*ast.LoopStmt, *ast.LeaveStmt, *ast.IterateStmt, *ast.ReturnStmt,
 		*ast.OpenCursorStmt, *ast.FetchCursorStmt, *ast.CloseCursorStmt:
-		return DML, false
+		return analysis.DML, false
 	}
 
-	return QueryTypeUnknown, false
+	return analysis.QueryTypeUnknown, false
 }
 
 // adminQueryType classifies an ADMIN statement by its subcommand: the SHOW
@@ -95,17 +96,17 @@ func getQueryType(node ast.Node, allSystem bool) (QueryType, bool) {
 // a table's definition, and the plugin and BDR role forms change the cluster's
 // configuration. Every other form checks, repairs or manages jobs, caches and
 // bindings, and a subcommand added later is a write until classified.
-func adminQueryType(kind ast.AdminKind) QueryType {
+func adminQueryType(kind ast.AdminKind) analysis.QueryType {
 	switch kind {
 	case ast.AdminShowDDL, ast.AdminShowDDLJobs, ast.AdminShowDDLJobQueries,
 		ast.AdminShowDDLJobQueriesWithRange, ast.AdminShowNextRowID, ast.AdminShowSlow,
 		ast.AdminShowBDRRole:
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 	case ast.AdminRepairTable, ast.AdminPluginEnable, ast.AdminPluginDisable,
 		ast.AdminSetBDRRole, ast.AdminUnsetBDRRole:
-		return DDL
+		return analysis.DDL
 	default:
-		return DML
+		return analysis.DML
 	}
 }
 
@@ -113,14 +114,14 @@ func adminQueryType(kind ast.AdminKind) QueryType {
 // the databases and tables it restores; a backup copies data out and a log
 // task or job statement changes the task; the SHOW forms read backup metadata
 // and job status.
-func brieQueryType(kind ast.BRIEKind) QueryType {
+func brieQueryType(kind ast.BRIEKind) analysis.QueryType {
 	switch kind {
 	case ast.BRIEShowLogsStatus, ast.BRIEShowLogsMetadata, ast.BRIEShowBackupMetadata,
 		ast.BRIEShowJob, ast.BRIEShowJobQuery:
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 	case ast.BRIERestore, ast.BRIERestorePoint:
-		return DDL
+		return analysis.DDL
 	default:
-		return DML
+		return analysis.DML
 	}
 }

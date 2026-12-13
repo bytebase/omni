@@ -11,9 +11,6 @@ import (
 	"github.com/bytebase/omni/clickhouse/parser"
 )
 
-// Statement is one segment of a split SQL script.
-type Statement = analysis.Statement
-
 // Split splits script into ClickHouse SQL segments at top-level semicolons
 // using clickhouse/parser's lexer. Each segment's Text includes leading
 // whitespace and comments since the previous segment, the terminating

@@ -16,32 +16,6 @@ import (
 	"github.com/bytebase/omni/oracle/parser"
 )
 
-// CandidateType classifies an Oracle completion candidate.
-type CandidateType = omnianalysis.CandidateType
-
-const (
-	CandidateKeyword          = omnianalysis.CandidateKeyword
-	CandidateSchema           = omnianalysis.CandidateSchema
-	CandidateTable            = omnianalysis.CandidateTable
-	CandidateView             = omnianalysis.CandidateView
-	CandidateMaterializedView = omnianalysis.CandidateMaterializedView
-	CandidateColumn           = omnianalysis.CandidateColumn
-	CandidateFunction         = omnianalysis.CandidateFunction
-	CandidateProcedure        = omnianalysis.CandidateProcedure
-	CandidatePackage          = omnianalysis.CandidatePackage
-	CandidateSequence         = omnianalysis.CandidateSequence
-	CandidateType_            = omnianalysis.CandidateType_
-	CandidateIndex            = omnianalysis.CandidateIndex
-	CandidateTrigger          = omnianalysis.CandidateTrigger
-	CandidateSynonym          = omnianalysis.CandidateSynonym
-	CandidateDatabaseLink     = omnianalysis.CandidateDatabaseLink
-	CandidateConstraint       = omnianalysis.CandidateConstraint
-	CandidateVariable         = omnianalysis.CandidateVariable
-)
-
-// Candidate is one completion the editor offers.
-type Candidate = omnianalysis.Candidate
-
 type options struct {
 	defaultSchema string
 	schemas       map[string]*metadatapb.DatabaseSchemaMetadata
@@ -98,7 +72,7 @@ func WithCatalog(cat *catalog.Catalog) Option {
 // cursorOffset. Both meta and opts are optional; when nil/empty, only keyword
 // and statement-local candidates (such as CTEs and subquery aliases) are
 // returned.
-func Complete(sql string, cursorOffset int, meta *metadatapb.DatabaseSchemaMetadata, opts ...Option) []Candidate {
+func Complete(sql string, cursorOffset int, meta *metadatapb.DatabaseSchemaMetadata, opts ...Option) []omnianalysis.Candidate {
 	var cfg options
 	for _, opt := range opts {
 		if opt != nil {
@@ -347,7 +321,7 @@ func qQuoteCloseDelim(openDelim byte) byte {
 	}
 }
 
-func standardComplete(sql string, collectOffset int, store *schemaStore) []Candidate {
+func standardComplete(sql string, collectOffset int, store *schemaStore) []omnianalysis.Candidate {
 	ctx := parser.CollectCompletion(sql, collectOffset)
 	if ctx == nil {
 		return nil
@@ -359,7 +333,7 @@ func standardComplete(sql string, collectOffset int, store *schemaStore) []Candi
 // trickyComplete retries completion when standard collection yields nothing,
 // first stripping any preceding SELECT that lacked a semicolon separator and
 // then attempting placeholder-token patching.
-func trickyComplete(sql string, collectOffset int, store *schemaStore) []Candidate {
+func trickyComplete(sql string, collectOffset int, store *schemaStore) []omnianalysis.Candidate {
 	if collectOffset > len(sql) {
 		collectOffset = len(sql)
 	}
@@ -408,12 +382,12 @@ func latestLineStartSelectOffset(sql string, limit int) int {
 	return latest
 }
 
-func filterByPrefix(candidates []Candidate, prefix string, prefixQuoted bool) []Candidate {
+func filterByPrefix(candidates []omnianalysis.Candidate, prefix string, prefixQuoted bool) []omnianalysis.Candidate {
 	if prefix == "" {
 		return candidates
 	}
 	upperPrefix := strings.ToUpper(prefix)
-	filtered := make([]Candidate, 0, len(candidates))
+	filtered := make([]omnianalysis.Candidate, 0, len(candidates))
 	for _, c := range candidates {
 		text := strings.TrimSuffix(c.Text, "()")
 		if prefixQuoted {
@@ -427,24 +401,24 @@ func filterByPrefix(candidates []Candidate, prefix string, prefixQuoted bool) []
 	return filtered
 }
 
-func dedupAndSort(candidates []Candidate) []Candidate {
+func dedupAndSort(candidates []omnianalysis.Candidate) []omnianalysis.Candidate {
 	type key struct {
-		typ  CandidateType
+		typ  omnianalysis.CandidateType
 		text string
 		def  string
 	}
-	seen := make(map[key]Candidate, len(candidates))
+	seen := make(map[key]omnianalysis.Candidate, len(candidates))
 	for _, c := range candidates {
 		k := key{typ: c.Type, text: c.Text, def: c.Definition}
 		if _, exists := seen[k]; !exists {
 			seen[k] = c
 		}
 	}
-	result := make([]Candidate, 0, len(seen))
+	result := make([]omnianalysis.Candidate, 0, len(seen))
 	for _, c := range seen {
 		result = append(result, c)
 	}
-	slices.SortFunc(result, func(a, b Candidate) int {
+	slices.SortFunc(result, func(a, b omnianalysis.Candidate) int {
 		return cmp.Or(
 			cmp.Compare(a.Type, b.Type),
 			cmp.Compare(a.Text, b.Text),

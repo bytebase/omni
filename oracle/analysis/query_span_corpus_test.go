@@ -7,11 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/analysis"
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 const (
@@ -190,7 +191,7 @@ func corpusCatalog(defaultMetadata []*metadatapb.DatabaseSchemaMetadata) Catalog
 	}
 }
 
-func renderSpanColumns(set ColumnSet) []spanCorpusColumn {
+func renderSpanColumns(set analysis.ColumnSet) []spanCorpusColumn {
 	out := make([]spanCorpusColumn, 0, len(set))
 	for resource := range set {
 		out = append(out, spanCorpusColumn{
@@ -287,7 +288,7 @@ func TestResolveQuerySpanRefusesSystemTableWithLink(t *testing.T) {
 
 	span, err := ResolveQuerySpan("SELECT * FROM SYS.DBA_USERS@REMOTE;", opts)
 	require.NoError(t, err)
-	require.Equal(t, Select, span.Type)
+	require.Equal(t, analysis.Select, span.Type)
 }
 
 func TestResolveQuerySpanParenthesizedQuery(t *testing.T) {
@@ -300,19 +301,19 @@ func TestResolveQuerySpanParenthesizedQuery(t *testing.T) {
 		DefaultDatabase: "PUBLIC",
 		Catalog:         corpusCatalog([]*metadatapb.DatabaseSchemaMetadata{meta}),
 	}
-	columnA := ColumnResource{Database: "PUBLIC", Table: "T", Column: "A"}
-	columnB := ColumnResource{Database: "PUBLIC", Table: "T", Column: "B"}
+	columnA := analysis.ColumnResource{Database: "PUBLIC", Table: "T", Column: "A"}
+	columnB := analysis.ColumnResource{Database: "PUBLIC", Table: "T", Column: "B"}
 	tests := []struct {
 		statement string
-		want      ColumnSet
+		want      analysis.ColumnSet
 	}{
-		{statement: "(SELECT a FROM t)", want: ColumnSet{columnA: true}},
-		{statement: "(SELECT a FROM t) ORDER BY a", want: ColumnSet{columnA: true}},
-		{statement: "((SELECT a FROM t)) ORDER BY 1", want: ColumnSet{columnA: true}},
-		{statement: "(SELECT a FROM t) FETCH FIRST 5 ROWS ONLY", want: ColumnSet{columnA: true}},
-		{statement: "WITH w AS (SELECT a FROM t) (SELECT a FROM w)", want: ColumnSet{columnA: true}},
-		{statement: "(SELECT a FROM t) UNION (SELECT b FROM t) ORDER BY 1", want: ColumnSet{columnA: true, columnB: true}},
-		{statement: "SELECT a FROM t EXCEPT SELECT b FROM t", want: ColumnSet{columnA: true, columnB: true}},
+		{statement: "(SELECT a FROM t)", want: analysis.ColumnSet{columnA: true}},
+		{statement: "(SELECT a FROM t) ORDER BY a", want: analysis.ColumnSet{columnA: true}},
+		{statement: "((SELECT a FROM t)) ORDER BY 1", want: analysis.ColumnSet{columnA: true}},
+		{statement: "(SELECT a FROM t) FETCH FIRST 5 ROWS ONLY", want: analysis.ColumnSet{columnA: true}},
+		{statement: "WITH w AS (SELECT a FROM t) (SELECT a FROM w)", want: analysis.ColumnSet{columnA: true}},
+		{statement: "(SELECT a FROM t) UNION (SELECT b FROM t) ORDER BY 1", want: analysis.ColumnSet{columnA: true, columnB: true}},
+		{statement: "SELECT a FROM t EXCEPT SELECT b FROM t", want: analysis.ColumnSet{columnA: true, columnB: true}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/trino/catalog"
 	"github.com/bytebase/omni/trino/internal/testcontainer"
 )
@@ -99,19 +100,19 @@ func TestCompletion_ContextsAreValidSyntax(t *testing.T) {
 		name string
 		sql  string
 		pos  int
-		want CandidateType // a candidate of this type must exist AND, substituted, parse
-		pick string        // optional exact candidate Text to substitute; "" => first of want
+		want analysis.CandidateType // a candidate of this type must exist AND, substituted, parse
+		pick string                 // optional exact candidate Text to substitute; "" => first of want
 	}{
-		{name: "after_from_table", sql: "SELECT * FROM ", pos: len("SELECT * FROM "), want: CandidateTable, pick: "orders"},
+		{name: "after_from_table", sql: "SELECT * FROM ", pos: len("SELECT * FROM "), want: analysis.CandidateTable, pick: "orders"},
 		// A non-cross JOIN needs an ON condition to be valid syntax; the suffix
 		// supplies it so the substituted statement parses (we are validating the
 		// table candidate, not inventing an unconditioned join).
-		{name: "after_join_table", sql: "SELECT * FROM orders o JOIN  ON o.custkey = customer.custkey", pos: len("SELECT * FROM orders o JOIN "), want: CandidateTable, pick: "customer"},
-		{name: "select_column", sql: "SELECT  FROM orders", pos: len("SELECT "), want: CandidateColumn, pick: "orderkey"},
-		{name: "where_column", sql: "SELECT * FROM customer WHERE ", pos: len("SELECT * FROM customer WHERE "), want: CandidateColumn, pick: "custkey"},
-		{name: "dotted_alias_column", sql: "SELECT * FROM orders o WHERE o.", pos: len("SELECT * FROM orders o WHERE o."), want: CandidateColumn, pick: "totalprice"},
-		{name: "dotted_catalog_schema", sql: "SELECT * FROM memory.", pos: len("SELECT * FROM memory."), want: CandidateSchema, pick: "default"},
-		{name: "statement_start_kw", sql: "", pos: 0, want: CandidateKeyword, pick: "SELECT"},
+		{name: "after_join_table", sql: "SELECT * FROM orders o JOIN  ON o.custkey = customer.custkey", pos: len("SELECT * FROM orders o JOIN "), want: analysis.CandidateTable, pick: "customer"},
+		{name: "select_column", sql: "SELECT  FROM orders", pos: len("SELECT "), want: analysis.CandidateColumn, pick: "orderkey"},
+		{name: "where_column", sql: "SELECT * FROM customer WHERE ", pos: len("SELECT * FROM customer WHERE "), want: analysis.CandidateColumn, pick: "custkey"},
+		{name: "dotted_alias_column", sql: "SELECT * FROM orders o WHERE o.", pos: len("SELECT * FROM orders o WHERE o."), want: analysis.CandidateColumn, pick: "totalprice"},
+		{name: "dotted_catalog_schema", sql: "SELECT * FROM memory.", pos: len("SELECT * FROM memory."), want: analysis.CandidateSchema, pick: "default"},
+		{name: "statement_start_kw", sql: "", pos: 0, want: analysis.CandidateKeyword, pick: "SELECT"},
 	}
 
 	for _, tc := range cases {
@@ -131,7 +132,7 @@ func TestCompletion_ContextsAreValidSyntax(t *testing.T) {
 			substituted := tc.sql[:tc.pos] + cand + tc.sql[tc.pos:]
 			// A keyword like SELECT at statement start needs a body to parse; wrap
 			// the bare-keyword case into a minimal valid statement.
-			if tc.want == CandidateKeyword {
+			if tc.want == analysis.CandidateKeyword {
 				substituted = cand + " 1"
 			}
 			accepted := oracleAccepts(t, o, substituted)
@@ -145,7 +146,7 @@ func TestCompletion_ContextsAreValidSyntax(t *testing.T) {
 
 // pickCandidate returns the Text of the candidate matching (typ, want), or the
 // first candidate of typ when want == "", or "" if none.
-func pickCandidate(cands []Candidate, typ CandidateType, want string) string {
+func pickCandidate(cands []analysis.Candidate, typ analysis.CandidateType, want string) string {
 	for _, c := range cands {
 		if c.Type != typ {
 			continue
@@ -172,7 +173,7 @@ func TestCompletion_ContextNegativesMatchOracle(t *testing.T) {
 	{
 		sql := "SELECT * FROM orders o JOIN customer c USING "
 		got := Complete(sql, len(sql), cat)
-		if cols := pickCandidate(got, CandidateColumn, ""); cols != "" {
+		if cols := pickCandidate(got, analysis.CandidateColumn, ""); cols != "" {
 			t.Errorf("USING context offered a bare column %q; that completes to invalid syntax", cols)
 		}
 		bad := oracleAccepts(t, o, "SELECT * FROM orders o JOIN customer c USING custkey")
@@ -190,7 +191,7 @@ func TestCompletion_ContextNegativesMatchOracle(t *testing.T) {
 		sql := "UPDATE orders SET "
 		got := Complete(sql, len(sql), cat)
 		for _, kw := range []string{"CASE", "CAST"} {
-			if has(got, CandidateKeyword, kw) {
+			if has(got, analysis.CandidateKeyword, kw) {
 				t.Errorf("SET context offered expression keyword %q; SET <expr> is invalid", kw)
 			}
 		}

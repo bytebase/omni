@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/mariadb/parser"
 	"github.com/bytebase/omni/metadata"
@@ -220,7 +221,7 @@ func TestClassifyColumns(t *testing.T) {
 
 	// Case-sensitive lookups find neither the listed "DB" nor the table "TG".
 	_, err = analysis.ClassifyColumns(backupCatalog(), true, "db", "tg")
-	var notFound *analysis.NotFoundError
+	var notFound *omnianalysis.ResourceNotFoundError
 	require.ErrorAs(t, err, &notFound)
 	_, err = analysis.ClassifyColumns(backupCatalog(), true, "DB", "TG")
 	require.EqualError(t, err, "table TG not found in schema")

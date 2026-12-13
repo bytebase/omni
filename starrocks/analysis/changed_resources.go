@@ -7,23 +7,17 @@ import (
 	"github.com/bytebase/omni/starrocks/ast"
 )
 
-// ChangedResource is a resource a statement writes.
-type ChangedResource = analysis.ChangedResource
-
-// StatementChanges is what one statement changes.
-type StatementChanges = analysis.StatementChanges
-
 // ExtractChangedResources returns the resources one statement writes and its
 // DML counts. database is the current database, and text is the statement's
 // text, which a DML statement is sampled from.
-func ExtractChangedResources(node ast.Node, database, text string) StatementChanges {
-	var changes StatementChanges
+func ExtractChangedResources(node ast.Node, database, text string) analysis.StatementChanges {
+	var changes analysis.StatementChanges
 	addTableIn := func(name *ast.ObjectName, defaultDatabase string, affectsData bool) {
 		db, table := objectName(name, defaultDatabase)
 		if table == "" {
 			return
 		}
-		changes.Resources = append(changes.Resources, ChangedResource{Database: db, Table: table, AffectsData: affectsData})
+		changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Table: table, AffectsData: affectsData})
 	}
 	addTable := func(name *ast.ObjectName, affectsData bool) {
 		addTableIn(name, database, affectsData)
@@ -34,7 +28,7 @@ func ExtractChangedResources(node ast.Node, database, text string) StatementChan
 	// nothing, leaving the request database to stand in.
 	addObjectDatabase := func(name *ast.ObjectName) {
 		if db, _ := objectName(name, ""); db != "" {
-			changes.Resources = append(changes.Resources, ChangedResource{Database: db, DatabaseOnly: true})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, DatabaseOnly: true})
 		}
 	}
 
@@ -51,7 +45,7 @@ func ExtractChangedResources(node ast.Node, database, text string) StatementChan
 	case *ast.AlterTableStmt:
 		db, table := objectName(n.Name, database)
 		if table != "" {
-			changes.Resources = append(changes.Resources, ChangedResource{Database: db, Table: table, AffectsData: true})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Table: table, AffectsData: true})
 		}
 		// SWAP WITH exchanges the altered table's data with the partner's,
 		// which resolves in the altered table's database (engine-verified: a
@@ -59,7 +53,7 @@ func ExtractChangedResources(node ast.Node, database, text string) StatementChan
 		// change.
 		for _, action := range n.Actions {
 			if action != nil && action.Type == ast.AlterSwapTable && action.NewName != "" {
-				changes.Resources = append(changes.Resources, ChangedResource{Database: db, Table: action.NewName, AffectsData: true})
+				changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Table: action.NewName, AffectsData: true})
 			}
 		}
 
@@ -128,7 +122,7 @@ func ExtractChangedResources(node ast.Node, database, text string) StatementChan
 		pipeDatabase := database
 		if pipeDB, _ := objectName(n.Name, ""); pipeDB != "" {
 			pipeDatabase = pipeDB
-			changes.Resources = append(changes.Resources, ChangedResource{Database: pipeDB, DatabaseOnly: true})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: pipeDB, DatabaseOnly: true})
 		}
 		body := n.Insert
 		if exp, ok := body.(*ast.ExplainStmt); ok {
@@ -150,7 +144,7 @@ func ExtractChangedResources(node ast.Node, database, text string) StatementChan
 		if taskDB, _ := objectName(n.Name, ""); taskDB != "" {
 			taskDatabase = taskDB
 			// Creating the task is itself a write in the task's database.
-			changes.Resources = append(changes.Resources, ChangedResource{Database: taskDB, DatabaseOnly: true})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: taskDB, DatabaseOnly: true})
 		}
 		if n.Statement != nil {
 			inner := ExtractChangedResources(n.Statement, taskDatabase, text)

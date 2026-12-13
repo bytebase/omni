@@ -75,7 +75,7 @@ func (q *resolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error
 	}
 	if nonEmpty == 0 {
 		return &analysis.ResolvedSpan{
-			SourceColumns: ColumnSet{},
+			SourceColumns: analysis.ColumnSet{},
 			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	}
@@ -122,17 +122,17 @@ func (q *resolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error
 	// A query or EXPLAIN that reads only system tables reads metadata. The
 	// tables decide it, not the text: a literal or a catalog named
 	// "hive_catalog" must not lower a user-table read to bb.sql.info.
-	if (queryType == Select || queryType == Explain) && readsOnlySystemTables(tables) {
-		queryType = SelectInfoSchema
+	if (queryType == analysis.Select || queryType == analysis.Explain) && readsOnlySystemTables(tables) {
+		queryType = analysis.SelectInfoSchema
 	}
 
 	// For statements that don't read columns into a result set (DML, DDL), the
 	// legacy plugin returned a basic span: the accessed tables as source
 	// columns, no per-column results. CREATE VIEW / EXPLAIN over a query still
 	// report the underlying tables.
-	readsResults := queryType == Select ||
-		queryType == Explain ||
-		queryType == SelectInfoSchema
+	readsResults := queryType == analysis.Select ||
+		queryType == analysis.Explain ||
+		queryType == analysis.SelectInfoSchema
 
 	if !readsResults {
 		// DML/DDL/unknown: report accessed tables as source columns (table-level,
@@ -283,14 +283,14 @@ func (q *resolver) buildSpanCatalog(statement string) *catalog.Catalog {
 
 // toTableResources converts omni AccessTables into table-level
 // Column keys (Column empty), applying default catalog/schema.
-func (q *resolver) toTableResources(span *QuerySpan) ColumnSet {
-	out := ColumnSet{}
+func (q *resolver) toTableResources(span *QuerySpan) analysis.ColumnSet {
+	out := analysis.ColumnSet{}
 	if span == nil {
 		return out
 	}
 	for _, t := range span.AccessTables {
 		db, schema := q.resolveCatalogSchema(t.Catalog, t.Schema)
-		out[Column{
+		out[analysis.ColumnResource{
 			Database: db,
 			Schema:   schema,
 			Table:    relationName(t.Table),
@@ -336,15 +336,15 @@ func relationName(table string) string { return strings.ToLower(table) }
 // resource so the read is still recorded. The first ResourceNotFoundError
 // encountered is returned (non-fatally) so the caller can attach it to the span,
 // matching the legacy listener behaviour.
-func (q *resolver) expandTablesToColumns(span *QuerySpan) ([]Column, ColumnSet, *ResourceNotFoundError, error) {
-	ordered := make([]Column, 0)
-	set := make(ColumnSet)
-	var firstNotFound *ResourceNotFoundError
+func (q *resolver) expandTablesToColumns(span *QuerySpan) ([]analysis.ColumnResource, analysis.ColumnSet, *analysis.ResourceNotFoundError, error) {
+	ordered := make([]analysis.ColumnResource, 0)
+	set := make(analysis.ColumnSet)
+	var firstNotFound *analysis.ResourceNotFoundError
 	// add records a column both in the membership set (deduped, used for lineage
 	// matching) and in the ordered slice (NOT deduped, so a self-join such as
 	// "FROM users u1 JOIN users u2" contributes each instance's columns and the
 	// positional SELECT * masker stays aligned with Trino's 2N output columns).
-	add := func(res Column) {
+	add := func(res analysis.ColumnResource) {
 		set[res] = true
 		ordered = append(ordered, res)
 	}
@@ -370,19 +370,19 @@ func (q *resolver) expandTablesToColumns(span *QuerySpan) ([]Column, ColumnSet, 
 			// rare `SELECT * FROM <system> JOIN <real>` shape the positional
 			// masker can therefore misalign the trailing real columns. Fully
 			// fixing it needs system-table column metadata (not available).
-			add(Column{Database: db, Schema: schema, Table: table})
+			add(analysis.ColumnResource{Database: db, Schema: schema, Table: table})
 			continue
 		}
 		schema, table, columns, err := q.tableColumns(db, schema, table)
 		if err != nil {
-			var notFound *ResourceNotFoundError
+			var notFound *analysis.ResourceNotFoundError
 			if errors.As(err, &notFound) {
 				if firstNotFound == nil {
 					firstNotFound = notFound
 				}
 				// A missing resource is reported on the span; the table-level
 				// resource still records the read.
-				add(Column{Database: db, Schema: schema, Table: table})
+				add(analysis.ColumnResource{Database: db, Schema: schema, Table: table})
 				continue
 			}
 			// Any other metadata failure is not a missing object; surfacing it
@@ -390,11 +390,11 @@ func (q *resolver) expandTablesToColumns(span *QuerySpan) ([]Column, ColumnSet, 
 			return nil, nil, nil, err
 		}
 		if len(columns) == 0 {
-			add(Column{Database: db, Schema: schema, Table: table})
+			add(analysis.ColumnResource{Database: db, Schema: schema, Table: table})
 			continue
 		}
 		for _, col := range columns {
-			add(Column{Database: db, Schema: schema, Table: table, Column: col})
+			add(analysis.ColumnResource{Database: db, Schema: schema, Table: table, Column: col})
 		}
 	}
 	return ordered, set, firstNotFound, nil
@@ -402,7 +402,7 @@ func (q *resolver) expandTablesToColumns(span *QuerySpan) ([]Column, ColumnSet, 
 
 // readsOnlySystemTables reports whether a statement reads at least one table
 // and every table it reads is a system table.
-func readsOnlySystemTables(tables ColumnSet) bool {
+func readsOnlySystemTables(tables analysis.ColumnSet) bool {
 	for table := range tables {
 		if !isSystemSchemaTable(table.Database, table.Schema) {
 			return false
@@ -429,7 +429,7 @@ func isSystemSchemaTable(catalog, schema string) bool {
 // column order) rather than ranging the source-column map: the masker applies
 // per-result maskers positionally against the executed result's column order, so
 // a nondeterministic order here could mask the wrong column and leak data.
-func (q *resolver) buildResults(span *QuerySpan, fullSourceColumns ColumnSet, orderedColumns []Column, aliasMap map[string][]string) []analysis.QuerySpanResult {
+func (q *resolver) buildResults(span *QuerySpan, fullSourceColumns analysis.ColumnSet, orderedColumns []analysis.ColumnResource, aliasMap map[string][]string) []analysis.QuerySpanResult {
 	if span == nil {
 		return []analysis.QuerySpanResult{}
 	}
@@ -465,7 +465,7 @@ func (q *resolver) buildResults(span *QuerySpan, fullSourceColumns ColumnSet, or
 			results = appendStarColumns(results, orderedColumns, targets)
 			continue
 		}
-		sourceColumns := ColumnSet{}
+		sourceColumns := analysis.ColumnSet{}
 		for _, ref := range r.SourceColumns {
 			if addQualifiedColumn(sourceColumns, fullSourceColumns, ref) {
 				continue
@@ -486,16 +486,16 @@ func (q *resolver) buildResults(span *QuerySpan, fullSourceColumns ColumnSet, or
 // at the same index). When targets is non-nil — a qualified star "<rel>.*" — only
 // columns whose (database, schema, table) key is in targets are appended; a nil
 // targets (unqualified "*") appends every column.
-func appendStarColumns(results []analysis.QuerySpanResult, orderedColumns []Column, targets ColumnSet) []analysis.QuerySpanResult {
+func appendStarColumns(results []analysis.QuerySpanResult, orderedColumns []analysis.ColumnResource, targets analysis.ColumnSet) []analysis.QuerySpanResult {
 	for _, col := range orderedColumns {
 		if targets != nil {
-			if !targets[Column{Database: col.Database, Schema: col.Schema, Table: col.Table}] {
+			if !targets[analysis.ColumnResource{Database: col.Database, Schema: col.Schema, Table: col.Table}] {
 				continue
 			}
 		}
 		results = append(results, analysis.QuerySpanResult{
 			Name:          col.Column,
-			SourceColumns: ColumnSet{col: true},
+			SourceColumns: analysis.ColumnSet{col: true},
 			IsPlainField:  true,
 		})
 	}
@@ -539,8 +539,8 @@ func isQualifiedStar(r ColumnInfo) bool {
 // different schemas or catalogs. omni encodes the written qualifier in the ref
 // with the parts shifted right: Column is the relation/alias, Table is the schema
 // part, and Schema is the catalog part.
-func (q *resolver) qualifiedStarTargets(ref ColumnRef, span *QuerySpan) ColumnSet {
-	targets := make(ColumnSet)
+func (q *resolver) qualifiedStarTargets(ref ColumnRef, span *QuerySpan) analysis.ColumnSet {
+	targets := make(analysis.ColumnSet)
 	// Alias-qualified star (u.*): collect every base table that carries the
 	// alias. A reused/shadowed alias yields several, which over-includes (the
 	// extra columns are ignored positionally) rather than risking a leak.
@@ -548,7 +548,7 @@ func (q *resolver) qualifiedStarTargets(ref ColumnRef, span *QuerySpan) ColumnSe
 	for _, t := range span.AccessTables {
 		if t.Alias != "" && strings.EqualFold(t.Alias, ref.Column) {
 			db, schema := q.resolveCatalogSchema(t.Catalog, t.Schema)
-			targets[Column{Database: db, Schema: schema, Table: relationName(t.Table)}] = true
+			targets[analysis.ColumnResource{Database: db, Schema: schema, Table: relationName(t.Table)}] = true
 			aliasMatched = true
 		}
 	}
@@ -568,7 +568,7 @@ func (q *resolver) qualifiedStarTargets(ref ColumnRef, span *QuerySpan) ColumnSe
 	for _, t := range span.AccessTables {
 		db, schema := q.resolveCatalogSchema(t.Catalog, t.Schema)
 		if strings.EqualFold(db, wantDB) && strings.EqualFold(schema, wantSchema) && strings.EqualFold(t.Table, ref.Column) {
-			targets[Column{Database: db, Schema: schema, Table: relationName(t.Table)}] = true
+			targets[analysis.ColumnResource{Database: db, Schema: schema, Table: relationName(t.Table)}] = true
 		}
 	}
 	return targets
@@ -596,8 +596,8 @@ func qualifiedStarQualifier(name string) (string, bool) {
 // columns: a catalog-qualified ref to the column it names, any other by column
 // name, and table when the ref carries one (a relation alias on the ref is
 // resolved via aliasMap).
-func (*resolver) mapPredicateColumns(span *QuerySpan, fullSourceColumns ColumnSet, aliasMap map[string][]string) ColumnSet {
-	out := make(ColumnSet)
+func (*resolver) mapPredicateColumns(span *QuerySpan, fullSourceColumns analysis.ColumnSet, aliasMap map[string][]string) analysis.ColumnSet {
+	out := make(analysis.ColumnSet)
 	if span == nil {
 		return out
 	}
@@ -613,7 +613,7 @@ func (*resolver) mapPredicateColumns(span *QuerySpan, fullSourceColumns ColumnSe
 // dst, and reports whether it found it. A qualified ref names one column of one
 // relation, so matching it by table name and column alone would also take the
 // same-named table of another schema.
-func addQualifiedColumn(dst, fullSourceColumns ColumnSet, ref ColumnRef) bool {
+func addQualifiedColumn(dst, fullSourceColumns analysis.ColumnSet, ref ColumnRef) bool {
 	if ref.Catalog == "" || ref.Schema == "" || ref.Table == "" {
 		return false
 	}
@@ -631,7 +631,7 @@ func addQualifiedColumn(dst, fullSourceColumns ColumnSet, ref ColumnRef) bool {
 // addMatchingColumns adds every column in fullSourceColumns whose name matches
 // refColumn (case-insensitively, and whose table matches refTable when refTable
 // is non-empty) to dst. refTable may be a relation alias; see tableMatches.
-func addMatchingColumns(dst, fullSourceColumns ColumnSet, refColumn, refTable string, aliasMap map[string][]string) {
+func addMatchingColumns(dst, fullSourceColumns analysis.ColumnSet, refColumn, refTable string, aliasMap map[string][]string) {
 	for sc := range fullSourceColumns {
 		if !strings.EqualFold(sc.Column, refColumn) {
 			continue
@@ -715,7 +715,7 @@ func (q *resolver) tableColumns(db, schema, table string) (string, string, []str
 		}
 	}
 	if schemaMeta == nil {
-		return schema, table, nil, &ResourceNotFoundError{
+		return schema, table, nil, &analysis.ResourceNotFoundError{
 			Database: &db,
 			Schema:   &schema,
 		}
@@ -758,7 +758,7 @@ func (q *resolver) tableColumns(db, schema, table string) (string, string, []str
 		return schema, viewMeta.GetName(), cols, nil
 	}
 
-	return schema, table, nil, &ResourceNotFoundError{
+	return schema, table, nil, &analysis.ResourceNotFoundError{
 		Database: &db,
 		Schema:   &schema,
 		Table:    &table,
@@ -774,11 +774,11 @@ func (q *resolver) getDatabaseMetadata(database string) (*metadata.DatabaseSchem
 		return meta, nil
 	}
 	if q.opts.GetDatabaseMetadata == nil {
-		return nil, &ResourceNotFoundError{Database: &database}
+		return nil, &analysis.ResourceNotFoundError{Database: &database}
 	}
 	meta, err := q.opts.GetDatabaseMetadata(database)
 	if err != nil {
-		var notFound *ResourceNotFoundError
+		var notFound *analysis.ResourceNotFoundError
 		if errors.As(err, &notFound) {
 			return nil, err
 		}

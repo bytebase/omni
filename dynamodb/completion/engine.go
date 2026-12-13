@@ -30,7 +30,7 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	candidates := CompleteWithMetadata(script, analysis.CaretOffset(script, caretLine, caretOffset), cat, meta)
 	var result []analysis.Candidate
 	for _, c := range candidates {
-		if request.ReadOnly && c.Type == CandidateKeyword && isDMLKeyword(c.Text) {
+		if request.ReadOnly && c.Type == analysis.CandidateKeyword && isDMLKeyword(c.Text) {
 			continue
 		}
 		result = append(result, c)

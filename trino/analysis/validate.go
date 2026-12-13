@@ -31,15 +31,15 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 			if isAnalyze {
 				// EXPLAIN ANALYZE runs the query. Only allow it when the type is a
 				// read-only SELECT; in that case it is read-only and returns data.
-				if queryType != Select {
+				if queryType != analysis.Select {
 					return false, false, nil
 				}
 				continue
 			}
 
-			readOnly := queryType == Select ||
-				queryType == Explain ||
-				queryType == SelectInfoSchema
+			readOnly := queryType == analysis.Select ||
+				queryType == analysis.Explain ||
+				queryType == analysis.SelectInfoSchema
 			// USE and the SET family rebind the connection's catalog, schema, role
 			// or identity, so a later statement resolves somewhere the caller did
 			// not name. Reported through the same bool as every other engine's SET.

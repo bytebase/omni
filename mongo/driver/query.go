@@ -6,11 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bytebase/omni/analysis"
-
 	"github.com/bytebase/gomongo"
 	"go.mongodb.org/mongo-driver/v2/bson"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/mongo"
 	mongoanalysis "github.com/bytebase/omni/mongo/analysis"

@@ -27,7 +27,7 @@ type database struct {
 
 type relation struct {
 	name    string
-	kind    CandidateType
+	kind    analysis.CandidateType
 	comment string
 	columns []column
 }
@@ -73,13 +73,13 @@ func newDatabase(name string, meta *metadatapb.DatabaseSchemaMetadata) *database
 	db := &database{name: name}
 	for _, s := range meta.GetSchemas() {
 		for _, t := range s.GetTables() {
-			db.relations = append(db.relations, &relation{name: t.GetName(), kind: CandidateTable, comment: t.GetComment(), columns: columnsOf(t.GetColumns())})
+			db.relations = append(db.relations, &relation{name: t.GetName(), kind: analysis.CandidateTable, comment: t.GetComment(), columns: columnsOf(t.GetColumns())})
 		}
 		for _, v := range s.GetViews() {
-			db.relations = append(db.relations, &relation{name: v.GetName(), kind: CandidateView, comment: v.GetComment(), columns: columnsOf(v.GetColumns())})
+			db.relations = append(db.relations, &relation{name: v.GetName(), kind: analysis.CandidateView, comment: v.GetComment(), columns: columnsOf(v.GetColumns())})
 		}
 		for _, mv := range s.GetMaterializedViews() {
-			db.relations = append(db.relations, &relation{name: mv.GetName(), kind: CandidateMaterializedView, comment: mv.GetComment(), columns: columnsOf(mv.GetColumns())})
+			db.relations = append(db.relations, &relation{name: mv.GetName(), kind: analysis.CandidateMaterializedView, comment: mv.GetComment(), columns: columnsOf(mv.GetColumns())})
 		}
 	}
 	return db

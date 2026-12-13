@@ -9,29 +9,6 @@ import (
 	"github.com/bytebase/omni/mariadb/parser"
 )
 
-// CandidateType classifies a completion candidate.
-type CandidateType = analysis.CandidateType
-
-const (
-	CandidateKeyword   = analysis.CandidateKeyword   // SQL keyword
-	CandidateDatabase  = analysis.CandidateDatabase  // database name
-	CandidateTable     = analysis.CandidateTable     // table name
-	CandidateView      = analysis.CandidateView      // view name
-	CandidateColumn    = analysis.CandidateColumn    // column name
-	CandidateFunction  = analysis.CandidateFunction  // function name
-	CandidateProcedure = analysis.CandidateProcedure // procedure name
-	CandidateIndex     = analysis.CandidateIndex     // index name
-	CandidateTrigger   = analysis.CandidateTrigger   // trigger name
-	CandidateEvent     = analysis.CandidateEvent     // event name
-	CandidateVariable  = analysis.CandidateVariable  // variable name
-	CandidateCharset   = analysis.CandidateCharset   // charset name
-	CandidateEngine    = analysis.CandidateEngine    // engine name
-	CandidateType_     = analysis.CandidateType_     // SQL type name
-)
-
-// Candidate is one completion the editor offers.
-type Candidate = analysis.Candidate
-
 type resolveOptions struct {
 	caseSensitive         bool
 	disableColumnFallback bool
@@ -39,11 +16,11 @@ type resolveOptions struct {
 
 // Complete returns completion candidates for the given SQL at the cursor offset.
 // cat may be nil if no catalog context is available.
-func Complete(sql string, cursorOffset int, cat *catalog.Catalog) []Candidate {
+func Complete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	return completeInContext(sql, cursorOffset, cat, resolveOptions{})
 }
 
-func completeInContext(sql string, cursorOffset int, cat *catalog.Catalog, opts resolveOptions) []Candidate {
+func completeInContext(sql string, cursorOffset int, cat *catalog.Catalog, opts resolveOptions) []analysis.Candidate {
 	prefix, collectOffset, inBacktick := extractIdentTokenAt(sql, cursorOffset)
 	collectSQL := sql
 	if inBacktick {
@@ -59,12 +36,12 @@ func completeInContext(sql string, cursorOffset int, cat *catalog.Catalog, opts 
 }
 
 // filterByPrefix filters candidates whose text starts with prefix (case-insensitive).
-func filterByPrefix(candidates []Candidate, prefix string) []Candidate {
+func filterByPrefix(candidates []analysis.Candidate, prefix string) []analysis.Candidate {
 	if prefix == "" {
 		return candidates
 	}
 	upper := strings.ToUpper(prefix)
-	var result []Candidate
+	var result []analysis.Candidate
 	for _, c := range candidates {
 		if strings.HasPrefix(strings.ToUpper(c.Text), upper) {
 			result = append(result, c)
@@ -73,18 +50,18 @@ func filterByPrefix(candidates []Candidate, prefix string) []Candidate {
 	return result
 }
 
-func standardCompleteWithOptions(sql string, cursorOffset int, cat *catalog.Catalog, opts resolveOptions) []Candidate {
+func standardCompleteWithOptions(sql string, cursorOffset int, cat *catalog.Catalog, opts resolveOptions) []analysis.Candidate {
 	cs := parser.Collect(sql, cursorOffset)
 	return resolveWithOptions(cs, cat, sql, cursorOffset, opts)
 }
 
 // trickyComplete handles edge cases that the standard C3 approach cannot
 // resolve (e.g., partially typed identifiers in ambiguous positions).
-func trickyComplete(sql string, cursorOffset int, cat *catalog.Catalog) []Candidate {
+func trickyComplete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	return trickyCompleteWithOptions(sql, cursorOffset, cat, resolveOptions{})
 }
 
-func trickyCompleteWithOptions(sql string, cursorOffset int, cat *catalog.Catalog, opts resolveOptions) []Candidate {
+func trickyCompleteWithOptions(sql string, cursorOffset int, cat *catalog.Catalog, opts resolveOptions) []analysis.Candidate {
 	if cursorOffset > len(sql) {
 		cursorOffset = len(sql)
 	}
@@ -109,11 +86,11 @@ func trickyCompleteWithOptions(sql string, cursorOffset int, cat *catalog.Catalo
 	return nil
 }
 
-func resolveWithOptions(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []Candidate {
+func resolveWithOptions(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []analysis.Candidate {
 	if cs == nil {
 		return nil
 	}
-	var result []Candidate
+	var result []analysis.Candidate
 
 	// Token candidates -> keywords
 	for _, tok := range cs.Tokens {
@@ -121,7 +98,7 @@ func resolveWithOptions(cs *parser.CandidateSet, cat *catalog.Catalog, sql strin
 		if name == "" {
 			continue
 		}
-		result = append(result, Candidate{Text: name, Type: CandidateKeyword})
+		result = append(result, analysis.Candidate{Text: name, Type: analysis.CandidateKeyword})
 	}
 
 	// Rule candidates -> catalog objects
@@ -131,13 +108,13 @@ func resolveWithOptions(cs *parser.CandidateSet, cat *catalog.Catalog, sql strin
 }
 
 // dedup removes duplicate candidates (same text+type, case-insensitive).
-func dedup(cs []Candidate) []Candidate {
+func dedup(cs []analysis.Candidate) []analysis.Candidate {
 	type key struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	seen := make(map[key]bool, len(cs))
-	result := make([]Candidate, 0, len(cs))
+	result := make([]analysis.Candidate, 0, len(cs))
 	for _, c := range cs {
 		k := key{strings.ToLower(c.Text), c.Type}
 		if seen[k] {

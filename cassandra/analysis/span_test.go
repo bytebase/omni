@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cassandra"
 	"github.com/bytebase/omni/cassandra/internal/testcontainer"
 	"github.com/bytebase/omni/enginetest/span"
@@ -89,7 +90,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 		return span.Answer{Error: "omni"}
 	}
 	var a span.Answer
-	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range read {
 			a.Tables = append(a.Tables, c.String())
 		}

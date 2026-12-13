@@ -8,15 +8,6 @@ import (
 	"github.com/bytebase/omni/pg/ast"
 )
 
-// ChangedResource is a table a statement writes.
-type ChangedResource = analysis.ChangedResource
-
-// DMLStatement is a DML statement whose affected rows Bytebase estimates.
-type DMLStatement = analysis.DMLStatement
-
-// Changes is what a script changes.
-type Changes = analysis.Changes
-
 // ChangeStatement is one statement of a script, parsed on its own: Node's
 // locations are byte offsets into Text, as when each split segment is parsed
 // separately.
@@ -45,8 +36,8 @@ type ChangeMetadata interface {
 // RESET, DISCARD ALL and the transactions and savepoints that scope them. database is
 // the current database and searchPath the initial search path; an empty one
 // means public. EXPLAIN ANALYZE counts as the statement it runs.
-func ExtractChangedResources(stmts []ChangeStatement, database string, searchPath []string, metadata ChangeMetadata) Changes {
-	var changes Changes
+func ExtractChangedResources(stmts []ChangeStatement, database string, searchPath []string, metadata ChangeMetadata) analysis.Changes {
+	var changes analysis.Changes
 	if len(searchPath) == 0 {
 		searchPath = []string{"public"}
 	}
@@ -58,15 +49,15 @@ func ExtractChangedResources(stmts []ChangeStatement, database string, searchPat
 		if !strings.HasSuffix(text, ";") {
 			text += ";"
 		}
-		statement := DMLStatement{Text: text, Shape: statementShape(text)}
+		statement := analysis.DMLStatement{Text: text, Shape: statementShape(text)}
 		// The EXPLAIN connection starts with the initial search path, so a changed one is replayed.
 		if !slices.Equal(searchPath, paths.initial) {
-			statement = DMLStatement{Text: analysis.WithSearchPath(text, searchPath), Shape: analysis.WithSearchPath(statement.Shape, searchPath)}
+			statement = analysis.DMLStatement{Text: analysis.WithSearchPath(text, searchPath), Shape: analysis.WithSearchPath(statement.Shape, searchPath)}
 		}
 		changes.DMLStatements = append(changes.DMLStatements, statement)
 	}
 	addTable := func(db, schema, table string, affectsData bool) {
-		changes.Resources = append(changes.Resources, ChangedResource{Database: db, Schema: schema, Table: table, AffectsData: affectsData})
+		changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Schema: schema, Table: table, AffectsData: affectsData})
 	}
 	addTarget := func(rv *ast.RangeVar, affectedTable bool) {
 		db, schema, table := extractExistingRangeVarNames(rv, database, searchPath, metadata)

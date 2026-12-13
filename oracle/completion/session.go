@@ -39,13 +39,13 @@ func (engine) Complete(ctx context.Context, request omnianalysis.CompletionReque
 	inFuncCall := isOracleFunctionCallContext(sql, pos)
 
 	type candKey struct {
-		typ        CandidateType
+		typ        omnianalysis.CandidateType
 		text       string
 		definition string
 	}
-	seen := make(map[candKey]Candidate, len(raw))
+	seen := make(map[candKey]omnianalysis.Candidate, len(raw))
 	for _, c := range raw {
-		candidate := Candidate{
+		candidate := omnianalysis.Candidate{
 			Type:       c.Type,
 			Text:       formatSessionCandidateText(c, caretInQuotes, inFuncCall),
 			Definition: c.Definition,
@@ -57,7 +57,7 @@ func (engine) Complete(ctx context.Context, request omnianalysis.CompletionReque
 		}
 	}
 
-	result := make([]Candidate, 0, len(seen))
+	result := make([]omnianalysis.Candidate, 0, len(seen))
 	for _, candidate := range seen {
 		result = append(result, candidate)
 	}
@@ -68,7 +68,7 @@ func (engine) Complete(ctx context.Context, request omnianalysis.CompletionReque
 	}
 	// A package variable is the user's, not a server system variable.
 	for i := range result {
-		if result[i].Type == CandidateVariable {
+		if result[i].Type == omnianalysis.CandidateVariable {
 			result[i].Type = omnianalysis.CandidateUserVariable
 		}
 	}
@@ -140,18 +140,18 @@ var oracleBuiltinDataTypeSet = func() map[string]struct{} {
 	return set
 }()
 
-func formatSessionCandidateText(c Candidate, caretInQuotes, inFuncCall bool) string {
+func formatSessionCandidateText(c omnianalysis.Candidate, caretInQuotes, inFuncCall bool) string {
 	switch c.Type {
-	case CandidateKeyword:
+	case omnianalysis.CandidateKeyword:
 		return c.Text
-	case CandidateType_:
+	case omnianalysis.CandidateType_:
 		if !caretInQuotes {
 			if _, builtin := oracleBuiltinDataTypeSet[c.Text]; builtin {
 				return c.Text
 			}
 		}
 		return QuoteIdentifierIfNeeded(c.Text, caretInQuotes)
-	case CandidateFunction:
+	case omnianalysis.CandidateFunction:
 		name := strings.TrimSuffix(c.Text, "()")
 		if caretInQuotes {
 			return QuoteIdentifierIfNeeded(name, true)
@@ -220,7 +220,7 @@ func hasFollowingOpenParen(sql string, pos int) bool {
 	return i < len(sql) && sql[i] == '('
 }
 
-func compareSessionCandidates(a, b Candidate) int {
+func compareSessionCandidates(a, b omnianalysis.Candidate) int {
 	return cmp.Or(
 		cmp.Compare(a.Type, b.Type),
 		cmp.Compare(a.Text, b.Text),
@@ -229,13 +229,13 @@ func compareSessionCandidates(a, b Candidate) int {
 	)
 }
 
-func filterCandidatesByReadOnly(sql string, tokens []parser.Token, byteOffset int, candidates []Candidate) []Candidate {
+func filterCandidatesByReadOnly(sql string, tokens []parser.Token, byteOffset int, candidates []omnianalysis.Candidate) []omnianalysis.Candidate {
 	if !isAtStatementStartCompletion(sql, tokens, byteOffset) {
 		return candidates
 	}
-	result := make([]Candidate, 0, len(candidates))
+	result := make([]omnianalysis.Candidate, 0, len(candidates))
 	for _, candidate := range candidates {
-		if (candidate.Type == CandidateKeyword || candidate.Type == CandidateType_) &&
+		if (candidate.Type == omnianalysis.CandidateKeyword || candidate.Type == omnianalysis.CandidateType_) &&
 			!oracleQuerySceneStartKeywords[strings.ToUpper(candidate.Text)] {
 			continue
 		}

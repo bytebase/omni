@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -207,7 +208,7 @@ var predicateCases = []predicateCase{
 
 // predicateCaseSpan returns the span of one fixture case, with the fixture
 // metadata as its catalog.
-func predicateCaseSpan(database, statement string) (*ResolvedSpan, error) {
+func predicateCaseSpan(database, statement string) (*analysis.ResolvedSpan, error) {
 	span, _, err := resolveQuerySpan(statement, ResolveOptions{
 		DefaultDatabase: database,
 		Catalog:         corpusCatalog(predicateFixtureMetadata(database)),
@@ -279,7 +280,7 @@ func TestQuerySpanPredicateColumnsFallBackByName(t *testing.T) {
 
 // columnNames returns the table.column names in columns, sorted, skipping
 // table-level entries.
-func columnNames(columns ColumnSet) []string {
+func columnNames(columns analysis.ColumnSet) []string {
 	names := []string{}
 	for column := range columns {
 		if column.Column != "" {

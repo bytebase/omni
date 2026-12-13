@@ -3,6 +3,7 @@ package analysis
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mssql"
 )
 
@@ -47,28 +48,28 @@ func TestValidateQuery(t *testing.T) {
 func TestStatementTypeOf(t *testing.T) {
 	tests := []struct {
 		statement string
-		want      StatementType
+		want      analysis.StatementType
 	}{
-		{"ALTER DATABASE d SET RECOVERY FULL", AlterDatabase},
-		{"ALTER INDEX i ON t REBUILD", AlterIndex},
-		{"ALTER TABLE t ADD b INT", AlterTable},
-		{"CREATE DATABASE d", CreateDatabase},
-		{"CREATE INDEX i ON t (a)", CreateIndex},
-		{"CREATE SCHEMA s", CreateSchema},
-		{"CREATE TABLE t (a INT)", CreateTable},
-		{"CREATE VIEW v AS SELECT 1 AS a", CreateView},
-		{"DROP DATABASE d", DropDatabase},
-		{"DROP INDEX i ON t", DropIndex},
-		{"DROP SCHEMA s", DropSchema},
-		{"DROP TABLE t", DropTable},
-		{"DROP VIEW v", DropView},
-		{"DROP PROCEDURE p", StatementTypeUnspecified},
-		{"TRUNCATE TABLE t", Truncate},
-		{"DELETE FROM t", Delete},
-		{"INSERT INTO t VALUES (1)", Insert},
-		{"UPDATE t SET a = 1", Update},
-		{"EXEC p", Execute},
-		{"SELECT 1", StatementTypeUnspecified},
+		{"ALTER DATABASE d SET RECOVERY FULL", analysis.AlterDatabase},
+		{"ALTER INDEX i ON t REBUILD", analysis.AlterIndex},
+		{"ALTER TABLE t ADD b INT", analysis.AlterTable},
+		{"CREATE DATABASE d", analysis.CreateDatabase},
+		{"CREATE INDEX i ON t (a)", analysis.CreateIndex},
+		{"CREATE SCHEMA s", analysis.CreateSchema},
+		{"CREATE TABLE t (a INT)", analysis.CreateTable},
+		{"CREATE VIEW v AS SELECT 1 AS a", analysis.CreateView},
+		{"DROP DATABASE d", analysis.DropDatabase},
+		{"DROP INDEX i ON t", analysis.DropIndex},
+		{"DROP SCHEMA s", analysis.DropSchema},
+		{"DROP TABLE t", analysis.DropTable},
+		{"DROP VIEW v", analysis.DropView},
+		{"DROP PROCEDURE p", analysis.StatementTypeUnspecified},
+		{"TRUNCATE TABLE t", analysis.Truncate},
+		{"DELETE FROM t", analysis.Delete},
+		{"INSERT INTO t VALUES (1)", analysis.Insert},
+		{"UPDATE t SET a = 1", analysis.Update},
+		{"EXEC p", analysis.Execute},
+		{"SELECT 1", analysis.StatementTypeUnspecified},
 	}
 	for _, tc := range tests {
 		stmts, err := mssql.Parse(tc.statement)

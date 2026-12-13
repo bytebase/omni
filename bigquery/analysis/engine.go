@@ -113,7 +113,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		DefaultDatabase: request.DefaultDatabase,
 		GetDatabaseMetadata: func(database string) (*metadata.DatabaseSchemaMetadata, error) {
 			if load == nil {
-				return nil, &ResourceNotFoundError{Database: &database}
+				return nil, &analysis.ResourceNotFoundError{Database: &database}
 			}
 			return load(ctx, database)
 		},

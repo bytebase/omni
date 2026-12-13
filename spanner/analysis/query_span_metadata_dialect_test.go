@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -37,7 +38,7 @@ func TestIgnoreWrittenDatabase(t *testing.T) {
 			{Name: "events", Columns: []*metadata.ColumnMetadata{{Name: "id"}}},
 		}},
 	})
-	require.Equal(t, ColumnSet{
+	require.Equal(t, analysis.ColumnSet{
 		{Database: "db", Schema: "analytics", Table: "events"}: true,
 	}, spannerSpan.SourceColumns, "Spanner records the session database, not the written one")
 	require.Equal(t, []string{"analytics.events.id"}, sourcesOf(spannerSpan.Results[0]))

@@ -40,7 +40,7 @@ func newNegCatalog() *catalog.Catalog {
 func negTables(cs []analysis.Candidate) []string {
 	var out []string
 	for _, c := range cs {
-		if c.Type == CandidateTable {
+		if c.Type == analysis.CandidateTable {
 			out = append(out, c.Text)
 		}
 	}
@@ -50,7 +50,7 @@ func negTables(cs []analysis.Candidate) []string {
 func negKeywords(cs []analysis.Candidate) []string {
 	var out []string
 	for _, c := range cs {
-		if c.Type == CandidateKeyword {
+		if c.Type == analysis.CandidateKeyword {
 			out = append(out, c.Text)
 		}
 	}
@@ -59,7 +59,7 @@ func negKeywords(cs []analysis.Candidate) []string {
 
 func hasKeyword(cs []analysis.Candidate, kw string) bool {
 	for _, c := range cs {
-		if c.Type == CandidateKeyword && c.Text == kw {
+		if c.Type == analysis.CandidateKeyword && c.Text == kw {
 			return true
 		}
 	}

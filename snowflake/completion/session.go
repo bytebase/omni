@@ -18,17 +18,17 @@ import (
 // name in the statement is qualified by. Without the default database's
 // metadata it offers only keywords, built-in functions and statement-local
 // names.
-func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []Candidate {
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []analysis.Candidate {
 	cat := newCatalog(ctx, request)
 	stmt, pos := statementAtCaret(statement, analysis.CaretOffset(statement, caretLine, caretOffset))
 	got := complete(stmt, pos, cat)
 
 	type key struct {
-		typ  CandidateType
+		typ  analysis.CandidateType
 		text string
 	}
 	seen := make(map[key]bool, len(got))
-	result := make([]Candidate, 0, len(got))
+	result := make([]analysis.Candidate, 0, len(got))
 	for _, c := range got {
 		k := key{c.Type, c.Text}
 		if seen[k] {
@@ -37,7 +37,7 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 		seen[k] = true
 		result = append(result, c)
 	}
-	slices.SortFunc(result, func(a, b Candidate) int {
+	slices.SortFunc(result, func(a, b analysis.Candidate) int {
 		return cmp.Or(cmp.Compare(a.Type, b.Type), cmp.Compare(a.Text, b.Text))
 	})
 	return result

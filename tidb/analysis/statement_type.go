@@ -5,86 +5,53 @@ import (
 	"github.com/bytebase/omni/tidb/ast"
 )
 
-// StatementType is the kind of change a statement makes.
-type StatementType = analysis.StatementType
-
-const (
-	StatementTypeUnspecified = analysis.StatementTypeUnspecified
-	CreateDatabase           = analysis.CreateDatabase
-	CreateTable              = analysis.CreateTable
-	CreateView               = analysis.CreateView
-	CreateIndex              = analysis.CreateIndex
-	CreateEvent              = analysis.CreateEvent
-	CreateTrigger            = analysis.CreateTrigger
-	CreateFunction           = analysis.CreateFunction
-	CreateProcedure          = analysis.CreateProcedure
-	DropDatabase             = analysis.DropDatabase
-	DropTable                = analysis.DropTable
-	DropView                 = analysis.DropView
-	DropIndex                = analysis.DropIndex
-	DropEvent                = analysis.DropEvent
-	DropTrigger              = analysis.DropTrigger
-	DropFunction             = analysis.DropFunction
-	DropProcedure            = analysis.DropProcedure
-	AlterDatabase            = analysis.AlterDatabase
-	AlterTable               = analysis.AlterTable
-	AlterView                = analysis.AlterView
-	AlterEvent               = analysis.AlterEvent
-	Truncate                 = analysis.Truncate
-	Rename                   = analysis.Rename
-	Insert                   = analysis.Insert
-	Update                   = analysis.Update
-	Delete                   = analysis.Delete
-	Execute                  = analysis.Execute
-)
-
 // StatementTypeOf returns the type of a statement.
-func StatementTypeOf(stmt ast.Node) StatementType {
+func StatementTypeOf(stmt ast.Node) analysis.StatementType {
 	switch stmt.(type) {
 	// DDL statements
 	case *ast.CreateDatabaseStmt:
-		return CreateDatabase
+		return analysis.CreateDatabase
 	case *ast.CreateTableStmt:
-		return CreateTable
+		return analysis.CreateTable
 	case *ast.CreateViewStmt:
-		return CreateView
+		return analysis.CreateView
 	case *ast.CreateIndexStmt:
-		return CreateIndex
+		return analysis.CreateIndex
 
 	case *ast.DropDatabaseStmt:
-		return DropDatabase
+		return analysis.DropDatabase
 	case *ast.DropTableStmt:
-		return DropTable
+		return analysis.DropTable
 	case *ast.DropViewStmt:
-		return DropView
+		return analysis.DropView
 	case *ast.DropIndexStmt:
-		return DropIndex
+		return analysis.DropIndex
 
 	case *ast.AlterDatabaseStmt:
-		return AlterDatabase
+		return analysis.AlterDatabase
 	case *ast.AlterTableStmt:
-		return AlterTable
+		return analysis.AlterTable
 
 	case *ast.TruncateStmt:
-		return Truncate
+		return analysis.Truncate
 	case *ast.RenameTableStmt:
-		return Rename
+		return analysis.Rename
 
 	// DML statements
 	case *ast.DeleteStmt:
-		return Delete
+		return analysis.Delete
 	case *ast.InsertStmt:
-		return Insert
+		return analysis.Insert
 	case *ast.UpdateStmt:
-		return Update
+		return analysis.Update
 
 	// A procedure call or a prepared statement runs code the statement text does
 	// not show. PREPARE only defines the statement, so it stays unclassified.
 	case *ast.CallStmt, *ast.ExecuteStmt:
-		return Execute
+		return analysis.Execute
 	}
 
-	return StatementTypeUnspecified
+	return analysis.StatementTypeUnspecified
 }
 
 var _ analysis.StatementClassifier = Engine
@@ -92,7 +59,7 @@ var _ analysis.StatementClassifier = Engine
 // StatementTypes returns the statement's one type. A statement without a node,
 // or one StatementTypeOf does not name, is StatementTypeUnspecified rather than
 // nothing, so a caller cannot read the script as holding only what it named.
-func (engine) StatementTypes(statement analysis.ParsedStatement) []StatementType {
+func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.StatementType {
 	node, _ := statement.Node.(ast.Node)
-	return []StatementType{StatementTypeOf(node)}
+	return []analysis.StatementType{StatementTypeOf(node)}
 }

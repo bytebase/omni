@@ -3,6 +3,7 @@ package completion
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/tidb/catalog"
 )
 
@@ -166,12 +167,12 @@ func TestResolveColumnRefScoped(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			candidates := resolveColumnRefScoped(cat, tt.sql, tt.cursor)
 			for _, col := range tt.wantCols {
-				if !containsCandidate(candidates, col, CandidateColumn) {
+				if !containsCandidate(candidates, col, analysis.CandidateColumn) {
 					t.Errorf("resolveColumnRefScoped(%q, %d): missing column %q", tt.sql, tt.cursor, col)
 				}
 			}
 			for _, col := range tt.wantAbsent {
-				if containsCandidate(candidates, col, CandidateColumn) {
+				if containsCandidate(candidates, col, analysis.CandidateColumn) {
 					t.Errorf("resolveColumnRefScoped(%q, %d): should not contain column %q", tt.sql, tt.cursor, col)
 				}
 			}

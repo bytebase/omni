@@ -35,7 +35,7 @@ func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
 	return "", 0, 0
 }
 
-func hasSessionCandidate(cands []Candidate, text string, typ CandidateType) bool {
+func hasSessionCandidate(cands []omnianalysis.Candidate, text string, typ omnianalysis.CandidateType) bool {
 	for _, c := range cands {
 		if c.Text == text && c.Type == typ {
 			return true
@@ -206,72 +206,72 @@ func TestCompleteSession_QuotingAndFunctions(t *testing.T) {
 	// Lowercase table is quoted when caret is outside double quotes.
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM |")
 	got := Engine.Complete(context.Background(), request, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "T1", CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, `"lower_tbl"`, CandidateTable), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "V1", CandidateView), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "SEQ1", CandidateSequence), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "SCHEMA2", CandidateSchema), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "T1", omnianalysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, `"lower_tbl"`, omnianalysis.CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "V1", omnianalysis.CandidateView), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "SEQ1", omnianalysis.CandidateSequence), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "SCHEMA2", omnianalysis.CandidateSchema), "got %v", got)
 
 	// Inside double quotes, outer quotes are omitted.
 	stmtQ, lineQ, colQ := catchCaretUTF16(t, `SELECT * FROM "low|"`)
 	gotQ := Engine.Complete(context.Background(), request, stmtQ, lineQ, colQ)
-	require.True(t, hasSessionCandidate(gotQ, "lower_tbl", CandidateTable), "got %v", gotQ)
-	require.False(t, hasSessionCandidate(gotQ, `"lower_tbl"`, CandidateTable), "got %v", gotQ)
+	require.True(t, hasSessionCandidate(gotQ, "lower_tbl", omnianalysis.CandidateTable), "got %v", gotQ)
+	require.False(t, hasSessionCandidate(gotQ, `"lower_tbl"`, omnianalysis.CandidateTable), "got %v", gotQ)
 
 	// Quoted columns with mixed case, reserved keyword, and embedded quote.
 	stmtC, lineC, colC := catchCaretUTF16(t, `SELECT | FROM "lower_tbl"`)
 	gotC := Engine.Complete(context.Background(), request, stmtC, lineC, colC)
-	require.True(t, hasSessionCandidate(gotC, `"MixedCol"`, CandidateColumn), "got %v", gotC)
-	require.True(t, hasSessionCandidate(gotC, `"SELECT"`, CandidateColumn), "got %v", gotC)
-	require.True(t, hasSessionCandidate(gotC, `"has""quote"`, CandidateColumn), "got %v", gotC)
+	require.True(t, hasSessionCandidate(gotC, `"MixedCol"`, omnianalysis.CandidateColumn), "got %v", gotC)
+	require.True(t, hasSessionCandidate(gotC, `"SELECT"`, omnianalysis.CandidateColumn), "got %v", gotC)
+	require.True(t, hasSessionCandidate(gotC, `"has""quote"`, omnianalysis.CandidateColumn), "got %v", gotC)
 
 	// Functions receive trailing "()"; mixed-case/special metadata functions are quoted first.
 	stmtF, lineF, colF := catchCaretUTF16(t, "SELECT GET_T| FROM T1")
 	gotF := Engine.Complete(context.Background(), request, stmtF, lineF, colF)
-	require.True(t, hasSessionCandidate(gotF, "GET_TOTAL()", CandidateFunction), "got %v", gotF)
+	require.True(t, hasSessionCandidate(gotF, "GET_TOTAL()", omnianalysis.CandidateFunction), "got %v", gotF)
 
 	stmtFQ, lineFQ, colFQ := catchCaretUTF16(t, "SELECT Calc| FROM T1")
 	gotFQ := Engine.Complete(context.Background(), request, stmtFQ, lineFQ, colFQ)
-	require.True(t, hasSessionCandidate(gotFQ, `"CalculateTotal"()`, CandidateFunction), "got %v", gotFQ)
+	require.True(t, hasSessionCandidate(gotFQ, `"CalculateTotal"()`, omnianalysis.CandidateFunction), "got %v", gotFQ)
 
 	stmtFInQ, lineFIQ, colFIQ := catchCaretUTF16(t, `SELECT "Calc|" FROM T1`)
 	gotFInQ := Engine.Complete(context.Background(), request, stmtFInQ, lineFIQ, colFIQ)
-	require.True(t, hasSessionCandidate(gotFInQ, "CalculateTotal", CandidateFunction), "got %v", gotFInQ)
+	require.True(t, hasSessionCandidate(gotFInQ, "CalculateTotal", omnianalysis.CandidateFunction), "got %v", gotFInQ)
 
 	// Built-in keyword functions remain unquoted.
-	require.Equal(t, "CAST()", formatSessionCandidateText(Candidate{Text: "CAST", Type: CandidateFunction}, false, true))
+	require.Equal(t, "CAST()", formatSessionCandidateText(omnianalysis.Candidate{Text: "CAST", Type: omnianalysis.CandidateFunction}, false, true))
 
 	// DDL/DCL object-reference contexts omit "()" on function names.
 	stmtDropFn, lineDF, colDF := catchCaretUTF16(t, "DROP FUNCTION |")
 	gotDropFn := Engine.Complete(context.Background(), request, stmtDropFn, lineDF, colDF)
-	require.True(t, hasSessionCandidate(gotDropFn, "GET_TOTAL", CandidateFunction), "got %v", gotDropFn)
-	require.False(t, hasSessionCandidate(gotDropFn, "GET_TOTAL()", CandidateFunction), "got %v", gotDropFn)
-	require.True(t, hasSessionCandidate(gotDropFn, `"CalculateTotal"`, CandidateFunction), "got %v", gotDropFn)
+	require.True(t, hasSessionCandidate(gotDropFn, "GET_TOTAL", omnianalysis.CandidateFunction), "got %v", gotDropFn)
+	require.False(t, hasSessionCandidate(gotDropFn, "GET_TOTAL()", omnianalysis.CandidateFunction), "got %v", gotDropFn)
+	require.True(t, hasSessionCandidate(gotDropFn, `"CalculateTotal"`, omnianalysis.CandidateFunction), "got %v", gotDropFn)
 
 	stmtGrantFn, lineGF, colGF := catchCaretUTF16(t, "GRANT EXECUTE ON |")
 	gotGrantFn := Engine.Complete(context.Background(), request, stmtGrantFn, lineGF, colGF)
-	require.True(t, hasSessionCandidate(gotGrantFn, "GET_TOTAL", CandidateFunction), "got %v", gotGrantFn)
-	require.False(t, hasSessionCandidate(gotGrantFn, "GET_TOTAL()", CandidateFunction), "got %v", gotGrantFn)
+	require.True(t, hasSessionCandidate(gotGrantFn, "GET_TOTAL", omnianalysis.CandidateFunction), "got %v", gotGrantFn)
+	require.False(t, hasSessionCandidate(gotGrantFn, "GET_TOTAL()", omnianalysis.CandidateFunction), "got %v", gotGrantFn)
 
 	stmtGrantQual, lineGQ, colGQ := catchCaretUTF16(t, "GRANT EXECUTE ON SCHEMA1.|")
 	gotGrantQual := Engine.Complete(context.Background(), request, stmtGrantQual, lineGQ, colGQ)
-	require.True(t, hasSessionCandidate(gotGrantQual, "GET_TOTAL", CandidateFunction), "got %v", gotGrantQual)
-	require.False(t, hasSessionCandidate(gotGrantQual, "GET_TOTAL()", CandidateFunction), "got %v", gotGrantQual)
+	require.True(t, hasSessionCandidate(gotGrantQual, "GET_TOTAL", omnianalysis.CandidateFunction), "got %v", gotGrantQual)
+	require.False(t, hasSessionCandidate(gotGrantQual, "GET_TOTAL()", omnianalysis.CandidateFunction), "got %v", gotGrantQual)
 
 	// Metadata-backed composite types are quoted when needed, while built-in data types stay unquoted.
 	stmtType, lineT, colT := catchCaretUTF16(t, "DROP TYPE |")
 	gotType := Engine.Complete(context.Background(), request, stmtType, lineT, colT)
-	require.True(t, hasSessionCandidate(gotType, `"AddressType"`, CandidateType_), "got %v", gotType)
-	require.True(t, hasSessionCandidate(gotType, "ORDER_TYPE", CandidateType_), "got %v", gotType)
+	require.True(t, hasSessionCandidate(gotType, `"AddressType"`, omnianalysis.CandidateType_), "got %v", gotType)
+	require.True(t, hasSessionCandidate(gotType, "ORDER_TYPE", omnianalysis.CandidateType_), "got %v", gotType)
 
 	stmtTypeQ, lineTQ, colTQ := catchCaretUTF16(t, `DROP TYPE "Addr|"`)
 	gotTypeQ := Engine.Complete(context.Background(), request, stmtTypeQ, lineTQ, colTQ)
-	require.True(t, hasSessionCandidate(gotTypeQ, "AddressType", CandidateType_), "got %v", gotTypeQ)
+	require.True(t, hasSessionCandidate(gotTypeQ, "AddressType", omnianalysis.CandidateType_), "got %v", gotTypeQ)
 
 	stmtColType, lineCT, colCT := catchCaretUTF16(t, "CREATE TABLE t (c |)")
 	gotColType := Engine.Complete(context.Background(), request, stmtColType, lineCT, colCT)
-	require.True(t, hasSessionCandidate(gotColType, "NUMBER", CandidateType_), "got %v", gotColType)
-	require.True(t, hasSessionCandidate(gotColType, `"AddressType"`, CandidateType_), "got %v", gotColType)
+	require.True(t, hasSessionCandidate(gotColType, "NUMBER", omnianalysis.CandidateType_), "got %v", gotColType)
+	require.True(t, hasSessionCandidate(gotColType, `"AddressType"`, omnianalysis.CandidateType_), "got %v", gotColType)
 }
 
 func TestCompleteSession_ReadOnlyScene(t *testing.T) {
@@ -293,17 +293,17 @@ func TestCompleteSession_ReadOnlyScene(t *testing.T) {
 	stmt, line, col := catchCaretUTF16(t, "|")
 	got := Engine.Complete(context.Background(), request, stmt, line, col)
 	for _, kw := range []string{"SELECT", "WITH", "EXPLAIN"} {
-		require.True(t, hasSessionCandidate(got, kw, CandidateKeyword), "missing %s in %v", kw, got)
+		require.True(t, hasSessionCandidate(got, kw, omnianalysis.CandidateKeyword), "missing %s in %v", kw, got)
 	}
 	for _, kw := range []string{"INSERT", "UPDATE", "DELETE", "MERGE", "CREATE", "ALTER", "DROP", "TRUNCATE"} {
-		require.False(t, hasSessionCandidate(got, kw, CandidateKeyword), "unexpected %s in %v", kw, got)
+		require.False(t, hasSessionCandidate(got, kw, omnianalysis.CandidateKeyword), "unexpected %s in %v", kw, got)
 	}
 
 	// Prefix at statement start keeps matching query keyword only.
 	stmtSel, lineSel, colSel := catchCaretUTF16(t, "SEL|")
 	gotSel := Engine.Complete(context.Background(), request, stmtSel, lineSel, colSel)
-	require.True(t, hasSessionCandidate(gotSel, "SELECT", CandidateKeyword))
-	require.False(t, hasSessionCandidate(gotSel, "INSERT", CandidateKeyword))
+	require.True(t, hasSessionCandidate(gotSel, "SELECT", omnianalysis.CandidateKeyword))
+	require.False(t, hasSessionCandidate(gotSel, "INSERT", omnianalysis.CandidateKeyword))
 
 	// Write statements are disallowed completely.
 	stmtDrop, lineDrop, colDrop := catchCaretUTF16(t, "DROP TABLE |")
@@ -316,25 +316,25 @@ func TestCompleteSession_ReadOnlyScene(t *testing.T) {
 	// Plain SELECT table reference is allowed in read-only mode.
 	stmtPlainSel, linePS, colPS := catchCaretUTF16(t, "SELECT * FROM |")
 	gotPS := Engine.Complete(context.Background(), request, stmtPlainSel, linePS, colPS)
-	require.True(t, hasSessionCandidate(gotPS, "T1", CandidateTable), "got %v", gotPS)
-	require.True(t, hasSessionCandidate(gotPS, "T2", CandidateTable), "got %v", gotPS)
+	require.True(t, hasSessionCandidate(gotPS, "T1", omnianalysis.CandidateTable), "got %v", gotPS)
+	require.True(t, hasSessionCandidate(gotPS, "T2", omnianalysis.CandidateTable), "got %v", gotPS)
 
 	// WITH-prefixed SELECT is allowed.
 	stmtWithSel, lineWS, colWS := catchCaretUTF16(t, "WITH x AS (SELECT c1 FROM t1) SELECT * FROM |")
 	gotWS := Engine.Complete(context.Background(), request, stmtWithSel, lineWS, colWS)
-	require.True(t, hasSessionCandidate(gotWS, "T1", CandidateTable), "got %v", gotWS)
-	require.True(t, hasSessionCandidate(gotWS, "X", CandidateTable), "got %v", gotWS)
+	require.True(t, hasSessionCandidate(gotWS, "T1", omnianalysis.CandidateTable), "got %v", gotWS)
+	require.True(t, hasSessionCandidate(gotWS, "X", omnianalysis.CandidateTable), "got %v", gotWS)
 
 	// SELECT following a write statement is isolated and allowed.
 	stmtMulti, lineM, colM := catchCaretUTF16(t, "DROP TABLE t1; SELECT * FROM |")
 	gotM := Engine.Complete(context.Background(), request, stmtMulti, lineM, colM)
-	require.True(t, hasSessionCandidate(gotM, "T1", CandidateTable), "got %v", gotM)
+	require.True(t, hasSessionCandidate(gotM, "T1", omnianalysis.CandidateTable), "got %v", gotM)
 
 	// Statement start after semicolon filters write keywords.
 	stmtAfterSemi, lineAS, colAS := catchCaretUTF16(t, "SELECT 1; |")
 	gotAS := Engine.Complete(context.Background(), request, stmtAfterSemi, lineAS, colAS)
-	require.True(t, hasSessionCandidate(gotAS, "SELECT", CandidateKeyword), "got %v", gotAS)
-	require.False(t, hasSessionCandidate(gotAS, "DROP", CandidateKeyword), "got %v", gotAS)
+	require.True(t, hasSessionCandidate(gotAS, "SELECT", omnianalysis.CandidateKeyword), "got %v", gotAS)
+	require.False(t, hasSessionCandidate(gotAS, "DROP", omnianalysis.CandidateKeyword), "got %v", gotAS)
 }
 
 func TestCompleteSession_LazySchemaLoadingAndCaching(t *testing.T) {
@@ -356,7 +356,7 @@ func TestCompleteSession_LazySchemaLoadingAndCaching(t *testing.T) {
 
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM SCHEMA2.|")
 	got := Engine.Complete(context.Background(), request, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "REMOTE_T", CandidateTable), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "REMOTE_T", omnianalysis.CandidateTable), "got %v", got)
 	require.Equal(t, 1, loads["SCHEMA1"])
 	require.Equal(t, 1, loads["SCHEMA2"])
 }
@@ -374,8 +374,8 @@ func TestCompleteSession_MultiStatementAndDeterministicOrder(t *testing.T) {
 
 	stmt, line, col := catchCaretUTF16(t, "SELECT FROM broken; SELECT '😀', | FROM T2")
 	got := Engine.Complete(context.Background(), request, stmt, line, col)
-	require.True(t, hasSessionCandidate(got, "C1", CandidateColumn), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "C2", CandidateColumn), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "C1", omnianalysis.CandidateColumn), "got %v", got)
+	require.True(t, hasSessionCandidate(got, "C2", omnianalysis.CandidateColumn), "got %v", got)
 	require.True(t, slices.IsSortedFunc(got, compareSessionCandidates))
 }
 
@@ -393,7 +393,7 @@ func oracleSessionCorpusRequest() omnianalysis.CompletionRequest {
 	}
 }
 
-func completeSessionCorpus(t *testing.T, input string) []Candidate {
+func completeSessionCorpus(t *testing.T, input string) []omnianalysis.Candidate {
 	t.Helper()
 	stmt, line, col := catchCaretUTF16(t, input)
 	return Engine.Complete(context.Background(), oracleSessionCorpusRequest(), stmt, line, col)
@@ -403,229 +403,229 @@ func TestCompleteSession_GoldenCorpus(t *testing.T) {
 	tests := []struct {
 		name  string
 		input string
-		want  []Candidate
+		want  []omnianalysis.Candidate
 	}{
 		{
 			name: "multiple statements limits to current statement",
 			input: `select count(1) from t1 where id; SELECT * FROM |
 select * from QRTZ_J0B_DETAILS qjd where J0B_NAME like '%gray';`,
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "derived table star expansion",
 			input: "SELECT x.| FROM (SELECT * FROM t2) x",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1"},
-				{Type: CandidateColumn, Text: "C2"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateColumn, Text: "C1"},
+				{Type: omnianalysis.CandidateColumn, Text: "C2"},
 			},
 		},
 		{
 			name:  "cte star expansion",
 			input: "WITH x AS (SELECT * FROM t2) SELECT x.| FROM x;",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1"},
-				{Type: CandidateColumn, Text: "C2"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateColumn, Text: "C1"},
+				{Type: omnianalysis.CandidateColumn, Text: "C2"},
 			},
 		},
 		{
 			name:  "cte explicit column list",
 			input: "WITH x(x1, x2) AS (SELECT * FROM t2) SELECT x.| FROM x;",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "X1"},
-				{Type: CandidateColumn, Text: "X2"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateColumn, Text: "X1"},
+				{Type: omnianalysis.CandidateColumn, Text: "X2"},
 			},
 		},
 		{
 			name:  "cte explicit columns unqualified select",
 			input: "WITH x(x1, x2) AS (SELECT * FROM t2) SELECT | FROM x",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateTable, Text: "X"},
-				{Type: CandidateColumn, Text: "X1"},
-				{Type: CandidateColumn, Text: "X2"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateTable, Text: "X"},
+				{Type: omnianalysis.CandidateColumn, Text: "X1"},
+				{Type: omnianalysis.CandidateColumn, Text: "X2"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "select aliases in group by",
 			input: "SELECT c1 as eid, c2 as xid FROM t2 GROUP BY |",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "EID"},
-				{Type: CandidateColumn, Text: "XID"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateColumn, Text: "EID"},
+				{Type: omnianalysis.CandidateColumn, Text: "XID"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "select aliases in order by",
 			input: "SELECT c1 as eid, c2 as xid FROM t2 ORDER BY |",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "EID"},
-				{Type: CandidateColumn, Text: "XID"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateColumn, Text: "EID"},
+				{Type: omnianalysis.CandidateColumn, Text: "XID"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "single select alias in order by",
 			input: "SELECT c1 as eid FROM t1 ORDER BY |",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "EID"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateColumn, Text: "EID"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name: "select columns after invalid first statement",
 			input: `SELECT FROM basdkfjasldf;
 SELECT | FROM t1`,
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "derived table alias and columns",
 			input: "SELECT | FROM (SELECT c1 FROM t1) cc1",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "CC1"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "CC1"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateColumn, Text: "C1"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "join left alias qualified",
 			input: "SELECT cc1.| FROM t1 cc1 JOIN t2 on NOT cc1.c1 = t2.c1",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
 			},
 		},
 		{
 			name:  "join right table qualified in on",
 			input: "SELECT * from t1 cc1 JOIN t2 on cc1.c1 = t2.|",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
 			},
 		},
 		{
 			name:  "join left alias qualified in on",
 			input: "SELECT * from t1 cc1 JOIN t2 on cc1.|",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
 			},
 		},
 		{
 			name:  "function argument qualified alias",
 			input: "SELECT MAX(cc1.|) FROM t2 cc1",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
 			},
 		},
 		{
 			name:  "select list qualified alias",
 			input: "SELECT cc1.| FROM t2 cc1",
-			want: []Candidate{
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
-				{Type: CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T2 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateColumn, Text: "C2", Definition: "SCHEMA1.T2 | int, NOT NULL"},
 			},
 		},
 		{
 			name:  "select from root objects",
 			input: "SELECT * FROM |",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "select list physical alias offered as table",
 			input: "SELECT | FROM t1 x",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateTable, Text: "X"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateTable, Text: "X"},
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 		{
 			name:  "schema qualified table in from",
 			input: "SELECT | FROM schema1.t1",
-			want: []Candidate{
-				{Type: CandidateSchema, Text: "SCHEMA1"},
-				{Type: CandidateSchema, Text: "SCHEMA2"},
-				{Type: CandidateSchema, Text: "SCHEMA3"},
-				{Type: CandidateTable, Text: "T1"},
-				{Type: CandidateTable, Text: "T2"},
-				{Type: CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
-				{Type: CandidateView, Text: "V1"},
-				{Type: CandidateSequence, Text: "SEQ1"},
-				{Type: CandidateSequence, Text: "USER_ID_SEQ"},
+			want: []omnianalysis.Candidate{
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA1"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA2"},
+				{Type: omnianalysis.CandidateSchema, Text: "SCHEMA3"},
+				{Type: omnianalysis.CandidateTable, Text: "T1"},
+				{Type: omnianalysis.CandidateTable, Text: "T2"},
+				{Type: omnianalysis.CandidateColumn, Text: "C1", Definition: "SCHEMA1.T1 | int, NOT NULL"},
+				{Type: omnianalysis.CandidateView, Text: "V1"},
+				{Type: omnianalysis.CandidateSequence, Text: "SEQ1"},
+				{Type: omnianalysis.CandidateSequence, Text: "USER_ID_SEQ"},
 			},
 		},
 	}
@@ -633,9 +633,9 @@ SELECT | FROM t1`,
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := completeSessionCorpus(t, tt.input)
-			var filtered []Candidate
+			var filtered []omnianalysis.Candidate
 			for _, c := range got {
-				if c.Type == CandidateKeyword || c.Type == CandidateFunction {
+				if c.Type == omnianalysis.CandidateKeyword || c.Type == omnianalysis.CandidateFunction {
 					continue
 				}
 				filtered = append(filtered, c)
@@ -679,7 +679,7 @@ func TestCompleteSession_LongTailTableSources(t *testing.T) {
 			got := completeSessionCorpus(t, tt.input)
 			var columns []string
 			for _, c := range got {
-				if c.Type == CandidateColumn {
+				if c.Type == omnianalysis.CandidateColumn {
 					columns = append(columns, c.Text)
 				}
 			}
@@ -690,7 +690,7 @@ func TestCompleteSession_LongTailTableSources(t *testing.T) {
 }
 
 func TestCompleteSession_CoverageMatrix(t *testing.T) {
-	schs := func(texts ...string) []candidateSpec { return specs(CandidateSchema, texts...) }
+	schs := func(texts ...string) []candidateSpec { return specs(omnianalysis.CandidateSchema, texts...) }
 
 	tests := []struct {
 		name    string

@@ -4,13 +4,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bytebase/omni/analysis"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser/statements"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
-)
 
-// ChangedResource is a table a statement writes.
-type ChangedResource = analysis.ChangedResource
+	"github.com/bytebase/omni/analysis"
+)
 
 // DMLStatement is a DML statement whose affected rows Bytebase estimates.
 type DMLStatement struct {
@@ -26,7 +24,7 @@ type DMLStatement struct {
 type Changes struct {
 	// Resources holds the tables the statements write, in the order they name
 	// them, duplicates included.
-	Resources []ChangedResource
+	Resources []analysis.ChangedResource
 	// Databases holds the databases a statement changes without naming a
 	// table, such as an index of another database.
 	Databases []string
@@ -77,7 +75,7 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 	}
 	addTable := func(name *tree.TableName, affectedTable bool) {
 		db, schema, table := resolveTableName(name, database, schemaOf(name.Table()))
-		changes.Resources = append(changes.Resources, ChangedResource{Database: db, Schema: schema, Table: table, AffectsData: affectedTable})
+		changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Schema: schema, Table: table, AffectsData: affectedTable})
 	}
 	addDatabase := func(name string) {
 		if !slices.Contains(changes.Databases, name) {
@@ -107,7 +105,7 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 			return
 		}
 		db, _, _ := resolveTableName(&index.Table, database, schema)
-		changes.Resources = append(changes.Resources, ChangedResource{Database: db, Schema: schema, Table: table})
+		changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Schema: schema, Table: table})
 	}
 	// addMutations records the target of each mutation in the statement and returns their number.
 	addMutations := func(stmt tree.Statement) int {
@@ -154,14 +152,14 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 			}
 		case *tree.CreateTable:
 			db, schema, table := resolveTableName(&n.Table, database, paths.current[0])
-			changes.Resources = append(changes.Resources, ChangedResource{Database: db, Schema: schema, Table: table})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Schema: schema, Table: table})
 			if n.AsSource != nil && addMutations(n.AsSource) > 0 {
 				addDML(text)
 			}
 		case *tree.CreateView:
 			if n.Materialized {
 				db, schema, table := resolveTableName(&n.Name, database, paths.current[0])
-				changes.Resources = append(changes.Resources, ChangedResource{Database: db, Schema: schema, Table: table})
+				changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Schema: schema, Table: table})
 			}
 		case *tree.Import:
 			// The plan cannot estimate the rows an import loads, so, as for LOAD DATA in the MySQL family,
@@ -206,11 +204,11 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 			}
 			name := n.Name.ToTableName()
 			db, schema, table := resolveTableName(&name, database, schemaOf(name.Table()))
-			changes.Resources = append(changes.Resources, ChangedResource{Database: db, Schema: schema, Table: table, AffectsData: true})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: db, Schema: schema, Table: table, AffectsData: true})
 			// An unqualified new name stays in the schema of the renamed table.
 			newName := n.NewName.ToTableName()
 			newDB, newSchema, newTable := resolveTableName(&newName, db, schema)
-			changes.Resources = append(changes.Resources, ChangedResource{Database: newDB, Schema: newSchema, Table: newTable})
+			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: newDB, Schema: newSchema, Table: newTable})
 		case *tree.CreateIndex:
 			addTable(&n.Table, false)
 		case *tree.DropIndex:
@@ -321,7 +319,7 @@ func getMutationTargets(stmt tree.Statement) []tree.TableExpr {
 }
 
 // getMutationTypes returns the statement type of each mutation getMutationTargets finds, in order.
-func getMutationTypes(stmt tree.Statement) []StatementType {
+func getMutationTypes(stmt tree.Statement) []analysis.StatementType {
 	c := &mutationCollector{}
 	c.statement(stmt)
 	return c.types
@@ -329,14 +327,14 @@ func getMutationTypes(stmt tree.Statement) []StatementType {
 
 type mutationCollector struct {
 	targets []tree.TableExpr
-	types   []StatementType
+	types   []analysis.StatementType
 }
 
 func (c *mutationCollector) statement(stmt tree.Statement) {
 	switch n := stmt.(type) {
 	case *tree.Insert:
 		c.targets = append(c.targets, n.Table)
-		c.types = append(c.types, Insert)
+		c.types = append(c.types, analysis.Insert)
 		c.with(n.With)
 		c.selectQuery(n.Rows)
 		if n.OnConflict != nil {
@@ -347,7 +345,7 @@ func (c *mutationCollector) statement(stmt tree.Statement) {
 		c.returning(n.Returning)
 	case *tree.Update:
 		c.targets = append(c.targets, n.Table)
-		c.types = append(c.types, Update)
+		c.types = append(c.types, analysis.Update)
 		c.with(n.With)
 		c.updateExprs(n.Exprs)
 		c.tableExprs(n.From)
@@ -357,7 +355,7 @@ func (c *mutationCollector) statement(stmt tree.Statement) {
 		c.returning(n.Returning)
 	case *tree.Delete:
 		c.targets = append(c.targets, n.Table)
-		c.types = append(c.types, Delete)
+		c.types = append(c.types, analysis.Delete)
 		c.with(n.With)
 		c.tableExprs(n.Using)
 		c.where(n.Where)

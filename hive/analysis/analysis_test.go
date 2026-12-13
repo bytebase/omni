@@ -342,7 +342,7 @@ func TestValidateQuery(t *testing.T) {
 func TestClassify(t *testing.T) {
 	cases := []struct {
 		statement string
-		want      QueryType
+		want      analysis.QueryType
 		wantErr   bool
 	}{
 		{"", analysis.QueryTypeUnknown, false},

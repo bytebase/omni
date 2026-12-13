@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/catalog"
 	"github.com/bytebase/omni/mssql/parser"
@@ -28,7 +29,7 @@ func TestResolveTokensToKeywords(t *testing.T) {
 
 	// All results with nil catalog should be keywords (or types from type_name rule).
 	for _, c := range result {
-		if c.Type != CandidateKeyword && c.Type != CandidateType_ {
+		if c.Type != analysis.CandidateKeyword && c.Type != analysis.CandidateType_ {
 			t.Errorf("expected keyword or type candidate with nil catalog, got type %d for %q", c.Type, c.Text)
 		}
 	}
@@ -50,7 +51,7 @@ func TestResolveTypeNameRule(t *testing.T) {
 
 	// All should be CandidateType_.
 	for _, c := range result {
-		if c.Type != CandidateType_ {
+		if c.Type != analysis.CandidateType_ {
 			t.Errorf("expected CandidateType_ for type_name rule, got %d for %q", c.Type, c.Text)
 		}
 	}
@@ -118,7 +119,7 @@ func TestResolveDedupKeywords(t *testing.T) {
 
 	type key struct {
 		text string
-		typ  CandidateType
+		typ  analysis.CandidateType
 	}
 	seen := make(map[key]bool)
 	for _, c := range result {
@@ -141,7 +142,7 @@ func TestResolveTypeNameWithCandidateSet(t *testing.T) {
 	// Should contain type candidates.
 	hasType := false
 	for _, c := range result {
-		if c.Type == CandidateType_ {
+		if c.Type == analysis.CandidateType_ {
 			hasType = true
 			break
 		}
@@ -215,7 +216,7 @@ func TestCompleteWithCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	hasCandidate := func(cs []Candidate, text string, typ CandidateType) bool {
+	hasCandidate := func(cs []analysis.Candidate, text string, typ analysis.CandidateType) bool {
 		for _, c := range cs {
 			if c.Text == text && c.Type == typ {
 				return true
@@ -226,64 +227,64 @@ func TestCompleteWithCatalog(t *testing.T) {
 
 	// Unqualified FROM
 	fromCands := Complete("SELECT * FROM ", len("SELECT * FROM "), cat)
-	if !hasCandidate(fromCands, "Employees", CandidateTable) {
+	if !hasCandidate(fromCands, "Employees", analysis.CandidateTable) {
 		t.Fatalf("missing Employees table in %#v", fromCands)
 	}
-	if !hasCandidate(fromCands, "ActiveEmployees", CandidateView) {
+	if !hasCandidate(fromCands, "ActiveEmployees", analysis.CandidateView) {
 		t.Fatalf("missing ActiveEmployees view in %#v", fromCands)
 	}
-	if !hasCandidate(fromCands, "hr", CandidateSchema) {
+	if !hasCandidate(fromCands, "hr", analysis.CandidateSchema) {
 		t.Fatalf("missing hr schema in %#v", fromCands)
 	}
 
 	// Schema-qualified FROM
 	hrCands := Complete("SELECT * FROM hr.", len("SELECT * FROM hr."), cat)
-	if !hasCandidate(hrCands, "Salaries", CandidateTable) {
+	if !hasCandidate(hrCands, "Salaries", analysis.CandidateTable) {
 		t.Fatalf("missing hr.Salaries in %#v", hrCands)
 	}
-	if hasCandidate(hrCands, "Employees", CandidateTable) {
+	if hasCandidate(hrCands, "Employees", analysis.CandidateTable) {
 		t.Fatalf("unexpected dbo.Employees in hr. completion: %#v", hrCands)
 	}
 
 	// Cross-database table completion
 	schoolCands := Complete("SELECT * FROM School.dbo.", len("SELECT * FROM School.dbo."), cat)
-	if !hasCandidate(schoolCands, "Student", CandidateTable) {
+	if !hasCandidate(schoolCands, "Student", analysis.CandidateTable) {
 		t.Fatalf("missing School.dbo.Student in %#v", schoolCands)
 	}
 
 	// Cross-database column completion
 	schoolCols := Complete("SELECT School.dbo.Student.", len("SELECT School.dbo.Student."), cat)
-	if !hasCandidate(schoolCols, "ParentName", CandidateColumn) {
+	if !hasCandidate(schoolCols, "ParentName", analysis.CandidateColumn) {
 		t.Fatalf("missing ParentName in %#v", schoolCols)
 	}
 
 	// Alias-qualified column completion
 	aliasCols := Complete("SELECT e. FROM Employees AS e", len("SELECT e."), cat)
-	if !hasCandidate(aliasCols, "Id", CandidateColumn) || !hasCandidate(aliasCols, "Name", CandidateColumn) {
+	if !hasCandidate(aliasCols, "Id", analysis.CandidateColumn) || !hasCandidate(aliasCols, "Name", analysis.CandidateColumn) {
 		t.Fatalf("missing alias columns in %#v", aliasCols)
 	}
 
 	// CTE column completion
 	cteCols := Complete("WITH cte AS (SELECT Id, Name FROM Employees) SELECT cte. FROM cte", len("WITH cte AS (SELECT Id, Name FROM Employees) SELECT cte."), cat)
-	if !hasCandidate(cteCols, "Id", CandidateColumn) || !hasCandidate(cteCols, "Name", CandidateColumn) {
+	if !hasCandidate(cteCols, "Id", analysis.CandidateColumn) || !hasCandidate(cteCols, "Name", analysis.CandidateColumn) {
 		t.Fatalf("missing CTE columns in %#v", cteCols)
 	}
 
 	// Procedure completion
 	procCands := Complete("EXEC ", len("EXEC "), cat)
-	if !hasCandidate(procCands, "SyncEmployees", CandidateProcedure) {
+	if !hasCandidate(procCands, "SyncEmployees", analysis.CandidateProcedure) {
 		t.Fatalf("missing SyncEmployees procedure in %#v", procCands)
 	}
 
 	// Built-in function completion
 	selectCands := Complete("SELECT  FROM Employees", len("SELECT "), cat)
-	if !hasCandidate(selectCands, "GETDATE", CandidateFunction) {
+	if !hasCandidate(selectCands, "GETDATE", analysis.CandidateFunction) {
 		t.Fatalf("missing GETDATE built-in function in %#v", selectCands)
 	}
 
 	// Pseudocolumn $action in MERGE OUTPUT
 	mergeOut := Complete("MERGE INTO Employees AS d USING Employees AS s ON d.Id = s.Id WHEN MATCHED THEN UPDATE SET d.Name = s.Name OUTPUT ", len("MERGE INTO Employees AS d USING Employees AS s ON d.Id = s.Id WHEN MATCHED THEN UPDATE SET d.Name = s.Name OUTPUT "), cat)
-	if !hasCandidate(mergeOut, "$action", CandidateColumn) {
+	if !hasCandidate(mergeOut, "$action", analysis.CandidateColumn) {
 		t.Fatalf("missing $action pseudo-column in %#v", mergeOut)
 	}
 
@@ -295,48 +296,48 @@ func TestCompleteWithCatalog(t *testing.T) {
 		if prefix == "STRING_" {
 			want = "STRING_AGG"
 		}
-		if !hasCandidate(cands, want, CandidateFunction) {
+		if !hasCandidate(cands, want, analysis.CandidateFunction) {
 			t.Fatalf("missing %s function for prefix %q in %#v", want, prefix, cands)
 		}
 	}
 	for _, invalid := range []string{"MATH_SIGN", "STRINGAGG"} {
 		sql := "SELECT " + invalid
-		if hasCandidate(Complete(sql, len(sql), cat), invalid, CandidateFunction) {
+		if hasCandidate(Complete(sql, len(sql), cat), invalid, analysis.CandidateFunction) {
 			t.Fatalf("unexpected non-standard function %q", invalid)
 		}
 	}
 
 	// Contextual keyword GO as identifier must not trigger batch isolation
 	goIdent := Complete("SELECT GO +  FROM Employees", len("SELECT GO + "), cat)
-	if !hasCandidate(goIdent, "Employees", CandidateTable) && !hasCandidate(goIdent, "Id", CandidateColumn) {
+	if !hasCandidate(goIdent, "Employees", analysis.CandidateTable) && !hasCandidate(goIdent, "Id", analysis.CandidateColumn) {
 		t.Fatalf("expected Employees columns in expression after GO identifier, got %#v", goIdent)
 	}
 
 	// Following statements after cursor are excluded from statement scope
 	isolated := Complete("SELECT e.; SELECT Id FROM Secret AS e", len("SELECT e."), cat)
-	if hasCandidate(isolated, "Id", CandidateColumn) {
+	if hasCandidate(isolated, "Id", analysis.CandidateColumn) {
 		t.Fatalf("following statement leaked columns across semicolon: %#v", isolated)
 	}
 
 	// ALTER TABLE column completion scopes only to the altered table
 	alterCols := Complete("ALTER TABLE Employees ADD CONSTRAINT pk PRIMARY KEY (", len("ALTER TABLE Employees ADD CONSTRAINT pk PRIMARY KEY ("), cat)
-	if !hasCandidate(alterCols, "Id", CandidateColumn) || !hasCandidate(alterCols, "Name", CandidateColumn) {
+	if !hasCandidate(alterCols, "Id", analysis.CandidateColumn) || !hasCandidate(alterCols, "Name", analysis.CandidateColumn) {
 		t.Fatalf("missing Employees columns in ALTER TABLE PK: %#v", alterCols)
 	}
-	if hasCandidate(alterCols, "DepartmentId", CandidateColumn) || hasCandidate(alterCols, "EmployeeId", CandidateColumn) {
+	if hasCandidate(alterCols, "DepartmentId", analysis.CandidateColumn) || hasCandidate(alterCols, "EmployeeId", analysis.CandidateColumn) {
 		t.Fatalf("unexpected other-table columns in ALTER TABLE PK: %#v", alterCols)
 	}
 
 	// Contextual GO inside a CTE query keeps CTE virtual columns in scope.
 	cteGoSQL := "WITH cte AS (SELECT Id, Name FROM Employees) SELECT GO +  FROM cte"
 	cteGoCols := Complete(cteGoSQL, strings.Index(cteGoSQL, " FROM cte"), cat)
-	if !hasCandidate(cteGoCols, "Id", CandidateColumn) || !hasCandidate(cteGoCols, "Name", CandidateColumn) {
+	if !hasCandidate(cteGoCols, "Id", analysis.CandidateColumn) || !hasCandidate(cteGoCols, "Name", analysis.CandidateColumn) {
 		t.Fatalf("missing CTE columns after contextual GO in %#v", cteGoCols)
 	}
 
 	// Parenthesized cursor before following semicolon still excludes following statement.
 	parenIsolated := Complete("SELECT COALESCE(e., 0); SELECT Id FROM Secret AS e", len("SELECT COALESCE(e."), cat)
-	if hasCandidate(parenIsolated, "Id", CandidateColumn) {
+	if hasCandidate(parenIsolated, "Id", analysis.CandidateColumn) {
 		t.Fatalf("following statement leaked columns across semicolon from inside parens: %#v", parenIsolated)
 	}
 
@@ -346,14 +347,14 @@ func TestCompleteWithCatalog(t *testing.T) {
 		if fn == "USER" {
 			sql = "SELECT US"
 		}
-		if !hasCandidate(Complete(sql, len(sql), cat), fn, CandidateFunction) {
+		if !hasCandidate(Complete(sql, len(sql), cat), fn, analysis.CandidateFunction) {
 			t.Fatalf("missing niladic built-in function %q for %q", fn, sql)
 		}
 	}
 
 	// Unknown REFERENCES target in ALTER TABLE does not leak source table columns.
 	unknownFKCols := Complete("ALTER TABLE Employees ADD CONSTRAINT fk FOREIGN KEY (Id) REFERENCES UnknownTable (", len("ALTER TABLE Employees ADD CONSTRAINT fk FOREIGN KEY (Id) REFERENCES UnknownTable ("), cat)
-	if hasCandidate(unknownFKCols, "Id", CandidateColumn) || hasCandidate(unknownFKCols, "Name", CandidateColumn) {
+	if hasCandidate(unknownFKCols, "Id", analysis.CandidateColumn) || hasCandidate(unknownFKCols, "Name", analysis.CandidateColumn) {
 		t.Fatalf("leaked source table columns into unknown REFERENCES target: %#v", unknownFKCols)
 	}
 }

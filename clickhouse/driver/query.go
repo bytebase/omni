@@ -21,6 +21,7 @@ import (
 	"github.com/paulmach/orb/encoding/wkt"
 	"github.com/shopspring/decimal"
 
+	"github.com/bytebase/omni/analysis"
 	chanalysis "github.com/bytebase/omni/clickhouse/analysis"
 	"github.com/bytebase/omni/driver"
 )
@@ -534,8 +535,8 @@ func describeExplain(statement string) *driver.Plan {
 	return &driver.Plan{Format: format, Executed: executed}
 }
 
-func filterEmptyStatements(list []chanalysis.Statement) []chanalysis.Statement {
-	var out []chanalysis.Statement
+func filterEmptyStatements(list []analysis.Statement) []analysis.Statement {
+	var out []analysis.Statement
 	for _, s := range list {
 		if !s.Empty {
 			out = append(out, s)

@@ -12,15 +12,6 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// CandidateType classifies a completion candidate.
-type CandidateType = analysis.CandidateType
-
-const (
-	CandidateKeyword = analysis.CandidateKeyword
-	CandidateTable   = analysis.CandidateTable
-	CandidateColumn  = analysis.CandidateColumn
-)
-
 // Complete returns auto-complete candidates for the given input at the
 // cursor position. Uses the catalog for table names and a built-in
 // keyword list for SQL keywords.
@@ -50,7 +41,7 @@ func CompleteWithMetadata(input string, pos int, cat *catalog.Catalog, meta *met
 
 	var candidates []analysis.Candidate
 	seen := make(map[analysis.Candidate]bool)
-	addCandidate := func(text string, typ CandidateType) {
+	addCandidate := func(text string, typ analysis.CandidateType) {
 		candidate := analysis.Candidate{Text: text, Type: typ}
 		if seen[candidate] {
 			return
@@ -62,7 +53,7 @@ func CompleteWithMetadata(input string, pos int, cat *catalog.Catalog, meta *met
 	if inFromContext {
 		for _, table := range collectTableNames(cat, meta) {
 			if matchesPrefix(table, prefix, prefixQuoted) {
-				addCandidate(table, CandidateTable)
+				addCandidate(table, analysis.CandidateTable)
 			}
 		}
 	}
@@ -70,14 +61,14 @@ func CompleteWithMetadata(input string, pos int, cat *catalog.Catalog, meta *met
 	if meta != nil && inColumnContext {
 		for _, col := range resolveColumnNames(stmtSQL, localOffset, meta) {
 			if matchesPrefix(col, prefix, prefixQuoted) {
-				addCandidate(col, CandidateColumn)
+				addCandidate(col, analysis.CandidateColumn)
 			}
 		}
 	}
 
 	for _, kw := range keywords {
 		if matchesPrefix(kw, prefix, prefixQuoted) {
-			addCandidate(kw, CandidateKeyword)
+			addCandidate(kw, analysis.CandidateKeyword)
 		}
 	}
 

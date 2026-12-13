@@ -59,8 +59,8 @@ func TestDiagnoseReportsAnUnterminatedComment(t *testing.T) {
 	if want := (analysis.Position{Line: 1, Column: 1}); diagnostics[0].Start != want {
 		t.Errorf("start = %+v, want %+v", diagnostics[0].Start, want)
 	}
-	if got := ClassifyStatement(script); got != QueryTypeUnknown {
-		t.Errorf("ClassifyStatement(%q) = %s, want %s", script, got, QueryTypeUnknown)
+	if got := ClassifyStatement(script); got != analysis.QueryTypeUnknown {
+		t.Errorf("ClassifyStatement(%q) = %s, want %s", script, got, analysis.QueryTypeUnknown)
 	}
 	if statements := splitScript(script); len(statements) != 1 || statements[0].Empty {
 		t.Errorf("splitScript(%q) = %+v, want one non-empty statement", script, statements)

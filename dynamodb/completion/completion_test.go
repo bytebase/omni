@@ -62,7 +62,7 @@ func TestComplete(t *testing.T) {
 			if tc.wantTables != nil {
 				var gotTables []string
 				for _, c := range candidates {
-					if c.Type == CandidateTable {
+					if c.Type == analysis.CandidateTable {
 						gotTables = append(gotTables, c.Text)
 					}
 				}
@@ -75,7 +75,7 @@ func TestComplete(t *testing.T) {
 			if tc.wantMinKW > 0 {
 				kwCount := 0
 				for _, c := range candidates {
-					if c.Type == CandidateKeyword {
+					if c.Type == analysis.CandidateKeyword {
 						kwCount++
 					}
 				}
@@ -137,8 +137,8 @@ func TestCompletePositionOutOfRange(t *testing.T) {
 	if !equalCandidates(atEnd, pastEnd) {
 		t.Fatalf("past-end completion differs from at-end completion:\n at-end = %v\n past-end = %v", atEnd, pastEnd)
 	}
-	if countType(pastEnd, CandidateTable) != 3 {
-		t.Errorf("past-end FROM context: table candidates = %d, want 3", countType(pastEnd, CandidateTable))
+	if countType(pastEnd, analysis.CandidateTable) != 3 {
+		t.Errorf("past-end FROM context: table candidates = %d, want 3", countType(pastEnd, analysis.CandidateTable))
 	}
 }
 
@@ -166,7 +166,7 @@ func TestKeywordsNoDuplicates(t *testing.T) {
 	got := Complete("NO", len("NO"), cat)
 	notCount := 0
 	for _, c := range got {
-		if c.Type == CandidateKeyword && c.Text == "NOT" {
+		if c.Type == analysis.CandidateKeyword && c.Text == "NOT" {
 			notCount++
 		}
 	}
@@ -187,7 +187,7 @@ func equalCandidates(a, b []analysis.Candidate) bool {
 	return true
 }
 
-func countType(cs []analysis.Candidate, typ CandidateType) int {
+func countType(cs []analysis.Candidate, typ analysis.CandidateType) int {
 	n := 0
 	for _, c := range cs {
 		if c.Type == typ {
@@ -720,9 +720,9 @@ func TestCompleteWithMetadataColumns(t *testing.T) {
 			var gotCols, gotTabs []string
 			for _, c := range got {
 				switch c.Type {
-				case CandidateColumn:
+				case analysis.CandidateColumn:
 					gotCols = append(gotCols, c.Text)
-				case CandidateTable:
+				case analysis.CandidateTable:
 					gotTabs = append(gotTabs, c.Text)
 				}
 			}
@@ -771,7 +771,7 @@ func TestCompleteKeywordSuppressionAndQuotedPunctuationPrefix(t *testing.T) {
 		}
 	}
 
-	hasCandidate := func(cs []analysis.Candidate, text string, typ CandidateType) bool {
+	hasCandidate := func(cs []analysis.Candidate, text string, typ analysis.CandidateType) bool {
 		for _, c := range cs {
 			if c.Text == text && c.Type == typ {
 				return true
@@ -782,25 +782,25 @@ func TestCompleteKeywordSuppressionAndQuotedPunctuationPrefix(t *testing.T) {
 
 	sqlTab, posTab := splitMarker(t, `SELECT * FROM "Order-I|`)
 	gotTab := CompleteWithMetadata(sqlTab, posTab, cat, meta)
-	if !hasCandidate(gotTab, "Order-Items", CandidateTable) {
+	if !hasCandidate(gotTab, "Order-Items", analysis.CandidateTable) {
 		t.Errorf(`expected "Order-Items" for quoted prefix "Order-I, got %v`, gotTab)
 	}
-	if hasCandidate(gotTab, "ItemMaster", CandidateTable) {
+	if hasCandidate(gotTab, "ItemMaster", analysis.CandidateTable) {
 		t.Errorf(`did not expect ItemMaster for quoted prefix "Order-I, got %v`, gotTab)
 	}
 
 	sqlCol, posCol := splitMarker(t, `SELECT "Item-C| FROM "Order-Items"`)
 	gotCol := CompleteWithMetadata(sqlCol, posCol, cat, meta)
-	if !hasCandidate(gotCol, "Item-Code", CandidateColumn) {
+	if !hasCandidate(gotCol, "Item-Code", analysis.CandidateColumn) {
 		t.Errorf(`expected "Item-Code" for quoted column prefix "Item-C, got %v`, gotCol)
 	}
 
 	sqlExcl, posExcl := splitMarker(t, "INSERT INTO ItemMaster VALUE {'Id': '1'} ON CONFLICT DO UPDATE |")
 	gotExcl := CompleteWithMetadata(sqlExcl, posExcl, cat, meta)
-	if !hasCandidate(gotExcl, "EXCLUDED", CandidateKeyword) {
+	if !hasCandidate(gotExcl, "EXCLUDED", analysis.CandidateKeyword) {
 		t.Errorf("expected EXCLUDED keyword after ON CONFLICT DO UPDATE, got %v", gotExcl)
 	}
-	if countType(gotExcl, CandidateTable) != 0 {
+	if countType(gotExcl, analysis.CandidateTable) != 0 {
 		t.Errorf("did not expect tables after ON CONFLICT DO UPDATE, got %v", gotExcl)
 	}
 
@@ -818,10 +818,10 @@ func TestCompleteKeywordSuppressionAndQuotedPunctuationPrefix(t *testing.T) {
 
 func TestCompleteNilCatalogDoesNotPanic(t *testing.T) {
 	got := Complete("SELECT * FROM ", 14, nil)
-	if countType(got, CandidateTable) != 0 {
+	if countType(got, analysis.CandidateTable) != 0 {
 		t.Errorf("expected no tables for nil catalog, got %v", got)
 	}
-	if countType(got, CandidateKeyword) == 0 {
+	if countType(got, analysis.CandidateKeyword) == 0 {
 		t.Errorf("expected keyword candidates for nil catalog")
 	}
 }
@@ -848,10 +848,10 @@ func TestCandidateTypePopulated(t *testing.T) {
 	gotTab := CompleteWithMetadata(sqlTab, posTab, cat, meta)
 	sawTable, sawKeyword := false, false
 	for _, c := range gotTab {
-		if c.Text == "Music" && c.Type == CandidateTable {
+		if c.Text == "Music" && c.Type == analysis.CandidateTable {
 			sawTable = true
 		}
-		if c.Text == "SELECT" && c.Type == CandidateKeyword {
+		if c.Text == "SELECT" && c.Type == analysis.CandidateKeyword {
 			sawKeyword = true
 		}
 	}
@@ -863,7 +863,7 @@ func TestCandidateTypePopulated(t *testing.T) {
 	gotCol := CompleteWithMetadata(sqlCol, posCol, cat, meta)
 	sawCol := false
 	for _, c := range gotCol {
-		if c.Text == "Artist" && c.Type == CandidateColumn {
+		if c.Text == "Artist" && c.Type == analysis.CandidateColumn {
 			sawCol = true
 		}
 	}

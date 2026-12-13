@@ -3,6 +3,7 @@ package completion
 import (
 	"slices"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -23,7 +24,7 @@ type schema struct {
 type relation struct {
 	schema  string
 	name    string
-	kind    CandidateType
+	kind    analysis.CandidateType
 	columns []column
 	indexes []string
 }
@@ -43,27 +44,27 @@ func newCatalog(meta *metadatapb.DatabaseSchemaMetadata, defaultSchema string) *
 	for _, s := range meta.GetSchemas() {
 		sc := &schema{name: s.GetName()}
 		for _, t := range s.GetTables() {
-			rel := &relation{name: t.GetName(), kind: CandidateTable, columns: columnsOf(t.GetColumns())}
+			rel := &relation{name: t.GetName(), kind: analysis.CandidateTable, columns: columnsOf(t.GetColumns())}
 			for _, idx := range t.GetIndexes() {
 				rel.indexes = append(rel.indexes, idx.GetName())
 			}
 			sc.relations = append(sc.relations, rel)
 		}
 		for _, t := range s.GetExternalTables() {
-			sc.relations = append(sc.relations, &relation{name: t.GetName(), kind: CandidateTable, columns: columnsOf(t.GetColumns())})
+			sc.relations = append(sc.relations, &relation{name: t.GetName(), kind: analysis.CandidateTable, columns: columnsOf(t.GetColumns())})
 		}
 		for _, v := range s.GetViews() {
-			sc.relations = append(sc.relations, &relation{name: v.GetName(), kind: CandidateView, columns: columnsOf(v.GetColumns())})
+			sc.relations = append(sc.relations, &relation{name: v.GetName(), kind: analysis.CandidateView, columns: columnsOf(v.GetColumns())})
 		}
 		for _, mv := range s.GetMaterializedViews() {
-			rel := &relation{name: mv.GetName(), kind: CandidateMaterializedView, columns: columnsOf(mv.GetColumns())}
+			rel := &relation{name: mv.GetName(), kind: analysis.CandidateMaterializedView, columns: columnsOf(mv.GetColumns())}
 			for _, idx := range mv.GetIndexes() {
 				rel.indexes = append(rel.indexes, idx.GetName())
 			}
 			sc.relations = append(sc.relations, rel)
 		}
 		for _, seq := range s.GetSequences() {
-			sc.relations = append(sc.relations, &relation{name: seq.GetName(), kind: CandidateSequence})
+			sc.relations = append(sc.relations, &relation{name: seq.GetName(), kind: analysis.CandidateSequence})
 		}
 		for _, fn := range s.GetFunctions() {
 			sc.functions = append(sc.functions, fn.GetName())

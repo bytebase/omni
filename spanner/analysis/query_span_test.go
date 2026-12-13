@@ -4,6 +4,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 // --- helpers --------------------------------------------------------------
@@ -111,7 +113,7 @@ func TestGetQuerySpan_TableClauseTVFFailsClosed(t *testing.T) {
 	// The same clause as a pipe set operation's operand still records its table
 	// argument (it resolves no projection there either, and fails closed is the
 	// surrounding statement's business).
-	if got := ClassifySQL("TABLE f(TABLE u)"); got != Select {
+	if got := ClassifySQL("TABLE f(TABLE u)"); got != analysis.Select {
 		t.Errorf("ClassifySQL = %v, want Select", got)
 	}
 }
@@ -319,13 +321,13 @@ func TestGetQuerySpan_NonQuery(t *testing.T) {
 	tests := []struct {
 		name       string
 		sql        string
-		wantType   QueryType
+		wantType   analysis.QueryType
 		wantTables []string
 	}{
-		{"insert select", "INSERT INTO dst SELECT a FROM src", DML, []string{"dst", "src"}},
-		{"update", "UPDATE t SET a = 1 WHERE b = 2", DML, []string{"t"}},
-		{"delete", "DELETE FROM t WHERE a = 1", DML, []string{"t"}},
-		{"create table", "CREATE TABLE t (a INT64) PRIMARY KEY (a)", DDL, []string{"t"}},
+		{"insert select", "INSERT INTO dst SELECT a FROM src", analysis.DML, []string{"dst", "src"}},
+		{"update", "UPDATE t SET a = 1 WHERE b = 2", analysis.DML, []string{"t"}},
+		{"delete", "DELETE FROM t WHERE a = 1", analysis.DML, []string{"t"}},
+		{"create table", "CREATE TABLE t (a INT64) PRIMARY KEY (a)", analysis.DDL, []string{"t"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -349,7 +351,7 @@ func TestGetQuerySpan_Empty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQuerySpan(\"\") error: %v", err)
 	}
-	if span.Type != Unknown {
+	if span.Type != analysis.QueryTypeUnknown {
 		t.Errorf("Type = %v, want Unknown", span.Type)
 	}
 	if len(span.AccessTables) != 0 || len(span.Results) != 0 {
@@ -374,7 +376,7 @@ func TestGetQuerySpan_FailsClosedOnParseError(t *testing.T) {
 	}
 	// ClassifySQL shares the verdict: a truncated statement is Unknown, not
 	// the type of whatever prefix parsed.
-	if got := ClassifySQL("SELECT a FROM t )))"); got != Unknown {
+	if got := ClassifySQL("SELECT a FROM t )))"); got != analysis.QueryTypeUnknown {
 		t.Errorf("ClassifySQL(truncated) = %v, want Unknown", got)
 	}
 }
@@ -438,7 +440,7 @@ func TestGetQuerySpan_DMLSubquery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQuerySpan error: %v", err)
 	}
-	if span.Type != DML {
+	if span.Type != analysis.DML {
 		t.Errorf("Type = %v, want DML", span.Type)
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"staging", "t"}) {
@@ -613,7 +615,7 @@ func TestGetQuerySpan_GraphSubqueryExpression(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GetQuerySpan(%q) error: %v", tc.sql, err)
 		}
-		if span.Type != Select {
+		if span.Type != analysis.Select {
 			t.Errorf("GetQuerySpan(%q) Type = %v, want Select", tc.sql, span.Type)
 		}
 		if got := tableNames(span); !eqStrings(got, tc.tables) {
@@ -635,7 +637,7 @@ func TestGetQuerySpan_GQLFailsClosed(t *testing.T) {
 		"GRAPH myproject.mydataset.g MATCH (p:Person) RETURN p.name",
 	}
 	for _, sql := range cases {
-		if got := ClassifySQL(sql); got != Select {
+		if got := ClassifySQL(sql); got != analysis.Select {
 			t.Errorf("ClassifySQL(%q) = %v, want Select", sql, got)
 		}
 		if _, err := GetQuerySpan(sql); err == nil {
@@ -934,10 +936,10 @@ func TestGetQuerySpan_GraphTableFailClosed(t *testing.T) {
 	}
 	// Classify is best-effort and still discovers tables inside embedded SQL
 	// subqueries in GRAPH_TABLE operators and COLUMNS expressions.
-	if got := ClassifySQL("SELECT * FROM GRAPH_TABLE(g MATCH (n) WHERE n.id IN (SELECT id FROM secret) COLUMNS(n.id))"); got != Select {
+	if got := ClassifySQL("SELECT * FROM GRAPH_TABLE(g MATCH (n) WHERE n.id IN (SELECT id FROM secret) COLUMNS(n.id))"); got != analysis.Select {
 		t.Errorf("ClassifySQL(GRAPH_TABLE with subquery) = %v, want Select", got)
 	}
-	if got := ClassifySQL("SELECT * FROM GRAPH_TABLE(g MATCH (n) COLUMNS((SELECT id FROM INFORMATION_SCHEMA.TABLES) AS id))"); got != SelectInfoSchema {
+	if got := ClassifySQL("SELECT * FROM GRAPH_TABLE(g MATCH (n) COLUMNS((SELECT id FROM INFORMATION_SCHEMA.TABLES) AS id))"); got != analysis.SelectInfoSchema {
 		t.Errorf("ClassifySQL(GRAPH_TABLE with info_schema subquery) = %v, want SelectInfoSchema", got)
 	}
 }
@@ -951,7 +953,7 @@ func TestGetQuerySpan_ExplainAndExtendedDDL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQuerySpan(EXPLAIN SELECT): %v", err)
 	}
-	if span.Type != Explain {
+	if span.Type != analysis.Explain {
 		t.Errorf("EXPLAIN Type = %v, want Explain", span.Type)
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"sensitive"}) {
@@ -988,7 +990,7 @@ func TestGetQuerySpan_ScriptReadTables(t *testing.T) {
 			t.Errorf("GetQuerySpan(%q): %v", sql, err)
 			continue
 		}
-		if span.Type != Select {
+		if span.Type != analysis.Select {
 			t.Errorf("GetQuerySpan(%q) Type = %v, want Select", sql, span.Type)
 		}
 		if got := tableNames(span); !eqStrings(got, want) {

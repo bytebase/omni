@@ -76,7 +76,7 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 			disableColumnFallback: true,
 		})
 		for _, c := range extraRaw {
-			if c.Type == CandidateKeyword || c.Type == CandidateType_ || c.Type == CandidateCharset || c.Type == CandidateEngine || c.Type == CandidateVariable {
+			if c.Type == analysis.CandidateKeyword || c.Type == analysis.CandidateType_ || c.Type == analysis.CandidateCharset || c.Type == analysis.CandidateEngine || c.Type == analysis.CandidateVariable {
 				continue
 			}
 			raw = append(raw, c)
@@ -90,9 +90,9 @@ func postProcessSessionCandidates(
 	stmt string,
 	pos int,
 	readOnly bool,
-	raw []Candidate,
+	raw []analysis.Candidate,
 	isFuncInvocation func(stmt string, pos int) bool,
-) []Candidate {
+) []analysis.Candidate {
 	caretInBacktick := CaretInsideBacktickIdentifier(stmt, pos)
 	_, collectOffset, _ := extractIdentTokenAt(stmt, pos)
 	_, _, dbQualified := identBeforeDot(stmt, collectOffset)
@@ -106,17 +106,17 @@ func postProcessSessionCandidates(
 	}
 
 	type candKey struct {
-		typ        CandidateType
+		typ        analysis.CandidateType
 		text       string
 		definition string
 	}
-	candidateMap := make(map[candKey]Candidate, len(raw))
+	candidateMap := make(map[candKey]analysis.Candidate, len(raw))
 	for _, c := range raw {
 		text := c.Text
 		switch {
 		case isObjectIdentifierCandidate(c.Type):
 			text = QuoteIdentifierIfNeeded(c.Text, caretInBacktick)
-		case c.Type == CandidateFunction:
+		case c.Type == analysis.CandidateFunction:
 			ensureFuncContext()
 			// Preserve built-in function syntax unquoted only in expression
 			// invocation positions (several built-ins such as IF/LEFT/REPLACE
@@ -131,7 +131,7 @@ func postProcessSessionCandidates(
 		default:
 			// Keywords and value-like candidates pass through unchanged.
 		}
-		candidate := Candidate{
+		candidate := analysis.Candidate{
 			Type:       c.Type,
 			Text:       text,
 			Definition: c.Definition,
@@ -145,17 +145,17 @@ func postProcessSessionCandidates(
 	// TABLE, SELECT ... FOR UPDATE).
 	if readOnly && caretAtStatementStart(stmt, pos) {
 		for key, c := range candidateMap {
-			if c.Type == CandidateKeyword && writeStatementKeywords[strings.ToUpper(c.Text)] {
+			if c.Type == analysis.CandidateKeyword && writeStatementKeywords[strings.ToUpper(c.Text)] {
 				delete(candidateMap, key)
 			}
 		}
 	}
 
-	result := make([]Candidate, 0, len(candidateMap))
+	result := make([]analysis.Candidate, 0, len(candidateMap))
 	for _, c := range candidateMap {
 		result = append(result, c)
 	}
-	slices.SortFunc(result, func(a, b Candidate) int {
+	slices.SortFunc(result, func(a, b analysis.Candidate) int {
 		return cmp.Or(
 			cmp.Compare(a.Type, b.Type),
 			cmp.Compare(a.Text, b.Text),

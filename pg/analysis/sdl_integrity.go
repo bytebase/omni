@@ -55,9 +55,6 @@ const (
 	SDLViewDependencyNotFound SDLCode = "VIEW_DEPENDENCY_NOT_FOUND"
 )
 
-// SDLFile is one file of a declarative schema project.
-type SDLFile = analysis.SDLFile
-
 // CheckSDLIntegrity checks the files of one declarative schema project
 // together and returns each file's findings, keyed by Path. Paths must be
 // distinct.
@@ -82,7 +79,7 @@ type SDLFile = analysis.SDLFile
 //     any schema, are skipped.
 //
 // If a file fails parseSDL, the result holds only that file's SDLSyntaxError.
-func CheckSDLIntegrity(files []SDLFile) map[string][]SDLFinding {
+func CheckSDLIntegrity(files []analysis.SDLFile) map[string][]SDLFinding {
 	if len(files) == 0 {
 		return make(map[string][]SDLFinding)
 	}
@@ -104,7 +101,7 @@ func CheckSDLIntegrity(files []SDLFile) map[string][]SDLFinding {
 }
 
 // checkSDLIntegrity is CheckSDLIntegrity on the statements of each file.
-func checkSDLIntegrity(files []SDLFile, parsed [][]omnipg.Statement) map[string][]SDLFinding {
+func checkSDLIntegrity(files []analysis.SDLFile, parsed [][]omnipg.Statement) map[string][]SDLFinding {
 	texts := make(map[string]string, len(files))
 	symbols := make([]*sdlSymbols, 0, len(files))
 	for i, file := range files {
@@ -208,7 +205,7 @@ func sdlSchemaOrPublic(schema string) string {
 	return schema
 }
 
-func buildSDLSymbols(file SDLFile, stmts []omnipg.Statement) *sdlSymbols {
+func buildSDLSymbols(file analysis.SDLFile, stmts []omnipg.Statement) *sdlSymbols {
 	st := &sdlSymbols{
 		path:              file.Path,
 		tables:            make(map[string]*sdlTable),

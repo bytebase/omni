@@ -3,6 +3,8 @@ package analysis
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -40,7 +42,7 @@ func TestIsSystemResource(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := isSystemResource(ColumnResource{Database: tc.database}, tc.ignoreCaseSensitive)
+			got := isSystemResource(analysis.ColumnResource{Database: tc.database}, tc.ignoreCaseSensitive)
 			require.Equal(t, tc.want, got)
 		})
 	}
@@ -52,7 +54,7 @@ func TestIsSystemResource(t *testing.T) {
 // span extractor from flagging it as a not-found user database — which
 // previously cascaded into a nil-pointer panic in the schema syncer.
 func TestIsSystemResourceBYT9309(t *testing.T) {
-	set := ColumnSet{
+	set := analysis.ColumnSet{
 		{Database: "INFORMATION_SCHEMA", Table: "PROCESSLIST"}: true,
 	}
 	allSystem, mixed := isMixedQuery(set, false /* case-sensitive instance */)

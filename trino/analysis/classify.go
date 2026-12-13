@@ -15,27 +15,6 @@ import (
 	"github.com/bytebase/omni/trino/parser"
 )
 
-// QueryType classifies a Trino SQL statement. The values mirror bytebase's
-// base.QueryType so the import switch (bytebase-switch node) can map them 1:1.
-type QueryType = analysis.QueryType
-
-const (
-	// Unknown is returned for empty input or an unrecognised leading token.
-	Unknown = analysis.QueryTypeUnknown
-	// Select is a read-only user SELECT query (SELECT/WITH/TABLE/VALUES) that
-	// does not touch a system/information schema.
-	Select = analysis.Select
-	// Explain is an EXPLAIN / EXPLAIN ANALYZE statement.
-	Explain = analysis.Explain
-	// SelectInfoSchema is a read-only query against system/information_schema
-	// objects, or a SHOW / DESCRIBE statement.
-	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes objects, privileges or roles.
-	DDL = analysis.DDL
-	// DML changes table data or has another effect.
-	DML = analysis.DML
-)
-
 // firstKeywordType maps a leading-keyword TokenKind to its QueryType. It is
 // populated in init() via parser.KeywordToken so we never depend on the numeric
 // values of the parser's unexported kw* constants.
@@ -44,12 +23,12 @@ const (
 // refined to SelectInfoSchema by Classify when the statement text references a
 // system schema (matching the legacy containsSystemSchema check). EXPLAIN maps
 // to Explain. SHOW/DESCRIBE map to SelectInfoSchema directly.
-var firstKeywordType map[parser.TokenKind]QueryType
+var firstKeywordType map[parser.TokenKind]analysis.QueryType
 
 func init() {
-	firstKeywordType = make(map[parser.TokenKind]QueryType)
+	firstKeywordType = make(map[parser.TokenKind]analysis.QueryType)
 
-	register := func(qt QueryType, names ...string) {
+	register := func(qt analysis.QueryType, names ...string) {
 		for _, name := range names {
 			kind, ok := parser.KeywordToken(name)
 			if !ok {
@@ -60,7 +39,7 @@ func init() {
 	}
 
 	// SELECT-family (refined to SelectInfoSchema by Classify on system schemas).
-	register(Select,
+	register(analysis.Select,
 		"SELECT",
 		"WITH",
 		"TABLE",
@@ -72,17 +51,17 @@ func init() {
 	)
 
 	// EXPLAIN / EXPLAIN ANALYZE.
-	register(Explain, "EXPLAIN")
+	register(analysis.Explain, "EXPLAIN")
 
 	// Information-schema reads: SHOW family and DESCRIBE/DESC.
-	register(SelectInfoSchema,
+	register(analysis.SelectInfoSchema,
 		"SHOW",
 		"DESCRIBE",
 		"DESC",
 	)
 
 	// Data manipulation language.
-	register(DML,
+	register(analysis.DML,
 		"INSERT",
 		"UPDATE",
 		"DELETE",
@@ -92,7 +71,7 @@ func init() {
 	)
 
 	// Data definition language and access control.
-	register(DDL,
+	register(analysis.DDL,
 		"CREATE",
 		"ALTER",
 		"DROP",
@@ -148,27 +127,27 @@ var systemSchemaPrefixes = []string{
 // are promoted to SelectInfoSchema when the statement text references a Trino
 // system/information schema, matching the legacy classifier. Empty input or an
 // unrecognised leading token yields Unknown.
-func Classify(statement string) QueryType {
+func Classify(statement string) analysis.QueryType {
 	l := parser.NewLexer(statement)
 	tok := l.NextToken()
 	if tok.Kind == tokEOF {
-		return Unknown
+		return analysis.QueryTypeUnknown
 	}
 
 	// A parenthesized query — `( SELECT ... )` / `( TABLE ... )` — leads with
 	// '(' rather than a keyword; treat it as the SELECT family.
 	if tok.Kind == int('(') {
-		return refineSelect(statement, Select)
+		return refineSelect(statement, analysis.Select)
 	}
 
 	qt, ok := firstKeywordType[tok.Kind]
 	if !ok {
-		return Unknown
+		return analysis.QueryTypeUnknown
 	}
-	if qt == Select {
+	if qt == analysis.Select {
 		return refineSelect(statement, qt)
 	}
-	if qt == Explain {
+	if qt == analysis.Explain {
 		return classifyExplain(statement, l)
 	}
 	return qt
@@ -190,7 +169,7 @@ func Classify(statement string) QueryType {
 // For a read-only or non-mutating inner statement the classification stays
 // Explain, except that a reference to a system/information schema promotes it to
 // SelectInfoSchema (matching the legacy containsSystemSchema rule).
-func classifyExplain(statement string, l *parser.Lexer) QueryType {
+func classifyExplain(statement string, l *parser.Lexer) analysis.QueryType {
 	analyze := false
 	// Skip the optional `ANALYZE [VERBOSE]` and `( option, … )` prefix, then read
 	// the inner statement's first keyword.
@@ -213,7 +192,7 @@ func classifyExplain(statement string, l *parser.Lexer) QueryType {
 		}
 		// First non-prefix token is the inner statement's leading keyword.
 		if analyze {
-			if inner, ok := firstKeywordType[tok.Kind]; ok && (inner == DML || inner == DDL) {
+			if inner, ok := firstKeywordType[tok.Kind]; ok && (inner == analysis.DML || inner == analysis.DDL) {
 				return inner
 			}
 		}
@@ -222,9 +201,9 @@ func classifyExplain(statement string, l *parser.Lexer) QueryType {
 	// Non-mutating (or plain) EXPLAIN: read-only. Promote to SelectInfoSchema on
 	// a system-schema reference, else Explain.
 	if hasSystemSchema(statement) {
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 	}
-	return Explain
+	return analysis.Explain
 }
 
 // skipParenGroup consumes tokens through the ')' that balances an already-read
@@ -250,12 +229,12 @@ func skipParenGroup(l *parser.Lexer) {
 // left as Select (they have no table reference). The check is a case-insensitive
 // substring scan over the whole statement, exactly as the legacy
 // containsSystemSchema does.
-func refineSelect(statement string, base QueryType) QueryType {
-	if base != Select {
+func refineSelect(statement string, base analysis.QueryType) analysis.QueryType {
+	if base != analysis.Select {
 		return base
 	}
 	if hasSystemSchema(statement) {
-		return SelectInfoSchema
+		return analysis.SelectInfoSchema
 	}
 	return base
 }
