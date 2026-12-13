@@ -1,0 +1,17 @@
+CREATE DATABASE inv;
+CREATE TABLE inv.i1 (k VARCHAR(10), a VARCHAR(10) INVISIBLE, b VARCHAR(10));
+CREATE TABLE inv.i2 (k VARCHAR(10) INVISIBLE, a VARCHAR(10), c VARCHAR(10));
+CREATE TABLE inv.i3 (k VARCHAR(10) INVISIBLE, a VARCHAR(10) INVISIBLE, d VARCHAR(10));
+CREATE TABLE inv.i4 (k VARCHAR(10), a VARCHAR(10), e VARCHAR(10));
+CREATE TABLE inv.i5 (k VARCHAR(10), b VARCHAR(10));
+CREATE TABLE inv.i6 (a VARCHAR(10), g VARCHAR(10));
+CREATE TABLE inv.i7 (h VARCHAR(10));
+INSERT INTO inv.i1 (k, a, b) VALUES ('p', 'q', 'r'), ('s', 't', 'u');
+INSERT INTO inv.i2 (k, a, c) VALUES ('p', 'q', 'r'), ('s', 't', 'u');
+INSERT INTO inv.i3 (k, a, d) VALUES ('p', 'q', 'r'), ('s', 't', 'u');
+INSERT INTO inv.i4 (k, a, e) VALUES ('p', 'q', 'r'), ('s', 't', 'u');
+INSERT INTO inv.i5 (k, b) VALUES ('p', 'r'), ('s', 'u');
+INSERT INTO inv.i6 (a, g) VALUES ('q', 'r'), ('t', 'u');
+INSERT INTO inv.i7 (h) VALUES ('r'), ('u');
+CREATE VIEW inv.starred AS SELECT * FROM inv.i1;
+CREATE VIEW inv.named AS SELECT a, b FROM inv.i1;

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -112,20 +113,20 @@ func spanCatalog(fx testcontainer.SpanFixture) Catalog {
 	var names []string
 	for _, d := range fx.Databases {
 		db := spanDatabase{name: d.Name, tables: map[string]*metadata.TableMetadata{}, views: map[string]*metadata.ViewMetadata{}}
-		columns := func(names []string) []*metadata.ColumnMetadata {
+		columns := func(r testcontainer.SpanRelation) []*metadata.ColumnMetadata {
 			var out []*metadata.ColumnMetadata
-			for _, n := range names {
-				out = append(out, &metadata.ColumnMetadata{Name: n, Nullable: true})
+			for _, n := range r.Columns {
+				out = append(out, &metadata.ColumnMetadata{Name: n, Nullable: true, IsInvisible: slices.Contains(r.Invisible, n)})
 			}
 			return out
 		}
 		for _, t := range d.Tables {
 			db.tableNames = append(db.tableNames, t.Name)
-			db.tables[t.Name] = &metadata.TableMetadata{Name: t.Name, Columns: columns(t.Columns)}
+			db.tables[t.Name] = &metadata.TableMetadata{Name: t.Name, Columns: columns(t)}
 		}
 		for _, v := range d.Views {
 			db.viewNames = append(db.viewNames, v.Name)
-			db.views[v.Name] = &metadata.ViewMetadata{Name: v.Name, Definition: v.Definition, Columns: columns(v.Columns)}
+			db.views[v.Name] = &metadata.ViewMetadata{Name: v.Name, Definition: v.Definition, Columns: columns(v)}
 		}
 		databases[d.Name] = db
 		names = append(names, d.Name)

@@ -193,7 +193,7 @@ func (q *querySpanExtractor) recordJoinedColumn(table tableSource, name string) 
 		mergeSourceColumnSetInto(q.predicateColumns, unk.SourceColumns)
 		return
 	}
-	if field, ok := querySpanResultNamed(table.GetQuerySpanResult(), name); ok {
+	if field, ok := columnNamed(table.columns(), name); ok {
 		mergeSourceColumnSetInto(q.predicateColumns, field.SourceColumns)
 		return
 	}
@@ -228,7 +228,7 @@ func (q *querySpanExtractor) recordColumnsNamed(catalogName, databaseName, table
 				mergeSourceColumnSetInto(q.predicateColumns, unk.SourceColumns)
 				continue
 			}
-			for _, column := range table.GetQuerySpanResult() {
+			for _, column := range table.columns() {
 				if strings.EqualFold(column.Name, fieldName) {
 					mergeSourceColumnSetInto(q.predicateColumns, column.SourceColumns)
 				}

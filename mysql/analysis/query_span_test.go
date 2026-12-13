@@ -29,6 +29,7 @@ var testMetadata = []*metadata.DatabaseSchemaMetadata{{
 		Tables: []*metadata.TableMetadata{
 			table("t1", "a", "b", "c"),
 			table("t2", "a", "d"),
+			{Name: "i", Columns: []*metadata.ColumnMetadata{{Name: "a"}, {Name: "b", IsInvisible: true}, {Name: "c"}}},
 		},
 		Views: []*metadata.ViewMetadata{
 			{Name: "v", Definition: "SELECT a, b + c AS bc FROM t1"},
@@ -112,6 +113,11 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 		{"WITH x AS (SELECT a + b AS s FROM t1) SELECT s FROM x", []string{"s<-db.t1.a,db.t1.b"}, ""},
 		{"WITH x(k) AS (SELECT d FROM t2) SELECT k FROM x", []string{"k<-db.t2.d plain"}, ""},
 		{"SELECT a FROM t1 UNION SELECT d FROM t2", []string{"a<-db.t1.a,db.t2.d plain"}, ""},
+		{"SELECT * FROM i", []string{"a<-db.i.a plain", "c<-db.i.c plain"}, ""},
+		{"SELECT b FROM i WHERE b = 1", []string{"b<-db.i.b plain"}, "db.i.b"},
+		{"SELECT x.* FROM i AS x JOIN t1 ON x.b = t1.b", []string{"a<-db.i.a plain", "c<-db.i.c plain"}, "db.i.b,db.t1.b"},
+		// MySQL does not join on an INVISIBLE column.
+		{"SELECT * FROM i NATURAL JOIN t1", []string{"a<-db.i.a,db.t1.a plain", "c<-db.i.c,db.t1.c plain", "b<-db.t1.b plain"}, "db.i.a,db.i.c,db.t1.a,db.t1.c"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {

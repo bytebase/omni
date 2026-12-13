@@ -79,6 +79,8 @@ type SpanDatabase struct {
 type SpanRelation struct {
 	Name    string   `json:"name"`
 	Columns []string `json:"columns"`
+	// Invisible is the columns declared INVISIBLE.
+	Invisible []string `json:"invisible,omitempty"`
 	// Definition is a view's VIEW_DEFINITION.
 	Definition string `json:"definition,omitempty"`
 }
@@ -191,7 +193,7 @@ func (l *spanLive) fixture(ctx context.Context, sqlText string) (SpanFixture, er
 		return fx, err
 	}
 	rows, err := l.root.QueryContext(ctx, `
-		SELECT t.TABLE_SCHEMA, t.TABLE_NAME, t.TABLE_TYPE, COALESCE(v.VIEW_DEFINITION, ''), c.COLUMN_NAME
+		SELECT t.TABLE_SCHEMA, t.TABLE_NAME, t.TABLE_TYPE, COALESCE(v.VIEW_DEFINITION, ''), c.COLUMN_NAME, COALESCE(c.EXTRA, '') LIKE '%INVISIBLE%'
 		FROM information_schema.TABLES t
 		JOIN information_schema.COLUMNS c ON c.TABLE_SCHEMA = t.TABLE_SCHEMA AND c.TABLE_NAME = t.TABLE_NAME
 		LEFT JOIN information_schema.VIEWS v ON v.TABLE_SCHEMA = t.TABLE_SCHEMA AND v.TABLE_NAME = t.TABLE_NAME
@@ -203,7 +205,8 @@ func (l *spanLive) fixture(ctx context.Context, sqlText string) (SpanFixture, er
 	defer rows.Close()
 	for rows.Next() {
 		var db, table, kind, def, column string
-		if err := rows.Scan(&db, &table, &kind, &def, &column); err != nil {
+		var invisible bool
+		if err := rows.Scan(&db, &table, &kind, &def, &column, &invisible); err != nil {
 			return fx, err
 		}
 		if n := len(fx.Databases); n == 0 || fx.Databases[n-1].Name != db {
@@ -219,6 +222,9 @@ func (l *spanLive) fixture(ctx context.Context, sqlText string) (SpanFixture, er
 		}
 		r := &(*list)[len(*list)-1]
 		r.Columns = append(r.Columns, column)
+		if invisible {
+			r.Invisible = append(r.Invisible, column)
+		}
 	}
 	return fx, rows.Err()
 }

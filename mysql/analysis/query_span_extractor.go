@@ -84,6 +84,10 @@ const (
 	naturalRightOuterJoin
 )
 
+func (tp joinType) natural() bool {
+	return tp == naturalInnerJoin || tp == naturalLeftOuterJoin || tp == naturalRightOuterJoin
+}
+
 // joinTableSources returns the columns a join exposes, in the order MySQL
 // returns them. A column merged by USING or NATURAL is COALESCE(left, right),
 // and in matched rows both sides hold its value, so it carries both sides'
@@ -97,65 +101,77 @@ func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource
 	default:
 		return nil
 	}
-	first, second := l.GetQuerySpanResult(), r.GetQuerySpanResult()
-	names := joinedColumnNames(l, r, tp, using)
-	if len(names) == 0 {
-		return &pseudoTable{Columns: append(append([]analysis.QuerySpanResult{}, first...), second...)}
+	first, second := l.columns(), r.columns()
+	if len(using) == 0 && !tp.natural() {
+		return &fromTable{Columns: slices.Concat(first, second)}
 	}
 	if tp == rightOuterJoin || tp == naturalRightOuterJoin {
 		first, second = second, first
 	}
 	joined := make(map[string]bool)
-	for _, name := range names {
+	for _, name := range joinedColumnNames(l, r, tp, using) {
 		joined[strings.ToLower(name)] = true
 	}
-	var columns []analysis.QuerySpanResult
-	for _, field := range first {
-		if !joined[strings.ToLower(field.Name)] {
+	var columns []spanColumn
+	for i, field := range first {
+		if !joined[strings.ToLower(field.Name)] || i != columnNamed(first, field.Name) {
 			continue
 		}
-		if other, ok := querySpanResultNamed(second, field.Name); ok {
-			field.SourceColumns, _ = mergeColumnSet(field.SourceColumns, other.SourceColumns)
+		if other := columnNamed(second, field.Name); other >= 0 {
+			field.SourceColumns, _ = mergeColumnSet(field.SourceColumns, second[other].SourceColumns)
 		}
+		field.joined = true
 		columns = append(columns, field)
 	}
-	for _, side := range [][]analysis.QuerySpanResult{first, second} {
+	for _, side := range [][]spanColumn{first, second} {
 		for _, field := range side {
 			if !joined[strings.ToLower(field.Name)] {
+				field.joined = false
 				columns = append(columns, field)
 			}
 		}
 	}
-	return &pseudoTable{
+	return &fromTable{
 		Columns: columns,
 	}
 }
 
 // joinedColumnNames returns the columns a join merges: the USING list, or for
-// a NATURAL join every column name both sides share.
+// a NATURAL join every column name both sides share in a visible column.
 func joinedColumnNames(l, r tableSource, tp joinType, using []string) []string {
-	switch tp {
-	case naturalInnerJoin, naturalLeftOuterJoin, naturalRightOuterJoin:
-		var names []string
-		rightColumns := r.GetQuerySpanResult()
-		for _, field := range l.GetQuerySpanResult() {
-			if _, ok := querySpanResultNamed(rightColumns, field.Name); ok {
-				names = append(names, field.Name)
-			}
-		}
-		return names
-	default:
+	if !tp.natural() {
 		return using
 	}
-}
-
-func querySpanResultNamed(results []analysis.QuerySpanResult, name string) (analysis.QuerySpanResult, bool) {
-	for _, result := range results {
-		if strings.EqualFold(result.Name, name) {
-			return result, true
+	var names []string
+	rightColumns := r.columns()
+	for _, field := range l.columns() {
+		if field.invisible {
+			continue
+		}
+		if i := columnNamed(rightColumns, field.Name); i >= 0 && !rightColumns[i].invisible {
+			names = append(names, field.Name)
 		}
 	}
-	return analysis.QuerySpanResult{}, false
+	return names
+}
+
+// columnNamed returns the index of the column called name that a join joins on:
+// the first that is not INVISIBLE, or else the first. It is -1 when there is
+// none.
+func columnNamed(columns []spanColumn, name string) int {
+	found := -1
+	for i, column := range columns {
+		if !strings.EqualFold(column.Name, name) {
+			continue
+		}
+		if !column.invisible {
+			return i
+		}
+		if found < 0 {
+			found = i
+		}
+	}
+	return found
 }
 
 func (q *querySpanExtractor) getAllTableColumnSources(databaseName, tableName string) ([]analysis.QuerySpanResult, bool) {
@@ -230,9 +246,9 @@ func (q *querySpanExtractor) findColumnInTables(tables []tableSource, databaseNa
 		if !q.tableSourceMatches(tables[i], databaseName, tableName) {
 			continue
 		}
-		for _, column := range tables[i].GetQuerySpanResult() {
+		for _, column := range tables[i].columns() {
 			if strings.EqualFold(column.Name, fieldName) {
-				return column, true
+				return column.QuerySpanResult, true
 			}
 		}
 	}
@@ -306,15 +322,11 @@ func (q *querySpanExtractor) findTableSchema(databaseName, tableName string) (ta
 		tableSchema = dbMetadata.GetTable(tableName)
 	}
 	if tableSchema != nil {
-		columnNames := make([]string, 0, len(tableSchema.GetColumns()))
-		for _, column := range tableSchema.GetColumns() {
-			columnNames = append(columnNames, column.Name)
-		}
 		return &physicalTable{
 			Name:     tableSchema.Name,
 			Schema:   emptySchema,
 			Database: dbMetadata.Name(),
-			Columns:  columnNames,
+			Columns:  tableSchema.GetColumns(),
 		}, nil
 	}
 
@@ -887,10 +899,10 @@ func (q *querySpanExtractor) extractTableSource(tableExpr ast.TableExpr) (tableS
 		if t.Alias == "" {
 			return tableSource, nil
 		}
-		return &pseudoTable{
+		return &fromTable{
 			Database: tableSource.GetDatabaseName(),
-			Name:     t.Alias,
-			Columns:  tableSource.GetQuerySpanResult(),
+			Alias:    t.Alias,
+			Columns:  tableSource.columns(),
 		}, nil
 	case *ast.SubqueryExpr:
 		return q.extractSubquery(t)
