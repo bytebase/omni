@@ -32,8 +32,7 @@ subtest).
 The 5 are `CREATE PROCEDURE a() SET zzz = 1` on each fixture. MariaDB looks a
 name a body's `SET` assigns up while it parses: no variable of the program, so
 a system variable, and there is none named `zzz` (1193). The catalog keeps no
-list of MariaDB's system variables (`mariadb/validate`'s is MySQL 8.0's), so it
-takes the procedure.
+list of MariaDB's system variables, so it takes the procedure.
 
 ## Commands
 

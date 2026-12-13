@@ -37,9 +37,8 @@
 // with the statements that would recreate the database or its default PUBLIC
 // schema and the database qualifier taken out, and ignores the metadata it is
 // given. It needs no snowflake/catalog, and omni has none: a metadata-rendered
-// dump would need a DDL renderer for a synced snapshot, which snowflake/deparse
-// does not provide for one. VERIFY.md records what GET_DDL states before the
-// transforms are trusted.
+// dump would need a DDL renderer for a synced snapshot. VERIFY.md records what
+// GET_DDL states before the transforms are trusted.
 //
 // # The connection
 //
