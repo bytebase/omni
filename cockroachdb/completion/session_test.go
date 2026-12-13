@@ -8,8 +8,9 @@ import (
 	"testing"
 	"time"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // caret removes the "|" marker from input and returns the text with the
@@ -182,14 +183,6 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 
 	require.Equal(t, "order", QuoteIdentifierIfNeeded("order", true))
 	require.Equal(t, `a""b`, QuoteIdentifierIfNeeded(`a"b`, true))
-}
-
-func TestLineOffsetToBytePos(t *testing.T) {
-	input := "SELECT '😀', | FROM orders"
-	stmt, line, col := caret(t, input)
-	require.Equal(t, strings.Index(input, "|"), lineOffsetToBytePos(stmt, line, col))
-	require.Equal(t, 3, lineOffsetToBytePos("abc\ndef", 1, 99))
-	require.Equal(t, 7, lineOffsetToBytePos("abc\ndef", 9, 0))
 }
 
 func TestCompleteSessionQuotingAndSearchPath(t *testing.T) {

@@ -31,30 +31,6 @@ func testSessionConfig(collections ...string) SessionConfig {
 	}
 }
 
-func TestLineOffsetToBytePos(t *testing.T) {
-	tests := []struct {
-		name   string
-		input  string
-		line   int
-		offset int
-		want   int
-	}{
-		{"start", "db.", 1, 0, 0},
-		{"end of line", "db.", 1, 3, 3},
-		{"second line", "db.users.find()\ndb.", 2, 3, len("db.users.find()\ndb.")},
-		{"offset past newline clamps to line end", "db.\ndb.users.", 1, 99, 3},
-		{"utf16 surrogate pair", "a😀b", 1, 3, len("a😀")},
-		{"invalid line falls back to end", "db.", -1, -1, 3},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := LineOffsetToBytePos(tc.input, tc.line, tc.offset); got != tc.want {
-				t.Errorf("LineOffsetToBytePos(%q, %d, %d) = %d, want %d", tc.input, tc.line, tc.offset, got, tc.want)
-			}
-		})
-	}
-}
-
 func TestCompleteSessionDotAccess(t *testing.T) {
 	cfg := testSessionConfig("users", "orders", "my-collection", `a"b\c`, "$valid_1")
 	results := CompleteSession(context.Background(), cfg, "db.", 1, 3)

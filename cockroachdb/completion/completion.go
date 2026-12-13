@@ -24,8 +24,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bytebase/omni/analysis"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/lexbase"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 // CandidateType classifies a completion candidate.
@@ -44,13 +45,8 @@ const (
 	CandidateType_            = analysis.CandidateType_            // type name
 )
 
-// Candidate is a single completion suggestion.
-type Candidate struct {
-	Text       string        // the completion text
-	Type       CandidateType // what kind of object this is
-	Definition string        // optional definition/signature
-	Comment    string        // optional doc comment
-}
+// Candidate is one completion the editor offers.
+type Candidate = analysis.Candidate
 
 // caretWord is the word being typed at the caret: the bytes the placeholder
 // replaces and the text typed before the caret.

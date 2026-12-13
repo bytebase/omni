@@ -5,8 +5,8 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oceanbase/ast"
 	"github.com/bytebase/omni/oceanbase/catalog"
@@ -62,7 +62,7 @@ var writeStatementKeywords = map[string]bool{
 // CompleteSession runs session-aware auto-completion over statement at the
 // 1-based line and 0-based UTF-16 code-unit caretOffset.
 func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	bytePos := LineOffsetToBytePos(statement, caretLine, caretOffset)
+	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
 	stmt, pos := currentStatement(statement, bytePos)
 	pos = max(0, min(pos, len(stmt)))
 
@@ -519,30 +519,4 @@ func appendUniqueDB(dst []string, dbs ...string) []string {
 		dst = append(dst, db)
 	}
 	return dst
-}
-
-// LineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column offset into a byte offset into s, matching LSP/Monaco positions.
-func LineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }

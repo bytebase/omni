@@ -54,15 +54,8 @@ const (
 	CandidateColumn = analysis.CandidateColumn
 )
 
-// Candidate is a single completion suggestion. Text is the completion string
-// (already quoted when the identifier needs quoting, via QuoteIdentifierIfNeeded
-// at the call sites that emit catalog object names).
-type Candidate struct {
-	// Text is the suggestion to insert.
-	Text string
-	// Type classifies the suggestion.
-	Type CandidateType
-}
+// Candidate is one completion the editor offers.
+type Candidate = analysis.Candidate
 
 // Complete returns completion candidates for sql at byte offset cursorOffset.
 // cat may be nil, in which case only keyword candidates (and CTE names found in

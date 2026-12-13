@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
@@ -33,7 +34,7 @@ type SessionConfig struct {
 func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
 	cat := buildSessionCatalog(ctx, cfg)
 
-	bytePos := LineOffsetToBytePos(statement, caretLine, caretOffset)
+	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
 	stmt, pos := statementAtCaret(statement, bytePos)
 	caretInQuotes := CaretInsideDoubleQuotes(stmt, pos)
 	inFuncCall := isPGFunctionCallContext(stmt, pos)
@@ -92,32 +93,6 @@ func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 		return quoteIdent(name)
 	}
 	return name
-}
-
-// LineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column offset into a byte offset into s, matching LSP/Monaco positions.
-func LineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }
 
 // statementAtCaret isolates the single statement containing bytePos so neither

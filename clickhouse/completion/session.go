@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/clickhouse/parser"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -29,7 +29,7 @@ type SessionConfig struct {
 // CompleteSession completes the statement of a script at the 1-based line
 // and 0-based UTF-16 code-unit caretOffset, as an editor reports a caret.
 func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	stmt, pos := statementAtCaret(statement, lineOffsetToBytePos(statement, caretLine, caretOffset))
+	stmt, pos := statementAtCaret(statement, analysis.CaretOffset(statement, caretLine, caretOffset))
 	got := complete(ctx, stmt, pos, newCatalog(ctx, cfg))
 
 	type key struct {
@@ -86,32 +86,6 @@ func readsAsName(name string) bool {
 		}
 	}
 	return true
-}
-
-// lineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column into a byte offset into s.
-func lineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }
 
 // statementAtCaret isolates the statement holding bytePos, so neither

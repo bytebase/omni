@@ -3,11 +3,12 @@ package completion
 import (
 	"context"
 	"slices"
-	"strings"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
@@ -141,14 +142,6 @@ func mssqlTestDatabases() map[string]*metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func TestLineOffsetToBytePos(t *testing.T) {
-	input := "SELECT '😀', | FROM Employees"
-	stmt, line, col := catchCaretUTF16(t, input)
-	require.Equal(t, strings.Index(input, "|"), LineOffsetToBytePos(stmt, line, col))
-	require.Equal(t, 3, LineOffsetToBytePos("abc\ndef", 1, 99))
-	require.Equal(t, 7, LineOffsetToBytePos("abc\ndef", 9, 0))
-}
-
 func TestCaretTokenIsQuoted(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -172,7 +165,7 @@ func TestCaretTokenIsQuoted(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
-			pos := LineOffsetToBytePos(stmt, line, col)
+			pos := analysis.CaretOffset(stmt, line, col)
 			require.Equal(t, tc.want, CaretTokenIsQuoted(stmt, pos))
 		})
 	}

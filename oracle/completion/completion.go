@@ -39,15 +39,8 @@ const (
 	CandidateVariable         = omnianalysis.CandidateVariable
 )
 
-// Candidate is a single completion suggestion. Text holds the unquoted
-// identifier or keyword; callers that require identifier quoting apply it at
-// the editor boundary.
-type Candidate struct {
-	Text       string
-	Type       CandidateType
-	Definition string
-	Comment    string
-}
+// Candidate is one completion the editor offers.
+type Candidate = omnianalysis.Candidate
 
 type options struct {
 	defaultSchema string

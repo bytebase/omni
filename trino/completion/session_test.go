@@ -2,11 +2,11 @@ package completion
 
 import (
 	"context"
-	"strings"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
@@ -112,14 +112,6 @@ func trinoTestCatalogs() map[string]*metadatapb.DatabaseSchemaMetadata {
 			},
 		},
 	}
-}
-
-func TestLineOffsetToBytePos(t *testing.T) {
-	input := "SELECT '😀', | FROM Employees"
-	stmt, line, col := catchCaretUTF16(t, input)
-	require.Equal(t, strings.Index(input, "|"), LineOffsetToBytePos(stmt, line, col))
-	require.Equal(t, 3, LineOffsetToBytePos("abc\ndef", 1, 99))
-	require.Equal(t, 7, LineOffsetToBytePos("abc\ndef", 9, 0))
 }
 
 func TestCatalogNeeded(t *testing.T) {

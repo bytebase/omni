@@ -3,8 +3,8 @@ package completion
 import (
 	"context"
 	"strings"
-	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/trino/catalog"
 )
@@ -28,7 +28,7 @@ type SessionConfig struct {
 // lists them, while full metadata is loaded only for DefaultCatalog and any
 // catalog referenced in the statement at the caret.
 func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	bytePos := LineOffsetToBytePos(statement, caretLine, caretOffset)
+	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
 	stmtScope := statementScopeAtCaret(statement, bytePos)
 	cat := buildSessionCatalog(ctx, cfg, stmtScope)
 	return Complete(statement, bytePos, cat)
@@ -51,32 +51,6 @@ func CatalogNeeded(normName, defaultCatalog, lowerStmt string) bool {
 		return true
 	}
 	return strings.Contains(lowerStmt, strings.ToLower(normName))
-}
-
-// LineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column offset into a byte offset into s, matching LSP/Monaco positions.
-func LineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }
 
 func statementScopeAtCaret(statement string, bytePos int) string {

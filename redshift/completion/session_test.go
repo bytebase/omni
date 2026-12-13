@@ -5,11 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
@@ -122,14 +123,6 @@ func redshiftSessionConfig() SessionConfig {
 	}
 }
 
-func TestLineOffsetToBytePos(t *testing.T) {
-	input := "SELECT '😀', | FROM orders"
-	stmt, line, col := catchCaretUTF16(t, input)
-	require.Equal(t, strings.Index(input, "|"), LineOffsetToBytePos(stmt, line, col))
-	require.Equal(t, 3, LineOffsetToBytePos("abc\ndef", 1, 99))
-	require.Equal(t, 7, LineOffsetToBytePos("abc\ndef", 9, 0))
-}
-
 func TestCaretInsideDoubleQuotes(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -146,7 +139,7 @@ func TestCaretInsideDoubleQuotes(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
-			pos := LineOffsetToBytePos(stmt, line, col)
+			pos := analysis.CaretOffset(stmt, line, col)
 			require.Equal(t, tc.want, CaretInsideDoubleQuotes(stmt, pos))
 		})
 	}

@@ -9,6 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/catalog"
 	"github.com/bytebase/omni/mssql/parser"
@@ -29,7 +30,7 @@ type SessionConfig struct {
 // CompleteSession runs session-aware MSSQL auto-completion over statement at
 // the 1-based line and 0-based UTF-16 code-unit caretOffset.
 func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	bytePos := LineOffsetToBytePos(statement, caretLine, caretOffset)
+	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
 	stmt, pos := isolateStatementAtCursor(statement, bytePos)
 
 	cat := buildSessionCatalog(ctx, cfg, stmt)
@@ -141,32 +142,6 @@ var builtinFunctionSet = sync.OnceValue(func() map[string]struct{} {
 func isBuiltinFunction(name string) bool {
 	_, ok := builtinFunctionSet()[strings.ToUpper(name)]
 	return ok
-}
-
-// LineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column offset into a byte offset into s, matching LSP/Monaco positions.
-func LineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }
 
 func buildSessionCatalog(ctx context.Context, cfg SessionConfig, statement string) *catalog.Catalog {

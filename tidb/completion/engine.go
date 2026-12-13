@@ -15,12 +15,12 @@ type engine struct{}
 var _ analysis.Completer = Engine
 
 func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, script string, caretLine, caretOffset int) []analysis.Candidate {
-	return convertCandidates(CompleteSession(ctx, SessionConfig{
+	return CompleteSession(ctx, SessionConfig{
 		ReadOnly:          request.ReadOnly,
 		DefaultDatabase:   request.DefaultDatabase,
 		LoadDatabase:      databaseLoader(request.Catalog),
 		ListDatabaseNames: request.Catalog.ListDatabaseNames,
-	}, script, caretLine, caretOffset))
+	}, script, caretLine, caretOffset)
 }
 
 // databaseLoader adapts the catalog to SessionConfig.LoadDatabase, or returns
@@ -36,15 +36,4 @@ func databaseLoader(catalog analysis.Catalog) func(ctx context.Context, name str
 		}
 		return database.Name, database.Metadata, database.ObjectCaseSensitive, true
 	}
-}
-
-func convertCandidates(candidates []Candidate) []analysis.Candidate {
-	if candidates == nil {
-		return nil
-	}
-	converted := make([]analysis.Candidate, 0, len(candidates))
-	for _, c := range candidates {
-		converted = append(converted, analysis.Candidate{Text: c.Text, Type: c.Type, Definition: c.Definition, Comment: c.Comment})
-	}
-	return converted
 }

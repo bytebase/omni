@@ -32,13 +32,8 @@ const (
 	CandidateColumn           = analysis.CandidateColumn           // column name
 )
 
-// Candidate is a single completion suggestion.
-type Candidate struct {
-	Text       string        // the completion text
-	Type       CandidateType // what kind of object this is
-	Definition string        // optional definition
-	Comment    string        // optional doc comment
-}
+// Candidate is one completion the editor offers.
+type Candidate = analysis.Candidate
 
 // completionBudget caps the time keyword probing takes when ctx allows
 // longer, so a long statement never blocks a keystroke; probing returns what

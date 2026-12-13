@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/snowflake/parser"
 )
@@ -30,7 +30,7 @@ type SessionConfig struct {
 // and 0-based UTF-16 code-unit caretOffset, as an editor reports a caret.
 func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
 	cat := newCatalog(ctx, cfg)
-	stmt, pos := statementAtCaret(statement, lineOffsetToBytePos(statement, caretLine, caretOffset))
+	stmt, pos := statementAtCaret(statement, analysis.CaretOffset(statement, caretLine, caretOffset))
 	got := complete(stmt, pos, cat)
 
 	type key struct {
@@ -69,32 +69,6 @@ func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 		return name
 	}
 	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
-}
-
-// lineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column into a byte offset into s.
-func lineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }
 
 // statementAtCaret isolates the statement holding bytePos, so neither

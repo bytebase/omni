@@ -5,8 +5,8 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mongo/catalog"
 	"github.com/bytebase/omni/mongo/parser"
@@ -33,7 +33,7 @@ type SessionConfig struct {
 // Results are deduplicated and sorted deterministically.
 func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
 	cat := buildSessionCatalog(ctx, cfg)
-	bytePos := LineOffsetToBytePos(statement, caretLine, caretOffset)
+	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
 	raw := Complete(statement, bytePos, cat)
 	inBracket, quote := bracketContextAt(statement, bytePos)
 
@@ -64,32 +64,6 @@ func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, c
 	}
 	slices.SortFunc(result, compareSessionCandidates)
 	return result
-}
-
-// LineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column offset into a byte offset into s, matching LSP/Monaco positions.
-func LineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }
 
 func buildSessionCatalog(ctx context.Context, cfg SessionConfig) *catalog.Catalog {

@@ -6,8 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+
+	omnianalysis "github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 func catchCaretUTF16(t *testing.T, input string) (string, int, int) {
@@ -104,21 +106,6 @@ func oracleTestSchemas() map[string]*metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func TestLineOffsetToBytePos(t *testing.T) {
-	input := "SELECT '😀' FROM t1 WHERE | AND c1 = 1"
-	stmt, line, col := catchCaretUTF16(t, input)
-	require.Equal(t, strings.Index(input, "|"), LineOffsetToBytePos(stmt, line, col))
-
-	multiline := "SELECT 1;\nSELECT '😀', | FROM t1"
-	stmt2, line2, col2 := catchCaretUTF16(t, multiline)
-	require.Equal(t, strings.Index(multiline, "|"), LineOffsetToBytePos(stmt2, line2, col2))
-
-	// Column past end of line clamps to newline.
-	require.Equal(t, 3, LineOffsetToBytePos("abc\ndef", 1, 99))
-	// Line past end of input clamps to len(s).
-	require.Equal(t, 7, LineOffsetToBytePos("abc\ndef", 9, 0))
-}
-
 func TestCaretInsideDoubleQuotes(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -180,7 +167,7 @@ func TestCaretInsideDoubleQuotes(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
-			pos := LineOffsetToBytePos(stmt, line, col)
+			pos := omnianalysis.CaretOffset(stmt, line, col)
 			require.Equal(t, tc.want, CaretInsideDoubleQuotes(stmt, pos))
 		})
 	}

@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
 )
 
 func TestCaretWordAt(t *testing.T) {
@@ -31,7 +33,7 @@ func TestCaretWordAt(t *testing.T) {
 	}
 	for _, tc := range tests {
 		stmt, line, col := caret(t, tc.input)
-		got, ok := caretWordAt(stmt, lineOffsetToBytePos(stmt, line, col))
+		got, ok := caretWordAt(stmt, analysis.CaretOffset(stmt, line, col))
 		require.Equal(t, tc.ok, ok, tc.input)
 		if ok {
 			require.Equal(t, tc.want, got, tc.input)

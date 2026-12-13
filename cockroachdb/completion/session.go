@@ -6,11 +6,12 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/lexbase"
 	crparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser"
+
+	"github.com/bytebase/omni/analysis"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // SessionConfig configures session-aware CockroachDB completion.
@@ -36,7 +37,7 @@ func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, c
 		}
 	}
 
-	stmt, pos := statementAtCaret(statement, lineOffsetToBytePos(statement, caretLine, caretOffset))
+	stmt, pos := statementAtCaret(statement, analysis.CaretOffset(statement, caretLine, caretOffset))
 	got := complete(ctx, stmt, pos, cat)
 
 	type key struct {
@@ -69,32 +70,6 @@ func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	var buf bytes.Buffer
 	lexbase.EncodeRestrictedSQLIdent(&buf, name, lexbase.EncNoFlags)
 	return buf.String()
-}
-
-// lineOffsetToBytePos converts a 1-based line and 0-based UTF-16 code-unit
-// column into a byte offset into s.
-func lineOffsetToBytePos(s string, line, offset int) int {
-	currentLine := 1
-	col := 0
-	for i := 0; i < len(s); {
-		if currentLine == line && col >= offset {
-			return i
-		}
-		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == '\n' {
-			if currentLine == line {
-				return i
-			}
-			currentLine++
-			col = 0
-		} else if r <= 0xFFFF {
-			col++
-		} else {
-			col += 2
-		}
-		i += size
-	}
-	return len(s)
 }
 
 // statementAtCaret isolates the statement holding bytePos, so neither
