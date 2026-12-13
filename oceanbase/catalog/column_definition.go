@@ -14,16 +14,12 @@ import (
 // each rule below answers before ADD COLUMN's 1060 for a name the table has.
 // TestOracle_OceanBaseColumnDefinition holds them to the engine.
 
-// checkColumnDefinition refuses what OceanBase refuses in a column definition by
+// checkColumnDefinitionMode refuses what OceanBase refuses in a column definition by
 // itself: a character set SHOW CHARACTER SET does not list (1115), a literal
 // default the type cannot hold (1067), a column in an expression default (1235),
 // an SRID on a type that is not spatial (1221), and a column CHECK that is a bare
 // column, not a condition (3812). The character set answers before a duplicate
 // name (1060) and before ALTER TABLE learns its table is a view (1347).
-func checkColumnDefinition(colDef *nodes.ColumnDef) error {
-	return checkColumnDefinitionMode(colDef, false)
-}
-
 func checkColumnDefinitionMode(colDef *nodes.ColumnDef, isView bool) error {
 	if colDef == nil || colDef.TypeName == nil {
 		return nil

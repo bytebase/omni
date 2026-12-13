@@ -2158,12 +2158,6 @@ func (p *Parser) parseReferencedTable() (*nodes.ObjectName, error) {
 	return table, nil
 }
 
-// parseIdentifierListAsStrings parses a comma-separated list of identifiers,
-// returning a *List of *String nodes. Same as parseIdentifierList.
-func (p *Parser) parseIdentifierListAsStrings() (*nodes.List, error) {
-	return p.parseIdentifierList()
-}
-
 // parseDeleteAction parses the ON DELETE action (CASCADE, SET NULL, etc.).
 func (p *Parser) parseDeleteAction() (string, error) {
 	switch p.cur.Type {

@@ -214,40 +214,6 @@ func (o *mysqlContainer) showCreateTable(table string) (string, error) {
 	return createStmt, nil
 }
 
-// showCreateFunction runs SHOW CREATE FUNCTION and returns the CREATE FUNCTION statement.
-func (o *mysqlContainer) showCreateFunction(name string) (string, error) {
-	var funcName, sqlMode, createStmt, charSetClient, collConn, dbCollation string
-	err := o.db.QueryRowContext(o.ctx, "SHOW CREATE FUNCTION "+name).Scan(
-		&funcName, &sqlMode, &createStmt, &charSetClient, &collConn, &dbCollation)
-	if err != nil {
-		return "", fmt.Errorf("SHOW CREATE FUNCTION %s: %w", name, err)
-	}
-	return createStmt, nil
-}
-
-// showCreateProcedure runs SHOW CREATE PROCEDURE and returns the CREATE PROCEDURE statement.
-func (o *mysqlContainer) showCreateProcedure(name string) (string, error) {
-	var procName, sqlMode, createStmt, charSetClient, collConn, dbCollation string
-	err := o.db.QueryRowContext(o.ctx, "SHOW CREATE PROCEDURE "+name).Scan(
-		&procName, &sqlMode, &createStmt, &charSetClient, &collConn, &dbCollation)
-	if err != nil {
-		return "", fmt.Errorf("SHOW CREATE PROCEDURE %s: %w", name, err)
-	}
-	return createStmt, nil
-}
-
-// showCreateTrigger runs SHOW CREATE TRIGGER and returns the SQL Original Statement field.
-func (o *mysqlContainer) showCreateTrigger(name string) (string, error) {
-	var trigName, sqlMode, createStmt, charSetClient, collConn, dbCollation string
-	var created sql.NullString
-	err := o.db.QueryRowContext(o.ctx, "SHOW CREATE TRIGGER "+name).Scan(
-		&trigName, &sqlMode, &createStmt, &charSetClient, &collConn, &dbCollation, &created)
-	if err != nil {
-		return "", fmt.Errorf("SHOW CREATE TRIGGER %s: %w", name, err)
-	}
-	return createStmt, nil
-}
-
 // showCreateView runs SHOW CREATE VIEW and returns the CREATE VIEW statement.
 func (o *mysqlContainer) showCreateView(name string) (string, error) {
 	var viewName, createStmt, charSetClient, collConn string
@@ -255,17 +221,6 @@ func (o *mysqlContainer) showCreateView(name string) (string, error) {
 		&viewName, &createStmt, &charSetClient, &collConn)
 	if err != nil {
 		return "", fmt.Errorf("SHOW CREATE VIEW %s: %w", name, err)
-	}
-	return createStmt, nil
-}
-
-// showCreateEvent runs SHOW CREATE EVENT and returns the CREATE EVENT statement.
-func (o *mysqlContainer) showCreateEvent(name string) (string, error) {
-	var eventName, sqlMode, tz, createStmt, charSetClient, collConn, dbCollation string
-	err := o.db.QueryRowContext(o.ctx, "SHOW CREATE EVENT "+name).Scan(
-		&eventName, &sqlMode, &tz, &createStmt, &charSetClient, &collConn, &dbCollation)
-	if err != nil {
-		return "", fmt.Errorf("SHOW CREATE EVENT %s: %w", name, err)
 	}
 	return createStmt, nil
 }

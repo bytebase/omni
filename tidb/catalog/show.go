@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-
-	"github.com/bytebase/omni/tidb/parser"
 )
 
 // defaultCollationForCharset maps each charset TiDB has to its default
@@ -722,18 +720,4 @@ func showPartitionDefinition(pi *PartitionInfo, pd *PartitionDefInfo) string {
 		fmt.Fprintf(&b, " /*T![placement] PLACEMENT POLICY=%s */", quoteIdent(pd.PlacementPolicy))
 	}
 	return b.String()
-}
-
-// partitionNameInDDL quotes a partition name that needs it: one with other characters, as a
-// generated P_LT_2020-01-01 00:00:00 has, and a reserved word, such as ilike.
-func partitionNameInDDL(name string) string {
-	if parser.IsReservedKeyword(name) {
-		return "`" + name + "`"
-	}
-	for _, r := range name {
-		if r != '_' && (r < '0' || r > '9') && (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') {
-			return "`" + name + "`"
-		}
-	}
-	return name
 }

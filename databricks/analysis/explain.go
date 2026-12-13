@@ -22,16 +22,6 @@ func StartsWithExplain(statement string) bool {
 	return l.Err() == nil && tok.Kind == parser.KwExplain
 }
 
-// PlanFormat reports the plan format ("TEXT") of a statement that already
-// starts with EXPLAIN. Databricks prints Spark's text plan for all EXPLAIN
-// forms.
-func PlanFormat(statement string) (string, bool) {
-	if !StartsWithExplain(statement) {
-		return "", false
-	}
-	return "TEXT", true
-}
-
 // PlanExecuted reports whether statement is an EXPLAIN ANALYZE, whose output
 // is a plan of an execution that happened. `EXPLAIN ANALYZE TABLE ...` and
 // `EXPLAIN ANALYZE TABLES ...` plan an ANALYZE command without executing it

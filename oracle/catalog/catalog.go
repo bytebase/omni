@@ -262,11 +262,6 @@ func LoadSQL(sql string) (*Catalog, error) {
 	return c, nil
 }
 
-// LoadSDL is LoadSQL: Oracle's declarative form is its DDL.
-func LoadSDL(sql string) (*Catalog, error) {
-	return LoadSQL(sql)
-}
-
 func isDML(stmt ast.StmtNode) bool {
 	switch stmt.(type) {
 	case *ast.SelectStmt, *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt,

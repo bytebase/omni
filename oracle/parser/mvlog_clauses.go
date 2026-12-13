@@ -1190,17 +1190,6 @@ func (p *Parser) isMVLogAddPartitionAttrStart() bool {
 		p.atWord("NO") && p.atNextWord("INMEMORY")
 }
 
-// isMVLogAddPartitionFollow reports what may follow a partition's name in
-// ADD: its values, its attributes, its subpartitions, the next partition or
-// the end of the statement.
-func (p *Parser) isMVLogAddPartitionFollow() bool {
-	switch p.cur.Type {
-	case kwVALUES, '(', ',', ';', tokEOF:
-		return true
-	}
-	return p.isMVLogAddPartitionAttrStart() || p.atWord("SUBPARTITIONS")
-}
-
 // parseMVLogAddPartition reads one add_partition and reports whether it
 // had values. Oracle reports a word after PARTITION that can neither name
 // the partition nor start its description at PARTITION (ORA-02000 at

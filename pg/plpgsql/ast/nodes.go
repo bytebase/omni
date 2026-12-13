@@ -15,18 +15,13 @@ type Loc struct {
 	End   int // exclusive end byte offset (-1 if unknown)
 }
 
-// NoLoc returns a Loc with both Start and End set to -1 (unknown).
-func NoLoc() Loc {
-	return Loc{Start: -1, End: -1}
-}
-
 // ScrollOption represents the SCROLL option for cursors.
 type ScrollOption int
 
 const (
-	ScrollNone   ScrollOption = iota // no SCROLL option specified
-	ScrollYes                        // SCROLL
-	ScrollNo                         // NO SCROLL
+	ScrollNone ScrollOption = iota // no SCROLL option specified
+	ScrollYes                      // SCROLL
+	ScrollNo                       // NO SCROLL
 )
 
 // RaiseLevel represents the severity level for RAISE statements.
@@ -46,18 +41,18 @@ const (
 type FetchDirection int
 
 const (
-	FetchNext       FetchDirection = iota // NEXT (default)
-	FetchPrior                            // PRIOR
-	FetchFirst                            // FIRST
-	FetchLast                             // LAST
-	FetchAbsolute                         // ABSOLUTE n
-	FetchRelative                         // RELATIVE n
-	FetchForward                          // FORWARD
-	FetchForwardN                         // FORWARD n
-	FetchForwardAll                       // FORWARD ALL
-	FetchBackward                         // BACKWARD
-	FetchBackwardN                        // BACKWARD n
-	FetchBackwardAll                      // BACKWARD ALL
+	FetchNext        FetchDirection = iota // NEXT (default)
+	FetchPrior                             // PRIOR
+	FetchFirst                             // FIRST
+	FetchLast                              // LAST
+	FetchAbsolute                          // ABSOLUTE n
+	FetchRelative                          // RELATIVE n
+	FetchForward                           // FORWARD
+	FetchForwardN                          // FORWARD n
+	FetchForwardAll                        // FORWARD ALL
+	FetchBackward                          // BACKWARD
+	FetchBackwardN                         // BACKWARD n
+	FetchBackwardAll                       // BACKWARD ALL
 )
 
 // -------------------------------------------------------------------
@@ -86,24 +81,24 @@ func (n *PLBlock) Tag() NodeTag { return T_PLBlock }
 
 // PLDeclare represents a variable declaration.
 type PLDeclare struct {
-	Name       string // variable name
-	TypeName   string // type reference as text (e.g. "integer", "public.my_type", "my_table.col%TYPE")
-	Constant   bool   // CONSTANT flag
-	NotNull    bool   // NOT NULL flag
-	Collation  string // COLLATE clause (empty if none)
-	Default    string // default expression as text (empty if none)
-	Loc        Loc    // source location range
+	Name      string // variable name
+	TypeName  string // type reference as text (e.g. "integer", "public.my_type", "my_table.col%TYPE")
+	Constant  bool   // CONSTANT flag
+	NotNull   bool   // NOT NULL flag
+	Collation string // COLLATE clause (empty if none)
+	Default   string // default expression as text (empty if none)
+	Loc       Loc    // source location range
 }
 
 func (n *PLDeclare) Tag() NodeTag { return T_PLDeclare }
 
 // PLCursorDecl represents a cursor declaration.
 type PLCursorDecl struct {
-	Name       string       // cursor name
-	Scroll     ScrollOption // SCROLL / NO SCROLL / none
-	Args       []PLCursorArg // cursor arguments (may be nil)
-	Query      string       // query text after FOR/IS
-	Loc        Loc          // source location range
+	Name   string        // cursor name
+	Scroll ScrollOption  // SCROLL / NO SCROLL / none
+	Args   []PLCursorArg // cursor arguments (may be nil)
+	Query  string        // query text after FOR/IS
+	Loc    Loc           // source location range
 }
 
 func (n *PLCursorDecl) Tag() NodeTag { return T_PLCursorDecl }
@@ -116,20 +111,20 @@ type PLCursorArg struct {
 
 // PLAliasDecl represents an ALIAS declaration.
 type PLAliasDecl struct {
-	Name       string // alias name
-	RefName    string // referenced variable or parameter (e.g. "$1", "param_name")
-	Loc        Loc    // source location range
+	Name    string // alias name
+	RefName string // referenced variable or parameter (e.g. "$1", "param_name")
+	Loc     Loc    // source location range
 }
 
 func (n *PLAliasDecl) Tag() NodeTag { return T_PLAliasDecl }
 
 // PLIf represents an IF / ELSIF / ELSE statement.
 type PLIf struct {
-	Condition string   // condition expression text (between IF and THEN)
-	ThenBody  []Node   // THEN statement list
-	ElsIfs    []Node   // ELSIF clauses (PLElsIf nodes)
-	ElseBody  []Node   // ELSE statement list (nil if no ELSE)
-	Loc       Loc      // source location range
+	Condition string // condition expression text (between IF and THEN)
+	ThenBody  []Node // THEN statement list
+	ElsIfs    []Node // ELSIF clauses (PLElsIf nodes)
+	ElseBody  []Node // ELSE statement list (nil if no ELSE)
+	Loc       Loc    // source location range
 }
 
 func (n *PLIf) Tag() NodeTag { return T_PLIf }
@@ -233,12 +228,12 @@ func (n *PLForDynS) Tag() NodeTag { return T_PLForDynS }
 
 // PLForEachA represents a FOREACH ... IN ARRAY loop.
 type PLForEachA struct {
-	Label    string // optional label
-	Var      string // loop variable name, or a comma-separated list of them
-	SliceDim int    // SLICE dimension (0 if no SLICE)
+	Label     string // optional label
+	Var       string // loop variable name, or a comma-separated list of them
+	SliceDim  int    // SLICE dimension (0 if no SLICE)
 	ArrayExpr string // array expression text
-	Body     []Node // statement list
-	Loc      Loc    // source location range
+	Body      []Node // statement list
+	Loc       Loc    // source location range
 }
 
 func (n *PLForEachA) Tag() NodeTag { return T_PLForEachA }
@@ -261,10 +256,10 @@ func (n *PLReturnNext) Tag() NodeTag { return T_PLReturnNext }
 
 // PLReturnQuery represents a RETURN QUERY statement.
 type PLReturnQuery struct {
-	Query      string   // static query text (empty if dynamic)
-	DynQuery   string   // dynamic query expression text (empty if static)
-	Params     []string // USING parameter expressions for dynamic query (nil if static)
-	Loc        Loc      // source location range
+	Query    string   // static query text (empty if dynamic)
+	DynQuery string   // dynamic query expression text (empty if static)
+	Params   []string // USING parameter expressions for dynamic query (nil if static)
+	Loc      Loc      // source location range
 }
 
 func (n *PLReturnQuery) Tag() NodeTag { return T_PLReturnQuery }
@@ -317,13 +312,13 @@ func (n *PLCall) Tag() NodeTag { return T_PLCall }
 
 // PLRaise represents a RAISE statement.
 type PLRaise struct {
-	Level     RaiseLevel // severity level (DEBUG, LOG, INFO, NOTICE, WARNING, EXCEPTION)
-	CondName  string     // condition name (e.g. "division_by_zero") or empty
-	SQLState  string     // SQLSTATE code (e.g. "22012") or empty
-	Message   string     // message format text or empty
-	Params    []string   // message format parameters (% substitutions)
-	Options   []Node     // USING options (PLRaiseOption nodes)
-	Loc       Loc        // source location range
+	Level    RaiseLevel // severity level (DEBUG, LOG, INFO, NOTICE, WARNING, EXCEPTION)
+	CondName string     // condition name (e.g. "division_by_zero") or empty
+	SQLState string     // SQLSTATE code (e.g. "22012") or empty
+	Message  string     // message format text or empty
+	Params   []string   // message format parameters (% substitutions)
+	Options  []Node     // USING options (PLRaiseOption nodes)
+	Loc      Loc        // source location range
 }
 
 func (n *PLRaise) Tag() NodeTag { return T_PLRaise }
@@ -357,9 +352,9 @@ func (n *PLGetDiag) Tag() NodeTag { return T_PLGetDiag }
 
 // PLGetDiagItem represents a single item in a GET DIAGNOSTICS statement.
 type PLGetDiagItem struct {
-	Target  string // target variable name
-	Kind    string // diagnostic item kind (e.g. "ROW_COUNT", "MESSAGE_TEXT")
-	Loc     Loc    // source location range
+	Target string // target variable name
+	Kind   string // diagnostic item kind (e.g. "ROW_COUNT", "MESSAGE_TEXT")
+	Loc    Loc    // source location range
 }
 
 func (n *PLGetDiagItem) Tag() NodeTag { return T_PLGetDiagItem }

@@ -908,10 +908,6 @@ func checkAutoIncrementInCheckExpr(tbl *Table, expr nodes.ExprNode) error {
 	return nil
 }
 
-func isNondeterministicFunc(name string) bool {
-	return nondeterministicFuncName(name) != ""
-}
-
 // nondeterministicFuncName returns the name MariaDB reports for a
 // non-deterministic function in its 1901 message, or "" for a deterministic
 // one. The server reports the name it folded the call to rather than the one

@@ -198,17 +198,6 @@ func (p *Parser) expect(tokenType int) (Token, error) {
 	return Token{}, p.unexpectedTokenError(tokenType)
 }
 
-// match checks if the current token type matches any of the given types.
-// If it matches, the token is consumed and returned with ok=true.
-func (p *Parser) match(types ...int) (Token, bool) {
-	for _, t := range types {
-		if p.cur.Type == t {
-			return p.advance(), true
-		}
-	}
-	return Token{}, false
-}
-
 // isIdentLike returns true if the given token type is an identifier or a keyword
 // that can be used as an identifier in certain contexts (e.g., method names).
 func (p *Parser) isIdentLike(tokenType int) bool {

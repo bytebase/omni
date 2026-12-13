@@ -516,14 +516,6 @@ func indexElemOpClass(elem *nodes.IndexElem) string {
 	return strings.Join(parts, ".")
 }
 
-// aliasName extracts the alias name from a pgparser Alias.
-func aliasName(a *nodes.Alias) string {
-	if a == nil {
-		return ""
-	}
-	return a.Aliasname
-}
-
 // normalizeFKAction maps pgparser FK action bytes to PG pg_constraint format.
 // PG uses: 'a'=NO ACTION, 'r'=RESTRICT, 'c'=CASCADE, 'n'=SET NULL, 'd'=SET DEFAULT.
 // pgparser uses the same chars. Default (zero) maps to 'a' (NO ACTION).

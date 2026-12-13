@@ -3023,15 +3023,6 @@ func (p *Parser) syntaxErrorAtCur() *ParseError {
 	}
 }
 
-// syntaxErrorAtEnd returns a ParseError for unexpected end-of-input.
-func (p *Parser) syntaxErrorAtEnd() *ParseError {
-	return &ParseError{
-		Message:  "syntax error at end of input",
-		Position: p.cur.Loc,
-		Source:   p.source,
-	}
-}
-
 // newParseError creates a ParseError with Source automatically set from the parser.
 func (p *Parser) newParseError(pos int, msg string) *ParseError {
 	return &ParseError{

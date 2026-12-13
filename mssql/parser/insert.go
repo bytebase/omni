@@ -325,9 +325,3 @@ func (p *Parser) parseOutputSelectList() (*nodes.List, error) {
 		}
 	}
 }
-
-// isOutputKeyword checks if the current token is the OUTPUT keyword.
-// This is used to detect OUTPUT clause in INSERT, UPDATE, DELETE.
-func (p *Parser) isOutputKeyword() bool {
-	return p.cur.Type == kwOUTPUT
-}

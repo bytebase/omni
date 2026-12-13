@@ -86,11 +86,6 @@ func (p *Parser) advance() {
 	}
 }
 
-// peek returns the current token without consuming it.
-func (p *Parser) peek() Token {
-	return p.cur
-}
-
 // peekNext returns the token after the current one without consuming either.
 func (p *Parser) peekNext() Token {
 	if !p.hasNext {

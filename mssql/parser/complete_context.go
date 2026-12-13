@@ -119,11 +119,6 @@ type completionScopeToken struct {
 	depth int
 }
 
-func collectCompletionScope(sql string, cursorOffset int) *ScopeSnapshot {
-	scope, _ := collectCompletionScopeAndCTEs(sql, cursorOffset)
-	return scope
-}
-
 func collectCompletionScopeAndCTEs(sql string, cursorOffset int) (*ScopeSnapshot, []RangeReference) {
 	tokens := completionScopeTokens(Tokenize(sql))
 	start, end, _, _ := statementBoundsFromTokens(sql, tokens, cursorOffset)

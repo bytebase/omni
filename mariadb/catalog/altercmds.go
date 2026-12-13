@@ -2820,19 +2820,6 @@ func rebuildColIndex(tbl *Table) {
 	}
 }
 
-// buildColumnFromDef builds a catalog Column from an AST ColumnDef.
-func buildColumnFromDef(tbl *Table, colDef *nodes.ColumnDef) *Column {
-	return buildColumnFromDefWithDefault(tbl, colDef, tbl.Charset, tbl.Collation)
-}
-
-func buildColumnFromDefWithDefault(tbl *Table, colDef *nodes.ColumnDef, defaultCharset, defaultCollation string) *Column {
-	dbName := ""
-	if tbl != nil && tbl.Database != nil {
-		dbName = tbl.Database.Name
-	}
-	return buildColumnFromDefInDB(tbl, dbName, colDef, defaultCharset, defaultCollation)
-}
-
 func buildColumnFromDefInDB(tbl *Table, seqDBName string, colDef *nodes.ColumnDef, defaultCharset, defaultCollation string) *Column {
 	if seqDBName == "" && tbl != nil && tbl.Database != nil {
 		seqDBName = tbl.Database.Name

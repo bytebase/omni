@@ -78,18 +78,6 @@ func WithSchema(name string, meta *metadatapb.DatabaseSchemaMetadata) Option {
 	}
 }
 
-// WithSchemas registers metadata for multiple named Oracle schemas.
-func WithSchemas(schemas map[string]*metadatapb.DatabaseSchemaMetadata) Option {
-	return func(o *options) {
-		if o.schemas == nil {
-			o.schemas = make(map[string]*metadatapb.DatabaseSchemaMetadata, len(schemas))
-		}
-		for k, v := range schemas {
-			o.schemas[k] = v
-		}
-	}
-}
-
 // WithSchemaNames registers known schema names for schema completion and
 // fallback column enumeration.
 func WithSchemaNames(names []string) Option {

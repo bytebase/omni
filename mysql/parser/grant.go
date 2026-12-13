@@ -29,7 +29,7 @@ func (p *Parser) parseGrantStmt() (nodes.Node, error) {
 	}
 
 	// Detect PROXY keyword token before parsing the privilege list so we can
-	// avoid an eqFold string comparison after the fact.
+	// avoid a string comparison after the fact.
 	isProxy := p.cur.Type == kwPROXY
 
 	// Parse the names (could be privileges or roles).
@@ -238,7 +238,7 @@ func (p *Parser) parseRevokeStmt() (nodes.Node, error) {
 	}
 
 	// Detect PROXY keyword token before parsing the privilege list so we can
-	// avoid an eqFold string comparison after the fact.
+	// avoid a string comparison after the fact.
 	isProxy := p.cur.Type == kwPROXY
 
 	// Parse the names (could be privileges or roles).

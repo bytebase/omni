@@ -160,12 +160,11 @@ func columnsNamed(source tableSource, accept func(string) bool) []QuerySpanResul
 // ResolveQuerySpan returns the column lineage of one Snowflake statement,
 // resolving every table it names through opts.ResolveTable.
 //
-// Unlike Extract, which works without a catalog, ResolveQuerySpan expands
-// stars and checks column references against the tables the resolver returns,
-// and reports the error when one cannot be resolved. It returns nil, nil when
-// the statement holds no SQL, and ErrMixUserSystemTables when the statement
-// reads user and system tables together. An error raised while resolving
-// lineage, after the accessed tables are known, is a *ResolveError.
+// It expands stars and checks column references against the tables the resolver
+// returns, and reports the error when one cannot be resolved. It returns nil,
+// nil when the statement holds no SQL, and ErrMixUserSystemTables when the
+// statement reads user and system tables together. An error raised while
+// resolving lineage, after the accessed tables are known, is a *ResolveError.
 //
 // Statements that are not queries return their QueryType and the tables they
 // access, with empty Results.

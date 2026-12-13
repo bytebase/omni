@@ -78,11 +78,6 @@ func triggerOpsForRelation(to *Catalog, schemaName, tableName string, fromRel *R
 	return ops
 }
 
-// buildDropTriggerOp creates a DROP TRIGGER operation.
-func buildDropTriggerOp(schemaName, tableName, trigName string, trigOID uint32) MigrationOp {
-	return buildDropTriggerOpForRel(schemaName, tableName, nil, trigName, trigOID)
-}
-
 func buildDropTriggerOpForRel(schemaName, tableName string, rel *Relation, trigName string, trigOID uint32) MigrationOp {
 	qualifiedTable := formatRelationName(schemaName, tableName, rel)
 	return MigrationOp{

@@ -2469,12 +2469,3 @@ func (p *Parser) isUnitInUnitToUnit() bool {
 	}
 	return false
 }
-
-func (p *Parser) isDatetimeUnit() bool {
-	switch p.cur().Kind {
-	case kwYEAR, kwQUARTER, kwMONTH, kwWEEK, kwDAY, kwDAYOFYEAR,
-		kwHOUR, kwMINUTE, kwSECOND, kwMILLISECOND, kwMICROSECOND:
-		return true
-	}
-	return false
-}

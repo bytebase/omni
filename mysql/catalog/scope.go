@@ -12,12 +12,12 @@ import (
 // parent chain for correlated subqueries, and rteIdx mapping.
 type analyzerScope struct {
 	base          *scope.Scope
-	rteMap        []int                       // parallel to base entries: entry index -> RTE index in Query.RangeTable
-	cols          [][]*Column                 // parallel to base entries: entry index -> catalog Column pointers
-	dbNames       []string                    // parallel to base entries: database name for base tables/views (empty for CTEs/derived)
+	rteMap        []int       // parallel to base entries: entry index -> RTE index in Query.RangeTable
+	cols          [][]*Column // parallel to base entries: entry index -> catalog Column pointers
+	dbNames       []string    // parallel to base entries: database name for base tables/views (empty for CTEs/derived)
 	parent        *analyzerScope
-	barrier       bool                        // non-LATERAL derived table barrier: skips this level while preserving LevelsUp
-	selectAliases map[string]AnalyzedExpr     // preceding select-list aliases visible to nested subqueries
+	barrier       bool                         // non-LATERAL derived table barrier: skips this level while preserving LevelsUp
+	selectAliases map[string]AnalyzedExpr      // preceding select-list aliases visible to nested subqueries
 	ctes          map[string]*CommonTableExprQ // CTEs visible in this scope (propagated to nested subqueries)
 	reachableCTEs map[*nodes.CommonTableExpr]bool
 	source        string // original SQL text for expression-derived column names
@@ -107,18 +107,6 @@ func (s *analyzerScope) resolveQualifiedColumn(tableName, colName string) (int, 
 	return s.rteMap[entryIdx], pos, nil
 }
 
-// getColumns returns the columns for a named table reference, or nil if not found.
-func (s *analyzerScope) getColumns(tableName string) []*Column {
-	entries := s.base.AllEntries()
-	lower := strings.ToLower(tableName)
-	for i, e := range entries {
-		if strings.ToLower(e.Name) == lower {
-			return s.cols[i]
-		}
-	}
-	return nil
-}
-
 // lookupColumn returns the catalog Column referenced by (rteIdx, attNum, levelsUp),
 // or nil if the entry is not backed by a catalog column.
 func (s *analyzerScope) lookupColumn(rteIdx, attNum, levelsUp int) *Column {
@@ -150,31 +138,6 @@ func (s *analyzerScope) addSelectAlias(name string, expr AnalyzedExpr) {
 	if _, exists := s.selectAliases[lower]; !exists {
 		s.selectAliases[lower] = expr
 	}
-}
-
-// resolveColumnFull resolves an unqualified column, trying parent scopes
-// if not found locally. Returns (rteIdx, attNum, levelsUp, error).
-func (s *analyzerScope) resolveColumnFull(colName string) (int, int, int, error) {
-	if !s.barrier {
-		rteIdx, attNum, err := s.resolveColumn(colName)
-		if err == nil {
-			return rteIdx, attNum, 0, nil
-		}
-		if s.parent != nil {
-			rteIdx, attNum, parentLevels, parentErr := s.parent.resolveColumnFull(colName)
-			if parentErr == nil {
-				return rteIdx, attNum, parentLevels + 1, nil
-			}
-		}
-		return 0, 0, 0, err
-	}
-	if s.parent != nil {
-		rteIdx, attNum, parentLevels, parentErr := s.parent.resolveColumnFull(colName)
-		if parentErr == nil {
-			return rteIdx, attNum, parentLevels + 1, nil
-		}
-	}
-	return 0, 0, 0, errNoSuchColumn(colName, "field list")
 }
 
 // resolveColumnOrOuterAlias resolves an unqualified column name against local

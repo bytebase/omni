@@ -13,7 +13,7 @@ func DeparseQuery(q *Query) string {
 
 // deparseScope is the query an expression is written in, together with the
 // queries that enclose it, so that a column of an enclosing query resolves.
-// The chain follows the analyzer's scopes (analyzeSelectStmtWithCTEs): a
+// The chain follows the analyzer's scopes (analyzeSelectStmtIn): a
 // subquery in an expression is one level inside the query that holds it, and
 // a LATERAL derived table is one level inside the query whose FROM holds it.
 // A set operation adds no level: its arms see what it sees. A CTE body, and a

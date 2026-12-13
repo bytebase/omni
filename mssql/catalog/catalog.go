@@ -1194,21 +1194,6 @@ func indexIncludeColumns(definition string) []string {
 	return columns
 }
 
-func indexColumnNames(columns *ast.List) []string {
-	var names []string
-	if columns == nil {
-		return names
-	}
-	for _, item := range columns.Items {
-		column, ok := item.(*ast.IndexColumn)
-		if !ok {
-			continue
-		}
-		names = append(names, column.Name)
-	}
-	return names
-}
-
 func stringNodeList(list *ast.List) []string {
 	var result []string
 	if list == nil {

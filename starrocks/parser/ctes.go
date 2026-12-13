@@ -8,32 +8,6 @@ import (
 // WITH / CTE parsing (T1.6)
 // ---------------------------------------------------------------------------
 
-// parseWithSelect parses a WITH clause followed by a SELECT statement:
-//
-//	WITH [RECURSIVE] cte_name [(col, ...)] AS (query)
-//	  [, cte_name2 [(col, ...)] AS (query2)]
-//	SELECT ...
-//
-// The WITH keyword has NOT yet been consumed when this is called.
-func (p *Parser) parseWithSelect() (*ast.SelectStmt, error) {
-	with, err := p.parseWithClause()
-	if err != nil {
-		return nil, err
-	}
-
-	// The trailing SELECT statement (WITH must be followed by SELECT here).
-	stmt, err := p.parseSelectStmt()
-	if err != nil {
-		return nil, err
-	}
-
-	// Attach the WITH clause and extend the overall Loc to cover WITH.
-	stmt.With = with
-	stmt.Loc.Start = with.Loc.Start
-
-	return stmt, nil
-}
-
 // parseWithClause parses WITH [RECURSIVE] cte (',' cte)* and returns the clause,
 // leaving the cursor at the statement keyword that follows it. The WITH keyword
 // has NOT yet been consumed when this is called.

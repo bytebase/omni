@@ -1621,22 +1621,6 @@ func GetViewDefinition(view *metadata.ViewMetadata) (string, error) {
 	return buf.String(), nil
 }
 
-// GetFunctionDefinition renders one function's definition without its extended
-// properties, which DatabaseDefinition emits after it.
-func GetFunctionDefinition(function *metadata.FunctionMetadata) (string, error) {
-	var buf strings.Builder
-	writeFunction(&buf, "", function, false)
-	return buf.String(), nil
-}
-
-// GetProcedureDefinition renders one procedure's definition without its
-// extended properties, which DatabaseDefinition emits after it.
-func GetProcedureDefinition(procedure *metadata.ProcedureMetadata) (string, error) {
-	var buf strings.Builder
-	writeProcedure(&buf, "", procedure, false)
-	return buf.String(), nil
-}
-
 // indexWhereClause returns the predicate of a filtered index from either a
 // bare predicate or a definition that carries it after WHERE.
 func indexWhereClause(definition string) string {

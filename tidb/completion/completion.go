@@ -63,12 +63,6 @@ func completeInContext(sql string, cursorOffset int, cat *catalog.Catalog, opts 
 	return filterByPrefix(result, prefix)
 }
 
-// extractPrefix returns the partial token the user is typing at cursorOffset.
-func extractPrefix(sql string, cursorOffset int) string {
-	prefix, _, _ := extractIdentTokenAt(sql, cursorOffset)
-	return prefix
-}
-
 // filterByPrefix filters candidates whose text starts with prefix (case-insensitive).
 func filterByPrefix(candidates []Candidate, prefix string) []Candidate {
 	if prefix == "" {
@@ -82,12 +76,6 @@ func filterByPrefix(candidates []Candidate, prefix string) []Candidate {
 		}
 	}
 	return result
-}
-
-// standardComplete collects parser-level candidates using Collect, then
-// resolves them against the catalog.
-func standardComplete(sql string, cursorOffset int, cat *catalog.Catalog) []Candidate {
-	return standardCompleteWithOptions(sql, cursorOffset, cat, resolveOptions{})
 }
 
 func standardCompleteWithOptions(sql string, cursorOffset int, cat *catalog.Catalog, opts resolveOptions) []Candidate {
@@ -124,12 +112,6 @@ func trickyCompleteWithOptions(sql string, cursorOffset int, cat *catalog.Catalo
 		}
 	}
 	return nil
-}
-
-// resolve converts parser CandidateSet into typed Candidate values.
-// Token candidates become keywords; rule candidates are resolved against the catalog.
-func resolve(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int) []Candidate {
-	return resolveWithOptions(cs, cat, sql, cursorOffset, resolveOptions{})
 }
 
 func resolveWithOptions(cs *parser.CandidateSet, cat *catalog.Catalog, sql string, cursorOffset int, opts resolveOptions) []Candidate {

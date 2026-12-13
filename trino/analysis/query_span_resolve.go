@@ -10,7 +10,7 @@ import (
 	"github.com/bytebase/omni/trino/parser"
 )
 
-// resolveDerivedLineage deepens result-column lineage through relation
+// resolveDerivedLineageQuery deepens result-column lineage through relation
 // indirection (derived tables, CTEs, UNNEST) and scalar subqueries.
 //
 // GetQuerySpan's primary walk records each result column's source refs as the
@@ -41,20 +41,6 @@ import (
 // USING/NATURAL join lists its coalesced columns once; a star that needs catalog
 // metadata (a base table, an unresolved relation) stays a single opaque "*"
 // result, as before.
-func resolveDerivedLineage(stmt ast.Node, span *QuerySpan, vs *viewState) {
-	if span == nil {
-		return
-	}
-	qs, ok := stmt.(*parser.QueryStmt)
-	if !ok || qs.Query == nil {
-		return
-	}
-	resolveDerivedLineageQuery(qs.Query, span, vs)
-}
-
-// resolveDerivedLineageQuery is resolveDerivedLineage for a query already
-// unwrapped from its statement, so EXPLAIN / CREATE … AS SELECT can analyze the
-// AST they parsed instead of parsing its text again.
 func resolveDerivedLineageQuery(q *parser.Query, span *QuerySpan, vs *viewState) {
 	if span == nil || q == nil {
 		return

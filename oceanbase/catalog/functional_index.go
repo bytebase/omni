@@ -606,15 +606,6 @@ func isMultiValuedIndex(idx *Index) bool {
 	return false
 }
 
-func isFunctionalIndex(idx *Index) bool {
-	for _, idxCol := range idx.Columns {
-		if idxCol.Expr != "" {
-			return true
-		}
-	}
-	return false
-}
-
 func normalizeFunctionalIndexExprSQL(sql, charset string) string {
 	if charset == "" {
 		charset = "utf8mb4"

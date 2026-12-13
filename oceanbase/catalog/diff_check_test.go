@@ -142,20 +142,6 @@ func TestOracle_CheckDiffNonEmptyCorrect(t *testing.T) {
 	}
 }
 
-// countChecks returns the number of ConCheck constraints on a table (test helper).
-func countChecks(t *Table) int {
-	n := 0
-	if t == nil {
-		return 0
-	}
-	for _, con := range t.Constraints {
-		if con != nil && con.Type == ConCheck {
-			n++
-		}
-	}
-	return n
-}
-
 // findCheck returns the CheckDiffEntry for a check name (lower-cased match), or nil.
 func findCheck(e *TableDiffEntry, name string) *CheckDiffEntry {
 	for i := range e.Checks {

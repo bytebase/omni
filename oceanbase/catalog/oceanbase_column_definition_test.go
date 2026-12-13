@@ -2,7 +2,7 @@ package catalog
 
 import "testing"
 
-// TestOracle_OceanBaseColumnDefinition holds checkColumnDefinition, checkAddedColumn
+// TestOracle_OceanBaseColumnDefinition holds checkColumnDefinitionMode, checkAddedColumn
 // and the literal defaults literalDefaultFits reads to the engine, and that each is
 // refused before ADD COLUMN's 1060 for a column the table has.
 func TestOracle_OceanBaseColumnDefinition(t *testing.T) {

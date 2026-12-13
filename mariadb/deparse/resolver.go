@@ -89,9 +89,6 @@ func (r *Resolver) resolveSubquery(stmt *ast.SelectStmt, parentScope *fromScope)
 	r.resolveWithScope(stmt, r.activeCTEs, parentScope)
 }
 
-// resolveWithCTEs resolves a SelectStmt with optional CTE virtual tables
-// available in scope. cteTables maps CTE names to virtual ResolverTables
-// built from their SELECT target lists.
 // orderByTargetAlias returns the target-list expression an ORDER BY item names
 // by alias. MariaDB stores the expression rather than the alias:
 // `SELECT a AS z FROM t ORDER BY z` comes back as `order by \`t\`.\`a\“, and
@@ -213,10 +210,6 @@ func (r *Resolver) resolveParenSource(stmt *ast.SelectStmt, cteTables map[string
 		return
 	}
 	// Outer ORDER BY ordinals resolve against the inner's leftmost output SELECT.
-}
-
-func (r *Resolver) resolveWithCTEs(stmt *ast.SelectStmt, cteTables map[string]*ResolverTable) *ast.SelectStmt {
-	return r.resolveWithScope(stmt, cteTables, nil)
 }
 
 func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*ResolverTable, parentScope *fromScope) *ast.SelectStmt {

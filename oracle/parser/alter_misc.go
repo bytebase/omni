@@ -296,25 +296,6 @@ func (p *Parser) parseAlterSynonymStmt(start int, public bool) (nodes.StmtNode, 
 	return stmt, nil
 }
 
-// parseSizeClause parses a size clause like "10M", "100K", "1G", etc.
-// Returns the combined string.
-func (p *Parser) parseSizeClause() (string, error) {
-	if p.cur.Type == tokICONST {
-		size := p.cur.Str
-		p.advance()
-		// Optional unit suffix (K, M, G, T)
-		if p.isIdentLike() {
-			u := p.cur.Str
-			if u == "K" || u == "M" || u == "G" || u == "T" {
-				size += u
-				p.advance()
-			}
-		}
-		return size, nil
-	}
-	return "", nil
-}
-
 // parseCompileClause parses the rest of a compile clause after COMPILE, or
 // after its DEBUG and target where the caller reads them (debugAllowed
 // false):
@@ -1548,12 +1529,4 @@ func (p *Parser) parseAlterTypeReplaceClause(stmt *nodes.AlterTypeStmt) error {
 		}
 	}
 	return nil
-}
-
-// consumeToStatementBoundary advances until a semicolon or EOF is found.
-// It does NOT consume the semicolon.
-func (p *Parser) consumeToStatementBoundary() {
-	for p.cur.Type != ';' && p.cur.Type != tokEOF {
-		p.advance()
-	}
 }

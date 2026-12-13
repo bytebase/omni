@@ -75,11 +75,6 @@ func (p *Parser) repositionLexer(localPos int) {
 	p.cur = p.lexer.NextToken()
 }
 
-// peek returns the current token without consuming it.
-func (p *Parser) peek() Token {
-	return p.cur
-}
-
 // peekNext returns the token AFTER the current one without consuming it
 // (one-token lookahead beyond cur). Used to disambiguate based on the
 // token following the current position.

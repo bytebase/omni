@@ -675,24 +675,6 @@ func sessionEndsWithEmptyOutline(stmt *nodes.AlterSessionStmt) bool {
 	return last.Name == "USE_PRIVATE_OUTLINES" || last.Name == "USE_STORED_OUTLINES"
 }
 
-// nextSelection returns the branch choices of the selection that follows
-// the one whose undecided $IF directives decided records in order, or nil
-// when none is left: the last $IF that can pass over one more undecided
-// branch does, those before it keep their choices, and those after it,
-// which the new choice may move or remove, start over.
-func nextSelection(decided []ccDecision) map[int]int {
-	for i := len(decided) - 1; i >= 0; i-- {
-		if decided[i].more {
-			choices := map[int]int{decided[i].at: decided[i].passed + 1}
-			for _, d := range decided[:i] {
-				choices[d.at] = d.passed
-			}
-			return choices
-		}
-	}
-	return nil
-}
-
 // parseSnapshot is the parser's state at the start of a statement, for
 // parseStmtSelections to parse it again.
 type parseSnapshot struct {
@@ -1073,12 +1055,6 @@ func lockedSubquery(stmt nodes.Node) nodes.Node {
 	return lock
 }
 
-// parenthesizedBlock reports whether the span of the query block sel opens
-// with its parentheses, as a parenthesized operand's does.
-func (p *Parser) parenthesizedBlock(sel *nodes.SelectStmt) bool {
-	return sel.Loc.Start >= 0 && sel.Loc.Start < len(p.source) && p.source[sel.Loc.Start] == '('
-}
-
 // parseStmt dispatches to statement-specific parsers.
 // Statement parsers must return syntax and lexer errors directly so Parse can
 // fail at the earliest invalid token while preserving partial-node Loc data.
@@ -1205,22 +1181,6 @@ func (p *Parser) peekAhead(n int) []Token {
 	return toks
 }
 
-// peek returns the current token without consuming it.
-func (p *Parser) peek() Token {
-	return p.cur
-}
-
-// match checks if the current token type matches any of the given types.
-// If it matches, the token is consumed and returned with ok=true.
-func (p *Parser) match(types ...int) (Token, bool) {
-	for _, t := range types {
-		if p.cur.Type == t {
-			return p.advance(), true
-		}
-	}
-	return Token{}, false
-}
-
 // expect consumes the current token if it matches the expected type.
 // Returns an error if the token does not match.
 func (p *Parser) expect(tokenType int) (Token, error) {
@@ -1233,19 +1193,6 @@ func (p *Parser) expect(tokenType int) (Token, error) {
 // pos returns the byte position of the current token.
 func (p *Parser) pos() int {
 	return p.cur.Loc
-}
-
-// isKeyword checks whether the current token is a specific keyword.
-func (p *Parser) isKeyword(kw int) bool {
-	return p.cur.Type == kw
-}
-
-// matchKeyword consumes the token if it is the given keyword.
-func (p *Parser) matchKeyword(kw int) (Token, bool) {
-	if p.cur.Type == kw {
-		return p.advance(), true
-	}
-	return Token{}, false
 }
 
 // ParseError represents a parse error with position information.

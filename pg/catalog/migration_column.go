@@ -466,14 +466,6 @@ func generatedColumnClause(col *Column) string {
 	return "GENERATED ALWAYS AS (" + expr + ") " + kind
 }
 
-// columnModifyOps generates ALTER TABLE … ALTER COLUMN statements for a
-// modified column. Multiple property changes on the same column produce
-// multiple ALTER statements; when a type change is combined with an existing
-// default, the sequence is DROP DEFAULT → ALTER TYPE → SET DEFAULT.
-func columnModifyOps(from, to *Catalog, tableName, schemaName, relName string, col ColumnDiffEntry) []MigrationOp {
-	return columnModifyOpsForStmtWithDiff(from, to, nil, nil, "ALTER TABLE", tableName, schemaName, relName, col, nil)
-}
-
 func columnModifyOpsForStmt(from, to *Catalog, alterStmt, tableName, schemaName, relName string, col ColumnDiffEntry, skipCheckNames map[string]bool) []MigrationOp {
 	return columnModifyOpsForStmtWithDiff(from, to, nil, nil, alterStmt, tableName, schemaName, relName, col, skipCheckNames)
 }

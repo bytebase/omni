@@ -25,14 +25,6 @@ import (
 // suite:pivot-unpivot rows of testdata/compat.tsv drives the PROVE gate. This is the union
 // grammar bytebase needs for BigQuery + Spanner.
 
-// atPivotOrUnpivot reports whether the current token begins a PIVOT or UNPIVOT
-// operator. Both PIVOT and UNPIVOT are non-reserved keywords, so this guards
-// against eating them as bare table aliases (see atTableAliasStop in
-// from_join.go).
-func (p *Parser) atPivotOrUnpivot() bool {
-	return p.cur.Type == kwPIVOT || p.cur.Type == kwUNPIVOT
-}
-
 // parsePivotOrUnpivot parses an optional PIVOT(...) or UNPIVOT(...) operator and
 // its trailing `[AS] alias`, storing the result on the source's Pivot / Unpivot
 // field (TableExpr or UnnestExpr). The current token is the source's first

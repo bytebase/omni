@@ -7,9 +7,6 @@ import (
 	nodes "github.com/bytebase/omni/mssql/ast"
 )
 
-// Shared SQL Server size unit suffix: {KB | MB | GB | TB}.
-var sizeUnitValues = newOptionSet().withIdents("KB", "MB", "GB", "TB")
-
 // parseCreateDatabaseStmt parses a CREATE DATABASE statement. Every clause is
 // read by its words, as SQL Server 2022 reads it.
 //

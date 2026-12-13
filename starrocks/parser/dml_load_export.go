@@ -55,10 +55,6 @@ func (p *Parser) parseTruncateTable() (ast.Node, error) {
 	return stmt, nil
 }
 
-// isIdentText checks whether cur is the word, spelled in any case, for a word
-// the parser reads before it knows which clause it is in.
-func isIdentText(p *Parser, lower string) bool { return p.atWord(lower) }
-
 // parseStringList parses stringList (StarRocks.g4:2633):
 // '(' string (',' string)* ')'.
 func (p *Parser) parseStringList() ([]string, error) {

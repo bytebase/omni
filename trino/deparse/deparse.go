@@ -2606,10 +2606,6 @@ func projColsToMap(proj []trinoProjCol, colAliases []*ast.Identifier) map[string
 	return cols
 }
 
-func (w *trinoASTWalker) walkRelation(rel trinoparser.Relation, curEnv map[string]string, ctes map[string]struct{}) {
-	w.walkRelationBound(rel, curEnv, ctes, true)
-}
-
 func (w *trinoASTWalker) walkRelationBound(rel trinoparser.Relation, curEnv map[string]string, ctes map[string]struct{}, bind bool) []trinoProjCol {
 	if rel == nil {
 		return nil

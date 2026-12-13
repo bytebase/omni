@@ -1,12 +1,9 @@
 package parser
 
 import (
-	"errors"
 	"regexp"
 	"strings"
 	"testing"
-
-	gomysql "github.com/go-sql-driver/mysql"
 
 	nodes "github.com/bytebase/omni/mariadb/ast"
 )
@@ -431,23 +428,6 @@ func innerStart(n nodes.StmtNode) int {
 		start = start*10 + int(c-'0')
 	}
 	return start
-}
-
-// explainFormVerdict asks MariaDB whether it parses sql. The verdict comes
-// from PREPARE, which parses the statement without running it: 1064 is the
-// parser's rejection, and any other server error means the text parsed and
-// failed later.
-func explainFormVerdict(t *testing.T, o *parserOracle, sql string) (accepts bool, code uint16) {
-	t.Helper()
-	_, err := o.db.ExecContext(o.ctx, "PREPARE parse_probe FROM '"+strings.ReplaceAll(sql, "'", "''")+"'")
-	if err != nil {
-		var myErr *gomysql.MySQLError
-		if !errors.As(err, &myErr) {
-			t.Fatalf("PREPARE %q: the oracle gave no verdict: %v", sql, err)
-		}
-		code = myErr.Number
-	}
-	return code != 1064, code
 }
 
 // TestExplainFormsMatchMariaDB holds the table above to the engine itself (container test).

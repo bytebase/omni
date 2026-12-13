@@ -732,14 +732,6 @@ func forgetUnreadNotNullAttributes(c *Catalog) {
 	}
 }
 
-// loadForms builds a catalog from PostgreSQL's forms. The forms are in name
-// order, which is not the order they build in: sequences go first, then each
-// parsed statement in turn, again and again while one that failed for want of
-// another object now runs, as a partition does before its parent.
-func loadForms(forms []simulate.Form) (*Catalog, error) {
-	return loadFormsWithVersion(forms, PG17)
-}
-
 func loadFormsWithVersion(forms []simulate.Form, v Version) (*Catalog, error) {
 	c := NewWithVersion(v)
 	// A string body may name what is gone, as one PostgreSQL kept after a

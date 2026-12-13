@@ -229,22 +229,6 @@ func isValidSparkSetKey(key string) bool {
 	return true
 }
 
-func (p *Parser) parseConfigKeyUnquoted() (bool, error) {
-	if p.cur().Kind != tokIdent {
-		return false, p.errorf("expected configuration key, got %q", p.cur().Text)
-	}
-	p.advance()
-	hasDot := false
-	for p.match(tokDot) {
-		hasDot = true
-		if !p.cur().Kind.isIdentifier() {
-			return hasDot, p.errorf("expected identifier after '.' in configuration key")
-		}
-		p.advance()
-	}
-	return hasDot, nil
-}
-
 func (p *Parser) parseAnalyze() (Statement, error) {
 	start := p.cur().Start
 	if _, err := p.expect(kwANALYZE); err != nil {

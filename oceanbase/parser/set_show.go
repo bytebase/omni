@@ -1864,19 +1864,6 @@ func (p *Parser) parseShowProfileType() string {
 	return ""
 }
 
-// isIdentLike checks if the current token is an identifier (or unreserved keyword)
-// matching the given name (case-insensitive).
-func (p *Parser) isIdentLike(name string) bool {
-	if p.cur.Type == tokIDENT {
-		return eqFold(p.cur.Str, name)
-	}
-	// Also match non-reserved keyword tokens by their string value
-	if p.cur.Type >= 700 && !isReserved(p.cur.Type) {
-		return eqFold(p.cur.Str, name)
-	}
-	return false
-}
-
 // expectFromOrIn expects FROM or IN keyword (both are equivalent in SHOW statements).
 func (p *Parser) expectFromOrIn() (Token, error) {
 	if p.cur.Type == kwFROM || p.cur.Type == kwIN {

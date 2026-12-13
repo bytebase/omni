@@ -192,27 +192,6 @@ func appendCreateIndexOption(stmt *nodes.CreateIndexStmt, key, value string, loc
 	stmt.Options.Items = append(stmt.Options.Items, &nodes.DDLOption{Key: key, Value: value, Loc: loc})
 }
 
-// collectParenthesizedBlock consumes and returns a balanced parenthesized block if present.
-func (p *Parser) collectParenthesizedBlock() string {
-	if p.cur.Type != '(' {
-		return ""
-	}
-	var tokens []string
-	depth := 1
-	tokens = append(tokens, p.ddlOptionTokenText(p.cur))
-	p.advance()
-	for depth > 0 && p.cur.Type != tokEOF {
-		tokens = append(tokens, p.ddlOptionTokenText(p.cur))
-		if p.cur.Type == '(' {
-			depth++
-		} else if p.cur.Type == ')' {
-			depth--
-		}
-		p.advance()
-	}
-	return strings.Join(tokens, " ")
-}
-
 // parseIndexColumnList parses a comma-separated list of index columns.
 func (p *Parser) parseIndexColumnList() (*nodes.List, error) {
 	list := &nodes.List{}

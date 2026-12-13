@@ -406,27 +406,6 @@ func (p *Parser) parseJsonArrayConstructorNullClauseOpt() (bool, error) {
 	return p.parseJsonNullClauseOpt(true) // default for arrays is ABSENT ON NULL
 }
 
-// parseJsonNameAndValueList parses a comma-separated list of key-value pairs.
-//
-//	json_name_and_value_list:
-//	    json_name_and_value (',' json_name_and_value)*
-func (p *Parser) parseJsonNameAndValueList() (*nodes.List, error) {
-	first, err := p.parseJsonNameAndValue()
-	if err != nil {
-		return nil, err
-	}
-	items := []nodes.Node{first}
-	for p.cur.Type == ',' {
-		p.advance()
-		kv, err := p.parseJsonNameAndValue()
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, kv)
-	}
-	return &nodes.List{Items: items}, nil
-}
-
 // parseJsonNameAndValue parses a single key-value pair.
 //
 //	json_name_and_value:

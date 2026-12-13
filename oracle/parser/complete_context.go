@@ -122,11 +122,6 @@ func CollectCompletion(sql string, cursorOffset int) *CompletionContext {
 	}
 }
 
-func collectOracleScope(tokens []Token, cursorOffset int) *ScopeSnapshot {
-	scope, _ := collectOracleScopeAndCTEs(tokens, cursorOffset)
-	return scope
-}
-
 func collectOracleScopeAndCTEs(tokens []Token, cursorOffset int) (*ScopeSnapshot, []RangeReference) {
 	start, end := oracleStatementTokenBounds(tokens, cursorOffset)
 	stmtTokens := tokens[start:end]

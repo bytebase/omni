@@ -24,19 +24,6 @@ func (c *Catalog) analyzeSelectStmtWithSource(stmt *nodes.SelectStmt, source str
 	return c.analyzeSelectStmtIn(stmt, nil, nil, source)
 }
 
-// analyzeSelectStmtInternal is the core analysis routine. parentScope is non-nil
-// when analyzing a subquery (for correlated column resolution).
-func (c *Catalog) analyzeSelectStmtInternal(stmt *nodes.SelectStmt, parentScope *analyzerScope) (*Query, error) {
-	return c.analyzeSelectStmtIn(stmt, parentScope, nil, "")
-}
-
-// analyzeSelectStmtWithCTEs is the full internal analysis routine.
-// inheritedCTEMap provides CTE definitions inherited from an enclosing context
-// (e.g., a recursive CTE body referencing itself).
-func (c *Catalog) analyzeSelectStmtWithCTEs(stmt *nodes.SelectStmt, parentScope *analyzerScope, inheritedCTEMap map[string]*CommonTableExprQ) (*Query, error) {
-	return c.analyzeSelectStmtIn(stmt, parentScope, inheritedCTEMap, "")
-}
-
 // analyzeSelectStmtIn analyzes stmt with optional inherited CTE definitions and
 // optional source SQL text (used for MariaDB's expression-derived column names).
 func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analyzerScope, inheritedCTEMap map[string]*CommonTableExprQ, source string) (*Query, error) {
@@ -1193,16 +1180,6 @@ func analyzeCTERef(ref *nodes.TableRef, cteQ *CommonTableExprQ, q *Query, scope 
 	scope.add(eref, idx, cols)
 
 	return &RangeTableRefQ{RTIndex: idx}, nil
-}
-
-// analyzeSetOp processes a set operation (UNION/INTERSECT/EXCEPT).
-func (c *Catalog) analyzeSetOp(stmt *nodes.SelectStmt, parentScope *analyzerScope) (*Query, error) {
-	return c.analyzeSetOpWithCTEs(stmt, parentScope, nil)
-}
-
-// analyzeSetOpWithCTEs processes a set operation with inherited CTE definitions.
-func (c *Catalog) analyzeSetOpWithCTEs(stmt *nodes.SelectStmt, parentScope *analyzerScope, inheritedCTEMap map[string]*CommonTableExprQ) (*Query, error) {
-	return c.analyzeSetOpIn(stmt, parentScope, inheritedCTEMap, "")
 }
 
 func (c *Catalog) analyzeSetOpIn(stmt *nodes.SelectStmt, parentScope *analyzerScope, inheritedCTEMap map[string]*CommonTableExprQ, source string) (*Query, error) {

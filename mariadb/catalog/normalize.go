@@ -208,11 +208,6 @@ func (n *Normalizer) CanonicalIndex(idx *Index) string {
 	return showIndex(idx)
 }
 
-// CanonicalIndexColumn is one key part as SHOW CREATE TABLE writes it.
-func (n *Normalizer) CanonicalIndexColumn(ic *IndexColumn) string {
-	return showIndexColumn(ic)
-}
-
 // CanonicalTableOptions is the option list SHOW CREATE TABLE ends a table
 // with, less AUTO_INCREMENT=N: the next value is data, not schema.
 func (n *Normalizer) CanonicalTableOptions(t *Table) string {

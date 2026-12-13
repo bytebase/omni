@@ -21,21 +21,6 @@ func span(t *testing.T, sql, text string) review.Range {
 	return review.Range{Start: i, End: i + len(text)}
 }
 
-// nthSpan is the byte range of the n-th (0-based) occurrence of text.
-func nthSpan(t *testing.T, sql, text string, n int) review.Range {
-	t.Helper()
-	off := 0
-	for ; n > 0; n-- {
-		i := strings.Index(sql[off:], text)
-		if i < 0 {
-			t.Fatalf("occurrence %d of %q not in %q", n, text, sql)
-		}
-		off += i + len(text)
-	}
-	r := span(t, sql[off:], text)
-	return review.Range{Start: r.Start + off, End: r.End + off}
-}
-
 // checkCodes fails the test for every finding whose codes break the
 // contract: none, one of another rule, or one repeated.
 func checkCodes(t testing.TB, findings []review.Finding) {

@@ -69,24 +69,6 @@ func mustParseRoutine(t *testing.T, sql string) *nodes.CreateFunctionStmt {
 	return stmt
 }
 
-func mustParseTrigger(t *testing.T, sql string) *nodes.CreateTriggerStmt {
-	t.Helper()
-	stmt, ok := parseFirst(t, sql).(*nodes.CreateTriggerStmt)
-	if !ok {
-		t.Fatalf("not a CreateTriggerStmt: %T", parseFirst(t, sql))
-	}
-	return stmt
-}
-
-func mustParseEvent(t *testing.T, sql string) *nodes.CreateEventStmt {
-	t.Helper()
-	stmt, ok := parseFirst(t, sql).(*nodes.CreateEventStmt)
-	if !ok {
-		t.Fatalf("not a CreateEventStmt: %T", parseFirst(t, sql))
-	}
-	return stmt
-}
-
 // assertErrCode fails the test unless err is a *Error with the given code.
 func assertErrCode(t *testing.T, err error, code int) {
 	t.Helper()

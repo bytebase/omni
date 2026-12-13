@@ -1070,14 +1070,6 @@ func isValidMySQLCollationName(coll string) bool {
 	return validMySQL80Collations[c]
 }
 
-func (c *Catalog) evalSetExpr(expr nodes.ExprNode) (userVarValue, bool) {
-	v, ok, err := c.evalSetExprChecked(expr)
-	if err != nil {
-		return userVarValue{}, false
-	}
-	return v, ok
-}
-
 func (c *Catalog) evalSetExprChecked(expr nodes.ExprNode) (userVarValue, bool, error) {
 	if err := c.validateSetExprStatic(expr); err != nil {
 		return userVarValue{}, false, err

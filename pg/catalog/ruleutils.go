@@ -3036,13 +3036,6 @@ func intervalTypmodOut(typmod int32) string {
 	return fields
 }
 
-// formatTypeOID returns the display name for a type OID without typmod.
-//
-// (pgddl helper — convenience wrapper around formatType)
-func (c *Catalog) formatTypeOID(typeOID uint32) string {
-	return c.formatType(typeOID, -1)
-}
-
 // appendContextKeyword appends a keyword with proper indentation.
 //
 // pg: src/backend/utils/adt/ruleutils.c — appendContextKeyword

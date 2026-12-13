@@ -390,16 +390,6 @@ func rollupChangePending(ctx context.Context, db *sql.DB, dbName, table string) 
 	return false, rows.Err()
 }
 
-// dumpShowCreate returns the statement of a two-column SHOW CREATE form.
-func dumpShowCreate(t *testing.T, db *sql.DB, query string) string {
-	t.Helper()
-	var name, stmt string
-	if err := db.QueryRowContext(context.Background(), query).Scan(&name, &stmt); err != nil {
-		t.Fatalf("%s: %v", query, err)
-	}
-	return stmt
-}
-
 // TestDumpDefinitionReads holds the references a definition names to the
 // objects in the dumped database, so the dump's order is built from the
 // parser's view of the server's statement rather than from its text, and the

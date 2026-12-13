@@ -467,17 +467,6 @@ func (c *Catalog) removeShellType(rv *nodes.RangeVar) {
 	delete(c.typeByOID, t.OID)
 }
 
-// rangeVarToNameList converts a RangeVar to a List of String nodes
-// suitable for DefineStmt.Defnames.
-func rangeVarToNameList(rv *nodes.RangeVar) *nodes.List {
-	var items []nodes.Node
-	if rv.Schemaname != "" {
-		items = append(items, &nodes.String{Str: rv.Schemaname})
-	}
-	items = append(items, &nodes.String{Str: rv.Relname})
-	return &nodes.List{Items: items}
-}
-
 // RangeVar is an alias used in this file for convenience.
 type RangeVar = nodes.RangeVar
 
@@ -592,13 +581,6 @@ func stmtName(stmt nodes.Node) string {
 		return "server:" + s.Servername
 	}
 	return ""
-}
-
-// deferredFK represents a FK constraint that was extracted from a CreateStmt
-// and must be applied after all tables are created.
-type deferredFK struct {
-	tableName *nodes.RangeVar
-	cons      *nodes.Constraint
 }
 
 // extractDeps extracts dependencies from direct AST fields only (no expression walking).
@@ -730,7 +712,7 @@ func extractRefs(stmt nodes.Node, declared map[string]bool) (refs []string, fkRe
 		addExprDeps(fr, rr, tr)
 
 	case *nodes.ViewStmt:
-		// Expression deps from the view query (replaces old extractSelectRefs).
+		// Expression deps from the view query.
 		fr, rr, tr := collectExprDepsFromViewStmt(s)
 		addExprDeps(fr, rr, tr)
 
@@ -866,23 +848,6 @@ func extractRefs(stmt nodes.Node, declared map[string]bool) (refs []string, fkRe
 	}
 
 	return refs, fkRefs
-}
-
-// extractSelectRefs extracts top-level RangeVar references from a SelectStmt's FromClause.
-func extractSelectRefs(sel *nodes.SelectStmt, declared map[string]bool, refs *[]string) {
-	if sel == nil {
-		return
-	}
-	if sel.FromClause != nil {
-		for _, item := range sel.FromClause.Items {
-			if rv, ok := item.(*nodes.RangeVar); ok {
-				name := qualifiedRangeVar(rv)
-				if declared[name] {
-					*refs = append(*refs, name)
-				}
-			}
-		}
-	}
 }
 
 // topoSort sorts statements using global topological sorting (Kahn's algorithm).

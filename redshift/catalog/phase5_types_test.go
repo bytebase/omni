@@ -348,5 +348,3 @@ func TestPhase5_ExistingRangeStillWorks(t *testing.T) {
 		t.Error("multirange type not auto-created for range")
 	}
 }
-
-// --- Helper to check view def contains expected text ---

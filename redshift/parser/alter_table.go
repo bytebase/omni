@@ -1163,19 +1163,6 @@ func (p *Parser) redshiftKeywordYesNo() (bool, error) {
 	}
 }
 
-func (p *Parser) parseRedshiftYesNo() (bool, error) {
-	switch {
-	case p.cur.Type == YES_P || p.redshiftWordEqual("yes"):
-		p.advance()
-		return true, nil
-	case p.cur.Type == NO || p.redshiftWordEqual("no"):
-		p.advance()
-		return false, nil
-	default:
-		return false, p.syntaxErrorAtCur()
-	}
-}
-
 func (p *Parser) parseRedshiftOnOff() (bool, error) {
 	switch {
 	case p.cur.Type == ON || p.redshiftWordEqual("on"):

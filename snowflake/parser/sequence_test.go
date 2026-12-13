@@ -33,8 +33,6 @@ func mustAlterSequence(t *testing.T, input string) *ast.AlterSequenceStmt {
 	return stmt
 }
 
-func i64(v int64) *int64 { return &v }
-
 // ---------------------------------------------------------------------------
 // CREATE SEQUENCE
 //

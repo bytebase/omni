@@ -176,18 +176,6 @@ func (p *MigrationPlan) SQL() string {
 	return strings.Join(parts, ";\n")
 }
 
-// Filter returns a new MigrationPlan containing only operations for which fn returns true.
-// Callers use it to strip ops they do not want to apply.
-func (p *MigrationPlan) Filter(fn func(MigrationOp) bool) *MigrationPlan {
-	var ops []MigrationOp
-	for _, op := range p.Ops {
-		if fn(op) {
-			ops = append(ops, op)
-		}
-	}
-	return &MigrationPlan{Ops: ops}
-}
-
 // HasWarnings reports whether any operation carries a non-empty warning.
 func (p *MigrationPlan) HasWarnings() bool {
 	for _, op := range p.Ops {
@@ -196,17 +184,6 @@ func (p *MigrationPlan) HasWarnings() bool {
 		}
 	}
 	return false
-}
-
-// Warnings returns the operations that carry a non-empty warning.
-func (p *MigrationPlan) Warnings() []MigrationOp {
-	var result []MigrationOp
-	for _, op := range p.Ops {
-		if op.Warning != "" {
-			result = append(result, op)
-		}
-	}
-	return result
 }
 
 // GenerateMigration produces a MigrationPlan that transforms the `from` catalog into the

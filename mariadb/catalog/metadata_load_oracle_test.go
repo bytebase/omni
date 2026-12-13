@@ -28,9 +28,6 @@ type metadataSnapshotCase struct {
 	NewMetadata map[string]any `yaml:"newMetadata"`
 }
 
-// pinnedSnapshots is the fixture synced from the pinned server.
-const pinnedSnapshots = "testdata/metadata_migration/11.8.8.yaml"
-
 func readSnapshotCases(t *testing.T, path string) []metadataSnapshotCase {
 	t.Helper()
 	content, err := os.ReadFile(path)

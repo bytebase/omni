@@ -300,11 +300,6 @@ func (p *Parser) peekNext() Token {
 	return p.nextBuf
 }
 
-// peek returns the current token without consuming it.
-func (p *Parser) peek() Token {
-	return p.cur
-}
-
 // match checks if the current token type matches any of the given types.
 // If it matches, the token is consumed and returned with ok=true.
 func (p *Parser) match(types ...int) (Token, bool) {

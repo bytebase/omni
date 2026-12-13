@@ -110,18 +110,6 @@ func (s *analyzerScope) resolveQualifiedColumn(tableName, colName string) (int, 
 	return s.rteMap[entryIdx], pos, nil
 }
 
-// getColumns returns the columns for a named table reference, or nil if not found.
-func (s *analyzerScope) getColumns(tableName string) []*Column {
-	entries := s.base.AllEntries()
-	lower := strings.ToLower(tableName)
-	for i, e := range entries {
-		if strings.ToLower(e.Name) == lower {
-			return s.cols[i]
-		}
-	}
-	return nil
-}
-
 // resolveColumnFull resolves an unqualified column, trying parent scopes
 // if not found locally. Returns (rteIdx, attNum, levelsUp, error).
 func (s *analyzerScope) resolveColumnFull(colName string) (int, int, int, error) {
@@ -210,14 +198,6 @@ func (s *analyzerScope) entryIndexWithDB(schema, lowerName string) int {
 		}
 	}
 	return -1
-}
-
-// entryDBName returns the database name recorded for scope entry i.
-func (s *analyzerScope) entryDBName(i int) string {
-	if i < 0 || i >= len(s.dbNames) {
-		return ""
-	}
-	return s.dbNames[i]
 }
 
 // allEntries returns all scope entries in registration order.

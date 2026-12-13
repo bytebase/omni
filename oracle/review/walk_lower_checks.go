@@ -2455,15 +2455,6 @@ func (b *builder) moveHasPartition(loc ast.Loc) bool {
 	return false
 }
 
-func hasTokenWord(toks []parser.Token, word string) bool {
-	for i := range toks {
-		if tokWord(toks, i, word) {
-			return true
-		}
-	}
-	return false
-}
-
 // checkAddPartitionNonHashOpts rejects ADD PARTITION options that Oracle 23ai
 // permits only on HASH-partitioned tables (verified on Oracle 23ai Free against
 // RANGE, LIST, HASH, and SYSTEM tables): top-level PARALLEL/NOPARALLEL

@@ -183,12 +183,3 @@ func TestWalkThrough_5_3_AddFKAndIndexSameColumn(t *testing.T) {
 		t.Errorf("expected at least 1 index covering parent_id, got %d", idxCount)
 	}
 }
-
-// indexNames returns a list of index names for debugging.
-func indexNames(tbl *Table) []string {
-	names := make([]string, len(tbl.Indexes))
-	for i, idx := range tbl.Indexes {
-		names[i] = idx.Name
-	}
-	return names
-}

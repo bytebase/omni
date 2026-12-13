@@ -1874,17 +1874,3 @@ func (p *Parser) keysSignatureCrypto() (*nodes.CryptoItem, error) {
 	item.Loc.End = p.prevEnd()
 	return item, nil
 }
-
-// isStmtStart returns true if the token type could start a new statement.
-func isStmtStart(t int) bool {
-	switch t {
-	case kwSELECT, kwINSERT, kwUPDATE, kwDELETE, kwCREATE, kwALTER, kwDROP,
-		kwGRANT, kwREVOKE, kwDENY, kwEXEC, kwEXECUTE, kwDECLARE, kwSET,
-		kwIF, kwWHILE, kwBEGIN, kwRETURN, kwGOTO, kwWAITFOR,
-		kwPRINT, kwRAISERROR, kwTHROW, kwUSE, tokGO,
-		kwCOMMIT, kwROLLBACK, kwSAVE, kwTRUNCATE, kwMERGE,
-		kwOPEN, kwFETCH, kwCLOSE, kwDEALLOCATE, kwBACKUP:
-		return true
-	}
-	return false
-}

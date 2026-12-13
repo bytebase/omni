@@ -136,10 +136,6 @@ func buildRuleCommentRestoreOp(from, to *Catalog, schemaName, relName string, fr
 	}, true
 }
 
-func buildDropRuleOp(schemaName, relName string, fromRule *Rule) MigrationOp {
-	return buildDropRuleOpForRel(schemaName, relName, nil, fromRule)
-}
-
 func buildDropRuleOpForRel(schemaName, relName string, fromRel *Relation, fromRule *Rule) MigrationOp {
 	qualifiedRel := formatRelationName(schemaName, relName, fromRel)
 	return MigrationOp{

@@ -7,8 +7,6 @@ type Loc struct {
 	End   int // exclusive byte offset, -1 = unknown
 }
 
-func NoLoc() Loc { return Loc{Start: -1, End: -1} }
-
 // Node is the interface implemented by all parse-tree nodes.
 type Node interface {
 	nodeTag()

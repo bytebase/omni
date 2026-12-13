@@ -172,10 +172,6 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 	return b.String()
 }
 
-func showColumn(col *Column) string {
-	return showColumnWithTable(col, nil, nil, false)
-}
-
 // showColumnWithTable writes a column definition. checks holds the CHECK each
 // column of the table carries, indexed by columnChecks. plainOptions says
 // whether the engine-defined options are written bare (see writeColumnTail).
@@ -2858,16 +2854,6 @@ func enumMembersOf(columnType string) []string {
 		members = append(members, member.String())
 	}
 	return members
-}
-
-// truncateWholeNumber drops a value's fraction rather than rounding it, which
-// is how a BIT or YEAR column takes an approximate one.
-func truncateWholeNumber(digits string) string {
-	whole, _, _ := strings.Cut(digits, ".")
-	if whole == "" || whole == "-" {
-		return "0"
-	}
-	return whole
 }
 
 // temporalStringDefault writes a quoted DATE, DATETIME, TIMESTAMP or TIME

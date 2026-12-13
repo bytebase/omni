@@ -5,8 +5,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 )
 
 // Token type constants for literals and operators.
@@ -2675,12 +2673,3 @@ func isIdentChar(ch byte) bool {
 func isHexDigit(ch byte) bool {
 	return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')
 }
-
-// isIdentRune checks if a rune is a valid identifier character (for multi-byte chars).
-func isIdentRune(r rune) bool {
-	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' || r == '$'
-}
-
-// These functions exist to ensure the imports are used.
-var _ = utf8.RuneLen
-var _ = isIdentRune

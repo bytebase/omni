@@ -189,11 +189,6 @@ func policyOpsForRelation(from, to *Catalog, schemaName, tableName string, targe
 	return ops
 }
 
-// buildCreatePolicyOp creates a CREATE POLICY operation.
-func buildCreatePolicyOp(schemaName, tableName string, p *Policy) MigrationOp {
-	return buildCreatePolicyOpForRel(schemaName, tableName, nil, p)
-}
-
 func buildCreatePolicyOpForRel(schemaName, tableName string, rel *Relation, p *Policy) MigrationOp {
 	qualifiedTable := formatRelationName(schemaName, tableName, rel)
 	var b strings.Builder
@@ -247,11 +242,6 @@ func buildCreatePolicyOpForRel(schemaName, tableName string, rel *Relation, p *P
 	}
 }
 
-// buildDropPolicyOp creates a DROP POLICY operation.
-func buildDropPolicyOp(schemaName, tableName, policyName string, policyOID uint32) MigrationOp {
-	return buildDropPolicyOpForRel(schemaName, tableName, nil, policyName, policyOID)
-}
-
 func buildDropPolicyOpForRel(schemaName, tableName string, rel *Relation, policyName string, policyOID uint32) MigrationOp {
 	qualifiedTable := formatRelationName(schemaName, tableName, rel)
 	return MigrationOp{
@@ -266,11 +256,6 @@ func buildDropPolicyOpForRel(schemaName, tableName string, rel *Relation, policy
 		ObjOID:        policyOID,
 		Priority:      PriorityPolicy,
 	}
-}
-
-// buildAlterPolicyOp creates an ALTER POLICY operation for simple changes.
-func buildAlterPolicyOp(schemaName, tableName string, from, to *Policy) MigrationOp {
-	return buildAlterPolicyOpForRel(schemaName, tableName, nil, from, to)
 }
 
 func buildAlterPolicyOpForRel(schemaName, tableName string, rel *Relation, from, to *Policy) MigrationOp {

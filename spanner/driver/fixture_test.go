@@ -52,14 +52,6 @@ func syncFixture(t testing.TB) (string, string) {
 	return createFixture(t, "sync")
 }
 
-// queryFixture returns the instance and database the query tests read. It is a
-// database of its own, so a query test that writes cannot change what a sync
-// test recorded.
-func queryFixture(t testing.TB) (string, string) {
-	t.Helper()
-	return createFixture(t, "query")
-}
-
 func createFixture(t testing.TB, id string) (string, string) {
 	t.Helper()
 	testcontainer.Create(t, id, id, fixtureDDL, fixtureRows)

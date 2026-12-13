@@ -335,18 +335,6 @@ func (p *Parser) parseAnyNameList() (*nodes.List, error) {
 	return result, nil
 }
 
-// parseOptNameList parses an optional name list.
-//
-//	opt_name_list:
-//	    name_list
-//	    | /* EMPTY */
-func (p *Parser) parseOptNameList() (*nodes.List, error) {
-	if p.isColId() {
-		return p.parseNameList()
-	}
-	return nil, nil
-}
-
 // parseNameList parses a comma-separated list of names.
 //
 //	name_list:
@@ -595,17 +583,6 @@ func (p *Parser) parseFuncName() (*nodes.List, error) {
 	}
 
 	return nil, p.syntaxErrorAtCur()
-}
-
-// parseFileName parses a file name (string constant).
-//
-//	file_name: Sconst
-func (p *Parser) parseFileName() (string, error) {
-	if p.cur.Type == SCONST {
-		tok := p.advance()
-		return tok.Str, nil
-	}
-	return "", p.syntaxErrorAtCur()
 }
 
 // parseCursorName parses a cursor name.

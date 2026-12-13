@@ -98,11 +98,6 @@ type completionSelectFrame struct {
 	localRefs []RangeReference
 }
 
-func collectCompletionScope(sql string, cursorOffset int) *ScopeSnapshot {
-	scope, _ := collectCompletionScopeAndCTEs(sql, cursorOffset)
-	return scope
-}
-
 func collectCompletionScopeAndCTEs(sql string, cursorOffset int) (*ScopeSnapshot, []RangeReference) {
 	p := &completionScopeParser{
 		tokens: completionScopeTokens(Tokenize(sql)),

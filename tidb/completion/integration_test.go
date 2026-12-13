@@ -29,14 +29,6 @@ func assertContains(t *testing.T, candidates []Candidate, text string, typ Candi
 	}
 }
 
-// assertNotContains checks that no candidate has the given text and type.
-func assertNotContains(t *testing.T, candidates []Candidate, text string, typ CandidateType) {
-	t.Helper()
-	if containsCandidate(candidates, text, typ) {
-		t.Errorf("unexpected candidate %q (type %d) found", text, typ)
-	}
-}
-
 // assertHasType checks that at least one candidate has the given type.
 func assertHasType(t *testing.T, candidates []Candidate, typ CandidateType) {
 	t.Helper()
@@ -319,10 +311,10 @@ func TestIntegration_9_3_ComplexSQLPatterns(t *testing.T) {
 		candidates := Complete(sql, cursor, cat)
 
 		// Should have columns from all 3 tables.
-		assertContains(t, candidates, "email", CandidateColumn)    // users
-		assertContains(t, candidates, "user_id", CandidateColumn)  // orders
-		assertContains(t, candidates, "amount", CandidateColumn)   // orders
-		assertContains(t, candidates, "price", CandidateColumn)    // products
+		assertContains(t, candidates, "email", CandidateColumn)   // users
+		assertContains(t, candidates, "user_id", CandidateColumn) // orders
+		assertContains(t, candidates, "amount", CandidateColumn)  // orders
+		assertContains(t, candidates, "price", CandidateColumn)   // products
 	})
 
 	t.Run("insert_select", func(t *testing.T) {

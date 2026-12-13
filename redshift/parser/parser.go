@@ -1059,8 +1059,7 @@ func (p *Parser) parseCreateTableOrCTASAfterParen(names *nodes.List, nameLoc nod
 	// If it's a column name followed by a type, it's CREATE TABLE.
 	// If it's empty '()', it's CREATE TABLE.
 
-	// We need to just parse it as CREATE TABLE. The existing parseCreateStmt
-	// code handles everything after names are parsed.
+	// We need to just parse it as CREATE TABLE, after the name.
 	rv := makeRangeVarFromNames(names, nameLoc)
 	rv.Relpersistence = relpersistence
 
@@ -1462,11 +1461,6 @@ func mapTokenType(typ int) int {
 	}
 	// Keywords and other tokens pass through directly.
 	return typ
-}
-
-// peek returns the current token without consuming it.
-func (p *Parser) peek() Token {
-	return p.cur
 }
 
 // match checks if the current token type matches any of the given types.

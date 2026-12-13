@@ -52,10 +52,6 @@ func (c *Catalog) decodeStringLiteralDefault(sl *nodes.StringLit, colCharset str
 	return decodeStringLiteralDefaultWithSession(sl, colCharset, c.effectiveClientCharset(), c.effectiveConnCharset())
 }
 
-func decodeStringLiteralDefault(sl *nodes.StringLit, colCharset string) (string, bool) {
-	return decodeStringLiteralDefaultWithSession(sl, colCharset, "utf8mb4", "utf8mb4")
-}
-
 func decodeStringLiteralDefaultWithSession(sl *nodes.StringLit, colCharset, clientCharset, connCharset string) (string, bool) {
 	if sl == nil {
 		return "", true

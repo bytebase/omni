@@ -1363,13 +1363,6 @@ func isAppPeriodColumn(tbl *Table, colName string) bool {
 		(strings.EqualFold(colName, tbl.AppPeriodStartCol) || strings.EqualFold(colName, tbl.AppPeriodEndCol))
 }
 
-func rebuildColByNamePreservePositions(tbl *Table) {
-	tbl.colByName = make(map[string]int, len(tbl.Columns))
-	for i, col := range tbl.Columns {
-		tbl.colByName[toLower(col.Name)] = i
-	}
-}
-
 // analyzeTableExpressions performs best-effort semantic analysis on DEFAULT,
 // GENERATED, and CHECK expressions after all columns have been added to the table.
 func (c *Catalog) analyzeTableExpressions(tbl *Table, stmt *nodes.CreateTableStmt) {
@@ -2979,13 +2972,6 @@ func foreignKeyConstraintNameExists(db *Database, pending *Table, name string) b
 		}
 	}
 	return false
-}
-
-func indexTypeOrDefault(indexType, defaultType string) string {
-	if indexType != "" {
-		return indexType
-	}
-	return defaultType
 }
 
 // resolveIndexUsingType returns the index type a statement declares, from the two

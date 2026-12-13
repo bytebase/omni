@@ -254,14 +254,6 @@ func (c *Catalog) lookupNamedTimeZone(name string) (*time.Location, bool) {
 	return loc, ok && loc != nil
 }
 
-func (c *Catalog) effectiveSessionTimeZone() string {
-	tz := strings.TrimSpace(c.session.TimeZone)
-	if tz == "" || strings.EqualFold(tz, "SYSTEM") {
-		return c.SystemTimeZone()
-	}
-	return tz
-}
-
 func (c *Catalog) resolveEffectiveTimeZone() resolvedTimeZone {
 	tz := strings.TrimSpace(c.session.TimeZone)
 	if tz == "" || strings.EqualFold(tz, "SYSTEM") {

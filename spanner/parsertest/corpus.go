@@ -155,14 +155,6 @@ func WalkMarkdownFiles(root string) ([]string, error) {
 	})
 }
 
-// WalkSQLFiles returns every .sql file under root (recursively) as paths
-// relative to root (slash-separated), sorted for deterministic iteration.
-func WalkSQLFiles(root string) ([]string, error) {
-	return walk(root, func(name string) bool {
-		return strings.HasSuffix(name, ".sql")
-	})
-}
-
 func walk(root string, keep func(string) bool) ([]string, error) {
 	var out []string
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {

@@ -612,14 +612,6 @@ func (c *Catalog) resolveColumnCompression(typ *BuiltinType, compName string) (b
 	}
 }
 
-// checkCollationList validates a qualified or unqualified collation name list.
-//
-// pg: src/backend/parser/parse_collate.c — LookupCollation
-func (c *Catalog) checkCollationList(collname *nodes.List) (string, error) {
-	name, _, err := c.resolveCollationList(collname)
-	return name, err
-}
-
 func (c *Catalog) resolveCollationList(collname *nodes.List) (string, uint32, error) {
 	if collname == nil || len(collname.Items) == 0 {
 		return "", 0, nil
@@ -681,16 +673,11 @@ func isBuiltinCollationName(name string) bool {
 	return strings.HasSuffix(strings.ToLower(name), "-x-icu")
 }
 
-// checkColumnCollation validates an explicit COLLATE clause on a column or
+// resolveColumnCollation validates an explicit COLLATE clause on a column or
 // index key element: collation existence (42704) is checked before checking
 // whether the target type supports collations (42804).
 //
 // pg: src/backend/commands/tablecmds.c — GetColumnDefCollation
-func (c *Catalog) checkColumnCollation(collname *nodes.List, typeOID uint32) (string, error) {
-	name, _, err := c.resolveColumnCollation(collname, typeOID)
-	return name, err
-}
-
 func (c *Catalog) resolveColumnCollation(collname *nodes.List, typeOID uint32) (string, uint32, error) {
 	if collname == nil || len(collname.Items) == 0 {
 		return "", 0, nil

@@ -2,8 +2,6 @@ package catalog
 
 import (
 	"slices"
-
-	nodes "github.com/bytebase/omni/tidb/ast"
 )
 
 // retargetReferences points the foreign keys that reference tbl at what a
@@ -129,42 +127,4 @@ func (c *Catalog) referencingForeignKeysOf(dbName, name string) []fkRef {
 		}
 	}
 	return refs
-}
-
-// alterColumnRenames maps each column an ALTER TABLE renames, by lowered old
-// name, to its last new name: RENAME COLUMN and CHANGE, followed through a
-// later command that renames the new name again.
-func alterColumnRenames(commands []*nodes.AlterTableCmd) map[string]string {
-	var renames map[string]string
-	for _, cmd := range commands {
-		if cmd == nil {
-			continue
-		}
-		from, to := cmd.Name, ""
-		switch cmd.Type {
-		case nodes.ATRenameColumn:
-			to = cmd.NewName
-		case nodes.ATChangeColumn:
-			if cmd.Column != nil {
-				to = cmd.Column.Name
-			}
-		}
-		if to == "" || from == to {
-			continue
-		}
-		if renames == nil {
-			renames = make(map[string]string)
-		}
-		followed := false
-		for old, now := range renames {
-			if toLower(now) == toLower(from) {
-				renames[old] = to
-				followed = true
-			}
-		}
-		if !followed {
-			renames[toLower(from)] = to
-		}
-	}
-	return renames
 }

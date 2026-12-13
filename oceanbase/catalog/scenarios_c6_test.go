@@ -448,15 +448,3 @@ func c6OmniPartitionNames(tbl *Table) []string {
 	}
 	return names
 }
-
-func c6ExecError(results []ExecResult, err error) error {
-	if err != nil {
-		return err
-	}
-	for _, r := range results {
-		if r.Error != nil {
-			return r.Error
-		}
-	}
-	return nil
-}
