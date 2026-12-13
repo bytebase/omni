@@ -233,7 +233,7 @@ func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
 		if got := extractSelectBody(show); got != tc.want {
 			t.Errorf("%s: MySQL writes\n%s\nwant\n%s", tc.name, got, tc.want)
 		}
-		cols, err := queryStrings(ctr, "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = '"+tc.name+"' ORDER BY ORDINAL_POSITION")
+		cols, err := queryStrings(ctr, "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '"+tc.name+"' ORDER BY ORDINAL_POSITION")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -243,7 +243,7 @@ func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
 		if !strings.HasPrefix(tc.name, "b") {
 			continue
 		}
-		types, err := queryStrings(ctr, "SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = '"+tc.name+"' ORDER BY ORDINAL_POSITION")
+		types, err := queryStrings(ctr, "SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '"+tc.name+"' ORDER BY ORDINAL_POSITION")
 		if err != nil {
 			t.Fatal(err)
 		}

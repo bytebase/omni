@@ -184,7 +184,7 @@ func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
 			t.Errorf("%s: TiDB rejects %s: %v", v.name, v.sql, err)
 			continue
 		}
-		rows, err := tc.db.QueryContext(tc.ctx, "SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'omni_view_names' AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", v.name)
+		rows, err := tc.db.QueryContext(tc.ctx, "SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", v.name)
 		if err != nil {
 			t.Fatal(err)
 		}
