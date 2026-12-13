@@ -212,7 +212,11 @@ func (p *Parser) parseCreateFunctionStmt(start int, isProcedure bool) (*nodes.Cr
 	// compound statements, labels, DECLAREs, etc.). See
 	// docs/plans/2026-04-20-mysql-routine-body-grammar.md.
 	bodyStart := p.pos()
-	body, err := p.parseProgramBody(p.parseCompoundStmtOrStmt)
+	parseBody := p.parseCompoundStmtOrStmt
+	if !isProcedure {
+		parseBody = p.parseFunctionBody
+	}
+	body, err := p.parseProgramBody(parseBody)
 	if err != nil {
 		return nil, err
 	}
@@ -222,6 +226,25 @@ func (p *Parser) parseCreateFunctionStmt(start int, isProcedure bool) (*nodes.Cr
 
 	stmt.Loc.End = p.prev.End
 	return stmt, nil
+}
+
+// parseFunctionBody parses function_body: a block, IF, CASE, loop or RETURN. A plain SQL
+// statement there is a 1064, where a procedure or trigger takes one.
+//
+// Ref: function_body and sp_proc_independent_statement in
+// src/pl/parser/pl_parser_mysql_mode.y (v4.3.5_CE_BP6, lines 1522 and 1632).
+func (p *Parser) parseFunctionBody() (nodes.Node, error) {
+	start := p.cur
+	stmt, err := p.parseCompoundStmtOrStmt()
+	if err != nil {
+		return nil, err
+	}
+	switch stmt.(type) {
+	case *nodes.BeginEndBlock, *nodes.IfStmt, *nodes.CaseStmtNode,
+		*nodes.WhileStmt, *nodes.RepeatStmt, *nodes.LoopStmt, *nodes.ReturnStmt:
+		return stmt, nil
+	}
+	return nil, p.syntaxErrorAtTok(start)
 }
 
 // parseFuncParam parses a function/procedure parameter.
