@@ -26,26 +26,6 @@ var (
 	_ analysis.QueryValidator = Engine
 )
 
-// Split returns SplitStatements's segments, whose text leaves out the ";"
-// Oracle rejects. An empty segment holds what lies between them: a ";", the
-// comments before it, or an SQL*Plus command.
-func (engine) Split(script string) ([]analysis.Statement, error) {
-	var statements []analysis.Statement
-	end := 0
-	gap := func(start int) {
-		if start > end {
-			statements = append(statements, analysis.Statement{Text: script[end:start], Empty: true, Start: end, End: start})
-		}
-	}
-	for _, s := range SplitStatements(script) {
-		gap(s.Start)
-		statements = append(statements, s)
-		end = s.End
-	}
-	gap(len(script))
-	return statements, nil
-}
-
 // Parse parses each non-empty segment and returns one statement per node it
 // holds, each carrying its segment; a segment holding no statement is dropped.
 // A syntax error is positioned in the script.
@@ -83,32 +63,6 @@ func syntaxError(text string, base analysis.Position, err error) error {
 		Message:    fmt.Sprintf("Syntax error at line %d:%d: %s", position.Line, position.Column, parseErr.Message),
 		RawMessage: parseErr.Message,
 	}
-}
-
-// Diagnose reports the script's first syntax error. An error the parser did
-// not locate is marked at the script's start.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	err := Diagnose(script)
-	if err == nil {
-		return diagnostics
-	}
-	position := analysis.Position{Line: 1, Column: 1}
-	if err.Offset >= 0 {
-		position = analysis.PositionAt(err.Text, err.Offset)
-	}
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   position,
-		Message: err.Message,
-	})
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	readOnly, returnsData, err := ValidateQuery(script)
-	if err != nil {
-		return false, false, syntaxError(script, analysis.Position{Line: 1, Column: 1}, err)
-	}
-	return readOnly, returnsData, nil
 }
 
 var _ analysis.QuerySpanResolver = Engine

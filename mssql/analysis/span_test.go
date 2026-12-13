@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/internal/testcontainer"
@@ -101,7 +102,7 @@ func omniSpan(fx *spanFixture, session, statement string) span.Answer {
 // omniRefusal names why omni gives no span: the number of the error SQL
 // Server reports for the same refusal, where omni's error is one, and omni
 // otherwise.
-func omniRefusal(err error, resolved *ResolvedSpan) string {
+func omniRefusal(err error, resolved *analysis.ResolvedSpan) string {
 	var (
 		unknown   *unknownColumnError
 		ambiguous *ambiguousColumnError

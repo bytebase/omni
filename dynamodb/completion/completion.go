@@ -21,24 +21,17 @@ const (
 	CandidateColumn  = analysis.CandidateColumn
 )
 
-// Candidate represents one auto-complete suggestion.
-type Candidate struct {
-	Text string        // the completion text
-	Kind string        // "keyword", "table", "column", etc.
-	Type CandidateType // structured candidate kind matching Kind
-}
-
 // Complete returns auto-complete candidates for the given input at the
 // cursor position. Uses the catalog for table names and a built-in
 // keyword list for SQL keywords.
-func Complete(input string, pos int, cat *catalog.Catalog) []Candidate {
+func Complete(input string, pos int, cat *catalog.Catalog) []analysis.Candidate {
 	return CompleteWithMetadata(input, pos, cat, nil)
 }
 
 // CompleteWithMetadata returns auto-complete candidates for input at byte
 // offset pos, resolving table names from cat and/or meta and column names from
 // meta. Both cat and meta may be nil.
-func CompleteWithMetadata(input string, pos int, cat *catalog.Catalog, meta *metadata.DatabaseSchemaMetadata) []Candidate {
+func CompleteWithMetadata(input string, pos int, cat *catalog.Catalog, meta *metadata.DatabaseSchemaMetadata) []analysis.Candidate {
 	// Clamp pos into [0, len(input)] before any slicing so an out-of-range
 	// caller offset never panics.
 	if pos > len(input) {
@@ -55,16 +48,15 @@ func CompleteWithMetadata(input string, pos int, cat *catalog.Catalog, meta *met
 		return nil
 	}
 
-	var candidates []Candidate
-	seen := make(map[string]struct{})
+	var candidates []analysis.Candidate
+	seen := make(map[analysis.Candidate]bool)
 	addCandidate := func(text string, typ CandidateType) {
-		kind := typ.String()
-		key := kind + "\x00" + text
-		if _, ok := seen[key]; ok {
+		candidate := analysis.Candidate{Text: text, Type: typ}
+		if seen[candidate] {
 			return
 		}
-		seen[key] = struct{}{}
-		candidates = append(candidates, Candidate{Text: text, Kind: kind, Type: typ})
+		seen[candidate] = true
+		candidates = append(candidates, candidate)
 	}
 
 	if inFromContext {
@@ -90,8 +82,8 @@ func CompleteWithMetadata(input string, pos int, cat *catalog.Catalog, meta *met
 	}
 
 	sort.Slice(candidates, func(i, j int) bool {
-		if candidates[i].Kind != candidates[j].Kind {
-			return candidates[i].Kind < candidates[j].Kind
+		if candidates[i].Type != candidates[j].Type {
+			return candidates[i].Type.String() < candidates[j].Type.String()
 		}
 		return candidates[i].Text < candidates[j].Text
 	})

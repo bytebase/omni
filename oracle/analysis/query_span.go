@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	oracleast "github.com/bytebase/omni/oracle/ast"
 )
@@ -25,14 +26,14 @@ type ResolveOptions struct {
 // ResolveQuerySpan returns the lineage of a single statement. It returns a
 // nil span for a statement with no SQL. A table or database missing from the
 // catalog is reported on the span, not as an error.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, error) {
+func ResolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
 	span, _, err := resolveQuerySpan(statement, opts)
 	return span, err
 }
 
 // resolveQuerySpan is ResolveQuerySpan, also returning the schema an ALTER
 // SESSION SET CURRENT_SCHEMA switches the session to.
-func resolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, string, error) {
+func resolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, string, error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.Instance, opts.Catalog)
 	span, err := q.getQuerySpan(statement)
 	return span, q.use, err
@@ -474,7 +475,7 @@ func (q *querySpanExtractor) getColumnsForMaterializedView(instance, defaultData
 	return span.Results, nil
 }
 
-func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, error) {
+func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	q.source = statement
 
 	list, err := Parse(statement)
@@ -494,7 +495,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	if schema, only := currentSchema(raw.Stmt); schema != "" {
 		q.use = schema
 		if only {
-			return &ResolvedSpan{Type: Select, SourceColumns: ColumnSet{}, Results: []QuerySpanResult{}}, nil
+			return &analysis.ResolvedSpan{Type: Select, SourceColumns: ColumnSet{}, Results: []QuerySpanResult{}}, nil
 		}
 	}
 
@@ -520,7 +521,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 			}
 			sourceColumns[column] = true
 		}
-		return &ResolvedSpan{
+		return &analysis.ResolvedSpan{
 			Type:             queryType,
 			SourceColumns:    sourceColumns,
 			Results:          []QuerySpanResult{},
@@ -559,7 +560,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 					Database: q.defaultDatabase,
 				}] = true
 			}
-			return &ResolvedSpan{
+			return &analysis.ResolvedSpan{
 				Type:              Select,
 				SourceColumns:     columnSet,
 				TablesBehindViews: q.tablesBehindViews(columnSet),
@@ -580,7 +581,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 				Database: q.defaultDatabase,
 			}] = true
 		}
-		return &ResolvedSpan{
+		return &analysis.ResolvedSpan{
 			Type:              Select,
 			SourceColumns:     columnSet,
 			TablesBehindViews: q.tablesBehindViews(columnSet),
@@ -589,7 +590,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 			NotFoundError:     resourceNotFound,
 		}, nil
 	}
-	return &ResolvedSpan{
+	return &analysis.ResolvedSpan{
 		Type:              Select,
 		SourceColumns:     columnSet,
 		TablesBehindViews: q.tablesBehindViews(columnSet),

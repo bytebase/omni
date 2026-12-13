@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -126,22 +127,24 @@ func TestCatalogNeeded(t *testing.T) {
 func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	catalogs := trinoTestCatalogs()
 	loads := map[string]int{}
-	cfg := SessionConfig{
-		DefaultCatalog: "Company",
-		DefaultSchema:  "dbo",
-		ListCatalogNames: func(context.Context) ([]string, error) {
-			return []string{"Company", "School", "Warehouse"}, nil
-		},
-		LoadCatalog: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			loads[name]++
-			return catalogs[name], nil
+	request := analysis.CompletionRequest{
+		DefaultDatabase: "Company",
+		DefaultSchema:   "dbo",
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"Company", "School", "Warehouse"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				loads[name]++
+				return &analysis.Database{Name: name, Metadata: catalogs[name]}, nil
+			},
 		},
 	}
 
 	// FROM lists all catalogs, current-catalog schemas, and current-schema tables,
-	// while loading full metadata only for DefaultCatalog.
+	// while loading full metadata only for DefaultDatabase.
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM |")
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
 	require.True(t, hasSessionCandidate(got, "company", CandidateCatalog), "got %v", got)
 	require.True(t, hasSessionCandidate(got, "school", CandidateCatalog), "got %v", got)
 	require.True(t, hasSessionCandidate(got, "warehouse", CandidateCatalog), "got %v", got)
@@ -155,7 +158,7 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	// Naming School in the statement loads School and offers its schemas, still not Warehouse.
 	clear(loads)
 	stmtSchool, lineS, colS := catchCaretUTF16(t, "SELECT * FROM School.|")
-	gotSchool := CompleteSession(context.Background(), cfg, stmtSchool, lineS, colS)
+	gotSchool := Engine.Complete(context.Background(), request, stmtSchool, lineS, colS)
 	require.True(t, hasSessionCandidate(gotSchool, "sch", CandidateSchema), "got %v", gotSchool)
 	require.Equal(t, 1, loads["School"])
 	require.Zero(t, loads["Warehouse"])
@@ -163,7 +166,7 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	// Three-level catalog.schema.table completion.
 	clear(loads)
 	stmtThree, line3, col3 := catchCaretUTF16(t, "SELECT * FROM School.sch.|")
-	gotThree := CompleteSession(context.Background(), cfg, stmtThree, line3, col3)
+	gotThree := Engine.Complete(context.Background(), request, stmtThree, line3, col3)
 	require.True(t, hasSessionCandidate(gotThree, "student", CandidateTable), "got %v", gotThree)
 	require.Equal(t, 1, loads["School"])
 	require.Zero(t, loads["Warehouse"])
@@ -171,7 +174,7 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	// Catalog referenced only in an earlier statement is not loaded.
 	clear(loads)
 	stmtMulti, lineM, colM := catchCaretUTF16(t, "SELECT * FROM School.sch.Student; SELECT | FROM Employees")
-	gotMulti := CompleteSession(context.Background(), cfg, stmtMulti, lineM, colM)
+	gotMulti := Engine.Complete(context.Background(), request, stmtMulti, lineM, colM)
 	require.True(t, hasSessionCandidate(gotMulti, "id", CandidateColumn), "got %v", gotMulti)
 	require.True(t, hasSessionCandidate(gotMulti, "name", CandidateColumn), "got %v", gotMulti)
 	require.Zero(t, loads["School"])
@@ -180,14 +183,14 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 	// Trailing semicolon after a cross-catalog query does not load that catalog.
 	clear(loads)
 	stmtAfterSemi, lineAS, colAS := catchCaretUTF16(t, "SELECT * FROM School.sch.Student; |")
-	gotAS := CompleteSession(context.Background(), cfg, stmtAfterSemi, lineAS, colAS)
+	gotAS := Engine.Complete(context.Background(), request, stmtAfterSemi, lineAS, colAS)
 	require.True(t, hasSessionCandidate(gotAS, "SELECT", CandidateKeyword), "got %v", gotAS)
 	require.Zero(t, loads["School"])
 	require.Zero(t, loads["Warehouse"])
 
 	// UTF-16 caret after emoji resolves in-scope columns.
 	stmtEmoji, lineE, colE := catchCaretUTF16(t, "SELECT '😀', | FROM Employees")
-	gotEmoji := CompleteSession(context.Background(), cfg, stmtEmoji, lineE, colE)
+	gotEmoji := Engine.Complete(context.Background(), request, stmtEmoji, lineE, colE)
 	require.True(t, hasSessionCandidate(gotEmoji, "id", CandidateColumn), "got %v", gotEmoji)
 	require.True(t, hasSessionCandidate(gotEmoji, "name", CandidateColumn), "got %v", gotEmoji)
 }
@@ -195,38 +198,42 @@ func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {
 func TestCompleteSession_NilAndDefaultOnlyConfig(t *testing.T) {
 	// Nil callbacks return no object candidates and never panic.
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM |")
-	for _, c := range CompleteSession(context.Background(), SessionConfig{}, stmt, line, col) {
+	for _, c := range Engine.Complete(context.Background(), analysis.CompletionRequest{}, stmt, line, col) {
 		require.NotContains(t, []CandidateType{
 			CandidateCatalog, CandidateSchema, CandidateTable, CandidateView, CandidateColumn,
 		}, c.Type)
 	}
 
-	// DefaultCatalog + LoadCatalog works even when ListCatalogNames is nil.
+	// DefaultDatabase + GetDatabase works even when ListDatabaseNames is nil.
 	catalogs := trinoTestCatalogs()
-	cfg := SessionConfig{
-		DefaultCatalog: "Company",
-		DefaultSchema:  "dbo",
-		LoadCatalog: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return catalogs[name], nil
+	request := analysis.CompletionRequest{
+		DefaultDatabase: "Company",
+		DefaultSchema:   "dbo",
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				return &analysis.Database{Name: name, Metadata: catalogs[name]}, nil
+			},
 		},
 	}
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
 	require.True(t, hasSessionCandidate(got, "employees", CandidateTable), "got %v", got)
 
-	// DefaultCatalog is loaded even when ListCatalogNames returns a non-empty list omitting it.
+	// DefaultDatabase is loaded even when ListDatabaseNames returns a non-empty list omitting it.
 	loads := map[string]int{}
-	omittedCfg := SessionConfig{
-		DefaultCatalog: "Company",
-		DefaultSchema:  "dbo",
-		ListCatalogNames: func(context.Context) ([]string, error) {
-			return []string{"School"}, nil
-		},
-		LoadCatalog: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			loads[name]++
-			return catalogs[name], nil
+	omittedRequest := analysis.CompletionRequest{
+		DefaultDatabase: "Company",
+		DefaultSchema:   "dbo",
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"School"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				loads[name]++
+				return &analysis.Database{Name: name, Metadata: catalogs[name]}, nil
+			},
 		},
 	}
-	gotOmitted := CompleteSession(context.Background(), omittedCfg, stmt, line, col)
+	gotOmitted := Engine.Complete(context.Background(), omittedRequest, stmt, line, col)
 	require.True(t, hasSessionCandidate(gotOmitted, "company", CandidateCatalog), "got %v", gotOmitted)
 	require.True(t, hasSessionCandidate(gotOmitted, "school", CandidateCatalog), "got %v", gotOmitted)
 	require.True(t, hasSessionCandidate(gotOmitted, "employees", CandidateTable), "got %v", gotOmitted)
@@ -236,14 +243,16 @@ func TestCompleteSession_NilAndDefaultOnlyConfig(t *testing.T) {
 
 func TestCompleteSession_CoverageMatrix(t *testing.T) {
 	catalogs := trinoTestCatalogs()
-	cfg := SessionConfig{
-		DefaultCatalog: "Company",
-		DefaultSchema:  "dbo",
-		ListCatalogNames: func(context.Context) ([]string, error) {
-			return []string{"Company", "School", "Warehouse"}, nil
-		},
-		LoadCatalog: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return catalogs[name], nil
+	request := analysis.CompletionRequest{
+		DefaultDatabase: "Company",
+		DefaultSchema:   "dbo",
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"Company", "School", "Warehouse"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				return &analysis.Database{Name: name, Metadata: catalogs[name]}, nil
+			},
 		},
 	}
 
@@ -305,7 +314,7 @@ func TestCompleteSession_CoverageMatrix(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
-			got := CompleteSession(context.Background(), cfg, stmt, line, col)
+			got := Engine.Complete(context.Background(), request, stmt, line, col)
 			for _, w := range tc.want {
 				require.Truef(t, hasSessionCandidate(got, w.text, w.typ), "missing {%s, %v} in %v", w.text, w.typ, got)
 			}

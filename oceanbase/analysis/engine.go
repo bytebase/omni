@@ -89,43 +89,6 @@ func syntaxError(err error, text string, base analysis.Position) error {
 	return &analysis.SyntaxError{Position: position, Message: message, RawMessage: parseErr.Message}
 }
 
-// Diagnose reports the script's first syntax error. An error the parser did
-// not locate is marked at the script's start.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	err := Diagnose(script)
-	if err == nil {
-		return diagnostics
-	}
-	position := analysis.Position{Line: 1, Column: 1}
-	if err.Offset >= 0 {
-		position = analysis.PositionAt(err.Text, err.Offset)
-	}
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   position,
-		Message: err.Message,
-	})
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	list, err := parser.Parse(script)
-	if err != nil {
-		return false, false, syntaxError(err, script, analysis.Position{Line: 1, Column: 1})
-	}
-	readOnly, returnsData := ValidateQuery(list.Items)
-	return readOnly, returnsData, nil
-}
-
-// Explain writes EXPLAIN FORMAT=JSON for the JSON format and a plain EXPLAIN
-// for every other one.
-func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
-	explain, err := ExplainStatement(statement, format == analysis.ExplainFormatJSON)
-	if err != nil {
-		return "", syntaxError(err, statement, analysis.Position{Line: 1, Column: 1})
-	}
-	return explain, nil
-}
-
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement in the default database, or in the one

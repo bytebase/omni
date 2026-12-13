@@ -1,11 +1,9 @@
-package analysis_test
+package analysis
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/bytebase/omni/snowflake/analysis"
 )
 
 func TestValidateQuery(t *testing.T) {
@@ -113,7 +111,7 @@ func TestValidateQuery(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		gotValid, gotAllQuery, err := analysis.ValidateQuery(test.statement)
+		gotValid, gotAllQuery, err := Engine.ValidateQuery(test.statement)
 		if test.err {
 			require.Error(t, err)
 		} else {

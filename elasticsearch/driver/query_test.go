@@ -11,7 +11,6 @@ import (
 
 	"github.com/bytebase/omni/document"
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/elasticsearch"
 	"github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/elasticsearch/internal/testcontainer"
 )
@@ -352,9 +351,7 @@ POST /people/_doc/1?refresh=true
 		require.Contains(t, hits, `"_id":"1"`)
 		require.Equal(t, tc.highlight, strings.Contains(hits, `"highlight"`), hits)
 
-		span, err := elasticsearch.GetQuerySpan(statement)
-		require.NoError(t, err)
-		a := span.ElasticsearchAnalysis
+		a := requestAnalysis(t, statement)
 		mappings, err := d.FieldMappings(context.Background(), masking.TablesNeedingMapping(a))
 		require.NoError(t, err)
 		require.Contains(t, mappings["people"], "ssn")

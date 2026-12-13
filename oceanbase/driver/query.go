@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	oceanbaseanalysis "github.com/bytebase/omni/oceanbase/analysis"
 	"github.com/bytebase/omni/oceanbase/ast"
@@ -131,7 +130,12 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, cmd := range rawStmts {
 		statement := cmd.Text
 		if opts.Explain {
-			explained, err := oceanbaseanalysis.ExplainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
+			// A statement that does not parse returns the parser's own error, as it
+			// does below, not the one Explain words for the editor.
+			if _, err := oceanbaseparser.Parse(statement); err != nil {
+				return nil, err
+			}
+			explained, err := oceanbaseanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
 				return nil, err
 			}

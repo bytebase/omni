@@ -29,7 +29,7 @@ func TestValidateQuery(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			readOnly, returnsData, err := ValidateQuery(tc.statement)
+			readOnly, returnsData, err := Engine.ValidateQuery(tc.statement)
 			if tc.wantErr {
 				require.Error(t, err)
 				require.False(t, readOnly)

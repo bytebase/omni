@@ -94,7 +94,11 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, command := range commands {
 		statement := hiveanalysis.TrimStatement(command.Text)
 		if opts.Explain {
-			statement = hiveanalysis.ExplainStatement(statement, opts.ExplainFormat)
+			explained, err := hiveanalysis.Engine.Explain(statement, opts.ExplainFormat)
+			if err != nil {
+				return nil, err
+			}
+			statement = explained
 		}
 		planFormat, isPlan := hiveanalysis.PlanFormat(statement)
 		limit := opts.Limit

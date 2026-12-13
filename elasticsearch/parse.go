@@ -24,11 +24,9 @@ type SyntaxError struct {
 	RawMessage string   `yaml:"rawmessage"`
 }
 
-// Position represents a location in source text.
-// Statement positions are 1-based lines and 1-based columns counted in code
-// points, as review.Index converts them. SyntaxError positions keep the
-// legacy 0-based line convention that Diagnose documents; their column is
-// review.Index's too.
+// Position represents a location in source text: a line, which keeps the
+// legacy 0-based convention, and a 1-based column counted in code points, as
+// review.Index counts it.
 type Position struct {
 	Line   int `yaml:"line"`
 	Column int `yaml:"column"`

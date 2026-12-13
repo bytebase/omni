@@ -153,9 +153,9 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 
 		statement := cmd.Text
 		if opts.Explain {
-			explained, err := mysqlanalysis.ExplainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
+			explained, err := mysqlanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
-				return nil, scriptParseError(script, cmd.ByteStart, err)
+				return nil, err
 			}
 			statement = explained
 			// An explain request answers with a plan, or with the description

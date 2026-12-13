@@ -19,7 +19,7 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// ResolveOptions configures ResolveQuerySpan.
+// ResolveOptions is what a statement's span is resolved against.
 type ResolveOptions struct {
 	// DefaultDatabase is the database the statement runs in.
 	DefaultDatabase string
@@ -49,53 +49,21 @@ type Database interface {
 	SearchRelation(searchPath []string, name string) (schema string, relation string)
 }
 
-// SyntaxError reports a statement CockroachDB's parser rejects.
-type SyntaxError struct {
-	Err error
-	// Position is the byte offset of the failure in the statement.
-	Position int
-}
-
-func (e *SyntaxError) Error() string { return e.Err.Error() }
-
-func (e *SyntaxError) Unwrap() error { return e.Err }
-
 // ErrMixUserSystemTables reports a statement that reads user and system
 // tables together.
 var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
 
-// ResolveQuerySpan returns the column lineage of one CockroachDB statement,
+// resolveStatementSpan returns the column lineage of one CockroachDB statement,
 // resolved against the synced metadata on CockroachDB's own AST. A column read
 // through a view names the view's column and the columns behind it, as
 // CockroachDB's result-set metadata follows a view to its table.
 //
-// A statement that does not parse returns a *SyntaxError, one that reads user
-// and system tables together ErrMixUserSystemTables, and a query that names a
-// column its relations lack or name ambiguously CockroachDB's error for it,
-// with its SQLSTATE (pgerror.GetPGCode). A relation missing from the metadata
-// sets the span's NotFoundError. Statements other than a SELECT of user tables
-// return their QueryType and the relations they read, with no Results.
-func ResolveQuerySpan(_ context.Context, statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
-	stmt, err := parseSpanStatement(statement)
-	if err != nil {
-		return nil, err
-	}
-	return resolveStatementSpan(stmt, opts)
-}
-
-// parseSpanStatement parses the one statement a query span is resolved for.
-func parseSpanStatement(statement string) (tree.Statement, error) {
-	stmts, err := Parse(statement)
-	if err != nil {
-		return nil, &SyntaxError{Err: err, Position: extractParseErrorInfo(statement, err).Position}
-	}
-	if len(stmts) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
-	}
-	return stmts[0].AST, nil
-}
-
-// resolveStatementSpan is ResolveQuerySpan on a parsed statement.
+// A statement that reads user and system tables together returns
+// ErrMixUserSystemTables, and a query that names a column its relations lack or
+// name ambiguously CockroachDB's error for it, with its SQLSTATE
+// (pgerror.GetPGCode). A relation missing from the metadata sets the span's
+// NotFoundError. Statements other than a SELECT of user tables return their
+// QueryType and the relations they read, with no Results.
 func resolveStatementSpan(stmt tree.Statement, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
 	explain, explainAnalyze := stmt.(*tree.ExplainAnalyze)
 	if explainAnalyze {

@@ -45,6 +45,31 @@ func TestExecuteUnreadableScript(t *testing.T) {
 	require.Error(t, err)
 }
 
+// TestExecuteLogsAScriptWithoutARequest: a script of comments sends nothing and
+// is logged whole, with no position.
+func TestExecuteLogsAScriptWithoutARequest(t *testing.T) {
+	const script = "# a comment\n"
+	d, log := &Driver{}, &commandLog{}
+	_, err := d.Execute(context.Background(), script, driver.ExecuteOptions{Log: log})
+	require.NoError(t, err)
+	require.Equal(t, []driver.Command{{Text: script}}, log.commands)
+	log.commands = nil
+	_, err = d.Execute(context.Background(), " \n", driver.ExecuteOptions{Log: log})
+	require.NoError(t, err)
+	require.Empty(t, log.commands)
+}
+
+type commandLog struct {
+	driver.ExecuteLogger
+	commands []driver.Command
+}
+
+func (l *commandLog) CommandExecute(command driver.Command) {
+	l.commands = append(l.commands, command)
+}
+
+func (*commandLog) CommandResponse(int64, []int64, error) {}
+
 // TestExecuteStopsAtAFailingRequest holds a script's failure to its own error,
 // and the requests before it stay: each REST request stands alone.
 func TestExecuteStopsAtAFailingRequest(t *testing.T) {

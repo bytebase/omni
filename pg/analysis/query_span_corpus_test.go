@@ -120,10 +120,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 				require.NotNil(t, tc.QuerySpan, "case %d has no querySpan", i)
 				dbMetadata := &metadatapb.DatabaseSchemaMetadata{}
 				require.NoError(t, unmarshaler.Unmarshal([]byte(tc.Metadata), dbMetadata))
-				span, err := ResolveQuerySpan(context.Background(), tc.Statement, ResolveOptions{
-					DefaultDatabase: tc.DefaultDatabase,
-					Catalog:         testCatalog(dbMetadata),
-				})
+				span, err := newQuerySpanExtractor(tc.DefaultDatabase, nil, testCatalog(dbMetadata)).getQuerySpan(context.Background(), tc.Statement)
 				require.NoError(t, err, "idx: %d statement: %s", i, tc.Statement)
 				require.Equal(t, tc.QuerySpan, renderSpan(span), "idx: %d statement: %s", i, tc.Statement)
 			})
@@ -183,11 +180,7 @@ func TestQuerySpanWithSelectedSchemaFallsBackToPublic(t *testing.T) {
 			},
 		},
 	}
-	span, err := ResolveQuerySpan(context.Background(), `SELECT ssn FROM customer`, ResolveOptions{
-		DefaultDatabase: testDB,
-		SearchPath:      SearchPathForSelectedSchema("app", []string{"public"}),
-		Catalog:         testCatalog(meta),
-	})
+	span, err := newQuerySpanExtractor(testDB, SearchPathForSelectedSchema("app", []string{"public"}), testCatalog(meta)).getQuerySpan(context.Background(), `SELECT ssn FROM customer`)
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	mustHaveExactSource(t, span.Results[0], "customer", "ssn")
@@ -214,11 +207,7 @@ func TestQuerySpanSelectedSchemaTakesPrecedenceOverPublic(t *testing.T) {
 			},
 		},
 	}
-	span, err := ResolveQuerySpan(context.Background(), `SELECT email FROM customer`, ResolveOptions{
-		DefaultDatabase: testDB,
-		SearchPath:      SearchPathForSelectedSchema("app", []string{"public"}),
-		Catalog:         testCatalog(meta),
-	})
+	span, err := newQuerySpanExtractor(testDB, SearchPathForSelectedSchema("app", []string{"public"}), testCatalog(meta)).getQuerySpan(context.Background(), `SELECT email FROM customer`)
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	want := ColumnResource{Database: testDB, Schema: "app", Table: "customer", Column: "email"}

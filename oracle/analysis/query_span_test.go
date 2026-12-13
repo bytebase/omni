@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
 	oracleast "github.com/bytebase/omni/oracle/ast"
@@ -98,7 +99,7 @@ func testCatalog() Catalog {
 	}
 }
 
-func resolve(t *testing.T, statement string) *ResolvedSpan {
+func resolve(t *testing.T, statement string) *analysis.ResolvedSpan {
 	t.Helper()
 	span, err := ResolveQuerySpan(statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
 	require.NoError(t, err)
@@ -262,7 +263,7 @@ func TestResolveQuerySpanSynonym(t *testing.T) {
 		},
 		GetLinkedDatabase: base.GetLinkedDatabase,
 	}
-	resolve := func(statement string) *ResolvedSpan {
+	resolve := func(statement string) *analysis.ResolvedSpan {
 		t.Helper()
 		span, err := ResolveQuerySpan(statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: catalog})
 		require.NoError(t, err)

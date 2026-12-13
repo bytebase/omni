@@ -42,7 +42,7 @@ func TestValidateQuery(t *testing.T) {
 		{script: "BEGIN"},
 	} {
 		t.Run(tc.script, func(t *testing.T) {
-			readOnly, returnsData, err := ValidateQuery(tc.script)
+			readOnly, returnsData, err := Engine.ValidateQuery(tc.script)
 			if err != nil {
 				t.Fatalf("ValidateQuery() error: %v", err)
 			}
@@ -52,7 +52,7 @@ func TestValidateQuery(t *testing.T) {
 		})
 	}
 
-	if _, _, err := ValidateQuery("SELECT * FROM"); err == nil {
+	if _, _, err := Engine.ValidateQuery("SELECT * FROM"); err == nil {
 		t.Error("ValidateQuery(syntax error) returned no error")
 	}
 }

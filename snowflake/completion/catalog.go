@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -49,12 +50,12 @@ type routine struct {
 	name, definition, comment string
 }
 
-func newCatalog(ctx context.Context, cfg SessionConfig) *catalog {
+func newCatalog(ctx context.Context, request analysis.CompletionRequest) *catalog {
 	c := &catalog{
 		ctx:           ctx,
-		load:          cfg.LoadDatabase,
-		current:       cfg.DefaultDatabase,
-		defaultSchema: cfg.DefaultSchema,
+		load:          request.Catalog.MetadataLoader(),
+		current:       request.DefaultDatabase,
+		defaultSchema: request.DefaultSchema,
 		databases:     map[string]*database{},
 	}
 	if c.defaultSchema == "" {

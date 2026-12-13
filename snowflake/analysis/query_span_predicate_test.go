@@ -1,4 +1,4 @@
-package analysis_test
+package analysis
 
 import (
 	"fmt"
@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/enginetest/cputime"
-	"github.com/bytebase/omni/snowflake/analysis"
 )
 
 var predicateCatalog = testCatalog{
@@ -23,7 +22,7 @@ var predicateCatalog = testCatalog{
 // predicate columns as TABLE.COLUMN, all of which are in DB.PUBLIC.
 func predicateColumns(t *testing.T, sql string) ([]string, error) {
 	t.Helper()
-	span, err := analysis.ResolveQuerySpan(sql, analysis.ResolveOptions{
+	span, _, err := resolveQuerySpan(sql, ResolveOptions{
 		DefaultDatabase: "DB",
 		ResolveTable:    predicateCatalog.resolve,
 	})
@@ -43,7 +42,7 @@ func predicateColumns(t *testing.T, sql string) ([]string, error) {
 
 // The first group mirrors the MySQL predicate-column corpus, whose answers
 // were checked against MySQL; the rest is Snowflake's own syntax.
-func TestResolveQuerySpanPredicateColumns(t *testing.T) {
+func TestQuerySpanPredicateColumns(t *testing.T) {
 	tests := []struct {
 		name string
 		sql  string
@@ -150,9 +149,9 @@ func TestResolveQuerySpanPredicateColumns(t *testing.T) {
 	}
 }
 
-// TestResolveQuerySpanPredicateColumnsStayLinear: every nested query is
+// TestQuerySpanPredicateColumnsStayLinear: every nested query is
 // extracted once, however deep.
-func TestResolveQuerySpanPredicateColumnsStayLinear(t *testing.T) {
+func TestQuerySpanPredicateColumnsStayLinear(t *testing.T) {
 	const depth = 1000
 	nest := func(innermost, wrap string) string {
 		open, closing, _ := strings.Cut(wrap, "?")

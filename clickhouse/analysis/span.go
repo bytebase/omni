@@ -12,10 +12,6 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// ResolvedSpan is a query's span: the tables it reads and each result
-// column's sources.
-type ResolvedSpan = analysis.ResolvedSpan
-
 // QuerySpanResult is one result column of a query and the columns it reads.
 type QuerySpanResult = analysis.QuerySpanResult
 
@@ -93,7 +89,7 @@ var systemDatabases = map[string]bool{
 //
 // A statement that is not a query returns its Type and no span. A syntax
 // error is returned as *parser.ParseError.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, error) {
+func ResolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
 	seg, ok := singleNonEmptySegment(statement)
 	if !ok {
 		return nil, errors.New("expected a single ClickHouse statement")
@@ -105,7 +101,7 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, err
 	if len(stmts) != 1 {
 		return nil, errors.New("expected a single ClickHouse statement")
 	}
-	out := &ResolvedSpan{Type: classifyParsedStatement(stmts[0]), SourceColumns: SourceColumnSet{}}
+	out := &analysis.ResolvedSpan{Type: classifyParsedStatement(stmts[0]), SourceColumns: SourceColumnSet{}}
 	query, ok := stmts[0].(*parser.SelectUnionStmt)
 	if !ok {
 		return out, nil

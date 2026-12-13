@@ -8,7 +8,7 @@ import (
 // splitCommands cuts script into the statements a request runs, in order, with
 // the text and byte range a task log reports.
 func splitCommands(script string) ([]driver.Command, error) {
-	statements, err := hiveanalysis.Split(script)
+	statements, err := hiveanalysis.Engine.Split(script)
 	if err != nil {
 		return nil, err
 	}

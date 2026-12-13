@@ -12,7 +12,6 @@ import (
 
 	"github.com/snowflakedb/gosnowflake/v2"
 
-	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	snowflakeanalysis "github.com/bytebase/omni/snowflake/analysis"
 )
@@ -54,8 +53,12 @@ func discardConn(conn *sql.Conn) {
 // server's: gosnowflake's *gosnowflake.SnowflakeError for a statement Snowflake
 // refused.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	segments, err := snowflakeanalysis.Engine.Split(script)
+	if err != nil {
+		return nil, err
+	}
 	var statements []string
-	for _, statement := range snowflakeanalysis.SplitStatements(script) {
+	for _, statement := range segments {
 		if statement.Empty {
 			continue
 		}
@@ -72,7 +75,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	prepared := make([]preparedStatement, 0, len(statements))
 	for _, statement := range statements {
 		if opts.Explain {
-			explained, err := snowflakeanalysis.ExplainStatement(statement, opts.ExplainFormat == analysis.ExplainFormatJSON)
+			explained, err := snowflakeanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
 				return nil, err
 			}
@@ -143,7 +146,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 // A procedure call is a query when masking is off: CALL returns a value or a
 // table, which the analysis counts as a statement that returns nothing.
 func classify(statement string, maskingEnabled bool) (bool, error) {
-	_, returns, err := snowflakeanalysis.ValidateQuery(statement)
+	_, returns, err := snowflakeanalysis.Engine.ValidateQuery(statement)
 	if err != nil {
 		if maskingEnabled {
 			return false, err

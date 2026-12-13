@@ -104,7 +104,7 @@ func TestResolveQuerySpanLinkedServerWrite(t *testing.T) {
 }
 
 // TestResolveQuerySpanTempTableUntraced walks a batch the way a masking caller
-// does, one statement per ResolveQuerySpan call with the temp tables carried
+// does, one statement per resolveQuerySpan call with the temp tables carried
 // between them, and pins the answer for each read: the relation is named and
 // the rows are untraced, whatever wrote the rows.
 func TestResolveQuerySpanTempTableUntraced(t *testing.T) {
@@ -147,13 +147,13 @@ func TestResolveQuerySpanTempTableUntraced(t *testing.T) {
 		{"SELECT b FROM t", nil},
 	}
 	for _, step := range steps {
-		span, err := ResolveQuerySpan(step.statement, opts)
+		_, _, untraced, err := resolveQuerySpan(step.statement, opts)
 		if err != nil {
 			t.Fatalf("%q: %v", step.statement, err)
 		}
 		var got []string
-		if span.Untraced != nil {
-			for _, relation := range span.Untraced.Relations {
+		if untraced != nil {
+			for _, relation := range untraced.Relations {
 				if relation.Column != "" {
 					t.Errorf("%q: relation %+v names a column, want a whole table", step.statement, relation)
 				}
@@ -176,10 +176,10 @@ func TestResolveQuerySpanTempTableUntraced(t *testing.T) {
 
 // TestUntracedTempTableKeepsColumns pins what a span still gives a caller for a
 // temp-table read: the result columns, each pointing at the temp table, with
-// Untraced saying that chain stops there.
+// the *UntracedError saying that chain stops there.
 func TestUntracedTempTableKeepsColumns(t *testing.T) {
 	tempTables := map[string]*TempTable{"#t": {Name: "#t", Columns: []string{"a", "secret"}}}
-	span, err := ResolveQuerySpan("SELECT secret FROM #t", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(), TempTables: tempTables})
+	span, _, untraced, err := resolveQuerySpan("SELECT secret FROM #t", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(), TempTables: tempTables})
 	if err != nil {
 		t.Fatalf("%v", err)
 	}
@@ -190,8 +190,8 @@ func TestUntracedTempTableKeepsColumns(t *testing.T) {
 		t.Errorf("got sources %v, want %v", span.Results[0].SourceColumns, want)
 	}
 	want := "the statement's rows cannot be traced to columns: it reads #t (whose rows the batch's own statements wrote)"
-	if span.Untraced == nil || span.Untraced.Error() != want {
-		t.Errorf("got %v, want %q", span.Untraced, want)
+	if untraced == nil || untraced.Error() != want {
+		t.Errorf("got %v, want %q", untraced, want)
 	}
 }
 
@@ -228,14 +228,14 @@ func TestResolveQuerySpanVariableUntraced(t *testing.T) {
 		{"SELECT a FROM t", nil},
 	}
 	for _, tc := range tests {
-		span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
+		_, _, untraced, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
 		if err != nil {
 			t.Errorf("%q: %v", tc.statement, err)
 			continue
 		}
 		var got []string
-		if span.Untraced != nil {
-			got = span.Untraced.Variables
+		if untraced != nil {
+			got = untraced.Variables
 		}
 		if strings.Join(got, ",") != strings.Join(tc.variables, ",") {
 			t.Errorf("%q: untraced variables %v, want %v", tc.statement, got, tc.variables)
@@ -258,7 +258,7 @@ func TestResolveQuerySpanSystemMetadata(t *testing.T) {
 		{"SELECT * FROM sys.objects", nil},
 		{"SELECT name FROM master.dbo.spt_values", nil},
 	} {
-		span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
+		span, _, untraced, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
 		if err != nil {
 			t.Errorf("%q: %v", tc.statement, err)
 			continue
@@ -267,8 +267,8 @@ func TestResolveQuerySpanSystemMetadata(t *testing.T) {
 			t.Errorf("%q: type %v, want SelectInfoSchema", tc.statement, span.Type)
 		}
 		var got []string
-		if span.Untraced != nil {
-			got = span.Untraced.Variables
+		if untraced != nil {
+			got = untraced.Variables
 		}
 		if strings.Join(got, ",") != strings.Join(tc.variables, ",") {
 			t.Errorf("%q: untraced variables %v, want %v", tc.statement, got, tc.variables)
@@ -280,13 +280,13 @@ func TestResolveQuerySpanSystemMetadata(t *testing.T) {
 // and the sentence the caller shows.
 func TestResolveQuerySpanVariableAndTempTable(t *testing.T) {
 	tempTables := map[string]*TempTable{"#t": {Name: "#t", Columns: []string{"a"}}}
-	span, err := ResolveQuerySpan("SELECT a FROM #t WHERE a = @v", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(), TempTables: tempTables})
+	_, _, untraced, err := resolveQuerySpan("SELECT a FROM #t WHERE a = @v", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(), TempTables: tempTables})
 	if err != nil {
 		t.Fatalf("%v", err)
 	}
 	want := "the statement's rows cannot be traced to columns: it reads #t (whose rows the batch's own statements wrote) and @v (whose value a statement of the batch assigned)"
-	if span.Untraced == nil || span.Untraced.Error() != want {
-		t.Errorf("got %v, want %q", span.Untraced, want)
+	if untraced == nil || untraced.Error() != want {
+		t.Errorf("got %v, want %q", untraced, want)
 	}
 }
 
@@ -299,15 +299,15 @@ func TestClassifySelectAssign(t *testing.T) {
 		"SELECT @v = (SELECT a FROM t1)",
 		"SELECT @v = a, @w = b FROM t",
 	} {
-		span, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
+		span, _, untraced, err := resolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
 		if err != nil {
 			t.Fatalf("%q: %v", statement, err)
 		}
 		if len(span.Results) != 0 {
 			t.Errorf("%q: got results %+v, want none", statement, span.Results)
 		}
-		if span.Untraced != nil {
-			t.Errorf("%q: got untraced %v, want none: the statement returns no rows", statement, span.Untraced)
+		if untraced != nil {
+			t.Errorf("%q: got untraced %v, want none: the statement returns no rows", statement, untraced)
 		}
 	}
 	span := resolve(t, "SELECT @v = a FROM t")

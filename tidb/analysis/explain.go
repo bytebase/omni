@@ -9,11 +9,11 @@ import (
 	"github.com/bytebase/omni/tidb/parser"
 )
 
-// ErrExplainAnalyzeExecutes is ExplainStatement's error for EXPLAIN ANALYZE,
+// ErrExplainAnalyzeExecutes is Engine.Explain's error for EXPLAIN ANALYZE,
 // which runs the statement it plans.
 var ErrExplainAnalyzeExecutes = analysis.ErrExplainAnalyzeExecutes
 
-// ErrNotExplainable is ExplainStatement's error for a statement EXPLAIN cannot
+// ErrNotExplainable is Engine.Explain's error for a statement EXPLAIN cannot
 // plan. Prefixing one could form another statement, as ANALYZE TABLE t becomes
 // EXPLAIN ANALYZE TABLE t, which runs TABLE t.
 var ErrNotExplainable = analysis.ErrNotExplainable
@@ -26,17 +26,15 @@ var ErrNotExplainable = analysis.ErrNotExplainable
 // that answers an explain request with its own error rather than a plan.
 const tidbJSONFormat = "tidb_json"
 
-// ExplainStatement returns the statement that plans statement: EXPLAIN
-// FORMAT=tidb_json, unquoted so that the result parses again, when json is set,
-// otherwise EXPLAIN, the engine's default plan. An EXPLAIN is rebuilt around the
-// statement it plans; one that plans nothing, such as EXPLAIN tbl_name, is
-// returned as written. EXPLAIN ANALYZE returns ErrExplainAnalyzeExecutes, a
-// statement EXPLAIN cannot plan returns ErrNotExplainable, and a statement that
-// does not parse returns the parser's error.
-func ExplainStatement(statement string, json bool) (string, error) {
+// Explain writes EXPLAIN FORMAT=tidb_json, unquoted so that the result parses
+// again, for the JSON format and a plain EXPLAIN, the engine's default plan, for
+// every other one. An EXPLAIN is rebuilt around the statement it plans; one that
+// plans nothing, such as EXPLAIN tbl_name, is returned as written. A statement
+// EXPLAIN cannot plan returns ErrNotExplainable.
+func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	node, err := singleStatement(statement)
 	if err != nil {
-		return "", err
+		return "", syntaxError(err, statement, analysis.Position{Line: 1, Column: 1})
 	}
 	planned := statement
 	if _, ok := node.(*ast.ExplainStmt); !ok {
@@ -57,7 +55,7 @@ func ExplainStatement(statement string, json bool) (string, error) {
 			return statement, nil
 		}
 	}
-	if json {
+	if format == analysis.ExplainFormatJSON {
 		return "EXPLAIN FORMAT=" + tidbJSONFormat + " " + planned, nil
 	}
 	return "EXPLAIN " + planned, nil

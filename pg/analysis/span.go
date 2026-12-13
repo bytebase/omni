@@ -58,22 +58,12 @@ func sortedColumnSet(s ColumnSet) []ColumnResource {
 // QuerySpanResult is one result column of a query and the columns it reads.
 type QuerySpanResult = analysis.QuerySpanResult
 
-// ResolvedSpan is the lineage ResolveQuerySpan returns.
+// ResolvedSpan is the lineage of one statement.
 type ResolvedSpan = analysis.ResolvedSpan
 
 // UnresolvedColumnsError identifies relations whose synced metadata has no
 // columns.
 type UnresolvedColumnsError = analysis.UnresolvedColumnsError
-
-// SyntaxError reports a statement that does not parse. Err is the parser's
-// error, a *parser.ParseError when the parser located the failure.
-type SyntaxError struct {
-	Err error
-}
-
-func (e *SyntaxError) Error() string { return e.Err.Error() }
-
-func (e *SyntaxError) Unwrap() error { return e.Err }
 
 // ErrMixUserSystemTables reports a statement that reads user and system
 // tables together.

@@ -12,7 +12,7 @@ import (
 func changesFor(t *testing.T, script, database string) StatementChanges {
 	t.Helper()
 	var merged StatementChanges
-	for _, statement := range SplitStatements(script) {
+	for _, statement := range splitScript(script) {
 		if statement.Empty {
 			continue
 		}

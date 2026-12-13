@@ -16,6 +16,7 @@ import (
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
+	"github.com/bytebase/omni/pg/parser"
 	"github.com/stretchr/testify/require"
 )
 
@@ -113,10 +114,7 @@ func testCatalog(databases ...*metadatapb.DatabaseSchemaMetadata) Catalog {
 
 func spanFor(t *testing.T, statement string, metadata *metadatapb.DatabaseSchemaMetadata) *ResolvedSpan {
 	t.Helper()
-	span, err := ResolveQuerySpan(context.Background(), statement, ResolveOptions{
-		DefaultDatabase: metadata.GetName(),
-		Catalog:         testCatalog(metadata),
-	})
+	span, err := newQuerySpanExtractor(metadata.GetName(), nil, testCatalog(metadata)).getQuerySpan(context.Background(), statement)
 	require.NoError(t, err)
 	return span
 }
@@ -192,7 +190,7 @@ func columnNames(columns ColumnSet) []string {
 	return names
 }
 
-func TestResolveQuerySpanLineage(t *testing.T) {
+func TestQuerySpanLineage(t *testing.T) {
 	span := spanFor(t, "SELECT t.id, upper(t.email) AS e, o.amt FROM t JOIN o ON o.id = t.id WHERE t.ssn = '1'", healthySchema())
 	require.Equal(t, Select, span.Type)
 	require.False(t, span.ExplainAnalyze)
@@ -218,7 +216,7 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 
 // Each CTE reads the one before it twice, so the check must not walk a CTE's
 // output again for every path that reaches it.
-func TestResolveQuerySpanPlainFieldOfChainedCTEs(t *testing.T) {
+func TestQuerySpanPlainFieldOfChainedCTEs(t *testing.T) {
 	ctes := []string{"c0 AS (SELECT id FROM t)"}
 	for i := 1; i < 30; i++ {
 		ctes = append(ctes, fmt.Sprintf("c%d AS (SELECT id FROM c%d UNION ALL SELECT id FROM c%d)", i, i-1, i-1))
@@ -229,7 +227,7 @@ func TestResolveQuerySpanPlainFieldOfChainedCTEs(t *testing.T) {
 	require.True(t, span.Results[0].IsPlainField)
 }
 
-func TestResolveQuerySpanPlainFields(t *testing.T) {
+func TestQuerySpanPlainFields(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		want      []bool
@@ -268,7 +266,7 @@ func TestResolveQuerySpanPlainFields(t *testing.T) {
 
 // Without ThroughViews lineage stops at the view, as PostgreSQL's result
 // metadata does.
-func TestResolveQuerySpanStopsAtViews(t *testing.T) {
+func TestQuerySpanStopsAtViews(t *testing.T) {
 	span := spanFor(t, "SELECT email FROM v", healthySchema())
 	require.Equal(t, []string{"db.public.v"}, columnNames(span.SourceColumns))
 	require.Len(t, span.Results, 1)
@@ -281,7 +279,7 @@ func TestResolveQuerySpanStopsAtViews(t *testing.T) {
 
 // A view's columns take the names its synced columns have, which
 // CockroachDB's stored definition leaves out of CREATE VIEW v (a, b).
-func TestResolveQuerySpanViewColumnNames(t *testing.T) {
+func TestQuerySpanViewColumnNames(t *testing.T) {
 	meta := healthySchema()
 	meta.Schemas[0].Views = append(meta.Schemas[0].Views, &metadatapb.ViewMetadata{
 		Name:       "renamed",
@@ -296,7 +294,7 @@ func TestResolveQuerySpanViewColumnNames(t *testing.T) {
 
 // An invisible column, as CockroachDB's hidden rowid, is left out of * and
 // of a join's columns, and its name still reaches it.
-func TestResolveQuerySpanHiddenColumns(t *testing.T) {
+func TestQuerySpanHiddenColumns(t *testing.T) {
 	meta := healthySchema()
 	meta.Schemas[0].Tables = append(meta.Schemas[0].Tables, &metadatapb.TableMetadata{Name: "h", Columns: []*metadatapb.ColumnMetadata{
 		column("a", "int4"),
@@ -319,7 +317,7 @@ func TestResolveQuerySpanHiddenColumns(t *testing.T) {
 	require.Equal(t, []string{"db.public.h.b"}, columnNames(span.Results[1].SourceColumns))
 }
 
-func TestResolveQuerySpanAliasedJoinPlainField(t *testing.T) {
+func TestQuerySpanAliasedJoinPlainField(t *testing.T) {
 	span := spanFor(t, "SELECT * FROM (t CROSS JOIN o) j", healthySchema())
 	require.Len(t, span.Results, 5)
 	for _, r := range span.Results {
@@ -329,7 +327,7 @@ func TestResolveQuerySpanAliasedJoinPlainField(t *testing.T) {
 
 // A FROM item's alias column list renames its first columns, so a renamed
 // column still reads the column beneath it.
-func TestResolveQuerySpanColumnAliases(t *testing.T) {
+func TestQuerySpanColumnAliases(t *testing.T) {
 	type result struct {
 		name    string
 		sources []string
@@ -412,7 +410,7 @@ func TestResolveQuerySpanColumnAliases(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanStatements(t *testing.T) {
+func TestQuerySpanStatements(t *testing.T) {
 	testCases := []struct {
 		statement string
 		want      QueryType
@@ -439,7 +437,7 @@ func TestResolveQuerySpanStatements(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanSearchPath(t *testing.T) {
+func TestQuerySpanSearchPath(t *testing.T) {
 	metadata := &metadatapb.DatabaseSchemaMetadata{
 		Name: "db",
 		Schemas: []*metadatapb.SchemaMetadata{
@@ -447,11 +445,7 @@ func TestResolveQuerySpanSearchPath(t *testing.T) {
 			{Name: "app", Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{column("b", "int4")}}}},
 		},
 	}
-	span, err := ResolveQuerySpan(context.Background(), "SELECT * FROM t", ResolveOptions{
-		DefaultDatabase: "db",
-		SearchPath:      SearchPathForSelectedSchema("app", []string{"public"}),
-		Catalog:         testCatalog(metadata),
-	})
+	span, err := newQuerySpanExtractor("db", SearchPathForSelectedSchema("app", []string{"public"}), testCatalog(metadata)).getQuerySpan(context.Background(), "SELECT * FROM t")
 	require.NoError(t, err)
 	require.Equal(t, []string{"db.app.t"}, columnNames(span.SourceColumns))
 	require.Len(t, span.Results, 1)
@@ -462,39 +456,34 @@ func TestResolveQuerySpanSearchPath(t *testing.T) {
 	require.Equal(t, []string{"app", "public"}, SearchPathForSelectedSchema("app", []string{"x"}))
 }
 
-func TestResolveQuerySpanErrors(t *testing.T) {
-	_, err := ResolveQuerySpan(context.Background(), "SELECT FROM WHERE", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(healthySchema())})
-	var syntaxErr *SyntaxError
-	require.ErrorAs(t, err, &syntaxErr)
-
-	_, err = ResolveQuerySpan(context.Background(), "SELECT 1; SELECT 2", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(healthySchema())})
-	require.EqualError(t, err, "expected exactly 1 statement, got 2")
-
-	_, err = ResolveQuerySpan(context.Background(), "SELECT * FROM t, pg_catalog.pg_class", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog(healthySchema())})
-	require.ErrorIs(t, err, ErrMixUserSystemTables)
-
-	_, err = ResolveQuerySpan(context.Background(), "SELECT 1", ResolveOptions{DefaultDatabase: "other", Catalog: testCatalog(healthySchema())})
-	require.EqualError(t, err, "failed to initialize catalog: failed to get database metadata for catalog init: failed to get database metadata for database: other: database not found")
+func TestQuerySpanErrors(t *testing.T) {
+	resolve := func(database, statement string) error {
+		_, err := newQuerySpanExtractor(database, nil, testCatalog(healthySchema())).getQuerySpan(context.Background(), statement)
+		return err
+	}
+	var parseErr *parser.ParseError
+	require.ErrorAs(t, resolve("db", "SELECT FROM WHERE"), &parseErr)
+	require.EqualError(t, resolve("db", "SELECT 1; SELECT 2"), "expected exactly 1 statement, got 2")
+	require.ErrorIs(t, resolve("db", "SELECT * FROM t, pg_catalog.pg_class"), ErrMixUserSystemTables)
+	require.EqualError(t, resolve("other", "SELECT 1"), "failed to initialize catalog: failed to get database metadata for catalog init: failed to get database metadata for database: other: database not found")
 }
 
-func TestResolveQuerySpanUnsyncedDatabase(t *testing.T) {
-	span, err := ResolveQuerySpan(context.Background(), "SELECT 1 AS x", ResolveOptions{
-		DefaultDatabase: "db",
-		Catalog:         Catalog{GetDatabase: func(string) (Database, error) { return nil, nil }},
-	})
+func TestQuerySpanUnsyncedDatabase(t *testing.T) {
+	unsynced := Catalog{GetDatabase: func(string) (Database, error) { return nil, nil }}
+	span, err := newQuerySpanExtractor("db", nil, unsynced).getQuerySpan(context.Background(), "SELECT 1 AS x")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	require.Equal(t, "x", span.Results[0].Name)
 }
 
-func TestResolveQuerySpanUnresolvedColumns(t *testing.T) {
+func TestQuerySpanUnresolvedColumns(t *testing.T) {
 	span := spanFor(t, "SELECT * FROM public.t", degradedSchema())
 	require.NotNil(t, span.UnresolvedColumnsError)
 	require.Equal(t, []ColumnResource{{Database: "db", Schema: "public", Table: "t"}}, span.UnresolvedColumnsError.Relations)
 	require.EqualError(t, span.UnresolvedColumnsError, "the synced schema describes no columns for db.public.t")
 }
 
-func TestResolveQuerySpanThroughAPartition(t *testing.T) {
+func TestQuerySpanThroughAPartition(t *testing.T) {
 	metadata := &metadatapb.DatabaseSchemaMetadata{
 		Name: "db",
 		Schemas: []*metadatapb.SchemaMetadata{{
@@ -841,7 +830,7 @@ func TestFallbackStopsOnARecursiveCTEAliasList(t *testing.T) {
 	})
 }
 
-func TestResolveQuerySpanWholeRowVar(t *testing.T) {
+func TestQuerySpanWholeRowVar(t *testing.T) {
 	for _, stmt := range []string{
 		"SELECT to_jsonb(t1) FROM t t1",
 		"SELECT row_to_json(t) FROM t",
@@ -862,7 +851,7 @@ func TestResolveQuerySpanWholeRowVar(t *testing.T) {
 
 // A statement's target is the relation of its name, even where a CTE of the
 // same name is in scope; a reference in the query reads the CTE.
-func TestResolveQuerySpanKeepsATargetACTEShadows(t *testing.T) {
+func TestQuerySpanKeepsATargetACTEShadows(t *testing.T) {
 	for _, statement := range []string{
 		"WITH t AS (SELECT 1 AS id) UPDATE t SET email = 'x'",
 		"WITH t AS (SELECT 1 AS id) DELETE FROM t",
@@ -878,7 +867,7 @@ func TestResolveQuerySpanKeepsATargetACTEShadows(t *testing.T) {
 
 // A JSON_TABLE column reads the context item, the PASSING arguments and its
 // own DEFAULT values.
-func TestResolveQuerySpanJSONTableColumns(t *testing.T) {
+func TestQuerySpanJSONTableColumns(t *testing.T) {
 	span := spanFor(t, "SELECT jt.* FROM t, JSON_TABLE(to_jsonb(t.email), '$' PASSING t.id AS k COLUMNS (n FOR ORDINALITY, v text PATH '$', d text PATH '$.x' DEFAULT t.ssn ON EMPTY)) AS jt", healthySchema())
 	var got [][]string
 	var names []string
@@ -893,7 +882,7 @@ func TestResolveQuerySpanJSONTableColumns(t *testing.T) {
 // In the parse-tree fallback, a qualified star expands the FROM item it
 // names, an unaliased function by its name; a qualifier that names none
 // leaves every FROM item's columns.
-func TestResolveQuerySpanFallbackQualifiedStar(t *testing.T) {
+func TestQuerySpanFallbackQualifiedStar(t *testing.T) {
 	const jt = "JSON_TABLE('[1]'::jsonb, '$[*]' COLUMNS (v int PATH '$')) jt"
 	for statement, want := range map[string][]string{
 		"SELECT unnest.*, t.* FROM unnest(ARRAY['x']), t, " + jt: {"unnest", "id", "email", "ssn"},
@@ -910,7 +899,7 @@ func TestResolveQuerySpanFallbackQualifiedStar(t *testing.T) {
 
 // In the fallback, schema.table.* expands the table of that schema, written
 // with it or found through the search path.
-func TestResolveQuerySpanFallbackSchemaQualifiedStar(t *testing.T) {
+func TestQuerySpanFallbackSchemaQualifiedStar(t *testing.T) {
 	meta := &metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{
 		{Name: "public", Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{column("a", "int4")}}}},
 		{Name: "private", Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{column("ssn", "text")}}}},

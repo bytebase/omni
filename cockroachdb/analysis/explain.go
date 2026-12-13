@@ -8,14 +8,15 @@ import (
 	"github.com/bytebase/omni/analysis"
 )
 
-// ErrExplainAnalyzeExecutes is ExplainStatement's error for EXPLAIN ANALYZE,
+// ErrExplainAnalyzeExecutes is Explain's error for EXPLAIN ANALYZE,
 // matching pg/analysis and the other analysis packages.
 var ErrExplainAnalyzeExecutes = analysis.ErrExplainAnalyzeExecutes
 
-// ExplainStatement builds the EXPLAIN statement for statement in CockroachDB's
-// grammar, unwrapping an existing EXPLAIN so a plan never plans another plan.
-// EXPLAIN ANALYZE returns ErrExplainAnalyzeExecutes.
-func ExplainStatement(statement string, json bool) (string, error) {
+// Explain plans with EXPLAIN, or EXPLAIN (DISTSQL) for JSON, whose diagram link
+// is the one machine-readable plan CockroachDB returns. It unwraps an existing
+// EXPLAIN so a plan never plans another plan. A statement that does not parse
+// returns the parser's error.
+func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	parsed, err := Parse(statement)
 	if err != nil {
 		return "", err
@@ -30,7 +31,7 @@ func ExplainStatement(statement string, json bool) (string, error) {
 	case *tree.Explain:
 		planned = node.Statement.String()
 	}
-	if json {
+	if format == analysis.ExplainFormatJSON {
 		return "EXPLAIN (DISTSQL) " + planned, nil
 	}
 	return "EXPLAIN " + planned, nil

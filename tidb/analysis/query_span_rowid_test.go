@@ -42,10 +42,7 @@ func rowIDTestMetadata() []*metadata.DatabaseSchemaMetadata {
 
 func getRowIDTestSpan(t *testing.T, statement string) *analysis.ResolvedSpan {
 	t.Helper()
-	span, err := analysis.ResolveQuerySpan(statement, analysis.ResolveOptions{
-		DefaultDatabase: "app",
-		Catalog:         buildTiDBCatalog(rowIDTestMetadata()),
-	})
+	span, err := querySpan(statement, "app", buildTiDBCatalog(rowIDTestMetadata()))
 	require.NoError(t, err, statement)
 	require.NotNil(t, span, statement)
 	return span

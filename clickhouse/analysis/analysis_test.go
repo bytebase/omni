@@ -146,7 +146,7 @@ func TestSplit(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := Split(tc.script)
+			got, err := Engine.Split(tc.script)
 			if err != nil {
 				t.Fatalf("Split: %v", err)
 			}
@@ -202,8 +202,8 @@ func TestExplainStatement(t *testing.T) {
 		{"/* a /* b */ EXPLAIN */ SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN json = 1, indexes = 1 /* a /* b */ EXPLAIN */ SELECT 1"},
 		{"/* unclosed EXPLAIN SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN json = 1, indexes = 1 /* unclosed EXPLAIN SELECT 1"},
 	} {
-		if got := ExplainStatement(tc.statement, tc.format); got != tc.want {
-			t.Errorf("ExplainStatement(%q, %v) = %q, want %q", tc.statement, tc.format, got, tc.want)
+		if got, err := Engine.Explain(tc.statement, tc.format); err != nil || got != tc.want {
+			t.Errorf("Explain(%q, %v) = %q, %v, want %q", tc.statement, tc.format, got, err, tc.want)
 		}
 	}
 }
@@ -374,7 +374,7 @@ func TestValidateQuery(t *testing.T) {
 		{"-- comment only", false},
 		{";", false},
 	} {
-		readOnly, returnsData, err := ValidateQuery(tc.statement)
+		readOnly, returnsData, err := Engine.ValidateQuery(tc.statement)
 		if err != nil {
 			t.Errorf("ValidateQuery(%q): %v", tc.statement, err)
 			continue
@@ -393,7 +393,7 @@ func TestValidateQuery(t *testing.T) {
 		wantPos int
 		wantSub string
 	}{
-		{"unterminated single-quoted string", "SELECT 'unterminated", 7, "invalid string"},
+		{"unterminated single-quoted string", "SELECT 'unterminated", 7, "unterminated string literal"},
 		{"unterminated dollar-quoted string", "SELECT $doc$unterminated", 7, "unterminated dollar-quoted"},
 		{"unterminated backtick ident", "SELECT `unterminated", 7, "unterminated quoted identifier"},
 		{"unterminated double-quoted ident", `SELECT "unterminated`, 7, "unterminated quoted identifier"},
@@ -407,7 +407,7 @@ func TestValidateQuery(t *testing.T) {
 		{"unparsed select propagates parse error", "SELECT 1e1 2e1", 11, "unexpected token"},
 	} {
 		t.Run(bad.name, func(t *testing.T) {
-			ro, rd, err := ValidateQuery(bad.sql)
+			ro, rd, err := Engine.ValidateQuery(bad.sql)
 			if err == nil {
 				t.Fatalf("ValidateQuery(%q) = (%v, %v, nil), want error", bad.sql, ro, rd)
 			}
@@ -417,12 +417,12 @@ func TestValidateQuery(t *testing.T) {
 			if !strings.Contains(err.Error(), bad.wantSub) {
 				t.Errorf("ValidateQuery(%q) error = %q, want substring %q", bad.sql, err.Error(), bad.wantSub)
 			}
-			var pe *parser.ParseError
-			if !errors.As(err, &pe) {
-				t.Fatalf("ValidateQuery(%q) error type = %T, want *parser.ParseError", bad.sql, err)
+			var syntaxErr *analysis.SyntaxError
+			if !errors.As(err, &syntaxErr) {
+				t.Fatalf("ValidateQuery(%q) error type = %T, want *analysis.SyntaxError", bad.sql, err)
 			}
-			if pe.Position != bad.wantPos {
-				t.Errorf("ValidateQuery(%q) Position = %d, want %d", bad.sql, pe.Position, bad.wantPos)
+			if want := analysis.PositionAt(bad.sql, bad.wantPos); syntaxErr.Position != want {
+				t.Errorf("ValidateQuery(%q) Position = %+v, want %+v", bad.sql, syntaxErr.Position, want)
 			}
 			if got := CheckStatementWithoutQuotedTextAndComment(bad.sql); got {
 				t.Errorf("CheckStatementWithoutQuotedTextAndComment(%q) = true, want false", bad.sql)
@@ -485,5 +485,8 @@ func TestStatementReadsRows(t *testing.T) {
 		if !errors.As(err, &pe) || pe.Position != bad.wantPos {
 			t.Errorf("StatementReadsRows(%q) err = %v, want *parser.ParseError at %d", bad.sql, err, bad.wantPos)
 		}
+	}
+	if _, err := StatementReadsRows("SELECT 'unterminated"); err == nil || !strings.HasPrefix(err.Error(), "invalid string: ") {
+		t.Errorf("StatementReadsRows of an unterminated string err = %v, want an invalid string", err)
 	}
 }

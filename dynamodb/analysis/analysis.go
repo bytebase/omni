@@ -3,56 +3,7 @@
 // DDL/DML/EXEC and extracting basic query structure from SELECT.
 package analysis
 
-import (
-	"fmt"
-
-	"github.com/bytebase/omni/dynamodb/ast"
-	"github.com/bytebase/omni/dynamodb/parser"
-)
-
-// ValidateQuery parses the input and validates it is a DQL-only query
-// (SELECT or set operation). Returns an error if the input contains DDL,
-// DML, EXEC, or EXPLAIN wrapping non-DQL.
-//
-// This mirrors the legacy bytebase validateQuery function for PartiQL.
-func ValidateQuery(input string) error {
-	list, err := parser.Parse(input)
-	if err != nil {
-		return err
-	}
-	for _, item := range list.Items {
-		if err := validateStatement(item); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func validateStatement(node ast.Node) error {
-	switch node.(type) {
-	case *ast.SelectStmt:
-		return nil // DQL — allowed
-	case *ast.SetOpStmt:
-		return nil // DQL (UNION/INTERSECT/EXCEPT) — allowed
-	case *ast.ExprStmt:
-		return nil // DQL: an expression as a query, such as EXISTS(SELECT ...)
-	case *ast.ExplainStmt:
-		// EXPLAIN is always allowed regardless of the inner statement,
-		// matching the legacy ANTLR validator behavior. EXPLAIN is a
-		// read-only operation even when wrapping DML/DDL.
-		return nil
-	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt,
-		*ast.UpsertStmt, *ast.ReplaceStmt, *ast.RemoveStmt, *ast.SetStmt:
-		return fmt.Errorf("DML statements are not allowed in query context")
-	case *ast.CreateTableStmt, *ast.CreateIndexStmt,
-		*ast.DropTableStmt, *ast.DropIndexStmt:
-		return fmt.Errorf("DDL statements are not allowed in query context")
-	case *ast.ExecStmt:
-		return fmt.Errorf("EXEC statements are not allowed in query context")
-	default:
-		return fmt.Errorf("unexpected statement type %T", node)
-	}
-}
+import "github.com/bytebase/omni/dynamodb/ast"
 
 // QueryAnalysis is the result of analyzing a parsed PartiQL SELECT statement.
 type QueryAnalysis struct {

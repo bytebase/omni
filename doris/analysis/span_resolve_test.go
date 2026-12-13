@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/internal/testcontainer"
 )
 
@@ -19,16 +20,17 @@ var spanFixture = testcontainer.SpanFixture{Databases: []testcontainer.SpanDatab
 	},
 }}}
 
-func resolveWithCatalog(t *testing.T, statement string) (*ResolvedQuerySpan, error) {
+func resolveWithCatalog(t *testing.T, statement string) (*analysis.ResolvedSpan, error) {
 	t.Helper()
-	return ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)})
+	span, _, err := resolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)})
+	return span, err
 }
 
 // A view whose stored definition does not parse fails the span: resolving
 // it without its definition would leave out the tables it reads.
 func TestResolveQuerySpanViewDefinitionFails(t *testing.T) {
 	if span, err := resolveWithCatalog(t, "SELECT * FROM broken"); err == nil {
-		t.Fatalf("ResolveQuerySpan = %+v, want an error", span)
+		t.Fatalf("resolveQuerySpan = %+v, want an error", span)
 	}
 }
 
@@ -117,7 +119,7 @@ func TestResolveQuerySpanSelectAsterisk(t *testing.T) {
 			{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)},
 			{DefaultDatabase: "shop"},
 		} {
-			span, err := ResolveQuerySpan(statement, opts)
+			span, _, err := resolveQuerySpan(statement, opts)
 			if err != nil {
 				t.Fatalf("%s: %v", statement, err)
 			}

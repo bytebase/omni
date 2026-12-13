@@ -9,30 +9,18 @@ import (
 	"unicode/utf8"
 
 	"github.com/bytebase/omni/analysis"
-	metadatapb "github.com/bytebase/omni/metadata"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/parser"
 )
 
-// SessionConfig configures session-aware PostgreSQL completion.
-type SessionConfig struct {
-	// DefaultDatabase is the active database name passed to LoadDatabase.
-	DefaultDatabase string
-	// DefaultSchema is prepended to the catalog search_path before "public"
-	// when non-empty.
-	DefaultSchema string
-	// LoadDatabase fetches metadata for DefaultDatabase. When nil or failing,
-	// completion runs without catalog objects and returns only keywords and
-	// statement-local scopes.
-	LoadDatabase func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error)
-}
-
-// CompleteSession runs session-aware PostgreSQL auto-completion over statement
-// at the 1-based line and 0-based UTF-16 code-unit caretOffset.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	cat := buildSessionCatalog(ctx, cfg)
+// Complete offers completions at the 1-based caretLine and 0-based UTF-16
+// code-unit caretOffset. The default schema goes before "public" on the search
+// path. Without the default database's metadata it offers only keywords and
+// what the statement itself names.
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []Candidate {
+	cat := buildSessionCatalog(ctx, request)
 
 	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
 	stmt, pos := statementAtCaret(statement, bytePos)
@@ -123,19 +111,20 @@ func statementAtCaret(statement string, bytePos int) (string, int) {
 	return last.Text, bytePos - last.ByteStart
 }
 
-func buildSessionCatalog(ctx context.Context, cfg SessionConfig) *catalog.Catalog {
-	if cfg.LoadDatabase == nil || cfg.DefaultDatabase == "" {
+func buildSessionCatalog(ctx context.Context, request analysis.CompletionRequest) *catalog.Catalog {
+	loadDatabase := request.Catalog.MetadataLoader()
+	if loadDatabase == nil || request.DefaultDatabase == "" {
 		return nil
 	}
-	protoMeta, err := cfg.LoadDatabase(ctx, cfg.DefaultDatabase)
+	protoMeta, err := loadDatabase(ctx, request.DefaultDatabase)
 	if err != nil || protoMeta == nil {
 		return nil
 	}
 
 	cat := catalog.New()
 	searchPath := []string{"public"}
-	if cfg.DefaultSchema != "" && cfg.DefaultSchema != "public" {
-		searchPath = []string{cfg.DefaultSchema, "public"}
+	if request.DefaultSchema != "" && request.DefaultSchema != "public" {
+		searchPath = []string{request.DefaultSchema, "public"}
 	}
 	cat.SetSearchPath(searchPath)
 	_, _ = cat.LoadMetadata(ctx, protoMeta, catalog.LoadMetadataOptions{})

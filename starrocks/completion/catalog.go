@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -26,15 +27,16 @@ type catalog struct {
 	loads     int
 }
 
-func newCatalog(ctx context.Context, cfg SessionConfig) *catalog {
-	if cfg.LoadDatabase == nil && cfg.ListDatabaseNames == nil {
+func newCatalog(ctx context.Context, request analysis.CompletionRequest) *catalog {
+	load := request.Catalog.MetadataLoader()
+	if load == nil && request.Catalog.ListDatabaseNames == nil {
 		return nil
 	}
 	return &catalog{
 		ctx:       ctx,
-		load:      cfg.LoadDatabase,
-		list:      cfg.ListDatabaseNames,
-		current:   cfg.DefaultDatabase,
+		load:      load,
+		list:      request.Catalog.ListDatabaseNames,
+		current:   request.DefaultDatabase,
 		databases: map[string]*metadatapb.DatabaseSchemaMetadata{},
 	}
 }

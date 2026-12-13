@@ -13,7 +13,7 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to BigQuery: for each query of
+// TestQuerySpanFidelity holds the resolver to BigQuery: for each query of
 // testdata/span/queries.sql, the output column names and the tables read, as
 // omni resolves them against the relations BigQuery stored for the fixture,
 // and as a dry run of the query states them. testdata/README.md says where
@@ -58,7 +58,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it for
+// omniSpan is the resolver's answer, resolved as Bytebase resolves it for
 // BigQuery, with the session's dataset as the default one, against the
 // metadata its sync stores.
 func omniSpan(relations []testcontainer.SpanRelation, session, statement string) span.Answer {
@@ -71,7 +71,7 @@ func omniSpan(relations []testcontainer.SpanRelation, session, statement string)
 		}
 		return nil, &ResourceNotFoundError{Database: &database}
 	}
-	resolved, err := ResolveQuerySpan(statement, opts)
+	resolved, err := newQuerySpanResolver(opts).getQuerySpan(statement)
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}

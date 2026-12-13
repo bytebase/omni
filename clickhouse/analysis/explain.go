@@ -7,18 +7,18 @@ import (
 	"github.com/bytebase/omni/clickhouse/parser"
 )
 
-// ExplainStatement returns the ClickHouse EXPLAIN statement for statement.
-// When format is JSON, it requests `json = 1, indexes = 1`
-// so reads report part and granule index pruning. A statement that already
-// begins with EXPLAIN is returned unchanged so a typed EXPLAIN keeps its kind.
-func ExplainStatement(statement string, format analysis.ExplainFormat) string {
+// Explain plans in JSON when asked for it and in text otherwise. The JSON plan
+// requests `json = 1, indexes = 1` so reads report part and granule index
+// pruning. A statement that already begins with EXPLAIN is returned unchanged
+// so a typed EXPLAIN keeps its kind.
+func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	if StartsWithExplain(statement) {
-		return statement
+		return statement, nil
 	}
 	if format == analysis.ExplainFormatJSON {
-		return "EXPLAIN json = 1, indexes = 1 " + statement
+		return "EXPLAIN json = 1, indexes = 1 " + statement, nil
 	}
-	return "EXPLAIN " + statement
+	return "EXPLAIN " + statement, nil
 }
 
 // StartsWithExplain reports whether the first keyword of statement is EXPLAIN,

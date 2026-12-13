@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/trino/parser"
 )
 
@@ -30,7 +31,7 @@ func TestDiagnose(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			diagnostics := Diagnose(tt.sql)
+			diagnostics := Engine.Diagnose(tt.sql)
 			if tt.expectErr {
 				assert.NotEmpty(t, diagnostics, "Expected diagnostics for invalid SQL")
 			} else {
@@ -54,8 +55,11 @@ func TestIsValidButUnimplementedStub(t *testing.T) {
 // parser error: an unrecognized CREATE object keyword remains a diagnostic.
 func TestDiagnoseKeepsGenuineErrors(t *testing.T) {
 	for _, statement := range []string{"CREATE TABLEE users (id INT)", "DROP TABL users"} {
-		diags := parser.Diagnose(statement)
-		require.NotEmpty(t, diags, "%q", statement)
-		require.Equal(t, diags, Diagnose(statement), "%q", statement)
+		var want []analysis.Diagnostic
+		for _, d := range parser.Diagnose(statement) {
+			want = append(want, analysis.Diagnostic{Start: analysis.PositionAt(statement, d.Loc.Start), Message: d.Msg})
+		}
+		require.NotEmpty(t, want, "%q", statement)
+		require.Equal(t, want, Engine.Diagnose(statement), "%q", statement)
 	}
 }

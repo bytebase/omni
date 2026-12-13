@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -49,26 +50,29 @@ type ResolveOptions struct {
 // expression whose lineage is not modeled returns a *TypeNotSupportedError,
 // possibly wrapped. Statements that are not queries return their QueryType and
 // the tables they access, with no Results.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, error) {
-	span, _, err := resolveQuerySpan(statement, opts)
+func ResolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
+	span, _, _, err := resolveQuerySpan(statement, opts)
 	return span, err
 }
 
 // resolveQuerySpan is ResolveQuerySpan, also returning the database a USE
-// statement switches the session to.
-func resolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, string, error) {
+// statement switches the session to, and an *UntracedError when the statement
+// reads a value whose columns this package cannot trace. Such a statement is
+// legal and its rows are right; a masking caller must withhold them, because it
+// cannot tell which column a policy applies to.
+func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.ResolvedSpan, use string, untraced *UntracedError, err error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.Catalog, opts.TempTables, opts.IgnoreCaseSensitive && !opts.CaseSensitiveNames, caseRules{
 		ignoreDatabaseCase: opts.IgnoreCaseSensitive,
 		ignoreServerCase:   opts.IgnoreCaseSensitive && !opts.ServerCaseSensitive,
 	})
-	span, err := q.getQuerySpan(statement)
+	span, untraced, err = q.getQuerySpan(statement)
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	if opts.PlanOutput != nil {
 		markPlanOutput(span, q.setOption, opts.PlanOutput)
 	}
-	return span, q.use, nil
+	return span, q.use, untraced, nil
 }
 
 var (
@@ -85,7 +89,7 @@ var (
 // ExplainAnalyze. A SET that names one of these options is marked the same
 // way, and any other SET follows the batch's options like every other
 // statement.
-func markPlanOutput(span *ResolvedSpan, set *ast.SetOptionStmt, output map[string]bool) {
+func markPlanOutput(span *analysis.ResolvedSpan, set *ast.SetOptionStmt, output map[string]bool) {
 	if set != nil {
 		// Anything but OFF counts as on, so an unexpected form costs a check
 		// rather than skipping one.

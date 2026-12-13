@@ -15,25 +15,13 @@ import (
 	"github.com/bytebase/omni/mssql/parser"
 )
 
-// SessionConfig configures multi-database, session-aware MSSQL completion.
-type SessionConfig struct {
-	// DefaultDatabase is the active session database, if any.
-	DefaultDatabase string
-	// DefaultSchema is the active session schema (catalog defaults to "dbo" when empty).
-	DefaultSchema string
-	// LoadDatabase fetches metadata for a database name on demand.
-	LoadDatabase func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error)
-	// ListDatabaseNames enumerates known database names on the instance.
-	ListDatabaseNames func(ctx context.Context) ([]string, error)
-}
+// Complete offers the completions at the caret, resolving names against the
+// request's databases. The default schema is dbo when the request names none.
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, script string, caretLine, caretOffset int) []analysis.Candidate {
+	bytePos := analysis.CaretOffset(script, caretLine, caretOffset)
+	stmt, pos := isolateStatementAtCursor(script, bytePos)
 
-// CompleteSession runs session-aware MSSQL auto-completion over statement at
-// the 1-based line and 0-based UTF-16 code-unit caretOffset.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
-	stmt, pos := isolateStatementAtCursor(statement, bytePos)
-
-	cat := buildSessionCatalog(ctx, cfg, stmt)
+	cat := buildSessionCatalog(ctx, request, stmt)
 	quoteDelim := caretQuoteDelimiter(stmt, pos)
 	inFuncCall := isMSSQLFunctionCallContext(stmt, pos)
 	raw := Complete(stmt, pos, cat)
@@ -144,19 +132,20 @@ func isBuiltinFunction(name string) bool {
 	return ok
 }
 
-func buildSessionCatalog(ctx context.Context, cfg SessionConfig, statement string) *catalog.Catalog {
-	if cfg.LoadDatabase == nil && cfg.ListDatabaseNames == nil {
+func buildSessionCatalog(ctx context.Context, request analysis.CompletionRequest, statement string) *catalog.Catalog {
+	load, list := request.Catalog.MetadataLoader(), request.Catalog.ListDatabaseNames
+	if load == nil && list == nil {
 		return nil
 	}
 
 	var allNames []string
-	if cfg.ListDatabaseNames != nil {
-		if names, err := cfg.ListDatabaseNames(ctx); err == nil {
+	if list != nil {
+		if names, err := list(ctx); err == nil {
 			allNames = names
 		}
 	}
 
-	defaultDB := cfg.DefaultDatabase
+	defaultDB := request.DefaultDatabase
 	for _, name := range allNames {
 		if strings.EqualFold(name, defaultDB) {
 			defaultDB = name
@@ -166,10 +155,10 @@ func buildSessionCatalog(ctx context.Context, cfg SessionConfig, statement strin
 
 	cat := catalog.New()
 	if defaultDB != "" {
-		loadDatabaseIntoCatalog(ctx, cfg, cat, defaultDB, true)
+		loadDatabaseIntoCatalog(ctx, load, cat, defaultDB, true)
 	}
-	if cfg.DefaultSchema != "" {
-		cat.SetDefaultSchema(cfg.DefaultSchema)
+	if request.DefaultSchema != "" {
+		cat.SetDefaultSchema(request.DefaultSchema)
 	}
 
 	lowerStmt := strings.ToLower(statement)
@@ -181,14 +170,14 @@ func buildSessionCatalog(ctx context.Context, cfg SessionConfig, statement strin
 		// substring check can miss them; load those unconditionally.
 		needFullLoad := strings.Contains(lowerStmt, strings.ToLower(name)) ||
 			strings.ContainsAny(name, `]"`)
-		loadDatabaseIntoCatalog(ctx, cfg, cat, name, needFullLoad)
+		loadDatabaseIntoCatalog(ctx, load, cat, name, needFullLoad)
 	}
 	return cat
 }
 
-func loadDatabaseIntoCatalog(ctx context.Context, cfg SessionConfig, cat *catalog.Catalog, dbName string, full bool) {
-	if full && cfg.LoadDatabase != nil {
-		if meta, err := cfg.LoadDatabase(ctx, dbName); err == nil && meta != nil {
+func loadDatabaseIntoCatalog(ctx context.Context, load func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error), cat *catalog.Catalog, dbName string, full bool) {
+	if full && load != nil {
+		if meta, err := load(ctx, dbName); err == nil && meta != nil {
 			_ = cat.LoadMetadataInto(ctx, meta, dbName)
 			return
 		}

@@ -1,19 +1,18 @@
 package analysis
 
-// DiagnoseError is the first syntax error Diagnose finds.
-type DiagnoseError struct {
-	// Offset is the error's byte offset in the script, the start of the
-	// failing statement when CockroachDB's parser did not locate it.
-	Offset  int
-	Message string
-}
+import "github.com/bytebase/omni/analysis"
 
-// Diagnose parses a script for an editor with CockroachDB's grammar and
-// returns its first syntax error, or nil.
-func Diagnose(script string) *DiagnoseError {
+// Diagnose reports the script's first syntax error under CockroachDB's
+// grammar, at the start of the failing statement when CockroachDB's parser did
+// not locate it.
+func (engine) Diagnose(script string) []analysis.Diagnostic {
+	diagnostics := []analysis.Diagnostic{}
 	_, info, err := ParseRaw(script)
 	if err == nil {
-		return nil
+		return diagnostics
 	}
-	return &DiagnoseError{Offset: info.Position, Message: info.Message}
+	return append(diagnostics, analysis.Diagnostic{
+		Start:   analysis.PositionAt(script, info.Position),
+		Message: info.Message,
+	})
 }

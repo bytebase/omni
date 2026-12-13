@@ -12,38 +12,6 @@ import (
 	"github.com/bytebase/omni/pg/catalog"
 )
 
-// ResolveOptions configures ResolveQuerySpan.
-type ResolveOptions struct {
-	// DefaultDatabase is the database the statement runs in. Its metadata
-	// loads the catalog the statement is analyzed against.
-	DefaultDatabase string
-	// SearchPath resolves unqualified names. Empty means public.
-	SearchPath []string
-	// Catalog reads the instance's synced metadata. GetDatabase must be set.
-	Catalog Catalog
-	// ThroughViews follows a column read from a view or a materialized view
-	// into its definition, so a result or predicate column names the view's
-	// column and every column the definition reads for it, as the engine's
-	// spans do. A view that could not be analyzed reads all its synced
-	// dependency columns. PostgreSQL's own result metadata stops at the view.
-	ThroughViews bool
-}
-
-// ResolveQuerySpan returns the column lineage of one PostgreSQL statement.
-//
-// A statement that does not parse returns a *SyntaxError. A statement that
-// reads user and system tables together returns ErrMixUserSystemTables.
-// Statements that are not queries return their QueryType and the tables they
-// access, with no Results.
-func ResolveQuerySpan(ctx context.Context, statement string, opts ResolveOptions) (*ResolvedSpan, error) {
-	e := newQuerySpanExtractor(opts.DefaultDatabase, opts.SearchPath, opts.Catalog)
-	span, err := e.getQuerySpan(ctx, statement)
-	if err != nil || !opts.ThroughViews {
-		return span, err
-	}
-	return e.throughViews(span), nil
-}
-
 // querySpanExtractor extracts query span information using the omni parser
 // and catalog.
 type querySpanExtractor struct {
@@ -251,14 +219,20 @@ func (e *querySpanExtractor) relationHasNoSyncedColumns(relation ColumnResource)
 	return table != nil && len(table.GetColumns()) == 0
 }
 
-// getQuerySpan extracts the query span for the given SQL statement.
+// getQuerySpan returns the column lineage of one PostgreSQL statement.
+//
+// A statement that does not parse returns the parser's error. A statement that
+// reads user and system tables together returns ErrMixUserSystemTables.
+// Statements that are not queries return their QueryType and the tables they
+// access, with no Results. Lineage stops at a view, as PostgreSQL's own result
+// metadata does; throughViews follows it into the view's definition.
 func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*ResolvedSpan, error) {
 	e.ctx = ctx
 
 	// Step 1: Parse with omni.
 	stmts, err := omnipg.Parse(stmt)
 	if err != nil {
-		return nil, &SyntaxError{Err: err}
+		return nil, err
 	}
 	if len(stmts) != 1 {
 		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))

@@ -50,7 +50,11 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, command := range commands {
 		statement := dbxanalysis.TrimStatement(command.Text)
 		if opts.Explain {
-			statement = dbxanalysis.ExplainStatement(statement)
+			explained, err := dbxanalysis.Engine.Explain(statement, opts.ExplainFormat)
+			if err != nil {
+				return nil, err
+			}
+			statement = explained
 		}
 
 		start := time.Now()
@@ -70,7 +74,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 }
 
 func splitCommands(script string) ([]driver.Command, error) {
-	statements, err := dbxanalysis.Split(script)
+	statements, err := dbxanalysis.Engine.Split(script)
 	if err != nil {
 		return nil, err
 	}

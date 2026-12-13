@@ -370,11 +370,7 @@ func TestRedshiftQuerySpanCrossDatabaseSourceColumn(t *testing.T) {
 		}},
 	}
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{redshiftQuerySpanMetadata(), other})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT id FROM other_db.public.orders")
 	require.NoError(t, err)
 	require.Equal(t, []ResolvedQuerySpanResult{{
@@ -468,11 +464,7 @@ func TestRedshiftQuerySpanSetOpClauseWithNilSources(t *testing.T) {
 		Definition: "CREATE MATERIALIZED VIEW public.star_mv AS SELECT * FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT * FROM orders UNION ALL SELECT * FROM star_mv OFFSET reporting_fn()")
 	require.NoError(t, err)
 	require.NotEmpty(t, span.Results)
@@ -529,11 +521,7 @@ func TestRedshiftQuerySpanSetOpClauseDoesNotMutateCTE(t *testing.T) {
 		Definition: "CREATE MATERIALIZED VIEW public.star_mv AS SELECT * FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("WITH c AS (SELECT reporting_fn() AS x), unused AS (SELECT c.*, m.* FROM c CROSS JOIN star_mv m UNION ALL SELECT c.*, m.* FROM c CROSS JOIN star_mv m OFFSET analytics.reporting_fn()) SELECT x FROM c")
 	require.NoError(t, err)
 	require.Equal(t, []ResolvedQuerySpanResult{{
@@ -567,11 +555,7 @@ func TestRedshiftQuerySpanMaterializedViewDefinitionExclude(t *testing.T) {
 		Definition: "CREATE MATERIALIZED VIEW public.excluded_mv AS SELECT id, amount EXCLUDE (amount) FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT m.*, reporting_fn() + 1 FROM excluded_mv m")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 2)
@@ -591,11 +575,7 @@ func TestRedshiftQuerySpanStarDefinedMaterializedViewKeepsFunction(t *testing.T)
 		Definition: "CREATE MATERIALIZED VIEW public.star_mv AS SELECT * FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT m.*, reporting_fn() + 1 FROM star_mv m")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 6)
@@ -615,11 +595,7 @@ func TestRedshiftQuerySpanAliasedStarDefinedViewKeepsFunction(t *testing.T) {
 		Definition: "CREATE MATERIALIZED VIEW public.aliased_star_mv(order_id) AS SELECT d.* FROM (SELECT id FROM public.orders) d;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT m.*, reporting_fn() + 1 EXCLUDE (order_id) FROM aliased_star_mv m")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
@@ -663,11 +639,7 @@ func TestRedshiftQuerySpanViewWithoutColumnsKeepsFunction(t *testing.T) {
 		Definition: "CREATE VIEW public.definition_only_v AS SELECT id FROM public.orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT v.*, analytics.reporting_fn() + v.id AS y FROM definition_only_v v")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 2)
@@ -691,11 +663,7 @@ func TestRedshiftQuerySpanViewWidthUsesOwnSchema(t *testing.T) {
 		Definition: "CREATE VIEW analytics.v AS SELECT * FROM orders;",
 	})
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-	q := newQuerySpanResolver("db", []string{"public"}, ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"public"},
-		GetDatabaseMetadata: getter,
-	})
+	q := newQuerySpanResolver("db", []string{"public"}, getter)
 	span, err := q.getQuerySpan("SELECT v.*, analytics.reporting_fn() + v.id AS y FROM analytics.v v")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 2)

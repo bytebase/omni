@@ -72,7 +72,7 @@ func sessionSurvived(ctx context.Context, session driver.Session, results []*dri
 // Query runs each statement of script in order and returns one Result per
 // statement run. A statement that fails ends the script.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
-	statements, err := chanalysis.Split(script)
+	statements, err := chanalysis.Engine.Split(script)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +85,11 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, single := range statements {
 		statement := single.Text
 		if opts.Explain {
-			statement = chanalysis.ExplainStatement(statement, opts.ExplainFormat)
+			explained, err := chanalysis.Engine.Explain(statement, opts.ExplainFormat)
+			if err != nil {
+				return nil, err
+			}
+			statement = explained
 		} else if opts.Limit > 0 {
 			statement = chanalysis.StatementWithResultLimit(statement, opts.Limit)
 		}

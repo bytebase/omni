@@ -1,11 +1,12 @@
 package analysis
 
 import (
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/trino/ast"
 	"github.com/bytebase/omni/trino/parser"
 )
 
-// ValidateQuery reports whether statement may run in the SQL editor's read-only
+// ValidateQuery reports whether script may run in the SQL editor's read-only
 // mode, and whether every statement in it returns data:
 // (readOnly, returnsData, error).
 //
@@ -14,10 +15,10 @@ import (
 // SELECT; it then counts as read-only and data-returning. A session statement
 // (USE, SET/RESET SESSION and the authorization forms) is read-only but returns
 // no data, because it rebinds the connection rather than reading from it.
-func ValidateQuery(statement string) (bool, bool, error) {
-	file, err := parser.Parse(statement)
+func (engine) ValidateQuery(script string) (bool, bool, error) {
+	file, err := parser.Parse(script)
 	if err != nil {
-		return false, false, err
+		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
 
 	allReadOnly := true

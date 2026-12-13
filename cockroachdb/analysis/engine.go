@@ -79,27 +79,6 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	return parsed, nil
 }
 
-// Diagnose reports the script's first syntax error.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	err := Diagnose(script)
-	if err == nil {
-		return diagnostics
-	}
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   analysis.PositionAt(script, err.Offset),
-		Message: err.Message,
-	})
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	readOnly, returnsData, err := ValidateQuery(script)
-	if err != nil {
-		return false, false, syntaxError(script, err)
-	}
-	return readOnly, returnsData, nil
-}
-
 // syntaxError positions the parser's error for script in the script.
 func syntaxError(script string, err error) *analysis.SyntaxError {
 	info := extractParseErrorInfo(parseText(script), err)
@@ -109,12 +88,6 @@ func syntaxError(script string, err error) *analysis.SyntaxError {
 		Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, info.Message),
 		RawMessage: info.Message,
 	}
-}
-
-// Explain plans with EXPLAIN, or EXPLAIN (DISTSQL) for JSON, whose diagram link
-// is the one machine-readable plan CockroachDB returns.
-func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
-	return ExplainStatement(statement, format == analysis.ExplainFormatJSON)
 }
 
 // QuerySpans resolves each statement in the default database, or the one an
@@ -164,14 +137,14 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 // querySpan resolves statement under paths' current database and search path,
 // then records the change it makes to them.
 func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement analysis.QuerySpanStatement, paths *searchPathTracker) (*analysis.ResolvedSpan, error) {
-	stmt, err := parseSpanStatement(statement.Text)
+	stmts, err := Parse(statement.Text)
 	if err != nil {
-		var syntaxErr *SyntaxError
-		if errors.As(err, &syntaxErr) {
-			return nil, spanSyntaxError(statement, syntaxErr)
-		}
-		return nil, err
+		return nil, spanSyntaxError(statement, err)
 	}
+	if len(stmts) != 1 {
+		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
+	}
+	stmt := stmts[0].AST
 	database := request.DefaultDatabase
 	if paths.database != nil {
 		database = *paths.database
@@ -201,13 +174,11 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 	return span, nil
 }
 
-// spanSyntaxError positions a span's syntax error at the parser's offset in the
-// statement, or at its start when the parser did not locate it.
-func spanSyntaxError(statement analysis.QuerySpanStatement, err *SyntaxError) *analysis.SyntaxError {
-	if err.Position < 0 {
-		return &analysis.SyntaxError{Position: statement.Start, Message: err.Error()}
-	}
-	return &analysis.SyntaxError{Position: analysis.PositionAt(statement.Text, err.Position).Shift(statement.Start), Message: err.Error(), RawMessage: err.Error()}
+// spanSyntaxError positions the parser's error for a span's statement in the
+// script. Its message is the parser's own, without the position.
+func spanSyntaxError(statement analysis.QuerySpanStatement, err error) *analysis.SyntaxError {
+	offset := extractParseErrorInfo(statement.Text, err).Position
+	return &analysis.SyntaxError{Position: analysis.PositionAt(statement.Text, offset).Shift(statement.Start), Message: err.Error(), RawMessage: err.Error()}
 }
 
 // lookupDatabase is a synced database's Database, through the caller's name

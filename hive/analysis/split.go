@@ -8,10 +8,8 @@ import (
 	"unicode"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/hive/parser"
 )
-
-// Statement is one segment of a split SQL script.
-type Statement = analysis.Statement
 
 // Split splits script into HiveQL segments at top-level semicolons using the
 // Hive 4.0.1 lexer. Each segment's Text includes leading whitespace and
@@ -19,8 +17,21 @@ type Statement = analysis.Statement
 // present, so byte offsets stay contiguous with script[Start:End]. Empty
 // segments (lone semicolons, whitespace, or comment-only chunks) are retained
 // with Empty set to true.
-func Split(script string) ([]Statement, error) {
-	return Engine.Split(script)
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	segments := parser.Split(script)
+	if len(segments) == 0 {
+		return nil, nil
+	}
+	statements := make([]analysis.Statement, 0, len(segments))
+	for _, seg := range segments {
+		statements = append(statements, analysis.Statement{
+			Text:  seg.Text,
+			Empty: seg.Empty(),
+			Start: seg.ByteStart,
+			End:   seg.ByteEnd,
+		})
+	}
+	return statements, nil
 }
 
 // TrimStatement drops surrounding whitespace and trailing semicolons from

@@ -24,7 +24,7 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to OceanBase: for each query of
+// TestQuerySpanFidelity holds resolveQuerySpan to OceanBase: for each query of
 // testdata/span/queries.sql, the output column names, each column's lineage
 // and the tables read, as omni resolves them against the schema OceanBase
 // stored for the fixture, and as OceanBase states them. testdata/README.md says
@@ -68,12 +68,12 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it
+// omniSpan is resolveQuerySpan's answer, resolved as Bytebase resolves it
 // for OceanBase: the session's database is the default database, against the
 // metadata a sync stores, ignoring case, as on a server with
 // lower_case_table_names 1, the pinned server's.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, ResolveOptions{
 		DefaultDatabase:     session,
 		IgnoreCaseSensitive: true,
 		Catalog:             spanCatalog(fx),

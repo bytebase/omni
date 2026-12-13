@@ -54,11 +54,6 @@ type ColumnSet = analysis.ColumnSet
 // ResolvedQuerySpanResult describes one output column of a resolved span.
 type ResolvedQuerySpanResult = analysis.QuerySpanResult
 
-// ResolvedQuerySpan is a query span resolved against the caller's metadata.
-// SourceColumns holds table-level resources (Column empty) for every table the
-// statement touches; PredicateColumns holds the columns its WHERE clause reads.
-type ResolvedQuerySpan = analysis.ResolvedSpan
-
 // ResolveOptions carries the facts the caller resolves from its metadata store.
 // DefaultKeyspace is the session keyspace used for a table reference without a
 // keyspace qualifier. GetDatabaseMetadata is keyed by keyspace and may be nil,
@@ -68,19 +63,19 @@ type ResolveOptions struct {
 	GetDatabaseMetadata func(keyspace string) (*metadata.DatabaseSchemaMetadata, error)
 }
 
-// ResolveQuerySpan analyzes a single CQL statement and returns the tables it
+// resolveQuerySpan analyzes a single CQL statement and returns the tables it
 // touches, the columns its WHERE clause reads, its output columns with their
 // lineage, and its classification.
 //
 // A statement text with no statement yields an empty span; more than one is an
 // error, matching the one-statement contract every engine's query span keeps.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan, error) {
+func resolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
 	stmts, err := cassandra.Parse(statement)
 	if err != nil {
 		return nil, err
 	}
 	if len(stmts) == 0 {
-		return &ResolvedQuerySpan{
+		return &analysis.ResolvedSpan{
 			SourceColumns: ColumnSet{},
 			Results:       []ResolvedQuerySpanResult{},
 		}, nil
@@ -91,7 +86,7 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 
 	e := &querySpanExtractor{
 		opts: opts,
-		querySpan: &ResolvedQuerySpan{
+		querySpan: &analysis.ResolvedSpan{
 			Type:              queryType(stmts[0].AST),
 			Results:           []ResolvedQuerySpanResult{},
 			SourceColumns:     ColumnSet{},
@@ -104,10 +99,10 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 
 type querySpanExtractor struct {
 	opts      ResolveOptions
-	querySpan *ResolvedQuerySpan
+	querySpan *analysis.ResolvedSpan
 }
 
-func (e *querySpanExtractor) extract(node ast.Node) (*ResolvedQuerySpan, error) {
+func (e *querySpanExtractor) extract(node ast.Node) (*analysis.ResolvedSpan, error) {
 	switch stmt := node.(type) {
 	case *ast.SelectStmt:
 		if err := e.extractSelect(stmt); err != nil {

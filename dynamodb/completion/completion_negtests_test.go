@@ -3,6 +3,7 @@ package completion
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/dynamodb/catalog"
 )
 
@@ -36,29 +37,29 @@ func newNegCatalog() *catalog.Catalog {
 	return cat
 }
 
-func negTables(cs []Candidate) []string {
+func negTables(cs []analysis.Candidate) []string {
 	var out []string
 	for _, c := range cs {
-		if c.Kind == "table" {
+		if c.Type == CandidateTable {
 			out = append(out, c.Text)
 		}
 	}
 	return out
 }
 
-func negKeywords(cs []Candidate) []string {
+func negKeywords(cs []analysis.Candidate) []string {
 	var out []string
 	for _, c := range cs {
-		if c.Kind == "keyword" {
+		if c.Type == CandidateKeyword {
 			out = append(out, c.Text)
 		}
 	}
 	return out
 }
 
-func hasKeyword(cs []Candidate, kw string) bool {
+func hasKeyword(cs []analysis.Candidate, kw string) bool {
 	for _, c := range cs {
-		if c.Kind == "keyword" && c.Text == kw {
+		if c.Type == CandidateKeyword && c.Text == kw {
 			return true
 		}
 	}

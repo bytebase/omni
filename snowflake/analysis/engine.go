@@ -27,18 +27,12 @@ var (
 	_ analysis.QuerySpanResolver = Engine
 )
 
-// Split returns SplitStatements: a segment's text ends at the semicolon that
-// follows it.
-func (engine) Split(script string) ([]analysis.Statement, error) {
-	return SplitStatements(script), nil
-}
-
 // Parse parses each non-empty segment Split returns into the segment's first
 // node. A syntax error is positioned in the script, and its message names that
 // position.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
-	for _, segment := range SplitStatements(script) {
+	for _, segment := range splitScript(script) {
 		if segment.Empty {
 			continue
 		}
@@ -69,10 +63,6 @@ func syntaxError(text string, err error, base analysis.Position) error {
 	}
 }
 
-func (engine) StatementRanges(script string) []analysis.LSPRange {
-	return analysis.LSPRanges(script, StatementRanges(script))
-}
-
 func (engine) Diagnose(script string) []analysis.Diagnostic {
 	positions := analysis.NewPositions(script)
 	found := diagnostics.Analyze(script)
@@ -84,16 +74,6 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		})
 	}
 	return result
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	return ValidateQuery(script)
-}
-
-// Explain writes EXPLAIN USING JSON for the JSON format and the tabular EXPLAIN
-// for any other. Its errors are the parser's own.
-func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
-	return ExplainStatement(statement, format == analysis.ExplainFormatJSON)
 }
 
 // QuerySpans resolves each statement in the default database, or the one an

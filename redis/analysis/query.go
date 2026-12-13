@@ -200,15 +200,15 @@ var moduleReadCommands = map[string]bool{
 	"ft.tagvals":    true,
 }
 
-// ValidateQuery reports whether every non-empty command line in statement is a
+// ValidateQuery reports whether every non-empty command line in script is a
 // read-only Redis command that returns data.
 //
 // Script splitting and argument tokenization delegate to redis/parser so
 // analysis and redis/driver classify the exact commands the driver executes.
 // Empty or whitespace-only lines are ignored; malformed quoting or a trailing
 // backslash returns an error wrapping *redis/parser.ParseError.
-func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error) {
-	stmts, err := redisparser.Split(statement)
+func (engine) ValidateQuery(script string) (bool, bool, error) {
+	stmts, err := redisparser.Split(script)
 	if err != nil {
 		return false, false, fmt.Errorf("failed to split command: %w", err)
 	}

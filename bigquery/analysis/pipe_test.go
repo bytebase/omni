@@ -324,8 +324,8 @@ func TestResolveQuerySpanRangeVariableLineage(t *testing.T) {
 		opts := bigqueryResolveOptions()
 		opts.DefaultDatabase = "ds1"
 		opts.GetDatabaseMetadata = corpusGetter(&metadata.DatabaseSchemaMetadata{Name: "ds1", Schemas: schemas})
-		if _, err := ResolveQuerySpan(sql, opts); err == nil {
-			t.Errorf("ResolveQuerySpan(%q) succeeded; want fail closed", sql)
+		if _, err := newQuerySpanResolver(opts).getQuerySpan(sql); err == nil {
+			t.Errorf("getQuerySpan(%q) succeeded; want fail closed", sql)
 		}
 	}
 	if _, err := GetQuerySpan("SELECT a FROM t AS a"); err == nil {

@@ -38,7 +38,7 @@ type viewState struct {
 	// memo caches each view's resolved projection (nil entry = unresolvable).
 	memo map[viewKey]*viewProjection
 
-	// qualified is set by ResolveQuerySpan, which matches the lineage's
+	// qualified is set by resolveQuerySpan, which matches the lineage's
 	// refs to physical columns: a ref resolved to catalog-qualified columns
 	// through a known scope is replaced by them (see rscope.resolveRef).
 	// GetQuerySpanWithCatalog keeps every written ref beside them.
@@ -81,7 +81,7 @@ func newViewState(cat *catalog.Catalog) *viewState {
 	}
 }
 
-// resolving reports whether the lineage is for ResolveQuerySpan (see
+// resolving reports whether the lineage is for resolveQuerySpan (see
 // qualified).
 func (vs *viewState) resolving() bool { return vs != nil && vs.qualified }
 

@@ -11,43 +11,29 @@ import (
 	"github.com/bytebase/omni/oracle/parser"
 )
 
-// SessionConfig configures session-aware Oracle SQL completion.
-type SessionConfig struct {
-	// ReadOnly restricts completion to read-only query statements (SELECT,
-	// WITH, EXPLAIN). At statement start only query-initiating keywords are
-	// offered; inside non-query statements completion returns nil.
-	ReadOnly bool
-	// DefaultSchema is the active Oracle schema used for unqualified object
-	// resolution.
-	DefaultSchema string
-	// LoadSchema lazily fetches metadata for an Oracle schema name on demand.
-	// Results are cached for the duration of a CompleteSession call.
-	LoadSchema func(ctx context.Context, schema string) (*metadatapb.DatabaseSchemaMetadata, error)
-	// ListSchemaNames enumerates known Oracle schema names.
-	ListSchemaNames func(ctx context.Context) ([]string, error)
-}
-
 var oracleQuerySceneStartKeywords = map[string]bool{
 	"EXPLAIN": true,
 	"SELECT":  true,
 	"WITH":    true,
 }
 
-// CompleteSession runs session-aware Oracle auto-completion over statement at
-// the 1-based line and 0-based UTF-16 code-unit caretOffset.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	bytePos := omnianalysis.CaretOffset(statement, caretLine, caretOffset)
-	sql, pos := isolateStatementAtCursor(statement, bytePos)
+// Complete offers the completions at the caret, treating the request's default
+// database as the default schema, as an Oracle database is a schema. A
+// read-only editor gets only query-initiating keywords (SELECT, WITH, EXPLAIN)
+// at a statement's start, and nil inside a statement that is not a query.
+func (engine) Complete(ctx context.Context, request omnianalysis.CompletionRequest, script string, caretLine, caretOffset int) []omnianalysis.Candidate {
+	bytePos := omnianalysis.CaretOffset(script, caretLine, caretOffset)
+	sql, pos := isolateStatementAtCursor(script, bytePos)
 
 	var tokens []parser.Token
-	if cfg.ReadOnly {
+	if request.ReadOnly {
 		tokens = parser.Tokenize(sql)
 		if querySceneDisallowsCompletion(tokens, pos) {
 			return nil
 		}
 	}
 
-	opts := buildSessionOptions(ctx, cfg)
+	opts := buildSessionOptions(ctx, request)
 	raw := Complete(sql, pos, nil, opts...)
 	caretInQuotes := CaretInsideDoubleQuotes(sql, pos)
 	inFuncCall := isOracleFunctionCallContext(sql, pos)
@@ -77,8 +63,14 @@ func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, c
 	}
 	slices.SortFunc(result, compareSessionCandidates)
 
-	if cfg.ReadOnly {
+	if request.ReadOnly {
 		result = filterCandidatesByReadOnly(sql, tokens, pos, result)
+	}
+	// A package variable is the user's, not a server system variable.
+	for i := range result {
+		if result[i].Type == CandidateVariable {
+			result[i].Type = omnianalysis.CandidateUserVariable
+		}
 	}
 	return result
 }
@@ -102,17 +94,18 @@ func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	return quoteIdentifierForSQL(name)
 }
 
-func buildSessionOptions(ctx context.Context, cfg SessionConfig) []Option {
+func buildSessionOptions(ctx context.Context, request omnianalysis.CompletionRequest) []Option {
+	defaultSchema, load := request.DefaultDatabase, request.Catalog.MetadataLoader()
 	var opts []Option
-	if cfg.DefaultSchema != "" {
-		opts = append(opts, WithDefaultSchema(cfg.DefaultSchema))
+	if defaultSchema != "" {
+		opts = append(opts, WithDefaultSchema(defaultSchema))
 	}
-	if cfg.ListSchemaNames != nil {
-		if names, err := cfg.ListSchemaNames(ctx); err == nil && len(names) > 0 {
+	if request.Catalog.ListDatabaseNames != nil {
+		if names, err := request.Catalog.ListDatabaseNames(ctx); err == nil && len(names) > 0 {
 			opts = append(opts, WithSchemaNames(names))
 		}
 	}
-	if cfg.LoadSchema != nil {
+	if load != nil {
 		cache := make(map[string]*metadatapb.DatabaseSchemaMetadata)
 		loadSchema := func(schema string) *metadatapb.DatabaseSchemaMetadata {
 			if schema == "" {
@@ -121,7 +114,7 @@ func buildSessionOptions(ctx context.Context, cfg SessionConfig) []Option {
 			if cached, ok := cache[schema]; ok {
 				return cached
 			}
-			meta, err := cfg.LoadSchema(ctx, schema)
+			meta, err := load(ctx, schema)
 			if err != nil || meta == nil {
 				cache[schema] = nil
 				return nil
@@ -129,9 +122,9 @@ func buildSessionOptions(ctx context.Context, cfg SessionConfig) []Option {
 			cache[schema] = meta
 			return meta
 		}
-		if cfg.DefaultSchema != "" {
-			if defaultMeta := loadSchema(cfg.DefaultSchema); defaultMeta != nil {
-				opts = append(opts, WithSchema(cfg.DefaultSchema, defaultMeta))
+		if defaultSchema != "" {
+			if defaultMeta := loadSchema(defaultSchema); defaultMeta != nil {
+				opts = append(opts, WithSchema(defaultSchema, defaultMeta))
 			}
 		}
 		opts = append(opts, WithSchemaLoader(loadSchema))

@@ -5,10 +5,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/parser"
 )
 
-func spanResources(span *ResolvedQuerySpan) map[string]bool {
+func spanResources(span *analysis.ResolvedSpan) map[string]bool {
 	resources := make(map[string]bool, len(span.SourceColumns))
 	for resource := range span.SourceColumns {
 		resources[resource.Database+"."+resource.Table] = true
@@ -47,9 +48,9 @@ func TestResolveQuerySpanClassification(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {
-			span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "testdb"})
+			span, _, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "testdb"})
 			if err != nil {
-				t.Fatalf("ResolveQuerySpan: %v", err)
+				t.Fatalf("resolveQuerySpan: %v", err)
 			}
 			if span.Type != tc.want {
 				t.Errorf("Type = %s, want %s", span.Type, tc.want)
@@ -156,9 +157,9 @@ func TestResolveQuerySpanTables(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "testdb"})
+			span, _, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "testdb"})
 			if err != nil {
-				t.Fatalf("ResolveQuerySpan: %v", err)
+				t.Fatalf("resolveQuerySpan: %v", err)
 			}
 			got := spanResources(span)
 			if len(got) != len(tc.want) {
@@ -188,9 +189,9 @@ func TestResolveQuerySpanSystemTables(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {
-			span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "testdb"})
+			span, _, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "testdb"})
 			if err != nil {
-				t.Fatalf("ResolveQuerySpan: %v", err)
+				t.Fatalf("resolveQuerySpan: %v", err)
 			}
 			if span.Type != tc.wantType {
 				t.Errorf("Type = %s, want %s", span.Type, tc.wantType)
@@ -203,7 +204,7 @@ func TestResolveQuerySpanSystemTables(t *testing.T) {
 }
 
 func TestResolveQuerySpanMixedTables(t *testing.T) {
-	_, err := ResolveQuerySpan("SELECT * FROM users JOIN information_schema.tables", ResolveOptions{DefaultDatabase: "testdb"})
+	_, _, err := resolveQuerySpan("SELECT * FROM users JOIN information_schema.tables", ResolveOptions{DefaultDatabase: "testdb"})
 	if !errors.Is(err, ErrMixUserSystemTables) {
 		t.Fatalf("err = %v, want ErrMixUserSystemTables", err)
 	}
@@ -212,16 +213,16 @@ func TestResolveQuerySpanMixedTables(t *testing.T) {
 func TestResolveQuerySpanCaseSensitivity(t *testing.T) {
 	// With case-folded names, MYSQL.user is a system table; without, it is a
 	// user table.
-	folded, err := ResolveQuerySpan("SELECT * FROM MYSQL.user", ResolveOptions{DefaultDatabase: "testdb", IgnoreCaseSensitive: true})
+	folded, _, err := resolveQuerySpan("SELECT * FROM MYSQL.user", ResolveOptions{DefaultDatabase: "testdb", IgnoreCaseSensitive: true})
 	if err != nil {
-		t.Fatalf("ResolveQuerySpan: %v", err)
+		t.Fatalf("resolveQuerySpan: %v", err)
 	}
 	if folded.Type != QueryTypeSelectInfoSchema {
 		t.Errorf("case-folded Type = %s, want %s", folded.Type, QueryTypeSelectInfoSchema)
 	}
-	exact, err := ResolveQuerySpan("SELECT * FROM MYSQL.user", ResolveOptions{DefaultDatabase: "testdb"})
+	exact, _, err := resolveQuerySpan("SELECT * FROM MYSQL.user", ResolveOptions{DefaultDatabase: "testdb"})
 	if err != nil {
-		t.Fatalf("ResolveQuerySpan: %v", err)
+		t.Fatalf("resolveQuerySpan: %v", err)
 	}
 	if exact.Type != QueryTypeSelect {
 		t.Errorf("case-sensitive Type = %s, want %s", exact.Type, QueryTypeSelect)
@@ -229,7 +230,7 @@ func TestResolveQuerySpanCaseSensitivity(t *testing.T) {
 }
 
 func TestResolveQuerySpanEmptyAndMulti(t *testing.T) {
-	span, err := ResolveQuerySpan("", ResolveOptions{DefaultDatabase: "testdb"})
+	span, _, err := resolveQuerySpan("", ResolveOptions{DefaultDatabase: "testdb"})
 	if err != nil {
 		t.Fatalf("empty input: %v", err)
 	}
@@ -238,7 +239,7 @@ func TestResolveQuerySpanEmptyAndMulti(t *testing.T) {
 	}
 
 	for _, comment := range []string{"-- only a comment", "/* block */"} {
-		span, err := ResolveQuerySpan(comment, ResolveOptions{DefaultDatabase: "testdb"})
+		span, _, err := resolveQuerySpan(comment, ResolveOptions{DefaultDatabase: "testdb"})
 		if err != nil {
 			t.Fatalf("%q: %v", comment, err)
 		}
@@ -247,7 +248,7 @@ func TestResolveQuerySpanEmptyAndMulti(t *testing.T) {
 		}
 	}
 
-	_, err = ResolveQuerySpan("SELECT 1; SELECT 2", ResolveOptions{DefaultDatabase: "testdb"})
+	_, _, err = resolveQuerySpan("SELECT 1; SELECT 2", ResolveOptions{DefaultDatabase: "testdb"})
 	if err == nil || err.Error() != "expecting only one statement to get query span, but got 2" {
 		t.Errorf("multi-statement error = %v", err)
 	}
@@ -260,8 +261,8 @@ func TestResolveQuerySpanFailsClosed(t *testing.T) {
 		"SELECT EXISTS (DELETE FROM secret) FROM public",
 		"SELECT EXISTS () FROM public",
 	} {
-		if _, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db1"}); err == nil {
-			t.Errorf("ResolveQuerySpan(%q) accepted invalid SQL", statement)
+		if _, _, err := resolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db1"}); err == nil {
+			t.Errorf("resolveQuerySpan(%q) accepted invalid SQL", statement)
 		}
 	}
 
@@ -270,9 +271,9 @@ func TestResolveQuerySpanFailsClosed(t *testing.T) {
 		"(SELECT a FROM secret) LIMIT 1",
 		"(SELECT a FROM secret ORDER BY 1) ORDER BY 1",
 	} {
-		span, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db1"})
+		span, _, err := resolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db1"})
 		if err != nil {
-			t.Fatalf("ResolveQuerySpan(%q): %v", statement, err)
+			t.Fatalf("resolveQuerySpan(%q): %v", statement, err)
 		}
 		if !span.SourceColumns[ColumnResource{Database: "db1", Table: "secret"}] {
 			t.Errorf("%q SourceColumns = %v, missing db1.secret", statement, spanResources(span))
@@ -284,9 +285,9 @@ func TestResolveQuerySpanFailsClosed(t *testing.T) {
 // script's coordinates, not the segment's.
 func TestResolveQuerySpanReportsScriptPositions(t *testing.T) {
 	const script = ";SELECT FROM"
-	_, err := ResolveQuerySpan(script, ResolveOptions{DefaultDatabase: "testdb"})
+	_, _, err := resolveQuerySpan(script, ResolveOptions{DefaultDatabase: "testdb"})
 	if err == nil {
-		t.Fatal("ResolveQuerySpan accepted a syntax error")
+		t.Fatal("resolveQuerySpan accepted a syntax error")
 	}
 	errs := parser.AllErrors(err)
 	if len(errs) == 0 {
@@ -298,36 +299,36 @@ func TestResolveQuerySpanReportsScriptPositions(t *testing.T) {
 }
 
 func TestResolveQuerySpanFailsClosedOnLexError(t *testing.T) {
-	// SplitStatements drops a chunk that holds no statement, and a dropped
+	// splitScript drops a chunk that holds no statement, and a dropped
 	// chunk takes its lex error with it, so a buffer such as "/*" would
 	// otherwise answer an empty span for text the engine rejects.
 	for _, script := range []string{
 		"/*",
 		"SELECT * FROM secret; /*",
 	} {
-		span, err := ResolveQuerySpan(script, ResolveOptions{DefaultDatabase: "testdb"})
+		span, _, err := resolveQuerySpan(script, ResolveOptions{DefaultDatabase: "testdb"})
 		if err == nil {
-			t.Errorf("ResolveQuerySpan(%q) = %+v, want the lex error", script, span)
+			t.Errorf("resolveQuerySpan(%q) = %+v, want the lex error", script, span)
 			continue
 		}
 		var parseErr *parser.ParseError
 		if !errors.As(err, &parseErr) {
-			t.Fatalf("ResolveQuerySpan(%q) error = %v, want a *parser.ParseError", script, err)
+			t.Fatalf("resolveQuerySpan(%q) error = %v, want a *parser.ParseError", script, err)
 		}
 		if want := strings.Index(script, "/*"); parseErr.Position != want {
-			t.Errorf("ResolveQuerySpan(%q) error position = %d, want %d", script, parseErr.Position, want)
+			t.Errorf("resolveQuerySpan(%q) error position = %d, want %d", script, parseErr.Position, want)
 		}
 	}
 
 	// A well-formed comment-only buffer stays an empty span, not an error.
 	for _, script := range []string{"-- note", "/* note */"} {
-		span, err := ResolveQuerySpan(script, ResolveOptions{DefaultDatabase: "testdb"})
+		span, _, err := resolveQuerySpan(script, ResolveOptions{DefaultDatabase: "testdb"})
 		if err != nil {
-			t.Errorf("ResolveQuerySpan(%q): %v", script, err)
+			t.Errorf("resolveQuerySpan(%q): %v", script, err)
 			continue
 		}
 		if span.Type != QueryTypeUnknown || len(span.SourceColumns) != 0 {
-			t.Errorf("ResolveQuerySpan(%q) = %+v, want an empty span", script, span)
+			t.Errorf("resolveQuerySpan(%q) = %+v, want an empty span", script, span)
 		}
 	}
 }
@@ -337,9 +338,9 @@ func TestResolveQuerySpanResultsLineage(t *testing.T) {
 	// output column lists the column references that feed it, unresolved.
 	// Bytebase's adapter keeps Results empty so its masking sees what it saw
 	// before this package moved; span_test.go holds the catalog's lineage.
-	span, err := ResolveQuerySpan("SELECT a, b + 1 AS c FROM t", ResolveOptions{DefaultDatabase: "testdb"})
+	span, _, err := resolveQuerySpan("SELECT a, b + 1 AS c FROM t", ResolveOptions{DefaultDatabase: "testdb"})
 	if err != nil {
-		t.Fatalf("ResolveQuerySpan: %v", err)
+		t.Fatalf("resolveQuerySpan: %v", err)
 	}
 	if len(span.Results) != 2 {
 		t.Fatalf("Results = %+v, want 2 columns", span.Results)

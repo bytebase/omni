@@ -5,14 +5,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	es "github.com/bytebase/omni/elasticsearch"
 )
 
-func TestGetStatementRanges(t *testing.T) {
+func TestStatementRanges(t *testing.T) {
 	type testCase struct {
-		Description string      `yaml:"description,omitempty"`
-		Statement   string      `yaml:"statement,omitempty"`
-		Result      []es.LSPRange `yaml:"result,omitempty"`
+		Description string              `yaml:"description,omitempty"`
+		Statement   string              `yaml:"statement,omitempty"`
+		Result      []analysis.LSPRange `yaml:"result,omitempty"`
 	}
 
 	var (
@@ -24,8 +25,7 @@ func TestGetStatementRanges(t *testing.T) {
 
 	for i, tc := range cases {
 		t.Run(tc.Description, func(t *testing.T) {
-			got, err := es.GetStatementRanges(tc.Statement)
-			require.NoErrorf(t, err, "description: %s", tc.Description)
+			got := es.Engine.StatementRanges(tc.Statement)
 			if record {
 				cases[i].Result = got
 			} else {

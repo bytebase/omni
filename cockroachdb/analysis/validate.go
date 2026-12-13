@@ -8,17 +8,17 @@ import (
 
 // ValidateQuery reports whether a script may run in the SQL editor's
 // read-only mode, and whether every statement returns data rather than set
-// session state. A script that does not parse returns the parser's error.
+// session state.
 //
 // SELECT, VALUES and TABLE are allowed unless a CTE, statement source or
 // subquery writes, through an EXPLAIN ANALYZE inside one too; EXPLAIN is
 // allowed, and EXPLAIN ANALYZE only of such a read; SHOW is allowed; SET and
 // RESET are allowed but return no data. Everything else, DDL and DML
 // included, is refused.
-func ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
+func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
 	parsed, err := Parse(script)
 	if err != nil {
-		return false, false, err
+		return false, false, syntaxError(script, err)
 	}
 	var setsState bool
 	for _, stmt := range parsed {

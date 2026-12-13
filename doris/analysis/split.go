@@ -5,20 +5,22 @@ import (
 	"github.com/bytebase/omni/doris/parser"
 )
 
-// Statement is one segment of a script. Text keeps the trailing ';' the engine
-// splits on, because that is the text a caller logs and executes.
-type Statement = analysis.Statement
+// Split cuts a script into the statements a caller executes. A segment's text
+// keeps the trailing ';' the engine splits on, because that is the text a
+// caller logs and executes. A segment with no statement — a lone ';',
+// whitespace, a comment — is reported with Empty set, so a caller that accounts
+// for every delimiter sees one entry per ';'.
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	return splitScript(script), nil
+}
 
-// SplitStatements splits a script into the statements a caller executes. The
-// split is lexical and never fails; a segment with no statement — a lone ';',
-// whitespace, a comment — is reported with Empty set, so a caller that
-// accounts for every delimiter sees one entry per ';'.
-func SplitStatements(script string) []Statement {
+// splitScript is Split, which never fails, for this package's own callers.
+func splitScript(script string) []analysis.Statement {
 	segments := parser.Split(script)
 	if len(segments) == 0 {
 		return nil
 	}
-	statements := make([]Statement, 0, len(segments))
+	statements := make([]analysis.Statement, 0, len(segments))
 	for _, segment := range segments {
 		text := segment.Text
 		end := segment.ByteEnd
@@ -26,7 +28,7 @@ func SplitStatements(script string) []Statement {
 			text = script[segment.ByteStart : end+1]
 			end++
 		}
-		statements = append(statements, Statement{
+		statements = append(statements, analysis.Statement{
 			Text:  text,
 			Empty: segment.Empty(),
 			Start: segment.ByteStart,
@@ -37,7 +39,7 @@ func SplitStatements(script string) []Statement {
 }
 
 // firstLexError returns the first lexical error the whole of text carries, as
-// a ParseError, or nil. ValidateQuery and ResolveQuerySpan check the whole
+// a ParseError, or nil. ValidateQuery and resolveQuerySpan check the whole
 // text before splitting, so they report an unterminated literal or comment as
 // the lexer names it.
 func firstLexError(text string) error {

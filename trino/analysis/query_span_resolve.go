@@ -1309,7 +1309,7 @@ func (s *rscope) starExpansion(qualifier string) []outCol {
 // relation are appended. This guarantees the resolved source set is a superset
 // of the original, so the pass can only ever deepen lineage (mask more), never
 // drop a previously-correct ref (which would under-mask and leak). The one
-// exception is ResolveQuerySpan's resolution (viewState.resolving): in a known
+// exception is resolveQuerySpan's resolution (viewState.resolving): in a known
 // scope (see known) the catalog-qualified columns a ref recovers are its whole
 // lineage and replace it.
 //
@@ -1331,7 +1331,7 @@ func (s *rscope) resolveRef(ref ColumnRef) []ColumnRef {
 	if len(out) > 1 && s.cte.viewState().resolving() && allQualified(out[1:]) && s.known() {
 		// Every relation in scope has a known projection, so the relation the
 		// ref names is among them and the qualified columns it recovered are
-		// its whole lineage. ResolveQuerySpan matches a written ref by name
+		// its whole lineage. resolveQuerySpan matches a written ref by name
 		// alone, which would also reach a same-named column of a relation it
 		// does not name.
 		return out[1:]

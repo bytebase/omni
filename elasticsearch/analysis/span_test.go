@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/elasticsearch"
 	"github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/elasticsearch/internal/testcontainer"
@@ -277,12 +278,12 @@ func do(c *testcontainer.Client, method, route, body string) (int, []byte, error
 // indices, and the fields each one's mapping defines filtered by the
 // request's _source filtering.
 func omniSpan(s syncedIndices, statement string) span.Answer {
-	qs, err := elasticsearch.GetQuerySpan(consoleText(statement))
+	spans, err := elasticsearch.Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{}, []omnianalysis.QuerySpanStatement{{Text: consoleText(statement)}})
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}
-	a := qs.ElasticsearchAnalysis
-	if a == nil || a.API == analysis.APIUnsupported || a.API == analysis.APIBlocked {
+	a, ok := spans[0].Document.(*analysis.RequestAnalysis)
+	if !ok || a.API == analysis.APIUnsupported || a.API == analysis.APIBlocked {
 		return span.Answer{Error: "omni: not a maskable read"}
 	}
 	tables := analysis.ExpandIndices(a.Targets, s.meta)

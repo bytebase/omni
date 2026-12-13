@@ -3,6 +3,7 @@ package analysis
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 )
@@ -63,7 +64,7 @@ func viewLineageMetadata() *metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func viewLineageSpan(t *testing.T, sql string) *ResolvedQuerySpan {
+func viewLineageSpan(t *testing.T, sql string) *analysis.ResolvedSpan {
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{viewLineageMetadata()})
 	gCtx := ResolveOptions{
 		GetDatabaseMetadata: getter,
@@ -75,7 +76,7 @@ func viewLineageSpan(t *testing.T, sql string) *ResolvedQuerySpan {
 	return span
 }
 
-func resultSources(t *testing.T, span *ResolvedQuerySpan, name string) ColumnSet {
+func resultSources(t *testing.T, span *analysis.ResolvedSpan, name string) ColumnSet {
 	t.Helper()
 	for _, r := range span.Results {
 		if r.Name == name {

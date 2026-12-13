@@ -3,7 +3,8 @@ package parsertest
 import (
 	"testing"
 
-	"github.com/bytebase/omni/elasticsearch"
+	"github.com/bytebase/omni/analysis"
+	es "github.com/bytebase/omni/elasticsearch"
 )
 
 func TestDiagnose(t *testing.T) {
@@ -35,7 +36,7 @@ func TestDiagnose(t *testing.T) {
 			name:            "single error — bad token followed by valid request",
 			statement:       "3333\nGET _search",
 			wantCount:       1,
-			wantFirstLine:   0,
+			wantFirstLine:   1,
 			wantFirstColumn: 1,
 		},
 		{
@@ -43,7 +44,7 @@ func TestDiagnose(t *testing.T) {
 			name:            "single error — bad token between valid requests",
 			statement:       "GET _a\n3333\nPUT /index/_doc",
 			wantCount:       1,
-			wantFirstLine:   1,
+			wantFirstLine:   2,
 			wantFirstColumn: 1,
 		},
 		{
@@ -52,7 +53,7 @@ func TestDiagnose(t *testing.T) {
 			name:            "multiple errors — two bad tokens interleaved with valid requests",
 			statement:       "3333\nGET _a\n4444\nGET _b",
 			wantCount:       2,
-			wantFirstLine:   0,
+			wantFirstLine:   1,
 			wantFirstColumn: 1,
 		},
 		{
@@ -63,17 +64,14 @@ func TestDiagnose(t *testing.T) {
 			name:            "body of the last request fails",
 			statement:       "GET _a\nGET /_search\n{\"a\": x}\n",
 			wantCount:       2,
-			wantFirstLine:   2,
+			wantFirstLine:   3,
 			wantFirstColumn: 7,
 		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			diags, err := elasticsearch.Diagnose(tc.statement)
-			if err != nil {
-				t.Fatalf("Diagnose returned unexpected error: %v", err)
-			}
+			diags := es.Engine.Diagnose(tc.statement)
 			if len(diags) != tc.wantCount {
 				t.Fatalf("diagnostic count: got %d, want %d\ndiags: %+v", len(diags), tc.wantCount, diags)
 			}
@@ -81,23 +79,15 @@ func TestDiagnose(t *testing.T) {
 				return
 			}
 			first := diags[0]
-			if first.Range.Start.Line != tc.wantFirstLine || first.Range.Start.Column != tc.wantFirstColumn {
-				t.Errorf("first diagnostic position: got line=%d col=%d, want line=%d col=%d",
-					first.Range.Start.Line, first.Range.Start.Column,
-					tc.wantFirstLine, tc.wantFirstColumn)
-			}
-			if first.Severity != elasticsearch.SeverityError {
-				t.Errorf("severity: got %d, want SeverityError", first.Severity)
+			if want := (analysis.Position{Line: tc.wantFirstLine, Column: tc.wantFirstColumn}); first.Start != want {
+				t.Errorf("first diagnostic position: got %+v, want %+v", first.Start, want)
 			}
 			if first.Message == "" {
 				t.Error("first diagnostic message is empty")
 			}
-			// End column must be exactly one past start (non-empty range).
-			if first.Range.End.Column != first.Range.Start.Column+1 {
-				t.Errorf("end column: got %d, want start+1=%d", first.Range.End.Column, first.Range.Start.Column+1)
-			}
-			if first.Range.End.Line != first.Range.Start.Line {
-				t.Errorf("end line: got %d, want same as start=%d", first.Range.End.Line, first.Range.Start.Line)
+			// A zero End marks the one character at Start.
+			if first.End != (analysis.Position{}) {
+				t.Errorf("end: got %+v, want none", first.End)
 			}
 		})
 	}

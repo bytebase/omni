@@ -44,7 +44,7 @@ func TestLexicalContext(t *testing.T) {
 	require.Nil(t, lexicalContext(stmt, word(stmt)))
 }
 
-func TestCompleteSessionLexicalFallback(t *testing.T) {
-	got := completeAt(t, testConfig(), "SELECT o.| FROM orders o WHERE id = = 1")
+func TestEngineCompleteLexicalFallback(t *testing.T) {
+	got := completeAt(t, testRequest(), "SELECT o.| FROM orders o WHERE id = = 1")
 	require.True(t, has(got, "amount", CandidateColumn), "got %v", got)
 }

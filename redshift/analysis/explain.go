@@ -8,17 +8,16 @@ import (
 	"github.com/bytebase/omni/redshift/ast"
 )
 
-// ErrExplainAnalyzeExecutes is ExplainStatement's error for EXPLAIN ANALYZE,
+// ErrExplainAnalyzeExecutes is Explain's error for EXPLAIN ANALYZE,
 // which plans by running what it plans.
 var ErrExplainAnalyzeExecutes = analysis.ErrExplainAnalyzeExecutes
 
-// ExplainStatement returns the statement that plans statement. Redshift returns
-// one plan format here whatever the caller asked for: its EXPLAIN has no
-// machine-readable form.
+// Explain returns the statement that plans statement. It ignores the format:
+// Redshift's EXPLAIN has no machine-readable form.
 //
 // An EXPLAIN is rebuilt around the statement it plans, so EXPLAIN VERBOSE
 // SELECT 1 stays one plan rather than a plan of a plan.
-func ExplainStatement(statement string) (string, error) {
+func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
 	node, err := singleStatement(statement)
 	if err != nil {
 		return "", err

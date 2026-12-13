@@ -109,7 +109,7 @@ func TestSplit(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			statements, err := Split(tc.script)
+			statements, err := Engine.Split(tc.script)
 			if tc.err != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.err) {
 					t.Fatalf("Split error = %v, want %q", err, tc.err)
@@ -200,8 +200,8 @@ func TestExplainStatement(t *testing.T) {
 		{name: "line comment before non-nested block comment", statement: "-- /* a\n/* b */ EXPLAIN SELECT 1", want: "-- /* a\n/* b */ EXPLAIN SELECT 1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := ExplainStatement(tc.statement); got != tc.want {
-				t.Errorf("ExplainStatement(%q) = %q, want %q", tc.statement, got, tc.want)
+			if got, err := Engine.Explain(tc.statement, analysis.ExplainFormatDefault); err != nil || got != tc.want {
+				t.Errorf("Explain(%q) = %q, %v, want %q", tc.statement, got, err, tc.want)
 			}
 		})
 	}
@@ -320,7 +320,7 @@ func TestClassifyAndStatementReadsRows(t *testing.T) {
 
 func TestSplitCompoundBlock(t *testing.T) {
 	script := "BEGIN\n  SELECT 1;\n  SELECT 2;\nEND;\nSELECT 3;"
-	stmts, err := Split(script)
+	stmts, err := Engine.Split(script)
 	if err != nil {
 		t.Fatalf("Split: %v", err)
 	}

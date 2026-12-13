@@ -1,91 +1,39 @@
 package analysis_test
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/tidb/analysis"
 )
 
-func buildTiDBCatalog(dbs []*metadata.DatabaseSchemaMetadata) analysis.Catalog {
-	byName := make(map[string]*metadata.DatabaseSchemaMetadata, len(dbs))
-	names := make([]string, 0, len(dbs))
-	for _, db := range dbs {
-		byName[db.GetName()] = db
-		names = append(names, db.GetName())
-	}
-	return analysis.Catalog{
-		ListDatabaseNames: func() ([]string, error) { return names, nil },
-		GetDatabase: func(name string) (analysis.Database, error) {
-			if db, ok := byName[name]; ok {
-				return &tidbMetadataDB{proto: db}, nil
+// buildTiDBCatalog is a catalog of dbs that matches table names in any case, as
+// TiDB does, and fails for a database it does not have.
+func buildTiDBCatalog(dbs []*metadata.DatabaseSchemaMetadata) omnianalysis.Catalog {
+	return omnianalysis.Catalog{
+		GetDatabase: func(_ context.Context, name string) (*omnianalysis.Database, error) {
+			for _, db := range dbs {
+				if db.GetName() == name {
+					return &omnianalysis.Database{Name: name, Metadata: db}, nil
+				}
 			}
 			return nil, fmt.Errorf("database %q not found", name)
 		},
 	}
 }
 
-type tidbMetadataDB struct {
-	proto *metadata.DatabaseSchemaMetadata
-}
-
-func (d *tidbMetadataDB) Name() string { return d.proto.GetName() }
-
-func (d *tidbMetadataDB) HasSchema() bool { return d.schema() != nil }
-
-func (d *tidbMetadataDB) ListTableNames() []string {
-	var names []string
-	for _, t := range d.schema().GetTables() {
-		names = append(names, t.GetName())
-	}
-	return names
-}
-
-func (d *tidbMetadataDB) GetTable(name string) *metadata.TableMetadata {
-	for _, t := range d.schema().GetTables() {
-		if strings.EqualFold(t.GetName(), name) {
-			return t
-		}
-	}
-	return nil
-}
-
-func (d *tidbMetadataDB) ListViewNames() []string {
-	var names []string
-	for _, v := range d.schema().GetViews() {
-		names = append(names, v.GetName())
-	}
-	return names
-}
-
-func (d *tidbMetadataDB) GetView(name string) *metadata.ViewMetadata {
-	for _, v := range d.schema().GetViews() {
-		if strings.EqualFold(v.GetName(), name) {
-			return v
-		}
-	}
-	return nil
-}
-
-func (d *tidbMetadataDB) schema() *metadata.SchemaMetadata {
-	for _, s := range d.proto.GetSchemas() {
-		if s.GetName() == "" {
-			return s
-		}
-	}
-	return nil
-}
-
 func TestExplainByDigestOrConnectionRejected(t *testing.T) {
-	span, err := analysis.ResolveQuerySpan("EXPLAIN FOR CONNECTION 5", analysis.ResolveOptions{DefaultDatabase: "db"})
+	span, err := querySpan("EXPLAIN FOR CONNECTION 5", "db", omnianalysis.Catalog{})
 	require.ErrorContains(t, err, "EXPLAIN by digest or connection is not supported")
 	require.Nil(t, span)
 
-	span, err = analysis.ResolveQuerySpan("EXPLAIN ANALYZE 'sqldigest'", analysis.ResolveOptions{DefaultDatabase: "db"})
+	span, err = querySpan("EXPLAIN ANALYZE 'sqldigest'", "db", omnianalysis.Catalog{})
 	require.Error(t, err)
 	require.Nil(t, span)
 }
@@ -232,10 +180,7 @@ func TestExplainAnalyzeAccessTables(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			span, err := analysis.ResolveQuerySpan(tc.statement, analysis.ResolveOptions{
-				DefaultDatabase: "db",
-				Catalog:         catalog,
-			})
+			span, err := querySpan(tc.statement, "db", catalog)
 			if tc.wantMixed {
 				require.ErrorIs(t, err, analysis.ErrMixUserSystemTables)
 				return
@@ -257,7 +202,7 @@ func TestRecursiveCTEWithInnerWith(t *testing.T) {
 		}},
 	}})
 	statement := "WITH RECURSIVE r(n) AS (WITH seed AS (SELECT n FROM t) SELECT n FROM seed UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r"
-	span, err := analysis.ResolveQuerySpan(statement, analysis.ResolveOptions{DefaultDatabase: "db", Catalog: catalog})
+	span, err := querySpan(statement, "db", catalog)
 	require.NoError(t, err)
 	require.Nil(t, span.NotFoundError)
 	require.Len(t, span.Results, 1)
@@ -272,7 +217,7 @@ func TestRecursiveCTEShadowedInitialReference(t *testing.T) {
 		}},
 	}})
 	statement := "WITH RECURSIVE c(id) AS (SELECT COALESCE((SELECT id FROM (WITH c AS (SELECT id FROM t) SELECT id FROM c) x), 0) UNION ALL SELECT id + 1 FROM c WHERE id < 10) SELECT id FROM c"
-	span, err := analysis.ResolveQuerySpan(statement, analysis.ResolveOptions{DefaultDatabase: "db", Catalog: catalog})
+	span, err := querySpan(statement, "db", catalog)
 	require.NoError(t, err)
 	require.Nil(t, span.NotFoundError)
 	require.Len(t, span.Results, 1)

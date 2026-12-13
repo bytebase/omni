@@ -64,7 +64,7 @@ type QuerySpan struct {
 
 	// filterColumns is the lineage of the columns read by WHERE, JOIN ON and
 	// USING, HAVING and QUALIFY conditions, the value of a subquery in one
-	// included: ResolvedQuerySpan.PredicateColumns before metadata matching.
+	// included: analysis.ResolvedSpan.PredicateColumns before metadata matching.
 	filterColumns refUnion
 }
 

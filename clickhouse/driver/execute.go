@@ -18,7 +18,7 @@ var _ driver.Executor = (*Driver)(nil)
 // transaction. opts.Isolation does nothing: clickhouse-go's BeginTx sends
 // nothing to the server.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
-	statements, err := chanalysis.Split(script)
+	statements, err := chanalysis.Engine.Split(script)
 	if err != nil {
 		return 0, err
 	}

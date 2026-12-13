@@ -8,29 +8,16 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/starrocks/parser"
 )
 
-// SessionConfig configures session-aware StarRocks completion.
-type SessionConfig struct {
-	// DefaultDatabase is the current database, which resolves names with no
-	// database.
-	DefaultDatabase string
-	// LoadDatabase fetches a database's metadata: DefaultDatabase's, and
-	// another database's when a name in the statement is qualified by it.
-	// When nil or failing, completion offers keywords only.
-	LoadDatabase func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error)
-	// ListDatabaseNames lists the instance's databases, offered where a
-	// table name fits. Optional.
-	ListDatabaseNames func(ctx context.Context) ([]string, error)
-}
-
-// CompleteSession completes the statement of a script at the 1-based line
-// and 0-based UTF-16 code-unit caretOffset, as an editor reports a caret.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	cat := newCatalog(ctx, cfg)
-	stmt, pos := statementAtCaret(statement, analysis.CaretOffset(statement, caretLine, caretOffset))
+// Complete completes the statement of script at the caret. An unqualified name
+// is in the default database; another database is loaded when a name in the
+// statement is qualified by it. Without the catalog's metadata, completion
+// offers keywords only.
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, script string, caretLine, caretOffset int) []analysis.Candidate {
+	cat := newCatalog(ctx, request)
+	stmt, pos := statementAtCaret(script, analysis.CaretOffset(script, caretLine, caretOffset))
 	got := complete(stmt, pos, cat)
 
 	type key struct {

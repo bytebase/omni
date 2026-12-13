@@ -7,16 +7,13 @@ import (
 	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 type yamlLineCol struct {
 	Line   int `yaml:"line"`
 	Column int `yaml:"column"`
-}
-
-type yamlLineCharacter struct {
-	Line      int `yaml:"line"`
-	Character int `yaml:"character"`
 }
 
 // splitCorpus mirrors Bytebase's split fixture, which records the 1-based
@@ -37,7 +34,7 @@ type splitCorpus struct {
 	} `yaml:"result"`
 }
 
-func TestSplitStatementsCorpus(t *testing.T) {
+func TestSplitCorpus(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("testdata", "split.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -51,9 +48,12 @@ func TestSplitStatementsCorpus(t *testing.T) {
 	}
 	for _, tc := range corpus {
 		t.Run(tc.Description, func(t *testing.T) {
-			statements := SplitStatements(tc.Input)
+			statements, err := Engine.Split(tc.Input)
+			if err != nil {
+				t.Fatal(err)
+			}
 			if len(statements) != len(tc.Result) {
-				t.Fatalf("SplitStatements(%q) returned %d statements, want %d", tc.Input, len(statements), len(tc.Result))
+				t.Fatalf("Split(%q) returned %d statements, want %d", tc.Input, len(statements), len(tc.Result))
 			}
 			for i, want := range tc.Result {
 				got := statements[i]
@@ -77,49 +77,52 @@ func TestSplitStatementsCorpus(t *testing.T) {
 	}
 }
 
-func TestSplitStatementsEdges(t *testing.T) {
+func TestSplitEdges(t *testing.T) {
 	for _, tc := range []struct {
 		script string
-		want   []Statement
+		want   []analysis.Statement
 	}{
 		{"", nil},
 		// A delimiter with no statement keeps its entry, marked Empty, so a
 		// caller that accounts for every ';' sees each one.
-		{";", []Statement{{Text: ";", Empty: true, Start: 0, End: 1}}},
-		{";;;", []Statement{
+		{";", []analysis.Statement{{Text: ";", Empty: true, Start: 0, End: 1}}},
+		{";;;", []analysis.Statement{
 			{Text: ";", Empty: true, Start: 0, End: 1},
 			{Text: ";", Empty: true, Start: 1, End: 2},
 			{Text: ";", Empty: true, Start: 2, End: 3},
 		}},
-		{"-- just a comment", []Statement{{Text: "-- just a comment", Empty: true, Start: 0, End: 17}}},
-		{"SELECT 1", []Statement{{Text: "SELECT 1", Start: 0, End: 8}}},
-		{"SELECT 1;", []Statement{{Text: "SELECT 1;", Start: 0, End: 9}}},
-		{"SELECT 1; SELECT 2;", []Statement{
+		{"-- just a comment", []analysis.Statement{{Text: "-- just a comment", Empty: true, Start: 0, End: 17}}},
+		{"SELECT 1", []analysis.Statement{{Text: "SELECT 1", Start: 0, End: 8}}},
+		{"SELECT 1;", []analysis.Statement{{Text: "SELECT 1;", Start: 0, End: 9}}},
+		{"SELECT 1; SELECT 2;", []analysis.Statement{
 			{Text: "SELECT 1;", Start: 0, End: 9},
 			{Text: " SELECT 2;", Start: 9, End: 19},
 		}},
 		// The run of delimiters after a statement is one empty chunk per ';'.
-		{"SELECT 1;;", []Statement{
+		{"SELECT 1;;", []analysis.Statement{
 			{Text: "SELECT 1;", Start: 0, End: 9},
 			{Text: ";", Empty: true, Start: 9, End: 10},
 		}},
-		{" SELECT 1 ; ", []Statement{
+		{" SELECT 1 ; ", []analysis.Statement{
 			{Text: " SELECT 1 ;", Start: 0, End: 11},
 			{Text: " ", Empty: true, Start: 11, End: 12},
 		}},
-		{"BEGIN SELECT 1; END; SELECT 2;", []Statement{
+		{"BEGIN SELECT 1; END; SELECT 2;", []analysis.Statement{
 			{Text: "BEGIN SELECT 1; END;", Start: 0, End: 20},
 			{Text: " SELECT 2;", Start: 20, End: 30},
 		}},
 	} {
-		got := SplitStatements(tc.script)
+		got, err := Engine.Split(tc.script)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if len(got) != len(tc.want) {
-			t.Errorf("SplitStatements(%q) = %+v, want %+v", tc.script, got, tc.want)
+			t.Errorf("Split(%q) = %+v, want %+v", tc.script, got, tc.want)
 			continue
 		}
 		for i := range got {
 			if got[i] != tc.want[i] {
-				t.Errorf("SplitStatements(%q)[%d] = %+v, want %+v", tc.script, i, got[i], tc.want[i])
+				t.Errorf("Split(%q)[%d] = %+v, want %+v", tc.script, i, got[i], tc.want[i])
 			}
 		}
 	}
@@ -140,27 +143,4 @@ func lineColumn1(script string, offset int) (int, int) {
 		i += size
 	}
 	return line, column
-}
-
-// utf16LineCharacter converts a byte offset to a 0-based line and 0-based
-// UTF-16 character, the position convention of the LSP statement ranges.
-func utf16LineCharacter(script string, offset int) (int, int) {
-	line, character := 0, 0
-	for i := 0; i < offset && i < len(script); {
-		c := script[i]
-		if c == '\n' {
-			line++
-			character = 0
-			i++
-			continue
-		}
-		r, size := utf8.DecodeRuneInString(script[i:])
-		if r <= 0xFFFF {
-			character++
-		} else {
-			character += 2
-		}
-		i += size
-	}
-	return line, character
 }

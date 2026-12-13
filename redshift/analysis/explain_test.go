@@ -5,9 +5,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 )
 
-func TestExplainStatement(t *testing.T) {
+func TestExplain(t *testing.T) {
 	tests := []struct {
 		statement string
 		want      string
@@ -24,17 +26,17 @@ func TestExplainStatement(t *testing.T) {
 		{"EXPLAIN SELECT 1 ORDER BY 1", "EXPLAIN SELECT 1 ORDER BY 1"},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement)
+		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatDefault)
 		require.NoErrorf(t, err, "%q", tc.statement)
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
 }
 
-// TestExplainStatementRejects locks what never becomes an EXPLAIN: a write with
+// TestExplainRejects locks what never becomes an EXPLAIN: a write with
 // EXPLAIN options smuggled in front of it, which anything that simply prefixed
 // EXPLAIN would turn into an EXPLAIN ANALYZE DELETE that runs the DELETE, and an
 // EXPLAIN ANALYZE the caller wrote, which plans by executing what it plans.
-func TestExplainStatementRejects(t *testing.T) {
+func TestExplainRejects(t *testing.T) {
 	for _, statement := range []string{
 		"ANALYZE DELETE FROM t",
 		"EXPLAIN ANALYZE DELETE FROM t",
@@ -42,10 +44,10 @@ func TestExplainStatementRejects(t *testing.T) {
 		"SELECT 1; SELECT 2",
 		"",
 	} {
-		_, err := ExplainStatement(statement)
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.Errorf(t, err, "%q", statement)
 	}
 
-	_, err := ExplainStatement("EXPLAIN ANALYZE DELETE FROM t")
+	_, err := Engine.Explain("EXPLAIN ANALYZE DELETE FROM t", analysis.ExplainFormatDefault)
 	require.True(t, errors.Is(err, ErrExplainAnalyzeExecutes), "got %v", err)
 }

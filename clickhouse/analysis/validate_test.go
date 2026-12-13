@@ -29,7 +29,7 @@ func TestValidateQueryExplainAndViews(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ro, rd, err := ValidateQuery(tc.statement)
+			ro, rd, err := Engine.ValidateQuery(tc.statement)
 			if err != nil {
 				t.Fatalf("ValidateQuery(%q) unexpected error: %v", tc.statement, err)
 			}

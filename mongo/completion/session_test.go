@@ -6,34 +6,34 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mongo"
 )
 
-func testSessionConfig(collections ...string) SessionConfig {
+func testRequest(collections ...string) analysis.CompletionRequest {
 	tables := make([]*metadatapb.TableMetadata, 0, len(collections))
 	for _, name := range collections {
 		tables = append(tables, &metadatapb.TableMetadata{Name: name})
 	}
-	return SessionConfig{
-		DefaultDatabase: "test",
-		LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
+	return analysis.CompletionRequest{DefaultDatabase: "test", Catalog: analysis.Catalog{
+		GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
 			if name != "test" {
 				return nil, nil
 			}
-			return &metadatapb.DatabaseSchemaMetadata{
+			return &analysis.Database{Name: name, Metadata: &metadatapb.DatabaseSchemaMetadata{
 				Name: name,
 				Schemas: []*metadatapb.SchemaMetadata{
 					{Tables: tables},
 				},
-			}, nil
+			}}, nil
 		},
-	}
+	}}
 }
 
-func TestCompleteSessionDotAccess(t *testing.T) {
-	cfg := testSessionConfig("users", "orders", "my-collection", `a"b\c`, "$valid_1")
-	results := CompleteSession(context.Background(), cfg, "db.", 1, 3)
+func TestCompleteDotAccess(t *testing.T) {
+	request := testRequest("users", "orders", "my-collection", `a"b\c`, "$valid_1")
+	results := Engine.Complete(context.Background(), request, "db.", 1, 3)
 
 	if !hasCandidateWithType(results, "users", CandidateCollection) {
 		t.Error("expected bare collection 'users'")
@@ -66,11 +66,11 @@ func TestCompleteSessionDotAccess(t *testing.T) {
 	}
 }
 
-func TestCompleteSessionBracketAccess(t *testing.T) {
-	cfg := testSessionConfig("users", "orders", "my-collection", `a"b\c`, `a'b\c`)
+func TestCompleteBracketAccess(t *testing.T) {
+	request := testRequest("users", "orders", "my-collection", `a"b\c`, `a'b\c`)
 
 	t.Run("after open bracket without quote", func(t *testing.T) {
-		results := CompleteSession(context.Background(), cfg, "db[", 1, 3)
+		results := Engine.Complete(context.Background(), request, "db[", 1, 3)
 		for _, want := range []string{`"users"]`, `"orders"]`, `"my-collection"]`, `"a\"b\\c"]`, `"a'b\\c"]`} {
 			if !hasCandidateWithType(results, want, CandidateCollection) {
 				t.Errorf("expected %q in results, got %v", want, candidateTexts(results))
@@ -79,7 +79,7 @@ func TestCompleteSessionBracketAccess(t *testing.T) {
 	})
 
 	t.Run("inside double-quoted bracket", func(t *testing.T) {
-		results := CompleteSession(context.Background(), cfg, `db["`, 1, 4)
+		results := Engine.Complete(context.Background(), request, `db["`, 1, 4)
 		for _, want := range []string{"users", "orders", "my-collection", `a\"b\\c`} {
 			if !hasCandidateWithType(results, want, CandidateCollection) {
 				t.Errorf("expected %q in results, got %v", want, candidateTexts(results))
@@ -88,14 +88,14 @@ func TestCompleteSessionBracketAccess(t *testing.T) {
 	})
 
 	t.Run("inside double-quoted bracket with prefix", func(t *testing.T) {
-		results := CompleteSession(context.Background(), cfg, `db["us`, 1, 6)
+		results := Engine.Complete(context.Background(), request, `db["us`, 1, 6)
 		if len(results) != 1 || results[0].Text != "users" || results[0].Type != CandidateCollection {
 			t.Errorf("got %+v, want single 'users' collection candidate", results)
 		}
 	})
 
 	t.Run("inside single-quoted bracket", func(t *testing.T) {
-		results := CompleteSession(context.Background(), cfg, `db['`, 1, 4)
+		results := Engine.Complete(context.Background(), request, `db['`, 1, 4)
 		if !hasCandidateWithType(results, `a\'b\\c`, CandidateCollection) {
 			t.Errorf("expected single-quote-escaped collection, got %v", candidateTexts(results))
 		}
@@ -103,7 +103,7 @@ func TestCompleteSessionBracketAccess(t *testing.T) {
 
 	t.Run("dot access inside array literal is not treated as bracket access", func(t *testing.T) {
 		stmt := "db.users.aggregate([{$match: {x: db."
-		results := CompleteSession(context.Background(), cfg, stmt, 1, len(stmt))
+		results := Engine.Complete(context.Background(), request, stmt, 1, len(stmt))
 		if !hasCandidateWithType(results, "users", CandidateCollection) {
 			t.Errorf("expected bare 'users', got %v", candidateTexts(results))
 		}
@@ -113,12 +113,12 @@ func TestCompleteSessionBracketAccess(t *testing.T) {
 	})
 }
 
-func TestCompleteSessionMultiline(t *testing.T) {
-	cfg := testSessionConfig("users", "orders", "my-collection")
+func TestCompleteMultiline(t *testing.T) {
+	request := testRequest("users", "orders", "my-collection")
 
 	t.Run("db dot on second line", func(t *testing.T) {
 		stmt := "db.users.find().limit(20)\ndb."
-		results := CompleteSession(context.Background(), cfg, stmt, 2, 3)
+		results := Engine.Complete(context.Background(), request, stmt, 2, 3)
 
 		if !hasCandidateWithType(results, "users", CandidateCollection) {
 			t.Error("expected collection 'users' on second line")
@@ -133,7 +133,7 @@ func TestCompleteSessionMultiline(t *testing.T) {
 
 	t.Run("collection dot on second line", func(t *testing.T) {
 		stmt := "db.users.find().limit(20)\ndb.users."
-		results := CompleteSession(context.Background(), cfg, stmt, 2, len("db.users."))
+		results := Engine.Complete(context.Background(), request, stmt, 2, len("db.users."))
 		for _, want := range []string{"aggregate", "bulkWrite", "find", "findOne"} {
 			if !hasCandidateWithType(results, want, CandidateMethod) {
 				t.Errorf("expected collection method %q on second line", want)
@@ -143,7 +143,7 @@ func TestCompleteSessionMultiline(t *testing.T) {
 
 	t.Run("cursor chain on second line", func(t *testing.T) {
 		stmt := "db.users.find().limit(20)\ndb.users.find()."
-		results := CompleteSession(context.Background(), cfg, stmt, 2, len("db.users.find()."))
+		results := Engine.Complete(context.Background(), request, stmt, 2, len("db.users.find()."))
 		for _, want := range []string{"allowDiskUse", "batchSize", "limit", "sort"} {
 			if !hasCandidateWithType(results, want, CandidateCursorMethod) {
 				t.Errorf("expected cursor method %q on second line", want)
@@ -152,11 +152,11 @@ func TestCompleteSessionMultiline(t *testing.T) {
 	})
 }
 
-func TestCompleteSessionContexts(t *testing.T) {
-	cfg := testSessionConfig("users", "orders", "my-collection")
+func TestCompleteContexts(t *testing.T) {
+	request := testRequest("users", "orders", "my-collection")
 
 	t.Run("db dot with prefix filters collections and db methods", func(t *testing.T) {
-		results := CompleteSession(context.Background(), cfg, "db.u", 1, 4)
+		results := Engine.Complete(context.Background(), request, "db.u", 1, 4)
 		if !hasCandidateWithType(results, "users", CandidateCollection) {
 			t.Errorf("expected collection 'users', got %v", candidateTexts(results))
 		}
@@ -172,7 +172,7 @@ func TestCompleteSessionContexts(t *testing.T) {
 
 	t.Run("collection methods via dot and bracket access", func(t *testing.T) {
 		for _, stmt := range []string{"db.users.", `db["users"].`} {
-			results := CompleteSession(context.Background(), cfg, stmt, 1, len(stmt))
+			results := Engine.Complete(context.Background(), request, stmt, 1, len(stmt))
 			for _, want := range []string{"aggregate", "bulkWrite", "count", "find", "findOne"} {
 				if !hasCandidateWithType(results, want, CandidateMethod) {
 					t.Errorf("%q: expected collection method %q", stmt, want)
@@ -187,7 +187,7 @@ func TestCompleteSessionContexts(t *testing.T) {
 			"db.users.find().sort().",
 			`db["users"].find().`,
 		} {
-			results := CompleteSession(context.Background(), cfg, stmt, 1, len(stmt))
+			results := Engine.Complete(context.Background(), request, stmt, 1, len(stmt))
 			for _, want := range []string{"allowDiskUse", "batchSize", "limit", "sort"} {
 				if !hasCandidateWithType(results, want, CandidateCursorMethod) {
 					t.Errorf("%q: expected cursor method %q", stmt, want)
@@ -197,27 +197,23 @@ func TestCompleteSessionContexts(t *testing.T) {
 	})
 }
 
-func TestCompleteSessionNoMetadata(t *testing.T) {
-	configs := []struct {
-		name string
-		cfg  SessionConfig
+func TestCompleteNoMetadata(t *testing.T) {
+	requests := []struct {
+		name    string
+		request analysis.CompletionRequest
 	}{
-		{"nil loader", SessionConfig{DefaultDatabase: "test"}},
-		{"empty default db", SessionConfig{LoadDatabase: testSessionConfig("users").LoadDatabase}},
-		{"loader error", SessionConfig{
-			DefaultDatabase: "test",
-			LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
+		{"nil loader", analysis.CompletionRequest{DefaultDatabase: "test"}},
+		{"empty default db", analysis.CompletionRequest{Catalog: testRequest("users").Catalog}},
+		{"loader error", analysis.CompletionRequest{DefaultDatabase: "test", Catalog: analysis.Catalog{
+			GetDatabase: func(context.Context, string) (*analysis.Database, error) {
 				return nil, errors.New("boom")
 			},
-		}},
-		{"nil metadata", SessionConfig{
-			DefaultDatabase: "other",
-			LoadDatabase:    testSessionConfig("users").LoadDatabase,
-		}},
+		}}},
+		{"nil metadata", analysis.CompletionRequest{DefaultDatabase: "other", Catalog: testRequest("users").Catalog}},
 	}
-	for _, tc := range configs {
+	for _, tc := range requests {
 		t.Run(tc.name, func(t *testing.T) {
-			results := CompleteSession(context.Background(), tc.cfg, "db.", 1, 3)
+			results := Engine.Complete(context.Background(), tc.request, "db.", 1, 3)
 			if !hasCandidateWithType(results, "getName", CandidateDbMethod) {
 				t.Error("expected db methods even without metadata")
 			}

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/spanner/parser"
 )
@@ -38,7 +39,7 @@ type querySpanResolver struct {
 // columns as the metadata lists them, and the span of its query.
 type resolvedView struct {
 	columns []string
-	span    *ResolvedQuerySpan
+	span    *analysis.ResolvedSpan
 }
 
 func newQuerySpanResolver(opts ResolveOptions) *querySpanResolver {
@@ -49,12 +50,16 @@ func newQuerySpanResolver(opts ResolveOptions) *querySpanResolver {
 	}
 }
 
-func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
+// getQuerySpan analyzes a single GoogleSQL statement in the dialect the options
+// name and returns the physical columns it reads, the per-output-column lineage
+// (expanded against catalog metadata), its statement classification, and the
+// first relation whose metadata was missing.
+func (q *querySpanResolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	// Query-span analysis expects exactly one non-empty statement.
 	single, count := q.singleNonEmptyStatement(statement)
 	switch {
 	case count == 0:
-		return &ResolvedQuerySpan{
+		return &analysis.ResolvedSpan{
 			SourceColumns: ColumnSet{},
 			Results:       []ResolvedQuerySpanResult{},
 		}, nil
@@ -73,7 +78,7 @@ func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, 
 }
 
 // resolveSpan resolves the walker's span against the metadata.
-func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan, error) {
+func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*analysis.ResolvedSpan, error) {
 	// Reject a statement that reads from both user and system
 	// (INFORMATION_SCHEMA / SPANNER_SYS) tables.
 	allSystems, mixed := classifyAccess(rawSpan)
@@ -85,7 +90,7 @@ func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan,
 		// span — no source columns, no results, no metadata access. System
 		// metadata is never masked, and resolving these pseudo-tables would
 		// only risk a spurious ResourceNotFoundError. A write keeps its type.
-		return &ResolvedQuerySpan{
+		return &analysis.ResolvedSpan{
 			Type:          SelectInfoSchema,
 			SourceColumns: ColumnSet{},
 			Results:       []ResolvedQuerySpanResult{},
@@ -111,7 +116,7 @@ func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan,
 	// Unknown keep the accessed tables and no per-column lineage.
 	// SelectInfoSchema is a read so it is treated like Select here.
 	if queryType != Select && queryType != SelectInfoSchema {
-		return &ResolvedQuerySpan{
+		return &analysis.ResolvedSpan{
 			Type:              queryType,
 			SourceColumns:     accessTables,
 			TablesBehindViews: behindViews,
@@ -137,17 +142,14 @@ func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan,
 	q.addViewLineage(results)
 	predicates := q.predicateColumns(rawSpan, fullSourceColumns, aliasMap)
 
-	span := &ResolvedQuerySpan{
+	return &analysis.ResolvedSpan{
 		Type:              queryType,
 		SourceColumns:     accessTables,
 		TablesBehindViews: behindViews,
 		PredicateColumns:  predicates,
 		Results:           results,
-	}
-	if notFound != nil {
-		span.NotFoundError = notFound
-	}
-	return span, nil
+		NotFoundError:     notFound,
+	}, nil
 }
 
 // predicateColumns matches the walker's filter columns against the statement's

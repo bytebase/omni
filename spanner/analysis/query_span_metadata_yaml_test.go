@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -101,7 +102,7 @@ func columnKey(c spanCorpusColumn) string {
 	return strings.Join(parts, ".")
 }
 
-func renderSpan(span *ResolvedQuerySpan) *spanCorpusSpan {
+func renderSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 	out := &spanCorpusSpan{
 		Type:             int(span.Type),
 		Results:          make([]spanCorpusResult, 0, len(span.Results)),
@@ -134,7 +135,7 @@ func runSpanCorpus(t *testing.T, path string, opts ResolveOptions) int {
 			caseOpts := opts
 			caseOpts.DefaultDatabase = tc.DefaultDatabase
 			caseOpts.GetDatabaseMetadata = corpusGetter(dbMetadata)
-			span, err := ResolveQuerySpan(tc.Statement, caseOpts)
+			span, err := newQuerySpanResolver(caseOpts).getQuerySpan(tc.Statement)
 			require.NoErrorf(t, err, "case %d %q", i+1, tc.Statement)
 			require.Equal(t, tc.QuerySpan, renderSpan(span), "case %d %q", i+1, tc.Statement)
 		})

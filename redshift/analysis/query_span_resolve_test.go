@@ -93,10 +93,10 @@ func TestRedshiftQuerySpanSupportedShapes(t *testing.T) {
 			require.Equal(t, redshiftSourceColumnSetFromList(test.wantSource), span.SourceColumns)
 			require.Equal(t, redshiftSourceColumnSetFromList(test.wantPredicate), span.PredicateColumns)
 			if test.wantNotFoundText != "" {
-				require.Error(t, span.NotFoundError)
-				require.ErrorContains(t, span.NotFoundError, test.wantNotFoundText)
+				require.Error(t, span.LookupFailure())
+				require.ErrorContains(t, span.LookupFailure(), test.wantNotFoundText)
 			} else {
-				require.NoError(t, span.NotFoundError)
+				require.NoError(t, span.LookupFailure())
 			}
 		})
 	}
@@ -214,9 +214,7 @@ func TestRedshiftQuerySpanNonSelectTypes(t *testing.T) {
 }
 
 func TestRedshiftQuerySpanUsesPath(t *testing.T) {
-	opts := redshiftQuerySpanContext(t)
-	opts.SearchPath = []string{"public"}
-	span, err := ResolveQuerySpan("SELECT id FROM orders", opts)
+	span, err := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t)).getQuerySpan("SELECT id FROM orders")
 	require.NoError(t, err)
 	require.NotNil(t, span)
 	require.Equal(t, []ResolvedQuerySpanResult{
@@ -225,12 +223,8 @@ func TestRedshiftQuerySpanUsesPath(t *testing.T) {
 }
 
 func TestRedshiftQuerySpanUnsyncedDatabase(t *testing.T) {
-	_, err := ResolveQuerySpan("SELECT id FROM orders", ResolveOptions{
-		DefaultDatabase: "db",
-		GetDatabaseMetadata: func(string) (*metadata.DatabaseSchemaMetadata, error) {
-			return nil, nil
-		},
-	})
+	unsynced := func(string) (*metadata.DatabaseSchemaMetadata, error) { return nil, nil }
+	_, err := newQuerySpanResolver("db", nil, unsynced).getQuerySpan("SELECT id FROM orders")
 	require.ErrorContains(t, err, "database: db")
 }
 
@@ -572,9 +566,7 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 			},
 		}
 		getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{snapshot})
-		localQ := newQuerySpanResolver("db", []string{"analytics", "public"}, ResolveOptions{
-			GetDatabaseMetadata: getter,
-		})
+		localQ := newQuerySpanResolver("db", []string{"analytics", "public"}, getter)
 		span, err := localQ.getQuerySpan("SELECT id FROM unqualified_orders_view")
 		require.NoError(t, err)
 		require.Equal(t, []ResolvedQuerySpanResult{
@@ -638,8 +630,8 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 	t.Run("sql udf body missing relation returns not found span", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT stale_reporting_fn()")
 		require.NoError(t, err)
-		require.Error(t, span.NotFoundError)
-		require.ErrorContains(t, span.NotFoundError, "missing_orders")
+		require.Error(t, span.LookupFailure())
+		require.ErrorContains(t, span.LookupFailure(), "missing_orders")
 		require.Equal(t, Select, span.Type)
 		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db"}}), span.SourceColumns)
 	})
@@ -647,7 +639,7 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 	t.Run("unsupported sql udf body returns function not supported span", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT unsupported_reporting_fn()")
 		require.NoError(t, err)
-		require.Error(t, span.FunctionNotSupportedError)
+		require.NotNil(t, span.FunctionNotSupportedError)
 		require.ErrorContains(t, span.FunctionNotSupportedError, "public.unsupported_reporting_fn")
 		require.Equal(t, Select, span.Type)
 		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db"}}), span.SourceColumns)
@@ -676,8 +668,8 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 	t.Run("missing relation inside subquery returns not found span", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT id FROM orders WHERE EXISTS (SELECT 1 FROM missing_orders)")
 		require.NoError(t, err)
-		require.Error(t, span.NotFoundError)
-		require.ErrorContains(t, span.NotFoundError, "missing_orders")
+		require.Error(t, span.LookupFailure())
+		require.ErrorContains(t, span.LookupFailure(), "missing_orders")
 		require.Empty(t, span.Results)
 		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db"}}), span.SourceColumns)
 	})
@@ -689,14 +681,10 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 
 }
 
-func redshiftQuerySpanContext(t *testing.T) ResolveOptions {
+func redshiftQuerySpanContext(t *testing.T) func(string) (*metadata.DatabaseSchemaMetadata, error) {
 	t.Helper()
 	getter, _ := redshiftMockDatabaseMetadataGetter([]*metadata.DatabaseSchemaMetadata{redshiftQuerySpanMetadata()})
-	return ResolveOptions{
-		DefaultDatabase:     "db",
-		SearchPath:          []string{"analytics", "public"},
-		GetDatabaseMetadata: getter,
-	}
+	return getter
 }
 
 func redshiftQuerySpanMetadata() *metadata.DatabaseSchemaMetadata {
@@ -874,9 +862,8 @@ func redshiftSourceColumnSetFromList(columns []ColumnResource) ColumnSet {
 // reads through START WITH and CONNECT BY: a subquery in either one names a
 // table the rest of the statement may not.
 func TestRedshiftQuerySpanHierarchicalClauses(t *testing.T) {
-	span, err := ResolveQuerySpan(
+	span, err := newQuerySpanResolver("db", []string{"analytics", "public"}, redshiftQuerySpanContext(t)).getQuerySpan(
 		"SELECT id FROM orders START WITH id IN (SELECT order_id FROM line_items) CONNECT BY PRIOR id = tax",
-		redshiftQuerySpanContext(t),
 	)
 	require.NoError(t, err)
 	require.NotNil(t, span)

@@ -16,26 +16,6 @@ type ColumnResource = analysis.ColumnResource
 // SourceColumnSet is the table-level set of resources a statement reads.
 type SourceColumnSet = analysis.ColumnSet
 
-// ResolvedQuerySpan is a query span resolved for the session it runs in: the
-// tables carry the default database the caller's session supplies, and Type is
-// the statement's real operation rather than its leading keyword.
-type ResolvedQuerySpan struct {
-	// Type is the statement's classification, promoted to
-	// QueryTypeSelectInfoSchema when every table it reads is a system table.
-	Type QueryType
-	// SourceColumns holds one table-level resource per distinct table read.
-	SourceColumns SourceColumnSet
-	// Results is the outermost query's output columns. With a catalog each
-	// names the table columns it reads; without one, each names the column
-	// references its expression holds, qualified as written.
-	Results []QuerySpanResult
-	// NotFoundError is set when the catalog lacks a database, table or
-	// column the query names; Results is then empty.
-	NotFoundError *NotFoundError
-	// use is the database a USE statement switches the session to.
-	use string
-}
-
 // ResolveOptions carries the session facts the caller resolves before the
 // analysis. DefaultDatabase fills in a table reference with no database
 // qualifier. IgnoreCaseSensitive folds database names when the caller's
@@ -51,24 +31,29 @@ type ResolveOptions struct {
 // at once, which the permission check cannot authorize as either.
 var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
 
-// ResolveQuerySpan analyzes a single statement for the session described by
-// opts and returns the tables it reads and its classification.
+// resolveQuerySpan analyzes a single statement for the session described by
+// opts and returns the tables it reads, its classification and, as use, the
+// database a USE switches the session to. Results is the outermost query's
+// output columns: with a catalog each names the table columns it reads;
+// without one, each names the column references its expression holds, qualified
+// as written. NotFoundError is set when the catalog lacks a database, table or
+// column the query names; Results is then empty.
 //
 // A text with no statement yields an empty span; more than one statement is an
 // error, matching the one-statement contract every engine's query span keeps.
 // An EXPLAIN is unwrapped to the statement it plans, so table-level access
 // checks see the tables the plan reads. The span fails closed on a parse error
 // exactly as GetQuerySpan does.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan, error) {
+func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.ResolvedSpan, use string, err error) {
 	// Validate the whole text before splitting: a buffer that holds only a
 	// broken comment ("/*") splits into no statement, and an unterminated
 	// comment after a real statement is not part of any segment, so both would
 	// otherwise answer a span for text the engine rejects.
 	if err := firstLexError(statement); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
-	stmts := SplitStatements(statement)
+	stmts := splitScript(statement)
 	nonEmpty := 0
 	var single string
 	var singleStart int
@@ -81,13 +66,13 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 		singleStart = s.Start
 	}
 	if nonEmpty == 0 {
-		return &ResolvedQuerySpan{
+		return &analysis.ResolvedSpan{
 			SourceColumns: SourceColumnSet{},
 			Results:       []QuerySpanResult{},
-		}, nil
+		}, "", nil
 	}
 	if nonEmpty > 1 {
-		return nil, fmt.Errorf("expecting only one statement to get query span, but got %d", nonEmpty)
+		return nil, "", fmt.Errorf("expecting only one statement to get query span, but got %d", nonEmpty)
 	}
 
 	// Parse once: EXPLAIN resolution, the span walk and the classification
@@ -96,7 +81,7 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 	if err != nil {
 		// The segment was cut out of the script, so its parse errors are
 		// relative to the segment; move them back into script coordinates.
-		return nil, offsetParseError(parser.FirstError(err), singleStart)
+		return nil, "", offsetParseError(parser.FirstError(err), singleStart)
 	}
 	var node ast.Node
 	if file != nil && len(file.Stmts) > 0 {
@@ -111,20 +96,20 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 	if explain, ok := node.(*ast.ExplainStmt); ok && explain.Query != nil {
 		node = explain.Query
 	}
-	span, err := getQuerySpan(queryType, &ast.File{Stmts: []ast.Node{node}})
+	written, err := getQuerySpan(queryType, &ast.File{Stmts: []ast.Node{node}})
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
-	sources := make(SourceColumnSet, len(span.AccessTables))
-	for _, table := range span.AccessTables {
+	sources := make(SourceColumnSet, len(written.AccessTables))
+	for _, table := range written.AccessTables {
 		database := table.Database
 		if database == "" {
 			database = opts.DefaultDatabase
 		}
 		sources[ColumnResource{Database: database, Table: table.Table}] = true
 	}
-	results := syntacticResults(span.Results)
+	results := syntacticResults(written.Results)
 	var notFound *NotFoundError
 	if opts.Catalog.GetDatabase != nil && isQuery(node) {
 		// The catalog resolves each column to the table columns it reads,
@@ -132,7 +117,7 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 		r := newSpanResolver(opts, single)
 		cols := r.query(node, nil, nil)
 		if r.err != nil {
-			return nil, r.err
+			return nil, "", r.err
 		}
 		sources, results, notFound = r.tables, results[:0], r.notFound
 		if notFound == nil {
@@ -142,21 +127,21 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 
 	allSystems, mixed := isMixedQuery(sources, opts.IgnoreCaseSensitive)
 	if mixed {
-		return nil, ErrMixUserSystemTables
+		return nil, "", ErrMixUserSystemTables
 	}
 
 	queryType = promoteAllSystemQuery(queryType, allSystems)
 
-	resolved := &ResolvedQuerySpan{
+	span = &analysis.ResolvedSpan{
 		Type:          queryType,
 		SourceColumns: sources,
 		Results:       results,
 		NotFoundError: notFound,
 	}
-	if use, ok := node.(*ast.UseStmt); ok {
-		resolved.use, _ = followedUse(use)
+	if stmt, ok := node.(*ast.UseStmt); ok {
+		use, _ = followedUse(stmt)
 	}
-	return resolved, nil
+	return span, use, nil
 }
 
 // followedUse returns the database a USE switches the session to when

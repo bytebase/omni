@@ -11,29 +11,18 @@ import (
 	crparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser"
 
 	"github.com/bytebase/omni/analysis"
-	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// SessionConfig configures session-aware CockroachDB completion.
-type SessionConfig struct {
-	// DefaultDatabase is the active database name passed to LoadDatabase.
-	DefaultDatabase string
-	// DefaultSchema resolves unqualified names before "public" when
-	// non-empty.
-	DefaultSchema string
-	// LoadDatabase fetches metadata for DefaultDatabase. When nil or failing,
-	// completion runs without catalog objects and returns only keywords and
-	// statement-local names such as CTEs.
-	LoadDatabase func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error)
-}
-
-// CompleteSession completes the statement of a script at the 1-based line
-// and 0-based UTF-16 code-unit caretOffset, as an editor reports a caret.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
+// Complete completes the statement of a script at the 1-based line and 0-based
+// UTF-16 code-unit caretOffset, as an editor reports a caret. The default
+// schema resolves unqualified names before "public". Without the default
+// database's metadata it offers only keywords and statement-local names such
+// as CTEs.
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []Candidate {
 	var cat *catalog
-	if cfg.LoadDatabase != nil && cfg.DefaultDatabase != "" {
-		if meta, err := cfg.LoadDatabase(ctx, cfg.DefaultDatabase); err == nil && meta != nil {
-			cat = newCatalog(meta, cfg.DefaultSchema)
+	if loadDatabase := request.Catalog.MetadataLoader(); loadDatabase != nil && request.DefaultDatabase != "" {
+		if meta, err := loadDatabase(ctx, request.DefaultDatabase); err == nil && meta != nil {
+			cat = newCatalog(meta, request.DefaultSchema)
 		}
 	}
 

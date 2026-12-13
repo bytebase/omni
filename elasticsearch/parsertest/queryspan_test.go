@@ -3,11 +3,13 @@ package parsertest
 import (
 	"testing"
 
-	"github.com/bytebase/omni/elasticsearch"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/elasticsearch"
+	"github.com/bytebase/omni/elasticsearch/analysis"
 )
 
-func TestGetQuerySpan(t *testing.T) {
+func TestQuerySpans(t *testing.T) {
 	type testCase struct {
 		Description string                  `yaml:"description"`
 		Statement   string                  `yaml:"statement"`
@@ -18,7 +20,7 @@ func TestGetQuerySpan(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.Description, func(t *testing.T) {
-			span, err := elasticsearch.GetQuerySpan(tc.Statement)
+			span, err := querySpan(tc.Statement)
 			require.NoError(t, err)
 			require.NotNil(t, span)
 			require.Equalf(t, tc.QueryType, span.Type,
@@ -27,7 +29,7 @@ func TestGetQuerySpan(t *testing.T) {
 	}
 }
 
-func TestGetQuerySpanPredicateFields(t *testing.T) {
+func TestQuerySpansPredicateFields(t *testing.T) {
 	tests := []struct {
 		description string
 		statement   string
@@ -52,14 +54,14 @@ func TestGetQuerySpanPredicateFields(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.description, func(t *testing.T) {
-			span, err := elasticsearch.GetQuerySpan(tc.statement)
+			span, err := querySpan(tc.statement)
 			require.NoError(t, err, tc.description)
-			require.ElementsMatch(t, tc.want, span.ElasticsearchAnalysis.PredicateFields, tc.description)
+			require.ElementsMatch(t, tc.want, span.Document.(*analysis.RequestAnalysis).PredicateFields, tc.description)
 		})
 	}
 }
 
-func TestGetQuerySpanSyntaxErrorPosition(t *testing.T) {
+func TestQuerySpansSyntaxErrorPosition(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		want      string
@@ -68,7 +70,7 @@ func TestGetQuerySpanSyntaxErrorPosition(t *testing.T) {
 		{"GET /a\n{\"b\" 2}", "syntax error at line 2, column 6: "},
 		{"GET /a\n{\n  \"a\": 1,\n  \"b\" 2\n}", "syntax error at line 4, column 7: "},
 	} {
-		_, err := elasticsearch.GetQuerySpan(tc.statement)
+		_, err := querySpan(tc.statement)
 		require.ErrorContains(t, err, tc.want, tc.statement)
 	}
 }

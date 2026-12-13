@@ -268,7 +268,7 @@ func TestValidateQuery(t *testing.T) {
 	}
 
 	for _, tc := range tests {
-		gotReadOnly, gotReturnsData, err := ValidateQuery(tc.statement)
+		gotReadOnly, gotReturnsData, err := Engine.ValidateQuery(tc.statement)
 		if tc.wantErr {
 			require.Error(t, err, tc.statement)
 			var pe *redisparser.ParseError

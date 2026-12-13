@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 )
@@ -55,7 +56,7 @@ func newExtractorSession(defaultDatabase string) *extractorSession {
 	}
 }
 
-func (s *extractorSession) resolve(statement string) (*ResolvedSpan, error) {
+func (s *extractorSession) resolve(statement string) (*analysis.ResolvedSpan, error) {
 	return ResolveQuerySpan(statement, ResolveOptions{
 		DefaultDatabase:     s.defaultDatabase,
 		DefaultSchema:       "dbo",

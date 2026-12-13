@@ -1,15 +1,18 @@
 package analysis
 
-import "github.com/bytebase/omni/databricks/parser"
+import (
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/databricks/parser"
+)
 
-// ExplainStatement returns the Databricks EXPLAIN statement for statement.
-// Databricks prints Spark's FORMATTED plan regardless of the requested format;
-// a statement that already asks for a plan is returned unchanged.
-func ExplainStatement(statement string) string {
+// Explain plans with EXPLAIN FORMATTED, Spark's formatted plan, whatever format
+// the caller asks for. A statement that already asks for a plan is returned
+// unchanged.
+func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
 	if StartsWithExplain(statement) {
-		return statement
+		return statement, nil
 	}
-	return "EXPLAIN FORMATTED " + statement
+	return "EXPLAIN FORMATTED " + statement, nil
 }
 
 // StartsWithExplain reports whether the first keyword of statement is EXPLAIN,

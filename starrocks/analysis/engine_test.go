@@ -16,9 +16,9 @@ import (
 
 func TestEngineSplitKeepsSemicolonsAndEmptySegments(t *testing.T) {
 	script := "SELECT 1;\n;"
-	segments := SplitStatements(script)
-	if len(segments) != 2 || segments[0].Text != "SELECT 1;" || !segments[1].Empty {
-		t.Fatalf("Split = %+v", segments)
+	segments, err := Engine.Split(script)
+	if err != nil || len(segments) != 2 || segments[0].Text != "SELECT 1;" || !segments[1].Empty {
+		t.Fatalf("Split = %+v, %v", segments, err)
 	}
 	for _, s := range segments {
 		if script[s.Start:s.End] != s.Text {
@@ -182,7 +182,7 @@ func TestEngineQuerySpansShiftASyntaxErrorToItsStatementStart(t *testing.T) {
 func parseStarRocksForChanges(t *testing.T, script string) []analysis.ParsedStatement {
 	t.Helper()
 	var statements []analysis.ParsedStatement
-	for _, statement := range SplitStatements(script) {
+	for _, statement := range splitScript(script) {
 		if statement.Empty {
 			continue
 		}
@@ -241,7 +241,7 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 			continue
 		}
 		var statements []analysis.QuerySpanStatement
-		for _, segment := range SplitStatements(row.Statement) {
+		for _, segment := range splitScript(row.Statement) {
 			if !segment.Empty {
 				statements = append(statements, analysis.QuerySpanStatement{Text: segment.Text})
 			}

@@ -110,51 +110,6 @@ func (engine) StatementRanges(script string) []analysis.LSPRange {
 	return analysis.LSPRanges(script, ranges)
 }
 
-// Diagnose reports the script's first syntax error. An error the parser did
-// not locate is marked at the script's start.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	err := Diagnose(script)
-	if err == nil {
-		return diagnostics
-	}
-	position := analysis.Position{Line: 1, Column: 1}
-	if err.ParseError && err.Offset >= 0 {
-		position = analysis.PositionAt(err.Text, err.Offset)
-	}
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   position,
-		Message: err.Message,
-	})
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	statements, err := pg.Parse(script)
-	if err != nil {
-		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
-	}
-	nodes := make([]ast.Node, 0, len(statements))
-	for _, statement := range statements {
-		nodes = append(nodes, statement.AST)
-	}
-	readOnly, returnsData := ValidateQuery(nodes)
-	return readOnly, returnsData, nil
-}
-
-func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
-	var name string
-	switch format {
-	case analysis.ExplainFormatJSON:
-		name = "json"
-	case analysis.ExplainFormatXML:
-		name = "xml"
-	case analysis.ExplainFormatYAML:
-		name = "yaml"
-	default:
-	}
-	return ExplainStatement(statement, name)
-}
-
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement against the default database's search

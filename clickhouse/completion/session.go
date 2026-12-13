@@ -9,28 +9,16 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/clickhouse/parser"
-	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// SessionConfig configures session-aware ClickHouse completion.
-type SessionConfig struct {
-	// DefaultDatabase is the current database, which resolves names with
-	// no database.
-	DefaultDatabase string
-	// LoadDatabase fetches a database's metadata: DefaultDatabase's, and
-	// another database's when a name in the statement is qualified by it.
-	// When nil or failing, completion offers keywords only.
-	LoadDatabase func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error)
-	// ListDatabaseNames lists the instance's databases. When nil or
-	// failing, DefaultDatabase is the one database offered.
-	ListDatabaseNames func(ctx context.Context) ([]string, error)
-}
-
-// CompleteSession completes the statement of a script at the 1-based line
-// and 0-based UTF-16 code-unit caretOffset, as an editor reports a caret.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	stmt, pos := statementAtCaret(statement, analysis.CaretOffset(statement, caretLine, caretOffset))
-	got := complete(ctx, stmt, pos, newCatalog(ctx, cfg))
+// Complete offers the completions at the caret. A name with no database is the
+// default database's, and another database is loaded when a name in the
+// statement is qualified by it. Completion offers keywords only when the
+// default database cannot be loaded, and the default database as the one
+// database when they cannot be listed.
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, script string, caretLine, caretOffset int) []analysis.Candidate {
+	stmt, pos := statementAtCaret(script, analysis.CaretOffset(script, caretLine, caretOffset))
+	got := complete(ctx, stmt, pos, newCatalog(ctx, request))
 
 	type key struct {
 		typ  CandidateType

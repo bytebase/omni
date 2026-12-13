@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
@@ -707,49 +708,49 @@ func isSystemResource(resource ColumnResource, ignoreCaseSensitive bool) bool {
 	return false
 }
 
-func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, error) {
+func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, *UntracedError, error) {
 	q.source = statement
 
 	stmts, err := mssql.Parse(statement)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(stmts) == 0 {
-		return &ResolvedSpan{
+		return &analysis.ResolvedSpan{
 			Type:          Select,
 			SourceColumns: make(ColumnSet),
 			Results:       []QuerySpanResult{},
-		}, nil
+		}, nil, nil
 	}
 	if len(stmts) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
+		return nil, nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
 	}
 
 	root := stmts[0].AST
 	if root == nil {
 		// An empty statement.
-		return &ResolvedSpan{
+		return &analysis.ResolvedSpan{
 			Type:          Select,
 			SourceColumns: make(ColumnSet),
 			Results:       []QuerySpanResult{},
-		}, nil
+		}, nil, nil
 	}
 	if _, isGo := root.(*ast.GoStmt); isGo {
 		// A bare "GO" batch separator.
-		return &ResolvedSpan{
+		return &analysis.ResolvedSpan{
 			Type:          Select,
 			SourceColumns: make(ColumnSet),
 			Results:       []QuerySpanResult{},
-		}, nil
+		}, nil, nil
 	}
 	if use, ok := root.(*ast.UseStmt); ok {
 		// QuerySpans follows USE to the statements after it.
 		q.use = use.Database
-		return &ResolvedSpan{
+		return &analysis.ResolvedSpan{
 			Type:          Select,
 			SourceColumns: make(ColumnSet),
 			Results:       []QuerySpanResult{},
-		}, nil
+		}, nil, nil
 	}
 
 	// DECLARE @t TABLE(...) registers @t in the temp tables so later
@@ -767,7 +768,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	accessTables := q.collectAccessTables(root)
 	allSystems, mixed := isMixedQuery(accessTables, q.ignoreServerCase)
 	if mixed {
-		return nil, ErrMixUserSystemTables
+		return nil, nil, ErrMixUserSystemTables
 	}
 	var behindViews ColumnSet
 	if !allSystems {
@@ -780,38 +781,36 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	// DECLARE and PRINT, as Select; those have no result columns. Return early
 	// if the root isn't a real SELECT.
 	if queryType != Select || !isSelect {
-		return &ResolvedSpan{
+		return &analysis.ResolvedSpan{
 			Type:              queryType,
 			SourceColumns:     accessTables,
 			TablesBehindViews: behindViews,
 			Results:           []QuerySpanResult{},
-			Untraced:          q.untracedError(root),
-		}, nil
+		}, q.untracedError(root), nil
 	}
 
 	pseudo, err := q.extractFromSelectStmt(sel)
 	if err != nil {
 		var resourceNotFound *NotFoundError
 		if errors.As(err, &resourceNotFound) {
-			return &ResolvedSpan{
+			return &analysis.ResolvedSpan{
 				Type:              Select,
 				SourceColumns:     accessTables,
 				TablesBehindViews: behindViews,
 				Results:           []QuerySpanResult{},
 				NotFoundError:     resourceNotFound,
-			}, nil
+			}, nil, nil
 		}
-		return nil, err
+		return nil, nil, err
 	}
 
-	return &ResolvedSpan{
+	return &analysis.ResolvedSpan{
 		Type:              Select,
 		SourceColumns:     accessTables,
 		TablesBehindViews: behindViews,
 		Results:           pseudo.GetQuerySpanResult(),
 		PredicateColumns:  q.predicateColumns,
-		Untraced:          q.untracedError(root),
-	}, nil
+	}, q.untracedError(root), nil
 }
 
 // returnsRows reports whether the statement answers with a result set: a

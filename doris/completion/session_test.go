@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -33,24 +34,23 @@ func testDatabases() map[string]*metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func testConfig() SessionConfig {
+func testRequest() analysis.CompletionRequest {
 	dbs := testDatabases()
-	return SessionConfig{
-		DefaultDatabase: "db",
-		LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
+	return analysis.CompletionRequest{DefaultDatabase: "db", Catalog: analysis.Catalog{
+		GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
 			if db, ok := dbs[name]; ok {
-				return db, nil
+				return &analysis.Database{Name: name, Metadata: db}, nil
 			}
 			return nil, fmt.Errorf("database %q not found", name)
 		},
 		ListDatabaseNames: func(context.Context) ([]string, error) {
 			return []string{"db", "otherdb"}, nil
 		},
-	}
+	}}
 }
 
 // completeAt completes text, whose caret is the first |.
-func completeAt(t *testing.T, cfg SessionConfig, text string) []Candidate {
+func completeAt(t *testing.T, request analysis.CompletionRequest, text string) []Candidate {
 	t.Helper()
 	i := strings.Index(text, "|")
 	if i < 0 {
@@ -59,7 +59,7 @@ func completeAt(t *testing.T, cfg SessionConfig, text string) []Candidate {
 	stmt := text[:i] + text[i+1:]
 	line := 1 + strings.Count(stmt[:i], "\n")
 	col := i - (strings.LastIndex(stmt[:i], "\n") + 1)
-	return CompleteSession(context.Background(), cfg, stmt, line, col)
+	return Engine.Complete(context.Background(), request, stmt, line, col)
 }
 
 func labels(got []Candidate) []string {
@@ -100,7 +100,7 @@ var (
 	ordersColumns = typed(CandidateColumn, "amount", "customer_id", "id")
 )
 
-func TestCompleteSession(t *testing.T) {
+func TestComplete(t *testing.T) {
 	tests := []struct {
 		name string
 		text string
@@ -185,10 +185,10 @@ func TestCompleteSession(t *testing.T) {
 		{name: "comment", text: "SELECT /* ord| */ 1", want: nil},
 		{name: "line comment", text: "SELECT 1 -- ord|", want: nil},
 	}
-	cfg := testConfig()
+	request := testRequest()
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := labels(completeAt(t, cfg, tc.text))
+			got := labels(completeAt(t, request, tc.text))
 			if tc.has == nil && tc.not == nil {
 				if !slices.Equal(got, tc.want) {
 					t.Errorf("got  %v\nwant %v", got, tc.want)
@@ -209,34 +209,33 @@ func TestCompleteSession(t *testing.T) {
 	}
 }
 
-// TestCompleteSessionWithoutMetadata offers keywords and no names.
-func TestCompleteSessionWithoutMetadata(t *testing.T) {
-	got := labels(completeAt(t, SessionConfig{}, "SELECT * FROM orders WH|"))
+// TestCompleteWithoutMetadata offers keywords and no names.
+func TestCompleteWithoutMetadata(t *testing.T) {
+	got := labels(completeAt(t, analysis.CompletionRequest{}, "SELECT * FROM orders WH|"))
 	if want := kw("WHERE"); !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
-	failing := SessionConfig{
-		DefaultDatabase: "db",
-		LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
+	failing := analysis.CompletionRequest{DefaultDatabase: "db", Catalog: analysis.Catalog{
+		GetDatabase: func(context.Context, string) (*analysis.Database, error) {
 			return nil, fmt.Errorf("unavailable")
 		},
-	}
+	}}
 	if got := completeAt(t, failing, "SELECT * FROM |"); slices.ContainsFunc(got, func(c Candidate) bool { return c.Type != CandidateKeyword }) {
 		t.Errorf("names without metadata: %v", labels(got))
 	}
 }
 
-// TestCompleteSessionLoadsFewDatabases bounds the databases one completion
+// TestCompleteLoadsFewDatabases bounds the databases one completion
 // loads for qualifiers.
-func TestCompleteSessionLoadsFewDatabases(t *testing.T) {
-	cfg := testConfig()
-	load := cfg.LoadDatabase
+func TestCompleteLoadsFewDatabases(t *testing.T) {
+	request := testRequest()
+	load := request.Catalog.GetDatabase
 	var loaded []string
-	cfg.LoadDatabase = func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
+	request.Catalog.GetDatabase = func(ctx context.Context, name string) (*analysis.Database, error) {
 		loaded = append(loaded, name)
 		return load(ctx, name)
 	}
-	completeAt(t, cfg, "SELECT a.x.|, b.x.y, c.x.y, d.x.y FROM a.x, b.x, c.x, d.x")
+	completeAt(t, request, "SELECT a.x.|, b.x.y, c.x.y, d.x.y FROM a.x, b.x, c.x, d.x")
 	if len(loaded) > 1+maxDatabaseLoads {
 		t.Errorf("loaded %v", loaded)
 	}

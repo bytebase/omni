@@ -31,25 +31,25 @@ var fuzzSeeds = []string{
 // TestCompleteEveryCaret completes each seed at every byte offset: no input
 // panics completion.
 func TestCompleteEveryCaret(t *testing.T) {
-	cfg := testConfig()
+	request := testRequest()
 	for _, seed := range fuzzSeeds {
 		for i := 0; i <= len(seed); i++ {
 			lines := strings.Split(seed[:i], "\n")
-			CompleteSession(context.Background(), cfg, seed, len(lines), len(lines[len(lines)-1]))
+			Engine.Complete(context.Background(), request, seed, len(lines), len(lines[len(lines)-1]))
 		}
 	}
 }
 
-func FuzzCompleteSession(f *testing.F) {
+func FuzzEngineComplete(f *testing.F) {
 	for _, seed := range fuzzSeeds {
 		f.Add(seed, 1, len(seed)/2)
 	}
-	cfg := testConfig()
+	request := testRequest()
 	f.Fuzz(func(t *testing.T, stmt string, line, offset int) {
 		if len(stmt) > 4096 {
 			return
 		}
-		CompleteSession(context.Background(), cfg, stmt, line, offset)
+		Engine.Complete(context.Background(), request, stmt, line, offset)
 	})
 }
 

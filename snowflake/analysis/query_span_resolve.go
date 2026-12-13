@@ -24,7 +24,7 @@ type ColumnSet = analysis.ColumnSet
 // QuerySpanResult is one result column of a query and the columns it reads.
 type QuerySpanResult = analysis.QuerySpanResult
 
-// ResolvedSpan is the lineage ResolveQuerySpan returns.
+// ResolvedSpan is the lineage of one statement.
 type ResolvedSpan = analysis.ResolvedSpan
 
 // Table is a table as the catalog describes it.
@@ -37,10 +37,10 @@ type Table struct {
 
 // TableResolver looks up a table by its folded names, with the defaults
 // already applied to an unqualified name. Its errors are returned to the
-// caller of ResolveQuerySpan, wrapped in a *ResolveError.
+// caller of resolveQuerySpan, wrapped in a *ResolveError.
 type TableResolver func(database, schema, table string) (*Table, error)
 
-// ResolveOptions configures ResolveQuerySpan.
+// ResolveOptions configures resolveQuerySpan.
 type ResolveOptions struct {
 	// DefaultDatabase and DefaultSchema qualify unqualified names. An empty
 	// DefaultSchema means PUBLIC.
@@ -157,24 +157,19 @@ func columnsNamed(source tableSource, accept func(string) bool) []QuerySpanResul
 	return result
 }
 
-// ResolveQuerySpan returns the column lineage of one Snowflake statement,
-// resolving every table it names through opts.ResolveTable.
+// resolveQuerySpan returns the column lineage of one Snowflake statement,
+// resolving every table it names through opts.ResolveTable, and the database a
+// USE statement switches the session to.
 //
 // It expands stars and checks column references against the tables the resolver
-// returns, and reports the error when one cannot be resolved. It returns nil,
-// nil when the statement holds no SQL, and ErrMixUserSystemTables when the
-// statement reads user and system tables together. An error raised while
-// resolving lineage, after the accessed tables are known, is a *ResolveError.
+// returns, and reports the error when one cannot be resolved. It returns a nil
+// span and no error when the statement holds no SQL, and
+// ErrMixUserSystemTables when the statement reads user and system tables
+// together. An error raised while resolving lineage, after the accessed tables
+// are known, is a *ResolveError.
 //
 // Statements that are not queries return their QueryType and the tables they
 // access, with empty Results.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, error) {
-	span, _, err := resolveQuerySpan(statement, opts)
-	return span, err
-}
-
-// resolveQuerySpan is ResolveQuerySpan, also returning the database a USE
-// statement switches the session to.
 func resolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, string, error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.ResolveTable, opts.IgnoreCaseSensitive)
 	q.schemaSelected = opts.DefaultSchema != ""

@@ -38,31 +38,6 @@ type ColumnSet = analysis.ColumnSet
 // QuerySpanResult is one result column of a query and the columns it reads.
 type QuerySpanResult = analysis.QuerySpanResult
 
-// ResolvedSpan is the lineage ResolveQuerySpan returns.
-type ResolvedSpan struct {
-	Type QueryType
-	// ExplainAnalyze marks a statement that runs and also returns its plan, as
-	// under SET STATISTICS XML.
-	ExplainAnalyze bool
-	// SourceColumns holds the tables and views the statement names, as
-	// table-level resources (Column empty).
-	SourceColumns ColumnSet
-	// TablesBehindViews holds the tables and views the views in SourceColumns
-	// read, through nested views, that SourceColumns does not hold.
-	TablesBehindViews ColumnSet
-	Results           []QuerySpanResult
-	// PredicateColumns holds the columns that decide which rows return.
-	PredicateColumns ColumnSet
-	// NotFoundError is set when a table the query names is not in the catalog.
-	// Results is then empty.
-	NotFoundError *NotFoundError
-	// Untraced is set when the statement reads a value whose columns this
-	// package cannot trace. The statement is legal and its rows are right; a
-	// masking caller must withhold them, because it cannot tell which column a
-	// policy applies to.
-	Untraced *UntracedError
-}
-
 // UntracedError reports the values a statement reads that this package cannot
 // trace to a column of a table the synced metadata describes, so a masking
 // caller must withhold the rows the statement returns. ResolveQuerySpan sees

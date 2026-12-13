@@ -5,37 +5,30 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mariadb/catalog"
 	"github.com/bytebase/omni/mariadb/parser"
 )
 
-// SyntaxError is the first syntax error Diagnose finds.
-type SyntaxError struct {
-	// Text is the script as parsed: the input, with ";" appended when its last
-	// statement lacked one.
-	Text string
-	// Offset is the error's byte offset in Text, or -1 when the parser
-	// reported no position.
-	Offset  int
-	Message string
-}
-
-// Diagnose parses a script for an editor and returns its first syntax error,
-// or nil. The last statement may omit its ";".
-func Diagnose(statement string) *SyntaxError {
-	trimmed := strings.TrimRightFunc(statement, unicode.IsSpace)
+// Diagnose reports the script's first syntax error. The last statement may omit
+// its ";". An error the parser did not locate is marked at the script's start.
+func (engine) Diagnose(script string) []analysis.Diagnostic {
+	diagnostics := []analysis.Diagnostic{}
+	trimmed := strings.TrimRightFunc(script, unicode.IsSpace)
 	if len(trimmed) > 0 && !strings.HasSuffix(trimmed, ";") {
-		statement += ";"
+		script += ";"
 	}
-
-	_, err := parser.ParseInSession(statement, catalog.NewParseSession())
+	_, err := parser.ParseInSession(script, catalog.NewParseSession())
 	if err == nil {
-		return nil
+		return diagnostics
 	}
-
+	diagnostic := analysis.Diagnostic{Start: analysis.Position{Line: 1, Column: 1}, Message: err.Error()}
 	var parseErr *parser.ParseError
-	if !errors.As(err, &parseErr) {
-		return &SyntaxError{Text: statement, Offset: -1, Message: err.Error()}
+	if errors.As(err, &parseErr) {
+		diagnostic.Message = parseErr.Message
+		if parseErr.Position >= 0 {
+			diagnostic.Start = analysis.PositionAt(script, parseErr.Position)
+		}
 	}
-	return &SyntaxError{Text: statement, Offset: parseErr.Position, Message: parseErr.Message}
+	return append(diagnostics, diagnostic)
 }

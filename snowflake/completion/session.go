@@ -8,28 +8,18 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/snowflake/parser"
 )
 
-// SessionConfig configures session-aware Snowflake completion.
-type SessionConfig struct {
-	// DefaultDatabase is the current database, passed to LoadDatabase.
-	DefaultDatabase string
-	// DefaultSchema is the current schema, which resolves names with no
-	// schema. PUBLIC when empty, as in a Snowflake session.
-	DefaultSchema string
-	// LoadDatabase fetches a database's metadata: DefaultDatabase's, and
-	// another database's when a name in the statement is qualified by it.
-	// When nil or failing, completion runs without catalog objects and
-	// returns keywords, built-in functions and statement-local names.
-	LoadDatabase func(ctx context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error)
-}
-
-// CompleteSession completes the statement of a script at the 1-based line
-// and 0-based UTF-16 code-unit caretOffset, as an editor reports a caret.
-func CompleteSession(ctx context.Context, cfg SessionConfig, statement string, caretLine, caretOffset int) []Candidate {
-	cat := newCatalog(ctx, cfg)
+// Complete completes the statement of a script at the 1-based line and 0-based
+// UTF-16 code-unit caretOffset, as an editor reports a caret. The default
+// schema, PUBLIC when empty as in a Snowflake session, resolves names with no
+// schema. The catalog is asked for the default database, and for another one a
+// name in the statement is qualified by. Without the default database's
+// metadata it offers only keywords, built-in functions and statement-local
+// names.
+func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, statement string, caretLine, caretOffset int) []Candidate {
+	cat := newCatalog(ctx, request)
 	stmt, pos := statementAtCaret(statement, analysis.CaretOffset(statement, caretLine, caretOffset))
 	got := complete(stmt, pos, cat)
 

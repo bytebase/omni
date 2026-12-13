@@ -36,13 +36,12 @@ func plannedStatement(statement string) (planned string, rebuild bool, err error
 	return inner, true, nil
 }
 
-// ExplainStatement returns the statement that plans statement in format:
-// "json", "xml" or "yaml", or the engine's default text plan for any other
-// value. An EXPLAIN is rebuilt around the statement it plans, and one whose
-// planned statement cannot be located is returned as written. EXPLAIN ANALYZE
-// returns ErrExplainAnalyzeExecutes, and a statement that does not parse
-// returns the parser's error.
-func ExplainStatement(statement string, format string) (string, error) {
+// Explain returns the statement that plans statement, in the default text
+// format for a format PostgreSQL does not offer. An EXPLAIN is rebuilt around
+// the statement it plans, and one whose planned statement cannot be located is
+// returned as written. A statement that does not parse returns the parser's
+// error.
+func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	planned, rebuild, err := plannedStatement(statement)
 	if err != nil {
 		return "", err
@@ -51,11 +50,11 @@ func ExplainStatement(statement string, format string) (string, error) {
 		return planned, nil
 	}
 	switch format {
-	case "json":
+	case analysis.ExplainFormatJSON:
 		return "EXPLAIN (FORMAT JSON) " + planned, nil
-	case "xml":
+	case analysis.ExplainFormatXML:
 		return "EXPLAIN (FORMAT XML) " + planned, nil
-	case "yaml":
+	case analysis.ExplainFormatYAML:
 		return "EXPLAIN (FORMAT YAML) " + planned, nil
 	default:
 		return "EXPLAIN " + planned, nil
@@ -94,7 +93,7 @@ func explainFormat(explain *ast.ExplainStmt) string {
 	return format
 }
 
-// CockroachExplainStatement is ExplainStatement for CockroachDB, which Bytebase
+// CockroachExplainStatement is Explain for CockroachDB, which Bytebase
 // parses with the PostgreSQL grammar but whose EXPLAIN takes its own option list rather than PostgreSQL's FORMAT and
 // has no option that returns a plan as a document.
 //

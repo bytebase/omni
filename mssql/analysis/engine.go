@@ -116,38 +116,12 @@ func syntaxError(text string, err error, base analysis.Position) error {
 	}
 }
 
-// Diagnose reports the script's first syntax error. An error the parser did
-// not locate is marked at the script's start.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	diagnostics := []analysis.Diagnostic{}
-	err := Diagnose(script)
-	if err == nil {
-		return diagnostics
-	}
-	position := analysis.Position{Line: 1, Column: 1}
-	if err.Offset >= 0 {
-		position = analysis.PositionAt(err.Text, err.Offset)
-	}
-	return append(diagnostics, analysis.Diagnostic{
-		Start:   position,
-		Message: err.Message,
-	})
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	statements, err := mssql.ParseScript(script)
-	if err != nil {
-		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
-	}
-	valid, allQuery := ValidateQuery(statements)
-	return valid, allQuery, nil
-}
-
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves the statements as one batch: the temp tables, plan
-// options and USE a statement declares hold for the ones after it. A span
-// leaves out Untraced.
+// options and USE a statement declares hold for the ones after it. It leaves
+// out the *UntracedError a statement's span comes with, which
+// analysis.ResolvedSpan has no field for.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	opts := ResolveOptions{
 		DefaultSchema:       request.DefaultSchema,
@@ -162,13 +136,12 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, opts)
+		span, use, _, err := resolveQuerySpan(statement.Text, opts)
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
-		var database string
 		if opts.DefaultDatabase != request.DefaultDatabase {
-			database = opts.DefaultDatabase
+			span.Database = opts.DefaultDatabase
 		}
 		if use != "" {
 			name, err := request.Catalog.DatabaseName(ctx, use)
@@ -179,16 +152,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 				return nil, err
 			}
 		}
-		spans = append(spans, &analysis.ResolvedSpan{
-			Type:              span.Type,
-			Database:          database,
-			ExplainAnalyze:    span.ExplainAnalyze,
-			SourceColumns:     span.SourceColumns,
-			TablesBehindViews: span.TablesBehindViews,
-			Results:           span.Results,
-			PredicateColumns:  span.PredicateColumns,
-			NotFoundError:     span.NotFoundError,
-		})
+		spans = append(spans, span)
 	}
 	return spans, nil
 }

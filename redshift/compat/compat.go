@@ -15,6 +15,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/bytebase/omni/redshift"
+	redshiftanalysis "github.com/bytebase/omni/redshift/analysis"
 )
 
 type CommandStatus string
@@ -324,7 +325,7 @@ func EvaluateRuntimeSemantics() RuntimeSemanticStats {
 		{
 			name: "diagnose invalid syntax",
 			run: func() error {
-				if diagnostics := redshift.Diagnose("SELECT FROM;"); len(diagnostics) == 0 {
+				if diagnostics := redshiftanalysis.Engine.Diagnose("SELECT FROM;"); len(diagnostics) == 0 {
 					return fmt.Errorf("expected diagnostics")
 				}
 				return nil
@@ -333,10 +334,7 @@ func EvaluateRuntimeSemantics() RuntimeSemanticStats {
 		{
 			name: "statement ranges for multiple statements",
 			run: func() error {
-				ranges, err := redshift.StatementRanges("SELECT 1;\n  SELECT * FROM sales QUALIFY row_number() OVER () = 1;")
-				if err != nil {
-					return err
-				}
+				ranges := redshiftanalysis.Engine.StatementRanges("SELECT 1;\n  SELECT * FROM sales QUALIFY row_number() OVER () = 1;")
 				if len(ranges) != 2 {
 					return fmt.Errorf("got %d ranges, want 2", len(ranges))
 				}

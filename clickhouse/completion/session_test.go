@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 )
@@ -36,7 +37,7 @@ func caret(t *testing.T, input string) (string, int, int) {
 	return "", 0, 0
 }
 
-func testConfig() SessionConfig {
+func testRequest() analysis.CompletionRequest {
 	dbs := map[string]*metadatapb.DatabaseSchemaMetadata{
 		"db": {Name: "db", Schemas: []*metadatapb.SchemaMetadata{{
 			Tables: []*metadatapb.TableMetadata{
@@ -53,24 +54,26 @@ func testConfig() SessionConfig {
 			Tables: []*metadatapb.TableMetadata{{Name: "events", Columns: []*metadatapb.ColumnMetadata{{Name: "ts", Type: "DateTime"}}}},
 		}}},
 	}
-	return SessionConfig{
+	return analysis.CompletionRequest{
 		DefaultDatabase: "db",
-		LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			if db, ok := dbs[name]; ok {
-				return db, nil
-			}
-			return nil, fmt.Errorf("database %q not found", name)
-		},
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"db", "other"}, nil
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				if db, ok := dbs[name]; ok {
+					return &analysis.Database{Name: name, Metadata: db}, nil
+				}
+				return nil, fmt.Errorf("database %q not found", name)
+			},
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"db", "other"}, nil
+			},
 		},
 	}
 }
 
-func completeAt(t *testing.T, cfg SessionConfig, input string) []Candidate {
+func completeAt(t *testing.T, request analysis.CompletionRequest, input string) []Candidate {
 	t.Helper()
 	text, line, col := caret(t, input)
-	return CompleteSession(context.Background(), cfg, text, line, col)
+	return Engine.Complete(context.Background(), request, text, line, col)
 }
 
 // texts returns the candidates of type typ, in order.
@@ -85,7 +88,7 @@ func texts(cands []Candidate, typ CandidateType) []string {
 }
 
 func TestCompleteSessionKeywords(t *testing.T) {
-	cfg := testConfig()
+	request := testRequest()
 	for _, tc := range []struct {
 		input   string
 		has     []string
@@ -106,7 +109,7 @@ func TestCompleteSessionKeywords(t *testing.T) {
 		{input: "SELECT 1; SEL|", has: []string{"SELECT"}},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
-			got := texts(completeAt(t, cfg, tc.input), CandidateKeyword)
+			got := texts(completeAt(t, request, tc.input), CandidateKeyword)
 			for _, kw := range tc.has {
 				require.Contains(t, got, kw)
 			}
@@ -118,7 +121,7 @@ func TestCompleteSessionKeywords(t *testing.T) {
 }
 
 func TestCompleteSessionNames(t *testing.T) {
-	cfg := testConfig()
+	request := testRequest()
 	for _, tc := range []struct {
 		input string
 		typ   CandidateType
@@ -220,46 +223,48 @@ func TestCompleteSessionNames(t *testing.T) {
 		{input: "ALTER TABLE orders UPDATE amount = 0 WHERE |", typ: CandidateColumn, want: []string{"amount", "id", "user_id"}},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
-			require.Equal(t, tc.want, texts(completeAt(t, cfg, tc.input), tc.typ))
+			require.Equal(t, tc.want, texts(completeAt(t, request, tc.input), tc.typ))
 		})
 	}
 }
 
 func TestCompleteSessionQualifiedHasNoKeywords(t *testing.T) {
-	got := completeAt(t, testConfig(), "SELECT * FROM other.|")
+	got := completeAt(t, testRequest(), "SELECT * FROM other.|")
 	require.Empty(t, texts(got, CandidateKeyword))
 }
 
 func TestCompleteSessionNothingToComplete(t *testing.T) {
-	cfg := testConfig()
+	request := testRequest()
 	for _, input := range []string{
 		"SELECT 'ord|",
 		"SELECT 1 -- comment |",
 		"SELECT 1 # comment |",
 		"SELECT 1 /* open |",
 	} {
-		require.Empty(t, completeAt(t, cfg, input), input)
+		require.Empty(t, completeAt(t, request, input), input)
 	}
 }
 
 func TestCompleteSessionWithoutMetadata(t *testing.T) {
-	failing := SessionConfig{
+	failing := analysis.CompletionRequest{
 		DefaultDatabase: "db",
-		LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return nil, errors.New("down")
+		Catalog: analysis.Catalog{
+			GetDatabase: func(context.Context, string) (*analysis.Database, error) {
+				return nil, errors.New("down")
+			},
+			ListDatabaseNames: func(context.Context) ([]string, error) { return nil, errors.New("down") },
 		},
-		ListDatabaseNames: func(context.Context) ([]string, error) { return nil, errors.New("down") },
 	}
-	for _, cfg := range []SessionConfig{{}, failing} {
-		got := completeAt(t, cfg, "SELECT * FROM |")
+	for _, request := range []analysis.CompletionRequest{{}, failing} {
+		got := completeAt(t, request, "SELECT * FROM |")
 		require.Empty(t, texts(got, CandidateTable))
-		got = completeAt(t, cfg, "SELECT * FROM t |")
+		got = completeAt(t, request, "SELECT * FROM t |")
 		require.Contains(t, texts(got, CandidateKeyword), "WHERE")
 	}
 }
 
 func TestCompleteSessionMultiLineUTF16(t *testing.T) {
-	got := completeAt(t, testConfig(), "SELECT '😀😀' AS x,\n  | FROM orders")
+	got := completeAt(t, testRequest(), "SELECT '😀😀' AS x,\n  | FROM orders")
 	require.Contains(t, texts(got, CandidateColumn), "amount")
 }
 
@@ -273,7 +278,7 @@ func TestCompleteSessionBudget(t *testing.T) {
 		cols = append(cols, fmt.Sprintf("coalesce(c%d, 1) + %d AS a%d", i, i, i))
 	}
 	start := time.Now()
-	completeAt(t, testConfig(), "SELECT "+strings.Join(cols, ", ")+" FROM orders |")
+	completeAt(t, testRequest(), "SELECT "+strings.Join(cols, ", ")+" FROM orders |")
 	require.Less(t, time.Since(start), 5*time.Second)
 
 	// Reading the tables in scope is linear in the statement's tokens.
@@ -311,7 +316,7 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 // TestCompleteSessionEveryCaret completes at every byte of statements that
 // end in odd places: an INSERT's data, an open quote, a comment.
 func TestCompleteSessionEveryCaret(t *testing.T) {
-	cfg := testConfig()
+	request := testRequest()
 	for _, script := range []string{
 		"INSERT INTO orders FORMAT CSV\n1,2,3\n;SELECT o.id FROM orders AS o WHERE o.amount > 1",
 		"SELECT `my-table`.`select`, \"x\" FROM `my-table` -- tail\n/* open",
@@ -328,7 +333,7 @@ func TestCompleteSessionEveryCaret(t *testing.T) {
 					col++
 				}
 			}
-			CompleteSession(context.Background(), cfg, script, line, col)
+			Engine.Complete(context.Background(), request, script, line, col)
 		}
 	}
 }

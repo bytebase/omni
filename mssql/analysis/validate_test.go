@@ -34,11 +34,10 @@ func TestValidateQuery(t *testing.T) {
 		{";", false, false},
 	}
 	for _, tc := range tests {
-		stmts, err := mssql.Parse(tc.statement)
+		valid, allQuery, err := Engine.ValidateQuery(tc.statement)
 		if err != nil {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		valid, allQuery := ValidateQuery(stmts)
 		if valid != tc.valid || allQuery != tc.allQuery {
 			t.Errorf("%q: got (%v, %v), want (%v, %v)", tc.statement, valid, allQuery, tc.valid, tc.allQuery)
 		}

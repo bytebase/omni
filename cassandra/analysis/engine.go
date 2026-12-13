@@ -81,11 +81,6 @@ func syntaxError(text string, err error, start analysis.Position) error {
 	}
 }
 
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	readOnly, returnsData, err := ValidateQuery(script)
-	return readOnly, returnsData, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
-}
-
 // QuerySpans resolves each statement in the default keyspace, expanding a star
 // from the keyspace's synced metadata as stored.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
@@ -97,7 +92,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	for _, statement := range statements {
-		span, err := ResolveQuerySpan(statement.Text, opts)
+		span, err := resolveQuerySpan(statement.Text, opts)
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}

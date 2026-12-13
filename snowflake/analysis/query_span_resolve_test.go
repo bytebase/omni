@@ -1,4 +1,4 @@
-package analysis_test
+package analysis
 
 import (
 	"errors"
@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/enginetest/cputime"
-	"github.com/bytebase/omni/snowflake/analysis"
 )
 
 // testCatalog resolves "DATABASE.SCHEMA.TABLE" keys to column lists.
@@ -20,12 +19,12 @@ type testCatalog map[string][]string
 
 var errTableNotFound = errors.New("table not found")
 
-func (c testCatalog) resolve(database, schema, table string) (*analysis.Table, error) {
+func (c testCatalog) resolve(database, schema, table string) (*Table, error) {
 	columns, ok := c[database+"."+schema+"."+table]
 	if !ok {
 		return nil, fmt.Errorf("%s.%s.%s: %w", database, schema, table, errTableNotFound)
 	}
-	return &analysis.Table{Name: table, Columns: columns}, nil
+	return &Table{Name: table, Columns: columns}, nil
 }
 
 var catalog = testCatalog{
@@ -36,16 +35,17 @@ var catalog = testCatalog{
 	"DB.PUBLIC.lower": {"a", "A"},
 }
 
-func resolveSpan(t *testing.T, sql string) (*analysis.ResolvedSpan, error) {
+func resolveSpan(t *testing.T, sql string) (*ResolvedSpan, error) {
 	t.Helper()
-	return analysis.ResolveQuerySpan(sql, analysis.ResolveOptions{
+	span, _, err := resolveQuerySpan(sql, ResolveOptions{
 		DefaultDatabase: "DB",
 		ResolveTable:    catalog.resolve,
 	})
+	return span, err
 }
 
 // render prints each result as NAME<-sources, with "plain" for a plain field.
-func render(span *analysis.ResolvedSpan) []string {
+func render(span *ResolvedSpan) []string {
 	var out []string
 	for _, r := range span.Results {
 		var sources []string
@@ -62,7 +62,7 @@ func render(span *analysis.ResolvedSpan) []string {
 	return out
 }
 
-func TestResolveQuerySpanResults(t *testing.T) {
+func TestQuerySpanResults(t *testing.T) {
 	tests := []struct {
 		sql  string
 		want []string
@@ -113,12 +113,12 @@ func TestResolveQuerySpanResults(t *testing.T) {
 		if !assert.NoErrorf(t, err, "%s", tc.sql) {
 			continue
 		}
-		assert.Equalf(t, analysis.Select, span.Type, "%s", tc.sql)
+		assert.Equalf(t, Select, span.Type, "%s", tc.sql)
 		assert.Equalf(t, tc.want, render(span), "%s", tc.sql)
 	}
 }
 
-func TestResolveQuerySpanNestedExpressionsLinear(t *testing.T) {
+func TestQuerySpanNestedExpressionsLinear(t *testing.T) {
 	const depth = 60
 	nest := func(open, leaf, closing string) string {
 		return strings.Repeat(open, depth) + leaf + strings.Repeat(closing, depth)
@@ -133,7 +133,7 @@ func TestResolveQuerySpanNestedExpressionsLinear(t *testing.T) {
 		{"WITHIN GROUP", nest("LISTAGG(A) WITHIN GROUP (ORDER BY ", "B", ")")},
 	} {
 		sql := "SELECT " + tc.expr + " AS X FROM T1"
-		var span *analysis.ResolvedSpan
+		var span *ResolvedSpan
 		var err error
 		cputime.Within(t, 2*time.Second, fmt.Sprintf("%s nested %d deep", tc.name, depth), func() {
 			span, err = resolveSpan(t, sql)
@@ -143,7 +143,7 @@ func TestResolveQuerySpanNestedExpressionsLinear(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanSubqueryScope(t *testing.T) {
+func TestQuerySpanSubqueryScope(t *testing.T) {
 	tests := []struct {
 		sql  string
 		want []string
@@ -171,33 +171,33 @@ func TestResolveQuerySpanSubqueryScope(t *testing.T) {
 	}
 }
 
-func TestResolveQuerySpanAccessTables(t *testing.T) {
+func TestQuerySpanAccessTables(t *testing.T) {
 	span, err := resolveSpan(t, "WITH C AS (SELECT A FROM T1) SELECT * FROM C WHERE EXISTS (SELECT 1 FROM OTHER.T1)")
 	require.NoError(t, err)
-	require.Equal(t, analysis.ColumnSet{
+	require.Equal(t, ColumnSet{
 		{Database: "DB", Schema: "PUBLIC", Table: "T1"}: true,
 		{Database: "DB", Schema: "PUBLIC", Table: "C"}:  true,
 		{Database: "DB", Schema: "OTHER", Table: "T1"}:  true,
 	}, span.SourceColumns)
 }
 
-func TestResolveQuerySpanNonQuery(t *testing.T) {
+func TestQuerySpanNonQuery(t *testing.T) {
 	tests := []struct {
 		sql  string
-		want analysis.QueryType
+		want QueryType
 	}{
-		{"DELETE FROM T1 WHERE A IN (SELECT E FROM T3)", analysis.DML},
-		{"CREATE TABLE X (A INT)", analysis.DDL},
-		{"SHOW TABLES", analysis.SelectInfoSchema},
-		{"EXPLAIN SELECT * FROM NOPE", analysis.Explain},
-		{"TRUNCATE TABLE T1", analysis.DML},
-		{"LIST @S", analysis.SelectInfoSchema},
+		{"DELETE FROM T1 WHERE A IN (SELECT E FROM T3)", DML},
+		{"CREATE TABLE X (A INT)", DDL},
+		{"SHOW TABLES", SelectInfoSchema},
+		{"EXPLAIN SELECT * FROM NOPE", Explain},
+		{"TRUNCATE TABLE T1", DML},
+		{"LIST @S", SelectInfoSchema},
 		// USE, SET and UNSET are Select with no results. A USE of a schema
 		// other than PUBLIC is Unknown when none is selected: see useTarget.
-		{"USE DATABASE OTHER", analysis.Select},
-		{"USE SCHEMA OTHER", analysis.QueryTypeUnknown},
-		{"SET X = 1", analysis.Select},
-		{"UNSET X", analysis.Select},
+		{"USE DATABASE OTHER", Select},
+		{"USE SCHEMA OTHER", QueryTypeUnknown},
+		{"SET X = 1", Select},
+		{"UNSET X", Select},
 	}
 	for _, tc := range tests {
 		span, err := resolveSpan(t, tc.sql)
@@ -210,19 +210,19 @@ func TestResolveQuerySpanNonQuery(t *testing.T) {
 	// target is not among them.
 	span, err := resolveSpan(t, "DELETE FROM T1 WHERE A IN (SELECT E FROM T3)")
 	require.NoError(t, err)
-	require.Equal(t, analysis.ColumnSet{
+	require.Equal(t, ColumnSet{
 		{Database: "DB", Schema: "PUBLIC", Table: "T3"}: true,
 	}, span.SourceColumns)
 }
 
-func TestResolveQuerySpanErrors(t *testing.T) {
+func TestQuerySpanErrors(t *testing.T) {
 	// A resolver error comes back inside a ResolveError with the accessed tables.
 	_, err := resolveSpan(t, "SELECT A FROM NOPE")
-	var resolveErr *analysis.ResolveError
+	var resolveErr *ResolveError
 	require.ErrorAs(t, err, &resolveErr)
 	require.ErrorIs(t, err, errTableNotFound)
-	require.Equal(t, analysis.ColumnSet{{Database: "DB", Schema: "PUBLIC", Table: "NOPE"}: true}, resolveErr.SourceColumns)
-	require.Equal(t, analysis.Select, resolveErr.Type)
+	require.Equal(t, ColumnSet{{Database: "DB", Schema: "PUBLIC", Table: "NOPE"}: true}, resolveErr.SourceColumns)
+	require.Equal(t, Select, resolveErr.Type)
 	require.Equal(t, "DB.PUBLIC.NOPE: table not found", err.Error())
 
 	// The result-pipe, PIVOT/UNPIVOT and MATCH_RECOGNIZE rows are documented

@@ -35,7 +35,7 @@ type ColumnSet = analysis.ColumnSet
 // QuerySpanResult is one result column of a query and the columns it reads.
 type QuerySpanResult = analysis.QuerySpanResult
 
-// ResolvedSpan is the lineage ResolveQuerySpan returns.
+// ResolvedSpan is the lineage Engine.QuerySpans returns.
 type ResolvedSpan = analysis.ResolvedSpan
 
 // NotFoundError reports a database, schema, table or column the catalog does

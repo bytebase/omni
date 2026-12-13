@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"bufio"
-	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -19,7 +18,7 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to CockroachDB: for
+// TestQuerySpanFidelity holds resolveStatementSpan to CockroachDB: for
 // each query of testdata/span/queries.sql, the output column names, each
 // column's lineage and the relations read, as omni resolves them against the
 // schema CockroachDB stored for the fixture, and as CockroachDB states them.
@@ -64,12 +63,12 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it: in
+// omniSpan is resolveStatementSpan's answer, resolved as Bytebase resolves it: in
 // the fixture's database, under the session's search_path, against the
 // metadata a sync stores, with names matched exactly.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
 	meta := spanMetadata(fx)
-	resolved, err := ResolveQuerySpan(context.Background(), statement, ResolveOptions{
+	resolved, err := resolveSpanWith(statement, ResolveOptions{
 		DefaultDatabase: meta.GetName(),
 		SearchPath:      strings.Split(session, ","),
 		Catalog: Catalog{GetDatabase: func(name string) (Database, error) {
@@ -173,7 +172,7 @@ func engineSpan(fx testcontainer.SpanFixture, a testcontainer.SpanAnswer) span.A
 	return out
 }
 
-// protoDatabase answers ResolveQuerySpan's lookups from the metadata, with
+// protoDatabase answers resolveStatementSpan's lookups from the metadata, with
 // names matched exactly.
 type protoDatabase struct {
 	meta *metadatapb.DatabaseSchemaMetadata

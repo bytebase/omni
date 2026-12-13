@@ -25,16 +25,12 @@ var (
 	_ analysis.Explainer       = Engine
 )
 
-func (engine) Split(script string) ([]analysis.Statement, error) {
-	return SplitStatements(script), nil
-}
-
 // Parse parses each non-empty segment into its first node, if it holds one. A
 // segment holding only white space the lexer does not skip, such as U+00A0, is
 // empty. A syntax error is positioned in the script.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
-	for _, segment := range SplitStatements(script) {
+	for _, segment := range splitScript(script) {
 		if segment.Empty || strings.TrimSpace(segment.Text) == "" {
 			continue
 		}
@@ -51,44 +47,6 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	return parsed, nil
 }
 
-func (engine) StatementRanges(script string) []analysis.LSPRange {
-	ranges := StatementRanges(script)
-	if len(ranges) == 0 {
-		return nil
-	}
-	return analysis.LSPRanges(script, ranges)
-}
-
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	positions := analysis.NewPositions(script)
-	syntaxErrors := Diagnose(script)
-	diagnostics := make([]analysis.Diagnostic, 0, len(syntaxErrors))
-	for _, e := range syntaxErrors {
-		diagnostics = append(diagnostics, analysis.Diagnostic{
-			Start:   positions.At(e.Offset),
-			Message: e.Message,
-		})
-	}
-	return diagnostics
-}
-
-func (engine) ValidateQuery(script string) (bool, bool, error) {
-	readOnly, returnsData, err := ValidateQuery(script)
-	if err != nil {
-		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
-	}
-	return readOnly, returnsData, nil
-}
-
-// Explain plans in Doris's one plan format whatever the caller asks for.
-func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
-	planned, err := ExplainStatement(statement)
-	if err != nil {
-		return "", syntaxError(statement, err, analysis.Position{Line: 1, Column: 1})
-	}
-	return planned, nil
-}
-
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves the tables each statement reads, an unqualified one in
@@ -103,33 +61,28 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	database := request.DefaultDatabase
 	for _, statement := range statements {
-		resolved, err := ResolveQuerySpan(statement.Text, ResolveOptions{
+		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{
 			DefaultDatabase:     database,
 			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 		})
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
-		sources := resolved.SourceColumns
 		if request.IgnoreCaseSensitive && load != nil {
-			if sources, err = metadataTableNames(ctx, load, databases, sources); err != nil {
+			if span.SourceColumns, err = metadataTableNames(ctx, load, databases, span.SourceColumns); err != nil {
 				return nil, err
 			}
 		}
-		var switched string
 		if database != request.DefaultDatabase {
-			switched = database
+			span.Database = database
 		}
-		if resolved.use != "" {
-			database = resolved.use
+		if use != "" {
+			database = use
 		}
-		spans = append(spans, &analysis.ResolvedSpan{
-			Type:             resolved.Type,
-			Database:         switched,
-			SourceColumns:    sources,
-			PredicateColumns: analysis.ColumnSet{},
-			Results:          []analysis.QuerySpanResult{},
-		})
+		// Without the catalog the results name columns only as written.
+		span.Results = []analysis.QuerySpanResult{}
+		span.PredicateColumns = analysis.ColumnSet{}
+		spans = append(spans, span)
 	}
 	return spans, nil
 }

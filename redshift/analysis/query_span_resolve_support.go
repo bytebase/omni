@@ -10,10 +10,10 @@ func (q *querySpanResolver) getDatabaseMetadata(database string) (*metadata.Data
 	if database == "" {
 		database = q.defaultDatabase
 	}
-	if q.opts.GetDatabaseMetadata == nil {
+	if q.loadDatabase == nil {
 		return nil, nil
 	}
-	dbMeta, err := q.opts.GetDatabaseMetadata(database)
+	dbMeta, err := q.loadDatabase(database)
 	if err != nil {
 		return nil, fmt.Errorf(redshiftGetDatabaseMetadataError+": %w", database, err)
 	}

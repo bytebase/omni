@@ -191,19 +191,21 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 
 func TestCompleteSession_QuotingAndFunctions(t *testing.T) {
 	schemas := oracleTestSchemas()
-	cfg := SessionConfig{
-		DefaultSchema: "SCHEMA1",
-		ListSchemaNames: func(context.Context) ([]string, error) {
-			return []string{"SCHEMA1", "SCHEMA2"}, nil
-		},
-		LoadSchema: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return schemas[strings.ToUpper(name)], nil
+	request := omnianalysis.CompletionRequest{
+		DefaultDatabase: "SCHEMA1",
+		Catalog: omnianalysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"SCHEMA1", "SCHEMA2"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*omnianalysis.Database, error) {
+				return &omnianalysis.Database{Name: name, Metadata: schemas[strings.ToUpper(name)]}, nil
+			},
 		},
 	}
 
 	// Lowercase table is quoted when caret is outside double quotes.
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM |")
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
 	require.True(t, hasSessionCandidate(got, "T1", CandidateTable), "got %v", got)
 	require.True(t, hasSessionCandidate(got, `"lower_tbl"`, CandidateTable), "got %v", got)
 	require.True(t, hasSessionCandidate(got, "V1", CandidateView), "got %v", got)
@@ -212,28 +214,28 @@ func TestCompleteSession_QuotingAndFunctions(t *testing.T) {
 
 	// Inside double quotes, outer quotes are omitted.
 	stmtQ, lineQ, colQ := catchCaretUTF16(t, `SELECT * FROM "low|"`)
-	gotQ := CompleteSession(context.Background(), cfg, stmtQ, lineQ, colQ)
+	gotQ := Engine.Complete(context.Background(), request, stmtQ, lineQ, colQ)
 	require.True(t, hasSessionCandidate(gotQ, "lower_tbl", CandidateTable), "got %v", gotQ)
 	require.False(t, hasSessionCandidate(gotQ, `"lower_tbl"`, CandidateTable), "got %v", gotQ)
 
 	// Quoted columns with mixed case, reserved keyword, and embedded quote.
 	stmtC, lineC, colC := catchCaretUTF16(t, `SELECT | FROM "lower_tbl"`)
-	gotC := CompleteSession(context.Background(), cfg, stmtC, lineC, colC)
+	gotC := Engine.Complete(context.Background(), request, stmtC, lineC, colC)
 	require.True(t, hasSessionCandidate(gotC, `"MixedCol"`, CandidateColumn), "got %v", gotC)
 	require.True(t, hasSessionCandidate(gotC, `"SELECT"`, CandidateColumn), "got %v", gotC)
 	require.True(t, hasSessionCandidate(gotC, `"has""quote"`, CandidateColumn), "got %v", gotC)
 
 	// Functions receive trailing "()"; mixed-case/special metadata functions are quoted first.
 	stmtF, lineF, colF := catchCaretUTF16(t, "SELECT GET_T| FROM T1")
-	gotF := CompleteSession(context.Background(), cfg, stmtF, lineF, colF)
+	gotF := Engine.Complete(context.Background(), request, stmtF, lineF, colF)
 	require.True(t, hasSessionCandidate(gotF, "GET_TOTAL()", CandidateFunction), "got %v", gotF)
 
 	stmtFQ, lineFQ, colFQ := catchCaretUTF16(t, "SELECT Calc| FROM T1")
-	gotFQ := CompleteSession(context.Background(), cfg, stmtFQ, lineFQ, colFQ)
+	gotFQ := Engine.Complete(context.Background(), request, stmtFQ, lineFQ, colFQ)
 	require.True(t, hasSessionCandidate(gotFQ, `"CalculateTotal"()`, CandidateFunction), "got %v", gotFQ)
 
 	stmtFInQ, lineFIQ, colFIQ := catchCaretUTF16(t, `SELECT "Calc|" FROM T1`)
-	gotFInQ := CompleteSession(context.Background(), cfg, stmtFInQ, lineFIQ, colFIQ)
+	gotFInQ := Engine.Complete(context.Background(), request, stmtFInQ, lineFIQ, colFIQ)
 	require.True(t, hasSessionCandidate(gotFInQ, "CalculateTotal", CandidateFunction), "got %v", gotFInQ)
 
 	// Built-in keyword functions remain unquoted.
@@ -241,53 +243,55 @@ func TestCompleteSession_QuotingAndFunctions(t *testing.T) {
 
 	// DDL/DCL object-reference contexts omit "()" on function names.
 	stmtDropFn, lineDF, colDF := catchCaretUTF16(t, "DROP FUNCTION |")
-	gotDropFn := CompleteSession(context.Background(), cfg, stmtDropFn, lineDF, colDF)
+	gotDropFn := Engine.Complete(context.Background(), request, stmtDropFn, lineDF, colDF)
 	require.True(t, hasSessionCandidate(gotDropFn, "GET_TOTAL", CandidateFunction), "got %v", gotDropFn)
 	require.False(t, hasSessionCandidate(gotDropFn, "GET_TOTAL()", CandidateFunction), "got %v", gotDropFn)
 	require.True(t, hasSessionCandidate(gotDropFn, `"CalculateTotal"`, CandidateFunction), "got %v", gotDropFn)
 
 	stmtGrantFn, lineGF, colGF := catchCaretUTF16(t, "GRANT EXECUTE ON |")
-	gotGrantFn := CompleteSession(context.Background(), cfg, stmtGrantFn, lineGF, colGF)
+	gotGrantFn := Engine.Complete(context.Background(), request, stmtGrantFn, lineGF, colGF)
 	require.True(t, hasSessionCandidate(gotGrantFn, "GET_TOTAL", CandidateFunction), "got %v", gotGrantFn)
 	require.False(t, hasSessionCandidate(gotGrantFn, "GET_TOTAL()", CandidateFunction), "got %v", gotGrantFn)
 
 	stmtGrantQual, lineGQ, colGQ := catchCaretUTF16(t, "GRANT EXECUTE ON SCHEMA1.|")
-	gotGrantQual := CompleteSession(context.Background(), cfg, stmtGrantQual, lineGQ, colGQ)
+	gotGrantQual := Engine.Complete(context.Background(), request, stmtGrantQual, lineGQ, colGQ)
 	require.True(t, hasSessionCandidate(gotGrantQual, "GET_TOTAL", CandidateFunction), "got %v", gotGrantQual)
 	require.False(t, hasSessionCandidate(gotGrantQual, "GET_TOTAL()", CandidateFunction), "got %v", gotGrantQual)
 
 	// Metadata-backed composite types are quoted when needed, while built-in data types stay unquoted.
 	stmtType, lineT, colT := catchCaretUTF16(t, "DROP TYPE |")
-	gotType := CompleteSession(context.Background(), cfg, stmtType, lineT, colT)
+	gotType := Engine.Complete(context.Background(), request, stmtType, lineT, colT)
 	require.True(t, hasSessionCandidate(gotType, `"AddressType"`, CandidateType_), "got %v", gotType)
 	require.True(t, hasSessionCandidate(gotType, "ORDER_TYPE", CandidateType_), "got %v", gotType)
 
 	stmtTypeQ, lineTQ, colTQ := catchCaretUTF16(t, `DROP TYPE "Addr|"`)
-	gotTypeQ := CompleteSession(context.Background(), cfg, stmtTypeQ, lineTQ, colTQ)
+	gotTypeQ := Engine.Complete(context.Background(), request, stmtTypeQ, lineTQ, colTQ)
 	require.True(t, hasSessionCandidate(gotTypeQ, "AddressType", CandidateType_), "got %v", gotTypeQ)
 
 	stmtColType, lineCT, colCT := catchCaretUTF16(t, "CREATE TABLE t (c |)")
-	gotColType := CompleteSession(context.Background(), cfg, stmtColType, lineCT, colCT)
+	gotColType := Engine.Complete(context.Background(), request, stmtColType, lineCT, colCT)
 	require.True(t, hasSessionCandidate(gotColType, "NUMBER", CandidateType_), "got %v", gotColType)
 	require.True(t, hasSessionCandidate(gotColType, `"AddressType"`, CandidateType_), "got %v", gotColType)
 }
 
 func TestCompleteSession_ReadOnlyScene(t *testing.T) {
 	schemas := oracleTestSchemas()
-	cfg := SessionConfig{
-		ReadOnly:      true,
-		DefaultSchema: "SCHEMA1",
-		ListSchemaNames: func(context.Context) ([]string, error) {
-			return []string{"SCHEMA1", "SCHEMA2"}, nil
-		},
-		LoadSchema: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return schemas[strings.ToUpper(name)], nil
+	request := omnianalysis.CompletionRequest{
+		ReadOnly:        true,
+		DefaultDatabase: "SCHEMA1",
+		Catalog: omnianalysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"SCHEMA1", "SCHEMA2"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*omnianalysis.Database, error) {
+				return &omnianalysis.Database{Name: name, Metadata: schemas[strings.ToUpper(name)]}, nil
+			},
 		},
 	}
 
 	// Statement start offers only SELECT, WITH, EXPLAIN keywords.
 	stmt, line, col := catchCaretUTF16(t, "|")
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
 	for _, kw := range []string{"SELECT", "WITH", "EXPLAIN"} {
 		require.True(t, hasSessionCandidate(got, kw, CandidateKeyword), "missing %s in %v", kw, got)
 	}
@@ -297,38 +301,38 @@ func TestCompleteSession_ReadOnlyScene(t *testing.T) {
 
 	// Prefix at statement start keeps matching query keyword only.
 	stmtSel, lineSel, colSel := catchCaretUTF16(t, "SEL|")
-	gotSel := CompleteSession(context.Background(), cfg, stmtSel, lineSel, colSel)
+	gotSel := Engine.Complete(context.Background(), request, stmtSel, lineSel, colSel)
 	require.True(t, hasSessionCandidate(gotSel, "SELECT", CandidateKeyword))
 	require.False(t, hasSessionCandidate(gotSel, "INSERT", CandidateKeyword))
 
 	// Write statements are disallowed completely.
 	stmtDrop, lineDrop, colDrop := catchCaretUTF16(t, "DROP TABLE |")
-	require.Nil(t, CompleteSession(context.Background(), cfg, stmtDrop, lineDrop, colDrop))
+	require.Nil(t, Engine.Complete(context.Background(), request, stmtDrop, lineDrop, colDrop))
 
 	// WITH-prefixed write statement is disallowed.
 	stmtWithIns, lineWI, colWI := catchCaretUTF16(t, "WITH x AS (SELECT c1 FROM t1) INSERT INTO t1 SELECT * FROM |")
-	require.Nil(t, CompleteSession(context.Background(), cfg, stmtWithIns, lineWI, colWI))
+	require.Nil(t, Engine.Complete(context.Background(), request, stmtWithIns, lineWI, colWI))
 
 	// Plain SELECT table reference is allowed in read-only mode.
 	stmtPlainSel, linePS, colPS := catchCaretUTF16(t, "SELECT * FROM |")
-	gotPS := CompleteSession(context.Background(), cfg, stmtPlainSel, linePS, colPS)
+	gotPS := Engine.Complete(context.Background(), request, stmtPlainSel, linePS, colPS)
 	require.True(t, hasSessionCandidate(gotPS, "T1", CandidateTable), "got %v", gotPS)
 	require.True(t, hasSessionCandidate(gotPS, "T2", CandidateTable), "got %v", gotPS)
 
 	// WITH-prefixed SELECT is allowed.
 	stmtWithSel, lineWS, colWS := catchCaretUTF16(t, "WITH x AS (SELECT c1 FROM t1) SELECT * FROM |")
-	gotWS := CompleteSession(context.Background(), cfg, stmtWithSel, lineWS, colWS)
+	gotWS := Engine.Complete(context.Background(), request, stmtWithSel, lineWS, colWS)
 	require.True(t, hasSessionCandidate(gotWS, "T1", CandidateTable), "got %v", gotWS)
 	require.True(t, hasSessionCandidate(gotWS, "X", CandidateTable), "got %v", gotWS)
 
 	// SELECT following a write statement is isolated and allowed.
 	stmtMulti, lineM, colM := catchCaretUTF16(t, "DROP TABLE t1; SELECT * FROM |")
-	gotM := CompleteSession(context.Background(), cfg, stmtMulti, lineM, colM)
+	gotM := Engine.Complete(context.Background(), request, stmtMulti, lineM, colM)
 	require.True(t, hasSessionCandidate(gotM, "T1", CandidateTable), "got %v", gotM)
 
 	// Statement start after semicolon filters write keywords.
 	stmtAfterSemi, lineAS, colAS := catchCaretUTF16(t, "SELECT 1; |")
-	gotAS := CompleteSession(context.Background(), cfg, stmtAfterSemi, lineAS, colAS)
+	gotAS := Engine.Complete(context.Background(), request, stmtAfterSemi, lineAS, colAS)
 	require.True(t, hasSessionCandidate(gotAS, "SELECT", CandidateKeyword), "got %v", gotAS)
 	require.False(t, hasSessionCandidate(gotAS, "DROP", CandidateKeyword), "got %v", gotAS)
 }
@@ -336,20 +340,22 @@ func TestCompleteSession_ReadOnlyScene(t *testing.T) {
 func TestCompleteSession_LazySchemaLoadingAndCaching(t *testing.T) {
 	schemas := oracleTestSchemas()
 	loads := map[string]int{}
-	cfg := SessionConfig{
-		DefaultSchema: "SCHEMA1",
-		ListSchemaNames: func(context.Context) ([]string, error) {
-			return []string{"SCHEMA1", "SCHEMA2"}, nil
-		},
-		LoadSchema: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			key := strings.ToUpper(name)
-			loads[key]++
-			return schemas[key], nil
+	request := omnianalysis.CompletionRequest{
+		DefaultDatabase: "SCHEMA1",
+		Catalog: omnianalysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"SCHEMA1", "SCHEMA2"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*omnianalysis.Database, error) {
+				key := strings.ToUpper(name)
+				loads[key]++
+				return &omnianalysis.Database{Name: name, Metadata: schemas[key]}, nil
+			},
 		},
 	}
 
 	stmt, line, col := catchCaretUTF16(t, "SELECT * FROM SCHEMA2.|")
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
 	require.True(t, hasSessionCandidate(got, "REMOTE_T", CandidateTable), "got %v", got)
 	require.Equal(t, 1, loads["SCHEMA1"])
 	require.Equal(t, 1, loads["SCHEMA2"])
@@ -357,28 +363,32 @@ func TestCompleteSession_LazySchemaLoadingAndCaching(t *testing.T) {
 
 func TestCompleteSession_MultiStatementAndDeterministicOrder(t *testing.T) {
 	schemas := oracleTestSchemas()
-	cfg := SessionConfig{
-		DefaultSchema: "SCHEMA1",
-		LoadSchema: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return schemas[strings.ToUpper(name)], nil
+	request := omnianalysis.CompletionRequest{
+		DefaultDatabase: "SCHEMA1",
+		Catalog: omnianalysis.Catalog{
+			GetDatabase: func(_ context.Context, name string) (*omnianalysis.Database, error) {
+				return &omnianalysis.Database{Name: name, Metadata: schemas[strings.ToUpper(name)]}, nil
+			},
 		},
 	}
 
 	stmt, line, col := catchCaretUTF16(t, "SELECT FROM broken; SELECT '😀', | FROM T2")
-	got := CompleteSession(context.Background(), cfg, stmt, line, col)
+	got := Engine.Complete(context.Background(), request, stmt, line, col)
 	require.True(t, hasSessionCandidate(got, "C1", CandidateColumn), "got %v", got)
 	require.True(t, hasSessionCandidate(got, "C2", CandidateColumn), "got %v", got)
 	require.True(t, slices.IsSortedFunc(got, compareSessionCandidates))
 }
 
-func oracleSessionCorpusConfig() SessionConfig {
-	return SessionConfig{
-		DefaultSchema: "SCHEMA1",
-		ListSchemaNames: func(context.Context) ([]string, error) {
-			return []string{"SCHEMA1", "SCHEMA2", "SCHEMA3"}, nil
-		},
-		LoadSchema: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return loadTestSchema(strings.ToUpper(name)), nil
+func oracleSessionCorpusRequest() omnianalysis.CompletionRequest {
+	return omnianalysis.CompletionRequest{
+		DefaultDatabase: "SCHEMA1",
+		Catalog: omnianalysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"SCHEMA1", "SCHEMA2", "SCHEMA3"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*omnianalysis.Database, error) {
+				return &omnianalysis.Database{Name: name, Metadata: loadTestSchema(strings.ToUpper(name))}, nil
+			},
 		},
 	}
 }
@@ -386,7 +396,7 @@ func oracleSessionCorpusConfig() SessionConfig {
 func completeSessionCorpus(t *testing.T, input string) []Candidate {
 	t.Helper()
 	stmt, line, col := catchCaretUTF16(t, input)
-	return CompleteSession(context.Background(), oracleSessionCorpusConfig(), stmt, line, col)
+	return Engine.Complete(context.Background(), oracleSessionCorpusRequest(), stmt, line, col)
 }
 
 func TestCompleteSession_GoldenCorpus(t *testing.T) {

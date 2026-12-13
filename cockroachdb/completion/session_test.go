@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -152,21 +153,22 @@ func testMetadata() *metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func testConfig() SessionConfig {
-	meta := testMetadata()
-	return SessionConfig{
+func testRequest() analysis.CompletionRequest { return completionRequest(testMetadata()) }
+
+func completionRequest(meta *metadatapb.DatabaseSchemaMetadata) analysis.CompletionRequest {
+	return analysis.CompletionRequest{
 		DefaultDatabase: "db",
 		DefaultSchema:   "public",
-		LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return meta, nil
-		},
+		Catalog: analysis.Catalog{GetDatabase: func(context.Context, string) (*analysis.Database, error) {
+			return &analysis.Database{Name: "db", Metadata: meta}, nil
+		}},
 	}
 }
 
-func completeAt(t *testing.T, cfg SessionConfig, input string) []Candidate {
+func completeAt(t *testing.T, request analysis.CompletionRequest, input string) []Candidate {
 	t.Helper()
 	stmt, line, col := caret(t, input)
-	return CompleteSession(context.Background(), cfg, stmt, line, col)
+	return Engine.Complete(context.Background(), request, stmt, line, col)
 }
 
 func TestQuoteIdentifierIfNeeded(t *testing.T) {
@@ -185,10 +187,10 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 	require.Equal(t, `a""b`, QuoteIdentifierIfNeeded(`a"b`, true))
 }
 
-func TestCompleteSessionQuotingAndSearchPath(t *testing.T) {
-	cfg := testConfig()
+func TestEngineCompleteQuotingAndSearchPath(t *testing.T) {
+	request := testRequest()
 
-	got := completeAt(t, cfg, "SELECT 1 FROM |")
+	got := completeAt(t, request, "SELECT 1 FROM |")
 	for _, want := range []Candidate{
 		{Text: "public", Type: CandidateSchema},
 		{Text: "analytics", Type: CandidateSchema},
@@ -204,44 +206,44 @@ func TestCompleteSessionQuotingAndSearchPath(t *testing.T) {
 	}
 
 	// Inside double quotes the outer quotes are left out.
-	got = completeAt(t, cfg, `SELECT * FROM "ord|"`)
+	got = completeAt(t, request, `SELECT * FROM "ord|"`)
 	require.True(t, has(got, "order", CandidateTable), "got %v", got)
 	require.True(t, has(got, "orders", CandidateTable), "got %v", got)
 	require.False(t, has(got, "SELECT", CandidateKeyword), "got %v", got)
 
-	got = completeAt(t, cfg, `SELECT * FROM "Ord|`)
+	got = completeAt(t, request, `SELECT * FROM "Ord|`)
 	require.True(t, has(got, "Order Items", CandidateTable), "got %v", got)
 
 	// A quote in a comment or a dollar-quoted string does not open one.
-	got = completeAt(t, cfg, `SELECT * FROM /* " */ |`)
+	got = completeAt(t, request, `SELECT * FROM /* " */ |`)
 	require.True(t, has(got, `"Order Items"`, CandidateTable), "got %v", got)
-	got = completeAt(t, cfg, `SELECT $tag$"$tag$, | FROM "Order Items"`)
+	got = completeAt(t, request, `SELECT $tag$"$tag$, | FROM "Order Items"`)
 	require.True(t, has(got, `"Item ID"`, CandidateColumn), "got %v", got)
 
 	// A non-public DefaultSchema resolves unqualified names first.
-	analyticsCfg := testConfig()
-	analyticsCfg.DefaultSchema = "analytics"
-	got = completeAt(t, analyticsCfg, "SELECT | FROM events")
+	analyticsRequest := testRequest()
+	analyticsRequest.DefaultSchema = "analytics"
+	got = completeAt(t, analyticsRequest, "SELECT | FROM events")
 	require.True(t, has(got, "event_id", CandidateColumn), "got %v", got)
-	got = completeAt(t, analyticsCfg, "SELECT * FROM ev|")
+	got = completeAt(t, analyticsRequest, "SELECT * FROM ev|")
 	require.True(t, has(got, "events", CandidateTable), "got %v", got)
 }
 
-func TestCompleteSessionStatementIsolation(t *testing.T) {
-	cfg := testConfig()
+func TestEngineCompleteStatementIsolation(t *testing.T) {
+	request := testRequest()
 
-	got := completeAt(t, cfg, "SELECT * FROM orders; SELECT | FROM analytics.events")
+	got := completeAt(t, request, "SELECT * FROM orders; SELECT | FROM analytics.events")
 	require.True(t, has(got, "event_id", CandidateColumn), "got %v", got)
 	require.False(t, has(got, "amount", CandidateColumn), "got %v", got)
 
-	got = completeAt(t, cfg, "SELECT * FROM orders;| SELECT 1")
+	got = completeAt(t, request, "SELECT * FROM orders;| SELECT 1")
 	require.True(t, has(got, "SELECT", CandidateKeyword), "got %v", got)
 
-	got = completeAt(t, cfg, "SELECT 1;|")
+	got = completeAt(t, request, "SELECT 1;|")
 	require.True(t, has(got, "SELECT", CandidateKeyword), "got %v", got)
 	require.True(t, has(got, "UPSERT", CandidateKeyword), "got %v", got)
 
-	got = completeAt(t, cfg, "SELECT '😀', | FROM orders")
+	got = completeAt(t, request, "SELECT '😀', | FROM orders")
 	require.True(t, has(got, "id", CandidateColumn), "got %v", got)
 	require.True(t, has(got, "amount", CandidateColumn), "got %v", got)
 
@@ -253,37 +255,37 @@ func TestCompleteSessionStatementIsolation(t *testing.T) {
 		fmt.Fprintf(&sheet, "SELECT col_a, col_b FROM table_%04d WHERE col_a = %d;\n", i, i)
 	}
 	started := time.Now()
-	got = CompleteSession(context.Background(), cfg, sheet.String(), 1, 7)
+	got = Engine.Complete(context.Background(), request, sheet.String(), 1, 7)
 	require.Less(t, time.Since(started), 2*time.Second)
 	require.True(t, has(got, "id", CandidateColumn), "got %v", got)
 	require.True(t, has(got, "event_id", CandidateColumn), "got %v", got)
 }
 
-func TestCompleteSessionFunctions(t *testing.T) {
-	cfg := testConfig()
+func TestEngineCompleteFunctions(t *testing.T) {
+	request := testRequest()
 
-	got := completeAt(t, cfg, "SELECT | FROM orders")
+	got := completeAt(t, request, "SELECT | FROM orders")
 	require.True(t, has(got, `"CalculateTotal"()`, CandidateFunction), "got %v", got)
 
-	got = completeAt(t, cfg, "SELECT Calc|(1) FROM orders")
+	got = completeAt(t, request, "SELECT Calc|(1) FROM orders")
 	require.True(t, has(got, `"CalculateTotal"`, CandidateFunction), "got %v", got)
 
-	got = completeAt(t, cfg, `SELECT "Calc| FROM orders`)
+	got = completeAt(t, request, `SELECT "Calc| FROM orders`)
 	require.True(t, has(got, "CalculateTotal", CandidateFunction), "got %v", got)
 }
 
-func TestCompleteSessionWithoutMetadata(t *testing.T) {
-	for _, cfg := range []SessionConfig{
+func TestEngineCompleteWithoutMetadata(t *testing.T) {
+	for _, request := range []analysis.CompletionRequest{
 		{DefaultDatabase: "db", DefaultSchema: "public"},
 		{
 			DefaultDatabase: "db",
 			DefaultSchema:   "public",
-			LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) {
+			Catalog: analysis.Catalog{GetDatabase: func(context.Context, string) (*analysis.Database, error) {
 				return nil, errors.New("boom")
-			},
+			}},
 		},
 	} {
-		for _, c := range completeAt(t, cfg, "SELECT 1 FROM |") {
+		for _, c := range completeAt(t, request, "SELECT 1 FROM |") {
 			require.NotContains(t, []CandidateType{
 				CandidateSchema, CandidateTable, CandidateView,
 				CandidateMaterializedView, CandidateColumn, CandidateSequence,
@@ -291,15 +293,15 @@ func TestCompleteSessionWithoutMetadata(t *testing.T) {
 		}
 
 		// Statement-local names stay available.
-		got := completeAt(t, cfg, "WITH c(x) AS (SELECT 1) SELECT | FROM c")
+		got := completeAt(t, request, "WITH c(x) AS (SELECT 1) SELECT | FROM c")
 		require.True(t, has(got, "x", CandidateColumn), "got %v", got)
 
-		got = completeAt(t, cfg, "WITH c(x) AS (SELECT 1) SELECT * FROM |")
+		got = completeAt(t, request, "WITH c(x) AS (SELECT 1) SELECT * FROM |")
 		require.True(t, has(got, "c", CandidateTable), "got %v", got)
 	}
 }
 
-func TestCompleteSessionMetadataMatrix(t *testing.T) {
+func TestEngineCompleteMetadataMatrix(t *testing.T) {
 	tests := []struct {
 		name   string
 		input  string
@@ -791,10 +793,10 @@ func TestCompleteSessionMetadataMatrix(t *testing.T) {
 		},
 	}
 
-	cfg := testConfig()
+	request := testRequest()
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := completeAt(t, cfg, tc.input)
+			got := completeAt(t, request, tc.input)
 			for _, w := range tc.want {
 				require.Truef(t, has(got, w.Text, w.Type), "missing %v in %v", w, got)
 			}
@@ -805,7 +807,7 @@ func TestCompleteSessionMetadataMatrix(t *testing.T) {
 	}
 }
 
-func TestCompleteSessionCockroachDBSyntax(t *testing.T) {
+func TestEngineCompleteCockroachDBSyntax(t *testing.T) {
 	tests := []struct {
 		name   string
 		input  string
@@ -965,10 +967,10 @@ func TestCompleteSessionCockroachDBSyntax(t *testing.T) {
 		},
 	}
 
-	cfg := testConfig()
+	request := testRequest()
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := completeAt(t, cfg, tc.input)
+			got := completeAt(t, request, tc.input)
 			for _, w := range tc.want {
 				require.Truef(t, has(got, w.Text, w.Type), "missing %v in %v", w, got)
 			}
@@ -979,10 +981,10 @@ func TestCompleteSessionCockroachDBSyntax(t *testing.T) {
 	}
 }
 
-// TestCompleteSessionKeywordSets pins the keywords offered at the table and
+// TestEngineCompleteKeywordSets pins the keywords offered at the table and
 // expression positions users type most. A keyword the grammar only reads as
 // a name or a function call there is not offered as a keyword.
-func TestCompleteSessionKeywordSets(t *testing.T) {
+func TestEngineCompleteKeywordSets(t *testing.T) {
 	keywords := func(cands []Candidate) []string {
 		var out []string
 		for _, c := range cands {
@@ -992,63 +994,63 @@ func TestCompleteSessionKeywordSets(t *testing.T) {
 		}
 		return out
 	}
-	cfg := testConfig()
-	require.Equal(t, []string{"LATERAL", "ONLY", "ROWS"}, keywords(completeAt(t, cfg, "SELECT * FROM |")))
+	request := testRequest()
+	require.Equal(t, []string{"LATERAL", "ONLY", "ROWS"}, keywords(completeAt(t, request, "SELECT * FROM |")))
 	require.Equal(t, []string{
 		"ARRAY", "CASE", "CURRENT_CATALOG", "CURRENT_ROLE", "DEFAULT", "EXISTS", "FALSE", "NOT", "NULL", "TRUE", "USER",
-	}, keywords(completeAt(t, cfg, "SELECT * FROM orders WHERE |")))
+	}, keywords(completeAt(t, request, "SELECT * FROM orders WHERE |")))
 	// After a bare SELECT the target list may still be empty, so clause
 	// keywords parse too (SELECT FROM t, SELECT WHERE true).
 	require.Equal(t, []string{
 		"ALL", "ARRAY", "CASE", "CURRENT_CATALOG", "CURRENT_ROLE", "DEFAULT", "DISTINCT", "EXCEPT", "EXISTS",
 		"FALSE", "FETCH", "FOR", "FROM", "GROUP", "HAVING", "INTERSECT", "LIMIT", "NOT", "NULL", "OFFSET",
 		"ORDER", "TRUE", "UNION", "USER", "WHERE", "WINDOW",
-	}, keywords(completeAt(t, cfg, "SELECT |")))
+	}, keywords(completeAt(t, request, "SELECT |")))
 
 	for _, input := range []string{"SELECT * FROM |", "SELECT |", "SELECT * FROM orders WHERE |", "SELECT * FROM orders o JOIN analytics.events e ON |"} {
-		got := keywords(completeAt(t, cfg, input))
+		got := keywords(completeAt(t, request, input))
 		for _, noise := range []string{"JOIN", "CROSS", "LEFT", "INNER", "CAST", "BIGINT", "INT", "STRING", "IS", "LIKE", "BETWEEN", "AUTHORIZATION", "COLLATION", "WORK", "VALUES", "CURRENT_DATE", "SUBSTRING", "COALESCE"} {
 			require.NotContainsf(t, got, noise, "%s", input)
 		}
 	}
 }
 
-func TestCompleteSessionFunctionForms(t *testing.T) {
-	cfg := testConfig()
-	got := completeAt(t, cfg, "SELECT sub|")
+func TestEngineCompleteFunctionForms(t *testing.T) {
+	request := testRequest()
+	got := completeAt(t, request, "SELECT sub|")
 	require.True(t, has(got, "substring()", CandidateFunction), "got %v", got)
 	require.False(t, hasText(got, "SUBSTRING"), "got %v", got)
 	require.False(t, hasText(got, `"substring"()`), "got %v", got)
 
 	// CockroachDB, unlike PostgreSQL, takes session_user() as a call; the
 	// pinned server answers it.
-	got = completeAt(t, cfg, "SELECT sess|")
+	got = completeAt(t, request, "SELECT sess|")
 	require.Equal(t, []Candidate{{Text: "session_user()", Type: CandidateFunction}}, got)
 
-	got = completeAt(t, cfg, "SELECT coal|")
+	got = completeAt(t, request, "SELECT coal|")
 	require.Equal(t, []Candidate{{Text: "coalesce()", Type: CandidateFunction}}, got)
 
-	got = completeAt(t, cfg, "SELECT current_d|")
+	got = completeAt(t, request, "SELECT current_d|")
 	require.True(t, has(got, "current_date()", CandidateFunction), "got %v", got)
 	require.False(t, has(got, "CURRENT_DATE", CandidateKeyword), "got %v", got)
 
-	got = completeAt(t, cfg, "SELECT substr|ing('abc', 2)")
+	got = completeAt(t, request, "SELECT substr|ing('abc', 2)")
 	require.True(t, has(got, "substring", CandidateFunction), "got %v", got)
 
 	// Functions are not offered where a table name goes.
-	got = completeAt(t, cfg, "SELECT * FROM cur|")
+	got = completeAt(t, request, "SELECT * FROM cur|")
 	require.Empty(t, got)
 
 	// A user function named by a reserved keyword is quoted.
 	meta := testMetadata()
 	meta.Schemas[0].Functions = append(meta.Schemas[0].Functions, &metadatapb.FunctionMetadata{Name: "order"})
-	orderCfg := SessionConfig{DefaultDatabase: "db", DefaultSchema: "public", LoadDatabase: func(context.Context, string) (*metadatapb.DatabaseSchemaMetadata, error) { return meta, nil }}
-	got = completeAt(t, orderCfg, "SELECT ord| FROM orders")
+	orderRequest := completionRequest(meta)
+	got = completeAt(t, orderRequest, "SELECT ord| FROM orders")
 	require.True(t, has(got, `"order"()`, CandidateFunction), "got %v", got)
 }
 
-func TestCompleteSessionBuiltins(t *testing.T) {
-	cfg := testConfig()
+func TestEngineCompleteBuiltins(t *testing.T) {
+	request := testRequest()
 	for _, tc := range []struct {
 		input  string
 		want   []Candidate
@@ -1065,7 +1067,7 @@ func TestCompleteSessionBuiltins(t *testing.T) {
 		{input: "ALTER TABLE orders ADD COLUMN note |", want: []Candidate{{Text: "STRING", Type: CandidateType_}}},
 		{input: "ALTER TABLE orders ALTER COLUMN amount TYPE |", want: []Candidate{{Text: "FLOAT8", Type: CandidateType_}}},
 	} {
-		got := completeAt(t, cfg, tc.input)
+		got := completeAt(t, request, tc.input)
 		for _, w := range tc.want {
 			require.Truef(t, has(got, w.Text, w.Type), "%s: missing %v in %v", tc.input, w, got)
 		}
@@ -1077,7 +1079,7 @@ func TestCompleteSessionBuiltins(t *testing.T) {
 	}
 }
 
-func TestCompleteSessionBudget(t *testing.T) {
+func TestEngineCompleteBudget(t *testing.T) {
 	// A long sum collapses into nothing shorter, so probing every keyword
 	// after it takes seconds. Cut short by the budget, completion returns
 	// fewer keywords, and the columns still.
@@ -1092,21 +1094,21 @@ func TestCompleteSessionBudget(t *testing.T) {
 		return n
 	}
 	keywordCache.reset()
-	all := CompleteSession(context.Background(), testConfig(), stmt, 1, len(stmt))
+	all := Engine.Complete(context.Background(), testRequest(), stmt, 1, len(stmt))
 
 	withBudget(t, time.Millisecond)
 	keywordCache.reset()
-	got := CompleteSession(context.Background(), testConfig(), stmt, 1, len(stmt))
+	got := Engine.Complete(context.Background(), testRequest(), stmt, 1, len(stmt))
 	require.True(t, has(got, "amount", CandidateColumn), "got %v", got)
 	require.Less(t, countKeywords(got), countKeywords(all))
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	got = CompleteSession(ctx, testConfig(), "SELECT * FROM orders WHERE ", 1, 27)
+	got = Engine.Complete(ctx, testRequest(), "SELECT * FROM orders WHERE ", 1, 27)
 	require.True(t, has(got, "amount", CandidateColumn), "got %v", got)
 }
 
-func TestCompleteSessionNestedCTEsAreLinear(t *testing.T) {
+func TestEngineCompleteNestedCTEsAreLinear(t *testing.T) {
 	// Each level hides the one below behind a CTE; walking a body more than
 	// once per level would double the work with every level.
 	query := "SELECT id AS n FROM orders"
@@ -1118,7 +1120,7 @@ func TestCompleteSessionNestedCTEsAreLinear(t *testing.T) {
 	// reaches the outer query; a linear one takes about a millisecond.
 	withBudget(t, time.Second)
 	keywordCache.reset()
-	got := completeAt(t, testConfig(), stmt)
+	got := completeAt(t, testRequest(), stmt)
 	require.True(t, has(got, "n", CandidateColumn), "got %v", got)
 }
 
@@ -1129,14 +1131,14 @@ func withBudget(t *testing.T, budget time.Duration) {
 	t.Cleanup(func() { completionBudget = saved })
 }
 
-func TestCompleteSessionNothingToComplete(t *testing.T) {
-	cfg := testConfig()
+func TestEngineCompleteNothingToComplete(t *testing.T) {
+	request := testRequest()
 	for _, input := range []string{
 		"SELECT 'ord|",
 		"SELECT 1 -- comment |",
 		"SELECT 1 /* open |",
 	} {
-		require.Empty(t, completeAt(t, cfg, input), input)
+		require.Empty(t, completeAt(t, request, input), input)
 	}
 }
 
@@ -1184,16 +1186,16 @@ type benchCase struct {
 	pos  int
 }
 
-// BenchmarkCompleteSession measures a first keystroke: the keyword cache is
+// BenchmarkEngineComplete measures a first keystroke: the keyword cache is
 // emptied before every completion.
-func BenchmarkCompleteSession(b *testing.B) {
-	cfg := testConfig()
+func BenchmarkEngineComplete(b *testing.B) {
+	request := testRequest()
 	for _, size := range []int{2 << 10, 11 << 10} {
 		for _, bc := range benchStatements(size) {
 			b.Run(fmt.Sprintf("%dB/%s", size, bc.name), func(b *testing.B) {
 				for b.Loop() {
 					keywordCache.reset()
-					got := CompleteSession(context.Background(), cfg, bc.stmt, 1, bc.pos)
+					got := Engine.Complete(context.Background(), request, bc.stmt, 1, bc.pos)
 					if len(got) == 0 {
 						b.Fatal("no candidates")
 					}

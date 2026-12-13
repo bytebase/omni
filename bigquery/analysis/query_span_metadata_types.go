@@ -63,30 +63,9 @@ type ColumnSet = analysis.ColumnSet
 // ResolvedQuerySpanResult describes one output column of a resolved span.
 type ResolvedQuerySpanResult = analysis.QuerySpanResult
 
-// ResolvedQuerySpan is a query span resolved against metadata.
-type ResolvedQuerySpan struct {
-	Type QueryType
-	// SourceColumns holds the tables and views the statement names.
-	SourceColumns ColumnSet
-	// TablesBehindViews holds the tables and views the views in SourceColumns
-	// read, through nested views, that SourceColumns does not hold.
-	TablesBehindViews ColumnSet
-	PredicateColumns  ColumnSet
-	Results           []ResolvedQuerySpanResult
-	NotFoundError     error
-}
-
 // ResourceNotFoundError reports a resource missing from the synced metadata.
 type ResourceNotFoundError = analysis.ResourceNotFoundError
 
 // ErrMixUserSystemTables reports a statement that reads user and system
 // (INFORMATION_SCHEMA / SPANNER_SYS) tables at the same time.
 var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
-
-// ResolveQuerySpan analyzes a single GoogleSQL statement in the dialect the
-// options name and returns the physical columns it reads, the per-output-column
-// lineage (expanded against catalog metadata), its statement classification,
-// and the first relation whose metadata was missing.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan, error) {
-	return newQuerySpanResolver(opts).getQuerySpan(statement)
-}

@@ -33,7 +33,7 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 		if request.ReadOnly && c.Type == CandidateKeyword && isDMLKeyword(c.Text) {
 			continue
 		}
-		result = append(result, analysis.Candidate{Text: c.Text, Type: c.Type})
+		result = append(result, c)
 	}
 	return result
 }

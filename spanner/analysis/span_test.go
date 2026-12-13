@@ -18,7 +18,7 @@ import (
 // answer names it.
 const spanDatabase = "spandb"
 
-// TestQuerySpanFidelity holds ResolveQuerySpan to the pinned Spanner
+// TestQuerySpanFidelity holds the resolver to the pinned Spanner
 // emulator: for each query of testdata/span/queries.sql, the output column
 // names and the tables read, as omni resolves them against the schema the
 // emulator stored for the fixture, and as the emulator states them.
@@ -62,7 +62,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it
+// omniSpan is the resolver's answer, resolved as Bytebase resolves it
 // for Spanner, against the metadata its sync stores.
 func omniSpan(schemas []testcontainer.SpanSchema, statement string) span.Answer {
 	meta := spanMetadata(schemas)
@@ -74,7 +74,7 @@ func omniSpan(schemas []testcontainer.SpanSchema, statement string) span.Answer 
 		}
 		return nil, &ResourceNotFoundError{Database: &database}
 	}
-	resolved, err := ResolveQuerySpan(statement, opts)
+	resolved, err := newQuerySpanResolver(opts).getQuerySpan(statement)
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}

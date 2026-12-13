@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/trino/ast"
 	"github.com/bytebase/omni/trino/catalog"
@@ -56,7 +57,7 @@ func newResolver(defaultDatabase, defaultSchema string, opts ResolveOptions) *re
 }
 
 // getQuerySpan extracts the query span for a single Trino statement.
-func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
+func (q *resolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	// Split into top-level statements; query-span analysis expects exactly one
 	// non-empty statement (matching the legacy behaviour).
 	stmts, err := splitSpanStatements(statement)
@@ -73,9 +74,9 @@ func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
 		single = s.Text
 	}
 	if nonEmpty == 0 {
-		return &ResolvedQuerySpan{
+		return &analysis.ResolvedSpan{
 			SourceColumns: ColumnSet{},
-			Results:       []ResolvedQuerySpanResult{},
+			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	}
 	if nonEmpty > 1 {
@@ -136,11 +137,11 @@ func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
 	if !readsResults {
 		// DML/DDL/unknown: report accessed tables as source columns (table-level,
 		// no column expansion), no results — mirroring the legacy basic span.
-		return &ResolvedQuerySpan{
+		return &analysis.ResolvedSpan{
 			Type:           queryType,
 			ExplainAnalyze: explainAnalyze,
 			SourceColumns:  tables,
-			Results:        []ResolvedQuerySpanResult{},
+			Results:        []analysis.QuerySpanResult{},
 		}, nil
 	}
 
@@ -173,17 +174,14 @@ func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
 	}
 	predicateColumns := q.mapPredicateColumns(rawSpan, fullSourceColumns, aliasMap)
 
-	span := &ResolvedQuerySpan{
+	return &analysis.ResolvedSpan{
 		Type:             queryType,
 		ExplainAnalyze:   explainAnalyze,
 		SourceColumns:    fullSourceColumns,
 		PredicateColumns: predicateColumns,
 		Results:          results,
-	}
-	if notFound != nil {
-		span.NotFoundError = notFound
-	}
-	return span, nil
+		NotFoundError:    notFound,
+	}, nil
 }
 
 // spanQueryNode returns the query a statement defines, for the statement kinds
@@ -421,7 +419,7 @@ func isSystemSchemaTable(catalog, schema string) bool {
 	return strings.EqualFold(catalog, "system") || strings.EqualFold(schema, "information_schema")
 }
 
-// buildResults maps omni's per-output-column results onto ResolvedQuerySpanResult.
+// buildResults maps omni's per-output-column results onto analysis.QuerySpanResult.
 // Each result's SourceColumns is the subset of the expanded source columns that
 // share the result's column name (best-effort; omni does not resolve a select
 // item back to its owning relation, so aliasMap translates a relation alias on
@@ -431,11 +429,11 @@ func isSystemSchemaTable(catalog, schema string) bool {
 // column order) rather than ranging the source-column map: the masker applies
 // per-result maskers positionally against the executed result's column order, so
 // a nondeterministic order here could mask the wrong column and leak data.
-func (q *resolver) buildResults(span *QuerySpan, fullSourceColumns ColumnSet, orderedColumns []Column, aliasMap map[string][]string) []ResolvedQuerySpanResult {
+func (q *resolver) buildResults(span *QuerySpan, fullSourceColumns ColumnSet, orderedColumns []Column, aliasMap map[string][]string) []analysis.QuerySpanResult {
 	if span == nil {
-		return []ResolvedQuerySpanResult{}
+		return []analysis.QuerySpanResult{}
 	}
-	results := make([]ResolvedQuerySpanResult, 0, len(span.Results))
+	results := make([]analysis.QuerySpanResult, 0, len(span.Results))
 	for _, r := range span.Results {
 		// Unqualified star "*": expand to every source column, in result order.
 		//
@@ -474,7 +472,7 @@ func (q *resolver) buildResults(span *QuerySpan, fullSourceColumns ColumnSet, or
 			}
 			addMatchingColumns(sourceColumns, fullSourceColumns, ref.Column, ref.Table, aliasMap)
 		}
-		results = append(results, ResolvedQuerySpanResult{
+		results = append(results, analysis.QuerySpanResult{
 			Name:          r.Name,
 			SourceColumns: sourceColumns,
 			IsPlainField:  r.Plain,
@@ -488,14 +486,14 @@ func (q *resolver) buildResults(span *QuerySpan, fullSourceColumns ColumnSet, or
 // at the same index). When targets is non-nil — a qualified star "<rel>.*" — only
 // columns whose (database, schema, table) key is in targets are appended; a nil
 // targets (unqualified "*") appends every column.
-func appendStarColumns(results []ResolvedQuerySpanResult, orderedColumns []Column, targets ColumnSet) []ResolvedQuerySpanResult {
+func appendStarColumns(results []analysis.QuerySpanResult, orderedColumns []Column, targets ColumnSet) []analysis.QuerySpanResult {
 	for _, col := range orderedColumns {
 		if targets != nil {
 			if !targets[Column{Database: col.Database, Schema: col.Schema, Table: col.Table}] {
 				continue
 			}
 		}
-		results = append(results, ResolvedQuerySpanResult{
+		results = append(results, analysis.QuerySpanResult{
 			Name:          col.Column,
 			SourceColumns: ColumnSet{col: true},
 			IsPlainField:  true,

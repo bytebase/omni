@@ -7,71 +7,76 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 )
 
-func sessionMetaLoader(meta *metadatapb.DatabaseSchemaMetadata, caseSensitive bool) func(context.Context, string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-	return func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-		return db, meta, caseSensitive, true
+func sessionMetaLoader(meta *metadatapb.DatabaseSchemaMetadata, caseSensitive bool) func(context.Context, string) (*analysis.Database, error) {
+	return func(_ context.Context, db string) (*analysis.Database, error) {
+		return &analysis.Database{Name: db, Metadata: meta, ObjectCaseSensitive: caseSensitive}, nil
 	}
 }
 
-func TestCompleteSession_ReservedWordIdentifiersSurface(t *testing.T) {
-	cfg := SessionConfig{
+func TestEngineComplete_ReservedWordIdentifiersSurface(t *testing.T) {
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "testdb",
-		LoadDatabase: sessionMetaLoader(&metadatapb.DatabaseSchemaMetadata{
-			Name: "testdb",
-			Schemas: []*metadatapb.SchemaMetadata{{
-				Tables: []*metadatapb.TableMetadata{{
-					Name: "order",
-					Columns: []*metadatapb.ColumnMetadata{
-						{Name: "select"},
-						{Name: "key"},
-					},
+		Catalog: analysis.Catalog{
+			GetDatabase: sessionMetaLoader(&metadatapb.DatabaseSchemaMetadata{
+				Name: "testdb",
+				Schemas: []*metadatapb.SchemaMetadata{{
+					Tables: []*metadatapb.TableMetadata{{
+						Name: "order",
+						Columns: []*metadatapb.ColumnMetadata{
+							{Name: "select"},
+							{Name: "key"},
+						},
+					}},
 				}},
-			}},
-		}, true),
+			}, true),
+		},
 	}
 
-	got := CompleteSession(context.Background(), cfg, "SELECT * FROM ", 1, len("SELECT * FROM "))
+	got := Engine.Complete(context.Background(), request, "SELECT * FROM ", 1, len("SELECT * FROM "))
 	require.True(t, containsCandidate(got, "`order`", CandidateTable), "got %v", got)
 
-	got2 := CompleteSession(context.Background(), cfg, "SELECT  FROM `order`", 1, len("SELECT "))
+	got2 := Engine.Complete(context.Background(), request, "SELECT  FROM `order`", 1, len("SELECT "))
 	require.True(t, containsCandidate(got2, "`select`", CandidateColumn), "got %v", got2)
 	require.True(t, containsCandidate(got2, "`key`", CandidateColumn), "got %v", got2)
 }
 
-func TestCompleteSession_UnparseableColumnTypeFallsBackToStandIn(t *testing.T) {
-	cfg := SessionConfig{
+func TestEngineComplete_UnparseableColumnTypeFallsBackToStandIn(t *testing.T) {
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "db",
-		LoadDatabase: sessionMetaLoader(&metadatapb.DatabaseSchemaMetadata{
-			Name: "db",
-			Schemas: []*metadatapb.SchemaMetadata{{
-				Tables: []*metadatapb.TableMetadata{{
-					Name: "t",
-					Columns: []*metadatapb.ColumnMetadata{
-						{Name: "good", Type: "int"},
-						{Name: "weird", Type: ")"},
-					},
+		Catalog: analysis.Catalog{
+			GetDatabase: sessionMetaLoader(&metadatapb.DatabaseSchemaMetadata{
+				Name: "db",
+				Schemas: []*metadatapb.SchemaMetadata{{
+					Tables: []*metadatapb.TableMetadata{{
+						Name: "t",
+						Columns: []*metadatapb.ColumnMetadata{
+							{Name: "good", Type: "int"},
+							{Name: "weird", Type: ")"},
+						},
+					}},
 				}},
-			}},
-		}, true),
+			}, true),
+		},
 	}
 
-	got := CompleteSession(context.Background(), cfg, "SELECT  FROM t", 1, len("SELECT "))
+	got := Engine.Complete(context.Background(), request, "SELECT  FROM t", 1, len("SELECT "))
 	require.True(t, containsCandidate(got, "good", CandidateColumn), "got %v", got)
 	require.True(t, containsCandidate(got, "weird", CandidateColumn), "got %v", got)
 }
 
-func TestCompleteSession_ReadOnlyFiltersWriteKeywords(t *testing.T) {
+func TestEngineComplete_ReadOnlyFiltersWriteKeywords(t *testing.T) {
 	loader := sessionMetaLoader(&metadatapb.DatabaseSchemaMetadata{
 		Name:    "testdb",
 		Schemas: []*metadatapb.SchemaMetadata{{}},
 	}, true)
 	const stmt = "SELECT 1; "
-	all := CompleteSession(context.Background(), SessionConfig{DefaultDatabase: "testdb", LoadDatabase: loader}, stmt, 1, len(stmt))
-	ro := CompleteSession(context.Background(), SessionConfig{ReadOnly: true, DefaultDatabase: "testdb", LoadDatabase: loader}, stmt, 1, len(stmt))
+	all := Engine.Complete(context.Background(), analysis.CompletionRequest{DefaultDatabase: "testdb", Catalog: analysis.Catalog{GetDatabase: loader}}, stmt, 1, len(stmt))
+	ro := Engine.Complete(context.Background(), analysis.CompletionRequest{ReadOnly: true, DefaultDatabase: "testdb", Catalog: analysis.Catalog{GetDatabase: loader}}, stmt, 1, len(stmt))
 
 	for _, kw := range []string{"SELECT", "WITH", "SHOW"} {
 		require.True(t, containsCandidate(all, kw, CandidateKeyword), "%s in ALL", kw)
@@ -82,35 +87,35 @@ func TestCompleteSession_ReadOnlyFiltersWriteKeywords(t *testing.T) {
 		require.False(t, containsCandidate(ro, kw, CandidateKeyword), "%s must be dropped in ReadOnly", kw)
 	}
 
-	roCfg := SessionConfig{ReadOnly: true, DefaultDatabase: "testdb", LoadDatabase: loader}
+	roRequest := analysis.CompletionRequest{ReadOnly: true, DefaultDatabase: "testdb", Catalog: analysis.Catalog{GetDatabase: loader}}
 	for _, tc := range []struct{ stmt, keep string }{
 		{"SHOW ", "CREATE"},
 		{"SELECT 1 FOR ", "UPDATE"},
 	} {
-		got := CompleteSession(context.Background(), roCfg, tc.stmt, 1, len(tc.stmt))
+		got := Engine.Complete(context.Background(), roRequest, tc.stmt, 1, len(tc.stmt))
 		require.True(t, containsCandidate(got, tc.keep, CandidateKeyword), "%q after %q", tc.keep, tc.stmt)
 	}
 
-	gotCre := CompleteSession(context.Background(), roCfg, "CRE", 1, len("CRE"))
+	gotCre := Engine.Complete(context.Background(), roRequest, "CRE", 1, len("CRE"))
 	require.False(t, containsCandidate(gotCre, "CREATE", CandidateKeyword))
 
-	gotIns := CompleteSession(context.Background(), roCfg, "SELECT 1; INS", 1, len("SELECT 1; INS"))
+	gotIns := Engine.Complete(context.Background(), roRequest, "SELECT 1; INS", 1, len("SELECT 1; INS"))
 	require.False(t, containsCandidate(gotIns, "INSERT", CandidateKeyword))
 
-	gotShowCre := CompleteSession(context.Background(), roCfg, "SHOW CRE", 1, len("SHOW CRE"))
+	gotShowCre := Engine.Complete(context.Background(), roRequest, "SHOW CRE", 1, len("SHOW CRE"))
 	require.True(t, containsCandidate(gotShowCre, "CREATE", CandidateKeyword))
 
-	gotEmpty := CompleteSession(context.Background(), roCfg, "", 1, 0)
+	gotEmpty := Engine.Complete(context.Background(), roRequest, "", 1, 0)
 	require.False(t, containsCandidate(gotEmpty, "SHUTDOWN", CandidateKeyword))
 
 	for _, postCTE := range []string{"WITH c AS (SELECT 1) ", "WITH c AS (SELECT 1) UP", "WITH c AS (SELECT 1) DEL"} {
-		gotPostCTE := CompleteSession(context.Background(), roCfg, postCTE, 1, len(postCTE))
+		gotPostCTE := Engine.Complete(context.Background(), roRequest, postCTE, 1, len(postCTE))
 		require.False(t, containsCandidate(gotPostCTE, "UPDATE", CandidateKeyword), "postCTE %q", postCTE)
 		require.False(t, containsCandidate(gotPostCTE, "DELETE", CandidateKeyword), "postCTE %q", postCTE)
 	}
 }
 
-func TestCompleteSession_CrossDBAndLazyEnumeration(t *testing.T) {
+func TestEngineComplete_CrossDBAndLazyEnumeration(t *testing.T) {
 	appMeta := &metadatapb.DatabaseSchemaMetadata{
 		Name: "appdb",
 		Schemas: []*metadatapb.SchemaMetadata{{
@@ -125,26 +130,28 @@ func TestCompleteSession_CrossDBAndLazyEnumeration(t *testing.T) {
 	}
 	loads := map[string]int{}
 	listCalls := 0
-	cfg := SessionConfig{
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "appdb",
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			loads[db]++
-			switch db {
-			case "appdb":
-				return db, appMeta, true, true
-			case "otherdb":
-				return db, otherMeta, true, true
-			default:
-				return "", nil, false, false
-			}
-		},
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			listCalls++
-			return []string{"appdb", "otherdb", "unuseddb"}, nil
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				loads[db]++
+				switch db {
+				case "appdb":
+					return &analysis.Database{Name: db, Metadata: appMeta, ObjectCaseSensitive: true}, nil
+				case "otherdb":
+					return &analysis.Database{Name: db, Metadata: otherMeta, ObjectCaseSensitive: true}, nil
+				default:
+					return nil, nil
+				}
+			},
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				listCalls++
+				return []string{"appdb", "otherdb", "unuseddb"}, nil
+			},
 		},
 	}
 
-	got := CompleteSession(context.Background(), cfg, "SELECT otherdb.t2. FROM otherdb.t2", 1, len("SELECT otherdb.t2."))
+	got := Engine.Complete(context.Background(), request, "SELECT otherdb.t2. FROM otherdb.t2", 1, len("SELECT otherdb.t2."))
 	require.True(t, containsCandidate(got, "c2", CandidateColumn))
 	require.True(t, containsCandidate(got, "c3", CandidateColumn))
 	require.Zero(t, loads["unuseddb"])
@@ -157,123 +164,131 @@ func TestCompleteSession_CrossDBAndLazyEnumeration(t *testing.T) {
 			Views:  []*metadatapb.ViewMetadata{{Name: "other_view", Definition: "SELECT c2 FROM other_tbl"}},
 		}},
 	}
-	otherOnlyCfg := SessionConfig{
+	otherOnlyRequest := analysis.CompletionRequest{
 		DefaultDatabase: "appdb",
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			if db == "otherdb" {
-				return db, otherFullMeta, true, true
-			}
-			return db, appMeta, true, true
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				if db == "otherdb" {
+					return &analysis.Database{Name: db, Metadata: otherFullMeta, ObjectCaseSensitive: true}, nil
+				}
+				return &analysis.Database{Name: db, Metadata: appMeta, ObjectCaseSensitive: true}, nil
+			},
 		},
 	}
-	gotOtherTbl := CompleteSession(context.Background(), otherOnlyCfg, "SELECT * FROM otherdb.", 1, len("SELECT * FROM otherdb."))
+	gotOtherTbl := Engine.Complete(context.Background(), otherOnlyRequest, "SELECT * FROM otherdb.", 1, len("SELECT * FROM otherdb."))
 	require.True(t, containsCandidate(gotOtherTbl, "other_tbl", CandidateTable), "got %v", gotOtherTbl)
 	require.True(t, containsCandidate(gotOtherTbl, "other_view", CandidateView), "got %v", gotOtherTbl)
 	require.False(t, containsCandidate(gotOtherTbl, "t1", CandidateTable), "must not leak appdb.t1 into otherdb.; got %v", gotOtherTbl)
 
-	gotOtherView := CompleteSession(context.Background(), otherOnlyCfg, "DROP VIEW otherdb.", 1, len("DROP VIEW otherdb."))
+	gotOtherView := Engine.Complete(context.Background(), otherOnlyRequest, "DROP VIEW otherdb.", 1, len("DROP VIEW otherdb."))
 	require.True(t, containsCandidate(gotOtherView, "other_view", CandidateView), "got %v", gotOtherView)
 
-	got2 := CompleteSession(context.Background(), cfg, "SELECT * FROM ", 1, len("SELECT * FROM "))
+	got2 := Engine.Complete(context.Background(), request, "SELECT * FROM ", 1, len("SELECT * FROM "))
 	require.True(t, containsCandidate(got2, "otherdb", CandidateDatabase))
 	require.True(t, containsCandidate(got2, "unuseddb", CandidateDatabase))
 	require.Equal(t, 1, listCalls)
 }
 
-func TestCompleteSession_CaseCollidingAndFoldedQualifiers(t *testing.T) {
-	caseSensCfg := SessionConfig{
+func TestEngineComplete_CaseCollidingAndFoldedQualifiers(t *testing.T) {
+	caseSensRequest := analysis.CompletionRequest{
 		DefaultDatabase: "foo",
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			switch db {
-			case "foo":
-				return db, &metadatapb.DatabaseSchemaMetadata{
-					Name: "foo",
-					Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{
-						{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "lower_col", Type: "int"}}},
-						{Name: "lower_only", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}}},
-					}}},
-				}, true, true
-			case "Foo":
-				return db, &metadatapb.DatabaseSchemaMetadata{
-					Name: "Foo",
-					Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{
-						{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "upper_col", Type: "int"}}},
-						{Name: "upper_only", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}}},
-					}}},
-				}, true, true
-			default:
-				return "", nil, false, false
-			}
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				switch db {
+				case "foo":
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{
+						Name: "foo",
+						Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{
+							{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "lower_col", Type: "int"}}},
+							{Name: "lower_only", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}}},
+						}}},
+					}, ObjectCaseSensitive: true}, nil
+				case "Foo":
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{
+						Name: "Foo",
+						Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{
+							{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "upper_col", Type: "int"}}},
+							{Name: "upper_only", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}}},
+						}}},
+					}, ObjectCaseSensitive: true}, nil
+				default:
+					return nil, nil
+				}
+			},
 		},
 	}
 
-	gotUpper := CompleteSession(context.Background(), caseSensCfg, "SELECT Foo.t. FROM Foo.t", 1, len("SELECT Foo.t."))
+	gotUpper := Engine.Complete(context.Background(), caseSensRequest, "SELECT Foo.t. FROM Foo.t", 1, len("SELECT Foo.t."))
 	require.True(t, containsCandidate(gotUpper, "upper_col", CandidateColumn))
 	require.False(t, containsCandidate(gotUpper, "lower_col", CandidateColumn))
 
 	// Colliding default DB (foo) must NOT merge its distinct tables (lower_only) into Foo.
-	gotUpperTbl := CompleteSession(context.Background(), caseSensCfg, "SELECT * FROM Foo.", 1, len("SELECT * FROM Foo."))
+	gotUpperTbl := Engine.Complete(context.Background(), caseSensRequest, "SELECT * FROM Foo.", 1, len("SELECT * FROM Foo."))
 	require.True(t, containsCandidate(gotUpperTbl, "upper_only", CandidateTable), "got %v", gotUpperTbl)
 	require.False(t, containsCandidate(gotUpperTbl, "lower_only", CandidateTable), "foo.lower_only must not merge into Foo.; got %v", gotUpperTbl)
 
 	// Unqualified default-DB completion keeps foo and does not merge Foo.upper_only.
-	gotDefaultTbl := CompleteSession(context.Background(), caseSensCfg, "SELECT * FROM ", 1, len("SELECT * FROM "))
+	gotDefaultTbl := Engine.Complete(context.Background(), caseSensRequest, "SELECT * FROM ", 1, len("SELECT * FROM "))
 	require.True(t, containsCandidate(gotDefaultTbl, "lower_only", CandidateTable), "got %v", gotDefaultTbl)
 	require.False(t, containsCandidate(gotDefaultTbl, "upper_only", CandidateTable), "got %v", gotDefaultTbl)
 
 	stmtMulti := "SELECT * FROM Foo.t JOIN foo.t ON Foo.t.lower_col = foo.t.lower_col WHERE foo.t."
-	gotLower := CompleteSession(context.Background(), caseSensCfg, stmtMulti, 1, len(stmtMulti))
+	gotLower := Engine.Complete(context.Background(), caseSensRequest, stmtMulti, 1, len(stmtMulti))
 	require.True(t, containsCandidate(gotLower, "lower_col", CandidateColumn))
 	require.False(t, containsCandidate(gotLower, "upper_col", CandidateColumn))
 
-	gotDerived := CompleteSession(context.Background(), caseSensCfg, "SELECT x. FROM (SELECT * FROM Foo.t) x", 1, len("SELECT x."))
+	gotDerived := Engine.Complete(context.Background(), caseSensRequest, "SELECT x. FROM (SELECT * FROM Foo.t) x", 1, len("SELECT x."))
 	require.True(t, containsCandidate(gotDerived, "upper_col", CandidateColumn))
 	require.False(t, containsCandidate(gotDerived, "lower_col", CandidateColumn))
 
-	gotFolded := CompleteSession(context.Background(), SessionConfig{
+	gotFolded := Engine.Complete(context.Background(), analysis.CompletionRequest{
 		DefaultDatabase: "",
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"appdb", "db_b"}, nil
-		},
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			if db != "db_b" {
-				return "", nil, false, false
-			}
-			return db, &metadatapb.DatabaseSchemaMetadata{
-				Name:    "db_b",
-				Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{{Name: "orders", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}}}}}},
-			}, false, true
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"appdb", "db_b"}, nil
+			},
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				if db != "db_b" {
+					return nil, nil
+				}
+				return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{
+					Name:    "db_b",
+					Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{{Name: "orders", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}}}}}},
+				}}, nil
+			},
 		},
 	}, "SELECT DB_B.orders. FROM DB_B.orders", 1, len("SELECT DB_B.orders."))
 	require.True(t, containsCandidate(gotFolded, "id", CandidateColumn))
 }
 
-func TestCompleteSession_StatementIsolationUTF16AndFunctions(t *testing.T) {
-	cfg := SessionConfig{
+func TestEngineComplete_StatementIsolationUTF16AndFunctions(t *testing.T) {
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "db",
-		LoadDatabase: sessionMetaLoader(&metadatapb.DatabaseSchemaMetadata{
-			Name: "db",
-			Schemas: []*metadatapb.SchemaMetadata{{
-				Tables: []*metadatapb.TableMetadata{
-					{Name: "t1", Columns: []*metadatapb.ColumnMetadata{{Name: "a1"}}},
-					{Name: "t2", Columns: []*metadatapb.ColumnMetadata{{Name: "b1"}}},
-					{Name: "order", Columns: []*metadatapb.ColumnMetadata{{Name: "id"}}},
-				},
-				Views: []*metadatapb.ViewMetadata{{Name: "v1", Definition: "SELECT a1 FROM t1"}},
-				Functions: []*metadatapb.FunctionMetadata{
-					{Name: "my_udf", Definition: "CREATE FUNCTION my_udf() RETURNS INT RETURN 1"},
-					{Name: "my-func", Definition: "CREATE FUNCTION `my-func`() RETURNS INT RETURN 1"},
-					{Name: "f()", Definition: "CREATE FUNCTION `f()`() RETURNS INT RETURN 1"},
-				},
-			}},
-		}, true),
+		Catalog: analysis.Catalog{
+			GetDatabase: sessionMetaLoader(&metadatapb.DatabaseSchemaMetadata{
+				Name: "db",
+				Schemas: []*metadatapb.SchemaMetadata{{
+					Tables: []*metadatapb.TableMetadata{
+						{Name: "t1", Columns: []*metadatapb.ColumnMetadata{{Name: "a1"}}},
+						{Name: "t2", Columns: []*metadatapb.ColumnMetadata{{Name: "b1"}}},
+						{Name: "order", Columns: []*metadatapb.ColumnMetadata{{Name: "id"}}},
+					},
+					Views: []*metadatapb.ViewMetadata{{Name: "v1", Definition: "SELECT a1 FROM t1"}},
+					Functions: []*metadatapb.FunctionMetadata{
+						{Name: "my_udf", Definition: "CREATE FUNCTION my_udf() RETURNS INT RETURN 1"},
+						{Name: "my-func", Definition: "CREATE FUNCTION `my-func`() RETURNS INT RETURN 1"},
+						{Name: "f()", Definition: "CREATE FUNCTION `f()`() RETURNS INT RETURN 1"},
+					},
+				}},
+			}, true),
+		},
 	}
 
-	gotIso := CompleteSession(context.Background(), cfg, "SELECT * FROM t1; SELECT  FROM t2", 1, len("SELECT * FROM t1; SELECT "))
+	gotIso := Engine.Complete(context.Background(), request, "SELECT * FROM t1; SELECT  FROM t2", 1, len("SELECT * FROM t1; SELECT "))
 	require.True(t, containsCandidate(gotIso, "b1", CandidateColumn))
 	require.False(t, containsCandidate(gotIso, "a1", CandidateColumn))
 
-	gotFunc := CompleteSession(context.Background(), cfg, "SELECT  FROM t1", 1, len("SELECT "))
+	gotFunc := Engine.Complete(context.Background(), request, "SELECT  FROM t1", 1, len("SELECT "))
 	require.True(t, containsCandidate(gotFunc, "COUNT()", CandidateFunction))
 	require.True(t, containsCandidate(gotFunc, "LEFT()", CandidateFunction), "reserved built-in must stay unquoted; got %v", gotFunc)
 	require.False(t, containsCandidate(gotFunc, "`LEFT`()", CandidateFunction))
@@ -284,7 +299,7 @@ func TestCompleteSession_StatementIsolationUTF16AndFunctions(t *testing.T) {
 	require.False(t, containsCandidate(gotFunc, "f()", CandidateFunction))
 	require.False(t, containsCandidate(gotFunc, "COUNT", CandidateFunction))
 
-	gotFuncParen := CompleteSession(context.Background(), cfg, "SELECT CO(a1) FROM t1", 1, len("SELECT CO"))
+	gotFuncParen := Engine.Complete(context.Background(), request, "SELECT CO(a1) FROM t1", 1, len("SELECT CO"))
 	require.True(t, containsCandidate(gotFuncParen, "COUNT", CandidateFunction), "got %v", gotFuncParen)
 	require.False(t, containsCandidate(gotFuncParen, "COUNT()", CandidateFunction), "must not insert duplicate () before existing (; got %v", gotFuncParen)
 
@@ -296,7 +311,7 @@ func TestCompleteSession_StatementIsolationUTF16AndFunctions(t *testing.T) {
 		"ALTER FUNCTION ",
 		"SHOW CREATE FUNCTION ",
 	} {
-		gotRoutine := CompleteSession(context.Background(), cfg, routineStmt, 1, len(routineStmt))
+		gotRoutine := Engine.Complete(context.Background(), request, routineStmt, 1, len(routineStmt))
 		require.True(t, containsCandidate(gotRoutine, "my_udf", CandidateFunction), "%q should offer bare my_udf; got %v", routineStmt, gotRoutine)
 		require.True(t, containsCandidate(gotRoutine, "`my-func`", CandidateFunction), "%q should quote `my-func`; got %v", routineStmt, gotRoutine)
 		require.True(t, containsCandidate(gotRoutine, "`f()`", CandidateFunction), "%q should quote `f()`; got %v", routineStmt, gotRoutine)
@@ -319,23 +334,23 @@ func TestCompleteSession_StatementIsolationUTF16AndFunctions(t *testing.T) {
 	require.True(t, containsCandidate(gotQualifiedExprFunc, "`LEFT`()", CandidateFunction), "got %v", gotQualifiedExprFunc)
 	require.True(t, containsCandidate(gotQualifiedExprFunc, "`my-func`()", CandidateFunction), "got %v", gotQualifiedExprFunc)
 
-	gotViewList := CompleteSession(context.Background(), cfg, "SELECT * FROM ", 1, len("SELECT * FROM "))
+	gotViewList := Engine.Complete(context.Background(), request, "SELECT * FROM ", 1, len("SELECT * FROM "))
 	require.True(t, containsCandidate(gotViewList, "v1", CandidateView), "got %v", gotViewList)
 
-	gotView := CompleteSession(context.Background(), cfg, "SELECT  FROM v1", 1, len("SELECT "))
+	gotView := Engine.Complete(context.Background(), request, "SELECT  FROM v1", 1, len("SELECT "))
 	require.True(t, containsCandidate(gotView, "a1", CandidateColumn))
 
-	gotQuote := CompleteSession(context.Background(), cfg, "SELECT '`' FROM ", 1, len("SELECT '`' FROM "))
+	gotQuote := Engine.Complete(context.Background(), request, "SELECT '`' FROM ", 1, len("SELECT '`' FROM "))
 	require.True(t, containsCandidate(gotQuote, "`order`", CandidateTable))
 
-	roCfg := cfg
-	roCfg.ReadOnly = true
-	gotGap := CompleteSession(context.Background(), roCfg, "SELECT * FROM t1; ; SELEC broken", 1, len("SELECT * FROM t1; "))
+	roRequest := request
+	roRequest.ReadOnly = true
+	gotGap := Engine.Complete(context.Background(), roRequest, "SELECT * FROM t1; ; SELEC broken", 1, len("SELECT * FROM t1; "))
 	require.True(t, containsCandidate(gotGap, "SELECT", CandidateKeyword))
 	require.False(t, containsCandidate(gotGap, "INSERT", CandidateKeyword))
 
 	stmtEmoji := "SELECT '😀',  FROM t1"
-	gotEmoji := CompleteSession(context.Background(), cfg, stmtEmoji, 1, len("SELECT '")+2+len("', "))
+	gotEmoji := Engine.Complete(context.Background(), request, stmtEmoji, 1, len("SELECT '")+2+len("', "))
 	require.True(t, containsCandidate(gotEmoji, "a1", CandidateColumn))
 
 	require.Equal(t, "`order`", QuoteIdentifierIfNeeded("order", false))
@@ -349,7 +364,7 @@ func TestCompleteSession_StatementIsolationUTF16AndFunctions(t *testing.T) {
 	require.False(t, StatementReferencesDatabase("SELECT /* otherdb. */ * FROM t", "otherdb"))
 }
 
-func TestCompleteSession_BrokenTrailingStatementScalesLinearly(t *testing.T) {
+func TestEngineComplete_BrokenTrailingStatementScalesLinearly(t *testing.T) {
 	var sheet strings.Builder
 	sheet.WriteString("SELECT a2. FROM t1 JOIN t2 a2 ON t1.c1 = a2.c1;\n")
 	sheet.WriteString("SELEC broken FROM oops;\n")
@@ -357,21 +372,23 @@ func TestCompleteSession_BrokenTrailingStatementScalesLinearly(t *testing.T) {
 		fmt.Fprintf(&sheet, "SELECT col_a, col_b, col_c FROM table_%04d WHERE col_a = %d AND col_b LIKE 'pattern%%' ORDER BY col_c LIMIT 100;\n", i, i)
 	}
 
-	cfg := SessionConfig{
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "db",
-		LoadDatabase: sessionMetaLoader(&metadatapb.DatabaseSchemaMetadata{
-			Name: "db",
-			Schemas: []*metadatapb.SchemaMetadata{{
-				Tables: []*metadatapb.TableMetadata{
-					{Name: "t1", Columns: []*metadatapb.ColumnMetadata{{Name: "c1"}}},
-					{Name: "t2", Columns: []*metadatapb.ColumnMetadata{{Name: "c1"}, {Name: "c2"}}},
-				},
-			}},
-		}, true),
+		Catalog: analysis.Catalog{
+			GetDatabase: sessionMetaLoader(&metadatapb.DatabaseSchemaMetadata{
+				Name: "db",
+				Schemas: []*metadatapb.SchemaMetadata{{
+					Tables: []*metadatapb.TableMetadata{
+						{Name: "t1", Columns: []*metadatapb.ColumnMetadata{{Name: "c1"}}},
+						{Name: "t2", Columns: []*metadatapb.ColumnMetadata{{Name: "c1"}, {Name: "c2"}}},
+					},
+				}},
+			}, true),
+		},
 	}
 
 	started := time.Now()
-	got := CompleteSession(context.Background(), cfg, sheet.String(), 1, 10)
+	got := Engine.Complete(context.Background(), request, sheet.String(), 1, 10)
 	elapsed := time.Since(started)
 
 	require.True(t, containsCandidate(got, "c1", CandidateColumn))
@@ -429,26 +446,50 @@ func TestDatabaseQualifiersInStatement(t *testing.T) {
 	}
 }
 
+// populateCatalog reports what Complete's first catalog holds for a statement.
+func populateCatalog(
+	ctx context.Context,
+	request analysis.CompletionRequest,
+	statement string,
+	pos int,
+	hasDBRule func(sql string, offset int) bool,
+	registerDB func(name string),
+	loadDB func(name string, meta *metadatapb.DatabaseSchemaMetadata),
+	setCurrentDB func(name string),
+) {
+	plan := buildSessionCatalogPlan(ctx, request, statement, pos, hasDBRule)
+	for _, entry := range plan.primaryEntries {
+		if entry.meta != nil {
+			loadDB(entry.name, entry.meta)
+		} else {
+			registerDB(entry.name)
+		}
+	}
+	setCurrentDB(plan.primaryCurrentDB)
+}
+
 func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 	listCalls := 0
 	var loaded []string
 	var registered []string
 
-	cfg := SessionConfig{
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "appdb",
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			listCalls++
-			return []string{"appdb", "otherdb", "unuseddb"}, nil
-		},
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			loaded = append(loaded, db)
-			return db, &metadatapb.DatabaseSchemaMetadata{Name: db}, true, true
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				listCalls++
+				return []string{"appdb", "otherdb", "unuseddb"}, nil
+			},
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				loaded = append(loaded, db)
+				return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: db}, ObjectCaseSensitive: true}, nil
+			},
 		},
 	}
 
 	populateCatalog(
 		context.Background(),
-		cfg,
+		request,
 		"SELECT a. FROM users a",
 		len("SELECT a."),
 		func(string, int) bool { return false },
@@ -463,7 +504,7 @@ func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 	loaded = nil
 	populateCatalog(
 		context.Background(),
-		cfg,
+		request,
 		"SELECT otherdb.t2. FROM otherdb.t2",
 		len("SELECT otherdb.t2."),
 		func(string, int) bool { return false },
@@ -478,7 +519,7 @@ func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 	loaded = nil
 	populateCatalog(
 		context.Background(),
-		cfg,
+		request,
 		"SELECT * FROM ",
 		len("SELECT * FROM "),
 		func(string, int) bool { return true },
@@ -495,17 +536,19 @@ func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 	var caseSensLoaded []string
 	populateCatalog(
 		context.Background(),
-		SessionConfig{
+		analysis.CompletionRequest{
 			DefaultDatabase: "foo",
-			ListDatabaseNames: func(context.Context) ([]string, error) {
-				caseSensListCalls++
-				return []string{"foo", "Foo"}, nil
-			},
-			LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-				if db != "foo" && db != "Foo" {
-					return "", nil, false, false
-				}
-				return db, &metadatapb.DatabaseSchemaMetadata{Name: db}, true, true
+			Catalog: analysis.Catalog{
+				ListDatabaseNames: func(context.Context) ([]string, error) {
+					caseSensListCalls++
+					return []string{"foo", "Foo"}, nil
+				},
+				GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+					if db != "foo" && db != "Foo" {
+						return nil, nil
+					}
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: db}, ObjectCaseSensitive: true}, nil
+				},
 			},
 		},
 		"SELECT Foo.t. FROM Foo.t",
@@ -523,17 +566,19 @@ func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 	var caseFoldLoaded []string
 	populateCatalog(
 		context.Background(),
-		SessionConfig{
+		analysis.CompletionRequest{
 			DefaultDatabase: "appdb",
-			ListDatabaseNames: func(context.Context) ([]string, error) {
-				caseFoldListCalls++
-				return []string{"appdb", "db_b"}, nil
-			},
-			LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-				if db != "appdb" && db != "db_b" {
-					return "", nil, false, false
-				}
-				return db, &metadatapb.DatabaseSchemaMetadata{Name: db}, false, true
+			Catalog: analysis.Catalog{
+				ListDatabaseNames: func(context.Context) ([]string, error) {
+					caseFoldListCalls++
+					return []string{"appdb", "db_b"}, nil
+				},
+				GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+					if db != "appdb" && db != "db_b" {
+						return nil, nil
+					}
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: db}}, nil
+				},
 			},
 		},
 		"SELECT DB_B.orders. FROM DB_B.orders",
@@ -550,10 +595,12 @@ func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 	stmtMultiCase := "SELECT * FROM Foo.t JOIN foo.t ON Foo.t.id = foo.t.id WHERE foo.t."
 	populateCatalog(
 		context.Background(),
-		SessionConfig{
+		analysis.CompletionRequest{
 			DefaultDatabase: "appdb",
-			LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-				return db, &metadatapb.DatabaseSchemaMetadata{Name: db}, true, true
+			Catalog: analysis.Catalog{
+				GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: db}, ObjectCaseSensitive: true}, nil
+				},
 			},
 		},
 		stmtMultiCase,
@@ -570,14 +617,16 @@ func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 	missingDefaultListCalls := 0
 	populateCatalog(
 		context.Background(),
-		SessionConfig{
+		analysis.CompletionRequest{
 			DefaultDatabase: "missing_db",
-			ListDatabaseNames: func(context.Context) ([]string, error) {
-				missingDefaultListCalls++
-				return []string{"missing_db", "otherdb"}, nil
-			},
-			LoadDatabase: func(_ context.Context, _ string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-				return "", nil, false, false
+			Catalog: analysis.Catalog{
+				ListDatabaseNames: func(context.Context) ([]string, error) {
+					missingDefaultListCalls++
+					return []string{"missing_db", "otherdb"}, nil
+				},
+				GetDatabase: func(_ context.Context, _ string) (*analysis.Database, error) {
+					return nil, nil
+				},
 			},
 		},
 		"SELECT a. FROM users a",
@@ -593,10 +642,12 @@ func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 	stmtAliasCase := "SELECT x. FROM foo.t y JOIN Foo.t x"
 	populateCatalog(
 		context.Background(),
-		SessionConfig{
+		analysis.CompletionRequest{
 			DefaultDatabase: "appdb",
-			LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-				return db, &metadatapb.DatabaseSchemaMetadata{Name: db}, true, true
+			Catalog: analysis.Catalog{
+				GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: db}, ObjectCaseSensitive: true}, nil
+				},
 			},
 		},
 		stmtAliasCase,
@@ -613,10 +664,12 @@ func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 	var unqualifiedLoaded []string
 	populateCatalog(
 		context.Background(),
-		SessionConfig{
+		analysis.CompletionRequest{
 			DefaultDatabase: "foo",
-			LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-				return db, &metadatapb.DatabaseSchemaMetadata{Name: db}, true, true
+			Catalog: analysis.Catalog{
+				GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: db}, ObjectCaseSensitive: true}, nil
+				},
 			},
 		},
 		"SELECT  FROM local JOIN Foo.remote",
@@ -655,10 +708,12 @@ func TestPopulateCatalog_SkipsEnumerationAndCollidingMerges(t *testing.T) {
 			var loadedOrder []string
 			populateCatalog(
 				context.Background(),
-				SessionConfig{
+				analysis.CompletionRequest{
 					DefaultDatabase: "foo",
-					LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-						return db, &metadatapb.DatabaseSchemaMetadata{Name: db}, true, true
+					Catalog: analysis.Catalog{
+						GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+							return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: db}, ObjectCaseSensitive: true}, nil
+						},
 					},
 				},
 				tc.stmt,
@@ -750,7 +805,7 @@ func TestDollarAndUnicodeIdentifiersConsistentAcrossHelpers(t *testing.T) {
 	require.False(t, caretAtStatementStart("WITH c AS (SELECT 1) SELECT (1) ", len("WITH c AS (SELECT 1) SELECT (1) ")))
 }
 
-func TestCompleteSession_All12ReproScenarios(t *testing.T) {
+func TestEngineComplete_All12ReproScenarios(t *testing.T) {
 	remoteMeta := &metadatapb.DatabaseSchemaMetadata{
 		Name: "remote",
 		Schemas: []*metadatapb.SchemaMetadata{{
@@ -801,108 +856,112 @@ func TestCompleteSession_All12ReproScenarios(t *testing.T) {
 		}},
 	}
 
-	cfg := SessionConfig{
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "appdb",
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"appdb", "remote"}, nil
-		},
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			switch db {
-			case "appdb":
-				return db, appMeta, true, true
-			case "remote":
-				return db, remoteMeta, true, true
-			default:
-				return "", nil, true, false
-			}
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"appdb", "remote"}, nil
+			},
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				switch db {
+				case "appdb":
+					return &analysis.Database{Name: db, Metadata: appMeta, ObjectCaseSensitive: true}, nil
+				case "remote":
+					return &analysis.Database{Name: db, Metadata: remoteMeta, ObjectCaseSensitive: true}, nil
+				default:
+					return nil, nil
+				}
+			},
 		},
 	}
 
 	// 1. Qualified routine/view names resolve as procedures/views, not tables.
-	gotCall := CompleteSession(context.Background(), cfg, "CALL remote.", 1, len("CALL remote."))
+	gotCall := Engine.Complete(context.Background(), request, "CALL remote.", 1, len("CALL remote."))
 	require.True(t, containsCandidate(gotCall, "sync_orders", CandidateProcedure), "got %v", gotCall)
 	require.False(t, containsCandidate(gotCall, "orders", CandidateTable), "got %v", gotCall)
 	require.False(t, containsCandidate(gotCall, "order_view", CandidateView), "got %v", gotCall)
 
-	gotDropView := CompleteSession(context.Background(), cfg, "DROP VIEW remote.", 1, len("DROP VIEW remote."))
+	gotDropView := Engine.Complete(context.Background(), request, "DROP VIEW remote.", 1, len("DROP VIEW remote."))
 	require.True(t, containsCandidate(gotDropView, "order_view", CandidateView), "got %v", gotDropView)
 	require.False(t, containsCandidate(gotDropView, "orders", CandidateTable), "got %v", gotDropView)
 
 	// 2. CTE columns resolve from remote tables without falling back to defaultDB.
-	gotCTE := CompleteSession(context.Background(), cfg, "WITH c AS (SELECT * FROM remote.orders) SELECT c. FROM c", 1, len("WITH c AS (SELECT * FROM remote.orders) SELECT c."))
+	gotCTE := Engine.Complete(context.Background(), request, "WITH c AS (SELECT * FROM remote.orders) SELECT c. FROM c", 1, len("WITH c AS (SELECT * FROM remote.orders) SELECT c."))
 	require.True(t, containsCandidate(gotCTE, "order_id", CandidateColumn), "got %v", gotCTE)
 	require.True(t, containsCandidate(gotCTE, "amount", CandidateColumn), "got %v", gotCTE)
 	require.False(t, containsCandidate(gotCTE, "local_col", CandidateColumn), "got %v", gotCTE)
 
 	// 3. Quoted, Unicode, and $ identifiers complete mid-token.
-	gotBacktick := CompleteSession(context.Background(), cfg, "SELECT * FROM `or", 1, len("SELECT * FROM `or"))
+	gotBacktick := Engine.Complete(context.Background(), request, "SELECT * FROM `or", 1, len("SELECT * FROM `or"))
 	require.True(t, containsCandidate(gotBacktick, "orders", CandidateTable), "got %v", gotBacktick)
 
-	gotUnicode := CompleteSession(context.Background(), cfg, "SELECT * FROM café", 1, len("SELECT * FROM café"))
+	gotUnicode := Engine.Complete(context.Background(), request, "SELECT * FROM café", 1, len("SELECT * FROM café"))
 	require.True(t, containsCandidate(gotUnicode, "café_tbl", CandidateTable), "got %v", gotUnicode)
 
-	gotDollar := CompleteSession(context.Background(), cfg, "SELECT * FROM sales$a", 1, len("SELECT * FROM sales$a"))
+	gotDollar := Engine.Complete(context.Background(), request, "SELECT * FROM sales$a", 1, len("SELECT * FROM sales$a"))
 	require.True(t, containsCandidate(gotDollar, "sales$archive", CandidateTable), "got %v", gotDollar)
 
 	// 4. Case-sensitive databases never collapse and missing case variant stays empty.
-	csCfg := SessionConfig{
+	csRequest := analysis.CompletionRequest{
 		DefaultDatabase: "foo",
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			switch db {
-			case "Foo":
-				return db, upperFoo, true, true
-			case "foo":
-				return db, lowerFoo, true, true
-			default:
-				return "", nil, true, false
-			}
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				switch db {
+				case "Foo":
+					return &analysis.Database{Name: db, Metadata: upperFoo, ObjectCaseSensitive: true}, nil
+				case "foo":
+					return &analysis.Database{Name: db, Metadata: lowerFoo, ObjectCaseSensitive: true}, nil
+				default:
+					return nil, nil
+				}
+			},
 		},
 	}
-	gotBothCS := CompleteSession(context.Background(), csCfg, "SELECT  FROM Foo.up JOIN foo.lo", 1, len("SELECT "))
+	gotBothCS := Engine.Complete(context.Background(), csRequest, "SELECT  FROM Foo.up JOIN foo.lo", 1, len("SELECT "))
 	require.True(t, containsCandidate(gotBothCS, "up_col", CandidateColumn), "got %v", gotBothCS)
 	require.True(t, containsCandidate(gotBothCS, "lo_col", CandidateColumn), "got %v", gotBothCS)
 
-	gotWrongCase := CompleteSession(context.Background(), csCfg, "SELECT * FROM FOO.", 1, len("SELECT * FROM FOO."))
+	gotWrongCase := Engine.Complete(context.Background(), csRequest, "SELECT * FROM FOO.", 1, len("SELECT * FROM FOO."))
 	require.False(t, containsCandidate(gotWrongCase, "lo", CandidateTable), "got %v", gotWrongCase)
 
 	// 5. Comment between qualifier and dot still resolves target database.
-	gotCommentDot := CompleteSession(context.Background(), cfg, "SELECT * FROM remote /* note */ .", 1, len("SELECT * FROM remote /* note */ ."))
+	gotCommentDot := Engine.Complete(context.Background(), request, "SELECT * FROM remote /* note */ .", 1, len("SELECT * FROM remote /* note */ ."))
 	require.True(t, containsCandidate(gotCommentDot, "orders", CandidateTable), "got %v", gotCommentDot)
 	require.False(t, containsCandidate(gotCommentDot, "café_tbl", CandidateTable), "got %v", gotCommentDot)
 
 	// 6. Comma after JOIN USING(...) or ON ... still loads subsequent database.
-	gotUsingComma := CompleteSession(context.Background(), cfg, "SELECT * FROM t JOIN u USING (id), remote.", 1, len("SELECT * FROM t JOIN u USING (id), remote."))
+	gotUsingComma := Engine.Complete(context.Background(), request, "SELECT * FROM t JOIN u USING (id), remote.", 1, len("SELECT * FROM t JOIN u USING (id), remote."))
 	require.True(t, containsCandidate(gotUsingComma, "orders", CandidateTable), "got %v", gotUsingComma)
 
-	gotOnComma := CompleteSession(context.Background(), cfg, "SELECT * FROM t JOIN u ON t.id=u.id, remote.", 1, len("SELECT * FROM t JOIN u ON t.id=u.id, remote."))
+	gotOnComma := Engine.Complete(context.Background(), request, "SELECT * FROM t JOIN u ON t.id=u.id, remote.", 1, len("SELECT * FROM t JOIN u ON t.id=u.id, remote."))
 	require.True(t, containsCandidate(gotOnComma, "orders", CandidateTable), "got %v", gotOnComma)
 
 	// 7. Empty DefaultDatabase must not adopt remote DB as current default.
-	noDefCfg := cfg
-	noDefCfg.DefaultDatabase = ""
-	gotNoDef := CompleteSession(context.Background(), noDefCfg, "SELECT * FROM  JOIN remote.orders", 1, len("SELECT * FROM "))
+	noDefRequest := request
+	noDefRequest.DefaultDatabase = ""
+	gotNoDef := Engine.Complete(context.Background(), noDefRequest, "SELECT * FROM  JOIN remote.orders", 1, len("SELECT * FROM "))
 	require.False(t, containsCandidate(gotNoDef, "orders", CandidateTable), "got %v", gotNoDef)
 
-	// 8. Failed LoadDatabase lookup must not invent a database suggestion.
-	gotMissing := CompleteSession(context.Background(), cfg, "SELECT * FROM  JOIN missing.t", 1, len("SELECT * FROM "))
+	// 8. Failed GetDatabase lookup must not invent a database suggestion.
+	gotMissing := Engine.Complete(context.Background(), request, "SELECT * FROM  JOIN missing.t", 1, len("SELECT * FROM "))
 	require.True(t, containsCandidate(gotMissing, "remote", CandidateDatabase), "got %v", gotMissing)
 	require.False(t, containsCandidate(gotMissing, "missing", CandidateDatabase), "got %v", gotMissing)
 
 	// 9. Stored function named like reserved built-in keyword quotes in DDL.
-	gotDropLeft := CompleteSession(context.Background(), cfg, "DROP FUNCTION LEF", 1, len("DROP FUNCTION LEF"))
+	gotDropLeft := Engine.Complete(context.Background(), request, "DROP FUNCTION LEF", 1, len("DROP FUNCTION LEF"))
 	require.True(t, containsCandidate(gotDropLeft, "`LEFT`", CandidateFunction), "got %v", gotDropLeft)
 	require.False(t, containsCandidate(gotDropLeft, "LEFT", CandidateFunction), "got %v", gotDropLeft)
 
 	// 10. Nested CTE still filters write keywords in read-only mode.
-	roCfg := cfg
-	roCfg.ReadOnly = true
-	gotNestedRO := CompleteSession(context.Background(), roCfg, "WITH c AS (WITH d AS (SELECT 1) SELECT * FROM d) ", 1, len("WITH c AS (WITH d AS (SELECT 1) SELECT * FROM d) "))
+	roRequest := request
+	roRequest.ReadOnly = true
+	gotNestedRO := Engine.Complete(context.Background(), roRequest, "WITH c AS (WITH d AS (SELECT 1) SELECT * FROM d) ", 1, len("WITH c AS (WITH d AS (SELECT 1) SELECT * FROM d) "))
 	require.True(t, containsCandidate(gotNestedRO, "SELECT", CandidateKeyword), "got %v", gotNestedRO)
 	require.False(t, containsCandidate(gotNestedRO, "UPDATE", CandidateKeyword), "got %v", gotNestedRO)
 	require.False(t, containsCandidate(gotNestedRO, "DELETE", CandidateKeyword), "got %v", gotNestedRO)
 
 	// 11. Comment before existing '(' suppresses extra '()'.
-	gotCommentParen := CompleteSession(context.Background(), cfg, "SELECT my /* note */ ()", 1, len("SELECT my"))
+	gotCommentParen := Engine.Complete(context.Background(), request, "SELECT my /* note */ ()", 1, len("SELECT my"))
 	require.True(t, containsCandidate(gotCommentParen, "`my-func`", CandidateFunction), "got %v", gotCommentParen)
 	require.False(t, containsCandidate(gotCommentParen, "`my-func`()", CandidateFunction), "got %v", gotCommentParen)
 
@@ -911,7 +970,7 @@ func TestCompleteSession_All12ReproScenarios(t *testing.T) {
 	require.True(t, StatementReferencesDatabase("SELECT * FROM `a``b`.t", "a`b"))
 }
 
-func TestCompleteSession_CodexRound4Fixes(t *testing.T) {
+func TestEngineComplete_CodexRound4Fixes(t *testing.T) {
 	dbs := map[string]*metadatapb.DatabaseSchemaMetadata{
 		"appdb": {
 			Name: "appdb",
@@ -941,46 +1000,48 @@ func TestCompleteSession_CodexRound4Fixes(t *testing.T) {
 		},
 	}
 	var loaded []string
-	cfg := SessionConfig{
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "appdb",
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			loaded = append(loaded, db)
-			meta, ok := dbs[strings.ToLower(db)]
-			if !ok {
-				return db, nil, false, false
-			}
-			return meta.Name, meta, false, true
-		},
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"appdb", "remote"}, nil
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				loaded = append(loaded, db)
+				meta, ok := dbs[strings.ToLower(db)]
+				if !ok {
+					return nil, nil
+				}
+				return &analysis.Database{Name: meta.Name, Metadata: meta}, nil
+			},
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"appdb", "remote"}, nil
+			},
 		},
 	}
 
 	// 1. Correlated outer table alias resolves inside subquery SELECT & EXISTS,
 	//    while matching inner aliases shadow outer ones.
-	gotCorr := CompleteSession(context.Background(), cfg, "SELECT (SELECT o. FROM t2 i) FROM t1 o", 1, len("SELECT (SELECT o."))
+	gotCorr := Engine.Complete(context.Background(), request, "SELECT (SELECT o. FROM t2 i) FROM t1 o", 1, len("SELECT (SELECT o."))
 	require.True(t, containsCandidate(gotCorr, "outer_col", CandidateColumn), "got %v", gotCorr)
 	require.False(t, containsCandidate(gotCorr, "inner_col", CandidateColumn), "got %v", gotCorr)
 
-	gotExists := CompleteSession(context.Background(), cfg, "SELECT * FROM t1 o WHERE EXISTS (SELECT 1 FROM t2 i WHERE o.)", 1, len("SELECT * FROM t1 o WHERE EXISTS (SELECT 1 FROM t2 i WHERE o."))
+	gotExists := Engine.Complete(context.Background(), request, "SELECT * FROM t1 o WHERE EXISTS (SELECT 1 FROM t2 i WHERE o.)", 1, len("SELECT * FROM t1 o WHERE EXISTS (SELECT 1 FROM t2 i WHERE o."))
 	require.True(t, containsCandidate(gotExists, "outer_col", CandidateColumn), "got %v", gotExists)
 	require.False(t, containsCandidate(gotExists, "inner_col", CandidateColumn), "got %v", gotExists)
 
-	gotShadow := CompleteSession(context.Background(), cfg, "SELECT (SELECT o. FROM t2 o) FROM t1 o", 1, len("SELECT (SELECT o."))
+	gotShadow := Engine.Complete(context.Background(), request, "SELECT (SELECT o. FROM t2 o) FROM t1 o", 1, len("SELECT (SELECT o."))
 	require.True(t, containsCandidate(gotShadow, "inner_col", CandidateColumn), "got %v", gotShadow)
 	require.False(t, containsCandidate(gotShadow, "outer_col", CandidateColumn), "got %v", gotShadow)
 
 	// 2. Executable comments retain qualifier discovery and target lookup.
 	loaded = nil
-	gotExecWhere := CompleteSession(context.Background(), cfg, "SELECT * FROM /*! remote.orders */ WHERE ", 1, len("SELECT * FROM /*! remote.orders */ WHERE "))
+	gotExecWhere := Engine.Complete(context.Background(), request, "SELECT * FROM /*! remote.orders */ WHERE ", 1, len("SELECT * FROM /*! remote.orders */ WHERE "))
 	require.Contains(t, loaded, "remote")
 	require.True(t, containsCandidate(gotExecWhere, "order_id", CandidateColumn), "got %v", gotExecWhere)
 	require.True(t, containsCandidate(gotExecWhere, "amount", CandidateColumn), "got %v", gotExecWhere)
 
-	gotExecVerWhere := CompleteSession(context.Background(), cfg, "SELECT * FROM /*!50000 remote.orders */ WHERE ", 1, len("SELECT * FROM /*!50000 remote.orders */ WHERE "))
+	gotExecVerWhere := Engine.Complete(context.Background(), request, "SELECT * FROM /*!50000 remote.orders */ WHERE ", 1, len("SELECT * FROM /*!50000 remote.orders */ WHERE "))
 	require.True(t, containsCandidate(gotExecVerWhere, "order_id", CandidateColumn), "got %v", gotExecVerWhere)
 
-	gotExecDot := CompleteSession(context.Background(), cfg, "SELECT * FROM /*! remote. */", 1, len("SELECT * FROM /*! remote."))
+	gotExecDot := Engine.Complete(context.Background(), request, "SELECT * FROM /*! remote. */", 1, len("SELECT * FROM /*! remote."))
 	require.True(t, containsCandidate(gotExecDot, "orders", CandidateTable), "got %v", gotExecDot)
 
 	// 3. Repeated duplicate wildcard expansion in chained CTEs stays bounded.
@@ -991,61 +1052,65 @@ func TestCompleteSession_CodexRound4Fixes(t *testing.T) {
 	}
 	sb.WriteString(" SELECT c25. FROM c25")
 	sql := sb.String()
-	gotCTEChain := CompleteSession(context.Background(), cfg, sql, 1, len(sql)-len(" FROM c25"))
+	gotCTEChain := Engine.Complete(context.Background(), request, sql, 1, len(sql)-len(" FROM c25"))
 	require.Len(t, gotCTEChain, 1)
 	require.True(t, containsCandidate(gotCTEChain, "col", CandidateColumn), "got %v", gotCTEChain)
 
 	// 4. Wrapper CTEs on set-operation derived tables project columns accurately.
 	unionSQL := "SELECT d. FROM (WITH x AS (SELECT 1 AS n) SELECT * FROM x UNION ALL SELECT * FROM x) d"
-	gotUnionDerived := CompleteSession(context.Background(), cfg, unionSQL, 1, len("SELECT d."))
+	gotUnionDerived := Engine.Complete(context.Background(), request, unionSQL, 1, len("SELECT d."))
 	require.True(t, containsCandidate(gotUnionDerived, "n", CandidateColumn), "got %v", gotUnionDerived)
 
 	// 5. Recursive CTE columns are visible inside the recursive arm (both explicit and implicit).
 	recExplicit := "WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT c. FROM c) SELECT * FROM c"
-	gotRecExplicit := CompleteSession(context.Background(), cfg, recExplicit, 1, len("WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT c."))
+	gotRecExplicit := Engine.Complete(context.Background(), request, recExplicit, 1, len("WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT c."))
 	require.True(t, containsCandidate(gotRecExplicit, "n", CandidateColumn), "got %v", gotRecExplicit)
 
 	recImplicit := "WITH RECURSIVE c AS (SELECT 1 AS n UNION ALL SELECT c. FROM c) SELECT * FROM c"
-	gotRecImplicit := CompleteSession(context.Background(), cfg, recImplicit, 1, len("WITH RECURSIVE c AS (SELECT 1 AS n UNION ALL SELECT c."))
+	gotRecImplicit := Engine.Complete(context.Background(), request, recImplicit, 1, len("WITH RECURSIVE c AS (SELECT 1 AS n UNION ALL SELECT c."))
 	require.True(t, containsCandidate(gotRecImplicit, "n", CandidateColumn), "got %v", gotRecImplicit)
 }
 
-func TestCompleteSession_InstanceLevelDatabaseCandidates(t *testing.T) {
-	cfg := SessionConfig{
+func TestEngineComplete_InstanceLevelDatabaseCandidates(t *testing.T) {
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "",
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			return db, &metadatapb.DatabaseSchemaMetadata{Name: db, Schemas: []*metadatapb.SchemaMetadata{{}}}, true, true
-		},
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"appdb", "otherdb"}, nil
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: db, Schemas: []*metadatapb.SchemaMetadata{{}}}, ObjectCaseSensitive: true}, nil
+			},
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"appdb", "otherdb"}, nil
+			},
 		},
 	}
 
-	got := CompleteSession(context.Background(), cfg, "SELECT * FROM ", 1, len("SELECT * FROM "))
+	got := Engine.Complete(context.Background(), request, "SELECT * FROM ", 1, len("SELECT * FROM "))
 	require.True(t, containsCandidate(got, "appdb", CandidateDatabase), "got %v", got)
 	require.True(t, containsCandidate(got, "otherdb", CandidateDatabase), "got %v", got)
 }
 
-func TestCompleteSession_SkipsDatabaseEnumerationAndCaseResolution(t *testing.T) {
+func TestEngineComplete_SkipsDatabaseEnumerationAndCaseResolution(t *testing.T) {
 	var metaCalls []string
 	listCalls := 0
-	cfg := SessionConfig{
+	request := analysis.CompletionRequest{
 		DefaultDatabase: "appdb",
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			metaCalls = append(metaCalls, db)
-			return db, &metadatapb.DatabaseSchemaMetadata{
-				Name: db,
-				Schemas: []*metadatapb.SchemaMetadata{{
-					Tables: []*metadatapb.TableMetadata{{
-						Name:    "t1",
-						Columns: []*metadatapb.ColumnMetadata{{Name: "c1"}},
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				metaCalls = append(metaCalls, db)
+				return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{
+					Name: db,
+					Schemas: []*metadatapb.SchemaMetadata{{
+						Tables: []*metadatapb.TableMetadata{{
+							Name:    "t1",
+							Columns: []*metadatapb.ColumnMetadata{{Name: "c1"}},
+						}},
 					}},
-				}},
-			}, true, true
-		},
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			listCalls++
-			return []string{"appdb", "otherdb"}, nil
+				}, ObjectCaseSensitive: true}, nil
+			},
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				listCalls++
+				return []string{"appdb", "otherdb"}, nil
+			},
 		},
 	}
 
@@ -1069,7 +1134,7 @@ func TestCompleteSession_SkipsDatabaseEnumerationAndCaseResolution(t *testing.T)
 		t.Run(tc.name, func(t *testing.T) {
 			metaCalls = nil
 			listCalls = 0
-			got := CompleteSession(context.Background(), cfg, tc.stmt, 1, tc.caretCol)
+			got := Engine.Complete(context.Background(), request, tc.stmt, 1, tc.caretCol)
 			require.True(t, containsCandidate(got, tc.wantText, tc.wantType), "got %v", got)
 			require.Zero(t, listCalls)
 			require.Equal(t, tc.wantLoads, metaCalls)
@@ -1079,92 +1144,98 @@ func TestCompleteSession_SkipsDatabaseEnumerationAndCaseResolution(t *testing.T)
 	// Dollar-signed database qualifier resolves without database enumeration.
 	metaCalls = nil
 	listCalls = 0
-	dollarCfg := SessionConfig{
+	dollarRequest := analysis.CompletionRequest{
 		DefaultDatabase: "appdb",
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			metaCalls = append(metaCalls, db)
-			if db == "sales$archive" {
-				return db, &metadatapb.DatabaseSchemaMetadata{
-					Name: db,
-					Schemas: []*metadatapb.SchemaMetadata{{
-						Tables: []*metadatapb.TableMetadata{{
-							Name:    "orders",
-							Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}},
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				metaCalls = append(metaCalls, db)
+				if db == "sales$archive" {
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{
+						Name: db,
+						Schemas: []*metadatapb.SchemaMetadata{{
+							Tables: []*metadatapb.TableMetadata{{
+								Name:    "orders",
+								Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}},
+							}},
 						}},
-					}},
-				}, true, true
-			}
-			return db, &metadatapb.DatabaseSchemaMetadata{Name: db}, true, true
-		},
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			listCalls++
-			return []string{"appdb", "sales$archive"}, nil
+					}, ObjectCaseSensitive: true}, nil
+				}
+				return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: db}, ObjectCaseSensitive: true}, nil
+			},
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				listCalls++
+				return []string{"appdb", "sales$archive"}, nil
+			},
 		},
 	}
-	gotDollarCol := CompleteSession(context.Background(), dollarCfg, "SELECT sales$archive.orders. FROM sales$archive.orders", 1, len("SELECT sales$archive.orders."))
+	gotDollarCol := Engine.Complete(context.Background(), dollarRequest, "SELECT sales$archive.orders. FROM sales$archive.orders", 1, len("SELECT sales$archive.orders."))
 	require.True(t, containsCandidate(gotDollarCol, "id", CandidateColumn), "got %v", gotDollarCol)
 	require.Zero(t, listCalls)
 	require.Equal(t, []string{"appdb", "sales$archive"}, metaCalls)
 
 	metaCalls = nil
-	gotDollarTbl := CompleteSession(context.Background(), dollarCfg, "SELECT * FROM sales$archive.", 1, len("SELECT * FROM sales$archive."))
+	gotDollarTbl := Engine.Complete(context.Background(), dollarRequest, "SELECT * FROM sales$archive.", 1, len("SELECT * FROM sales$archive."))
 	require.True(t, containsCandidate(gotDollarTbl, "orders", CandidateTable), "got %v", gotDollarTbl)
 	require.Zero(t, listCalls)
 	require.Equal(t, []string{"appdb", "sales$archive"}, metaCalls)
 
 	// Case-folded qualifier with non-empty DefaultDatabase resolves via ListDatabaseNames.
-	gotFolded := CompleteSession(context.Background(), SessionConfig{
+	gotFolded := Engine.Complete(context.Background(), analysis.CompletionRequest{
 		DefaultDatabase: "appdb",
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"appdb", "db_b"}, nil
-		},
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			switch db {
-			case "appdb":
-				return db, &metadatapb.DatabaseSchemaMetadata{Name: "appdb"}, false, true
-			case "db_b":
-				return db, &metadatapb.DatabaseSchemaMetadata{
-					Name: "db_b",
-					Schemas: []*metadatapb.SchemaMetadata{{
-						Tables: []*metadatapb.TableMetadata{{
-							Name:    "orders",
-							Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}},
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"appdb", "db_b"}, nil
+			},
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				switch db {
+				case "appdb":
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{Name: "appdb"}}, nil
+				case "db_b":
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{
+						Name: "db_b",
+						Schemas: []*metadatapb.SchemaMetadata{{
+							Tables: []*metadatapb.TableMetadata{{
+								Name:    "orders",
+								Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}},
+							}},
 						}},
-					}},
-				}, false, true
-			default:
-				return "", nil, false, false
-			}
+					}}, nil
+				default:
+					return nil, nil
+				}
+			},
 		},
 	}, "SELECT DB_B.orders. FROM DB_B.orders", 1, len("SELECT DB_B.orders."))
 	require.True(t, containsCandidate(gotFolded, "id", CandidateColumn), "got %v", gotFolded)
 
 	// Case-colliding databases: alias and unqualified default-DB carets stay isolated.
-	csCfg := SessionConfig{
+	csRequest := analysis.CompletionRequest{
 		DefaultDatabase: "foo",
-		LoadDatabase: func(_ context.Context, db string) (string, *metadatapb.DatabaseSchemaMetadata, bool, bool) {
-			switch db {
-			case "foo":
-				return db, &metadatapb.DatabaseSchemaMetadata{
-					Name:    "foo",
-					Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "lower_col", Type: "int"}}}}}},
-				}, true, true
-			case "Foo":
-				return db, &metadatapb.DatabaseSchemaMetadata{
-					Name:    "Foo",
-					Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "upper_col", Type: "int"}}}}}},
-				}, true, true
-			default:
-				return "", nil, false, false
-			}
+		Catalog: analysis.Catalog{
+			GetDatabase: func(_ context.Context, db string) (*analysis.Database, error) {
+				switch db {
+				case "foo":
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{
+						Name:    "foo",
+						Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "lower_col", Type: "int"}}}}}},
+					}, ObjectCaseSensitive: true}, nil
+				case "Foo":
+					return &analysis.Database{Name: db, Metadata: &metadatapb.DatabaseSchemaMetadata{
+						Name:    "Foo",
+						Schemas: []*metadatapb.SchemaMetadata{{Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "upper_col", Type: "int"}}}}}},
+					}, ObjectCaseSensitive: true}, nil
+				default:
+					return nil, nil
+				}
+			},
 		},
 	}
 
-	gotAliasUpper := CompleteSession(context.Background(), csCfg, "SELECT x. FROM foo.t y JOIN Foo.t x", 1, len("SELECT x."))
+	gotAliasUpper := Engine.Complete(context.Background(), csRequest, "SELECT x. FROM foo.t y JOIN Foo.t x", 1, len("SELECT x."))
 	require.True(t, containsCandidate(gotAliasUpper, "upper_col", CandidateColumn), "got %v", gotAliasUpper)
 	require.False(t, containsCandidate(gotAliasUpper, "lower_col", CandidateColumn), "got %v", gotAliasUpper)
 
-	gotUnqualDefault := CompleteSession(context.Background(), csCfg, "SELECT  FROM t JOIN Foo.other", 1, len("SELECT "))
+	gotUnqualDefault := Engine.Complete(context.Background(), csRequest, "SELECT  FROM t JOIN Foo.other", 1, len("SELECT "))
 	require.True(t, containsCandidate(gotUnqualDefault, "lower_col", CandidateColumn), "got %v", gotUnqualDefault)
 	require.False(t, containsCandidate(gotUnqualDefault, "upper_col", CandidateColumn), "got %v", gotUnqualDefault)
 }

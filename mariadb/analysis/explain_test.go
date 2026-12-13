@@ -4,9 +4,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 )
 
-func TestExplainStatement(t *testing.T) {
+func TestExplain(t *testing.T) {
 	tests := []struct {
 		statement string
 		want      string
@@ -28,16 +30,16 @@ func TestExplainStatement(t *testing.T) {
 		{"EXPLAIN FOR CONNECTION 5", "EXPLAIN FOR CONNECTION 5"},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement, false)
+		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatDefault)
 		require.NoErrorf(t, err, "%q", tc.statement)
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
 }
 
-// TestExplainStatementJSON pins the statement that asks for the structured plan
+// TestExplainJSON pins the statement that asks for the structured plan
 // the visualizer draws. A caller's own FORMAT is replaced rather than kept, so
 // the request decides the format whatever the statement named.
-func TestExplainStatementJSON(t *testing.T) {
+func TestExplainJSON(t *testing.T) {
 	tests := []struct {
 		statement string
 		want      string
@@ -50,11 +52,11 @@ func TestExplainStatementJSON(t *testing.T) {
 		{"EXPLAIN t", "EXPLAIN t"},
 	}
 	for _, tc := range tests {
-		got, err := ExplainStatement(tc.statement, true)
+		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatJSON)
 		require.NoErrorf(t, err, "%q", tc.statement)
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
-	got, err := ExplainStatement("SELECT 1", false)
+	got, err := Engine.Explain("SELECT 1", analysis.ExplainFormatDefault)
 	require.NoError(t, err)
 	require.Equal(t, "EXPLAIN SELECT 1", got)
 }
@@ -92,11 +94,11 @@ func TestDescribeExplain(t *testing.T) {
 	}
 }
 
-// TestExplainStatementRejects locks what never becomes an EXPLAIN: a write with
+// TestExplainRejects locks what never becomes an EXPLAIN: a write with
 // EXPLAIN options smuggled in front of it, which anything that simply prefixed
 // EXPLAIN would turn into an EXPLAIN ANALYZE DELETE that runs the DELETE, and an
 // EXPLAIN ANALYZE the caller wrote, which plans by executing what it plans.
-func TestExplainStatementRejects(t *testing.T) {
+func TestExplainRejects(t *testing.T) {
 	for _, statement := range []string{
 		"ANALYZE DELETE FROM t",
 		"EXPLAIN ANALYZE SELECT * FROM t",
@@ -105,24 +107,24 @@ func TestExplainStatementRejects(t *testing.T) {
 		"SELECT 1; SELECT 2",
 		"",
 	} {
-		_, err := ExplainStatement(statement, false)
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.Errorf(t, err, "%q", statement)
 	}
 }
 
-// TestExplainStatementExecutableComment keeps the rebuild off text whose locations
+// TestExplainExecutableComment keeps the rebuild off text whose locations
 // the lexer reports against a spliced buffer. The statement runs as written, which
 // still never plans a plan.
-func TestExplainStatementExecutableComment(t *testing.T) {
+func TestExplainExecutableComment(t *testing.T) {
 	const statement = "EXPLAIN /*!40001 SELECT 1 */"
-	got, err := ExplainStatement(statement, false)
+	got, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 	require.NoError(t, err)
 	require.Equal(t, statement, got)
 }
 
-func TestExplainStatementNotExplainable(t *testing.T) {
+func TestExplainNotExplainable(t *testing.T) {
 	for _, statement := range []string{"ANALYZE TABLE t", "SHOW TABLES", "CREATE TABLE t (a INT)", "SET @a = 1"} {
-		_, err := ExplainStatement(statement, false)
+		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.ErrorIsf(t, err, ErrNotExplainable, "%q", statement)
 	}
 }

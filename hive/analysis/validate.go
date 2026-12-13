@@ -19,11 +19,10 @@ type QueryType = analysis.QueryType
 // `FROM ... INSERT ...`), external script transforms (`MAP`/`REDUCE`/
 // `TRANSFORM`), and `EXPLAIN ANALYZE` (which executes what it plans) are all
 // rejected. Read-only metadata statements (`SHOW`, `DESCRIBE`, `DESC`) and
-// non-executing `EXPLAIN` statements are allowed. Lexical or syntax errors are
-// returned with script-relative byte offsets.
-func ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
+// non-executing `EXPLAIN` statements are allowed.
+func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
 	if err := firstLexError(script); err != nil {
-		return false, false, err
+		return false, false, syntaxError(script, err)
 	}
 	for _, seg := range parser.Split(script) {
 		if seg.Empty() {
@@ -32,7 +31,7 @@ func ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
 		trimmed := strings.TrimRightFunc(seg.Text, isSpaceOrSemicolon)
 		res, err := parser.Parse(trimmed)
 		if err != nil {
-			return false, false, offsetParseError(err, seg.ByteStart)
+			return false, false, syntaxError(script, offsetParseError(err, seg.ByteStart))
 		}
 		if !isReadOnlyStatement(res.Statement) {
 			return false, false, nil

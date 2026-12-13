@@ -132,7 +132,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 
 	for i, tc := range cases {
 		t.Run(tc.Statement, func(t *testing.T) {
-			span, err := ResolveQuerySpan(tc.Statement, corpusOptions(tc.WithMetadata))
+			span, err := resolveQuerySpan(tc.Statement, corpusOptions(tc.WithMetadata))
 			if tc.Error {
 				require.Errorf(t, err, "case %d", i+1)
 				// The adapter turns the raw parse error into Bytebase's
@@ -152,7 +152,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 
 // TestQuerySpanMultiStatement: the span covers exactly one statement.
 func TestQuerySpanMultiStatement(t *testing.T) {
-	_, err := ResolveQuerySpan("SELECT * FROM a; SELECT * FROM b", corpusOptions(false))
+	_, err := resolveQuerySpan("SELECT * FROM a; SELECT * FROM b", corpusOptions(false))
 	require.EqualError(t, err, "expecting only one statement to get query span, but got 2")
 }
 
@@ -162,7 +162,7 @@ func TestQuerySpanMultiStatement(t *testing.T) {
 // statement that genuinely reads nothing.
 func TestQuerySpanMetadataError(t *testing.T) {
 	errStore := errors.New("store unavailable")
-	span, err := ResolveQuerySpan("SELECT * FROM users", ResolveOptions{
+	span, err := resolveQuerySpan("SELECT * FROM users", ResolveOptions{
 		DefaultKeyspace: "test_keyspace",
 		GetDatabaseMetadata: func(string) (*metadata.DatabaseSchemaMetadata, error) {
 			return nil, errStore
@@ -175,7 +175,7 @@ func TestQuerySpanMetadataError(t *testing.T) {
 
 	// A keyspace the caller does not hold is not an error: the star stays a
 	// SelectAsterisk marker so the read is still recorded.
-	span, err = ResolveQuerySpan("SELECT * FROM users", ResolveOptions{
+	span, err = resolveQuerySpan("SELECT * FROM users", ResolveOptions{
 		DefaultKeyspace: "test_keyspace",
 		GetDatabaseMetadata: func(string) (*metadata.DatabaseSchemaMetadata, error) {
 			return nil, nil
@@ -188,7 +188,7 @@ func TestQuerySpanMetadataError(t *testing.T) {
 // TestQuerySpanStarOverView expands a star over a view the way a table's is
 // expanded: from the relation's own ordered column list.
 func TestQuerySpanStarOverView(t *testing.T) {
-	span, err := ResolveQuerySpan("SELECT * FROM user_summary", corpusOptions(true))
+	span, err := resolveQuerySpan("SELECT * FROM user_summary", corpusOptions(true))
 	require.NoError(t, err)
 	require.Equal(t, []ResolvedQuerySpanResult{
 		{Name: "id", SourceColumns: ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "id"}: true}, IsPlainField: true},
@@ -199,7 +199,7 @@ func TestQuerySpanStarOverView(t *testing.T) {
 // TestQuerySpanStarTableNotFound: a star over a table the keyspace metadata
 // does not describe stays unexpanded rather than dropping the read.
 func TestQuerySpanStarTableNotFound(t *testing.T) {
-	span, err := ResolveQuerySpan("SELECT * FROM missing", corpusOptions(true))
+	span, err := resolveQuerySpan("SELECT * FROM missing", corpusOptions(true))
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	require.True(t, span.Results[0].SelectAsterisk)
@@ -239,12 +239,12 @@ func TestQuerySpanTypesEachStatementKind(t *testing.T) {
 		{"DROP IDENTITY a", DDL},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultKeyspace: "ks"})
+			span, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultKeyspace: "ks"})
 			if err != nil {
-				t.Fatalf("ResolveQuerySpan(%q): %v", tc.statement, err)
+				t.Fatalf("resolveQuerySpan(%q): %v", tc.statement, err)
 			}
 			if span.Type != tc.want {
-				t.Errorf("ResolveQuerySpan(%q).Type = %s, want %s", tc.statement, span.Type, tc.want)
+				t.Errorf("resolveQuerySpan(%q).Type = %s, want %s", tc.statement, span.Type, tc.want)
 			}
 		})
 	}

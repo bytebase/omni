@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/oceanbase/analysis"
 	"github.com/bytebase/omni/oceanbase/ast"
 	"github.com/bytebase/omni/oceanbase/parser"
@@ -76,7 +77,7 @@ func TestValidateQueryExplainIntoAndExportGate(t *testing.T) {
 			readOnly, _ := analysis.ValidateQuery(parse(t, tc.statement))
 			require.Equal(t, tc.wantValid, readOnly)
 
-			span, err := analysis.ResolveQuerySpan(tc.statement, analysis.ResolveOptions{DefaultDatabase: "db"})
+			span, err := querySpan(tc.statement, "db", omnianalysis.Catalog{})
 			require.NoError(t, err)
 			wantType := analysis.Explain
 			if !tc.wantValid {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -18,13 +19,13 @@ import (
 // silently empty or misaligned attribution (Bytebase's masker is positional and
 // fails open).
 
-func resolvePin(t *testing.T, opts ResolveOptions, statement, defaultDatabase string, schemas []*metadata.SchemaMetadata) *ResolvedQuerySpan {
+func resolvePin(t *testing.T, opts ResolveOptions, statement, defaultDatabase string, schemas []*metadata.SchemaMetadata) *analysis.ResolvedSpan {
 	t.Helper()
 	dbMetadata := &metadata.DatabaseSchemaMetadata{Name: defaultDatabase, Schemas: schemas}
 	caseOpts := opts
 	caseOpts.DefaultDatabase = defaultDatabase
 	caseOpts.GetDatabaseMetadata = corpusGetter(dbMetadata)
-	span, err := ResolveQuerySpan(statement, caseOpts)
+	span, err := newQuerySpanResolver(caseOpts).getQuerySpan(statement)
 	require.NoError(t, err, "statement: %s", statement)
 	return span
 }
@@ -169,12 +170,12 @@ func TestLeakPin_DeferredStarLineage(t *testing.T) {
 }
 
 func TestQuerySpanSingleStatement(t *testing.T) {
-	empty, err := ResolveQuerySpan("", bigqueryResolveOptions())
+	empty, err := newQuerySpanResolver(bigqueryResolveOptions()).getQuerySpan("")
 	require.NoError(t, err)
 	require.Empty(t, empty.Results)
 	require.Empty(t, empty.SourceColumns)
 
-	_, err = ResolveQuerySpan("SELECT 1; SELECT 2", bigqueryResolveOptions())
+	_, err = newQuerySpanResolver(bigqueryResolveOptions()).getQuerySpan("SELECT 1; SELECT 2")
 	require.EqualError(t, err, "expecting only one statement to get query span, but got 2")
 }
 
@@ -185,7 +186,7 @@ func TestQuerySpanMissingMetadata(t *testing.T) {
 	opts := bigqueryResolveOptions()
 	opts.DefaultDatabase = "ds1"
 	opts.GetDatabaseMetadata = corpusGetter(&metadata.DatabaseSchemaMetadata{Name: "ds1"})
-	span, err := ResolveQuerySpan("SELECT id FROM missing", opts)
+	span, err := newQuerySpanResolver(opts).getQuerySpan("SELECT id FROM missing")
 	require.NoError(t, err)
 	require.Equal(t, Select, span.Type)
 	require.NotNil(t, span.NotFoundError)
@@ -201,7 +202,7 @@ func TestQuerySpanMetadataErrorIsFatal(t *testing.T) {
 	opts.GetDatabaseMetadata = func(string) (*metadata.DatabaseSchemaMetadata, error) {
 		return nil, errors.New("store unavailable")
 	}
-	_, err := ResolveQuerySpan("SELECT id FROM t", opts)
+	_, err := newQuerySpanResolver(opts).getQuerySpan("SELECT id FROM t")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "failed to get database metadata for database: ds1")
 }

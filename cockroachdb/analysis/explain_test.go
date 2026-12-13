@@ -3,13 +3,15 @@ package analysis
 import (
 	"errors"
 	"testing"
+
+	"github.com/bytebase/omni/analysis"
 )
 
-func TestExplainStatement(t *testing.T) {
+func TestExplain(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		statement string
-		json      bool
+		format    analysis.ExplainFormat
 		want      string
 		wantErr   error
 		anyErr    bool
@@ -22,19 +24,19 @@ func TestExplainStatement(t *testing.T) {
 		{
 			name:      "plain select json",
 			statement: "SELECT 1",
-			json:      true,
+			format:    analysis.ExplainFormatJSON,
 			want:      "EXPLAIN (DISTSQL) SELECT 1",
 		},
 		{
 			name:      "cockroach native cast json",
 			statement: "SELECT 1:::INT8",
-			json:      true,
+			format:    analysis.ExplainFormatJSON,
 			want:      "EXPLAIN (DISTSQL) SELECT 1:::INT8",
 		},
 		{
 			name:      "unwraps existing explain",
 			statement: "EXPLAIN SELECT 1",
-			json:      true,
+			format:    analysis.ExplainFormatJSON,
 			want:      "EXPLAIN (DISTSQL) SELECT 1",
 		},
 		{
@@ -55,7 +57,7 @@ func TestExplainStatement(t *testing.T) {
 		{
 			name:      "rejects explain analyze json",
 			statement: "EXPLAIN ANALYZE UPDATE t SET v = 1",
-			json:      true,
+			format:    analysis.ExplainFormatJSON,
 			wantErr:   ErrExplainAnalyzeExecutes,
 		},
 		{
@@ -70,24 +72,24 @@ func TestExplainStatement(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := ExplainStatement(tc.statement, tc.json)
+			got, err := Engine.Explain(tc.statement, tc.format)
 			if tc.wantErr != nil {
 				if !errors.Is(err, tc.wantErr) {
-					t.Fatalf("ExplainStatement(%q, %v) err = %v, want %v", tc.statement, tc.json, err, tc.wantErr)
+					t.Fatalf("Explain(%q, %v) err = %v, want %v", tc.statement, tc.format, err, tc.wantErr)
 				}
 				return
 			}
 			if tc.anyErr {
 				if err == nil {
-					t.Fatalf("ExplainStatement(%q, %v) succeeded with %q, want error", tc.statement, tc.json, got)
+					t.Fatalf("Explain(%q, %v) succeeded with %q, want error", tc.statement, tc.format, got)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("ExplainStatement(%q, %v) unexpected err: %v", tc.statement, tc.json, err)
+				t.Fatalf("Explain(%q, %v) unexpected err: %v", tc.statement, tc.format, err)
 			}
 			if got != tc.want {
-				t.Errorf("ExplainStatement(%q, %v) = %q, want %q", tc.statement, tc.json, got, tc.want)
+				t.Errorf("Explain(%q, %v) = %q, want %q", tc.statement, tc.format, got, tc.want)
 			}
 		})
 	}

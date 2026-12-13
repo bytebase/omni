@@ -196,7 +196,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 				require.NotNil(t, tc.QuerySpan, "case has no querySpan")
 				dbMetadata := &metadata.DatabaseSchemaMetadata{}
 				require.NoError(t, protojson.Unmarshal([]byte(tc.Metadata), dbMetadata))
-				span, err := ResolveQuerySpan(tc.Statement, ResolveOptions{
+				span, _, err := resolveQuerySpan(tc.Statement, ResolveOptions{
 					DefaultDatabase: tc.DefaultDatabase,
 					Catalog:         corpusCatalog(dbMetadata),
 				})

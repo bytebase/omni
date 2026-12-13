@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/ast"
@@ -16,7 +17,9 @@ const redshiftGetDatabaseMetadataError = "failed to get database metadata for da
 type querySpanResolver struct {
 	defaultDatabase string
 	searchPath      []string
-	opts            ResolveOptions
+	// loadDatabase returns a database's synced metadata, or nil for one that is
+	// not synced.
+	loadDatabase func(database string) (*metadata.DatabaseSchemaMetadata, error)
 	// scriptSearchPath, when set, records the search path change of the
 	// statement resolved, for the script's next statement.
 	scriptSearchPath *scriptSearchPath
@@ -32,11 +35,11 @@ type functionProjectionCacheEntry struct {
 	issues     functionBodyIssues
 }
 
-func newQuerySpanResolver(defaultDatabase string, searchPath []string, opts ResolveOptions) *querySpanResolver {
+func newQuerySpanResolver(defaultDatabase string, searchPath []string, loadDatabase func(database string) (*metadata.DatabaseSchemaMetadata, error)) *querySpanResolver {
 	return &querySpanResolver{
 		defaultDatabase: defaultDatabase,
 		searchPath:      normalizeSearchPath(searchPath),
-		opts:            opts,
+		loadDatabase:    loadDatabase,
 	}
 }
 
@@ -53,11 +56,11 @@ func normalizeSearchPath(searchPath []string) []string {
 	return result
 }
 
-func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
+func (q *querySpanResolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	return q.getQuerySpanWithFunctionStack(statement, map[string]bool{})
 }
 
-func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, functionStack map[string]bool) (*ResolvedQuerySpan, error) {
+func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, functionStack map[string]bool) (*analysis.ResolvedSpan, error) {
 	stmts, err := parseRedshiftSpan(statement)
 	if err != nil {
 		return nil, err
@@ -133,17 +136,18 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 		return q.notFoundQuerySpan(&ResourceNotFoundError{Database: &q.defaultDatabase}), nil
 	}
 
-	return &ResolvedQuerySpan{
+	resolved := &analysis.ResolvedSpan{
 		Type:                      Select,
 		SourceColumns:             accessTables,
 		PredicateColumns:          q.convertColumnList(span.PredicateColumns),
 		Results:                   results,
-		NotFoundError:             functionIssues.notFoundError,
 		FunctionNotSupportedError: functionIssues.functionNotSupportedError,
-	}, nil
+	}
+	setLookupFailure(resolved, functionIssues.lookupFailure)
+	return resolved, nil
 }
 
-func (q *querySpanResolver) getExplainAnalyzeQuerySpan(query ast.Node, queryType QueryType) (*ResolvedQuerySpan, error) {
+func (q *querySpanResolver) getExplainAnalyzeQuerySpan(query ast.Node, queryType QueryType) (*analysis.ResolvedSpan, error) {
 	if queryType != Select {
 		return emptyQuerySpan(queryType), nil
 	}
@@ -155,7 +159,7 @@ func (q *querySpanResolver) getExplainAnalyzeQuerySpan(query ast.Node, queryType
 	if earlySpan != nil {
 		return earlySpan, nil
 	}
-	return &ResolvedQuerySpan{
+	return &analysis.ResolvedSpan{
 		Type:             Select,
 		SourceColumns:    accessTables,
 		PredicateColumns: ColumnSet{},
@@ -163,22 +167,23 @@ func (q *querySpanResolver) getExplainAnalyzeQuerySpan(query ast.Node, queryType
 	}, nil
 }
 
-func (q *querySpanResolver) getUnloadQuerySpan(unload *ast.UnloadStmt, functionStack map[string]bool) (*ResolvedQuerySpan, error) {
+func (q *querySpanResolver) getUnloadQuerySpan(unload *ast.UnloadStmt, functionStack map[string]bool) (*analysis.ResolvedSpan, error) {
 	span, err := q.getQuerySpanWithFunctionStack(unload.Query, functionStack)
 	if err != nil {
 		return nil, err
 	}
-	return &ResolvedQuerySpan{
+	return &analysis.ResolvedSpan{
 		Type:                      DML,
 		SourceColumns:             span.SourceColumns,
 		PredicateColumns:          span.PredicateColumns,
 		Results:                   []ResolvedQuerySpanResult{},
 		NotFoundError:             span.NotFoundError,
+		LookupError:               span.LookupError,
 		FunctionNotSupportedError: span.FunctionNotSupportedError,
 	}, nil
 }
 
-func (q *querySpanResolver) collectSelectAccessTables(node ast.Node) (ColumnSet, *ResolvedQuerySpan, error) {
+func (q *querySpanResolver) collectSelectAccessTables(node ast.Node) (ColumnSet, *analysis.ResolvedSpan, error) {
 	accessTables, err := q.collectAccessTables(node)
 	if err != nil {
 		var resourceNotFound *ResourceNotFoundError
@@ -197,20 +202,30 @@ func (q *querySpanResolver) collectSelectAccessTables(node ast.Node) (ColumnSet,
 	return accessTables, nil, nil
 }
 
-func (q *querySpanResolver) notFoundQuerySpan(err error) *ResolvedQuerySpan {
-	return &ResolvedQuerySpan{
+func (q *querySpanResolver) notFoundQuerySpan(err error) *analysis.ResolvedSpan {
+	span := &analysis.ResolvedSpan{
 		Type: Select,
 		SourceColumns: ColumnSet{
 			{Database: q.defaultDatabase}: true,
 		},
 		PredicateColumns: ColumnSet{},
 		Results:          []ResolvedQuerySpanResult{},
-		NotFoundError:    err,
+	}
+	setLookupFailure(span, err)
+	return span
+}
+
+// setLookupFailure records err as the span's NotFoundError when it names a
+// missing resource, and otherwise as its LookupError, such as the catalog's
+// error for a missing column.
+func setLookupFailure(span *analysis.ResolvedSpan, err error) {
+	if !errors.As(err, &span.NotFoundError) {
+		span.LookupError = err
 	}
 }
 
-func emptyQuerySpan(queryType QueryType) *ResolvedQuerySpan {
-	return &ResolvedQuerySpan{
+func emptyQuerySpan(queryType QueryType) *analysis.ResolvedSpan {
+	return &analysis.ResolvedSpan{
 		Type:          queryType,
 		SourceColumns: ColumnSet{},
 		Results:       []ResolvedQuerySpanResult{},
@@ -218,7 +233,7 @@ func emptyQuerySpan(queryType QueryType) *ResolvedQuerySpan {
 }
 
 func (q *querySpanResolver) newQuerySpanCatalog() (*catalog.Catalog, error) {
-	if q.opts.GetDatabaseMetadata == nil {
+	if q.loadDatabase == nil {
 		return nil, errors.New("GetDatabaseMetadataFunc is not set in GetQuerySpanContext")
 	}
 	dbMeta, err := q.getDatabaseMetadata(q.defaultDatabase)
@@ -241,13 +256,13 @@ type functionBodySources struct {
 }
 
 type functionBodyIssues struct {
-	notFoundError             error
-	functionNotSupportedError error
+	lookupFailure             error
+	functionNotSupportedError *FunctionNotSupportedError
 }
 
 func (i *functionBodyIssues) merge(other functionBodyIssues) {
-	if i.notFoundError == nil {
-		i.notFoundError = other.notFoundError
+	if i.lookupFailure == nil {
+		i.lookupFailure = other.lookupFailure
 	}
 	if i.functionNotSupportedError == nil {
 		i.functionNotSupportedError = other.functionNotSupportedError
@@ -851,7 +866,7 @@ func (q *querySpanResolver) functionProjectionForNode(node ast.Node, scope funct
 // functionBaseTableProjection builds a base relation's output names from
 // metadata, with no lineage: it exists so a star over it has the right width.
 func (q *querySpanResolver) functionBaseTableProjection(n *ast.RangeVar) (functionSourceProjection, bool) {
-	if n == nil || q.opts.GetDatabaseMetadata == nil {
+	if n == nil || q.loadDatabase == nil {
 		return functionSourceProjection{}, false
 	}
 	database := q.defaultDatabase
@@ -1591,7 +1606,7 @@ func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, funct
 
 	body, ok, bodyErr := extractSQLFunctionBody(function.GetDefinition())
 	if bodyErr != nil {
-		// Body extraction failures should fail closed through QuerySpan.FunctionNotSupportedError.
+		// Body extraction failures should fail closed through ResolvedSpan.FunctionNotSupportedError.
 		//nolint:nilerr
 		return functionBodySources{
 			accessTables: ColumnSet{},
@@ -1627,18 +1642,18 @@ func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, funct
 		accessTables: span.SourceColumns,
 		results:      span.Results,
 		issues: functionBodyIssues{
-			notFoundError:             span.NotFoundError,
+			lookupFailure:             span.LookupFailure(),
 			functionNotSupportedError: span.FunctionNotSupportedError,
 		},
 	}
-	if sources.issues.notFoundError == nil && sources.issues.functionNotSupportedError == nil {
+	if sources.issues.lookupFailure == nil && sources.issues.functionNotSupportedError == nil {
 		cache[cacheKey] = sources
 	}
 	return sources, nil
 }
 
 func (q *querySpanResolver) findFunctionMetadata(schemaName, functionName string, argCount int) (string, *metadata.FunctionMetadata, error) {
-	if q.opts.GetDatabaseMetadata == nil {
+	if q.loadDatabase == nil {
 		return "", nil, nil
 	}
 	metadata, err := q.getDatabaseMetadata(q.defaultDatabase)
@@ -2001,7 +2016,7 @@ func hasRangeVar(node ast.Node) bool {
 }
 
 func (q *querySpanResolver) allAccessTablesExist(accessTables ColumnSet) bool {
-	if len(accessTables) == 0 || q.opts.GetDatabaseMetadata == nil {
+	if len(accessTables) == 0 || q.loadDatabase == nil {
 		return false
 	}
 	for resource := range accessTables {
@@ -2045,7 +2060,7 @@ func (q *querySpanResolver) resolveRangeVar(rangeVar *ast.RangeVar) (ColumnResou
 	if rangeVar.Catalogname != "" {
 		resource.Database = rangeVar.Catalogname
 	}
-	if resource.Schema != "" || isSystemResource(resource) || q.opts.GetDatabaseMetadata == nil {
+	if resource.Schema != "" || isSystemResource(resource) || q.loadDatabase == nil {
 		return resource, nil
 	}
 

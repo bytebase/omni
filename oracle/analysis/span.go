@@ -38,9 +38,6 @@ type ColumnSet = analysis.ColumnSet
 // QuerySpanResult is one result column of a query and the columns it reads.
 type QuerySpanResult = analysis.QuerySpanResult
 
-// ResolvedSpan is the lineage ResolveQuerySpan returns.
-type ResolvedSpan = analysis.ResolvedSpan
-
 // NotFoundError reports a resource missing from the catalog. Its fields and
 // text are those of Bytebase's base.ResourceNotFoundError.
 type NotFoundError = analysis.ResourceNotFoundError

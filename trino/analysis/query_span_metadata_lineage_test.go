@@ -3,6 +3,7 @@ package analysis
 import (
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 )
@@ -38,7 +39,7 @@ func lineageAuditMetadata() *metadatapb.DatabaseSchemaMetadata {
 	}
 }
 
-func lineageAuditSpan(t *testing.T, sql string) *ResolvedQuerySpan {
+func lineageAuditSpan(t *testing.T, sql string) *analysis.ResolvedSpan {
 	t.Helper()
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{lineageAuditMetadata()})
 	gCtx := ResolveOptions{

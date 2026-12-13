@@ -1,6 +1,7 @@
 package analysis_test
 
 import (
+	"context"
 	"errors"
 	"sort"
 	"strings"
@@ -8,27 +9,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
-// testDatabase is an in-memory Database; names match exactly.
-type testDatabase struct {
-	name   string
-	tables map[string][]string
-	views  map[string]string
-}
-
-func (d *testDatabase) Name() string             { return d.name }
-func (*testDatabase) HasSchema() bool            { return true }
-func (d *testDatabase) ListTableNames() []string { return sortedKeys(d.tables) }
-func (d *testDatabase) ListViewNames() []string  { return sortedKeys(d.views) }
-
-func (d *testDatabase) GetTable(name string) *metadata.TableMetadata {
-	columns, ok := d.tables[name]
-	if !ok {
-		return nil
-	}
+// table is a synced table with the named columns.
+func table(name string, columns ...string) *metadata.TableMetadata {
 	table := &metadata.TableMetadata{Name: name}
 	for _, column := range columns {
 		table.Columns = append(table.Columns, &metadata.ColumnMetadata{Name: column})
@@ -36,52 +23,51 @@ func (d *testDatabase) GetTable(name string) *metadata.TableMetadata {
 	return table
 }
 
-func (d *testDatabase) GetView(name string) *metadata.ViewMetadata {
-	definition, ok := d.views[name]
-	if !ok {
-		return nil
-	}
-	return &metadata.ViewMetadata{Name: name, Definition: definition}
-}
+var testMetadata = []*metadata.DatabaseSchemaMetadata{{
+	Name: "db",
+	Schemas: []*metadata.SchemaMetadata{{
+		Tables: []*metadata.TableMetadata{
+			table("t1", "a", "b", "c"),
+			table("t2", "a", "d"),
+		},
+		Views: []*metadata.ViewMetadata{
+			{Name: "v", Definition: "SELECT a, b + c AS bc FROM t1"},
+			{Name: "cycle1", Definition: "SELECT * FROM cycle2"},
+			{Name: "cycle2", Definition: "SELECT * FROM cycle1"},
+			{Name: "mixed", Definition: "SELECT * FROM t1, mysql.user"},
+		},
+	}},
+}}
 
-func sortedKeys[V any](m map[string]V) []string {
-	var keys []string
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
-}
-
-var testDB = &testDatabase{
-	name: "db",
-	tables: map[string][]string{
-		"t1": {"a", "b", "c"},
-		"t2": {"a", "d"},
-	},
-	views: map[string]string{
-		"v":      "SELECT a, b + c AS bc FROM t1",
-		"cycle1": "SELECT * FROM cycle2",
-		"cycle2": "SELECT * FROM cycle1",
-		"mixed":  "SELECT * FROM t1, mysql.user",
-	},
-}
-
-func testCatalog() analysis.Catalog {
-	return analysis.Catalog{
-		ListDatabaseNames: func() ([]string, error) { return []string{"db"}, nil },
-		GetDatabase: func(name string) (analysis.Database, error) {
-			if name == "db" {
-				return testDB, nil
+// testCatalog is testMetadata's catalog; names match exactly.
+func testCatalog() omnianalysis.Catalog {
+	return omnianalysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"db"}, nil },
+		GetDatabase: func(_ context.Context, name string) (*omnianalysis.Database, error) {
+			for _, database := range testMetadata {
+				if database.GetName() == name {
+					return &omnianalysis.Database{Name: name, Metadata: database, ObjectCaseSensitive: true}, nil
+				}
 			}
 			return nil, nil
 		},
 	}
 }
 
+// querySpan resolves statement on its own in database.
+func querySpan(statement, database string, catalog omnianalysis.Catalog) (*analysis.ResolvedSpan, error) {
+	spans, err := analysis.Engine.QuerySpans(context.Background(),
+		omnianalysis.QuerySpanRequest{DefaultDatabase: database, Catalog: catalog},
+		[]omnianalysis.QuerySpanStatement{{Text: statement, Start: omnianalysis.Position{Line: 1, Column: 1}}})
+	if err != nil {
+		return nil, err
+	}
+	return spans[0], nil
+}
+
 func resolve(t *testing.T, statement string) (*analysis.ResolvedSpan, error) {
 	t.Helper()
-	return analysis.ResolveQuerySpan(statement, analysis.ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
+	return querySpan(statement, "db", testCatalog())
 }
 
 func renderSet(set analysis.ColumnSet) string {
@@ -163,9 +149,8 @@ func TestResolveQuerySpanErrors(t *testing.T) {
 	require.ErrorContains(t, err, `cyclic view reference detected while resolving "cycle1"`)
 
 	boom := errors.New("boom")
-	_, err = analysis.ResolveQuerySpan("SELECT * FROM t1", analysis.ResolveOptions{
-		DefaultDatabase: "db",
-		Catalog:         analysis.Catalog{ListDatabaseNames: func() ([]string, error) { return nil, boom }},
+	_, err = querySpan("SELECT * FROM t1", "db", omnianalysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) { return nil, boom },
 	})
 	require.ErrorIs(t, err, boom)
 	require.EqualError(t, err, "failed to list databases: boom")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 )
@@ -13,7 +14,7 @@ type matrixCandidateSpec struct {
 	typ  CandidateType
 }
 
-func mssqlMatrixSessionConfig() SessionConfig {
+func mssqlMatrixRequest() analysis.CompletionRequest {
 	dbs := map[string]*metadatapb.DatabaseSchemaMetadata{
 		"Company": {
 			Name: "Company",
@@ -92,13 +93,15 @@ func mssqlMatrixSessionConfig() SessionConfig {
 		},
 	}
 
-	return SessionConfig{
+	return analysis.CompletionRequest{
 		DefaultDatabase: "Company",
-		ListDatabaseNames: func(context.Context) ([]string, error) {
-			return []string{"Company", "School"}, nil
-		},
-		LoadDatabase: func(_ context.Context, name string) (*metadatapb.DatabaseSchemaMetadata, error) {
-			return dbs[name], nil
+		Catalog: analysis.Catalog{
+			ListDatabaseNames: func(context.Context) ([]string, error) {
+				return []string{"Company", "School"}, nil
+			},
+			GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+				return &analysis.Database{Name: name, Metadata: dbs[name]}, nil
+			},
 		},
 	}
 }
@@ -1277,11 +1280,11 @@ func TestCompleteSession_CoverageMatrix(t *testing.T) {
 		},
 	}
 
-	cfg := mssqlMatrixSessionConfig()
+	request := mssqlMatrixRequest()
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.sql)
-			got := CompleteSession(context.Background(), cfg, stmt, line, col)
+			got := Engine.Complete(context.Background(), request, stmt, line, col)
 			for _, want := range tc.want {
 				require.Truef(t, hasSessionCandidate(got, want.text, want.typ), "missing %v candidate %q in %#v", want.typ, want.text, got)
 			}
@@ -1293,7 +1296,7 @@ func TestCompleteSession_CoverageMatrix(t *testing.T) {
 
 	// ALTER TABLE column completion scopes to target table and preserves column Definition.
 	stmtAlter, lineA, colA := catchCaretUTF16(t, "ALTER TABLE Employees ADD CONSTRAINT pk PRIMARY KEY (|")
-	gotAlter := CompleteSession(context.Background(), cfg, stmtAlter, lineA, colA)
+	gotAlter := Engine.Complete(context.Background(), request, stmtAlter, lineA, colA)
 	require.Contains(t, gotAlter, Candidate{
 		Text:       "Name",
 		Type:       CandidateColumn,

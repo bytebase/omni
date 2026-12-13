@@ -19,16 +19,16 @@ import (
 // is read-only only when its source statement and its query both are, and
 // returns its query's data.
 // Statements that parse to nothing are skipped.
-func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error) {
+func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
 	returnsData = true
-	for _, stmt := range SplitStatements(statement) {
+	for _, stmt := range splitScript(script) {
 		if stmt.Empty || strings.TrimSpace(stmt.Text) == "" {
 			continue
 		}
 
 		file, perr := parser.Parse(stmt.Text)
 		if perr != nil {
-			return false, false, syntaxError(stmt.Text, perr, analysis.PositionAt(statement, stmt.Start))
+			return false, false, syntaxError(stmt.Text, perr, analysis.PositionAt(script, stmt.Start))
 		}
 		if file == nil || len(file.Stmts) == 0 {
 			continue

@@ -121,7 +121,7 @@ func TestViewMetadataFailureIsFatal(t *testing.T) {
 		}
 		return nil, outage
 	}
-	_, err := ResolveQuerySpan("SELECT x FROM v", opts)
+	_, err := newQuerySpanResolver(opts).getQuerySpan("SELECT x FROM v")
 	require.ErrorIs(t, err, outage)
 }
 

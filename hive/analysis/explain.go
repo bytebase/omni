@@ -5,18 +5,17 @@ import (
 	"github.com/bytebase/omni/hive/parser"
 )
 
-// ExplainStatement returns the Hive EXPLAIN statement for statement:
-// EXPLAIN FORMATTED when format is JSON, which Hive answers as one JSON
-// object, and EXPLAIN otherwise. A statement that already
+// Explain plans with EXPLAIN FORMATTED when asked for JSON, which Hive answers
+// as one JSON object, and with EXPLAIN otherwise. A statement that already
 // starts with EXPLAIN is returned unchanged.
-func ExplainStatement(statement string, format analysis.ExplainFormat) string {
+func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	if _, ok := PlanFormat(statement); ok {
-		return statement
+		return statement, nil
 	}
 	if format == analysis.ExplainFormatJSON {
-		return "EXPLAIN FORMATTED " + statement
+		return "EXPLAIN FORMATTED " + statement, nil
 	}
-	return "EXPLAIN " + statement
+	return "EXPLAIN " + statement, nil
 }
 
 // StartsWithExplain reports whether the first keyword of statement is EXPLAIN,

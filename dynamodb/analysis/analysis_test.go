@@ -1,9 +1,11 @@
 package analysis
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/dynamodb/ast"
 	"github.com/bytebase/omni/dynamodb/parser"
 )
@@ -29,6 +31,16 @@ func parseSelect(t *testing.T, input string) *ast.SelectStmt {
 
 // --- ValidateQuery ---
 
+// checkValidateQuery checks that input parses, and is read-only and returns
+// rows exactly when allowed.
+func checkValidateQuery(t *testing.T, input string, allowed bool) {
+	t.Helper()
+	readOnly, returnsData, err := Engine.ValidateQuery(input)
+	if err != nil || readOnly != allowed || returnsData != allowed {
+		t.Errorf("ValidateQuery(%q) = %v, %v, %v, want %v, %v, nil", input, readOnly, returnsData, err, allowed, allowed)
+	}
+}
+
 func TestValidateQuery_DQLAllowed(t *testing.T) {
 	cases := []string{
 		"SELECT * FROM t",
@@ -41,9 +53,7 @@ func TestValidateQuery_DQLAllowed(t *testing.T) {
 	for _, input := range cases {
 		input := input
 		t.Run(input[:min(len(input), 30)], func(t *testing.T) {
-			if err := ValidateQuery(input); err != nil {
-				t.Errorf("ValidateQuery(%q) = %v, want nil", input, err)
-			}
+			checkValidateQuery(t, input, true)
 		})
 	}
 }
@@ -59,13 +69,7 @@ func TestValidateQuery_DMLRejected(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.input[:min(len(tc.input), 30)], func(t *testing.T) {
-			err := ValidateQuery(tc.input)
-			if err == nil {
-				t.Fatalf("ValidateQuery(%q) = nil, want DML error", tc.input)
-			}
-			if !strings.Contains(err.Error(), "DML") {
-				t.Errorf("error = %q, want to contain \"DML\"", err.Error())
-			}
+			checkValidateQuery(t, tc.input, false)
 		})
 	}
 }
@@ -80,32 +84,21 @@ func TestValidateQuery_DDLRejected(t *testing.T) {
 	for _, tc := range cases {
 		tc := tc
 		t.Run(tc.input[:min(len(tc.input), 30)], func(t *testing.T) {
-			err := ValidateQuery(tc.input)
-			if err == nil {
-				t.Fatalf("ValidateQuery(%q) = nil, want DDL error", tc.input)
-			}
-			if !strings.Contains(err.Error(), "DDL") {
-				t.Errorf("error = %q, want to contain \"DDL\"", err.Error())
-			}
+			checkValidateQuery(t, tc.input, false)
 		})
 	}
 }
 
 func TestValidateQuery_EXECRejected(t *testing.T) {
-	err := ValidateQuery("EXEC myProc")
-	if err == nil {
-		t.Fatal("ValidateQuery(\"EXEC myProc\") = nil, want EXEC error")
-	}
-	if !strings.Contains(err.Error(), "EXEC") {
-		t.Errorf("error = %q, want to contain \"EXEC\"", err.Error())
-	}
+	checkValidateQuery(t, "EXEC myProc", false)
 }
 
 func TestValidateQuery_ParseError(t *testing.T) {
 	// Should propagate a parse error, not panic.
-	err := ValidateQuery("SELECT FROM WHERE")
-	if err == nil {
-		t.Fatal("ValidateQuery(invalid SQL) = nil, want parse error")
+	readOnly, returnsData, err := Engine.ValidateQuery("SELECT FROM WHERE")
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) || readOnly || returnsData {
+		t.Fatalf("ValidateQuery(invalid SQL) = %v, %v, %v, want a syntax error", readOnly, returnsData, err)
 	}
 }
 

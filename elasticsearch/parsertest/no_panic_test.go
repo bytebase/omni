@@ -21,12 +21,12 @@ var noPanicScripts = []string{
 }
 
 // TestEntryPointsNeverPanic: no input panics an entry point. A request whose
-// body failed to parse kept EndOffset -1, and SplitMultiSQL sliced the text
+// body failed to parse kept EndOffset -1, and Split sliced the text
 // with it: "GET /_search\n{\"a\": x}\nGET /x\n", a body truncated at the end of
 // the input, and "GET \x00" all panicked with "slice bounds out of range
 // [:-1]". Every prefix of each script and every one-byte substitution of it
-// runs through each entry point, and the statements SplitMultiSQL returns must
-// cover disjoint ranges, in order, whose text they hold. SplitMultiSQL must
+// runs through each entry point, and the statements Split returns must
+// cover disjoint ranges, in order, whose text they hold. Split must
 // not fail either, unless the text does not start with a character it can
 // decode: it failed whenever the last request did.
 func TestEntryPointsNeverPanic(t *testing.T) {
@@ -72,34 +72,30 @@ func checkEntryPoints(in string) (err error) {
 	entry = "ParseElasticsearchREST"
 	_, _ = es.ParseElasticsearchREST(in)
 	entry = "Diagnose"
-	_, _ = es.Diagnose(in)
-	entry = "GetStatementRanges"
-	_, _ = es.GetStatementRanges(in)
-	entry = "GetQuerySpan"
-	_, _ = es.GetQuerySpan(in)
-	entry = "SplitMultiSQL"
-	stmts, splitErr := es.SplitMultiSQL(in)
+	_ = es.Engine.Diagnose(in)
+	entry = "StatementRanges"
+	_ = es.Engine.StatementRanges(in)
+	entry = "QuerySpans"
+	_, _ = querySpan(in)
+	entry = "Split"
+	stmts, splitErr := es.Engine.Split(in)
 	if splitErr != nil {
 		// A request that fails, last or not, still splits. The parser fails
 		// only when it cannot decode the first character of the text.
 		if r, _ := utf8.DecodeRuneInString(in); r != utf8.RuneError {
-			return fmt.Errorf("SplitMultiSQL failed: %v", splitErr)
+			return fmt.Errorf("Split failed: %v", splitErr)
 		}
-		return nil
-	}
-	if len(stmts) == 1 && stmts[0].Range == (es.Range{}) && stmts[0].Text == in {
-		// No request parsed: the whole text is one statement.
 		return nil
 	}
 	prevEnd := 0
 	for i, s := range stmts {
-		if s.Range.Start < prevEnd || s.Range.End < s.Range.Start || s.Range.End > len(in) {
-			return fmt.Errorf("statement %d has range %+v after offset %d in %d bytes", i, s.Range, prevEnd, len(in))
+		if s.Start < prevEnd || s.End < s.Start || s.End > len(in) {
+			return fmt.Errorf("statement %d has range [%d, %d) after offset %d in %d bytes", i, s.Start, s.End, prevEnd, len(in))
 		}
-		if s.Text != in[s.Range.Start:s.Range.End] {
-			return fmt.Errorf("statement %d has text %q, want %q", i, s.Text, in[s.Range.Start:s.Range.End])
+		if s.Text != in[s.Start:s.End] {
+			return fmt.Errorf("statement %d has text %q, want %q", i, s.Text, in[s.Start:s.End])
 		}
-		prevEnd = s.Range.End
+		prevEnd = s.End
 	}
 	return nil
 }

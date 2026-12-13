@@ -10,6 +10,26 @@ import (
 // Statement is one statement of a script, as SplitStatements returns it.
 type Statement = analysis.Statement
 
+// Split returns SplitStatements's segments, whose text leaves out the ";"
+// Oracle rejects. An empty segment holds what lies between them: a ";", the
+// comments before it, or an SQL*Plus command.
+func (engine) Split(script string) ([]analysis.Statement, error) {
+	var statements []analysis.Statement
+	end := 0
+	gap := func(start int) {
+		if start > end {
+			statements = append(statements, analysis.Statement{Text: script[end:start], Empty: true, Start: end, End: start})
+		}
+	}
+	for _, s := range SplitStatements(script) {
+		gap(s.Start)
+		statements = append(statements, s)
+		end = s.End
+	}
+	gap(len(script))
+	return statements, nil
+}
+
 // SplitStatements splits a script into statements with parser.Split. SQL*Plus
 // commands are dropped, a MATCH_RECOGNIZE whose DEFINE line parser.Split took
 // for the SQL*Plus DEFINE command is rejoined, and trailing whitespace and
