@@ -138,7 +138,7 @@ func (p *Parser) parseCreateTriggerStmt(start int) (*nodes.CreateTriggerStmt, er
 
 	// Trigger body — parse via the grammar.
 	bodyStart := p.pos()
-	body, err := p.parseCompoundStmtOrStmt()
+	body, err := p.parseProgramBody(p.parseCompoundStmtOrStmt)
 	if err != nil {
 		return nil, err
 	}
@@ -258,7 +258,7 @@ func (p *Parser) parseCreateEventStmt(start int) (*nodes.CreateEventStmt, error)
 	}
 
 	bodyStart := p.pos()
-	body, err := p.parseEventBody()
+	body, err := p.parseProgramBody(p.parseEventBody)
 	if err != nil {
 		return nil, err
 	}

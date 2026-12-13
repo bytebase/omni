@@ -147,6 +147,24 @@ func checkLabelMatch(beginLabel, endLabel string, endLabelPos int) error {
 	return nil
 }
 
+// parseProgramBody parses the body of a routine, trigger or event, where LIMIT takes a
+// variable (see parseLimitValue).
+func (p *Parser) parseProgramBody(parse func() (nodes.Node, error)) (nodes.Node, error) {
+	outer := p.inProgram
+	p.inProgram = true
+	defer func() { p.inProgram = outer }()
+	return parse()
+}
+
+// parseProgramVariable parses a variable a program names in LIMIT or FETCH ... INTO: a
+// column_ref, as a is or NEW.col, but with no leading dot.
+func (p *Parser) parseProgramVariable() (*nodes.ColumnRef, error) {
+	if p.cur.Type == '.' {
+		return nil, p.syntaxErrorAtCur()
+	}
+	return p.parseColumnRef()
+}
+
 // parseCompoundStmtOrStmt tries to parse compound statements (DECLARE, labeled blocks,
 // flow control) and falls back to regular statement parsing.
 func (p *Parser) parseCompoundStmtOrStmt() (nodes.Node, error) {
@@ -958,9 +976,9 @@ func (p *Parser) parseOpenCursorStmt() (*nodes.OpenCursorStmt, error) {
 
 // parseFetchCursorStmt parses a FETCH cursor statement.
 //
-//	FETCH [[NEXT] FROM] cursor_name INTO var_name [, var_name] ...
+//	FETCH [[NEXT] FROM] cursor_name INTO var [, var] ...
 //
-// A target is a local variable or parameter, never a user variable: OceanBase's
+// A target is a local variable, a parameter or a trigger's NEW.col, never a user variable: OceanBase's
 // into_clause raises a syntax error for MySQL's FETCH ... INTO @var
 // (src/pl/parser/pl_parser_mysql_mode.y, v4.3.5_CE_BP6, line 1935), and 4.3.5.6
 // answers 1064 for it even on a declared cursor (measured 2026-11-06).
@@ -989,14 +1007,10 @@ func (p *Parser) parseFetchCursorStmt() (*nodes.FetchCursorStmt, error) {
 		return nil, err
 	}
 
-	// var_name [, var_name] ... — lvalue context (assignment target)
-	var vars []string
+	// var [, var] ...
+	var vars []*nodes.ColumnRef
 	for {
-		// Token positions are absolute; the lexer's input is the segment alone.
-		if i := p.cur.Loc - p.lexer.baseOffset; p.cur.Type == tokIDENT && i >= 0 && i < len(p.lexer.input) && p.lexer.input[i] == '@' {
-			return nil, p.syntaxErrorAtCur()
-		}
-		v, _, err := p.parseLvalueIdent()
+		v, err := p.parseProgramVariable()
 		if err != nil {
 			return nil, err
 		}

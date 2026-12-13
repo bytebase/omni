@@ -7572,19 +7572,19 @@ func TestParseFetchCursor(t *testing.T) {
 	}{
 		{
 			sql:  "FETCH cur1 INTO a",
-			want: "{FETCH_CURSOR :loc 0 :name cur1 :into a}",
+			want: "{FETCH_CURSOR :loc 0 :name cur1 :into {COLREF :loc 16 :col a}}",
 		},
 		{
 			sql:  "FETCH cur1 INTO a, b, c",
-			want: "{FETCH_CURSOR :loc 0 :name cur1 :into a b c}",
+			want: "{FETCH_CURSOR :loc 0 :name cur1 :into {COLREF :loc 16 :col a} {COLREF :loc 19 :col b} {COLREF :loc 22 :col c}}",
 		},
 		{
 			sql:  "FETCH NEXT FROM cur1 INTO a",
-			want: "{FETCH_CURSOR :loc 0 :name cur1 :into a}",
+			want: "{FETCH_CURSOR :loc 0 :name cur1 :into {COLREF :loc 26 :col a}}",
 		},
 		{
 			sql:  "FETCH FROM cur1 INTO a",
-			want: "{FETCH_CURSOR :loc 0 :name cur1 :into a}",
+			want: "{FETCH_CURSOR :loc 0 :name cur1 :into {COLREF :loc 21 :col a}}",
 		},
 	}
 	for _, tt := range tests {
@@ -12413,7 +12413,7 @@ func TestLvalueIdentRejectsAmbiguous4(t *testing.T) {
 		}
 	})
 
-	// FETCH INTO with lvalue context — BEGIN (ambiguous_2) is allowed.
+	// FETCH INTO begin.
 	t.Run("FETCH INTO begin accepted", func(t *testing.T) {
 		p := &Parser{lexer: NewLexer("FETCH cur INTO begin")}
 		p.advance()
@@ -12421,18 +12421,18 @@ func TestLvalueIdentRejectsAmbiguous4(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if len(stmt.Into) != 1 || stmt.Into[0] != "begin" {
+		if len(stmt.Into) != 1 || stmt.Into[0].Column != "begin" {
 			t.Fatalf("expected INTO [begin], got %v", stmt.Into)
 		}
 	})
 
-	// FETCH INTO with lvalue context — GLOBAL (ambiguous_4) is NOT allowed.
-	t.Run("FETCH INTO global rejected", func(t *testing.T) {
+	// FETCH INTO global: OceanBase 4.3.5.6 creates a program that does so with a
+	// variable global (measured 2026-12-13).
+	t.Run("FETCH INTO global accepted", func(t *testing.T) {
 		p := &Parser{lexer: NewLexer("FETCH cur INTO global")}
 		p.advance()
-		_, err := p.parseFetchCursorStmt()
-		if err == nil {
-			t.Fatal("expected error for FETCH INTO global (GLOBAL is ambiguous_4, not allowed as lvalue)")
+		if _, err := p.parseFetchCursorStmt(); err != nil {
+			t.Fatalf("unexpected error: %v", err)
 		}
 	})
 }

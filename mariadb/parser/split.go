@@ -434,6 +434,12 @@ func Split(sql string) []Segment {
 			atStmtStart = false
 			i = endOfWord
 
+		// HANDLER FOR in a block: the handler's statement follows its conditions,
+		// so an IF there is the compound one.
+		case (b == 'h' || b == 'H') && depth > 0 && matchWord(sql, i, "HANDLER"):
+			i = skipHandlerConditions(sql, skipToEndOfWord(sql, i))
+			atStmtStart = true
+
 		// CASE — always paired with END (expr form) or END CASE (stmt form).
 		case (b == 'c' || b == 'C') && matchWord(sql, i, "CASE"):
 			endOfWord := skipToEndOfWord(sql, i)
@@ -773,6 +779,43 @@ func forLoopFollows(sql string, i int) bool {
 	}
 	k := skipSpaceAndComments(sql, j)
 	return matchWord(sql, k, "IN") && !inLexerIdent(sql, k, k+2)
+}
+
+// skipHandlerConditions returns where the statement of a DECLARE ... HANDLER FOR starts, given
+// the end of its HANDLER: past condition_value [, condition_value] ....
+func skipHandlerConditions(sql string, i int) int {
+	i = skipSpaceAndComments(sql, i)
+	if !matchWord(sql, i, "FOR") {
+		return i
+	}
+	for {
+		// i is at FOR or at a comma.
+		i = skipSpaceAndComments(sql, max(i+1, skipToEndOfWord(sql, i)))
+		switch {
+		case matchWord(sql, i, "NOT"): // NOT FOUND
+			i = skipToEndOfWord(sql, skipSpaceAndComments(sql, skipToEndOfWord(sql, i)))
+		case matchWord(sql, i, "SQLSTATE"): // SQLSTATE [VALUE] 'state'
+			i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+			if matchWord(sql, i, "VALUE") {
+				i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+			}
+			if i < len(sql) && sql[i] == '\'' {
+				i = skipSingleQuoteMySQL(sql, i)
+			} else if i < len(sql) && sql[i] == '"' {
+				i = skipDoubleQuoteMySQL(sql, i)
+			}
+		case i < len(sql) && sql[i] == '`':
+			i = skipBacktick(sql, i)
+		default: // an error number, a condition's name, SQLWARNING or SQLEXCEPTION
+			for i < len(sql) && isIdentChar(sql[i]) {
+				i++
+			}
+		}
+		i = skipSpaceAndComments(sql, i)
+		if i >= len(sql) || sql[i] != ',' {
+			return i
+		}
+	}
 }
 
 // skipSingleQuoteMySQL skips a single-quoted string starting at position i.

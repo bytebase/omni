@@ -166,6 +166,57 @@
 | END
 < ok 0 0
 > exec
+| DROP PROCEDURE IF EXISTS p_h_if
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_h_if() BEGIN DECLARE EXIT HANDLER FOR 1062 IF 1 THEN SET @x = 1; END IF; END
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_h_if
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_h_if() BEGIN DECLARE `é` CONDITION FOR 1062; DECLARE CONTINUE HANDLER FOR `é`, SQLSTATE VALUE '42000' /* c */ , NOT FOUND,SQLWARNING, SQLEXCEPTION IF(1) THEN SET @x = 1; END IF; SELECT 1; END
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_h_if
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_h_if() BEGIN DECLARE é$ CONDITION FOR 1062; DECLARE EXIT HANDLER FOR é$ IF 1 THEN IF 2 THEN SET @x = 1; END IF; END IF; END
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_h_if
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_h_if() BEGIN DECLARE EXIT HANDLER FOR 1062 SET @x = IF(1, 2, 3); END
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_h_if
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_h_if() BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION DROP TABLE IF EXISTS tmp; END
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_h_if
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_h_if() BEGIN DECLARE EXIT HANDLER FOR 1062 IF 1 THEN SET @x = 1; END; END
+< error
+| 1064 42000 …near ';' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_h_if
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_h_if() BEGIN DECLARE EXIT HANDLER FOR 1062 IF(1, 2, 3); END
+< error
+| 1064 42000 …near ';' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_h_if
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_h_if() BEGIN DECLARE EXIT HANDLER FOR 1062, IF 1 THEN SET @x = 1; END IF; END
+< error
+| 1064 42000 …near 'IF' at line 1
+> exec
 | DROP PROCEDURE IF EXISTS p_var_after_handler
 < ok 0 0
 > exec
@@ -627,3 +678,224 @@
 | ALTER EVENT ev_none DO BEGIN IF 1 THEN SET @x = 1; END IF; END
 < error
 | 1064 42000 …near 'IF' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT a
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT nosuch
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT a, b
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT 1 OFFSET `b`
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT t.v
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 UNION SELECT 2 LIMIT a
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SET @x = (SELECT 1 LIMIT a)
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) DELETE FROM t LIMIT a
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) UPDATE t SET v = 1 LIMIT a
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) INSERT INTO t(id) SELECT 1 LIMIT a
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) BEGIN DECLARE c CURSOR FOR SELECT 1 LIMIT a; END
+< ok 0 0
+> exec
+| DROP FUNCTION IF EXISTS f_lim
+< ok 0 0
+> exec
+| CREATE FUNCTION f_lim(a INT) RETURNS INT DETERMINISTIC RETURN (SELECT 1 LIMIT a)
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW DELETE FROM audit_log LIMIT NEW.v
+< ok 0 0
+> exec
+| DROP EVENT IF EXISTS ev_lim
+< ok 0 0
+> exec
+| CREATE EVENT ev_lim ON SCHEDULE EVERY 1 HOUR DO DELETE FROM t LIMIT a
+< ok 0 0
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT @a
+< error
+| 1064 42000 …near 'SELECT 1 LIMIT @a' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT @@sql_mode
+< error
+| 1064 42000 …near 'SELECT 1 LIMIT @@sql_mode' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT a + 1
+< error
+| 1064 42000 …near 'SELECT 1 LIMIT a + 1' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT (a)
+< error
+| 1064 42000 …near 'SELECT 1 LIMIT (a)' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT .v
+< error
+| 1064 42000 …near 'SELECT 1 LIMIT .v' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT f()
+< error
+| 1064 42000 …near 'SELECT 1 LIMIT f()' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| CREATE PROCEDURE p_lim(a INT, b INT) SELECT 1 LIMIT select
+< error
+| 1064 42000 …near 'SELECT 1 LIMIT select' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| SELECT 1 LIMIT a
+< error
+| 1064 42000 …near 'a' at line 1
+> exec
+| DROP PROCEDURE IF EXISTS p_lim
+< ok 0 0
+> exec
+| DELETE FROM t LIMIT v
+< error
+| 1064 42000 …near 'v' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_lim
+< ok 0 0
+> exec
+| CREATE EVENT ev_lim ON SCHEDULE EVERY (SELECT 1 LIMIT a) DAY DO SET @x = 1
+< error
+| 1064 42000 …near '(' at line 1
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO new.v; END
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO `NEW` . `v`, v; END
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO session; END
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO OLD.v; END
+< error
+| 1362 HY000 Updating of OLD row is not allowed in trigger
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.nosuch; END
+< error
+| 1327 42000 Undeclared variable: nosuch
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO t.v; END
+< error
+| 1109 42S02 Unknown table 't' in 
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.v, @x; END
+< error
+| 1064 42000 …near '' at line 0
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO .v; END
+< error
+| 1064 42000 …near '.v' at line 1
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.; END
+< error
+| 1064 42000 …near 'NEW.' at line 1
+> exec
+| DROP TRIGGER IF EXISTS trg_lim
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_lim BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE v, session INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO ; END
+< error
+| 1064 42000 …near '' at line 0

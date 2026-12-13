@@ -87,6 +87,8 @@ func TestResolverPasses(t *testing.T) {
 
 	check("statements", []string{
 		"SELECT * FROM nosuch", "SELECT nosuch FROM t", "SELECT nosuch(1)", "SELECT id, v INTO i, s FROM t", "SELECT id INTO i, s FROM t",
+		"SELECT 1 LIMIT i", "SELECT 1 LIMIT 1, s", "SELECT 1 LIMIT d OFFSET x", "DELETE FROM t LIMIT i", "SET @r = (SELECT 1 LIMIT i)",
+		"BEGIN DECLARE c CURSOR FOR SELECT 1 LIMIT i; END",
 		"INSERT INTO nosuch VALUES (i, s)", "INSERT INTO t VALUES (1)", "REPLACE INTO t VALUES (i, s)", "UPDATE t SET nosuch = i", "DELETE FROM nosuch WHERE id = i",
 		"CREATE TABLE t (a INT, a INT)", "CREATE TEMPORARY TABLE z (a INT)", "ALTER TABLE nosuch ADD COLUMN a INT", "DROP TABLE nosuch", "TRUNCATE TABLE nosuch", "RENAME TABLE nosuch TO t",
 		"CREATE INDEX i ON nosuch (a)", "DROP INDEX nosuch ON t", "CREATE VIEW w AS SELECT * FROM nosuch", "DROP VIEW nosuch",
