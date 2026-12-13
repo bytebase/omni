@@ -48,7 +48,7 @@ func TestRoutineValidationOracleAlignment(t *testing.T) {
 	for _, p := range []struct {
 		sql  string
 		code int
-		omni int // what omni answers, where that is another error
+		omni int // what omni answers, where that is another error, or -1 where it gives up
 	}{
 		// Programs OceanBase creates.
 		{sql: `CREATE PROCEDURE p() BEGIN SELECT 1; END`},
@@ -84,7 +84,9 @@ func TestRoutineValidationOracleAlignment(t *testing.T) {
 		{sql: `CREATE PROCEDURE p() BEGIN RETURN 1; END`, code: 1313},
 		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END`, code: 1313},
 		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW RETURN 1`, code: 1313},
-		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.l; RETURN 1; END`, code: 1313},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.l; RETURN 1; END`, code: 1313, omni: -1},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO OLD.v; RETURN 1; END`, code: 1362, omni: -1},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO t.v; RETURN 1; END`, code: 1109, omni: -1},
 		{sql: `CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN SET @x = 1; END`, code: 1320},
 		{sql: `CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN SIGNAL SQLSTATE '45000'; END`, code: 1320},
 		{sql: `CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN SELECT 1; END`, code: 1415, omni: 1320},
@@ -104,7 +106,7 @@ func TestRoutineValidationOracleAlignment(t *testing.T) {
 		{sql: `CREATE PROCEDURE p() BEGIN BEGIN DECLARE a INT; END; SET a = 1; END`, code: 1327},
 		{sql: `CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION SET nosuch = 1; END`, code: 1327},
 		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO nosuch; END`, code: 1327},
-		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.v, nosuch; END`, code: 1327},
+		{sql: `CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO NEW.v, nosuch; END`, code: 1327, omni: -1},
 		{sql: `CREATE PROCEDURE p() SET @a = nosuch`, code: 1327},
 		{sql: `CREATE PROCEDURE p() SET @a = CONCAT(nosuch, 1)`, code: 1327},
 		{sql: `CREATE PROCEDURE p() IF nosuch THEN SET @a = 1; END IF`, code: 1327},
@@ -192,6 +194,7 @@ func TestRoutineValidationOracleAlignment(t *testing.T) {
 		{sql: `CREATE PROCEDURE p() BEGIN SELECT 1 LIMIT nosuch; LEAVE nowhere; END`},
 		{sql: `CREATE PROCEDURE p() BEGIN SELECT 1 LIMIT t.v; LEAVE nowhere; END`},
 		{sql: "CREATE PROCEDURE p() BEGIN DECLARE `é` INT; DELETE FROM t LIMIT nosuch; LEAVE nowhere; END"},
+		{sql: `CREATE PROCEDURE p() BEGIN INSERT INTO t VALUES ((SELECT 1 LIMIT nosuch), 1, 'a'); LEAVE nowhere; END`},
 		{sql: `CREATE PROCEDURE p() BEGIN SET @a = (SELECT 1 LIMIT nosuch); LEAVE nowhere; END`},
 		{sql: `CREATE PROCEDURE p() BEGIN SET @a = EXISTS (SELECT 1 LIMIT nosuch); LEAVE nowhere; END`},
 		{sql: `CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT 1 LIMIT nosuch; LEAVE nowhere; END`},
@@ -207,7 +210,7 @@ func TestRoutineValidationOracleAlignment(t *testing.T) {
 				t.Errorf("OceanBase answered %d, want %d", engine, p.code)
 			}
 			if p.omni != 0 {
-				engine = p.omni
+				engine = max(p.omni, 0)
 			}
 			if got := omniCode(p.sql); got != engine {
 				t.Errorf("omni answered %d, want %d", got, engine)

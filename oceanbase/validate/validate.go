@@ -179,11 +179,9 @@ func (v *validator) walk(n nodes.Node) {
 	case *nodes.FetchCursorStmt:
 		v.checkCursor(s.Name, s.Loc)
 		for _, c := range s.Into {
-			// The resolver passes NEW.col, or refuses the program for another qualified name.
-			v.giveUpUnless(!c.Star)
-			if c.Table == "" {
-				v.checkVariable(c.Column, c.Loc)
-			}
+			// NEW.col, whose column isn't looked up, or a name the resolver refuses.
+			v.giveUpUnless(c.Table == "")
+			v.checkVariable(c.Column, c.Loc)
 		}
 	case *nodes.ReturnStmt:
 		if !v.scope.isFunction {
