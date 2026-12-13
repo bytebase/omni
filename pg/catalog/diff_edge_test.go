@@ -120,7 +120,7 @@ func TestDiffEdge(t *testing.T) {
 		{
 			name:    "object with reserved word name",
 			fromSQL: "",
-			toSQL: `CREATE TABLE "order" (id int, "select" text);`,
+			toSQL:   `CREATE TABLE "order" (id int, "select" text);`,
 			check: func(t *testing.T, d *SchemaDiff) {
 				if len(d.Relations) != 1 {
 					t.Fatalf("expected 1 relation diff, got %d", len(d.Relations))

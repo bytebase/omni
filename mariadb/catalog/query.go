@@ -1,67 +1,11 @@
-// Package catalog — query.go defines the analyzed-query IR for MySQL.
+// The analyzed query: what AnalyzeSelectStmt makes of a SELECT once its names
+// are resolved. A view keeps its own in View.AnalyzedQuery, and
+// database_metadata.go reads that to type the view's columns.
 //
-// This file is the Phase 0 deliverable of the MySQL semantic layer effort.
-// See: docs/plans/2026-04-09-mysql-semantic-layer.md
-//
-// # Purpose
-//
-// These types are the post-analysis (semantically resolved) form of a SELECT
-// statement, parallel to PostgreSQL's `Query` / `RangeTblEntry` / `Var` /
-// `TargetEntry` family. They are produced by `AnalyzeSelectStmt` (Phase 1)
-// and consumed by:
-//
-//   - bytebase MySQL query span (column-level lineage), via an external adapter
-//   - mysql/deparse Phase 4: deparse from IR back to canonical SQL
-//   - mysql/diff and mysql/sdl Phase 5: structural schema diffing
-//
-// The IR follows PG's shape so algorithms (lineage walking, dependency
-// extraction, deparse) can be ported across engines with minimal change.
-// MySQL-specific divergences are documented inline next to each affected type.
-//
-// # Status
-//
-// Phase 0 = TYPE DEFINITIONS ONLY. No analyzer, no methods beyond interface
-// tags and trivial accessors. Code in this file is not consumed by any
-// production path yet; the purpose is to be reviewed (user + cc + codex) and
-// locked down before any consumer is built.
-//
-// This is **Revision 2** (2026-04-10), incorporating sub-agent review feedback.
-// See `docs/plans/2026-04-09-mysql-semantic-layer.md` § 9 for the change log.
-//
-// # Naming convention: the `Q` suffix
-//
-// All Query-IR struct types in this file end in `Q` (for "Query IR"), with
-// two exceptions:
-//
-//  1. `Query` itself does not get a Q suffix — it is the IR's namespace
-//     anchor and `QueryQ` would be tautological.
-//  2. The `AnalyzedExpr` interface does not get a Q suffix — interfaces are
-//     category labels, not IR nodes.
-//
-// Enum types do NOT get a Q suffix (they are values, not structures), with
-// one mechanical exception: `JoinTypeQ` collides with `mysql/ast.JoinType`
-// and is forced to take the suffix.
-//
-// The rule mirrors PG's convention but applies it uniformly within the
-// MySQL IR, rather than only to types that collide with the parser AST.
-// Rationale: in `mysql/catalog/analyze.go` (Phase 1) and below, Q-suffixed
-// names provide an instant visual cue that this is the analyzed namespace,
-// not the catalog state machine (`Table`, `Column`, etc.) and not the parser
-// AST (`mysql/ast.SelectStmt`, etc.).
-//
-// # ResolvedType (vs the plan doc's `ColumnType`)
-//
-// The plan doc § 4.1 named the type `ColumnType`. That name collides with the
-// existing field `Column.ColumnType` (string) on `mysql/catalog/table.go:63`,
-// which holds the full type text (e.g. `"varchar(100)"`). We use `ResolvedType`
-// here to avoid shadowing and to better describe the role: the type as
-// resolved by the analyzer at output time.
-//
-// # PG cross-reference key
-//
-// Each type carries a `// pg:` reference to the PG header / file it mirrors.
-// When in doubt about semantics, consult `pg/catalog/query.go` for the
-// translated equivalent.
+// The types mirror PostgreSQL's Query, RangeTblEntry, Var and TargetEntry; a
+// `pg:` note names the original. Names end in Q to tell these types from the
+// parser's AST and the catalog's own objects.
+
 package catalog
 
 // =============================================================================
@@ -155,7 +99,7 @@ type Query struct {
 	WindowClause []*WindowDefQ
 
 	// HasAggs is true if the analyzer found at least one aggregate call in
-	// TargetList / HavingQual. Used by deparse and by GROUP BY validation.
+	// TargetList / HavingQual.
 	// (Computed via FuncCallExprQ.IsAggregate, not by string-matching names.)
 	HasAggs bool
 
@@ -166,8 +110,7 @@ type Query struct {
 	// SQLMode captures the session sql_mode at analyze time. The same SELECT
 	// can have different semantics under different sql_mode values
 	// (ANSI_QUOTES affects identifier quoting, ONLY_FULL_GROUP_BY affects
-	// validation, PIPES_AS_CONCAT affects `||`, etc.). Required for
-	// round-trip deparse fidelity.
+	// validation, PIPES_AS_CONCAT affects `||`, etc.).
 	SQLMode SQLMode
 }
 
@@ -210,8 +153,8 @@ type TargetEntryQ struct {
 	ResName string
 
 	// ResJunk marks helper columns synthesized for ORDER BY references that
-	// don't appear in the user-visible select list. These are stripped by
-	// deparse for the SELECT list output but referenced by SortClause.
+	// don't appear in the user-visible select list. They are no
+	// part of the output but referenced by SortClause.
 	ResJunk bool
 
 	// Provenance — populated when Expr is a single VarExprQ that resolves to
@@ -268,9 +211,7 @@ const (
 	// underlying body is NOT substituted into Subquery here. Consumers that
 	// want lineage transparency through MERGE views call the (Phase 2)
 	// helper `(*Query).ExpandMergeViews()` to perform substitution at consume
-	// time. This keeps deparse-of-original-text correct (SHOW CREATE VIEW
-	// must reproduce the user's text, not the inlined body) and lets each
-	// consumer decide whether to expand.
+	// time, so each consumer decides whether to expand.
 	RTERelation RTEKind = iota
 
 	// RTESubquery is a subquery in FROM (`FROM (SELECT ...) AS x`).
@@ -490,7 +431,7 @@ func (*JoinExprNodeQ) joinNodeTag() {}
 //
 // MySQL note: includes STRAIGHT_JOIN (MySQL-only optimizer hint that forces
 // left-to-right join order). The hint affects optimizer behavior but not
-// lineage; deparse must preserve it.
+// lineage.
 //
 // Naming: this enum is `JoinTypeQ` (with Q) because `mysql/ast.JoinType`
 // already exists. The Q suffix is mechanically forced here, not stylistic.
@@ -580,8 +521,7 @@ type LockingClauseQ struct {
 //   - FOR SHARE (8.0+): supports OF tbl_name, NOWAIT, SKIP LOCKED
 //   - LOCK IN SHARE MODE (legacy): does NOT support any of those modifiers
 //
-// Both enum values exist so deparse can faithfully reproduce the user's
-// original syntax.
+// The two are kept apart because only the first takes the modifiers.
 type LockStrength int
 
 const (
@@ -703,13 +643,12 @@ type ConstExprQ struct {
 	Type      *ResolvedType
 	Collation string
 	IsNull    bool
-	// Value is the textual form as the lexer produced it. Quoting and
-	// numeric format are preserved so deparse can reproduce the original.
+	// Value is the textual form as the lexer produced it. Its
+	// numeric format is kept.
 	Value string
 	// Keyword marks a bare keyword argument — the temporal unit of
 	// TIMESTAMPDIFF/TIMESTAMPADD, the format type of GET_FORMAT. It carries no
-	// lineage, like any constant, but deparse must not quote it: the engine
-	// lexes the position as a keyword and rejects timestampdiff('SECOND',...).
+	// lineage, like any constant.
 	Keyword bool
 	// IsString distinguishes a quoted string literal (e.g. '123', 'TRUE') from
 	// numeric or boolean literals whose Value text happens to look identical.
@@ -736,8 +675,7 @@ type FuncCallExprQ struct {
 	Name string
 
 	// Routine is the quoted qualified name of a stored routine's call,
-	// `db`.`f` or a package's `db`.`pkg`.`f` as written, which the deparser
-	// writes in Name's place. Empty for an unqualified call and a builtin.
+	// `db`.`f` or a package's `db`.`pkg`.`f` as written. Empty for an unqualified call and a builtin.
 	Routine string
 
 	// Args are the analyzed arguments in source order.
@@ -769,8 +707,7 @@ type FuncCallExprQ struct {
 	// SpacedParen marks a generic call whose name is an adjacency-gated builtin
 	// keyword written with a space before '(' — `count (a)`, `max (1, 2)`. The
 	// space is why it is a generic call and not the builtin, so it is never an
-	// aggregate here and its deparse keeps the space (and its own name) rather
-	// than rendering the builtin form.
+	// aggregate here.
 	SpacedParen bool
 
 	// Over is the analyzed OVER clause for window functions; nil for plain
@@ -966,8 +903,8 @@ func (s *SubLinkExprQ) exprCollation() string   { return s.Collation }
 // ----------------------------------------------------------------------------
 
 // InListExprQ is `x IN (1, 2, 3)` — the non-subquery form. Modeled as its
-// own node (rather than lowered to a chain of OR/=) so deparse can faithfully
-// reproduce the source syntax and lineage walkers can introspect the list.
+// own node (rather than lowered to a chain of OR/=) so lineage walkers can
+// introspect the list.
 //
 // pg: src/include/nodes/primnodes.h — ScalarArrayOpExpr (different shape)
 type InListExprQ struct {
@@ -985,8 +922,7 @@ func (*InListExprQ) exprCollation() string   { return "" }
 // ----------------------------------------------------------------------------
 
 // BetweenExprQ is `x BETWEEN a AND b` (and the negated `NOT BETWEEN` form).
-// Modeled as its own node rather than lowered to `BoolAnd(>=, <=)` so
-// deparse can faithfully reproduce the source syntax. The lineage walker
+// Modeled as its own node rather than lowered to `BoolAnd(>=, <=)`. The lineage walker
 // descends into Arg, Lower, and Upper.
 //
 // pg: src/parser/parse_expr.c — transformAExprBetween (lowered in PG; we keep)
@@ -1026,9 +962,7 @@ func (*RowExprQ) exprCollation() string     { return "" }
 // `CONVERT(x, CHAR)`.
 //
 // Implicit casts inserted by MySQL during expression evaluation are NOT
-// materialized as CastExprQ nodes — see decision D6 in the plan doc. The
-// analyzer leaves implicit conversions implicit and lets deparse / lineage
-// reason about them as needed. This decision is revisited at end of Phase 3.
+// materialized as CastExprQ nodes — see decision D6 in the plan doc.
 //
 // pg: src/include/nodes/parsenodes.h — TypeCast (raw form),
 //
@@ -1058,8 +992,7 @@ func (c *CastExprQ) exprCollation() string   { return c.Collation }
 //   - LikeExprQ:        `x LIKE pattern ESCAPE c`. The 3-operand ESCAPE form
 //                       does not fit OpExprQ; deferred to Phase 3.
 //   - MatchAgainstExprQ: `MATCH (col) AGAINST ('text' IN NATURAL LANGUAGE MODE)`.
-//                       MySQL fulltext predicate. Deferred to Phase 4 (deparse
-//                       fidelity for fulltext indexes).
+//                       MySQL fulltext predicate. Not modeled.
 //   - AssignmentExprQ:  `SET col = expr` for UPDATE statements. Deferred to
 //                       Phase 8+ when DML analysis lands.
 //
@@ -1086,9 +1019,7 @@ func (c *CastExprQ) exprCollation() string   { return c.Collation }
 //     Stored in `Query.WindowClause`. Both `Name` and the body fields are set.
 //
 // In Phase 1 the FrameClause is preserved as raw text — frame parsing is
-// nontrivial and not required for lineage / SDL view bodies. Phase 3+ may
-// upgrade this to a structured form if needed (Phase 4 deparse round-trip
-// will care).
+// nontrivial and not required for lineage / SDL view bodies.
 //
 // pg: src/include/nodes/parsenodes.h — WindowDef
 type WindowDefQ struct {
@@ -1105,10 +1036,6 @@ type WindowDefQ struct {
 	// FrameClause is the raw text of the ROWS / RANGE / GROUPS frame
 	// specification, e.g. "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW".
 	// Empty if no frame specified.
-	//
-	// Phase 4 round-trip caveat: raw text is from the lexer; whitespace and
-	// keyword case are not normalized. Round-trip deparse must normalize on
-	// output or the SDL diff will see false positives.
 	FrameClause string
 }
 
@@ -1281,8 +1208,7 @@ const (
 
 // SQLMode is a bitmap of MySQL `sql_mode` flags relevant to analyzer behavior.
 //
-// Captured on Query.SQLMode at analyze time so deparse can reproduce the
-// exact semantics later. Includes both flags that affect parsing/analysis
+// Captured on Query.SQLMode at analyze time. Includes both flags that affect parsing/analysis
 // directly and flags that affect later evaluation (the latter are needed
 // for SDL diff: changing sql_mode at the session level can alter how a
 // view body is interpreted).

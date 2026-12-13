@@ -182,7 +182,7 @@ func TestDiffSequence(t *testing.T) {
 			},
 		},
 		{
-			name: "SERIAL/IDENTITY-owned sequence skipped",
+			name:    "SERIAL/IDENTITY-owned sequence skipped",
 			fromSQL: `CREATE TABLE t1 (id serial PRIMARY KEY);`,
 			toSQL:   "",
 			check: func(t *testing.T, entries []SequenceDiffEntry) {

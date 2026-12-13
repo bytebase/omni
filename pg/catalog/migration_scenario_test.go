@@ -10,10 +10,10 @@ import (
 // Each test defines a before schema, an after schema, generates a migration
 // plan, and verifies the plan produces valid SQL that could execute in order.
 // The verification checks:
-//   1. All DROP ops come before CREATE ops for dependent objects
-//   2. No CREATE op references an object that hasn't been created yet
-//   3. No DROP op drops an object that still has dependents
-//   4. The generated SQL is syntactically correct
+//  1. All DROP ops come before CREATE ops for dependent objects
+//  2. No CREATE op references an object that hasn't been created yet
+//  3. No DROP op drops an object that still has dependents
+//  4. The generated SQL is syntactically correct
 //
 // These tests are scenario-driven, not implementation-driven. They describe
 // real database problems, not internal sort mechanisms.

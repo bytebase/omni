@@ -164,8 +164,8 @@ func TestLoadSDLKeepsAnEmptySQLModeAndDropsTrailingComments(t *testing.T) {
 
 func TestLoadSDLRefusesPackageBodyWithoutSpecification(t *testing.T) {
 	for sdl, want := range map[string]string{
-		dbDDL + "CREATE PACKAGE BODY p END;":                  "PACKAGE app.p does not exist",
-		dbDDL + "CREATE PACKAGE p END; CREATE PACKAGE p END;": "PACKAGE p already exists",
+		dbDDL + "CREATE PACKAGE BODY p END;":                                                                           "PACKAGE app.p does not exist",
+		dbDDL + "CREATE PACKAGE p END; CREATE PACKAGE p END;":                                                          "PACKAGE p already exists",
 		dbDDL + "SET sql_mode = ORACLE; CREATE PROCEDURE p AS BEGIN NULL; END; CREATE PROCEDURE p AS BEGIN NULL; END;": "PROCEDURE p already exists",
 	} {
 		if _, err := LoadSDL(sdl); err == nil || !strings.Contains(err.Error(), want) {

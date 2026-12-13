@@ -2475,7 +2475,7 @@ func moveColumnChecks(tbl *Table, oldName, newName string) {
 		}
 		con.Column = newName
 		if con.Implicit {
-			con.CheckExpr = "json_valid(" + backtickIDQ(newName) + ")"
+			con.CheckExpr = "json_valid(" + quoteIdent(newName) + ")"
 		}
 	}
 }
@@ -4072,8 +4072,8 @@ func (c *Catalog) tableDefinitionText(tbl *Table) string {
 	tbl.Partitioning = nil
 	text := c.ShowCreateTable(tbl.Database.Name, tbl.Name)
 	tbl.Partitioning = partitioning
-	text = strings.TrimPrefix(text, "CREATE TABLE "+backtickIDQ(tbl.Name))
-	return strings.TrimPrefix(text, "CREATE TEMPORARY TABLE "+backtickIDQ(tbl.Name))
+	text = strings.TrimPrefix(text, "CREATE TABLE "+quoteIdent(tbl.Name))
+	return strings.TrimPrefix(text, "CREATE TEMPORARY TABLE "+quoteIdent(tbl.Name))
 }
 
 // checkAddedPartitionKinds holds each partition ADD PARTITION and CONVERT TABLE

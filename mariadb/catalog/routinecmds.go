@@ -252,13 +252,13 @@ func formatRoutineParamType(p *nodes.FuncParam) string {
 		}
 		names := make([]string, len(p.Anchor.Names))
 		for i, n := range p.Anchor.Names {
-			names[i] = backtickIDQ(n)
+			names[i] = quoteIdent(n)
 		}
 		return prefix + strings.Join(names, ".")
 	case len(p.RowFields) > 0:
 		fields := make([]string, len(p.RowFields))
 		for i, f := range p.RowFields {
-			fields[i] = backtickIDQ(f.Name) + " " + formatParamType(f.TypeName)
+			fields[i] = quoteIdent(f.Name) + " " + formatParamType(f.TypeName)
 		}
 		return "ROW(" + strings.Join(fields, ", ") + ")"
 	}

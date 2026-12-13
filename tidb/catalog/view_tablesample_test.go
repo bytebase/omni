@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -71,30 +72,8 @@ func analyzeSampled(t *testing.T, sql string) *Query {
 	return q
 }
 
-// analyzeSampledStmt analyzes a statement already parsed, for reading a query's own
-// deparsed text back.
-func analyzeSampledStmt(t *testing.T, stmt *ast.SelectStmt) *Query {
-	t.Helper()
-	c := New()
-	results, err := c.Exec("CREATE DATABASE d; USE d; "+tableSampleViewSchema, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range results {
-		if r.Error != nil {
-			t.Fatal(r.Error)
-		}
-	}
-	q, err := c.AnalyzeSelectStmt(stmt)
-	if err != nil {
-		t.Fatalf("analyzing the deparsed text: %v", err)
-	}
-	return q
-}
-
 // TestTableSampleAnalyzedQuery checks the analyzed query keeps the clause on every
-// entry that can hold one. A query deparsed without it still reads, and reads the
-// whole table.
+// entry that can hold one, in the order of its range table.
 //
 // The names in the last cases resolve to nothing, and that has to stay an accepted
 // query: TestTableSampleNotResolvedTiDB holds the server to it.
@@ -103,26 +82,26 @@ func TestTableSampleAnalyzedQuery(t *testing.T) {
 		name, sql string
 		want      []string
 	}{
-		{"table", "SELECT a FROM tbl TABLESAMPLE REGIONS(50 ROWS) REPEATABLE (1)", []string{"`d`.`tbl` tablesample regions (50 rows) repeatable (1)"}},
-		{"bare", "SELECT a FROM tbl TABLESAMPLE ()", []string{"`d`.`tbl` tablesample ()"}},
-		{"alias", "SELECT x.a FROM tbl AS x TABLESAMPLE SYSTEM (50 PERCENT)", []string{"`d`.`tbl` as `x` tablesample system (50 percent)"}},
-		{"both sides of a join", "SELECT x.a FROM tbl x TABLESAMPLE (10) JOIN u y TABLESAMPLE (20) ON x.a = y.a", []string{
-			"`d`.`tbl` as `x` tablesample (10)",
-			"`d`.`u` as `y` tablesample (20)",
-		}},
-		{"comma", "SELECT tbl.a FROM tbl TABLESAMPLE (10), u TABLESAMPLE (20)", []string{"`d`.`tbl` tablesample (10), `d`.`u` tablesample (20)"}},
-		{"cte", "WITH c AS (SELECT 1 AS x) SELECT x FROM c TABLESAMPLE REGIONS()", []string{"`c` tablesample regions ()"}},
-		{"cte alias", "WITH c AS (SELECT 1 AS x) SELECT y.x FROM c AS y TABLESAMPLE REGIONS()", []string{"`c` as `y` tablesample regions ()"}},
-		{"view", "SELECT a FROM vs TABLESAMPLE REGIONS()", []string{"`d`.`vs` tablesample regions ()"}},
+		{"table", "SELECT a FROM tbl TABLESAMPLE REGIONS(50 ROWS) REPEATABLE (1)", []string{"tablesample regions (50 rows) repeatable (1)"}},
+		{"bare", "SELECT a FROM tbl TABLESAMPLE ()", []string{"tablesample ()"}},
+		{"alias", "SELECT x.a FROM tbl AS x TABLESAMPLE SYSTEM (50 PERCENT)", []string{"tablesample system (50 percent)"}},
+		{"both sides of a join", "SELECT x.a FROM tbl x TABLESAMPLE (10) JOIN u y TABLESAMPLE (20) ON x.a = y.a", []string{"tablesample (10)", "tablesample (20)"}},
+		{"comma", "SELECT tbl.a FROM tbl TABLESAMPLE (10), u TABLESAMPLE (20)", []string{"tablesample (10)", "tablesample (20)"}},
+		{"cte", "WITH c AS (SELECT 1 AS x) SELECT x FROM c TABLESAMPLE REGIONS()", []string{"tablesample regions ()"}},
+		{"cte alias", "WITH c AS (SELECT 1 AS x) SELECT y.x FROM c AS y TABLESAMPLE REGIONS()", []string{"tablesample regions ()"}},
+		{"view", "SELECT a FROM vs TABLESAMPLE REGIONS()", []string{"tablesample regions ()"}},
 		{"unresolved size", "SELECT a FROM tbl TABLESAMPLE REGIONS(nosuch)", []string{"tablesample regions (`nosuch`)"}},
-		{"unresolved seed", "SELECT a FROM tbl TABLESAMPLE REGIONS() REPEATABLE (nosuchfunc(1))", []string{"repeatable (nosuchfunc(1))"}},
+		{"unresolved seed", "SELECT a FROM tbl TABLESAMPLE REGIONS() REPEATABLE (nosuchfunc(1))", []string{"tablesample regions () repeatable (nosuchfunc(1))"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := DeparseQuery(analyzeSampled(t, tc.sql))
-			for _, want := range tc.want {
-				if !strings.Contains(got, want) {
-					t.Errorf("DeparseQuery = %s, want it to hold %s", got, want)
+			var got []string
+			for _, rte := range analyzeSampled(t, tc.sql).RangeTable {
+				if rte.Kind != RTEJoin {
+					got = append(got, rte.Sample)
 				}
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("Sample = %q, want %q", got, tc.want)
 			}
 		})
 	}
@@ -131,9 +110,6 @@ func TestTableSampleAnalyzedQuery(t *testing.T) {
 		q := analyzeSampled(t, "SELECT a FROM tbl")
 		if s := q.RangeTable[0].Sample; s != "" {
 			t.Errorf("Sample = %q, want none", s)
-		}
-		if got := DeparseQuery(q); strings.Contains(got, "tablesample") {
-			t.Errorf("DeparseQuery = %s, wrote a clause the query does not have", got)
 		}
 	})
 
@@ -158,13 +134,13 @@ func TestTableSampleAnalyzedView(t *testing.T) {
 			t.Fatal(r.Error)
 		}
 	}
-	const want = "`d`.`tbl` tablesample regions () repeatable (1)"
+	const want = "tablesample regions () repeatable (1)"
 	view := c.GetDatabase("d").Views["v"]
 	if view.AnalyzedQuery == nil {
 		t.Fatal("no analyzed body")
 	}
-	if got := DeparseQuery(view.AnalyzedQuery); !strings.Contains(got, want) {
-		t.Errorf("analyzed body = %s, want it to hold %s", got, want)
+	if got := view.AnalyzedQuery.RangeTable[0].Sample; got != want {
+		t.Errorf("analyzed body's sample = %q, want %q", got, want)
 	}
 
 	list, err := parser.Parse("SELECT a FROM v")
@@ -179,14 +155,14 @@ func TestTableSampleAnalyzedView(t *testing.T) {
 	if expanded == nil {
 		t.Fatal("the view did not expand")
 	}
-	if got := DeparseQuery(expanded); !strings.Contains(got, want) {
-		t.Errorf("expanded body = %s, want it to hold %s", got, want)
+	if got := expanded.RangeTable[0].Sample; got != want {
+		t.Errorf("expanded body's sample = %q, want %q", got, want)
 	}
 }
 
 // TestTableSampleNotResolvedTiDB records why the analyzed query keeps the clause as
 // parsed instead of analyzing it: TiDB v8.5.5 runs these, though every name in them
-// resolves to nothing. It also holds the catalog's analyzed text to the server.
+// resolves to nothing. It also holds the text the catalog keeps to the server.
 func TestTableSampleNotResolvedTiDB(t *testing.T) {
 	ctr := startTiDBForCatalog(t)
 	conn, err := ctr.db.Conn(ctr.ctx)
@@ -213,19 +189,14 @@ func TestTableSampleNotResolvedTiDB(t *testing.T) {
 		"SELECT a FROM tbl TABLESAMPLE REGIONS(nosuchfunc(1))",
 		"SELECT a FROM tbl TABLESAMPLE REGIONS((SELECT nosuch FROM nosuch))",
 		"SELECT a FROM tbl TABLESAMPLE REGIONS() REPEATABLE (nosuch)",
-		tableSampleViewBody,
 	} {
 		t.Run(sql, func(t *testing.T) {
 			if _, err := conn.ExecContext(ctr.ctx, sql); err != nil {
 				t.Errorf("TiDB refused %q: %v", sql, err)
 			}
-			analyzed := DeparseQuery(analyzeSampled(t, sql))
-			if !strings.Contains(analyzed, "tablesample regions") {
-				t.Fatalf("no sample in %s", analyzed)
-			}
-			analyzed = strings.ReplaceAll(analyzed, "`d`.", "`omni_tablesample_resolve`.")
-			if _, err := conn.ExecContext(ctr.ctx, analyzed); err != nil {
-				t.Errorf("TiDB refused the analyzed text %s: %v", analyzed, err)
+			kept := "select `tbl`.`a` from `omni_tablesample_resolve`.`tbl` " + analyzeSampled(t, sql).RangeTable[0].Sample
+			if _, err := conn.ExecContext(ctr.ctx, kept); err != nil {
+				t.Errorf("TiDB refused the kept text %s: %v", kept, err)
 			}
 		})
 	}
@@ -326,10 +297,10 @@ func prepareParses(t *testing.T, ctx context.Context, conn *sql.Conn, text strin
 	return myErr.Number != 1064
 }
 
-// TestTableSampleExpressionsReadBack holds both ways the clause leaves the catalog to
-// the server: the text DeparseQuery writes, and the view text deparse writes, must each
-// parse on TiDB v8.5.5 for every kind of expression. The verdict comes from a prepare,
-// where a 1064 is the parser's refusal and any other answer means the text parsed.
+// TestTableSampleExpressionsReadBack holds the clause text the catalog keeps to the
+// server: it must parse on TiDB v8.5.5 for every kind of expression. The verdict comes
+// from a prepare, where a 1064 is the parser's refusal and any other answer means the
+// text parsed.
 func TestTableSampleExpressionsReadBack(t *testing.T) {
 	ctr := startTiDBForCatalog(t)
 	conn, err := ctr.db.Conn(ctr.ctx)
@@ -347,19 +318,13 @@ func TestTableSampleExpressionsReadBack(t *testing.T) {
 			if !parses(t, sql) {
 				t.Fatalf("TiDB refused the source text %s", sql)
 			}
-			analyzed := DeparseQuery(analyzeSampled(t, sql))
-			if strings.Contains(analyzed, "unsupported") {
-				t.Fatalf("DeparseQuery could not write it: %s", analyzed)
+			clause := analyzeSampled(t, sql).RangeTable[0].Sample
+			kept := "select `tbl`.`a` from `d`.`tbl` " + clause
+			if !parses(t, kept) {
+				t.Errorf("TiDB refused the kept text %s", kept)
 			}
-			if !parses(t, analyzed) {
-				t.Errorf("TiDB refused the analyzed text %s", analyzed)
-			}
-			list, err := parser.Parse(analyzed)
-			if err != nil {
-				t.Fatalf("omni refused its own text %s: %v", analyzed, err)
-			}
-			if again := DeparseQuery(analyzeSampledStmt(t, list.Items[0].(*ast.SelectStmt))); again != analyzed {
-				t.Errorf("reads back as %s, want %s", again, analyzed)
+			if again := analyzeSampled(t, kept).RangeTable[0].Sample; again != clause {
+				t.Errorf("reads back as %s, want %s", again, clause)
 			}
 		})
 	}

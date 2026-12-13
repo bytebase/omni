@@ -55,9 +55,9 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 
 	var b strings.Builder
 	if tbl.Temporary {
-		b.WriteString("CREATE TEMPORARY TABLE " + backtickIDQ(tbl.Name) + " (\n")
+		b.WriteString("CREATE TEMPORARY TABLE " + quoteIdent(tbl.Name) + " (\n")
 	} else {
-		b.WriteString("CREATE TABLE " + backtickIDQ(tbl.Name) + " (\n")
+		b.WriteString("CREATE TABLE " + quoteIdent(tbl.Name) + " (\n")
 	}
 
 	// Columns. The CHECK each one carries is indexed once for the whole
@@ -75,8 +75,8 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 	// Application-time period — rendered before SYSTEM_TIME; the name is
 	// backtick-quoted (unlike the SYSTEM_TIME keyword).
 	if tbl.AppPeriodName != "" {
-		parts = append(parts, "PERIOD FOR "+backtickIDQ(tbl.AppPeriodName)+
-			" ("+backtickIDQ(tbl.AppPeriodStartCol)+", "+backtickIDQ(tbl.AppPeriodEndCol)+")")
+		parts = append(parts, "PERIOD FOR "+quoteIdent(tbl.AppPeriodName)+
+			" ("+quoteIdent(tbl.AppPeriodStartCol)+", "+quoteIdent(tbl.AppPeriodEndCol)+")")
 	}
 
 	// Indexes — MySQL 8.0 orders them in groups:
@@ -114,8 +114,8 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 	// Measured on mariadb:11.8.8: PRIMARY KEY (`id`,`re`), KEY `f3` (`a`),
 	// PERIOD FOR SYSTEM_TIME (`rs`, `re`), CONSTRAINT `f3` FOREIGN KEY ...
 	if tbl.PeriodStartCol != "" {
-		parts = append(parts, "PERIOD FOR SYSTEM_TIME ("+backtickIDQ(tbl.PeriodStartCol)+
-			", "+backtickIDQ(tbl.PeriodEndCol)+")")
+		parts = append(parts, "PERIOD FOR SYSTEM_TIME ("+quoteIdent(tbl.PeriodStartCol)+
+			", "+quoteIdent(tbl.PeriodEndCol)+")")
 	}
 
 	// Constraints (FK and CHECK only — PK/UNIQUE are shown via indexes).
@@ -177,7 +177,7 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 // whether the engine-defined options are written bare (see writeColumnTail).
 func showColumnWithTable(col *Column, tbl *Table, checks map[string]*Constraint, plainOptions bool) string {
 	var b strings.Builder
-	b.WriteString(backtickIDQ(col.Name) + " " + col.ColumnType)
+	b.WriteString(quoteIdent(col.Name) + " " + col.ColumnType)
 
 	// CHARACTER SET and COLLATE. MariaDB writes them together, and only where
 	// the column's collation differs from the table's: a column that inherits
@@ -696,15 +696,15 @@ func showIndexOptions(idx *Index, plainOptions bool) string {
 	if idx.Primary {
 		b.WriteString("PRIMARY KEY (")
 	} else if idx.Unique {
-		b.WriteString("UNIQUE KEY " + backtickIDQ(idx.Name) + " (")
+		b.WriteString("UNIQUE KEY " + quoteIdent(idx.Name) + " (")
 	} else if idx.Fulltext {
-		b.WriteString("FULLTEXT KEY " + backtickIDQ(idx.Name) + " (")
+		b.WriteString("FULLTEXT KEY " + quoteIdent(idx.Name) + " (")
 	} else if idx.Spatial {
-		b.WriteString("SPATIAL KEY " + backtickIDQ(idx.Name) + " (")
+		b.WriteString("SPATIAL KEY " + quoteIdent(idx.Name) + " (")
 	} else if idx.Vector {
-		b.WriteString("VECTOR KEY " + backtickIDQ(idx.Name) + " (")
+		b.WriteString("VECTOR KEY " + quoteIdent(idx.Name) + " (")
 	} else {
-		b.WriteString("KEY " + backtickIDQ(idx.Name) + " (")
+		b.WriteString("KEY " + quoteIdent(idx.Name) + " (")
 	}
 
 	cols := make([]string, 0, len(idx.Columns))
@@ -803,7 +803,7 @@ func showIndexColumn(ic *IndexColumn) string {
 	if ic.Expr != "" {
 		b.WriteString(fmt.Sprintf("(%s)", ic.Expr))
 	} else {
-		b.WriteString(backtickIDQ(ic.Name))
+		b.WriteString(quoteIdent(ic.Name))
 		if ic.Length > 0 {
 			b.WriteString(fmt.Sprintf("(%d)", ic.Length))
 		}
@@ -838,10 +838,10 @@ func showConstraint(con *Constraint) string {
 		}
 		b.WriteString(strings.Join(cols, ", "))
 		if con.RefDatabase != "" {
-			b.WriteString(") REFERENCES " + backtickIDQ(con.RefDatabase) +
-				"." + backtickIDQ(con.RefTable) + " (")
+			b.WriteString(") REFERENCES " + quoteIdent(con.RefDatabase) +
+				"." + quoteIdent(con.RefTable) + " (")
 		} else {
-			b.WriteString(") REFERENCES " + backtickIDQ(con.RefTable) + " (")
+			b.WriteString(") REFERENCES " + quoteIdent(con.RefTable) + " (")
 		}
 		refCols := make([]string, 0, len(con.RefColumns))
 		for _, c := range con.RefColumns {
@@ -860,7 +860,7 @@ func showConstraint(con *Constraint) string {
 		}
 
 	case ConCheck:
-		b.WriteString("CONSTRAINT " + backtickIDQ(con.Name) + " CHECK (" + con.CheckExpr + ")")
+		b.WriteString("CONSTRAINT " + quoteIdent(con.Name) + " CHECK (" + con.CheckExpr + ")")
 		if con.NotEnforced {
 			b.WriteString(" /*!80016 NOT ENFORCED */")
 		}
@@ -1151,7 +1151,7 @@ func showPartitioning(pi *PartitionInfo) string {
 				b.WriteString(",\n ")
 			}
 			b.WriteString("PARTITION ")
-			b.WriteString(backtickIDQ(pd.Name))
+			b.WriteString(quoteIdent(pd.Name))
 			if pd.SystemTime != "" {
 				b.WriteString(" " + pd.SystemTime)
 			}
@@ -1194,7 +1194,7 @@ func showPartitioning(pi *PartitionInfo) string {
 						b.WriteString(",\n  ")
 					}
 					b.WriteString("SUBPARTITION ")
-					b.WriteString(backtickIDQ(spd.Name))
+					b.WriteString(quoteIdent(spd.Name))
 					if spd.Comment != "" {
 						b.WriteString(fmt.Sprintf(" COMMENT = '%s'", escapeComment(spd.Comment)))
 					}
@@ -1213,7 +1213,7 @@ func showPartitioning(pi *PartitionInfo) string {
 func formatPartitionColumns(cols []string) string {
 	parts := make([]string, len(cols))
 	for i, c := range cols {
-		parts[i] = backtickIDQ(c)
+		parts[i] = quoteIdent(c)
 	}
 	return strings.Join(parts, ",")
 }

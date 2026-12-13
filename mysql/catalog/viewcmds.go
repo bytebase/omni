@@ -1877,13 +1877,13 @@ func showCreateView(v *View) string {
 	b.WriteString(fmt.Sprintf(" SQL SECURITY %s", strings.ToUpper(sqlSecurity)))
 
 	// VIEW name
-	b.WriteString(" VIEW " + backtickIDQ(v.Name))
+	b.WriteString(" VIEW " + quoteIdent(v.Name))
 
 	// Column list (only if explicitly specified by user in CREATE VIEW).
 	if v.ExplicitColumns && len(v.Columns) > 0 {
 		cols := make([]string, len(v.Columns))
 		for i, c := range v.Columns {
-			cols[i] = backtickIDQ(c)
+			cols[i] = quoteIdent(c)
 		}
 		b.WriteString(fmt.Sprintf(" (%s)", strings.Join(cols, ",")))
 	}

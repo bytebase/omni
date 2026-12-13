@@ -29,7 +29,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function dropped",
+			name:    "function dropped",
 			fromSQL: `CREATE FUNCTION add_one(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x + 1';`,
 			toSQL:   `SELECT 1;`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -45,7 +45,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function body changed",
+			name:    "function body changed",
 			fromSQL: `CREATE FUNCTION add_one(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x + 1';`,
 			toSQL:   `CREATE FUNCTION add_one(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x + 2';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -64,7 +64,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function volatility changed",
+			name:    "function volatility changed",
 			fromSQL: `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql VOLATILE AS 'SELECT x';`,
 			toSQL:   `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT x';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -83,7 +83,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function strictness changed",
+			name:    "function strictness changed",
 			fromSQL: `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x';`,
 			toSQL:   `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql STRICT AS 'SELECT x';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -102,7 +102,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function security changed",
+			name:    "function security changed",
 			fromSQL: `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x';`,
 			toSQL:   `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql SECURITY DEFINER AS 'SELECT x';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -121,7 +121,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function language changed",
+			name:    "function language changed",
 			fromSQL: `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x';`,
 			toSQL:   `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE plpgsql AS 'BEGIN RETURN x; END';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -140,7 +140,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function return type changed",
+			name:    "function return type changed",
 			fromSQL: `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x';`,
 			toSQL:   `CREATE FUNCTION myfunc(x integer) RETURNS bigint LANGUAGE sql AS 'SELECT x::bigint';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -153,7 +153,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function parallel safety changed",
+			name:    "function parallel safety changed",
 			fromSQL: `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x';`,
 			toSQL:   `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql PARALLEL SAFE AS 'SELECT x';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -172,7 +172,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function leak-proof changed",
+			name:    "function leak-proof changed",
 			fromSQL: `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x';`,
 			toSQL:   `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql LEAKPROOF AS 'SELECT x';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -191,7 +191,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function RETURNS SETOF changed",
+			name:    "function RETURNS SETOF changed",
 			fromSQL: `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x';`,
 			toSQL:   `CREATE FUNCTION myfunc(x integer) RETURNS SETOF integer LANGUAGE sql AS 'SELECT x';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {
@@ -283,7 +283,7 @@ func TestDiffFunction(t *testing.T) {
 			},
 		},
 		{
-			name: "function unchanged produces no entry",
+			name:    "function unchanged produces no entry",
 			fromSQL: `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x';`,
 			toSQL:   `CREATE FUNCTION myfunc(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x';`,
 			check: func(t *testing.T, entries []FunctionDiffEntry) {

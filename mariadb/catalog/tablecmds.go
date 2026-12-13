@@ -3051,11 +3051,11 @@ func engineOptionText(opt *nodes.IndexOption) string {
 	switch v := opt.Value.(type) {
 	case *nodes.StringLit:
 		if opt.ValueIsWord {
-			return fmt.Sprintf("%s=%s", backtickIDQ(opt.Name), v.Value)
+			return fmt.Sprintf("%s=%s", quoteIdent(opt.Name), v.Value)
 		}
-		return fmt.Sprintf("%s='%s'", backtickIDQ(opt.Name), escapeComment(v.Value))
+		return fmt.Sprintf("%s='%s'", quoteIdent(opt.Name), escapeComment(v.Value))
 	case *nodes.IntLit:
-		return fmt.Sprintf("%s=%d", backtickIDQ(opt.Name), v.Value)
+		return fmt.Sprintf("%s=%d", quoteIdent(opt.Name), v.Value)
 	}
 	return ""
 }
@@ -3096,7 +3096,7 @@ func (c *Catalog) ignoresBadTableOptions() bool {
 // `DISTANCE`=cosine `M`=7 for M=6 DISTANCE=cosine M=7. DEFAULT clears it: M=6 M=DEFAULT prints
 // nothing, and m=6 M=DEFAULT does too.
 func setEngineOption(options []string, opt *nodes.IndexOption) []string {
-	prefix := toLower(backtickIDQ(opt.Name) + "=")
+	prefix := toLower(quoteIdent(opt.Name) + "=")
 	kept := options[:0:0]
 	for _, text := range options {
 		if !strings.HasPrefix(toLower(text), prefix) {
@@ -3770,7 +3770,7 @@ func jsonValidConstraint(col *Column) *Constraint {
 		Name:      col.Name,
 		Type:      ConCheck,
 		Column:    col.Name,
-		CheckExpr: "json_valid(" + backtickIDQ(col.Name) + ")",
+		CheckExpr: "json_valid(" + quoteIdent(col.Name) + ")",
 		Implicit:  true,
 	}
 }

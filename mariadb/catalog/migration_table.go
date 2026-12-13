@@ -225,10 +225,10 @@ func formatCreateTable(tbl *Table, n *Normalizer) string {
 	// The system-versioning period is declared with its ROW START and ROW END columns, and an
 	// application-time period ahead of the keys that are WITHOUT OVERLAPS over it.
 	if tbl.AppPeriodName != "" {
-		lines = append(lines, "  PERIOD FOR "+backtickIDQ(tbl.AppPeriodName)+" ("+backtickIDQ(tbl.AppPeriodStartCol)+", "+backtickIDQ(tbl.AppPeriodEndCol)+")")
+		lines = append(lines, "  PERIOD FOR "+quoteIdent(tbl.AppPeriodName)+" ("+quoteIdent(tbl.AppPeriodStartCol)+", "+quoteIdent(tbl.AppPeriodEndCol)+")")
 	}
 	if tbl.PeriodStartCol != "" {
-		lines = append(lines, "  PERIOD FOR SYSTEM_TIME ("+backtickIDQ(tbl.PeriodStartCol)+", "+backtickIDQ(tbl.PeriodEndCol)+")")
+		lines = append(lines, "  PERIOD FOR SYSTEM_TIME ("+quoteIdent(tbl.PeriodStartCol)+", "+quoteIdent(tbl.PeriodEndCol)+")")
 	}
 	b.WriteString(strings.Join(lines, ",\n"))
 	b.WriteString("\n)")

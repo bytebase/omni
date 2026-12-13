@@ -1,6 +1,9 @@
 package catalog
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // TestQueryFirstReadsWhatTheAnalyzerCannotRefuse holds resolveQueryFirst to the forms
 // review found it refused: a CTE read from a later CTE or a nested query, DUAL, and
@@ -116,26 +119,26 @@ func TestViewColumnNamesCarryTheirUncertainty(t *testing.T) {
 // list, and a plain WITH, are unaffected and keep theirs.
 func TestAnalyzedQueryKeptOnlyWhenItIsFaithful(t *testing.T) {
 	for _, tc := range []struct {
-		sql string
-		ir  string
+		sql  string
+		refs string // the columns the analyzed query reads, "" when it is not kept
 	}{
 		{"CREATE VIEW v AS SELECT b AS q FROM a ORDER BY (SELECT q FROM z)", ""},
 		{"CREATE VIEW v AS SELECT b AS q FROM a ORDER BY (SELECT q)", ""},
 		{"CREATE VIEW v AS SELECT b AS q FROM a GROUP BY q HAVING (SELECT q) > 0", ""},
-		{"CREATE VIEW v AS SELECT b AS q FROM a ORDER BY q", "select `a`.`b` as `q` from `d`.`a` order by `a`.`b`"},
+		{"CREATE VIEW v AS SELECT b AS q FROM a ORDER BY q", "a.b"},
 		{"CREATE VIEW v AS WITH c AS (SELECT 1 AS x) (SELECT x FROM c) ORDER BY x", ""},
 		{"CREATE VIEW v AS WITH c AS (SELECT 1 AS x) (SELECT x FROM c)", ""},
-		{"CREATE VIEW v AS WITH c AS (SELECT 1 AS x) SELECT x FROM c", "with `c`(`x`) as (select 1 as `x`) select `c`.`x` from `c`"},
-		// An ordering through an alias of a number would read back as that column's
+		{"CREATE VIEW v AS WITH c AS (SELECT 1 AS x) SELECT x FROM c", "c.x"},
+		// An ordering through an alias of a number would name that column's
 		// position, so the query is kept unanalyzed rather than changed.
 		{"CREATE VIEW v AS SELECT 2 AS q, b FROM a ORDER BY q", ""},
 		{"CREATE VIEW v AS SELECT 99 AS q, b FROM a ORDER BY q", ""},
 		// Lambda bodies keep parameter bindings masked (including across correlated
 		// subqueries) while qualifying free outer columns and inner shadow columns.
-		{"CREATE VIEW v AS SELECT ARRAY_FILTER(b -> b > c, b) AS f FROM a, z", "select array_filter(`b` -> (`b` > `z`.`c`), `a`.`b`) as `f` from `d`.`a`, `d`.`z`"},
-		{"CREATE VIEW v AS SELECT ARRAY_FILTER(b -> EXISTS (SELECT 1 FROM z WHERE z.c = b), b) AS f FROM a", "select array_filter(`b` -> exists (select 1 as `1` from `d`.`z` where (`z`.`c` = `b`)), `a`.`b`) as `f` from `d`.`a`"},
-		{"CREATE VIEW v AS SELECT ARRAY_FILTER(c -> EXISTS (SELECT c FROM z), b) AS f FROM a", "select array_filter(`c` -> exists (select `z`.`c` from `d`.`z`), `a`.`b`) as `f` from `d`.`a`"},
-		{"CREATE VIEW v AS SELECT ARRAY_FILTER(b -> (b IN (1, 2)), b) AS f FROM a", "select array_filter(`b` -> (`b` in (1, 2)), `a`.`b`) as `f` from `d`.`a`"},
+		{"CREATE VIEW v AS SELECT ARRAY_FILTER(b -> b > c, b) AS f FROM a, z", "z.c a.b"},
+		{"CREATE VIEW v AS SELECT ARRAY_FILTER(b -> EXISTS (SELECT 1 FROM z WHERE z.c = b), b) AS f FROM a", "z.c a.b"},
+		{"CREATE VIEW v AS SELECT ARRAY_FILTER(c -> EXISTS (SELECT c FROM z), b) AS f FROM a", "z.c a.b"},
+		{"CREATE VIEW v AS SELECT ARRAY_FILTER(b -> (b IN (1, 2)), b) AS f FROM a", "a.b"},
 	} {
 		c, err := LoadSQL("CREATE DATABASE d; USE d; CREATE TABLE a (b INT); CREATE TABLE z (c INT)")
 		if err != nil {
@@ -152,10 +155,10 @@ func TestAnalyzedQueryKeptOnlyWhenItIsFaithful(t *testing.T) {
 		}
 		got := ""
 		if v.AnalyzedQuery != nil {
-			got = DeparseQuery(v.AnalyzedQuery)
+			got = strings.Join(columnRefs(t, v.AnalyzedQuery, nil), " ")
 		}
-		if got != tc.ir {
-			t.Errorf("%s:\n  analyzed query %q\n  want           %q", tc.sql, got, tc.ir)
+		if got != tc.refs {
+			t.Errorf("%s: the analyzed query reads %q, want %q", tc.sql, got, tc.refs)
 		}
 	}
 }

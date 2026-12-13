@@ -128,7 +128,7 @@ func renameTableTriggers(db *Database, oldName, newName string) {
 		}
 		trg.Table = newName
 		if s, e := trg.tableSpan[0], trg.tableSpan[1]; e > s && e <= len(trg.SourceText) {
-			quoted := backtickIDQ(newName)
+			quoted := quoteIdent(newName)
 			trg.SourceText = trg.SourceText[:s] + quoted + trg.SourceText[e:]
 			trg.tableSpan[1] = s + len(quoted)
 		}
@@ -330,7 +330,7 @@ func showCreateTrigger(tr *Trigger) string {
 	// unparseable without them: a trigger `my trigger` on a table `order`
 	// would otherwise come out as `TRIGGER my trigger ... ON order`.
 	b.WriteString(fmt.Sprintf(" TRIGGER %s %s %s ON %s FOR EACH ROW",
-		backtickIDQ(tr.Name), tr.Timing, tr.Event, backtickIDQ(tr.Table)))
+		quoteIdent(tr.Name), tr.Timing, tr.Event, quoteIdent(tr.Table)))
 
 	// Note: SHOW CREATE TRIGGER does NOT include FOLLOWS/PRECEDES.
 

@@ -319,10 +319,7 @@ func TestDefineView_SubqueryInsideAValuesRow(t *testing.T) {
 // SELECT per row, which is what a table value constructor is. The output names
 // and arity are the first row's, as a union's first arm gives them, and every
 // row's expressions are real target entries of their own arm -- so a row that
-// names a table keeps that dependency, and the IR deparses back to a query of
-// the same cardinality. Analyzing only the first row dropped the rest; folding
-// them into the first as junk entries kept the dependency but still deparsed
-// to one row.
+// names a table keeps that dependency.
 func TestAnalyzeValuesLaterRows(t *testing.T) {
 	c := newCatalogWithDB(t, "mydb")
 	if err := c.DefineTable(mustParseTable(t, "CREATE TABLE t (a INT, b INT)")); err != nil {
@@ -359,26 +356,6 @@ func TestAnalyzeValuesLaterRows(t *testing.T) {
 	}
 	if sublinks != 1 {
 		t.Errorf("the second arm holds %d subqueries, want the row's one", sublinks)
-	}
-
-	// The IR deparses back to a query of the same cardinality, with no empty
-	// alias in the later arms.
-	cases := []struct{ sql, want string }{
-		{"VALUES ROW(1)", "select 1 as `column_0`"},
-		{"VALUES ROW(1), ROW(2)", "select 1 as `column_0` union all select 2 as `column_0`"},
-		{"VALUES ROW(1,2), ROW(3,4)",
-			"select 1 as `column_0`, 2 as `column_1` union all select 3 as `column_0`, 4 as `column_1`"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.sql, func(t *testing.T) {
-			q, err := c.AnalyzeSelectStmt(mustParseSelect(t, tc.sql))
-			if err != nil {
-				t.Fatalf("AnalyzeSelectStmt: %v", err)
-			}
-			if got := DeparseQuery(q); got != tc.want {
-				t.Errorf("DeparseQuery =\n  %q\nwant:\n  %q", got, tc.want)
-			}
-		})
 	}
 }
 

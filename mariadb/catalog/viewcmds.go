@@ -1239,10 +1239,10 @@ func formatDefiner(definer string) string {
 	userRaw, hostRaw, hasAt := splitDefinerAccount(definer)
 	user := unquoteDefinerPart(userRaw)
 	if !hasAt {
-		return backtickIDQ(user)
+		return quoteIdent(user)
 	}
 	host := unquoteDefinerPart(hostRaw)
-	return backtickIDQ(user) + "@" + backtickIDQ(host)
+	return quoteIdent(user) + "@" + quoteIdent(host)
 }
 
 // splitDefinerAccount splits a definer string into its user and host parts
@@ -1332,7 +1332,7 @@ func showCreateView(v *View) string {
 	b.WriteString(fmt.Sprintf(" SQL SECURITY %s", strings.ToUpper(sqlSecurity)))
 
 	// VIEW name
-	b.WriteString(" VIEW " + backtickIDQ(v.Name))
+	b.WriteString(" VIEW " + quoteIdent(v.Name))
 
 	// No column list: MariaDB carries the names a view declares into its
 	// stored body's aliases and writes no list of its own, where MySQL 8.0

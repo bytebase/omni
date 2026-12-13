@@ -1563,7 +1563,7 @@ var errOrderByAliasLiteral = errors.New("an ordering names an alias of a number,
 
 var errParenthesizedOuter = errors.New("a parenthesized query's own WITH, ORDER BY or LIMIT has no place in the analyzed query")
 
-var errTableSourceUnfaithful = errors.New("a table function in FROM has no writer in DeparseQuery")
+var errTableSourceUnfaithful = errors.New("a table function in FROM has no place in the analyzed query")
 
 // visibleCTEs is the CTEs the queries around a query make visible: inherited, then
 // those of each enclosing scope, the nearest first.

@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -38,7 +39,7 @@ func TestAsOfView(t *testing.T) {
 }
 
 // TestAsOfAnalyzedQuery checks the analyzed query keeps the clause on every entry that
-// can hold one. A query deparsed without it still reads, and reads current data. The
+// can hold one, in the order of its range table. The
 // names in the last case resolve to nothing, and the catalog does not check them:
 // TestAsOfNotInQueryScopeTiDB records what the server does.
 func TestAsOfAnalyzedQuery(t *testing.T) {
@@ -46,26 +47,26 @@ func TestAsOfAnalyzedQuery(t *testing.T) {
 		name, sql string
 		want      []string
 	}{
-		{"table", "SELECT a FROM tbl AS OF TIMESTAMP '2020-01-01'", []string{"`d`.`tbl` as of timestamp '2020-01-01'"}},
-		{"alias", "SELECT x.a FROM tbl AS x AS OF TIMESTAMP NOW()", []string{"`d`.`tbl` as `x` as of timestamp now()"}},
-		{"bare alias", "SELECT x.a FROM tbl x AS OF TIMESTAMP NOW()", []string{"`d`.`tbl` as `x` as of timestamp now()"}},
-		{"both sides of a join", "SELECT x.a FROM tbl x AS OF TIMESTAMP 1 JOIN u y AS OF TIMESTAMP 2 ON x.a = y.a", []string{
-			"`d`.`tbl` as `x` as of timestamp 1",
-			"`d`.`u` as `y` as of timestamp 2",
-		}},
-		{"comma", "SELECT tbl.a FROM tbl AS OF TIMESTAMP 1, u AS OF TIMESTAMP 2", []string{"`d`.`tbl` as of timestamp 1, `d`.`u` as of timestamp 2"}},
-		{"before the sample", "SELECT a FROM tbl AS OF TIMESTAMP 1 TABLESAMPLE REGIONS()", []string{"`d`.`tbl` as of timestamp 1 tablesample regions ()"}},
-		{"cte", "WITH c AS (SELECT 1 AS x) SELECT x FROM c AS OF TIMESTAMP 1", []string{"`c` as of timestamp 1"}},
-		{"cte alias", "WITH c AS (SELECT 1 AS x) SELECT y.x FROM c AS y AS OF TIMESTAMP 1", []string{"`c` as `y` as of timestamp 1"}},
-		{"view", "SELECT a FROM vs AS OF TIMESTAMP 1", []string{"`d`.`vs` as of timestamp 1"}},
+		{"table", "SELECT a FROM tbl AS OF TIMESTAMP '2020-01-01'", []string{"as of timestamp '2020-01-01'"}},
+		{"alias", "SELECT x.a FROM tbl AS x AS OF TIMESTAMP NOW()", []string{"as of timestamp now()"}},
+		{"bare alias", "SELECT x.a FROM tbl x AS OF TIMESTAMP NOW()", []string{"as of timestamp now()"}},
+		{"both sides of a join", "SELECT x.a FROM tbl x AS OF TIMESTAMP 1 JOIN u y AS OF TIMESTAMP 2 ON x.a = y.a", []string{"as of timestamp 1", "as of timestamp 2"}},
+		{"comma", "SELECT tbl.a FROM tbl AS OF TIMESTAMP 1, u AS OF TIMESTAMP 2", []string{"as of timestamp 1", "as of timestamp 2"}},
+		{"before the sample", "SELECT a FROM tbl AS OF TIMESTAMP 1 TABLESAMPLE REGIONS()", []string{"as of timestamp 1"}},
+		{"cte", "WITH c AS (SELECT 1 AS x) SELECT x FROM c AS OF TIMESTAMP 1", []string{"as of timestamp 1"}},
+		{"cte alias", "WITH c AS (SELECT 1 AS x) SELECT y.x FROM c AS y AS OF TIMESTAMP 1", []string{"as of timestamp 1"}},
+		{"view", "SELECT a FROM vs AS OF TIMESTAMP 1", []string{"as of timestamp 1"}},
 		{"unresolved", "SELECT a FROM tbl AS OF TIMESTAMP nosuch", []string{"as of timestamp `nosuch`"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := DeparseQuery(analyzeSampled(t, tc.sql))
-			for _, want := range tc.want {
-				if !strings.Contains(got, want) {
-					t.Errorf("DeparseQuery lost %q: %s", want, got)
+			var got []string
+			for _, rte := range analyzeSampled(t, tc.sql).RangeTable {
+				if rte.Kind != RTEJoin {
+					got = append(got, rte.AsOf)
 				}
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("AsOf = %q, want %q", got, tc.want)
 			}
 		})
 	}
@@ -89,8 +90,8 @@ func TestAsOfAnalyzedView(t *testing.T) {
 		t.Fatalf("no analyzed query on the view: %+v", view)
 	}
 	const want = "as of timestamp (now() - interval 1 second)"
-	if got := DeparseQuery(view.AnalyzedQuery); !strings.Contains(got, want) {
-		t.Errorf("AnalyzedQuery lost %q: %s", want, got)
+	if got := view.AnalyzedQuery.RangeTable[0].AsOf; got != want {
+		t.Errorf("AnalyzedQuery AsOf = %q, want %q", got, want)
 	}
 
 	list, err := parser.Parse("SELECT a FROM v")
@@ -105,8 +106,8 @@ func TestAsOfAnalyzedView(t *testing.T) {
 	if expanded == nil {
 		t.Fatal("the view did not expand")
 	}
-	if got := DeparseQuery(expanded); !strings.Contains(got, want) {
-		t.Errorf("expanded body = %s, want it to hold %s", got, want)
+	if got := expanded.RangeTable[0].AsOf; got != want {
+		t.Errorf("expanded body AsOf = %q, want %q", got, want)
 	}
 }
 
@@ -144,16 +145,16 @@ func TestAsOfNotInQueryScopeTiDB(t *testing.T) {
 			if !errors.As(err, &myErr) || myErr.Number != 1054 {
 				t.Errorf("err = %v, want error 1054; RangeTableEntryQ.AsOf may need analyzing", err)
 			}
-			if got := DeparseQuery(analyzeSampled(t, sql)); !strings.Contains(got, "as of timestamp") {
-				t.Errorf("no clause in %s", got)
+			if got := analyzeSampled(t, sql).RangeTable[0].AsOf; got == "" {
+				t.Error("the analyzed query lost the clause")
 			}
 		})
 	}
 }
 
-// TestAsOfExpressionsReadBack sends every kind of expression through the analyzed query
-// and holds the source and the result to a live TiDB, so a kind DeparseQuery cannot
-// write fails here. A planner error still counts as parsed, and only a 1064 fails.
+// TestAsOfExpressionsReadBack sends every kind of expression through analysis and
+// holds the source and the clause text the catalog keeps to a live TiDB. A planner
+// error still counts as parsed, and only a 1064 fails.
 func TestAsOfExpressionsReadBack(t *testing.T) {
 	ctr := startTiDBForCatalog(t)
 	conn, err := ctr.db.Conn(ctr.ctx)
@@ -171,22 +172,13 @@ func TestAsOfExpressionsReadBack(t *testing.T) {
 			if !parses(t, sql) {
 				t.Fatalf("TiDB refused the source text %s", sql)
 			}
-			analyzed := DeparseQuery(analyzeSampled(t, sql))
-			if strings.Contains(analyzed, "unsupported") {
-				t.Fatalf("DeparseQuery could not write it: %s", analyzed)
+			clause := analyzeSampled(t, sql).RangeTable[0].AsOf
+			kept := "select `tbl`.`a` from `d`.`tbl` " + clause
+			if !parses(t, kept) {
+				t.Errorf("TiDB refused the kept text %s", kept)
 			}
-			if !strings.Contains(analyzed, "as of timestamp") {
-				t.Fatalf("no clause in %s", analyzed)
-			}
-			if !parses(t, analyzed) {
-				t.Errorf("TiDB refused the analyzed text %s", analyzed)
-			}
-			list, err := parser.Parse(analyzed)
-			if err != nil {
-				t.Fatalf("omni refused its own text %s: %v", analyzed, err)
-			}
-			if again := DeparseQuery(analyzeSampledStmt(t, list.Items[0].(*ast.SelectStmt))); again != analyzed {
-				t.Errorf("reads back as %s, want %s", again, analyzed)
+			if again := analyzeSampled(t, kept).RangeTable[0].AsOf; again != clause {
+				t.Errorf("reads back as %s, want %s", again, clause)
 			}
 		})
 	}

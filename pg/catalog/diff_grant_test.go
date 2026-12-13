@@ -170,7 +170,7 @@ func TestDiffGrant(t *testing.T) {
 		{
 			name:    "grant on schema added and revoked",
 			fromSQL: ``,
-			toSQL: `GRANT USAGE ON SCHEMA public TO some_role;`,
+			toSQL:   `GRANT USAGE ON SCHEMA public TO some_role;`,
 			check: func(t *testing.T, entries []GrantDiffEntry) {
 				if len(entries) != 1 {
 					t.Fatalf("expected 1 entry, got %d", len(entries))

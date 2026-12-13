@@ -44,11 +44,5 @@
 | select `tbl`.`a` from `omni_tablesample_resolve`.`tbl` tablesample regions () repeatable (`nosuch`)
 < ok 0 0
 > exec
-| SELECT a FROM tbl TABLESAMPLE REGIONS() REPEATABLE (1) WHERE a > 1
-< ok 0 0
-> exec
-| select `tbl`.`a` from `omni_tablesample_resolve`.`tbl` tablesample regions () repeatable (1) where (`tbl`.`a` > 1)
-< ok 0 0
-> exec
 | DROP DATABASE IF EXISTS omni_tablesample_resolve
 < ok 0 0
