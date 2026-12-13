@@ -1,1 +1,1 @@
-SelectStmt{Star:true From:VarRef{Name:t} OrderBy:[OrderByItem{Expr:VarRef{Name:a} Desc:false}]}
+{SelectStmt 0-30 :Star true :From {VarRef 14-15 :Name "t"} :OrderBy ({OrderByItem 25-30 :Expr {VarRef 25-26 :Name "a"}})}

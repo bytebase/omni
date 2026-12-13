@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // This file is a TEST-ONLY negative/coverage backfill for the PartiQL
@@ -55,60 +56,60 @@ func TestParser_OnConflictAccepts(t *testing.T) {
 	cases := []struct {
 		name    string
 		input   string
-		wantStr string // substring NodeToString must contain
+		wantStr string // substring the printed AST must contain
 	}{
 		{
 			name:    "target_cols_single_do_nothing",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT (a) DO NOTHING",
-			wantStr: "OnConflict{Target:OnConflictTarget{Cols:[VarRef{Name:a}]} Action:DO_NOTHING}",
+			wantStr: `{OnConflict :Target {OnConflictTarget :Cols ({VarRef :Name "a"})} :Action OnConflictDoNothing}`,
 		},
 		{
 			name:    "target_cols_multi_do_nothing",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT (a, b) DO NOTHING",
-			wantStr: "OnConflictTarget{Cols:[VarRef{Name:a} VarRef{Name:b}]} Action:DO_NOTHING}",
+			wantStr: `{OnConflictTarget :Cols ({VarRef :Name "a"} {VarRef :Name "b"})} :Action OnConflictDoNothing}`,
 		},
 		{
 			name:    "target_on_constraint_do_nothing",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT ON CONSTRAINT my_c DO NOTHING",
-			wantStr: "OnConflictTarget{ConstraintName:my_c} Action:DO_NOTHING}",
+			wantStr: `{OnConflictTarget :ConstraintName "my_c"} :Action OnConflictDoNothing}`,
 		},
 		{
 			// legacy onConflictClause: ON CONFLICT WHERE expr DO NOTHING.
 			name:    "legacy_where_do_nothing",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT WHERE a > 0 DO NOTHING",
-			wantStr: "OnConflict{Action:DO_NOTHING Where:BinaryExpr{Op:> Left:VarRef{Name:a} Right:NumberLit{Val:0}}}",
+			wantStr: `{OnConflict :Action OnConflictDoNothing :Where {BinaryExpr :Op BinOpGt :Left {VarRef :Name "a"} :Right {NumberLit :Val "0"}}}`,
 		},
 		{
 			name:    "action_do_replace_excluded",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT DO REPLACE EXCLUDED",
-			wantStr: "OnConflict{Action:DO_REPLACE_EXCLUDED}",
+			wantStr: `{OnConflict :Action OnConflictDoReplaceExcluded}`,
 		},
 		{
 			name:    "action_do_update_excluded",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT DO UPDATE EXCLUDED",
-			wantStr: "OnConflict{Action:DO_UPDATE_EXCLUDED}",
+			wantStr: `{OnConflict :Action OnConflictDoUpdateExcluded}`,
 		},
 		{
 			name:    "target_cols_do_replace_excluded",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT (a) DO REPLACE EXCLUDED",
-			wantStr: "OnConflictTarget{Cols:[VarRef{Name:a}]} Action:DO_REPLACE_EXCLUDED}",
+			wantStr: `{OnConflictTarget :Cols ({VarRef :Name "a"})} :Action OnConflictDoReplaceExcluded}`,
 		},
 		{
 			name:    "target_on_constraint_do_replace_excluded",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT ON CONSTRAINT c DO REPLACE EXCLUDED",
-			wantStr: "OnConflictTarget{ConstraintName:c} Action:DO_REPLACE_EXCLUDED}",
+			wantStr: `{OnConflictTarget :ConstraintName "c"} :Action OnConflictDoReplaceExcluded}`,
 		},
 		{
 			// RFC-0011 bare-symbol INSERT (no VALUE keyword) also allows
 			// onConflictClause (# Insert : ... onConflictClause?).
 			name:    "rfc0011_bare_symbol_do_nothing",
 			input:   "INSERT INTO foo {'a': 1} ON CONFLICT DO NOTHING",
-			wantStr: "InsertStmt{Target:VarRef{Name:foo} Value:TupleLit",
+			wantStr: `{InsertStmt :Target {VarRef :Name "foo"} :Value {TupleLit`,
 		},
 		{
 			name:    "rfc0011_bag_value_target_cols",
 			input:   "INSERT INTO foo << {'a': 1} >> ON CONFLICT (a) DO NOTHING",
-			wantStr: "OnConflictTarget{Cols:[VarRef{Name:a}]} Action:DO_NOTHING}",
+			wantStr: `{OnConflictTarget :Cols ({VarRef :Name "a"})} :Action OnConflictDoNothing}`,
 		},
 	}
 
@@ -122,9 +123,9 @@ func TestParser_OnConflictAccepts(t *testing.T) {
 			if _, ok := stmt.(*ast.InsertStmt); !ok {
 				t.Fatalf("ParseStatement(%q) = %T, want *ast.InsertStmt", tc.input, stmt)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.Shape(stmt)
 			if !strings.Contains(got, tc.wantStr) {
-				t.Errorf("NodeToString = %q, want to contain %q", got, tc.wantStr)
+				t.Errorf("tree = %q, want to contain %q", got, tc.wantStr)
 			}
 		})
 	}
@@ -145,46 +146,46 @@ func TestParser_ReturningAccepts(t *testing.T) {
 		{
 			name:    "all_old_star",
 			input:   "INSERT INTO foo VALUE {'a': 1} RETURNING ALL OLD *",
-			wantStr: "ReturningClause{Items:[ReturningItem{Status:ALL Mapping:OLD Star:true}]}",
+			wantStr: `{ReturningClause :Items ({ReturningItem :Status ReturningStatusAll :Mapping ReturningMappingOld :Star true})}`,
 		},
 		{
 			name:    "all_new_star",
 			input:   "INSERT INTO foo VALUE {'a': 1} RETURNING ALL NEW *",
-			wantStr: "ReturningItem{Status:ALL Mapping:NEW Star:true}",
+			wantStr: `{ReturningItem :Status ReturningStatusAll :Mapping ReturningMappingNew :Star true}`,
 		},
 		{
 			name:    "modified_old_star",
 			input:   "INSERT INTO foo VALUE {'a': 1} RETURNING MODIFIED OLD *",
-			wantStr: "ReturningItem{Status:MODIFIED Mapping:OLD Star:true}",
+			wantStr: `{ReturningItem :Status ReturningStatusModified :Mapping ReturningMappingOld :Star true}`,
 		},
 		{
 			// non-star expr column.
 			name:    "modified_new_expr",
 			input:   "INSERT INTO foo VALUE {'a': 1} RETURNING MODIFIED NEW a",
-			wantStr: "ReturningItem{Status:MODIFIED Mapping:NEW Expr:VarRef{Name:a}}",
+			wantStr: `{ReturningItem :Status ReturningStatusModified :Mapping ReturningMappingNew :Expr {VarRef :Name "a"}}`,
 		},
 		{
 			name:    "modified_new_expr_arith",
 			input:   "INSERT INTO foo VALUE {'a': 1} RETURNING MODIFIED NEW a + 1",
-			wantStr: "ReturningItem{Status:MODIFIED Mapping:NEW Expr:BinaryExpr{Op:+",
+			wantStr: `{ReturningItem :Status ReturningStatusModified :Mapping ReturningMappingNew :Expr {BinaryExpr :Op BinOpAdd`,
 		},
 		{
 			// well-formed multi-column list: each column repeats status+mapping.
 			name:    "multi_column_each_prefixed",
 			input:   "INSERT INTO foo VALUE {'a': 1} RETURNING MODIFIED NEW a, ALL OLD b",
-			wantStr: "Items:[ReturningItem{Status:MODIFIED Mapping:NEW Expr:VarRef{Name:a}} ReturningItem{Status:ALL Mapping:OLD Expr:VarRef{Name:b}}]",
+			wantStr: `:Items ({ReturningItem :Status ReturningStatusModified :Mapping ReturningMappingNew :Expr {VarRef :Name "a"}} {ReturningItem :Status ReturningStatusAll :Mapping ReturningMappingOld :Expr {VarRef :Name "b"}})`,
 		},
 		{
 			// RETURNING is shared by deleteCommand; pin both the DeleteStmt
 			// shape and the returning item so a regression in either surfaces.
 			name:    "delete_returning_star",
 			input:   "DELETE FROM foo WHERE a = 1 RETURNING MODIFIED OLD *",
-			wantStr: "ReturningItem{Status:MODIFIED Mapping:OLD Star:true}",
+			wantStr: `{ReturningItem :Status ReturningStatusModified :Mapping ReturningMappingOld :Star true}`,
 		},
 		{
 			name:    "delete_returning_expr",
 			input:   "DELETE FROM foo RETURNING ALL OLD a",
-			wantStr: "ReturningItem{Status:ALL Mapping:OLD Expr:VarRef{Name:a}}",
+			wantStr: `{ReturningItem :Status ReturningStatusAll :Mapping ReturningMappingOld :Expr {VarRef :Name "a"}}`,
 		},
 	}
 
@@ -195,12 +196,12 @@ func TestParser_ReturningAccepts(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ParseStatement(%q) unexpected error: %v", tc.input, err)
 			}
-			got := ast.NodeToString(stmt)
-			if !strings.Contains(got, "Returning:ReturningClause{") {
-				t.Errorf("NodeToString = %q, want a Returning clause", got)
+			got := astdump.Shape(stmt)
+			if !strings.Contains(got, ":Returning {ReturningClause") {
+				t.Errorf("tree = %q, want a Returning clause", got)
 			}
 			if !strings.Contains(got, tc.wantStr) {
-				t.Errorf("NodeToString = %q, want to contain %q", got, tc.wantStr)
+				t.Errorf("tree = %q, want to contain %q", got, tc.wantStr)
 			}
 		})
 	}
@@ -221,12 +222,12 @@ func TestParser_OnConflictAndReturningTogether(t *testing.T) {
 		{
 			name:    "action_then_returning",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT DO UPDATE EXCLUDED RETURNING ALL NEW *",
-			wantStr: "OnConflict{Action:DO_UPDATE_EXCLUDED} Returning:ReturningClause{Items:[ReturningItem{Status:ALL Mapping:NEW Star:true}]}",
+			wantStr: `{OnConflict :Action OnConflictDoUpdateExcluded} :Returning {ReturningClause :Items ({ReturningItem :Status ReturningStatusAll :Mapping ReturningMappingNew :Star true})}`,
 		},
 		{
 			name:    "target_action_then_returning",
 			input:   "INSERT INTO foo VALUE {'a': 1} ON CONFLICT (a) DO NOTHING RETURNING ALL OLD *",
-			wantStr: "OnConflict{Target:OnConflictTarget{Cols:[VarRef{Name:a}]} Action:DO_NOTHING} Returning:ReturningClause{Items:[ReturningItem{Status:ALL Mapping:OLD Star:true}]}",
+			wantStr: `{OnConflict :Target {OnConflictTarget :Cols ({VarRef :Name "a"})} :Action OnConflictDoNothing} :Returning {ReturningClause :Items ({ReturningItem :Status ReturningStatusAll :Mapping ReturningMappingOld :Star true})}`,
 		},
 	}
 
@@ -237,9 +238,9 @@ func TestParser_OnConflictAndReturningTogether(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ParseStatement(%q) unexpected error: %v", tc.input, err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.Shape(stmt)
 			if !strings.Contains(got, tc.wantStr) {
-				t.Errorf("NodeToString = %q, want to contain %q", got, tc.wantStr)
+				t.Errorf("tree = %q, want to contain %q", got, tc.wantStr)
 			}
 		})
 	}
@@ -463,15 +464,15 @@ func TestParser_OnConflictActionCondition(t *testing.T) {
 	}{
 		{
 			"INSERT INTO t << {} >> ON CONFLICT DO REPLACE EXCLUDED WHERE x > 1",
-			"OnConflict:OnConflict{Action:DO_REPLACE_EXCLUDED Condition:BinaryExpr{Op:> Left:VarRef{Name:x} Right:NumberLit{Val:1}}}",
+			`:OnConflict {OnConflict :Action OnConflictDoReplaceExcluded :Condition {BinaryExpr :Op BinOpGt :Left {VarRef :Name "x"} :Right {NumberLit :Val "1"}}}`,
 		},
 		{
 			"INSERT INTO t AS a << {} >> ON CONFLICT (k) DO UPDATE EXCLUDED WHERE excluded.v <> a.v",
-			"Action:DO_UPDATE_EXCLUDED Condition:BinaryExpr{Op:<> Left:PathExpr{Root:VarRef{Name:excluded} Steps:[DotStep{Field:v}]}",
+			`:Action OnConflictDoUpdateExcluded :Condition {BinaryExpr :Op BinOpNotEq :Left {PathExpr :Root {VarRef :Name "excluded"} :Steps ({DotStep :Field "v"})}`,
 		},
 		{
 			"INSERT INTO t a ON CONFLICT ON CONSTRAINT c DO REPLACE EXCLUDED WHERE a",
-			"Action:DO_REPLACE_EXCLUDED Condition:VarRef{Name:a}",
+			`:Action OnConflictDoReplaceExcluded :Condition {VarRef :Name "a"}`,
 		},
 	}
 	for _, tc := range cases {
@@ -480,7 +481,7 @@ func TestParser_OnConflictActionCondition(t *testing.T) {
 			t.Errorf("ParseStatement(%q): %v", tc.input, err)
 			continue
 		}
-		if got := ast.NodeToString(stmt); !strings.Contains(got, tc.want) {
+		if got := astdump.Shape(stmt); !strings.Contains(got, tc.want) {
 			t.Errorf("ParseStatement(%q)\ngot: %s\nwant it to contain: %s", tc.input, got, tc.want)
 		}
 		if loc := stmt.GetLoc(); loc.End != len(tc.input) {

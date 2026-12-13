@@ -1,4 +1,1 @@
-({RAWSTMT :stmt_location 0 :stmt_len 36
-  :stmt {SELECT :value true
-    :targets ({TARGET :expr {COLREF :name "s" :loc_start 13 :loc_end 14} :loc_start 13 :loc_end 14})
-    :from {ALIASED :source {DOT :expr {COLREF :name "products" :loc_start 20 :loc_end 28} :property "sizes" :loc_start 20 :loc_end 34} :alias "s" :loc_start 20 :loc_end 36} :loc_start 0 :loc_end 36}})
+{List :Items ({RawStmt :Stmt {SelectStmt 0-36 :Value true :Targets ({TargetEntry 13-14 :Expr {ColumnRef 13-14 :Name "s"}}) :From {AliasedTableExpr 20-36 :Source {DotAccessExpr 20-34 :Expr {ColumnRef 20-28 :Name "products"} :Property "sizes"} :Alias "s"}} :StmtLen 36})}

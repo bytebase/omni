@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // TestParseGraphMatch_Accept drives the GPML MATCH expression parser with
@@ -26,135 +26,135 @@ func TestParseGraphMatch_Accept(t *testing.T) {
 		{
 			name:  "single_node_var",
 			input: "(g MATCH (a))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}}]}]}",
+			want:  `{MatchExpr 1-13 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-12 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}})})}`,
 		},
 		{
 			name:  "empty_node",
 			input: "(g MATCH ())",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{}]}]}",
+			want:  `{MatchExpr 1-12 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-11 :Parts ({NodePattern 9-11})})}`,
 		},
 		{
 			name:  "node_label_only",
 			input: "(g MATCH (:Account))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Labels:[Account]}]}]}",
+			want:  `{MatchExpr 1-20 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-19 :Parts ({NodePattern 9-19 :Labels ("Account") :Label {LabelName 11-18 :Name "Account"}})})}`,
 		},
 		{
 			name:  "node_var_label",
 			input: "(g MATCH (a:Account))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a} Labels:[Account]}]}]}",
+			want:  `{MatchExpr 1-21 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-20 :Parts ({NodePattern 9-20 :Variable {VarRef 10-11 :Name "a"} :Labels ("Account") :Label {LabelName 12-19 :Name "Account"}})})}`,
 		},
 		{
 			name:  "node_var_where",
 			input: "(g MATCH (a WHERE a.owner = 'Bob'))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a} Where:BinaryExpr{Op:= Left:PathExpr{Root:VarRef{Name:a} Steps:[DotStep{Field:owner}]} Right:StringLit{Val:\"Bob\"}}}]}]}",
+			want:  `{MatchExpr 1-35 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-34 :Parts ({NodePattern 9-34 :Variable {VarRef 10-11 :Name "a"} :Where {BinaryExpr 18-33 :Op BinOpEq :Left {PathExpr 18-25 :Root {VarRef 18-19 :Name "a"} :Steps ({DotStep 19-25 :Field "owner"})} :Right {StringLit 28-33 :Val "Bob"}}})})}`,
 		},
 		{
 			name:  "node_var_label_where",
 			input: "(g MATCH (a:Account WHERE a.balance > 100))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a} Labels:[Account] Where:BinaryExpr{Op:> Left:PathExpr{Root:VarRef{Name:a} Steps:[DotStep{Field:balance}]} Right:NumberLit{Val:100}}}]}]}",
+			want:  `{MatchExpr 1-43 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-42 :Parts ({NodePattern 9-42 :Variable {VarRef 10-11 :Name "a"} :Labels ("Account") :Label {LabelName 12-19 :Name "Account"} :Where {BinaryExpr 26-41 :Op BinOpGt :Left {PathExpr 26-35 :Root {VarRef 26-27 :Name "a"} :Steps ({DotStep 27-35 :Field "balance"})} :Right {NumberLit 38-41 :Val "100"}}})})}`,
 		},
 		// ---- edges: edgeWSpec (with bracket spec) ------------------------
 		{
 			name:  "edge_right_spec",
 			input: "(g MATCH (a)-[e:Knows]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e} Labels:[Knows]} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-28 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-27 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-24 :Direction EdgeDirRight :Variable {VarRef 14-15 :Name "e"} :Labels ("Knows") :Label {LabelName 16-21 :Name "Knows"}} {NodePattern 24-27 :Variable {VarRef 25-26 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_left_spec",
 			input: "(g MATCH (a)<-[e]-(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:<- Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-22 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-21 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-18 :Direction EdgeDirLeft :Variable {VarRef 15-16 :Name "e"}} {NodePattern 18-21 :Variable {VarRef 19-20 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_undirected_tilde_spec",
 			input: "(g MATCH (a)~[e]~(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:~ Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-21 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-20 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-17 :Direction EdgeDirUndirected :Variable {VarRef 14-15 :Name "e"}} {NodePattern 17-20 :Variable {VarRef 18-19 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_bidirectional_spec",
 			input: "(g MATCH (a)<-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:<-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-23 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-22 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-19 :Direction EdgeDirLeftOrRight :Variable {VarRef 15-16 :Name "e"}} {NodePattern 19-22 :Variable {VarRef 20-21 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_undirected_right_spec",
 			input: "(g MATCH (a)~[e]~>(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:~> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-22 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-21 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-18 :Direction EdgeDirRightOrUndirected :Variable {VarRef 14-15 :Name "e"}} {NodePattern 18-21 :Variable {VarRef 19-20 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_undirected_left_spec",
 			input: "(g MATCH (a)<~[e]~(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:<~ Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-22 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-21 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-18 :Direction EdgeDirLeftOrUndirected :Variable {VarRef 15-16 :Name "e"}} {NodePattern 18-21 :Variable {VarRef 19-20 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_undirected_bidirectional_spec",
 			input: "(g MATCH (a)-[e]-(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:- Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-21 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-20 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-17 :Direction EdgeDirUndirectedBidirectional :Variable {VarRef 14-15 :Name "e"}} {NodePattern 17-20 :Variable {VarRef 18-19 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_spec_where",
 			input: "(g MATCH (a)-[e:Knows WHERE e.since > 2000]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e} Labels:[Knows] Where:BinaryExpr{Op:> Left:PathExpr{Root:VarRef{Name:e} Steps:[DotStep{Field:since}]} Right:NumberLit{Val:2000}}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-49 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-48 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-45 :Direction EdgeDirRight :Variable {VarRef 14-15 :Name "e"} :Labels ("Knows") :Label {LabelName 16-21 :Name "Knows"} :Where {BinaryExpr 28-42 :Op BinOpGt :Left {PathExpr 28-35 :Root {VarRef 28-29 :Name "e"} :Steps ({DotStep 29-35 :Field "since"})} :Right {NumberLit 38-42 :Val "2000"}}} {NodePattern 45-48 :Variable {VarRef 46-47 :Name "b"}})})}`,
 		},
 		// ---- edges: edgeAbbrev (no bracket spec) -------------------------
 		{
 			name:  "edge_abbrev_right",
 			input: "(g MATCH (a)->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:->} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-18 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-17 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-14 :Direction EdgeDirRight} {NodePattern 14-17 :Variable {VarRef 15-16 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_abbrev_left",
 			input: "(g MATCH (a)<-(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:<-} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-18 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-17 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-14 :Direction EdgeDirLeft} {NodePattern 14-17 :Variable {VarRef 15-16 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_abbrev_undirected_bidirectional",
 			input: "(g MATCH (a)-(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-17 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-16 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-13 :Direction EdgeDirUndirectedBidirectional} {NodePattern 13-16 :Variable {VarRef 14-15 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_abbrev_bidirectional",
 			input: "(g MATCH (a)<->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:<->} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-19 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-18 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-15 :Direction EdgeDirLeftOrRight} {NodePattern 15-18 :Variable {VarRef 16-17 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_abbrev_tilde",
 			input: "(g MATCH (a)~(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:~} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-17 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-16 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-13 :Direction EdgeDirUndirected} {NodePattern 13-16 :Variable {VarRef 14-15 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_abbrev_tilde_right",
 			input: "(g MATCH (a)~>(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:~>} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-18 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-17 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-14 :Direction EdgeDirRightOrUndirected} {NodePattern 14-17 :Variable {VarRef 15-16 :Name "b"}})})}`,
 		},
 		{
 			name:  "edge_abbrev_left_tilde",
 			input: "(g MATCH (a)<~(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:<~} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-18 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-17 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-14 :Direction EdgeDirLeftOrUndirected} {NodePattern 14-17 :Variable {VarRef 15-16 :Name "b"}})})}`,
 		},
 		// ---- quantifiers -------------------------------------------------
 		{
 			name:  "quantifier_plus",
 			input: "(g MATCH (a)-[e]->+(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e} Quantifier:PatternQuantifier{Min:1 Max:-1}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-23 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-22 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-19 :Direction EdgeDirRight :Variable {VarRef 14-15 :Name "e"} :Quantifier {PatternQuantifier 18-19 :Min 1 :Max -1}} {NodePattern 19-22 :Variable {VarRef 20-21 :Name "b"}})})}`,
 		},
 		{
 			name:  "quantifier_star",
 			input: "(g MATCH (a)-[e]->*(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e} Quantifier:PatternQuantifier{Min:0 Max:-1}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-23 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-22 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-19 :Direction EdgeDirRight :Variable {VarRef 14-15 :Name "e"} :Quantifier {PatternQuantifier 18-19 :Max -1}} {NodePattern 19-22 :Variable {VarRef 20-21 :Name "b"}})})}`,
 		},
 		{
 			name:  "quantifier_range",
 			input: "(g MATCH (a)-[e]->{1,3}(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e} Quantifier:PatternQuantifier{Min:1 Max:3}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-27 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-26 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-23 :Direction EdgeDirRight :Variable {VarRef 14-15 :Name "e"} :Quantifier {PatternQuantifier 18-23 :Min 1 :Max 3}} {NodePattern 23-26 :Variable {VarRef 24-25 :Name "b"}})})}`,
 		},
 		{
 			name:  "quantifier_range_open",
 			input: "(g MATCH (a)-[e]->{2,}(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e} Quantifier:PatternQuantifier{Min:2 Max:-1}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-26 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-25 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-22 :Direction EdgeDirRight :Variable {VarRef 14-15 :Name "e"} :Quantifier {PatternQuantifier 18-22 :Min 2 :Max -1}} {NodePattern 22-25 :Variable {VarRef 23-24 :Name "b"}})})}`,
 		},
 		{
 			name:  "quantifier_abbrev_edge",
 			input: "(g MATCH (a)->*(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Quantifier:PatternQuantifier{Min:0 Max:-1}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-19 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-18 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-15 :Direction EdgeDirRight :Quantifier {PatternQuantifier 14-15 :Max -1}} {NodePattern 15-18 :Variable {VarRef 16-17 :Name "b"}})})}`,
 		},
 		// ---- selectors ---------------------------------------------------
 		{
@@ -163,7 +163,7 @@ func TestParseGraphMatch_Accept(t *testing.T) {
 			// ANY renders `K:0`, distinct from `ANY 3`.
 			name:  "selector_any",
 			input: "(g MATCH ANY (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Selector:PatternSelector{Kind:ANY K:0} Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-26 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 13-25 :Selector {PatternSelector 9-12 :Kind SelectorKindAny} :Parts ({NodePattern 13-16 :Variable {VarRef 14-15 :Name "a"}} {EdgePattern 16-22 :Direction EdgeDirRight :Variable {VarRef 18-19 :Name "e"}} {NodePattern 22-25 :Variable {VarRef 23-24 :Name "b"}})})}`,
 		},
 		{
 			// matchSelector#SelectorAny: `ANY k=LITERAL_INTEGER?` — the count k
@@ -171,98 +171,98 @@ func TestParseGraphMatch_Accept(t *testing.T) {
 			// consumed and discarded).
 			name:  "selector_any_k",
 			input: "(g MATCH ANY 3 (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Selector:PatternSelector{Kind:ANY K:3} Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-28 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 15-27 :Selector {PatternSelector 9-14 :Kind SelectorKindAny :K 3} :Parts ({NodePattern 15-18 :Variable {VarRef 16-17 :Name "a"}} {EdgePattern 18-24 :Direction EdgeDirRight :Variable {VarRef 20-21 :Name "e"}} {NodePattern 24-27 :Variable {VarRef 25-26 :Name "b"}})})}`,
 		},
 		{
 			name:  "selector_all_shortest",
 			input: "(g MATCH ALL SHORTEST (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Selector:PatternSelector{Kind:ALL_SHORTEST} Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-35 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 22-34 :Selector {PatternSelector 9-21 :Kind SelectorKindAllShortest} :Parts ({NodePattern 22-25 :Variable {VarRef 23-24 :Name "a"}} {EdgePattern 25-31 :Direction EdgeDirRight :Variable {VarRef 27-28 :Name "e"}} {NodePattern 31-34 :Variable {VarRef 32-33 :Name "b"}})})}`,
 		},
 		{
 			name:  "selector_any_shortest",
 			input: "(g MATCH ANY SHORTEST (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Selector:PatternSelector{Kind:ALL_SHORTEST} Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-35 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 22-34 :Selector {PatternSelector 9-21 :Kind SelectorKindAllShortest} :Parts ({NodePattern 22-25 :Variable {VarRef 23-24 :Name "a"}} {EdgePattern 25-31 :Direction EdgeDirRight :Variable {VarRef 27-28 :Name "e"}} {NodePattern 31-34 :Variable {VarRef 32-33 :Name "b"}})})}`,
 		},
 		{
 			name:  "selector_shortest_k",
 			input: "(g MATCH SHORTEST 5 (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Selector:PatternSelector{Kind:SHORTEST_K K:5} Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-33 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 20-32 :Selector {PatternSelector 9-19 :Kind SelectorKindShortestK :K 5} :Parts ({NodePattern 20-23 :Variable {VarRef 21-22 :Name "a"}} {EdgePattern 23-29 :Direction EdgeDirRight :Variable {VarRef 25-26 :Name "e"}} {NodePattern 29-32 :Variable {VarRef 30-31 :Name "b"}})})}`,
 		},
 		{
 			name:  "selector_shortest_k_group",
 			input: "(g MATCH SHORTEST 2 GROUP (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Selector:PatternSelector{Kind:SHORTEST_K K:2} Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-39 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 26-38 :Selector {PatternSelector 9-25 :Kind SelectorKindShortestK :K 2} :Parts ({NodePattern 26-29 :Variable {VarRef 27-28 :Name "a"}} {EdgePattern 29-35 :Direction EdgeDirRight :Variable {VarRef 31-32 :Name "e"}} {NodePattern 35-38 :Variable {VarRef 36-37 :Name "b"}})})}`,
 		},
 		// ---- restrictors -------------------------------------------------
 		{
 			name:  "restrictor_trail",
 			input: "(g MATCH TRAIL (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Restrictor:TRAIL Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-28 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-27 :Restrictor PatternRestrictorTrail :Parts ({NodePattern 15-18 :Variable {VarRef 16-17 :Name "a"}} {EdgePattern 18-24 :Direction EdgeDirRight :Variable {VarRef 20-21 :Name "e"}} {NodePattern 24-27 :Variable {VarRef 25-26 :Name "b"}})})}`,
 		},
 		{
 			name:  "restrictor_acyclic",
 			input: "(g MATCH ACYCLIC (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Restrictor:ACYCLIC Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-30 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-29 :Restrictor PatternRestrictorAcyclic :Parts ({NodePattern 17-20 :Variable {VarRef 18-19 :Name "a"}} {EdgePattern 20-26 :Direction EdgeDirRight :Variable {VarRef 22-23 :Name "e"}} {NodePattern 26-29 :Variable {VarRef 27-28 :Name "b"}})})}`,
 		},
 		{
 			name:  "restrictor_simple",
 			input: "(g MATCH SIMPLE (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Restrictor:SIMPLE Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-29 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-28 :Restrictor PatternRestrictorSimple :Parts ({NodePattern 16-19 :Variable {VarRef 17-18 :Name "a"}} {EdgePattern 19-25 :Direction EdgeDirRight :Variable {VarRef 21-22 :Name "e"}} {NodePattern 25-28 :Variable {VarRef 26-27 :Name "b"}})})}`,
 		},
 		// ---- path variable ----------------------------------------------
 		{
 			name:  "path_variable",
 			input: "(g MATCH p = (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Variable:VarRef{Name:p} Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-26 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-25 :Variable {VarRef 9-10 :Name "p"} :Parts ({NodePattern 13-16 :Variable {VarRef 14-15 :Name "a"}} {EdgePattern 16-22 :Direction EdgeDirRight :Variable {VarRef 18-19 :Name "e"}} {NodePattern 22-25 :Variable {VarRef 23-24 :Name "b"}})})}`,
 		},
 		{
 			name:  "path_variable_with_restrictor",
 			input: "(g MATCH TRAIL p = (a)-[e]->(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Restrictor:TRAIL Variable:VarRef{Name:p} Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-32 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-31 :Restrictor PatternRestrictorTrail :Variable {VarRef 15-16 :Name "p"} :Parts ({NodePattern 19-22 :Variable {VarRef 20-21 :Name "a"}} {EdgePattern 22-28 :Direction EdgeDirRight :Variable {VarRef 24-25 :Name "e"}} {NodePattern 28-31 :Variable {VarRef 29-30 :Name "b"}})})}`,
 		},
 		// ---- multi-hop & comma list -------------------------------------
 		{
 			name:  "multi_hop",
 			input: "(g MATCH (a)-[e1]->(b)-[e2]->(c))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e1}} NodePattern{Variable:VarRef{Name:b}} EdgePattern{Direction:-> Variable:VarRef{Name:e2}} NodePattern{Variable:VarRef{Name:c}}]}]}",
+			want:  `{MatchExpr 1-33 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-32 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-19 :Direction EdgeDirRight :Variable {VarRef 14-16 :Name "e1"}} {NodePattern 19-22 :Variable {VarRef 20-21 :Name "b"}} {EdgePattern 22-29 :Direction EdgeDirRight :Variable {VarRef 24-26 :Name "e2"}} {NodePattern 29-32 :Variable {VarRef 30-31 :Name "c"}})})}`,
 		},
 		{
 			name:  "pattern_list",
 			input: "(g MATCH (a)-[e]->(b), (c)-[f]->(d))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]} GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:c}} EdgePattern{Direction:-> Variable:VarRef{Name:f}} NodePattern{Variable:VarRef{Name:d}}]}]}",
+			want:  `{MatchExpr 1-36 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-21 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-18 :Direction EdgeDirRight :Variable {VarRef 14-15 :Name "e"}} {NodePattern 18-21 :Variable {VarRef 19-20 :Name "b"}})} {GraphPattern 23-35 :Parts ({NodePattern 23-26 :Variable {VarRef 24-25 :Name "c"}} {EdgePattern 26-32 :Direction EdgeDirRight :Variable {VarRef 28-29 :Name "f"}} {NodePattern 32-35 :Variable {VarRef 33-34 :Name "d"}})})}`,
 		},
 		// ---- grouped sub-pattern ----------------------------------------
 		{
 			name:  "grouped_subpattern_paren",
 			input: "(g MATCH (a)((x)-[e]->(y))*(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:x}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:y}}] Quantifier:PatternQuantifier{Min:0 Max:-1}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-31 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-30 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {GraphPattern 12-27 :Parts ({NodePattern 13-16 :Variable {VarRef 14-15 :Name "x"}} {EdgePattern 16-22 :Direction EdgeDirRight :Variable {VarRef 18-19 :Name "e"}} {NodePattern 22-25 :Variable {VarRef 23-24 :Name "y"}}) :Quantifier {PatternQuantifier 26-27 :Max -1}} {NodePattern 27-30 :Variable {VarRef 28-29 :Name "b"}})})}`,
 		},
 		{
 			name:  "grouped_subpattern_bracket",
 			input: "(g MATCH (a)[(x)-[e]->(y)]+(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:x}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:y}}] Quantifier:PatternQuantifier{Min:1 Max:-1}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-31 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-30 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {GraphPattern 12-27 :Parts ({NodePattern 13-16 :Variable {VarRef 14-15 :Name "x"}} {EdgePattern 16-22 :Direction EdgeDirRight :Variable {VarRef 18-19 :Name "e"}} {NodePattern 22-25 :Variable {VarRef 23-24 :Name "y"}}) :Quantifier {PatternQuantifier 26-27 :Min 1 :Max -1}} {NodePattern 27-30 :Variable {VarRef 28-29 :Name "b"}})})}`,
 		},
 		{
 			name:  "grouped_subpattern_where_and_quantifier",
 			input: "(g MATCH (a)((x)-[e]->(y) WHERE x.v > 0){2,5}(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:x}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:y}}] Where:BinaryExpr{Op:> Left:PathExpr{Root:VarRef{Name:x} Steps:[DotStep{Field:v}]} Right:NumberLit{Val:0}} Quantifier:PatternQuantifier{Min:2 Max:5}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-49 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-48 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {GraphPattern 12-45 :Parts ({NodePattern 13-16 :Variable {VarRef 14-15 :Name "x"}} {EdgePattern 16-22 :Direction EdgeDirRight :Variable {VarRef 18-19 :Name "e"}} {NodePattern 22-25 :Variable {VarRef 23-24 :Name "y"}}) :Where {BinaryExpr 32-39 :Op BinOpGt :Left {PathExpr 32-35 :Root {VarRef 32-33 :Name "x"} :Steps ({DotStep 33-35 :Field "v"})} :Right {NumberLit 38-39 :Val "0"}} :Quantifier {PatternQuantifier 40-45 :Min 2 :Max 5}} {NodePattern 45-48 :Variable {VarRef 46-47 :Name "b"}})})}`,
 		},
 		{
 			name:  "grouped_subpattern_with_restrictor_and_pathvar",
 			input: "(g MATCH (a)(TRAIL q = (x)-[e]->(y))+(b))",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} GraphPattern{Restrictor:TRAIL Variable:VarRef{Name:q} Parts:[NodePattern{Variable:VarRef{Name:x}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:y}}] Quantifier:PatternQuantifier{Min:1 Max:-1}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			want:  `{MatchExpr 1-41 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-40 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {GraphPattern 12-37 :Restrictor PatternRestrictorTrail :Variable {VarRef 19-20 :Name "q"} :Parts ({NodePattern 23-26 :Variable {VarRef 24-25 :Name "x"}} {EdgePattern 26-32 :Direction EdgeDirRight :Variable {VarRef 28-29 :Name "e"}} {NodePattern 32-35 :Variable {VarRef 33-34 :Name "y"}}) :Quantifier {PatternQuantifier 36-37 :Min 1 :Max -1}} {NodePattern 37-40 :Variable {VarRef 38-39 :Name "b"}})})}`,
 		},
 		// ---- lhs is an expression ---------------------------------------
 		{
 			name:  "lhs_path_expr",
 			input: "(mygraph.field MATCH (a))",
-			want:  "MatchExpr{Expr:PathExpr{Root:VarRef{Name:mygraph} Steps:[DotStep{Field:field}]} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}}]}]}",
+			want:  `{MatchExpr 1-25 :Expr {PathExpr 1-14 :Root {VarRef 1-8 :Name "mygraph"} :Steps ({DotStep 8-14 :Field "field"})} :Patterns ({GraphPattern 21-24 :Parts ({NodePattern 21-24 :Variable {VarRef 22-23 :Name "a"}})})}`,
 		},
 		// ---- quoted label ------------------------------------------------
 		{
 			name:  "node_quoted_label",
 			input: `(g MATCH (a:"Weird Label"))`,
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a} Labels:[Weird Label]}]}]}",
+			want:  `{MatchExpr 1-27 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-26 :Parts ({NodePattern 9-26 :Variable {VarRef 10-11 :Name "a"} :Labels ("Weird Label") :Label {LabelName 12-25 :Name "Weird Label" :CaseSensitive true}})})}`,
 		},
 		// ---- ANTLR-permissive forms (graphPart* allows zero parts) -------
 		// matchPattern is `restrictor? variable? graphPart*`, so the legacy
@@ -273,17 +273,17 @@ func TestParseGraphMatch_Accept(t *testing.T) {
 		{
 			name:  "empty_pattern",
 			input: "(g MATCH )",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[]}]}",
+			want:  `{MatchExpr 1-10 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-10})}`,
 		},
 		{
 			name:  "trailing_edge",
 			input: "(g MATCH (a)-[e]->)",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}}]}]}",
+			want:  `{MatchExpr 1-19 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-18 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-18 :Direction EdgeDirRight :Variable {VarRef 14-15 :Name "e"}})})}`,
 		},
 		{
 			name:  "path_var_empty_body",
 			input: "(g MATCH p = )",
-			want:  "MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Variable:VarRef{Name:p} Parts:[]}]}",
+			want:  `{MatchExpr 1-14 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-10 :Variable {VarRef 9-10 :Name "p"}})}`,
 		},
 	}
 
@@ -294,7 +294,7 @@ func TestParseGraphMatch_Accept(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse error for %q: %v", tc.input, err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tc.want {
 				t.Errorf("AST mismatch for %q\n got: %s\nwant: %s", tc.input, got, tc.want)
 			}
@@ -369,31 +369,31 @@ func TestParseGraphMatch_FromClause_Accept(t *testing.T) {
 			// From source, NOT a nil-source AliasedSource.
 			name:  "from_unparenthesised_node",
 			input: "SELECT * FROM g MATCH (a)",
-			want:  "SelectStmt{Star:true From:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}}]}]}}",
+			want:  `{SelectStmt 0-25 :Star true :From {MatchExpr 14-25 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 22-25 :Parts ({NodePattern 22-25 :Variable {VarRef 23-24 :Name "a"}})})}}`,
 		},
 		{
 			// Parenthesised FROM match (exprGraphMatchMany shape) — also lands
 			// as a real MatchExpr in From, alias-free.
 			name:  "from_parenthesised_node",
 			input: "SELECT * FROM (g MATCH (a))",
-			want:  "SelectStmt{Star:true From:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}}]}]}}",
+			want:  `{SelectStmt 0-27 :Star true :From {MatchExpr 15-27 :Expr {VarRef 15-16 :Name "g"} :Patterns ({GraphPattern 23-26 :Parts ({NodePattern 23-26 :Variable {VarRef 24-25 :Name "a"}})})}}`,
 		},
 		{
 			name:  "from_unparenthesised_edge",
 			input: "SELECT * FROM g MATCH (a)-[e]->(b)",
-			want:  "SelectStmt{Star:true From:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}}",
+			want:  `{SelectStmt 0-34 :Star true :From {MatchExpr 14-34 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 22-34 :Parts ({NodePattern 22-25 :Variable {VarRef 23-24 :Name "a"}} {EdgePattern 25-31 :Direction EdgeDirRight :Variable {VarRef 27-28 :Name "e"}} {NodePattern 31-34 :Variable {VarRef 32-33 :Name "b"}})})}}`,
 		},
 		{
 			// AS alias on a FROM match must be preserved around the MatchExpr.
 			name:  "from_match_as_alias",
 			input: "SELECT * FROM g MATCH (a)-[e]->(b) AS r",
-			want:  "SelectStmt{Star:true From:AliasedSource{Source:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]} As:r}}",
+			want:  `{SelectStmt 0-39 :Star true :From {AliasedSource 14-39 :Source {MatchExpr 14-34 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 22-34 :Parts ({NodePattern 22-25 :Variable {VarRef 23-24 :Name "a"}} {EdgePattern 25-31 :Direction EdgeDirRight :Variable {VarRef 27-28 :Name "e"}} {NodePattern 31-34 :Variable {VarRef 32-33 :Name "b"}})})} :As "r"}}`,
 		},
 		{
 			// AS + AT alias chain (TableBaseRefMatch: asIdent? atIdent? byIdent?).
 			name:  "from_match_as_at_alias",
 			input: "SELECT a FROM g MATCH (x)-[e]->(y) AS r AT pos",
-			want:  "SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:a}}] From:AliasedSource{Source:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:x}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:y}}]}]} As:r At:pos}}",
+			want:  `{SelectStmt 0-46 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "a"}}) :From {AliasedSource 14-46 :Source {MatchExpr 14-34 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 22-34 :Parts ({NodePattern 22-25 :Variable {VarRef 23-24 :Name "x"}} {EdgePattern 25-31 :Direction EdgeDirRight :Variable {VarRef 27-28 :Name "e"}} {NodePattern 31-34 :Variable {VarRef 32-33 :Name "y"}})})} :As "r" :At "pos"}}`,
 		},
 		{
 			// Selector with a count on an unparenthesised FROM match
@@ -401,7 +401,7 @@ func TestParseGraphMatch_FromClause_Accept(t *testing.T) {
 			// K is preserved.
 			name:  "from_match_selector_any_k",
 			input: "SELECT * FROM g MATCH ANY 3 (a)-[e]->(b)",
-			want:  "SelectStmt{Star:true From:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Selector:PatternSelector{Kind:ANY K:3} Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}}",
+			want:  `{SelectStmt 0-40 :Star true :From {MatchExpr 14-40 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 28-40 :Selector {PatternSelector 22-27 :Kind SelectorKindAny :K 3} :Parts ({NodePattern 28-31 :Variable {VarRef 29-30 :Name "a"}} {EdgePattern 31-37 :Direction EdgeDirRight :Variable {VarRef 33-34 :Name "e"}} {NodePattern 37-40 :Variable {VarRef 38-39 :Name "b"}})})}}`,
 		},
 		{
 			// Boundary: a COMMA after the unparenthesised single pattern is the
@@ -409,13 +409,13 @@ func TestParseGraphMatch_FromClause_Accept(t *testing.T) {
 			// (g MATCH (a)) CROSS JOIN h.
 			name:  "from_match_then_comma_join",
 			input: "SELECT * FROM g MATCH (a), h",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}}]}]} Right:VarRef{Name:h}}}",
+			want:  `{SelectStmt 0-28 :Star true :From {JoinExpr 14-28 :Kind JoinKindCross :Left {MatchExpr 14-25 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 22-25 :Parts ({NodePattern 22-25 :Variable {VarRef 23-24 :Name "a"}})})} :Right {VarRef 27-28 :Name "h"}}}`,
 		},
 		{
 			// A path-expression graph source, unparenthesised.
 			name:  "from_match_path_source",
 			input: "SELECT * FROM mygraph.field MATCH (a)",
-			want:  "SelectStmt{Star:true From:MatchExpr{Expr:PathExpr{Root:VarRef{Name:mygraph} Steps:[DotStep{Field:field}]} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}}]}]}}",
+			want:  `{SelectStmt 0-37 :Star true :From {MatchExpr 14-37 :Expr {PathExpr 14-27 :Root {VarRef 14-21 :Name "mygraph"} :Steps ({DotStep 21-27 :Field "field"})} :Patterns ({GraphPattern 34-37 :Parts ({NodePattern 34-37 :Variable {VarRef 35-36 :Name "a"}})})}}`,
 		},
 		{
 			// ANTLR-permissive (oracle = antlr_fallback): matchPattern is
@@ -425,13 +425,13 @@ func TestParseGraphMatch_FromClause_Accept(t *testing.T) {
 			// as an empty-pattern match, NOT a syntax error.
 			name:  "from_match_empty_pattern",
 			input: "SELECT * FROM g MATCH",
-			want:  "SelectStmt{Star:true From:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[]}]}}",
+			want:  `{SelectStmt 0-21 :Star true :From {MatchExpr 14-21 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 21-21})}}`,
 		},
 		{
 			// The empty-pattern FROM match still accepts an alias chain.
 			name:  "from_match_empty_pattern_alias",
 			input: "SELECT * FROM g MATCH AS r",
-			want:  "SelectStmt{Star:true From:AliasedSource{Source:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[]}]} As:r}}",
+			want:  `{SelectStmt 0-26 :Star true :From {AliasedSource 14-26 :Source {MatchExpr 14-24 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 22-24})} :As "r"}}`,
 		},
 		{
 			// A graph match as the RHS of a join (joinRhs -> tableNonJoin ->
@@ -439,7 +439,7 @@ func TestParseGraphMatch_FromClause_Accept(t *testing.T) {
 			// JoinExpr.Right.
 			name:  "from_match_join_rhs",
 			input: "SELECT * FROM t CROSS JOIN g MATCH (a)",
-			want:  "SelectStmt{Star:true From:JoinExpr{Kind:CROSS Left:VarRef{Name:t} Right:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}}]}]}}}",
+			want:  `{SelectStmt 0-38 :Star true :From {JoinExpr 14-38 :Kind JoinKindCross :Left {VarRef 14-15 :Name "t"} :Right {MatchExpr 27-38 :Expr {VarRef 27-28 :Name "g"} :Patterns ({GraphPattern 35-38 :Parts ({NodePattern 35-38 :Variable {VarRef 36-37 :Name "a"}})})}}}`,
 		},
 		{
 			// The top-level WHERE must NOT be swallowed into the FROM pattern:
@@ -447,7 +447,7 @@ func TestParseGraphMatch_FromClause_Accept(t *testing.T) {
 			// (top-level graphPart parsing stops at WHERE).
 			name:  "from_match_then_statement_where",
 			input: "SELECT * FROM g MATCH (a)-[e]->(b) WHERE b.x > 1",
-			want:  "SelectStmt{Star:true From:MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]} Where:BinaryExpr{Op:> Left:PathExpr{Root:VarRef{Name:b} Steps:[DotStep{Field:x}]} Right:NumberLit{Val:1}}}",
+			want:  `{SelectStmt 0-48 :Star true :From {MatchExpr 14-34 :Expr {VarRef 14-15 :Name "g"} :Patterns ({GraphPattern 22-34 :Parts ({NodePattern 22-25 :Variable {VarRef 23-24 :Name "a"}} {EdgePattern 25-31 :Direction EdgeDirRight :Variable {VarRef 27-28 :Name "e"}} {NodePattern 31-34 :Variable {VarRef 32-33 :Name "b"}})})} :Where {BinaryExpr 41-48 :Op BinOpGt :Left {PathExpr 41-44 :Root {VarRef 41-42 :Name "b"} :Steps ({DotStep 42-44 :Field "x"})} :Right {NumberLit 47-48 :Val "1"}}}`,
 		},
 	}
 
@@ -461,16 +461,16 @@ func TestParseGraphMatch_FromClause_Accept(t *testing.T) {
 			if len(stmts.Items) != 1 {
 				t.Fatalf("expected 1 statement for %q, got %d", tc.input, len(stmts.Items))
 			}
-			got := ast.NodeToString(stmts.Items[0])
+			got := astdump.String(stmts.Items[0])
 			if got != tc.want {
 				t.Errorf("AST mismatch for %q\n got: %s\nwant: %s", tc.input, got, tc.want)
 			}
 			// Guard against regressing the silent-drop bug: the rendered AST
 			// must contain a MatchExpr and must NOT contain a nil source.
-			if !strings.Contains(got, "MatchExpr{") {
+			if !strings.Contains(got, "{MatchExpr") {
 				t.Errorf("FROM match dropped from AST for %q: %s", tc.input, got)
 			}
-			if strings.Contains(got, "Source:}") || strings.Contains(got, "Source:nil") {
+			if strings.Contains(got, "{AliasedSource") && !strings.Contains(got, " :Source {MatchExpr") {
 				t.Errorf("FROM match produced a nil-source AliasedSource for %q: %s", tc.input, got)
 			}
 		})
@@ -518,7 +518,7 @@ func TestParseGraphMatch_FromClause_Reject(t *testing.T) {
 
 // TestParseGraphMatch_Goldens iterates every .partiql file under
 // testdata/parser-graph/ and compares the parser's pretty-printed AST
-// (ast.NodeToString of ParseExpr) against the matching .golden file. These
+// (astdump.String of ParseExpr) against the matching .golden file. These
 // durable golden artifacts capture the exact structural shape (nesting,
 // grouping, quantifier placement) of representative GPML inputs.
 //
@@ -544,7 +544,7 @@ func TestParseGraphMatch_Goldens(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			goldenPath := strings.TrimSuffix(inPath, ".partiql") + ".golden"
 			if *update {
 				if err := os.WriteFile(goldenPath, []byte(got+"\n"), 0o644); err != nil {
@@ -575,31 +575,31 @@ func TestParseGraphMatch_EdgeFirstAndLabels(t *testing.T) {
 	}{
 		{
 			"(g MATCH -[e]->(b))",
-			"MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[EdgePattern{Direction:-> Variable:VarRef{Name:e}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			`{MatchExpr 1-19 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-18 :Parts ({EdgePattern 9-15 :Direction EdgeDirRight :Variable {VarRef 11-12 :Name "e"}} {NodePattern 15-18 :Variable {VarRef 16-17 :Name "b"}})})}`,
 		},
 		{
 			"(g MATCH ~ +)",
-			"MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[EdgePattern{Direction:~ Quantifier:PatternQuantifier{Min:1 Max:-1}}]}]}",
+			`{MatchExpr 1-13 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-12 :Parts ({EdgePattern 9-12 :Direction EdgeDirUndirected :Quantifier {PatternQuantifier 11-12 :Min 1 :Max -1}})})}`,
 		},
 		{
 			"(g MATCH (TRAIL ~))",
-			"MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[GraphPattern{Restrictor:TRAIL Parts:[EdgePattern{Direction:~}]}]}]}",
+			`{MatchExpr 1-19 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-18 :Parts ({GraphPattern 9-18 :Restrictor PatternRestrictorTrail :Parts ({EdgePattern 16-17 :Direction EdgeDirUndirected})})})}`,
 		},
 		{
 			"(g MATCH (:a))",
-			"MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Labels:[a]}]}]}",
+			`{MatchExpr 1-14 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-13 :Parts ({NodePattern 9-13 :Labels ("a") :Label {LabelName 11-12 :Name "a"}})})}`,
 		},
 		{
 			"(g MATCH (x:a|b&!c))",
-			"MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:x} Label:LabelOr{Left:LabelName{Name:a} Right:LabelAnd{Left:LabelName{Name:b} Right:LabelNot{Operand:LabelName{Name:c}}}}}]}]}",
+			`{MatchExpr 1-20 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-19 :Parts ({NodePattern 9-19 :Variable {VarRef 10-11 :Name "x"} :Label {LabelOr 12-18 :Left {LabelName 12-13 :Name "a"} :Right {LabelAnd 14-18 :Left {LabelName 14-15 :Name "b"} :Right {LabelNot 16-18 :Operand {LabelName 17-18 :Name "c"}}}}})})}`,
 		},
 		{
 			"(g MATCH (:(a|%)&b))",
-			"MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Label:LabelAnd{Left:LabelOr{Left:LabelName{Name:a} Right:LabelWildcard{}} Right:LabelName{Name:b}}}]}]}",
+			`{MatchExpr 1-20 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-19 :Parts ({NodePattern 9-19 :Label {LabelAnd 12-18 :Left {LabelOr 12-15 :Left {LabelName 12-13 :Name "a"} :Right {LabelWildcard 14-15}} :Right {LabelName 17-18 :Name "b"}}})})}`,
 		},
 		{
 			"(g MATCH (a)-[e:!x]->(b))",
-			"MatchExpr{Expr:VarRef{Name:g} Patterns:[GraphPattern{Parts:[NodePattern{Variable:VarRef{Name:a}} EdgePattern{Direction:-> Variable:VarRef{Name:e} Label:LabelNot{Operand:LabelName{Name:x}}} NodePattern{Variable:VarRef{Name:b}}]}]}",
+			`{MatchExpr 1-25 :Expr {VarRef 1-2 :Name "g"} :Patterns ({GraphPattern 9-24 :Parts ({NodePattern 9-12 :Variable {VarRef 10-11 :Name "a"}} {EdgePattern 12-21 :Direction EdgeDirRight :Variable {VarRef 14-15 :Name "e"} :Label {LabelNot 16-18 :Operand {LabelName 17-18 :Name "x"}}} {NodePattern 21-24 :Variable {VarRef 22-23 :Name "b"}})})}`,
 		},
 	}
 	for _, tc := range cases {
@@ -608,7 +608,7 @@ func TestParseGraphMatch_EdgeFirstAndLabels(t *testing.T) {
 			t.Errorf("ParseExpr(%q): %v", tc.input, err)
 			continue
 		}
-		if got := ast.NodeToString(expr); got != tc.want {
+		if got := astdump.String(expr); got != tc.want {
 			t.Errorf("ParseExpr(%q)\ngot:  %s\nwant: %s", tc.input, got, tc.want)
 		}
 	}

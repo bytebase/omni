@@ -3,6 +3,7 @@ package parser
 import (
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -72,7 +73,7 @@ func TestCorpusFormsTree(t *testing.T) {
 		sql := "SELECT (SELECT 'x' FOR XML PATH(''), TYPE).value('.', 'varchar(10)')"
 		mc := first(t, sql, is(&ast.MethodCallExpr{})).(*ast.MethodCallExpr)
 		if _, ok := mc.Expr.(*ast.SubqueryExpr); !ok || mc.Method != "value" || mc.Args == nil || len(mc.Args.Items) != 2 {
-			t.Fatalf("got %s", ast.NodeToString(mc))
+			t.Fatalf("got %s", astdump.String(mc))
 		}
 		covers(t, sql, mc, "(SELECT 'x' FOR XML PATH(''), TYPE).value('.', 'varchar(10)')")
 	})
@@ -81,10 +82,10 @@ func TestCorpusFormsTree(t *testing.T) {
 		mc := first(t, sql, is(&ast.MethodCallExpr{})).(*ast.MethodCallExpr)
 		inner, ok := mc.Expr.(*ast.MethodCallExpr)
 		if !ok || mc.Method != "value" || inner.Method != "query" {
-			t.Fatalf("got %s", ast.NodeToString(mc))
+			t.Fatalf("got %s", astdump.String(mc))
 		}
 		if v, ok := inner.Expr.(*ast.VariableRef); !ok || v.Name != "@x" {
-			t.Fatalf("got %s", ast.NodeToString(inner))
+			t.Fatalf("got %s", astdump.String(inner))
 		}
 		covers(t, sql, mc, "@x.query('.').value('.', 'int')")
 		covers(t, sql, inner, "@x.query('.')")
@@ -105,39 +106,39 @@ func TestCorpusFormsTree(t *testing.T) {
 		sql := "SELECT 1 FOR XML PATH(N'r'), ROOT(N'x')"
 		fc := first(t, sql, is(&ast.ForClause{})).(*ast.ForClause)
 		if fc.ElementName != "r" || !fc.Root || fc.RootName != "x" {
-			t.Fatalf("got %s", ast.NodeToString(fc))
+			t.Fatalf("got %s", astdump.String(fc))
 		}
 	})
 	t.Run("a column's INDEX", func(t *testing.T) {
 		sql := "DECLARE @t TABLE (a INT INDEX ix_a CLUSTERED, b INT)"
 		col := first(t, sql, is(&ast.ColumnDef{})).(*ast.ColumnDef)
 		if col.Name != "a" || col.Indexes == nil || len(col.Indexes.Items) != 1 {
-			t.Fatalf("got %s", ast.NodeToString(col))
+			t.Fatalf("got %s", astdump.String(col))
 		}
 		idx := col.Indexes.Items[0].(*ast.InlineIndexDef)
 		if idx.Name != "ix_a" || idx.Clustered == nil || !*idx.Clustered {
-			t.Fatalf("got %s", ast.NodeToString(col))
+			t.Fatalf("got %s", astdump.String(col))
 		}
 		covers(t, sql, col, "a INT INDEX ix_a CLUSTERED")
 		covers(t, sql, idx, "INDEX ix_a CLUSTERED")
 		two := "DECLARE @t TABLE (a INT INDEX ix_a INDEX ix_b)"
 		col = first(t, two, is(&ast.ColumnDef{})).(*ast.ColumnDef)
 		if col.Indexes == nil || len(col.Indexes.Items) != 2 || col.Indexes.Items[1].(*ast.InlineIndexDef).Name != "ix_b" {
-			t.Fatalf("got %s", ast.NodeToString(col))
+			t.Fatalf("got %s", astdump.String(col))
 		}
 	})
 	t.Run("a HASH index", func(t *testing.T) {
 		sql := "CREATE TABLE a (a INT INDEX ix NONCLUSTERED HASH WITH (BUCKET_COUNT = 8))"
 		col := first(t, sql, is(&ast.ColumnDef{})).(*ast.ColumnDef)
 		if col.Indexes == nil || len(col.Indexes.Items) != 1 {
-			t.Fatalf("got %s", ast.NodeToString(col))
+			t.Fatalf("got %s", astdump.String(col))
 		}
 		idx := col.Indexes.Items[0].(*ast.InlineIndexDef)
 		if !idx.Hash || idx.Options == nil {
-			t.Fatalf("got %s", ast.NodeToString(col))
+			t.Fatalf("got %s", astdump.String(col))
 		}
 		if s, ok := idx.Options.Items[0].(*ast.String); !ok || s.Str != "BUCKET_COUNT=8" {
-			t.Fatalf("options: %s", ast.NodeToString(idx.Options))
+			t.Fatalf("options: %s", astdump.String(idx.Options))
 		}
 	})
 	t.Run("a column's FOREIGN KEY", func(t *testing.T) {
@@ -145,7 +146,7 @@ func TestCorpusFormsTree(t *testing.T) {
 		cd := first(t, sql, is(&ast.ConstraintDef{})).(*ast.ConstraintDef)
 		if cd.Type != ast.ConstraintForeignKey || cd.Name != "fk" || cd.Columns == nil || len(cd.Columns.Items) != 1 ||
 			cd.RefTable == nil || cd.RefTable.Schema != "dbo" || cd.RefTable.Object != "p" || cd.RefColumns == nil {
-			t.Fatalf("got %s", ast.NodeToString(cd))
+			t.Fatalf("got %s", astdump.String(cd))
 		}
 		covers(t, sql, cd, "FOREIGN KEY (id) REFERENCES dbo.p (id)")
 	})
@@ -154,7 +155,7 @@ func TestCorpusFormsTree(t *testing.T) {
 		se := first(t, sql, is(&ast.SetExpr{})).(*ast.SetExpr)
 		c := se.Column
 		if c == nil || c.Server != "srv" || c.Database != "db" || c.Schema != "dbo" || c.Table != "t" || c.Column != "c" || se.Operator != "+=" {
-			t.Fatalf("got %s", ast.NodeToString(se))
+			t.Fatalf("got %s", astdump.String(se))
 		}
 		covers(t, sql, c, "srv.db.dbo.t.c")
 	})
@@ -164,7 +165,7 @@ func TestCorpusFormsTree(t *testing.T) {
 		fc, ok := se.Value.(*ast.FuncCallExpr)
 		if !se.Mutator || se.WriteMethod || se.Column == nil || se.Column.Column != "c" || se.Column.Table != "" ||
 			!ok || fc.Name.Object != "m" || fc.Args == nil || len(fc.Args.Items) != 2 {
-			t.Fatalf("got %s", ast.NodeToString(se))
+			t.Fatalf("got %s", astdump.String(se))
 		}
 		covers(t, sql, fc, "m(1, 2)")
 		spaced := "UPDATE t SET [c] . m(1)"
@@ -175,7 +176,7 @@ func TestCorpusFormsTree(t *testing.T) {
 		sql := "UPDATE t SET c.WRITE(N'x', 0, 1)"
 		se := first(t, sql, is(&ast.SetExpr{})).(*ast.SetExpr)
 		if !se.WriteMethod || se.Mutator || se.Column.Column != "c" {
-			t.Fatalf("got %s", ast.NodeToString(se))
+			t.Fatalf("got %s", astdump.String(se))
 		}
 	})
 	t.Run("a variable and a column", func(t *testing.T) {
@@ -183,7 +184,7 @@ func TestCorpusFormsTree(t *testing.T) {
 		se := first(t, sql, is(&ast.SetExpr{})).(*ast.SetExpr)
 		if se.Variable != "@v" || se.VarColumn == nil || se.VarColumn.Schema != "dbo" || se.VarColumn.Table != "t" ||
 			se.VarColumn.Column != "c" || se.Operator != "+=" {
-			t.Fatalf("got %s", ast.NodeToString(se))
+			t.Fatalf("got %s", astdump.String(se))
 		}
 		covers(t, sql, se.VarColumn, "dbo.t.c")
 	})
@@ -191,7 +192,7 @@ func TestCorpusFormsTree(t *testing.T) {
 		sql := "SELECT @c += N'x' FROM sys.objects"
 		sa := first(t, sql, is(&ast.SelectAssign{})).(*ast.SelectAssign)
 		if sa.Variable != "@c" || sa.Operator != "+=" {
-			t.Fatalf("got %s", ast.NodeToString(sa))
+			t.Fatalf("got %s", astdump.String(sa))
 		}
 		covers(t, sql, sa, "@c += N'x'")
 	})
@@ -199,11 +200,11 @@ func TestCorpusFormsTree(t *testing.T) {
 		sql := "BEGIN SELECT 1; END CONVERSATION @h; END"
 		be := first(t, sql, is(&ast.BeginEndStmt{})).(*ast.BeginEndStmt)
 		if be.Stmts == nil || len(be.Stmts.Items) != 2 {
-			t.Fatalf("got %s", ast.NodeToString(be))
+			t.Fatalf("got %s", astdump.String(be))
 		}
 		end, ok := be.Stmts.Items[1].(*ast.ServiceBrokerStmt)
 		if !ok || end.Action != "END" || end.ObjectType != "CONVERSATION" {
-			t.Fatalf("second statement: %s", ast.NodeToString(be.Stmts.Items[1]))
+			t.Fatalf("second statement: %s", astdump.String(be.Stmts.Items[1]))
 		}
 		covers(t, sql, end, "END CONVERSATION @h")
 		covers(t, sql, be, sql)

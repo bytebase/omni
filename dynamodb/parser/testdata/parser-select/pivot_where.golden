@@ -1,1 +1,1 @@
-SelectStmt{Pivot:PivotProjection{Value:VarRef{Name:v} At:VarRef{Name:k}} From:VarRef{Name:t} Where:BinaryExpr{Op:> Left:VarRef{Name:k} Right:NumberLit{Val:1}}}
+{SelectStmt 0-31 :Pivot {PivotProjection 0-12 :Value {VarRef 6-7 :Name "v"} :At {VarRef 11-12 :Name "k"}} :From {VarRef 18-19 :Name "t"} :Where {BinaryExpr 26-31 :Op BinOpGt :Left {VarRef 26-27 :Name "k"} :Right {NumberLit 30-31 :Val "1"}}}

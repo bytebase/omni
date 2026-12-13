@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/tidb/ast"
 )
 
@@ -138,10 +139,10 @@ func TestAsOfWalk(t *testing.T) {
 	if clause == nil {
 		t.Fatal("walk did not reach the AsOfClause")
 	}
-	dump := ast.NodeToString(list.Items[0])
-	for _, want := range []string{":asof {ASOF", ":timestamp {SUBQUERY"} {
+	dump := astdump.String(list.Items[0])
+	for _, want := range []string{":AsOf {AsOfClause", ":Timestamp {SubqueryExpr"} {
 		if !strings.Contains(dump, want) {
-			t.Errorf("NodeToString has no %q: %s", want, dump)
+			t.Errorf("tree has no %q: %s", want, dump)
 		}
 	}
 }

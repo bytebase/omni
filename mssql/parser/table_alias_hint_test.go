@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -175,7 +176,7 @@ func TestTableAliasHint(t *testing.T) {
 			list, err := Parse(tc.sql)
 			if !tc.accepts {
 				if err == nil {
-					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, ast.NodeToString(list))
+					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, astdump.String(list))
 				}
 				return
 			}
@@ -240,7 +241,7 @@ func TestTableAliasHintLoc(t *testing.T) {
 			}
 			n := nthNodeByType(list, tc.node, 0)
 			if n == nil {
-				t.Fatalf("no %s in %s", tc.node, ast.NodeToString(list))
+				t.Fatalf("no %s in %s", tc.node, astdump.String(list))
 			}
 			if got := locText(t, tc.sql, ast.NodeLoc(n)); got != tc.want {
 				t.Errorf("%s text = %q, want %q", tc.node, got, tc.want)

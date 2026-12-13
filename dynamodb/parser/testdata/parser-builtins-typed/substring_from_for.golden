@@ -1,1 +1,1 @@
-SubstringExpr{Expr:VarRef{Name:s} From:NumberLit{Val:2} For:NumberLit{Val:3}}
+{SubstringExpr 0-25 :Expr {VarRef 10-11 :Name "s"} :From {NumberLit 17-18 :Val "2"} :For {NumberLit 23-24 :Val "3"}}

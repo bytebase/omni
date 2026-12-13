@@ -1,1 +1,1 @@
-ExtractExpr{Field:timezone_hour From:VarRef{Name:ts}}
+{ExtractExpr 0-30 :Field "timezone_hour" :From {VarRef 27-29 :Name "ts"}}

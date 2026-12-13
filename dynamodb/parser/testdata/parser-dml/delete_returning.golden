@@ -1,1 +1,1 @@
-DeleteStmt{Source:PathExpr{Root:VarRef{Name:t} Steps:[]} Where:BinaryExpr{Op:= Left:VarRef{Name:x} Right:NumberLit{Val:1}} Returning:ReturningClause{Items:[ReturningItem{Status:ALL Mapping:OLD Star:true}]}}
+{DeleteStmt 0-45 :Source {PathExpr 12-13 :Root {VarRef 12-13 :Name "t"}} :Where {BinaryExpr 20-25 :Op BinOpEq :Left {VarRef 20-21 :Name "x"} :Right {NumberLit 24-25 :Val "1"}} :Returning {ReturningClause 26-45 :Items ({ReturningItem 36-45 :Status ReturningStatusAll :Mapping ReturningMappingOld :Star true})}}

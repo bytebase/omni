@@ -1,1 +1,1 @@
-FuncCall{Name:LIST Args:[NumberLit{Val:1} NumberLit{Val:2} NumberLit{Val:3}]}
+{FuncCall 0-13 :Name "LIST" :Args ({NumberLit 5-6 :Val "1"} {NumberLit 8-9 :Val "2"} {NumberLit 11-12 :Val "3"})}

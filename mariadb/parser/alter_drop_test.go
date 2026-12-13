@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mariadb/ast"
 )
 
@@ -68,8 +69,8 @@ func TestAlterTableDropIfExists(t *testing.T) {
 		if len(got) != 3 || !got[0] || got[1] || !got[2] {
 			t.Errorf("IfExists per command = %v, want [true false true]", got)
 		}
-		if s := ast.NodeToString(stmt); strings.Count(s, ":if_exists true") != 2 {
-			t.Errorf("NodeToString should carry two :if_exists, got:\n%s", s)
+		if s := astdump.String(stmt); strings.Count(s, ":IfExists true") != 2 {
+			t.Errorf("tree should carry two :IfExists, got:\n%s", s)
 		}
 	})
 }

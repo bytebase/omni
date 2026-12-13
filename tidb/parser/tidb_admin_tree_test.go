@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/tidb/ast"
 )
 
@@ -93,7 +94,7 @@ func TestRecommendIndexOptionValues(t *testing.T) {
 		t.Run(tc.value, func(t *testing.T) {
 			stmt := parseOneTiDBAdmin(t, "RECOMMEND INDEX SET a = "+tc.value).(*ast.RecommendIndexStmt)
 			if got := stmt.Options[0].Value; !tc.check(got) {
-				t.Errorf("got %s", ast.NodeToString(got))
+				t.Errorf("got %s", astdump.String(got))
 			}
 		})
 	}
@@ -125,7 +126,7 @@ func TestSetConfigInTree(t *testing.T) {
 			}
 			lit, ok := stmt.Value.(*ast.StringLit)
 			if !ok || lit.Value != tc.value {
-				t.Errorf("value = %s, want %q", ast.NodeToString(stmt.Value), tc.value)
+				t.Errorf("value = %s, want %q", astdump.String(stmt.Value), tc.value)
 			}
 		})
 	}
@@ -256,7 +257,7 @@ func TestKillInTree(t *testing.T) {
 				t.Fatalf("ConnectionID = %T, want a call", stmt.ConnectionID)
 			}
 			if call.Name != tc.fn || len(call.Args) != tc.args || !call.HasParens {
-				t.Errorf("call = %s", ast.NodeToString(call))
+				t.Errorf("call = %s", astdump.String(call))
 			}
 		})
 	}
@@ -352,8 +353,8 @@ func TestNameAfterDotKeepsItsDigits(t *testing.T) {
 		t.Error("SELECT a .1 FROM t parsed")
 	}
 	sel = parseOneTiDBAdmin(t, "SELECT .5 FROM t").(*ast.SelectStmt)
-	if !strings.Contains(ast.NodeToString(sel.TargetList[0]), ".5") {
-		t.Errorf("SELECT .5 reads %s", ast.NodeToString(sel.TargetList[0]))
+	if !strings.Contains(astdump.String(sel.TargetList[0]), ".5") {
+		t.Errorf("SELECT .5 reads %s", astdump.String(sel.TargetList[0]))
 	}
 }
 

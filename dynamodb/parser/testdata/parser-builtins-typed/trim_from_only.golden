@@ -1,1 +1,1 @@
-TrimExpr{From:VarRef{Name:s}}
+{TrimExpr 0-12 :From {VarRef 10-11 :Name "s"}}

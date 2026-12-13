@@ -1,1 +1,1 @@
-ListLit{Items:[ListLit{Items:[NumberLit{Val:1} NumberLit{Val:2}]} ListLit{Items:[NumberLit{Val:3} NumberLit{Val:4}]}]}
+{ListLit 0-16 :Items ({ListLit 1-7 :Items ({NumberLit 2-3 :Val "1"} {NumberLit 5-6 :Val "2"})} {ListLit 9-15 :Items ({NumberLit 10-11 :Val "3"} {NumberLit 13-14 :Val "4"})})}

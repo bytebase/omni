@@ -1,1 +1,1 @@
-SelectStmt{Pivot:PivotProjection{Value:PathExpr{Root:VarRef{Name:x} Steps:[DotStep{Field:v}]} At:PathExpr{Root:VarRef{Name:x} Steps:[DotStep{Field:a}]}} From:AliasedSource{Source:VarRef{Name:data} As:x}}
+{SelectStmt 0-31 :Pivot {PivotProjection 0-16 :Value {PathExpr 6-9 :Root {VarRef 6-7 :Name "x"} :Steps ({DotStep 7-9 :Field "v"})} :At {PathExpr 13-16 :Root {VarRef 13-14 :Name "x"} :Steps ({DotStep 14-16 :Field "a"})}} :From {AliasedSource 22-31 :Source {VarRef 22-26 :Name "data"} :As "x"}}

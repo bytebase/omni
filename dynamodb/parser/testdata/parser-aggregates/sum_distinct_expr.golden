@@ -1,1 +1,1 @@
-FuncCall{Name:SUM Quantifier:DISTINCT Args:[BinaryExpr{Op:+ Left:VarRef{Name:a} Right:VarRef{Name:b}}]}
+{FuncCall 0-19 :Name "SUM" :Args ({BinaryExpr 13-18 :Op BinOpAdd :Left {VarRef 13-14 :Name "a"} :Right {VarRef 17-18 :Name "b"}}) :Quantifier QuantifierDistinct}

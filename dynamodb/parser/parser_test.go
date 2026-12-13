@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // update regenerates golden files. Run with -update to refresh.
@@ -321,7 +322,7 @@ func intSliceEq(a, b []int) bool {
 
 // TestParser_Goldens iterates every .partiql file under
 // testdata/parser-foundation/ and compares the parser's pretty-printed
-// output (via ast.NodeToString) against the matching .golden file.
+// output (via astdump.String) against the matching .golden file.
 //
 // Run with `go test -update -run TestParser_Goldens ./dynamodb/parser/...`
 // to regenerate goldens after intentional AST shape changes.
@@ -345,7 +346,7 @@ func TestParser_Goldens(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			goldenPath := strings.TrimSuffix(inPath, ".partiql") + ".golden"
 			if *update {
 				if err := os.WriteFile(goldenPath, []byte(got+"\n"), 0o644); err != nil {
@@ -416,7 +417,7 @@ func TestParser_AWSCorpus(t *testing.T) {
 
 // TestParser_StmtGoldens iterates every .partiql file under
 // testdata/parser-ddl/, testdata/parser-select/, and testdata/parser-dml/
-// and compares ParseStatement output (via ast.NodeToString) against the
+// and compares ParseStatement output (via astdump.String) against the
 // matching .golden file.
 //
 // Run with `go test -update -run TestParser_StmtGoldens ./dynamodb/parser/...`
@@ -450,7 +451,7 @@ func TestParser_StmtGoldens(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			goldenPath := strings.TrimSuffix(inPath, ".partiql") + ".golden"
 			if *update {
 				if err := os.WriteFile(goldenPath, []byte(got+"\n"), 0o644); err != nil {
@@ -837,7 +838,7 @@ func TestParser_SelectErrors(t *testing.T) {
 
 // TestParser_FuncCall verifies that generic IDENT(args) function calls
 // produce *ast.FuncCall nodes per DAG node 15a (parser-builtins-generic-call).
-// Compared against ast.NodeToString output for compact shape assertion.
+// Compared against astdump.String output for compact shape assertion.
 func TestParser_FuncCall(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -847,119 +848,119 @@ func TestParser_FuncCall(t *testing.T) {
 		{
 			name:  "single_arg",
 			input: "foo(x)",
-			want:  "FuncCall{Name:foo Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-6 :Name "foo" :Args ({VarRef 4-5 :Name "x"})}`,
 		},
 		{
 			name:  "zero_args",
 			input: "foo()",
-			want:  "FuncCall{Name:foo Args:[]}",
+			want:  `{FuncCall 0-5 :Name "foo"}`,
 		},
 		{
 			name:  "multi_arg_literals",
 			input: "foo(1, 2, 3)",
-			want:  "FuncCall{Name:foo Args:[NumberLit{Val:1} NumberLit{Val:2} NumberLit{Val:3}]}",
+			want:  `{FuncCall 0-12 :Name "foo" :Args ({NumberLit 4-5 :Val "1"} {NumberLit 7-8 :Val "2"} {NumberLit 10-11 :Val "3"})}`,
 		},
 		{
 			name:  "nested_calls",
 			input: "f(g(x))",
-			want:  "FuncCall{Name:f Args:[FuncCall{Name:g Args:[VarRef{Name:x}]}]}",
+			want:  `{FuncCall 0-7 :Name "f" :Args ({FuncCall 2-6 :Name "g" :Args ({VarRef 4-5 :Name "x"})})}`,
 		},
 		{
 			name:  "call_with_path_step",
 			input: "f(x).bar",
-			want:  "PathExpr{Root:FuncCall{Name:f Args:[VarRef{Name:x}]} Steps:[DotStep{Field:bar}]}",
+			want:  `{PathExpr 0-8 :Root {FuncCall 0-4 :Name "f" :Args ({VarRef 2-3 :Name "x"})} :Steps ({DotStep 4-8 :Field "bar"})}`,
 		},
 		{
 			name:  "quoted_arg_name",
 			input: `attribute_exists("a")`,
-			want:  "FuncCall{Name:attribute_exists Args:[VarRef{Name:a CaseSensitive:true}]}",
+			want:  `{FuncCall 0-21 :Name "attribute_exists" :Args ({VarRef 17-20 :Name "a" :CaseSensitive true})}`,
 		},
 		{
 			name:  "dynamodb_begins_with",
 			input: `begins_with(addr, '7834')`,
-			want:  `FuncCall{Name:begins_with Args:[VarRef{Name:addr} StringLit{Val:"7834"}]}`,
+			want:  `{FuncCall 0-25 :Name "begins_with" :Args ({VarRef 12-16 :Name "addr"} {StringLit 18-24 :Val "7834"})}`,
 		},
 		// DAG node 15b.1: reserved-name function calls (SIZE and EXISTS).
 		{
 			name:  "reserved_size",
 			input: "SIZE(Awards)",
-			want:  "FuncCall{Name:SIZE Args:[VarRef{Name:Awards}]}",
+			want:  `{FuncCall 0-12 :Name "SIZE" :Args ({VarRef 5-11 :Name "Awards"})}`,
 		},
 		{
 			name:  "reserved_size_path_arg",
 			input: "SIZE(Music.Albums)",
-			want:  "FuncCall{Name:SIZE Args:[PathExpr{Root:VarRef{Name:Music} Steps:[DotStep{Field:Albums}]}]}",
+			want:  `{FuncCall 0-18 :Name "SIZE" :Args ({PathExpr 5-17 :Root {VarRef 5-10 :Name "Music"} :Steps ({DotStep 10-17 :Field "Albums"})})}`,
 		},
 		{
 			name:  "reserved_size_lowercase",
 			input: "size(Awards)",
-			want:  "FuncCall{Name:SIZE Args:[VarRef{Name:Awards}]}",
+			want:  `{FuncCall 0-12 :Name "SIZE" :Args ({VarRef 5-11 :Name "Awards"})}`,
 		},
 		{
 			name:  "reserved_exists_subquery",
 			input: "EXISTS(SELECT * FROM Music)",
-			want:  "FuncCall{Name:EXISTS Args:[SubLink{Stmt:SelectStmt{Star:true From:VarRef{Name:Music}}}]}",
+			want:  `{FuncCall 0-27 :Name "EXISTS" :Args ({SubLink 7-26 :Stmt {SelectStmt 7-26 :Star true :From {VarRef 21-26 :Name "Music"}}})}`,
 		},
 		{
 			name:  "reserved_exists_via_path",
 			input: "EXISTS(SELECT Awards FROM Music WHERE Artist = 'X')",
-			want:  `FuncCall{Name:EXISTS Args:[SubLink{Stmt:SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:Awards}}] From:VarRef{Name:Music} Where:BinaryExpr{Op:= Left:VarRef{Name:Artist} Right:StringLit{Val:"X"}}}}]}`,
+			want:  `{FuncCall 0-51 :Name "EXISTS" :Args ({SubLink 7-50 :Stmt {SelectStmt 7-50 :Targets ({TargetEntry 14-20 :Expr {VarRef 14-20 :Name "Awards"}}) :From {VarRef 26-31 :Name "Music"} :Where {BinaryExpr 38-50 :Op BinOpEq :Left {VarRef 38-44 :Name "Artist"} :Right {StringLit 47-50 :Val "X"}}}})}`,
 		},
 		{
 			name:  "reserved_upper",
 			input: "UPPER(Artist)",
-			want:  "FuncCall{Name:UPPER Args:[VarRef{Name:Artist}]}",
+			want:  `{FuncCall 0-13 :Name "UPPER" :Args ({VarRef 6-12 :Name "Artist"})}`,
 		},
 		{
 			name:  "reserved_lower_lowercase_keyword",
 			input: "lower(Artist)",
-			want:  "FuncCall{Name:LOWER Args:[VarRef{Name:Artist}]}",
+			want:  `{FuncCall 0-13 :Name "LOWER" :Args ({VarRef 6-12 :Name "Artist"})}`,
 		},
 		{
 			name:  "reserved_char_length",
 			input: "CHAR_LENGTH(SongTitle)",
-			want:  "FuncCall{Name:CHAR_LENGTH Args:[VarRef{Name:SongTitle}]}",
+			want:  `{FuncCall 0-22 :Name "CHAR_LENGTH" :Args ({VarRef 12-21 :Name "SongTitle"})}`,
 		},
 		{
 			name:  "reserved_character_length",
 			input: "CHARACTER_LENGTH(SongTitle)",
-			want:  "FuncCall{Name:CHARACTER_LENGTH Args:[VarRef{Name:SongTitle}]}",
+			want:  `{FuncCall 0-27 :Name "CHARACTER_LENGTH" :Args ({VarRef 17-26 :Name "SongTitle"})}`,
 		},
 		{
 			name:  "reserved_octet_length",
 			input: "OCTET_LENGTH(SongTitle)",
-			want:  "FuncCall{Name:OCTET_LENGTH Args:[VarRef{Name:SongTitle}]}",
+			want:  `{FuncCall 0-23 :Name "OCTET_LENGTH" :Args ({VarRef 13-22 :Name "SongTitle"})}`,
 		},
 		{
 			name:  "reserved_bit_length",
 			input: "BIT_LENGTH(SongTitle)",
-			want:  "FuncCall{Name:BIT_LENGTH Args:[VarRef{Name:SongTitle}]}",
+			want:  `{FuncCall 0-21 :Name "BIT_LENGTH" :Args ({VarRef 11-20 :Name "SongTitle"})}`,
 		},
 		// DAG node 15b.3: CASE expressions (searched and simple forms).
 		{
 			name:  "case_searched_one_when",
 			input: "CASE WHEN x > 0 THEN 1 END",
-			want:  "CaseExpr{Whens:[CaseWhen{When:BinaryExpr{Op:> Left:VarRef{Name:x} Right:NumberLit{Val:0}} Then:NumberLit{Val:1}}]}",
+			want:  `{CaseExpr 0-26 :Whens ({CaseWhen 5-22 :When {BinaryExpr 10-15 :Op BinOpGt :Left {VarRef 10-11 :Name "x"} :Right {NumberLit 14-15 :Val "0"}} :Then {NumberLit 21-22 :Val "1"}})}`,
 		},
 		{
 			name:  "case_searched_with_else",
 			input: "CASE WHEN x > 0 THEN 1 ELSE 0 END",
-			want:  "CaseExpr{Whens:[CaseWhen{When:BinaryExpr{Op:> Left:VarRef{Name:x} Right:NumberLit{Val:0}} Then:NumberLit{Val:1}}] Else:NumberLit{Val:0}}",
+			want:  `{CaseExpr 0-33 :Whens ({CaseWhen 5-22 :When {BinaryExpr 10-15 :Op BinOpGt :Left {VarRef 10-11 :Name "x"} :Right {NumberLit 14-15 :Val "0"}} :Then {NumberLit 21-22 :Val "1"}}) :Else {NumberLit 28-29 :Val "0"}}`,
 		},
 		{
 			name:  "case_searched_multi_when",
 			input: "CASE WHEN x > 0 THEN 1 WHEN x < 0 THEN -1 ELSE 0 END",
-			want:  "CaseExpr{Whens:[CaseWhen{When:BinaryExpr{Op:> Left:VarRef{Name:x} Right:NumberLit{Val:0}} Then:NumberLit{Val:1}} CaseWhen{When:BinaryExpr{Op:< Left:VarRef{Name:x} Right:NumberLit{Val:0}} Then:UnaryExpr{Op:- Operand:NumberLit{Val:1}}}] Else:NumberLit{Val:0}}",
+			want:  `{CaseExpr 0-52 :Whens ({CaseWhen 5-22 :When {BinaryExpr 10-15 :Op BinOpGt :Left {VarRef 10-11 :Name "x"} :Right {NumberLit 14-15 :Val "0"}} :Then {NumberLit 21-22 :Val "1"}} {CaseWhen 23-41 :When {BinaryExpr 28-33 :Op BinOpLt :Left {VarRef 28-29 :Name "x"} :Right {NumberLit 32-33 :Val "0"}} :Then {UnaryExpr 39-41 :Op UnOpNeg :Operand {NumberLit 40-41 :Val "1"}}}) :Else {NumberLit 47-48 :Val "0"}}`,
 		},
 		{
 			name:  "case_simple",
 			input: "CASE Artist WHEN 'Acme' THEN 1 ELSE 0 END",
-			want:  `CaseExpr{Operand:VarRef{Name:Artist} Whens:[CaseWhen{When:StringLit{Val:"Acme"} Then:NumberLit{Val:1}}] Else:NumberLit{Val:0}}`,
+			want:  `{CaseExpr 0-41 :Operand {VarRef 5-11 :Name "Artist"} :Whens ({CaseWhen 12-30 :When {StringLit 17-23 :Val "Acme"} :Then {NumberLit 29-30 :Val "1"}}) :Else {NumberLit 36-37 :Val "0"}}`,
 		},
 		{
 			name:  "case_simple_multi_when",
 			input: "CASE Artist WHEN 'X' THEN 1 WHEN 'Y' THEN 2 ELSE 0 END",
-			want:  `CaseExpr{Operand:VarRef{Name:Artist} Whens:[CaseWhen{When:StringLit{Val:"X"} Then:NumberLit{Val:1}} CaseWhen{When:StringLit{Val:"Y"} Then:NumberLit{Val:2}}] Else:NumberLit{Val:0}}`,
+			want:  `{CaseExpr 0-54 :Operand {VarRef 5-11 :Name "Artist"} :Whens ({CaseWhen 12-27 :When {StringLit 17-20 :Val "X"} :Then {NumberLit 26-27 :Val "1"}} {CaseWhen 28-43 :When {StringLit 33-36 :Val "Y"} :Then {NumberLit 42-43 :Val "2"}}) :Else {NumberLit 49-50 :Val "0"}}`,
 		},
 	}
 	for _, tc := range cases {
@@ -969,7 +970,7 @@ func TestParser_FuncCall(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tc.want {
 				t.Errorf("AST mismatch\n got: %s\nwant: %s", got, tc.want)
 			}

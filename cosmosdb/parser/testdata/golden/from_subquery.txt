@@ -1,7 +1,1 @@
-({RAWSTMT :stmt_location 0 :stmt_len 58
-  :stmt {SELECT
-    :targets ({TARGET :expr {DOT :expr {COLREF :name "sub" :loc_start 7 :loc_end 10} :property "name" :loc_start 7 :loc_end 15} :loc_start 7 :loc_end 15})
-    :from {ALIASED :source {SUBQUERY
-      :select {SELECT
-        :targets ({TARGET :expr {DOT :expr {COLREF :name "c" :loc_start 29 :loc_end 30} :property "name" :loc_start 29 :loc_end 35} :loc_start 29 :loc_end 35} {TARGET :expr {DOT :expr {COLREF :name "c" :loc_start 37 :loc_end 38} :property "city" :loc_start 37 :loc_end 43} :loc_start 37 :loc_end 43})
-        :from {CONTAINER :name "c" :loc_start 49 :loc_end 50} :loc_start 22 :loc_end 50} :loc_start 21 :loc_end 51} :alias "sub" :loc_start 21 :loc_end 58} :loc_start 0 :loc_end 58}})
+{List :Items ({RawStmt :Stmt {SelectStmt 0-58 :Targets ({TargetEntry 7-15 :Expr {DotAccessExpr 7-15 :Expr {ColumnRef 7-10 :Name "sub"} :Property "name"}}) :From {AliasedTableExpr 21-58 :Source {SubqueryExpr 21-51 :Select {SelectStmt 22-50 :Targets ({TargetEntry 29-35 :Expr {DotAccessExpr 29-35 :Expr {ColumnRef 29-30 :Name "c"} :Property "name"}} {TargetEntry 37-43 :Expr {DotAccessExpr 37-43 :Expr {ColumnRef 37-38 :Name "c"} :Property "city"}}) :From {ContainerRef 49-50 :Name "c"}}} :Alias "sub"}} :StmtLen 58})}

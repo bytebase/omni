@@ -1,14 +1,12 @@
 package deparse
 
 import (
-	"regexp"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oceanbase/ast"
 	"github.com/bytebase/omni/oceanbase/parser"
 )
-
-var queryTailLocFree = regexp.MustCompile(` :loc -?[0-9]+`)
 
 // queryTail prints the locking clauses and INTOs of a query expression, leaving out
 // the select lists, where a deparse adds its aliases, and the parentheses a deparse
@@ -22,10 +20,10 @@ func queryTail(s *ast.SelectStmt) string {
 	}
 	out := ""
 	if s.ForUpdate != nil {
-		out += ast.NodeToString(s.ForUpdate)
+		out += astdump.Shape(s.ForUpdate)
 	}
 	if s.Into != nil {
-		out += ast.NodeToString(s.Into)
+		out += astdump.Shape(s.Into)
 	}
 	return out + "(" + queryTail(s.Left) + ")(" + queryTail(s.Right) + ")(" + queryTail(s.ParenSource) + ")"
 }
@@ -103,8 +101,8 @@ func TestDeparseKeepsQueryTail(t *testing.T) {
 				t.Fatalf("DeparseSelect(%q)\n got: %s\nwant: %s", c.input, got, c.expected)
 			}
 			again := parseSelect(t, got)
-			was := queryTailLocFree.ReplaceAllString(queryTail(sel), "")
-			now := queryTailLocFree.ReplaceAllString(queryTail(again), "")
+			was := queryTail(sel)
+			now := queryTail(again)
 			if was != now {
 				t.Errorf("the clauses do not read back the same:\n was: %s\n now: %s", was, now)
 			}

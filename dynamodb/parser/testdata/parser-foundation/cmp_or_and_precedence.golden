@@ -1,1 +1,1 @@
-BinaryExpr{Op:OR Left:VarRef{Name:a} Right:BinaryExpr{Op:AND Left:VarRef{Name:b} Right:VarRef{Name:c}}}
+{BinaryExpr 0-12 :Op BinOpOr :Left {VarRef 0-1 :Name "a"} :Right {BinaryExpr 5-12 :Op BinOpAnd :Left {VarRef 5-6 :Name "b"} :Right {VarRef 11-12 :Name "c"}}}

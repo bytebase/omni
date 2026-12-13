@@ -1,1 +1,1 @@
-TimeLit{Val:12:34:56-08:00 WithTimeZone:true}
+{TimeLit 0-36 :Val "12:34:56-08:00" :WithTimeZone true}

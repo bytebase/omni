@@ -48,27 +48,6 @@ const (
 	EdgeDirUndirectedBidirectional               // -           edgeWSpec#EdgeSpecUndirectedBidirectional (any of right/left/undirected)
 )
 
-func (d EdgeDirection) String() string {
-	switch d {
-	case EdgeDirRight:
-		return "->"
-	case EdgeDirLeft:
-		return "<-"
-	case EdgeDirUndirected:
-		return "~"
-	case EdgeDirLeftOrRight:
-		return "<->"
-	case EdgeDirLeftOrUndirected:
-		return "<~"
-	case EdgeDirRightOrUndirected:
-		return "~>"
-	case EdgeDirUndirectedBidirectional:
-		return "-"
-	default:
-		return "INVALID"
-	}
-}
-
 // PatternRestrictor identifies the optional restrictor keyword on a graph pattern.
 type PatternRestrictor int
 
@@ -79,19 +58,6 @@ const (
 	PatternRestrictorSimple
 )
 
-func (r PatternRestrictor) String() string {
-	switch r {
-	case PatternRestrictorTrail:
-		return "TRAIL"
-	case PatternRestrictorAcyclic:
-		return "ACYCLIC"
-	case PatternRestrictorSimple:
-		return "SIMPLE"
-	default:
-		return ""
-	}
-}
-
 // SelectorKind identifies the optional selector keyword on a graph pattern.
 type SelectorKind int
 
@@ -101,19 +67,6 @@ const (
 	SelectorKindAllShortest
 	SelectorKindShortestK
 )
-
-func (s SelectorKind) String() string {
-	switch s {
-	case SelectorKindAny:
-		return "ANY"
-	case SelectorKindAllShortest:
-		return "ALL_SHORTEST"
-	case SelectorKindShortestK:
-		return "SHORTEST_K"
-	default:
-		return ""
-	}
-}
 
 // MatchExpr is the top-level graph-match expression: MATCH(graph_expr, pattern, …).
 //

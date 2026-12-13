@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -598,7 +599,7 @@ func TestANSIDatatypes(t *testing.T) {
 	if cmds.Len() != 3 || cmds.Items[0].(*ast.AlterTableCmd).ColumnDef == nil ||
 		cmds.Items[1].(*ast.AlterTableCmd).Constraint.Type != ast.CONSTRAINT_PRIMARY ||
 		cmds.Items[2].(*ast.AlterTableCmd).Constraint.Type != ast.CONSTRAINT_SCOPE {
-		t.Errorf("ALTER TABLE ADD list = %s", ast.NodeToString(cmds))
+		t.Errorf("ALTER TABLE ADD list = %s", astdump.String(cmds))
 	}
 	ParseShouldFail(t, "ALTER TABLE r ADD SCOPE FOR (c) IS o@lnk")
 	// A MAP method and a STATIC one may share a signature.

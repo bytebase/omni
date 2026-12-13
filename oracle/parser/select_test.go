@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -409,10 +410,10 @@ func TestParseOffsetColumnNameAST(t *testing.T) {
 	sel := result.Items[0].(*ast.RawStmt).Stmt.(*ast.SelectStmt)
 	col, ok := sel.TargetList.Items[0].(*ast.ResTarget).Expr.(*ast.ColumnRef)
 	if !ok || col.Column != "OFFSET" {
-		t.Fatalf("target = %s, want column OFFSET", ast.NodeToString(sel.TargetList))
+		t.Fatalf("target = %s, want column OFFSET", astdump.String(sel.TargetList))
 	}
 	if sel.FetchFirst == nil || sel.FetchFirst.Offset == nil {
-		t.Fatalf("row limiting clause missing: %s", ast.NodeToString(sel))
+		t.Fatalf("row limiting clause missing: %s", astdump.String(sel))
 	}
 }
 
@@ -481,7 +482,7 @@ func TestParseKeywordColumnOuterJoin(t *testing.T) {
 			where := result.Items[0].(*ast.RawStmt).Stmt.(*ast.SelectStmt).WhereClause.(*ast.BinaryExpr)
 			col, ok := where.Left.(*ast.ColumnRef)
 			if !ok || !col.OuterJoin {
-				t.Fatalf("left = %s, want an outer-joined column", ast.NodeToString(where.Left))
+				t.Fatalf("left = %s, want an outer-joined column", astdump.String(where.Left))
 			}
 			if violations := CheckLocations(t, sql); len(violations) > 0 {
 				t.Fatalf("Loc violations: %v", violations)

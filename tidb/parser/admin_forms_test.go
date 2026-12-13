@@ -3,6 +3,7 @@ package parser
 import (
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/tidb/ast"
 )
 
@@ -404,61 +405,61 @@ func parseOneAdmin(t *testing.T, sql string) *nodes.AdminStmt {
 // fills.
 func TestAdminFormsAST(t *testing.T) {
 	for _, tc := range []struct{ sql, want string }{
-		{"ADMIN SHOW DDL", `{ADMIN :kind SHOW DDL :loc 0}`},
-		{"ADMIN SHOW DDL JOBS", `{ADMIN :kind SHOW DDL JOBS :loc 0}`},
-		{"ADMIN SHOW DDL JOBS 20", `{ADMIN :kind SHOW DDL JOBS :loc 0 :jobnumber 20}`},
-		{"ADMIN SHOW DDL JOBS 0", `{ADMIN :kind SHOW DDL JOBS :loc 0 :jobnumber 0}`},
-		{"ADMIN SHOW DDL JOBS 20 WHERE id = 0", `{ADMIN :kind SHOW DDL JOBS :loc 0 :jobnumber 20 :where {BINEXPR :op = :loc 29 :left {COLREF :loc 29 :col id} :right {INT_LIT :val 0 :loc 34}}}`},
-		{"ADMIN SHOW DDL JOBS WHERE id > 0", `{ADMIN :kind SHOW DDL JOBS :loc 0 :where {BINEXPR :op > :loc 26 :left {COLREF :loc 26 :col id} :right {INT_LIT :val 0 :loc 31}}}`},
-		{"ADMIN SHOW DDL JOB QUERIES 1", `{ADMIN :kind SHOW DDL JOB QUERIES :loc 0 :jobids 1}`},
-		{"ADMIN SHOW DDL JOB QUERIES 1, 2, 3, 4", `{ADMIN :kind SHOW DDL JOB QUERIES :loc 0 :jobids 1 2 3 4}`},
-		{"ADMIN SHOW DDL JOB QUERIES LIMIT 5", `{ADMIN :kind SHOW DDL JOB QUERIES LIMIT :loc 0 :limit (count 5 offset 0)}`},
-		{"ADMIN SHOW DDL JOB QUERIES LIMIT 5, 10", `{ADMIN :kind SHOW DDL JOB QUERIES LIMIT :loc 0 :limit (count 10 offset 5)}`},
-		{"ADMIN SHOW DDL JOB QUERIES LIMIT 3 OFFSET 2", `{ADMIN :kind SHOW DDL JOB QUERIES LIMIT :loc 0 :limit (count 3 offset 2)}`},
-		{"ADMIN SHOW t1 NEXT_ROW_ID", `{ADMIN :kind SHOW NEXT_ROW_ID :loc 0 :tables {TABLEREF :loc 11 :name t1}}`},
-		{"ADMIN SHOW db.t1 NEXT_ROW_ID", `{ADMIN :kind SHOW NEXT_ROW_ID :loc 0 :tables {TABLEREF :loc 11 :schema db :name t1}}`},
-		{"ADMIN SHOW ddl NEXT_ROW_ID", `{ADMIN :kind SHOW NEXT_ROW_ID :loc 0 :tables {TABLEREF :loc 11 :name ddl}}`},
-		{"ADMIN SHOW SLOW RECENT 11", `{ADMIN :kind SHOW SLOW :loc 0 :slow (recent 11)}`},
-		{"ADMIN SHOW SLOW TOP 3", `{ADMIN :kind SHOW SLOW :loc 0 :slow (top 3)}`},
-		{"ADMIN SHOW SLOW TOP INTERNAL 7", `{ADMIN :kind SHOW SLOW :loc 0 :slow (top INTERNAL 7)}`},
-		{"ADMIN SHOW SLOW TOP ALL 9", `{ADMIN :kind SHOW SLOW :loc 0 :slow (top ALL 9)}`},
-		{"ADMIN SHOW BDR ROLE", `{ADMIN :kind SHOW BDR ROLE :loc 0}`},
-		{"ADMIN CHECK TABLE t1, t2", `{ADMIN :kind CHECK TABLE :loc 0 :tables {TABLEREF :loc 18 :name t1} {TABLEREF :loc 22 :name t2}}`},
-		{"ADMIN CHECK INDEX t idx", `{ADMIN :kind CHECK INDEX :loc 0 :tables {TABLEREF :loc 18 :name t} :index idx}`},
-		{"ADMIN CHECK INDEX t idx (1, 2), (4, 5)", `{ADMIN :kind CHECK INDEX RANGE :loc 0 :tables {TABLEREF :loc 18 :name t} :index idx :range (1 2) :range (4 5)}`},
-		{"ADMIN CHECKSUM TABLE t1, t2", `{ADMIN :kind CHECKSUM TABLE :loc 0 :tables {TABLEREF :loc 21 :name t1} {TABLEREF :loc 25 :name t2}}`},
-		{"ADMIN RECOVER INDEX t1 idx_a", `{ADMIN :kind RECOVER INDEX :loc 0 :tables {TABLEREF :loc 20 :name t1} :index idx_a}`},
-		{"ADMIN CLEANUP INDEX t1 idx_a", `{ADMIN :kind CLEANUP INDEX :loc 0 :tables {TABLEREF :loc 20 :name t1} :index idx_a}`},
-		{"ADMIN CLEANUP TABLE LOCK t1, t2", `{ADMIN :kind CLEANUP TABLE LOCK :loc 0 :tables {TABLEREF :loc 25 :name t1} {TABLEREF :loc 29 :name t2}}`},
-		{"ADMIN REPAIR TABLE t CREATE TABLE t (a int)", `{ADMIN :kind REPAIR TABLE :loc 0 :tables {TABLEREF :loc 19 :name t} :create {CREATE_TABLE :loc 21 :table {TABLEREF :loc 34 :name t} :columns {COLDEF :loc 37 :name a :type {DATATYPE :loc 39 :name INT}}}}`},
-		{"ADMIN CANCEL DDL JOBS 1, 2", `{ADMIN :kind CANCEL DDL JOBS :loc 0 :jobids 1 2}`},
-		{"ADMIN PAUSE DDL JOBS 5", `{ADMIN :kind PAUSE DDL JOBS :loc 0 :jobids 5}`},
-		{"ADMIN RESUME DDL JOBS 1, 2", `{ADMIN :kind RESUME DDL JOBS :loc 0 :jobids 1 2}`},
-		{"ADMIN ALTER DDL JOBS 1 THREAD = 2", `{ADMIN :kind ALTER DDL JOBS :loc 0 :jobnumber 1 :option (thread {INT_LIT :val 2 :loc 32})}`},
-		{"ADMIN ALTER DDL JOBS 1 MAX_WRITE_SPEED = _UTF8MB4'4MiB'", `{ADMIN :kind ALTER DDL JOBS :loc 0 :jobnumber 1 :option (max_write_speed {STRING_LIT :val "4MiB" :loc 41 :charset _UTF8MB4})}`},
-		{"ADMIN ALTER DDL JOBS 7 THREAD = -2, BATCH_SIZE = 3", `{ADMIN :kind ALTER DDL JOBS :loc 0 :jobnumber 7 :option (thread {UNARY :op - :loc 32 :operand {INT_LIT :val 2 :loc 33}}) :option (batch_size {INT_LIT :val 3 :loc 49})}`},
-		{"ADMIN RELOAD EXPR_PUSHDOWN_BLACKLIST", `{ADMIN :kind RELOAD EXPR_PUSHDOWN_BLACKLIST :loc 0}`},
-		{"ADMIN RELOAD OPT_RULE_BLACKLIST", `{ADMIN :kind RELOAD OPT_RULE_BLACKLIST :loc 0}`},
+		{"ADMIN SHOW DDL", `{AdminStmt 0-14 :Kind AdminShowDDL :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOBS", `{AdminStmt 0-19 :Kind AdminShowDDLJobs :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOBS 20", `{AdminStmt 0-22 :Kind AdminShowDDLJobs :JobNumber 20 :HasJobNumber true :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOBS 0", `{AdminStmt 0-21 :Kind AdminShowDDLJobs :HasJobNumber true :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOBS 20 WHERE id = 0", `{AdminStmt 0-35 :Kind AdminShowDDLJobs :Where {BinaryExpr 29-35 :Op BinOpEq :Left {ColumnRef 29-31 :Column "id"} :Right {IntLit 34-35}} :JobNumber 20 :HasJobNumber true :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOBS WHERE id > 0", `{AdminStmt 0-32 :Kind AdminShowDDLJobs :Where {BinaryExpr 26-32 :Op BinOpGt :Left {ColumnRef 26-28 :Column "id"} :Right {IntLit 31-32}} :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOB QUERIES 1", `{AdminStmt 0-28 :Kind AdminShowDDLJobQueries :JobIDs (1) :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOB QUERIES 1, 2, 3, 4", `{AdminStmt 0-37 :Kind AdminShowDDLJobQueries :JobIDs (1 2 3 4) :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOB QUERIES LIMIT 5", `{AdminStmt 0-34 :Kind AdminShowDDLJobQueriesWithRange :Limit {AdminLimit 27-34 :Count 5} :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOB QUERIES LIMIT 5, 10", `{AdminStmt 0-38 :Kind AdminShowDDLJobQueriesWithRange :Limit {AdminLimit 27-38 :Count 10 :Offset 5} :Scope AdminScopeSession}`},
+		{"ADMIN SHOW DDL JOB QUERIES LIMIT 3 OFFSET 2", `{AdminStmt 0-43 :Kind AdminShowDDLJobQueriesWithRange :Limit {AdminLimit 27-43 :Count 3 :Offset 2} :Scope AdminScopeSession}`},
+		{"ADMIN SHOW t1 NEXT_ROW_ID", `{AdminStmt 0-25 :Kind AdminShowNextRowID :Tables ({TableRef 11-13 :Name "t1"}) :Scope AdminScopeSession}`},
+		{"ADMIN SHOW db.t1 NEXT_ROW_ID", `{AdminStmt 0-28 :Kind AdminShowNextRowID :Tables ({TableRef 11-16 :Schema "db" :Name "t1"}) :Scope AdminScopeSession}`},
+		{"ADMIN SHOW ddl NEXT_ROW_ID", `{AdminStmt 0-26 :Kind AdminShowNextRowID :Tables ({TableRef 11-14 :Name "ddl"}) :Scope AdminScopeSession}`},
+		{"ADMIN SHOW SLOW RECENT 11", `{AdminStmt 0-25 :Kind AdminShowSlow :Slow {AdminSlowSpec 16-25 :Recent true :Kind AdminSlowKindDefault :Count 11} :Scope AdminScopeSession}`},
+		{"ADMIN SHOW SLOW TOP 3", `{AdminStmt 0-21 :Kind AdminShowSlow :Slow {AdminSlowSpec 16-21 :Kind AdminSlowKindDefault :Count 3} :Scope AdminScopeSession}`},
+		{"ADMIN SHOW SLOW TOP INTERNAL 7", `{AdminStmt 0-30 :Kind AdminShowSlow :Slow {AdminSlowSpec 16-30 :Kind AdminSlowKindInternal :Count 7} :Scope AdminScopeSession}`},
+		{"ADMIN SHOW SLOW TOP ALL 9", `{AdminStmt 0-25 :Kind AdminShowSlow :Slow {AdminSlowSpec 16-25 :Kind AdminSlowKindAll :Count 9} :Scope AdminScopeSession}`},
+		{"ADMIN SHOW BDR ROLE", `{AdminStmt 0-19 :Kind AdminShowBDRRole :Scope AdminScopeSession}`},
+		{"ADMIN CHECK TABLE t1, t2", `{AdminStmt 0-24 :Kind AdminCheckTable :Tables ({TableRef 18-20 :Name "t1"} {TableRef 22-24 :Name "t2"}) :Scope AdminScopeSession}`},
+		{"ADMIN CHECK INDEX t idx", `{AdminStmt 0-23 :Kind AdminCheckIndex :Tables ({TableRef 18-19 :Name "t"}) :Index "idx" :Scope AdminScopeSession}`},
+		{"ADMIN CHECK INDEX t idx (1, 2), (4, 5)", `{AdminStmt 0-38 :Kind AdminCheckIndexRange :Tables ({TableRef 18-19 :Name "t"}) :Index "idx" :Ranges ({AdminHandleRange 24-30 :Begin 1 :End 2} {AdminHandleRange 32-38 :Begin 4 :End 5}) :Scope AdminScopeSession}`},
+		{"ADMIN CHECKSUM TABLE t1, t2", `{AdminStmt 0-27 :Kind AdminChecksumTable :Tables ({TableRef 21-23 :Name "t1"} {TableRef 25-27 :Name "t2"}) :Scope AdminScopeSession}`},
+		{"ADMIN RECOVER INDEX t1 idx_a", `{AdminStmt 0-28 :Kind AdminRecoverIndex :Tables ({TableRef 20-22 :Name "t1"}) :Index "idx_a" :Scope AdminScopeSession}`},
+		{"ADMIN CLEANUP INDEX t1 idx_a", `{AdminStmt 0-28 :Kind AdminCleanupIndex :Tables ({TableRef 20-22 :Name "t1"}) :Index "idx_a" :Scope AdminScopeSession}`},
+		{"ADMIN CLEANUP TABLE LOCK t1, t2", `{AdminStmt 0-31 :Kind AdminCleanupTableLock :Tables ({TableRef 25-27 :Name "t1"} {TableRef 29-31 :Name "t2"}) :Scope AdminScopeSession}`},
+		{"ADMIN REPAIR TABLE t CREATE TABLE t (a int)", `{AdminStmt 0-43 :Kind AdminRepairTable :Tables ({TableRef 19-20 :Name "t"}) :Scope AdminScopeSession :CreateTable {CreateTableStmt 21-43 :Table {TableRef 34-35 :Name "t"} :Columns ({ColumnDef 37-42 :Name "a" :TypeName {DataType 39-42 :Name "INT"}})}}`},
+		{"ADMIN CANCEL DDL JOBS 1, 2", `{AdminStmt 0-26 :Kind AdminCancelDDLJobs :JobIDs (1 2) :Scope AdminScopeSession}`},
+		{"ADMIN PAUSE DDL JOBS 5", `{AdminStmt 0-22 :Kind AdminPauseDDLJobs :JobIDs (5) :Scope AdminScopeSession}`},
+		{"ADMIN RESUME DDL JOBS 1, 2", `{AdminStmt 0-26 :Kind AdminResumeDDLJobs :JobIDs (1 2) :Scope AdminScopeSession}`},
+		{"ADMIN ALTER DDL JOBS 1 THREAD = 2", `{AdminStmt 0-33 :Kind AdminAlterDDLJobs :JobNumber 1 :HasJobNumber true :Scope AdminScopeSession :JobOptions ({AdminJobOption 23-33 :Name "thread" :Value {IntLit 32-33 :Value 2}})}`},
+		{"ADMIN ALTER DDL JOBS 1 MAX_WRITE_SPEED = _UTF8MB4'4MiB'", `{AdminStmt 0-55 :Kind AdminAlterDDLJobs :JobNumber 1 :HasJobNumber true :Scope AdminScopeSession :JobOptions ({AdminJobOption 23-55 :Name "max_write_speed" :Value {StringLit 41-55 :Value "4MiB" :Charset "_UTF8MB4"}})}`},
+		{"ADMIN ALTER DDL JOBS 7 THREAD = -2, BATCH_SIZE = 3", `{AdminStmt 0-50 :Kind AdminAlterDDLJobs :JobNumber 7 :HasJobNumber true :Scope AdminScopeSession :JobOptions ({AdminJobOption 23-34 :Name "thread" :Value {UnaryExpr 32-34 :Op UnaryMinus :Operand {IntLit 33-34 :Value 2} :OriginalOp "-"}} {AdminJobOption 36-50 :Name "batch_size" :Value {IntLit 49-50 :Value 3}})}`},
+		{"ADMIN RELOAD EXPR_PUSHDOWN_BLACKLIST", `{AdminStmt 0-36 :Kind AdminReloadExprPushdownBlacklist :Scope AdminScopeSession}`},
+		{"ADMIN RELOAD OPT_RULE_BLACKLIST", `{AdminStmt 0-31 :Kind AdminReloadOptRuleBlacklist :Scope AdminScopeSession}`},
 		// TiDB gives STATISTICS and STATS_EXTENDED the same kind.
-		{"ADMIN RELOAD STATISTICS", `{ADMIN :kind RELOAD STATISTICS :loc 0}`},
-		{"ADMIN RELOAD STATS_EXTENDED", `{ADMIN :kind RELOAD STATISTICS :loc 0}`},
-		{"ADMIN RELOAD BINDINGS", `{ADMIN :kind RELOAD BINDINGS :loc 0}`},
-		{"ADMIN FLUSH BINDINGS", `{ADMIN :kind FLUSH BINDINGS :loc 0}`},
-		{"ADMIN CAPTURE BINDINGS", `{ADMIN :kind CAPTURE BINDINGS :loc 0}`},
-		{"ADMIN EVOLVE BINDINGS", `{ADMIN :kind EVOLVE BINDINGS :loc 0}`},
-		{"ADMIN FLUSH PLAN_CACHE", `{ADMIN :kind FLUSH PLAN_CACHE :loc 0 :scope SESSION}`},
-		{"ADMIN FLUSH SESSION PLAN_CACHE", `{ADMIN :kind FLUSH PLAN_CACHE :loc 0 :scope SESSION}`},
-		{"ADMIN FLUSH GLOBAL PLAN_CACHE", `{ADMIN :kind FLUSH PLAN_CACHE :loc 0 :scope GLOBAL}`},
-		{"ADMIN FLUSH INSTANCE PLAN_CACHE", `{ADMIN :kind FLUSH PLAN_CACHE :loc 0 :scope INSTANCE}`},
-		{"ADMIN PLUGINS ENABLE audit, whitelist", `{ADMIN :kind PLUGINS ENABLE :loc 0 :plugins audit, whitelist}`},
-		{"ADMIN PLUGINS DISABLE audit", `{ADMIN :kind PLUGINS DISABLE :loc 0 :plugins audit}`},
-		{"ADMIN SET BDR ROLE PRIMARY", `{ADMIN :kind SET BDR ROLE :loc 0 :bdrrole PRIMARY}`},
-		{"ADMIN SET BDR ROLE SECONDARY", `{ADMIN :kind SET BDR ROLE :loc 0 :bdrrole SECONDARY}`},
-		{"ADMIN UNSET BDR ROLE", `{ADMIN :kind UNSET BDR ROLE :loc 0}`},
+		{"ADMIN RELOAD STATISTICS", `{AdminStmt 0-23 :Kind AdminReloadStatistics :Scope AdminScopeSession}`},
+		{"ADMIN RELOAD STATS_EXTENDED", `{AdminStmt 0-27 :Kind AdminReloadStatistics :Scope AdminScopeSession}`},
+		{"ADMIN RELOAD BINDINGS", `{AdminStmt 0-21 :Kind AdminReloadBindings :Scope AdminScopeSession}`},
+		{"ADMIN FLUSH BINDINGS", `{AdminStmt 0-20 :Kind AdminFlushBindings :Scope AdminScopeSession}`},
+		{"ADMIN CAPTURE BINDINGS", `{AdminStmt 0-22 :Kind AdminCaptureBindings :Scope AdminScopeSession}`},
+		{"ADMIN EVOLVE BINDINGS", `{AdminStmt 0-21 :Kind AdminEvolveBindings :Scope AdminScopeSession}`},
+		{"ADMIN FLUSH PLAN_CACHE", `{AdminStmt 0-22 :Kind AdminFlushPlanCache :Scope AdminScopeSession}`},
+		{"ADMIN FLUSH SESSION PLAN_CACHE", `{AdminStmt 0-30 :Kind AdminFlushPlanCache :Scope AdminScopeSession}`},
+		{"ADMIN FLUSH GLOBAL PLAN_CACHE", `{AdminStmt 0-29 :Kind AdminFlushPlanCache :Scope AdminScopeGlobal}`},
+		{"ADMIN FLUSH INSTANCE PLAN_CACHE", `{AdminStmt 0-31 :Kind AdminFlushPlanCache :Scope AdminScopeInstance}`},
+		{"ADMIN PLUGINS ENABLE audit, whitelist", `{AdminStmt 0-37 :Kind AdminPluginEnable :Plugins ("audit" "whitelist") :Scope AdminScopeSession}`},
+		{"ADMIN PLUGINS DISABLE audit", `{AdminStmt 0-27 :Kind AdminPluginDisable :Plugins ("audit") :Scope AdminScopeSession}`},
+		{"ADMIN SET BDR ROLE PRIMARY", `{AdminStmt 0-26 :Kind AdminSetBDRRole :Scope AdminScopeSession :BDRRole "PRIMARY"}`},
+		{"ADMIN SET BDR ROLE SECONDARY", `{AdminStmt 0-28 :Kind AdminSetBDRRole :Scope AdminScopeSession :BDRRole "SECONDARY"}`},
+		{"ADMIN UNSET BDR ROLE", `{AdminStmt 0-20 :Kind AdminUnsetBDRRole :Scope AdminScopeSession}`},
 	} {
 		t.Run(tc.sql, func(t *testing.T) {
 			stmt := parseOneAdmin(t, tc.sql)
-			if got := nodes.NodeToString(stmt); got != tc.want {
+			if got := astdump.String(stmt); got != tc.want {
 				t.Errorf("Parse(%q) =\n  %s\nwant\n  %s", tc.sql, got, tc.want)
 			}
 		})
@@ -473,7 +474,7 @@ func TestAdminFormsAST(t *testing.T) {
 func TestAdminRepairTableKeepsItsCreate(t *testing.T) {
 	stmt := parseOneAdmin(t, "ADMIN REPAIR TABLE t CREATE TABLE t2 (a int, b int)")
 	if stmt.Kind != nodes.AdminRepairTable {
-		t.Fatalf("Kind = %s, want %s", stmt.Kind, nodes.AdminRepairTable)
+		t.Fatalf("Kind = %v, want %v", stmt.Kind, nodes.AdminRepairTable)
 	}
 	if len(stmt.Tables) != 1 || stmt.Tables[0].Name != "t" {
 		t.Fatalf("Tables = %v, want the one name t", stmt.Tables)

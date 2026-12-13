@@ -1,1 +1,1 @@
-BinaryExpr{Op:+ Left:NumberLit{Val:1} Right:BinaryExpr{Op:* Left:NumberLit{Val:2} Right:NumberLit{Val:3}}}
+{BinaryExpr 0-9 :Op BinOpAdd :Left {NumberLit 0-1 :Val "1"} :Right {BinaryExpr 4-9 :Op BinOpMul :Left {NumberLit 4-5 :Val "2"} :Right {NumberLit 8-9 :Val "3"}}}

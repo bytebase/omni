@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -155,8 +156,8 @@ func TestBytePositionGrammarReadings(t *testing.T) {
 	if !dbl.Shared || !dbl.Public || dbl.AuthenticatedUser != "U2" || dbl.AuthenticatedPass != "P2" {
 		t.Fatalf("unexpected CreateDatabaseLinkStmt fields: %+v", dbl)
 	}
-	rendered := ast.NodeToString(dbl)
-	if !strings.Contains(rendered, ":shared true") || !strings.Contains(rendered, `:authenticatedUser "U2"`) {
-		t.Fatalf("unexpected NodeToString output: %s", rendered)
+	rendered := astdump.String(dbl)
+	if !strings.Contains(rendered, ":Shared true") || !strings.Contains(rendered, `:AuthenticatedUser "U2"`) {
+		t.Fatalf("unexpected tree: %s", rendered)
 	}
 }

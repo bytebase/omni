@@ -1,1 +1,1 @@
-SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:x}}] From:VarRef{Name:t} Let:[LetBinding{Expr:BinaryExpr{Op:+ Left:VarRef{Name:a} Right:NumberLit{Val:1}} Alias:x}]}
+{SelectStmt 0-30 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "x"}}) :From {VarRef 14-15 :Name "t"} :Let ({LetBinding 20-30 :Expr {BinaryExpr 20-25 :Op BinOpAdd :Left {VarRef 20-21 :Name "a"} :Right {NumberLit 24-25 :Val "1"}} :Alias "x"})}

@@ -82,8 +82,7 @@ type PatternNode interface {
 
 // List is a generic ordered collection of nodes used as a building block
 // for cases where the elements are heterogeneous. Most parser-side lists
-// use a typed slice (e.g. []ExprNode, []*TargetEntry) instead; List exists
-// primarily so NodeToString has a uniform way to dump heterogenous groups.
+// use a typed slice (e.g. []ExprNode, []*TargetEntry) instead.
 type List struct {
 	Items []Node
 	Loc   Loc

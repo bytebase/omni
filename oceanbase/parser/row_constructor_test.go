@@ -3,6 +3,7 @@ package parser
 import (
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oceanbase/ast"
 )
 
@@ -11,12 +12,12 @@ func TestParseRowConstructor_Bare(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"(1, 2)", "{ROW :loc 0 :items ({INT_LIT :val 1 :loc 1} {INT_LIT :val 2 :loc 4})}"},
-		{"(1, 2, 3)", "{ROW :loc 0 :items ({INT_LIT :val 1 :loc 1} {INT_LIT :val 2 :loc 4} {INT_LIT :val 3 :loc 7})}"},
+		{"(1, 2)", `{RowExpr 0-6 :Items ({IntLit 1-2 :Value 1 :Text "1"} {IntLit 4-5 :Value 2 :Text "2"})}`},
+		{"(1, 2, 3)", `{RowExpr 0-9 :Items ({IntLit 1-2 :Value 1 :Text "1"} {IntLit 4-5 :Value 2 :Text "2"} {IntLit 7-8 :Value 3 :Text "3"})}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
-			got := ast.NodeToString(parseExpr(t, tt.input))
+			got := astdump.String(parseExpr(t, tt.input))
 			if got != tt.want {
 				t.Errorf("parseExpr(%q):\n  got:  %s\n  want: %s", tt.input, got, tt.want)
 			}
@@ -41,8 +42,8 @@ func TestParseRowConstructor_Nested(t *testing.T) {
 }
 
 func TestParseRowConstructor_SingleStaysParen(t *testing.T) {
-	got := ast.NodeToString(parseExpr(t, "(1)"))
-	want := "{PAREN :loc 0 :expr {INT_LIT :val 1 :loc 1}}"
+	got := astdump.String(parseExpr(t, "(1)"))
+	want := `{ParenExpr 0-3 :Expr {IntLit 1-2 :Value 1 :Text "1"}}`
 	if got != want {
 		t.Errorf("parseExpr(\"(1)\"):\n  got:  %s\n  want: %s", got, want)
 	}

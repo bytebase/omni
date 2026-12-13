@@ -1,11 +1,12 @@
 package parser
 
 import (
+	"fmt"
 	"math"
-	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/tidb/ast"
 )
 
@@ -251,10 +252,6 @@ func TestExplainFormsRejected(t *testing.T) {
 	}
 }
 
-// locs matches the position every dumped node carries, so two dumps of the
-// same statement can be compared when one of them was parsed after a prefix.
-var locs = regexp.MustCompile(` :loc \d+`)
-
 // parseOneExplain parses sql and returns the ExplainStmt it is.
 func parseOneExplain(t *testing.T, sql string) *nodes.ExplainStmt {
 	t.Helper()
@@ -453,8 +450,8 @@ func TestExplainFormsAST(t *testing.T) {
 			for _, prefix := range []string{"EXPLAIN ", "EXPLAIN ANALYZE ", "EXPLAIN FORMAT = 'brief' "} {
 				sql := prefix + inner
 				stmt := parseOneExplain(t, sql)
-				want := locs.ReplaceAllString(nodes.NodeToString(alone.Items[0]), "")
-				got := locs.ReplaceAllString(nodes.NodeToString(stmt.Stmt), "")
+				want := astdump.Shape(alone.Items[0])
+				got := astdump.Shape(stmt.Stmt)
 				if got != want {
 					t.Errorf("%q explained a different node than %q:\n got %s\nwant %s", sql, inner, got, want)
 				}
@@ -475,14 +472,10 @@ func TestExplainFormsAST(t *testing.T) {
 // innerStart reports the start offset of an explained statement, whatever
 // node it is.
 func innerStart(n nodes.StmtNode) int {
-	dump := nodes.NodeToString(n)
-	m := locs.FindString(dump)
-	if m == "" {
+	var typ string
+	var start int
+	if _, err := fmt.Sscanf(astdump.String(n), "{%s %d-", &typ, &start); err != nil {
 		return -1
-	}
-	start := 0
-	for _, c := range strings.TrimPrefix(m, " :loc ") {
-		start = start*10 + int(c-'0')
 	}
 	return start
 }

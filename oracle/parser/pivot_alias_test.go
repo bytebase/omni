@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -135,20 +136,19 @@ END;`
 }
 
 func TestPivotAliasOutputShape(t *testing.T) {
-	// The pivoted from-item serializes with its alias AND its source: the
-	// base relation now lives only in PivotClause.Source, so dropping it
-	// from outfuncs would lose the table entirely.
+	// The pivoted from-item carries its alias and its source: the base
+	// relation lives only in PivotClause.Source.
 	stmt := rawStmt(t, `SELECT p.a FROM t1 PIVOT (SUM(b) FOR m IN (1, 2)) p`)
-	out := ast.NodeToString(stmt)
-	for _, want := range []string{":alias", ":source", "T1"} {
+	out := astdump.String(stmt)
+	for _, want := range []string{":Alias ", ":Source ", "T1"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("expected %s in output, got %s", want, out)
 		}
 	}
 
 	stmt = rawStmt(t, `SELECT u.q FROM t1 UNPIVOT (v FOR q IN (c1, c2)) u`)
-	out = ast.NodeToString(stmt)
-	for _, want := range []string{":alias", ":source", "T1"} {
+	out = astdump.String(stmt)
+	for _, want := range []string{":Alias ", ":Source ", "T1"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("expected %s in unpivot output, got %s", want, out)
 		}

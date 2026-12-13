@@ -88,18 +88,9 @@ func TestSetAssignmentScopes(t *testing.T) {
 			t.Errorf("%q: got %T, want *ast.SetTransactionStmt", form, list.Items[0])
 		}
 	}
-	if dump := nodes.NodeToString(stmt.Assignments[1]); !containsScope(dump) {
-		t.Errorf("NodeToString has no scope: %s", dump)
+	if scope := stmt.Assignments[1].Scope; scope != "GLOBAL" {
+		t.Errorf("second assignment scope = %q, want GLOBAL", scope)
 	}
-}
-
-func containsScope(dump string) bool {
-	for i := 0; i+len(":scope GLOBAL") <= len(dump); i++ {
-		if dump[i:i+len(":scope GLOBAL")] == ":scope GLOBAL" {
-			return true
-		}
-	}
-	return false
 }
 
 // TestSetNamesScopesErrorPosition checks each refused form reports the token it stopped at,

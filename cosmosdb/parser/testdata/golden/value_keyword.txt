@@ -1,5 +1,1 @@
-({RAWSTMT :stmt_location 0 :stmt_len 49
-  :stmt {SELECT :value true
-    :targets ({TARGET :expr {DOT :expr {COLREF :name "c" :loc_start 13 :loc_end 14} :property "name" :loc_start 13 :loc_end 19} :loc_start 13 :loc_end 19})
-    :from {CONTAINER :name "c" :loc_start 25 :loc_end 26}
-    :where {BINEXPR :op "=" :left {DOT :expr {COLREF :name "c" :loc_start 33 :loc_end 34} :property "country" :loc_start 33 :loc_end 42} :right {STRLIT :val "AE" :loc_start 45 :loc_end 49} :loc_start 33 :loc_end 49} :loc_start 0 :loc_end 49}})
+{List :Items ({RawStmt :Stmt {SelectStmt 0-49 :Value true :Targets ({TargetEntry 13-19 :Expr {DotAccessExpr 13-19 :Expr {ColumnRef 13-14 :Name "c"} :Property "name"}}) :From {ContainerRef 25-26 :Name "c"} :Where {BinaryExpr 33-49 :Op "=" :Left {DotAccessExpr 33-42 :Expr {ColumnRef 33-34 :Name "c"} :Property "country"} :Right {StringLit 45-49 :Val "AE"}}} :StmtLen 49})}

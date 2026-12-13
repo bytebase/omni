@@ -1,5 +1,1 @@
-({RAWSTMT :stmt_location 0 :stmt_len 49
-  :stmt {SELECT :star true
-    :from {CONTAINER :name "c" :loc_start 14 :loc_end 15}
-    :order_by ({SORT :expr {DOT :expr {COLREF :name "c" :loc_start 25 :loc_end 26} :property "name" :loc_start 25 :loc_end 31} :loc_start 25 :loc_end 31})
-    :offset_limit {OFFSETLIMIT :offset {NUMLIT :val "0" :loc_start 39 :loc_end 40} :limit {NUMLIT :val "10" :loc_start 47 :loc_end 49} :loc_start 32 :loc_end 49} :loc_start 0 :loc_end 49}})
+{List :Items ({RawStmt :Stmt {SelectStmt 0-49 :Star true :From {ContainerRef 14-15 :Name "c"} :OrderBy ({SortExpr 25-31 :Expr {DotAccessExpr 25-31 :Expr {ColumnRef 25-26 :Name "c"} :Property "name"}}) :OffsetLimit {OffsetLimitClause 32-49 :Offset {NumberLit 39-40 :Val "0"} :Limit {NumberLit 47-49 :Val "10"}}} :StmtLen 49})}

@@ -1,1 +1,1 @@
-TrimExpr{Spec:LEADING Sub:StringLit{Val:"0"} From:VarRef{Name:acct}}
+{TrimExpr 0-27 :Spec TrimSpecLeading :Sub {StringLit 13-16 :Val "0"} :From {VarRef 22-26 :Name "acct"}}

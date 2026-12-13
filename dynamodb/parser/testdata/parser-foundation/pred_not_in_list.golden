@@ -1,1 +1,1 @@
-InExpr{Expr:VarRef{Name:a} List:[NumberLit{Val:1} NumberLit{Val:2} NumberLit{Val:3}] Not:true}
+{InExpr 0-18 :Expr {VarRef 0-1 :Name "a"} :List ({NumberLit 10-11 :Val "1"} {NumberLit 13-14 :Val "2"} {NumberLit 16-17 :Val "3"}) :Not true}

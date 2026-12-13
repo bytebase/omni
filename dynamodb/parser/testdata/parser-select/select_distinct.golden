@@ -1,1 +1,1 @@
-SelectStmt{Quantifier:DISTINCT Star:true From:VarRef{Name:t}}
+{SelectStmt 0-24 :Quantifier QuantifierDistinct :Star true :From {VarRef 23-24 :Name "t"}}

@@ -31,8 +31,8 @@ func (p *Parser) leaveNesting() { p.depth-- }
 // maxTreeHeight bounds how deep the finished tree of a statement may be. A
 // left-deep chain (1 + 1 + ..., a OR b OR ..., c.a.a..., c[0][0]...) is
 // parsed by a loop, so it never reaches maxNestingDepth, yet each term adds a
-// level to the tree, and the code that walks a tree recursively (analysis,
-// ast.NodeToString) overflowed the stack on chains of a million terms.
+// level to the tree, and the code that walks a tree recursively (analysis)
+// overflowed the stack on chains of a million terms.
 const maxTreeHeight = 100000
 
 // treeTooHigh reports whether stmt, parsed from textLen bytes, is more than

@@ -1,1 +1,1 @@
-SelectStmt{Pivot:PivotProjection{Value:VarRef{Name:v} At:VarRef{Name:k}} From:VarRef{Name:t}}
+{SelectStmt 0-19 :Pivot {PivotProjection 0-12 :Value {VarRef 6-7 :Name "v"} :At {VarRef 11-12 :Name "k"}} :From {VarRef 18-19 :Name "t"}}

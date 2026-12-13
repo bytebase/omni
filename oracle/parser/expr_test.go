@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -531,11 +532,11 @@ func TestParseExprNamedArgument(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	out := ast.NodeToString(e)
-	if !strings.Contains(out, `:name "RETRY_COUNT"`) {
+	out := astdump.String(e)
+	if !strings.Contains(out, `:Name "RETRY_COUNT"`) {
 		t.Fatalf("expected named argument in AST, got %s", out)
 	}
-	if !strings.Contains(out, `:expr {NUMLIT :val "3"`) {
+	if !strings.Contains(out, `:Expr {NumberLiteral 35-36 :Val "3"`) {
 		t.Fatalf("expected named argument value in AST, got %s", out)
 	}
 }

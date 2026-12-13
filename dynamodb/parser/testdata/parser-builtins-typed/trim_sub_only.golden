@@ -1,1 +1,1 @@
-TrimExpr{Sub:StringLit{Val:" "} From:VarRef{Name:s}}
+{TrimExpr 0-16 :Sub {StringLit 5-8 :Val " "} :From {VarRef 14-15 :Name "s"}}

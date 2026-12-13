@@ -3,6 +3,7 @@ package parser
 import (
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -256,7 +257,7 @@ func TestParseCreateSequenceOptions(t *testing.T) {
 			result := ParseAndCheck(t, tt.sql)
 			stmt := result.Items[0].(*ast.RawStmt).Stmt.(*ast.CreateSequenceStmt)
 			if !tt.want(stmt) {
-				t.Fatalf("unexpected options: %s", ast.NodeToString(stmt))
+				t.Fatalf("unexpected options: %s", astdump.String(stmt))
 			}
 			if violations := CheckLocations(t, tt.sql); len(violations) > 0 {
 				t.Fatalf("Loc violations: %v", violations)

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -66,7 +67,7 @@ FROM ANALYTIC VIEW (
 	// analytic_view_expression no page here derives, so the clause says its
 	// tree holds none of the calls it makes.
 	if !ref.Clause.OpaqueMeasure {
-		t.Fatalf("OpaqueMeasure = false, want true for the analytic view expression: %s", ast.NodeToString(ref.Clause))
+		t.Fatalf("OpaqueMeasure = false, want true for the analytic view expression: %s", astdump.String(ref.Clause))
 	}
 	if ref.Alias == nil || ref.Alias.Name != "AV" {
 		t.Fatalf("Alias = %#v, want AV", ref.Alias)
@@ -96,7 +97,7 @@ func TestParseInlineAnalyticViewCalculatedMeasureExpr(t *testing.T) {
 	}
 	expr, ok := measure.Expr.(*ast.BinaryExpr)
 	if !ok {
-		t.Fatalf("measure expr = %T, want *ast.BinaryExpr: %s", measure.Expr, ast.NodeToString(measure))
+		t.Fatalf("measure expr = %T, want *ast.BinaryExpr: %s", measure.Expr, astdump.String(measure))
 	}
 	if call, ok := expr.Left.(*ast.FuncCallExpr); !ok || call.FuncName == nil || call.FuncName.Name != "F" {
 		t.Fatalf("measure call = %#v, want pkg.f()", expr.Left)
@@ -142,8 +143,8 @@ func TestParseInlineAnalyticViewSuffixes(t *testing.T) {
 		return got
 	}
 
-	if got := ref(`SELECT * FROM ANALYTIC VIEW(USING a) SAMPLE (10)`); got.Sample == nil || !strings.Contains(ast.NodeToString(got), ":sample") {
-		t.Fatalf("SAMPLE after an inline analytic view = %s", ast.NodeToString(got))
+	if got := ref(`SELECT * FROM ANALYTIC VIEW(USING a) SAMPLE (10)`); got.Sample == nil || !strings.Contains(astdump.String(got), ":Sample") {
+		t.Fatalf("SAMPLE after an inline analytic view = %s", astdump.String(got))
 	}
 	if got := ref(`SELECT * FROM ANALYTIC VIEW(USING a) av SAMPLE (10)`); got.Sample == nil || got.Alias == nil || got.Alias.Name != "AV" {
 		t.Fatalf("inline_av_alias before SAMPLE: sample %#v, alias %#v", got.Sample, got.Alias)
@@ -151,8 +152,8 @@ func TestParseInlineAnalyticViewSuffixes(t *testing.T) {
 	if got := ref(`SELECT * FROM ANALYTIC VIEW(USING a) SAMPLE`); got.Sample != nil || got.Alias == nil || got.Alias.Name != "SAMPLE" {
 		t.Fatalf("bare SAMPLE after an inline analytic view: sample %#v, alias %#v", got.Sample, got.Alias)
 	}
-	if got := ref(`SELECT * FROM ANALYTIC VIEW(USING a) AS OF SCN 1 av`); got.Flashback == nil || got.Alias == nil || got.Alias.Name != "AV" || !strings.Contains(ast.NodeToString(got), ":flashback") {
-		t.Fatalf("AS OF after an inline analytic view: %s", ast.NodeToString(got))
+	if got := ref(`SELECT * FROM ANALYTIC VIEW(USING a) AS OF SCN 1 av`); got.Flashback == nil || got.Alias == nil || got.Alias.Name != "AV" || !strings.Contains(astdump.String(got), ":Flashback") {
+		t.Fatalf("AS OF after an inline analytic view: %s", astdump.String(got))
 	}
 	mrStmt := ParseAndCheck(t, `SELECT * FROM ANALYTIC VIEW(USING a) MATCH_RECOGNIZE (ORDER BY id PATTERN (p) DEFINE p AS p.n > 0) mr`).Items[0].(*ast.RawStmt).Stmt.(*ast.SelectStmt)
 	mr, ok := mrStmt.FromClause.Items[0].(*ast.MatchRecognizeClause)

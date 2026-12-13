@@ -1,1 +1,1 @@
-SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:g}}] From:VarRef{Name:t} Let:[LetBinding{Expr:VarRef{Name:a} Alias:g}] GroupBy:GroupByClause{Items:[GroupByItem{Expr:VarRef{Name:g}}]} OrderBy:[OrderByItem{Expr:VarRef{Name:g} Desc:false}]}
+{SelectStmt 0-48 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "g"}}) :From {VarRef 14-15 :Name "t"} :Let ({LetBinding 20-26 :Expr {VarRef 20-21 :Name "a"} :Alias "g"}) :GroupBy {GroupByClause 27-37 :Items ({GroupByItem 36-37 :Expr {VarRef 36-37 :Name "g"}})} :OrderBy ({OrderByItem 47-48 :Expr {VarRef 47-48 :Name "g"}})}

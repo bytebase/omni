@@ -3,6 +3,7 @@ package parser
 import (
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -772,7 +773,7 @@ func TestDMLReturningBulkCollectAST(t *testing.T) {
 	stmts := result.Items[0].(*ast.RawStmt).Stmt.(*ast.PLSQLBlock).Statements.Items
 	if !stmts[0].(*ast.DeleteStmt).ReturningBulk || !stmts[1].(*ast.UpdateStmt).ReturningBulk ||
 		!stmts[2].(*ast.InsertStmt).ReturningBulk || stmts[3].(*ast.DeleteStmt).ReturningBulk {
-		t.Fatalf("ReturningBulk not recorded as written: %s", ast.NodeToString(result))
+		t.Fatalf("ReturningBulk not recorded as written: %s", astdump.String(result))
 	}
 }
 
@@ -833,6 +834,6 @@ func TestParsePackageCursorSpec(t *testing.T) {
 		t.Fatalf("Body[0] = %T, want *ast.PLSQLCursorDecl", stmt.Body.Items[0])
 	}
 	if decl.ReturnType == nil || !decl.ReturnType.IsPercRowtype || decl.Query != nil {
-		t.Errorf("cursor = %s, want RETURN customers%%ROWTYPE and no query", ast.NodeToString(decl))
+		t.Errorf("cursor = %s, want RETURN customers%%ROWTYPE and no query", astdump.String(decl))
 	}
 }

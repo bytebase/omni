@@ -1,1 +1,1 @@
-PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:Foo CaseSensitive:true}]}
+{PathExpr 0-7 :Root {VarRef 0-1 :Name "t"} :Steps ({DotStep 1-7 :Field "Foo" :CaseSensitive true})}

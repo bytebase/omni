@@ -1,1 +1,1 @@
-FuncCall{Name:LAG Args:[VarRef{Name:price} BinaryExpr{Op:+ Left:VarRef{Name:n} Right:NumberLit{Val:1}} NumberLit{Val:0}] Over:WindowSpec{PartitionBy:[] OrderBy:[OrderByItem{Expr:VarRef{Name:ts} Desc:false}]}}
+{FuncCall 0-39 :Name "LAG" :Args ({VarRef 4-9 :Name "price"} {BinaryExpr 11-16 :Op BinOpAdd :Left {VarRef 11-12 :Name "n"} :Right {NumberLit 15-16 :Val "1"}} {NumberLit 18-19 :Val "0"}) :Over {WindowSpec 21-39 :OrderBy ({OrderByItem 36-38 :Expr {VarRef 36-38 :Name "ts"}})}}

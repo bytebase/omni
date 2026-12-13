@@ -1,1 +1,1 @@
-SelectStmt{Targets:[TargetEntry{Expr:VarRef{Name:v}}] From:VarRef{Name:t} Let:[LetBinding{Expr:PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:a} DotStep{Field:b}]} Alias:v}]}
+{SelectStmt 0-30 :Targets ({TargetEntry 7-8 :Expr {VarRef 7-8 :Name "v"}}) :From {VarRef 14-15 :Name "t"} :Let ({LetBinding 20-30 :Expr {PathExpr 20-25 :Root {VarRef 20-21 :Name "t"} :Steps ({DotStep 21-23 :Field "a"} {DotStep 23-25 :Field "b"})} :Alias "v"})}

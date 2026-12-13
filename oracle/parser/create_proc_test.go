@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -758,7 +759,7 @@ func TestParseMLECallSpec(t *testing.T) {
 			}
 			if spec.MLE != tt.want.MLE || spec.Language != tt.want.Language || spec.Name != tt.want.Name ||
 				spec.Pure != tt.want.Pure || spec.Code != tt.want.Code {
-				t.Fatalf("CallSpec = %s, want %+v", ast.NodeToString(spec), tt.want)
+				t.Fatalf("CallSpec = %s, want %+v", astdump.String(spec), tt.want)
 			}
 			if got := objectNameText(spec.Module); got != tt.module {
 				t.Fatalf("Module = %q, want %q", got, tt.module)

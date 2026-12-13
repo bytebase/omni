@@ -1,1 +1,1 @@
-InsertStmt{Target:PathExpr{Root:VarRef{Name:MyTable CaseSensitive:true} Steps:[]} Value:TupleLit{Pairs:[TuplePair{Key:StringLit{Val:"a"} Value:NumberLit{Val:1}}]}}
+{InsertStmt 0-36 :Target {PathExpr 12-21 :Root {VarRef 12-21 :Name "MyTable" :CaseSensitive true}} :Value {TupleLit 28-36 :Pairs ({TuplePair 29-35 :Key {StringLit 29-32 :Val "a"} :Value {NumberLit 34-35 :Val "1"}})}}

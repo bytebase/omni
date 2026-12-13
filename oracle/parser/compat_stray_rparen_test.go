@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -186,8 +187,8 @@ func TestStrayRParenDeferralAndReadings(t *testing.T) {
 	if vi.TableAlias != "TBL" {
 		t.Fatalf("expected TableAlias TBL, got %q", vi.TableAlias)
 	}
-	if rendered := ast.NodeToString(vi); !strings.Contains(rendered, `:table_alias "TBL"`) {
-		t.Fatalf("unexpected NodeToString: %s", rendered)
+	if rendered := astdump.String(vi); !strings.Contains(rendered, `:TableAlias "TBL"`) {
+		t.Fatalf("unexpected tree: %s", rendered)
 	}
 
 	atList, err := Parse(`ALTER TABLE t ADD PERIOD FOR valid_time (start_col, end_col)`)

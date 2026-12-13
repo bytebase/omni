@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -75,7 +76,7 @@ func TestMergeTerminator(t *testing.T) {
 			list, err := Parse(tc.sql)
 			if !tc.accepts {
 				if err == nil {
-					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, ast.NodeToString(list))
+					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, astdump.String(list))
 				}
 				return
 			}
@@ -85,7 +86,7 @@ func TestMergeTerminator(t *testing.T) {
 			if strings.Contains(tc.sql, "ELSE") {
 				ifStmt, ok := nthNodeByType(list, "IfStmt", 0).(*ast.IfStmt)
 				if !ok || ifStmt.Else == nil {
-					t.Errorf("Parse(%q): the first IF has no ELSE:\n%s", tc.sql, ast.NodeToString(list))
+					t.Errorf("Parse(%q): the first IF has no ELSE:\n%s", tc.sql, astdump.String(list))
 				}
 			}
 			assertChildLocsWithinParent(t, tc.sql, list)

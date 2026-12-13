@@ -1,1 +1,1 @@
-SubstringExpr{Expr:VarRef{Name:name} From:VarRef{Name:start} For:VarRef{Name:len}}
+{SubstringExpr 0-34 :Expr {VarRef 10-14 :Name "name"} :From {VarRef 20-25 :Name "start"} :For {VarRef 30-33 :Name "len"}}

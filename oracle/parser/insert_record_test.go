@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/oracle/ast"
 )
 
@@ -46,9 +47,9 @@ func TestInsertValuesRecord(t *testing.T) {
 		if ins.Values != nil {
 			t.Fatal("Values must stay nil for the record form")
 		}
-		out := nodes.NodeToString(list)
-		if !strings.Contains(out, ":valuesRecord") {
-			t.Fatalf("expected :valuesRecord in output, got %s", out)
+		out := astdump.String(list)
+		if !strings.Contains(out, ":ValuesRecord") {
+			t.Fatalf("expected :ValuesRecord in output, got %s", out)
 		}
 	})
 

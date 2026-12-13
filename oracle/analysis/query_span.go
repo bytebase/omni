@@ -1939,7 +1939,7 @@ func (q *querySpanExtractor) extractExpr(expr oracleast.ExprNode) (string, analy
 		}
 		return q.exprName(expr.Loc, ""), mergeSourceColumnsFromResults(tableSource.GetQuerySpanResult()), nil
 	default:
-		name := q.exprName(getExprFullLoc(expr), oracleast.NodeToString(expr))
+		name := q.exprName(getExprFullLoc(expr), "")
 		sourceColumns, err := q.extractExprSourceColumns(expr)
 		return name, sourceColumns, err
 	}
@@ -2445,12 +2445,8 @@ func pivotInItemName(q *querySpanExtractor, item *oracleast.PivotInItem) string 
 	var parts []string
 	for _, expr := range exprList(item.Values) {
 		loc := getExprFullLoc(expr)
-		name := oracleast.NodeToString(expr)
 		if !loc.IsUnknown() && loc.Start >= 0 && loc.End <= len(q.source) && loc.Start < loc.End {
-			name = q.source[loc.Start:loc.End]
-		}
-		if name != "" {
-			parts = append(parts, name)
+			parts = append(parts, q.source[loc.Start:loc.End])
 		}
 	}
 	return strings.Join(parts, "_")

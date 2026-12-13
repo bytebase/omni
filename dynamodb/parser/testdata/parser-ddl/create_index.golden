@@ -1,1 +1,1 @@
-CreateIndexStmt{Table:VarRef{Name:t} Paths:[PathExpr{Root:VarRef{Name:name} Steps:[]}]}
+{CreateIndexStmt 0-24 :Table {VarRef 16-17 :Name "t"} :Paths ({PathExpr 19-23 :Root {VarRef 19-23 :Name "name"}})}

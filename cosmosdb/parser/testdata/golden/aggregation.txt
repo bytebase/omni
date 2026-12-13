@@ -1,4 +1,1 @@
-({RAWSTMT :stmt_location 0 :stmt_len 38
-  :stmt {SELECT
-    :targets ({TARGET :expr {FUNCCALL :name "COUNT" :args ({NUMLIT :val "1" :loc_start 13 :loc_end 14}) :loc_start 7 :loc_end 15} :alias "totalRecords" :loc_start 7 :loc_end 31})
-    :from {CONTAINER :name "c" :loc_start 37 :loc_end 38} :loc_start 0 :loc_end 38}})
+{List :Items ({RawStmt :Stmt {SelectStmt 0-38 :Targets ({TargetEntry 7-31 :Expr {FuncCall 7-15 :Name "COUNT" :Args ({NumberLit 13-14 :Val "1"})} :Alias "totalRecords"}) :From {ContainerRef 37-38 :Name "c"}} :StmtLen 38})}

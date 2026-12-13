@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -266,9 +267,9 @@ func TestQualifiedExpressionTree(t *testing.T) {
 		t.Errorf("query loop = %+v", loop)
 	}
 	// The bind modes of dynamic SQL show in the tree's text.
-	plain := ast.NodeToString(parseOne[*ast.PLSQLBlock](t, "BEGIN FOR r rt IN (EXECUTE IMMEDIATE s USING    x) LOOP NULL; END LOOP; END;"))
-	in := ast.NodeToString(parseOne[*ast.PLSQLBlock](t, "BEGIN FOR r rt IN (EXECUTE IMMEDIATE s USING IN x) LOOP NULL; END LOOP; END;"))
-	if plain == in || !strings.Contains(in, `:usingModes ["IN"]`) {
+	plain := astdump.Shape(parseOne[*ast.PLSQLBlock](t, "BEGIN FOR r rt IN (EXECUTE IMMEDIATE s USING    x) LOOP NULL; END LOOP; END;"))
+	in := astdump.Shape(parseOne[*ast.PLSQLBlock](t, "BEGIN FOR r rt IN (EXECUTE IMMEDIATE s USING IN x) LOOP NULL; END LOOP; END;"))
+	if plain == in || !strings.Contains(in, `:UsingModes ("IN")`) {
 		t.Errorf("USING x and USING IN x print alike: %s", in)
 	}
 	loop = parseOne[*ast.PLSQLBlock](t, "BEGIN FOR i IN x + 1 LOOP NULL; END LOOP; END;").Statements.Items[0].(*ast.PLSQLLoop)

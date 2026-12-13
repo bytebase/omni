@@ -1,1 +1,1 @@
-LikeExpr{Expr:VarRef{Name:s} Pattern:StringLit{Val:"foo%"} Not:false}
+{LikeExpr 0-13 :Expr {VarRef 0-1 :Name "s"} :Pattern {StringLit 7-13 :Val "foo%"}}

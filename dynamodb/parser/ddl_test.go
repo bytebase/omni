@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // TestParser_CreateIndexBracketKeyLiteral verifies the literal keys a
@@ -27,22 +28,22 @@ func TestParser_CreateIndexBracketKeyLiteral(t *testing.T) {
 		{
 			name:  "string_key",
 			input: "CREATE INDEX ON t (a['k'])",
-			want:  "CreateIndexStmt{Table:VarRef{Name:t} Paths:[PathExpr{Root:VarRef{Name:a} Steps:[IndexStep{Index:StringLit{Val:\"k\"}}]}]}",
+			want:  `{CreateIndexStmt 0-26 :Table {VarRef 16-17 :Name "t"} :Paths ({PathExpr 19-25 :Root {VarRef 19-20 :Name "a"} :Steps ({IndexStep 20-25 :Index {StringLit 21-24 :Val "k"}})})}`,
 		},
 		{
 			name:  "int_key",
 			input: "CREATE INDEX ON t (a[42])",
-			want:  "CreateIndexStmt{Table:VarRef{Name:t} Paths:[PathExpr{Root:VarRef{Name:a} Steps:[IndexStep{Index:NumberLit{Val:42}}]}]}",
+			want:  `{CreateIndexStmt 0-25 :Table {VarRef 16-17 :Name "t"} :Paths ({PathExpr 19-24 :Root {VarRef 19-20 :Name "a"} :Steps ({IndexStep 20-24 :Index {NumberLit 21-23 :Val "42"}})})}`,
 		},
 		{
 			name:  "decimal_key",
 			input: "CREATE INDEX ON t (a[3.14])",
-			want:  "CreateIndexStmt{Table:VarRef{Name:t} Paths:[PathExpr{Root:VarRef{Name:a} Steps:[IndexStep{Index:NumberLit{Val:3.14}}]}]}",
+			want:  `{CreateIndexStmt 0-27 :Table {VarRef 16-17 :Name "t"} :Paths ({PathExpr 19-26 :Root {VarRef 19-20 :Name "a"} :Steps ({IndexStep 20-26 :Index {NumberLit 21-25 :Val "3.14"}})})}`,
 		},
 		{
 			name:  "symbol_key",
 			input: "CREATE INDEX ON t (a[b])",
-			want:  "CreateIndexStmt{Table:VarRef{Name:t} Paths:[PathExpr{Root:VarRef{Name:a} Steps:[IndexStep{Index:VarRef{Name:b}}]}]}",
+			want:  `{CreateIndexStmt 0-24 :Table {VarRef 16-17 :Name "t"} :Paths ({PathExpr 19-23 :Root {VarRef 19-20 :Name "a"} :Steps ({IndexStep 20-23 :Index {VarRef 21-22 :Name "b"}})})}`,
 		},
 	}
 
@@ -53,7 +54,7 @@ func TestParser_CreateIndexBracketKeyLiteral(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse error: %v", err)
 			}
-			got := ast.NodeToString(stmt)
+			got := astdump.String(stmt)
 			if got != tc.want {
 				t.Errorf("AST mismatch\ngot:  %s\nwant: %s", got, tc.want)
 			}
@@ -134,26 +135,23 @@ func TestParser_CreateTableDefinition(t *testing.T) {
 	}{
 		{
 			"CREATE TABLE a.b",
-			"CreateTableStmt{Name:VarRef{Name:b} Qualifier:[VarRef{Name:a}]}",
+			`{CreateTableStmt 0-16 :Name {VarRef 15-16 :Name "b"} :Qualifier ({VarRef 13-14 :Name "a"})}`,
 		},
 		{
 			`CREATE TABLE "s".a.b`,
-			"CreateTableStmt{Name:VarRef{Name:b} Qualifier:[VarRef{Name:s CaseSensitive:true} VarRef{Name:a}]}",
+			`{CreateTableStmt 0-20 :Name {VarRef 19-20 :Name "b"} :Qualifier ({VarRef 13-16 :Name "s" :CaseSensitive true} {VarRef 17-18 :Name "a"})}`,
 		},
 		{
 			"CREATE TABLE t(a INT)",
-			"CreateTableStmt{Name:VarRef{Name:t} Columns:[ColumnDef{Name:VarRef{Name:a} Type:TypeRef{Name:INT}}]}",
+			`{CreateTableStmt 0-21 :Name {VarRef 13-14 :Name "t"} :Columns ({ColumnDef 15-20 :Name {VarRef 15-16 :Name "a"} :Type {TypeRef 17-20 :Name "INT"}})}`,
 		},
 		{
 			"CREATE TABLE t(a NULL NULL, b DECIMAL(5, 2) NOT NULL, c zzz CONSTRAINT nn NOT NULL NULL)",
-			"CreateTableStmt{Name:VarRef{Name:t} Columns:[" +
-				"ColumnDef{Name:VarRef{Name:a} Type:TypeRef{Name:NULL} Constraints:[ColumnConstraint{NotNull:false}]} " +
-				"ColumnDef{Name:VarRef{Name:b} Type:TypeRef{Name:DECIMAL Args:[5,2]} Constraints:[ColumnConstraint{NotNull:true}]} " +
-				"ColumnDef{Name:VarRef{Name:c} Type:TypeRef{Name:zzz} Constraints:[ColumnConstraint{Name:VarRef{Name:nn} NotNull:true} ColumnConstraint{NotNull:false}]}]}",
+			`{CreateTableStmt 0-88 :Name {VarRef 13-14 :Name "t"} :Columns ({ColumnDef 15-26 :Name {VarRef 15-16 :Name "a"} :Type {TypeRef 17-21 :Name "NULL"} :Constraints ({ColumnConstraint 22-26})} {ColumnDef 28-52 :Name {VarRef 28-29 :Name "b"} :Type {TypeRef 30-43 :Name "DECIMAL" :Args (5 2)} :Constraints ({ColumnConstraint 44-52 :NotNull true})} {ColumnDef 54-87 :Name {VarRef 54-55 :Name "c"} :Type {TypeRef 56-59 :Name "zzz"} :Constraints ({ColumnConstraint 60-82 :Name {VarRef 71-73 :Name "nn"} :NotNull true} {ColumnConstraint 83-87})})}`,
 		},
 		{
 			"DROP TABLE a.b",
-			"DropTableStmt{Name:VarRef{Name:b} Qualifier:[VarRef{Name:a}]}",
+			`{DropTableStmt 0-14 :Name {VarRef 13-14 :Name "b"} :Qualifier ({VarRef 11-12 :Name "a"})}`,
 		},
 	}
 	for _, tc := range cases {
@@ -162,7 +160,7 @@ func TestParser_CreateTableDefinition(t *testing.T) {
 			t.Errorf("ParseStatement(%q): %v", tc.input, err)
 			continue
 		}
-		if got := ast.NodeToString(stmt); got != tc.want {
+		if got := astdump.String(stmt); got != tc.want {
 			t.Errorf("ParseStatement(%q)\ngot:  %s\nwant: %s", tc.input, got, tc.want)
 		}
 		if loc := stmt.GetLoc(); loc != (ast.Loc{Start: 0, End: len(tc.input)}) {

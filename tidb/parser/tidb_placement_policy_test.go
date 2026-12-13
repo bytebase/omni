@@ -8,10 +8,7 @@ import (
 )
 
 // TestParsePlacementPolicyDDL covers the three new statements and the
-// surface of the shared option list. Each case asserts on AST shape,
-// not on round-trip string equality — outfuncs stability is covered by
-// writeCreatePlacementPolicyStmt / writeAlterPlacementPolicyStmt tests
-// downstream in the ast package.
+// surface of the shared option list. Each case asserts on AST shape.
 func TestParsePlacementPolicyDDL(t *testing.T) {
 	tests := []struct {
 		name    string

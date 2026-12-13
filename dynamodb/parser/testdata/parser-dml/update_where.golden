@@ -1,1 +1,1 @@
-UpdateStmt{Source:VarRef{Name:t} Sets:[SetAssignment{Target:PathExpr{Root:VarRef{Name:a} Steps:[]} Value:NumberLit{Val:1}}] Where:BinaryExpr{Op:= Left:VarRef{Name:b} Right:NumberLit{Val:2}}}
+{UpdateStmt 0-30 :Source {VarRef 7-8 :Name "t"} :Sets ({SetAssignment 13-18 :Target {PathExpr 13-14 :Root {VarRef 13-14 :Name "a"}} :Value {NumberLit 17-18 :Val "1"}}) :Where {BinaryExpr 25-30 :Op BinOpEq :Left {VarRef 25-26 :Name "b"} :Right {NumberLit 29-30 :Val "2"}}}

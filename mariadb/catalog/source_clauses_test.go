@@ -26,9 +26,8 @@ func (c *nodeCounter) Visit(n nodes.Node) nodes.Visitor {
 // TestNestedSourcesWalkedOnce: a table value constructor nested in the ORDER
 // BY of another, which MariaDB 11.8 accepts, doubled the work of every walk at
 // each level while both the constructor and the SelectStmt over it held the
-// ORDER BY: at 20 levels ast.Walk visited 8.4 million nodes and NodeToString
-// wrote 293 MB. Each consumer must now finish 1,000 levels within the
-// deadline.
+// ORDER BY: at 20 levels ast.Walk visited 8.4 million nodes. Each consumer
+// must now finish 1,000 levels within the deadline.
 func TestNestedSourcesWalkedOnce(t *testing.T) {
 	const depth = 1000
 	for _, open := range []string{"VALUES (1) ORDER BY ("} {
@@ -51,12 +50,6 @@ func TestNestedSourcesWalkedOnce(t *testing.T) {
 				nodes.Walk(&v, sel)
 				if v.n > 10*depth {
 					return fmt.Errorf("visited %d nodes", v.n)
-				}
-				return nil
-			}},
-			{"NodeToString", func() error {
-				if n := len(nodes.NodeToString(sel)); n > 1000*depth {
-					return fmt.Errorf("wrote %d bytes", n)
 				}
 				return nil
 			}},

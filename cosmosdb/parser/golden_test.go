@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/cosmosdb/ast"
 	"github.com/bytebase/omni/cosmosdb/parser"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
-var update = flag.Bool("update", true, "update golden files")
+var update = flag.Bool("update", false, "update golden files")
 
 func TestParseExamples(t *testing.T) {
 	files, err := filepath.Glob(filepath.Join("testdata", "*.sql"))
@@ -43,7 +43,7 @@ func TestParseExamples(t *testing.T) {
 				t.Fatalf("Parse error: %v", err)
 			}
 
-			got := ast.NodeToString(list)
+			got := astdump.String(list)
 
 			goldenFile := filepath.Join(goldenDir, strings.TrimSuffix(name, ".sql")+".txt")
 

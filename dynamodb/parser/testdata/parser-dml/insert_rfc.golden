@@ -1,1 +1,1 @@
-InsertStmt{Target:VarRef{Name:t} AsAlias:alias Value:TupleLit{Pairs:[TuplePair{Key:StringLit{Val:"id"} Value:NumberLit{Val:1}}]}}
+{InsertStmt 0-32 :Target {VarRef 12-13 :Name "t"} :AsAlias "alias" :Value {TupleLit 23-32 :Pairs ({TuplePair 24-31 :Key {StringLit 24-28 :Val "id"} :Value {NumberLit 30-31 :Val "1"}})}}

@@ -1,1 +1,1 @@
-VarRef{Name:foo}
+{VarRef 0-3 :Name "foo"}

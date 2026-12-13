@@ -1,1 +1,1 @@
-InsertStmt{Target:PathExpr{Root:VarRef{Name:t} Steps:[]} Value:NumberLit{Val:1} OnConflict:OnConflict{Action:DO_NOTHING}}
+{InsertStmt 0-44 :Target {PathExpr 12-13 :Root {VarRef 12-13 :Name "t"}} :Value {NumberLit 20-21 :Val "1"} :OnConflict {OnConflict 22-44 :Action OnConflictDoNothing}}

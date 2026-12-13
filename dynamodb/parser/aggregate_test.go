@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/dynamodb/ast"
+	"github.com/bytebase/omni/enginetest/astdump"
 )
 
 // TestParser_Aggregate is the inline AST-shape test for aggregate function
@@ -32,12 +32,12 @@ func TestParser_Aggregate(t *testing.T) {
 		{
 			name:  "count_star",
 			input: "COUNT(*)",
-			want:  "FuncCall{Name:COUNT Star:true Args:[]}",
+			want:  `{FuncCall 0-8 :Name "COUNT" :Star true}`,
 		},
 		{
 			name:  "count_star_lowercase",
 			input: "count(*)",
-			want:  "FuncCall{Name:COUNT Star:true Args:[]}",
+			want:  `{FuncCall 0-8 :Name "COUNT" :Star true}`,
 		},
 		// ----------------------------------------------------------------
 		// COUNT(expr) and COUNT([DISTINCT|ALL] expr) — aggregate#AggregateBase.
@@ -45,22 +45,22 @@ func TestParser_Aggregate(t *testing.T) {
 		{
 			name:  "count_expr",
 			input: "COUNT(x)",
-			want:  "FuncCall{Name:COUNT Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-8 :Name "COUNT" :Args ({VarRef 6-7 :Name "x"})}`,
 		},
 		{
 			name:  "count_distinct",
 			input: "COUNT(DISTINCT x)",
-			want:  "FuncCall{Name:COUNT Quantifier:DISTINCT Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-17 :Name "COUNT" :Args ({VarRef 15-16 :Name "x"}) :Quantifier QuantifierDistinct}`,
 		},
 		{
 			name:  "count_all",
 			input: "COUNT(ALL x)",
-			want:  "FuncCall{Name:COUNT Quantifier:ALL Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-12 :Name "COUNT" :Args ({VarRef 10-11 :Name "x"}) :Quantifier QuantifierAll}`,
 		},
 		{
 			name:  "count_distinct_path",
 			input: "COUNT(DISTINCT t.a[0])",
-			want:  "FuncCall{Name:COUNT Quantifier:DISTINCT Args:[PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:a} IndexStep{Index:NumberLit{Val:0}}]}]}",
+			want:  `{FuncCall 0-22 :Name "COUNT" :Args ({PathExpr 15-21 :Root {VarRef 15-16 :Name "t"} :Steps ({DotStep 16-18 :Field "a"} {IndexStep 18-21 :Index {NumberLit 19-20 :Val "0"}})}) :Quantifier QuantifierDistinct}`,
 		},
 		// ----------------------------------------------------------------
 		// COUNT fallback — empty / multi-arg route through functionCall
@@ -70,12 +70,12 @@ func TestParser_Aggregate(t *testing.T) {
 		{
 			name:  "count_empty",
 			input: "COUNT()",
-			want:  "FuncCall{Name:COUNT Args:[]}",
+			want:  `{FuncCall 0-7 :Name "COUNT"}`,
 		},
 		{
 			name:  "count_multi_arg",
 			input: "COUNT(x, y)",
-			want:  "FuncCall{Name:COUNT Args:[VarRef{Name:x} VarRef{Name:y}]}",
+			want:  `{FuncCall 0-11 :Name "COUNT" :Args ({VarRef 6-7 :Name "x"} {VarRef 9-10 :Name "y"})}`,
 		},
 		// ----------------------------------------------------------------
 		// SUM / AVG / MIN / MAX — aggregate#AggregateBase only. One expr,
@@ -84,42 +84,42 @@ func TestParser_Aggregate(t *testing.T) {
 		{
 			name:  "sum_expr",
 			input: "SUM(x)",
-			want:  "FuncCall{Name:SUM Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-6 :Name "SUM" :Args ({VarRef 4-5 :Name "x"})}`,
 		},
 		{
 			name:  "avg_expr",
 			input: "AVG(price)",
-			want:  "FuncCall{Name:AVG Args:[VarRef{Name:price}]}",
+			want:  `{FuncCall 0-10 :Name "AVG" :Args ({VarRef 4-9 :Name "price"})}`,
 		},
 		{
 			name:  "min_expr",
 			input: "MIN(x)",
-			want:  "FuncCall{Name:MIN Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-6 :Name "MIN" :Args ({VarRef 4-5 :Name "x"})}`,
 		},
 		{
 			name:  "max_expr",
 			input: "MAX(x)",
-			want:  "FuncCall{Name:MAX Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-6 :Name "MAX" :Args ({VarRef 4-5 :Name "x"})}`,
 		},
 		{
 			name:  "sum_distinct",
 			input: "SUM(DISTINCT x)",
-			want:  "FuncCall{Name:SUM Quantifier:DISTINCT Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-15 :Name "SUM" :Args ({VarRef 13-14 :Name "x"}) :Quantifier QuantifierDistinct}`,
 		},
 		{
 			name:  "avg_all",
 			input: "AVG(ALL x)",
-			want:  "FuncCall{Name:AVG Quantifier:ALL Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-10 :Name "AVG" :Args ({VarRef 8-9 :Name "x"}) :Quantifier QuantifierAll}`,
 		},
 		{
 			name:  "sum_distinct_expr",
 			input: "SUM(DISTINCT a + b)",
-			want:  "FuncCall{Name:SUM Quantifier:DISTINCT Args:[BinaryExpr{Op:+ Left:VarRef{Name:a} Right:VarRef{Name:b}}]}",
+			want:  `{FuncCall 0-19 :Name "SUM" :Args ({BinaryExpr 13-18 :Op BinOpAdd :Left {VarRef 13-14 :Name "a"} :Right {VarRef 17-18 :Name "b"}}) :Quantifier QuantifierDistinct}`,
 		},
 		{
 			name:  "sum_case_insensitive",
 			input: "Sum(x)",
-			want:  "FuncCall{Name:SUM Args:[VarRef{Name:x}]}",
+			want:  `{FuncCall 0-6 :Name "SUM" :Args ({VarRef 4-5 :Name "x"})}`,
 		},
 		// ----------------------------------------------------------------
 		// Nested aggregate as an argument (grammar allows it; semantics are
@@ -128,7 +128,7 @@ func TestParser_Aggregate(t *testing.T) {
 		{
 			name:  "nested_aggregate",
 			input: "SUM(COUNT(x))",
-			want:  "FuncCall{Name:SUM Args:[FuncCall{Name:COUNT Args:[VarRef{Name:x}]}]}",
+			want:  `{FuncCall 0-13 :Name "SUM" :Args ({FuncCall 4-12 :Name "COUNT" :Args ({VarRef 10-11 :Name "x"})})}`,
 		},
 		// ----------------------------------------------------------------
 		// Trailing path steps attach via parsePrimary's pathStep+ wrapping.
@@ -136,12 +136,12 @@ func TestParser_Aggregate(t *testing.T) {
 		{
 			name:  "count_expr_trailing_path",
 			input: "COUNT(x).a",
-			want:  "PathExpr{Root:FuncCall{Name:COUNT Args:[VarRef{Name:x}]} Steps:[DotStep{Field:a}]}",
+			want:  `{PathExpr 0-10 :Root {FuncCall 0-8 :Name "COUNT" :Args ({VarRef 6-7 :Name "x"})} :Steps ({DotStep 8-10 :Field "a"})}`,
 		},
 		{
 			name:  "count_star_trailing_path",
 			input: "COUNT(*).a",
-			want:  "PathExpr{Root:FuncCall{Name:COUNT Star:true Args:[]} Steps:[DotStep{Field:a}]}",
+			want:  `{PathExpr 0-10 :Root {FuncCall 0-8 :Name "COUNT" :Star true} :Steps ({DotStep 8-10 :Field "a"})}`,
 		},
 	}
 	for _, tc := range cases {
@@ -151,7 +151,7 @@ func TestParser_Aggregate(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			if got != tc.want {
 				t.Errorf("AST mismatch\n got: %s\nwant: %s", got, tc.want)
 			}
@@ -300,7 +300,7 @@ func TestParser_Aggregate_Goldens(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse error: %v", err)
 			}
-			got := ast.NodeToString(expr)
+			got := astdump.String(expr)
 			goldenPath := strings.TrimSuffix(inPath, ".partiql") + ".golden"
 			if *update {
 				if err := os.WriteFile(goldenPath, []byte(got+"\n"), 0o644); err != nil {
@@ -320,8 +320,8 @@ func TestParser_Aggregate_Goldens(t *testing.T) {
 }
 
 // TestParser_Aggregate_RoundTrip is the structural-gate substitute (no
-// reference parser for PartiQL): parsing then re-parsing the canonical
-// NodeToString fingerprint must be stable.
+// reference parser for PartiQL): parsing then re-parsing the printed
+// tree must be stable.
 func TestParser_Aggregate_RoundTrip(t *testing.T) {
 	inputs := []string{
 		"COUNT(*)",
@@ -344,13 +344,13 @@ func TestParser_Aggregate_RoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatalf("first parse error: %v", err)
 			}
-			s1 := ast.NodeToString(e1)
+			s1 := astdump.String(e1)
 			p2 := NewParser(in)
 			e2, err := p2.ParseExpr()
 			if err != nil {
 				t.Fatalf("second parse error: %v", err)
 			}
-			if s2 := ast.NodeToString(e2); s1 != s2 {
+			if s2 := astdump.String(e2); s1 != s2 {
 				t.Errorf("unstable parse\nfirst:  %s\nsecond: %s", s1, s2)
 			}
 		})

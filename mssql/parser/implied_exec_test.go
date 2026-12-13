@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/mssql/ast"
 )
 
@@ -101,11 +102,11 @@ func TestImpliedExecStmtBatchStart(t *testing.T) {
 	// the statements after a later GO are statements.
 	list := ParseAndCheck(t, "SELECT 1;\nGO\nmy_proc 1;\nGO\nSELECT 2")
 	if list.Len() != 5 {
-		t.Fatalf("%d statements, want 5: %s", list.Len(), nodes.NodeToString(list))
+		t.Fatalf("%d statements, want 5: %s", list.Len(), astdump.String(list))
 	}
 	stmt, ok := list.Items[2].(*nodes.ExecStmt)
 	if !ok || !stmt.Implied {
-		t.Fatalf("statement after GO = %s, want an *ast.ExecStmt with Implied", nodes.NodeToString(list.Items[2]))
+		t.Fatalf("statement after GO = %s, want an *ast.ExecStmt with Implied", astdump.String(list.Items[2]))
 	}
 
 	// Statements after the call, and declarations its batch may hold.

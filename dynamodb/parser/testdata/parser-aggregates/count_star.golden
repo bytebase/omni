@@ -1,1 +1,1 @@
-FuncCall{Name:COUNT Star:true Args:[]}
+{FuncCall 0-8 :Name "COUNT" :Star true}

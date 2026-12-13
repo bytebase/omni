@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/tidb/ast"
 )
 
@@ -170,16 +171,16 @@ func TestTableSampleWalk(t *testing.T) {
 	if sample == nil {
 		t.Fatal("walk did not reach the TableSample")
 	}
-	dump := ast.NodeToString(list.Items[0])
+	dump := astdump.String(list.Items[0])
 	for _, want := range []string{
-		":sample {TABLESAMPLE",
-		":method " + strconv.Itoa(int(ast.SampleMethodSystem)),
-		":unit " + strconv.Itoa(int(ast.SampleUnitRows)),
-		":size ",
-		":repeatable ",
+		":Sample {TableSample",
+		":Method SampleMethodSystem",
+		":Unit SampleUnitRows",
+		":Size ",
+		":Repeatable ",
 	} {
 		if !strings.Contains(dump, want) {
-			t.Errorf("NodeToString has no %q: %s", want, dump)
+			t.Errorf("tree has no %q: %s", want, dump)
 		}
 	}
 }

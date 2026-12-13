@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/tidb/ast"
 )
 
@@ -40,14 +41,14 @@ func TestParseAutoRandom(t *testing.T) {
 	}
 }
 
-func TestAutoRandomOutfuncs(t *testing.T) {
+func TestAutoRandomTree(t *testing.T) {
 	list, err := Parse("CREATE TABLE t (id BIGINT AUTO_RANDOM(5) PRIMARY KEY)")
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := nodes.NodeToString(list.Items[0])
-	if !strings.Contains(out, "auto_random") {
-		t.Errorf("outfuncs missing auto_random: %s", out)
+	out := astdump.String(list.Items[0])
+	if !strings.Contains(out, ":AutoRandom true") {
+		t.Errorf("tree has no AutoRandom: %s", out)
 	}
 }
 
@@ -91,9 +92,9 @@ func TestParseTiDBTableOptions(t *testing.T) {
 
 func TestParseTTLExpression(t *testing.T) {
 	tests := []struct {
-		name     string
-		sql      string
-		wantVal  string // substring expected in TTL Value
+		name    string
+		sql     string
+		wantVal string // substring expected in TTL Value
 	}{
 		{
 			"simple interval",

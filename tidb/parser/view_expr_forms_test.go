@@ -3,6 +3,7 @@ package parser
 import (
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	ast "github.com/bytebase/omni/tidb/ast"
 )
 
@@ -91,20 +92,20 @@ func TestViewExprFormTrees(t *testing.T) {
 	for _, tc := range []struct {
 		sql, want string
 	}{
-		{`select N'nat'`, `{SELECT :loc 0 :targets ({STRING_LIT :val "nat" :loc 7 :charset _utf8})}`},
-		{`select N'x' 'y'`, `{SELECT :loc 0 :targets ({RES_TARGET :loc 7 :name y :val {STRING_LIT :val "x" :loc 7 :charset _utf8}})}`},
-		{`select N 'x'`, `{SELECT :loc 0 :targets ({RES_TARGET :loc 7 :name x :val {COLREF :loc 7 :col N}})}`},
-		{`select trim(both from c)`, `{SELECT :loc 0 :targets ({FUNCCALL :name TRIM_BOTH :loc 7 :args ({COLREF :loc 22 :col c})})}`},
-		{`select trim(leading 'x' from c)`, `{SELECT :loc 0 :targets ({FUNCCALL :name TRIM_LEADING :loc 7 :args ({STRING_LIT :val "x" :loc 20} {COLREF :loc 29 :col c})})}`},
-		{`select char(65, 66 using 'latin1')`, `{SELECT :loc 0 :targets ({FUNCCALL :name CHAR :loc 7 :using latin1 :args ({INT_LIT :val 65 :loc 12} {INT_LIT :val 66 :loc 16})})}`},
-		{`select char(65)`, `{SELECT :loc 0 :targets ({FUNCCALL :name CHAR :loc 7 :args ({INT_LIT :val 65 :loc 12})})}`},
+		{`select N'nat'`, `{SelectStmt 0-13 :TargetList ({StringLit 7-13 :Value "nat" :Charset "_utf8"})}`},
+		{`select N'x' 'y'`, `{SelectStmt 0-15 :TargetList ({ResTarget 7-15 :Name "y" :Val {StringLit 7-11 :Value "x" :Charset "_utf8"}})}`},
+		{`select N 'x'`, `{SelectStmt 0-12 :TargetList ({ResTarget 7-12 :Name "x" :Val {ColumnRef 7-8 :Column "N"}})}`},
+		{`select trim(both from c)`, `{SelectStmt 0-24 :TargetList ({FuncCallExpr 7-24 :Name "TRIM_BOTH" :Args ({ColumnRef 22-23 :Column "c"}) :HasParens true})}`},
+		{`select trim(leading 'x' from c)`, `{SelectStmt 0-31 :TargetList ({FuncCallExpr 7-31 :Name "TRIM_LEADING" :Args ({StringLit 20-23 :Value "x"} {ColumnRef 29-30 :Column "c"}) :HasParens true})}`},
+		{`select char(65, 66 using 'latin1')`, `{SelectStmt 0-34 :TargetList ({FuncCallExpr 7-34 :Name "CHAR" :Args ({IntLit 12-14 :Value 65} {IntLit 16-18 :Value 66}) :HasParens true :Using "latin1"})}`},
+		{`select char(65)`, `{SelectStmt 0-15 :TargetList ({FuncCallExpr 7-15 :Name "CHAR" :Args ({IntLit 12-14 :Value 65}) :HasParens true})}`},
 	} {
 		t.Run(tc.sql, func(t *testing.T) {
 			list, err := Parse(tc.sql)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := ast.NodeToString(list.Items[0]); got != tc.want {
+			if got := astdump.String(list.Items[0]); got != tc.want {
 				t.Errorf("tree\n got %s\nwant %s", got, tc.want)
 			}
 		})

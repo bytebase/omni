@@ -1,3 +1,5 @@
+// Package analysis judges PartiQL statements for Bytebase: where each ends,
+// what it is, and whether it only reads.
 package analysis
 
 import (

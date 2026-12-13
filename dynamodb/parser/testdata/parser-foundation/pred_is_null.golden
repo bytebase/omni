@@ -1,1 +1,1 @@
-IsExpr{Expr:VarRef{Name:a} Type:TypeRef{Name:NULL} Not:false}
+{IsExpr 0-9 :Expr {VarRef 0-1 :Name "a"} :Type {TypeRef 5-9 :Name "NULL"}}

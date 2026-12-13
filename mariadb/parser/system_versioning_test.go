@@ -1,7 +1,6 @@
 package parser
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/mariadb/ast"
@@ -42,7 +41,7 @@ func TestSystemVersioningCreateReject(t *testing.T) {
 }
 
 // TestSystemVersioningAST verifies the period columns, table option, generated
-// row bound, and column-level versioning land on the AST (and reach outfuncs).
+// row bound, and column-level versioning land on the AST.
 func TestSystemVersioningAST(t *testing.T) {
 	t.Run("period for system_time", func(t *testing.T) {
 		stmt := parseSeqStmt[*ast.CreateTableStmt](t,
@@ -58,9 +57,6 @@ func TestSystemVersioningAST(t *testing.T) {
 		}
 		if stmt.Columns[2].Generated == nil || stmt.Columns[2].Generated.RowBound != ast.RowBoundEnd {
 			t.Errorf("column re should be GENERATED ... ROW END")
-		}
-		if got := ast.NodeToString(stmt); !strings.Contains(got, ":period_for_system_time (rs, re)") {
-			t.Errorf("NodeToString missing period clause:\n%s", got)
 		}
 	})
 	t.Run("column versioning", func(t *testing.T) {

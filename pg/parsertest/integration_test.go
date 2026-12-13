@@ -3,6 +3,7 @@ package parsertest
 import (
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
@@ -84,7 +85,7 @@ func TestParseAndSerialize(t *testing.T) {
 			}
 
 			// Serialize the result
-			serialized := nodes.NodeToString(stmt)
+			serialized := astdump.String(stmt)
 			if serialized == "" {
 				t.Errorf("Serialization returned empty string for %q", tt.input)
 			}

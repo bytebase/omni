@@ -1,1 +1,1 @@
-CastExpr{Kind:CAST Expr:BinaryExpr{Op:+ Left:VarRef{Name:a} Right:VarRef{Name:b}} AsType:TypeRef{Name:FLOAT}}
+{CastExpr 0-20 :Kind CastKindCast :Expr {BinaryExpr 5-10 :Op BinOpAdd :Left {VarRef 5-6 :Name "a"} :Right {VarRef 9-10 :Name "b"}} :AsType {TypeRef 14-19 :Name "FLOAT"}}

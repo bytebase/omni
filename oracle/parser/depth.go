@@ -55,9 +55,8 @@ func nestingError(err error) *ParseError {
 // A left-deep chain (1 + 1 + ..., SELECT ... UNION ALL SELECT ..., t JOIN t
 // ON ... JOIN ...) is parsed by a loop, so it never reaches maxNestingDepth,
 // yet each term adds a level to the tree, and the code that walks a tree
-// recursively overflowed the stack: ast.NodeToString on chains of a million
-// terms, ast.Walk on three million, and this parser's own evaluation of a
-// $IF condition on two million.
+// recursively overflowed the stack: ast.Walk on chains of three million
+// terms, and this parser's own evaluation of a $IF condition on two million.
 const maxTreeHeight = 100000
 
 // treeTooHigh reports whether the tree under root, parsed from textLen

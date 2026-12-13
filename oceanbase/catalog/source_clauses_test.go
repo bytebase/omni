@@ -26,9 +26,9 @@ func (c *nodeCounter) Visit(n nodes.Node) nodes.Visitor {
 // TestNestedSourcesWalkedOnce: a VALUES source nested in the ORDER BY of
 // another doubled the work of every walk at each level while both the source
 // and the SelectStmt over it held the ORDER BY: at 20 levels ast.Walk visited
-// 9.4 million nodes and NodeToString wrote 289 MB. Each consumer must now
-// finish 1,000 levels within the deadline. OceanBase has no TABLE query, so
-// the TABLE source MySQL 8.0 also nests this way does not parse here.
+// 9.4 million nodes. Each consumer must now finish 1,000 levels within the
+// deadline. OceanBase has no TABLE query, so the TABLE source MySQL 8.0 also
+// nests this way does not parse here.
 func TestNestedSourcesWalkedOnce(t *testing.T) {
 	const depth = 1000
 	for _, open := range []string{"VALUES ROW(1) ORDER BY ("} {
@@ -51,12 +51,6 @@ func TestNestedSourcesWalkedOnce(t *testing.T) {
 				nodes.Walk(&v, sel)
 				if v.n > 10*depth {
 					return fmt.Errorf("visited %d nodes", v.n)
-				}
-				return nil
-			}},
-			{"NodeToString", func() error {
-				if n := len(nodes.NodeToString(sel)); n > 1000*depth {
-					return fmt.Errorf("wrote %d bytes", n)
 				}
 				return nil
 			}},

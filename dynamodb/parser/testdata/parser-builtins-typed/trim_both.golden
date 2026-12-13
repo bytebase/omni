@@ -1,1 +1,1 @@
-TrimExpr{Spec:BOTH From:VarRef{Name:s}}
+{TrimExpr 0-17 :Spec TrimSpecBoth :From {VarRef 15-16 :Name "s"}}

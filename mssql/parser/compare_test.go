@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -20,14 +21,6 @@ func ParseAndCheck(t *testing.T, sql string) *ast.List {
 	}
 	if result == nil {
 		t.Fatalf("Parse(%q): returned nil result", sql)
-	}
-
-	// Verify deterministic serialization (parse twice, compare)
-	for i, item := range result.Items {
-		s1 := ast.NodeToString(item)
-		if s1 == "" {
-			t.Errorf("Parse(%q) stmt[%d]: NodeToString returned empty string", sql, i)
-		}
 	}
 
 	return result
@@ -2680,24 +2673,6 @@ func TestParseGoBatch(t *testing.T) {
 	})
 }
 
-// TestNodeToString tests deterministic AST serialization.
-func TestNodeToString(t *testing.T) {
-	// Parse and serialize, verify non-empty
-	sql := "SELECT 1, 'hello', NULL"
-	result := ParseAndCheck(t, sql)
-	s := ast.NodeToString(result.Items[0])
-	if s == "" || s == "<>" {
-		t.Errorf("NodeToString returned empty for %q", sql)
-	}
-
-	// Parse again and verify identical output
-	result2 := ParseAndCheck(t, sql)
-	s2 := ast.NodeToString(result2.Items[0])
-	if s != s2 {
-		t.Errorf("NodeToString not deterministic:\n  first:  %s\n  second: %s", s, s2)
-	}
-}
-
 // ---------- Batch 23: Cursor Operations ----------
 
 func TestParseCursorOperations(t *testing.T) {
@@ -2930,8 +2905,8 @@ func TestParseCursorOperations(t *testing.T) {
 			}
 			// Verify deterministic serialization
 			for i, item := range result.Items {
-				s1 := ast.NodeToString(item)
-				s2 := ast.NodeToString(item)
+				s1 := astdump.String(item)
+				s2 := astdump.String(item)
 				if s1 != s2 {
 					t.Errorf("stmt[%d] serialization not deterministic:\n  s1: %s\n  s2: %s", i, s1, s2)
 				}
@@ -3041,8 +3016,8 @@ func TestParseCursorCreateTrigger(t *testing.T) {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
 			for i, item := range result.Items {
-				s1 := ast.NodeToString(item)
-				s2 := ast.NodeToString(item)
+				s1 := astdump.String(item)
+				s2 := astdump.String(item)
 				if s1 != s2 {
 					t.Errorf("stmt[%d] serialization not deterministic:\n  s1: %s\n  s2: %s", i, s1, s2)
 				}
@@ -3162,8 +3137,8 @@ func TestParseAlterObjects(t *testing.T) {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
 			for i, item := range result.Items {
-				s1 := ast.NodeToString(item)
-				s2 := ast.NodeToString(item)
+				s1 := astdump.String(item)
+				s2 := astdump.String(item)
 				if s1 != s2 {
 					t.Errorf("stmt[%d] serialization not deterministic:\n  s1: %s\n  s2: %s", i, s1, s2)
 				}
@@ -3320,8 +3295,8 @@ func TestParseDbcc(t *testing.T) {
 			}
 			checkLocation(t, tt.sql, "DbccStmt", stmt.Loc)
 			// Verify deterministic serialization
-			s1 := ast.NodeToString(stmt)
-			s2 := ast.NodeToString(stmt)
+			s1 := astdump.String(stmt)
+			s2 := astdump.String(stmt)
 			if s1 != s2 {
 				t.Errorf("serialization not deterministic:\n  s1: %s\n  s2: %s", s1, s2)
 			}
@@ -3387,8 +3362,8 @@ func TestParseBulkInsert(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("serialization not deterministic for %q:\n  s1: %s\n  s2: %s", sql, s1, s2)
 			}
@@ -3480,8 +3455,8 @@ func TestParseBackupRestore(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("stmt serialization not deterministic:\n  s1: %s\n  s2: %s", s1, s2)
 			}
@@ -3711,8 +3686,8 @@ func TestParseSecurityPrincipals(t *testing.T) {
 			}
 			checkLocation(t, tt.sql, "SecurityStmt", stmt.Loc)
 			// Verify deterministic serialization
-			s1 := ast.NodeToString(stmt)
-			s2 := ast.NodeToString(stmt)
+			s1 := astdump.String(stmt)
+			s2 := astdump.String(stmt)
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic:\n  s1: %s\n  s2: %s", tt.sql, s1, s2)
 			}
@@ -3806,8 +3781,8 @@ func TestParseCreateStatistics(t *testing.T) {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
 			// Verify deterministic serialization
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 			}
@@ -4183,8 +4158,8 @@ func TestParsePartition(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 			}
@@ -4250,8 +4225,8 @@ func TestParseFulltext(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 			}
@@ -4289,8 +4264,8 @@ func TestParseXmlSchemaCollection(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 			}
@@ -4340,8 +4315,8 @@ func TestParseAssembly(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 			}
@@ -4395,8 +4370,8 @@ func TestParseServiceBroker(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 			}
@@ -4463,8 +4438,8 @@ func TestParseMiscUtility(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 			}
@@ -5089,13 +5064,13 @@ DROP EVENT SESSION test_session ON SERVER`
 	result := ParseAndCheck(t, sql)
 	if result.Len() != 4 {
 		for i, item := range result.Items {
-			t.Logf("  stmt[%d]: %T -> %s", i, item, ast.NodeToString(item))
+			t.Logf("  stmt[%d]: %T -> %s", i, item, astdump.String(item))
 		}
 		t.Fatalf("Parse: got %d statements, want 4", result.Len())
 	}
 	for _, item := range result.Items {
 		if _, ok := item.(*ast.SecurityStmt); !ok {
-			t.Fatalf("expected *SecurityStmt, got %T: %s", item, ast.NodeToString(item))
+			t.Fatalf("expected *SecurityStmt, got %T: %s", item, astdump.String(item))
 		}
 	}
 }
@@ -5817,13 +5792,13 @@ ALTER RESOURCE GOVERNOR RECONFIGURE`
 	result := ParseAndCheck(t, sql)
 	if result.Len() != 8 {
 		for i, item := range result.Items {
-			t.Logf("  stmt[%d]: %T -> %s", i, item, ast.NodeToString(item))
+			t.Logf("  stmt[%d]: %T -> %s", i, item, astdump.String(item))
 		}
 		t.Fatalf("Parse: got %d statements, want 8", result.Len())
 	}
 	for _, item := range result.Items {
 		if _, ok := item.(*ast.SecurityStmt); !ok {
-			t.Fatalf("expected *SecurityStmt, got %T: %s", item, ast.NodeToString(item))
+			t.Fatalf("expected *SecurityStmt, got %T: %s", item, astdump.String(item))
 		}
 	}
 }
@@ -7728,8 +7703,8 @@ func TestParseServiceBrokerDepth(t *testing.T) {
 			}
 			checkLocation(t, tt.sql, "ServiceBrokerStmt", stmt.Loc)
 
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic:\n  s1=%s\n  s2=%s", tt.sql, s1, s2)
 			}
@@ -7900,8 +7875,8 @@ func TestParseWindowFrame(t *testing.T) {
 				t.Fatalf("Parse(%q): expected 1 statement, got %d", tt.sql, result.Len())
 			}
 
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic:\n  s1=%s\n  s2=%s", tt.sql, s1, s2)
 			}
@@ -7909,9 +7884,9 @@ func TestParseWindowFrame(t *testing.T) {
 				t.Errorf("Parse(%q): empty serialization", tt.sql)
 			}
 
-			// Verify the serialization contains WINDOWFRAME
-			if !strings.Contains(s1, "WINDOWFRAME") {
-				t.Errorf("Parse(%q): expected WINDOWFRAME in serialization, got: %s", tt.sql, s1)
+			// Verify the serialization contains WindowFrame
+			if !strings.Contains(s1, "{WindowFrame") {
+				t.Errorf("Parse(%q): expected WindowFrame in serialization, got: %s", tt.sql, s1)
 			}
 		})
 	}
@@ -8344,9 +8319,9 @@ func TestParseCompoundAssignment(t *testing.T) {
 		}
 		for _, sql := range sqls {
 			result := ParseAndCheck(t, sql)
-			s := ast.NodeToString(result.Items[0])
+			s := astdump.String(result.Items[0])
 			if s == "" {
-				t.Errorf("NodeToString returned empty for %q", sql)
+				t.Errorf("tree printed empty for %q", sql)
 			}
 		}
 	})
@@ -12262,8 +12237,8 @@ func TestParseServiceBrokerAlterOptionsDepth(t *testing.T) {
 			}
 			checkLocation(t, tt.sql, "ServiceBrokerStmt", stmt.Loc)
 
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic:\n  s1=%s\n  s2=%s", tt.sql, s1, s2)
 			}
@@ -12343,8 +12318,8 @@ func TestParseEventSessionSpecsDepth(t *testing.T) {
 			}
 			checkLocation(t, tt.sql, "SecurityStmt", stmt.Loc)
 
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic:\n  s1=%s\n  s2=%s", tt.sql, s1, s2)
 			}
@@ -12438,8 +12413,8 @@ func TestParseResourceGovernorOptionsDepth(t *testing.T) {
 			}
 			checkLocation(t, tt.sql, "SecurityStmt", stmt.Loc)
 
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic:\n  s1=%s\n  s2=%s", tt.sql, s1, s2)
 			}
@@ -15892,8 +15867,8 @@ func TestParseFulltextAlterDepth(t *testing.T) {
 					t.Errorf("Parse(%q): action = %q, want %q", tt.sql, stmt.Action, tt.action)
 				}
 				checkLocation(t, tt.sql, "AlterFulltextIndexStmt", stmt.Loc)
-				s1 := ast.NodeToString(result.Items[0])
-				s2 := ast.NodeToString(result.Items[0])
+				s1 := astdump.String(result.Items[0])
+				s2 := astdump.String(result.Items[0])
 				if s1 != s2 {
 					t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 				}
@@ -15966,8 +15941,8 @@ func TestParseFulltextAlterDepth(t *testing.T) {
 					t.Fatalf("Parse(%q): expected *AlterSearchPropertyListStmt, got %T", tt.sql, result.Items[0])
 				}
 				checkLocation(t, tt.sql, "AlterSearchPropertyListStmt", stmt.Loc)
-				s1 := ast.NodeToString(result.Items[0])
-				s2 := ast.NodeToString(result.Items[0])
+				s1 := astdump.String(result.Items[0])
+				s2 := astdump.String(result.Items[0])
 				if s1 != s2 {
 					t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 				}
@@ -16029,8 +16004,8 @@ func TestParseSecurityMiscRemainingDepth(t *testing.T) {
 					t.Errorf("Parse(%q): withType = %q, want %q", tt.sql, ci.WithType, tt.withType)
 				}
 				checkLocation(t, tt.sql, "CryptoItem", ci.Loc)
-				s1 := ast.NodeToString(result.Items[0])
-				s2 := ast.NodeToString(result.Items[0])
+				s1 := astdump.String(result.Items[0])
+				s2 := astdump.String(result.Items[0])
 				if s1 != s2 {
 					t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 				}
@@ -16074,8 +16049,8 @@ func TestParseSecurityMiscRemainingDepth(t *testing.T) {
 					t.Errorf("Parse(%q): first option key = %q, want %q", tt.sql, opt.Key, tt.firstKey)
 				}
 				checkLocation(t, tt.sql, "SensitivityOption", opt.Loc)
-				s1 := ast.NodeToString(result.Items[0])
-				s2 := ast.NodeToString(result.Items[0])
+				s1 := astdump.String(result.Items[0])
+				s2 := astdump.String(result.Items[0])
 				if s1 != s2 {
 					t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 				}
@@ -17152,8 +17127,8 @@ func TestParseKillQueryNotification(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 			}
@@ -17200,8 +17175,8 @@ func TestParseKillStatsJob(t *testing.T) {
 			if result.Len() == 0 {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic", tt.sql)
 			}
@@ -23388,8 +23363,8 @@ func TestParseSchemaObjectsBnfReview(t *testing.T) {
 				t.Fatalf("Parse(%q): no statements returned", tt.sql)
 			}
 			// Verify deterministic serialization
-			s1 := ast.NodeToString(result.Items[0])
-			s2 := ast.NodeToString(result.Items[0])
+			s1 := astdump.String(result.Items[0])
+			s2 := astdump.String(result.Items[0])
 			if s1 != s2 {
 				t.Errorf("Parse(%q): serialization not deterministic\n  s1=%s\n  s2=%s", tt.sql, s1, s2)
 			}
@@ -23406,9 +23381,9 @@ func TestParseSchemaObjectsBnfReview(t *testing.T) {
 		if !stmt.MemoryOptimized {
 			t.Errorf("expected MemoryOptimized=true, got false")
 		}
-		s := ast.NodeToString(stmt)
-		if !strings.Contains(s, ":memoryOptimized true") {
-			t.Errorf("serialization missing :memoryOptimized, got %s", s)
+		s := astdump.String(stmt)
+		if !strings.Contains(s, ":MemoryOptimized true") {
+			t.Errorf("serialization missing :MemoryOptimized, got %s", s)
 		}
 	})
 
@@ -23422,9 +23397,9 @@ func TestParseSchemaObjectsBnfReview(t *testing.T) {
 		if stmt.Where == nil {
 			t.Errorf("expected Where to be non-nil")
 		}
-		s := ast.NodeToString(stmt)
-		if !strings.Contains(s, ":where") {
-			t.Errorf("serialization missing :where, got %s", s)
+		s := astdump.String(stmt)
+		if !strings.Contains(s, ":Where ") {
+			t.Errorf("serialization missing :Where, got %s", s)
 		}
 	})
 
@@ -23441,9 +23416,9 @@ func TestParseSchemaObjectsBnfReview(t *testing.T) {
 		if stmt.Names.Len() != 2 {
 			t.Errorf("expected 2 names, got %d", stmt.Names.Len())
 		}
-		s := ast.NodeToString(stmt)
-		if !strings.Contains(s, ":names") {
-			t.Errorf("serialization missing :names, got %s", s)
+		s := astdump.String(stmt)
+		if !strings.Contains(s, ":Names") {
+			t.Errorf("serialization missing :Names, got %s", s)
 		}
 	})
 
@@ -23566,7 +23541,7 @@ func TestParseUtilityAdminDropBnfReview(t *testing.T) {
 			t.Errorf("expected 2 options, got %d", len(stmt.Options.Items))
 		}
 		// Check that ORDER option is captured
-		optStr := ast.NodeToString(stmt.Options.Items[1])
+		optStr := astdump.String(stmt.Options.Items[1])
 		if !strings.Contains(optStr, "ORDER") {
 			t.Errorf("expected ORDER option, got %q", optStr)
 		}
@@ -24194,12 +24169,12 @@ func TestParseProceduralValuesKept(t *testing.T) {
 	if lit, ok := opt.Value.(*ast.Literal); !ok || lit.Ival != 4 {
 		t.Errorf("MAXDOP value = %#v, want 4", opt.Value)
 	}
-	if ast.NodeToString(ParseAndCheck(t, "WRITETEXT t.c @ptr TIMESTAMP = 0x01 'data'")) ==
-		ast.NodeToString(ParseAndCheck(t, "WRITETEXT t.c @ptr TIMESTAMP = 0x02 'data'")) {
+	if astdump.String(ParseAndCheck(t, "WRITETEXT t.c @ptr TIMESTAMP = 0x01 'data'")) ==
+		astdump.String(ParseAndCheck(t, "WRITETEXT t.c @ptr TIMESTAMP = 0x02 'data'")) {
 		t.Error("WRITETEXT keeps no TIMESTAMP")
 	}
-	if ast.NodeToString(ParseAndCheck(t, "UPDATETEXT t.c @ptr TIMESTAMP = 0x01 0 0 'data'")) ==
-		ast.NodeToString(ParseAndCheck(t, "UPDATETEXT t.c @ptr TIMESTAMP = 0x02 0 0 'data'")) {
+	if astdump.String(ParseAndCheck(t, "UPDATETEXT t.c @ptr TIMESTAMP = 0x01 0 0 'data'")) ==
+		astdump.String(ParseAndCheck(t, "UPDATETEXT t.c @ptr TIMESTAMP = 0x02 0 0 'data'")) {
 		t.Error("UPDATETEXT keeps no TIMESTAMP")
 	}
 }
@@ -24207,7 +24182,7 @@ func TestParseProceduralValuesKept(t *testing.T) {
 // TestParseDbccArgumentsAndOptions pins DBCC's named arguments and the
 // command-specific WITH options the pinned server takes.
 func TestParseDbccArgumentsAndOptions(t *testing.T) {
-	if ast.NodeToString(ParseAndCheck(t, "DBCC a(a = 1)")) == ast.NodeToString(ParseAndCheck(t, "DBCC a(b = 1)")) {
+	if astdump.String(ParseAndCheck(t, "DBCC a(a = 1)")) == astdump.String(ParseAndCheck(t, "DBCC a(b = 1)")) {
 		t.Error("DBCC keeps no argument name")
 	}
 	for _, sql := range []string{

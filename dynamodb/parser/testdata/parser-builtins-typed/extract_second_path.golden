@@ -1,1 +1,1 @@
-ExtractExpr{Field:SECOND From:PathExpr{Root:VarRef{Name:t} Steps:[DotStep{Field:created}]}}
+{ExtractExpr 0-30 :Field "SECOND" :From {PathExpr 20-29 :Root {VarRef 20-21 :Name "t"} :Steps ({DotStep 21-29 :Field "created"})}}

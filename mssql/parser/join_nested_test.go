@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -230,7 +231,7 @@ func TestJoinNesting(t *testing.T) {
 			list, err := Parse(tc.sql)
 			if !tc.accepts {
 				if err == nil {
-					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, ast.NodeToString(list))
+					t.Fatalf("Parse(%q) succeeded, want a syntax error:\n%s", tc.sql, astdump.String(list))
 				}
 				return
 			}
@@ -239,7 +240,7 @@ func TestJoinNesting(t *testing.T) {
 			}
 			join := outermostJoin(list)
 			if join == nil {
-				t.Fatalf("no JoinClause, PivotExpr, or UnpivotExpr in %s", ast.NodeToString(list))
+				t.Fatalf("no JoinClause, PivotExpr, or UnpivotExpr in %s", astdump.String(list))
 			}
 			if got := joinShape(join); got != tc.shape {
 				t.Errorf("join tree = %s, want %s", got, tc.shape)
@@ -301,7 +302,7 @@ func TestJoinNestingLoc(t *testing.T) {
 			}
 			join := nthNodeByType(list, "JoinClause", tc.index)
 			if join == nil {
-				t.Fatalf("no JoinClause #%d in %s", tc.index, ast.NodeToString(list))
+				t.Fatalf("no JoinClause #%d in %s", tc.index, astdump.String(list))
 			}
 			if got := locText(t, tc.sql, ast.NodeLoc(join)); got != tc.want {
 				t.Errorf("JoinClause #%d text = %q, want %q", tc.index, got, tc.want)
@@ -343,7 +344,7 @@ func TestJoinPivotLoc(t *testing.T) {
 			}
 			n := nthNodeByType(list, tc.node, tc.index)
 			if n == nil {
-				t.Fatalf("no %s #%d in %s", tc.node, tc.index, ast.NodeToString(list))
+				t.Fatalf("no %s #%d in %s", tc.node, tc.index, astdump.String(list))
 			}
 			if got := locText(t, tc.sql, ast.NodeLoc(n)); got != tc.want {
 				t.Errorf("%s #%d text = %q, want %q", tc.node, tc.index, got, tc.want)

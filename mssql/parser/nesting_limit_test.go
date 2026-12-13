@@ -240,8 +240,8 @@ var chainShapes = []struct {
 
 // TestTreeHeightLimit: a left-deep chain whose tree is deeper than
 // maxTreeHeight is rejected at the statement, because every consumer that
-// walks the tree recursively would overflow the stack on it (NodeToString
-// did at a million-term sum, review at three million ANDs). A chain within
+// walks the tree recursively would overflow the stack on it (review did at
+// three million ANDs). A chain within
 // the limit still parses, though it is longer than maxNestingDepth: the
 // parser itself does not recurse per term.
 func TestTreeHeightLimit(t *testing.T) {

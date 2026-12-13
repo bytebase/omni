@@ -1,1 +1,1 @@
-ReplaceStmt{Target:VarRef{Name:t} Value:TupleLit{Pairs:[TuplePair{Key:StringLit{Val:"id"} Value:NumberLit{Val:1}} TuplePair{Key:StringLit{Val:"name"} Value:StringLit{Val:"foo"}}]}}
+{ReplaceStmt 0-39 :Target {VarRef 13-14 :Name "t"} :Value {TupleLit 15-39 :Pairs ({TuplePair 16-23 :Key {StringLit 16-20 :Val "id"} :Value {NumberLit 22-23 :Val "1"}} {TuplePair 25-38 :Key {StringLit 25-31 :Val "name"} :Value {StringLit 33-38 :Val "foo"}})}}

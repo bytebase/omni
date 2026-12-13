@@ -1,1 +1,1 @@
-PathExpr{Root:VarRef{Name:t} Steps:[WildcardStep{}]}
+{PathExpr 0-4 :Root {VarRef 0-1 :Name "t"} :Steps ({WildcardStep 1-4})}

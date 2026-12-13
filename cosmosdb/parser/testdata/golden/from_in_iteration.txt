@@ -1,5 +1,1 @@
-({RAWSTMT :stmt_location 0 :stmt_len 57
-  :stmt {SELECT :value true
-    :targets ({TARGET :expr {COLREF :name "s" :loc_start 13 :loc_end 14} :loc_start 13 :loc_end 14})
-    :from {ARRAYITER :alias "s" :source {DOT :expr {COLREF :name "products" :loc_start 25 :loc_end 33} :property "sizes" :loc_start 25 :loc_end 39} :loc_start 20 :loc_end 39}
-    :where {BINEXPR :op "=" :left {DOT :expr {COLREF :name "s" :loc_start 46 :loc_end 47} :property "key" :loc_start 46 :loc_end 51} :right {STRLIT :val "l" :loc_start 54 :loc_end 57} :loc_start 46 :loc_end 57} :loc_start 0 :loc_end 57}})
+{List :Items ({RawStmt :Stmt {SelectStmt 0-57 :Value true :Targets ({TargetEntry 13-14 :Expr {ColumnRef 13-14 :Name "s"}}) :From {ArrayIterationExpr 20-39 :Alias "s" :Source {DotAccessExpr 25-39 :Expr {ColumnRef 25-33 :Name "products"} :Property "sizes"}} :Where {BinaryExpr 46-57 :Op "=" :Left {DotAccessExpr 46-51 :Expr {ColumnRef 46-47 :Name "s"} :Property "key"} :Right {StringLit 54-57 :Val "l"}}} :StmtLen 57})}

@@ -1,1 +1,1 @@
-SelectStmt{Star:true From:AliasedSource{Source:VarRef{Name:t} As:x At:i By:b}}
+{SelectStmt 0-30 :Star true :From {AliasedSource 14-30 :Source {VarRef 14-15 :Name "t"} :As "x" :At "i" :By "b"}}

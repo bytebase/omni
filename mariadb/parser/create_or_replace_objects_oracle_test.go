@@ -190,17 +190,11 @@ func TestCreateOrReplaceRecorded(t *testing.T) {
 			if got, ok := orReplaceOf(node); !ok || !got {
 				t.Errorf("%T OrReplace = %v (field found %v), want true", node, got, ok)
 			}
-			if got, want := ast.NodeToString(node), "{"+tc.tag+" :loc 0 :or_replace true"; !strings.HasPrefix(got, want) {
-				t.Errorf("NodeToString = %s, want prefix %s", got, want)
-			}
 
 			plain := strings.Replace(tc.sql, "CREATE OR REPLACE ", "CREATE ", 1)
 			node = parseSeqStmt[ast.Node](t, plain)
 			if got, ok := orReplaceOf(node); !ok || got {
 				t.Errorf("%q: %T OrReplace = %v (field found %v), want false", plain, node, got, ok)
-			}
-			if got := ast.NodeToString(node); strings.Contains(got, ":or_replace") {
-				t.Errorf("%q: NodeToString = %s, want no :or_replace", plain, got)
 			}
 		})
 	}

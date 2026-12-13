@@ -331,22 +331,6 @@ const (
 	ConstraintKeywordConstraint
 )
 
-// String is the keyword as the statement wrote it, upper-cased, "" for
-// ConstraintKeywordNone.
-func (k ConstraintKeyword) String() string {
-	switch k {
-	case ConstraintKeywordPrimaryKey:
-		return "PRIMARY KEY"
-	case ConstraintKeywordForeignKey:
-		return "FOREIGN KEY"
-	case ConstraintKeywordCheck:
-		return "CHECK"
-	case ConstraintKeywordConstraint:
-		return "CONSTRAINT"
-	}
-	return ""
-}
-
 type AlterTableCmd struct {
 	Loc            Loc
 	Type           AlterTableCmdType

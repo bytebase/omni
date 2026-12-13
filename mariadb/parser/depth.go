@@ -50,7 +50,7 @@ func isNestingError(err error) bool {
 // left-deep chain (1 + 1 + ..., SELECT 1 UNION ALL SELECT 1 ..., a OR b OR
 // ..., t JOIN t ...) is parsed by a loop, so it never reaches
 // maxNestingDepth, yet each term adds a level to the tree, and the code that
-// walks a tree recursively (ast.Walk, NodeToString, deparse, the catalog,
+// walks a tree recursively (ast.Walk, deparse, the catalog,
 // review) overflows the stack on a long enough chain.
 // MariaDB 11.8 overruns its thread stack (1436) on a 10,000-term sum, but it
 // keeps AND and OR chains flat and accepts 200,000 terms of either, while
@@ -88,7 +88,7 @@ func treeHeightExceeds(root nodes.Node, limit int) bool {
 		kids.entered, kids.children = false, kids.children[:0]
 		nodes.Walk(&kids, top.node)
 		// Walk skips the rows of INSERT ... VALUES and of a VALUES
-		// statement, which NodeToString and deparse recurse into.
+		// statement, which deparse recurses into.
 		var rows [][]nodes.ExprNode
 		switch n := top.node.(type) {
 		case *nodes.InsertStmt:

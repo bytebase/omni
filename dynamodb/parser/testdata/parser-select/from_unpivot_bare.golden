@@ -1,1 +1,1 @@
-SelectStmt{Star:true From:UnpivotExpr{Source:VarRef{Name:t}}}
+{SelectStmt 0-23 :Star true :From {UnpivotExpr 14-23 :Source {VarRef 22-23 :Name "t"}}}

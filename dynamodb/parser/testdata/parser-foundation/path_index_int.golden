@@ -1,1 +1,1 @@
-PathExpr{Root:VarRef{Name:t} Steps:[IndexStep{Index:NumberLit{Val:0}}]}
+{PathExpr 0-4 :Root {VarRef 0-1 :Name "t"} :Steps ({IndexStep 1-4 :Index {NumberLit 2-3 :Val "0"}})}

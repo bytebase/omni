@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	"github.com/bytebase/omni/mariadb/ast"
 )
 
@@ -104,8 +105,8 @@ func TestDropPeriodAST(t *testing.T) {
 			if got := tc.sql[cmd.Loc.Start:cmd.Loc.End]; got != tc.text {
 				t.Errorf("Loc text = %q, want %q", got, tc.text)
 			}
-			if tc.ifExists && !strings.Contains(ast.NodeToString(cmd), ":if_exists true") {
-				t.Errorf("NodeToString missing :if_exists:\n%s", ast.NodeToString(cmd))
+			if tc.ifExists && !strings.Contains(astdump.String(cmd), ":IfExists true") {
+				t.Errorf("tree missing :IfExists:\n%s", astdump.String(cmd))
 			}
 		})
 	}

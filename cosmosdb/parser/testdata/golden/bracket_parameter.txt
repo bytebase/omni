@@ -1,5 +1,1 @@
-({RAWSTMT :stmt_location 0 :stmt_len 84
-  :stmt {SELECT
-    :targets ({TARGET :expr {DOT :expr {COLREF :name "c" :loc_start 7 :loc_end 8} :property "id" :loc_start 7 :loc_end 11} :loc_start 7 :loc_end 11} {TARGET :expr {BRACKET :expr {COLREF :name "c" :loc_start 13 :loc_end 14} :index {PARAM :name "fieldName" :loc_start 15 :loc_end 25} :loc_start 13 :loc_end 26} :alias "fieldValue" :loc_start 13 :loc_end 40})
-    :from {CONTAINER :name "c" :loc_start 46 :loc_end 47}
-    :where {BINEXPR :op "=" :left {BRACKET :expr {COLREF :name "c" :loc_start 54 :loc_end 55} :index {PARAM :name "filterField" :loc_start 56 :loc_end 68} :loc_start 54 :loc_end 69} :right {PARAM :name "filterValue" :loc_start 72 :loc_end 84} :loc_start 54 :loc_end 84} :loc_start 0 :loc_end 84}})
+{List :Items ({RawStmt :Stmt {SelectStmt 0-84 :Targets ({TargetEntry 7-11 :Expr {DotAccessExpr 7-11 :Expr {ColumnRef 7-8 :Name "c"} :Property "id"}} {TargetEntry 13-40 :Expr {BracketAccessExpr 13-26 :Expr {ColumnRef 13-14 :Name "c"} :Index {ParamRef 15-25 :Name "fieldName"}} :Alias "fieldValue"}) :From {ContainerRef 46-47 :Name "c"} :Where {BinaryExpr 54-84 :Op "=" :Left {BracketAccessExpr 54-69 :Expr {ColumnRef 54-55 :Name "c"} :Index {ParamRef 56-68 :Name "filterField"}} :Right {ParamRef 72-84 :Name "filterValue"}}} :StmtLen 84})}
