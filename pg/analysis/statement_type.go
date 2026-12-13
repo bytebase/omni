@@ -7,10 +7,10 @@ import (
 	"github.com/bytebase/omni/pg/ast"
 )
 
-// StatementTypes returns the type of the statement followed by the types of its
+// statementTypes returns the type of the statement followed by the types of its
 // data-modifying CTEs, each type once. EXPLAIN ANALYZE takes the types of the
 // statement it runs. A statement the classifier does not name adds none.
-func StatementTypes(node ast.Node) []analysis.StatementType {
+func statementTypes(node ast.Node) []analysis.StatementType {
 	node, _ = UnwrapExplainAnalyze(node, "")
 	var types []analysis.StatementType
 	add := func(statementType analysis.StatementType) {

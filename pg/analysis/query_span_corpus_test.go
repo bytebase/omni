@@ -182,7 +182,7 @@ func TestQuerySpanWithSelectedSchemaFallsBackToPublic(t *testing.T) {
 			},
 		},
 	}
-	span, err := newQuerySpanExtractor(testDB, SearchPathForSelectedSchema("app", []string{"public"}), testCatalog(meta)).getQuerySpan(context.Background(), `SELECT ssn FROM customer`)
+	span, err := newQuerySpanExtractor(testDB, searchPathForSelectedSchema("app", []string{"public"}), testCatalog(meta)).getQuerySpan(context.Background(), `SELECT ssn FROM customer`)
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	mustHaveExactSource(t, span.Results[0], "customer", "ssn")
@@ -209,7 +209,7 @@ func TestQuerySpanSelectedSchemaTakesPrecedenceOverPublic(t *testing.T) {
 			},
 		},
 	}
-	span, err := newQuerySpanExtractor(testDB, SearchPathForSelectedSchema("app", []string{"public"}), testCatalog(meta)).getQuerySpan(context.Background(), `SELECT email FROM customer`)
+	span, err := newQuerySpanExtractor(testDB, searchPathForSelectedSchema("app", []string{"public"}), testCatalog(meta)).getQuerySpan(context.Background(), `SELECT email FROM customer`)
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	want := analysis.ColumnResource{Database: testDB, Schema: "app", Table: "customer", Column: "email"}

@@ -27,7 +27,7 @@ func TestStatementTypeOfExecute(t *testing.T) {
 		if len(stmts) != 1 {
 			t.Fatalf("Parse(%q): %d statements, want 1", sql, len(stmts))
 		}
-		if got := StatementTypeOf(stmts[0].AST); got != analysis.Execute {
+		if got := statementTypeOf(stmts[0].AST); got != analysis.Execute {
 			t.Errorf("StatementTypeOf(%q) = %v, want Execute", sql, got)
 		}
 	}

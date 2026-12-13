@@ -284,15 +284,15 @@ func TestValidateQuery(t *testing.T) {
 }
 
 func TestIsReadOnlyCommand(t *testing.T) {
-	require.False(t, IsReadOnlyCommand(nil))
-	require.False(t, IsReadOnlyCommand([]string{}))
-	require.True(t, IsReadOnlyCommand([]string{"GET", "k"}))
-	require.True(t, IsReadOnlyCommand([]string{"JSON.GET", "doc"}))
-	require.True(t, IsReadOnlyCommand([]string{"OBJECT", "ENCODING", "k"}))
-	require.False(t, IsReadOnlyCommand([]string{"OBJECT"}))
-	require.False(t, IsReadOnlyCommand([]string{"MEMORY"}))
-	require.False(t, IsReadOnlyCommand([]string{"XINFO"}))
-	require.False(t, IsReadOnlyCommand([]string{"SET", "k", "v"}))
+	require.False(t, isReadOnlyCommand(nil))
+	require.False(t, isReadOnlyCommand([]string{}))
+	require.True(t, isReadOnlyCommand([]string{"GET", "k"}))
+	require.True(t, isReadOnlyCommand([]string{"JSON.GET", "doc"}))
+	require.True(t, isReadOnlyCommand([]string{"OBJECT", "ENCODING", "k"}))
+	require.False(t, isReadOnlyCommand([]string{"OBJECT"}))
+	require.False(t, isReadOnlyCommand([]string{"MEMORY"}))
+	require.False(t, isReadOnlyCommand([]string{"XINFO"}))
+	require.False(t, isReadOnlyCommand([]string{"SET", "k", "v"}))
 }
 
 // TestReadCommandsMatchServerFlags diffs the core allowlist against a snapshot
@@ -374,7 +374,7 @@ func TestReadCommandsMatchServerFlags(t *testing.T) {
 
 // TestModuleReadCommandsWellFormed guards the module allowlist, which has no
 // snapshot because module presence varies per instance. A key that is not a
-// lowercase dotted name can never match, since IsReadOnlyCommand lowercases the
+// lowercase dotted name can never match, since isReadOnlyCommand lowercases the
 // first token and module commands carry the dot inside it.
 func TestModuleReadCommandsWellFormed(t *testing.T) {
 	require.NotEmpty(t, moduleReadCommands)

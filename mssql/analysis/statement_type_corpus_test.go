@@ -57,8 +57,8 @@ func TestStatementTypeCorpus(t *testing.T) {
 				if s.Empty() {
 					continue
 				}
-				name, ok := statementTypeNames[StatementTypeOf(s.AST)]
-				require.True(t, ok, "statement type %d has no corpus name", StatementTypeOf(s.AST))
+				name, ok := statementTypeNames[statementTypeOf(s.AST)]
+				require.True(t, ok, "statement type %d has no corpus name", statementTypeOf(s.AST))
 				seen[name] = true
 			}
 			got := make([]string, 0, len(seen))

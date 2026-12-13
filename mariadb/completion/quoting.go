@@ -89,7 +89,7 @@ func identifierNeedsQuoting(name string, isReserved func(string) bool) bool {
 // caret sits inside an open backtick identifier.
 func extractIdentTokenAt(sql string, cursorOffset int) (prefix string, tokenStart int, inBacktick bool) {
 	end := max(0, min(cursorOffset, len(sql)))
-	if CaretInsideBacktickIdentifier(sql, end) {
+	if caretInsideBacktickIdentifier(sql, end) {
 		masked := stripStringsAndComments(sql[:end])
 		for i := end - 1; i >= 0; i-- {
 			if masked[i] == '`' {
@@ -286,10 +286,10 @@ func caretAfterWithClause(before string) bool {
 	return sawCTEBody
 }
 
-// CaretInsideBacktickIdentifier reports whether byte offset pos in statement
+// caretInsideBacktickIdentifier reports whether byte offset pos in statement
 // sits inside an open backtick-quoted identifier (an odd number of backticks
 // precede it).
-func CaretInsideBacktickIdentifier(statement string, pos int) bool {
+func caretInsideBacktickIdentifier(statement string, pos int) bool {
 	pos = max(0, min(pos, len(statement)))
 	masked := stripStringsAndComments(statement)
 	count := 0

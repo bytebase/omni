@@ -176,7 +176,7 @@ func TestGetStatementTypes(t *testing.T) {
 				if stmt.Empty() {
 					continue
 				}
-				statementType := StatementTypeOf(stmt.AST)
+				statementType := statementTypeOf(stmt.AST)
 				if statementType == analysis.StatementTypeUnspecified {
 					continue
 				}
@@ -194,9 +194,9 @@ INSERT INTO t1 VALUES (1);`
 	stmts, err := redshift.Parse(statement)
 	require.NoError(t, err)
 	require.Len(t, stmts, 3)
-	require.Equal(t, analysis.CreateTable, StatementTypeOf(stmts[0].AST))
-	require.Equal(t, analysis.DropTable, StatementTypeOf(stmts[1].AST))
-	require.Equal(t, analysis.Insert, StatementTypeOf(stmts[2].AST))
+	require.Equal(t, analysis.CreateTable, statementTypeOf(stmts[0].AST))
+	require.Equal(t, analysis.DropTable, statementTypeOf(stmts[1].AST))
+	require.Equal(t, analysis.Insert, statementTypeOf(stmts[2].AST))
 }
 
 func TestEngineStatementTypes(t *testing.T) {

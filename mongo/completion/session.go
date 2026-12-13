@@ -24,7 +24,7 @@ import (
 func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, script string, caretLine, caretOffset int) []analysis.Candidate {
 	cat := buildSessionCatalog(ctx, request)
 	bytePos := analysis.CaretOffset(script, caretLine, caretOffset)
-	raw := Complete(script, bytePos, cat)
+	raw := complete(script, bytePos, cat)
 	inBracket, quote := bracketContextAt(script, bytePos)
 
 	type candKey struct {

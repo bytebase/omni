@@ -92,7 +92,7 @@ var _ analysis.QuerySpanResolver = Engine
 // there is one, before each statement, so a USE then carries only its catalog
 // to the next.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
-	options := ResolveOptions{
+	options := resolveOptions{
 		DefaultDatabase:     request.DefaultDatabase,
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,

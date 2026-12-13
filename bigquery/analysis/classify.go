@@ -268,22 +268,22 @@ func mergeQueryTypes(a, b analysis.QueryType) analysis.QueryType {
 	return analysis.Select
 }
 
-// ClassifySQL parses sql and returns the QueryType of its first statement in
+// classifySQL parses sql and returns the QueryType of its first statement in
 // the given dialect. Input that does not parse completely yields Unknown: a
 // truncated statement could classify as a read when the engine would execute
 // something else, and Unknown is the verdict that grants nothing. Empty,
 // whitespace, or comment-only input is Unknown as well.
-func ClassifySQL(sql string) analysis.QueryType {
+func classifySQL(sql string) analysis.QueryType {
 	file, err := parseFile(sql)
 	if err != nil {
 		return analysis.QueryTypeUnknown
 	}
-	return ClassifyFromFile(file)
+	return classifyFromFile(file)
 }
 
-// ClassifyFromFile classifies the first statement of an already-parsed file.
+// classifyFromFile classifies the first statement of an already-parsed file.
 // Returns Unknown for a nil/empty file.
-func ClassifyFromFile(file *ast.File) analysis.QueryType {
+func classifyFromFile(file *ast.File) analysis.QueryType {
 	if file == nil || len(file.Stmts) == 0 {
 		return analysis.QueryTypeUnknown
 	}

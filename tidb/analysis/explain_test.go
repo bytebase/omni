@@ -125,7 +125,7 @@ func TestExplainExecutableComment(t *testing.T) {
 func TestExplainNotExplainable(t *testing.T) {
 	for _, statement := range []string{"ANALYZE TABLE t", "SHOW TABLES", "CREATE TABLE t (a INT)", "SET @a = 1"} {
 		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
-		require.ErrorIsf(t, err, ErrNotExplainable, "%q", statement)
+		require.ErrorIsf(t, err, errNotExplainable, "%q", statement)
 	}
 }
 

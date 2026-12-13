@@ -23,8 +23,8 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 
 	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
 	stmt, pos := statementAtCaret(statement, bytePos)
-	caretInQuotes := CaretInsideDoubleQuotes(stmt, pos)
-	raw := Complete(stmt, pos, cat)
+	caretInQuotes := caretInsideDoubleQuotes(stmt, pos)
+	raw := complete(stmt, pos, cat)
 
 	type candKey struct {
 		typ        analysis.CandidateType
@@ -51,10 +51,10 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	return result
 }
 
-// CaretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
+// caretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
 // unclosed double-quoted identifier, respecting Redshift comments, string
 // literals, and dollar-quoted strings.
-func CaretInsideDoubleQuotes(sql string, byteOffset int) bool {
+func caretInsideDoubleQuotes(sql string, byteOffset int) bool {
 	return insideDoubleQuotes(sql, byteOffset)
 }
 
@@ -75,11 +75,11 @@ func insideDoubleQuotes(sql string, offset int) bool {
 	return lex.Err != nil && lex.Err.Error() == "unterminated quoted identifier"
 }
 
-// QuoteIdentifierIfNeeded double-quotes a Redshift identifier when it is not a
+// quoteIdentifierIfNeeded double-quotes a Redshift identifier when it is not a
 // valid lowercase unquoted identifier or collides with a reserved keyword.
 // When caretInQuotes is true, outer delimiters are omitted while embedded
 // double quotes are still doubled.
-func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
+func quoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	if caretInQuotes {
 		return strings.ReplaceAll(name, `"`, `""`)
 	}
@@ -143,7 +143,7 @@ func formatSessionCandidateText(c analysis.Candidate, caretInQuotes bool) string
 	case analysis.CandidateKeyword, analysis.CandidateType_:
 		return c.Text
 	default:
-		return QuoteIdentifierIfNeeded(c.Text, caretInQuotes)
+		return quoteIdentifierIfNeeded(c.Text, caretInQuotes)
 	}
 }
 

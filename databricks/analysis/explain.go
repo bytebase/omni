@@ -9,27 +9,27 @@ import (
 // the caller asks for. A statement that already asks for a plan is returned
 // unchanged.
 func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
-	if StartsWithExplain(statement) {
+	if startsWithExplain(statement) {
 		return statement, nil
 	}
 	return "EXPLAIN FORMATTED " + statement, nil
 }
 
-// StartsWithExplain reports whether the first keyword of statement is EXPLAIN,
+// startsWithExplain reports whether the first keyword of statement is EXPLAIN,
 // ignoring leading whitespace and comments (including nested block comments).
 // An unclosed block comment returns false so a write hidden behind a malformed
 // comment is never mistaken for an EXPLAIN.
-func StartsWithExplain(statement string) bool {
+func startsWithExplain(statement string) bool {
 	l := parser.NewLexer(statement)
 	tok := l.NextToken()
 	return l.Err() == nil && tok.Kind == parser.KwExplain
 }
 
-// PlanExecuted reports whether statement is an EXPLAIN ANALYZE, whose output
+// planExecuted reports whether statement is an EXPLAIN ANALYZE, whose output
 // is a plan of an execution that happened. `EXPLAIN ANALYZE TABLE ...` and
 // `EXPLAIN ANALYZE TABLES ...` plan an ANALYZE command without executing it
 // and return false.
-func PlanExecuted(statement string) bool {
+func planExecuted(statement string) bool {
 	_, executed, ok := DescribeExplain(statement)
 	return ok && executed
 }

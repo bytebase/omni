@@ -40,14 +40,14 @@ type resolver struct {
 	// use is the statement when it is a USE.
 	use *parser.UseStmt
 
-	opts ResolveOptions
+	opts resolveOptions
 
 	// metaCache memoises database metadata lookups within a single span.
 	metaCache map[string]*metadata.DatabaseSchemaMetadata
 }
 
 // newResolver creates a new Trino query span extractor.
-func newResolver(defaultDatabase, defaultSchema string, opts ResolveOptions) *resolver {
+func newResolver(defaultDatabase, defaultSchema string, opts resolveOptions) *resolver {
 	return &resolver{
 		defaultDatabase: defaultDatabase,
 		defaultSchema:   defaultSchema,
@@ -96,7 +96,7 @@ func (q *resolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error
 	if use, ok := node.(*parser.UseStmt); ok {
 		q.use = use
 	}
-	queryType, explainAnalyze := QueryTypeOf(node)
+	queryType, explainAnalyze := queryTypeOf(node)
 
 	// Analyze the query the already-parsed statement defines. EXPLAIN and
 	// CREATE VIEW/TABLE … AS SELECT carry their query in the AST, so unwrapping
@@ -510,7 +510,7 @@ func appendStarColumns(results []analysis.QuerySpanResult, orderedColumns []anal
 // real column aliased to e.g. "u.*" instead carries the underlying column name
 // in its source ref, so it is handled as a normal column and not star-expanded
 // (which would misalign the positional masker and could leak).
-func isQualifiedStar(r ColumnInfo) bool {
+func isQualifiedStar(r columnInfo) bool {
 	qualifier, ok := qualifiedStarQualifier(r.Name)
 	if !ok {
 		return false
@@ -539,7 +539,7 @@ func isQualifiedStar(r ColumnInfo) bool {
 // different schemas or catalogs. omni encodes the written qualifier in the ref
 // with the parts shifted right: Column is the relation/alias, Table is the schema
 // part, and Schema is the catalog part.
-func (q *resolver) qualifiedStarTargets(ref ColumnRef, span *QuerySpan) analysis.ColumnSet {
+func (q *resolver) qualifiedStarTargets(ref columnRef, span *QuerySpan) analysis.ColumnSet {
 	targets := make(analysis.ColumnSet)
 	// Alias-qualified star (u.*): collect every base table that carries the
 	// alias. A reused/shadowed alias yields several, which over-includes (the
@@ -613,7 +613,7 @@ func (*resolver) mapPredicateColumns(span *QuerySpan, fullSourceColumns analysis
 // dst, and reports whether it found it. A qualified ref names one column of one
 // relation, so matching it by table name and column alone would also take the
 // same-named table of another schema.
-func addQualifiedColumn(dst, fullSourceColumns analysis.ColumnSet, ref ColumnRef) bool {
+func addQualifiedColumn(dst, fullSourceColumns analysis.ColumnSet, ref columnRef) bool {
 	if ref.Catalog == "" || ref.Schema == "" || ref.Table == "" {
 		return false
 	}

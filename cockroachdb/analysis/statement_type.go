@@ -9,17 +9,17 @@ import (
 	"github.com/bytebase/omni/analysis"
 )
 
-// StatementTypesFromParsed returns the StatementTypes of opaque
+// statementTypesFromParsed returns the statementTypes of opaque
 // ParsedStatement values, keeping cockroachdb-parser types out of callers.
-func StatementTypesFromParsed(stmts []ParsedStatement) []analysis.StatementType {
-	return StatementTypes(unwrapStatements(stmts))
+func statementTypesFromParsed(stmts []ParsedStatement) []analysis.StatementType {
+	return statementTypes(unwrapStatements(stmts))
 }
 
-// StatementTypes returns the type of each statement that has one, in order,
+// statementTypes returns the type of each statement that has one, in order,
 // each followed by the types of the mutations in its CTEs and statement
 // sources, each type once per statement. EXPLAIN ANALYZE takes the types of
 // the statement it runs. A statement the classifier does not name adds none.
-func StatementTypes(stmts statements.Statements) []analysis.StatementType {
+func statementTypes(stmts statements.Statements) []analysis.StatementType {
 	var statementTypes []analysis.StatementType
 	for _, parsed := range stmts {
 		var types []analysis.StatementType
@@ -179,11 +179,11 @@ func getRelationAlterType(isView bool, isSequence bool) analysis.StatementType {
 
 var _ analysis.StatementClassifier = Engine
 
-// StatementTypes returns StatementTypes of the ParsedStatement the node holds.
+// StatementTypes returns statementTypes of the ParsedStatement the node holds.
 func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.StatementType {
 	parsed, ok := statement.Node.(ParsedStatement)
 	if !ok {
 		return nil
 	}
-	return StatementTypes(statements.Statements{parsed.stmt})
+	return statementTypes(statements.Statements{parsed.stmt})
 }

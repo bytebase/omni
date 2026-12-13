@@ -37,10 +37,10 @@ func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err
 	return true, true, nil
 }
 
-// Classify parses a single HiveQL statement and returns its QueryType.
+// classify parses a single HiveQL statement and returns its QueryType.
 // Empty or comment-only input returns QueryTypeUnknown with a nil error;
 // multi-statement input or invalid syntax returns an error.
-func Classify(statement string) (analysis.QueryType, error) {
+func classify(statement string) (analysis.QueryType, error) {
 	if err := firstLexError(statement); err != nil {
 		return analysis.QueryTypeUnknown, err
 	}

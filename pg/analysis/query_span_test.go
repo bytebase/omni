@@ -104,7 +104,7 @@ func (d *protoDatabase) SearchFunctions(searchPath []string, name string) []*met
 
 // testCatalog serves the given databases; any other name fails the lookup.
 func testCatalog(databases ...*metadatapb.DatabaseSchemaMetadata) Catalog {
-	return Catalog{GetDatabase: func(name string) (Database, error) {
+	return Catalog{GetDatabase: func(name string) (database, error) {
 		for _, database := range databases {
 			if database.GetName() == name {
 				return &protoDatabase{metadata: database}, nil
@@ -447,15 +447,15 @@ func TestQuerySpanSearchPath(t *testing.T) {
 			{Name: "app", Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{column("b", "int4")}}}},
 		},
 	}
-	span, err := newQuerySpanExtractor("db", SearchPathForSelectedSchema("app", []string{"public"}), testCatalog(metadata)).getQuerySpan(context.Background(), "SELECT * FROM t")
+	span, err := newQuerySpanExtractor("db", searchPathForSelectedSchema("app", []string{"public"}), testCatalog(metadata)).getQuerySpan(context.Background(), "SELECT * FROM t")
 	require.NoError(t, err)
 	require.Equal(t, []string{"db.app.t"}, columnNames(span.SourceColumns))
 	require.Len(t, span.Results, 1)
 	require.Equal(t, "b", span.Results[0].Name)
 
-	require.Equal(t, []string{"public"}, SearchPathForSelectedSchema("", []string{"public"}))
-	require.Equal(t, []string{"public"}, SearchPathForSelectedSchema("public", []string{"x"}))
-	require.Equal(t, []string{"app", "public"}, SearchPathForSelectedSchema("app", []string{"x"}))
+	require.Equal(t, []string{"public"}, searchPathForSelectedSchema("", []string{"public"}))
+	require.Equal(t, []string{"public"}, searchPathForSelectedSchema("public", []string{"x"}))
+	require.Equal(t, []string{"app", "public"}, searchPathForSelectedSchema("app", []string{"x"}))
 }
 
 func TestQuerySpanErrors(t *testing.T) {
@@ -466,12 +466,12 @@ func TestQuerySpanErrors(t *testing.T) {
 	var parseErr *parser.ParseError
 	require.ErrorAs(t, resolve("db", "SELECT FROM WHERE"), &parseErr)
 	require.EqualError(t, resolve("db", "SELECT 1; SELECT 2"), "expected exactly 1 statement, got 2")
-	require.ErrorIs(t, resolve("db", "SELECT * FROM t, pg_catalog.pg_class"), ErrMixUserSystemTables)
+	require.ErrorIs(t, resolve("db", "SELECT * FROM t, pg_catalog.pg_class"), errMixUserSystemTables)
 	require.EqualError(t, resolve("other", "SELECT 1"), "failed to initialize catalog: failed to get database metadata for catalog init: failed to get database metadata for database: other: database not found")
 }
 
 func TestQuerySpanUnsyncedDatabase(t *testing.T) {
-	unsynced := Catalog{GetDatabase: func(string) (Database, error) { return nil, nil }}
+	unsynced := Catalog{GetDatabase: func(string) (database, error) { return nil, nil }}
 	span, err := newQuerySpanExtractor("db", nil, unsynced).getQuerySpan(context.Background(), "SELECT 1 AS x")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)

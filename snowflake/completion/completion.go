@@ -80,11 +80,11 @@ func complete(stmt string, caret int, cat *catalog) []analysis.Candidate {
 		}
 		switch {
 		case n.qualifier != nil && word.quoted:
-			c.Text = QuoteIdentifierIfNeeded(n.qualifier.Normalize(), true)
+			c.Text = quoteIdentifierIfNeeded(n.qualifier.Normalize(), true)
 		case n.qualifier != nil:
 			c.Text = n.qualifier.String()
 		case !n.written:
-			c.Text = QuoteIdentifierIfNeeded(c.Text, word.quoted)
+			c.Text = quoteIdentifierIfNeeded(c.Text, word.quoted)
 		}
 		if c.Type == analysis.CandidateFunction && call && !word.quoted {
 			c.Text += "()"

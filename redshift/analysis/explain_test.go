@@ -49,5 +49,5 @@ func TestExplainRejects(t *testing.T) {
 	}
 
 	_, err := Engine.Explain("EXPLAIN ANALYZE DELETE FROM t", analysis.ExplainFormatDefault)
-	require.True(t, errors.Is(err, ErrExplainAnalyzeExecutes), "got %v", err)
+	require.True(t, errors.Is(err, errExplainAnalyzeExecutes), "got %v", err)
 }

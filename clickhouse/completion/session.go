@@ -43,11 +43,11 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 // bareIdentifier is an identifier ClickHouse reads unquoted.
 var bareIdentifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-// QuoteIdentifierIfNeeded backquotes name unless ClickHouse reads it back
+// quoteIdentifierIfNeeded backquotes name unless ClickHouse reads it back
 // bare: a name with other characters is quoted, and so is a keyword the
 // grammar does not read as a column and a table name, as it reads id. TRUE
 // and NULL parse there, but as literals, so they are quoted too.
-func QuoteIdentifierIfNeeded(name string) string {
+func quoteIdentifierIfNeeded(name string) string {
 	if bareIdentifier.MatchString(name) && readsAsName(name) {
 		return name
 	}

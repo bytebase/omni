@@ -8,9 +8,9 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// ErrMixUserSystemTables reports a statement that reads user and system
+// errMixUserSystemTables reports a statement that reads user and system
 // tables together.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables
 
 // Catalog is the synced metadata a statement resolves against. An instance is
 // the name the catalog gives it: ResolveOptions.Instance for the connected

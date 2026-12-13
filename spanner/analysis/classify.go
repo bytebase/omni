@@ -35,14 +35,14 @@ import (
 	"github.com/bytebase/omni/spanner/parser"
 )
 
-// Classify returns the QueryType of a single parsed statement node. Every
+// classify returns the QueryType of a single parsed statement node. Every
 // statement node the parser builds has a case; only a nil node, or a node
 // that is not a statement, is Unknown.
 //
 // A query is Select, promoted to SelectInfoSchema when it reads exclusively
 // from a system schema (the legacy queryTypeListener's allSystems rule over the
 // parsed AST's table paths).
-func Classify(node ast.Node) analysis.QueryType {
+func classify(node ast.Node) analysis.QueryType {
 	if node == nil {
 		return analysis.QueryTypeUnknown
 	}
@@ -72,7 +72,7 @@ func Classify(node ast.Node) analysis.QueryType {
 	case *ast.PipeStatement:
 		head := analysis.Select
 		if n.Head != nil {
-			head = Classify(n.Head)
+			head = classify(n.Head)
 		}
 		return mergeQueryTypes(head, classifyPipe(n.Pipeline))
 
@@ -154,7 +154,7 @@ func Classify(node ast.Node) analysis.QueryType {
 func classifyScript(node ast.Node) analysis.QueryType {
 	t := analysis.DML
 	for _, stmt := range scriptBody(node) {
-		switch nested := Classify(stmt); nested {
+		switch nested := classify(stmt); nested {
 		case analysis.QueryTypeUnknown:
 			return analysis.QueryTypeUnknown
 		case analysis.DDL:
@@ -269,26 +269,26 @@ func mergeQueryTypes(a, b analysis.QueryType) analysis.QueryType {
 	return analysis.Select
 }
 
-// ClassifySQL parses sql and returns the QueryType of its first statement in
+// classifySQL parses sql and returns the QueryType of its first statement in
 // the given dialect. Input that does not parse completely yields Unknown: a
 // truncated statement could classify as a read when the engine would execute
 // something else, and Unknown is the verdict that grants nothing. Empty,
 // whitespace, or comment-only input is Unknown as well.
-func ClassifySQL(sql string) analysis.QueryType {
+func classifySQL(sql string) analysis.QueryType {
 	file, err := parseFile(sql)
 	if err != nil {
 		return analysis.QueryTypeUnknown
 	}
-	return ClassifyFromFile(file)
+	return classifyFromFile(file)
 }
 
-// ClassifyFromFile classifies the first statement of an already-parsed file.
+// classifyFromFile classifies the first statement of an already-parsed file.
 // Returns Unknown for a nil/empty file.
-func ClassifyFromFile(file *ast.File) analysis.QueryType {
+func classifyFromFile(file *ast.File) analysis.QueryType {
 	if file == nil || len(file.Stmts) == 0 {
 		return analysis.QueryTypeUnknown
 	}
-	return Classify(file.Stmts[0])
+	return classify(file.Stmts[0])
 }
 
 // parseFile runs the strict parser. It is the single parse entry point

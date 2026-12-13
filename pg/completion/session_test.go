@@ -153,23 +153,23 @@ func TestCaretInsideDoubleQuotes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
 			pos := analysis.CaretOffset(stmt, line, col)
-			require.Equal(t, tc.want, CaretInsideDoubleQuotes(stmt, pos))
+			require.Equal(t, tc.want, caretInsideDoubleQuotes(stmt, pos))
 		})
 	}
 }
 
 func TestQuoteIdentifierIfNeeded(t *testing.T) {
-	require.Equal(t, "orders", QuoteIdentifierIfNeeded("orders", false))
-	require.Equal(t, "_orders_1", QuoteIdentifierIfNeeded("_orders_1", false))
-	require.Equal(t, `"order"`, QuoteIdentifierIfNeeded("order", false))
-	require.Equal(t, `"Order Items"`, QuoteIdentifierIfNeeded("Order Items", false))
-	require.Equal(t, `"my-table"`, QuoteIdentifierIfNeeded("my-table", false))
-	require.Equal(t, `"1abc"`, QuoteIdentifierIfNeeded("1abc", false))
-	require.Equal(t, `"a""b"`, QuoteIdentifierIfNeeded(`a"b`, false))
-	require.Equal(t, `""`, QuoteIdentifierIfNeeded("", false))
+	require.Equal(t, "orders", quoteIdentifierIfNeeded("orders", false))
+	require.Equal(t, "_orders_1", quoteIdentifierIfNeeded("_orders_1", false))
+	require.Equal(t, `"order"`, quoteIdentifierIfNeeded("order", false))
+	require.Equal(t, `"Order Items"`, quoteIdentifierIfNeeded("Order Items", false))
+	require.Equal(t, `"my-table"`, quoteIdentifierIfNeeded("my-table", false))
+	require.Equal(t, `"1abc"`, quoteIdentifierIfNeeded("1abc", false))
+	require.Equal(t, `"a""b"`, quoteIdentifierIfNeeded(`a"b`, false))
+	require.Equal(t, `""`, quoteIdentifierIfNeeded("", false))
 
-	require.Equal(t, "order", QuoteIdentifierIfNeeded("order", true))
-	require.Equal(t, `a""b`, QuoteIdentifierIfNeeded(`a"b`, true))
+	require.Equal(t, "order", quoteIdentifierIfNeeded("order", true))
+	require.Equal(t, `a""b`, quoteIdentifierIfNeeded(`a"b`, true))
 }
 
 // TestQuoteIdentifierIfNeededQuotesKeywords holds completion to the keywords
@@ -185,12 +185,12 @@ func TestQuoteIdentifierIfNeededQuotesKeywords(t *testing.T) {
 		if kw.Category != parser.UnreservedKeyword {
 			want = `"` + kw.Name + `"`
 		}
-		require.Equal(t, want, QuoteIdentifierIfNeeded(kw.Name, false), "keyword %s", kw.Name)
+		require.Equal(t, want, quoteIdentifierIfNeeded(kw.Name, false), "keyword %s", kw.Name)
 	}
-	require.Equal(t, `"system_user"`, QuoteIdentifierIfNeeded("system_user", false))
-	require.Equal(t, `"left"`, QuoteIdentifierIfNeeded("left", false))
-	require.Equal(t, `"between"`, QuoteIdentifierIfNeeded("between", false))
-	require.Equal(t, "name", QuoteIdentifierIfNeeded("name", false))
+	require.Equal(t, `"system_user"`, quoteIdentifierIfNeeded("system_user", false))
+	require.Equal(t, `"left"`, quoteIdentifierIfNeeded("left", false))
+	require.Equal(t, `"between"`, quoteIdentifierIfNeeded("between", false))
+	require.Equal(t, "name", quoteIdentifierIfNeeded("name", false))
 }
 
 func TestEngineComplete_QuotingSequencesAndSearchPath(t *testing.T) {

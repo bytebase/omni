@@ -157,7 +157,7 @@ func TestQuerySpanRejectsMutatingRedshiftSelect(t *testing.T) {
 	if _, err := c.Exec(`CREATE TABLE users (id int, manager_id int);`, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := GetQuerySpan(c, `SELECT id INTO new_users FROM users`); err == nil {
+	if _, err := getQuerySpan(c, `SELECT id INTO new_users FROM users`); err == nil {
 		t.Fatalf("expected SELECT INTO query span to be rejected")
 	}
 }
@@ -169,7 +169,7 @@ func TestQuerySpanHierarchicalSelect(t *testing.T) {
 	if _, err := c.Exec(`CREATE TABLE users (id int, manager_id int, name text);`, nil); err != nil {
 		t.Fatal(err)
 	}
-	span, err := GetQuerySpan(c, `SELECT id FROM users START WITH manager_id IS NULL CONNECT BY PRIOR id = manager_id`)
+	span, err := getQuerySpan(c, `SELECT id FROM users START WITH manager_id IS NULL CONNECT BY PRIOR id = manager_id`)
 	if err != nil {
 		t.Fatalf("GetQuerySpan: %v", err)
 	}
@@ -211,14 +211,14 @@ func TestQuerySpanColumnAliases(t *testing.T) {
 
 func mustQuerySpan(t *testing.T, c *catalog.Catalog, sql string) *QuerySpan {
 	t.Helper()
-	span, err := GetQuerySpan(c, sql)
+	span, err := getQuerySpan(c, sql)
 	if err != nil {
 		t.Fatalf("GetQuerySpan(%q) returned error: %v", sql, err)
 	}
 	return span
 }
 
-func assertResult(t *testing.T, got QuerySpanResult, name string, plain bool, sources []analysis.ColumnResource) {
+func assertResult(t *testing.T, got querySpanResult, name string, plain bool, sources []analysis.ColumnResource) {
 	t.Helper()
 	if got.Name != name {
 		t.Fatalf("result name = %q, want %q", got.Name, name)

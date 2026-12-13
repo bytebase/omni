@@ -11,7 +11,7 @@ import (
 // (readOnly, returnsData, error).
 //
 // EXPLAIN ANALYZE is special-cased: because it executes the inner query, it is
-// only accepted when QueryTypeOf reports the inner statement as a read-only
+// only accepted when queryTypeOf reports the inner statement as a read-only
 // SELECT; it then counts as read-only and data-returning. A session statement
 // (USE, SET/RESET SESSION and the authorization forms) is read-only but returns
 // no data, because it rebinds the connection rather than reading from it.
@@ -26,7 +26,7 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 
 	if file != nil {
 		for _, node := range file.Stmts {
-			queryType, isAnalyze := QueryTypeOf(node)
+			queryType, isAnalyze := queryTypeOf(node)
 
 			if isAnalyze {
 				// EXPLAIN ANALYZE runs the query. Only allow it when the type is a

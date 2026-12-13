@@ -12,17 +12,17 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// Complete returns auto-complete candidates for the given input at the
+// complete returns auto-complete candidates for the given input at the
 // cursor position. Uses the catalog for table names and a built-in
 // keyword list for SQL keywords.
-func Complete(input string, pos int, cat *catalog.Catalog) []analysis.Candidate {
-	return CompleteWithMetadata(input, pos, cat, nil)
+func complete(input string, pos int, cat *catalog.Catalog) []analysis.Candidate {
+	return completeWithMetadata(input, pos, cat, nil)
 }
 
-// CompleteWithMetadata returns auto-complete candidates for input at byte
+// completeWithMetadata returns auto-complete candidates for input at byte
 // offset pos, resolving table names from cat and/or meta and column names from
 // meta. Both cat and meta may be nil.
-func CompleteWithMetadata(input string, pos int, cat *catalog.Catalog, meta *metadata.DatabaseSchemaMetadata) []analysis.Candidate {
+func completeWithMetadata(input string, pos int, cat *catalog.Catalog, meta *metadata.DatabaseSchemaMetadata) []analysis.Candidate {
 	// Clamp pos into [0, len(input)] before any slicing so an out-of-range
 	// caller offset never panics.
 	if pos > len(input) {

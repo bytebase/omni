@@ -155,7 +155,7 @@ func TestClassifySQL(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := ClassifySQL(tc.sql)
+			got := classifySQL(tc.sql)
 			if got != tc.want {
 				t.Errorf("ClassifySQL(%q) = %v, want %v", tc.sql, got, tc.want)
 			}
@@ -202,7 +202,7 @@ func TestClassify_InfoSchema(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := ClassifySQL(tc.sql); got != tc.want {
+			if got := classifySQL(tc.sql); got != tc.want {
 				t.Errorf("ClassifySQL(%q) = %v, want %v", tc.sql, got, tc.want)
 			}
 		})
@@ -250,7 +250,7 @@ func TestClassifyRecordsTheSpanTables(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse %q: %v", sql, err)
 		}
-		full := &QuerySpan{}
+		full := &querySpan{}
 		newSpanWalker(full).analyzeStmt(file.Stmts[0])
 		got := collectAccessTables(file.Stmts[0])
 		if !reflect.DeepEqual(got, full.AccessTables) {

@@ -29,7 +29,7 @@ func fixSpanMetadata() *metadatapb.DatabaseSchemaMetadata {
 func fixSpanResolver(t *testing.T) *resolver {
 	t.Helper()
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{fixSpanMetadata()})
-	return newResolver("catalog1", "public", ResolveOptions{
+	return newResolver("catalog1", "public", resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	})
@@ -79,7 +79,7 @@ func TestQuerySpan_MetadataFailureSurfaces(t *testing.T) {
 		return nil, errors.New("metadata backend unavailable")
 	}
 	lister := func() ([]string, error) { return []string{"catalog1"}, nil }
-	extractor := newResolver("catalog1", "public", ResolveOptions{
+	extractor := newResolver("catalog1", "public", resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	})

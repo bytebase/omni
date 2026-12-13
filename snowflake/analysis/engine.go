@@ -100,7 +100,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 }
 
 func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database, statement string) (*analysis.ResolvedSpan, string, error) {
-	span, use, err := resolveQuerySpan(statement, ResolveOptions{
+	span, use, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase:     database,
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
@@ -108,10 +108,10 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database,
 			return lookupTable(ctx, request.Catalog, database, schema, table)
 		},
 	})
-	if err == nil || errors.Is(err, ErrMixUserSystemTables) {
+	if err == nil || errors.Is(err, errMixUserSystemTables) {
 		return span, use, err
 	}
-	var resolveErr *ResolveError
+	var resolveErr *resolveError
 	if !errors.As(err, &resolveErr) {
 		return nil, "", err
 	}

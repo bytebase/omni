@@ -166,24 +166,24 @@ func TestCaretTokenIsQuoted(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
 			pos := analysis.CaretOffset(stmt, line, col)
-			require.Equal(t, tc.want, CaretTokenIsQuoted(stmt, pos))
+			require.Equal(t, tc.want, caretTokenIsQuoted(stmt, pos))
 		})
 	}
 }
 
 func TestQuoteIdentifierIfNeeded(t *testing.T) {
-	require.Equal(t, "Employees", QuoteIdentifierIfNeeded("Employees", false))
-	require.Equal(t, "_temp", QuoteIdentifierIfNeeded("_temp", false))
-	require.Equal(t, "#temp", QuoteIdentifierIfNeeded("#temp", false))
-	require.Equal(t, "[@amount]", QuoteIdentifierIfNeeded("@amount", false))
-	require.Equal(t, "[Order Items]", QuoteIdentifierIfNeeded("Order Items", false))
-	require.Equal(t, "[Select]", QuoteIdentifierIfNeeded("Select", false))
-	require.Equal(t, "[123col]", QuoteIdentifierIfNeeded("123col", false))
-	require.Equal(t, "[a]]b]", QuoteIdentifierIfNeeded("a]b", false))
-	require.Equal(t, "[]", QuoteIdentifierIfNeeded("", false))
+	require.Equal(t, "Employees", quoteIdentifierIfNeeded("Employees", false))
+	require.Equal(t, "_temp", quoteIdentifierIfNeeded("_temp", false))
+	require.Equal(t, "#temp", quoteIdentifierIfNeeded("#temp", false))
+	require.Equal(t, "[@amount]", quoteIdentifierIfNeeded("@amount", false))
+	require.Equal(t, "[Order Items]", quoteIdentifierIfNeeded("Order Items", false))
+	require.Equal(t, "[Select]", quoteIdentifierIfNeeded("Select", false))
+	require.Equal(t, "[123col]", quoteIdentifierIfNeeded("123col", false))
+	require.Equal(t, "[a]]b]", quoteIdentifierIfNeeded("a]b", false))
+	require.Equal(t, "[]", quoteIdentifierIfNeeded("", false))
 
-	require.Equal(t, "Order Items", QuoteIdentifierIfNeeded("Order Items", true))
-	require.Equal(t, "a]]b", QuoteIdentifierIfNeeded("a]b", true))
+	require.Equal(t, "Order Items", quoteIdentifierIfNeeded("Order Items", true))
+	require.Equal(t, "a]]b", quoteIdentifierIfNeeded("a]b", true))
 }
 
 func TestCompleteSession_QuotingFunctionsAndPseudoColumn(t *testing.T) {

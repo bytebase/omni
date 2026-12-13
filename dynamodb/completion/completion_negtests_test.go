@@ -76,7 +76,7 @@ func TestCompleteNoMatchPrefix(t *testing.T) {
 		// FROM context, prefix "Zzz" matches none of {Music,Albums,Artists}
 		// and no keyword starts with "Zzz".
 		input := "SELECT * FROM Zzz"
-		got := Complete(input, len(input), cat)
+		got := complete(input, len(input), cat)
 		if len(got) != 0 {
 			t.Errorf("Complete(%q) = %v, want no candidates", input, got)
 		}
@@ -85,7 +85,7 @@ func TestCompleteNoMatchPrefix(t *testing.T) {
 	t.Run("keyword_context_unknown_word", func(t *testing.T) {
 		// No keyword starts with "XQZ"; default context suggests no tables.
 		input := "XQZ"
-		got := Complete(input, len(input), cat)
+		got := complete(input, len(input), cat)
 		if len(got) != 0 {
 			t.Errorf("Complete(%q) = %v, want no candidates", input, got)
 		}
@@ -94,7 +94,7 @@ func TestCompleteNoMatchPrefix(t *testing.T) {
 	t.Run("from_prefix_close_but_no_match", func(t *testing.T) {
 		// "Mu" matches "Music"; "Mz" matches nothing. Guard the negative.
 		input := "SELECT * FROM Mz"
-		got := Complete(input, len(input), cat)
+		got := complete(input, len(input), cat)
 		if tabs := negTables(got); len(tabs) != 0 {
 			t.Errorf("Complete(%q) table candidates = %v, want none", input, tabs)
 		}
@@ -126,7 +126,7 @@ func TestCompleteNonTableContexts(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := Complete(tc.input, len(tc.input), cat)
+			got := complete(tc.input, len(tc.input), cat)
 			if tabs := negTables(got); len(tabs) != 0 {
 				t.Errorf("Complete(%q): expected no table suggestions, got %v", tc.input, tabs)
 			}
@@ -166,7 +166,7 @@ func TestCompleteGarbageInput(t *testing.T) {
 					t.Fatalf("Complete(%q) panicked: %v", tc.input, r)
 				}
 			}()
-			got := Complete(tc.input, len(tc.input), cat)
+			got := complete(tc.input, len(tc.input), cat)
 			// Garbage input must never surface table names: none of these end
 			// in FROM/JOIN/INTO. (The "SELECT ?? %% FROM" case DOES end in
 			// FROM and is exercised separately below.)
@@ -188,7 +188,7 @@ func TestCompleteIntoContext(t *testing.T) {
 
 	t.Run("insert_into_empty", func(t *testing.T) {
 		input := "INSERT INTO "
-		got := Complete(input, len(input), cat)
+		got := complete(input, len(input), cat)
 		if tabs := negTables(got); len(tabs) != 3 {
 			t.Errorf("Complete(%q) table candidates = %v, want all 3 tables", input, tabs)
 		}
@@ -196,7 +196,7 @@ func TestCompleteIntoContext(t *testing.T) {
 
 	t.Run("insert_into_prefix", func(t *testing.T) {
 		input := "INSERT INTO Mu"
-		got := Complete(input, len(input), cat)
+		got := complete(input, len(input), cat)
 		tabs := negTables(got)
 		if len(tabs) != 1 || tabs[0] != "Music" {
 			t.Errorf("Complete(%q) table candidates = %v, want [Music]", input, tabs)
@@ -218,7 +218,7 @@ func TestCompleteRemoveContext(t *testing.T) {
 	cat := newNegCatalog()
 
 	input := "REMOVE "
-	got := Complete(input, len(input), cat)
+	got := complete(input, len(input), cat)
 	if tabs := negTables(got); len(tabs) != 0 {
 		t.Errorf("Complete(%q): CURRENT behavior expects no table suggestions, got %v", input, tabs)
 	}
@@ -242,7 +242,7 @@ func TestCompleteUnpivotContext(t *testing.T) {
 	}
 	for _, input := range cases {
 		t.Run(input, func(t *testing.T) {
-			got := Complete(input, len(input), cat)
+			got := complete(input, len(input), cat)
 			if tabs := negTables(got); len(tabs) != 0 {
 				t.Errorf("Complete(%q): UNPIVOT precedes an expression, expected no table suggestions, got %v", input, tabs)
 			}
@@ -258,7 +258,7 @@ func TestCompleteLowercaseKeywords(t *testing.T) {
 
 	t.Run("lowercase_from", func(t *testing.T) {
 		input := "select * from "
-		got := Complete(input, len(input), cat)
+		got := complete(input, len(input), cat)
 		if tabs := negTables(got); len(tabs) != 3 {
 			t.Errorf("Complete(%q) table candidates = %v, want all 3 tables", input, tabs)
 		}
@@ -266,7 +266,7 @@ func TestCompleteLowercaseKeywords(t *testing.T) {
 
 	t.Run("lowercase_join", func(t *testing.T) {
 		input := "select * from Music join "
-		got := Complete(input, len(input), cat)
+		got := complete(input, len(input), cat)
 		if tabs := negTables(got); len(tabs) != 3 {
 			t.Errorf("Complete(%q) table candidates = %v, want all 3 tables", input, tabs)
 		}
@@ -274,7 +274,7 @@ func TestCompleteLowercaseKeywords(t *testing.T) {
 
 	t.Run("lowercase_into", func(t *testing.T) {
 		input := "insert into "
-		got := Complete(input, len(input), cat)
+		got := complete(input, len(input), cat)
 		if tabs := negTables(got); len(tabs) != 3 {
 			t.Errorf("Complete(%q) table candidates = %v, want all 3 tables", input, tabs)
 		}
@@ -284,7 +284,7 @@ func TestCompleteLowercaseKeywords(t *testing.T) {
 		// prefix "m" (case-insensitive) matches table "Music"; keyword
 		// "MISSING" also matches as a prefix. Verify the table side.
 		input := "select * from m"
-		got := Complete(input, len(input), cat)
+		got := complete(input, len(input), cat)
 		tabs := negTables(got)
 		if len(tabs) != 1 || tabs[0] != "Music" {
 			t.Errorf("Complete(%q) table candidates = %v, want [Music]", input, tabs)
@@ -311,7 +311,7 @@ func TestCompletePathStepNotFromKeyword(t *testing.T) {
 	cat := newNegCatalog()
 
 	input := "SELECT x.from "
-	got := Complete(input, len(input), cat)
+	got := complete(input, len(input), cat)
 	tabs := negTables(got)
 
 	// CORRECT contract (oracle): no table suggestions — `from` after `.` is a
@@ -333,7 +333,7 @@ func TestCompletePathStepPrefixMatchesKeyword(t *testing.T) {
 	cat := newNegCatalog()
 
 	input := "SELECT x.from"
-	got := Complete(input, len(input), cat)
+	got := complete(input, len(input), cat)
 	if tabs := negTables(got); len(tabs) != 0 {
 		t.Errorf("Complete(%q): no clause keyword completed, expected no table suggestions, got %v", input, tabs)
 	}

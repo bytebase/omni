@@ -67,7 +67,7 @@ func viewLineageMetadata() *metadatapb.DatabaseSchemaMetadata {
 
 func viewLineageSpan(t *testing.T, sql string) *analysis.ResolvedSpan {
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{viewLineageMetadata()})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -196,7 +196,7 @@ func TestQuerySpan_CrossCatalogViewResolvesToBase(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{cat1, cat2})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}

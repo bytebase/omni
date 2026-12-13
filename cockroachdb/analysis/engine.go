@@ -137,7 +137,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 // querySpan resolves statement under paths' current database and search path,
 // then records the change it makes to them.
 func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement analysis.QuerySpanStatement, paths *searchPathTracker) (*analysis.ResolvedSpan, error) {
-	stmts, err := Parse(statement.Text)
+	stmts, err := parse(statement.Text)
 	if err != nil {
 		return nil, spanSyntaxError(statement, err)
 	}
@@ -149,10 +149,10 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 	if paths.database != nil {
 		database = *paths.database
 	}
-	span, err := resolveStatementSpan(stmt, ResolveOptions{
+	span, err := resolveStatementSpan(stmt, resolveOptions{
 		DefaultDatabase: database,
 		SearchPath:      paths.current,
-		Catalog: Catalog{GetDatabase: func(name string) (Database, error) {
+		Catalog: catalog{GetDatabase: func(name string) (Database, error) {
 			database, err := request.Catalog.GetDatabase(ctx, name)
 			if err != nil || database == nil {
 				return nil, err
@@ -218,7 +218,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		// An empty search path means public.
 		searchPath = analysis.SearchPath(setting)
 	}
-	extracted := ExtractChangedResourcesFromParsed(stmts, request.DefaultDatabase, searchPath, changeLookup{lookup})
+	extracted := extractChangedResourcesFromParsed(stmts, request.DefaultDatabase, searchPath, changeLookup{lookup})
 	changes := &analysis.Changes{Resources: extracted.Resources, DMLCount: extracted.DMLCount, InsertCount: extracted.InsertCount}
 	for _, database := range extracted.Databases {
 		changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: database, DatabaseOnly: true})
@@ -235,7 +235,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 	return changes, nil
 }
 
-// changeLookup is a synced database's ChangeMetadata, through the caller's
+// changeLookup is a synced database's changeMetadata, through the caller's
 // name matching; a nil lookup finds nothing.
 type changeLookup struct{ lookup *analysis.Lookup }
 

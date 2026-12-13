@@ -47,13 +47,13 @@ func relationCandidates(sql string, scanLimit int, cat *catalog.Catalog) []analy
 	if cat != nil {
 		// All catalog names (top-level qualifier drill-down).
 		for _, name := range cat.Catalogs() {
-			result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(name), Type: analysis.CandidateCatalog})
+			result = append(result, analysis.Candidate{Text: quoteIdentifierIfNeeded(name), Type: analysis.CandidateCatalog})
 		}
 		// Schemas + relations in the session catalog/schema.
 		if cur := cat.CurrentCatalog(); cur != "" {
 			if db := cat.GetCatalog(cur); db != nil {
 				for _, sname := range db.Schemas() {
-					result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(sname), Type: analysis.CandidateSchema})
+					result = append(result, analysis.Candidate{Text: quoteIdentifierIfNeeded(sname), Type: analysis.CandidateSchema})
 				}
 				if cs := cat.CurrentSchema(); cs != "" {
 					if sch := db.GetSchema(cs); sch != nil {
@@ -65,7 +65,7 @@ func relationCandidates(sql string, scanLimit int, cat *catalog.Catalog) []analy
 	}
 	// CTE names declared in this statement are select-able relations.
 	for _, name := range cteNames(sql, scanLimit) {
-		result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(name), Type: analysis.CandidateTable})
+		result = append(result, analysis.Candidate{Text: quoteIdentifierIfNeeded(name), Type: analysis.CandidateTable})
 	}
 	return result
 }
@@ -74,10 +74,10 @@ func relationCandidates(sql string, scanLimit int, cat *catalog.Catalog) []analy
 func relationsOf(sch *catalog.Schema) []analysis.Candidate {
 	var result []analysis.Candidate
 	for _, name := range sch.Tables() {
-		result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(name), Type: analysis.CandidateTable})
+		result = append(result, analysis.Candidate{Text: quoteIdentifierIfNeeded(name), Type: analysis.CandidateTable})
 	}
 	for _, name := range sch.Views() {
-		result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(name), Type: analysis.CandidateView})
+		result = append(result, analysis.Candidate{Text: quoteIdentifierIfNeeded(name), Type: analysis.CandidateView})
 	}
 	return result
 }
@@ -95,7 +95,7 @@ func columnCandidates(sql string, scanLimit int, cat *catalog.Catalog) []analysi
 	var result []analysis.Candidate
 	for _, names := range inScopeColumnNames(sql, scanLimit, cat) {
 		for _, c := range names {
-			result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(c), Type: analysis.CandidateColumn})
+			result = append(result, analysis.Candidate{Text: quoteIdentifierIfNeeded(c), Type: analysis.CandidateColumn})
 		}
 	}
 	return result
@@ -128,7 +128,7 @@ func dottedCandidates(qualifier []string, sql string, scanLimit int, cat *catalo
 		// (a) table/alias in scope -> columns.
 		if names, ok := scopeColumnsFor(sql, scanLimit, cat, x); ok {
 			for _, c := range names {
-				result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(c), Type: analysis.CandidateColumn})
+				result = append(result, analysis.Candidate{Text: quoteIdentifierIfNeeded(c), Type: analysis.CandidateColumn})
 			}
 		}
 		// (b) schema in the session catalog -> relations.
@@ -142,7 +142,7 @@ func dottedCandidates(qualifier []string, sql string, scanLimit int, cat *catalo
 		// (c) catalog -> schemas.
 		if db := cat.GetCatalog(x); db != nil {
 			for _, sname := range db.Schemas() {
-				result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(sname), Type: analysis.CandidateSchema})
+				result = append(result, analysis.Candidate{Text: quoteIdentifierIfNeeded(sname), Type: analysis.CandidateSchema})
 			}
 		}
 
@@ -176,7 +176,7 @@ func columnsOfRelation(cat *catalog.Catalog, parts []string) []analysis.Candidat
 	names := rr.ColumnNames()
 	result := make([]analysis.Candidate, 0, len(names))
 	for _, c := range names {
-		result = append(result, analysis.Candidate{Text: QuoteIdentifierIfNeeded(c), Type: analysis.CandidateColumn})
+		result = append(result, analysis.Candidate{Text: quoteIdentifierIfNeeded(c), Type: analysis.CandidateColumn})
 	}
 	return result
 }

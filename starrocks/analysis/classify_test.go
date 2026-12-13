@@ -116,7 +116,7 @@ func TestClassify(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.input, func(t *testing.T) {
-			got := Classify(tc.input)
+			got := classify(tc.input)
 			if got != tc.want {
 				t.Errorf("Classify(%q) = %s, want %s", tc.input, got, tc.want)
 			}
@@ -161,7 +161,7 @@ func TestClassifyStatementCTEPrefixedDML(t *testing.T) {
 		{"WITH c AS (SELECT 1 AS a) SELECT * FROM c", analysis.Select},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			if got := ClassifyStatement(tc.statement); got != tc.want {
+			if got := classifyStatement(tc.statement); got != tc.want {
 				t.Errorf("ClassifyStatement(%q) = %s, want %s", tc.statement, got, tc.want)
 			}
 		})
@@ -182,7 +182,7 @@ func TestClassifyStatementStarRocksTaskAndCacheStatements(t *testing.T) {
 		{"ALTER LOAD FOR t", analysis.DDL},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			if got := ClassifyStatement(tc.statement); got != tc.want {
+			if got := classifyStatement(tc.statement); got != tc.want {
 				t.Errorf("ClassifyStatement(%q) = %s, want %s", tc.statement, got, tc.want)
 			}
 		})
@@ -268,7 +268,7 @@ func TestClassifyStatementTypesEachStatementKind(t *testing.T) {
 			if _, err := parser.Parse(tc.statement); err != nil {
 				t.Fatalf("Parse(%q): %v", tc.statement, err)
 			}
-			if got := ClassifyStatement(tc.statement); got != tc.want {
+			if got := classifyStatement(tc.statement); got != tc.want {
 				t.Errorf("ClassifyStatement(%q) = %s, want %s", tc.statement, got, tc.want)
 			}
 		})

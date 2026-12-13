@@ -12,7 +12,7 @@ import (
 
 // TestAnalysisChainsStayLinear guards the left-deep chains the parser builds
 // with loops: JOIN chains, a parenthesized comma join, set-operation chains, a
-// field-access chain, a sum. Classify and GetQuerySpan redid the work of every
+// field-access chain, a sum. Classify and syntacticQuerySpan redid the work of every
 // level below each level: they copied the accumulated join projection at
 // every join, flattened the rest of a field chain at every field, and
 // re-unioned the sources gathered so far at every set-operation arm and every
@@ -37,7 +37,7 @@ func TestAnalysisChainsStayLinear(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		sql  string
-		// classifyOnly skips GetQuerySpan: its result for this shape is
+		// classifyOnly skips syntacticQuerySpan: its result for this shape is
 		// quadratic in size (every star's except list grows with the keys after
 		// it), so only Classify, which reads no lineage, is linear.
 		classifyOnly bool
@@ -56,15 +56,15 @@ func TestAnalysisChainsStayLinear(t *testing.T) {
 		{name: "sum", sql: "SELECT a0" + numbered(arms, " + a%d") + " FROM t"},
 	} {
 		var err error
-		cputime.Within(t, 2*time.Second, fmt.Sprintf("%s: ClassifySQL and GetQuerySpan", tc.name), func() {
-			if got := ClassifySQL(tc.sql); got != analysis.Select {
+		cputime.Within(t, 2*time.Second, fmt.Sprintf("%s: ClassifySQL and syntacticQuerySpan", tc.name), func() {
+			if got := classifySQL(tc.sql); got != analysis.Select {
 				err = fmt.Errorf("ClassifySQL = %v, want %v", got, analysis.Select)
 				return
 			}
 			if tc.classifyOnly {
 				return
 			}
-			_, err = GetQuerySpan(tc.sql)
+			_, err = syntacticQuerySpan(tc.sql)
 		})
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)

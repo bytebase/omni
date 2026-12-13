@@ -19,7 +19,7 @@ import (
 // silently empty or misaligned attribution (Bytebase's masker is positional and
 // fails open).
 
-func resolvePin(t *testing.T, opts ResolveOptions, statement, defaultDatabase string, schemas []*metadata.SchemaMetadata) *analysis.ResolvedSpan {
+func resolvePin(t *testing.T, opts resolveOptions, statement, defaultDatabase string, schemas []*metadata.SchemaMetadata) *analysis.ResolvedSpan {
 	t.Helper()
 	dbMetadata := &metadata.DatabaseSchemaMetadata{Name: defaultDatabase, Schemas: schemas}
 	caseOpts := opts
@@ -94,7 +94,7 @@ func TestLeakPin_UnnestWithOffsetNoLineage(t *testing.T) {
 // ordinal merge would attribute the right arm's sensitive column to the wrong
 // output position.
 func TestLeakPin_ByNameMerge(t *testing.T) {
-	for name, opts := range map[string]ResolveOptions{"bigquery": bigqueryResolveOptions()} {
+	for name, opts := range map[string]resolveOptions{"bigquery": bigqueryResolveOptions()} {
 		t.Run(name, func(t *testing.T) {
 			span := resolvePin(t, opts, "SELECT id, label FROM lt UNION ALL BY NAME SELECT b_secret AS label, id FROM rt", "ds1", pinTables(
 				&metadata.TableMetadata{Name: "lt", Columns: []*metadata.ColumnMetadata{{Name: "id"}, {Name: "label"}}},

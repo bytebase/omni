@@ -106,7 +106,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{DefaultDatabase: database, Catalog: catalog})
+		span, use, err := resolveQuerySpan(statement.Text, resolveOptions{DefaultDatabase: database, Catalog: catalog})
 		if err != nil {
 			return nil, syntaxError(err, statement.Text, statement.Start)
 		}
@@ -173,7 +173,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		if !ok && statement.Node != nil {
 			return nil, errors.New("expected TiDB AST")
 		}
-		c := ExtractChangedResources(node, request.DefaultDatabase, statement.Text)
+		c := extractChangedResources(node, request.DefaultDatabase, statement.Text)
 		changes.Resources = append(changes.Resources, c.Resources...)
 		for _, text := range c.DMLStatements {
 			changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: statementShape(text)})

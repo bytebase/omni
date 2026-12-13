@@ -8,76 +8,76 @@ import (
 	"github.com/bytebase/omni/starrocks/parser"
 )
 
-// QuerySpan captures the tables and columns a query references. It is the
+// querySpan captures the tables and columns a query references. It is the
 // data structure consumed by Bytebase for field-level lineage and for SQL
 // editor access-tracking (read/write permission checks).
-type QuerySpan struct {
+type querySpan struct {
 	// Type is the classification of the query (SELECT, DML, DDL, etc.).
 	Type analysis.QueryType
 
 	// AccessTables is the set of tables the query reads from: every physical
 	// table reference in the FROM clause, JOINs, and subqueries. Entries are
 	// deduplicated; CTE references (and subquery-derived aliases) are excluded.
-	AccessTables []TableAccess
+	AccessTables []tableAccess
 
 	// Results is the list of output columns produced by the outermost SELECT.
 	// For set operations (UNION/INTERSECT/EXCEPT), the left side wins.
-	Results []ColumnInfo
+	Results []columnInfo
 
 	// CTEs tracks the names defined by WITH clauses at any scope — useful for
 	// debugging and for consumers that want to show the CTE structure.
 	CTEs []string
 }
 
-// TableAccess represents a single physical table referenced in a query.
-type TableAccess struct {
+// tableAccess represents a single physical table referenced in a query.
+type tableAccess struct {
 	Database string  // optional database qualifier (empty when none)
 	Table    string  // table name
 	Alias    string  // optional alias at the reference site (empty when none)
 	Loc      ast.Loc // source location of the table reference
 }
 
-// ColumnInfo represents one output column from a SELECT list.
-type ColumnInfo struct {
+// columnInfo represents one output column from a SELECT list.
+type columnInfo struct {
 	// Name is the output column name: the alias if one is present, otherwise a
 	// best-effort rendering of the expression (column name for a simple
-	// ColumnRef, "*" for star items, or empty when we cannot produce one).
+	// columnRef, "*" for star items, or empty when we cannot produce one).
 	Name string
 
 	// Star marks a * or t.* item.
 	Star bool
 
 	// SourceColumns is a best-effort list of underlying column references that
-	// feed this output column. For the current scope we record every ColumnRef
+	// feed this output column. For the current scope we record every columnRef
 	// we encounter while walking the expression tree; full field-level lineage
 	// is out of scope for T3.1.
-	SourceColumns []ColumnRef
+	SourceColumns []columnRef
 }
 
-// ColumnRef identifies a column by its (optional) database/table qualifier
+// columnRef identifies a column by its (optional) database/table qualifier
 // and column name.
-type ColumnRef struct {
+type columnRef struct {
 	Database string
 	Table    string
 	Column   string
 }
 
-// GetQuerySpan analyzes a SQL statement and returns its query span: the set
+// syntacticQuerySpan analyzes a SQL statement and returns its query span: the set
 // of tables it reads from, the CTE names it defines, and its output columns.
 //
-// GetQuerySpan fails closed on parse errors. Masking and access checks
+// syntacticQuerySpan fails closed on parse errors. Masking and access checks
 // consume the span, and a partial AST understates what the statement reads —
 // before the strict Parse (BYT-10085), `SELECT secret_col[1] FROM
 // sensitive_table` analyzed as a table-less SELECT. A statement (or any of
 // its subqueries) that does not fully parse therefore yields an error, never
 // a silently smaller span. On empty input it returns a zero-valued span with
 // Type=QueryTypeUnknown.
-func GetQuerySpan(statement string) (*QuerySpan, error) {
+func syntacticQuerySpan(statement string) (*querySpan, error) {
 	file, err := parser.Parse(statement)
 	if err != nil {
 		return nil, parser.FirstError(err)
 	}
-	queryType := Classify(statement)
+	queryType := classify(statement)
 	if file != nil && len(file.Stmts) > 0 {
 		if classified, ok := astQueryType(file.Stmts[0]); ok {
 			queryType = classified
@@ -88,8 +88,8 @@ func GetQuerySpan(statement string) (*QuerySpan, error) {
 
 // getQuerySpan analyzes an already parsed file under the given
 // classification, so a caller that has the tree does not parse again.
-func getQuerySpan(queryType analysis.QueryType, file *ast.File) (*QuerySpan, error) {
-	span := &QuerySpan{Type: queryType}
+func getQuerySpan(queryType analysis.QueryType, file *ast.File) (*querySpan, error) {
+	span := &querySpan{Type: queryType}
 	if file == nil || len(file.Stmts) == 0 {
 		return span, nil
 	}
@@ -118,14 +118,14 @@ type cteScope struct {
 	parent *cteScope
 }
 
-// spanWalker performs the SELECT-tree walk that populates a QuerySpan.
+// spanWalker performs the SELECT-tree walk that populates a querySpan.
 //
 // The walker maintains:
 //   - a scope stack of CTE names so bare table references can be filtered out
 //   - a deduplication map of (database, table) pairs for AccessTables
 //   - a flag indicating whether the outermost SELECT has populated Results yet
 type spanWalker struct {
-	// parseErr records the first subquery parse failure; GetQuerySpan fails
+	// parseErr records the first subquery parse failure; syntacticQuerySpan fails
 	// closed on it rather than returning a span missing that subquery's reads.
 	parseErr error
 
@@ -135,7 +135,7 @@ type spanWalker struct {
 	// extracted text, so bases accumulate as the walker descends.
 	textBase int
 
-	span     *QuerySpan
+	span     *querySpan
 	scope    *cteScope
 	cteNames map[string]int   // lowercased CTE name -> enclosing scopes defining it
 	accessed map[tableKey]int // maps key -> index in span.AccessTables
@@ -148,7 +148,7 @@ type tableKey struct {
 	Alias    string
 }
 
-func newSpanWalker(span *QuerySpan) *spanWalker {
+func newSpanWalker(span *querySpan) *spanWalker {
 	return &spanWalker{
 		span:     span,
 		cteNames: make(map[string]int),
@@ -687,7 +687,7 @@ func (w *spanWalker) recordTableName(name *ast.ObjectName, alias string, loc ast
 		return
 	}
 	w.accessed[key] = len(w.span.AccessTables)
-	w.span.AccessTables = append(w.span.AccessTables, TableAccess{
+	w.span.AccessTables = append(w.span.AccessTables, tableAccess{
 		Database: database,
 		Table:    table,
 		Alias:    alias,
@@ -838,12 +838,12 @@ func (v *exprVisitor) Visit(node ast.Node) ast.Visitor {
 	return v
 }
 
-// makeColumnInfo derives a ColumnInfo from a SELECT-list item. The Name is
+// makeColumnInfo derives a columnInfo from a SELECT-list item. The Name is
 // the alias if present; otherwise a simple rendering of the expression
 // (column name for a bare ColumnRef, "*" for star). SourceColumns is the set
 // of ColumnRefs the item directly references.
-func (w *spanWalker) makeColumnInfo(item *ast.SelectItem) ColumnInfo {
-	info := ColumnInfo{Star: item.Star}
+func (w *spanWalker) makeColumnInfo(item *ast.SelectItem) columnInfo {
+	info := columnInfo{Star: item.Star}
 	if item.Star {
 		if item.TableName != nil {
 			info.Name = item.TableName.String() + ".*"
@@ -880,7 +880,7 @@ func renderColumnName(expr ast.Node) string {
 }
 
 // collectColumnRefs returns every ColumnRef directly mentioned in expr.
-func collectColumnRefs(expr ast.Node) []ColumnRef {
+func collectColumnRefs(expr ast.Node) []columnRef {
 	var c columnRefCollector
 	c.collect(expr)
 	return c.refs
@@ -897,7 +897,7 @@ func collectColumnRefs(expr ast.Node) []ColumnRef {
 // nested lambdas cost O(n²).
 type columnRefCollector struct {
 	bound map[string]int
-	refs  []ColumnRef
+	refs  []columnRef
 }
 
 func (c *columnRefCollector) collect(expr ast.Node) {
@@ -937,18 +937,18 @@ func (c *columnRefCollector) collect(expr ast.Node) {
 	})
 }
 
-func columnRefFromObjectName(name *ast.ObjectName) ColumnRef {
+func columnRefFromObjectName(name *ast.ObjectName) columnRef {
 	parts := name.Parts
 	switch len(parts) {
 	case 1:
-		return ColumnRef{Column: parts[0]}
+		return columnRef{Column: parts[0]}
 	case 2:
-		return ColumnRef{Table: parts[0], Column: parts[1]}
+		return columnRef{Table: parts[0], Column: parts[1]}
 	case 3:
-		return ColumnRef{Database: parts[0], Table: parts[1], Column: parts[2]}
+		return columnRef{Database: parts[0], Table: parts[1], Column: parts[2]}
 	default:
 		// Longer than 3 parts — keep the rightmost three.
-		return ColumnRef{
+		return columnRef{
 			Database: parts[len(parts)-3],
 			Table:    parts[len(parts)-2],
 			Column:   parts[len(parts)-1],

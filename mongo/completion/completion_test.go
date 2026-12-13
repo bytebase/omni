@@ -356,7 +356,7 @@ func TestFilterByPrefix(t *testing.T) {
 
 func TestCompleteAfterDbDot(t *testing.T) {
 	cat := newTestCatalog("users", "orders")
-	results := Complete("db.", 3, cat)
+	results := complete("db.", 3, cat)
 
 	// Should include collection names.
 	if !hasCandidateWithType(results, "users", analysis.CandidateCollection) {
@@ -375,7 +375,7 @@ func TestCompleteAfterDbDot(t *testing.T) {
 }
 
 func TestCompleteCollectionMethodPrefix(t *testing.T) {
-	results := Complete("db.users.f", 10, nil)
+	results := complete("db.users.f", 10, nil)
 
 	expected := []string{"find", "findOne", "findOneAndDelete", "findOneAndReplace", "findOneAndUpdate"}
 	for _, e := range expected {
@@ -386,7 +386,7 @@ func TestCompleteCollectionMethodPrefix(t *testing.T) {
 }
 
 func TestCompleteCursorChainPrefix(t *testing.T) {
-	results := Complete("db.users.find().s", 17, nil)
+	results := complete("db.users.find().s", 17, nil)
 
 	expected := []string{"sort", "skip", "size", "showRecordId"}
 	for _, e := range expected {
@@ -397,7 +397,7 @@ func TestCompleteCursorChainPrefix(t *testing.T) {
 }
 
 func TestCompleteAggStage(t *testing.T) {
-	results := Complete("db.users.aggregate([{$m", 23, nil)
+	results := complete("db.users.aggregate([{$m", 23, nil)
 
 	expected := []string{"$match", "$merge"}
 	for _, e := range expected {
@@ -408,7 +408,7 @@ func TestCompleteAggStage(t *testing.T) {
 }
 
 func TestCompleteQueryOperator(t *testing.T) {
-	results := Complete("db.users.find({age: {$g", 23, nil)
+	results := complete("db.users.find({age: {$g", 23, nil)
 
 	expected := []string{"$gt", "$gte", "$geoWithin", "$geoIntersects"}
 	for _, e := range expected {
@@ -420,7 +420,7 @@ func TestCompleteQueryOperator(t *testing.T) {
 
 func TestCompleteBracketWithCatalog(t *testing.T) {
 	cat := newTestCatalog("system.profile", "users", "system.views")
-	results := Complete(`db["sys`, 7, cat)
+	results := complete(`db["sys`, 7, cat)
 
 	if !hasCandidateWithType(results, "system.profile", analysis.CandidateCollection) {
 		t.Error("expected 'system.profile' in results")
@@ -434,7 +434,7 @@ func TestCompleteBracketWithCatalog(t *testing.T) {
 }
 
 func TestCompleteShowTarget(t *testing.T) {
-	results := Complete("show d", 6, nil)
+	results := complete("show d", 6, nil)
 
 	expected := []string{"dbs", "databases"}
 	for _, e := range expected {
@@ -445,7 +445,7 @@ func TestCompleteShowTarget(t *testing.T) {
 }
 
 func TestCompleteRsMethods(t *testing.T) {
-	results := Complete("rs.", 3, nil)
+	results := complete("rs.", 3, nil)
 
 	expected := []string{"status", "conf", "initiate"}
 	for _, e := range expected {
@@ -456,7 +456,7 @@ func TestCompleteRsMethods(t *testing.T) {
 }
 
 func TestCompleteShMethods(t *testing.T) {
-	results := Complete("sh.", 3, nil)
+	results := complete("sh.", 3, nil)
 
 	expected := []string{"addShard", "enableSharding", "status"}
 	for _, e := range expected {
@@ -467,7 +467,7 @@ func TestCompleteShMethods(t *testing.T) {
 }
 
 func TestCompleteTopLevelEmpty(t *testing.T) {
-	results := Complete("", 0, nil)
+	results := complete("", 0, nil)
 
 	expected := []string{"db", "rs", "sh", "show"}
 	for _, e := range expected {
@@ -478,7 +478,7 @@ func TestCompleteTopLevelEmpty(t *testing.T) {
 }
 
 func TestCompleteGetCollection(t *testing.T) {
-	results := Complete(`db.getCollection("users").f`, 27, nil)
+	results := complete(`db.getCollection("users").f`, 27, nil)
 
 	expected := []string{"find", "findOne"}
 	for _, e := range expected {
@@ -491,7 +491,7 @@ func TestCompleteGetCollection(t *testing.T) {
 // --- Edge case tests ---
 
 func TestCompleteNilCatalog(t *testing.T) {
-	results := Complete("db.", 3, nil)
+	results := complete("db.", 3, nil)
 
 	// Should still have db methods.
 	if !hasCandidateWithType(results, "getName", analysis.CandidateDbMethod) {
@@ -507,7 +507,7 @@ func TestCompleteNilCatalog(t *testing.T) {
 
 func TestCompleteCursorOvershoot(t *testing.T) {
 	// Should not panic when cursor offset exceeds input length.
-	results := Complete("db.", 100, nil)
+	results := complete("db.", 100, nil)
 	if !hasCandidateWithType(results, "getName", analysis.CandidateDbMethod) {
 		t.Error("expected db method 'getName' with overshooting cursor")
 	}
@@ -515,7 +515,7 @@ func TestCompleteCursorOvershoot(t *testing.T) {
 
 func TestCompleteBracketWithCatalogQuote(t *testing.T) {
 	cat := newTestCatalog("users", "orders")
-	results := Complete(`db["`, 4, cat)
+	results := complete(`db["`, 4, cat)
 
 	if !hasCandidateWithType(results, "users", analysis.CandidateCollection) {
 		t.Error("expected 'users' in bracket completion")
@@ -530,7 +530,7 @@ func TestCompleteBracketWithCatalogQuote(t *testing.T) {
 func TestCompleteMultiStatement(t *testing.T) {
 	// Completion in a second statement after semicolon.
 	input := "db.users.find(); db."
-	results := Complete(input, len(input), nil)
+	results := complete(input, len(input), nil)
 	if !hasCandidateWithType(results, "getName", analysis.CandidateDbMethod) {
 		t.Error("expected db methods after semicolon in multi-statement input")
 	}
@@ -539,7 +539,7 @@ func TestCompleteMultiStatement(t *testing.T) {
 func TestCompleteDeepNestedQueryOperator(t *testing.T) {
 	// Deeply nested query operator context.
 	input := `db.users.find({$and: [{age: {$`
-	results := Complete(input, len(input), nil)
+	results := complete(input, len(input), nil)
 	if !hasCandidateWithType(results, "$gt", analysis.CandidateQueryOperator) {
 		t.Errorf("expected query operators in deeply nested context, got %v", candidateTexts(results))
 	}
@@ -548,7 +548,7 @@ func TestCompleteDeepNestedQueryOperator(t *testing.T) {
 func TestCompleteDocumentKeyAfterColon(t *testing.T) {
 	// After colon inside a document (typing a value).
 	input := "db.users.find({name: "
-	results := Complete(input, len(input), nil)
+	results := complete(input, len(input), nil)
 	// Should offer BSON helpers and literals for value position.
 	if !hasCandidate(results, "true") {
 		t.Error("expected 'true' in document key context after colon")
@@ -559,7 +559,7 @@ func TestCompleteDocumentKeyAfterColon(t *testing.T) {
 
 func TestCompleteNegativeCases(t *testing.T) {
 	t.Run("collection method prefix should not include unrelated", func(t *testing.T) {
-		results := Complete("db.users.f", 10, nil)
+		results := complete("db.users.f", 10, nil)
 
 		if hasCandidate(results, "aggregate") {
 			t.Error("should NOT include 'aggregate' for prefix 'f'")
@@ -570,7 +570,7 @@ func TestCompleteNegativeCases(t *testing.T) {
 	})
 
 	t.Run("case sensitivity", func(t *testing.T) {
-		results := Complete("db.users.F", 10, nil)
+		results := complete("db.users.F", 10, nil)
 
 		if hasCandidate(results, "find") {
 			t.Error("should NOT match 'find' for prefix 'F' (case-sensitive)")

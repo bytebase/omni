@@ -5,38 +5,38 @@ package analysis
 
 import "github.com/bytebase/omni/dynamodb/ast"
 
-// QueryAnalysis is the result of analyzing a parsed PartiQL SELECT statement.
-type QueryAnalysis struct {
-	Projections []Projection
+// queryAnalysis is the result of analyzing a parsed PartiQL SELECT statement.
+type queryAnalysis struct {
+	Projections []projection
 	SelectStar  bool
 	Tables      []string // table names from FROM clause
 }
 
-// Projection represents one item in the SELECT list.
-type Projection struct {
+// projection represents one item in the SELECT list.
+type projection struct {
 	Name string // output alias; empty if none
 	Expr string // string representation of the expression
 }
 
-// Analyze extracts basic structure from a PartiQL SELECT statement.
-func Analyze(stmt *ast.SelectStmt) *QueryAnalysis {
-	qa := &QueryAnalysis{}
+// analyze extracts basic structure from a PartiQL SELECT statement.
+func analyze(stmt *ast.SelectStmt) *queryAnalysis {
+	qa := &queryAnalysis{}
 	switch {
 	case stmt.Star:
 		qa.SelectStar = true
 	case stmt.Value != nil:
 		// SELECT VALUE expr
-		qa.Projections = append(qa.Projections, Projection{
+		qa.Projections = append(qa.Projections, projection{
 			Expr: ast.NodeToString(stmt.Value),
 		})
 	case stmt.Pivot != nil:
 		// SELECT PIVOT v AT k — represent as a single unnamed projection
-		qa.Projections = append(qa.Projections, Projection{
+		qa.Projections = append(qa.Projections, projection{
 			Expr: ast.NodeToString(stmt.Pivot),
 		})
 	default:
 		for _, te := range stmt.Targets {
-			p := Projection{Expr: ast.NodeToString(te.Expr)}
+			p := projection{Expr: ast.NodeToString(te.Expr)}
 			if te.Alias != nil {
 				p.Name = *te.Alias
 			}

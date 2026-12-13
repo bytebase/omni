@@ -22,38 +22,38 @@ type Table struct {
 	Columns []string
 }
 
-// TableResolver looks up a table by its folded names, with the defaults
+// tableResolver looks up a table by its folded names, with the defaults
 // already applied to an unqualified name. Its errors are returned to the
-// caller of resolveQuerySpan, wrapped in a *ResolveError.
-type TableResolver func(database, schema, table string) (*Table, error)
+// caller of resolveQuerySpan, wrapped in a *resolveError.
+type tableResolver func(database, schema, table string) (*Table, error)
 
-// ResolveOptions configures resolveQuerySpan.
-type ResolveOptions struct {
+// resolveOptions configures resolveQuerySpan.
+type resolveOptions struct {
 	// DefaultDatabase and DefaultSchema qualify unqualified names. An empty
 	// DefaultSchema means PUBLIC.
 	DefaultDatabase string
 	DefaultSchema   string
 	// IgnoreCaseSensitive is passed to the system-table check.
 	IgnoreCaseSensitive bool
-	ResolveTable        TableResolver
+	ResolveTable        tableResolver
 }
 
-// ErrMixUserSystemTables reports a statement that reads user and system
+// errMixUserSystemTables reports a statement that reads user and system
 // tables together.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables
 
-// ResolveError is an error raised while resolving a query's lineage. The
+// resolveError is an error raised while resolving a query's lineage. The
 // statement's type and the tables it accesses are known by then and carried
 // with it.
-type ResolveError struct {
+type resolveError struct {
 	Type          analysis.QueryType
 	SourceColumns analysis.ColumnSet
 	Err           error
 }
 
-func (e *ResolveError) Error() string { return e.Err.Error() }
+func (e *resolveError) Error() string { return e.Err.Error() }
 
-func (e *ResolveError) Unwrap() error { return e.Err }
+func (e *resolveError) Unwrap() error { return e.Err }
 
 // mergeColumnSet returns the union of m and n, and whether it is larger than m.
 func mergeColumnSet(m, n analysis.ColumnSet) (analysis.ColumnSet, bool) {
@@ -151,13 +151,13 @@ func columnsNamed(source tableSource, accept func(string) bool) []analysis.Query
 // It expands stars and checks column references against the tables the resolver
 // returns, and reports the error when one cannot be resolved. It returns a nil
 // span and no error when the statement holds no SQL, and
-// ErrMixUserSystemTables when the statement reads user and system tables
+// errMixUserSystemTables when the statement reads user and system tables
 // together. An error raised while resolving lineage, after the accessed tables
-// are known, is a *ResolveError.
+// are known, is a *resolveError.
 //
 // Statements that are not queries return their QueryType and the tables they
 // access, with empty Results.
-func resolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, string, error) {
+func resolveQuerySpan(statement string, opts resolveOptions) (*analysis.ResolvedSpan, string, error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.ResolveTable, opts.IgnoreCaseSensitive)
 	q.schemaSelected = opts.DefaultSchema != ""
 	span, err := q.getQuerySpan(statement)
@@ -177,7 +177,7 @@ type querySpanExtractor struct {
 	// https://docs.snowflake.com/en/sql-reference/identifiers-syntax
 	ignoreCaseSensitive bool
 
-	resolveTable TableResolver
+	resolveTable tableResolver
 	// Private fields.
 	// ctes is used to record the common table expressions (CTEs) in the query.
 	// It should be shrunk to 0 after each query span extraction.
@@ -242,7 +242,7 @@ func (q *querySpanExtractor) addJoinMember(member tableSource) {
 	scope.members = append(scope.members, member)
 }
 
-func newQuerySpanExtractor(defaultDatabase, defaultSchema string, resolveTable TableResolver, ignoreCaseSensitive bool) *querySpanExtractor {
+func newQuerySpanExtractor(defaultDatabase, defaultSchema string, resolveTable tableResolver, ignoreCaseSensitive bool) *querySpanExtractor {
 	if defaultSchema == "" {
 		// Fall back to the default schema `PUBLIC`.
 		// Reference: https://docs.snowflake.com/en/sql-reference/name-resolution#name-resolution-in-queries
@@ -295,7 +295,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 	// As a result, we exclude getting query span results for accessing only the system table.
 	allSystems, mixed := isMixedQuery(accessTables, q.ignoreCaseSensitive)
 	if mixed {
-		return nil, ErrMixUserSystemTables
+		return nil, errMixUserSystemTables
 	}
 
 	queryType := QueryTypeOf(node)
@@ -327,7 +327,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 
 	result, err := q.extractPseudoTableFromQueryNode(node)
 	if err != nil {
-		return nil, &ResolveError{Type: queryType, SourceColumns: accessTables, Err: err}
+		return nil, &resolveError{Type: queryType, SourceColumns: accessTables, Err: err}
 	}
 
 	return &analysis.ResolvedSpan{
@@ -1502,7 +1502,7 @@ func isMixedQuery(m analysis.ColumnSet, ignoreCaseSensitive bool) (bool, bool) {
 	return !hasUser && hasSystem, false
 }
 
-// isSystemResource recognizes no system table yet, so ErrMixUserSystemTables
+// isSystemResource recognizes no system table yet, so errMixUserSystemTables
 // never fires and no query is reclassified as SelectInfoSchema.
 func isSystemResource(analysis.ColumnResource, bool) bool {
 	return false

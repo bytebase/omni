@@ -174,7 +174,7 @@ func TestCaretInsideBacktickIdentifier(t *testing.T) {
 		{"SELECT 1 -- `\nFROM ", 19, false},
 	}
 	for _, tc := range cases {
-		require.Equal(t, tc.want, CaretInsideBacktickIdentifier(tc.statement, tc.pos),
+		require.Equal(t, tc.want, caretInsideBacktickIdentifier(tc.statement, tc.pos),
 			"CaretInsideBacktickIdentifier(%q, %d)", tc.statement, tc.pos)
 	}
 }
@@ -197,7 +197,7 @@ func TestStatementReferencesDatabase(t *testing.T) {
 		{"SELECT * FROM `otherdb` . t2", "otherdb", true},
 	}
 	for _, tc := range cases {
-		require.Equal(t, tc.want, StatementReferencesDatabase(tc.statement, tc.db),
+		require.Equal(t, tc.want, statementReferencesDatabase(tc.statement, tc.db),
 			"StatementReferencesDatabase(%q, %q)", tc.statement, tc.db)
 	}
 }
@@ -273,7 +273,7 @@ func TestEngineComplete_All12ReproScenarios(t *testing.T) {
 	if db := callCat.GetDatabase("remote"); db != nil {
 		db.Procedures["sync_orders"] = &catalog.Routine{Name: "sync_orders"}
 	}
-	gotCall := Complete("CALL remote.", len("CALL remote."), callCat)
+	gotCall := complete("CALL remote.", len("CALL remote."), callCat)
 	require.True(t, containsCandidate(gotCall, "sync_orders", analysis.CandidateProcedure), "got %v", gotCall)
 	require.False(t, containsCandidate(gotCall, "orders", analysis.CandidateTable), "got %v", gotCall)
 	require.False(t, containsCandidate(gotCall, "order_view", analysis.CandidateView), "got %v", gotCall)
@@ -356,8 +356,8 @@ func TestEngineComplete_All12ReproScenarios(t *testing.T) {
 	require.True(t, containsCandidate(gotCommentParen, "`my-func`", analysis.CandidateFunction), "got %v", gotCommentParen)
 	require.False(t, containsCandidate(gotCommentParen, "`my-func`()", analysis.CandidateFunction), "got %v", gotCommentParen)
 
-	require.False(t, StatementReferencesDatabase("SELECT `old.db.foo` FROM t", "db"))
-	require.True(t, StatementReferencesDatabase("SELECT * FROM `a``b`.t", "a`b"))
+	require.False(t, statementReferencesDatabase("SELECT `old.db.foo` FROM t", "db"))
+	require.True(t, statementReferencesDatabase("SELECT * FROM `a``b`.t", "a`b"))
 }
 
 func TestEngineComplete_CodexRound4Fixes(t *testing.T) {

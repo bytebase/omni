@@ -58,8 +58,8 @@ type spanCorpusColumn struct {
 }
 
 // spannerResolveOptions mirrors the flags Bytebase's Spanner engine registers.
-func spannerResolveOptions() ResolveOptions {
-	return ResolveOptions{
+func spannerResolveOptions() resolveOptions {
+	return resolveOptions{
 		IgnoreWrittenDatabase:  true,
 		SchemaScopedMetadata:   true,
 		SystemOnlyEmptySpan:    true,
@@ -119,7 +119,7 @@ func renderSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 	return out
 }
 
-func runSpanCorpus(t *testing.T, path string, opts ResolveOptions) int {
+func runSpanCorpus(t *testing.T, path string, opts resolveOptions) int {
 	t.Helper()
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)

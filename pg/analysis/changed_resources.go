@@ -8,17 +8,17 @@ import (
 	"github.com/bytebase/omni/pg/ast"
 )
 
-// ChangeStatement is one statement of a script, parsed on its own: Node's
+// changeStatement is one statement of a script, parsed on its own: Node's
 // locations are byte offsets into Text, as when each split segment is parsed
 // separately.
-type ChangeStatement struct {
+type changeStatement struct {
 	Node ast.Node
 	Text string
 }
 
-// ChangeMetadata is the synced metadata of the database a script changes.
+// changeMetadata is the synced metadata of the database a script changes.
 // Its lookups follow the metadata's own name matching.
-type ChangeMetadata interface {
+type changeMetadata interface {
 	// HasSchema reports whether the database has the schema.
 	HasSchema(name string) bool
 	// RelationSchema returns the first schema in searchPath that has a table
@@ -31,12 +31,12 @@ type ChangeMetadata interface {
 	IndexTable(searchPath []string, name string) (schema, table string, ok bool)
 }
 
-// ExtractChangedResources returns the tables a script writes and the DML
+// extractChangedResources returns the tables a script writes and the DML
 // statements to estimate, replaying the search path changes it makes: SET,
 // RESET, DISCARD ALL and the transactions and savepoints that scope them. database is
 // the current database and searchPath the initial search path; an empty one
 // means public. EXPLAIN ANALYZE counts as the statement it runs.
-func ExtractChangedResources(stmts []ChangeStatement, database string, searchPath []string, metadata ChangeMetadata) analysis.Changes {
+func extractChangedResources(stmts []changeStatement, database string, searchPath []string, metadata changeMetadata) analysis.Changes {
 	var changes analysis.Changes
 	if len(searchPath) == 0 {
 		searchPath = []string{"public"}
@@ -265,7 +265,7 @@ func extractRangeVarNames(rv *ast.RangeVar, defaultDB string, searchPath []strin
 	return db, schema, table
 }
 
-func extractExistingRangeVarNames(rv *ast.RangeVar, defaultDB string, searchPath []string, metadata ChangeMetadata) (string, string, string) {
+func extractExistingRangeVarNames(rv *ast.RangeVar, defaultDB string, searchPath []string, metadata changeMetadata) (string, string, string) {
 	db := rv.Catalogname
 	schema := rv.Schemaname
 	table := rv.Relname
@@ -283,7 +283,7 @@ func extractExistingRangeVarNames(rv *ast.RangeVar, defaultDB string, searchPath
 	return db, schema, table
 }
 
-func extractNewRangeVarNames(rv *ast.RangeVar, defaultDB string, searchPath []string, metadata ChangeMetadata) (string, string, string) {
+func extractNewRangeVarNames(rv *ast.RangeVar, defaultDB string, searchPath []string, metadata changeMetadata) (string, string, string) {
 	db, schema, table := extractRangeVarNames(rv, defaultDB, searchPath)
 	if rv.Schemaname == "" && len(searchPath) > 1 && !metadata.HasSchema(schema) {
 		schema = ""
@@ -292,7 +292,7 @@ func extractNewRangeVarNames(rv *ast.RangeVar, defaultDB string, searchPath []st
 }
 
 // handleDropTable handles DROP TABLE/MATERIALIZED VIEW.
-func handleDropTable(n *ast.DropStmt, database string, searchPath []string, metadata ChangeMetadata, addTable func(db, schema, table string, affectsData bool)) {
+func handleDropTable(n *ast.DropStmt, database string, searchPath []string, metadata changeMetadata, addTable func(db, schema, table string, affectsData bool)) {
 	if n.Objects == nil {
 		return
 	}
@@ -317,7 +317,7 @@ func handleDropTable(n *ast.DropStmt, database string, searchPath []string, meta
 }
 
 // handleDropIndex handles DROP INDEX.
-func handleDropIndex(n *ast.DropStmt, database string, searchPath []string, metadata ChangeMetadata, addTable func(db, schema, table string, affectsData bool)) {
+func handleDropIndex(n *ast.DropStmt, database string, searchPath []string, metadata changeMetadata, addTable func(db, schema, table string, affectsData bool)) {
 	if n.Objects == nil {
 		return
 	}

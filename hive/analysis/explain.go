@@ -18,9 +18,9 @@ func (engine) Explain(statement string, format analysis.ExplainFormat) (string, 
 	return "EXPLAIN " + statement, nil
 }
 
-// StartsWithExplain reports whether the first keyword of statement is EXPLAIN,
+// startsWithExplain reports whether the first keyword of statement is EXPLAIN,
 // ignoring leading whitespace and comments (including nested block comments).
-func StartsWithExplain(statement string) bool {
+func startsWithExplain(statement string) bool {
 	_, ok := PlanFormat(statement)
 	return ok
 }
@@ -39,10 +39,10 @@ func PlanFormat(statement string) (string, bool) {
 	return "TEXT", true
 }
 
-// PlanExecuted reports whether statement is an EXPLAIN ANALYZE, which executes
+// planExecuted reports whether statement is an EXPLAIN ANALYZE, which executes
 // the statement it plans rather than only compiling a plan. EXPLAIN ANALYZE
 // TABLE ... plans an ANALYZE TABLE statement and does not execute it.
-func PlanExecuted(statement string) bool {
+func planExecuted(statement string) bool {
 	info := inspectExplain(statement)
 	return info.isExplain && info.analyze
 }

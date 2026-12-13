@@ -18,7 +18,7 @@ import (
 // expression reads every index. A write has none, as RequestAnalysis.Targets
 // says.
 func requestTargets(api MaskableAPI, urlPath, body string) [][]string {
-	if api == APIMaskWrite {
+	if api == apiMaskWrite {
 		return nil
 	}
 	var pathTarget []string
@@ -31,7 +31,7 @@ func requestTargets(api MaskableAPI, urlPath, body string) [][]string {
 		pathTarget = splitNames(target)
 	}
 	switch {
-	case api == APIMaskMGet:
+	case api == apiMaskMGet:
 		var parsed struct {
 			Docs []struct {
 				Index string `json:"_index"`
@@ -49,7 +49,7 @@ func requestTargets(api MaskableAPI, urlPath, body string) [][]string {
 			}
 		}
 		return targets
-	case api == APIMaskSearch && isMultiSearch(urlPath):
+	case api == apiMaskSearch && isMultiSearch(urlPath):
 		// A multi-search body alternates a header and a search body, each a
 		// JSON object, which the console may spread over lines; a header's
 		// index (or indices) is a name, a comma-separated list or an array.

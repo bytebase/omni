@@ -7,9 +7,9 @@ import (
 	"github.com/bytebase/omni/oracle/ast"
 )
 
-// StatementTypeOf returns the type of a statement. A statement the switch does
+// statementTypeOf returns the type of a statement. A statement the switch does
 // not name is StatementTypeUnspecified.
-func StatementTypeOf(node ast.Node) analysis.StatementType {
+func statementTypeOf(node ast.Node) analysis.StatementType {
 	switch n := node.(type) {
 	case *ast.CreateTableStmt:
 		return analysis.CreateTable
@@ -108,9 +108,9 @@ func dropStatementType(objectType ast.ObjectType) analysis.StatementType {
 var _ analysis.StatementClassifier = Engine
 
 // StatementTypes returns the statement's one type. A statement without a node,
-// or one StatementTypeOf does not name, is StatementTypeUnspecified rather than
+// or one statementTypeOf does not name, is StatementTypeUnspecified rather than
 // nothing, so a caller cannot read the script as holding only what it named.
 func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.StatementType {
 	node, _ := statement.Node.(ast.Node)
-	return []analysis.StatementType{StatementTypeOf(node)}
+	return []analysis.StatementType{statementTypeOf(node)}
 }

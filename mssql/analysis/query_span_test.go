@@ -366,7 +366,7 @@ func TestResolveQuerySpanAccessTables(t *testing.T) {
 		"SELECT IIF(a > 0, (SELECT name FROM master.dbo.spt_values), '') FROM t",
 		"SELECT TOP ((SELECT COUNT(*) FROM master.dbo.spt_values)) a FROM t",
 	} {
-		if _, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()}); err != ErrMixUserSystemTables {
+		if _, err := ResolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()}); err != errMixUserSystemTables {
 			t.Errorf("%q: got %v, want ErrMixUserSystemTables", statement, err)
 		}
 	}
@@ -395,7 +395,7 @@ func TestResolveQuerySpanNotFound(t *testing.T) {
 
 func TestResolveQuerySpanErrors(t *testing.T) {
 	_, err := ResolveQuerySpan("SELECT * FROM t, master.dbo.spt_values", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
-	if err != ErrMixUserSystemTables {
+	if err != errMixUserSystemTables {
 		t.Errorf("mixed tables: got %v", err)
 	}
 	_, err = ResolveQuerySpan("SELECT * FROM v_cycle", ResolveOptions{DefaultDatabase: "db", Catalog: testCatalog()})
@@ -444,7 +444,7 @@ func TestResolveQuerySpanNonQueries(t *testing.T) {
 }
 
 func TestResolveQuerySpanTempTables(t *testing.T) {
-	tempTables := map[string]*TempTable{}
+	tempTables := map[string]*tempTable{}
 	opts := ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog(), TempTables: tempTables}
 	for _, statement := range []string{
 		"DECLARE @v TABLE (id INT, name NVARCHAR(10))",

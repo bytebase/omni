@@ -9,9 +9,9 @@ import (
 	"github.com/bytebase/omni/oceanbase/parser"
 )
 
-// ErrExplainAnalyzeExecutes is Engine.Explain's error for EXPLAIN ANALYZE,
+// errExplainAnalyzeExecutes is Engine.Explain's error for EXPLAIN ANALYZE,
 // which runs the statement it plans.
-var ErrExplainAnalyzeExecutes = analysis.ErrExplainAnalyzeExecutes
+var errExplainAnalyzeExecutes = analysis.ErrExplainAnalyzeExecutes
 
 // ErrNotExplainable is Engine.Explain's error for a statement EXPLAIN cannot
 // plan. Prefixing one could form another statement, as ANALYZE TABLE t becomes
@@ -36,7 +36,7 @@ func (engine) Explain(statement string, format analysis.ExplainFormat) (string, 
 	}
 	if explain, ok := node.(*ast.ExplainStmt); ok {
 		if explain.Analyze {
-			return "", ErrExplainAnalyzeExecutes
+			return "", errExplainAnalyzeExecutes
 		}
 		if inner, ok := explainedText(explain, statement); ok {
 			planned = inner

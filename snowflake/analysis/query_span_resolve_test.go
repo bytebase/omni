@@ -38,7 +38,7 @@ var catalog = testCatalog{
 
 func resolveSpan(t *testing.T, sql string) (*analysis.ResolvedSpan, error) {
 	t.Helper()
-	span, _, err := resolveQuerySpan(sql, ResolveOptions{
+	span, _, err := resolveQuerySpan(sql, resolveOptions{
 		DefaultDatabase: "DB",
 		ResolveTable:    catalog.resolve,
 	})
@@ -217,9 +217,9 @@ func TestQuerySpanNonQuery(t *testing.T) {
 }
 
 func TestQuerySpanErrors(t *testing.T) {
-	// A resolver error comes back inside a ResolveError with the accessed tables.
+	// A resolver error comes back inside a resolveError with the accessed tables.
 	_, err := resolveSpan(t, "SELECT A FROM NOPE")
-	var resolveErr *ResolveError
+	var resolveErr *resolveError
 	require.ErrorAs(t, err, &resolveErr)
 	require.ErrorIs(t, err, errTableNotFound)
 	require.Equal(t, analysis.ColumnSet{{Database: "DB", Schema: "PUBLIC", Table: "NOPE"}: true}, resolveErr.SourceColumns)

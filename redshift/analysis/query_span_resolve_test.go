@@ -677,7 +677,7 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 
 	t.Run("mixed system and user tables are rejected", func(t *testing.T) {
 		_, err := q.getQuerySpan("SELECT orders.id FROM orders, pg_class")
-		require.ErrorIs(t, err, ErrMixUserSystemTables)
+		require.ErrorIs(t, err, errMixUserSystemTables)
 	})
 
 }

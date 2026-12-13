@@ -26,7 +26,7 @@ import (
 // query with AS OF SYSTEM TIME. An error means empty input, a parse error or
 // more than one statement.
 func RewriteResultLimit(statement string, limitCount int) (string, error) {
-	parsed, err := Parse(statement)
+	parsed, err := parse(statement)
 	if err != nil {
 		return "", err
 	}

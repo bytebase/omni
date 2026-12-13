@@ -74,7 +74,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 // metadata a sync stores, ignoring case, as on a server with
 // lower_case_table_names 1, the pinned server's.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, _, err := resolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase:     session,
 		IgnoreCaseSensitive: true,
 		Catalog:             spanCatalog(fx),
@@ -142,7 +142,7 @@ func spanCatalog(fx testcontainer.SpanFixture) Catalog {
 	}
 	return Catalog{
 		ListDatabaseNames: func() ([]string, error) { return names, nil },
-		GetDatabase: func(name string) (Database, error) {
+		GetDatabase: func(name string) (database, error) {
 			if db, ok := databases[name]; ok {
 				return db, nil
 			}

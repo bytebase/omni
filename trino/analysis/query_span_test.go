@@ -375,7 +375,7 @@ func TestGetQuerySpan_SourceColumns(t *testing.T) {
 	if len(r.SourceColumns) != 2 {
 		t.Fatalf("SourceColumns len = %d, want 2 (%+v)", len(r.SourceColumns), r.SourceColumns)
 	}
-	want := []ColumnRef{{Column: "a"}, {Column: "b"}}
+	want := []columnRef{{Column: "a"}, {Column: "b"}}
 	for i, w := range want {
 		if r.SourceColumns[i] != w {
 			t.Errorf("SourceColumns[%d] = %+v, want %+v", i, r.SourceColumns[i], w)
@@ -396,7 +396,7 @@ func TestGetQuerySpan_DirectColumnBesideSubquery(t *testing.T) {
 	}
 	found := false
 	for _, c := range span.Results[0].SourceColumns {
-		if c == (ColumnRef{Column: "a"}) {
+		if c == (columnRef{Column: "a"}) {
 			found = true
 		}
 	}
@@ -411,7 +411,7 @@ func TestGetQuerySpan_DirectColumnBesideSubquery(t *testing.T) {
 
 func TestGetQuerySpan_QualifiedSourceColumn(t *testing.T) {
 	// A dotted column reference t.a is a Dereference over a ColumnRef in the
-	// trino AST; the extractor must flatten it back into a qualified ColumnRef.
+	// trino AST; the extractor must flatten it back into a qualified columnRef.
 	span, err := GetQuerySpan("SELECT t.a FROM t")
 	if err != nil {
 		t.Fatalf("GetQuerySpan returned error: %v", err)
@@ -426,7 +426,7 @@ func TestGetQuerySpan_QualifiedSourceColumn(t *testing.T) {
 	if len(r.SourceColumns) != 1 {
 		t.Fatalf("SourceColumns = %+v, want 1", r.SourceColumns)
 	}
-	if got := r.SourceColumns[0]; got != (ColumnRef{Table: "t", Column: "a"}) {
+	if got := r.SourceColumns[0]; got != (columnRef{Table: "t", Column: "a"}) {
 		t.Errorf("SourceColumns[0] = %+v, want {Table:t Column:a}", got)
 	}
 }
@@ -462,7 +462,7 @@ func TestGetQuerySpan_JSONFunctionSourceColumns(t *testing.T) {
 	if r.Name != "v" {
 		t.Errorf("Results[0].Name = %q, want v", r.Name)
 	}
-	want := ColumnRef{Table: "t", Column: "data"}
+	want := columnRef{Table: "t", Column: "data"}
 	found := false
 	for _, got := range r.SourceColumns {
 		if got == want {
@@ -537,7 +537,7 @@ func TestGetQuerySpan_JoinUsingPredicateColumns(t *testing.T) {
 	}
 	found := false
 	for _, c := range span.PredicateColumns {
-		if c == (ColumnRef{Column: "orderkey"}) {
+		if c == (columnRef{Column: "orderkey"}) {
 			found = true
 		}
 	}
@@ -558,14 +558,14 @@ func TestGetQuerySpan_LambdaParamNotALineageColumn(t *testing.T) {
 		t.Fatalf("Results = %+v, want 1", span.Results)
 	}
 	for _, c := range span.Results[0].SourceColumns {
-		if c == (ColumnRef{Column: "x"}) {
+		if c == (columnRef{Column: "x"}) {
 			t.Errorf("SourceColumns = %+v, must NOT contain lambda param {Column:x}", span.Results[0].SourceColumns)
 		}
 	}
 	// The free column `xs` (and ideally `outer_col`) should still be present.
 	foundXS := false
 	for _, c := range span.Results[0].SourceColumns {
-		if c == (ColumnRef{Column: "xs"}) {
+		if c == (columnRef{Column: "xs"}) {
 			foundXS = true
 		}
 	}
@@ -594,10 +594,10 @@ func TestGetQuerySpan_LambdaParamDereferenceNotALineageColumn(t *testing.T) {
 	foundFree := false
 	foundItems := false
 	for _, c := range span.Results[0].SourceColumns {
-		if c == (ColumnRef{Column: "outer_col"}) {
+		if c == (columnRef{Column: "outer_col"}) {
 			foundFree = true
 		}
-		if c == (ColumnRef{Column: "items"}) {
+		if c == (columnRef{Column: "items"}) {
 			foundItems = true
 		}
 	}
@@ -620,7 +620,7 @@ func TestGetQuerySpan_GroupingArgsAreColumns(t *testing.T) {
 	}
 	found := false
 	for _, c := range span.Results[0].SourceColumns {
-		if c == (ColumnRef{Column: "a"}) {
+		if c == (columnRef{Column: "a"}) {
 			found = true
 		}
 	}
@@ -676,7 +676,7 @@ func TestClassify_ExplainAnalyzeMutating(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.sql, func(t *testing.T) {
-			if got := Classify(tt.sql); got != tt.want {
+			if got := classify(tt.sql); got != tt.want {
 				t.Errorf("Classify(%q) = %v, want %v", tt.sql, got, tt.want)
 			}
 		})
@@ -690,7 +690,7 @@ func TestGetQuerySpan_PredicateColumns(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetQuerySpan returned error: %v", err)
 	}
-	want := []ColumnRef{
+	want := []columnRef{
 		{Table: "t1", Column: "id"},
 		{Table: "t2", Column: "id"},
 		{Table: "t1", Column: "region"},
@@ -908,13 +908,13 @@ func TestGetQuerySpanScalarChainsStayLinear(t *testing.T) {
 	const depth, width = 2000, 8
 	for _, from := range []string{"", " FROM t", " FROM (SELECT x FROM t) d"} {
 		var b strings.Builder
-		var want []ColumnRef
+		var want []columnRef
 		b.WriteString("SELECT ")
 		for i := 0; i < depth; i++ {
 			for j := 0; j < width; j++ {
 				col := "a" + strconv.Itoa(i) + "_" + strconv.Itoa(j)
 				b.WriteString(col + " + ")
-				want = append(want, ColumnRef{Column: col})
+				want = append(want, columnRef{Column: col})
 			}
 			b.WriteString("(SELECT ")
 		}

@@ -56,7 +56,7 @@ func (engine) QuerySpans(_ context.Context, request analysis.QuerySpanRequest, s
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{
+		span, use, err := resolveQuerySpan(statement.Text, resolveOptions{
 			DefaultDatabase:     database,
 			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 		})
@@ -91,7 +91,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		if !ok {
 			return nil, errors.New("expected astNode for StarRocks")
 		}
-		statementChanges := ExtractChangedResources(node, request.DefaultDatabase, statement.Text)
+		statementChanges := extractChangedResources(node, request.DefaultDatabase, statement.Text)
 		changes.Resources = append(changes.Resources, statementChanges.Resources...)
 		for _, text := range statementChanges.DMLStatements {
 			changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: statementShape(text)})

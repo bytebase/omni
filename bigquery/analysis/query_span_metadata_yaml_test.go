@@ -58,8 +58,8 @@ type spanCorpusColumn struct {
 }
 
 // bigqueryResolveOptions mirrors the flags Bytebase's BigQuery engine registers.
-func bigqueryResolveOptions() ResolveOptions {
-	return ResolveOptions{
+func bigqueryResolveOptions() resolveOptions {
+	return resolveOptions{
 		UppercaseStarMergeName: true,
 	}
 }
@@ -116,7 +116,7 @@ func renderSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 	return out
 }
 
-func runSpanCorpus(t *testing.T, path string, opts ResolveOptions) int {
+func runSpanCorpus(t *testing.T, path string, opts resolveOptions) int {
 	t.Helper()
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)

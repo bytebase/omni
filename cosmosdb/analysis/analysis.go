@@ -8,8 +8,8 @@ import (
 	"github.com/bytebase/omni/cosmosdb/ast"
 )
 
-// Projection represents one item in the SELECT list.
-type Projection struct {
+// projection represents one item in the SELECT list.
+type projection struct {
 	// Name is the property the item is returned under, as Cosmos DB names
 	// it: the alias; else the identifier or last property name of a property
 	// path (c.name, c["name"], t); else $1, $2, ... counted over the unnamed
@@ -23,7 +23,7 @@ type QueryAnalysis struct {
 	// Projections is the SELECT list. It is empty when SelectStar is true. A
 	// SELECT * over a FROM subquery that names its items is returned as that
 	// subquery's items, which is what Cosmos DB returns, so it is not a star.
-	Projections []Projection
+	Projections []projection
 	SelectStar  bool // true if SELECT *
 	// StarPaths is, when SelectStar is true, where each returned document
 	// comes from: the container's root for SELECT * FROM c, the property for
@@ -67,7 +67,7 @@ func Analyze(stmt *ast.SelectStmt) *QueryAnalysis {
 				qa.items[name] = out.shapes[i]
 			}
 		}
-		qa.Projections = append(qa.Projections, Projection{Name: name, SourcePaths: copyPaths(out.shapes[i].paths(nil))})
+		qa.Projections = append(qa.Projections, projection{Name: name, SourcePaths: copyPaths(out.shapes[i].paths(nil))})
 	}
 	return qa
 }
@@ -279,7 +279,7 @@ func (a *analyzer) source(te ast.TableExpr, sc *scope) *shape {
 }
 
 // bracketSelector creates a Selector from a bracket index expression.
-func bracketSelector(index ast.ExprNode) Selector {
+func bracketSelector(index ast.ExprNode) selector {
 	switch idx := index.(type) {
 	case *ast.NumberLit:
 		if n, err := strconv.Atoi(idx.Val); err == nil {

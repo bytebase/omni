@@ -5,13 +5,13 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// ResolveOptions carries the facts the caller resolves from its metadata store,
+// resolveOptions carries the facts the caller resolves from its metadata store,
 // plus the dialect deltas that decide how the resolved span is shaped.
 //
 // The metadata model flags are the BigQuery vs Spanner seams the two legacy
 // extractors differed on; testdata/query-span and the dialect tests beside this
 // file pin them.
-type ResolveOptions struct {
+type resolveOptions struct {
 
 	// DefaultDatabase is the database/dataset a reference without one resolves
 	// against, and the database the metadata lookup falls back to.
@@ -54,6 +54,6 @@ type ResolveOptions struct {
 	GetDatabaseMetadata func(database string) (*metadata.DatabaseSchemaMetadata, error)
 }
 
-// ErrMixUserSystemTables reports a statement that reads user and system
+// errMixUserSystemTables reports a statement that reads user and system
 // (INFORMATION_SCHEMA / SPANNER_SYS) tables at the same time.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables

@@ -65,7 +65,7 @@ func TestDiagnoseForkForms(t *testing.T) {
 	}
 }
 
-// Classify has no error channel: it answers Unknown for text whose first
+// classify has no error channel: it answers Unknown for text whose first
 // token never arrives, which a permission check denies.
 func TestDiagnoseReportsAnUnterminatedComment(t *testing.T) {
 	const script = "/*"
@@ -79,7 +79,7 @@ func TestDiagnoseReportsAnUnterminatedComment(t *testing.T) {
 	if want := (analysis.Position{Line: 1, Column: 1}); diagnostics[0].Start != want {
 		t.Errorf("start = %+v, want %+v", diagnostics[0].Start, want)
 	}
-	if got := ClassifyStatement(script); got != analysis.QueryTypeUnknown {
+	if got := classifyStatement(script); got != analysis.QueryTypeUnknown {
 		t.Errorf("ClassifyStatement(%q) = %s, want %s", script, got, analysis.QueryTypeUnknown)
 	}
 	if statements := splitScript(script); len(statements) != 1 || statements[0].Empty {

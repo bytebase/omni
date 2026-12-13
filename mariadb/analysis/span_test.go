@@ -65,7 +65,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 // metadata a sync stores, case-sensitively, as on a server with
 // lower_case_table_names 0, the pinned server's.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, _, err := resolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase: session,
 		Catalog:         spanCatalog(fx),
 	})

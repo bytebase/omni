@@ -80,81 +80,81 @@ func allowedInSDL(statement analysis.ParsedStatement, statementType analysis.Sta
 	}
 }
 
-func sdlReviewCode(c SDLCode) code.Code {
+func sdlReviewCode(c sdlCode) code.Code {
 	switch c {
-	case SDLColumnConstraint:
+	case sdlColumnConstraint:
 		return code.SDLDisallowColumnConstraint
-	case SDLUnnamedConstraint:
+	case sdlUnnamedConstraint:
 		return code.SDLRequireConstraintName
-	case SDLUnnamedIndex:
+	case sdlUnnamedIndex:
 		return code.SDLRequireIndexName
-	case SDLDuplicateTable, SDLDuplicateTableAcrossFiles, SDLDuplicateViewAcrossFiles:
+	case sdlDuplicateTable, sdlDuplicateTableAcrossFiles, sdlDuplicateViewAcrossFiles:
 		return code.SDLDuplicateTableName
-	case SDLDuplicateColumn:
+	case sdlDuplicateColumn:
 		return code.SDLDuplicateColumnName
-	case SDLDuplicateConstraint, SDLDuplicateConstraintAcrossFiles:
+	case sdlDuplicateConstraint, sdlDuplicateConstraintAcrossFiles:
 		return code.SDLDuplicateConstraintName
-	case SDLDuplicateIndex, SDLDuplicateIndexAcrossFiles:
+	case sdlDuplicateIndex, sdlDuplicateIndexAcrossFiles:
 		return code.SDLDuplicateIndexName
-	case SDLMultiplePrimaryKeys:
+	case sdlMultiplePrimaryKeys:
 		return code.SDLMultiplePrimaryKey
-	case SDLForeignKeyTableNotFound:
+	case sdlForeignKeyTableNotFound:
 		return code.SDLForeignKeyTableNotFound
-	case SDLForeignKeyColumnNotFound:
+	case sdlForeignKeyColumnNotFound:
 		return code.SDLForeignKeyColumnNotFound
-	case SDLViewDependencyNotFound:
+	case sdlViewDependencyNotFound:
 		return code.SDLViewDependencyNotFound
 	default:
 		return code.SDLRequireSchemaName
 	}
 }
 
-// SDLCode names the condition an SDL check found.
-type SDLCode string
+// sdlCode names the condition an SDL check found.
+type sdlCode string
 
 // Conditions CheckSDLStyle reports.
 const (
-	// SDLTableWithoutSchema: CREATE TABLE names no schema. Table.
-	SDLTableWithoutSchema SDLCode = "TABLE_WITHOUT_SCHEMA"
-	// SDLColumnForeignKeyWithoutSchema: a column-level REFERENCES names no
+	// sdlTableWithoutSchema: CREATE TABLE names no schema. Table.
+	sdlTableWithoutSchema sdlCode = "TABLE_WITHOUT_SCHEMA"
+	// sdlColumnForeignKeyWithoutSchema: a column-level REFERENCES names no
 	// schema. Table, Column, RefTable.
-	SDLColumnForeignKeyWithoutSchema SDLCode = "COLUMN_FOREIGN_KEY_WITHOUT_SCHEMA"
-	// SDLColumnConstraint: a column carries PRIMARY KEY, UNIQUE, CHECK or
+	sdlColumnForeignKeyWithoutSchema sdlCode = "COLUMN_FOREIGN_KEY_WITHOUT_SCHEMA"
+	// sdlColumnConstraint: a column carries PRIMARY KEY, UNIQUE, CHECK or
 	// FOREIGN KEY. Table, Column, ConstraintTypes in declaration order.
-	SDLColumnConstraint SDLCode = "COLUMN_CONSTRAINT"
-	// SDLUnnamedConstraint: a table constraint has no name. Table,
+	sdlColumnConstraint sdlCode = "COLUMN_CONSTRAINT"
+	// sdlUnnamedConstraint: a table constraint has no name. Table,
 	// ConstraintType ("PRIMARY KEY", "UNIQUE", "CHECK", "FOREIGN KEY", or
 	// "CONSTRAINT" for any other kind).
-	SDLUnnamedConstraint SDLCode = "UNNAMED_CONSTRAINT"
-	// SDLForeignKeyWithoutSchema: a table-level FOREIGN KEY references a
+	sdlUnnamedConstraint sdlCode = "UNNAMED_CONSTRAINT"
+	// sdlForeignKeyWithoutSchema: a table-level FOREIGN KEY references a
 	// table without a schema. Table, RefTable.
-	SDLForeignKeyWithoutSchema SDLCode = "FOREIGN_KEY_WITHOUT_SCHEMA"
-	// SDLUnnamedIndex: CREATE INDEX has no index name.
-	SDLUnnamedIndex SDLCode = "UNNAMED_INDEX"
-	// SDLIndexWithoutSchema: CREATE INDEX names its table without a schema.
+	sdlForeignKeyWithoutSchema sdlCode = "FOREIGN_KEY_WITHOUT_SCHEMA"
+	// sdlUnnamedIndex: CREATE INDEX has no index name.
+	sdlUnnamedIndex sdlCode = "UNNAMED_INDEX"
+	// sdlIndexWithoutSchema: CREATE INDEX names its table without a schema.
 	// Name (the index, empty when unnamed), Table.
-	SDLIndexWithoutSchema SDLCode = "INDEX_WITHOUT_SCHEMA"
-	// SDLViewWithoutSchema: CREATE VIEW names no schema. Name.
-	SDLViewWithoutSchema SDLCode = "VIEW_WITHOUT_SCHEMA"
-	// SDLSequenceWithoutSchema: CREATE SEQUENCE names no schema. Name.
-	SDLSequenceWithoutSchema SDLCode = "SEQUENCE_WITHOUT_SCHEMA"
-	// SDLFunctionWithoutSchema: CREATE FUNCTION or PROCEDURE has a one-part
+	sdlIndexWithoutSchema sdlCode = "INDEX_WITHOUT_SCHEMA"
+	// sdlViewWithoutSchema: CREATE VIEW names no schema. Name.
+	sdlViewWithoutSchema sdlCode = "VIEW_WITHOUT_SCHEMA"
+	// sdlSequenceWithoutSchema: CREATE SEQUENCE names no schema. Name.
+	sdlSequenceWithoutSchema sdlCode = "SEQUENCE_WITHOUT_SCHEMA"
+	// sdlFunctionWithoutSchema: CREATE FUNCTION or PROCEDURE has a one-part
 	// name. Name.
-	SDLFunctionWithoutSchema SDLCode = "FUNCTION_WITHOUT_SCHEMA"
-	// SDLAlterSequenceWithoutSchema: ALTER SEQUENCE names no schema. Name.
-	SDLAlterSequenceWithoutSchema SDLCode = "ALTER_SEQUENCE_WITHOUT_SCHEMA"
+	sdlFunctionWithoutSchema sdlCode = "FUNCTION_WITHOUT_SCHEMA"
+	// sdlAlterSequenceWithoutSchema: ALTER SEQUENCE names no schema. Name.
+	sdlAlterSequenceWithoutSchema sdlCode = "ALTER_SEQUENCE_WITHOUT_SCHEMA"
 )
 
-// SDLSyntaxError: the text has unbalanced parentheses or does not parse.
+// sdlSyntaxError: the text has unbalanced parentheses or does not parse.
 // Detail is the error text; Start is the unmatched parenthesis or the
 // parser's error position, -1 when the parser gave none. Both checks report
 // it alone; only CheckSDLIntegrity renders its message.
-const SDLSyntaxError SDLCode = "SYNTAX_ERROR"
+const sdlSyntaxError sdlCode = "SYNTAX_ERROR"
 
 // SDLFinding is one problem an SDL check found. Code names it, and each code's
 // comment lists the fields it sets; the others are zero.
 type SDLFinding struct {
-	Code SDLCode
+	Code sdlCode
 	// Start is the byte offset, in the text the finding belongs to, of the
 	// node it is about, -1 when that node has no location. CheckSDLStyle's
 	// findings about a statement's object set -1 and are anchored at
@@ -173,33 +173,33 @@ type SDLFinding struct {
 	Column         string
 	ConstraintType string
 	// ConstraintTypes are the disallowed constraint kinds of an
-	// SDLColumnConstraint column.
+	// sdlColumnConstraint column.
 	ConstraintTypes []string
 
 	RefSchema string
 	RefTable  string
 	RefColumn string
-	// Columns are a foreign key's own columns (SDLForeignKeyTableNotFound) or
-	// the referenced table's columns (SDLForeignKeyColumnNotFound).
+	// Columns are a foreign key's own columns (sdlForeignKeyTableNotFound) or
+	// the referenced table's columns (sdlForeignKeyColumnNotFound).
 	Columns []string
 
 	// First is the earlier definition a duplicate collides with.
-	First *SDLDefinition
+	First *sdlDefinition
 	// PrimaryKeys are the PRIMARY KEY constraints of an
-	// SDLMultiplePrimaryKeys table, in declaration order.
-	PrimaryKeys []SDLDefinition
+	// sdlMultiplePrimaryKeys table, in declaration order.
+	PrimaryKeys []sdlDefinition
 
 	Detail string
 
 	// Line is the 1-based line of the finding in its text, 0 for an
-	// SDLSyntaxError. Title and Content are its message.
+	// sdlSyntaxError. Title and Content are its message.
 	Line    int
 	Title   string
 	Content string
 }
 
-// SDLDefinition locates an object definition a finding cites.
-type SDLDefinition struct {
+// sdlDefinition locates an object definition a finding cites.
+type sdlDefinition struct {
 	// Path is the file the definition is in; set only for cross-file
 	// duplicates.
 	Path string
@@ -226,7 +226,7 @@ type SDLDefinition struct {
 // a.b.c it is "a".
 //
 // Unbalanced parentheses outside literals and comments, or a parse error,
-// yield one SDLSyntaxError and nothing else.
+// yield one sdlSyntaxError and nothing else.
 func CheckSDLStyle(sql string) []SDLFinding {
 	stmts, syntaxError := parseSDL(sql)
 	if syntaxError != nil {
@@ -250,11 +250,11 @@ func checkSDLStyle(sql string, stmts []omnipg.Statement) []SDLFinding {
 			findings = checkSDLIndexStmt(n, anchor, findings)
 		case *ast.ViewStmt:
 			if n.View != nil && n.View.Schemaname == "" {
-				findings = append(findings, anchor.with(SDLFinding{Code: SDLViewWithoutSchema, Name: n.View.Relname}))
+				findings = append(findings, anchor.with(SDLFinding{Code: sdlViewWithoutSchema, Name: n.View.Relname}))
 			}
 		case *ast.CreateSeqStmt:
 			if n.Sequence != nil && n.Sequence.Schemaname == "" {
-				findings = append(findings, anchor.with(SDLFinding{Code: SDLSequenceWithoutSchema, Name: n.Sequence.Relname}))
+				findings = append(findings, anchor.with(SDLFinding{Code: sdlSequenceWithoutSchema, Name: n.Sequence.Relname}))
 			}
 		case *ast.CreateFunctionStmt:
 			parts := sdlListStrings(n.Funcname)
@@ -263,11 +263,11 @@ func checkSDLStyle(sql string, stmts []omnipg.Statement) []SDLFinding {
 				if len(parts) > 0 {
 					name = parts[len(parts)-1]
 				}
-				findings = append(findings, anchor.with(SDLFinding{Code: SDLFunctionWithoutSchema, Name: name}))
+				findings = append(findings, anchor.with(SDLFinding{Code: sdlFunctionWithoutSchema, Name: name}))
 			}
 		case *ast.AlterSeqStmt:
 			if n.Sequence != nil && n.Sequence.Schemaname == "" {
-				findings = append(findings, anchor.with(SDLFinding{Code: SDLAlterSequenceWithoutSchema, Name: n.Sequence.Relname}))
+				findings = append(findings, anchor.with(SDLFinding{Code: sdlAlterSequenceWithoutSchema, Name: n.Sequence.Relname}))
 			}
 		default:
 		}
@@ -279,10 +279,10 @@ func checkSDLStyle(sql string, stmts []omnipg.Statement) []SDLFinding {
 }
 
 // parseSDL rejects unbalanced parentheses, which the parser may recover from
-// silently, then parses. A failure is returned as an SDLSyntaxError finding.
+// silently, then parses. A failure is returned as an sdlSyntaxError finding.
 func parseSDL(sql string) ([]omnipg.Statement, *SDLFinding) {
 	if pos, err := validateSDLParenBalance(sql); err != nil {
-		return nil, &SDLFinding{Code: SDLSyntaxError, Start: pos, Detail: err.Error()}
+		return nil, &SDLFinding{Code: sdlSyntaxError, Start: pos, Detail: err.Error()}
 	}
 	stmts, err := omnipg.Parse(sql)
 	if err != nil {
@@ -291,7 +291,7 @@ func parseSDL(sql string) ([]omnipg.Statement, *SDLFinding) {
 		if errors.As(err, &parseErr) {
 			start = parseErr.Position
 		}
-		return nil, &SDLFinding{Code: SDLSyntaxError, Start: start, Detail: err.Error()}
+		return nil, &SDLFinding{Code: sdlSyntaxError, Start: start, Detail: err.Error()}
 	}
 	return stmts, nil
 }
@@ -334,7 +334,7 @@ func checkSDLCreateStmt(n *ast.CreateStmt, stmt sdlAnchor, findings []SDLFinding
 		schemaName = n.Relation.Schemaname
 	}
 	if schemaName == "" {
-		findings = append(findings, stmt.with(SDLFinding{Code: SDLTableWithoutSchema, Table: tableName}))
+		findings = append(findings, stmt.with(SDLFinding{Code: sdlTableWithoutSchema, Table: tableName}))
 	}
 
 	var cols []*ast.ColumnDef
@@ -370,7 +370,7 @@ func checkSDLCreateStmt(n *ast.CreateStmt, stmt sdlAnchor, findings []SDLFinding
 				disallowed = append(disallowed, typeName)
 				if c.Contype == ast.CONSTR_FOREIGN && c.Pktable != nil && c.Pktable.Schemaname == "" {
 					findings = append(findings, stmt.at(c.Loc.Start, SDLFinding{
-						Code:     SDLColumnForeignKeyWithoutSchema,
+						Code:     sdlColumnForeignKeyWithoutSchema,
 						Table:    tableName,
 						Column:   col.Colname,
 						RefTable: c.Pktable.Relname,
@@ -380,7 +380,7 @@ func checkSDLCreateStmt(n *ast.CreateStmt, stmt sdlAnchor, findings []SDLFinding
 		}
 		if len(disallowed) > 0 {
 			findings = append(findings, stmt.at(firstStart, SDLFinding{
-				Code:            SDLColumnConstraint,
+				Code:            sdlColumnConstraint,
 				Table:           tableName,
 				Column:          col.Colname,
 				ConstraintTypes: disallowed,
@@ -391,14 +391,14 @@ func checkSDLCreateStmt(n *ast.CreateStmt, stmt sdlAnchor, findings []SDLFinding
 	for _, c := range tableConstraints {
 		if c.Conname == "" {
 			findings = append(findings, stmt.at(c.Loc.Start, SDLFinding{
-				Code:           SDLUnnamedConstraint,
+				Code:           sdlUnnamedConstraint,
 				Table:          tableName,
 				ConstraintType: sdlTableConstraintType(c.Contype),
 			}))
 		}
 		if c.Contype == ast.CONSTR_FOREIGN && c.Pktable != nil && c.Pktable.Schemaname == "" {
 			findings = append(findings, stmt.at(c.Loc.Start, SDLFinding{
-				Code:     SDLForeignKeyWithoutSchema,
+				Code:     sdlForeignKeyWithoutSchema,
 				Table:    tableName,
 				RefTable: c.Pktable.Relname,
 			}))
@@ -409,11 +409,11 @@ func checkSDLCreateStmt(n *ast.CreateStmt, stmt sdlAnchor, findings []SDLFinding
 
 func checkSDLIndexStmt(n *ast.IndexStmt, stmt sdlAnchor, findings []SDLFinding) []SDLFinding {
 	if n.Idxname == "" {
-		findings = append(findings, stmt.with(SDLFinding{Code: SDLUnnamedIndex}))
+		findings = append(findings, stmt.with(SDLFinding{Code: sdlUnnamedIndex}))
 	}
 	if n.Relation != nil && n.Relation.Schemaname == "" {
 		findings = append(findings, stmt.with(SDLFinding{
-			Code:  SDLIndexWithoutSchema,
+			Code:  sdlIndexWithoutSchema,
 			Name:  n.Idxname,
 			Table: n.Relation.Relname,
 		}))

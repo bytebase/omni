@@ -127,7 +127,7 @@ func corpusCatalog(dbMetadata *metadata.DatabaseSchemaMetadata) Catalog {
 		ListDatabaseNames: func() ([]string, error) {
 			return []string{dbMetadata.GetName()}, nil
 		},
-		GetDatabase: func(name string) (Database, error) {
+		GetDatabase: func(name string) (database, error) {
 			if name == dbMetadata.GetName() {
 				return &corpusDatabase{proto: dbMetadata}, nil
 			}
@@ -196,7 +196,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 				require.NotNil(t, tc.QuerySpan, "case has no querySpan")
 				dbMetadata := &metadata.DatabaseSchemaMetadata{}
 				require.NoError(t, protojson.Unmarshal([]byte(tc.Metadata), dbMetadata))
-				span, _, err := resolveQuerySpan(tc.Statement, ResolveOptions{
+				span, _, err := resolveQuerySpan(tc.Statement, resolveOptions{
 					DefaultDatabase:     tc.DefaultDatabase,
 					IgnoreCaseSensitive: tc.IgnoreCaseSensitive,
 					Catalog:             corpusCatalog(dbMetadata),

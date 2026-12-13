@@ -64,7 +64,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 // for TiDB: the session's database is the default database, against the
 // metadata a sync stores.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, _, err := resolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase: session,
 		Catalog:         spanCatalog(fx),
 	})

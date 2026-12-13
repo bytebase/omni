@@ -172,19 +172,19 @@ func completeAt(t *testing.T, request analysis.CompletionRequest, input string) 
 }
 
 func TestQuoteIdentifierIfNeeded(t *testing.T) {
-	require.Equal(t, "orders", QuoteIdentifierIfNeeded("orders", false))
-	require.Equal(t, "_orders_1", QuoteIdentifierIfNeeded("_orders_1", false))
-	require.Equal(t, `"order"`, QuoteIdentifierIfNeeded("order", false))
-	require.Equal(t, `"Order Items"`, QuoteIdentifierIfNeeded("Order Items", false))
-	require.Equal(t, `"my-table"`, QuoteIdentifierIfNeeded("my-table", false))
-	require.Equal(t, `"1abc"`, QuoteIdentifierIfNeeded("1abc", false))
-	require.Equal(t, `"a""b"`, QuoteIdentifierIfNeeded(`a"b`, false))
-	require.Equal(t, `""`, QuoteIdentifierIfNeeded("", false))
+	require.Equal(t, "orders", quoteIdentifierIfNeeded("orders", false))
+	require.Equal(t, "_orders_1", quoteIdentifierIfNeeded("_orders_1", false))
+	require.Equal(t, `"order"`, quoteIdentifierIfNeeded("order", false))
+	require.Equal(t, `"Order Items"`, quoteIdentifierIfNeeded("Order Items", false))
+	require.Equal(t, `"my-table"`, quoteIdentifierIfNeeded("my-table", false))
+	require.Equal(t, `"1abc"`, quoteIdentifierIfNeeded("1abc", false))
+	require.Equal(t, `"a""b"`, quoteIdentifierIfNeeded(`a"b`, false))
+	require.Equal(t, `""`, quoteIdentifierIfNeeded("", false))
 	// An unreserved CockroachDB keyword reads back bare.
-	require.Equal(t, "zone", QuoteIdentifierIfNeeded("zone", false))
+	require.Equal(t, "zone", quoteIdentifierIfNeeded("zone", false))
 
-	require.Equal(t, "order", QuoteIdentifierIfNeeded("order", true))
-	require.Equal(t, `a""b`, QuoteIdentifierIfNeeded(`a"b`, true))
+	require.Equal(t, "order", quoteIdentifierIfNeeded("order", true))
+	require.Equal(t, `a""b`, quoteIdentifierIfNeeded(`a"b`, true))
 }
 
 func TestEngineCompleteQuotingAndSearchPath(t *testing.T) {

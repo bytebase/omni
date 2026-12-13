@@ -24,7 +24,7 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	cat := buildSessionCatalog(ctx, request, stmt)
 	quoteDelim := caretQuoteDelimiter(stmt, pos)
 	inFuncCall := isMSSQLFunctionCallContext(stmt, pos)
-	raw := Complete(stmt, pos, cat)
+	raw := complete(stmt, pos, cat)
 
 	type candKey struct {
 		typ        analysis.CandidateType
@@ -53,9 +53,9 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	return result
 }
 
-// CaretTokenIsQuoted reports whether cursorByteOffset in sql sits inside an
+// caretTokenIsQuoted reports whether cursorByteOffset in sql sits inside an
 // open bracketed ([...]) or double-quoted ("...") T-SQL identifier.
-func CaretTokenIsQuoted(sql string, cursorByteOffset int) bool {
+func caretTokenIsQuoted(sql string, cursorByteOffset int) bool {
 	return caretQuoteDelimiter(sql, cursorByteOffset) != 0
 }
 
@@ -93,11 +93,11 @@ func caretQuoteDelimiter(sql string, cursorByteOffset int) byte {
 	}
 }
 
-// QuoteIdentifierIfNeeded bracket-quotes a T-SQL identifier when it is not a
+// quoteIdentifierIfNeeded bracket-quotes a T-SQL identifier when it is not a
 // valid regular identifier or collides with a reserved keyword. When
 // caretQuoted is true, outer delimiters are omitted while embedded closing
 // brackets are doubled.
-func QuoteIdentifierIfNeeded(name string, caretQuoted bool) string {
+func quoteIdentifierIfNeeded(name string, caretQuoted bool) string {
 	if caretQuoted {
 		return strings.ReplaceAll(name, "]", "]]")
 	}
@@ -114,7 +114,7 @@ func formatQuotedIdentifier(name string, quoteDelim byte) string {
 	case '"':
 		return strings.ReplaceAll(name, `"`, `""`)
 	default:
-		return QuoteIdentifierIfNeeded(name, false)
+		return quoteIdentifierIfNeeded(name, false)
 	}
 }
 

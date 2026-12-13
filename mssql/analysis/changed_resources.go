@@ -8,10 +8,10 @@ import (
 	"github.com/bytebase/omni/mssql/ast"
 )
 
-// ExtractChangedResources returns the resources one statement writes and its
+// extractChangedResources returns the resources one statement writes and its
 // DML counts. database and schema are the current ones, and text is the
 // statement's text, which a DML statement is sampled from.
-func ExtractChangedResources(node ast.Node, database, schema, text string) analysis.StatementChanges {
+func extractChangedResources(node ast.Node, database, schema, text string) analysis.StatementChanges {
 	var changes analysis.StatementChanges
 
 	addDML := func() {

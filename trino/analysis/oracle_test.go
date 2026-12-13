@@ -109,7 +109,7 @@ func TestAnalysis_ClassificationDifferential(t *testing.T) {
 				return
 			}
 
-			gotType := Classify(tc.sql)
+			gotType := classify(tc.sql)
 			if gotType != tc.wantType {
 				t.Errorf("Classify(%q) = %v, want %v", tc.sql, gotType, tc.wantType)
 			}

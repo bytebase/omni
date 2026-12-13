@@ -9,7 +9,7 @@ import (
 	"github.com/bytebase/omni/databricks/parser"
 )
 
-// StatementWithResultLimit bounds a Databricks SQL query to return at most
+// statementWithResultLimit bounds a Databricks SQL query to return at most
 // limit rows using databricks/parser's AST offsets.
 //
 // For a single parsed query (SELECT, WITH ... SELECT, VALUES, TABLE, UNION,
@@ -26,7 +26,7 @@ import (
 // Non-query statements (SHOW, DESCRIBE, EXPLAIN, DDL, DML, compound blocks),
 // external script transforms, non-positive limits, multi-statement scripts,
 // and unparseable statements are returned unchanged.
-func StatementWithResultLimit(statement string, limit int) string {
+func statementWithResultLimit(statement string, limit int) string {
 	if limit <= 0 {
 		return statement
 	}
@@ -51,7 +51,7 @@ func StatementWithResultLimit(statement string, limit int) string {
 			}
 			return statement[:ps.LimitLoc.Start] + strconv.Itoa(limit) + statement[ps.LimitLoc.End:]
 		}
-		return WrapResultLimit(statement, limit)
+		return wrapResultLimit(statement, limit)
 	}
 
 	// Outermost OFFSET without LIMIT: LIMIT must precede OFFSET in Spark SQL.
@@ -68,7 +68,7 @@ func StatementWithResultLimit(statement string, limit int) string {
 		if res2, err := parser.ParseDatabricks(candidate); err == nil && res2 != nil && len(res2.Statements) == 1 {
 			return candidate
 		}
-		return WrapResultLimit(statement, limit)
+		return wrapResultLimit(statement, limit)
 	}
 	candidate := statement[:end] + fmt.Sprintf(" LIMIT %d", limit) + statement[end:]
 	// Confirm the appended LIMIT binds to the outermost query organization rather
@@ -79,13 +79,13 @@ func StatementWithResultLimit(statement string, limit int) string {
 			return candidate
 		}
 	}
-	return WrapResultLimit(statement, limit)
+	return wrapResultLimit(statement, limit)
 }
 
-// WrapResultLimit trims leading whitespace and trailing whitespace, semicolons,
+// wrapResultLimit trims leading whitespace and trailing whitespace, semicolons,
 // and comments using databricks/parser's lexer and wraps statement in a
 // Databricks subquery capped at limit rows.
-func WrapResultLimit(statement string, limit int) string {
+func wrapResultLimit(statement string, limit int) string {
 	wrapped := trimStatementForWrapper(statement)
 	return fmt.Sprintf("SELECT * FROM (%s) AS result LIMIT %d;", wrapped, limit)
 }

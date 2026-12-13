@@ -17,7 +17,7 @@ func TestTiDBKeywords_TableOptions(t *testing.T) {
 	cat.SetCurrentDatabase("testdb")
 
 	sql := "CREATE TABLE t (id INT) "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	// At least one TiDB table option should be offered. We check for a
 	// representative set; if the parser adds all of them at this position,
@@ -47,7 +47,7 @@ func TestTiDBKeywords_AlterTable(t *testing.T) {
 
 	// After "ALTER TABLE t " the parser is expecting an alter command.
 	sql := "ALTER TABLE t "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	// Either SET or REMOVE (or both) should be offered; TIFLASH/TTL are
 	// the follow-on tokens and may or may not be listed depending on
@@ -66,7 +66,7 @@ func TestTiDBKeywords_NoTiKVEngine(t *testing.T) {
 	cat.SetCurrentDatabase("testdb")
 
 	sql := "CREATE TABLE t (id INT) ENGINE="
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	for _, c := range candidates {
 		if c.Text == "TiKV" || c.Text == "TIKV" || c.Text == "tikv" {
@@ -82,7 +82,7 @@ func TestTiDBKeywords_CreateDatabasePlacement(t *testing.T) {
 	cat := catalog.New()
 
 	sql := "CREATE DATABASE db "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	if !containsText(candidates, "PLACEMENT") {
 		t.Errorf("expected PLACEMENT in CREATE DATABASE completion; got: %v", candidateTexts(candidates))
@@ -96,7 +96,7 @@ func TestTiDBKeywords_CreatePlacementPolicy(t *testing.T) {
 	cat := catalog.New()
 
 	sql := "CREATE "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	if !containsText(candidates, "PLACEMENT") {
 		t.Errorf("expected PLACEMENT in CREATE completion; got: %v", candidateTexts(candidates))
@@ -111,7 +111,7 @@ func TestTiDBKeywords_PlacementPolicyOptions(t *testing.T) {
 	cat := catalog.New()
 
 	sql := "CREATE PLACEMENT POLICY p "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	wanted := []string{
 		"PRIMARY_REGION", "REGIONS", "FOLLOWERS", "VOTERS", "LEARNERS",
@@ -132,7 +132,7 @@ func TestTiDBKeywords_AutoRandomColumnConstraint(t *testing.T) {
 	cat := catalog.New()
 
 	sql := "CREATE TABLE t (id BIGINT "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	if !containsText(candidates, "AUTO_RANDOM") {
 		t.Errorf("expected AUTO_RANDOM on column-constraint completion; got: %v", candidateTexts(candidates))
@@ -146,7 +146,7 @@ func TestTiDBKeywords_ClusteredPKModifier(t *testing.T) {
 	cat := catalog.New()
 
 	sql := "CREATE TABLE t (id INT, PRIMARY KEY (id) "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	if !containsText(candidates, "CLUSTERED") && !containsText(candidates, "NONCLUSTERED") {
 		t.Errorf("expected CLUSTERED or NONCLUSTERED after PRIMARY KEY (id); got: %v", candidateTexts(candidates))
@@ -159,7 +159,7 @@ func TestTiDBKeywords_TiFlashLocationLabels(t *testing.T) {
 	cat := catalog.New()
 
 	sql := "ALTER TABLE t SET TIFLASH REPLICA 2 "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	if !containsText(candidates, "LOCATION") {
 		t.Errorf("expected LOCATION after REPLICA count; got: %v", candidateTexts(candidates))
@@ -175,7 +175,7 @@ func TestTiDBKeywords_TiFlashLabelsAfterLocation(t *testing.T) {
 	cat := catalog.New()
 
 	sql := "ALTER TABLE t SET TIFLASH REPLICA 2 LOCATION "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	if !containsText(candidates, "LABELS") {
 		t.Errorf("expected LABELS after LOCATION; got: %v", candidateTexts(candidates))
@@ -188,7 +188,7 @@ func TestTiDBKeywords_AlterDatabaseTiFlash(t *testing.T) {
 	cat := catalog.New()
 
 	sql := "ALTER DATABASE ddb "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	if !containsText(candidates, "SET") {
 		t.Errorf("expected SET in ALTER DATABASE completion; got: %v", candidateTexts(candidates))
@@ -203,7 +203,7 @@ func TestTiDBKeywords_CreateDatabaseTiFlash(t *testing.T) {
 	cat := catalog.New()
 
 	sql := "CREATE DATABASE ddb "
-	candidates := Complete(sql, len(sql), cat)
+	candidates := complete(sql, len(sql), cat)
 
 	if !containsText(candidates, "SET") {
 		t.Errorf("expected SET in CREATE DATABASE completion; got: %v", candidateTexts(candidates))
@@ -229,7 +229,7 @@ func TestTiDBKeywords_Sequence(t *testing.T) {
 		{"CREATE SEQUENCE s NO ", []string{"MINVALUE", "MAXVALUE", "CACHE", "CYCLE"}, []string{"START"}},
 	}
 	for _, tt := range tests {
-		candidates := Complete(tt.sql, len(tt.sql), cat)
+		candidates := complete(tt.sql, len(tt.sql), cat)
 		for _, w := range tt.want {
 			if !containsText(candidates, w) {
 				t.Errorf("%q: expected %s; got: %v", tt.sql, w, candidateTexts(candidates))

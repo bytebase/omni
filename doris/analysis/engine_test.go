@@ -264,7 +264,7 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 			continue
 		}
 		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, statements)
-		if errors.Is(err, ErrMixUserSystemTables) {
+		if errors.Is(err, errMixUserSystemTables) {
 			continue
 		}
 		if err != nil {

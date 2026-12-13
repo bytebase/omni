@@ -47,7 +47,7 @@ type accessTableExtractor struct {
 	defaultDatabase string
 	searchPath      []string
 	accessTables    []analysis.ColumnResource
-	getDatabase     func(name string) (Database, error)
+	getDatabase     func(name string) (database, error)
 	// targets holds the target relations of the DML statements walked.
 	targets map[*ast.RangeVar]bool
 }

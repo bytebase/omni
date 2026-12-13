@@ -27,7 +27,7 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 			cat.LoadMetadata(meta)
 		}
 	}
-	candidates := CompleteWithMetadata(script, analysis.CaretOffset(script, caretLine, caretOffset), cat, meta)
+	candidates := completeWithMetadata(script, analysis.CaretOffset(script, caretLine, caretOffset), cat, meta)
 	var result []analysis.Candidate
 	for _, c := range candidates {
 		if request.ReadOnly && c.Type == analysis.CandidateKeyword && isDMLKeyword(c.Text) {

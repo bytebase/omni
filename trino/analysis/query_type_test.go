@@ -22,7 +22,7 @@ func queryTypeOfText(t *testing.T, statement string) (omnianalysis.QueryType, bo
 	file, err := parser.Parse(statement)
 	require.NoErrorf(t, err, "%q", statement)
 	require.Len(t, file.Stmts, 1)
-	return QueryTypeOf(file.Stmts[0])
+	return queryTypeOf(file.Stmts[0])
 }
 
 // TestQueryTypeClassification verifies the statement classification (the
@@ -93,13 +93,13 @@ func TestQueryTypeClassification(t *testing.T) {
 			require.Len(t, file.Stmts, 1)
 			node := file.Stmts[0]
 
-			queryType, isAnalyze := QueryTypeOf(node)
+			queryType, isAnalyze := queryTypeOf(node)
 			assert.Equal(t, tt.wantQueryType, queryType, "Query type mismatch")
 			assert.Equal(t, tt.wantIsAnalyze, isAnalyze, "isAnalyze mismatch")
 
-			assert.Equal(t, tt.wantQueryType == omnianalysis.Select || tt.wantQueryType == omnianalysis.Explain || tt.wantQueryType == omnianalysis.SelectInfoSchema, IsReadOnlyStatement(node), "IsReadOnlyStatement mismatch")
-			assert.Equal(t, tt.wantQueryType == omnianalysis.DML, IsDataChangingStatement(node), "IsDataChangingStatement mismatch")
-			assert.Equal(t, tt.wantQueryType == omnianalysis.DDL, IsSchemaChangingStatement(node), "IsSchemaChangingStatement mismatch")
+			assert.Equal(t, tt.wantQueryType == omnianalysis.Select || tt.wantQueryType == omnianalysis.Explain || tt.wantQueryType == omnianalysis.SelectInfoSchema, isReadOnlyStatement(node), "IsReadOnlyStatement mismatch")
+			assert.Equal(t, tt.wantQueryType == omnianalysis.DML, isDataChangingStatement(node), "IsDataChangingStatement mismatch")
+			assert.Equal(t, tt.wantQueryType == omnianalysis.DDL, isSchemaChangingStatement(node), "IsSchemaChangingStatement mismatch")
 		})
 	}
 }
@@ -133,7 +133,7 @@ func TestQueryTypeOfCoversTheCompatCorpus(t *testing.T) {
 }
 
 // TestQueryTypeOfNamesEveryStatementNode fails when the parser declares a
-// statement node (a type named *Stmt) that QueryTypeOf has no case for, so a
+// statement node (a type named *Stmt) that queryTypeOf has no case for, so a
 // new statement cannot fall through to Unknown unnoticed.
 func TestQueryTypeOfNamesEveryStatementNode(t *testing.T) {
 	fset := token.NewFileSet()
@@ -141,7 +141,7 @@ func TestQueryTypeOfNamesEveryStatementNode(t *testing.T) {
 	require.NoError(t, err)
 	cased := map[string]bool{}
 	goast.Inspect(classifier, func(n goast.Node) bool {
-		if fn, ok := n.(*goast.FuncDecl); ok && fn.Name.Name != "QueryTypeOf" {
+		if fn, ok := n.(*goast.FuncDecl); ok && fn.Name.Name != "queryTypeOf" {
 			return false
 		}
 		if clause, ok := n.(*goast.CaseClause); ok {
@@ -175,7 +175,7 @@ func TestQueryTypeOfNamesEveryStatementNode(t *testing.T) {
 					continue
 				}
 				statements++
-				assert.True(t, cased[name], "QueryTypeOf has no case for parser.%s", name)
+				assert.True(t, cased[name], "queryTypeOf has no case for parser.%s", name)
 			}
 		}
 	}

@@ -29,20 +29,20 @@ func sortedColumnSet(s analysis.ColumnSet) []analysis.ColumnResource {
 	return resources
 }
 
-// ErrMixUserSystemTables reports a statement that reads user and system
+// errMixUserSystemTables reports a statement that reads user and system
 // tables together.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables
 
 // Catalog is the synced metadata of the instance a statement runs on.
 type Catalog struct {
 	// GetDatabase returns a database's metadata, or a nil Database when the
 	// database has not been synced.
-	GetDatabase func(name string) (Database, error)
+	GetDatabase func(name string) (database, error)
 }
 
-// Database is one database's synced metadata. The lookups follow the
+// database is one database's synced metadata. The lookups follow the
 // metadata's own name matching, so the caller decides case sensitivity.
-type Database interface {
+type database interface {
 	// Metadata is the whole snapshot, which loads the analysis catalog.
 	Metadata() *metadata.DatabaseSchemaMetadata
 	// GetTable returns the table named table in schema, or the table a

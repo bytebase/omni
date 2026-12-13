@@ -111,7 +111,7 @@ var _ analysis.QuerySpanResolver = Engine
 // schema and IgnoreCaseSensitive are not read.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	load := request.Catalog.MetadataLoader()
-	options := ResolveOptions{
+	options := resolveOptions{
 		DefaultDatabase: request.DefaultDatabase,
 		// Named schemas under the one database (a written database is
 		// ignored), an empty span for a query reading only system tables, SET

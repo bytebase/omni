@@ -13,16 +13,16 @@ import (
 // which runs the statement it plans.
 var ErrExplainAnalyzeExecutes = analysis.ErrExplainAnalyzeExecutes
 
-// ErrNotExplainable is Engine.Explain's error for a statement EXPLAIN cannot
+// errNotExplainable is Engine.Explain's error for a statement EXPLAIN cannot
 // plan. Prefixing one could form another statement, as ANALYZE TABLE t becomes
 // EXPLAIN ANALYZE TABLE t, which runs TABLE t.
-var ErrNotExplainable = analysis.ErrNotExplainable
+var errNotExplainable = analysis.ErrNotExplainable
 
 // Explain writes EXPLAIN FORMAT=JSON for the JSON format and a plain EXPLAIN,
 // the engine's default plan, for every other one. An EXPLAIN is rebuilt around
 // the statement it plans; one that plans nothing, such as EXPLAIN tbl_name, is
 // returned as written. A statement EXPLAIN cannot plan returns
-// ErrNotExplainable.
+// errNotExplainable.
 func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	node, err := singleStatement(statement)
 	if err != nil {
@@ -31,7 +31,7 @@ func (engine) Explain(statement string, format analysis.ExplainFormat) (string, 
 	planned := statement
 	if _, ok := node.(*ast.ExplainStmt); !ok {
 		if _, plans := explainedStart(node); !plans {
-			return "", ErrNotExplainable
+			return "", errNotExplainable
 		}
 	}
 	if explain, ok := node.(*ast.ExplainStmt); ok {

@@ -28,7 +28,7 @@ type querySpanExtractor struct {
 	scriptSearchPath *searchPathTracker
 	// metaCache is a lazy-load cache for database metadata.
 	// Use getDatabaseMetadata() instead of accessing directly.
-	metaCache     map[string]Database
+	metaCache     map[string]database
 	cat           *catalog.Catalog
 	funcBodyCache map[uint32]*funcBodyAnalysis
 	// snapshotFuncs holds the snapshot's definition of every overload, keyed by
@@ -67,7 +67,7 @@ func newQuerySpanExtractor(defaultDatabase string, searchPath []string, cat Cata
 		defaultDatabase:   defaultDatabase,
 		searchPath:        searchPath,
 		catalog:           cat,
-		metaCache:         make(map[string]Database),
+		metaCache:         make(map[string]database),
 		funcBodyCache:     make(map[uint32]*funcBodyAnalysis),
 		snapshotFuncs:     make(map[string][]snapshotFunc),
 		standInFuncs:      make(map[string]bool),
@@ -78,7 +78,7 @@ func newQuerySpanExtractor(defaultDatabase string, searchPath []string, cat Cata
 }
 
 // getDatabaseMetadata returns cached database metadata, fetching it if not yet cached.
-func (e *querySpanExtractor) getDatabaseMetadata(database string) (Database, error) {
+func (e *querySpanExtractor) getDatabaseMetadata(database string) (database, error) {
 	if meta, ok := e.metaCache[database]; ok {
 		return meta, nil
 	}
@@ -223,7 +223,7 @@ func (e *querySpanExtractor) relationHasNoSyncedColumns(relation analysis.Column
 // getQuerySpan returns the column lineage of one PostgreSQL statement.
 //
 // A statement that does not parse returns the parser's error. A statement that
-// reads user and system tables together returns ErrMixUserSystemTables.
+// reads user and system tables together returns errMixUserSystemTables.
 // Statements that are not queries return their QueryType and the tables they
 // access, with no Results. Lineage stops at a view, as PostgreSQL's own result
 // metadata does; throughViews follows it into the view's definition.
@@ -255,7 +255,7 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*an
 	// Step 3: Check for mixed system/user tables.
 	allSystems, mixed := isMixedQuery(accessesMap)
 	if mixed {
-		return nil, ErrMixUserSystemTables
+		return nil, errMixUserSystemTables
 	}
 
 	// Step 4: Classify query type.

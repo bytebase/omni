@@ -32,7 +32,7 @@ import (
 	"github.com/bytebase/omni/trino/catalog"
 )
 
-// Complete returns completion candidates for sql at byte offset cursorOffset.
+// complete returns completion candidates for sql at byte offset cursorOffset.
 // cat may be nil, in which case only keyword candidates (and CTE names found in
 // the statement text) are produced — object candidates need catalog metadata.
 //
@@ -42,7 +42,7 @@ import (
 // filtered to those whose Text matches the partial word under the caret
 // (case-insensitively — Trino folds unquoted identifiers and keywords to lower
 // case, so a lower-case prefix must match a Candidate regardless of its case).
-func Complete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
+func complete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	if cursorOffset > len(sql) {
 		cursorOffset = len(sql)
 	}

@@ -222,7 +222,7 @@ func TestPlanExecuted(t *testing.T) {
 		{statement: "EXPLAIN ANALYZE TABLES COMPUTE STATISTICS", want: false},
 		{statement: "/* a /* b */ */ EXPLAIN ANALYZE SELECT 1", want: true},
 	} {
-		if got := PlanExecuted(tc.statement); got != tc.want {
+		if got := planExecuted(tc.statement); got != tc.want {
 			t.Errorf("PlanExecuted(%q) = %v, want %v", tc.statement, got, tc.want)
 		}
 	}
@@ -272,7 +272,7 @@ func TestClassifyAndStatementReadsRows(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			gotType, err := Classify(tc.statement)
+			gotType, err := classify(tc.statement)
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("Classify(%q) = %v, nil; want error", tc.statement, gotType)
@@ -281,7 +281,7 @@ func TestClassifyAndStatementReadsRows(t *testing.T) {
 				if !errors.As(err, &pe) {
 					t.Errorf("Classify(%q) err = %T (%v), want *parser.ParseError", tc.statement, err, err)
 				}
-				if _, rerr := StatementReadsRows(tc.statement); rerr == nil {
+				if _, rerr := statementReadsRows(tc.statement); rerr == nil {
 					t.Errorf("StatementReadsRows(%q) returned nil error, want error", tc.statement)
 				}
 				if ClassifyStatement(tc.statement) {
@@ -295,7 +295,7 @@ func TestClassifyAndStatementReadsRows(t *testing.T) {
 			if gotType != tc.wantType {
 				t.Errorf("Classify(%q) = %v, want %v", tc.statement, gotType, tc.wantType)
 			}
-			gotRows, rerr := StatementReadsRows(tc.statement)
+			gotRows, rerr := statementReadsRows(tc.statement)
 			if rerr != nil {
 				t.Fatalf("StatementReadsRows(%q) unexpected error: %v", tc.statement, rerr)
 			}
@@ -309,10 +309,10 @@ func TestClassifyAndStatementReadsRows(t *testing.T) {
 	}
 
 	t.Run("multi-statement Classify returns error", func(t *testing.T) {
-		if _, err := Classify("SELECT 1; SELECT 2;"); err == nil {
+		if _, err := classify("SELECT 1; SELECT 2;"); err == nil {
 			t.Fatal("Classify accepted multi-statement input")
 		}
-		if reads, err := StatementReadsRows("SELECT 1; SELECT 2;"); err != nil || reads {
+		if reads, err := statementReadsRows("SELECT 1; SELECT 2;"); err != nil || reads {
 			t.Errorf("StatementReadsRows(multi) = (%v, %v), want (false, nil)", reads, err)
 		}
 	})

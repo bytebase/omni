@@ -120,7 +120,7 @@ func TestClassifySQL(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := ClassifySQL(tc.sql)
+			got := classifySQL(tc.sql)
 			if got != tc.want {
 				t.Errorf("ClassifySQL(%q) = %v, want %v", tc.sql, got, tc.want)
 			}
@@ -167,7 +167,7 @@ func TestClassify_InfoSchema(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := ClassifySQL(tc.sql); got != tc.want {
+			if got := classifySQL(tc.sql); got != tc.want {
 				t.Errorf("ClassifySQL(%q) = %v, want %v", tc.sql, got, tc.want)
 			}
 		})
@@ -215,7 +215,7 @@ func TestClassifyRecordsTheSpanTables(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse %q: %v", sql, err)
 		}
-		full := &QuerySpan{}
+		full := &querySpan{}
 		newSpanWalker(full).analyzeStmt(file.Stmts[0])
 		got := collectAccessTables(file.Stmts[0])
 		if !reflect.DeepEqual(got, full.AccessTables) {
@@ -226,11 +226,11 @@ func TestClassifyRecordsTheSpanTables(t *testing.T) {
 
 func TestClassify_Node(t *testing.T) {
 	// nil node is Unknown.
-	if got := Classify(nil); got != analysis.QueryTypeUnknown {
+	if got := classify(nil); got != analysis.QueryTypeUnknown {
 		t.Errorf("Classify(nil) = %v, want Unknown", got)
 	}
 	// An unrecognized node type is Unknown.
-	if got := Classify(&ast.File{}); got != analysis.QueryTypeUnknown {
+	if got := classify(&ast.File{}); got != analysis.QueryTypeUnknown {
 		t.Errorf("Classify(*ast.File) = %v, want Unknown", got)
 	}
 }
@@ -276,7 +276,7 @@ func TestClassifyCompatCorpus(t *testing.T) {
 		for _, stmt := range parsed {
 			statements++
 			node := stmt.Node.(ast.Node)
-			got := Classify(node)
+			got := classify(node)
 			spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, []analysis.QuerySpanStatement{{Text: stmt.Text}})
 			if err == nil {
 				got = spans[0].Type
@@ -328,7 +328,7 @@ func TestClassifyHandlesEveryStatementNode(t *testing.T) {
 	handled := map[string]bool{}
 	for _, decl := range source.Decls {
 		fn, ok := decl.(*goast.FuncDecl)
-		if !ok || fn.Name.Name != "Classify" {
+		if !ok || fn.Name.Name != "classify" {
 			continue
 		}
 		goast.Inspect(fn.Body, func(n goast.Node) bool {
@@ -347,7 +347,7 @@ func TestClassifyHandlesEveryStatementNode(t *testing.T) {
 		})
 	}
 	if len(handled) == 0 {
-		t.Fatal("found no case of Classify's type switch")
+		t.Fatal("found no case of classify's type switch")
 	}
 	slices.Sort(statements)
 	for _, name := range statements {

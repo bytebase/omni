@@ -9,10 +9,10 @@ import (
 	"github.com/bytebase/omni/redshift/ast"
 )
 
-// ExtractChangedResources returns the resources a script writes and its DML
+// extractChangedResources returns the resources a script writes and its DML
 // counts. database and schema are the session's current database and schema;
 // an empty schema means "public".
-func ExtractChangedResources(statement, database, schema string) (*analysis.StatementChanges, error) {
+func extractChangedResources(statement, database, schema string) (*analysis.StatementChanges, error) {
 	if schema == "" {
 		schema = "public"
 	}

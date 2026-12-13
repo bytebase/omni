@@ -42,7 +42,7 @@ func TestQuerySpanMetadataCorpus(t *testing.T) {
 				meta := &metadatapb.DatabaseSchemaMetadata{}
 				require.NoError(t, protojson.Unmarshal([]byte(tc.Metadata), meta))
 				getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{meta})
-				span, _, err := resolveQuerySpan(tc.Statement, ResolveOptions{
+				span, _, err := resolveQuerySpan(tc.Statement, resolveOptions{
 					DefaultDatabase:     tc.DefaultDatabase,
 					IgnoreCaseSensitive: tc.IgnoreCaseSensitive,
 					ListDatabases:       lister,

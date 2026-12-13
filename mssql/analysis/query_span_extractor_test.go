@@ -46,14 +46,14 @@ var extractorTestMetadata = []*metadatapb.DatabaseSchemaMetadata{
 type extractorSession struct {
 	defaultDatabase string
 	catalog         Catalog
-	tempTables      map[string]*TempTable
+	tempTables      map[string]*tempTable
 }
 
 func newExtractorSession(defaultDatabase string) *extractorSession {
 	return &extractorSession{
 		defaultDatabase: defaultDatabase,
 		catalog:         catalogFromMetadata(extractorTestMetadata),
-		tempTables:      make(map[string]*TempTable),
+		tempTables:      make(map[string]*tempTable),
 	}
 }
 

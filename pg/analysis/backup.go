@@ -75,9 +75,9 @@ type BackupOptions struct {
 	TablePrefix string
 }
 
-// BackupStatement creates the backup table of one source table, copying the
+// backupStatement creates the backup table of one source table, copying the
 // rows the script's UPDATE and DELETE statements on it change.
-type BackupStatement struct {
+type backupStatement struct {
 	Statement       string
 	SourceSchema    string
 	SourceTableName string
@@ -95,7 +95,7 @@ type BackupStatement struct {
 // tables resolve. A statement with a data-modifying CTE, an unqualified table
 // the search path does not find, or statements of different types on one
 // table are errors.
-func TransformDMLToSelect(stmts []omnipg.Statement, statement string, opts BackupOptions) ([]BackupStatement, error) {
+func TransformDMLToSelect(stmts []omnipg.Statement, statement string, opts BackupOptions) ([]backupStatement, error) {
 	statementInfoList, err := prepareTransformation(stmts, statement, opts)
 	if err != nil {
 		return nil, fmt.Errorf("failed to prepare transformation: %w", err)
@@ -104,7 +104,7 @@ func TransformDMLToSelect(stmts []omnipg.Statement, statement string, opts Backu
 	return generateSQL(statementInfoList, opts.TargetSchema, opts.TablePrefix)
 }
 
-func generateSQL(statementInfoList []statementInfo, targetSchema string, tablePrefix string) ([]BackupStatement, error) {
+func generateSQL(statementInfoList []statementInfo, targetSchema string, tablePrefix string) ([]backupStatement, error) {
 	// Tables are visited in the order the script first changes them, so an
 	// error names the same table on every run.
 	groupByTable := make(map[string][]statementInfo)
@@ -131,7 +131,7 @@ func generateSQL(statementInfoList []statementInfo, targetSchema string, tablePr
 		}
 	}
 
-	var result []BackupStatement
+	var result []backupStatement
 	for _, key := range tableOrder {
 		list := groupByTable[key]
 		backupStatement, err := generateSQLForTable(list, targetSchema, tablePrefix)
@@ -143,7 +143,7 @@ func generateSQL(statementInfoList []statementInfo, targetSchema string, tablePr
 
 	// Two source tables can come out with one backup name, as in c.a_b and
 	// b_c.a, or once truncated; the second backup would then fail to create.
-	names := make(map[string]BackupStatement)
+	names := make(map[string]backupStatement)
 	for _, backup := range result {
 		if other, ok := names[backup.TargetTableName]; ok {
 			first, second := other, backup
@@ -155,7 +155,7 @@ func generateSQL(statementInfoList []statementInfo, targetSchema string, tablePr
 		names[backup.TargetTableName] = backup
 	}
 
-	slices.SortFunc(result, func(a, b BackupStatement) int {
+	slices.SortFunc(result, func(a, b backupStatement) int {
 		if a.StartOffset != b.StartOffset {
 			if a.StartOffset < b.StartOffset {
 				return -1
@@ -174,7 +174,7 @@ func generateSQL(statementInfoList []statementInfo, targetSchema string, tablePr
 	return result, nil
 }
 
-func generateSQLForTable(statementInfoList []statementInfo, targetSchema string, tablePrefix string) (*BackupStatement, error) {
+func generateSQLForTable(statementInfoList []statementInfo, targetSchema string, tablePrefix string) (*backupStatement, error) {
 	table := statementInfoList[0].table
 
 	targetTable := fmt.Sprintf("%s_%s_%s", tablePrefix, table.Table, table.Schema)
@@ -228,7 +228,7 @@ func generateSQLForTable(statementInfoList []statementInfo, targetSchema string,
 		return nil, fmt.Errorf("failed to write to buffer: %w", err)
 	}
 
-	return &BackupStatement{
+	return &backupStatement{
 		Statement:       buf.String(),
 		SourceSchema:    table.Schema,
 		SourceTableName: table.Table,

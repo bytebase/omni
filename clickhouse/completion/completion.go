@@ -64,7 +64,7 @@ func complete(ctx context.Context, stmt string, caret int, cat *catalog) []analy
 			q := string(word.quote)
 			c.Text = strings.ReplaceAll(strings.ReplaceAll(c.Text, `\`, `\\`), q, q+q)
 		} else {
-			c.Text = QuoteIdentifierIfNeeded(c.Text)
+			c.Text = quoteIdentifierIfNeeded(c.Text)
 		}
 		out = append(out, c)
 	}

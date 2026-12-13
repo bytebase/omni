@@ -15,7 +15,7 @@ func statementTypesOf(t *testing.T, statement string) []analysis.StatementType {
 	var got []analysis.StatementType
 	if file != nil {
 		for _, node := range file.Stmts {
-			got = append(got, StatementTypeOf(node))
+			got = append(got, statementTypeOf(node))
 		}
 	}
 	return got
@@ -52,7 +52,7 @@ func TestStatementTypeOf(t *testing.T) {
 		{"EXECUTE IMMEDIATE 'DROP TABLE ds.t';", analysis.Execute},
 		{"EXECUTE IMMEDIATE \"SELECT @a\" INTO x USING 1 AS a;", analysis.Execute},
 		{"EXECUTE IMMEDIATE CONCAT('DROP ', 'TABLE t');", analysis.Execute},
-		// No enum value; see the deferral on StatementTypeOf.
+		// No enum value; see the deferral on statementTypeOf.
 		{"ALTER SCHEMA ds SET OPTIONS(description='x');", analysis.StatementTypeUnspecified},
 		{"SELECT * FROM users;", analysis.StatementTypeUnspecified},
 	}
@@ -75,10 +75,10 @@ func TestStatementTypeOfSpannerCall(t *testing.T) {
 	require.Equal(t, []analysis.StatementType{analysis.Execute}, got)
 }
 
-// An unparseable statement yields no node, and StatementTypeOf reports
+// An unparseable statement yields no node, and statementTypeOf reports
 // Unspecified for it rather than guessing, so a rule selecting DML skips it.
 func TestStatementTypeOfNil(t *testing.T) {
-	require.Equal(t, analysis.StatementTypeUnspecified, StatementTypeOf(nil))
+	require.Equal(t, analysis.StatementTypeUnspecified, statementTypeOf(nil))
 }
 
 func TestEngineStatementTypes(t *testing.T) {

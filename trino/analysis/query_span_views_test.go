@@ -98,7 +98,7 @@ func lineageCatalog() *catalog.Catalog {
 
 func viewSpan(t *testing.T, sql string) *QuerySpan {
 	t.Helper()
-	span, err := GetQuerySpanWithCatalog(sql, lineageCatalog())
+	span, err := getQuerySpanWithCatalog(sql, lineageCatalog())
 	if err != nil {
 		t.Fatalf("GetQuerySpanWithCatalog returned error: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestViewLineage_ColumnResolvesToBase(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want {Column:phone} (through customer_v)", r.SourceColumns)
 	}
 	if !hasTable(span, "", "", "customer_v") {
@@ -141,7 +141,7 @@ func TestViewLineage_StarOverViewExpands(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "id", "phone", "name") {
 		t.Fatalf("Results = %v, want [id phone name]", got)
 	}
-	if !hasSource(span.Results[1].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[1].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("Results[1].SourceColumns = %+v, want {Column:phone}", span.Results[1].SourceColumns)
 	}
 }
@@ -154,7 +154,7 @@ func TestViewLineage_RenamingViewResolves(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named ph", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("ph.SourceColumns = %+v, want {Column:phone}", r.SourceColumns)
 	}
 }
@@ -167,7 +167,7 @@ func TestViewLineage_ViewOverViewResolves(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want {Column:phone} (v2 -> customer_v -> customer)", r.SourceColumns)
 	}
 	if !hasTable(span, "catalog1", "public", "customer") {
@@ -184,7 +184,7 @@ func TestViewLineage_ExplicitColumnListResolves(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named ph", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("ph.SourceColumns = %+v, want {Column:phone} (positional metadata column list)", r.SourceColumns)
 	}
 }
@@ -197,7 +197,7 @@ func TestViewLineage_ComposedColumnBothSources(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named token", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) || !hasSource(r.SourceColumns, ColumnRef{Column: "name"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) || !hasSource(r.SourceColumns, columnRef{Column: "name"}) {
 		t.Errorf("token.SourceColumns = %+v, want both {Column:phone} and {Column:name}", r.SourceColumns)
 	}
 }
@@ -211,7 +211,7 @@ func TestViewLineage_CTEDefinitionResolves(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named pp", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("pp.SourceColumns = %+v, want {Column:phone} (through the view's CTE)", r.SourceColumns)
 	}
 }
@@ -225,7 +225,7 @@ func TestViewLineage_StarBodiedViewResolves(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want qualified catalog1.public.customer.phone (def star expanded via catalog)", r.SourceColumns)
 	}
 }
@@ -240,7 +240,7 @@ func TestViewLineage_CycleTerminatesOpaque(t *testing.T) {
 		t.Fatalf("Results = %+v, want a column named x", span.Results)
 	}
 	// The cycle prevents resolution; the written ref is all that remains.
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "x"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "x"}) {
 		t.Errorf("x.SourceColumns = %+v, want the original {Column:x} retained", r.SourceColumns)
 	}
 }
@@ -254,7 +254,7 @@ func TestViewLineage_CrossSchemaContext(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named token", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "token"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "token"}) {
 		t.Errorf("token.SourceColumns = %+v, want {Column:token}", r.SourceColumns)
 	}
 	if !hasTable(span, "catalog1", "other", "secrets") {
@@ -280,7 +280,7 @@ func TestViewLineage_BaseTableStarExpandsViaCatalog(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "id", "phone", "name", "phones") {
 		t.Fatalf("Results = %v, want [id phone name phones]", got)
 	}
-	want := ColumnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}
+	want := columnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}
 	if !hasSource(span.Results[1].SourceColumns, want) {
 		t.Errorf("Results[1].SourceColumns = %+v, want %+v", span.Results[1].SourceColumns, want)
 	}
@@ -294,7 +294,7 @@ func TestViewLineage_MixedBaseDerivedStarExpands(t *testing.T) {
 	if got := resultNames(span); !sameNames(got, "id", "k", "phone") {
 		t.Fatalf("Results = %v, want [id k phone]", got)
 	}
-	if !hasSource(span.Results[2].SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(span.Results[2].SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("Results[2].SourceColumns = %+v, want {Column:phone}", span.Results[2].SourceColumns)
 	}
 }
@@ -312,7 +312,7 @@ func TestViewLineage_UnknownNameParity(t *testing.T) {
 // a catalog table: FROM customer AS c(i, p, n, ps) renames the columns
 // positionally, so p (bare or c.p) must reach customer.phone.
 func TestViewLineage_TableColumnAliasResolves(t *testing.T) {
-	want := ColumnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}
+	want := columnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}
 	span := viewSpan(t, "SELECT p FROM customer AS c(i, p, n, ps)")
 	r, ok := resultByName(span, "p")
 	if !ok {
@@ -340,7 +340,7 @@ func TestViewLineage_ViewOverAliasedTableResolves(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named p", span.Results)
 	}
-	want := ColumnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}
+	want := columnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}
 	if !hasSource(r.SourceColumns, want) {
 		t.Errorf("p.SourceColumns = %+v, want %+v (through alias_v's renamed projection)", r.SourceColumns, want)
 	}
@@ -360,7 +360,7 @@ func TestViewLineage_StaleMetadataCountMismatchOpaque(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if len(r.SourceColumns) != 1 || r.SourceColumns[0] != (ColumnRef{Column: "phone"}) {
+	if len(r.SourceColumns) != 1 || r.SourceColumns[0] != (columnRef{Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want exactly the written [{Column:phone}] (no projection trusted)", r.SourceColumns)
 	}
 }
@@ -390,10 +390,10 @@ func TestViewLineage_BaseColumnRefRetained(t *testing.T) {
 	if !ok {
 		t.Fatalf("Results = %+v, want a column named phone", span.Results)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want the written {Column:phone} retained", r.SourceColumns)
 	}
-	if !hasSource(r.SourceColumns, ColumnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}) {
+	if !hasSource(r.SourceColumns, columnRef{Catalog: "catalog1", Schema: "public", Table: "customer", Column: "phone"}) {
 		t.Errorf("phone.SourceColumns = %+v, want the qualified catalog form added", r.SourceColumns)
 	}
 }

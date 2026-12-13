@@ -391,7 +391,7 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 		{`a"b`, true, `a""b`},
 	}
 	for _, tt := range tests {
-		if got := QuoteIdentifierIfNeeded(tt.name, tt.inQuotes); got != tt.want {
+		if got := quoteIdentifierIfNeeded(tt.name, tt.inQuotes); got != tt.want {
 			t.Errorf("QuoteIdentifierIfNeeded(%q, %v) = %q, want %q", tt.name, tt.inQuotes, got, tt.want)
 		}
 	}

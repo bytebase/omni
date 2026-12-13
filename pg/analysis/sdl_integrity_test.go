@@ -27,7 +27,7 @@ func checkSDLIntegrityLines(files []analysis.SDLFile) map[string][]SDLFinding {
 		withoutMessages(findings)
 		for i := range findings {
 			f := &findings[i]
-			if f.Code == SDLSyntaxError {
+			if f.Code == sdlSyntaxError {
 				continue
 			}
 			f.Start = line(path, f.Start)
@@ -103,11 +103,11 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 				"CREATE TABLE u (a int, CONSTRAINT k PRIMARY KEY (a));\n" +
 				"CREATE INDEX i ON t (a);\nCREATE INDEX i ON public.u (a);\nCREATE INDEX ON t (a);\nCREATE INDEX ON u (a);",
 			want: []SDLFinding{
-				{Code: SDLDuplicateColumn, Start: 1, Schema: "public", Table: "t", Column: "a"},
-				{Code: SDLDuplicateConstraint, Start: 1, Schema: "public", Table: "t", Name: "c", ConstraintType: "CHECK", First: &SDLDefinition{Table: "t", ConstraintType: "CHECK", Start: 1}},
-				{Code: SDLDuplicateTable, Start: 2, Schema: "public", Table: "t", First: &SDLDefinition{Start: 1}},
-				{Code: SDLDuplicateConstraint, Start: 3, Schema: "public", Table: "u", Name: "k", ConstraintType: "PRIMARY KEY", First: &SDLDefinition{Table: "t", ConstraintType: "UNIQUE", Start: 1}},
-				{Code: SDLDuplicateIndex, Start: 5, Schema: "public", Name: "i", First: &SDLDefinition{Start: 4}},
+				{Code: sdlDuplicateColumn, Start: 1, Schema: "public", Table: "t", Column: "a"},
+				{Code: sdlDuplicateConstraint, Start: 1, Schema: "public", Table: "t", Name: "c", ConstraintType: "CHECK", First: &sdlDefinition{Table: "t", ConstraintType: "CHECK", Start: 1}},
+				{Code: sdlDuplicateTable, Start: 2, Schema: "public", Table: "t", First: &sdlDefinition{Start: 1}},
+				{Code: sdlDuplicateConstraint, Start: 3, Schema: "public", Table: "u", Name: "k", ConstraintType: "PRIMARY KEY", First: &sdlDefinition{Table: "t", ConstraintType: "UNIQUE", Start: 1}},
+				{Code: sdlDuplicateIndex, Start: 5, Schema: "public", Name: "i", First: &sdlDefinition{Start: 4}},
 			},
 		},
 		{
@@ -120,17 +120,17 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 				"  CONSTRAINT fk_user FOREIGN KEY (author_id) REFERENCES public.users(id),\n" +
 				"  CONSTRAINT fk_user FOREIGN KEY (editor_id) REFERENCES public.users(id)\n);",
 			want: []SDLFinding{
-				{Code: SDLDuplicateConstraint, Start: 4, Schema: "public", Table: "posts", Name: "pk_common", ConstraintType: "PRIMARY KEY", First: &SDLDefinition{Table: "users", ConstraintType: "PRIMARY KEY", Start: 1}},
-				{Code: SDLDuplicateConstraint, Start: 5, Schema: "public", Table: "posts", Name: "uk_email", ConstraintType: "UNIQUE", First: &SDLDefinition{Table: "users", ConstraintType: "UNIQUE", Start: 1}},
-				{Code: SDLDuplicateConstraint, Start: 7, Schema: "public", Table: "posts", Name: "fk_user", ConstraintType: "FOREIGN KEY", First: &SDLDefinition{Table: "posts", ConstraintType: "FOREIGN KEY", Start: 6}},
+				{Code: sdlDuplicateConstraint, Start: 4, Schema: "public", Table: "posts", Name: "pk_common", ConstraintType: "PRIMARY KEY", First: &sdlDefinition{Table: "users", ConstraintType: "PRIMARY KEY", Start: 1}},
+				{Code: sdlDuplicateConstraint, Start: 5, Schema: "public", Table: "posts", Name: "uk_email", ConstraintType: "UNIQUE", First: &sdlDefinition{Table: "users", ConstraintType: "UNIQUE", Start: 1}},
+				{Code: sdlDuplicateConstraint, Start: 7, Schema: "public", Table: "posts", Name: "fk_user", ConstraintType: "FOREIGN KEY", First: &sdlDefinition{Table: "posts", ConstraintType: "FOREIGN KEY", Start: 6}},
 			},
 		},
 		{
 			name: "multiple primary keys, reported at the second; column-level keys are not counted",
 			sql:  "CREATE TABLE s.t (\n  a int PRIMARY KEY,\n  PRIMARY KEY (a),\n  CONSTRAINT p2 PRIMARY KEY (a)\n);",
 			want: []SDLFinding{{
-				Code: SDLMultiplePrimaryKeys, Start: 4, Schema: "s", Table: "t",
-				PrimaryKeys: []SDLDefinition{{Start: 3}, {Name: "p2", Start: 4}},
+				Code: sdlMultiplePrimaryKeys, Start: 4, Schema: "s", Table: "t",
+				PrimaryKeys: []sdlDefinition{{Start: 3}, {Name: "p2", Start: 4}},
 			}},
 		},
 		{
@@ -144,10 +144,10 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 				"  id bigint,\n" +
 				"  CONSTRAINT pk1 PRIMARY KEY (id)\n);",
 			want: []SDLFinding{
-				{Code: SDLDuplicateConstraint, Start: 9, Schema: "public", Table: "orders", Name: "pk1", ConstraintType: "PRIMARY KEY", First: &SDLDefinition{Table: "users", ConstraintType: "PRIMARY KEY", Start: 3}},
+				{Code: sdlDuplicateConstraint, Start: 9, Schema: "public", Table: "orders", Name: "pk1", ConstraintType: "PRIMARY KEY", First: &sdlDefinition{Table: "users", ConstraintType: "PRIMARY KEY", Start: 3}},
 				{
-					Code: SDLMultiplePrimaryKeys, Start: 4, Schema: "public", Table: "users",
-					PrimaryKeys: []SDLDefinition{{Name: "pk1", Start: 3}, {Name: "pk2", Start: 4}, {Name: "pk3", Start: 5}},
+					Code: sdlMultiplePrimaryKeys, Start: 4, Schema: "public", Table: "users",
+					PrimaryKeys: []sdlDefinition{{Name: "pk1", Start: 3}, {Name: "pk2", Start: 4}, {Name: "pk3", Start: 5}},
 				},
 			},
 		},
@@ -160,8 +160,8 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 				"  FOREIGN KEY (a, b) REFERENCES s.u(zz),\n" +
 				"  FOREIGN KEY (nope) REFERENCES s.u(zz)\n);",
 			want: []SDLFinding{
-				{Code: SDLForeignKeyTableNotFound, Start: 5, Schema: "s", Table: "t", Name: "f1", RefSchema: "public", RefTable: "missing", Columns: []string{"a"}},
-				{Code: SDLForeignKeyColumnNotFound, Start: 6, Schema: "s", Table: "t", Column: "b", RefSchema: "s", RefTable: "u", RefColumn: "zz", Columns: []string{"x", "y"}},
+				{Code: sdlForeignKeyTableNotFound, Start: 5, Schema: "s", Table: "t", Name: "f1", RefSchema: "public", RefTable: "missing", Columns: []string{"a"}},
+				{Code: sdlForeignKeyColumnNotFound, Start: 6, Schema: "s", Table: "t", Column: "b", RefSchema: "s", RefTable: "u", RefColumn: "zz", Columns: []string{"x", "y"}},
 			},
 		},
 		{
@@ -170,9 +170,9 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 				"CREATE VIEW s.v AS SELECT * FROM t, public.t, (WITH d AS (SELECT 1), e AS (SELECT 1) SELECT * FROM d, (SELECT * FROM e) y, public.d) x, e;\n" +
 				"CREATE VIEW w AS SELECT * FROM v3;\nCREATE VIEW w AS SELECT * FROM s.v;",
 			want: []SDLFinding{
-				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "public", RefTable: "t"},
-				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "public", RefTable: "d"},
-				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "s", RefTable: "e"},
+				{Code: sdlViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "public", RefTable: "t"},
+				{Code: sdlViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "public", RefTable: "d"},
+				{Code: sdlViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "s", RefTable: "e"},
 			},
 		},
 		{
@@ -180,7 +180,7 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 			sql: "CREATE VIEW v AS WITH a AS (SELECT * FROM a), b AS (SELECT * FROM a) SELECT * FROM a, b;\n" +
 				"CREATE VIEW w AS SELECT * FROM (WITH RECURSIVE c AS (SELECT * FROM c, d), d AS (SELECT 1) SELECT * FROM c) x;",
 			want: []SDLFinding{
-				{Code: SDLViewDependencyNotFound, Start: 1, Schema: "public", Name: "v", RefSchema: "public", RefTable: "a"},
+				{Code: sdlViewDependencyNotFound, Start: 1, Schema: "public", Name: "v", RefSchema: "public", RefTable: "a"},
 			},
 		},
 		{
@@ -188,7 +188,7 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 			sql: "CREATE TABLE public.users (id int);\n" +
 				"CREATE VIEW public.user_orders AS SELECT u.id, o.id AS order_id FROM public.users u JOIN public.orders o ON u.id = o.user_id;",
 			want: []SDLFinding{
-				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "public", Name: "user_orders", RefSchema: "public", RefTable: "orders"},
+				{Code: sdlViewDependencyNotFound, Start: 2, Schema: "public", Name: "user_orders", RefSchema: "public", RefTable: "orders"},
 			},
 		},
 		{
@@ -203,7 +203,7 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 				"  WITH valid_cte AS (SELECT id FROM public.missing_orders)\n" +
 				"  SELECT * FROM valid_cte;",
 			want: []SDLFinding{
-				{Code: SDLViewDependencyNotFound, Start: 7, Schema: "public", Name: "broken_cte", RefSchema: "public", RefTable: "missing_orders"},
+				{Code: sdlViewDependencyNotFound, Start: 7, Schema: "public", Name: "broken_cte", RefSchema: "public", RefTable: "missing_orders"},
 			},
 		},
 		{
@@ -213,7 +213,7 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 		{
 			name: "qualified names are joined with a dot, so quoted dots collide",
 			sql:  "CREATE TABLE \"a.b\".c (id int);\nCREATE TABLE a.\"b.c\" (id int);",
-			want: []SDLFinding{{Code: SDLDuplicateTable, Start: 2, Schema: "a", Table: "b.c", First: &SDLDefinition{Start: 1}}},
+			want: []SDLFinding{{Code: sdlDuplicateTable, Start: 2, Schema: "a", Table: "b.c", First: &sdlDefinition{Start: 1}}},
 		},
 		{name: "empty", sql: "", want: nil},
 		{name: "comments only", sql: "-- first comment\n-- second comment", want: nil},
@@ -237,18 +237,18 @@ func TestCheckSDLIntegrityFiles(t *testing.T) {
 			{Path: "b.sql", Text: "\nCREATE TABLE s.t (b int, CONSTRAINT pk UNIQUE (b), CONSTRAINT c CHECK (b > 0));\nCREATE INDEX i ON s.t (b);\nCREATE VIEW s.v AS SELECT * FROM s.t;"},
 			{Path: "c.sql", Text: "CREATE TABLE s.r (x int, CONSTRAINT fk FOREIGN KEY (x) REFERENCES s.t(b), CONSTRAINT c CHECK (x > 0));"},
 		}
-		first := &SDLDefinition{Path: "a.sql", Start: 1}
+		first := &sdlDefinition{Path: "a.sql", Start: 1}
 		require.Equal(t, map[string][]SDLFinding{
 			"a.sql": {},
 			"b.sql": {
-				{Code: SDLDuplicateTableAcrossFiles, Start: 2, Schema: "s", Table: "t", First: first},
-				{Code: SDLDuplicateIndexAcrossFiles, Start: 3, Schema: "s", Name: "i", First: &SDLDefinition{Path: "a.sql", Start: 2}},
-				{Code: SDLDuplicateViewAcrossFiles, Start: 4, Schema: "s", Name: "v", First: &SDLDefinition{Path: "a.sql", Start: 3}},
-				{Code: SDLDuplicateConstraintAcrossFiles, Start: 2, Schema: "s", Table: "t", Name: "pk", ConstraintType: "UNIQUE", First: &SDLDefinition{Path: "a.sql", Table: "t", ConstraintType: "PRIMARY KEY", Start: 1}},
+				{Code: sdlDuplicateTableAcrossFiles, Start: 2, Schema: "s", Table: "t", First: first},
+				{Code: sdlDuplicateIndexAcrossFiles, Start: 3, Schema: "s", Name: "i", First: &sdlDefinition{Path: "a.sql", Start: 2}},
+				{Code: sdlDuplicateViewAcrossFiles, Start: 4, Schema: "s", Name: "v", First: &sdlDefinition{Path: "a.sql", Start: 3}},
+				{Code: sdlDuplicateConstraintAcrossFiles, Start: 2, Schema: "s", Table: "t", Name: "pk", ConstraintType: "UNIQUE", First: &sdlDefinition{Path: "a.sql", Table: "t", ConstraintType: "PRIMARY KEY", Start: 1}},
 			},
 			// The foreign key resolves against a.sql's s.t, the first definition.
 			"c.sql": {
-				{Code: SDLForeignKeyColumnNotFound, Start: 1, Schema: "s", Table: "r", Name: "fk", Column: "x", RefSchema: "s", RefTable: "t", RefColumn: "b", Columns: []string{"a"}},
+				{Code: sdlForeignKeyColumnNotFound, Start: 1, Schema: "s", Table: "r", Name: "fk", Column: "x", RefSchema: "s", RefTable: "t", RefColumn: "b", Columns: []string{"a"}},
 			},
 		}, checkSDLIntegrityLines(files))
 	})
@@ -323,9 +323,9 @@ func TestCheckSDLIntegrityFiles(t *testing.T) {
 		require.Equal(t, map[string][]SDLFinding{
 			"base.sql": {},
 			"errors.sql": {
-				{Code: SDLDuplicateTableAcrossFiles, Start: 1, Schema: "public", Table: "users", First: &SDLDefinition{Path: "base.sql", Start: 1}},
-				{Code: SDLForeignKeyTableNotFound, Start: 4, Schema: "public", Table: "orders", RefSchema: "public", RefTable: "customers", Columns: []string{"customer_id"}},
-				{Code: SDLViewDependencyNotFound, Start: 6, Schema: "public", Name: "order_analysis", RefSchema: "public", RefTable: "missing_orders"},
+				{Code: sdlDuplicateTableAcrossFiles, Start: 1, Schema: "public", Table: "users", First: &sdlDefinition{Path: "base.sql", Start: 1}},
+				{Code: sdlForeignKeyTableNotFound, Start: 4, Schema: "public", Table: "orders", RefSchema: "public", RefTable: "customers", Columns: []string{"customer_id"}},
+				{Code: sdlViewDependencyNotFound, Start: 6, Schema: "public", Name: "order_analysis", RefSchema: "public", RefTable: "missing_orders"},
 			},
 		}, checkSDLIntegrityLines(files))
 	})
@@ -338,7 +338,7 @@ func TestCheckSDLIntegrityFiles(t *testing.T) {
 		})
 		require.Equal(t, map[string][]SDLFinding{
 			"bad1.sql": {{
-				Code:    SDLSyntaxError,
+				Code:    sdlSyntaxError,
 				Start:   15,
 				Detail:  "syntax error: unmatched opening parenthesis",
 				Title:   "SQL syntax error",
@@ -352,7 +352,7 @@ func TestCheckSDLIntegrityFiles(t *testing.T) {
 		})
 		require.Len(t, gotParse, 1)
 		require.Len(t, gotParse["bad.sql"], 1)
-		require.Equal(t, SDLSyntaxError, gotParse["bad.sql"][0].Code)
+		require.Equal(t, sdlSyntaxError, gotParse["bad.sql"][0].Code)
 		require.Contains(t, gotParse["bad.sql"][0].Detail, `syntax error at or near "TABLEX"`)
 	})
 

@@ -31,7 +31,7 @@ type ResolveOptions struct {
 	// declared so far. ResolveQuerySpan reads it and adds the ones the
 	// statement declares: DECLARE @t TABLE, CREATE TABLE #t and SELECT ...
 	// INTO #t. A nil map turns the tracking off.
-	TempTables map[string]*TempTable
+	TempTables map[string]*tempTable
 	// PlanOutput holds the plan options the batch has turned on, keyed by
 	// option name, such as "SHOWPLAN_XML" or "STATISTICS XML". ResolveQuerySpan
 	// records the options a SET turns on or off and marks the span from them.
@@ -43,7 +43,7 @@ type ResolveOptions struct {
 // resolving the tables and views it names through opts.Catalog.
 //
 // A parse error is the parser's error, unwrapped. A statement that reads user
-// and system tables together returns ErrMixUserSystemTables. A table missing
+// and system tables together returns errMixUserSystemTables. A table missing
 // from the catalog is not an error: the span carries it in NotFoundError. A
 // column the query's tables do not have is an error, as it is to SQL Server, so
 // a caller refuses the statement before running it. A table source or
@@ -56,11 +56,11 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*analysis.Resolved
 }
 
 // resolveQuerySpan is ResolveQuerySpan, also returning the database a USE
-// statement switches the session to, and an *UntracedError when the statement
+// statement switches the session to, and an *untracedError when the statement
 // reads a value whose columns this package cannot trace. Such a statement is
 // legal and its rows are right; a masking caller must withhold them, because it
 // cannot tell which column a policy applies to.
-func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.ResolvedSpan, use string, untraced *UntracedError, err error) {
+func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.ResolvedSpan, use string, untraced *untracedError, err error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.Catalog, opts.TempTables, opts.IgnoreCaseSensitive && !opts.CaseSensitiveNames, caseRules{
 		ignoreDatabaseCase: opts.IgnoreCaseSensitive,
 		ignoreServerCase:   opts.IgnoreCaseSensitive && !opts.ServerCaseSensitive,

@@ -80,7 +80,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 // the session keyspace, against the metadata cassandra/driver's sync stores
 // for each keyspace.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, err := resolveQuerySpan(statement, ResolveOptions{
+	resolved, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultKeyspace: session,
 		GetDatabaseMetadata: func(keyspace string) (*metadata.DatabaseSchemaMetadata, error) {
 			return spanMetadata(fx, keyspace), nil

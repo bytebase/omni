@@ -14,7 +14,7 @@ import (
 // result column backed by a sensitive base column must carry that base column
 // in its lineage, so the result masker attaches the configured masker instead
 // of falling through to NoneMasker. The lineage resolution itself lives in
-// omni's trino/analysis (catalog-aware since GetQuerySpanWithCatalog); this
+// omni's trino/analysis (catalog-aware since getQuerySpanWithCatalog); this
 // exercises the full extractor path metadata -> catalog -> omni -> resource
 // mapping. The view vectors are covered in query_span_view_test.go.
 
@@ -43,7 +43,7 @@ func lineageAuditMetadata() *metadatapb.DatabaseSchemaMetadata {
 func lineageAuditSpan(t *testing.T, sql string) *analysis.ResolvedSpan {
 	t.Helper()
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{lineageAuditMetadata()})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}

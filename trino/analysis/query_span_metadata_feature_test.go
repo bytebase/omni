@@ -23,7 +23,7 @@ import (
 // tables a query reads.
 func tablesFromSpan(t *testing.T, sql, defaultDatabase string) analysis.ColumnSet {
 	t.Helper()
-	extractor := newResolver(defaultDatabase, "public", ResolveOptions{})
+	extractor := newResolver(defaultDatabase, "public", resolveOptions{})
 	span, err := extractor.getQuerySpan(sql)
 	require.NoError(t, err)
 	return span.SourceColumns
@@ -50,7 +50,7 @@ func TestQuerySpan_PredicateExtraction(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -123,7 +123,7 @@ func TestQuerySpan_SelectStarColumnOrder(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -166,7 +166,7 @@ func TestQuerySpan_AliasedColumnSourceColumns(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -192,7 +192,7 @@ func TestQuerySpan_SystemSchemaNoNotFoundError(t *testing.T) {
 		Schemas: []*metadatapb.SchemaMetadata{{Name: "public"}},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -232,7 +232,7 @@ func TestQuerySpan_SystemSubstringDoesNotBypassMasking(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -252,7 +252,7 @@ func TestQuerySpan_SystemTypeFollowsTheTables(t *testing.T) {
 		Schemas: []*metadatapb.SchemaMetadata{{Name: "public", Tables: []*metadatapb.TableMetadata{{Name: "users", Columns: []*metadatapb.ColumnMetadata{{Name: "email"}}}}}},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	extractor := newResolver("hive_catalog", "public", ResolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
+	extractor := newResolver("hive_catalog", "public", resolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
 	for _, tc := range []struct {
 		statement string
 		want      analysis.QueryType
@@ -294,7 +294,7 @@ func TestQuerySpan_SelfJoinStarColumnCount(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -345,7 +345,7 @@ func TestQuerySpan_ShadowedAliasStillMasked(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -388,7 +388,7 @@ func TestQuerySpan_QualifiedStarSourceColumns(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -443,7 +443,7 @@ func TestQuerySpan_QualifiedStarDistinguishesSameNamedTables(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -486,7 +486,7 @@ func TestQuerySpan_AliasEndingInStarIsNotExpanded(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -536,7 +536,7 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 		},
 	}
 	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{cat1, cat2})
-	gCtx := ResolveOptions{
+	gCtx := resolveOptions{
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	}
@@ -632,7 +632,7 @@ func TestQuerySpan_PredicateResolution(t *testing.T) {
 		{`SELECT name, count(*) FROM users GROUP BY name ORDER BY name`, nil},
 		{`SELECT ssn FROM users WHERE id = '1' ORDER BY ssn LIMIT 1`, []string{users("id")}},
 	} {
-		extractor := newResolver("catalog1", "public", ResolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
+		extractor := newResolver("catalog1", "public", resolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
 		span, err := extractor.getQuerySpan(tc.sql)
 		require.NoError(t, err, tc.sql)
 		var got []string

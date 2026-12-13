@@ -15,13 +15,13 @@ type Catalog struct {
 	ListDatabaseNames func() ([]string, error)
 	// GetDatabase returns a database's metadata, or nil when the database
 	// has not been synced. A nil GetDatabase means no metadata is available.
-	GetDatabase func(name string) (Database, error)
+	GetDatabase func(name string) (database, error)
 }
 
-// Database is one database's synced metadata. OceanBase keeps its tables and
+// database is one database's synced metadata. OceanBase keeps its tables and
 // views in the database's single unnamed schema, which the list and get
 // methods read.
-type Database interface {
+type database interface {
 	// Name is the database's name as the metadata spells it.
 	Name() string
 	// HasSchema reports whether the metadata has the unnamed schema.

@@ -9,7 +9,7 @@ import (
 	"github.com/bytebase/omni/oracle/ast"
 )
 
-func extractAll(t *testing.T, script string, indexTable IndexTableFunc) analysis.StatementChanges {
+func extractAll(t *testing.T, script string, indexTable indexTableFunc) analysis.StatementChanges {
 	t.Helper()
 	var all analysis.StatementChanges
 	for _, statement := range SplitStatements(script) {
@@ -21,7 +21,7 @@ func extractAll(t *testing.T, script string, indexTable IndexTableFunc) analysis
 		for _, item := range list.Items {
 			raw, ok := item.(*ast.RawStmt)
 			require.True(t, ok)
-			changes := ExtractChangedResources(raw.Stmt, "DB", statement.Text, indexTable)
+			changes := extractChangedResources(raw.Stmt, "DB", statement.Text, indexTable)
 			all.Resources = append(all.Resources, changes.Resources...)
 			all.DMLStatements = append(all.DMLStatements, changes.DMLStatements...)
 			all.DMLCount += changes.DMLCount

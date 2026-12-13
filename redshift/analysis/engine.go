@@ -91,7 +91,7 @@ func syntaxError(text string, err error, base analysis.Position) error {
 // ExtractChanges reports what the request's script writes, re-parsing the
 // script rather than reading the statements.
 func (engine) ExtractChanges(request analysis.ChangeRequest, _ []analysis.ParsedStatement) (*analysis.Changes, error) {
-	extracted, err := ExtractChangedResources(request.Script, request.DefaultDatabase, request.DefaultSchema)
+	extracted, err := extractChangedResources(request.Script, request.DefaultDatabase, request.DefaultSchema)
 	if err != nil {
 		return nil, err
 	}

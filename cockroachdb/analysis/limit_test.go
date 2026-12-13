@@ -51,7 +51,7 @@ func TestRewriteResultLimit(t *testing.T) {
 			if got != tc.want {
 				t.Errorf("RewriteResultLimit() = %q, want %q", got, tc.want)
 			}
-			if _, err := Parse(got); err != nil {
+			if _, err := parse(got); err != nil {
 				t.Errorf("rewritten statement does not parse: %v", err)
 			}
 		})
@@ -66,7 +66,7 @@ func TestRewriteResultLimit(t *testing.T) {
 
 func TestRewriteResultLimitKeepsCorpusParsable(t *testing.T) {
 	for _, row := range corpus(t) {
-		if row.Expected != compat.Accept || !IsSelectStatement(row.Statement) {
+		if row.Expected != compat.Accept || !isSelectStatement(row.Statement) {
 			continue
 		}
 		got, err := RewriteResultLimit(row.Statement, 10)
@@ -74,7 +74,7 @@ func TestRewriteResultLimitKeepsCorpusParsable(t *testing.T) {
 			t.Errorf("RewriteResultLimit(%q): %v", row.Statement, err)
 			continue
 		}
-		if _, err := Parse(got); err != nil {
+		if _, err := parse(got); err != nil {
 			t.Errorf("RewriteResultLimit(%q) = %q, which does not parse: %v", row.Statement, got, err)
 		}
 	}

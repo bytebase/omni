@@ -22,7 +22,7 @@ var spanFixture = testcontainer.SpanFixture{Databases: []testcontainer.SpanDatab
 
 func resolveWithCatalog(t *testing.T, statement string) (*analysis.ResolvedSpan, error) {
 	t.Helper()
-	span, _, err := resolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)})
+	span, _, err := resolveQuerySpan(statement, resolveOptions{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)})
 	return span, err
 }
 
@@ -115,7 +115,7 @@ func TestResolveQuerySpanExternalStar(t *testing.T) {
 // SelectAsterisk marks a star, never a column a star names.
 func TestResolveQuerySpanSelectAsterisk(t *testing.T) {
 	for _, statement := range []string{"SELECT '*'", "SELECT 1 AS '*'", "SELECT id AS 'o.*' FROM orders"} {
-		for _, opts := range []ResolveOptions{
+		for _, opts := range []resolveOptions{
 			{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)},
 			{DefaultDatabase: "shop"},
 		} {

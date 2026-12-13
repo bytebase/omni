@@ -113,7 +113,7 @@ func TestClassify(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.input, func(t *testing.T) {
-			got := Classify(tc.input)
+			got := classify(tc.input)
 			if got != tc.want {
 				t.Errorf("Classify(%q) = %s, want %s", tc.input, got, tc.want)
 			}
@@ -156,14 +156,14 @@ func TestClassifyStatementCTEPrefixedDML(t *testing.T) {
 		{"WITH c AS (SELECT 1 AS a) SELECT * FROM c", analysis.Select},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			if got := ClassifyStatement(tc.statement); got != tc.want {
+			if got := classifyStatement(tc.statement); got != tc.want {
 				t.Errorf("ClassifyStatement(%q) = %s, want %s", tc.statement, got, tc.want)
 			}
 			// The keyword classifier alone cannot tell: WITH is its first
 			// token, so it answers SELECT for the forms that begin with one.
 			// That fallback answer is what the AST path replaces.
 			if strings.HasPrefix(tc.statement, "WITH") {
-				if got := Classify(tc.statement); got != analysis.Select {
+				if got := classify(tc.statement); got != analysis.Select {
 					t.Errorf("Classify(%q) = %s, want the keyword fallback %s", tc.statement, got, analysis.Select)
 				}
 			}
@@ -175,7 +175,7 @@ func TestClassifyStatementCTEPrefixedDML(t *testing.T) {
 // keyword fallback classified `DELETE ON 1` as DML.
 func TestClassifyStatementLoadProperty(t *testing.T) {
 	for _, sql := range []string{"DELETE ON 1", "ORDER BY a", "COLUMNS(a)"} {
-		if got := ClassifyStatement(sql); got != analysis.DML {
+		if got := classifyStatement(sql); got != analysis.DML {
 			t.Errorf("ClassifyStatement(%q) = %s, want DML", sql, got)
 		}
 	}
@@ -198,11 +198,11 @@ func TestClassifyStatementCopyAndProcedures(t *testing.T) {
 		{"SHOW CREATE PROCEDURE a", analysis.SelectInfoSchema},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			if got := ClassifyStatement(tc.statement); got != tc.want {
+			if got := classifyStatement(tc.statement); got != tc.want {
 				t.Errorf("ClassifyStatement(%q) = %s, want %s", tc.statement, got, tc.want)
 			}
 			// The keyword fallback answers the same, REPLACE included.
-			if got := Classify(tc.statement); got != tc.want {
+			if got := classify(tc.statement); got != tc.want {
 				t.Errorf("Classify(%q) = %s, want %s", tc.statement, got, tc.want)
 			}
 		})
@@ -290,7 +290,7 @@ func TestClassifyStatementTypesEachStatementKind(t *testing.T) {
 			if _, err := parser.Parse(tc.statement); err != nil {
 				t.Fatalf("Parse(%q): %v", tc.statement, err)
 			}
-			if got := ClassifyStatement(tc.statement); got != tc.want {
+			if got := classifyStatement(tc.statement); got != tc.want {
 				t.Errorf("ClassifyStatement(%q) = %s, want %s", tc.statement, got, tc.want)
 			}
 		})

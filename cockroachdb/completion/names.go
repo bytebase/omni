@@ -130,7 +130,7 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string, quoted bool) []
 	var out []pendingName
 	add := func(name string, typ analysis.CandidateType) {
 		if hasPrefixFold(name, typed) {
-			out = append(out, pendingName{Candidate: analysis.Candidate{Text: QuoteIdentifierIfNeeded(name, quoted), Type: typ}})
+			out = append(out, pendingName{Candidate: analysis.Candidate{Text: quoteIdentifierIfNeeded(name, quoted), Type: typ}})
 		}
 	}
 	addObjects := func(objs []schemaObject, typ analysis.CandidateType) {
@@ -158,7 +158,7 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string, quoted bool) []
 					if cat.relation(nil, r.name) == r {
 						add(r.name, r.kind)
 					} else if !quoted && hasPrefixFold(r.name, typed) {
-						out = append(out, pendingName{Candidate: analysis.Candidate{Text: QuoteIdentifierIfNeeded(s.name, false) + "." + QuoteIdentifierIfNeeded(r.name, false), Type: r.kind}})
+						out = append(out, pendingName{Candidate: analysis.Candidate{Text: quoteIdentifierIfNeeded(s.name, false) + "." + quoteIdentifierIfNeeded(r.name, false), Type: r.kind}})
 					}
 				}
 			}

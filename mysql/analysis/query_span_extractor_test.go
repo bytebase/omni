@@ -1609,7 +1609,7 @@ func newCaseCollisionExtractorCatalog() Catalog {
 }
 
 func resolveExtractorSpan(catalog Catalog, statement, defaultDatabase string, ignoreCaseSensitive bool) (*analysis.ResolvedSpan, error) {
-	span, _, err := resolveQuerySpan(statement, ResolveOptions{
+	span, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase:     defaultDatabase,
 		IgnoreCaseSensitive: ignoreCaseSensitive,
 		Catalog:             catalog,

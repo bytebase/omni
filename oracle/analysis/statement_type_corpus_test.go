@@ -70,8 +70,8 @@ func TestStatementTypeCorpus(t *testing.T) {
 			for _, item := range list.Items {
 				raw, ok := item.(*ast.RawStmt)
 				require.True(t, ok)
-				name, ok := statementTypeNames[StatementTypeOf(raw.Stmt)]
-				require.True(t, ok, "statement type %d has no corpus name", StatementTypeOf(raw.Stmt))
+				name, ok := statementTypeNames[statementTypeOf(raw.Stmt)]
+				require.True(t, ok, "statement type %d has no corpus name", statementTypeOf(raw.Stmt))
 				seen[name] = true
 			}
 			got := make([]string, 0, len(seen))

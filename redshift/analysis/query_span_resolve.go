@@ -194,7 +194,7 @@ func (q *querySpanResolver) collectSelectAccessTables(node ast.Node) (analysis.C
 	}
 	allSystems, mixed := isMixedQuery(accessTables)
 	if mixed {
-		return nil, nil, ErrMixUserSystemTables
+		return nil, nil, errMixUserSystemTables
 	}
 	if allSystems {
 		return nil, emptyQuerySpan(analysis.SelectInfoSchema), nil
@@ -1587,7 +1587,7 @@ func (q *querySpanResolver) collectFunctionFromNodeSources(node ast.Node, functi
 
 func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, functionStack map[string]bool, cache map[string]functionBodySources) (functionBodySources, error) {
 	schemaName, functionName := functionCallName(call.Funcname)
-	if functionName == "" || IsSystemFunction(functionName, "") {
+	if functionName == "" || isSystemFunction(functionName, "") {
 		return functionBodySources{accessTables: analysis.ColumnSet{}}, nil
 	}
 
@@ -2083,7 +2083,7 @@ func (q *querySpanResolver) resolveRangeVar(rangeVar *ast.RangeVar) (analysis.Co
 	return resource, nil
 }
 
-func (q *querySpanResolver) convertResults(results []QuerySpanResult) []analysis.QuerySpanResult {
+func (q *querySpanResolver) convertResults(results []querySpanResult) []analysis.QuerySpanResult {
 	converted := make([]analysis.QuerySpanResult, 0, len(results))
 	for _, result := range results {
 		converted = append(converted, analysis.QuerySpanResult{

@@ -118,7 +118,7 @@ var systemSchemaPrefixes = []string{
 	"metadata.",
 }
 
-// Classify determines the QueryType for a single Trino statement by lexing its
+// classify determines the QueryType for a single Trino statement by lexing its
 // first meaningful token. It does NOT fully parse the statement, so it is robust
 // even for statement kinds whose parser bodies are not yet implemented.
 //
@@ -127,7 +127,7 @@ var systemSchemaPrefixes = []string{
 // are promoted to SelectInfoSchema when the statement text references a Trino
 // system/information schema, matching the legacy classifier. Empty input or an
 // unrecognised leading token yields Unknown.
-func Classify(statement string) analysis.QueryType {
+func classify(statement string) analysis.QueryType {
 	l := parser.NewLexer(statement)
 	tok := l.NextToken()
 	if tok.Kind == tokEOF {

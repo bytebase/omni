@@ -14,9 +14,9 @@ type resolveOptions struct {
 	disableColumnFallback bool
 }
 
-// Complete returns completion candidates for the given SQL at the cursor offset.
+// complete returns completion candidates for the given SQL at the cursor offset.
 // cat may be nil if no catalog context is available.
-func Complete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
+func complete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	return completeInContext(sql, cursorOffset, cat, resolveOptions{})
 }
 

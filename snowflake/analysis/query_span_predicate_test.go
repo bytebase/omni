@@ -22,7 +22,7 @@ var predicateCatalog = testCatalog{
 // predicate columns as TABLE.COLUMN, all of which are in DB.PUBLIC.
 func predicateColumns(t *testing.T, sql string) ([]string, error) {
 	t.Helper()
-	span, _, err := resolveQuerySpan(sql, ResolveOptions{
+	span, _, err := resolveQuerySpan(sql, resolveOptions{
 		DefaultDatabase: "DB",
 		ResolveTable:    predicateCatalog.resolve,
 	})

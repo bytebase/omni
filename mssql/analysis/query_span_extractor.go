@@ -30,7 +30,7 @@ type querySpanExtractor struct {
 	catalog Catalog
 	// tempTables is the batch's temp tables and table variables, shared with
 	// the caller so later statements see what earlier ones declared.
-	tempTables map[string]*TempTable
+	tempTables map[string]*tempTable
 	// ctes records the common table expressions visible in the current scope.
 	// Pushed when entering a WITH clause; truncated on exit.
 	ctes []*pseudoTable
@@ -63,7 +63,7 @@ type caseRules struct {
 	ignoreServerCase bool
 }
 
-func newQuerySpanExtractor(defaultDatabase string, defaultSchema string, catalog Catalog, tempTables map[string]*TempTable, ignoreCaseSensitive bool, rules caseRules) *querySpanExtractor {
+func newQuerySpanExtractor(defaultDatabase string, defaultSchema string, catalog Catalog, tempTables map[string]*tempTable, ignoreCaseSensitive bool, rules caseRules) *querySpanExtractor {
 	if defaultSchema == "" {
 		// Fall back to the default schema `dbo`.
 		// Reference: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/ownership-and-user-schema-separation#the-dbo-schema
@@ -81,7 +81,7 @@ func newQuerySpanExtractor(defaultDatabase string, defaultSchema string, catalog
 	}
 }
 
-func (q *querySpanExtractor) findTempTable(rawName string) (*TempTable, bool) {
+func (q *querySpanExtractor) findTempTable(rawName string) (*tempTable, bool) {
 	for name, tempTable := range q.tempTables {
 		if q.isServerNameEqual(rawName, name) {
 			return tempTable, true
@@ -101,7 +101,7 @@ func (q *querySpanExtractor) findTempTable(rawName string) (*TempTable, bool) {
 // and still reads whatever its FROM clause names. A variable method call (the
 // XML receiver of @x.nodes('/r')) names its variable in the node, not in a
 // child.
-func (q *querySpanExtractor) untracedError(root ast.Node) *UntracedError {
+func (q *querySpanExtractor) untracedError(root ast.Node) *untracedError {
 	if !returnsRows(root) {
 		return nil
 	}
@@ -154,7 +154,7 @@ func (q *querySpanExtractor) untracedError(root ast.Node) *UntracedError {
 		return cmp.Or(cmp.Compare(a.Server, b.Server), cmp.Compare(a.Database, b.Database), cmp.Compare(a.Schema, b.Schema), cmp.Compare(a.Table, b.Table))
 	})
 	slices.Sort(variables)
-	return &UntracedError{Relations: relations, Variables: variables}
+	return &untracedError{Relations: relations, Variables: variables}
 }
 
 // tsqlFindTableSchemaByParts resolves a (linkedServer, database, schema, table)
@@ -173,7 +173,7 @@ func (q *querySpanExtractor) tsqlFindTableSchemaByParts(linkedServer, rawDatabas
 				parts = append(parts, part)
 			}
 		}
-		return nil, &LinkedServerError{Server: linkedServer, Table: strings.Join(parts, ".")}
+		return nil, &linkedServerError{Server: linkedServer, Table: strings.Join(parts, ".")}
 	}
 	if strings.HasPrefix(rawTable, "#") {
 		// A temp table's rows come from the batch's own statements, which are
@@ -699,16 +699,16 @@ func isMixedQuery(m analysis.ColumnSet, ignoreCaseSensitive bool) (bool, bool) {
 }
 
 func isSystemResource(resource analysis.ColumnResource, ignoreCaseSensitive bool) bool {
-	if IsSystemDatabase(resource.Database, !ignoreCaseSensitive) {
+	if isSystemDatabase(resource.Database, !ignoreCaseSensitive) {
 		return true
 	}
-	if IsSystemSchema(resource.Schema, !ignoreCaseSensitive) {
+	if isSystemSchema(resource.Schema, !ignoreCaseSensitive) {
 		return true
 	}
 	return false
 }
 
-func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, *UntracedError, error) {
+func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, *untracedError, error) {
 	q.source = statement
 
 	stmts, err := mssql.Parse(statement)
@@ -768,7 +768,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 	accessTables := q.collectAccessTables(root)
 	allSystems, mixed := isMixedQuery(accessTables, q.ignoreServerCase)
 	if mixed {
-		return nil, nil, ErrMixUserSystemTables
+		return nil, nil, errMixUserSystemTables
 	}
 	var behindViews analysis.ColumnSet
 	if !allSystems {
@@ -1355,7 +1355,7 @@ func (q *querySpanExtractor) extractTableSource(node ast.Node) ([]tableSource, e
 	case *ast.AdHocTableRef:
 		// OPENDATASOURCE: a provider reads the relation, not the connected
 		// instance.
-		return nil, &LinkedServerError{}
+		return nil, &linkedServerError{}
 	case *ast.TableRef:
 		ts, err := q.resolveTableRef(v)
 		if err != nil {
@@ -1635,10 +1635,10 @@ func (q *querySpanExtractor) resolveTableValuedFunction(fn *ast.FuncCallExpr, al
 	case "OPENQUERY":
 		// A pass-through query: the columns are the remote server's, and the
 		// statement spells none of them.
-		return nil, &LinkedServerError{Server: rowsetServerArgument(fn), PassThrough: true}
+		return nil, &linkedServerError{Server: rowsetServerArgument(fn), PassThrough: true}
 	case "OPENROWSET":
 		// An ad-hoc provider read, with no linked server to name.
-		return nil, &LinkedServerError{}
+		return nil, &linkedServerError{}
 	case "STRING_SPLIT":
 		columnNames = []string{"value"}
 		hasOrdinal, err := stringSplitHasOrdinalColumn(fn.Args)
@@ -1927,7 +1927,7 @@ func (q *querySpanExtractor) resolveTableVar(tv *ast.TableVarRef, alias string) 
 
 // populateTempTables registers each table variable d declares, keyed by the
 // variable name including its leading '@'.
-func populateTempTables(d *ast.DeclareStmt, out map[string]*TempTable) {
+func populateTempTables(d *ast.DeclareStmt, out map[string]*tempTable) {
 	if d == nil || d.Variables == nil || out == nil {
 		return
 	}
@@ -1942,14 +1942,14 @@ func populateTempTables(d *ast.DeclareStmt, out map[string]*TempTable) {
 				columns = append(columns, cd.Name)
 			}
 		}
-		out[v.Name] = &TempTable{
+		out[v.Name] = &tempTable{
 			Name:    v.Name,
 			Columns: columns,
 		}
 	}
 }
 
-func populateCreateTempTable(c *ast.CreateTableStmt, out map[string]*TempTable) {
+func populateCreateTempTable(c *ast.CreateTableStmt, out map[string]*tempTable) {
 	if c == nil || c.Name == nil || out == nil || !strings.HasPrefix(c.Name.Object, "#") {
 		return
 	}
@@ -1962,7 +1962,7 @@ func populateCreateTempTable(c *ast.CreateTableStmt, out map[string]*TempTable) 
 			}
 		}
 	}
-	out[c.Name.Object] = &TempTable{
+	out[c.Name.Object] = &tempTable{
 		Name:    c.Name.Object,
 		Columns: columns,
 	}
@@ -1980,7 +1980,7 @@ func (q *querySpanExtractor) populateSelectIntoTempTable(sel *ast.SelectStmt, re
 		}
 		columns = append(columns, name)
 	}
-	q.tempTables[sel.IntoTable.Object] = &TempTable{
+	q.tempTables[sel.IntoTable.Object] = &tempTable{
 		Name:    sel.IntoTable.Object,
 		Columns: columns,
 	}

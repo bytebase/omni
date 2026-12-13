@@ -9,9 +9,9 @@ import (
 	"github.com/bytebase/omni/redshift/parser"
 )
 
-// Complete returns completion candidates for the given SQL at the cursor offset.
+// complete returns completion candidates for the given SQL at the cursor offset.
 // cat may be nil if no catalog context is available.
-func Complete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
+func complete(sql string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	prefix := extractPrefix(sql, cursorOffset)
 
 	// When the cursor is mid-token, back up to the start of the token

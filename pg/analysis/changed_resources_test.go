@@ -35,7 +35,7 @@ func (fakeChangeMetadata) IndexTable(searchPath []string, name string) (string, 
 
 func changesOf(t *testing.T, script string, searchPath []string) analysis.Changes {
 	t.Helper()
-	var changeStmts []ChangeStatement
+	var changeStmts []changeStatement
 	for _, segment := range omnipg.Split(script) {
 		if segment.Empty() {
 			continue
@@ -43,10 +43,10 @@ func changesOf(t *testing.T, script string, searchPath []string) analysis.Change
 		stmts, err := omnipg.Parse(segment.Text)
 		require.NoError(t, err)
 		for _, stmt := range stmts {
-			changeStmts = append(changeStmts, ChangeStatement{Node: stmt.AST, Text: segment.Text})
+			changeStmts = append(changeStmts, changeStatement{Node: stmt.AST, Text: segment.Text})
 		}
 	}
-	return ExtractChangedResources(changeStmts, "db", searchPath, fakeChangeMetadata{})
+	return extractChangedResources(changeStmts, "db", searchPath, fakeChangeMetadata{})
 }
 
 func TestExtractChangedResourcesTargets(t *testing.T) {

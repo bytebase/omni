@@ -47,11 +47,11 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 // quotes: unquoted identifiers resolve upper case.
 var bareIdentifier = regexp.MustCompile(`^[A-Z_][A-Z0-9_$]*$`)
 
-// QuoteIdentifierIfNeeded double-quotes name unless Snowflake reads it back
+// quoteIdentifierIfNeeded double-quotes name unless Snowflake reads it back
 // bare: an unquoted identifier resolves upper case, so a name with lower
 // case or special characters, or a reserved keyword, needs quotes. Inside an
 // open double quote only embedded quotes are doubled.
-func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
+func quoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	if caretInQuotes {
 		return strings.ReplaceAll(name, `"`, `""`)
 	}

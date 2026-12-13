@@ -16,7 +16,7 @@ import (
 // RESET are allowed but return no data. Everything else, DDL and DML
 // included, is refused.
 func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
-	parsed, err := Parse(script)
+	parsed, err := parse(script)
 	if err != nil {
 		return false, false, syntaxError(script, err)
 	}

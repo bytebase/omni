@@ -11,7 +11,7 @@ func TestExtractViewDependencies(t *testing.T) {
 		sql            string
 		defaultCatalog string
 		defaultSchema  string
-		want           []ViewDependency
+		want           []viewDependency
 		wantErr        bool
 	}{
 		{
@@ -19,7 +19,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "SELECT a.id, b.name FROM orders a JOIN main.dim.customers b ON a.cid = b.id",
 			defaultCatalog: "workspace",
 			defaultSchema:  "sales",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "workspace", Schema: "sales", Table: "orders"},
 				{Catalog: "main", Schema: "dim", Table: "customers"},
 			},
@@ -29,7 +29,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "CREATE VIEW omni_record.recent (\n  id,\n  lookup_id)\nWITH SCHEMA COMPENSATION\nAS SELECT id, lookup_id FROM workspace.omni_record.facts WHERE id > 0",
 			defaultCatalog: "workspace",
 			defaultSchema:  "omni_record",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "workspace", Schema: "omni_record", Table: "facts"},
 			},
 		},
@@ -38,7 +38,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "CREATE MATERIALIZED VIEW `workspace`.`omni_record`.`totals` (\n  lookup_id INT,\n  total BIGINT)\nAS SELECT lookup_id, SUM(id) AS total FROM workspace.omni_record.facts GROUP BY lookup_id",
 			defaultCatalog: "workspace",
 			defaultSchema:  "omni_record",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "workspace", Schema: "omni_record", Table: "facts"},
 			},
 		},
@@ -47,7 +47,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "ALTER VIEW analytics.v_daily AS SELECT * FROM raw.events JOIN dim_users ON raw.events.uid = dim_users.id",
 			defaultCatalog: "main",
 			defaultSchema:  "analytics",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "main", Schema: "raw", Table: "events"},
 				{Catalog: "main", Schema: "analytics", Table: "dim_users"},
 			},
@@ -57,7 +57,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "WITH RECURSIVE r(n) AS (SELECT id FROM base_t UNION ALL SELECT n + 1 FROM r WHERE n < 5), c AS (SELECT * FROM r JOIN ext_sch.ext_t ON r.n = ext_t.id) SELECT * FROM c",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "cat", Schema: "sch", Table: "base_t"},
 				{Catalog: "cat", Schema: "ext_sch", Table: "ext_t"},
 			},
@@ -67,7 +67,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "WITH t AS (SELECT * FROM t) SELECT * FROM t",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "cat", Schema: "sch", Table: "t"},
 			},
 		},
@@ -76,7 +76,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "WITH c AS (SELECT 1 AS id) SELECT * FROM c JOIN other_schema.c ON c.id = other_schema.c.id",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "cat", Schema: "other_schema", Table: "c"},
 			},
 		},
@@ -85,7 +85,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "SELECT * FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.id = a.id) UNION ALL TABLE sch2.c",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "cat", Schema: "sch", Table: "a"},
 				{Catalog: "cat", Schema: "sch", Table: "b"},
 				{Catalog: "cat", Schema: "sch2", Table: "c"},
@@ -96,7 +96,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "FROM `my cat`.`my sch`.`my``tbl` |> JOIN ref_tbl ON ref_tbl.id = 1 |> SELECT *",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "my cat", Schema: "my sch", Table: "my`tbl"},
 				{Catalog: "cat", Schema: "sch", Table: "ref_tbl"},
 			},
@@ -106,7 +106,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "SELECT * FROM Orders JOIN orders ON Orders.id = orders.id JOIN cat.sch.ORDERS ON Orders.id = ORDERS.id",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "cat", Schema: "sch", Table: "Orders"},
 			},
 		},
@@ -115,7 +115,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "SELECT * FROM IDENTIFIER('main.sch.dyn') JOIN real_t ON true",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "cat", Schema: "sch", Table: "real_t"},
 			},
 		},
@@ -124,7 +124,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "SELECT * FROM my_udtf(TABLE(base_view))",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "cat", Schema: "sch", Table: "base_view"},
 			},
 		},
@@ -133,7 +133,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "WITH c AS (SELECT * FROM ext_base) SELECT * FROM my_udtf(TABLE(c)) JOIN my_udtf2(TABLE(IDENTIFIER('dyn'))) ON true JOIN my_udtf3(TABLE(other_sch.v2)) ON true",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "cat", Schema: "sch", Table: "ext_base"},
 				{Catalog: "cat", Schema: "other_sch", Table: "v2"},
 			},
@@ -143,7 +143,7 @@ func TestExtractViewDependencies(t *testing.T) {
 			sql:            "SELECT * FROM my_udtf(TABLE(SELECT * FROM sub_base))",
 			defaultCatalog: "cat",
 			defaultSchema:  "sch",
-			want: []ViewDependency{
+			want: []viewDependency{
 				{Catalog: "cat", Schema: "sch", Table: "sub_base"},
 			},
 		},

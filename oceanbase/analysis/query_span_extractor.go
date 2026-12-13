@@ -84,17 +84,17 @@ func newQuerySpanExtractor(defaultDatabase string, catalog Catalog, ignoreCaseSe
 type joinType int
 
 const (
-	Join joinType = iota
-	InnerJoin
-	CrossJoin
-	StraightJoin
-	LeftOuterJoin
-	RightOuterJoin
-	NaturalInnerJoin
-	NaturalLeftOuterJoin
-	NaturalRightOuterJoin
-	FullOuterJoin
-	NaturalFullOuterJoin
+	join joinType = iota
+	innerJoin
+	crossJoin
+	straightJoin
+	leftOuterJoin
+	rightOuterJoin
+	naturalInnerJoin
+	naturalLeftOuterJoin
+	naturalRightOuterJoin
+	fullOuterJoin
+	naturalFullOuterJoin
 )
 
 // joinTableSources returns the columns a join exposes, in the order MySQL
@@ -105,9 +105,9 @@ const (
 // other table's.
 func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource {
 	switch tp {
-	case Join, InnerJoin, CrossJoin, StraightJoin, LeftOuterJoin, RightOuterJoin,
-		NaturalInnerJoin, NaturalLeftOuterJoin, NaturalRightOuterJoin,
-		FullOuterJoin, NaturalFullOuterJoin:
+	case join, innerJoin, crossJoin, straightJoin, leftOuterJoin, rightOuterJoin,
+		naturalInnerJoin, naturalLeftOuterJoin, naturalRightOuterJoin,
+		fullOuterJoin, naturalFullOuterJoin:
 	default:
 		return nil
 	}
@@ -116,17 +116,17 @@ func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource
 	if len(names) == 0 {
 		return &pseudoTable{Columns: append(append([]analysis.QuerySpanResult{}, first...), second...)}
 	}
-	if tp == RightOuterJoin || tp == NaturalRightOuterJoin {
+	if tp == rightOuterJoin || tp == naturalRightOuterJoin {
 		first, second = second, first
 	}
-	isFullJoin := tp == FullOuterJoin || tp == NaturalFullOuterJoin
+	isFullJoin := tp == fullOuterJoin || tp == naturalFullOuterJoin
 	joined := make(map[string]bool)
 	for _, name := range names {
 		joined[strings.ToLower(name)] = true
 	}
 	firstUnk, firstIsUnk := l.(*unknownColumnsTable)
 	secondUnk, secondIsUnk := r.(*unknownColumnsTable)
-	if tp == RightOuterJoin || tp == NaturalRightOuterJoin {
+	if tp == rightOuterJoin || tp == naturalRightOuterJoin {
 		firstUnk, firstIsUnk, secondUnk, secondIsUnk = secondUnk, secondIsUnk, firstUnk, firstIsUnk
 	}
 	var columns []analysis.QuerySpanResult
@@ -175,7 +175,7 @@ func joinTableSources(l, r tableSource, tp joinType, using []string) tableSource
 // a NATURAL join every column name both sides share.
 func joinedColumnNames(l, r tableSource, tp joinType, using []string) []string {
 	switch tp {
-	case NaturalInnerJoin, NaturalLeftOuterJoin, NaturalRightOuterJoin, NaturalFullOuterJoin:
+	case naturalInnerJoin, naturalLeftOuterJoin, naturalRightOuterJoin, naturalFullOuterJoin:
 		var names []string
 		rightColumns := r.GetQuerySpanResult()
 		for _, field := range l.GetQuerySpanResult() {
@@ -409,7 +409,7 @@ func (q *querySpanExtractor) findTableSchema(databaseName, tableName string) (ta
 		databaseName = q.defaultDatabase
 	}
 
-	var dbMetadata Database
+	var dbMetadata database
 	allDatabaseNames, err := q.catalog.ListDatabaseNames()
 	if err != nil {
 		return nil, fmt.Errorf("failed to list databases: %w", err)
@@ -1317,27 +1317,27 @@ func (q *querySpanExtractor) extractJoin(join *ast.JoinClause) (tableSource, err
 func toJoinType(joinType ast.JoinType) joinType {
 	switch joinType {
 	case ast.JoinInner:
-		return InnerJoin
+		return innerJoin
 	case ast.JoinLeft:
-		return LeftOuterJoin
+		return leftOuterJoin
 	case ast.JoinRight:
-		return RightOuterJoin
+		return rightOuterJoin
 	case ast.JoinCross:
-		return CrossJoin
+		return crossJoin
 	case ast.JoinNatural:
-		return NaturalInnerJoin
+		return naturalInnerJoin
 	case ast.JoinStraight:
-		return StraightJoin
+		return straightJoin
 	case ast.JoinNaturalLeft:
-		return NaturalLeftOuterJoin
+		return naturalLeftOuterJoin
 	case ast.JoinNaturalRight:
-		return NaturalRightOuterJoin
+		return naturalRightOuterJoin
 	case ast.JoinFull:
-		return FullOuterJoin
+		return fullOuterJoin
 	case ast.JoinNaturalFull:
-		return NaturalFullOuterJoin
+		return naturalFullOuterJoin
 	default:
-		return Join
+		return join
 	}
 }
 

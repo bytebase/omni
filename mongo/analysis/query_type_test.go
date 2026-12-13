@@ -251,7 +251,7 @@ func TestClassifyStatement(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := ClassifyStatement(tc.statement)
+			got, err := classifyStatement(tc.statement)
 			if err != nil {
 				t.Fatalf("ClassifyStatement(%q) unexpected error: %v", tc.statement, err)
 			}
@@ -264,7 +264,7 @@ func TestClassifyStatement(t *testing.T) {
 
 func TestClassifyStatementErrors(t *testing.T) {
 	t.Run("incomplete find preserves parse error", func(t *testing.T) {
-		got, err := ClassifyStatement(`db.users.find({`)
+		got, err := classifyStatement(`db.users.find({`)
 		if got != analysis.DML {
 			t.Fatalf("ClassifyStatement = %v, want %v", got, analysis.DML)
 		}
@@ -278,7 +278,7 @@ func TestClassifyStatementErrors(t *testing.T) {
 	})
 
 	t.Run("unparseable input preserves parse error", func(t *testing.T) {
-		got, err := ClassifyStatement(`@@@###`)
+		got, err := classifyStatement(`@@@###`)
 		if got != analysis.DML {
 			t.Fatalf("ClassifyStatement = %v, want %v", got, analysis.DML)
 		}
@@ -289,7 +289,7 @@ func TestClassifyStatementErrors(t *testing.T) {
 	})
 
 	t.Run("multi-statement script returns error", func(t *testing.T) {
-		got, err := ClassifyStatement(`db.users.find({}); db.users.drop()`)
+		got, err := classifyStatement(`db.users.find({}); db.users.drop()`)
 		if got != analysis.DML {
 			t.Fatalf("ClassifyStatement = %v, want %v", got, analysis.DML)
 		}
@@ -342,7 +342,7 @@ func TestQueryTypeOf(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := QueryTypeOf(tc.in); got != tc.want {
+			if got := queryTypeOf(tc.in); got != tc.want {
 				t.Fatalf("QueryTypeOf(%+v) = %v, want %v", tc.in, got, tc.want)
 			}
 			if got := tc.in.QueryType(); got != tc.want {

@@ -93,7 +93,7 @@ func postProcessSessionCandidates(
 	raw []analysis.Candidate,
 	isFuncInvocation func(stmt string, pos int) bool,
 ) []analysis.Candidate {
-	caretInBacktick := CaretInsideBacktickIdentifier(stmt, pos)
+	caretInBacktick := caretInsideBacktickIdentifier(stmt, pos)
 	_, collectOffset, _ := extractIdentTokenAt(stmt, pos)
 	_, _, dbQualified := identBeforeDot(stmt, collectOffset)
 	var funcContextChecked, inInvocation, followParen bool

@@ -140,21 +140,21 @@ func TestCaretInsideDoubleQuotes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
 			pos := analysis.CaretOffset(stmt, line, col)
-			require.Equal(t, tc.want, CaretInsideDoubleQuotes(stmt, pos))
+			require.Equal(t, tc.want, caretInsideDoubleQuotes(stmt, pos))
 		})
 	}
 }
 
 func TestQuoteIdentifierIfNeeded(t *testing.T) {
-	require.Equal(t, "orders", QuoteIdentifierIfNeeded("orders", false))
-	require.Equal(t, `"order"`, QuoteIdentifierIfNeeded("order", false))
-	require.Equal(t, `"Order Items"`, QuoteIdentifierIfNeeded("Order Items", false))
-	require.Equal(t, `"1abc"`, QuoteIdentifierIfNeeded("1abc", false))
-	require.Equal(t, `"a""b"`, QuoteIdentifierIfNeeded(`a"b`, false))
-	require.Equal(t, `""`, QuoteIdentifierIfNeeded("", false))
+	require.Equal(t, "orders", quoteIdentifierIfNeeded("orders", false))
+	require.Equal(t, `"order"`, quoteIdentifierIfNeeded("order", false))
+	require.Equal(t, `"Order Items"`, quoteIdentifierIfNeeded("Order Items", false))
+	require.Equal(t, `"1abc"`, quoteIdentifierIfNeeded("1abc", false))
+	require.Equal(t, `"a""b"`, quoteIdentifierIfNeeded(`a"b`, false))
+	require.Equal(t, `""`, quoteIdentifierIfNeeded("", false))
 
-	require.Equal(t, "order", QuoteIdentifierIfNeeded("order", true))
-	require.Equal(t, `a""b`, QuoteIdentifierIfNeeded(`a"b`, true))
+	require.Equal(t, "order", quoteIdentifierIfNeeded("order", true))
+	require.Equal(t, `a""b`, quoteIdentifierIfNeeded(`a"b`, true))
 }
 
 func TestEngineComplete_QuotingSlotsAndMetadata(t *testing.T) {

@@ -259,10 +259,10 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 		{"1abc", "1abc", "`1abc`"},
 		{"a`b", "a``b", "`a``b`"},
 	} {
-		if got := QuoteIdentifierIfNeeded(tc.name, true); got != tc.inQuotes {
+		if got := quoteIdentifierIfNeeded(tc.name, true); got != tc.inQuotes {
 			t.Errorf("QuoteIdentifierIfNeeded(%q, true) = %q, want %q", tc.name, got, tc.inQuotes)
 		}
-		if got := QuoteIdentifierIfNeeded(tc.name, false); got != tc.bare {
+		if got := quoteIdentifierIfNeeded(tc.name, false); got != tc.bare {
 			t.Errorf("QuoteIdentifierIfNeeded(%q, false) = %q, want %q", tc.name, got, tc.bare)
 		}
 	}

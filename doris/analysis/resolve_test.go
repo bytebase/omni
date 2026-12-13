@@ -48,7 +48,7 @@ func TestResolveQuerySpanClassification(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {
-			span, _, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "testdb"})
+			span, _, err := resolveQuerySpan(tc.statement, resolveOptions{DefaultDatabase: "testdb"})
 			if err != nil {
 				t.Fatalf("resolveQuerySpan: %v", err)
 			}
@@ -157,7 +157,7 @@ func TestResolveQuerySpanTables(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			span, _, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "testdb"})
+			span, _, err := resolveQuerySpan(tc.statement, resolveOptions{DefaultDatabase: "testdb"})
 			if err != nil {
 				t.Fatalf("resolveQuerySpan: %v", err)
 			}
@@ -189,7 +189,7 @@ func TestResolveQuerySpanSystemTables(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {
-			span, _, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "testdb"})
+			span, _, err := resolveQuerySpan(tc.statement, resolveOptions{DefaultDatabase: "testdb"})
 			if err != nil {
 				t.Fatalf("resolveQuerySpan: %v", err)
 			}
@@ -204,8 +204,8 @@ func TestResolveQuerySpanSystemTables(t *testing.T) {
 }
 
 func TestResolveQuerySpanMixedTables(t *testing.T) {
-	_, _, err := resolveQuerySpan("SELECT * FROM users JOIN information_schema.tables", ResolveOptions{DefaultDatabase: "testdb"})
-	if !errors.Is(err, ErrMixUserSystemTables) {
+	_, _, err := resolveQuerySpan("SELECT * FROM users JOIN information_schema.tables", resolveOptions{DefaultDatabase: "testdb"})
+	if !errors.Is(err, errMixUserSystemTables) {
 		t.Fatalf("err = %v, want ErrMixUserSystemTables", err)
 	}
 }
@@ -213,14 +213,14 @@ func TestResolveQuerySpanMixedTables(t *testing.T) {
 func TestResolveQuerySpanCaseSensitivity(t *testing.T) {
 	// With case-folded names, MYSQL.user is a system table; without, it is a
 	// user table.
-	folded, _, err := resolveQuerySpan("SELECT * FROM MYSQL.user", ResolveOptions{DefaultDatabase: "testdb", IgnoreCaseSensitive: true})
+	folded, _, err := resolveQuerySpan("SELECT * FROM MYSQL.user", resolveOptions{DefaultDatabase: "testdb", IgnoreCaseSensitive: true})
 	if err != nil {
 		t.Fatalf("resolveQuerySpan: %v", err)
 	}
 	if folded.Type != analysis.SelectInfoSchema {
 		t.Errorf("case-folded Type = %s, want %s", folded.Type, analysis.SelectInfoSchema)
 	}
-	exact, _, err := resolveQuerySpan("SELECT * FROM MYSQL.user", ResolveOptions{DefaultDatabase: "testdb"})
+	exact, _, err := resolveQuerySpan("SELECT * FROM MYSQL.user", resolveOptions{DefaultDatabase: "testdb"})
 	if err != nil {
 		t.Fatalf("resolveQuerySpan: %v", err)
 	}
@@ -230,7 +230,7 @@ func TestResolveQuerySpanCaseSensitivity(t *testing.T) {
 }
 
 func TestResolveQuerySpanEmptyAndMulti(t *testing.T) {
-	span, _, err := resolveQuerySpan("", ResolveOptions{DefaultDatabase: "testdb"})
+	span, _, err := resolveQuerySpan("", resolveOptions{DefaultDatabase: "testdb"})
 	if err != nil {
 		t.Fatalf("empty input: %v", err)
 	}
@@ -239,7 +239,7 @@ func TestResolveQuerySpanEmptyAndMulti(t *testing.T) {
 	}
 
 	for _, comment := range []string{"-- only a comment", "/* block */"} {
-		span, _, err := resolveQuerySpan(comment, ResolveOptions{DefaultDatabase: "testdb"})
+		span, _, err := resolveQuerySpan(comment, resolveOptions{DefaultDatabase: "testdb"})
 		if err != nil {
 			t.Fatalf("%q: %v", comment, err)
 		}
@@ -248,7 +248,7 @@ func TestResolveQuerySpanEmptyAndMulti(t *testing.T) {
 		}
 	}
 
-	_, _, err = resolveQuerySpan("SELECT 1; SELECT 2", ResolveOptions{DefaultDatabase: "testdb"})
+	_, _, err = resolveQuerySpan("SELECT 1; SELECT 2", resolveOptions{DefaultDatabase: "testdb"})
 	if err == nil || err.Error() != "expecting only one statement to get query span, but got 2" {
 		t.Errorf("multi-statement error = %v", err)
 	}
@@ -261,7 +261,7 @@ func TestResolveQuerySpanFailsClosed(t *testing.T) {
 		"SELECT EXISTS (DELETE FROM secret) FROM public",
 		"SELECT EXISTS () FROM public",
 	} {
-		if _, _, err := resolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db1"}); err == nil {
+		if _, _, err := resolveQuerySpan(statement, resolveOptions{DefaultDatabase: "db1"}); err == nil {
 			t.Errorf("resolveQuerySpan(%q) accepted invalid SQL", statement)
 		}
 	}
@@ -271,7 +271,7 @@ func TestResolveQuerySpanFailsClosed(t *testing.T) {
 		"(SELECT a FROM secret) LIMIT 1",
 		"(SELECT a FROM secret ORDER BY 1) ORDER BY 1",
 	} {
-		span, _, err := resolveQuerySpan(statement, ResolveOptions{DefaultDatabase: "db1"})
+		span, _, err := resolveQuerySpan(statement, resolveOptions{DefaultDatabase: "db1"})
 		if err != nil {
 			t.Fatalf("resolveQuerySpan(%q): %v", statement, err)
 		}
@@ -285,7 +285,7 @@ func TestResolveQuerySpanFailsClosed(t *testing.T) {
 // script's coordinates, not the segment's.
 func TestResolveQuerySpanReportsScriptPositions(t *testing.T) {
 	const script = ";SELECT FROM"
-	_, _, err := resolveQuerySpan(script, ResolveOptions{DefaultDatabase: "testdb"})
+	_, _, err := resolveQuerySpan(script, resolveOptions{DefaultDatabase: "testdb"})
 	if err == nil {
 		t.Fatal("resolveQuerySpan accepted a syntax error")
 	}
@@ -306,7 +306,7 @@ func TestResolveQuerySpanFailsClosedOnLexError(t *testing.T) {
 		"/*",
 		"SELECT * FROM secret; /*",
 	} {
-		span, _, err := resolveQuerySpan(script, ResolveOptions{DefaultDatabase: "testdb"})
+		span, _, err := resolveQuerySpan(script, resolveOptions{DefaultDatabase: "testdb"})
 		if err == nil {
 			t.Errorf("resolveQuerySpan(%q) = %+v, want the lex error", script, span)
 			continue
@@ -322,7 +322,7 @@ func TestResolveQuerySpanFailsClosedOnLexError(t *testing.T) {
 
 	// A well-formed comment-only buffer stays an empty span, not an error.
 	for _, script := range []string{"-- note", "/* note */"} {
-		span, _, err := resolveQuerySpan(script, ResolveOptions{DefaultDatabase: "testdb"})
+		span, _, err := resolveQuerySpan(script, resolveOptions{DefaultDatabase: "testdb"})
 		if err != nil {
 			t.Errorf("resolveQuerySpan(%q): %v", script, err)
 			continue
@@ -338,7 +338,7 @@ func TestResolveQuerySpanResultsLineage(t *testing.T) {
 	// output column lists the column references that feed it, unresolved.
 	// Bytebase's adapter keeps Results empty so its masking sees what it saw
 	// before this package moved; span_test.go holds the catalog's lineage.
-	span, _, err := resolveQuerySpan("SELECT a, b + 1 AS c FROM t", ResolveOptions{DefaultDatabase: "testdb"})
+	span, _, err := resolveQuerySpan("SELECT a, b + 1 AS c FROM t", resolveOptions{DefaultDatabase: "testdb"})
 	if err != nil {
 		t.Fatalf("resolveQuerySpan: %v", err)
 	}
@@ -373,14 +373,14 @@ func TestIsSystemDatabase(t *testing.T) {
 		"sys":                false,
 		"app":                false,
 	} {
-		if got := IsSystemDatabase(name, false); got != want {
+		if got := isSystemDatabase(name, false); got != want {
 			t.Errorf("IsSystemDatabase(%q) = %v, want %v", name, got, want)
 		}
 	}
-	if !IsSystemDatabase("INFORMATION_SCHEMA", true) {
+	if !isSystemDatabase("INFORMATION_SCHEMA", true) {
 		t.Error("IsSystemDatabase(\"INFORMATION_SCHEMA\", true) = false, want true")
 	}
-	if IsSystemDatabase("INFORMATION_SCHEMA", false) {
+	if isSystemDatabase("INFORMATION_SCHEMA", false) {
 		t.Error("IsSystemDatabase(\"INFORMATION_SCHEMA\", false) = true, want false")
 	}
 }

@@ -12,9 +12,9 @@ import (
 // Finding #2: Spanner 3-part db.schema.table puts db in Database, not Catalog
 // (Spanner has no project/catalog layer).
 func TestRegression_Spanner3PartDatabase(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM db.sch.t")
+	span, err := syntacticQuerySpan("SELECT * FROM db.sch.t")
 	if err != nil {
-		t.Fatalf("GetQuerySpan error: %v", err)
+		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	ta := span.AccessTables[0]
 	if ta.Database != "db" || ta.Schema != "sch" || ta.Table != "t" || ta.Catalog != "" {
@@ -38,9 +38,9 @@ func TestRegression_DDLNonTableObjects(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.sql, func(t *testing.T) {
-			span, err := GetQuerySpan(tc.sql)
+			span, err := syntacticQuerySpan(tc.sql)
 			if err != nil {
-				t.Fatalf("GetQuerySpan(%q) error: %v", tc.sql, err)
+				t.Fatalf("syntacticQuerySpan(%q) error: %v", tc.sql, err)
 			}
 			if len(span.AccessTables) != tc.want {
 				t.Errorf("AccessTables = %v (%d), want %d", tableNames(span), len(span.AccessTables), tc.want)
@@ -75,9 +75,9 @@ func TestRegression_CreateTableSourceRefs(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			span, err := GetQuerySpan(tc.sql)
+			span, err := syntacticQuerySpan(tc.sql)
 			if err != nil {
-				t.Fatalf("GetQuerySpan(%q) error: %v", tc.sql, err)
+				t.Fatalf("syntacticQuerySpan(%q) error: %v", tc.sql, err)
 			}
 			got := tableNames(span)
 			if !eqStrings(got, tc.wantTables) {
@@ -90,9 +90,9 @@ func TestRegression_CreateTableSourceRefs(t *testing.T) {
 // Finding #6: TVF arguments contribute predicate columns (the doc-promised
 // behavior), not just subquery discovery.
 func TestRegression_TVFArgsPredicateColumns(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM my_tvf(t.id) AS x")
+	span, err := syntacticQuerySpan("SELECT * FROM my_tvf(t.id) AS x")
 	if err != nil {
-		t.Fatalf("GetQuerySpan error: %v", err)
+		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	got := predicateColumnNames(span)
 	if !eqStrings(got, []string{"id"}) {
@@ -106,9 +106,9 @@ func TestRegression_WithExprVarScoping(t *testing.T) {
 	// `x` is a WITH-expr local binding; `y` is a table column. The body `x + y`
 	// must contribute only `y`. The binding `x AS y_plus_1`'s value `y + 1` also
 	// references `y` (a real column).
-	span, err := GetQuerySpan("SELECT WITH(x AS y + 1, x + z) AS v FROM t")
+	span, err := syntacticQuerySpan("SELECT WITH(x AS y + 1, x + z) AS v FROM t")
 	if err != nil {
-		t.Fatalf("GetQuerySpan error: %v", err)
+		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	if len(span.Results) != 1 {
 		t.Fatalf("want 1 result, got %d", len(span.Results))
@@ -129,9 +129,9 @@ func TestRegression_WithExprVarScoping(t *testing.T) {
 func TestRegression_WithExprProgressiveScoping(t *testing.T) {
 	// a AS c1; b AS a + c2 (a is the earlier local binding, c2 a table column);
 	// body b + c3 (b is local, c3 a table column). Source columns: c1, c2, c3.
-	span, err := GetQuerySpan("SELECT WITH(a AS c1, b AS a + c2, b + c3) AS v FROM t")
+	span, err := syntacticQuerySpan("SELECT WITH(a AS c1, b AS a + c2, b + c3) AS v FROM t")
 	if err != nil {
-		t.Fatalf("GetQuerySpan error: %v", err)
+		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	if len(span.Results) != 1 {
 		t.Fatalf("want 1 result, got %d", len(span.Results))
@@ -154,9 +154,9 @@ func TestRegression_NonRecursiveCTEForwardRef(t *testing.T) {
 	// table `b`. Tables: b (the real base table referenced from a) + src (from b's
 	// body). Neither `a` nor the CTE-`b` reference is a base table.
 	sql := "WITH a AS (SELECT * FROM b), b AS (SELECT * FROM src) SELECT * FROM a"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
-		t.Fatalf("GetQuerySpan error: %v", err)
+		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"b", "src"}) {
 		t.Errorf("tables = %v, want [b src] (forward ref to later sibling b is a base table)", got)
@@ -167,9 +167,9 @@ func TestRegression_NonRecursiveCTEForwardRef(t *testing.T) {
 // is filtered (the name is visible inside its own body).
 func TestRegression_RecursiveCTESelfRef(t *testing.T) {
 	sql := "WITH RECURSIVE c AS ((SELECT 1 AS n) UNION ALL (SELECT n + 1 FROM c WHERE n < 3)) SELECT * FROM c"
-	span, err := GetQuerySpan(sql)
+	span, err := syntacticQuerySpan(sql)
 	if err != nil {
-		t.Fatalf("GetQuerySpan error: %v", err)
+		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	// `c` references only itself; no base tables.
 	if len(span.AccessTables) != 0 {
@@ -180,9 +180,9 @@ func TestRegression_RecursiveCTESelfRef(t *testing.T) {
 // Round-3 finding #2: a correlated array/field path off an earlier FROM alias
 // (`FROM T t, t.arr`) is NOT a base table.
 func TestRegression_CorrelatedArrayPath(t *testing.T) {
-	span, err := GetQuerySpan("SELECT * FROM T1 t1, t1.array_column")
+	span, err := syntacticQuerySpan("SELECT * FROM T1 t1, t1.array_column")
 	if err != nil {
-		t.Fatalf("GetQuerySpan error: %v", err)
+		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	// Only T1 is a base table; t1.array_column is a correlated unnest of its alias.
 	if got := tableNames(span); !eqStrings(got, []string{"T1"}) {
@@ -190,7 +190,7 @@ func TestRegression_CorrelatedArrayPath(t *testing.T) {
 	}
 	// A genuine 2-part table (dataset.table, root not a FROM alias) is still a
 	// base table — the alias check must not over-suppress real qualified tables.
-	span2, _ := GetQuerySpan("SELECT * FROM ds.users")
+	span2, _ := syntacticQuerySpan("SELECT * FROM ds.users")
 	if got := tableNames(span2); !eqStrings(got, []string{"ds.users"}) {
 		t.Errorf("tables = %v, want [ds.users] (real qualified table)", got)
 	}
@@ -200,18 +200,18 @@ func TestRegression_CorrelatedArrayPath(t *testing.T) {
 // CHAINED correlated alias is also not a base table.
 func TestRegression_CorrelatedPathDerivedAndChained(t *testing.T) {
 	// Off a subquery alias: `s.arr` correlates the derived relation `s`.
-	span, err := GetQuerySpan("SELECT * FROM (SELECT [1, 2] AS arr) s, s.arr")
+	span, err := syntacticQuerySpan("SELECT * FROM (SELECT [1, 2] AS arr) s, s.arr")
 	if err != nil {
-		t.Fatalf("GetQuerySpan error: %v", err)
+		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	if len(span.AccessTables) != 0 {
 		t.Errorf("derived-alias correlated path: tables = %v, want [] (subquery has no base table; s.arr is correlated)", tableNames(span))
 	}
 
 	// Chained: `t.arr a` registers alias `a`, so `a.child` correlates off it.
-	span2, err := GetQuerySpan("SELECT * FROM T t, t.arr a, a.child")
+	span2, err := syntacticQuerySpan("SELECT * FROM T t, t.arr a, a.child")
 	if err != nil {
-		t.Fatalf("GetQuerySpan error: %v", err)
+		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	if got := tableNames(span2); !eqStrings(got, []string{"T"}) {
 		t.Errorf("chained correlated path: tables = %v, want [T] (t.arr and a.child are correlated)", got)

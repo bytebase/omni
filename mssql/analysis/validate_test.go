@@ -76,7 +76,7 @@ func TestStatementTypeOf(t *testing.T) {
 		if err != nil || len(stmts) != 1 {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		if got := StatementTypeOf(stmts[0].AST); got != tc.want {
+		if got := statementTypeOf(stmts[0].AST); got != tc.want {
 			t.Errorf("%q: got %v, want %v", tc.statement, got, tc.want)
 		}
 	}

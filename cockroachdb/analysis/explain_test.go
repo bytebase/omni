@@ -52,13 +52,13 @@ func TestExplain(t *testing.T) {
 		{
 			name:      "rejects explain analyze",
 			statement: "EXPLAIN ANALYZE SELECT 1",
-			wantErr:   ErrExplainAnalyzeExecutes,
+			wantErr:   errExplainAnalyzeExecutes,
 		},
 		{
 			name:      "rejects explain analyze json",
 			statement: "EXPLAIN ANALYZE UPDATE t SET v = 1",
 			format:    analysis.ExplainFormatJSON,
-			wantErr:   ErrExplainAnalyzeExecutes,
+			wantErr:   errExplainAnalyzeExecutes,
 		},
 		{
 			name:      "rejects multiple statements",

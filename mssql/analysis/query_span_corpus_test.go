@@ -163,7 +163,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 					DefaultSchema:       "dbo",
 					IgnoreCaseSensitive: tc.IgnoreCaseSensitive,
 					Catalog:             catalogFromMetadata(metas),
-					TempTables:          make(map[string]*TempTable),
+					TempTables:          make(map[string]*tempTable),
 				})
 				require.NoError(t, err, "statement: %s", tc.Statement)
 				require.Equal(t, tc.QuerySpan, renderSpan(span), "statement: %s", tc.Statement)
@@ -213,7 +213,7 @@ func TestResolveQuerySpanUnsyncedDatabase(t *testing.T) {
 				DefaultSchema:       "dbo",
 				IgnoreCaseSensitive: true,
 				Catalog:             cat,
-				TempTables:          make(map[string]*TempTable),
+				TempTables:          make(map[string]*tempTable),
 			})
 			if tc.wantErr != "" {
 				require.ErrorContains(t, err, tc.wantErr)
@@ -241,7 +241,7 @@ func TestResolveQuerySpanCyclicTwoViews(t *testing.T) {
 		DefaultSchema:       "dbo",
 		IgnoreCaseSensitive: true,
 		Catalog:             catalogFromMetadata([]*metadatapb.DatabaseSchemaMetadata{meta}),
-		TempTables:          make(map[string]*TempTable),
+		TempTables:          make(map[string]*tempTable),
 	})
 	require.ErrorContains(t, err, "cyclic view reference")
 }

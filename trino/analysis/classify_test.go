@@ -79,7 +79,7 @@ func TestClassify(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Classify(tt.sql)
+			got := classify(tt.sql)
 			if got != tt.want {
 				t.Errorf("Classify(%q) = %v, want %v", tt.sql, got, tt.want)
 			}

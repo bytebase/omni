@@ -14,7 +14,7 @@ import (
 // whole-corpus PARSE-verification gate for the 350 documented GoogleSQL forms
 // scraped into docs/migration/spanner/truth1/{bigquery,spanner}/*.md (Corpus
 // B). It lifts every fenced ```sql block out of those docs and feeds each block
-// verbatim to Parse — the exact entry point bytebase's Diagnose / GetQuerySpan /
+// verbatim to Parse — the exact entry point bytebase's Diagnose / syntacticQuerySpan /
 // SplitSQL consumers call — asserting ZERO parse errors for every block that is
 // in scope.
 //

@@ -99,7 +99,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{
+		span, use, err := resolveQuerySpan(statement.Text, resolveOptions{
 			DefaultDatabase:     database,
 			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 			Catalog:             catalog,
@@ -128,7 +128,7 @@ func querySpanCatalog(ctx context.Context, catalog analysis.Catalog) Catalog {
 		c.ListDatabaseNames = func() ([]string, error) { return list(ctx) }
 	}
 	if get := catalog.GetDatabase; get != nil {
-		c.GetDatabase = func(name string) (Database, error) {
+		c.GetDatabase = func(name string) (database, error) {
 			database, err := get(ctx, name)
 			if err != nil || database == nil {
 				return nil, err
@@ -171,7 +171,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 			// OceanBase keeps MySQL's message for a foreign node.
 			return nil, errors.New("expected AST for MySQL")
 		}
-		c := ExtractChangedResources(node, request.DefaultDatabase, statement.Text)
+		c := extractChangedResources(node, request.DefaultDatabase, statement.Text)
 		changes.Resources = append(changes.Resources, c.Resources...)
 		for _, text := range c.DMLStatements {
 			changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: statementShape(text)})

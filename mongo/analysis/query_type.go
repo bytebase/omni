@@ -243,9 +243,9 @@ func hasSafeStringifyReplacer(args []ast.Node) bool {
 	}
 }
 
-// QueryTypeOf maps a StatementAnalysis to its QueryType.
+// queryTypeOf maps a StatementAnalysis to its QueryType.
 // Nil or unrecognized analyses default to DML for safety.
-func QueryTypeOf(a *StatementAnalysis) analysis.QueryType {
+func queryTypeOf(a *StatementAnalysis) analysis.QueryType {
 	if a == nil {
 		return analysis.DML
 	}
@@ -302,14 +302,14 @@ func QueryTypeOf(a *StatementAnalysis) analysis.QueryType {
 // QueryType returns the QueryType for this statement analysis.
 // A nil receiver returns DML.
 func (a *StatementAnalysis) QueryType() analysis.QueryType {
-	return QueryTypeOf(a)
+	return queryTypeOf(a)
 }
 
-// ClassifyStatement parses a single MongoDB shell statement and returns its
+// classifyStatement parses a single MongoDB shell statement and returns its
 // QueryType. Empty input returns DML with a nil error. Syntax errors return DML
 // alongside the *parser.ParseError from mongo/parser, and multi-statement input
 // returns DML with an error.
-func ClassifyStatement(statement string) (analysis.QueryType, error) {
+func classifyStatement(statement string) (analysis.QueryType, error) {
 	nodes, err := parser.Parse(statement)
 	if err != nil {
 		return analysis.DML, err
@@ -320,5 +320,5 @@ func ClassifyStatement(statement string) (analysis.QueryType, error) {
 	if len(nodes) > 1 {
 		return analysis.DML, errors.New("expected a single MongoDB statement")
 	}
-	return QueryTypeOf(Analyze(nodes[0])), nil
+	return queryTypeOf(Analyze(nodes[0])), nil
 }

@@ -15,7 +15,7 @@ func statementTypesOf(t *testing.T, statement string) []analysis.StatementType {
 	var got []analysis.StatementType
 	if file != nil {
 		for _, node := range file.Stmts {
-			got = append(got, StatementTypeOf(node))
+			got = append(got, statementTypeOf(node))
 		}
 	}
 	return got
@@ -64,7 +64,7 @@ func TestStatementTypeOf(t *testing.T) {
 		{"EXECUTE IMMEDIATE 'DROP TABLE ds.t';", analysis.Execute},
 		{"EXECUTE IMMEDIATE \"SELECT @a\" INTO x USING 1 AS a;", analysis.Execute},
 		{"EXECUTE IMMEDIATE CONCAT('DROP ', 'TABLE t');", analysis.Execute},
-		// No enum value; see the deferral on StatementTypeOf.
+		// No enum value; see the deferral on statementTypeOf.
 		{"ALTER SCHEMA ds SET OPTIONS(description='x');", analysis.StatementTypeUnspecified},
 		{"DROP ROW ACCESS POLICY rap ON users;", analysis.StatementTypeUnspecified},
 		{"BEGIN CALL ds.proc(); END;", analysis.StatementTypeUnspecified},
@@ -79,7 +79,7 @@ func TestStatementTypeOf(t *testing.T) {
 	}
 }
 
-// TestStatementTypeAgreesWithClassifier is the acceptance test: ClassifySQL
+// TestStatementTypeAgreesWithClassifier is the acceptance test: classifySQL
 // derives DML membership by a different route than the AST switch, so a
 // statement it calls DML must map onto a DML enum value. A disagreement means an
 // approval rule keyed on statement.sql_type would mis-gate that statement.
@@ -107,7 +107,7 @@ func TestStatementTypeAgreesWithClassifier(t *testing.T) {
 		t.Run(statement, func(t *testing.T) {
 			got := statementTypesOf(t, statement)
 			require.Len(t, got, 1)
-			classified := ClassifySQL(statement)
+			classified := classifySQL(statement)
 			require.Equal(t, classified == analysis.DML, dml[got[0]],
 				"classifier says %v, mapping says %v", classified, got[0])
 		})
@@ -130,7 +130,7 @@ func TestStatementTypeOfBigQueryExternalDrops(t *testing.T) {
 		file, err := parser.Parse(tc.sql)
 		require.NoError(t, err, tc.sql)
 		require.Len(t, file.Stmts, 1)
-		require.Equal(t, tc.want, StatementTypeOf(file.Stmts[0]), tc.sql)
+		require.Equal(t, tc.want, statementTypeOf(file.Stmts[0]), tc.sql)
 	}
 }
 
@@ -145,7 +145,7 @@ func TestStatementTypeOfBigQuerySnapshots(t *testing.T) {
 		file, err := parser.Parse(tc.sql)
 		require.NoError(t, err, tc.sql)
 		require.Len(t, file.Stmts, 1)
-		require.Equal(t, tc.want, StatementTypeOf(file.Stmts[0]), tc.sql)
+		require.Equal(t, tc.want, statementTypeOf(file.Stmts[0]), tc.sql)
 	}
 }
 
@@ -154,10 +154,10 @@ func TestStatementTypeOfSpannerCall(t *testing.T) {
 	require.Equal(t, []analysis.StatementType{analysis.Execute}, got)
 }
 
-// An unparseable statement yields no node, and StatementTypeOf reports
+// An unparseable statement yields no node, and statementTypeOf reports
 // Unspecified for it rather than guessing, so a rule selecting DML skips it.
 func TestStatementTypeOfNil(t *testing.T) {
-	require.Equal(t, analysis.StatementTypeUnspecified, StatementTypeOf(nil))
+	require.Equal(t, analysis.StatementTypeUnspecified, statementTypeOf(nil))
 }
 
 func TestEngineStatementTypes(t *testing.T) {

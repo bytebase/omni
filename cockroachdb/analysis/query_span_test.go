@@ -129,10 +129,10 @@ func resolveSpan(statement string) (*analysis.ResolvedSpan, error) {
 // resolveSpanIn resolves statement under searchPath, a search_path value.
 func resolveSpanIn(statement, searchPath string) (*analysis.ResolvedSpan, error) {
 	databases := spanTestMetadata()
-	return resolveSpanWith(statement, ResolveOptions{
+	return resolveSpanWith(statement, resolveOptions{
 		DefaultDatabase: "db",
 		SearchPath:      strings.Split(searchPath, ","),
-		Catalog: Catalog{GetDatabase: func(name string) (Database, error) {
+		Catalog: catalog{GetDatabase: func(name string) (Database, error) {
 			if meta, ok := databases[name]; ok {
 				return protoDatabase{meta}, nil
 			}
@@ -141,8 +141,8 @@ func resolveSpanIn(statement, searchPath string) (*analysis.ResolvedSpan, error)
 	})
 }
 
-func resolveSpanWith(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
-	stmts, err := Parse(statement)
+func resolveSpanWith(statement string, opts resolveOptions) (*analysis.ResolvedSpan, error) {
+	stmts, err := parse(statement)
 	if err != nil {
 		return nil, err
 	}
@@ -345,7 +345,7 @@ func TestQuerySpanErrors(t *testing.T) {
 		"SELECT * FROM t, [SHOW TABLES]",
 		"SELECT id FROM t WHERE id IN (SELECT oid FROM pg_class)",
 	} {
-		if _, err := resolveSpan(statement); !errors.Is(err, ErrMixUserSystemTables) {
+		if _, err := resolveSpan(statement); !errors.Is(err, errMixUserSystemTables) {
 			t.Errorf("%s: got %v, want ErrMixUserSystemTables", statement, err)
 		}
 	}
@@ -530,7 +530,7 @@ func TestQuerySpanEveryClause(t *testing.T) {
 		// A name that fails to resolve before the system read does not hide it.
 		"SELECT nope, (SELECT count(*) FROM crdb_internal.jobs) FROM t",
 	} {
-		if _, err := resolveSpan(statement); !errors.Is(err, ErrMixUserSystemTables) {
+		if _, err := resolveSpan(statement); !errors.Is(err, errMixUserSystemTables) {
 			t.Errorf("%s: got %v, want ErrMixUserSystemTables", statement, err)
 		}
 	}
@@ -634,7 +634,7 @@ func TestQuerySpanFunctions(t *testing.T) {
 
 	// What a body reads counts against a mix of user and system tables, and
 	// its conditions are the statement's.
-	if _, err := resolveSpan("SELECT relnames(), name FROM t"); !errors.Is(err, ErrMixUserSystemTables) {
+	if _, err := resolveSpan("SELECT relnames(), name FROM t"); !errors.Is(err, errMixUserSystemTables) {
 		t.Errorf("got %v, want ErrMixUserSystemTables", err)
 	}
 	if span, err := resolveSpan("SELECT note_of(1)"); err != nil || columnNames(span.PredicateColumns) != "db.public.u.t_id" {
@@ -689,7 +689,7 @@ func TestQuerySpanSearchPath(t *testing.T) {
 			t.Errorf("%s under %s: got %s %q, want %s %q", tc.statement, tc.searchPath, span.Type, columnNames(span.SourceColumns), tc.queryType, tc.tables)
 		}
 	}
-	if _, err := resolveSpanIn("SELECT table_name, name FROM tables, t", "public,information_schema"); !errors.Is(err, ErrMixUserSystemTables) {
+	if _, err := resolveSpanIn("SELECT table_name, name FROM tables, t", "public,information_schema"); !errors.Is(err, errMixUserSystemTables) {
 		t.Errorf("got %v, want ErrMixUserSystemTables", err)
 	}
 	span, err := resolveSpanIn("SELECT relname FROM pg_class", "public,pg_catalog")
@@ -745,7 +745,7 @@ func TestQuerySpanEmbeddedQueries(t *testing.T) {
 		"EXPORT INTO CSV 'nodelocal://1/export' FROM SELECT ssn FROM public.t, pg_catalog.pg_class",
 		"ALTER TABLE t SPLIT AT SELECT u.id FROM u, pg_class",
 	} {
-		if _, err := resolveSpan(statement); !errors.Is(err, ErrMixUserSystemTables) {
+		if _, err := resolveSpan(statement); !errors.Is(err, errMixUserSystemTables) {
 			t.Errorf("%s: got %v, want ErrMixUserSystemTables", statement, err)
 		}
 	}
@@ -784,7 +784,7 @@ func TestQuerySpanFunctionBody(t *testing.T) {
 		// Every query of a body counts, INSERT ... SELECT's rows too.
 		"copied()": "db.public.t.id db.public.t.name db.public.t.ssn",
 	} {
-		r := newSpanResolver(ResolveOptions{DefaultDatabase: "db", Catalog: Catalog{GetDatabase: func(name string) (Database, error) {
+		r := newSpanResolver(resolveOptions{DefaultDatabase: "db", Catalog: catalog{GetDatabase: func(name string) (Database, error) {
 			return protoDatabase{databases[name]}, nil
 		}}})
 		var definition *metadatapb.FunctionMetadata
@@ -872,7 +872,7 @@ func acceptedCorpusStatements(t *testing.T) statements.Statements {
 		if row.Omni != compat.Accept || row.Expected != compat.Accept {
 			continue
 		}
-		stmts, err := Parse(row.Statement)
+		stmts, err := parse(row.Statement)
 		if err != nil {
 			t.Fatalf("%s: %q: compat.tsv says the parser accepts it, but Parse fails: %v", row.Rule, row.Statement, err)
 		}
@@ -1075,7 +1075,7 @@ func TestClassifyStatement(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.statement, func(t *testing.T) {
-			stmts, err := Parse(tc.statement)
+			stmts, err := parse(tc.statement)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -19,7 +19,7 @@ import (
 func (w *spanWalker) pivotColumns(in []projColumn, pv *ast.PivotClause) []projColumn {
 	used := map[string]bool{}
 	w.markRead(used, pv.For)
-	var aggs [][]ColumnRef
+	var aggs [][]columnRef
 	for _, agg := range pv.Aggregates {
 		if agg == nil {
 			continue

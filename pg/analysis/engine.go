@@ -93,7 +93,7 @@ func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.Stat
 	if !ok || node == nil {
 		return nil
 	}
-	return StatementTypes(node)
+	return statementTypes(node)
 }
 
 // StatementRanges returns each statement's range from its first
@@ -133,7 +133,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	}
 	searchPath := analysis.SearchPath(database.Metadata.GetSearchPath())
 	if request.DefaultSchema != "" {
-		searchPath = SearchPathForSelectedSchema(request.DefaultSchema, searchPath)
+		searchPath = searchPathForSelectedSchema(request.DefaultSchema, searchPath)
 	}
 	scriptSearchPath := newSearchPathTracker(searchPath)
 	scriptSearchPath.autocommit = true
@@ -154,7 +154,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 }
 
 func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement analysis.QuerySpanStatement, scriptSearchPath *searchPathTracker) (*analysis.ResolvedSpan, error) {
-	e := newQuerySpanExtractor(request.DefaultDatabase, scriptSearchPath.current, Catalog{GetDatabase: func(name string) (Database, error) {
+	e := newQuerySpanExtractor(request.DefaultDatabase, scriptSearchPath.current, Catalog{GetDatabase: func(name string) (database, error) {
 		database, err := request.Catalog.GetDatabase(ctx, name)
 		if err != nil || database == nil {
 			return nil, err
@@ -202,21 +202,21 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 	}
 	searchPath := analysis.SearchPath(setting)
 	if request.DefaultSchema != "" {
-		searchPath = SearchPathForSelectedSchema(request.DefaultSchema, searchPath)
+		searchPath = searchPathForSelectedSchema(request.DefaultSchema, searchPath)
 	}
-	stmts := make([]ChangeStatement, 0, len(statements))
+	stmts := make([]changeStatement, 0, len(statements))
 	for _, statement := range statements {
 		node, ok := statement.Node.(ast.Node)
 		if !ok || node == nil {
 			return nil, errors.New("expected AST for PostgreSQL")
 		}
-		stmts = append(stmts, ChangeStatement{Node: node, Text: statement.Text})
+		stmts = append(stmts, changeStatement{Node: node, Text: statement.Text})
 	}
-	changes := ExtractChangedResources(stmts, request.DefaultDatabase, searchPath, changeLookup{lookup})
+	changes := extractChangedResources(stmts, request.DefaultDatabase, searchPath, changeLookup{lookup})
 	return &changes, nil
 }
 
-// changeLookup is a synced database's ChangeMetadata, through the caller's
+// changeLookup is a synced database's changeMetadata, through the caller's
 // name matching; a nil lookup finds nothing.
 type changeLookup struct{ lookup *analysis.Lookup }
 
@@ -270,7 +270,7 @@ func (engine) Backups(ctx context.Context, request analysis.BackupRequest, scrip
 	if err != nil {
 		return nil, err
 	}
-	prepend := PrependStatements(stmts)
+	prepend := prependStatements(stmts)
 	if prepend != "" {
 		prepend += ";"
 	}
@@ -318,7 +318,7 @@ func (engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (
 		return "", fmt.Errorf("failed to extract single SQL: failed to parse statement: %v", err)
 	}
 	positions := analysis.NewPositions(request.Script)
-	var dmls []BackedUpDML
+	var dmls []backedUpDML
 	var sqls []string
 	for _, dml := range BackedUpDMLs(stmts) {
 		start := positions.At(dml.Start)
@@ -368,6 +368,6 @@ func (engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (
 		Table:             table.Table,
 		PrimaryKey:        table.PrimaryKey,
 		OriginalSQL:       analysis.TruncateComment(originalSQL, restoreCommentLimit),
-		PrependStatements: PrependStatements(stmts),
+		PrependStatements: prependStatements(stmts),
 	})
 }

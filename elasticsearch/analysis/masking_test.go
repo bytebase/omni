@@ -205,7 +205,7 @@ func TestMaskSourceField(t *testing.T) {
 // testMasking is the Masking of users (masked), orders (not masked) and the
 // data stream logs-app (masked), with the alias people on users and the alias
 // everything on users and orders.
-func testMasking() *Masking {
+func testMasking() *masking {
 	return NewMasking(&document.Database{
 		Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Tables: []*metadata.TableMetadata{{Name: "logs-app"}, {Name: "orders"}, {Name: "users"}},
@@ -242,7 +242,7 @@ func TestMaskingCheck(t *testing.T) {
 		{method: "GET", url: "/_search", body: aggs, want: aggregations},
 		{method: "GET", url: "/.ds-logs-app-2026.11.26-000001/_search", body: aggs, want: aggregations},
 		{method: "GET", url: "/orders/_msearch", body: "{\"index\":\"people\"}\n" + aggs, want: aggregations},
-		{method: "GET", url: "/users/_search", body: `{"collapse":{"field":"name","inner_hits":{"name":"i","script_fields":{"x":{"script":"doc['email'].value"}}}}}`, want: &MaskingRefusal{Features: []BlockedFeature{BlockedFeatureScriptFields}}},
+		{method: "GET", url: "/users/_search", body: `{"collapse":{"field":"name","inner_hits":{"name":"i","script_fields":{"x":{"script":"doc['email'].value"}}}}}`, want: &MaskingRefusal{Features: []BlockedFeature{blockedFeatureScriptFields}}},
 		{method: "POST", url: "/_sql", body: `{"query":"SELECT email FROM users"}`, want: &MaskingRefusal{}},
 		{method: "POST", url: "/_search/scroll", body: `{"scroll_id":"x"}`, want: &MaskingRefusal{}},
 		{method: "GET", url: "/newindex/_search", want: &MaskingRefusal{Unresolved: []string{"newindex"}}},
@@ -261,14 +261,14 @@ func TestMaskingCheck(t *testing.T) {
 		{method: "GET", url: "/users/_search", body: `{"highlight":{"fields":[{"name":{}},{"contact.phone":{"highlight_query":{"range":{"contact.phone":{"gte":"5"}}}}}]}}`, want: &MaskingRefusal{Field: "contact.phone", Tag: "mask"}},
 		{method: "GET", url: "/users/_search", body: `{"query":{"nested":{"path":"votes","query":{"match_all":{}},"inner_hits":{"highlight":{"fields":{"votes.voter":{"highlight_query":{"term":{"votes.voter":"g"}}}}}}}}}`, want: &MaskingRefusal{Field: "votes.voter", Tag: "mask"}},
 		{method: "GET", url: "/users/_search", body: `{"collapse":{"field":"name","inner_hits":[{"name":"a","highlight":{"highlight_query":{"term":{"email":"g"}}}}]}}`, want: &MaskingRefusal{Field: "email", Tag: "mask"}},
-		{method: "GET", url: "/users/_search", body: `{"highlight":{"highlight_query":{"script":{"script":"doc['email'].value == 'g'"}}}}`, want: &MaskingRefusal{Features: []BlockedFeature{BlockedFeatureUnreadQuery}}},
+		{method: "GET", url: "/users/_search", body: `{"highlight":{"highlight_query":{"script":{"script":"doc['email'].value == 'g'"}}}}`, want: &MaskingRefusal{Features: []BlockedFeature{blockedFeatureUnreadQuery}}},
 		{method: "GET", url: "/users/_search", body: `{"query":{"term":{"name":"a"}},"highlight":{"highlight_query":{"match":{"name":"a"}},"fields":{"email":{},"name":{"highlight_query":{"term":{"name":"b"}}}}}}`},
 		{method: "GET", url: "/orders/_search", body: `{"highlight":{"highlight_query":{"term":{"email":"g"}}}}`},
 		{method: "GET", url: "/users/_search", body: `{"sort":[{"name":"asc"},{"votes.at":{"order":"asc","missing":"_last","nested":{"path":"votes","filter":{"term":{"votes.voter":"g"}}}}}]}`, want: &MaskingRefusal{Field: "votes.voter", Tag: "mask"}},
 		{method: "GET", url: "/users/_search", body: `{"sort":{"votes.at":{"nested":{"path":"votes","nested":{"path":"votes.replies","filter":{"prefix":{"email":"g"}}}}}}}`, want: &MaskingRefusal{Field: "email", Tag: "mask"}},
 		{method: "GET", url: "/users/_search", body: `{"sort":[{"votes.at":{"nested_path":"votes","nested_filter":{"term":{"votes.voter":"g"}}}}]}`, want: &MaskingRefusal{Field: "votes.voter", Tag: "mask"}},
 		{method: "GET", url: "/users/_msearch", body: "{}\n{\"sort\":[{\"votes.at\":{\"nested\":{\"path\":\"votes\",\"filter\":{\"term\":{\"votes.voter\":\"g\"}}}}}]}", want: &MaskingRefusal{Field: "votes.voter", Tag: "mask"}},
-		{method: "GET", url: "/users/_search", body: `{"sort":[{"votes.at":{"nested":{"path":"votes","filter":{"script":{"script":"doc['votes.voter'].value == 'g'"}}}}}]}`, want: &MaskingRefusal{Features: []BlockedFeature{BlockedFeatureUnreadQuery}}},
+		{method: "GET", url: "/users/_search", body: `{"sort":[{"votes.at":{"nested":{"path":"votes","filter":{"script":{"script":"doc['votes.voter'].value == 'g'"}}}}}]}`, want: &MaskingRefusal{Features: []BlockedFeature{blockedFeatureUnreadQuery}}},
 		{method: "GET", url: "/users/_search", body: `{"sort":[{"votes.at":{"nested":{"path":"votes","filter":{"term":{"votes.at":"1"}}}}}]}`},
 		{method: "GET", url: "/orders/_search", body: `{"sort":[{"votes.at":{"nested":{"path":"votes","filter":{"term":{"email":"g"}}}}}]}`},
 	}
@@ -478,7 +478,7 @@ func TestFieldMappingSources(t *testing.T) {
 // unread (masked, its mapping not read), the data stream logs-app (masked),
 // empty (masked, a mapping of no fields) and events (masking only actor), with
 // the alias everyone on people and orders. derivedMappings is their mappings.
-func derivedMasking() *Masking {
+func derivedMasking() *masking {
 	return NewMasking(&document.Database{
 		Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Tables: []*metadata.TableMetadata{

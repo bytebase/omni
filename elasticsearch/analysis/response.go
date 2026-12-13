@@ -31,7 +31,7 @@ var ErrUnmaskable = errors.New("cannot be masked")
 // i-th response, a multi-get the docs column, a _doc read its _source and
 // fields columns, an _explain read and an update the document their get
 // column holds, the last three by the _index column, and a bulk request the
-// get of each item of its items column by the item's _index. A _source read (APIMaskGetSource) answers the
+// get of each item of its items column by the item's _index. A _source read (apiMaskGetSource) answers the
 // document's top-level fields as columns and names no index, so maskSource
 // masks it; maskResponse leaves it, and any empty value, as it is.
 func maskResponse(api MaskableAPI, columns, values []string, sortFields [][]string, maskers func(index string) (documentMasker, error)) error {
@@ -52,17 +52,17 @@ func maskResponse(api MaskableAPI, columns, values []string, sortFields [][]stri
 		var masked string
 		var err error
 		switch {
-		case api == APIMaskSearch && column == "hits":
+		case api == apiMaskSearch && column == "hits":
 			masked, err = maskHitsColumn(value, sortOf(sortFields, 0), maskers)
-		case api == APIMaskSearch && column == "responses":
+		case api == apiMaskSearch && column == "responses":
 			masked, err = maskResponsesColumn(value, sortFields, maskers)
-		case api == APIMaskGetDoc && (column == "_source" || column == "fields"),
-			api == APIMaskExplain && column == "get",
-			api == APIMaskWrite && column == "get":
+		case api == apiMaskGetDoc && (column == "_source" || column == "fields"),
+			api == apiMaskExplain && column == "get",
+			api == apiMaskWrite && column == "get":
 			masked, err = maskDocumentColumn(column, value, docIndex, maskers)
-		case api == APIMaskMGet && column == "docs":
+		case api == apiMaskMGet && column == "docs":
 			masked, err = maskDocsColumn(value, maskers)
-		case api == APIMaskWrite && column == "items":
+		case api == apiMaskWrite && column == "items":
 			masked, err = maskItemsColumn(value, maskers)
 		default:
 			continue

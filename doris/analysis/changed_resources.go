@@ -7,10 +7,10 @@ import (
 	"github.com/bytebase/omni/doris/ast"
 )
 
-// ExtractChangedResources returns the resources one statement writes and its
+// extractChangedResources returns the resources one statement writes and its
 // DML counts. database is the current database, and text is the statement's
 // text, which a DML statement is sampled from.
-func ExtractChangedResources(node ast.Node, database, text string) analysis.StatementChanges {
+func extractChangedResources(node ast.Node, database, text string) analysis.StatementChanges {
 	var changes analysis.StatementChanges
 	addTableIn := func(name *ast.ObjectName, defaultDatabase string, affectsData bool) {
 		db, table := objectName(name, defaultDatabase)

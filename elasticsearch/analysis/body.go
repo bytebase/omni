@@ -11,7 +11,7 @@ import (
 // analyzeRequestBody parses the JSON body and extracts fields and blocked
 // features.
 func analyzeRequestBody(body string) *RequestAnalysis {
-	result := &RequestAnalysis{SortFields: [][]string{sortKeys(body)}, Searches: []SearchFields{{}}}
+	result := &RequestAnalysis{SortFields: [][]string{sortKeys(body)}, Searches: []searchFields{{}}}
 
 	parsed := make(map[string]any)
 	if json.Unmarshal([]byte(body), &parsed) != nil {
@@ -26,7 +26,7 @@ func analyzeRequestBody(body string) *RequestAnalysis {
 	result.HighlightFields = extractHighlightFields(parsed)
 	result.HasInnerHits = containsKey(parsed, "inner_hits")
 	result.PredicateFields = predicates.fields
-	result.Searches[0] = SearchFields{PredicateFields: result.PredicateFields, RequestedFields: result.RequestedFields}
+	result.Searches[0] = searchFields{PredicateFields: result.PredicateFields, RequestedFields: result.RequestedFields}
 
 	return result
 }
@@ -105,19 +105,19 @@ func detectBlockedFeatures(parsed map[string]any) []BlockedFeature {
 		blocked = append(blocked, BlockedFeatureAggs)
 	}
 	if _, ok := parsed["suggest"]; ok {
-		blocked = append(blocked, BlockedFeatureSuggest)
+		blocked = append(blocked, blockedFeatureSuggest)
 	}
 	if _, ok := parsed["script_fields"]; ok {
-		blocked = append(blocked, BlockedFeatureScriptFields)
+		blocked = append(blocked, blockedFeatureScriptFields)
 	}
 	if _, ok := parsed["runtime_mappings"]; ok {
-		blocked = append(blocked, BlockedFeatureRuntimeMappings)
+		blocked = append(blocked, blockedFeatureRuntimeMappings)
 	}
 	if _, ok := parsed["stored_fields"]; ok {
-		blocked = append(blocked, BlockedFeatureStoredFields)
+		blocked = append(blocked, blockedFeatureStoredFields)
 	}
 	if _, ok := parsed["docvalue_fields"]; ok {
-		blocked = append(blocked, BlockedFeatureDocvalueFields)
+		blocked = append(blocked, blockedFeatureDocvalueFields)
 	}
 
 	return blocked
@@ -136,7 +136,7 @@ func innerHitsBlocked(v any) []BlockedFeature {
 				for _, inner := range objects(child) {
 					blocked = appendNew(blocked, detectBlockedFeatures(inner)...)
 					if _, ok := inner["sort"]; ok {
-						blocked = appendNew(blocked, BlockedFeatureInnerHitsSort)
+						blocked = appendNew(blocked, blockedFeatureInnerHitsSort)
 					}
 				}
 			}

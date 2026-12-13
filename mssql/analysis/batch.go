@@ -14,8 +14,8 @@ import (
  * batch.go (https://sourcegraph.com/github.com/microsoft/go-sqlcmd@fb920dc0da056e58969696128b440e2bf99c105b/-/blob/pkg/sqlcmd/batch.go?L76-170).
  */
 
-// Batch is a batch of Transact-SQL statements.
-type Batch struct {
+// batch is a batch of Transact-SQL statements.
+type batch struct {
 	Text string `yaml:"text"`
 	// Inclusive start position of the batch in the original script, starting from 0 and calculated by byte offset.
 	Start int `yaml:"start"`
@@ -23,7 +23,7 @@ type Batch struct {
 	End int `yaml:"end"`
 }
 
-type Command interface {
+type command interface {
 	// String returns the string representation of the command.
 	String() string
 }
@@ -41,7 +41,7 @@ func (g *GoCommand) String() string {
 	return fmt.Sprintf("GO %d", g.Count)
 }
 
-type Batcher struct {
+type batcher struct {
 	script string
 	// next is the byte offset of the next line to read.
 	next int
@@ -59,23 +59,23 @@ type Batcher struct {
 // sqlcmd neither nests block comments nor ends a -- comment at a carriage
 // return; where that cuts at a GO line the server reads as inside a comment
 // or string, the batch it sends ends inside one and fails (Msg 113 or 105).
-func NewBatcher(statement string) *Batcher {
+func NewBatcher(statement string) *batcher {
 	goLines := map[int]int{}
 	for _, sep := range parser.BatchSeparators(statement) {
 		goLines[strings.LastIndexByte(statement[:sep.Loc], '\n')+1] = int(sep.Ival)
 	}
-	return &Batcher{
+	return &batcher{
 		script:  statement,
 		goLines: goLines,
 	}
 }
 
 // Batch returns the current SQL batch text.
-func (b *Batcher) Batch() *Batch {
+func (b *batcher) Batch() *batch {
 	if !b.started {
-		return &Batch{Start: b.start, End: b.start}
+		return &batch{Start: b.start, End: b.start}
 	}
-	return &Batch{
+	return &batch{
 		Text:  b.script[b.start:b.end],
 		Start: b.start,
 		End:   b.end,
@@ -83,7 +83,7 @@ func (b *Batcher) Batch() *Batch {
 }
 
 // Next reads the next line, and returns a command when it is a GO line.
-func (b *Batcher) Next() (Command, error) {
+func (b *batcher) Next() (command, error) {
 	if b.next > len(b.script) {
 		return nil, io.EOF
 	}
@@ -104,6 +104,6 @@ func (b *Batcher) Next() (Command, error) {
 }
 
 // Reset clears the current batch text.
-func (b *Batcher) Reset() {
+func (b *batcher) Reset() {
 	b.started = false
 }

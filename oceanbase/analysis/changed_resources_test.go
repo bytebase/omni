@@ -91,7 +91,7 @@ func TestExtractChangedResources(t *testing.T) {
 			if len(list.Items) != 1 {
 				t.Fatalf("got %d statements, want 1", len(list.Items))
 			}
-			got := ExtractChangedResources(list.Items[0], "db", tc.statement)
+			got := extractChangedResources(list.Items[0], "db", tc.statement)
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("got %+v, want %+v", got, tc.want)
 			}
@@ -100,7 +100,7 @@ func TestExtractChangedResources(t *testing.T) {
 }
 
 func TestExtractChangedResourcesNilNode(t *testing.T) {
-	if got := ExtractChangedResources(nil, "db", ""); !reflect.DeepEqual(got, analysis.StatementChanges{}) {
+	if got := extractChangedResources(nil, "db", ""); !reflect.DeepEqual(got, analysis.StatementChanges{}) {
 		t.Errorf("got %+v, want nothing", got)
 	}
 }

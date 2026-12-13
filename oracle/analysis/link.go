@@ -10,18 +10,18 @@ import (
 var _ analysis.DatabaseLinker = Engine
 
 func (engine) SelectDatabaseLink(name string, links []*metadata.LinkedDatabaseMetadata) (*metadata.LinkedDatabaseMetadata, bool) {
-	return SelectDatabaseLink(name, links)
+	return selectDatabaseLink(name, links)
 }
 
 func (engine) LinkTarget(connectString string) (analysis.LinkTarget, bool) {
-	target, ok := ParseConnectString(connectString)
+	target, ok := parseConnectString(connectString)
 	if !ok {
 		return nil, false
 	}
 	return target, true
 }
 
-// SelectDatabaseLink picks the link a statement names out of the definitions
+// selectDatabaseLink picks the link a statement names out of the definitions
 // synced from ALL_DB_LINKS, comparing names case-insensitively. Oracle appends
 // the domain of the database's global name to `@REMOTE` and looks up that name
 // only: `REMOTE` without a domain, `REMOTE.WORLD` under the domain WORLD. The
@@ -31,7 +31,7 @@ func (engine) LinkTarget(connectString string) (analysis.LinkTarget, bool) {
 // nothing is returned. A connection qualifier follows the domain
 // (`REMOTE.WORLD@Q`) and names a different link, so it must match. found
 // reports whether any definition carried the name.
-func SelectDatabaseLink(name string, links []*metadata.LinkedDatabaseMetadata) (link *metadata.LinkedDatabaseMetadata, found bool) {
+func selectDatabaseLink(name string, links []*metadata.LinkedDatabaseMetadata) (link *metadata.LinkedDatabaseMetadata, found bool) {
 	base, qualifier, _ := strings.Cut(name, "@")
 	for _, candidate := range links {
 		candidateBase, candidateQualifier, _ := strings.Cut(candidate.GetName(), "@")

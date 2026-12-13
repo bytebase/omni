@@ -175,7 +175,7 @@ func TestStatementTypes(t *testing.T) {
 	for _, tc := range tests {
 		var got []analysis.StatementType
 		for _, node := range parseNodes(t, tc.sql) {
-			got = append(got, StatementTypes(node)...)
+			got = append(got, statementTypes(node)...)
 		}
 		require.Equal(t, tc.want, got, tc.sql)
 	}

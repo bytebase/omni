@@ -10,8 +10,8 @@ import (
 	"github.com/bytebase/omni/redshift/catalog"
 )
 
-// QuerySpanResult describes one output column.
-type QuerySpanResult struct {
+// querySpanResult describes one output column.
+type querySpanResult struct {
 	Name          string
 	SourceColumns []analysis.ColumnResource
 	IsPlainField  bool
@@ -19,7 +19,7 @@ type QuerySpanResult struct {
 
 // QuerySpan contains Redshift SELECT lineage.
 type QuerySpan struct {
-	Results          []QuerySpanResult
+	Results          []querySpanResult
 	SourceColumns    []analysis.ColumnResource
 	PredicateColumns []analysis.ColumnResource
 }
@@ -28,8 +28,8 @@ type QuerySpan struct {
 // statement is parsed once per analysis.
 var parseRedshiftSpan = redshift.Parse
 
-// GetQuerySpan parses and analyzes a single Redshift SELECT statement.
-func GetQuerySpan(c *catalog.Catalog, sql string) (*QuerySpan, error) {
+// getQuerySpan parses and analyzes a single Redshift SELECT statement.
+func getQuerySpan(c *catalog.Catalog, sql string) (*QuerySpan, error) {
 	if c == nil {
 		return nil, fmt.Errorf("catalog is nil")
 	}
@@ -81,7 +81,7 @@ func buildQuerySpan(c *catalog.Catalog, q *catalog.Query) *QuerySpan {
 
 // collectResults returns the output columns of q, nested in the queries of
 // parents: the set operations whose branch it is, whose CTEs it may read.
-func collectResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Query) []QuerySpanResult {
+func collectResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Query) []querySpanResult {
 	if q == nil {
 		return nil
 	}
@@ -89,12 +89,12 @@ func collectResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Que
 		return collectSetOpResults(c, parents, q)
 	}
 	stack := pushQuery(parents, q)
-	var results []QuerySpanResult
+	var results []querySpanResult
 	for _, te := range q.TargetList {
 		if te == nil || te.ResJunk {
 			continue
 		}
-		results = append(results, QuerySpanResult{
+		results = append(results, querySpanResult{
 			Name:          te.ResName,
 			SourceColumns: collectExprColumns(c, stack, te.Expr),
 		})
@@ -102,7 +102,7 @@ func collectResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Que
 	return results
 }
 
-func collectSetOpResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Query) []QuerySpanResult {
+func collectSetOpResults(c *catalog.Catalog, parents []*catalog.Query, q *catalog.Query) []querySpanResult {
 	branchParents := pushQuery(parents, q)
 	left := collectResults(c, branchParents, q.LArg)
 	right := collectResults(c, branchParents, q.RArg)
@@ -110,9 +110,9 @@ func collectSetOpResults(c *catalog.Catalog, parents []*catalog.Query, q *catalo
 	if len(q.TargetList) > resultCount {
 		resultCount = len(q.TargetList)
 	}
-	results := make([]QuerySpanResult, 0, resultCount)
+	results := make([]querySpanResult, 0, resultCount)
 	for i := 0; i < resultCount; i++ {
-		result := QuerySpanResult{}
+		result := querySpanResult{}
 		if i < len(q.TargetList) && q.TargetList[i] != nil {
 			result.Name = q.TargetList[i].ResName
 		} else if i < len(left) {

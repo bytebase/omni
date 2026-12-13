@@ -7,10 +7,10 @@ import (
 	"github.com/bytebase/omni/starrocks/ast"
 )
 
-// ExtractChangedResources returns the resources one statement writes and its
+// extractChangedResources returns the resources one statement writes and its
 // DML counts. database is the current database, and text is the statement's
 // text, which a DML statement is sampled from.
-func ExtractChangedResources(node ast.Node, database, text string) analysis.StatementChanges {
+func extractChangedResources(node ast.Node, database, text string) analysis.StatementChanges {
 	var changes analysis.StatementChanges
 	addTableIn := func(name *ast.ObjectName, defaultDatabase string, affectsData bool) {
 		db, table := objectName(name, defaultDatabase)
@@ -107,7 +107,7 @@ func ExtractChangedResources(node ast.Node, database, text string) analysis.Stat
 		// Only EXPLAIN ANALYZE runs its statement; the plan-only levels write
 		// nothing.
 		if n.Type == "ANALYZE" && n.Query != nil {
-			inner := ExtractChangedResources(n.Query, database, text)
+			inner := extractChangedResources(n.Query, database, text)
 			changes.Resources = append(changes.Resources, inner.Resources...)
 			changes.DMLStatements = append(changes.DMLStatements, inner.DMLStatements...)
 			changes.DMLCount += inner.DMLCount
@@ -129,7 +129,7 @@ func ExtractChangedResources(node ast.Node, database, text string) analysis.Stat
 			body = exp.Query
 		}
 		if body != nil {
-			inner := ExtractChangedResources(body, pipeDatabase, text)
+			inner := extractChangedResources(body, pipeDatabase, text)
 			changes.Resources = append(changes.Resources, inner.Resources...)
 			changes.DMLStatements = append(changes.DMLStatements, inner.DMLStatements...)
 			changes.DMLCount += inner.DMLCount
@@ -147,7 +147,7 @@ func ExtractChangedResources(node ast.Node, database, text string) analysis.Stat
 			changes.Resources = append(changes.Resources, analysis.ChangedResource{Database: taskDB, DatabaseOnly: true})
 		}
 		if n.Statement != nil {
-			inner := ExtractChangedResources(n.Statement, taskDatabase, text)
+			inner := extractChangedResources(n.Statement, taskDatabase, text)
 			changes.Resources = append(changes.Resources, inner.Resources...)
 			changes.DMLStatements = append(changes.DMLStatements, inner.DMLStatements...)
 			changes.DMLCount += inner.DMLCount

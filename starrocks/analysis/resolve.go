@@ -9,20 +9,20 @@ import (
 	"github.com/bytebase/omni/starrocks/parser"
 )
 
-// ResolveOptions carries the session facts the caller resolves before the
+// resolveOptions carries the session facts the caller resolves before the
 // analysis. DefaultDatabase fills in a table reference with no database
 // qualifier. IgnoreCaseSensitive folds database names when the caller's
 // metadata is case-insensitive. Catalog, when set, resolves a query's
 // columns and the views it reads.
-type ResolveOptions struct {
+type resolveOptions struct {
 	DefaultDatabase     string
 	IgnoreCaseSensitive bool
-	Catalog             Catalog
+	Catalog             catalog
 }
 
-// ErrMixUserSystemTables reports a statement that reads user and system tables
+// errMixUserSystemTables reports a statement that reads user and system tables
 // at once, which the permission check cannot authorize as either.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables
 
 // resolveQuerySpan analyzes a single statement for the session described by
 // opts and returns the tables it reads, its classification and, as use, the
@@ -36,8 +36,8 @@ var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
 // error, matching the one-statement contract every engine's query span keeps.
 // An EXPLAIN is unwrapped to the statement it plans, so table-level access
 // checks see the tables the plan reads. The span fails closed on a parse error
-// exactly as GetQuerySpan does.
-func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.ResolvedSpan, use string, err error) {
+// exactly as syntacticQuerySpan does.
+func resolveQuerySpan(statement string, opts resolveOptions) (span *analysis.ResolvedSpan, use string, err error) {
 	// Validate the whole text before splitting: a buffer that holds only a
 	// broken comment ("/*") splits into no statement, and an unterminated
 	// comment after a real statement is not part of any segment, so both would
@@ -80,7 +80,7 @@ func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.Res
 	if file != nil && len(file.Stmts) > 0 {
 		node = file.Stmts[0]
 	}
-	queryType := Classify(single)
+	queryType := classify(single)
 	if classified, ok := astQueryType(node); ok {
 		queryType = classified
 	}
@@ -138,7 +138,7 @@ func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.Res
 
 	allSystems, mixed := isMixedQuery(sources, opts.IgnoreCaseSensitive)
 	if mixed {
-		return nil, "", ErrMixUserSystemTables
+		return nil, "", errMixUserSystemTables
 	}
 
 	queryType = promoteAllSystemQuery(queryType, allSystems)
@@ -208,9 +208,9 @@ var systemDatabases = map[string]bool{
 	"_statistics_":       true,
 }
 
-// IsSystemDatabase reports whether name is one of the engine's system
+// isSystemDatabase reports whether name is one of the engine's system
 // databases. A case-insensitive caller folds the name first.
-func IsSystemDatabase(name string, ignoreCaseSensitive bool) bool {
+func isSystemDatabase(name string, ignoreCaseSensitive bool) bool {
 	if ignoreCaseSensitive {
 		name = strings.ToLower(name)
 	}
@@ -218,5 +218,5 @@ func IsSystemDatabase(name string, ignoreCaseSensitive bool) bool {
 }
 
 func isSystemResource(resource analysis.ColumnResource, ignoreCaseSensitive bool) bool {
-	return IsSystemDatabase(resource.Database, ignoreCaseSensitive)
+	return isSystemDatabase(resource.Database, ignoreCaseSensitive)
 }

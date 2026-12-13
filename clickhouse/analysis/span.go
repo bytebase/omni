@@ -12,17 +12,17 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// ResolveOptions configures ResolveQuerySpan.
-type ResolveOptions struct {
+// resolveOptions configures resolveQuerySpan.
+type resolveOptions struct {
 	// DefaultDatabase is where an unqualified table name resolves: the
 	// session's current database.
 	DefaultDatabase string
 	// Catalog is the synced metadata the query's names resolve against.
-	Catalog Catalog
+	Catalog catalog
 }
 
-// Catalog is the synced metadata of the instance a statement runs on.
-type Catalog struct {
+// catalog is the synced metadata of the instance a statement runs on.
+type catalog struct {
 	// GetDatabase returns a database's metadata, or nil when the database
 	// has not been synced. A nil GetDatabase means no metadata is
 	// available: every table's columns are unknown, a column resolves to
@@ -40,16 +40,16 @@ type Database interface {
 	GetView(name string) *metadata.ViewMetadata
 }
 
-// ErrAmbiguousColumn reports an unqualified column more than one joined
+// errAmbiguousColumn reports an unqualified column more than one joined
 // table has, in a query with more than one JOIN: ClickHouse prefers the
 // left table only when the query joins once (single_join_prefer_left_table)
 // and refuses the name otherwise (AMBIGUOUS_IDENTIFIER).
-var ErrAmbiguousColumn = errors.New("ambiguous column")
+var errAmbiguousColumn = errors.New("ambiguous column")
 
-// TableLister is a Database that names its tables and views, which
+// tableLister is a Database that names its tables and views, which
 // merge('db', 're') reads. A database that does not list them fails a
 // query that calls merge rather than omit what it reads.
-type TableLister interface {
+type tableLister interface {
 	TableNames() []string
 }
 
@@ -61,7 +61,7 @@ var systemDatabases = map[string]bool{
 	"INFORMATION_SCHEMA": true,
 }
 
-// ResolveQuerySpan resolves a single ClickHouse query: the tables and views it
+// resolveQuerySpan resolves a single ClickHouse query: the tables and views it
 // reads (a view's own tables included), and for each result column its name
 // as ClickHouse names it and the table columns its value is computed from. A
 // column read through a view names the view's column and the columns the
@@ -75,7 +75,7 @@ var systemDatabases = map[string]bool{
 //
 // A statement that is not a query returns its Type and no span. A syntax
 // error is returned as *parser.ParseError.
-func ResolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
+func resolveQuerySpan(statement string, opts resolveOptions) (*analysis.ResolvedSpan, error) {
 	seg, ok := singleNonEmptySegment(statement)
 	if !ok {
 		return nil, errors.New("expected a single ClickHouse statement")
@@ -98,7 +98,7 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*analysis.Resolved
 		return nil, r.err
 	}
 	if r.ambiguous != "" {
-		return nil, fmt.Errorf("%w %q", ErrAmbiguousColumn, r.ambiguous)
+		return nil, fmt.Errorf("%w %q", errAmbiguousColumn, r.ambiguous)
 	}
 	out.SourceColumns = r.tables
 	if r.notFound != nil {
@@ -276,7 +276,7 @@ type cteBinding struct {
 }
 
 type spanResolver struct {
-	opts ResolveOptions
+	opts resolveOptions
 	// database is where an unqualified table name resolves: the session's,
 	// or a view's while its definition resolves.
 	database string
@@ -330,7 +330,7 @@ type aliasUse struct {
 	sc   *spanScope
 }
 
-func newSpanResolver(opts ResolveOptions, text string) *spanResolver {
+func newSpanResolver(opts resolveOptions, text string) *spanResolver {
 	return &spanResolver{
 		aliasMemo: map[aliasUse]analysis.ColumnSet{},
 		aliasCols: map[analysis.ColumnResource]analysis.ColumnSet{},
@@ -878,7 +878,7 @@ func (r *spanResolver) merge(f *parser.FuncCallExpr, name string) *relation {
 			return nil
 		}
 	}
-	lister, ok := db.(TableLister)
+	lister, ok := db.(tableLister)
 	if !ok {
 		r.err = errors.Join(r.err, fmt.Errorf("merge() reads the tables of %s that match %q, which the catalog does not list", database, args[0]))
 		return nil

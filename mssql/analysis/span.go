@@ -9,13 +9,13 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// UntracedError reports the values a statement reads that this package cannot
+// untracedError reports the values a statement reads that this package cannot
 // trace to a column of a table the synced metadata describes, so a masking
 // caller must withhold the rows the statement returns. ResolveQuerySpan sees
 // one statement and the batch's temp tables as the caller carries them, which
 // is why the batch's own writes and variable assignments are out of reach; see
 // the package doc.
-type UntracedError struct {
+type untracedError struct {
 	// Relations are the temp tables and table variables the statement reads,
 	// each with an empty Column field. The batch's own statements wrote their
 	// rows.
@@ -27,7 +27,7 @@ type UntracedError struct {
 }
 
 // Error names what the statement reads that has no column lineage.
-func (e *UntracedError) Error() string {
+func (e *untracedError) Error() string {
 	parts := make([]string, 0, 2)
 	if len(e.Relations) > 0 {
 		names := make([]string, 0, len(e.Relations))
@@ -45,13 +45,13 @@ func (e *UntracedError) Error() string {
 	return "the statement's rows cannot be traced to columns: it reads " + strings.Join(parts, " and ")
 }
 
-// LinkedServerError reports a statement that reads a relation on a linked
+// linkedServerError reports a statement that reads a relation on a linked
 // server, or through an ad-hoc provider, whose columns the connected
 // instance's metadata does not describe. It is returned as an error rather
 // than carried on the span: the server, not the connected instance, resolves
 // the relation, so a span without its columns would read as a statement that
 // touches nothing sensitive and a masking caller would return the rows.
-type LinkedServerError struct {
+type linkedServerError struct {
 	// Server is the linked server as written; empty for an ad-hoc provider
 	// (OPENROWSET, OPENDATASOURCE).
 	Server string
@@ -65,7 +65,7 @@ type LinkedServerError struct {
 }
 
 // Error names the server the read goes through and why it has no lineage.
-func (e *LinkedServerError) Error() string {
+func (e *linkedServerError) Error() string {
 	switch {
 	case e.Table != "":
 		return fmt.Sprintf("linked server %q: the connected instance's metadata does not describe %q, so the columns it returns cannot be traced", e.Server, e.Table)
@@ -78,9 +78,9 @@ func (e *LinkedServerError) Error() string {
 	}
 }
 
-// ErrMixUserSystemTables reports a statement that reads user and system
+// errMixUserSystemTables reports a statement that reads user and system
 // tables together.
-var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
+var errMixUserSystemTables = analysis.ErrMixUserSystemTables
 
 // Catalog is the synced metadata of the instance a statement runs on.
 type Catalog struct {
@@ -108,9 +108,9 @@ type Schema interface {
 	GetView(name string) *metadata.ViewMetadata
 }
 
-// TempTable is a temp table or table variable a batch declared, keyed in
+// tempTable is a temp table or table variable a batch declared, keyed in
 // ResolveOptions.TempTables by its name as written, such as "#t" or "@t".
-type TempTable struct {
+type tempTable struct {
 	Server   string
 	Database string
 	Schema   string

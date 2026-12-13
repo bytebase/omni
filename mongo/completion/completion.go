@@ -9,9 +9,9 @@ import (
 	"github.com/bytebase/omni/mongo/parser"
 )
 
-// Complete returns completion candidates for the given mongosh input at the cursor offset.
+// complete returns completion candidates for the given mongosh input at the cursor offset.
 // cat may be nil if no catalog context is available.
-func Complete(input string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
+func complete(input string, cursorOffset int, cat *catalog.Catalog) []analysis.Candidate {
 	if cursorOffset > len(input) {
 		cursorOffset = len(input)
 	}

@@ -215,16 +215,16 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 	for _, stmt := range stmts {
 		// SELECT is not a read command: it switches the connection's logical
 		// database, so a later command runs somewhere the caller did not name.
-		if !IsReadOnlyCommand(stmt.Args) {
+		if !isReadOnlyCommand(stmt.Args) {
 			return false, false, nil
 		}
 	}
 	return true, true, nil
 }
 
-// IsReadOnlyCommand reports whether a tokenized Redis command is allowed by the
+// isReadOnlyCommand reports whether a tokenized Redis command is allowed by the
 // read-only command table.
-func IsReadOnlyCommand(fields []string) bool {
+func isReadOnlyCommand(fields []string) bool {
 	if len(fields) == 0 {
 		return false
 	}

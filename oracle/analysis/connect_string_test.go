@@ -7,17 +7,17 @@ import (
 )
 
 func TestParseConnectString(t *testing.T) {
-	ep := func(host, port string) Endpoint { return Endpoint{Host: host, Port: port} }
-	svc := func(service string, endpoints ...Endpoint) ConnectTarget {
-		return ConnectTarget{Endpoints: endpoints, Service: service}
+	ep := func(host, port string) endpoint { return endpoint{Host: host, Port: port} }
+	svc := func(service string, endpoints ...endpoint) connectTarget {
+		return connectTarget{Endpoints: endpoints, Service: service}
 	}
-	sid := func(sid string, endpoints ...Endpoint) ConnectTarget {
-		return ConnectTarget{Endpoints: endpoints, SID: sid}
+	sid := func(sid string, endpoints ...endpoint) connectTarget {
+		return connectTarget{Endpoints: endpoints, SID: sid}
 	}
 
 	tests := []struct {
 		connectString string
-		want          ConnectTarget
+		want          connectTarget
 		ok            bool
 	}{
 		// Easy Connect forms.
@@ -56,56 +56,56 @@ func TestParseConnectString(t *testing.T) {
 		{"(DESCRIPTION_LIST=(DESCRIPTION=(ADDRESS=(HOST=h1)(PORT=1521))(CONNECT_DATA=(SID=orcl)))(DESCRIPTION=(ADDRESS=(HOST=h2)(PORT=1521))(CONNECT_DATA=(SID=ORCL))))", sid("orcl", ep("h1", "1521"), ep("h2", "1521")), true},
 
 		// A TNS alias names nothing on its own.
-		{"PRODDB", ConnectTarget{}, false},
-		{"", ConnectTarget{}, false},
-		{"   ", ConnectTarget{}, false},
+		{"PRODDB", connectTarget{}, false},
+		{"", connectTarget{}, false},
+		{"   ", connectTarget{}, false},
 
 		// Unsupported schemes.
-		{"http://host:1521/svc", ConnectTarget{}, false},
-		{"ldap://host:389/svc", ConnectTarget{}, false},
-		{"tcps:////host:1522/svc", ConnectTarget{}, false},
+		{"http://host:1521/svc", connectTarget{}, false},
+		{"ldap://host:389/svc", connectTarget{}, false},
+		{"tcps:////host:1522/svc", connectTarget{}, false},
 
 		// No service or SID.
-		{"host:1521", ConnectTarget{}, false},
-		{"host:1521/", ConnectTarget{}, false},
-		{"host:1521/?connect_timeout=5", ConnectTarget{}, false},
-		{"/svc", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521)))", ConnectTarget{}, false},
+		{"host:1521", connectTarget{}, false},
+		{"host:1521/", connectTarget{}, false},
+		{"host:1521/?connect_timeout=5", connectTarget{}, false},
+		{"/svc", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521)))", connectTarget{}, false},
 
 		// SOURCE_ROUTE hop chain passes through a proxy; its first address is not the database.
-		{"(DESCRIPTION=(SOURCE_ROUTE=yes)(ADDRESS=(HOST=cman)(PORT=1521))(ADDRESS=(HOST=real)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=svc)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(SOURCE_ROUTE=ON)(ADDRESS=(HOST=cman)(PORT=1521))(ADDRESS=(HOST=real)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=svc)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(SOURCE_ROUTE=true)(ADDRESS=(HOST=cman)(PORT=1521))(ADDRESS=(HOST=real)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=svc)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(SOURCE_ROUTE=\"yes\")(ADDRESS=(HOST=cman)(PORT=1521))(ADDRESS=(HOST=real)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=svc)))", ConnectTarget{}, false},
+		{"(DESCRIPTION=(SOURCE_ROUTE=yes)(ADDRESS=(HOST=cman)(PORT=1521))(ADDRESS=(HOST=real)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=svc)))", connectTarget{}, false},
+		{"(DESCRIPTION=(SOURCE_ROUTE=ON)(ADDRESS=(HOST=cman)(PORT=1521))(ADDRESS=(HOST=real)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=svc)))", connectTarget{}, false},
+		{"(DESCRIPTION=(SOURCE_ROUTE=true)(ADDRESS=(HOST=cman)(PORT=1521))(ADDRESS=(HOST=real)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=svc)))", connectTarget{}, false},
+		{"(DESCRIPTION=(SOURCE_ROUTE=\"yes\")(ADDRESS=(HOST=cman)(PORT=1521))(ADDRESS=(HOST=real)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=svc)))", connectTarget{}, false},
 
 		// Conflicting or mixed identities.
-		{"(DESCRIPTION_LIST=(DESCRIPTION=(ADDRESS=(HOST=h1)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=proddb)))(DESCRIPTION=(ADDRESS=(HOST=h2)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=reportdb))))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)(SID=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)(SID=other)))", ConnectTarget{}, false},
+		{"(DESCRIPTION_LIST=(DESCRIPTION=(ADDRESS=(HOST=h1)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=proddb)))(DESCRIPTION=(ADDRESS=(HOST=h2)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=reportdb))))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)(SID=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)(SID=other)))", connectTarget{}, false},
 
 		// Malformed connect strings.
-		{"host1 host2:1521/svc", ConnectTarget{}, false},
-		{"rac1:1521,/svc", ConnectTarget{}, false},
-		{"rac1:/svc", ConnectTarget{}, false},
-		{"rac1:1521:1522/svc", ConnectTarget{}, false},
-		{"[::1:1521/svc", ConnectTarget{}, false},
-		{"[::1]1521/svc", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=a)(HOST=b)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521)(PORT=1522))(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST= )(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=\"\")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=\"db)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=db\")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=\"a\" \"b\")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME= )))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME='')))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521)(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
-		{"(DESCRIPTION=(CONNECT_DATA=(SERVICE_NAME=orcl)))", ConnectTarget{}, false},
+		{"host1 host2:1521/svc", connectTarget{}, false},
+		{"rac1:1521,/svc", connectTarget{}, false},
+		{"rac1:/svc", connectTarget{}, false},
+		{"rac1:1521:1522/svc", connectTarget{}, false},
+		{"[::1:1521/svc", connectTarget{}, false},
+		{"[::1]1521/svc", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=a)(HOST=b)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521)(PORT=1522))(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST= )(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=\"\")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=\"db)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=db\")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=\"a\" \"b\")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME= )))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME='')))", connectTarget{}, false},
+		{"(DESCRIPTION=(ADDRESS=(HOST=a)(PORT=1521)(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
+		{"(DESCRIPTION=(CONNECT_DATA=(SERVICE_NAME=orcl)))", connectTarget{}, false},
 	}
 
 	for _, tc := range tests {
-		got, ok := ParseConnectString(tc.connectString)
+		got, ok := parseConnectString(tc.connectString)
 		if ok != tc.ok {
 			t.Errorf("ParseConnectString(%q) ok = %v, want %v (got %+v)", tc.connectString, ok, tc.ok, got)
 			continue
@@ -117,13 +117,13 @@ func TestParseConnectString(t *testing.T) {
 }
 
 func TestConnectTargetReaches(t *testing.T) {
-	endpoints := []Endpoint{{Host: "10.0.0.50", Port: "1521"}, {Host: "rac2-vip", Port: "1522"}}
-	byService := ConnectTarget{Endpoints: endpoints, Service: "FREEPDB1"}
-	bySID := ConnectTarget{Endpoints: endpoints, SID: "FREEPDB1"}
-	domained := ConnectTarget{Endpoints: endpoints, Service: "FREEPDB1.corp.com"}
+	endpoints := []endpoint{{Host: "10.0.0.50", Port: "1521"}, {Host: "rac2-vip", Port: "1522"}}
+	byService := connectTarget{Endpoints: endpoints, Service: "FREEPDB1"}
+	bySID := connectTarget{Endpoints: endpoints, SID: "FREEPDB1"}
+	domained := connectTarget{Endpoints: endpoints, Service: "FREEPDB1.corp.com"}
 	tests := []struct {
 		name                         string
-		target                       ConnectTarget
+		target                       connectTarget
 		host, port, sid, serviceName string
 		want                         bool
 	}{
@@ -161,7 +161,7 @@ func TestParsedConnectStringReaches(t *testing.T) {
 		{"(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=db)(PORT=1522))(CONNECT_DATA=(SID=orcl)))", "db", "1522", "ORCL", ""},
 	}
 	for _, tc := range tests {
-		target, ok := ParseConnectString(tc.connectString)
+		target, ok := parseConnectString(tc.connectString)
 		if !ok || !target.Reaches(tc.host, tc.port, tc.sid, tc.serviceName) {
 			t.Errorf("%q: ok = %v, target %+v does not reach %s:%s", tc.connectString, ok, target, tc.host, tc.port)
 		}

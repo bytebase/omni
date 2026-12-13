@@ -45,7 +45,7 @@ func TestStatementTypeOf(t *testing.T) {
 			require.Len(t, list.Items, 1)
 			raw, ok := list.Items[0].(*ast.RawStmt)
 			require.True(t, ok)
-			require.Equal(t, test.want, StatementTypeOf(raw.Stmt))
+			require.Equal(t, test.want, statementTypeOf(raw.Stmt))
 		})
 	}
 }

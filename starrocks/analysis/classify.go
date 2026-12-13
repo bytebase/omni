@@ -96,20 +96,20 @@ func init() {
 // Matches the unexported parser.tokEOF = 0.
 const tokEOF parser.TokenKind = 0
 
-// ClassifyStatement classifies a statement by inspecting its first top-level
+// classifyStatement classifies a statement by inspecting its first top-level
 // AST node, falling back to the keyword-based Classify when the text does not
 // parse. AST inspection reads the real operation off the tree — a
 // `WITH ... INSERT` is DML and a `USE` is Unknown — rather than trusting the
 // leading keyword.
-func ClassifyStatement(statement string) analysis.QueryType {
+func classifyStatement(statement string) analysis.QueryType {
 	file, err := parser.Parse(statement)
 	if err != nil || file == nil || len(file.Stmts) == 0 {
-		return Classify(statement)
+		return classify(statement)
 	}
 	if queryType, ok := astQueryType(file.Stmts[0]); ok {
 		return queryType
 	}
-	return Classify(statement)
+	return classify(statement)
 }
 
 // astQueryType maps a top-level AST node to its QueryType. The bool return is
@@ -240,13 +240,13 @@ func astQueryType(node ast.Node) (analysis.QueryType, bool) {
 	return analysis.DDL, true
 }
 
-// Classify determines the QueryType for a SQL statement by lexing the first
+// classify determines the QueryType for a SQL statement by lexing the first
 // meaningful token. It does NOT fully parse the statement.
 //
 // Whitespace and comments are skipped automatically by the lexer. The
 // function returns QueryTypeUnknown for empty input or unrecognised leading
 // tokens.
-func Classify(statement string) analysis.QueryType {
+func classify(statement string) analysis.QueryType {
 	l := parser.NewLexer(statement)
 	tok := l.NextToken()
 	// Query-grouping parentheses are transparent for classification:

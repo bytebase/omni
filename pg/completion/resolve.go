@@ -158,7 +158,7 @@ func isPGIdentCont(c byte) bool {
 	return isPGIdentStart(c) || (c >= '0' && c <= '9') || c == '$'
 }
 
-func tableRefMatchesQualifier(ref TableRef, qual string) bool {
+func tableRefMatchesQualifier(ref tableRef, qual string) bool {
 	if qual == "" {
 		return true
 	}

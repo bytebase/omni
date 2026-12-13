@@ -15,13 +15,13 @@ import (
 func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, script string, caretLine, caretOffset int) []analysis.Candidate {
 	bytePos := analysis.CaretOffset(script, caretLine, caretOffset)
 	cat := buildSessionCatalog(ctx, request, statementScopeAtCaret(script, bytePos))
-	return Complete(script, bytePos, cat)
+	return complete(script, bytePos, cat)
 }
 
-// CatalogNeeded reports whether the current completion statement needs this
+// catalogNeeded reports whether the current completion statement needs this
 // catalog's full schema/table/column metadata loaded: true for the session
 // default catalog and for any catalog whose name appears in lowerStmt.
-func CatalogNeeded(normName, defaultCatalog, lowerStmt string) bool {
+func catalogNeeded(normName, defaultCatalog, lowerStmt string) bool {
 	if normName == "" {
 		return false
 	}
@@ -77,7 +77,7 @@ func buildSessionCatalog(ctx context.Context, request analysis.CompletionRequest
 	for _, name := range names {
 		norm := catalog.Normalize(name)
 		cat.EnsureCatalog(norm)
-		if !CatalogNeeded(norm, defaultCat, lowerStmt) {
+		if !catalogNeeded(norm, defaultCat, lowerStmt) {
 			continue
 		}
 		if norm == defaultCat {

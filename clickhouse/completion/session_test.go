@@ -310,7 +310,7 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 		"a`b":      "`a``b`",
 		`a\b`:      "`a\\\\b`",
 	} {
-		require.Equal(t, want, QuoteIdentifierIfNeeded(name), name)
+		require.Equal(t, want, quoteIdentifierIfNeeded(name), name)
 	}
 }
 

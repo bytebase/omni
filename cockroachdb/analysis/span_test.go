@@ -68,10 +68,10 @@ func TestQuerySpanFidelity(t *testing.T) {
 // metadata a sync stores, with names matched exactly.
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
 	meta := spanMetadata(fx)
-	resolved, err := resolveSpanWith(statement, ResolveOptions{
+	resolved, err := resolveSpanWith(statement, resolveOptions{
 		DefaultDatabase: meta.GetName(),
 		SearchPath:      strings.Split(session, ","),
-		Catalog: Catalog{GetDatabase: func(name string) (Database, error) {
+		Catalog: catalog{GetDatabase: func(name string) (Database, error) {
 			if name != meta.GetName() {
 				return nil, errors.New("database not found")
 			}

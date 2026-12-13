@@ -24,19 +24,19 @@ type options struct {
 	catalog       *catalog.Catalog
 }
 
-// Option configures Complete.
-type Option func(*options)
+// option configures Complete.
+type option func(*options)
 
-// WithDefaultSchema sets the default Oracle schema used for unqualified object
+// withDefaultSchema sets the default Oracle schema used for unqualified object
 // resolution.
-func WithDefaultSchema(schema string) Option {
+func withDefaultSchema(schema string) option {
 	return func(o *options) {
 		o.defaultSchema = schema
 	}
 }
 
-// WithSchema registers metadata for a named Oracle schema.
-func WithSchema(name string, meta *metadatapb.DatabaseSchemaMetadata) Option {
+// withSchema registers metadata for a named Oracle schema.
+func withSchema(name string, meta *metadatapb.DatabaseSchemaMetadata) option {
 	return func(o *options) {
 		if o.schemas == nil {
 			o.schemas = make(map[string]*metadatapb.DatabaseSchemaMetadata)
@@ -45,34 +45,34 @@ func WithSchema(name string, meta *metadatapb.DatabaseSchemaMetadata) Option {
 	}
 }
 
-// WithSchemaNames registers known schema names for schema completion and
+// withSchemaNames registers known schema names for schema completion and
 // fallback column enumeration.
-func WithSchemaNames(names []string) Option {
+func withSchemaNames(names []string) option {
 	return func(o *options) {
 		o.schemaNames = append(o.schemaNames, names...)
 	}
 }
 
-// WithSchemaLoader sets a callback that lazily loads metadata for a schema
+// withSchemaLoader sets a callback that lazily loads metadata for a schema
 // name on demand.
-func WithSchemaLoader(fn func(schema string) *metadatapb.DatabaseSchemaMetadata) Option {
+func withSchemaLoader(fn func(schema string) *metadatapb.DatabaseSchemaMetadata) option {
 	return func(o *options) {
 		o.schemaLoader = fn
 	}
 }
 
-// WithCatalog uses an oracle/catalog.Catalog as metadata source.
-func WithCatalog(cat *catalog.Catalog) Option {
+// withCatalog uses an oracle/catalog.Catalog as metadata source.
+func withCatalog(cat *catalog.Catalog) option {
 	return func(o *options) {
 		o.catalog = cat
 	}
 }
 
-// Complete returns Oracle SQL completion candidates for sql at byte offset
+// complete returns Oracle SQL completion candidates for sql at byte offset
 // cursorOffset. Both meta and opts are optional; when nil/empty, only keyword
 // and statement-local candidates (such as CTEs and subquery aliases) are
 // returned.
-func Complete(sql string, cursorOffset int, meta *metadatapb.DatabaseSchemaMetadata, opts ...Option) []omnianalysis.Candidate {
+func complete(sql string, cursorOffset int, meta *metadatapb.DatabaseSchemaMetadata, opts ...option) []omnianalysis.Candidate {
 	var cfg options
 	for _, opt := range opts {
 		if opt != nil {

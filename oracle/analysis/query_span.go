@@ -503,7 +503,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 	accessTables, linkedTables = q.resolveSynonyms(accessTables, linkedTables)
 	allSystem, mixed := isMixedQuery(accessTables, linkedTables)
 	if mixed {
-		return nil, ErrMixUserSystemTables
+		return nil, errMixUserSystemTables
 	}
 
 	queryType := queryType(raw.Stmt, allSystem)

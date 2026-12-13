@@ -5,7 +5,7 @@ import (
 	"github.com/bytebase/omni/bigquery/ast"
 )
 
-// StatementTypeOf returns the type of a statement.
+// statementTypeOf returns the type of a statement.
 //
 // CALL and EXECUTE IMMEDIATE report Execute: what they change is decided by
 // the procedure body or the run-time SQL string, which the statement does not
@@ -21,7 +21,7 @@ import (
 // rows.
 //
 // A new row-writing statement needs its own enum value before it lands here.
-func StatementTypeOf(node ast.Node) analysis.StatementType {
+func statementTypeOf(node ast.Node) analysis.StatementType {
 	switch n := node.(type) {
 	case *ast.SubpipelineStmt:
 		return pipeStatementType(n.Pipeline)
@@ -34,7 +34,7 @@ func StatementTypeOf(node ast.Node) analysis.StatementType {
 			return t
 		}
 		// A reading suffix keeps the head's type: a piped CALL still executes.
-		return StatementTypeOf(n.Head)
+		return statementTypeOf(n.Head)
 	case *ast.QueryStmt:
 		// A query only makes a change through a pipe operator that writes
 		// (`SELECT … |> INSERT t`); everything else is a read.
@@ -200,7 +200,7 @@ func alterStatementType(kind ast.AlterObjectKind) analysis.StatementType {
 	case ast.AlterDatabase:
 		return analysis.AlterDatabase
 	default:
-		// ALTER SCHEMA has no enum value; see the deferral on StatementTypeOf.
+		// ALTER SCHEMA has no enum value; see the deferral on statementTypeOf.
 		return analysis.StatementTypeUnspecified
 	}
 }
@@ -255,9 +255,9 @@ func bqDropStatementType(kind ast.BQDropObjectKind) analysis.StatementType {
 var _ analysis.StatementClassifier = Engine
 
 // StatementTypes returns the statement's one type. A statement without a node,
-// or one StatementTypeOf does not name, is StatementTypeUnspecified rather than
+// or one statementTypeOf does not name, is StatementTypeUnspecified rather than
 // nothing, so a caller cannot read the script as holding only what it named.
 func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.StatementType {
 	node, _ := statement.Node.(ast.Node)
-	return []analysis.StatementType{StatementTypeOf(node)}
+	return []analysis.StatementType{statementTypeOf(node)}
 }

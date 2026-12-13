@@ -72,8 +72,8 @@ func corpusMetadata() *metadata.DatabaseSchemaMetadata {
 	}
 }
 
-func corpusOptions(withMetadata bool) ResolveOptions {
-	opts := ResolveOptions{DefaultKeyspace: "test_keyspace"}
+func corpusOptions(withMetadata bool) resolveOptions {
+	opts := resolveOptions{DefaultKeyspace: "test_keyspace"}
 	if withMetadata {
 		opts.GetDatabaseMetadata = func(keyspace string) (*metadata.DatabaseSchemaMetadata, error) {
 			if keyspace != "test_keyspace" {
@@ -163,7 +163,7 @@ func TestQuerySpanMultiStatement(t *testing.T) {
 // statement that genuinely reads nothing.
 func TestQuerySpanMetadataError(t *testing.T) {
 	errStore := errors.New("store unavailable")
-	span, err := resolveQuerySpan("SELECT * FROM users", ResolveOptions{
+	span, err := resolveQuerySpan("SELECT * FROM users", resolveOptions{
 		DefaultKeyspace: "test_keyspace",
 		GetDatabaseMetadata: func(string) (*metadata.DatabaseSchemaMetadata, error) {
 			return nil, errStore
@@ -176,7 +176,7 @@ func TestQuerySpanMetadataError(t *testing.T) {
 
 	// A keyspace the caller does not hold is not an error: the star stays a
 	// SelectAsterisk marker so the read is still recorded.
-	span, err = resolveQuerySpan("SELECT * FROM users", ResolveOptions{
+	span, err = resolveQuerySpan("SELECT * FROM users", resolveOptions{
 		DefaultKeyspace: "test_keyspace",
 		GetDatabaseMetadata: func(string) (*metadata.DatabaseSchemaMetadata, error) {
 			return nil, nil
@@ -240,7 +240,7 @@ func TestQuerySpanTypesEachStatementKind(t *testing.T) {
 		{"DROP IDENTITY a", analysis.DDL},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			span, err := resolveQuerySpan(tc.statement, ResolveOptions{DefaultKeyspace: "ks"})
+			span, err := resolveQuerySpan(tc.statement, resolveOptions{DefaultKeyspace: "ks"})
 			if err != nil {
 				t.Fatalf("resolveQuerySpan(%q): %v", tc.statement, err)
 			}

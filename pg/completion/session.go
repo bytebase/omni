@@ -24,9 +24,9 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 
 	bytePos := analysis.CaretOffset(statement, caretLine, caretOffset)
 	stmt, pos := statementAtCaret(statement, bytePos)
-	caretInQuotes := CaretInsideDoubleQuotes(stmt, pos)
+	caretInQuotes := caretInsideDoubleQuotes(stmt, pos)
 	inFuncCall := isPGFunctionCallContext(stmt, pos)
-	raw := Complete(stmt, pos, cat)
+	raw := complete(stmt, pos, cat)
 
 	type candKey struct {
 		typ        analysis.CandidateType
@@ -53,14 +53,14 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	return result
 }
 
-// CaretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
+// caretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
 // unclosed double-quoted identifier, respecting PostgreSQL comments, string
 // literals, and dollar-quoted strings.
-func CaretInsideDoubleQuotes(sql string, byteOffset int) bool {
+func caretInsideDoubleQuotes(sql string, byteOffset int) bool {
 	return insideDoubleQuotes(sql, byteOffset)
 }
 
-// QuoteIdentifierIfNeeded double-quotes a PostgreSQL identifier when it is not
+// quoteIdentifierIfNeeded double-quotes a PostgreSQL identifier when it is not
 // a valid lowercase unquoted identifier or is a keyword other than an
 // unreserved one. quote_identifier quotes the same keywords: a
 // type_func_name keyword such as LEFT is no table or column name unquoted,
@@ -70,7 +70,7 @@ func CaretInsideDoubleQuotes(sql string, byteOffset int) bool {
 // doubled.
 //
 // pg: src/backend/utils/adt/ruleutils.c — quote_identifier
-func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
+func quoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	if caretInQuotes {
 		return strings.ReplaceAll(name, `"`, `""`)
 	}
@@ -152,13 +152,13 @@ func formatSessionCandidateText(c analysis.Candidate, caretInQuotes, inFuncCall 
 		return c.Text
 	case analysis.CandidateFunction:
 		name := strings.TrimSuffix(c.Text, "()")
-		quoted := QuoteIdentifierIfNeeded(name, caretInQuotes)
+		quoted := quoteIdentifierIfNeeded(name, caretInQuotes)
 		if caretInQuotes || !inFuncCall {
 			return quoted
 		}
 		return quoted + "()"
 	default:
-		return QuoteIdentifierIfNeeded(c.Text, caretInQuotes)
+		return quoteIdentifierIfNeeded(c.Text, caretInQuotes)
 	}
 }
 

@@ -168,25 +168,25 @@ func TestCaretInsideDoubleQuotes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, line, col := catchCaretUTF16(t, tc.input)
 			pos := omnianalysis.CaretOffset(stmt, line, col)
-			require.Equal(t, tc.want, CaretInsideDoubleQuotes(stmt, pos))
+			require.Equal(t, tc.want, caretInsideDoubleQuotes(stmt, pos))
 		})
 	}
 }
 
 func TestQuoteIdentifierIfNeeded(t *testing.T) {
-	require.Equal(t, "T1", QuoteIdentifierIfNeeded("T1", false))
-	require.Equal(t, "A$B#1", QuoteIdentifierIfNeeded("A$B#1", false))
-	require.Equal(t, `"lower_tbl"`, QuoteIdentifierIfNeeded("lower_tbl", false))
-	require.Equal(t, `"MixedCol"`, QuoteIdentifierIfNeeded("MixedCol", false))
-	require.Equal(t, `"SELECT"`, QuoteIdentifierIfNeeded("SELECT", false))
-	require.Equal(t, `"A B"`, QuoteIdentifierIfNeeded("A B", false))
-	require.Equal(t, `"1ABC"`, QuoteIdentifierIfNeeded("1ABC", false))
-	require.Equal(t, `"has""quote"`, QuoteIdentifierIfNeeded(`has"quote`, false))
-	require.Equal(t, `""`, QuoteIdentifierIfNeeded("", false))
+	require.Equal(t, "T1", quoteIdentifierIfNeeded("T1", false))
+	require.Equal(t, "A$B#1", quoteIdentifierIfNeeded("A$B#1", false))
+	require.Equal(t, `"lower_tbl"`, quoteIdentifierIfNeeded("lower_tbl", false))
+	require.Equal(t, `"MixedCol"`, quoteIdentifierIfNeeded("MixedCol", false))
+	require.Equal(t, `"SELECT"`, quoteIdentifierIfNeeded("SELECT", false))
+	require.Equal(t, `"A B"`, quoteIdentifierIfNeeded("A B", false))
+	require.Equal(t, `"1ABC"`, quoteIdentifierIfNeeded("1ABC", false))
+	require.Equal(t, `"has""quote"`, quoteIdentifierIfNeeded(`has"quote`, false))
+	require.Equal(t, `""`, quoteIdentifierIfNeeded("", false))
 
 	// Inside double quotes: omit outer quotes, double embedded quotes.
-	require.Equal(t, "lower_tbl", QuoteIdentifierIfNeeded("lower_tbl", true))
-	require.Equal(t, `has""quote`, QuoteIdentifierIfNeeded(`has"quote`, true))
+	require.Equal(t, "lower_tbl", quoteIdentifierIfNeeded("lower_tbl", true))
+	require.Equal(t, `has""quote`, quoteIdentifierIfNeeded(`has"quote`, true))
 }
 
 func TestCompleteSession_QuotingAndFunctions(t *testing.T) {

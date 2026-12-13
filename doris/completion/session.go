@@ -43,10 +43,10 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 // bareIdentifier is an identifier Doris's lexer reads as one unquoted word.
 var bareIdentifier = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
 
-// QuoteIdentifierIfNeeded backtick-quotes name unless Doris reads it back
+// quoteIdentifierIfNeeded backtick-quotes name unless Doris reads it back
 // bare: a word of identifier characters that is not a reserved keyword.
 // Inside an open backtick only embedded backticks are doubled.
-func QuoteIdentifierIfNeeded(name string, caretInBackticks bool) string {
+func quoteIdentifierIfNeeded(name string, caretInBackticks bool) string {
 	if caretInBackticks {
 		return strings.ReplaceAll(name, "`", "``")
 	}

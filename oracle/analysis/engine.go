@@ -198,7 +198,7 @@ var _ analysis.ChangeExtractor = Engine
 // being the schema of unqualified names, as Oracle has it. Without synced
 // metadata a dropped index changes nothing; a foreign node is skipped.
 func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analysis.ParsedStatement) (*analysis.Changes, error) {
-	var indexTable IndexTableFunc
+	var indexTable indexTableFunc
 	if request.Database != nil {
 		lookup := request.Database.Lookup(true)
 		indexTable = func(schema, index string) (string, bool) { return lookup.Schema(schema).IndexTable(index) }
@@ -209,7 +209,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		if !ok {
 			continue
 		}
-		appendChanges(changes, ExtractChangedResources(node, request.DefaultDatabase, statement.Text, indexTable))
+		appendChanges(changes, extractChangedResources(node, request.DefaultDatabase, statement.Text, indexTable))
 	}
 	return changes, nil
 }
@@ -233,7 +233,7 @@ var _ analysis.BackupGenerator = Engine
 func (engine) Backups(_ context.Context, request analysis.BackupRequest, script string) ([]analysis.Backup, error) {
 	// An unrecorded or unreadable version caps names as the oldest release does.
 	version, _ := ParseVersion(request.Version)
-	backups, err := TransformDMLToSelect(script, BackupOptions{
+	backups, err := transformDMLToSelect(script, backupOptions{
 		SourceDatabase: request.SourceDatabase,
 		TargetDatabase: request.BackupDatabase,
 		TablePrefix:    request.TablePrefix,
@@ -299,16 +299,16 @@ func (engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (
 	var sqls []string
 	var nodes []ast.StmtNode
 	for i := first; i <= last; i++ {
-		matched, err := ReferencesTable(statements[i].Text, request.SourceDatabase, request.SourceTable)
+		matched, err := referencesTable(statements[i].Text, request.SourceDatabase, request.SourceTable)
 		if err != nil {
 			return "", fmt.Errorf("failed to extract single SQL: failed to prepare transformation: %v", err)
 		}
 		if !matched {
 			continue
 		}
-		sql := NormalizeRestoreSQL(statements[i].Text)
+		sql := normalizeRestoreSQL(statements[i].Text)
 		sqls = append(sqls, sql)
-		node, err := FindFirstDML(sql)
+		node, err := findFirstDML(sql)
 		if err != nil {
 			return "", err
 		}
@@ -324,7 +324,7 @@ func (engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (
 	if err != nil {
 		return "", err
 	}
-	return RestoreSQL(originalSQL, nodes, RestoreOptions{
+	return restoreSQL(originalSQL, nodes, restoreOptions{
 		SourceDatabase: request.SourceDatabase,
 		SourceTable:    request.SourceTable,
 		BackupDatabase: request.BackupDatabase,

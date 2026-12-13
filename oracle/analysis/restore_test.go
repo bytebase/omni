@@ -31,11 +31,11 @@ func restoreTable() (*metadata.TableMetadata, *metadata.IndexMetadata) {
 
 func restore(t *testing.T, sql string) (string, error) {
 	t.Helper()
-	node, err := FindFirstDML(sql)
+	node, err := findFirstDML(sql)
 	require.NoError(t, err)
 	require.NotNil(t, node)
 	table, pk := restoreTable()
-	return RestoreSQL(sql, []ast.StmtNode{node}, RestoreOptions{
+	return restoreSQL(sql, []ast.StmtNode{node}, restoreOptions{
 		SourceDatabase: "DB",
 		SourceTable:    "T",
 		BackupDatabase: "BB",
@@ -57,12 +57,12 @@ func TestRestoreSQL(t *testing.T) {
 		"\nWHEN NOT MATCHED THEN\n INSERT (\"ID\", \"A\", \"B\") VALUES (b.\"ID\", b.\"A\", b.\"B\");", got)
 
 	// The MERGE also inserts the deleted rows again.
-	deleteNode, err := FindFirstDML("DELETE FROM t WHERE a = 1")
+	deleteNode, err := findFirstDML("DELETE FROM t WHERE a = 1")
 	require.NoError(t, err)
-	updateNode, err := FindFirstDML("UPDATE t SET a = 1")
+	updateNode, err := findFirstDML("UPDATE t SET a = 1")
 	require.NoError(t, err)
 	table, pk := restoreTable()
-	got, err = RestoreSQL("", []ast.StmtNode{deleteNode, updateNode}, RestoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table, PrimaryKey: pk})
+	got, err = restoreSQL("", []ast.StmtNode{deleteNode, updateNode}, restoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table, PrimaryKey: pk})
 	require.NoError(t, err)
 	require.Contains(t, got, "\nWHEN MATCHED THEN\n  UPDATE SET t.\"A\" = b.\"A\"\n")
 
@@ -76,11 +76,11 @@ func TestRestoreSQL(t *testing.T) {
 	require.ErrorContains(t, err, "no disjoint unique key found for DB.T")
 
 	// A unique key on a nullable column cannot match its rows' NULLs.
-	node, err := FindFirstDML("UPDATE t SET id = 1")
+	node, err := findFirstDML("UPDATE t SET id = 1")
 	require.NoError(t, err)
 	table, pk = restoreTable()
 	table.Columns[2].Nullable = true
-	_, err = RestoreSQL("UPDATE t SET id = 1", []ast.StmtNode{node}, RestoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table, PrimaryKey: pk})
+	_, err = restoreSQL("UPDATE t SET id = 1", []ast.StmtNode{node}, restoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table, PrimaryKey: pk})
 	require.EqualError(t, err, "no disjoint unique key found for DB.T")
 
 	// A unique constraint on a non-unique index enforces uniqueness all the
@@ -90,9 +90,9 @@ func TestRestoreSQL(t *testing.T) {
 		Columns: []*metadata.ColumnMetadata{{Name: "ID"}, {Name: "A"}},
 		Indexes: []*metadata.IndexMetadata{{Name: "IX", IsConstraint: true, Expressions: []string{`"ID"`}}},
 	}
-	node, err = FindFirstDML("UPDATE t SET a = 1")
+	node, err = findFirstDML("UPDATE t SET a = 1")
 	require.NoError(t, err)
-	got, err = RestoreSQL("UPDATE t SET a = 1", []ast.StmtNode{node}, RestoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table})
+	got, err = restoreSQL("UPDATE t SET a = 1", []ast.StmtNode{node}, restoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table})
 	require.NoError(t, err)
 	require.Contains(t, got, `ON( t."ID" = b."ID")`)
 
@@ -113,9 +113,9 @@ func TestRestoreSQL(t *testing.T) {
 			},
 		}},
 	}
-	node, err = FindFirstDML("UPDATE t SET b = 1")
+	node, err = findFirstDML("UPDATE t SET b = 1")
 	require.NoError(t, err)
-	got, err = RestoreSQL("UPDATE t SET b = 1", []ast.StmtNode{node}, RestoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table})
+	got, err = restoreSQL("UPDATE t SET b = 1", []ast.StmtNode{node}, restoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table})
 	require.NoError(t, err)
 	require.Contains(t, got, `ON( t."A" = b."A")`)
 
@@ -134,9 +134,9 @@ func TestRestoreSQL(t *testing.T) {
 			Constraints:  []*metadata.IndexConstraintMetadata{{Name: "UK", Columns: []string{`"UPPER_A"`}}},
 		}},
 	}
-	node, err = FindFirstDML("UPDATE t SET other = 1")
+	node, err = findFirstDML("UPDATE t SET other = 1")
 	require.NoError(t, err)
-	got, err = RestoreSQL("UPDATE t SET other = 1", []ast.StmtNode{node}, RestoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table})
+	got, err = restoreSQL("UPDATE t SET other = 1", []ast.StmtNode{node}, restoreOptions{SourceDatabase: "DB", SourceTable: "T", BackupDatabase: "BB", BackupTable: "B", Table: table})
 	require.NoError(t, err)
 	require.Contains(t, got, `ON( t."UPPER_A" = b."UPPER_A")`)
 
@@ -156,19 +156,19 @@ func TestRestoreSQL(t *testing.T) {
 }
 
 func TestFindFirstDML(t *testing.T) {
-	node, err := FindFirstDML("SELECT 1 FROM DUAL;\nINSERT INTO t VALUES (1)")
+	node, err := findFirstDML("SELECT 1 FROM DUAL;\nINSERT INTO t VALUES (1)")
 	require.NoError(t, err)
 	require.Nil(t, node)
 
 	// A slice of a larger statement still yields its DML.
-	node, err = FindFirstDML("BEGIN\nUPDATE t SET a = 1;\nEND")
+	node, err = findFirstDML("BEGIN\nUPDATE t SET a = 1;\nEND")
 	require.NoError(t, err)
 	require.NotNil(t, node)
 
-	_, err = FindFirstDML("UPDATE")
+	_, err = findFirstDML("UPDATE")
 	require.ErrorContains(t, err, "failed to parse statement")
 }
 
 func TestNormalizeRestoreSQL(t *testing.T) {
-	require.Equal(t, "DELETE FROM t", NormalizeRestoreSQL("  DELETE FROM t ; \n"))
+	require.Equal(t, "DELETE FROM t", normalizeRestoreSQL("  DELETE FROM t ; \n"))
 }

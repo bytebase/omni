@@ -49,10 +49,10 @@ func (engine) Complete(ctx context.Context, request analysis.CompletionRequest, 
 	return result
 }
 
-// QuoteIdentifierIfNeeded double-quotes name when CockroachDB would not read
+// quoteIdentifierIfNeeded double-quotes name when CockroachDB would not read
 // it back bare: it has upper case or special characters, or is a reserved
 // keyword. Inside an open double quote only embedded quotes are doubled.
-func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
+func quoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	if caretInQuotes {
 		return strings.ReplaceAll(name, `"`, `""`)
 	}

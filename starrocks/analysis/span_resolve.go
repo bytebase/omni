@@ -10,17 +10,17 @@ import (
 	"github.com/bytebase/omni/starrocks/parser"
 )
 
-// Catalog is the synced metadata of the instance a statement runs on.
-type Catalog struct {
+// catalog is the synced metadata of the instance a statement runs on.
+type catalog struct {
 	// GetDatabase returns a database's metadata, or nil when the database
 	// has not been synced. A nil GetDatabase means no metadata is
 	// available, and the span resolves no column.
-	GetDatabase func(name string) (Database, error)
+	GetDatabase func(name string) (database, error)
 }
 
-// Database is one database's synced metadata. StarRocks keeps its tables,
+// database is one database's synced metadata. StarRocks keeps its tables,
 // views and materialized views directly in the database.
-type Database interface {
+type database interface {
 	// Name is the database's name as the metadata spells it.
 	Name() string
 	// GetTable returns the named table, or nil.
@@ -88,7 +88,7 @@ type cteBinding struct {
 
 // spanResolver resolves a query's columns through the catalog.
 type spanResolver struct {
-	opts ResolveOptions
+	opts resolveOptions
 	// database is where an unqualified table name resolves: the session's
 	// database, or a view's while its definition resolves.
 	database string
@@ -109,7 +109,7 @@ type spanResolver struct {
 	qualify *spanScope
 }
 
-func newSpanResolver(opts ResolveOptions, text string) *spanResolver {
+func newSpanResolver(opts resolveOptions, text string) *spanResolver {
 	return &spanResolver{
 		opts:      opts,
 		database:  opts.DefaultDatabase,
@@ -167,7 +167,7 @@ func (r *spanResolver) subquery(sub *ast.SubqueryExpr, outer *spanScope, ctes *c
 	}
 	file, err := parser.Parse(sub.RawText)
 	if err != nil || file == nil || len(file.Stmts) != 1 {
-		// GetQuerySpan, which ran first, fails the span on such a body.
+		// syntacticQuerySpan, which ran first, fails the span on such a body.
 		return nil
 	}
 	saved := r.text
@@ -631,7 +631,7 @@ func derived(name string, cols []spanColumn) *relation {
 func (r *spanResolver) relation(database, table string) ([]spanColumn, bool) {
 	db, err := r.opts.Catalog.GetDatabase(database)
 	if err != nil || db == nil {
-		if IsSystemDatabase(database, r.opts.IgnoreCaseSensitive) {
+		if isSystemDatabase(database, r.opts.IgnoreCaseSensitive) {
 			r.tables[analysis.ColumnResource{Database: database, Table: table}] = true
 			return nil, true
 		}
@@ -662,7 +662,7 @@ func (r *spanResolver) relation(database, table string) ([]spanColumn, bool) {
 		r.tables[analysis.ColumnResource{Database: name, Table: mv.Name}] = true
 		return r.view(name, &metadata.ViewMetadata{Name: mv.Name, Definition: mv.Definition}), true
 	}
-	if IsSystemDatabase(database, r.opts.IgnoreCaseSensitive) {
+	if isSystemDatabase(database, r.opts.IgnoreCaseSensitive) {
 		r.tables[analysis.ColumnResource{Database: name, Table: table}] = true
 		return nil, true
 	}
@@ -670,21 +670,21 @@ func (r *spanResolver) relation(database, table string) ([]spanColumn, bool) {
 	return nil, false
 }
 
-func (r *spanResolver) getTable(db Database, name string) *metadata.TableMetadata {
+func (r *spanResolver) getTable(db database, name string) *metadata.TableMetadata {
 	if t := db.GetTable(name); t != nil || !r.opts.IgnoreCaseSensitive {
 		return t
 	}
 	return db.GetTable(strings.ToLower(name))
 }
 
-func (r *spanResolver) getMaterializedView(db Database, name string) *metadata.MaterializedViewMetadata {
+func (r *spanResolver) getMaterializedView(db database, name string) *metadata.MaterializedViewMetadata {
 	if v := db.GetMaterializedView(name); v != nil || !r.opts.IgnoreCaseSensitive {
 		return v
 	}
 	return db.GetMaterializedView(strings.ToLower(name))
 }
 
-func (r *spanResolver) getView(db Database, name string) *metadata.ViewMetadata {
+func (r *spanResolver) getView(db database, name string) *metadata.ViewMetadata {
 	if v := db.GetView(name); v != nil || !r.opts.IgnoreCaseSensitive {
 		return v
 	}
@@ -1179,10 +1179,10 @@ func resolvedResults(cols []spanColumn) []analysis.QuerySpanResult {
 	return out
 }
 
-// syntacticResults converts the columns GetQuerySpan names without a
+// syntacticResults converts the columns syntacticQuerySpan names without a
 // catalog: each column reference as written, qualified as far as the text
 // qualifies it.
-func syntacticResults(cols []ColumnInfo) []analysis.QuerySpanResult {
+func syntacticResults(cols []columnInfo) []analysis.QuerySpanResult {
 	out := make([]analysis.QuerySpanResult, 0, len(cols))
 	for _, c := range cols {
 		sources := analysis.ColumnSet{}

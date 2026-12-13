@@ -104,7 +104,7 @@ func TestAnalysisDifferential(t *testing.T) {
 
 			// Cross-check: the classifier puts the statement on the correct side of
 			// the read-only line, and reports the expected type.
-			gotType := Classify(parseFirstStmt(t, tc.sql))
+			gotType := classify(parseFirstStmt(t, tc.sql))
 			if gotType != tc.wantType {
 				t.Errorf("Classify(%q) = %v, want %v", tc.sql, gotType, tc.wantType)
 			}

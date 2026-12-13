@@ -167,8 +167,8 @@ func TestEngineComplete_CrossDBAndHelpers(t *testing.T) {
 
 	require.Equal(t, "`order`", QuoteIdentifierIfNeeded("order", false))
 	require.Equal(t, "order", QuoteIdentifierIfNeeded("order", true))
-	require.True(t, CaretInsideBacktickIdentifier("SELECT * FROM `o", 16))
-	require.True(t, StatementReferencesDatabase("SELECT * FROM `otherdb`.t", "otherdb"))
+	require.True(t, caretInsideBacktickIdentifier("SELECT * FROM `o", 16))
+	require.True(t, statementReferencesDatabase("SELECT * FROM `otherdb`.t", "otherdb"))
 }
 
 func TestEngineComplete_BrokenTrailingStatementScalesLinearly(t *testing.T) {
@@ -352,8 +352,8 @@ func TestEngineComplete_All12ReproScenarios(t *testing.T) {
 	require.True(t, containsCandidate(gotCommentParen, "`my-func`", analysis.CandidateFunction), "got %v", gotCommentParen)
 	require.False(t, containsCandidate(gotCommentParen, "`my-func`()", analysis.CandidateFunction), "got %v", gotCommentParen)
 
-	require.False(t, StatementReferencesDatabase("SELECT `old.db.foo` FROM t", "db"))
-	require.True(t, StatementReferencesDatabase("SELECT * FROM `a``b`.t", "a`b"))
+	require.False(t, statementReferencesDatabase("SELECT `old.db.foo` FROM t", "db"))
+	require.True(t, statementReferencesDatabase("SELECT * FROM `a``b`.t", "a`b"))
 }
 
 func TestEngineComplete_CodexRound4Fixes(t *testing.T) {

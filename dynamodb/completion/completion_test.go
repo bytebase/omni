@@ -56,7 +56,7 @@ func TestComplete(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			candidates := Complete(tc.input, tc.pos, cat)
+			candidates := complete(tc.input, tc.pos, cat)
 
 			// Check table candidates
 			if tc.wantTables != nil {
@@ -125,15 +125,15 @@ func TestCompletePositionOutOfRange(t *testing.T) {
 					t.Fatalf("Complete(%q, %d) panicked: %v", tc.input, tc.pos, r)
 				}
 			}()
-			_ = Complete(tc.input, tc.pos, cat)
+			_ = complete(tc.input, tc.pos, cat)
 		})
 	}
 
 	// Beyond "does not panic": a cursor past the end of "SELECT * FROM "
 	// must behave exactly like a cursor at the end — FROM context, all tables
 	// suggested, empty prefix.
-	atEnd := Complete("SELECT * FROM ", len("SELECT * FROM "), cat)
-	pastEnd := Complete("SELECT * FROM ", 100, cat)
+	atEnd := complete("SELECT * FROM ", len("SELECT * FROM "), cat)
+	pastEnd := complete("SELECT * FROM ", 100, cat)
 	if !equalCandidates(atEnd, pastEnd) {
 		t.Fatalf("past-end completion differs from at-end completion:\n at-end = %v\n past-end = %v", atEnd, pastEnd)
 	}
@@ -163,7 +163,7 @@ func TestKeywordsNoDuplicates(t *testing.T) {
 	// And the dedup must surface through Complete(): "NOT" must be emitted
 	// once for an input where it matches as a prefix.
 	cat := catalog.New()
-	got := Complete("NO", len("NO"), cat)
+	got := complete("NO", len("NO"), cat)
 	notCount := 0
 	for _, c := range got {
 		if c.Type == analysis.CandidateKeyword && c.Text == "NOT" {
@@ -715,7 +715,7 @@ func TestCompleteWithMetadataColumns(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			sql, pos := splitMarker(t, tc.input)
-			got := CompleteWithMetadata(sql, pos, tc.cat, meta)
+			got := completeWithMetadata(sql, pos, tc.cat, meta)
 
 			var gotCols, gotTabs []string
 			for _, c := range got {
@@ -766,7 +766,7 @@ func TestCompleteKeywordSuppressionAndQuotedPunctuationPrefix(t *testing.T) {
 		"SELECT * FROM \"Order-Items\" WHERE \"Item-Code\" = `SEL|",
 	} {
 		sql, pos := splitMarker(t, suppressed)
-		if got := CompleteWithMetadata(sql, pos, cat, meta); len(got) != 0 {
+		if got := completeWithMetadata(sql, pos, cat, meta); len(got) != 0 {
 			t.Errorf("%q: expected zero candidates (including keywords), got %v", suppressed, got)
 		}
 	}
@@ -781,7 +781,7 @@ func TestCompleteKeywordSuppressionAndQuotedPunctuationPrefix(t *testing.T) {
 	}
 
 	sqlTab, posTab := splitMarker(t, `SELECT * FROM "Order-I|`)
-	gotTab := CompleteWithMetadata(sqlTab, posTab, cat, meta)
+	gotTab := completeWithMetadata(sqlTab, posTab, cat, meta)
 	if !hasCandidate(gotTab, "Order-Items", analysis.CandidateTable) {
 		t.Errorf(`expected "Order-Items" for quoted prefix "Order-I, got %v`, gotTab)
 	}
@@ -790,13 +790,13 @@ func TestCompleteKeywordSuppressionAndQuotedPunctuationPrefix(t *testing.T) {
 	}
 
 	sqlCol, posCol := splitMarker(t, `SELECT "Item-C| FROM "Order-Items"`)
-	gotCol := CompleteWithMetadata(sqlCol, posCol, cat, meta)
+	gotCol := completeWithMetadata(sqlCol, posCol, cat, meta)
 	if !hasCandidate(gotCol, "Item-Code", analysis.CandidateColumn) {
 		t.Errorf(`expected "Item-Code" for quoted column prefix "Item-C, got %v`, gotCol)
 	}
 
 	sqlExcl, posExcl := splitMarker(t, "INSERT INTO ItemMaster VALUE {'Id': '1'} ON CONFLICT DO UPDATE |")
-	gotExcl := CompleteWithMetadata(sqlExcl, posExcl, cat, meta)
+	gotExcl := completeWithMetadata(sqlExcl, posExcl, cat, meta)
 	if !hasCandidate(gotExcl, "EXCLUDED", analysis.CandidateKeyword) {
 		t.Errorf("expected EXCLUDED keyword after ON CONFLICT DO UPDATE, got %v", gotExcl)
 	}
@@ -811,13 +811,13 @@ func TestCompleteKeywordSuppressionAndQuotedPunctuationPrefix(t *testing.T) {
 	}
 	deepSQL := deepPrefix + "SELECT * FROM ItemMaster" + deepSuffix
 	deepQuery := "SELECT r.| FROM (" + deepSQL + ") r"
-	if got := CompleteWithMetadata(deepQuery, len("SELECT r."), cat, meta); got == nil {
+	if got := completeWithMetadata(deepQuery, len("SELECT r."), cat, meta); got == nil {
 		t.Fatalf("expected non-nil bounded completion result for deeply nested derived query")
 	}
 }
 
 func TestCompleteNilCatalogDoesNotPanic(t *testing.T) {
-	got := Complete("SELECT * FROM ", 14, nil)
+	got := complete("SELECT * FROM ", 14, nil)
 	if countType(got, analysis.CandidateTable) != 0 {
 		t.Errorf("expected no tables for nil catalog, got %v", got)
 	}
@@ -845,7 +845,7 @@ func TestCandidateTypePopulated(t *testing.T) {
 	}
 
 	sqlTab, posTab := splitMarker(t, "SELECT * FROM |")
-	gotTab := CompleteWithMetadata(sqlTab, posTab, cat, meta)
+	gotTab := completeWithMetadata(sqlTab, posTab, cat, meta)
 	sawTable, sawKeyword := false, false
 	for _, c := range gotTab {
 		if c.Text == "Music" && c.Type == analysis.CandidateTable {
@@ -860,7 +860,7 @@ func TestCandidateTypePopulated(t *testing.T) {
 	}
 
 	sqlCol, posCol := splitMarker(t, "SELECT | FROM Music")
-	gotCol := CompleteWithMetadata(sqlCol, posCol, cat, meta)
+	gotCol := completeWithMetadata(sqlCol, posCol, cat, meta)
 	sawCol := false
 	for _, c := range gotCol {
 		if c.Text == "Artist" && c.Type == analysis.CandidateColumn {

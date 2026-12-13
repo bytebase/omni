@@ -8,9 +8,9 @@ import (
 	"github.com/bytebase/omni/redshift/ast"
 )
 
-// ErrExplainAnalyzeExecutes is Explain's error for EXPLAIN ANALYZE,
+// errExplainAnalyzeExecutes is Explain's error for EXPLAIN ANALYZE,
 // which plans by running what it plans.
-var ErrExplainAnalyzeExecutes = analysis.ErrExplainAnalyzeExecutes
+var errExplainAnalyzeExecutes = analysis.ErrExplainAnalyzeExecutes
 
 // Explain returns the statement that plans statement. It ignores the format:
 // Redshift's EXPLAIN has no machine-readable form.
@@ -25,7 +25,7 @@ func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error
 	planned := statement
 	if explain, ok := node.(*ast.ExplainStmt); ok {
 		if hasExplainAnalyze(explain) {
-			return "", ErrExplainAnalyzeExecutes
+			return "", errExplainAnalyzeExecutes
 		}
 		if inner, ok := explainedText(explain, statement); ok {
 			planned = inner

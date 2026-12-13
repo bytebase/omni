@@ -61,7 +61,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{
+		span, use, err := resolveQuerySpan(statement.Text, resolveOptions{
 			DefaultDatabase:     database,
 			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 		})
@@ -160,7 +160,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		if !ok {
 			return nil, errors.New("expected astNode for Doris")
 		}
-		statementChanges := ExtractChangedResources(node, request.DefaultDatabase, statement.Text)
+		statementChanges := extractChangedResources(node, request.DefaultDatabase, statement.Text)
 		for _, resource := range statementChanges.Resources {
 			if resource.DatabaseOnly || resource.Table != "" {
 				changes.Resources = append(changes.Resources, resource)

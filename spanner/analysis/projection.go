@@ -30,7 +30,7 @@ import (
 // projColumn is one resolved output column of a relation's projection.
 type projColumn struct {
 	name    string      // output column name (lower/written case; consumer upper-cases explicit names)
-	sources []ColumnRef // resolved base-column lineage
+	sources []columnRef // resolved base-column lineage
 	plain   bool        // IsPlainField (legacy semantics)
 
 	// baseFieldName marks name as a base-table FIELD passthrough (today: the
@@ -42,7 +42,7 @@ type projColumn struct {
 	// baseStar, when non-nil, means this projection element stands for "every
 	// column of this base table" — omni cannot enumerate it (no catalog), so the
 	// consumer expands it. name is "*". sources is empty.
-	baseStar *ColumnRef
+	baseStar *columnRef
 
 	// baseStarExcept lists base-table column names the consumer must SKIP when
 	// expanding baseStar (case-insensitive). Set by a JOIN ... USING coalesce
@@ -55,7 +55,7 @@ type projColumn struct {
 	// is a base-table star of (consumer-known) arity: the consumer expands
 	// starMerge.table and unions that table's column at the same ordinal into this
 	// position. Used for `concrete UNION ALL (SELECT * FROM base)` (legacy expands
-	// the star arm against metadata, then position-merges). See ColumnInfo.
+	// the star arm against metadata, then position-merges). See columnInfo.
 	starMerge *starMerge
 
 	// starGroup, when non-nil, marks this element as a whole `*` / `rel.*` star
@@ -92,21 +92,21 @@ type projColumn struct {
 // consumer. byName marks a BY NAME / CORRESPONDING operation (fix F3): the
 // consumer merges the expanded arms by column NAME (matchColumns restricting/
 // ordering the output when present) instead of by ordinal. See
-// projColumn.setOpMerge and SetOpMergeInfo.
+// projColumn.setOpMerge and setOpMergeInfo.
 type setOpMerge struct {
-	left         []ColumnInfo
-	right        []ColumnInfo
+	left         []columnInfo
+	right        []columnInfo
 	byName       bool
 	matchColumns []string
 }
 
 // starGroup is a `*` / `rel.*` star item's resolved expansion: the ordered
 // segments to emit and its EXCEPT/REPLACE modifiers (applied across the expanded
-// columns by the metadata-aware consumer). See ColumnInfo.StarSegments.
+// columns by the metadata-aware consumer). See columnInfo.StarSegments.
 type starGroup struct {
 	segments []projColumn
 	except   []string
-	replace  []StarReplaceItem
+	replace  []starReplaceItem
 }
 
 // starMerge carries a set-operation merge against a base-table-star arm: the base
@@ -114,7 +114,7 @@ type starGroup struct {
 // table's index-th column. leftStar marks the star arm as the LEFT one (so the
 // output NAME is taken from the expanded base column, not from a concrete arm).
 type starMerge struct {
-	table    ColumnRef
+	table    columnRef
 	index    int
 	leftStar bool
 }
@@ -131,7 +131,7 @@ type relation struct {
 	isBase bool
 	// baseRef is the base table reference (Database/Schema/Table) when isBase, so a
 	// column read off it (`t.col` / a bare `col`) resolves to {…, Column: col}.
-	baseRef ColumnRef
+	baseRef columnRef
 	// valueTable marks an UNNEST / correlated-array-path value relation (fix F2):
 	// its first column IS the element value, so a field reference through the
 	// relation name (`elem.child`) that matches no projection column resolves to
@@ -143,12 +143,12 @@ type relation struct {
 	// index answers lookups of columns by name (see projectionColumn).
 	index *relIndex
 	// deferred caches deferredSources over columns once deferredDone.
-	deferred     []ColumnRef
+	deferred     []columnRef
 	deferredDone bool
 }
 
 // deferredSources returns deferredSources over the relation's columns.
-func (r *relation) deferredSources() []ColumnRef {
+func (r *relation) deferredSources() []columnRef {
 	if !r.deferredDone {
 		var u refUnion
 		deferredSources(&u, r.columns)
@@ -229,7 +229,7 @@ func (w *spanWalker) starProjColumns(segments []projColumn, mods *ast.StarModifi
 // consumer-facing form: the EXCEPT column names, and per-REPLACE the output
 // column name plus its replacement expression's resolved source columns. Returns
 // (nil, nil) when there are no modifiers.
-func (w *spanWalker) resolveStarModifiers(mods *ast.StarModifiers) ([]string, []StarReplaceItem) {
+func (w *spanWalker) resolveStarModifiers(mods *ast.StarModifiers) ([]string, []starReplaceItem) {
 	if mods == nil {
 		return nil, nil
 	}
@@ -237,13 +237,13 @@ func (w *spanWalker) resolveStarModifiers(mods *ast.StarModifiers) ([]string, []
 	if len(mods.Except) > 0 {
 		except = append(except, mods.Except...)
 	}
-	var replace []StarReplaceItem
+	var replace []starReplaceItem
 	for _, r := range mods.Replace {
 		if r == nil || r.Alias == "" {
 			continue
 		}
 		_, sources := w.resolveExprSources(r.Value)
-		replace = append(replace, StarReplaceItem{Name: r.Alias, Sources: sources})
+		replace = append(replace, starReplaceItem{Name: r.Alias, Sources: sources})
 	}
 	return except, replace
 }
@@ -298,7 +298,7 @@ func (w *spanWalker) plainColumn(expr ast.Node) bool {
 // selectListColumn returns the sources of the select-list columns a one-part
 // name names. HAVING and QUALIFY read such a name as that column, since a
 // select-list alias overrides a FROM column there.
-func selectListColumn(cols []projColumn, parts []string) ([]ColumnRef, bool) {
+func selectListColumn(cols []projColumn, parts []string) ([]columnRef, bool) {
 	if len(parts) != 1 {
 		return nil, false
 	}
@@ -337,7 +337,7 @@ func implicitAlias(expr ast.Node) string {
 // name and the merged source set (the legacy extractSourceColumnSetFromExpr): each
 // maximal dotted column path is resolved by resolvePath; a multi-reference
 // expression has no derivable name.
-func (w *spanWalker) resolveExprSources(expr ast.Node) (string, []ColumnRef) {
+func (w *spanWalker) resolveExprSources(expr ast.Node) (string, []columnRef) {
 	if expr == nil || w.tablesOnly {
 		return "", nil
 	}
@@ -377,7 +377,7 @@ func (w *spanWalker) resolveExprSources(expr ast.Node) (string, []ColumnRef) {
 // A column owned by a CTE / derived relation resolves to that relation's stored
 // lineage. A column owned by (or assumed to be on) a base table resolves to a
 // written ref the consumer matches against catalog metadata.
-func (w *spanWalker) resolvePath(parts []string) (string, []ColumnRef) {
+func (w *spanWalker) resolvePath(parts []string) (string, []columnRef) {
 	if len(parts) == 0 || w.tablesOnly {
 		return "", nil
 	}
@@ -398,7 +398,7 @@ func (w *spanWalker) resolvePath(parts []string) (string, []ColumnRef) {
 	// its Catalog/Database/Schema/Table line up with that table's access.
 	ref := columnRefFromParts(parts)
 	if w.qualifierNamesBaseRelation(ref) {
-		return ref.Column, []ColumnRef{ref}
+		return ref.Column, []columnRef{ref}
 	}
 	// A correlated `rel.col` naming a relation of an enclosing query. The
 	// leading name may still be a struct column of this query, so that reading
@@ -414,7 +414,7 @@ func (w *spanWalker) resolvePath(parts []string) (string, []ColumnRef) {
 
 // enclosingQualified resolves `qualifier.column` against the innermost
 // enclosing query whose FROM scope names qualifier.
-func (w *spanWalker) enclosingQualified(qualifier, column string) ([]ColumnRef, bool) {
+func (w *spanWalker) enclosingQualified(qualifier, column string) ([]columnRef, bool) {
 	for i := len(w.enclosing) - 1; i >= 0; i-- {
 		if w.enclosing[i].find(qualifier) == nil {
 			continue
@@ -433,7 +433,7 @@ func (w *spanWalker) enclosingQualified(qualifier, column string) ([]ColumnRef, 
 // derived column of that name settles it. Otherwise omni cannot list a base
 // table's columns, so the name stays unqualified, which the consumer matches
 // in every table the statement reads.
-func (w *spanWalker) enclosingCandidates(column string) []ColumnRef {
+func (w *spanWalker) enclosingCandidates(column string) []columnRef {
 	if len(w.enclosing) == 0 {
 		return nil
 	}
@@ -442,7 +442,7 @@ func (w *spanWalker) enclosingCandidates(column string) []ColumnRef {
 			return derived.sources
 		}
 	}
-	return []ColumnRef{{Column: column}}
+	return []columnRef{{Column: column}}
 }
 
 // qualifierNamesBaseRelation reports whether a bucketed column ref's qualifier
@@ -450,7 +450,7 @@ func (w *spanWalker) enclosingCandidates(column string) []ColumnRef {
 // the reference is a fully-qualified column of a FROM base table (e.g.
 // `proj.ds.t.c`). Used to keep such a reference's dialect-bucketed qualifier
 // rather than misreading its leading identifier as a struct-column root.
-func (w *spanWalker) qualifierNamesBaseRelation(ref ColumnRef) bool {
+func (w *spanWalker) qualifierNamesBaseRelation(ref columnRef) bool {
 	if ref.Table == "" {
 		return false
 	}
@@ -464,19 +464,19 @@ func (w *spanWalker) qualifierNamesBaseRelation(ref ColumnRef) bool {
 // consumer matches against metadata; an unresolved reference falls back to a
 // written ref (so the consumer can still match it by name). A name may also
 // read a derived relation's deferred elements (deferredColumnSources).
-func (w *spanWalker) resolveColumn(relQualifier, column string) []ColumnRef {
+func (w *spanWalker) resolveColumn(relQualifier, column string) []columnRef {
 	refs := w.placeColumn(relQualifier, column)
 	deferred := w.deferredColumnSources(relQualifier, column)
 	if len(deferred) == 0 {
 		return refs
 	}
-	return append(append([]ColumnRef{}, refs...), deferred...)
+	return append(append([]columnRef{}, refs...), deferred...)
 }
 
 // deferredColumnSources is what a column reference may read in a derived
 // relation's deferred elements (deferredSources) when it names none of the
 // relation's concrete columns, or names a set-operation merge with a star arm.
-func (w *spanWalker) deferredColumnSources(relQualifier, column string) []ColumnRef {
+func (w *spanWalker) deferredColumnSources(relQualifier, column string) []columnRef {
 	if relQualifier == "" {
 		if c, ok := w.leaves.derivedColumn(column); ok && c.starMerge == nil {
 			return nil
@@ -494,7 +494,7 @@ func (w *spanWalker) deferredColumnSources(relQualifier, column string) []Column
 }
 
 // placeColumn is resolveColumn without the deferred elements' lineage.
-func (w *spanWalker) placeColumn(relQualifier, column string) []ColumnRef {
+func (w *spanWalker) placeColumn(relQualifier, column string) []columnRef {
 	if refs, ok := w.resolveColumnStrict(relQualifier, column); ok {
 		return refs
 	}
@@ -505,11 +505,11 @@ func (w *spanWalker) placeColumn(relQualifier, column string) []ColumnRef {
 		if rel := w.leaves.find(relQualifier); rel != nil && rel.isBase {
 			ref := rel.baseRef
 			ref.Column = column
-			return []ColumnRef{ref}
+			return []columnRef{ref}
 		}
 		// Qualifier is not a known relation: emit a written ref (alias.column) so
 		// the consumer can still match by column name (table set to the qualifier).
-		return []ColumnRef{{Table: relQualifier, Column: column}}
+		return []columnRef{{Table: relQualifier, Column: column}}
 	}
 	// Unqualified with exactly ONE base relation in scope: the column can only
 	// come from that relation — the strict pass already ruled out every concrete
@@ -522,12 +522,12 @@ func (w *spanWalker) placeColumn(relQualifier, column string) []ColumnRef {
 		ref := rel.baseRef
 		ref.Column = column
 		if w.baseHasColumn(rel, column) {
-			return []ColumnRef{ref}
+			return []columnRef{ref}
 		}
 		// In a correlated subquery the name may be an enclosing query's column.
-		return append([]ColumnRef{ref}, w.enclosingCandidates(column)...)
+		return append([]columnRef{ref}, w.enclosingCandidates(column)...)
 	}
-	return []ColumnRef{{Column: column}}
+	return []columnRef{{Column: column}}
 }
 
 // baseHasColumn reports whether, inside a subquery, metadata lists column
@@ -553,7 +553,7 @@ func (w *spanWalker) baseHasColumn(rel *relation, column string) bool {
 //     `col` resolves here. A base table's columns are not enumerable, so an
 //     unqualified column over base tables is left to the consumer to match by name
 //     (omni cannot know which base table — or which arm of a join — owns it).
-func (w *spanWalker) resolveColumnStrict(relQualifier, column string) ([]ColumnRef, bool) {
+func (w *spanWalker) resolveColumnStrict(relQualifier, column string) ([]columnRef, bool) {
 	if relQualifier != "" {
 		rel := w.leaves.find(relQualifier)
 		if rel == nil {
@@ -562,7 +562,7 @@ func (w *spanWalker) resolveColumnStrict(relQualifier, column string) ([]ColumnR
 		if rel.isBase {
 			ref := rel.baseRef
 			ref.Column = column
-			return []ColumnRef{ref}, true
+			return []columnRef{ref}, true
 		}
 		if c, ok := projectionColumn(rel, column, true /* allowBaseStar */); ok {
 			return c.sources, true
@@ -914,7 +914,7 @@ func (m *setOpMerger) result() []projColumn {
 type namedSources struct {
 	cols   []projColumn
 	byName map[string][]int       // foldKey(name) → the columns with that name
-	unions map[string][]ColumnRef // computed on first use
+	unions map[string][]columnRef // computed on first use
 }
 
 func newNamedSources(cols []projColumn) *namedSources {
@@ -927,7 +927,7 @@ func newNamedSources(cols []projColumn) *namedSources {
 }
 
 // get returns the union for the folded name key.
-func (x *namedSources) get(key string) []ColumnRef {
+func (x *namedSources) get(key string) []columnRef {
 	if srcs, ok := x.unions[key]; ok {
 		return srcs
 	}
@@ -936,7 +936,7 @@ func (x *namedSources) get(key string) []ColumnRef {
 		u.add(x.cols[i].sources)
 	}
 	if x.unions == nil {
-		x.unions = make(map[string][]ColumnRef)
+		x.unions = make(map[string][]columnRef)
 	}
 	x.unions[key] = u.refs
 	return u.refs
@@ -1119,7 +1119,7 @@ func addUsingKeyLineages(cols []projColumn, keys, folded []string, which []int, 
 			// Unreachable behind stripUsingKeys' ok=false; contribute nothing.
 		case c.starGroup != nil:
 			except := newFoldSet(c.starGroup.except)
-			replace := make(map[string][]ColumnRef, len(c.starGroup.replace))
+			replace := make(map[string][]columnRef, len(c.starGroup.replace))
 			for _, r := range c.starGroup.replace {
 				if k := foldKey(r.Name); !hasRefs(replace, k) {
 					replace[k] = r.Sources
@@ -1145,7 +1145,7 @@ func addUsingKeyLineages(cols []projColumn, keys, folded []string, which []int, 
 				}
 				ref := *c.baseStar
 				ref.Column = keys[i]
-				out[i].add([]ColumnRef{ref})
+				out[i].add([]columnRef{ref})
 			}
 		default:
 			if byName == nil {
@@ -1161,7 +1161,7 @@ func addUsingKeyLineages(cols []projColumn, keys, folded []string, which []int, 
 	}
 }
 
-func hasRefs(m map[string][]ColumnRef, k string) bool {
+func hasRefs(m map[string][]columnRef, k string) bool {
 	_, ok := m[k]
 	return ok
 }
@@ -1199,7 +1199,7 @@ func allConcrete(cols []projColumn) bool {
 
 // sameBaseTable reports whether two base-table refs name the same physical table
 // (case-insensitive on every qualifier component, the GoogleSQL identifier rule).
-func sameBaseTable(a, b ColumnRef) bool {
+func sameBaseTable(a, b columnRef) bool {
 	return strings.EqualFold(a.Catalog, b.Catalog) &&
 		strings.EqualFold(a.Database, b.Database) &&
 		strings.EqualFold(a.Schema, b.Schema) &&
@@ -1221,7 +1221,7 @@ func allColumns(rels []*relation) []projColumn {
 // carrying a USING except list does not qualify — the starMerge / idempotent
 // merge paths have no way to carry the exclusions, so such a projection takes
 // the deferred-merge path instead (which preserves them in wire form).
-func singleBaseStar(cols []projColumn) *ColumnRef {
+func singleBaseStar(cols []projColumn) *columnRef {
 	if len(cols) == 1 && cols[0].baseStar != nil && cols[0].starMerge == nil && len(cols[0].baseStarExcept) == 0 {
 		return cols[0].baseStar
 	}
@@ -1229,21 +1229,21 @@ func singleBaseStar(cols []projColumn) *ColumnRef {
 }
 
 // projColumnsToColumnInfos converts a resolved top-level projection into the
-// ColumnInfo wire form the metadata-aware consumer (the bytebase extractor)
-// reads. A concrete column maps to a plain ColumnInfo; a base-table star (or a
+// columnInfo wire form the metadata-aware consumer (the bytebase extractor)
+// reads. A concrete column maps to a plain columnInfo; a base-table star (or a
 // star item with modifiers / base segments) maps to a StarSegments item the
 // consumer expands; a set-operation star-merge position carries StarMerge.
-func projColumnsToColumnInfos(cols []projColumn) []ColumnInfo {
+func projColumnsToColumnInfos(cols []projColumn) []columnInfo {
 	if cols == nil {
 		return nil
 	}
-	out := make([]ColumnInfo, 0, len(cols))
+	out := make([]columnInfo, 0, len(cols))
 	for _, c := range cols {
 		switch {
 		case c.setOpMerge != nil:
-			out = append(out, ColumnInfo{
+			out = append(out, columnInfo{
 				Name: "*",
-				SetOpMerge: &SetOpMergeInfo{
+				SetOpMerge: &setOpMergeInfo{
 					Left:         c.setOpMerge.left,
 					Right:        c.setOpMerge.right,
 					ByName:       c.setOpMerge.byName,
@@ -1251,7 +1251,7 @@ func projColumnsToColumnInfos(cols []projColumn) []ColumnInfo {
 				},
 			})
 		case c.starGroup != nil:
-			out = append(out, ColumnInfo{
+			out = append(out, columnInfo{
 				Name:         "*",
 				StarSegments: segmentsToWire(c.starGroup.segments),
 				StarExcept:   c.starGroup.except,
@@ -1262,16 +1262,16 @@ func projColumnsToColumnInfos(cols []projColumn) []ColumnInfo {
 			// table, or a `rel.*` over a base table) — one segment to expand,
 			// skipping any USING-coalesced key columns.
 			ref := *c.baseStar
-			out = append(out, ColumnInfo{
+			out = append(out, columnInfo{
 				Name:         "*",
-				StarSegments: []StarSegment{{BaseTable: &ref, ExceptColumns: c.baseStarExcept, Plain: c.plain}},
+				StarSegments: []starSegment{{BaseTable: &ref, ExceptColumns: c.baseStarExcept, Plain: c.plain}},
 			})
 		case c.starMerge != nil:
-			info := ColumnInfo{
+			info := columnInfo{
 				Name:          c.name,
 				SourceColumns: c.sources,
 				IsPlain:       c.plain,
-				StarMerge: &StarMergeInfo{
+				StarMerge: &starMergeInfo{
 					Table:    c.starMerge.table,
 					Index:    c.starMerge.index,
 					LeftStar: c.starMerge.leftStar,
@@ -1279,7 +1279,7 @@ func projColumnsToColumnInfos(cols []projColumn) []ColumnInfo {
 			}
 			out = append(out, info)
 		default:
-			out = append(out, ColumnInfo{
+			out = append(out, columnInfo{
 				Name:          c.name,
 				SourceColumns: c.sources,
 				IsPlain:       c.plain,
@@ -1291,18 +1291,18 @@ func projColumnsToColumnInfos(cols []projColumn) []ColumnInfo {
 }
 
 // segmentsToWire converts a star item's resolved expansion segments into the
-// StarSegment wire form: a baseStar element becomes a BaseTable segment (the
+// starSegment wire form: a baseStar element becomes a BaseTable segment (the
 // consumer enumerates the table's columns), a concrete element becomes a resolved
 // (Name, Sources, Plain) segment the consumer emits directly.
-func segmentsToWire(segs []projColumn) []StarSegment {
-	out := make([]StarSegment, 0, len(segs))
+func segmentsToWire(segs []projColumn) []starSegment {
+	out := make([]starSegment, 0, len(segs))
 	for _, s := range segs {
 		if s.baseStar != nil {
 			ref := *s.baseStar
-			out = append(out, StarSegment{BaseTable: &ref, ExceptColumns: s.baseStarExcept, Plain: s.plain})
+			out = append(out, starSegment{BaseTable: &ref, ExceptColumns: s.baseStarExcept, Plain: s.plain})
 			continue
 		}
-		out = append(out, StarSegment{Name: s.name, Sources: s.sources, Plain: s.plain, BaseFieldName: s.baseFieldName})
+		out = append(out, starSegment{Name: s.name, Sources: s.sources, Plain: s.plain, BaseFieldName: s.baseFieldName})
 	}
 	return out
 }
@@ -1311,7 +1311,7 @@ func segmentsToWire(segs []projColumn) []StarSegment {
 // reference directly mentioned in expr (in source order, excluding nested
 // subqueries), mirroring the legacy getPossibleColumnResources, and the bodies
 // of the scalar and ARRAY subqueries whose value expr holds. The flat parts —
-// not a dialect-bucketed ColumnRef — are what relation-aware resolution needs (a
+// not a dialect-bucketed columnRef — are what relation-aware resolution needs (a
 // 2-part `rel.col` must be tried as relation.column, not dataset.column).
 func (w *spanWalker) collectColumnPaths(expr ast.Node) (paths [][]string, subqueries []ast.Node) {
 	if expr == nil {
@@ -1335,10 +1335,10 @@ func subquerySources(u *refUnion, cols []projColumn) {
 	for _, c := range cols {
 		u.add(c.sources)
 		if c.baseStar != nil {
-			u.add([]ColumnRef{starRef(*c.baseStar)})
+			u.add([]columnRef{starRef(*c.baseStar)})
 		}
 		if c.starMerge != nil {
-			u.add([]ColumnRef{starRef(c.starMerge.table)})
+			u.add([]columnRef{starRef(c.starMerge.table)})
 		}
 		if c.starGroup != nil {
 			subquerySources(u, c.starGroup.segments)
@@ -1366,20 +1366,20 @@ func deferredSources(u *refUnion, cols []projColumn) {
 }
 
 // columnInfoSources is subquerySources over a set-operation arm's wire form.
-func columnInfoSources(u *refUnion, infos []ColumnInfo) {
+func columnInfoSources(u *refUnion, infos []columnInfo) {
 	for _, c := range infos {
 		u.add(c.SourceColumns)
 		for _, seg := range c.StarSegments {
 			u.add(seg.Sources)
 			if seg.BaseTable != nil {
-				u.add([]ColumnRef{starRef(*seg.BaseTable)})
+				u.add([]columnRef{starRef(*seg.BaseTable)})
 			}
 		}
 		for _, r := range c.StarReplace {
 			u.add(r.Sources)
 		}
 		if c.StarMerge != nil {
-			u.add([]ColumnRef{starRef(c.StarMerge.Table)})
+			u.add([]columnRef{starRef(c.StarMerge.Table)})
 		}
 		if c.SetOpMerge != nil {
 			columnInfoSources(u, c.SetOpMerge.Left)
@@ -1389,7 +1389,7 @@ func columnInfoSources(u *refUnion, infos []ColumnInfo) {
 }
 
 // starRef is the source standing for every column of table.
-func starRef(table ColumnRef) ColumnRef {
+func starRef(table columnRef) columnRef {
 	table.Column = "*"
 	return table
 }

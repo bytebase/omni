@@ -7,10 +7,10 @@ import (
 	"github.com/bytebase/omni/oceanbase/ast"
 )
 
-// ExtractChangedResources returns the resources one statement writes and its
+// extractChangedResources returns the resources one statement writes and its
 // DML counts. database is the current database, and text is the statement's
 // text, which a DML statement is sampled from.
-func ExtractChangedResources(node ast.Node, database, text string) analysis.StatementChanges {
+func extractChangedResources(node ast.Node, database, text string) analysis.StatementChanges {
 	var changes analysis.StatementChanges
 	addTable := func(db, table string, affectsData bool) {
 		// tableRef answers nothing for a table this database does not hold.

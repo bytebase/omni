@@ -255,10 +255,10 @@ func TestPlanFormatAndExecuted(t *testing.T) {
 		if ok != tc.ok || format != tc.format {
 			t.Errorf("PlanFormat(%q) = (%q, %v), want (%q, %v)", tc.statement, format, ok, tc.format, tc.ok)
 		}
-		if got := StartsWithExplain(tc.statement); got != tc.ok {
+		if got := startsWithExplain(tc.statement); got != tc.ok {
 			t.Errorf("StartsWithExplain(%q) = %v, want %v", tc.statement, got, tc.ok)
 		}
-		if got := PlanExecuted(tc.statement); got != tc.executed {
+		if got := planExecuted(tc.statement); got != tc.executed {
 			t.Errorf("PlanExecuted(%q) = %v, want %v", tc.statement, got, tc.executed)
 		}
 	}
@@ -369,7 +369,7 @@ func TestClassify(t *testing.T) {
 		{"/* unclosed", analysis.QueryTypeUnknown, true},
 	}
 	for _, tc := range cases {
-		got, err := Classify(tc.statement)
+		got, err := classify(tc.statement)
 		if tc.wantErr {
 			if err == nil {
 				t.Errorf("Classify(%q) = (%v, nil), want error", tc.statement, got)

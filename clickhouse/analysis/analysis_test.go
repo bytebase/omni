@@ -245,7 +245,7 @@ func TestDescribeExplain(t *testing.T) {
 			t.Errorf("DescribeExplain(%q) = (%q, %v, %v), want (%q, %v, %v)",
 				tc.statement, format, executed, ok, tc.format, tc.executed, tc.ok)
 		}
-		if got := StartsWithExplain(tc.statement); got != tc.ok {
+		if got := startsWithExplain(tc.statement); got != tc.ok {
 			t.Errorf("StartsWithExplain(%q) = %v, want %v", tc.statement, got, tc.ok)
 		}
 	}
@@ -382,7 +382,7 @@ func TestValidateQuery(t *testing.T) {
 		if readOnly != tc.want || returnsData != tc.want {
 			t.Errorf("ValidateQuery(%q) = (%v, %v), want (%v, %v)", tc.statement, readOnly, returnsData, tc.want, tc.want)
 		}
-		if got := CheckStatementWithoutQuotedTextAndComment(tc.statement); got != tc.want {
+		if got := checkStatementWithoutQuotedTextAndComment(tc.statement); got != tc.want {
 			t.Errorf("CheckStatementWithoutQuotedTextAndComment(%q) = %v, want %v", tc.statement, got, tc.want)
 		}
 	}
@@ -424,7 +424,7 @@ func TestValidateQuery(t *testing.T) {
 			if want := analysis.PositionAt(bad.sql, bad.wantPos); syntaxErr.Position != want {
 				t.Errorf("ValidateQuery(%q) Position = %+v, want %+v", bad.sql, syntaxErr.Position, want)
 			}
-			if got := CheckStatementWithoutQuotedTextAndComment(bad.sql); got {
+			if got := checkStatementWithoutQuotedTextAndComment(bad.sql); got {
 				t.Errorf("CheckStatementWithoutQuotedTextAndComment(%q) = true, want false", bad.sql)
 			}
 		})

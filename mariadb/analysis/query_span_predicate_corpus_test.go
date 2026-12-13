@@ -223,7 +223,7 @@ var predicateCases = []predicateCase{
 // predicateCaseSpan returns the span of one fixture case, with the fixture
 // metadata as its catalog.
 func predicateCaseSpan(database, statement string) (*analysis.ResolvedSpan, error) {
-	span, _, err := resolveQuerySpan(statement, ResolveOptions{
+	span, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase: database,
 		Catalog:         corpusCatalog(predicateFixtureMetadata(database)),
 	})

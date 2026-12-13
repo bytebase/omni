@@ -41,7 +41,7 @@ func TestIntegration_QualifiedColumnRef(t *testing.T) {
 	cs := parser.Collect(sql, cursorOffset)
 	if cs == nil {
 		// Try via Complete — it should at least not panic.
-		result := Complete(sql, cursorOffset, nil)
+		result := complete(sql, cursorOffset, nil)
 		_ = result
 		return
 	}
@@ -49,7 +49,7 @@ func TestIntegration_QualifiedColumnRef(t *testing.T) {
 		// Without catalog, Complete won't return column candidates, but the
 		// parser should recognize this as a columnref position.
 		// Alternatively, verify Complete doesn't panic and returns something.
-		result := Complete(sql, cursorOffset, nil)
+		result := complete(sql, cursorOffset, nil)
 		_ = result
 	}
 }
@@ -63,7 +63,7 @@ func TestIntegration_QualifiedColumnRefAlias(t *testing.T) {
 		// Good — parser recognizes columnref at alias-qualified position.
 	}
 	// Verify Complete doesn't panic.
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -75,7 +75,7 @@ func TestIntegration_QualifiedColumnRefSchemaTable(t *testing.T) {
 	if cs != nil && cs.HasRule("columnref") {
 		// Good.
 	}
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -89,7 +89,7 @@ func TestIntegration_TableRefWithinSchema(t *testing.T) {
 			// It's acceptable if the parser recognizes some rule here.
 		}
 	}
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -101,7 +101,7 @@ func TestIntegration_CTEColumnRef(t *testing.T) {
 	if cs != nil && cs.HasRule("columnref") {
 		// Good.
 	}
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -111,13 +111,13 @@ func TestIntegration_CTEColumnRef(t *testing.T) {
 
 func TestIntegration_CursorAtPosition0(t *testing.T) {
 	// Cursor at position 0 in non-empty SQL -> top-level keywords.
-	result := Complete("SELECT 1", 0, nil)
+	result := complete("SELECT 1", 0, nil)
 	hasTopLevelKeywords(t, result)
 }
 
 func TestIntegration_CursorMidIdentifier(t *testing.T) {
 	// Cursor mid-identifier: SEL|ECT -> prefix "SEL" matches SELECT.
-	result := Complete("SELECT", 3, nil)
+	result := complete("SELECT", 3, nil)
 	if !hasKeyword(result, "SELECT") {
 		t.Error("expected SELECT to match prefix 'SEL' when cursor is mid-identifier")
 	}
@@ -126,26 +126,26 @@ func TestIntegration_CursorMidIdentifier(t *testing.T) {
 func TestIntegration_AfterSemicolon(t *testing.T) {
 	// After semicolon: SELECT 1; | -> top-level keywords.
 	sql := "SELECT 1; "
-	result := Complete(sql, len(sql), nil)
+	result := complete(sql, len(sql), nil)
 	hasTopLevelKeywords(t, result)
 }
 
 func TestIntegration_EmptyInput(t *testing.T) {
 	// Empty input "" -> top-level keywords.
-	result := Complete("", 0, nil)
+	result := complete("", 0, nil)
 	hasTopLevelKeywords(t, result)
 }
 
 func TestIntegration_WhitespaceOnly(t *testing.T) {
 	// Whitespace only "   " -> top-level keywords.
-	result := Complete("   ", 3, nil)
+	result := complete("   ", 3, nil)
 	hasTopLevelKeywords(t, result)
 }
 
 func TestIntegration_SyntaxErrorBeforeCursor(t *testing.T) {
 	// Syntax error before cursor: SELECT FROM WHERE | -> best-effort candidates.
 	sql := "SELECT FROM WHERE "
-	result := Complete(sql, len(sql), nil)
+	result := complete(sql, len(sql), nil)
 	// Should return something (best-effort) or at least not panic.
 	if len(result) == 0 {
 		// This is acceptable — the SQL is badly malformed. Just verify no panic.
@@ -158,7 +158,7 @@ func TestIntegration_BracketQuotedIdentifier(t *testing.T) {
 	sql := "SELECT [col FROM t"
 	cursorOffset := len("SELECT [col")
 	// Should not panic.
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -179,7 +179,7 @@ func TestIntegration_VeryLongSQL(t *testing.T) {
 		t.Fatalf("expected SQL > 10K chars, got %d", len(long))
 	}
 	// Should not panic.
-	result := Complete(long, len(long), nil)
+	result := complete(long, len(long), nil)
 	_ = result
 }
 
@@ -195,7 +195,7 @@ func TestIntegration_NestedSubqueries(t *testing.T) {
 	if cs != nil && cs.HasRule("columnref") {
 		// Good — parser recognizes columnref inside nested subqueries.
 	}
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -207,7 +207,7 @@ func TestIntegration_CorrelatedSubquery(t *testing.T) {
 	if cs != nil && cs.HasRule("columnref") {
 		// Good — parser recognizes columnref for correlated reference.
 	}
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -219,7 +219,7 @@ func TestIntegration_MultiJoin(t *testing.T) {
 	if cs != nil && cs.HasRule("columnref") {
 		// Good — parser recognizes columnref from all three tables.
 	}
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -231,7 +231,7 @@ func TestIntegration_UnionColumnScoping(t *testing.T) {
 	if cs != nil && cs.HasRule("columnref") {
 		// Good — parser recognizes columnref from t2.
 	}
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -243,7 +243,7 @@ func TestIntegration_InsertSelect(t *testing.T) {
 	if cs != nil && cs.HasRule("columnref") {
 		// Good.
 	}
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }
 
@@ -255,6 +255,6 @@ func TestIntegration_ComplexAlter(t *testing.T) {
 	if cs != nil && cs.HasRule("columnref") {
 		// Good.
 	}
-	result := Complete(sql, cursorOffset, nil)
+	result := complete(sql, cursorOffset, nil)
 	_ = result
 }

@@ -116,12 +116,12 @@ func trinoTestCatalogs() map[string]*metadatapb.DatabaseSchemaMetadata {
 }
 
 func TestCatalogNeeded(t *testing.T) {
-	require.False(t, CatalogNeeded("", "company", "select * from school.sch.student"))
-	require.True(t, CatalogNeeded("company", "company", "select * from "))
-	require.True(t, CatalogNeeded("school", "company", "select * from school."))
-	require.False(t, CatalogNeeded("warehouse", "company", "select * from school."))
+	require.False(t, catalogNeeded("", "company", "select * from school.sch.student"))
+	require.True(t, catalogNeeded("company", "company", "select * from "))
+	require.True(t, catalogNeeded("school", "company", "select * from school."))
+	require.False(t, catalogNeeded("warehouse", "company", "select * from school."))
 	// Catalog names with embedded double quotes are always loaded.
-	require.True(t, CatalogNeeded(`weird"cat`, "company", "select * from "))
+	require.True(t, catalogNeeded(`weird"cat`, "company", "select * from "))
 }
 
 func TestCompleteSession_ThreeLevelResolutionAndLazyCatalogLoad(t *testing.T) {

@@ -84,7 +84,7 @@ func syntaxError(text string, err error, start analysis.Position) error {
 // QuerySpans resolves each statement in the default keyspace, expanding a star
 // from the keyspace's synced metadata as stored.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
-	opts := ResolveOptions{DefaultKeyspace: request.DefaultDatabase}
+	opts := resolveOptions{DefaultKeyspace: request.DefaultDatabase}
 	if load := request.Catalog.MetadataLoader(); load != nil {
 		opts.GetDatabaseMetadata = func(keyspace string) (*metadata.DatabaseSchemaMetadata, error) {
 			return load(ctx, keyspace)

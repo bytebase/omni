@@ -10,8 +10,8 @@ import (
 	"github.com/bytebase/omni/analysis"
 )
 
-// DMLStatement is a DML statement whose affected rows Bytebase estimates.
-type DMLStatement struct {
+// dmlStatement is a DML statement whose affected rows Bytebase estimates.
+type dmlStatement struct {
 	// Text is the statement, as CockroachDB's parser reports it and without a
 	// trailing semicolon.
 	Text string
@@ -20,8 +20,8 @@ type DMLStatement struct {
 	SearchPath []string
 }
 
-// Changes is what a script changes.
-type Changes struct {
+// changes is what a script changes.
+type changes struct {
 	// Resources holds the tables the statements write, in the order they name
 	// them, duplicates included.
 	Resources []analysis.ChangedResource
@@ -29,16 +29,16 @@ type Changes struct {
 	// table, such as an index of another database.
 	Databases []string
 	// DMLStatements holds the DML statements to estimate, in order.
-	DMLStatements []DMLStatement
+	DMLStatements []dmlStatement
 	// DMLCount counts the DML statements DMLStatements holds.
 	DMLCount int
 	// InsertCount counts the rows of INSERT ... VALUES and INSERT ... DEFAULT VALUES.
 	InsertCount int
 }
 
-// ChangeMetadata is the synced metadata of the database a script changes.
+// changeMetadata is the synced metadata of the database a script changes.
 // Its lookups follow the metadata's own name matching.
-type ChangeMetadata interface {
+type changeMetadata interface {
 	// RelationSchema returns the first schema in searchPath that has a table,
 	// view or materialized view named name, or "".
 	RelationSchema(searchPath []string, name string) string
@@ -48,23 +48,23 @@ type ChangeMetadata interface {
 	IndexTable(searchPath []string, name string) (schema, table string, ok bool)
 }
 
-// ExtractChangedResourcesFromParsed returns the changed resources and DML
+// extractChangedResourcesFromParsed returns the changed resources and DML
 // statements of opaque ParsedStatement values, keeping cockroachdb-parser
 // types out of callers.
-func ExtractChangedResourcesFromParsed(stmts []ParsedStatement, database string, searchPath []string, metadata ChangeMetadata) Changes {
-	return ExtractChangedResources(unwrapStatements(stmts), database, searchPath, metadata)
+func extractChangedResourcesFromParsed(stmts []ParsedStatement, database string, searchPath []string, metadata changeMetadata) changes {
+	return extractChangedResources(unwrapStatements(stmts), database, searchPath, metadata)
 }
 
-// ExtractChangedResources returns the tables a script writes and the DML
+// extractChangedResources returns the tables a script writes and the DML
 // statements to estimate, replaying the search path changes it makes: SET,
 // RESET, DISCARD ALL and the transactions that scope SET LOCAL. database is
 // the current database and searchPath the initial search path; an empty one
 // means public. Like PostgreSQL's extractor, an existing table resolves to the
 // first schema that has it in metadata, and a new table to the first schema.
 // EXPLAIN ANALYZE counts as the statement it runs.
-func ExtractChangedResources(stmts statements.Statements, database string, searchPath []string, metadata ChangeMetadata) Changes {
+func extractChangedResources(stmts statements.Statements, database string, searchPath []string, metadata changeMetadata) changes {
 	paths := newSearchPathTracker(searchPath)
-	changes := Changes{}
+	changes := changes{}
 	schemaOf := func(table string) string {
 		if metadata != nil {
 			if schema := metadata.RelationSchema(paths.current, table); schema != "" {
@@ -119,7 +119,7 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 	}
 	addDML := func(text string) {
 		changes.DMLCount++
-		statement := DMLStatement{Text: strings.TrimSpace(text)}
+		statement := dmlStatement{Text: strings.TrimSpace(text)}
 		// The EXPLAIN connection starts with the initial search path, so a changed one is replayed.
 		if !slices.Equal(paths.current, paths.initial) {
 			statement.SearchPath = paths.current

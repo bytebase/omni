@@ -4,8 +4,8 @@ import (
 	"github.com/bytebase/omni/analysis"
 )
 
-// ResolveOptions configures resolveQuerySpan.
-type ResolveOptions struct {
+// resolveOptions configures resolveQuerySpan.
+type resolveOptions struct {
 	// DefaultDatabase qualifies unqualified table names.
 	DefaultDatabase string
 	// IgnoreCaseSensitive matches database, table and view names
@@ -24,7 +24,7 @@ type ResolveOptions struct {
 // the tables they access, with no Results.
 //
 // use is the database a USE statement switches the session to.
-func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.ResolvedSpan, use string, err error) {
+func resolveQuerySpan(statement string, opts resolveOptions) (span *analysis.ResolvedSpan, use string, err error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.Catalog, opts.IgnoreCaseSensitive)
 	span, err = q.getQuerySpan(statement)
 	return span, q.use, err

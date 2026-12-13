@@ -95,7 +95,7 @@ func TestStatementTypes(t *testing.T) {
 		{statement: `SELECT * FROM t`},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			got := StatementTypes(mustParse(t, tc.statement))
+			got := statementTypes(mustParse(t, tc.statement))
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("StatementTypes() mismatch (-want +got):\n%s", diff)
 			}
@@ -105,7 +105,7 @@ func TestStatementTypes(t *testing.T) {
 
 func mustParse(t *testing.T, script string) statements.Statements {
 	t.Helper()
-	parsed, err := Parse(script)
+	parsed, err := parse(script)
 	if err != nil {
 		t.Fatalf("Parse(%q): %v", script, err)
 	}
@@ -118,7 +118,7 @@ func TestStatementTypesFromParsed(t *testing.T) {
 		t.Fatalf("ParseScript: %v", err)
 	}
 	want := []analysis.StatementType{analysis.CreateTable, analysis.Insert}
-	if diff := cmp.Diff(want, StatementTypesFromParsed(parsed)); diff != "" {
+	if diff := cmp.Diff(want, statementTypesFromParsed(parsed)); diff != "" {
 		t.Errorf("StatementTypesFromParsed() mismatch (-want +got):\n%s", diff)
 	}
 }

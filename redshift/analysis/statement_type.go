@@ -7,9 +7,9 @@ import (
 	"github.com/bytebase/omni/redshift/ast"
 )
 
-// StatementTypeOf returns the type of a statement. A statement this switch does
+// statementTypeOf returns the type of a statement. A statement this switch does
 // not name is StatementTypeUnspecified.
-func StatementTypeOf(node ast.Node) analysis.StatementType {
+func statementTypeOf(node ast.Node) analysis.StatementType {
 	switch n := node.(type) {
 	case *ast.CreateStmt:
 		return analysis.CreateTable
@@ -147,13 +147,13 @@ func redshiftObjectStatementType(command, objectType string) analysis.StatementT
 var _ analysis.StatementClassifier = Engine
 
 // StatementTypes returns the statement's type, or nothing for a statement
-// without a node or one StatementTypeOf does not name.
+// without a node or one statementTypeOf does not name.
 func (engine) StatementTypes(statement analysis.ParsedStatement) []analysis.StatementType {
 	node, ok := statement.Node.(ast.Node)
 	if !ok {
 		return nil
 	}
-	if statementType := StatementTypeOf(node); statementType != analysis.StatementTypeUnspecified {
+	if statementType := statementTypeOf(node); statementType != analysis.StatementTypeUnspecified {
 		return []analysis.StatementType{statementType}
 	}
 	return nil

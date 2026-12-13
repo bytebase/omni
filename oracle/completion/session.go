@@ -34,8 +34,8 @@ func (engine) Complete(ctx context.Context, request omnianalysis.CompletionReque
 	}
 
 	opts := buildSessionOptions(ctx, request)
-	raw := Complete(sql, pos, nil, opts...)
-	caretInQuotes := CaretInsideDoubleQuotes(sql, pos)
+	raw := complete(sql, pos, nil, opts...)
+	caretInQuotes := caretInsideDoubleQuotes(sql, pos)
 	inFuncCall := isOracleFunctionCallContext(sql, pos)
 
 	type candKey struct {
@@ -75,34 +75,34 @@ func (engine) Complete(ctx context.Context, request omnianalysis.CompletionReque
 	return result
 }
 
-// CaretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
+// caretInsideDoubleQuotes reports whether byteOffset in sql sits inside an
 // unclosed double-quoted identifier, respecting Oracle q/nq-quoted string
 // literals, single-quoted strings, and SQL comments.
-func CaretInsideDoubleQuotes(sql string, byteOffset int) bool {
+func caretInsideDoubleQuotes(sql string, byteOffset int) bool {
 	_, _, inDQuote := scanSQLState(sql, byteOffset)
 	return inDQuote
 }
 
-// QuoteIdentifierIfNeeded double-quotes an Oracle identifier when it would
+// quoteIdentifierIfNeeded double-quotes an Oracle identifier when it would
 // otherwise be invalid or case-folded as a bare identifier. When caretInQuotes
 // is true, outer delimiters are omitted while embedded double quotes are still
 // doubled.
-func QuoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
+func quoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 	if caretInQuotes {
 		return strings.ReplaceAll(name, `"`, `""`)
 	}
 	return quoteIdentifierForSQL(name)
 }
 
-func buildSessionOptions(ctx context.Context, request omnianalysis.CompletionRequest) []Option {
+func buildSessionOptions(ctx context.Context, request omnianalysis.CompletionRequest) []option {
 	defaultSchema, load := request.DefaultDatabase, request.Catalog.MetadataLoader()
-	var opts []Option
+	var opts []option
 	if defaultSchema != "" {
-		opts = append(opts, WithDefaultSchema(defaultSchema))
+		opts = append(opts, withDefaultSchema(defaultSchema))
 	}
 	if request.Catalog.ListDatabaseNames != nil {
 		if names, err := request.Catalog.ListDatabaseNames(ctx); err == nil && len(names) > 0 {
-			opts = append(opts, WithSchemaNames(names))
+			opts = append(opts, withSchemaNames(names))
 		}
 	}
 	if load != nil {
@@ -124,10 +124,10 @@ func buildSessionOptions(ctx context.Context, request omnianalysis.CompletionReq
 		}
 		if defaultSchema != "" {
 			if defaultMeta := loadSchema(defaultSchema); defaultMeta != nil {
-				opts = append(opts, WithSchema(defaultSchema, defaultMeta))
+				opts = append(opts, withSchema(defaultSchema, defaultMeta))
 			}
 		}
-		opts = append(opts, WithSchemaLoader(loadSchema))
+		opts = append(opts, withSchemaLoader(loadSchema))
 	}
 	return opts
 }
@@ -150,21 +150,21 @@ func formatSessionCandidateText(c omnianalysis.Candidate, caretInQuotes, inFuncC
 				return c.Text
 			}
 		}
-		return QuoteIdentifierIfNeeded(c.Text, caretInQuotes)
+		return quoteIdentifierIfNeeded(c.Text, caretInQuotes)
 	case omnianalysis.CandidateFunction:
 		name := strings.TrimSuffix(c.Text, "()")
 		if caretInQuotes {
-			return QuoteIdentifierIfNeeded(name, true)
+			return quoteIdentifierIfNeeded(name, true)
 		}
 		if !inFuncCall {
-			return QuoteIdentifierIfNeeded(name, false)
+			return quoteIdentifierIfNeeded(name, false)
 		}
 		if !oracleBuiltinFunctionKeywords[strings.ToUpper(name)] {
-			name = QuoteIdentifierIfNeeded(name, false)
+			name = quoteIdentifierIfNeeded(name, false)
 		}
 		return name + "()"
 	default:
-		return QuoteIdentifierIfNeeded(c.Text, caretInQuotes)
+		return quoteIdentifierIfNeeded(c.Text, caretInQuotes)
 	}
 }
 

@@ -109,7 +109,7 @@ var _ analysis.QuerySpanResolver = Engine
 // default schema and IgnoreCaseSensitive are not read.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	load := request.Catalog.MetadataLoader()
-	options := ResolveOptions{
+	options := resolveOptions{
 		DefaultDatabase: request.DefaultDatabase,
 		GetDatabaseMetadata: func(database string) (*metadata.DatabaseSchemaMetadata, error) {
 			if load == nil {

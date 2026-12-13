@@ -48,7 +48,7 @@ func complete(stmt string, caret int, cat *catalog) []analysis.Candidate {
 	}
 	out = filterByPrefix(out, word.typed)
 	for _, c := range filterByPrefix(nameCandidates(nameContextAt(stmt, word, outer), cat), word.typed) {
-		c.Text = QuoteIdentifierIfNeeded(c.Text, word.quoted)
+		c.Text = quoteIdentifierIfNeeded(c.Text, word.quoted)
 		out = append(out, c)
 	}
 	return out

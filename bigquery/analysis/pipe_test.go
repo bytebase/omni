@@ -49,7 +49,7 @@ func TestClassifyPipe(t *testing.T) {
 		{"SELECT 1 |> EXPORT DATA OPTIONS(uri = 'x')", analysis.DML},
 	}
 	for _, tc := range tests {
-		if got := ClassifySQL(tc.sql); got != tc.want {
+		if got := classifySQL(tc.sql); got != tc.want {
 			t.Errorf("ClassifySQL(%q) = %v, want %v", tc.sql, got, tc.want)
 		}
 	}
@@ -74,17 +74,17 @@ func TestStatementTypeOfPipe(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse %q: %v", tc.sql, err)
 		}
-		if got := StatementTypeOf(file.Stmts[0]); got != tc.want {
+		if got := statementTypeOf(file.Stmts[0]); got != tc.want {
 			t.Errorf("StatementTypeOf(%q) = %v, want %v", tc.sql, got, tc.want)
 		}
 	}
 }
 
-func TestGetQuerySpanPipe(t *testing.T) {
+func TestSyntacticQuerySpanPipe(t *testing.T) {
 	t.Run("a row-only suffix keeps the projection", func(t *testing.T) {
-		span, err := GetQuerySpan("SELECT x FROM t |> WHERE x > 1 |> ORDER BY x |> LIMIT 5")
+		span, err := syntacticQuerySpan("SELECT x FROM t |> WHERE x > 1 |> ORDER BY x |> LIMIT 5")
 		if err != nil {
-			t.Fatalf("GetQuerySpan: %v", err)
+			t.Fatalf("syntacticQuerySpan: %v", err)
 		}
 		if got := resultNames(span); len(got) != 1 || got[0] != "x" {
 			t.Errorf("results = %v, want [x]", got)
@@ -96,9 +96,9 @@ func TestGetQuerySpanPipe(t *testing.T) {
 
 	t.Run("a sample's embedded query is walked", func(t *testing.T) {
 		sql := "SELECT * FROM INFORMATION_SCHEMA.TABLES |> TABLESAMPLE SYSTEM (10 PERCENT PARTITION BY (SELECT x FROM secret))"
-		span, err := GetQuerySpan(sql)
+		span, err := syntacticQuerySpan(sql)
 		if err != nil {
-			t.Fatalf("GetQuerySpan: %v", err)
+			t.Fatalf("syntacticQuerySpan: %v", err)
 		}
 		found := false
 		for _, name := range tableNames(span) {
@@ -118,13 +118,13 @@ func TestGetQuerySpanPipe(t *testing.T) {
 			"SELECT x, y FROM t |> DROP x":                  {"y"},
 			"SELECT x FROM t |> AGGREGATE COUNT(*)":         {""},
 		} {
-			span, err := GetQuerySpan(sql)
+			span, err := syntacticQuerySpan(sql)
 			if err != nil {
-				t.Errorf("GetQuerySpan(%q): %v", sql, err)
+				t.Errorf("syntacticQuerySpan(%q): %v", sql, err)
 				continue
 			}
 			if got := resultNames(span); !eqStrings(got, want) {
-				t.Errorf("GetQuerySpan(%q) results = %q, want %q", sql, got, want)
+				t.Errorf("syntacticQuerySpan(%q) results = %q, want %q", sql, got, want)
 			}
 		}
 	})
@@ -166,39 +166,39 @@ func TestGetQuerySpanPipe(t *testing.T) {
 			"SELECT x, * FROM t, tvf()",
 			"FROM (SELECT * FROM tvf()) AS a |> SELECT TO_JSON_STRING(a) AS j",
 		} {
-			if _, err := GetQuerySpan(sql); err == nil {
-				t.Errorf("GetQuerySpan(%q) returned a span; want fail closed", sql)
+			if _, err := syntacticQuerySpan(sql); err == nil {
+				t.Errorf("syntacticQuerySpan(%q) returned a span; want fail closed", sql)
 			}
 		}
 	})
 
 	t.Run("a suffix-only statement fails closed", func(t *testing.T) {
-		if _, err := GetQuerySpan("|> JOIN u ON true"); err == nil {
-			t.Fatalf("GetQuerySpan accepted a suffix-only statement; want fail closed")
+		if _, err := syntacticQuerySpan("|> JOIN u ON true"); err == nil {
+			t.Fatalf("syntacticQuerySpan accepted a suffix-only statement; want fail closed")
 		}
 	})
 
 	t.Run("a statement followed by a suffix fails closed", func(t *testing.T) {
-		if _, err := GetQuerySpan("DESCRIBE t |> AGGREGATE"); err == nil {
-			t.Fatalf("GetQuerySpan accepted a piped DESCRIBE; want fail closed")
+		if _, err := syntacticQuerySpan("DESCRIBE t |> AGGREGATE"); err == nil {
+			t.Fatalf("syntacticQuerySpan accepted a piped DESCRIBE; want fail closed")
 		}
 	})
 
 	t.Run("a pipe INSERT is DML", func(t *testing.T) {
-		if got := ClassifySQL("|> INSERT t (x)"); got != analysis.DML {
+		if got := classifySQL("|> INSERT t (x)"); got != analysis.DML {
 			t.Errorf("ClassifySQL = %v, want DML", got)
 		}
 	})
 
 	t.Run("a piped CALL keeps the head's DML classification", func(t *testing.T) {
-		if got := ClassifySQL("CALL p() |> WHERE true"); got != analysis.DML {
+		if got := classifySQL("CALL p() |> WHERE true"); got != analysis.DML {
 			t.Errorf("ClassifySQL = %v, want DML", got)
 		}
 		file, err := parseFile("CALL p() |> WHERE true")
 		if err != nil {
 			t.Fatalf("parse: %v", err)
 		}
-		if got := StatementTypeOf(file.Stmts[0]); got != analysis.Execute {
+		if got := statementTypeOf(file.Stmts[0]); got != analysis.Execute {
 			t.Errorf("StatementTypeOf = %v, want Execute", got)
 		}
 	})
@@ -329,7 +329,7 @@ func TestResolveQuerySpanRangeVariableLineage(t *testing.T) {
 			t.Errorf("getQuerySpan(%q) succeeded; want fail closed", sql)
 		}
 	}
-	if _, err := GetQuerySpan("SELECT a FROM t AS a"); err == nil {
-		t.Errorf("GetQuerySpan resolved a base table's range variable without metadata; want fail closed")
+	if _, err := syntacticQuerySpan("SELECT a FROM t AS a"); err == nil {
+		t.Errorf("syntacticQuerySpan resolved a base table's range variable without metadata; want fail closed")
 	}
 }

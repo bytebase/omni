@@ -66,7 +66,7 @@ func TestExtractChangedResources(t *testing.T) {
 		if err != nil || len(stmts) != 1 {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		got := ExtractChangedResources(stmts[0].AST, "db", "dbo", tc.statement)
+		got := extractChangedResources(stmts[0].AST, "db", "dbo", tc.statement)
 		if !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%q:\ngot  %+v\nwant %+v", tc.statement, got, tc.want)
 		}
@@ -110,7 +110,7 @@ func TestExtractChangedResourcesDMLWriteTarget(t *testing.T) {
 			if err != nil || len(stmts) != 1 {
 				t.Fatalf("%q: %v", tc.statement, err)
 			}
-			got := ExtractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
+			got := extractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
 			want := []analysis.ChangedResource{{Database: tc.database, Schema: tc.schema, Table: tc.table}}
 			if !reflect.DeepEqual(got.Resources, want) {
 				t.Errorf("%q:\ngot  %+v\nwant %+v", tc.statement, got.Resources, want)
@@ -166,7 +166,7 @@ func TestExtractChangedResourcesAdditionalDDLAndDML(t *testing.T) {
 		if err != nil || len(stmts) != 1 {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		got := ExtractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
+		got := extractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
 		if !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%q:\ngot  %+v\nwant %+v", tc.statement, got, tc.want)
 		}

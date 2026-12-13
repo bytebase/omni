@@ -367,11 +367,11 @@ func TestResolveQuerySpanStatementKinds(t *testing.T) {
 	require.Empty(t, span.Results)
 
 	_, err = ResolveQuerySpan("SELECT * FROM T, SYS.DBA_USERS", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
-	require.Same(t, ErrMixUserSystemTables, err)
+	require.Same(t, errMixUserSystemTables, err)
 
 	_, err = ResolveQuerySpan("SELECT * FROM V_MIXED", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
-	require.ErrorIs(t, err, ErrMixUserSystemTables)
-	require.NotSame(t, ErrMixUserSystemTables, err)
+	require.ErrorIs(t, err, errMixUserSystemTables)
+	require.NotSame(t, errMixUserSystemTables, err)
 }
 
 func TestCollectAccessTables(t *testing.T) {

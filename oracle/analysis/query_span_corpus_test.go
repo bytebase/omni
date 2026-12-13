@@ -284,7 +284,7 @@ func TestResolveQuerySpanRefusesSystemTableWithLink(t *testing.T) {
 		Catalog:         corpusCatalog([]*metadatapb.DatabaseSchemaMetadata{meta}),
 	}
 	_, err := ResolveQuerySpan("SELECT * FROM SYS.DBA_USERS, T@REMOTE;", opts)
-	require.ErrorIs(t, err, ErrMixUserSystemTables)
+	require.ErrorIs(t, err, errMixUserSystemTables)
 
 	span, err := ResolveQuerySpan("SELECT * FROM SYS.DBA_USERS@REMOTE;", opts)
 	require.NoError(t, err)

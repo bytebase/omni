@@ -48,7 +48,7 @@ func TestExplain(t *testing.T) {
 	for _, statement := range []string{"EXPLAIN ANALYZE SELECT 1", "EXPLAIN (ANALYZE) DELETE FROM t"} {
 		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.ErrorIs(t, err, ErrExplainAnalyzeExecutes)
-		_, err = CockroachExplainStatement(statement, true)
+		_, err = cockroachExplainStatement(statement, true)
 		require.ErrorIs(t, err, ErrExplainAnalyzeExecutes)
 	}
 	_, err := Engine.Explain("SELECT 1; SELECT 2", analysis.ExplainFormatDefault)
@@ -89,7 +89,7 @@ func TestCockroachExplainStatement(t *testing.T) {
 		{"EXPLAIN (DISTSQL) SELECT 1", true, "EXPLAIN (DISTSQL) SELECT 1"},
 	}
 	for _, tc := range tests {
-		got, err := CockroachExplainStatement(tc.statement, tc.distsql)
+		got, err := cockroachExplainStatement(tc.statement, tc.distsql)
 		require.NoError(t, err, tc.statement)
 		require.Equal(t, tc.want, got, tc.statement)
 	}

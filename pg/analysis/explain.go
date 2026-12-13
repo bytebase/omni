@@ -93,7 +93,7 @@ func explainFormat(explain *ast.ExplainStmt) string {
 	return format
 }
 
-// CockroachExplainStatement is Explain for CockroachDB, which Bytebase
+// cockroachExplainStatement is Explain for CockroachDB, which Bytebase
 // parses with the PostgreSQL grammar but whose EXPLAIN takes its own option list rather than PostgreSQL's FORMAT and
 // has no option that returns a plan as a document.
 //
@@ -101,7 +101,7 @@ func explainFormat(explain *ast.ExplainStmt) string {
 // link to a diagram of the physical flow beside it; the payload in that link is
 // the one machine-readable plan CockroachDB publishes, and the driver decodes
 // it. The statement does not execute, as EXPLAIN ANALYZE (DISTSQL) would.
-func CockroachExplainStatement(statement string, json bool) (string, error) {
+func cockroachExplainStatement(statement string, json bool) (string, error) {
 	planned, rebuild, err := plannedStatement(statement)
 	if err != nil {
 		return "", err

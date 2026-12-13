@@ -169,9 +169,9 @@ func isSystemView(view string) bool {
 	return ok
 }
 
-// IsSystemFunction returns true if the function is a system/built-in function.
+// isSystemFunction returns true if the function is a system/built-in function.
 // Note: This is a stub for Redshift - a complete list would need to be added.
-func IsSystemFunction(function string, _ string) bool {
+func isSystemFunction(function string, _ string) bool {
 	// Common built-in functions
 	builtinFunctions := map[string]bool{
 		"count": true, "sum": true, "avg": true, "min": true, "max": true,

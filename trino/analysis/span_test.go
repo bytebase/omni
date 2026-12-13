@@ -64,7 +64,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
 	catalog, schema, _ := strings.Cut(session, ".")
 	meta := spanMetadata(fx)
-	resolved, _, err := resolveQuerySpan(statement, ResolveOptions{
+	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
 		DefaultDatabase: catalog,
 		DefaultSchema:   schema,
 		ListDatabases:   func() ([]string, error) { return []string{meta.Name}, nil },

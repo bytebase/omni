@@ -48,11 +48,11 @@ type QuerySpan struct {
 	// or as a single "*" / "<rel>.*" entry (with Star set) when expansion would
 	// need metadata the analysis does not have, which the consumer expands
 	// itself.
-	Results []ColumnInfo
+	Results []columnInfo
 
 	// PredicateColumns is the set of columns that decide which rows come back,
 	// as predicateRefs resolves them. Deduplicated.
-	PredicateColumns []ColumnRef
+	PredicateColumns []columnRef
 
 	// CTEs lists the names defined by WITH clauses at any scope, in declaration
 	// order — useful for consumers and for debugging the CTE structure.
@@ -71,8 +71,8 @@ type TableAccess struct {
 	Loc     ast.Loc // source location of the table reference
 }
 
-// ColumnInfo represents one output column of a query result.
-type ColumnInfo struct {
+// columnInfo represents one output column of a query result.
+type columnInfo struct {
 	// Name is the output column name: the explicit alias if present, otherwise a
 	// best-effort rendering of the expression (the column name for a bare
 	// column reference, "*" for a star item, or "" when none can be derived).
@@ -83,7 +83,7 @@ type ColumnInfo struct {
 	// SourceColumns is the best-effort list of column references that directly
 	// feed this output column (the column refs in the select-item expression,
 	// excluding those inside nested subqueries).
-	SourceColumns []ColumnRef
+	SourceColumns []columnRef
 
 	// Star marks a star select item this analysis could not expand: Name is then
 	// "*" or "<rel>.*" and consumers apply their own metadata expansion. It keys
@@ -100,11 +100,11 @@ type ColumnInfo struct {
 	Plain bool
 }
 
-// ColumnRef identifies a column by its optional catalog/schema/table qualifier
+// columnRef identifies a column by its optional catalog/schema/table qualifier
 // and its name. Trino column references are at most table.column inside a query
 // (catalog/schema qualification on a column is rare but legal via a longer
 // dotted chain); the rightmost component is always the column.
-type ColumnRef struct {
+type columnRef struct {
 	Catalog string
 	Schema  string
 	Table   string
@@ -123,10 +123,10 @@ type ColumnRef struct {
 // yields an error, never a silently smaller span. On empty input it returns a
 // zero-valued span with Type=Unknown.
 func GetQuerySpan(statement string) (*QuerySpan, error) {
-	return GetQuerySpanWithCatalog(statement, nil)
+	return getQuerySpanWithCatalog(statement, nil)
 }
 
-// GetQuerySpanWithCatalog is GetQuerySpan with catalog metadata: a FROM
+// getQuerySpanWithCatalog is GetQuerySpan with catalog metadata: a FROM
 // reference that resolves to a known VIEW is followed into its definition
 // (recursively, in the view's own catalog/schema context), so result-column
 // lineage reaches the underlying base-table columns and the definition's base
@@ -134,7 +134,7 @@ func GetQuerySpan(statement string) (*QuerySpan, error) {
 // expands to its exact projection. Unqualified names resolve against the
 // catalog's current session catalog/schema. A nil catalog (or names the
 // catalog cannot resolve) leaves behaviour identical to GetQuerySpan.
-func GetQuerySpanWithCatalog(statement string, cat *catalog.Catalog) (*QuerySpan, error) {
+func getQuerySpanWithCatalog(statement string, cat *catalog.Catalog) (*QuerySpan, error) {
 	return getQuerySpanWithViews(statement, newViewState(cat))
 }
 
@@ -146,7 +146,7 @@ func getQuerySpanWithViews(statement string, vs *viewState) (*QuerySpan, error) 
 	if err != nil {
 		return nil, parser.FirstError(err)
 	}
-	return getQuerySpanFromFile(file, Classify(statement), vs)
+	return getQuerySpanFromFile(file, classify(statement), vs)
 }
 
 // getQuerySpanFromFile analyzes an already-parsed file. Callers that parsed a
@@ -435,7 +435,7 @@ func (w *spanWalker) visitQueryNode(node parser.QueryNode, outermost bool) {
 		// result column when this is the outermost query.
 		w.recordTable(n.Name, "")
 		if outermost && !w.resolved {
-			w.span.Results = append(w.span.Results, ColumnInfo{Name: "*", Star: true})
+			w.span.Results = append(w.span.Results, columnInfo{Name: "*", Star: true})
 			w.resolved = true
 		}
 	case *parser.ValuesQuery:
@@ -679,7 +679,7 @@ func (w *spanWalker) recordTable(name *ast.QualifiedName, alias string) {
 // the other.
 type exprWalk struct {
 	w         *spanWalker
-	onColumn  func(ColumnRef)
+	onColumn  func(columnRef)
 	followSub bool
 	// onSubquery, when non-nil, is invoked for each scalar subquery placeholder
 	// (a bare `( query )`) instead of followSubquery. The lineage resolver uses
@@ -722,7 +722,7 @@ func (ew exprWalk) walk(expr parser.Expr) {
 		}
 	case *parser.Dereference:
 		// A dotted name (t.a / cat.sch.t.col) is a Dereference chain over a
-		// ColumnRef. Flatten it into a single qualified ColumnRef; if the base
+		// ColumnRef. Flatten it into a single qualified columnRef; if the base
 		// is not a plain name chain (e.g. field access on a function result),
 		// fall back to walking the base expression.
 		if ref, base, ok := dereferenceRef(e); ok {
@@ -947,10 +947,10 @@ func (ew exprWalk) walkLambdaBody(lambda *parser.LambdaExpr) {
 	}
 	inner := ew
 	outer := ew.onColumn
-	inner.onColumn = func(ref ColumnRef) {
+	inner.onColumn = func(ref columnRef) {
 		// Drop a reference whose ROOT name is a bound parameter: either a bare
 		// `x` (param used as a value) or a field access `x.field` (which flattens
-		// to a ColumnRef whose leftmost qualifier is the param). Both are uses of
+		// to a columnRef whose leftmost qualifier is the param). Both are uses of
 		// the bound variable, not table columns.
 		if params[rootName(ref)] {
 			return
@@ -962,9 +962,9 @@ func (ew exprWalk) walkLambdaBody(lambda *parser.LambdaExpr) {
 
 // rootName returns the leftmost (most-qualifying) name of a column reference:
 // the catalog if present, else the schema, else the table, else the column. For
-// a flattened dereference like x.price (ColumnRef{Table:"x", Column:"price"})
+// a flattened dereference like x.price (columnRef{Table:"x", Column:"price"})
 // the root is "x"; for a bare column it is the column name itself.
-func rootName(ref ColumnRef) string {
+func rootName(ref columnRef) string {
 	switch {
 	case ref.Catalog != "":
 		return ref.Catalog
@@ -1086,12 +1086,12 @@ func (w *spanWalker) noteNonQuerySubquery(loc ast.Loc) {
 // Select-item rendering
 // ---------------------------------------------------------------------------
 
-// makeColumnInfo derives a ColumnInfo from a select-item. Name is the alias if
+// makeColumnInfo derives a columnInfo from a select-item. Name is the alias if
 // present, else a simple rendering ("*"/"t.*" for a star, the column name for a
 // bare column reference, "" otherwise). SourceColumns is the set of column refs
 // the item's expression directly references (excluding nested subqueries).
-func (w *spanWalker) makeColumnInfo(item parser.SelectItem) ColumnInfo {
-	info := ColumnInfo{}
+func (w *spanWalker) makeColumnInfo(item parser.SelectItem) columnInfo {
+	info := columnInfo{}
 	switch item.Kind {
 	case parser.SelectAll:
 		info.Name = "*"
@@ -1124,12 +1124,12 @@ func (w *spanWalker) makeColumnInfo(item parser.SelectItem) ColumnInfo {
 // collectDirectColumns returns the column references directly mentioned in expr,
 // in source order, excluding any inside nested subqueries (which are followed
 // for table discovery elsewhere, not for this item's source columns).
-func (w *spanWalker) collectDirectColumns(expr parser.Expr) []ColumnRef {
-	var refs []ColumnRef
+func (w *spanWalker) collectDirectColumns(expr parser.Expr) []columnRef {
+	var refs []columnRef
 	ew := exprWalk{
 		w:         w,
 		followSub: false,
-		onColumn:  func(ref ColumnRef) { refs = append(refs, ref) },
+		onColumn:  func(ref columnRef) { refs = append(refs, ref) },
 	}
 	ew.walk(expr)
 	return refs
@@ -1198,21 +1198,21 @@ func normalizedParts(name *ast.QualifiedName) []string {
 	return name.NormalizedParts()
 }
 
-// columnRefFrom builds a ColumnRef from a bare ColumnRef node (a single
+// columnRefFrom builds a columnRef from a bare ColumnRef node (a single
 // identifier). Returns ok=false for a nil node or nil/empty name.
-func columnRefFrom(c *parser.ColumnRef) (ColumnRef, bool) {
+func columnRefFrom(c *parser.ColumnRef) (columnRef, bool) {
 	if c == nil {
-		return ColumnRef{}, false
+		return columnRef{}, false
 	}
 	name := identName(c.Name)
 	if name == "" {
-		return ColumnRef{}, false
+		return columnRef{}, false
 	}
-	return ColumnRef{Column: name}, true
+	return columnRef{Column: name}, true
 }
 
 // dereferenceRef flattens a Dereference chain that bottoms out at a ColumnRef
-// into a single qualified ColumnRef (the rightmost component is the column; the
+// into a single qualified columnRef (the rightmost component is the column; the
 // preceding ones map to table / schema / catalog). When the chain's base is not
 // a ColumnRef (e.g. a subscript or function result), ok is false and base is
 // that expression, for the caller to walk instead.
@@ -1223,7 +1223,7 @@ func columnRefFrom(c *parser.ColumnRef) (ColumnRef, bool) {
 // in turn, from d down, yields, but reading the chain once keeps a long one
 // linear: `f(a).b.b…` retried every shorter chain down to f(a), so n fields
 // cost O(n²).
-func dereferenceRef(d *parser.Dereference) (ref ColumnRef, base parser.Expr, ok bool) {
+func dereferenceRef(d *parser.Dereference) (ref columnRef, base parser.Expr, ok bool) {
 	// chain lists the chain's dereferences from d down to the one whose base
 	// is not a Dereference.
 	chain := []*parser.Dereference{d}
@@ -1237,11 +1237,11 @@ func dereferenceRef(d *parser.Dereference) (ref ColumnRef, base parser.Expr, ok 
 	base = chain[len(chain)-1].Base
 	col, isCol := base.(*parser.ColumnRef)
 	if !isCol {
-		return ColumnRef{}, base, false
+		return columnRef{}, base, false
 	}
 	root := identName(col.Name)
 	if root == "" {
-		return ColumnRef{}, base, false
+		return columnRef{}, base, false
 	}
 	parts := []string{root}
 	for i := len(chain) - 1; i >= 0; i-- {
@@ -1252,7 +1252,7 @@ func dereferenceRef(d *parser.Dereference) (ref ColumnRef, base parser.Expr, ok 
 		parts = append(parts, field)
 	}
 	if len(parts) == 1 {
-		return ColumnRef{}, base, false
+		return columnRef{}, base, false
 	}
 	return columnRefFromParts(parts), nil, true
 }
@@ -1260,9 +1260,9 @@ func dereferenceRef(d *parser.Dereference) (ref ColumnRef, base parser.Expr, ok 
 // columnRefFromParts maps the components of a dotted column reference to a
 // ColumnRef. The rightmost part is always the column; the (up to three)
 // preceding parts are table, schema, catalog from right to left.
-func columnRefFromParts(parts []string) ColumnRef {
+func columnRefFromParts(parts []string) columnRef {
 	n := len(parts)
-	ref := ColumnRef{Column: parts[n-1]}
+	ref := columnRef{Column: parts[n-1]}
 	if n >= 2 {
 		ref.Table = parts[n-2]
 	}

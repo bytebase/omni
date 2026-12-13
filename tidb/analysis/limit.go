@@ -11,14 +11,14 @@ import (
 )
 
 // StatementWithResultLimit returns the text to send so the server returns at
-// most limit rows. It is RewriteResultLimit's rewrite when that succeeds, and
+// most limit rows. It is rewriteResultLimit's rewrite when that succeeds, and
 // otherwise statement wrapped as
 //
 //	WITH result AS (<statement>) SELECT * FROM result LIMIT <limit>;
 //
 // It never reports an error, so a caller has no fallback to choose.
 //
-// A statement RewriteResultLimit leaves alone — DML, EXPLAIN, and other
+// A statement rewriteResultLimit leaves alone — DML, EXPLAIN, and other
 // non-SELECT text — is returned unchanged: wrapping it would change what it
 // does. A statement that already carries an integer LIMIT at or below limit is
 // returned unchanged; a larger LIMIT becomes limit. TiDB has no version without
@@ -26,13 +26,13 @@ import (
 // nested locking clause or a parse error; a LIMIT 0 statement is kept, and an
 // empty statement is wrapped.
 func StatementWithResultLimit(statement string, limitCount int) string {
-	if stmt, err := RewriteResultLimit(statement, limitCount); err == nil {
+	if stmt, err := rewriteResultLimit(statement, limitCount); err == nil {
 		return stmt
 	}
 	return fmt.Sprintf("WITH result AS (%s) SELECT * FROM result LIMIT %d;", trimStatement(statement), limitCount)
 }
 
-// RewriteResultLimit rewrites one SELECT, including a set operation, so it
+// rewriteResultLimit rewrites one SELECT, including a set operation, so it
 // returns at most limit rows, and restores it from the AST. An integer LIMIT
 // larger than limit becomes limit, a non-constant one is kept, and a SELECT
 // with no LIMIT gets one. A statement that is not a SELECT is returned
@@ -44,7 +44,7 @@ func StatementWithResultLimit(statement string, limitCount int) string {
 //
 // An error (a parse error, other than one statement, a nested locking clause)
 // means the caller should wrap the statement instead.
-func RewriteResultLimit(statement string, limit int) (string, error) {
+func rewriteResultLimit(statement string, limit int) (string, error) {
 	list, err := parser.Parse(statement)
 	if err != nil {
 		return "", fmt.Errorf("failed to parse tidb statement: %s: %w", statement, err)
@@ -84,7 +84,7 @@ func RewriteResultLimit(statement string, limit int) (string, error) {
 	return restored, nil
 }
 
-// errNestedLock is RewriteResultLimit's error for a locking clause it cannot
+// errNestedLock is rewriteResultLimit's error for a locking clause it cannot
 // write back. TiDB takes the lock wherever the clause is, in a subquery, a CTE,
 // a set operation's operand or parentheses, and keeps it when the caller wraps
 // the statement.

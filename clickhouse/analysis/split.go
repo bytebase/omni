@@ -35,9 +35,9 @@ func (engine) Split(script string) ([]analysis.Statement, error) {
 	return statements, nil
 }
 
-// TrimStatement drops surrounding whitespace and trailing semicolons from
+// trimStatement drops surrounding whitespace and trailing semicolons from
 // statement.
-func TrimStatement(statement string) string {
+func trimStatement(statement string) string {
 	return strings.TrimLeftFunc(strings.TrimRightFunc(statement, func(r rune) bool {
 		return unicode.IsSpace(r) || r == ';'
 	}), unicode.IsSpace)

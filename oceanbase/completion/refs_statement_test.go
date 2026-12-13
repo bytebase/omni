@@ -25,7 +25,7 @@ func splitCursor(t *testing.T, s string) (string, int) {
 }
 
 // refNames renders refs as "db.table alias" for comparison.
-func refNames(refs []TableRef) []string {
+func refNames(refs []tableRef) []string {
 	var names []string
 	for _, r := range refs {
 		n := r.Table
@@ -264,7 +264,7 @@ func TestCompleteColumnsWithOpenToken(t *testing.T) {
 	for _, script := range tests {
 		sql, cursor := splitCursor(t, script)
 		var got []string
-		for _, c := range Complete(sql, cursor, cat) {
+		for _, c := range complete(sql, cursor, cat) {
 			if c.Type == analysis.CandidateColumn {
 				got = append(got, c.Text)
 			}

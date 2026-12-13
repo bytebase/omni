@@ -25,11 +25,11 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// ResolveOptions carries the facts the caller resolves from its metadata store.
+// resolveOptions carries the facts the caller resolves from its metadata store.
 // DefaultKeyspace is the session keyspace used for a table reference without a
 // keyspace qualifier. GetDatabaseMetadata is keyed by keyspace and may be nil,
 // in which case a star cannot be expanded.
-type ResolveOptions struct {
+type resolveOptions struct {
 	DefaultKeyspace     string
 	GetDatabaseMetadata func(keyspace string) (*metadata.DatabaseSchemaMetadata, error)
 }
@@ -40,7 +40,7 @@ type ResolveOptions struct {
 //
 // A statement text with no statement yields an empty span; more than one is an
 // error, matching the one-statement contract every engine's query span keeps.
-func resolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
+func resolveQuerySpan(statement string, opts resolveOptions) (*analysis.ResolvedSpan, error) {
 	stmts, err := cassandra.Parse(statement)
 	if err != nil {
 		return nil, err
@@ -69,7 +69,7 @@ func resolveQuerySpan(statement string, opts ResolveOptions) (*analysis.Resolved
 }
 
 type querySpanExtractor struct {
-	opts      ResolveOptions
+	opts      resolveOptions
 	querySpan *analysis.ResolvedSpan
 }
 

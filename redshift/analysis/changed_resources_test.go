@@ -221,7 +221,7 @@ DELETE FROM x;`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := ExtractChangedResources(tc.statement, "db", "public")
+			got, err := extractChangedResources(tc.statement, "db", "public")
 			require.NoError(t, err)
 
 			// The caller deduplicates the resources it is handed, keeping a flag
@@ -267,7 +267,7 @@ func timeExtractChangedResources(t *testing.T, count int) time.Duration {
 	statement := strings.Repeat("UPDATE t SET c = 1;\n", count)
 	runtime.GC()
 	start := time.Now()
-	changes, err := ExtractChangedResources(statement, "db", "public")
+	changes, err := extractChangedResources(statement, "db", "public")
 	elapsed := time.Since(start)
 	require.NoError(t, err)
 	require.Len(t, changes.DMLStatements, count)

@@ -106,15 +106,15 @@ func formatNames(prefix string, candidates []pendingName, quoted, call bool) []a
 		c := p.Candidate
 		qualifier := ""
 		if p.schema != "" {
-			qualifier = QuoteIdentifierIfNeeded(p.schema, false) + "."
+			qualifier = quoteIdentifierIfNeeded(p.schema, false) + "."
 		}
 		switch c.Type {
 		case analysis.CandidateType_:
 			if qualifier != "" || !isBuiltinType(c.Text) {
-				c.Text = qualifier + QuoteIdentifierIfNeeded(c.Text, quoted)
+				c.Text = qualifier + quoteIdentifierIfNeeded(c.Text, quoted)
 			}
 		case analysis.CandidateFunction:
-			name := QuoteIdentifierIfNeeded(c.Text, quoted)
+			name := quoteIdentifierIfNeeded(c.Text, quoted)
 			if _, keyword := lexbase.KeywordsCategories[c.Text]; keyword && !quoted && qualifier == "" {
 				if base == "" {
 					base = probePrefix(prefix) + " "

@@ -12,7 +12,7 @@ import (
 // pruning. A statement that already begins with EXPLAIN is returned unchanged
 // so a typed EXPLAIN keeps its kind.
 func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
-	if StartsWithExplain(statement) {
+	if startsWithExplain(statement) {
 		return statement, nil
 	}
 	if format == analysis.ExplainFormatJSON {
@@ -21,16 +21,16 @@ func (engine) Explain(statement string, format analysis.ExplainFormat) (string, 
 	return "EXPLAIN " + statement, nil
 }
 
-// StartsWithExplain reports whether the first keyword of statement is EXPLAIN,
+// startsWithExplain reports whether the first keyword of statement is EXPLAIN,
 // ignoring leading whitespace and comments (including nested block comments).
 // An unclosed block comment or quoted identifier returns false.
-func StartsWithExplain(statement string) bool {
+func startsWithExplain(statement string) bool {
 	return parser.NewLexer(statement).NextToken().Type == parser.KwExplain
 }
 
-// PlanFormat reports the plan format ("JSON" or "TEXT") of a statement that
+// planFormat reports the plan format ("JSON" or "TEXT") of a statement that
 // already starts with EXPLAIN.
-func PlanFormat(statement string) (string, bool) {
+func planFormat(statement string) (string, bool) {
 	info := inspectExplain(statement)
 	if !info.isExplain {
 		return "", false

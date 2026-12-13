@@ -39,7 +39,7 @@ func TestDiag(t *testing.T) {
 		hasColumnref := cs != nil && cs.HasRule("columnref")
 		hasAnyName := cs != nil && cs.HasRule("any_name")
 
-		candidates := Complete(tc.sql, offset, cat)
+		candidates := complete(tc.sql, offset, cat)
 		var colCandidates []string
 		for _, c := range candidates {
 			if c.Type == analysis.CandidateColumn {

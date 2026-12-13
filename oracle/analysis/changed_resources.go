@@ -7,16 +7,16 @@ import (
 	"github.com/bytebase/omni/oracle/ast"
 )
 
-// IndexTableFunc returns the table that the index named index in schema
+// indexTableFunc returns the table that the index named index in schema
 // belongs to, and false when the metadata has no such index.
-type IndexTableFunc func(schema, index string) (table string, ok bool)
+type indexTableFunc func(schema, index string) (table string, ok bool)
 
-// ExtractChangedResources returns the resources one statement writes and its
+// extractChangedResources returns the resources one statement writes and its
 // DML counts. currentSchema is the schema unqualified names are in, text is the
 // statement's text, which a DML statement is sampled from, and indexTable
 // resolves the table of a dropped index; with a nil indexTable, DROP INDEX
 // changes nothing.
-func ExtractChangedResources(node ast.Node, currentSchema, text string, indexTable IndexTableFunc) analysis.StatementChanges {
+func extractChangedResources(node ast.Node, currentSchema, text string, indexTable indexTableFunc) analysis.StatementChanges {
 	extractor := &changedResourceExtractor{
 		currentSchema: currentSchema,
 		indexTable:    indexTable,
@@ -27,7 +27,7 @@ func ExtractChangedResources(node ast.Node, currentSchema, text string, indexTab
 
 type changedResourceExtractor struct {
 	currentSchema string
-	indexTable    IndexTableFunc
+	indexTable    indexTableFunc
 	changes       analysis.StatementChanges
 }
 

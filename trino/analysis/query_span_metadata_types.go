@@ -6,9 +6,9 @@ import (
 	"github.com/bytebase/omni/trino/parser"
 )
 
-// ResolveOptions carries the facts the caller resolves from its metadata store.
+// resolveOptions carries the facts the caller resolves from its metadata store.
 // GetDatabaseMetadata returns nil for a database that is not synced.
-type ResolveOptions struct {
+type resolveOptions struct {
 	DefaultDatabase string
 	DefaultSchema   string
 	// IgnoreCaseSensitive is read by no Trino resolution: Trino matches every
@@ -24,7 +24,7 @@ type ResolveOptions struct {
 // columns, its output columns and lineage, and its statement classification.
 // It also returns the statement when it is a USE, which switches the session's
 // catalog and schema.
-func resolveQuerySpan(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, *parser.UseStmt, error) {
+func resolveQuerySpan(statement string, opts resolveOptions) (*analysis.ResolvedSpan, *parser.UseStmt, error) {
 	q := newResolver(opts.DefaultDatabase, opts.DefaultSchema, opts)
 	span, err := q.getQuerySpan(statement)
 	return span, q.use, err

@@ -6,7 +6,7 @@ import (
 	"github.com/bytebase/omni/trino/parser"
 )
 
-// QueryTypeOf returns the QueryType of one parsed Trino statement and whether
+// queryTypeOf returns the QueryType of one parsed Trino statement and whether
 // it is an EXPLAIN ANALYZE. Every statement node is named in a case, so only
 // nil or a non-statement node is Unknown:
 //
@@ -23,7 +23,7 @@ import (
 //     prepared-statement family, whose EXECUTE runs a statement this one
 //     cannot see.
 //   - Statements that change objects, privileges or roles are DDL.
-func QueryTypeOf(node ast.Node) (analysis.QueryType, bool) {
+func queryTypeOf(node ast.Node) (analysis.QueryType, bool) {
 	switch n := node.(type) {
 	case *parser.QueryStmt, *parser.WithFunctionStmt:
 		return analysis.Select, false
@@ -44,7 +44,7 @@ func QueryTypeOf(node ast.Node) (analysis.QueryType, bool) {
 
 	case *parser.ExplainStmt:
 		if n.Analyze {
-			innerType, _ := QueryTypeOf(n.Statement)
+			innerType, _ := queryTypeOf(n.Statement)
 			return innerType, true
 		}
 		return analysis.Explain, false
@@ -85,7 +85,7 @@ func queryTypeFromText(statement string) analysis.QueryType {
 	if err != nil || file == nil || len(file.Stmts) == 0 {
 		return analysis.QueryTypeUnknown
 	}
-	qt, _ := QueryTypeOf(file.Stmts[0])
+	qt, _ := queryTypeOf(file.Stmts[0])
 	switch qt {
 	case analysis.Select, analysis.Explain:
 		if hasSystemSchema(statement) {
@@ -96,23 +96,23 @@ func queryTypeFromText(statement string) analysis.QueryType {
 	return qt
 }
 
-// IsReadOnlyStatement reports whether the given AST node is a read-only Trino
+// isReadOnlyStatement reports whether the given AST node is a read-only Trino
 // statement (SELECT family, EXPLAIN, SHOW/DESCRIBE, session-state).
-func IsReadOnlyStatement(node ast.Node) bool {
-	queryType, _ := QueryTypeOf(node)
+func isReadOnlyStatement(node ast.Node) bool {
+	queryType, _ := queryTypeOf(node)
 	return queryType == analysis.Select ||
 		queryType == analysis.Explain ||
 		queryType == analysis.SelectInfoSchema
 }
 
-// IsDataChangingStatement reports whether the node is a DML statement.
-func IsDataChangingStatement(node ast.Node) bool {
-	queryType, _ := QueryTypeOf(node)
+// isDataChangingStatement reports whether the node is a DML statement.
+func isDataChangingStatement(node ast.Node) bool {
+	queryType, _ := queryTypeOf(node)
 	return queryType == analysis.DML
 }
 
-// IsSchemaChangingStatement reports whether the node is a DDL statement.
-func IsSchemaChangingStatement(node ast.Node) bool {
-	queryType, _ := QueryTypeOf(node)
+// isSchemaChangingStatement reports whether the node is a DDL statement.
+func isSchemaChangingStatement(node ast.Node) bool {
+	queryType, _ := queryTypeOf(node)
 	return queryType == analysis.DDL
 }
