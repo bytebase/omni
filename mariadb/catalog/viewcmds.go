@@ -1172,6 +1172,7 @@ func tableLookupForDB(db *Database) deparse.TableLookup {
 					Name:       c.Name,
 					Position:   c.Position,
 					ColumnType: colType,
+					Invisible:  c.Invisible,
 				}
 			}
 			return &deparse.ResolverTable{

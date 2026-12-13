@@ -13,8 +13,9 @@ import (
 
 // Column represents a column visible from a scope entry.
 type Column struct {
-	Name     string
-	Position int // 1-based position in the table
+	Name      string
+	Position  int  // 1-based position in the table
+	Invisible bool // an INVISIBLE column, which no star lists
 }
 
 // Table represents a table or virtual table in scope with its visible columns.

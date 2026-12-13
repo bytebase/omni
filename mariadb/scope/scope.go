@@ -16,6 +16,7 @@ type Column struct {
 	Name       string
 	Position   int    // 1-based position in the table
 	ColumnType string // optional SQL column type (e.g. "int(11)", "time(3)", "varchar(30)")
+	Invisible  bool   // an INVISIBLE column, which no star lists
 }
 
 // Table represents a table or virtual table in scope with its visible columns.

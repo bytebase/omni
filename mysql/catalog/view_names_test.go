@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"github.com/bytebase/omni/mysql/parser"
 	"reflect"
 	"strings"
@@ -251,4 +252,103 @@ func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
 			t.Errorf("%s: %s\n  catalog: %q\n    MySQL: %q", tc.name, tc.sql, got, types)
 		}
 	}
+}
+
+// invisibleSchema gives every column its own length, as viewNameSchema does.
+var invisibleSchema = []string{
+	`CREATE TABLE i1 (k VARCHAR(11), a VARCHAR(12) INVISIBLE, b VARCHAR(13))`,
+	`CREATE TABLE i2 (k VARCHAR(21) INVISIBLE, a VARCHAR(22), c VARCHAR(23))`,
+	`CREATE TABLE i3 (k VARCHAR(31) INVISIBLE, a VARCHAR(32) INVISIBLE, d VARCHAR(33))`,
+	`CREATE TABLE i4 (k VARCHAR(41), a VARCHAR(42), e VARCHAR(43))`,
+	`CREATE TABLE i5 (k VARCHAR(51), b VARCHAR(52))`,
+	`CREATE TABLE i6 (a VARCHAR(61), g VARCHAR(62))`,
+	`CREATE TABLE i7 (h VARCHAR(71))`,
+}
+
+// invisibleViews list tables with INVISIBLE columns. MySQL lists such a column
+// for a star only where the outermost NATURAL or USING join names it in USING,
+// and a NATURAL join does not join on it.
+var invisibleViews = []string{
+	`SELECT * FROM i1`,
+	`SELECT x.*, x.a FROM i1 x`,
+	`SELECT * FROM i1 JOIN i2 ON i1.k = i2.k`,
+	`SELECT * FROM i1 JOIN i2 USING (k)`,
+	`SELECT i2.* FROM i1 JOIN i2 USING (k)`,
+	`SELECT * FROM i2 JOIN i1 USING (k)`,
+	`SELECT * FROM i2 JOIN i3 USING (k)`,
+	`SELECT * FROM i2 JOIN i3 USING (k, a)`,
+	`SELECT * FROM i1 RIGHT JOIN i2 USING (k)`,
+	`SELECT * FROM i1 NATURAL JOIN i2`,
+	`SELECT * FROM i1 NATURAL JOIN i4`,
+	`SELECT * FROM i1 NATURAL RIGHT JOIN i4`,
+	`SELECT * FROM i3 NATURAL JOIN i4`,
+	`SELECT * FROM (i2 JOIN i3 USING (k)) NATURAL JOIN i4`,
+	`SELECT * FROM (i2 JOIN i1 USING (k)) NATURAL JOIN i5`,
+	`SELECT * FROM (i1 RIGHT JOIN i2 USING (k)) NATURAL JOIN i5`,
+	`SELECT * FROM (i1 JOIN i2 ON i1.k = i2.k) NATURAL JOIN i6`,
+	`SELECT * FROM (i2 JOIN i3 USING (k)) JOIN i7 ON i7.h = i2.c`,
+	`SELECT * FROM (SELECT * FROM i2 JOIN i3 USING (k)) d`,
+	`SELECT * FROM (SELECT a, b FROM i1) d JOIN i3 USING (a)`,
+	`SELECT * FROM v2`,
+	`TABLE i1`,
+}
+
+// TestInvisibleColumnsOracle creates each view on MySQL 8.0 and in the
+// catalog, and compares their definitions, column names and column types.
+func TestInvisibleColumnsOracle(t *testing.T) {
+	ctr, cleanup := startContainer(t)
+	defer cleanup()
+	for _, stmt := range invisibleSchema {
+		if err := ctr.execSQLDirect(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	c := invisibleCatalog(t, "test")
+	for i, sql := range invisibleViews {
+		name := fmt.Sprintf("v%d", i+1)
+		create := "CREATE VIEW " + name + " AS " + sql
+		if err := ctr.execSQLDirect(create); err != nil {
+			t.Errorf("MySQL rejects %s: %v", sql, err)
+			continue
+		}
+		results, err := c.Exec(create, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := results[0].Error; err != nil {
+			t.Errorf("%s: %v", sql, err)
+			continue
+		}
+		show, err := ctr.showCreateView(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := extractSelectBody(c.ShowCreateView("test", name)), extractSelectBody(show); got != want {
+			t.Errorf("%s\ncatalog: %s\n  MySQL: %s", sql, got, want)
+		}
+		want, err := queryStrings(ctr, "SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = '"+name+"' ORDER BY ORDINAL_POSITION")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := viewColumnTypes(c, "test", name); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s\ncatalog: %q\n  MySQL: %q", sql, got, want)
+		}
+	}
+}
+
+// invisibleCatalog creates invisibleSchema in a fresh catalog.
+func invisibleCatalog(t *testing.T, database string) *Catalog {
+	t.Helper()
+	c := New()
+	script := "CREATE DATABASE " + database + "; USE " + database + "; " + strings.Join(invisibleSchema, "; ") + ";"
+	results, err := c.Exec(script, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range results {
+		if r.Error != nil {
+			t.Fatalf("statement %d: %v", r.Index, r.Error)
+		}
+	}
+	return c
 }

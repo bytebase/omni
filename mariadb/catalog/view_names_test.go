@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"fmt"
 	"github.com/bytebase/omni/mariadb/parser"
 	"reflect"
 	"regexp"
@@ -224,4 +225,125 @@ func TestViewNamesAndJoinColumnsOracle(t *testing.T) {
 			t.Errorf("%s: catalog references %q, MariaDB references %q\ncatalog: %s\nMariaDB: %s", tc.name, got, want, mine, show)
 		}
 	}
+}
+
+// invisibleSchema gives every column its own length, as viewNameSchema does.
+var invisibleSchema = []string{
+	`CREATE TABLE i1 (k VARCHAR(11), a VARCHAR(12) INVISIBLE, b VARCHAR(13))`,
+	`CREATE TABLE i2 (k VARCHAR(21) INVISIBLE, a VARCHAR(22), c VARCHAR(23))`,
+	`CREATE TABLE i3 (k VARCHAR(31) INVISIBLE, a VARCHAR(32) INVISIBLE, d VARCHAR(33))`,
+	`CREATE TABLE i4 (k VARCHAR(41), a VARCHAR(42), e VARCHAR(43))`,
+	`CREATE TABLE i5 (k VARCHAR(51), b VARCHAR(52))`,
+	`CREATE TABLE i6 (a VARCHAR(61), g VARCHAR(62))`,
+	`CREATE TABLE i7 (h VARCHAR(71))`,
+}
+
+// invisibleViews list tables with INVISIBLE columns. MariaDB lists such a
+// column for no star, not even one that a USING join joins on, and a NATURAL
+// join does not join on it.
+var invisibleViews = []string{
+	`SELECT * FROM i1`,
+	`SELECT x.*, x.a FROM i1 x`,
+	`SELECT * FROM i1 JOIN i2 ON i1.k = i2.k`,
+	`SELECT * FROM i1 JOIN i2 USING (k)`,
+	`SELECT i2.* FROM i1 JOIN i2 USING (k)`,
+	`SELECT * FROM i2 JOIN i1 USING (k)`,
+	`SELECT * FROM i2 JOIN i3 USING (k)`,
+	`SELECT * FROM i2 JOIN i3 USING (k, a)`,
+	`SELECT * FROM i1 RIGHT JOIN i2 USING (k)`,
+	`SELECT * FROM i1 NATURAL JOIN i2`,
+	`SELECT * FROM i1 NATURAL JOIN i4`,
+	`SELECT * FROM i1 NATURAL RIGHT JOIN i4`,
+	`SELECT * FROM i3 NATURAL JOIN i4`,
+	`SELECT * FROM (i2 JOIN i3 USING (k)) NATURAL JOIN i4`,
+	`SELECT * FROM (i2 JOIN i1 USING (k)) NATURAL JOIN i5`,
+	`SELECT * FROM (i1 RIGHT JOIN i2 USING (k)) NATURAL JOIN i5`,
+	`SELECT * FROM (i1 JOIN i2 ON i1.k = i2.k) NATURAL JOIN i6`,
+	`SELECT * FROM (i2 JOIN i3 USING (k)) JOIN i7 ON i7.h = i2.c`,
+	`SELECT * FROM (SELECT * FROM i2 JOIN i3 USING (k)) d`,
+	`SELECT * FROM (SELECT a, b FROM i1) d JOIN i3 USING (a)`,
+	`SELECT * FROM v2`,
+}
+
+// TestInvisibleColumnsOracle creates each view on MariaDB 11.8 and in the
+// catalog, and compares their column names and types, and the qualified column
+// references of their definitions.
+func TestInvisibleColumnsOracle(t *testing.T) {
+	db := mariadbDatabase(t)
+	ctx := context.Background()
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var database string
+	if err := conn.QueryRowContext(ctx, "SELECT DATABASE()").Scan(&database); err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range invisibleSchema {
+		if _, err := conn.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	c := invisibleCatalog(t, database)
+	for i, sql := range invisibleViews {
+		name := fmt.Sprintf("v%d", i+1)
+		create := "CREATE VIEW " + name + " AS " + sql
+		if _, err := conn.ExecContext(ctx, create); err != nil {
+			t.Errorf("MariaDB rejects %s: %v", sql, err)
+			continue
+		}
+		results, err := c.Exec(create, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := results[0].Error; err != nil {
+			t.Errorf("%s: %v", sql, err)
+			continue
+		}
+		var view, show, cs, coll string
+		if err := conn.QueryRowContext(ctx, "SHOW CREATE VIEW "+name).Scan(&view, &show, &cs, &coll); err != nil {
+			t.Fatal(err)
+		}
+		mine := c.ShowCreateView(database, name)
+		if got, want := qualifiedColumnRef.FindAllString(mine, -1), qualifiedColumnRef.FindAllString(show, -1); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s\ncatalog: %s\nMariaDB: %s", sql, mine, show)
+		}
+		rows, err := conn.QueryContext(ctx, "SELECT CONCAT(COLUMN_NAME, ' ', COLUMN_TYPE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION", database, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var want []string
+		for rows.Next() {
+			var col string
+			if err := rows.Scan(&col); err != nil {
+				t.Fatal(err)
+			}
+			want = append(want, col)
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+		rows.Close()
+		if got := viewColumnTypes(c, database, name); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s\ncatalog: %q\nMariaDB: %q", sql, got, want)
+		}
+	}
+}
+
+// invisibleCatalog creates invisibleSchema in a fresh catalog.
+func invisibleCatalog(t *testing.T, database string) *Catalog {
+	t.Helper()
+	c := New()
+	script := "CREATE DATABASE " + database + "; USE " + database + "; " + strings.Join(invisibleSchema, "; ") + ";"
+	results, err := c.Exec(script, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range results {
+		if r.Error != nil {
+			t.Fatalf("statement %d: %v", r.Index, r.Error)
+		}
+	}
+	return c
 }

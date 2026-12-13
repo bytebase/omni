@@ -495,7 +495,8 @@ func (r *Resolver) expandStar(sc *fromScope) []ast.ExprNode {
 	return result
 }
 
-// expandQualifiedStar expands t1.* to all columns of table t1.
+// expandQualifiedStar expands t1.* to the columns of table t1, INVISIBLE ones
+// excepted.
 func (r *Resolver) expandQualifiedStar(tableName string, sc *fromScope) []ast.ExprNode {
 	table := sc.GetTable(tableName)
 	if table == nil {
@@ -514,6 +515,9 @@ func (r *Resolver) expandQualifiedStar(tableName string, sc *fromScope) []ast.Ex
 	var result []ast.ExprNode
 	cols := sortedResolverColumns(table)
 	for _, col := range cols {
+		if col.Invisible {
+			continue
+		}
 		result = append(result, &ast.ResTarget{
 			Name: col.Name,
 			Val: &ast.ColumnRef{

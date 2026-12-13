@@ -1850,8 +1850,9 @@ func tableLookupForDB(db *Database) deparse.TableLookup {
 			cols := make([]deparse.ResolverColumn, len(tbl.Columns))
 			for i, c := range tbl.Columns {
 				cols[i] = deparse.ResolverColumn{
-					Name:     c.Name,
-					Position: c.Position,
+					Name:      c.Name,
+					Position:  c.Position,
+					Invisible: c.Invisible,
 				}
 			}
 			return &deparse.ResolverTable{

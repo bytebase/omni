@@ -69,6 +69,7 @@ type joinColumn struct {
 	schema    string // the schema that qualifies it too, or ""
 	name      string // the column's name in its table
 	pos       int    // the column's position in its table
+	invisible bool   // the column is INVISIBLE
 }
 
 // colKey identifies a column of a table.
@@ -152,13 +153,14 @@ func (sc *fromScope) tableColumns(te ast.TableExpr) ([]joinColumn, bool) {
 	cols := sortedResolverColumns(e.Table)
 	out := make([]joinColumn, len(cols))
 	for k, c := range cols {
-		out[k] = joinColumn{table: i, qualifier: e.Name, schema: sc.columnSchemaOf(e), name: c.Name, pos: c.Position}
+		out[k] = joinColumn{table: i, qualifier: e.Name, schema: sc.columnSchemaOf(e), name: c.Name, pos: c.Position, invisible: c.Invisible}
 	}
 	return out, true
 }
 
 // firstColumns returns, for each lowered column name in the result of an
-// input of a NATURAL or USING join, the first column of that name. A join's
+// input of a NATURAL or USING join, the first column of that name, or the
+// first that is not INVISIBLE, the only one a NATURAL join can join on. A join's
 // map is built from its inputs' maps, adding the smaller one's names to the
 // larger, so a chain of joins builds its maps in linear time; an input's map
 // is handed to its join and dropped from the cache, and rebuilt if asked for
@@ -182,16 +184,23 @@ func (sc *fromScope) firstColumns(te ast.TableExpr) (map[string]joinColumn, bool
 		delete(sc.firsts, right)
 		if len(lm) >= len(rm) {
 			for k, c := range rm {
-				if _, ok := lm[k]; !ok {
+				if l, ok := lm[k]; !ok || l.invisible && !c.invisible {
 					lm[k] = c
 				}
 			}
 			m = lm
 		} else {
 			for k, c := range lm {
-				rm[k] = c
+				if r, ok := rm[k]; !ok || !c.invisible || r.invisible {
+					rm[k] = c
+				}
 			}
 			m = rm
+		}
+		// A column the join joins on is its first input's, though the second
+		// input's copy be the visible one.
+		for _, c := range sc.joined[j] {
+			m[strings.ToLower(c.name)] = c
 		}
 	} else {
 		cols, ok := sc.tableColumns(te)
@@ -226,7 +235,7 @@ func (sc *fromScope) columns(te ast.TableExpr, natural bool, listed map[colKey]b
 	if !ok {
 		cols, _ := sc.tableColumns(te)
 		for _, c := range cols {
-			if k := c.key(); !listed[k] && !sc.hidden[k] {
+			if k := c.key(); !c.invisible && !listed[k] && !sc.hidden[k] {
 				out = append(out, c)
 			}
 		}
@@ -237,7 +246,9 @@ func (sc *fromScope) columns(te ast.TableExpr, natural bool, listed map[colKey]b
 		// already, or hidden it as the copy from its right input.
 		if k := c.key(); !listed[k] && !sc.hidden[k] {
 			listed[k] = true
-			out = append(out, c)
+			if !c.invisible {
+				out = append(out, c)
+			}
 		}
 	}
 	if _, ok := sc.joined[j]; ok {
@@ -389,7 +400,7 @@ func (sc *fromScope) naturalColumns(j *ast.JoinClause) ([]string, bool) {
 	}
 	var names []string
 	for k := range small {
-		if hasColumn(large, k) {
+		if hasColumn(large, k) && !lm[k].invisible && !rm[k].invisible {
 			names = append(names, lm[k].name)
 		}
 	}

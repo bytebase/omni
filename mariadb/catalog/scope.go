@@ -27,6 +27,9 @@ type analyzerScope struct {
 	// markedJoins maps a join to the lowered USING column names every base
 	// table under it is already marked coalesced for (markCoalescedInNode).
 	markedJoins map[*JoinExprNodeQ]map[string]bool
+
+	// hasInvisible records that some table in scope has an INVISIBLE column.
+	hasInvisible bool
 }
 
 func newScope() *analyzerScope {
@@ -57,6 +60,28 @@ func (s *analyzerScope) markCoalesced(rteIdx int, colName string) {
 	}
 }
 
+// hasVisibleColumn reports whether a FROM item has a column of the name that is
+// not INVISIBLE, which a NATURAL join needs to join on it. A column that a join
+// within the item joins on is the one from that join's first input.
+func (s *analyzerScope) hasVisibleColumn(node JoinNode, name string) bool {
+	switch n := node.(type) {
+	case *RangeTableRefQ:
+		entry, ok := s.entryOfRTE(n.RTIndex)
+		return ok && slices.ContainsFunc(s.cols[entry], func(c *Column) bool {
+			return !c.Invisible && strings.EqualFold(c.Name, name)
+		})
+	case *JoinExprNodeQ:
+		if slices.ContainsFunc(n.UsingClause, func(col string) bool { return strings.EqualFold(col, name) }) {
+			if n.JoinType == JoinRight {
+				return s.hasVisibleColumn(n.Right, name)
+			}
+			return s.hasVisibleColumn(n.Left, name)
+		}
+		return s.hasVisibleColumn(n.Left, name) || s.hasVisibleColumn(n.Right, name)
+	}
+	return false
+}
+
 // add registers a table reference in the scope.
 func (s *analyzerScope) add(name string, rteIdx int, columns []*Column) {
 	s.addWithDB("", name, rteIdx, columns)
@@ -68,6 +93,7 @@ func (s *analyzerScope) addWithDB(dbName, name string, rteIdx int, columns []*Co
 	for _, c := range columns {
 		if c.Hidden == ColumnHiddenNone {
 			visible = append(visible, c)
+			s.hasInvisible = s.hasInvisible || c.Invisible
 		}
 	}
 	scopeCols := make([]scope.Column, len(visible))
