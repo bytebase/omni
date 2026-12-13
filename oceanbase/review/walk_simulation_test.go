@@ -35,7 +35,7 @@ func TestWalkSimulation(t *testing.T) {
 		// repartitioning or REORGANIZE PARTITION of a partitioned table, or
 		// a vector ORDER BY ... APPROX (1235).
 		{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 4660},
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 280},
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 343},
 		// Nor a function of another database (1305), ORDER BY ... APPROX
 		// (1235, 1054), a window frame that starts FOLLOWING (1149), or a
 		// view of a DML statement, which omni's parser refuses first (1064).

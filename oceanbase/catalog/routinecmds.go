@@ -7,12 +7,35 @@ import (
 	nodes "github.com/bytebase/omni/oceanbase/ast"
 	"github.com/bytebase/omni/oceanbase/deparse"
 	obparser "github.com/bytebase/omni/oceanbase/parser"
+	"github.com/bytebase/omni/oceanbase/validate"
 )
 
-func (c *Catalog) createRoutine(stmt *nodes.CreateFunctionStmt) error {
+// checkStoredProgram returns the error OceanBase's PL resolver refuses a CREATE PROCEDURE,
+// FUNCTION or TRIGGER with, nil when it takes the body. It runs on a statement Exec applies,
+// not on a definition a synced schema holds, which its server took.
+func checkStoredProgram(stmt nodes.Node) error {
+	found := validate.Validate(&nodes.List{Items: []nodes.Node{stmt}}, validate.Options{})
+	if len(found) == 0 {
+		return nil
+	}
+	message := found[0].Message
+	if found[0].Name != "" {
+		message += ": " + found[0].Name
+	}
+	return &Error{Code: found[0].Errno, SQLState: "42000", Message: message}
+}
+
+// createRoutine creates a procedure or function, with check as OceanBase does, which reads
+// the body before it looks for a routine of the name, IF NOT EXISTS or not.
+func (c *Catalog) createRoutine(stmt *nodes.CreateFunctionStmt, check bool) error {
 	db, err := c.resolveDatabase(stmt.Name.Schema)
 	if err != nil {
 		return err
+	}
+	if check {
+		if err := checkStoredProgram(stmt); err != nil {
+			return err
+		}
 	}
 
 	name := stmt.Name.Name

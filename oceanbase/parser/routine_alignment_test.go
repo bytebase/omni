@@ -11,19 +11,10 @@ import (
 // it parses a routine body and that omni's parser raises too. The other routine
 // errors (1308 a label with no match, 1313 RETURN outside a function, 1327 an
 // undeclared variable, ...) come from OceanBase's resolver and are
-// oceanbase/validate's to report; its oracle holds Parse plus Validate to the
-// same server, so Parse accepts those bodies.
+// oceanbase/validate's to find, for oceanbase/catalog and oceanbase/review to report;
+// its oracle holds Parse plus Validate to the same server, so Parse accepts those bodies.
 var routineParserCodes = map[uint16]bool{
 	1337: true, // ER_SP_VARCOND_AFTER_CURSHNDLR: a variable or condition declared after a cursor or handler
-}
-
-// resolvedSyntaxErrors names the probes OceanBase answers 1064 for although its
-// grammar parses them. It reports every failure of an event body as 1064: an
-// undeclared variable there answers 1064 too, where a procedure answers 1327
-// (measured 2026-11-06), and RETURN is a statement of the PL grammar
-// (src/pl/parser/pl_parser_mysql_mode.y, v4.3.5_CE_BP6, line 2053).
-var resolvedSyntaxErrors = map[string]bool{
-	"RETURN inside event": true,
 }
 
 // TestRoutineAlignment holds omni's parser to OceanBase, the oracle of this
@@ -31,8 +22,8 @@ var resolvedSyntaxErrors = map[string]bool{
 // corpus. Each probe pins the error 5.7.25-OceanBase_CE-v4.3.5.6 answers when it
 // runs the statement, 0 when it creates the object (re-measured on 2026-11-06;
 // until then these were MySQL 8.0's answers). Parse must reject exactly the
-// probes OceanBase answers 1064 or a code in routineParserCodes, apart from
-// resolvedSyntaxErrors, and accept every other one.
+// probes OceanBase answers 1064 or a code in routineParserCodes, and accept every
+// other one.
 //
 // The categories group probes by topic; a + marks one OceanBase creates and a -
 // one it refuses. A seed creates the table the probes reference, so a body
@@ -302,6 +293,34 @@ END`, 0},
 		{"syntax-", "RETURN without a value", dropFunc("f_ret_noexpr"),
 			"CREATE FUNCTION f_ret_noexpr() RETURNS INT DETERMINISTIC RETURN", 1064},
 
+		// ---------------- N. Event bodies: SQL statements, no compound one ----------------
+		{"event+", "SQL statements in BEGIN ... END", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN SET @x = 1; SET nope = 1; COMMIT; PREPARE st FROM 'SELECT 1'; GET DIAGNOSTICS @n = NUMBER; END`, 0},
+		{"event+", "CALL", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO CALL p1()`, 0},
+		{"event-", "CALL in BEGIN ... END", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN CALL p1(); END`, 1064},
+		{"event-", "empty BEGIN ... END", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN END`, 1064},
+		{"event-", "nested BEGIN", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN BEGIN SET @x = 1; END; END`, 1064},
+		{"event-", "labeled block", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO a: BEGIN SET @x = 1; END a`, 1064},
+		{"event-", "DECLARE", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN DECLARE x INT; SET x = 1; END`, 1064},
+		{"event-", "IF", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN IF 1 THEN SET @x = 1; END IF; END`, 1064},
+		{"event-", "bare WHILE", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO WHILE 0 DO SET @x = 1; END WHILE`, 1064},
+		{"event-", "LEAVE", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN LEAVE nowhere; END`, 1064},
+		{"event-", "SIGNAL", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO SIGNAL SQLSTATE '45000'`, 1064},
+		{"event-", "DO", dropEvt("ev_body"),
+			`CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO DO SLEEP(1)`, 1064},
+		{"event-", "compound statement in ALTER EVENT", dropEvt("ev_none"),
+			`ALTER EVENT ev_none DO BEGIN IF 1 THEN SET @x = 1; END IF; END`, 1064},
+
 		// A DELIMITER script holds several statements, which the driver does not
 		// run as one; the splitter's tests cover those.
 	}
@@ -314,7 +333,7 @@ END`, 0},
 				t.Errorf("OceanBase answered %d, want %d for %s", code, pr.code, pr.sql)
 			}
 			_, err := Parse(pr.sql)
-			wantReject := (code == 1064 && !resolvedSyntaxErrors[pr.name]) || routineParserCodes[code]
+			wantReject := code == 1064 || routineParserCodes[code]
 			if rejected := err != nil; rejected != wantReject {
 				t.Errorf("omni rejects=%v (%v), OceanBase answered %d for %s", rejected, err, code, pr.sql)
 			}

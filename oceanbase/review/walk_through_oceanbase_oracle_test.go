@@ -173,6 +173,11 @@ func oceanBaseCodes(m, stmt string) []string {
 		{m == "A VALUES query cannot use `DEFAULT`.", []string{"3943"}},
 		{m == "This query reads `*` but names no table.", []string{"1096"}},
 		{strings.HasPrefix(m, "Sequence "), sequenceCodes(m, stmt)},
+		{strings.Contains(m, " no matching label "), []string{"1308"}},
+		{strings.Contains(m, " RETURN is only allowed in a FUNCTION."), []string{"1313"}},
+		{strings.Contains(m, " No RETURN found in FUNCTION "), []string{"1320"}},
+		{strings.Contains(m, " Undeclared variable "), []string{"1327"}},
+		{strings.Contains(m, " Duplicate variable "), []string{"1331"}},
 	} {
 		if c.match {
 			codes = append(codes, c.codes...)

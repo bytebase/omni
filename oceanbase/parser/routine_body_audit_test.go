@@ -199,7 +199,7 @@ func TestRoutineBodyAudit(t *testing.T) {
 		accept("C", "OLD.col in trigger expr", `CREATE TRIGGER t BEFORE UPDATE ON tbl FOR EACH ROW BEGIN IF OLD.a <> NEW.a THEN SET @c = 1; END IF; END`),
 		accept("C", "NEW.col in INSERT VALUES", `CREATE TRIGGER t BEFORE INSERT ON tbl FOR EACH ROW INSERT INTO audit VALUES (NEW.id, NOW())`),
 
-		// --- Static validation (V) — moved to mysql/validate (see
+		// --- Static validation (V) — moved to oceanbase/validate (see
 		// semantic_sql_test.go). After the Phase 5 parser/validator split,
 		// semantic rejections are the validator's responsibility; the parser
 		// accepts these shapes as a pure grammar match. The V-row below

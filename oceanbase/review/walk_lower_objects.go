@@ -552,6 +552,9 @@ func (b *builder) createRoutine(v *ast.CreateFunctionStmt) bool {
 	if b.tooLong(space, v.Name.Name, b.anchor()) {
 		return true
 	}
+	if b.storedProgramFails(v, dbKey(db)) {
+		return true
+	}
 	rk := objKey(space, db, k)
 	if !v.IfNotExists && !v.OrReplace {
 		b.need(rk, walk.Absent, nil, b.anchor(), "", alreadyExists(word, table(v.Name), "")) // 1304

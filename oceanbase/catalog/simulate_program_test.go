@@ -14,6 +14,7 @@ import (
 	gomysql "github.com/go-sql-driver/mysql"
 
 	"github.com/bytebase/omni/enginetest/simulate"
+	nodes "github.com/bytebase/omni/oceanbase/ast"
 	"github.com/bytebase/omni/oceanbase/internal/testcontainer"
 	obparser "github.com/bytebase/omni/oceanbase/parser"
 )
@@ -121,6 +122,18 @@ var curatedProgramStatements = []programSpec{
 	{"procedure/create_while", "CREATE PROCEDURE a() WHILE 0 DO COMMIT; END WHILE"},
 	{"procedure/create_repeat", "CREATE PROCEDURE a() REPEAT COMMIT; UNTIL 1 END REPEAT"},
 	{"procedure/create_qualified_unknown_db", "CREATE PROCEDURE a.a() COMMIT"},
+	// What OceanBase's PL resolver refuses of a body, and near misses it takes
+	// (oceanbase/validate).
+	{"procedure/body_end_label", "CREATE PROCEDURE a() a: BEGIN COMMIT; END b"},
+	{"procedure/body_leave", "CREATE PROCEDURE a() BEGIN LEAVE b; END"},
+	{"procedure/body_return", "CREATE PROCEDURE a() BEGIN RETURN 1; END"},
+	{"procedure/body_declare_twice", "CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END"},
+	{"procedure/body_set_undeclared", "CREATE PROCEDURE a() BEGIN SET nosuch = 1; END"},
+	{"procedure/body_if_not_exists", "CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END"},
+	{"procedure/body_unknown_db", "CREATE PROCEDURE a.a() BEGIN LEAVE b; END"},
+	{"procedure/body_label_again", "CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END"},
+	{"procedure/body_set_variable", "CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END"},
+	{"procedure/body_unresolved", "CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END"},
 	{"procedure/alter_empty", "ALTER PROCEDURE a"},
 	{"procedure/alter_comment", "ALTER PROCEDURE a COMMENT 's'"},
 	{"procedure/alter_language_sql", "ALTER PROCEDURE a LANGUAGE SQL"},
@@ -153,6 +166,8 @@ var curatedProgramStatements = []programSpec{
 	{"function/create_comment", "CREATE FUNCTION a() RETURNS INT DETERMINISTIC COMMENT 's' RETURN 1"},
 	{"function/create_definer_root", "CREATE DEFINER = `root`@`%` FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1"},
 	{"function/create_begin_end", "CREATE FUNCTION a(x INT) RETURNS INT DETERMINISTIC BEGIN DECLARE r INT DEFAULT 1; SET r = x + r; RETURN r; END"},
+	{"function/body_no_return", "CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END"},
+	{"function/body_leave", "CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END"},
 	{"function/create_qualified_unknown_db", "CREATE FUNCTION a.a() RETURNS INT DETERMINISTIC RETURN 1"},
 	{"function/alter_empty", "ALTER FUNCTION a"},
 	{"function/alter_comment", "ALTER FUNCTION a COMMENT 's'"},
@@ -183,6 +198,10 @@ var curatedProgramStatements = []programSpec{
 	{"trigger/create_old_in_insert", "CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW SET @x = OLD.c"},
 	{"trigger/create_new_in_delete", "CREATE TRIGGER a BEFORE DELETE ON a FOR EACH ROW SET @x = NEW.c"},
 	{"trigger/create_set_new_in_after", "CREATE TRIGGER a AFTER INSERT ON a FOR EACH ROW SET NEW.c = 1"},
+	{"trigger/body_return", "CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END"},
+	{"trigger/body_if_not_exists", "CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END"},
+	{"trigger/body_after_order", "CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END"},
+	{"trigger/body_old_in_insert", "CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c"},
 	{"trigger/create_qualified_unknown_db", "CREATE TRIGGER a.a BEFORE INSERT ON a FOR EACH ROW SET NEW.c = 1"},
 	{"trigger/create_qualified_table_unknown_db", "CREATE TRIGGER a BEFORE INSERT ON a.a FOR EACH ROW SET NEW.c = 1"},
 	{"trigger/drop", "DROP TRIGGER a"},
@@ -202,6 +221,10 @@ var curatedProgramStatements = []programSpec{
 	{"event/create_comment", "CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' COMMENT 's' DO COMMIT"},
 	{"event/create_definer_root", "CREATE DEFINER = `root`@`%` EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO COMMIT"},
 	{"event/create_begin_end", "CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN COMMIT; END"},
+	{"event/body_return", "CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END"},
+	{"event/body_declare", "CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END"},
+	{"event/body_set_undeclared", "CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1"},
+	{"event/alter_body_if", "ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END"},
 	{"event/create_at_colref", "CREATE EVENT a ON SCHEDULE AT a DO COMMIT"},
 	{"event/alter_schedule_every", "ALTER EVENT a ON SCHEDULE EVERY 2 DAY STARTS '2030-01-01 00:00:00'"},
 	{"event/alter_schedule_ends", "ALTER EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'"},
@@ -671,7 +694,22 @@ func TestProgramSimulationBugFixes(t *testing.T) {
 		}
 	})
 
-	t.Run("event single-statement BEGIN END body unwraps simple statements but preserves declarations", func(t *testing.T) {
+	t.Run("a synced program's body is not checked", func(t *testing.T) {
+		// Another release may have a variable this one doesn't.
+		list, err := obparser.Parse("CREATE PROCEDURE p() BEGIN SET variable_of_another_release = 1; END")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := New()
+		if _, err := c.Exec("CREATE DATABASE d; USE d", nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.DefineProcedure(list.Items[0].(*nodes.CreateFunctionStmt)); err != nil {
+			t.Errorf("DefineProcedure: %v", err)
+		}
+	})
+
+	t.Run("event single-statement BEGIN END body unwraps its statement", func(t *testing.T) {
 		c, err := LoadSQL("CREATE DATABASE d; USE d; CREATE EVENT e ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN COMMIT; END;")
 		if err != nil {
 			t.Fatalf("LoadSQL: %v", err)
@@ -684,30 +722,6 @@ func TestProgramSimulationBugFixes(t *testing.T) {
 		}
 		if got := c.GetDatabase("d").Events["e"].Body; got != "SET @x = 1" {
 			t.Errorf("ALTER EVENT body = %q, want %q", got, "SET @x = 1")
-		}
-		for _, tc := range []struct {
-			name string
-			body string
-		}{
-			{"declare_var", "BEGIN DECLARE x INT; END"},
-			{"declare_condition", "BEGIN DECLARE c CONDITION FOR 1062; END"},
-			{"declare_handler", "BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION COMMIT; END"},
-			{"declare_cursor", "BEGIN DECLARE cur CURSOR FOR SELECT 1; END"},
-			{"nested_if", "BEGIN IF 1 THEN COMMIT; END IF; END"},
-		} {
-			t.Run(tc.name, func(t *testing.T) {
-				stmt := fmt.Sprintf("CREATE EVENT %s ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO %s", tc.name, tc.body)
-				if got := omniCode(c, stmt); got != 0 {
-					t.Fatalf("%s failed with %d", stmt, got)
-				}
-				if got := c.GetDatabase("d").Events[tc.name].Body; got != tc.body {
-					t.Errorf("body = %q, want %q", got, tc.body)
-				}
-				ddl := "CREATE DATABASE d; USE d;\n" + c.ShowCreateEvent("d", tc.name)
-				if _, err := LoadSQL(ddl); err != nil {
-					t.Fatalf("ShowCreateEvent(%s) did not round-trip: %v\n%s", tc.name, err, ddl)
-				}
-			})
 		}
 	})
 }

@@ -233,11 +233,11 @@ func (p *Parser) parseAlterEventStmt(start int) (*nodes.AlterEventStmt, error) {
 		p.advance()
 	}
 
-	// Optional: DO event_body — when present, parse via the grammar.
+	// Optional: DO event_body
 	if p.cur.Type == kwDO {
 		p.advance()
 		bodyStart := p.pos()
-		body, err := p.parseCompoundStmtOrStmt()
+		body, err := p.parseEventBody()
 		if err != nil {
 			return nil, err
 		}

@@ -5512,17 +5512,6 @@ END`,
 			bodySuffix: "END",
 		},
 		{
-			name: "event with IF EXISTS (subquery)",
-			sql: `CREATE EVENT ev ON SCHEDULE EVERY 1 HOUR DO
-BEGIN
-    IF EXISTS (SELECT 1 FROM t) THEN
-        DELETE FROM t;
-    END IF;
-END`,
-			wantStmts:  1,
-			bodySuffix: "END",
-		},
-		{
 			name: "multiple procedures with DELIMITER in one script",
 			sql: `DELIMITER ;;
 CREATE PROCEDURE p_a()

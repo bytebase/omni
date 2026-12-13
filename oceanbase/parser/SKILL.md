@@ -12,32 +12,23 @@ You are reviewing a recursive descent MySQL 8.0 parser against its BNF specifica
 
 ## Scope: grammar-only
 
-This package is a pure MySQL-grammar recognizer. It accepts everything
-MySQL's `sql_yacc.yy` accepts and raises `ParseError` for grammar
-violations only. All semantic checks — undeclared variable/cursor/label,
-duplicate DECLARE, missing RETURN, RETURN outside a function, etc. —
-live in `mysql/validate` — the fork has no validate package yet. See [mysql/validate/SKILL.md](../../mysql/validate/SKILL.md).
+This package raises `ParseError` for what OceanBase's parsers refuse.
+What its PL resolver refuses of a stored program instead — an undeclared
+variable, cursor, condition or label, a duplicate DECLARE, an end label
+that doesn't match, a missing RETURN, RETURN outside a function — is
+found by [`oceanbase/validate`](../validate/validate.go).
 
 Two checks intentionally stay inside the parser because they mirror
 yacc-level grammar rules rather than post-parse semantics:
 
 - `checkDeclarePhase` — `DECLARE` ordering within a `BEGIN...END` block
   (variables/conditions, then cursors, then handlers).
-- `checkLabelMatch` — end-label text must match the begin-label on
-  labeled `BEGIN`/`LOOP`/`WHILE`/`REPEAT` blocks.
+- `checkLabelMatch` — an end label needs a begin label on
+  `BEGIN`/`LOOP`/`WHILE`/`REPEAT` blocks.
 
-Callers that want both grammar and semantic validation should do:
-
-```go
-list, err := parser.Parse(sql)
-if err != nil {
-    return err // grammar error
-}
-diags := validate.Validate(list, validate.Options{})
-```
-
-Catalog, deparse, and completion callers do not need the validator —
-`parser.Parse` alone is sufficient.
+`oceanbase/catalog`'s `Exec` and `oceanbase/review`'s walk run the
+validator on every `CREATE PROCEDURE`, `FUNCTION` and `TRIGGER`. Deparse
+and completion callers do not need it.
 
 ## Current State
 

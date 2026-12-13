@@ -374,24 +374,6 @@ BEGIN
 END`,
 		},
 
-		// --- Events ---
-		{
-			name: "event with IF EXISTS predicate",
-			sql: `CREATE EVENT ev ON SCHEDULE EVERY 1 HOUR DO
-BEGIN
-    IF EXISTS (SELECT 1 FROM t) THEN
-        DELETE FROM t;
-    END IF;
-END`,
-		},
-		{
-			name: "ALTER EVENT DO body with compound IF (plan's missed-by-#97 site)",
-			sql: `ALTER EVENT ev DO
-BEGIN
-    IF @x > 0 THEN SET @y = 1; END IF;
-END`,
-		},
-
 		// --- Sakila-inspired cases (schema-simplified, grammar-preserving) ---
 		{
 			name: "sakila film_in_stock shape: handler + cursor + OPEN/FETCH/CLOSE",

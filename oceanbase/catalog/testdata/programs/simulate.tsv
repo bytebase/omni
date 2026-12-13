@@ -37,6 +37,16 @@ ok:ef79880fede1	ok:ef79880fede1	engine	one_table@missing	procedure/create_loop	C
 ok:3e4bab877703	ok:3e4bab877703	engine	one_table@missing	procedure/create_while	CREATE PROCEDURE a() WHILE 0 DO COMMIT; END WHILE
 ok:5cc54df47aee	ok:5cc54df47aee	engine	one_table@missing	procedure/create_repeat	CREATE PROCEDURE a() REPEAT COMMIT; UNTIL 1 END REPEAT
 1049	1049	engine	one_table@missing	procedure/create_qualified_unknown_db	CREATE PROCEDURE a.a() COMMIT
+1308	1308	engine	one_table@missing	procedure/body_end_label	CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+1308	1308	engine	one_table@missing	procedure/body_leave	CREATE PROCEDURE a() BEGIN LEAVE b; END
+1313	1313	engine	one_table@missing	procedure/body_return	CREATE PROCEDURE a() BEGIN RETURN 1; END
+1331	1331	engine	one_table@missing	procedure/body_declare_twice	CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+1327	1327	engine	one_table@missing	procedure/body_set_undeclared	CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+1308	1308	engine	one_table@missing	procedure/body_if_not_exists	CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+1049	1049	engine	one_table@missing	procedure/body_unknown_db	CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+ok:00a8654950b9	ok:00a8654950b9	engine	one_table@missing	procedure/body_label_again	CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+ok:fc7128102cdb	ok:fc7128102cdb	engine	one_table@missing	procedure/body_set_variable	CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+ok:e0147e36b8ec	ok:e0147e36b8ec	engine	one_table@missing	procedure/body_unresolved	CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
 1305	1305	engine	one_table@missing	procedure/alter_empty	ALTER PROCEDURE a
 1305	1305	engine	one_table@missing	procedure/alter_comment	ALTER PROCEDURE a COMMENT 's'
 1305	1305	engine	one_table@missing	procedure/alter_language_sql	ALTER PROCEDURE a LANGUAGE SQL
@@ -67,6 +77,8 @@ ok:e6729b293484	ok:e6729b293484	engine	one_table@missing	function/create_securit
 ok:021116f571d7	ok:021116f571d7	engine	one_table@missing	function/create_comment	CREATE FUNCTION a() RETURNS INT DETERMINISTIC COMMENT 's' RETURN 1
 ok:a8952cab3169	ok:a8952cab3169	engine	one_table@missing	function/create_definer_root	CREATE DEFINER = `root`@`%` FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
 ok:1c6921d54292	ok:1c6921d54292	engine	one_table@missing	function/create_begin_end	CREATE FUNCTION a(x INT) RETURNS INT DETERMINISTIC BEGIN DECLARE r INT DEFAULT 1; SET r = x + r; RETURN r; END
+1320	1320	engine	one_table@missing	function/body_no_return	CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+1308	1308	engine	one_table@missing	function/body_leave	CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
 1049	1049	engine	one_table@missing	function/create_qualified_unknown_db	CREATE FUNCTION a.a() RETURNS INT DETERMINISTIC RETURN 1
 1305	1305	engine	one_table@missing	function/alter_empty	ALTER FUNCTION a
 1305	1305	engine	one_table@missing	function/alter_comment	ALTER FUNCTION a COMMENT 's'
@@ -95,6 +107,10 @@ ok:4c80b22731bc	ok:4c80b22731bc	engine	one_table@missing	trigger/create_definer_
 1146	1146	engine	one_table@missing	trigger/create_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW SET @x = OLD.c
 1146	1146	engine	one_table@missing	trigger/create_new_in_delete	CREATE TRIGGER a BEFORE DELETE ON a FOR EACH ROW SET @x = NEW.c
 1146	1146	engine	one_table@missing	trigger/create_set_new_in_after	CREATE TRIGGER a AFTER INSERT ON a FOR EACH ROW SET NEW.c = 1
+1313	1313	engine	one_table@missing	trigger/body_return	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+1308	1308	engine	one_table@missing	trigger/body_if_not_exists	CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+3011	3011	engine	one_table@missing	trigger/body_after_order	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+1363	1363	engine	one_table@missing	trigger/body_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
 1049	1049	engine	one_table@missing	trigger/create_qualified_unknown_db	CREATE TRIGGER a.a BEFORE INSERT ON a FOR EACH ROW SET NEW.c = 1
 1146	1146	engine	one_table@missing	trigger/create_qualified_table_unknown_db	CREATE TRIGGER a BEFORE INSERT ON a.a FOR EACH ROW SET NEW.c = 1
 1360	1360	engine	one_table@missing	trigger/drop	DROP TRIGGER a
@@ -112,6 +128,10 @@ ok:f5bd706ae154	ok:f5bd706ae154	engine	one_table@missing	event/create_disable	CR
 ok:8007d4f0ecc8	ok:8007d4f0ecc8	engine	one_table@missing	event/create_comment	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' COMMENT 's' DO COMMIT
 ok:2fd94e593bfb	ok:2fd94e593bfb	engine	one_table@missing	event/create_definer_root	CREATE DEFINER = `root`@`%` EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO COMMIT
 ok:2fd94e593bfb	ok:2fd94e593bfb	engine	one_table@missing	event/create_begin_end	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN COMMIT; END
+1064	1064	engine	one_table@missing	event/body_return	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+1064	1064	engine	one_table@missing	event/body_declare	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+ok:d1f485ffb2bf	ok:d1f485ffb2bf	engine	one_table@missing	event/body_set_undeclared	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+1064	1064	engine	one_table@missing	event/alter_body_if	ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
 1525	1525	engine	one_table@missing	event/create_at_colref	CREATE EVENT a ON SCHEDULE AT a DO COMMIT
 1539	1539	engine	one_table@missing	event/alter_schedule_every	ALTER EVENT a ON SCHEDULE EVERY 2 DAY STARTS '2030-01-01 00:00:00'
 1539	1539	engine	one_table@missing	event/alter_schedule_ends	ALTER EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'
@@ -169,6 +189,16 @@ ok:e57fa27c5c11	ok:e57fa27c5c11	engine	one_table@table	procedure/create_loop	CRE
 ok:11e2a8fa47e7	ok:11e2a8fa47e7	engine	one_table@table	procedure/create_while	CREATE PROCEDURE a() WHILE 0 DO COMMIT; END WHILE
 ok:eea4a0d94815	ok:eea4a0d94815	engine	one_table@table	procedure/create_repeat	CREATE PROCEDURE a() REPEAT COMMIT; UNTIL 1 END REPEAT
 1049	1049	engine	one_table@table	procedure/create_qualified_unknown_db	CREATE PROCEDURE a.a() COMMIT
+1308	1308	engine	one_table@table	procedure/body_end_label	CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+1308	1308	engine	one_table@table	procedure/body_leave	CREATE PROCEDURE a() BEGIN LEAVE b; END
+1313	1313	engine	one_table@table	procedure/body_return	CREATE PROCEDURE a() BEGIN RETURN 1; END
+1331	1331	engine	one_table@table	procedure/body_declare_twice	CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+1327	1327	engine	one_table@table	procedure/body_set_undeclared	CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+1308	1308	engine	one_table@table	procedure/body_if_not_exists	CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+1049	1049	engine	one_table@table	procedure/body_unknown_db	CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+ok:05dc3ffb6f51	ok:05dc3ffb6f51	engine	one_table@table	procedure/body_label_again	CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+ok:372fbe6a8c13	ok:372fbe6a8c13	engine	one_table@table	procedure/body_set_variable	CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+ok:c94c902bca0a	ok:c94c902bca0a	engine	one_table@table	procedure/body_unresolved	CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
 1305	1305	engine	one_table@table	procedure/alter_empty	ALTER PROCEDURE a
 1305	1305	engine	one_table@table	procedure/alter_comment	ALTER PROCEDURE a COMMENT 's'
 1305	1305	engine	one_table@table	procedure/alter_language_sql	ALTER PROCEDURE a LANGUAGE SQL
@@ -199,6 +229,8 @@ ok:133e163ab642	ok:133e163ab642	engine	one_table@table	function/create_security_
 ok:2e76c6999e7a	ok:2e76c6999e7a	engine	one_table@table	function/create_comment	CREATE FUNCTION a() RETURNS INT DETERMINISTIC COMMENT 's' RETURN 1
 ok:25499897c4b8	ok:25499897c4b8	engine	one_table@table	function/create_definer_root	CREATE DEFINER = `root`@`%` FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
 ok:4c218583e3c0	ok:4c218583e3c0	engine	one_table@table	function/create_begin_end	CREATE FUNCTION a(x INT) RETURNS INT DETERMINISTIC BEGIN DECLARE r INT DEFAULT 1; SET r = x + r; RETURN r; END
+1320	1320	engine	one_table@table	function/body_no_return	CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+1308	1308	engine	one_table@table	function/body_leave	CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
 1049	1049	engine	one_table@table	function/create_qualified_unknown_db	CREATE FUNCTION a.a() RETURNS INT DETERMINISTIC RETURN 1
 1305	1305	engine	one_table@table	function/alter_empty	ALTER FUNCTION a
 1305	1305	engine	one_table@table	function/alter_comment	ALTER FUNCTION a COMMENT 's'
@@ -227,6 +259,10 @@ ok:723522a26a44	ok:723522a26a44	engine	one_table@table	trigger/create_after_dele
 1363	1363	engine	one_table@table	trigger/create_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW SET @x = OLD.c
 1363	1363	engine	one_table@table	trigger/create_new_in_delete	CREATE TRIGGER a BEFORE DELETE ON a FOR EACH ROW SET @x = NEW.c
 1362	1362	engine	one_table@table	trigger/create_set_new_in_after	CREATE TRIGGER a AFTER INSERT ON a FOR EACH ROW SET NEW.c = 1
+1146	1146	engine	one_table@table	trigger/body_return	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+1146	1146	engine	one_table@table	trigger/body_if_not_exists	CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+1146	1146	engine	one_table@table	trigger/body_after_order	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+1146	1146	engine	one_table@table	trigger/body_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
 1049	1049	engine	one_table@table	trigger/create_qualified_unknown_db	CREATE TRIGGER a.a BEFORE INSERT ON a FOR EACH ROW SET NEW.c = 1
 1146	1146	engine	one_table@table	trigger/create_qualified_table_unknown_db	CREATE TRIGGER a BEFORE INSERT ON a.a FOR EACH ROW SET NEW.c = 1
 1360	1360	engine	one_table@table	trigger/drop	DROP TRIGGER a
@@ -244,6 +280,10 @@ ok:95d11bdbea14	ok:95d11bdbea14	engine	one_table@table	event/create_disable	CREA
 ok:463073682701	ok:463073682701	engine	one_table@table	event/create_comment	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' COMMENT 's' DO COMMIT
 ok:4c7f417296db	ok:4c7f417296db	engine	one_table@table	event/create_definer_root	CREATE DEFINER = `root`@`%` EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO COMMIT
 ok:4c7f417296db	ok:4c7f417296db	engine	one_table@table	event/create_begin_end	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN COMMIT; END
+1064	1064	engine	one_table@table	event/body_return	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+1064	1064	engine	one_table@table	event/body_declare	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+ok:a4080ebe1089	ok:a4080ebe1089	engine	one_table@table	event/body_set_undeclared	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+1064	1064	engine	one_table@table	event/alter_body_if	ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
 1525	1525	engine	one_table@table	event/create_at_colref	CREATE EVENT a ON SCHEDULE AT a DO COMMIT
 1539	1539	engine	one_table@table	event/alter_schedule_every	ALTER EVENT a ON SCHEDULE EVERY 2 DAY STARTS '2030-01-01 00:00:00'
 1539	1539	engine	one_table@table	event/alter_schedule_ends	ALTER EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'
@@ -301,6 +341,16 @@ ok:28a391ac599f	ok:28a391ac599f	engine	objects@routine	procedure/create_if_not_e
 1304	1304	engine	objects@routine	procedure/create_while	CREATE PROCEDURE a() WHILE 0 DO COMMIT; END WHILE
 1304	1304	engine	objects@routine	procedure/create_repeat	CREATE PROCEDURE a() REPEAT COMMIT; UNTIL 1 END REPEAT
 1049	1049	engine	objects@routine	procedure/create_qualified_unknown_db	CREATE PROCEDURE a.a() COMMIT
+1308	1308	engine	objects@routine	procedure/body_end_label	CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+1308	1308	engine	objects@routine	procedure/body_leave	CREATE PROCEDURE a() BEGIN LEAVE b; END
+1313	1313	engine	objects@routine	procedure/body_return	CREATE PROCEDURE a() BEGIN RETURN 1; END
+1331	1331	engine	objects@routine	procedure/body_declare_twice	CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+1327	1327	engine	objects@routine	procedure/body_set_undeclared	CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+1308	1308	engine	objects@routine	procedure/body_if_not_exists	CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+1049	1049	engine	objects@routine	procedure/body_unknown_db	CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+1304	1304	engine	objects@routine	procedure/body_label_again	CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+1304	1304	engine	objects@routine	procedure/body_set_variable	CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+1304	1304	engine	objects@routine	procedure/body_unresolved	CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
 ok:28a391ac599f	ok:28a391ac599f	engine	objects@routine	procedure/alter_empty	ALTER PROCEDURE a
 ok:76a7f9e1f7b1	ok:76a7f9e1f7b1	engine	objects@routine	procedure/alter_comment	ALTER PROCEDURE a COMMENT 's'
 ok:28a391ac599f	ok:28a391ac599f	engine	objects@routine	procedure/alter_language_sql	ALTER PROCEDURE a LANGUAGE SQL
@@ -331,6 +381,8 @@ ok:28a391ac599f	ok:28a391ac599f	engine	objects@routine	function/create_if_not_ex
 1304	1304	engine	objects@routine	function/create_comment	CREATE FUNCTION a() RETURNS INT DETERMINISTIC COMMENT 's' RETURN 1
 1304	1304	engine	objects@routine	function/create_definer_root	CREATE DEFINER = `root`@`%` FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
 1304	1304	engine	objects@routine	function/create_begin_end	CREATE FUNCTION a(x INT) RETURNS INT DETERMINISTIC BEGIN DECLARE r INT DEFAULT 1; SET r = x + r; RETURN r; END
+1320	1320	engine	objects@routine	function/body_no_return	CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+1308	1308	engine	objects@routine	function/body_leave	CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
 1049	1049	engine	objects@routine	function/create_qualified_unknown_db	CREATE FUNCTION a.a() RETURNS INT DETERMINISTIC RETURN 1
 ok:28a391ac599f	ok:28a391ac599f	engine	objects@routine	function/alter_empty	ALTER FUNCTION a
 ok:f88b44aa787e	ok:f88b44aa787e	engine	objects@routine	function/alter_comment	ALTER FUNCTION a COMMENT 's'
@@ -359,6 +411,10 @@ ok:b0f8315fead4	ok:b0f8315fead4	engine	objects@routine	function/alter_security_i
 1146	1146	engine	objects@routine	trigger/create_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW SET @x = OLD.c
 1146	1146	engine	objects@routine	trigger/create_new_in_delete	CREATE TRIGGER a BEFORE DELETE ON a FOR EACH ROW SET @x = NEW.c
 1146	1146	engine	objects@routine	trigger/create_set_new_in_after	CREATE TRIGGER a AFTER INSERT ON a FOR EACH ROW SET NEW.c = 1
+1146	1146	engine	objects@routine	trigger/body_return	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+1146	1146	engine	objects@routine	trigger/body_if_not_exists	CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+1146	1146	engine	objects@routine	trigger/body_after_order	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+1146	1146	engine	objects@routine	trigger/body_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
 1049	1049	engine	objects@routine	trigger/create_qualified_unknown_db	CREATE TRIGGER a.a BEFORE INSERT ON a FOR EACH ROW SET NEW.c = 1
 1146	1146	engine	objects@routine	trigger/create_qualified_table_unknown_db	CREATE TRIGGER a BEFORE INSERT ON a.a FOR EACH ROW SET NEW.c = 1
 1360	1360	engine	objects@routine	trigger/drop	DROP TRIGGER a
@@ -376,6 +432,10 @@ ok:9e5252b9d47a	ok:9e5252b9d47a	engine	objects@routine	event/create_disable	CREA
 ok:7f96516aa24b	ok:7f96516aa24b	engine	objects@routine	event/create_comment	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' COMMENT 's' DO COMMIT
 ok:2575be8d56e9	ok:2575be8d56e9	engine	objects@routine	event/create_definer_root	CREATE DEFINER = `root`@`%` EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO COMMIT
 ok:2575be8d56e9	ok:2575be8d56e9	engine	objects@routine	event/create_begin_end	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN COMMIT; END
+1064	1064	engine	objects@routine	event/body_return	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+1064	1064	engine	objects@routine	event/body_declare	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+ok:9cfb3ed71876	ok:9cfb3ed71876	engine	objects@routine	event/body_set_undeclared	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+1064	1064	engine	objects@routine	event/alter_body_if	ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
 1525	1525	engine	objects@routine	event/create_at_colref	CREATE EVENT a ON SCHEDULE AT a DO COMMIT
 1539	1539	engine	objects@routine	event/alter_schedule_every	ALTER EVENT a ON SCHEDULE EVERY 2 DAY STARTS '2030-01-01 00:00:00'
 1539	1539	engine	objects@routine	event/alter_schedule_ends	ALTER EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'
@@ -433,6 +493,16 @@ ok:56c726da3428	ok:56c726da3428	engine	objects@trigger	procedure/create_loop	CRE
 ok:1d17effef03f	ok:1d17effef03f	engine	objects@trigger	procedure/create_while	CREATE PROCEDURE a() WHILE 0 DO COMMIT; END WHILE
 ok:8bd8fe8ff59f	ok:8bd8fe8ff59f	engine	objects@trigger	procedure/create_repeat	CREATE PROCEDURE a() REPEAT COMMIT; UNTIL 1 END REPEAT
 1049	1049	engine	objects@trigger	procedure/create_qualified_unknown_db	CREATE PROCEDURE a.a() COMMIT
+1308	1308	engine	objects@trigger	procedure/body_end_label	CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+1308	1308	engine	objects@trigger	procedure/body_leave	CREATE PROCEDURE a() BEGIN LEAVE b; END
+1313	1313	engine	objects@trigger	procedure/body_return	CREATE PROCEDURE a() BEGIN RETURN 1; END
+1331	1331	engine	objects@trigger	procedure/body_declare_twice	CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+1327	1327	engine	objects@trigger	procedure/body_set_undeclared	CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+1308	1308	engine	objects@trigger	procedure/body_if_not_exists	CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+1049	1049	engine	objects@trigger	procedure/body_unknown_db	CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+ok:c86f7fc3af46	ok:c86f7fc3af46	engine	objects@trigger	procedure/body_label_again	CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+ok:2187c2292220	ok:2187c2292220	engine	objects@trigger	procedure/body_set_variable	CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+ok:1e8cbcd1206d	ok:1e8cbcd1206d	engine	objects@trigger	procedure/body_unresolved	CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
 1305	1305	engine	objects@trigger	procedure/alter_empty	ALTER PROCEDURE a
 1305	1305	engine	objects@trigger	procedure/alter_comment	ALTER PROCEDURE a COMMENT 's'
 1305	1305	engine	objects@trigger	procedure/alter_language_sql	ALTER PROCEDURE a LANGUAGE SQL
@@ -463,6 +533,8 @@ ok:5f16e13f6121	ok:5f16e13f6121	engine	objects@trigger	function/create_security_
 ok:216a40830c7f	ok:216a40830c7f	engine	objects@trigger	function/create_comment	CREATE FUNCTION a() RETURNS INT DETERMINISTIC COMMENT 's' RETURN 1
 ok:d24b41b30f90	ok:d24b41b30f90	engine	objects@trigger	function/create_definer_root	CREATE DEFINER = `root`@`%` FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
 ok:5ddb9c95ceab	ok:5ddb9c95ceab	engine	objects@trigger	function/create_begin_end	CREATE FUNCTION a(x INT) RETURNS INT DETERMINISTIC BEGIN DECLARE r INT DEFAULT 1; SET r = x + r; RETURN r; END
+1320	1320	engine	objects@trigger	function/body_no_return	CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+1308	1308	engine	objects@trigger	function/body_leave	CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
 1049	1049	engine	objects@trigger	function/create_qualified_unknown_db	CREATE FUNCTION a.a() RETURNS INT DETERMINISTIC RETURN 1
 1305	1305	engine	objects@trigger	function/alter_empty	ALTER FUNCTION a
 1305	1305	engine	objects@trigger	function/alter_comment	ALTER FUNCTION a COMMENT 's'
@@ -491,6 +563,10 @@ ok:76b89aa43288	ok:76b89aa43288	engine	objects@trigger	trigger/create_precedes	C
 1146	1146	engine	objects@trigger	trigger/create_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW SET @x = OLD.c
 1146	1146	engine	objects@trigger	trigger/create_new_in_delete	CREATE TRIGGER a BEFORE DELETE ON a FOR EACH ROW SET @x = NEW.c
 1146	1146	engine	objects@trigger	trigger/create_set_new_in_after	CREATE TRIGGER a AFTER INSERT ON a FOR EACH ROW SET NEW.c = 1
+1313	1313	engine	objects@trigger	trigger/body_return	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+1308	1308	engine	objects@trigger	trigger/body_if_not_exists	CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+3011	3011	engine	objects@trigger	trigger/body_after_order	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+1363	1363	engine	objects@trigger	trigger/body_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
 1049	1049	engine	objects@trigger	trigger/create_qualified_unknown_db	CREATE TRIGGER a.a BEFORE INSERT ON a FOR EACH ROW SET NEW.c = 1
 1146	1146	engine	objects@trigger	trigger/create_qualified_table_unknown_db	CREATE TRIGGER a BEFORE INSERT ON a.a FOR EACH ROW SET NEW.c = 1
 ok:47b245526edf	ok:47b245526edf	engine	objects@trigger	trigger/drop	DROP TRIGGER a
@@ -508,6 +584,10 @@ ok:feb44a5bc189	ok:feb44a5bc189	engine	objects@trigger	event/create_disable	CREA
 ok:0275347999c7	ok:0275347999c7	engine	objects@trigger	event/create_comment	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' COMMENT 's' DO COMMIT
 ok:a07471932c5d	ok:a07471932c5d	engine	objects@trigger	event/create_definer_root	CREATE DEFINER = `root`@`%` EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO COMMIT
 ok:a07471932c5d	ok:a07471932c5d	engine	objects@trigger	event/create_begin_end	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN COMMIT; END
+1064	1064	engine	objects@trigger	event/body_return	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+1064	1064	engine	objects@trigger	event/body_declare	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+ok:96c9057b1204	ok:96c9057b1204	engine	objects@trigger	event/body_set_undeclared	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+1064	1064	engine	objects@trigger	event/alter_body_if	ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
 1525	1525	engine	objects@trigger	event/create_at_colref	CREATE EVENT a ON SCHEDULE AT a DO COMMIT
 1539	1539	engine	objects@trigger	event/alter_schedule_every	ALTER EVENT a ON SCHEDULE EVERY 2 DAY STARTS '2030-01-01 00:00:00'
 1539	1539	engine	objects@trigger	event/alter_schedule_ends	ALTER EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'
@@ -565,6 +645,16 @@ ok:afadbc5351db	ok:afadbc5351db	engine	objects@event	procedure/create_loop	CREAT
 ok:461a0f8621ac	ok:461a0f8621ac	engine	objects@event	procedure/create_while	CREATE PROCEDURE a() WHILE 0 DO COMMIT; END WHILE
 ok:634a6d9eb720	ok:634a6d9eb720	engine	objects@event	procedure/create_repeat	CREATE PROCEDURE a() REPEAT COMMIT; UNTIL 1 END REPEAT
 1049	1049	engine	objects@event	procedure/create_qualified_unknown_db	CREATE PROCEDURE a.a() COMMIT
+1308	1308	engine	objects@event	procedure/body_end_label	CREATE PROCEDURE a() a: BEGIN COMMIT; END b
+1308	1308	engine	objects@event	procedure/body_leave	CREATE PROCEDURE a() BEGIN LEAVE b; END
+1313	1313	engine	objects@event	procedure/body_return	CREATE PROCEDURE a() BEGIN RETURN 1; END
+1331	1331	engine	objects@event	procedure/body_declare_twice	CREATE PROCEDURE a() BEGIN DECLARE x INT; DECLARE x INT; END
+1327	1327	engine	objects@event	procedure/body_set_undeclared	CREATE PROCEDURE a() BEGIN SET nosuch = 1; END
+1308	1308	engine	objects@event	procedure/body_if_not_exists	CREATE PROCEDURE IF NOT EXISTS a() BEGIN LEAVE b; END
+1049	1049	engine	objects@event	procedure/body_unknown_db	CREATE PROCEDURE a.a() BEGIN LEAVE b; END
+ok:64c8ac7d68eb	ok:64c8ac7d68eb	engine	objects@event	procedure/body_label_again	CREATE PROCEDURE a() BEGIN a: BEGIN COMMIT; END a; a: BEGIN COMMIT; END a; END
+ok:7e25a50b4544	ok:7e25a50b4544	engine	objects@event	procedure/body_set_variable	CREATE PROCEDURE a() BEGIN SET ob_query_timeout = 1000000; COMMIT; END
+ok:81f1fb652635	ok:81f1fb652635	engine	objects@event	procedure/body_unresolved	CREATE PROCEDURE a() BEGIN COMMIT; SET @x = COUNT(1); LEAVE b; END
 1305	1305	engine	objects@event	procedure/alter_empty	ALTER PROCEDURE a
 1305	1305	engine	objects@event	procedure/alter_comment	ALTER PROCEDURE a COMMENT 's'
 1305	1305	engine	objects@event	procedure/alter_language_sql	ALTER PROCEDURE a LANGUAGE SQL
@@ -595,6 +685,8 @@ ok:0b6f7412e6bb	ok:0b6f7412e6bb	engine	objects@event	function/create_security_in
 ok:35bc64c0fd92	ok:35bc64c0fd92	engine	objects@event	function/create_comment	CREATE FUNCTION a() RETURNS INT DETERMINISTIC COMMENT 's' RETURN 1
 ok:0afc60c94532	ok:0afc60c94532	engine	objects@event	function/create_definer_root	CREATE DEFINER = `root`@`%` FUNCTION a() RETURNS INT DETERMINISTIC RETURN 1
 ok:6d49d5977651	ok:6d49d5977651	engine	objects@event	function/create_begin_end	CREATE FUNCTION a(x INT) RETURNS INT DETERMINISTIC BEGIN DECLARE r INT DEFAULT 1; SET r = x + r; RETURN r; END
+1320	1320	engine	objects@event	function/body_no_return	CREATE FUNCTION a() RETURNS INT BEGIN SET @x = 1; END
+1308	1308	engine	objects@event	function/body_leave	CREATE FUNCTION IF NOT EXISTS a() RETURNS INT BEGIN LEAVE b; RETURN 1; END
 1049	1049	engine	objects@event	function/create_qualified_unknown_db	CREATE FUNCTION a.a() RETURNS INT DETERMINISTIC RETURN 1
 1305	1305	engine	objects@event	function/alter_empty	ALTER FUNCTION a
 1305	1305	engine	objects@event	function/alter_comment	ALTER FUNCTION a COMMENT 's'
@@ -623,6 +715,10 @@ ok:6d49d5977651	ok:6d49d5977651	engine	objects@event	function/create_begin_end	C
 1146	1146	engine	objects@event	trigger/create_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON a FOR EACH ROW SET @x = OLD.c
 1146	1146	engine	objects@event	trigger/create_new_in_delete	CREATE TRIGGER a BEFORE DELETE ON a FOR EACH ROW SET @x = NEW.c
 1146	1146	engine	objects@event	trigger/create_set_new_in_after	CREATE TRIGGER a AFTER INSERT ON a FOR EACH ROW SET NEW.c = 1
+1146	1146	engine	objects@event	trigger/body_return	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW BEGIN RETURN 1; END
+1146	1146	engine	objects@event	trigger/body_if_not_exists	CREATE TRIGGER IF NOT EXISTS a BEFORE INSERT ON t FOR EACH ROW BEGIN LEAVE b; END
+1146	1146	engine	objects@event	trigger/body_after_order	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE b; END
+1146	1146	engine	objects@event	trigger/body_old_in_insert	CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @x = OLD.c
 1049	1049	engine	objects@event	trigger/create_qualified_unknown_db	CREATE TRIGGER a.a BEFORE INSERT ON a FOR EACH ROW SET NEW.c = 1
 1146	1146	engine	objects@event	trigger/create_qualified_table_unknown_db	CREATE TRIGGER a BEFORE INSERT ON a.a FOR EACH ROW SET NEW.c = 1
 1360	1360	engine	objects@event	trigger/drop	DROP TRIGGER a
@@ -640,6 +736,10 @@ ok:c6a2987a37aa	ok:c6a2987a37aa	engine	objects@event	event/create_if_not_exists	
 1537	1537	engine	objects@event	event/create_comment	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' COMMENT 's' DO COMMIT
 1537	1537	engine	objects@event	event/create_definer_root	CREATE DEFINER = `root`@`%` EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO COMMIT
 1537	1537	engine	objects@event	event/create_begin_end	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN COMMIT; END
+1064	1064	engine	objects@event	event/body_return	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN RETURN 1; END
+1064	1064	engine	objects@event	event/body_declare	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1; END
+1537	1537	engine	objects@event	event/body_set_undeclared	CREATE EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuch = 1
+1064	1064	engine	objects@event	event/alter_body_if	ALTER EVENT a DO BEGIN IF 1 THEN COMMIT; END IF; END
 1525	1525	engine	objects@event	event/create_at_colref	CREATE EVENT a ON SCHEDULE AT a DO COMMIT
 ok:3bae4adbf173	ok:3bae4adbf173	engine	objects@event	event/alter_schedule_every	ALTER EVENT a ON SCHEDULE EVERY 2 DAY STARTS '2030-01-01 00:00:00'
 ok:bc6f7138c2f7	ok:bc6f7138c2f7	engine	objects@event	event/alter_schedule_ends	ALTER EVENT a ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'

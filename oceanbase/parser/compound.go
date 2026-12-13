@@ -135,7 +135,7 @@ func checkDeclarePhase(phase *int, s nodes.Node, sPos int) error {
 // src/pl/parser/pl_parser_mysql_mode.y, v4.3.5_CE_BP6, line 1772), so 4.3.5.6
 // answers 1064 for `BEGIN ... END lbl` and `WHILE ... END WHILE lbl`, but 1308
 // from its resolver for `a: BEGIN ... END b` (measured 2026-11-06). That
-// mismatch is oceanbase/validate's to report, where MySQL raises it while
+// mismatch is oceanbase/validate's to find, where MySQL raises it while
 // parsing (1310).
 func checkLabelMatch(beginLabel, endLabel string, endLabelPos int) error {
 	if endLabel != "" && beginLabel == "" {

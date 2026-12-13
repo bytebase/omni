@@ -538,3 +538,92 @@
 | CREATE FUNCTION f_ret_noexpr() RETURNS INT DETERMINISTIC RETURN
 < error
 | 1064 42000 …near '() RETURNS INT DETERMINISTIC RETURN' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN SET @x = 1; SET nope = 1; COMMIT; PREPARE st FROM 'SELECT 1'; GET DIAGNOSTICS @n = NUMBER; END
+< ok 0 0
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO CALL p1()
+< ok 0 0
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN CALL p1(); END
+< error
+| 1064 42000 …near 'CALL' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN END
+< error
+| 1064 42000 …near 'END' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN BEGIN SET @x = 1; END; END
+< error
+| 1064 42000 …near 'BEGIN' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO a: BEGIN SET @x = 1; END a
+< error
+| 1064 42000 …near 'a' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN DECLARE x INT; SET x = 1; END
+< error
+| 1064 42000 …near 'DECLARE' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN IF 1 THEN SET @x = 1; END IF; END
+< error
+| 1064 42000 …near 'IF' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO WHILE 0 DO SET @x = 1; END WHILE
+< error
+| 1064 42000 …near 'WHILE' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO BEGIN LEAVE nowhere; END
+< error
+| 1064 42000 …near 'LEAVE' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO SIGNAL SQLSTATE '45000'
+< error
+| 1064 42000 …near 'SIGNAL' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_body
+< ok 0 0
+> exec
+| CREATE EVENT ev_body ON SCHEDULE EVERY 1 HOUR DO DO SLEEP(1)
+< error
+| 1064 42000 …near 'DO' at line 1
+> exec
+| DROP EVENT IF EXISTS ev_none
+< ok 0 0
+> exec
+| ALTER EVENT ev_none DO BEGIN IF 1 THEN SET @x = 1; END IF; END
+< error
+| 1064 42000 …near 'IF' at line 1
