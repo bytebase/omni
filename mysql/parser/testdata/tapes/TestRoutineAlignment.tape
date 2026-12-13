@@ -142,6 +142,120 @@
 | CREATE PROCEDURE p_bare_case(IN x INT) CASE x WHEN 1 THEN SET @r = 'one'; ELSE SET @r = 'o'; END CASE
 < ok 0 0
 > exec
+| DROP TRIGGER IF EXISTS trg_bare_if
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_bare_if BEFORE INSERT ON t FOR EACH ROW IF NEW.v THEN SET @x = 1; END IF
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_bare_if
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_bare_if BEFORE INSERT ON t for each /* c */ row -- c
+| if(NEW.v) then SET @x = 1; SET @y = IF(1, 2, 3); else SET @x = 2; end if
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_bare_if
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_bare_if BEFORE INSERT ON t FOR EACH ROW IF EXISTS (SELECT 1 FROM audit_log) THEN SET @x = 1; END IF
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_bare_if
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_bare_if BEFORE INSERT ON t FOR EACH ROW FOLLOWS trg1 IF NEW.v THEN SET @x = 1; END IF
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_bare_if
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_bare_if BEFORE INSERT ON t FOR EACH ROW PRECEDES `trg1` IF NEW.v THEN SET @x = 1; END IF
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_bare_if
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_bare_if BEFORE INSERT ON t FOR EACH ROW FOLLOWS trg1 SET NEW.v = IF(NEW.v, 1, 2)
+< ok 0 0
+> exec
+| DROP TRIGGER IF EXISTS trg_bare_if
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_bare_if BEFORE INSERT ON t FOR EACH ROW IF NEW.v THEN SET @x = 1; END
+< error
+| 1064 42000 …near '' at line 1
+> exec
+| DROP TRIGGER IF EXISTS trg_bare_if
+< ok 0 0
+> exec
+| CREATE TRIGGER trg_bare_if BEFORE INSERT ON t FOR EACH ROW IF(1, 2, 3)
+< error
+| 1064 42000 …near '' at line 1
+> exec
+| DROP FUNCTION IF EXISTS f_bare_if
+< ok 0 0
+> exec
+| CREATE FUNCTION f_bare_if(a INT) RETURNS INT DETERMINISTIC IF a THEN RETURN 1; END IF
+< ok 0 0
+> exec
+| DROP FUNCTION IF EXISTS f_bare_if
+< ok 0 0
+> exec
+| CREATE FUNCTION f_bare_if(a DECIMAL(10,2)) RETURNS VARCHAR(10) CHARSET utf8mb4 COLLATE utf8mb4_bin DETERMINISTIC COMMENT 'IF' IF(a) THEN RETURN IF(a, 'x', 'y'); ELSE SET @x = 1; RETURN 'z'; END IF
+< ok 0 0
+> exec
+| DROP FUNCTION IF EXISTS f_bare_if
+< ok 0 0
+> exec
+| CREATE DEFINER = CURRENT_USER FUNCTION f_bare_if() RETURNS ENUM('a','b') IF EXISTS (SELECT 1 FROM t) THEN RETURN 'a'; END IF
+< ok 0 0
+> exec
+| DROP FUNCTION IF EXISTS f_bare_if
+< ok 0 0
+> exec
+| CREATE FUNCTION IF NOT EXISTS f_bare_if(a INT) RETURNS INT DETERMINISTIC IF a THEN RETURN 1; END IF
+< ok 0 0
+> exec
+| DROP FUNCTION IF EXISTS f_bare_if
+< ok 0 0
+> exec
+| CREATE FUNCTION IF NOT EXISTS f_bare_if(a INT) RETURNS INT DETERMINISTIC RETURN IF(a, 1, 2)
+< ok 0 0
+> exec
+| DROP FUNCTION IF EXISTS f_bare_if
+< ok 0 0
+> exec
+| CREATE FUNCTION f_bare_if(a INT) RETURNS INT DETERMINISTIC IF a THEN RETURN 1; END
+< error
+| 1064 42000 …near '' at line 1
+> exec
+| DROP FUNCTION IF EXISTS f_bare_if
+< ok 0 0
+> exec
+| CREATE FUNCTION f_bare_if(a INT) RETURNS INT DETERMINISTIC IF(1, 2, 3)
+< error
+| 1064 42000 …near '' at line 1
+> exec
+| DROP FUNCTION IF EXISTS f_bare_if
+< ok 0 0
+> exec
+| CREATE FUNCTION f_bare_if(a INT) RETURNS INT DETERMINISTIC SET @x = IF(a, 1, 2)
+< error
+| 1320 42000 No RETURN found in FUNCTION omni_t_mysql_parser.f_bare_if
+> exec
+| DROP EVENT IF EXISTS ev_bare_if
+< ok 0 0
+> exec
+| CREATE EVENT IF NOT EXISTS ev_bare_if ON SCHEDULE EVERY 1 HOUR COMMENT 'c' DO IF EXISTS (SELECT 1 FROM t) THEN SET @x = 1; END IF
+< ok 0 0
+> exec
+| DROP EVENT IF EXISTS ev_bare_if
+< ok 0 0
+> exec
+| CREATE EVENT ev_bare_if ON SCHEDULE EVERY 1 HOUR DO DROP TABLE IF EXISTS tmp
+< ok 0 0
+> exec
 | DROP PROCEDURE IF EXISTS p_cur
 < ok 0 0
 > exec

@@ -242,6 +242,10 @@ func Split(sql string) []Segment {
 	// while scanning optional routine characteristics (DETERMINISTIC, COMMENT
 	// '...', SQL SECURITY ..., etc.) before the body begins.
 	inRoutineChars := false
+	// beforeFunctionBody is true from a CREATE FUNCTION's FUNCTION to its body. The
+	// body is a compound statement or a RETURN, so past the parameter list the
+	// first IF ahead of a RETURN is the compound one.
+	beforeFunctionBody := false
 	expectCharString := false
 	// setTarget is where the statement SET STATEMENT ... FOR wraps starts, the innermost one
 	// when they nest, -1 before one.
@@ -278,6 +282,7 @@ func Split(sql string) []Segment {
 				atStmtStart = true
 				routineHeaderParen = -1
 				inRoutineChars = false
+				beforeFunctionBody = false
 				expectCharString = false
 				continue
 			}
@@ -384,12 +389,13 @@ func Split(sql string) []Segment {
 			}
 			i = skipToEndOfWord(sql, i)
 
-		// PROCEDURE in a CREATE [OR REPLACE] [DEFINER = ...] PROCEDURE header —
+		// PROCEDURE or FUNCTION in a CREATE [OR REPLACE] [DEFINER = ...] header —
 		// enter the routine header so the body position after the parameter
 		// list is known (including SHOW CREATE PROCEDURE output and SET
 		// STATEMENT ... FOR). Non-CREATE statements and identifiers named
 		// "procedure" elsewhere are excluded by createsPackage(head).
-		case (b == 'p' || b == 'P') && matchWord(sql, i, "PROCEDURE"):
+		case (b == 'p' || b == 'P') && matchWord(sql, i, "PROCEDURE"),
+			(b == 'f' || b == 'F') && matchWord(sql, i, "FUNCTION"):
 			endOfWord := skipToEndOfWord(sql, i)
 			head := sql[stmtStart:i]
 			if setTarget > stmtStart && startsWithWord(sql[stmtStart:setTarget], "SET") {
@@ -397,6 +403,7 @@ func Split(sql string) []Segment {
 			}
 			if depth == 0 && routineHeaderParen < 0 && !packageInLongerToken(sql, i, endOfWord) && createsPackage(head) {
 				routineHeaderParen = 0
+				beforeFunctionBody = b == 'f' || b == 'F'
 			}
 			atStmtStart = false
 			i = endOfWord
@@ -425,14 +432,25 @@ func Split(sql string) []Segment {
 		case (b == 'i' || b == 'I') && matchWord(sql, i, "IF"):
 			endOfWord := skipToEndOfWord(sql, i)
 			prev := prevWord(sql, i)
-			if prev != "END" && atStmtStart {
+			if prev != "END" && (atStmtStart || beforeFunctionBody && depth == 0 && routineHeaderParen < 0) {
 				depth++
+				beforeFunctionBody = false
 			}
 			// After IF the next tokens form either the condition expression
 			// (compound) or the argument list (function) — either way, the
 			// immediately following content is expression context.
 			atStmtStart = false
 			i = endOfWord
+
+		case (b == 'r' || b == 'R') && matchWord(sql, i, "RETURN"):
+			beforeFunctionBody = false
+			atStmtStart = false
+			i = skipToEndOfWord(sql, i)
+
+		// EACH ROW in a trigger: its body follows, so an IF there is the compound one.
+		case (b == 'e' || b == 'E') && matchWord(sql, i, "EACH"):
+			i = skipTriggerOrder(sql, skipToEndOfWord(sql, i))
+			atStmtStart = true
 
 		// HANDLER FOR in a block: the handler's statement follows its conditions,
 		// so an IF there is the compound one.
@@ -529,6 +547,7 @@ func Split(sql string) []Segment {
 				atStmtStart = true
 				routineHeaderParen = -1
 				inRoutineChars = false
+				beforeFunctionBody = false
 				expectCharString = false
 				continue
 			}
@@ -584,9 +603,10 @@ func Split(sql string) []Segment {
 	return segments
 }
 
-// createsPackage reports whether head, the text of a statement up to a PACKAGE, is the head
-// of CREATE PACKAGE: CREATE, OR REPLACE, and a definer, CURRENT_USER[()], CURRENT_ROLE[()] or
-// user[@host], a name bare or quoted. Comments may stand anywhere between the words.
+// createsPackage reports whether head, the text of a statement up to a PACKAGE, PROCEDURE or
+// FUNCTION, is the head of its CREATE: CREATE, OR REPLACE, and a definer, CURRENT_USER[()],
+// CURRENT_ROLE[()] or user[@host], a name bare or quoted. Comments may stand anywhere between
+// the words.
 //
 // Ref: create_routine's sp_handler_package_spec and sp_handler_package_body arms, and
 // definer_opt, in MariaDB 11.8 sql/sql_yacc.yy.
@@ -631,12 +651,16 @@ func createsPackage(head string) bool {
 			return false
 		}
 	}
+	// AGGREGATE, which only a FUNCTION follows.
+	if at(i, "AGGREGATE") {
+		i++
+	}
 	return i == len(toks)
 }
 
-// maxPackageHeadTokens is the most tokens a CREATE PACKAGE head holds:
-// CREATE OR REPLACE DEFINER = user @ host, eight.
-const maxPackageHeadTokens = 8
+// maxPackageHeadTokens is the most tokens a CREATE PACKAGE or FUNCTION head holds:
+// CREATE OR REPLACE DEFINER = user @ host AGGREGATE, nine.
+const maxPackageHeadTokens = 9
 
 // packageHeadTokens cuts a statement's head into words, quoted names and strings, and the
 // characters @ = ( ), dropping whitespace and comments and reading an executable comment's
@@ -779,6 +803,32 @@ func forLoopFollows(sql string, i int) bool {
 	}
 	k := skipSpaceAndComments(sql, j)
 	return matchWord(sql, k, "IN") && !inLexerIdent(sql, k, k+2)
+}
+
+// skipTriggerOrder returns where the body of a trigger starts, given the end of its EACH: past
+// ROW [{FOLLOWS | PRECEDES} trigger_name].
+func skipTriggerOrder(sql string, i int) int {
+	i = skipSpaceAndComments(sql, i)
+	if !matchWord(sql, i, "ROW") {
+		return i
+	}
+	i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+	if !matchWord(sql, i, "FOLLOWS") && !matchWord(sql, i, "PRECEDES") {
+		return i
+	}
+	i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+	switch {
+	case i < len(sql) && sql[i] == '`':
+		return skipBacktick(sql, i)
+	case i < len(sql) && sql[i] == '\'':
+		return skipSingleQuoteMySQL(sql, i)
+	case i < len(sql) && sql[i] == '"':
+		return skipDoubleQuoteMySQL(sql, i)
+	}
+	for i < len(sql) && isIdentChar(sql[i]) {
+		i++
+	}
+	return i
 }
 
 // skipHandlerConditions returns where the statement of a DECLARE ... HANDLER FOR starts, given

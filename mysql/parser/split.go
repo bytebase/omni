@@ -217,6 +217,10 @@ func Split(sql string) []Segment {
 	// while scanning optional routine characteristics (DETERMINISTIC, COMMENT
 	// '...', SQL SECURITY ..., etc.) before the body begins.
 	inRoutineChars := false
+	// beforeFunctionBody is true from a CREATE FUNCTION's FUNCTION to its body. The
+	// body is a compound statement or a RETURN, so past the parameter list the
+	// first IF ahead of a RETURN is the compound one.
+	beforeFunctionBody := false
 	expectCharString := false
 
 	for i < len(sql) {
@@ -249,6 +253,7 @@ func Split(sql string) []Segment {
 				atStmtStart = true
 				routineHeaderParen = -1
 				inRoutineChars = false
+				beforeFunctionBody = false
 				expectCharString = false
 				continue
 			}
@@ -325,15 +330,17 @@ func Split(sql string) []Segment {
 			}
 			i = endOfWord
 
-		// PROCEDURE in a CREATE [DEFINER=...] PROCEDURE header — enter the
+		// PROCEDURE or FUNCTION in a CREATE [DEFINER=...] header — enter the
 		// routine header so the body position after the parameter list is
 		// known (including SHOW CREATE PROCEDURE output). Non-CREATE statements
 		// and identifiers named "procedure" elsewhere (e.g. a column in
-		// CREATE TABLE/VIEW) are excluded by isCreateProcedureHeader.
-		case (b == 'p' || b == 'P') && matchWord(sql, i, "PROCEDURE"):
+		// CREATE TABLE/VIEW) are excluded by isCreateRoutineHeader.
+		case (b == 'p' || b == 'P') && matchWord(sql, i, "PROCEDURE"),
+			(b == 'f' || b == 'F') && matchWord(sql, i, "FUNCTION"):
 			endOfWord := skipToEndOfWord(sql, i)
-			if depth == 0 && routineHeaderParen < 0 && isCreateProcedureHeader(sql, stmtStart, i) {
+			if depth == 0 && routineHeaderParen < 0 && isCreateRoutineHeader(sql, stmtStart, i) {
 				routineHeaderParen = 0
+				beforeFunctionBody = b == 'f' || b == 'F'
 			}
 			atStmtStart = false
 			i = endOfWord
@@ -345,14 +352,25 @@ func Split(sql string) []Segment {
 		case (b == 'i' || b == 'I') && matchWord(sql, i, "IF"):
 			endOfWord := skipToEndOfWord(sql, i)
 			prev := prevWord(sql, i)
-			if prev != "END" && atStmtStart {
+			if prev != "END" && (atStmtStart || beforeFunctionBody && depth == 0 && routineHeaderParen < 0) {
 				depth++
+				beforeFunctionBody = false
 			}
 			// After IF the next tokens form either the condition expression
 			// (compound) or the argument list (function) — either way, the
 			// immediately following content is expression context.
 			atStmtStart = false
 			i = endOfWord
+
+		case (b == 'r' || b == 'R') && matchWord(sql, i, "RETURN"):
+			beforeFunctionBody = false
+			atStmtStart = false
+			i = skipToEndOfWord(sql, i)
+
+		// EACH ROW in a trigger: its body follows, so an IF there is the compound one.
+		case (b == 'e' || b == 'E') && matchWord(sql, i, "EACH"):
+			i = skipTriggerOrder(sql, skipToEndOfWord(sql, i))
+			atStmtStart = true
 
 		// HANDLER FOR in a block: the handler's statement follows its conditions,
 		// so an IF there is the compound one.
@@ -448,6 +466,7 @@ func Split(sql string) []Segment {
 				atStmtStart = true
 				routineHeaderParen = -1
 				inRoutineChars = false
+				beforeFunctionBody = false
 				expectCharString = false
 				continue
 			}
@@ -501,6 +520,32 @@ func Split(sql string) []Segment {
 		return nil
 	}
 	return segments
+}
+
+// skipTriggerOrder returns where the body of a trigger starts, given the end of its EACH: past
+// ROW [{FOLLOWS | PRECEDES} trigger_name].
+func skipTriggerOrder(sql string, i int) int {
+	i = skipSpaceAndComments(sql, i)
+	if !matchWord(sql, i, "ROW") {
+		return i
+	}
+	i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+	if !matchWord(sql, i, "FOLLOWS") && !matchWord(sql, i, "PRECEDES") {
+		return i
+	}
+	i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+	switch {
+	case i < len(sql) && sql[i] == '`':
+		return skipBacktick(sql, i)
+	case i < len(sql) && sql[i] == '\'':
+		return skipSingleQuoteMySQL(sql, i)
+	case i < len(sql) && sql[i] == '"':
+		return skipDoubleQuoteMySQL(sql, i)
+	}
+	for i < len(sql) && isIdentChar(sql[i]) {
+		i++
+	}
+	return i
 }
 
 // skipHandlerConditions returns where the statement of a DECLARE ... HANDLER FOR starts, given
@@ -758,10 +803,10 @@ func blockCommentTerminated(sql string, i int) bool {
 	return false
 }
 
-// isCreateProcedureHeader reports whether sql[stmtStart:procPos] consists of
+// isCreateRoutineHeader reports whether sql[stmtStart:procPos] consists of
 // CREATE followed by optional DEFINER = <user>[@<host>] / CURRENT_USER[()],
 // with only whitespace and comments between tokens.
-func isCreateProcedureHeader(sql string, stmtStart, procPos int) bool {
+func isCreateRoutineHeader(sql string, stmtStart, procPos int) bool {
 	skipWSComments := func(i int) int {
 		for i < procPos {
 			b := sql[i]
