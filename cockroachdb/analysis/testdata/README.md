@@ -2,7 +2,7 @@
 
 ## span.tsv: query spans judged by CockroachDB
 
-`ResolveQuerySpan` resolves a CockroachDB query's span on CockroachDB's own
+`Engine.QuerySpans` resolves a CockroachDB query's span on CockroachDB's own
 AST, against the metadata Bytebase synced. `span.tsv` holds that span to
 CockroachDB v25.2.3 (the `default` row of `cockroachdb/testdata/pins.tsv`).
 For each query of `span/queries.sql`, run under a search_path on a fixture of

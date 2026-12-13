@@ -127,11 +127,6 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	for _, cmd := range rawStmts {
 		statement := cmd.Text
 		if opts.Explain {
-			// A statement that does not parse returns the parser's own error, as it
-			// does below, not the one Explain words for the editor.
-			if _, err := mariadbparser.Parse(statement); err != nil {
-				return nil, err
-			}
 			explained, err := mariadbanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
 				return nil, err

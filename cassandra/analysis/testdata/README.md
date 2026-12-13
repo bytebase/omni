@@ -2,7 +2,7 @@
 
 ## span.tsv: query spans judged by Cassandra
 
-Bytebase masks a CQL query's results by `ResolveQuerySpan`'s span. `span.tsv`
+Bytebase masks a CQL query's results by `Engine.QuerySpans`'s span. `span.tsv`
 holds that span to Cassandra 5.0.9 (the `driver` row of
 `cassandra/testdata/pins.tsv`). For each query of `span/queries.sql`, run in a
 session keyspace on the fixture `span/fixtures/base.sql`, it has three rows,

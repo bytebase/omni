@@ -2,7 +2,7 @@
 
 ## span.tsv: query spans judged by OceanBase
 
-`span.tsv` holds `ResolveQuerySpan` to OceanBase CE 4.3.5.6 in MySQL mode (the
+`span.tsv` holds `Engine.QuerySpans` to OceanBase CE 4.3.5.6 in MySQL mode (the
 `default` row of `oceanbase/testdata/pins.tsv`). For each query of
 `span/queries.sql`, run with a database selected on a fixture of
 `span/fixtures`, it has three rows, one per aspect of the span, each with
