@@ -576,17 +576,6 @@ func isAmbiguousRoleWord(t int) bool {
 	return false
 }
 
-// isRoleKeyword returns true if the token type is a non-reserved keyword that
-// can be used as a role name. Includes: unambiguous, ambiguous_2, ambiguous_4.
-// Excludes: ambiguous_1 (not label, not role), ambiguous_3 (not role).
-func isRoleKeyword(t int) bool {
-	if t < 700 {
-		return false
-	}
-	cat := categoryOf(t)
-	return cat == kwCatUnambiguous || cat == kwCatAmbiguous2 || cat == kwCatAmbiguous4
-}
-
 // isLvalueKeyword returns true if the token type is a non-reserved keyword that
 // can be used as an lvalue (SET target). Includes: unambiguous, ambiguous_1, ambiguous_2, ambiguous_3.
 // Excludes: ambiguous_4 (system variables like GLOBAL, SESSION, LOCAL).
@@ -687,29 +676,6 @@ func (p *Parser) parseLabelIdent() (string, int, error) {
 		return tok.Str, tok.Loc, nil
 	}
 	if p.cur.Type >= 700 && isLabelKeyword(p.cur.Type) {
-		tok := p.advance()
-		return tok.Str, tok.Loc, nil
-	}
-	if p.cur.Type == tokEOF {
-		return "", 0, p.syntaxErrorAtCur()
-	}
-	return "", 0, &ParseError{
-		Message:  "expected identifier",
-		Position: p.cur.Loc,
-	}
-}
-
-// parseRoleIdent parses an identifier matching MySQL's `role_ident` grammar rule.
-// Accepts tokIDENT plus unambiguous, ambiguous_2, and ambiguous_4 keywords.
-// Excludes ambiguous_1 (not label, not role) and ambiguous_3 (not role).
-//
-// Ref: mysql-server sql/sql_yacc.yy — role_ident rule
-func (p *Parser) parseRoleIdent() (string, int, error) {
-	if p.cur.Type == tokIDENT {
-		tok := p.advance()
-		return tok.Str, tok.Loc, nil
-	}
-	if p.cur.Type >= 700 && isRoleKeyword(p.cur.Type) {
 		tok := p.advance()
 		return tok.Str, tok.Loc, nil
 	}

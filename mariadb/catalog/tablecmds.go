@@ -1104,10 +1104,6 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 		tbl.Partitioning = buildPartitionInfo(tbl, stmt.Partitions)
 	}
 
-	// Phase 3: analyze DEFAULT, GENERATED, and CHECK expressions now that all
-	// columns are present in the table.
-	c.analyzeTableExpressions(tbl, stmt)
-
 	if err := validateWithoutOverlaps(tbl); err != nil {
 		return err
 	}
@@ -1361,82 +1357,6 @@ func validateColsWithoutOverlaps(tbl *Table, keyName string, cols []*IndexColumn
 func isAppPeriodColumn(tbl *Table, colName string) bool {
 	return tbl.AppPeriodName != "" &&
 		(strings.EqualFold(colName, tbl.AppPeriodStartCol) || strings.EqualFold(colName, tbl.AppPeriodEndCol))
-}
-
-// analyzeTableExpressions performs best-effort semantic analysis on DEFAULT,
-// GENERATED, and CHECK expressions after all columns have been added to the table.
-func (c *Catalog) analyzeTableExpressions(tbl *Table, stmt *nodes.CreateTableStmt) {
-	// Analyze DEFAULT and GENERATED expressions from column definitions.
-	for _, colDef := range stmt.Columns {
-		col := tbl.GetColumn(colDef.Name)
-		if col == nil {
-			continue
-		}
-
-		// Top-level DEFAULT.
-		if colDef.DefaultValue != nil {
-			if analyzed, err := c.AnalyzeStandaloneExpr(colDef.DefaultValue, tbl); err == nil {
-				col.DefaultAnalyzed = analyzed
-			}
-		}
-
-		// Column-constraint DEFAULT (may override top-level).
-		for _, cc := range colDef.Constraints {
-			if cc.Type == nodes.ColConstrDefault && cc.Expr != nil {
-				if analyzed, err := c.AnalyzeStandaloneExpr(cc.Expr, tbl); err == nil {
-					col.DefaultAnalyzed = analyzed
-				}
-			}
-		}
-
-		// GENERATED ALWAYS AS.
-		if colDef.Generated != nil {
-			if analyzed, err := c.AnalyzeStandaloneExpr(colDef.Generated.Expr, tbl); err == nil {
-				col.GeneratedAnalyzed = analyzed
-			}
-		}
-	}
-
-	// Analyze CHECK expressions on constraints.
-	// We iterate constraints and match CHECK ones; the AST sources are both
-	// column-level and table-level constraint nodes.
-	// The statement's CHECK clauses are matched to the table's CHECK
-	// constraints in order. A JSON column's implicit json_valid check is not
-	// one of the statement's clauses, so nextCheck passes it over: counting it
-	// would hand the following clause's analyzed expression to the wrong
-	// constraint, and leave that clause's own constraint without one.
-	checkIdx := 0
-	nextCheck := func() *Constraint {
-		for checkIdx < len(tbl.Constraints) {
-			con := tbl.Constraints[checkIdx]
-			checkIdx++
-			if con.Type == ConCheck && !isImplicitJSONCheck(con) {
-				return con
-			}
-		}
-		return nil
-	}
-	analyze := func(expr nodes.ExprNode) {
-		con := nextCheck()
-		if con == nil {
-			return
-		}
-		if analyzed, err := c.AnalyzeStandaloneExpr(expr, tbl); err == nil {
-			con.CheckAnalyzed = analyzed
-		}
-	}
-	for _, colDef := range stmt.Columns {
-		for _, cc := range colDef.Constraints {
-			if cc.Type == nodes.ColConstrCheck && cc.Expr != nil {
-				analyze(cc.Expr)
-			}
-		}
-	}
-	for _, con := range stmt.Constraints {
-		if con.Type == nodes.ConstrCheck && con.Expr != nil {
-			analyze(con.Expr)
-		}
-	}
 }
 
 // buildPartitionInfo converts an AST PartitionClause to a catalog PartitionInfo.

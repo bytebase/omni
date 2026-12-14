@@ -595,7 +595,7 @@ settled by the run on 2026-11-17.
 | `MaxResultBytes` is measured on every row and reports `Truncated` | Bytebase measured only on power-of-two row counts and put the cap's message in the result's error, where the contract has `Truncated` |
 | no `operator_email` job label | the contract's `QueryOptions` carries no operator identity; adding one is a contract change, not a driver's guess |
 | the dry run stops at the first failing statement | the contract says a failing statement ends a script; Bytebase continued to the next statement |
-| an unclosed literal is the statement's error, not the call's | the splitter is `bigquery/parser.SplitFlat`, which never fails; Bytebase's hand-rolled splitter refused the whole script |
+| an unclosed literal is the statement's error, not the call's | the splitter is `bigquery/parser.Split`, which never fails; Bytebase's hand-rolled splitter refused the whole script |
 | a command whose job reports no statistics is zero rows affected, not an error | the script ran; Bytebase's `QueryConn` returned an error there, but its `Execute` did not |
 | `Config.TLS` and `Config.Dial` do nothing | the client library owns its transport and holds no dialer; a caller that must tunnel forwards a local port and passes it as `Config.Host`/`Config.Port`, as hive's driver asks |
 | a synced column with no ordinal position is left out | an ingestion-time partitioned table's `_PARTITIONTIME` and `_PARTITIONDATE` are pseudo-columns the view states without a position, and the client cannot decode that NULL into a position |

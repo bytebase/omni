@@ -455,8 +455,7 @@ func (c *Catalog) storedFuncReturnType(schema, lowerName string) *ResolvedType {
 
 // analyzePositionExpr resolves POSITION(substr IN str). The node has to be
 // analyzed and not skipped: an unanalyzed expression fails the whole view
-// body, createView then stores a nil AnalyzedQuery, and ExpandMergeViews can
-// neither expand the view nor carry its column lineage.
+// body, createView then stores a nil AnalyzedQuery, and the view's columns get no type.
 //
 // mysql:8.0 resolves POSITION(a IN b) to locate(a, b) and stores it that way,
 // so that is the call this records; functionReturnType resolves its BIGINT type.

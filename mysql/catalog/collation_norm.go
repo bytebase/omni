@@ -322,10 +322,6 @@ func baseUCA900Key(s string, includeSecondary bool) string {
 	return l1Buf.String() + "\x00\x00" + l2Buf.String()
 }
 
-func baseUCA400Key(s string) string {
-	return baseUCA400KeyWith520(s, false)
-}
-
 func baseUCA400KeyWith520(s string, unicode520 bool) string {
 	runes := make([]rune, 0, len(s))
 	for _, r := range s {
@@ -337,34 +333,6 @@ func baseUCA400KeyWith520(s string, unicode520 bool) string {
 		b.WriteString(lookupRuneUCA400(r, unicode520))
 	}
 	return b.String()
-}
-
-func toNFC(s string) string {
-	initCollationTables()
-	nfd := []rune(toNFD(s))
-	if len(nfd) < 2 {
-		return string(nfd)
-	}
-	out := make([]rune, 0, len(nfd))
-	starterIdx := -1
-	lastCC := -1
-	for _, r := range nfd {
-		cc := int(cccClassMap[r])
-		if starterIdx >= 0 && (lastCC < cc || lastCC == 0) {
-			if comp, ok := nfcCompMap[[2]rune{out[starterIdx], r}]; ok {
-				out[starterIdx] = comp
-				continue
-			}
-		}
-		if cc == 0 {
-			starterIdx = len(out)
-			lastCC = 0
-		} else {
-			lastCC = cc
-		}
-		out = append(out, r)
-	}
-	return string(out)
 }
 
 func tailoredKey(s string, lt *localeTailoring, unicode520 bool) string {

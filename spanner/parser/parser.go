@@ -862,10 +862,8 @@ func ParseBestEffort(input string) *ParseResult {
 // strictTrailing selects whether parseSingle rejects unconsumed trailing
 // tokens.
 //
-// Split (the block-aware variant) is used so a procedural BEGIN/END body is fed
-// to parseSingle whole. The BigQuery lexer-split semantics are available via
-// SplitFlat for the bytebase-switch node when it wires the splitter map; the
-// parse driver itself uses the block-aware split.
+// Split is block-aware, so a procedural BEGIN/END body is fed to parseSingle
+// whole.
 //
 // Lex errors are collected from a SINGLE full-input lexer pass (collectLexErrors)
 // rather than per segment. Lexing is a whole-input property and the full pass is

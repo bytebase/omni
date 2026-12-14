@@ -513,19 +513,9 @@ type Token struct {
 	End   int
 }
 
-// IsKeyword reports whether k is a Databricks/Spark SQL keyword token.
-func (k TokenKind) IsKeyword() bool {
-	return k.isKeyword()
-}
-
 // IsIdentifier reports whether k can appear as an identifier in Databricks SQL.
 func (k TokenKind) IsIdentifier() bool {
 	return k.isIdentifier()
-}
-
-// IsStrictIdentifier reports whether k can appear as a strict identifier.
-func (k TokenKind) IsStrictIdentifier() bool {
-	return k.isStrictIdentifier()
 }
 
 func (k TokenKind) isKeyword() bool {

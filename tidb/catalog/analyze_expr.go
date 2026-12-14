@@ -149,8 +149,7 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 
 // analyzePositionExpr resolves POSITION(substr IN str). The node has to be
 // analyzed and not skipped: an unanalyzed expression fails the whole view
-// body, createView then stores a nil AnalyzedQuery, and ExpandMergeViews can
-// neither expand the view nor carry its column lineage.
+// body, createView then stores a nil AnalyzedQuery, and the view's columns get no type.
 //
 // TiDB v8.5.5 keeps POSITION in the form it stores, so that is the call this
 // records; functionReturnType resolves its BIGINT type.

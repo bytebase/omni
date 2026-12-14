@@ -33,16 +33,6 @@ func (c *Catalog) GetPlacementPolicy(name string) *PlacementPolicy {
 	return c.placementPolicies[toLower(name)]
 }
 
-// PlacementPolicies returns all defined placement policies, in
-// non-deterministic order (map iteration).
-func (c *Catalog) PlacementPolicies() []*PlacementPolicy {
-	out := make([]*PlacementPolicy, 0, len(c.placementPolicies))
-	for _, p := range c.placementPolicies {
-		out = append(out, p)
-	}
-	return out
-}
-
 func (c *Catalog) createPlacementPolicy(stmt *nodes.CreatePlacementPolicyStmt) error {
 	if c.placementPolicies == nil {
 		c.placementPolicies = make(map[string]*PlacementPolicy)

@@ -86,17 +86,6 @@ func TestMigrationPlan_SQLJoin(t *testing.T) {
 	}
 }
 
-func TestMigrationPlan_Filter(t *testing.T) {
-	p := &MigrationPlan{Ops: []MigrationOp{
-		{Type: OpCreateTable, ObjectName: "keep"},
-		{Type: OpDropTable, ObjectName: "drop"},
-	}}
-	kept := p.Filter(func(op MigrationOp) bool { return op.Type != OpDropTable })
-	if len(kept.Ops) != 1 || kept.Ops[0].ObjectName != "keep" {
-		t.Errorf("Filter did not keep the right op: %+v", kept.Ops)
-	}
-}
-
 // ---- table-level DDL --------------------------------------------------------
 
 func TestMigration_CreateTable(t *testing.T) {

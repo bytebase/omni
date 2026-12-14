@@ -243,62 +243,6 @@ var (
 	ctasTokWith      = parser.NewLexer("WITH").NextToken().Type
 )
 
-// isCreateTableAs reports whether statement is a CREATE [[GLOBAL] TEMPORARY]
-// TABLE ... query_expression (SELECT, TABLE, VALUES, or parenthesized query)
-// statement by scanning its TiDB token stream. It provides a lexer-backed
-// fallback for CTAS forms that do not produce a CreateTableStmt AST.
-func isCreateTableAs(statement string) bool {
-	lex := parser.NewLexer(statement)
-	if lex.NextToken().Type != ctasTokCreate {
-		return false
-	}
-	tok := lex.NextToken()
-	if tok.Type == ctasTokGlobal {
-		if lex.NextToken().Type != ctasTokTemporary {
-			return false
-		}
-		tok = lex.NextToken()
-	} else if tok.Type == ctasTokTemporary {
-		tok = lex.NextToken()
-	}
-	if tok.Type != ctasTokTable {
-		return false
-	}
-	parenDepth := 0
-	atParenStart := false
-	for {
-		tok = lex.NextToken()
-		switch tok.Type {
-		case 0, ';':
-			return false
-		case '(':
-			if parenDepth == 0 {
-				atParenStart = true
-			}
-			parenDepth++
-		case ')':
-			if parenDepth > 0 {
-				parenDepth--
-			}
-			atParenStart = false
-		case ctasTokSelect:
-			return true
-		case ctasTokTable, ctasTokValues:
-			if parenDepth == 0 || atParenStart {
-				return true
-			}
-			atParenStart = false
-		case ctasTokWith:
-			if atParenStart {
-				return true
-			}
-			atParenStart = false
-		default:
-			atParenStart = false
-		}
-	}
-}
-
 var _ analysis.WalkThrougher = Engine
 
 var walkThrough = walkThroughSimulation{

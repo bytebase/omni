@@ -35,32 +35,6 @@ func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err
 	return true, true, nil
 }
 
-// classify parses a single ClickHouse SQL statement and returns its QueryType.
-// Empty or comment-only input returns QueryTypeUnknown with a nil error;
-// multi-statement input or invalid syntax returns an error.
-func classify(statement string) (analysis.QueryType, error) {
-	var nonEmpty []parser.Segment
-	for _, seg := range parser.Split(statement) {
-		if !seg.Empty() {
-			nonEmpty = append(nonEmpty, seg)
-		}
-	}
-	if len(nonEmpty) == 0 {
-		return analysis.QueryTypeUnknown, nil
-	}
-	if len(nonEmpty) > 1 {
-		return analysis.QueryTypeUnknown, errors.New("expected a single ClickHouse statement")
-	}
-	stmts, err := parser.Parse(nonEmpty[0].Text)
-	if err != nil {
-		return analysis.QueryTypeUnknown, wrapLexError(offsetParseError(err, nonEmpty[0].ByteStart))
-	}
-	if len(stmts) != 1 {
-		return analysis.QueryTypeUnknown, errors.New("expected a single ClickHouse statement")
-	}
-	return classifyParsedStatement(stmts[0]), nil
-}
-
 // StatementReadsRows reports whether the server answers statement with rows.
 // EXPLAIN ANALYZE is classified as non-read-only by ValidateQuery because it
 // executes what it plans, yet the server still returns the plan as rows.

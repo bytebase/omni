@@ -777,19 +777,6 @@ var redshiftIntegrationOptionWords = []string{
 	"auto_remediation",
 }
 
-// isRedshiftIntegrationOptionStart reports whether the current token starts one
-// of the integration options above.
-//
-// Validated by TestIsRedshiftIntegrationOptionStart in first_sets_test.go.
-func (p *Parser) isRedshiftIntegrationOptionStart() bool {
-	for _, word := range redshiftIntegrationOptionWords {
-		if p.redshiftKeywordIs(word) {
-			return true
-		}
-	}
-	return false
-}
-
 // isRedshiftCreateDatabaseSourceStart reports whether the tokens after
 // CREATE DATABASE's name begin Redshift's data-source clause: FROM, as in
 // FROM INTEGRATION, FROM ARN and FROM DATASHARE, or WITH PERMISSIONS before a
@@ -937,32 +924,6 @@ var redshiftMatViewTableOptionWords = []string{
 	"compound",
 	"interleaved",
 	"auto",
-}
-
-// isRedshiftMatViewTableOptionStart reports whether the current token begins one
-// of the ordinary clauses above, which stage names: 0 before BACKUP, 1 before
-// DISTSTYLE, 2 before DISTKEY, 3 before SORTKEY and 4 before AUTO REFRESH.
-//
-// Validated by TestIsRedshiftMatViewTableOptionStart in first_sets_test.go.
-func (p *Parser) isRedshiftMatViewTableOptionStart(stage int) bool {
-	for _, word := range redshiftMatViewTableOptionWords {
-		if !p.redshiftKeywordIs(word) {
-			continue
-		}
-		switch word {
-		case "backup":
-			return stage <= 0
-		case "diststyle":
-			return stage <= 1
-		case "distkey":
-			return stage <= 2
-		case "sortkey", "compound", "interleaved":
-			return stage <= 3
-		default: // "auto"
-			return stage <= 4
-		}
-	}
-	return false
 }
 
 // isRedshiftIcebergMaterializedViewOptionStart reports whether the current token

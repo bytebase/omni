@@ -27,9 +27,6 @@ func TestSplit_Empty(t *testing.T) {
 	if got := Split(""); got != nil {
 		t.Errorf("Split(\"\") = %+v, want nil", got)
 	}
-	if got := SplitFlat(""); got != nil {
-		t.Errorf("SplitFlat(\"\") = %+v, want nil", got)
-	}
 }
 
 func TestSplit_Basic(t *testing.T) {
@@ -75,12 +72,11 @@ func TestSplit_Basic(t *testing.T) {
 			},
 		},
 	}
-	t.Run("Split", func(t *testing.T) { runSplitCases(t, Split, cases) })
-	t.Run("SplitFlat", func(t *testing.T) { runSplitCases(t, SplitFlat, cases) })
+	runSplitCases(t, Split, cases)
 }
 
-// TestSplit_EmptySegments pins the segments that hold no statement: both
-// splitters return one per delimiter-separated chunk, with its byte range.
+// TestSplit_EmptySegments pins the segments that hold no statement: the
+// splitter returns one per delimiter-separated chunk, with its byte range.
 func TestSplit_EmptySegments(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -110,8 +106,7 @@ func TestSplit_EmptySegments(t *testing.T) {
 			{" /* open", 9, 17},
 		}},
 	}
-	t.Run("Split", func(t *testing.T) { runSplitCases(t, Split, cases) })
-	t.Run("SplitFlat", func(t *testing.T) { runSplitCases(t, SplitFlat, cases) })
+	runSplitCases(t, Split, cases)
 }
 
 // TestSplit_EmptyMarked pins which segments Empty() reports: a chunk of
@@ -132,30 +127,22 @@ func TestSplit_EmptyMarked(t *testing.T) {
 		{"BEGIN SELECT 1; END;; SELECT 2", []bool{false, true, false}},
 	}
 	for _, c := range cases {
-		for _, variant := range []struct {
-			name  string
-			split func(string) []Segment
-		}{{"Split", Split}, {"SplitFlat", SplitFlat}} {
-			if variant.name == "SplitFlat" && strings.Contains(c.input, "BEGIN") {
-				continue // SplitFlat splits inside the block.
+		segments := Split(c.input)
+		got := make([]bool, len(segments))
+		for i, segment := range segments {
+			got[i] = segment.Empty()
+			if segment.Text != c.input[segment.ByteStart:segment.ByteEnd] {
+				t.Errorf("Split(%q)[%d].Text = %q, want input[%d:%d]", c.input, i, segment.Text, segment.ByteStart, segment.ByteEnd)
 			}
-			segments := variant.split(c.input)
-			got := make([]bool, len(segments))
-			for i, segment := range segments {
-				got[i] = segment.Empty()
-				if segment.Text != c.input[segment.ByteStart:segment.ByteEnd] {
-					t.Errorf("%s(%q)[%d].Text = %q, want input[%d:%d]", variant.name, c.input, i, segment.Text, segment.ByteStart, segment.ByteEnd)
-				}
-			}
-			if !reflect.DeepEqual(got, c.empty) {
-				t.Errorf("%s(%q) Empty() = %v, want %v", variant.name, c.input, got, c.empty)
-			}
+		}
+		if !reflect.DeepEqual(got, c.empty) {
+			t.Errorf("Split(%q) Empty() = %v, want %v", c.input, got, c.empty)
 		}
 	}
 }
 
 // Semicolons hidden inside strings/bytes/backtick-identifiers/comments must NOT
-// split. Both variants share the lexer, so both behave identically here.
+// split.
 func TestSplit_SemicolonInHiddenContent(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -211,12 +198,11 @@ func TestSplit_SemicolonInHiddenContent(t *testing.T) {
 			},
 		},
 	}
-	t.Run("Split", func(t *testing.T) { runSplitCases(t, Split, cases) })
-	t.Run("SplitFlat", func(t *testing.T) { runSplitCases(t, SplitFlat, cases) })
+	runSplitCases(t, Split, cases)
 }
 
 // Block-aware Split keeps procedural BEGIN/END (and IF/CASE/LOOP/WHILE/REPEAT/
-// FOR) blocks whole; SplitFlat (BigQuery lexer-split) does not.
+// FOR) blocks whole.
 // TestSplit_BlockWithFunctionKeyword pins the fix for the block-interior
 // function-keyword bug (Codex review): a control-flow KEYWORD used as a scalar
 // function inside a block body — IF(...) — must NOT be counted as a nested block
@@ -270,15 +256,6 @@ func TestSplit_BeginEndBlock(t *testing.T) {
 		}
 	})
 
-	t.Run("SplitFlat_splits_inside_block", func(t *testing.T) {
-		// BigQuery lexer-split splits on every ';', including those inside the
-		// procedure body.
-		got := SplitFlat(proc)
-		if len(got) != 3 {
-			t.Fatalf("SplitFlat kept %d segments, want 3 (splits on inner ';'): %+v", len(got), got)
-		}
-	})
-
 	t.Run("nested_blocks", func(t *testing.T) {
 		// IF nested inside BEGIN; depth must balance back to 0 only at the
 		// outer END.
@@ -297,30 +274,20 @@ func TestSplit_BeginEndBlock(t *testing.T) {
 }
 
 // Port of the legacy spanner split_begin_end_test.go: a CASE *expression* (no
-// internal ';') must split identically under both variants because the
+// internal ';') must not open a block, because the
 // surrounding query's terminating ';' is the only delimiter.
 func TestSplit_CaseExpressionNoInternalSemicolon(t *testing.T) {
 	statement := "SELECT\n  CASE\n    WHEN status = 'active' THEN 1\n    WHEN status = 'inactive' THEN 0\n  END\nFROM users;\nSELECT * FROM orders;"
 
-	for _, variant := range []struct {
-		name  string
-		split func(string) []Segment
-	}{
-		{"Split", Split},
-		{"SplitFlat", SplitFlat},
-	} {
-		t.Run(variant.name, func(t *testing.T) {
-			list := variant.split(statement)
-			if len(list) != 2 {
-				t.Fatalf("%s produced %d segments, want 2: %+v", variant.name, len(list), list)
-			}
-			if !strings.Contains(list[0].Text, "CASE") || !strings.Contains(list[0].Text, "END") {
-				t.Errorf("segment[0] = %q, want to contain CASE..END", list[0].Text)
-			}
-			if !strings.Contains(list[1].Text, "SELECT * FROM orders") {
-				t.Errorf("segment[1] = %q, want 'SELECT * FROM orders'", list[1].Text)
-			}
-		})
+	list := Split(statement)
+	if len(list) != 2 {
+		t.Fatalf("Split produced %d segments, want 2: %+v", len(list), list)
+	}
+	if !strings.Contains(list[0].Text, "CASE") || !strings.Contains(list[0].Text, "END") {
+		t.Errorf("segment[0] = %q, want to contain CASE..END", list[0].Text)
+	}
+	if !strings.Contains(list[1].Text, "SELECT * FROM orders") {
+		t.Errorf("segment[1] = %q, want 'SELECT * FROM orders'", list[1].Text)
 	}
 }
 
@@ -428,11 +395,6 @@ func TestSplit_MidStatementControlKeywordIsNotBlock(t *testing.T) {
 			if strings.TrimSpace(got[1].Text) != "SELECT 1" && strings.TrimSpace(got[1].Text) != "SELECT 2" {
 				t.Errorf("segment[1] = %q, want the trailing SELECT", got[1].Text)
 			}
-			// Split must agree with the flat lexer split here: there is no real
-			// procedural block, so both see exactly two top-level statements.
-			if flat := SplitFlat(c.input); len(flat) != 2 {
-				t.Errorf("SplitFlat(%q) = %d segments, want 2: %+v", c.input, len(flat), flat)
-			}
 		})
 	}
 }
@@ -528,12 +490,11 @@ func TestSplit_TypedClosersBalanceDepth(t *testing.T) {
 	}
 }
 
-// On a transaction-control script (BEGIN [TRANSACTION] is flat, not a block),
-// Split and SplitFlat must agree segment-for-segment: there is no procedural
-// block to keep whole, so the block-aware path degenerates to the flat path.
+// On a transaction-control script BEGIN [TRANSACTION] is flat, not a block, so
+// every statement stands alone.
 // Oracle-confirmed: the Spanner emulator parses `BEGIN`, `SELECT 1`, and
 // `COMMIT` as three independent statements.
-func TestSplit_TCLScriptMatchesFlat(t *testing.T) {
+func TestSplit_TCLScript(t *testing.T) {
 	inputs := []string{
 		"BEGIN; SELECT 1; COMMIT",
 		"BEGIN TRANSACTION; UPDATE t SET x=1; COMMIT;",
@@ -541,10 +502,12 @@ func TestSplit_TCLScriptMatchesFlat(t *testing.T) {
 	}
 	for _, in := range inputs {
 		t.Run(in, func(t *testing.T) {
-			block := Split(in)
-			flat := SplitFlat(in)
-			if !reflect.DeepEqual(block, flat) {
-				t.Errorf("Split and SplitFlat disagree on a TCL script\n input: %q\n Split:     %+v\n SplitFlat: %+v", in, block, flat)
+			var got []string
+			for _, seg := range Split(in) {
+				got = append(got, seg.Text)
+			}
+			if want := strings.Split(strings.TrimSuffix(in, ";"), ";"); !reflect.DeepEqual(got, want) {
+				t.Errorf("Split(%q) = %q, want %q", in, got, want)
 			}
 		})
 	}
@@ -561,25 +524,20 @@ func TestSplit_OffsetsAreLossless(t *testing.T) {
 		";; -- c\n; /* d */",
 	}
 	for _, in := range inputs {
-		for _, variant := range []struct {
-			name  string
-			split func(string) []Segment
-		}{{"Split", Split}, {"SplitFlat", SplitFlat}} {
-			t.Run(variant.name+"/"+in, func(t *testing.T) {
-				for _, seg := range variant.split(in) {
-					// Each segment's Text must equal the input slice it claims.
-					if seg.Text != in[seg.ByteStart:seg.ByteEnd] {
-						t.Errorf("segment Text %q != input[%d:%d] %q",
-							seg.Text, seg.ByteStart, seg.ByteEnd, in[seg.ByteStart:seg.ByteEnd])
-					}
-					// ByteEnd must point at a ';' or len(input) (the delimiter
-					// is never part of Text).
-					if seg.ByteEnd < len(in) && in[seg.ByteEnd] != ';' {
-						t.Errorf("segment ByteEnd %d points at %q, want ';' or EOF", seg.ByteEnd, in[seg.ByteEnd])
-					}
+		t.Run(in, func(t *testing.T) {
+			for _, seg := range Split(in) {
+				// Each segment's Text must equal the input slice it claims.
+				if seg.Text != in[seg.ByteStart:seg.ByteEnd] {
+					t.Errorf("segment Text %q != input[%d:%d] %q",
+						seg.Text, seg.ByteStart, seg.ByteEnd, in[seg.ByteStart:seg.ByteEnd])
 				}
-			})
-		}
+				// ByteEnd must point at a ';' or len(input) (the delimiter
+				// is never part of Text).
+				if seg.ByteEnd < len(in) && in[seg.ByteEnd] != ';' {
+					t.Errorf("segment ByteEnd %d points at %q, want ';' or EOF", seg.ByteEnd, in[seg.ByteEnd])
+				}
+			}
+		})
 	}
 }
 

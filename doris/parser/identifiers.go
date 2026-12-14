@@ -1,8 +1,6 @@
 package parser
 
 import (
-	"strings"
-
 	"github.com/bytebase/omni/doris/ast"
 )
 
@@ -136,30 +134,4 @@ func (p *Parser) parseIdentifierOrString() (string, ast.Loc, error) {
 		return tok.Str, tok.Loc, nil
 	}
 	return p.parseIdentifier()
-}
-
-// NormalizeIdentifier returns the canonical form of a Doris identifier.
-// Doris is case-insensitive for unquoted identifiers, so unquoted identifiers
-// are lowercased. Backtick-quoted identifiers preserve their original case
-// (the lexer strips backticks and stores the raw content in Str, so the
-// quoted flag drives the normalization decision).
-func NormalizeIdentifier(name string, quoted bool) string {
-	if quoted {
-		return name
-	}
-	return strings.ToLower(name)
-}
-
-// NormalizeObjectName returns a normalized dot-joined representation of an
-// ObjectName. Each part is lowercased to match Doris case-insensitive
-// identifier comparison semantics. Useful for lookups and equality checks.
-func NormalizeObjectName(name *ast.ObjectName) string {
-	if name == nil {
-		return ""
-	}
-	parts := make([]string, len(name.Parts))
-	for i, p := range name.Parts {
-		parts[i] = strings.ToLower(p)
-	}
-	return strings.Join(parts, ".")
 }

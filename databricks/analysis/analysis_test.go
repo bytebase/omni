@@ -1,12 +1,10 @@
 package analysis
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/databricks/parser"
 )
 
 func TestSplit(t *testing.T) {
@@ -226,96 +224,6 @@ func TestPlanExecuted(t *testing.T) {
 			t.Errorf("PlanExecuted(%q) = %v, want %v", tc.statement, got, tc.want)
 		}
 	}
-}
-
-func TestClassifyAndStatementReadsRows(t *testing.T) {
-	cases := []struct {
-		name      string
-		statement string
-		wantType  analysis.QueryType
-		wantRows  bool
-		wantErr   bool
-	}{
-		{name: "select", statement: "SELECT 1", wantType: analysis.Select, wantRows: true},
-		{name: "cte select", statement: "WITH c AS (SELECT 1) SELECT * FROM c", wantType: analysis.Select, wantRows: true},
-		{name: "values", statement: "VALUES (1, 'a')", wantType: analysis.Select, wantRows: true},
-		{name: "table", statement: "TABLE main.app.users", wantType: analysis.Select, wantRows: true},
-		{name: "from pipe", statement: "FROM t |> WHERE x > 1 |> SELECT *", wantType: analysis.Select, wantRows: true},
-		{name: "show", statement: "SHOW TABLES", wantType: analysis.SelectInfoSchema, wantRows: true},
-		{name: "describe", statement: "DESCRIBE EXTENDED t", wantType: analysis.SelectInfoSchema, wantRows: true},
-		{name: "explain", statement: "EXPLAIN FORMATTED SELECT 1", wantType: analysis.Explain, wantRows: true},
-		{name: "explain analyze", statement: "EXPLAIN ANALYZE SELECT 1", wantType: analysis.Explain, wantRows: true},
-		{name: "insert", statement: "INSERT INTO t VALUES (1)", wantType: analysis.DML, wantRows: false},
-		{name: "cte insert", statement: "WITH c AS (SELECT 1) INSERT INTO t SELECT * FROM c", wantType: analysis.DML, wantRows: false},
-		{name: "from multi-insert", statement: "FROM s INSERT INTO t SELECT *", wantType: analysis.DML, wantRows: false},
-		{name: "update", statement: "UPDATE t SET a = 1", wantType: analysis.DML, wantRows: false},
-		{name: "delete", statement: "DELETE FROM t WHERE id = 1", wantType: analysis.DML, wantRows: false},
-		{name: "merge", statement: "MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN DELETE", wantType: analysis.DML, wantRows: false},
-		{name: "create table", statement: "CREATE TABLE t (id INT)", wantType: analysis.DDL, wantRows: false},
-		{name: "create view", statement: "CREATE VIEW v AS SELECT 1", wantType: analysis.DDL, wantRows: false},
-		{name: "create materialized view", statement: "CREATE MATERIALIZED VIEW mv AS SELECT 1", wantType: analysis.DDL, wantRows: false},
-		{name: "alter table", statement: "ALTER TABLE t ADD COLUMNS (b STRING)", wantType: analysis.DDL, wantRows: false},
-		{name: "drop table", statement: "DROP TABLE t", wantType: analysis.DDL, wantRows: false},
-		{name: "truncate", statement: "TRUNCATE TABLE t", wantType: analysis.DDL, wantRows: false},
-		{name: "set", statement: "SET spark.sql.ansi.enabled = true", wantType: analysis.QueryTypeUnknown, wantRows: false},
-		{name: "use catalog", statement: "USE CATALOG main", wantType: analysis.QueryTypeUnknown, wantRows: false},
-		{name: "use schema", statement: "USE SCHEMA app", wantType: analysis.QueryTypeUnknown, wantRows: false},
-		{name: "set catalog", statement: "SET CATALOG main", wantType: analysis.QueryTypeUnknown, wantRows: false},
-		{name: "call", statement: "CALL app.my_proc(1)", wantType: analysis.QueryTypeUnknown, wantRows: false},
-		{name: "grant", statement: "GRANT SELECT ON TABLE t TO `user@example.com`", wantType: analysis.QueryTypeUnknown, wantRows: false},
-		{name: "compound block", statement: "BEGIN SELECT 1; SELECT 2; END;", wantType: analysis.QueryTypeUnknown, wantRows: false},
-		{name: "empty", statement: "   -- comment\n; ", wantType: analysis.QueryTypeUnknown, wantRows: false},
-		{name: "syntax error", statement: "SELECT 1 +", wantErr: true},
-		{name: "unclosed comment", statement: "/* unclosed SELECT 1", wantErr: true},
-		{name: "unclosed string", statement: "SELECT 'abc", wantErr: true},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			gotType, err := classify(tc.statement)
-			if tc.wantErr {
-				if err == nil {
-					t.Fatalf("Classify(%q) = %v, nil; want error", tc.statement, gotType)
-				}
-				var pe *parser.ParseError
-				if !errors.As(err, &pe) {
-					t.Errorf("Classify(%q) err = %T (%v), want *parser.ParseError", tc.statement, err, err)
-				}
-				if _, rerr := statementReadsRows(tc.statement); rerr == nil {
-					t.Errorf("StatementReadsRows(%q) returned nil error, want error", tc.statement)
-				}
-				if ClassifyStatement(tc.statement) {
-					t.Errorf("ClassifyStatement(%q) = true, want false on error", tc.statement)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("Classify(%q) unexpected error: %v", tc.statement, err)
-			}
-			if gotType != tc.wantType {
-				t.Errorf("Classify(%q) = %v, want %v", tc.statement, gotType, tc.wantType)
-			}
-			gotRows, rerr := statementReadsRows(tc.statement)
-			if rerr != nil {
-				t.Fatalf("StatementReadsRows(%q) unexpected error: %v", tc.statement, rerr)
-			}
-			if gotRows != tc.wantRows {
-				t.Errorf("StatementReadsRows(%q) = %v, want %v", tc.statement, gotRows, tc.wantRows)
-			}
-			if got := ClassifyStatement(tc.statement); got != tc.wantRows {
-				t.Errorf("ClassifyStatement(%q) = %v, want %v", tc.statement, got, tc.wantRows)
-			}
-		})
-	}
-
-	t.Run("multi-statement Classify returns error", func(t *testing.T) {
-		if _, err := classify("SELECT 1; SELECT 2;"); err == nil {
-			t.Fatal("Classify accepted multi-statement input")
-		}
-		if reads, err := statementReadsRows("SELECT 1; SELECT 2;"); err != nil || reads {
-			t.Errorf("StatementReadsRows(multi) = (%v, %v), want (false, nil)", reads, err)
-		}
-	})
 }
 
 func TestSplitCompoundBlock(t *testing.T) {

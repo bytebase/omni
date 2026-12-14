@@ -1113,74 +1113,6 @@ func TestReview_ExponentNumberDefault(t *testing.T) {
 	}
 }
 
-// TestReview_AnalyzedChecksSkipTheImplicitOne covers the analyzed CHECK
-// expressions a table exposes. They are matched to the statement's CHECK
-// clauses in order, and a JSON column's implicit json_valid check is not one
-// of those clauses, so it is passed over rather than counted.
-func TestReview_AnalyzedChecksSkipTheImplicitOne(t *testing.T) {
-	for _, tc := range []struct {
-		name     string
-		ddl      string
-		analyzed map[string]bool
-	}{
-		{
-			name:     "json_column_before_a_check",
-			ddl:      "CREATE TABLE t (j JSON, a INT, CONSTRAINT positive CHECK (a > 0))",
-			analyzed: map[string]bool{"j": false, "positive": true},
-		},
-		{
-			name: "json_column_between_two_checks",
-			ddl: "CREATE TABLE t (a INT, CONSTRAINT lo CHECK (a > 0), j JSON," +
-				" CONSTRAINT hi CHECK (a < 9))",
-			analyzed: map[string]bool{"lo": true, "j": false, "hi": true},
-		},
-		{
-			name:     "column_check_after_a_json_column",
-			ddl:      "CREATE TABLE t (j JSON, a INT CHECK (a > 0))",
-			analyzed: map[string]bool{"j": false, "a": true},
-		},
-		{
-			name:     "no_json_column",
-			ddl:      "CREATE TABLE t (a INT, CONSTRAINT positive CHECK (a > 0))",
-			analyzed: map[string]bool{"positive": true},
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			c := New()
-			results, err := c.Exec("CREATE DATABASE d; USE d; "+tc.ddl+";", nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, r := range results {
-				if r.Error != nil {
-					t.Fatal(r.Error)
-				}
-			}
-			tbl := c.GetDatabase("d").GetTable("t")
-			seen := map[string]bool{}
-			for _, con := range tbl.Constraints {
-				if con.Type != ConCheck {
-					continue
-				}
-				seen[con.Name] = con.CheckAnalyzed != nil
-			}
-			for name, want := range tc.analyzed {
-				got, ok := seen[name]
-				if !ok {
-					t.Errorf("no CHECK constraint named %q; got %v", name, seen)
-					continue
-				}
-				if got != want {
-					t.Errorf("constraint %q analyzed=%v, want %v", name, got, want)
-				}
-			}
-			if len(seen) != len(tc.analyzed) {
-				t.Errorf("CHECK constraints: got %v, want %v", seen, tc.analyzed)
-			}
-		})
-	}
-}
-
 // TestReview_ExpressionOfSeveralLiterals covers an expression default that
 // opens and closes with a string literal without being one. Reading its
 // source text as a value encoded the text itself on a binary column, and on a
@@ -1293,63 +1225,6 @@ func TestReview_ExplicitJSONValidCheckIsOrdinary(t *testing.T) {
 			}
 			if tc.accepts != (omniErr == nil) {
 				t.Errorf("omni: %q gave %v, want accepted=%v", tc.drop, omniErr, tc.accepts)
-			}
-		})
-	}
-}
-
-// TestReview_ExplicitJSONValidCheckIsAnalyzed covers the other half of the
-// same classification: an explicitly declared json_valid check is one of the
-// statement's CHECK clauses, so it keeps its own analyzed expression and does
-// not shift the ones after it.
-func TestReview_ExplicitJSONValidCheckIsAnalyzed(t *testing.T) {
-	for _, tc := range []struct {
-		name     string
-		ddl      string
-		analyzed map[string]bool
-	}{
-		{
-			name:     "explicit_named_after_its_column",
-			ddl:      "CREATE TABLE t (j LONGTEXT, CONSTRAINT j CHECK (json_valid(j)))",
-			analyzed: map[string]bool{"j": true},
-		},
-		{
-			name: "explicit_then_another_check",
-			ddl: "CREATE TABLE t (j LONGTEXT, a INT, CONSTRAINT j CHECK (json_valid(j))," +
-				" CONSTRAINT positive CHECK (a > 0))",
-			analyzed: map[string]bool{"j": true, "positive": true},
-		},
-		{
-			name: "a_json_column_and_an_explicit_check",
-			ddl: "CREATE TABLE t (j JSON, a INT, CONSTRAINT ck CHECK (json_valid(j))," +
-				" CONSTRAINT positive CHECK (a > 0))",
-			analyzed: map[string]bool{"j": false, "ck": true, "positive": true},
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			c := New()
-			results, err := c.Exec("CREATE DATABASE d; USE d; "+tc.ddl+";", nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, r := range results {
-				if r.Error != nil {
-					t.Fatal(r.Error)
-				}
-			}
-			seen := map[string]bool{}
-			for _, con := range c.GetDatabase("d").GetTable("t").Constraints {
-				if con.Type == ConCheck {
-					seen[con.Name] = con.CheckAnalyzed != nil
-				}
-			}
-			for name, want := range tc.analyzed {
-				if got, ok := seen[name]; !ok || got != want {
-					t.Errorf("constraint %q analyzed=%v (present=%v), want %v", name, got, ok, want)
-				}
-			}
-			if len(seen) != len(tc.analyzed) {
-				t.Errorf("CHECK constraints: got %v, want %v", seen, tc.analyzed)
 			}
 		})
 	}

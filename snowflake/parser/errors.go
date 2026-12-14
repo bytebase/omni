@@ -28,7 +28,7 @@ const (
 //
 // Position and End are byte offsets into the parsed text, the shape every
 // omni engine's ParseError shares. Line/column conversion is a caller-side
-// concern via LineTable (defined in linetable.go) or review.Index.
+// concern via review.Index.
 type ParseError struct {
 	Message string
 	// Position is the byte offset where the error starts; End is the

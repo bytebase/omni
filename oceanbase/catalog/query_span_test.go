@@ -135,19 +135,11 @@ func resolveVar(q *Query, v *VarExprQ, out *[]columnLineage) {
 
 	switch rte.Kind {
 	case RTERelation:
-		if rte.Subquery != nil {
-			// MERGE view expanded — recurse into the view's analyzed query.
-			if colIdx < len(rte.Subquery.TargetList) {
-				collectVarExprs(rte.Subquery, rte.Subquery.TargetList[colIdx].Expr, out)
-			}
-		} else {
-			// Physical table or opaque view — terminal.
-			*out = append(*out, columnLineage{
-				DB:     rte.DBName,
-				Table:  rte.TableName,
-				Column: rte.ColNames[colIdx],
-			})
-		}
+		*out = append(*out, columnLineage{
+			DB:     rte.DBName,
+			Table:  rte.TableName,
+			Column: rte.ColNames[colIdx],
+		})
 	case RTESubquery:
 		if rte.Subquery != nil && colIdx < len(rte.Subquery.TargetList) {
 			collectVarExprs(rte.Subquery, rte.Subquery.TargetList[colIdx].Expr, out)
@@ -201,91 +193,6 @@ func assertLineage(t *testing.T, got []resultLineage, expected []resultLineage) 
 // Phase 2 lineage tests.
 // ---------------------------------------------------------------------------
 
-// TestLineage_14_1_SimpleView tests lineage through a simple view.
-func TestLineage_14_1_SimpleView(t *testing.T) {
-	c := wtSetup(t)
-	wtExec(t, c, `
-		CREATE TABLE employees (id INT, name VARCHAR(100), salary DECIMAL(10,2), department_id INT, is_active TINYINT);
-		CREATE VIEW emp_names AS SELECT id, name FROM employees;
-	`)
-
-	sel := parseSelect(t, "SELECT * FROM emp_names")
-	q, err := c.AnalyzeSelectStmt(sel)
-	assertNoError(t, err)
-
-	expanded := q.ExpandMergeViews(c)
-	lineage := collectColumnLineage(c, expanded)
-
-	assertLineage(t, lineage, []resultLineage{
-		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "employees", Column: "id"}}},
-		{Name: "name", SourceCols: []columnLineage{{DB: "testdb", Table: "employees", Column: "name"}}},
-	})
-}
-
-// TestLineage_14_2_ViewWithExpression tests lineage through a view with an expression.
-func TestLineage_14_2_ViewWithExpression(t *testing.T) {
-	c := wtSetup(t)
-	wtExec(t, c, `
-		CREATE TABLE employees (id INT, name VARCHAR(100), salary DECIMAL(10,2), department_id INT, is_active TINYINT);
-		CREATE VIEW emp_salary AS SELECT name, salary * 12 AS annual FROM employees;
-	`)
-
-	sel := parseSelect(t, "SELECT * FROM emp_salary")
-	q, err := c.AnalyzeSelectStmt(sel)
-	assertNoError(t, err)
-
-	expanded := q.ExpandMergeViews(c)
-	lineage := collectColumnLineage(c, expanded)
-
-	assertLineage(t, lineage, []resultLineage{
-		{Name: "name", SourceCols: []columnLineage{{DB: "testdb", Table: "employees", Column: "name"}}},
-		{Name: "annual", SourceCols: []columnLineage{{DB: "testdb", Table: "employees", Column: "salary"}}},
-	})
-}
-
-// TestLineage_14_3_ViewOfView tests lineage through nested views (view-of-view).
-func TestLineage_14_3_ViewOfView(t *testing.T) {
-	c := wtSetup(t)
-	wtExec(t, c, `
-		CREATE TABLE employees (id INT, name VARCHAR(100), salary DECIMAL(10,2), department_id INT, is_active TINYINT);
-		CREATE VIEW v1 AS SELECT id, name FROM employees;
-		CREATE VIEW v2 AS SELECT name FROM v1;
-	`)
-
-	sel := parseSelect(t, "SELECT * FROM v2")
-	q, err := c.AnalyzeSelectStmt(sel)
-	assertNoError(t, err)
-
-	expanded := q.ExpandMergeViews(c)
-	lineage := collectColumnLineage(c, expanded)
-
-	assertLineage(t, lineage, []resultLineage{
-		{Name: "name", SourceCols: []columnLineage{{DB: "testdb", Table: "employees", Column: "name"}}},
-	})
-}
-
-// TestLineage_14_4_ViewWithJoin tests lineage through a view with a JOIN.
-func TestLineage_14_4_ViewWithJoin(t *testing.T) {
-	c := wtSetup(t)
-	wtExec(t, c, `
-		CREATE TABLE employees (id INT, name VARCHAR(100), salary DECIMAL(10,2), department_id INT, is_active TINYINT);
-		CREATE TABLE departments (id INT, name VARCHAR(100), budget DECIMAL(15,2));
-		CREATE VIEW emp_dept AS SELECT e.name, d.name AS dept FROM employees e JOIN departments d ON e.department_id = d.id;
-	`)
-
-	sel := parseSelect(t, "SELECT * FROM emp_dept")
-	q, err := c.AnalyzeSelectStmt(sel)
-	assertNoError(t, err)
-
-	expanded := q.ExpandMergeViews(c)
-	lineage := collectColumnLineage(c, expanded)
-
-	assertLineage(t, lineage, []resultLineage{
-		{Name: "name", SourceCols: []columnLineage{{DB: "testdb", Table: "employees", Column: "name"}}},
-		{Name: "dept", SourceCols: []columnLineage{{DB: "testdb", Table: "departments", Column: "name"}}},
-	})
-}
-
 func TestLineage_14_4b_ParenthesizedTableReferenceList(t *testing.T) {
 	c := wtSetup(t)
 	wtExec(t, c, `
@@ -304,28 +211,6 @@ func TestLineage_14_4b_ParenthesizedTableReferenceList(t *testing.T) {
 	})
 }
 
-// TestLineage_14_5_TemptableView tests that a view written ALGORITHM=TEMPTABLE is read
-// through like any other: OceanBase keeps no algorithm
-// (TestOracle_OceanBaseViewAttributes), where MySQL's TEMPTABLE view is opaque.
-func TestLineage_14_5_TemptableView(t *testing.T) {
-	c := wtSetup(t)
-	wtExec(t, c, `
-		CREATE TABLE employees (id INT, name VARCHAR(100), salary DECIMAL(10,2), department_id INT, is_active TINYINT);
-		CREATE ALGORITHM=TEMPTABLE VIEW temp_v AS SELECT name FROM employees;
-	`)
-
-	sel := parseSelect(t, "SELECT * FROM temp_v")
-	q, err := c.AnalyzeSelectStmt(sel)
-	assertNoError(t, err)
-
-	expanded := q.ExpandMergeViews(c)
-	lineage := collectColumnLineage(c, expanded)
-
-	assertLineage(t, lineage, []resultLineage{
-		{Name: "name", SourceCols: []columnLineage{{DB: "testdb", Table: "employees", Column: "name"}}},
-	})
-}
-
 // TestLineage_14_6_CTELineage tests lineage through a CTE.
 func TestLineage_14_6_CTELineage(t *testing.T) {
 	c := wtSetup(t)
@@ -340,8 +225,7 @@ func TestLineage_14_6_CTELineage(t *testing.T) {
 	q, err := c.AnalyzeSelectStmt(sel)
 	assertNoError(t, err)
 
-	expanded := q.ExpandMergeViews(c)
-	lineage := collectColumnLineage(c, expanded)
+	lineage := collectColumnLineage(c, q)
 
 	assertLineage(t, lineage, []resultLineage{
 		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "employees", Column: "id"}}},
@@ -360,34 +244,11 @@ func TestLineage_14_7_SubqueryLineage(t *testing.T) {
 	q, err := c.AnalyzeSelectStmt(sel)
 	assertNoError(t, err)
 
-	expanded := q.ExpandMergeViews(c)
-	lineage := collectColumnLineage(c, expanded)
+	lineage := collectColumnLineage(c, q)
 
 	// COUNT(*) has no physical column source — sources should be empty.
 	assertLineage(t, lineage, []resultLineage{
 		{Name: "total", SourceCols: []columnLineage{}},
-	})
-}
-
-// TestLineage_14_8_ViewInJoin tests lineage when a view is used in a JOIN.
-func TestLineage_14_8_ViewInJoin(t *testing.T) {
-	c := wtSetup(t)
-	wtExec(t, c, `
-		CREATE TABLE employees (id INT, name VARCHAR(100), salary DECIMAL(10,2), department_id INT, is_active TINYINT);
-		CREATE TABLE departments (id INT, name VARCHAR(100), budget DECIMAL(15,2));
-		CREATE VIEW dept_info AS SELECT id, name, budget FROM departments;
-	`)
-
-	sel := parseSelect(t, "SELECT e.name, di.budget FROM employees e JOIN dept_info di ON e.department_id = di.id")
-	q, err := c.AnalyzeSelectStmt(sel)
-	assertNoError(t, err)
-
-	expanded := q.ExpandMergeViews(c)
-	lineage := collectColumnLineage(c, expanded)
-
-	assertLineage(t, lineage, []resultLineage{
-		{Name: "name", SourceCols: []columnLineage{{DB: "testdb", Table: "employees", Column: "name"}}},
-		{Name: "budget", SourceCols: []columnLineage{{DB: "testdb", Table: "departments", Column: "budget"}}},
 	})
 }
 
@@ -415,11 +276,7 @@ func TestLineageQuantifiedExprAndRemoteViewIsolation(t *testing.T) {
 		}
 	}
 
-	sel := parseSelect(t, "SELECT hit_any, hit_all FROM v_quant")
-	q, err := c.AnalyzeSelectStmt(sel)
-	assertNoError(t, err)
-	lineage := collectColumnLineage(c, q.ExpandMergeViews(c))
-	assertLineage(t, lineage, []resultLineage{
+	assertLineage(t, collectColumnLineage(c, vq.AnalyzedQuery), []resultLineage{
 		{Name: "hit_any", SourceCols: []columnLineage{
 			{DB: "testdb", Table: "orders", Column: "id"},
 			{DB: "testdb", Table: "orders", Column: "tags"},
@@ -474,13 +331,6 @@ func TestFullJoinQualifiedStarsKeepSideColumns(t *testing.T) {
 	assertLineage(t, collectColumnLineage(c, db.Views["v_rstar"].AnalyzedQuery), []resultLineage{
 		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "r", Column: "id"}}},
 		{Name: "rx", SourceCols: []columnLineage{{DB: "testdb", Table: "r", Column: "rx"}}},
-	})
-
-	lQuery, err := c.AnalyzeSelectStmt(parseSelect(t, "SELECT id, lx FROM v_lstar"))
-	assertNoError(t, err)
-	assertLineage(t, collectColumnLineage(c, lQuery.ExpandMergeViews(c)), []resultLineage{
-		{Name: "id", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "id"}}},
-		{Name: "lx", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "lx"}}},
 	})
 }
 
@@ -546,15 +396,6 @@ func TestFullJoinNestedLeftOperandCoalesces(t *testing.T) {
 		{Name: "lx", SourceCols: []columnLineage{{DB: "testdb", Table: "l", Column: "lx"}}},
 		{Name: "mx", SourceCols: []columnLineage{{DB: "testdb", Table: "m", Column: "mx"}}},
 		{Name: "rx", SourceCols: []columnLineage{{DB: "testdb", Table: "r", Column: "rx"}}},
-	})
-	q, err := c.AnalyzeSelectStmt(parseSelect(t, "SELECT id FROM v_nested_full"))
-	assertNoError(t, err)
-	assertLineage(t, collectColumnLineage(c, q.ExpandMergeViews(c)), []resultLineage{
-		{Name: "id", SourceCols: []columnLineage{
-			{DB: "testdb", Table: "l", Column: "id"},
-			{DB: "testdb", Table: "m", Column: "id"},
-			{DB: "testdb", Table: "r", Column: "id"},
-		}},
 	})
 }
 
@@ -675,9 +516,7 @@ func TestFullJoinExplicitKeyProjection(t *testing.T) {
 		CREATE VIEW v_key AS SELECT id FROM l FULL JOIN r USING (id);
 	`)
 
-	q, err := c.AnalyzeSelectStmt(parseSelect(t, "SELECT id FROM v_key"))
-	assertNoError(t, err)
-	assertLineage(t, collectColumnLineage(c, q.ExpandMergeViews(c)), []resultLineage{
+	assertLineage(t, collectColumnLineage(c, c.GetDatabase("testdb").Views["v_key"].AnalyzedQuery), []resultLineage{
 		{Name: "id", SourceCols: []columnLineage{
 			{DB: "testdb", Table: "l", Column: "id"},
 			{DB: "testdb", Table: "r", Column: "id"},

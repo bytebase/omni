@@ -186,40 +186,6 @@ func (p *MigrationPlan) SQL() string {
 	return strings.Join(parts, ";\n")
 }
 
-// Filter returns a new MigrationPlan containing only operations for which fn returns true.
-// bytebase uses it to strip ops it does not want to apply (PG strips the archive schema;
-// pg/catalog/migration.go:163).
-func (p *MigrationPlan) Filter(fn func(MigrationOp) bool) *MigrationPlan {
-	var ops []MigrationOp
-	for _, op := range p.Ops {
-		if fn(op) {
-			ops = append(ops, op)
-		}
-	}
-	return &MigrationPlan{Ops: ops}
-}
-
-// HasWarnings reports whether any operation carries a non-empty warning.
-func (p *MigrationPlan) HasWarnings() bool {
-	for _, op := range p.Ops {
-		if op.Warning != "" {
-			return true
-		}
-	}
-	return false
-}
-
-// Warnings returns the operations that carry a non-empty warning.
-func (p *MigrationPlan) Warnings() []MigrationOp {
-	var result []MigrationOp
-	for _, op := range p.Ops {
-		if op.Warning != "" {
-			result = append(result, op)
-		}
-	}
-	return result
-}
-
 // GenerateMigration produces a MigrationPlan that transforms the `from` catalog into the
 // `to` catalog using the precomputed diff. It is the contract entry point
 // (pg/catalog/migration.go:196) and uses the modern MySQL 8.0 canonical form by default,

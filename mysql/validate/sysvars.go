@@ -1,14 +1,14 @@
 // Code generated from MySQL 8.0 reference list — DO NOT EDIT BY HAND.
 // See sysvars_source.md for the dump procedure.
 
+// Package validate holds MySQL 8.0's system variable names and their scopes.
 package validate
+
+import "strings"
 
 // knownSystemVariables is the MySQL 8.0 set of session/global system
 // variable names, lowercased. Dumped from performance_schema on
-// mysql:8.0 (see sysvars_source.md). Used by isSystemVariable for the
-// sp_head::find_variable fallback: a bare SET target that isn't a
-// declared local or parameter resolves here before emitting
-// undeclared_variable.
+// mysql:8.0 (see sysvars_source.md).
 var knownSystemVariables = map[string]struct{}{
 	"activate_all_roles_on_login":                               {},
 	"admin_address":                                             {},
@@ -667,18 +667,9 @@ var knownSystemVariables = map[string]struct{}{
 	"xa_detach_on_prepare":                                      {},
 }
 
-// isSystemVariable reports whether name (case-insensitive) matches a known
-// MySQL 8.0 session/global system variable. Used by the SET-assignment
-// validator to implement sp_head::find_variable's fallback rule: when a
-// bare SET target isn't a declared local/parameter, MySQL falls back to
-// treating it as a session system variable before failing.
-func isSystemVariable(name string) bool {
-	_, ok := knownSystemVariables[lower(name)]
-	return ok
-}
-
-// IsKnownSystemVariable reports whether name (case-insensitive) matches a
-// known MySQL 8.0 session/global system variable.
+// IsKnownSystemVariable reports whether name (case-insensitive) is a MySQL 8.0
+// system variable.
 func IsKnownSystemVariable(name string) bool {
-	return isSystemVariable(name)
+	_, ok := knownSystemVariables[strings.ToLower(name)]
+	return ok
 }

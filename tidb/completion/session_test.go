@@ -179,29 +179,6 @@ func TestCaretInsideBacktickIdentifier(t *testing.T) {
 	}
 }
 
-func TestStatementReferencesDatabase(t *testing.T) {
-	cases := []struct {
-		statement string
-		db        string
-		want      bool
-	}{
-		{"SELECT * FROM otherdb.t", "otherdb", true},
-		{"SELECT * FROM `otherdb`.t", "otherdb", true},
-		{"SELECT OTHERDB.t FROM x", "otherdb", true},
-		{"SELECT 'otherdb.' FROM t", "otherdb", false},
-		{"SELECT /* otherdb. */ * FROM t", "otherdb", false},
-		{"SELECT 1 -- otherdb.\n FROM t", "otherdb", false},
-		{"SELECT nototherdb.t FROM x", "otherdb", false},
-		{"SELECT a FROM t", "otherdb", false},
-		{"SELECT * FROM otherdb . t2", "otherdb", true},
-		{"SELECT * FROM `otherdb` . t2", "otherdb", true},
-	}
-	for _, tc := range cases {
-		require.Equal(t, tc.want, statementReferencesDatabase(tc.statement, tc.db),
-			"StatementReferencesDatabase(%q, %q)", tc.statement, tc.db)
-	}
-}
-
 func TestEngineComplete_All12ReproScenarios(t *testing.T) {
 	remoteMeta := &metadatapb.DatabaseSchemaMetadata{
 		Name: "remote",
@@ -356,8 +333,6 @@ func TestEngineComplete_All12ReproScenarios(t *testing.T) {
 	require.True(t, containsCandidate(gotCommentParen, "`my-func`", analysis.CandidateFunction), "got %v", gotCommentParen)
 	require.False(t, containsCandidate(gotCommentParen, "`my-func`()", analysis.CandidateFunction), "got %v", gotCommentParen)
 
-	require.False(t, statementReferencesDatabase("SELECT `old.db.foo` FROM t", "db"))
-	require.True(t, statementReferencesDatabase("SELECT * FROM `a``b`.t", "a`b"))
 }
 
 func TestEngineComplete_CodexRound4Fixes(t *testing.T) {
