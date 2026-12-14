@@ -97,6 +97,17 @@ func (s *spScope) findVar(name string) bool {
 	return false
 }
 
+// declaresVar is findVar for a check that refuses the name it finds: only a name omni
+// compares as the server does counts.
+func (s *spScope) declaresVar(name string) bool {
+	for ; s != nil; s = s.parent {
+		if spHasName(s.vars, name) {
+			return true
+		}
+	}
+	return false
+}
+
 // findCursor is sp_pcontext::find_cursor.
 func (s *spScope) findCursor(name string) bool {
 	for ; s != nil; s = s.parent {

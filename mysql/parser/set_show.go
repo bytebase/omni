@@ -417,6 +417,7 @@ func (p *Parser) parseSetScope() string {
 // wrote, if any. start is where the assignment began.
 func (p *Parser) parseSetVariableAssignment(start int, scope string) (*nodes.Assignment, error) {
 	var col *nodes.ColumnRef
+	sysvar := "" // the system variable a stored program's SET names
 
 	if p.isVariableRef() {
 		// A scope names the system variable after it, never a variable reference.
@@ -444,6 +445,9 @@ func (p *Parser) parseSetVariableAssignment(start int, scope string) (*nodes.Ass
 			if vref.Scope != "" {
 				prefix = "@@" + vref.Scope + "."
 			}
+			if p.spChecks() {
+				sysvar = vref.Name
+			}
 		}
 		col = &nodes.ColumnRef{
 			Loc:    vref.Loc,
@@ -467,7 +471,7 @@ func (p *Parser) parseSetVariableAssignment(start int, scope string) (*nodes.Ass
 			Column: colName,
 		}
 	} else {
-		colStart := p.pos()
+		colStart, nameTok := p.pos(), p.cur
 		var name string
 		// lvalue_variable. A word the lexer reads as an identifier needs no category.
 		switch {
@@ -502,6 +506,21 @@ func (p *Parser) parseSetVariableAssignment(start int, scope string) (*nodes.Ass
 			col.Column = name2
 		}
 		col.Loc.End = p.prev.End
+
+		// A bare name is the program's variable when it declares one in reach, and a system
+		// variable otherwise, even in a list after SET GLOBAL a = 1. After a scope, a name the
+		// program declares is a 1064, though it be a system variable's too.
+		// Ref: PT_set_variable and PT_set_scoped_system_variable in MySQL 8.0
+		// sql/parse_tree_nodes.cc.
+		if p.spChecks() && scope != "" && col.Table == "" && p.routine.sp.declaresVar(name) {
+			return nil, p.syntaxErrorAtTok(nameTok)
+		}
+		if p.spChecks() && (scope != "" || col.Table != "" || !p.routine.sp.findVar(name)) {
+			sysvar = name
+			if col.Table != "" {
+				sysvar += "." + col.Column
+			}
+		}
 	}
 
 	// equal: `=` or `:=`.
@@ -517,10 +536,11 @@ func (p *Parser) parseSetVariableAssignment(start int, scope string) (*nodes.Ass
 	}
 
 	return &nodes.Assignment{
-		Loc:    nodes.Loc{Start: start, End: p.prev.End},
-		Scope:  scope,
-		Column: col,
-		Value:  val,
+		Loc:            nodes.Loc{Start: start, End: p.prev.End},
+		Scope:          scope,
+		Column:         col,
+		Value:          val,
+		SystemVariable: sysvar,
 	}, nil
 }
 

@@ -1140,6 +1140,11 @@ type Assignment struct {
 	// CharsetForm is set for SET NAMES and the charset forms, where Column holds the form's word
 	// (NAMES, COLLATE or CHARACTER SET) and names no variable.
 	CharsetForm bool
+	// SystemVariable is the name of the system variable a SET inside a stored program assigns,
+	// without its scope: one written with a scope or @@, or a name no variable or parameter of
+	// the program declares. MySQL looks it up while it parses the program, and refuses one the
+	// server does not have (1193). Empty for any other assignment.
+	SystemVariable string
 }
 
 func (a *Assignment) nodeTag() {}

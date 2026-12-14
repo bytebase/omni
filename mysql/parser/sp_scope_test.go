@@ -89,6 +89,11 @@ func TestStoredProgramDeclarations(t *testing.T) {
 		{sql: "CREATE PROCEDURE p() OPEN c", code: 1324},
 		{sql: "CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR 1 BEGIN DECLARE c CURSOR FOR SELECT 1; END; OPEN c; END", code: 1324},
 		{sql: "CREATE PROCEDURE p() BEGIN DECLARE c CURSOR FOR SELECT 1; FETCH c INTO y; END", code: 1327},
+		// A scope names a system variable, never a name the program declares.
+		{sql: "CREATE PROCEDURE p(x INT) SET SESSION x = 1", code: 1064},
+		{sql: "CREATE PROCEDURE p() BEGIN DECLARE Sql_Mode INT; BEGIN SET @a = 1, GLOBAL sql_mode = ''; END; END", code: 1064},
+		{sql: "CREATE PROCEDURE p(sql_mode INT) SET @@SESSION.sql_mode = ''"},
+		{sql: "CREATE PROCEDURE p() BEGIN BEGIN DECLARE sql_mode INT; END; SET SESSION sql_mode = ''; END"},
 		{sql: "CREATE PROCEDURE p() BEGIN DECLARE x INT; DECLARE c CURSOR FOR SELECT 1; FETCH c INTO @x; END", code: 1064},
 		{sql: "CREATE PROCEDURE p() BEGIN DECLARE x INT; DECLARE c CURSOR FOR SELECT 1; FETCH NEXT c INTO x; END", code: 1064},
 		{sql: "CREATE PROCEDURE p() GET DIAGNOSTICS a = NUMBER", code: 1327},

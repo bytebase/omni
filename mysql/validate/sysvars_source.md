@@ -70,3 +70,32 @@ If Docker is unavailable, Strategy A (`mysqld --verbose --help` / Variables
 section) can be used as a last-resort fallback but must be manually merged with
 a curated list of session-only variables to avoid the false negatives noted
 above.
+
+# Variables of other servers
+
+`sysvars_other.go` holds the names `mysql:8.0.46` lacks as it starts and another
+server Bytebase meets has. `UnknownSystemVariable` refuses a stored program only
+for a name that is in neither list, because the catalog does not know the release
+or the installed plugins of the server a schema came from.
+
+**Date**: 2026-12-14. **Images**: `mysql:5.7`, `mysql:8.0.46`, `mysql:8.4.13`,
+`mysql:9.4`, `percona/percona-server:5.7`, `:8.0` and `:8.4`.
+
+For each image, in a throwaway container:
+
+1. `INSTALL PLUGIN` and `INSTALL COMPONENT` for every library in `@@plugin_dir`
+   (Percona Server 5.7: none).
+2. Read `performance_schema.global_variables` and `session_variables`.
+3. Read `@@<name>` for every identifier in the strings of `mysqld` and of the
+   libraries, and in `mysqld --verbose --help`. Any answer but 1193 is a
+   variable. This found none that step 2 does not list. (Not run on Percona
+   Server 5.7.)
+4. On the MySQL images again, from a fresh container with `--log-bin
+   --gtid-mode=ON --enforce-gtid-consistency=ON --server-id=7`:
+   `group_replication`, `semisync_source`, `semisync_slave` and the
+   `validate_password` plugin, which step 1 cannot load beside their siblings.
+
+The list is the union less the names in `sysvars.go`, the dotted names of
+components, and the variables of test plugins. Servers with no public image
+(MySQL Enterprise Edition's plugins, NDB Cluster, Aurora MySQL) are matched by
+prefix in `program.go`. A plugin outside both can still own a name they lack.

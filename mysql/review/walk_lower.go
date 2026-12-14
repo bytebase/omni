@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/mysql/ast"
+	"github.com/bytebase/omni/mysql/validate"
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 )
@@ -12,6 +13,12 @@ import (
 // statement lowers one statement (spec §5), false when the walk does not
 // follow it, which ends the walk before it.
 func (b *builder) statement(n ast.Node) bool {
+	// MySQL looks up the system variables a stored program sets while it parses the program,
+	// before anything else (1193, mysql:8.0.46).
+	if a := validate.UnknownSystemVariable(n); a != nil {
+		b.fail(rangeOf(a.Column.Loc), nil, review.ObjectNotFound, notFound("system variable", a.SystemVariable, ""))
+		return true
+	}
 	switch v := n.(type) {
 	case *ast.CreateDatabaseStmt:
 		return b.createDatabase(v)

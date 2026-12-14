@@ -886,6 +886,12 @@ func errLocalVariable(varName string) error {
 		Message: fmt.Sprintf("Variable '%s' is a SESSION variable and can't be used with SET GLOBAL", varName)}
 }
 
+// errUnknownSystemVariable is 1193, a variable the server does not have.
+func errUnknownSystemVariable(varName string) error {
+	return &Error{Code: 1193, SQLState: "HY000",
+		Message: fmt.Sprintf("Unknown system variable '%s'", varName)}
+}
+
 // errGlobalVariable is 1229, a global-only variable set at session scope.
 func errGlobalVariable(varName string) error {
 	return &Error{Code: 1229, SQLState: "HY000",

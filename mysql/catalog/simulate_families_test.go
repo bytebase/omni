@@ -436,6 +436,71 @@ var triggerOrderRows = families(map[string][]familyRow{
 	},
 })
 
+// programSetRows are TestProgramSimulation's rows on what a stored program's SET names. MySQL
+// looks a system variable up while it parses the program, so one it lacks is refused before a
+// missing database or table and an existing name. The last rows of objects@trigger name a
+// component's variable and those of other releases, which the catalog accepts on every server
+// (validate.UnknownSystemVariable).
+var programSetRows = families(map[string][]familyRow{
+	"objects@trigger": {
+		{"program:set", "CREATE PROCEDURE p() SET nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() BEGIN SET NoSuchVar := 1; END"},
+		{"program:set", "CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN SET nosuchvar = 1; RETURN 1; END"},
+		{"program:set", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET nosuchvar = 1"},
+		{"program:set", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1, nosuchvar = 2"},
+		{"program:set", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET c = 1"},
+		{"program:set", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1"},
+		{"program:set", "CREATE TRIGGER tr2 BEFORE INSERT ON nosuch FOR EACH ROW SET nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE nosuch.p() SET nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET GLOBAL nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET SESSION nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET LOCAL nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET PERSIST nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET PERSIST_ONLY nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET @@nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET @@session.nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET @@global.nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET @a = 1, nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() BEGIN DECLARE x INT; SET x = 1, nosuchvar = 2; END"},
+		{"program:set", "CREATE PROCEDURE p() BEGIN DECLARE x INT; SET @@x = 1; END"},
+		{"program:set", "CREATE PROCEDURE p() BEGIN BEGIN DECLARE x INT; END; SET x = 1; END"},
+		{"program:set", "CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION SET nosuchvar = 1; END"},
+		{"program:set", "CREATE PROCEDURE p() IF 1 THEN SET nosuchvar = 1; END IF"},
+		{"program:set", "CREATE PROCEDURE p() WHILE 0 DO SET nosuchvar = 1; END WHILE"},
+		{"program:set", "CREATE PROCEDURE p(x INT) SET x = 1"},
+		{"program:set", "CREATE PROCEDURE p(x INT) BEGIN SET X = 1; END"},
+		{"program:set", "CREATE FUNCTION f(x INT) RETURNS INT DETERMINISTIC BEGIN SET x = 1; RETURN x; END"},
+		{"program:set", "CREATE PROCEDURE p() BEGIN DECLARE x INT; BEGIN SET x = 1; END; END"},
+		{"program:set", "CREATE PROCEDURE p() BEGIN DECLARE x INT; DECLARE EXIT HANDLER FOR SQLEXCEPTION SET x = 1; END"},
+		{"program:set", "CREATE PROCEDURE p() BEGIN DECLARE x INT; SET GLOBAL max_connections = 100, x = 1; END"},
+		{"program:set", "CREATE PROCEDURE p(x INT) SET SESSION x = 1"},
+		{"program:set", "CREATE PROCEDURE p(sql_mode INT) SET @a = 1, GLOBAL sql_mode = ''"},
+		{"program:set", "CREATE PROCEDURE p(sql_mode INT) SET @@session.sql_mode = ''"},
+		{"program:set", "CREATE PROCEDURE p() SET @nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET sql_mode = '', SESSION time_zone = '+00:00', GLOBAL max_connections = 100"},
+		{"program:set", "CREATE PROCEDURE p() SET @@sql_mode = '', @@session.time_zone = '+00:00', @@global.max_connections = 100"},
+		{"program:set", "CREATE PROCEDURE p() SET max_connections = 100"},
+		{"program:set", "CREATE PROCEDURE p() SET NAMES utf8mb4"},
+		{"program:set", "CREATE PROCEDURE p() SET CHARACTER SET utf8mb4"},
+		{"program:set", "CREATE PROCEDURE p() SET autocommít = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET GLOBAL hot.key_buffer_size = 1048576"},
+		{"program:set", "CREATE PROCEDURE p() SET GLOBAL validate_password.policy = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET tx_isolation = 'READ-COMMITTED'"},
+		{"program:set", "CREATE PROCEDURE p() SET restrict_fk_on_non_standard_key = 1"},
+		{"program:set", "CREATE PROCEDURE p() SET GLOBAL expire_logs_days = 1"},
+	},
+	"objects@routine": {
+		{"program:set", "CREATE PROCEDURE utf8mb4() SET nosuchvar = 1"},
+		{"program:set", "CREATE PROCEDURE IF NOT EXISTS utf8mb4() SET nosuchvar = 1"},
+	},
+	"objects@event": {
+		{"program:set", "CREATE EVENT e ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuchvar = 1"},
+		{"program:set", "CREATE EVENT e ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1, sql_mode = ''; END"},
+		{"program:set", "ALTER EVENT utf8mb4 DO SET nosuchvar = 1"},
+		{"program:set", "ALTER EVENT nosuch DO SET nosuchvar = 1"},
+	},
+})
+
 type familyRow struct{ label, statement string }
 
 // families flattens rows by fixture into simulate's generated rows, fixtures in

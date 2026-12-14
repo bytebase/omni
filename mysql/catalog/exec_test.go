@@ -43,3 +43,17 @@ func TestExecSkipsEmptyRows(t *testing.T) {
 		}
 	}
 }
+
+// TestExecRefusesProgramThatSetsUnknownVariable pins the error's text;
+// programs/simulate.tsv pins which programs get it.
+func TestExecRefusesProgramThatSetsUnknownVariable(t *testing.T) {
+	c := New()
+	results, err := c.Exec("CREATE PROCEDURE p() SET SESSION NoSuchVar = 1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = "ERROR 1193 (HY000): Unknown system variable 'NoSuchVar'"
+	if got := results[0].Error; got == nil || got.Error() != want {
+		t.Errorf("got %v, want %s", got, want)
+	}
+}
