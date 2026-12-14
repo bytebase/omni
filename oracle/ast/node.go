@@ -71,18 +71,3 @@ type Integer struct {
 }
 
 func (i *Integer) nodeTag() {}
-
-// Float represents a floating-point value node.
-// Stored as string to preserve precision.
-type Float struct {
-	Fval string
-}
-
-func (f *Float) nodeTag() {}
-
-// Boolean represents a boolean value node.
-type Boolean struct {
-	Boolval bool
-}
-
-func (b *Boolean) nodeTag() {}

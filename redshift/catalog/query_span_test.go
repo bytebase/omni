@@ -276,7 +276,7 @@ func TestQuerySpan_SimpleColumnRef(t *testing.T) {
 	// Test: SELECT a, b FROM t;
 	// Expected: two result columns, each a plain field from public.t
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func TestQuerySpan_StarExpansion(t *testing.T) {
 	// Test: SELECT * FROM t;
 	// Expected: all columns of t, each a plain field
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +319,7 @@ func TestQuerySpan_ExpressionColumn(t *testing.T) {
 	// Test: SELECT a + 1, count(*) FROM t GROUP BY a;
 	// Expected: a+1 is not a plain field but sources from t.a; count(*) has no source columns
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -341,10 +341,10 @@ func TestQuerySpan_JoinWithStar(t *testing.T) {
 	// Test: SELECT t1.*, t2.c, 0 FROM t1 JOIN t2 ON 1 = 1;
 	// Matches test case: "Test for SELECT partial FROM JOIN clause"
 	c := New()
-	_, err := c.Exec(`
+	err := c.Exec(`
 		CREATE TABLE t1 (a int, b text);
 		CREATE TABLE t2 (c int, d text);
-	`, nil)
+	`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -382,7 +382,7 @@ func TestQuerySpan_SubqueryWithTableRef(t *testing.T) {
 	// Test: SELECT * FROM (SELECT a, b FROM t) sub;
 	// Should trace through subquery to base table
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text, c int);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text, c int);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -402,7 +402,7 @@ func TestQuerySpan_SimpleCTE(t *testing.T) {
 	// Test: WITH t1 AS (SELECT * FROM t) SELECT * FROM t1;
 	// Matches "Simple CTE" test case
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -423,7 +423,7 @@ func TestQuerySpan_CTEWithAliases(t *testing.T) {
 	// Test: WITH t1(d, c, b, a) AS (SELECT * FROM t) SELECT * FROM t1;
 	// CTE columns renamed: d=t.a, c=t.b, b=t.c, a=t.d
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -446,10 +446,10 @@ func TestQuerySpan_SetOperation(t *testing.T) {
 	// Test: SELECT a, b FROM t1 UNION ALL SELECT c, d FROM t2;
 	// Set operations merge columns from both branches
 	c := New()
-	_, err := c.Exec(`
+	err := c.Exec(`
 		CREATE TABLE t1 (a int, b text);
 		CREATE TABLE t2 (c int, d text);
-	`, nil)
+	`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -495,7 +495,7 @@ func TestQuerySpan_RecursiveCTE(t *testing.T) {
 	//   UNION SELECT a, b, c, d FROM t
 	// ) SELECT * FROM t1;
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b int, c int, d int);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b int, c int, d int);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -529,7 +529,7 @@ func TestQuerySpan_JoinWithUsing(t *testing.T) {
 	// Test: SELECT * FROM t AS t1 JOIN t AS t2 USING(a);
 	// Matches "Test for JOIN with USING clause"
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -568,10 +568,10 @@ func TestQuerySpan_JoinWithUsing(t *testing.T) {
 func TestQuerySpan_MultiTableJoin(t *testing.T) {
 	// Test: SELECT users.*, payments.* FROM users JOIN payments ON users.id = payments.user_id;
 	c := New()
-	_, err := c.Exec(`
+	err := c.Exec(`
 		CREATE TABLE users (id int, name text, email text);
 		CREATE TABLE payments (id int, user_id int, amount numeric);
-	`, nil)
+	`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -595,7 +595,7 @@ func TestQuerySpan_NestedSubquery(t *testing.T) {
 	// Test: SELECT x FROM (SELECT a AS x FROM (SELECT a FROM t) inner_sub) outer_sub;
 	// Should trace through two levels of subqueries to base table
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -613,7 +613,7 @@ func TestQuerySpan_NestedSubquery(t *testing.T) {
 func TestQuerySpan_AllSourceColumns(t *testing.T) {
 	// Verify that collectAllSourceColumns captures columns from WHERE, not just SELECT
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text, c int);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text, c int);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -637,7 +637,7 @@ func TestQuerySpan_MultiLevelCTE(t *testing.T) {
 	// Test: WITH tt2 AS (WITH tt2 AS (SELECT * FROM t) SELECT MAX(a) FROM tt2) SELECT * FROM tt2;
 	// Matches "Multi-level CTE" test case
 	c := New()
-	_, err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`, nil)
+	err := c.Exec(`CREATE TABLE t (a int, b text, c int, d text);`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -662,10 +662,10 @@ func TestQuerySpan_MultiLevelCTE(t *testing.T) {
 func TestQuerySpan_ViewLineage(t *testing.T) {
 	// Views should be treated as subqueries for lineage.
 	c := New()
-	_, err := c.Exec(`
+	err := c.Exec(`
 		CREATE TABLE t (a int, b text);
 		CREATE VIEW v AS SELECT a, b FROM t;
-	`, nil)
+	`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -692,7 +692,7 @@ func TestQuerySpan_ViewLineage(t *testing.T) {
 
 func TestAnalyzeReturnsTableSingleColumnFunctionNames(t *testing.T) {
 	c := New()
-	_, err := c.Exec(`
+	err := c.Exec(`
 		CREATE FUNCTION plpgsql_t(x integer)
 		RETURNS TABLE(a integer)
 		LANGUAGE plpgsql
@@ -701,7 +701,7 @@ func TestAnalyzeReturnsTableSingleColumnFunctionNames(t *testing.T) {
 			RETURN QUERY SELECT x;
 		END
 		$$;
-	`, nil)
+	`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -748,11 +748,11 @@ func TestAnalyzeReturnsTableSingleColumnFunctionNames(t *testing.T) {
 func TestQuerySpan_DifferentSchemas(t *testing.T) {
 	// Test cross-schema references
 	c := New()
-	_, err := c.Exec(`
+	err := c.Exec(`
 		CREATE SCHEMA other;
 		CREATE TABLE public.t1 (a int);
 		CREATE TABLE other.t2 (b int);
-	`, nil)
+	`)
 	if err != nil {
 		t.Fatal(err)
 	}

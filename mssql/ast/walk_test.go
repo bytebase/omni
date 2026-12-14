@@ -159,7 +159,7 @@ func allKnownNodes() []Node {
 		&CreateXmlSchemaCollectionStmt{}, &CreateXmlIndexStmt{},
 		&CreateSelectiveXmlIndexStmt{}, &CreateSpatialIndexStmt{},
 		&CreateAggregateStmt{}, &CreateJsonIndexStmt{}, &CreateVectorIndexStmt{},
-		&CreateMaterializedViewStmt{}, &CreateFederationStmt{},
+		&CreateFederationStmt{},
 		&CreateTableCloneStmt{},
 		&CreateTableAsSelectStmt{}, &CreateRemoteTableAsSelectStmt{},
 
@@ -170,7 +170,7 @@ func allKnownNodes() []Node {
 		&AlterFulltextIndexStmt{}, &AlterFulltextCatalogStmt{},
 		&AlterFulltextStoplistStmt{}, &AlterSearchPropertyListStmt{},
 		&AlterXmlSchemaCollectionStmt{}, &AlterAssemblyStmt{},
-		&AlterServerConfigurationStmt{}, &AlterMaterializedViewStmt{},
+		&AlterServerConfigurationStmt{},
 		&AlterFederationStmt{},
 
 		// Statements — DDL: DROP
@@ -280,9 +280,8 @@ func allKnownNodes() []Node {
 		&ServerConfigOption{},
 
 		// Assembly components
-		&AssemblyAction{}, &AssemblyFile{},
 
 		// Value nodes
-		&List{}, &String{}, &Integer{}, &Float{}, &Boolean{},
+		&List{}, &String{}, &Integer{},
 	}
 }

@@ -33,9 +33,6 @@ const (
 	// T_DropIndexStmt is the tag for *DropIndexStmt.
 	T_DropIndexStmt
 
-	// T_BuildIndexStmt is the tag for *BuildIndexStmt.
-	T_BuildIndexStmt
-
 	// T_CreateDatabaseStmt is the tag for *CreateDatabaseStmt.
 	T_CreateDatabaseStmt
 
@@ -306,15 +303,6 @@ const (
 	// T_RefreshMTMVStmt is the tag for *RefreshMTMVStmt.
 	T_RefreshMTMVStmt
 
-	// T_PauseMTMVJobStmt is the tag for *PauseMTMVJobStmt.
-	T_PauseMTMVJobStmt
-
-	// T_ResumeMTMVJobStmt is the tag for *ResumeMTMVJobStmt.
-	T_ResumeMTMVJobStmt
-
-	// T_CancelMTMVTaskStmt is the tag for *CancelMTMVTaskStmt.
-	T_CancelMTMVTaskStmt
-
 	// DDL — CATALOG nodes (T5.2).
 
 	// T_CreateCatalogStmt is the tag for *CreateCatalogStmt.
@@ -492,9 +480,6 @@ const (
 	// T_SetItem is the tag for *SetItem (one item in a SET statement).
 	T_SetItem
 
-	// T_UnsetStmt is the tag for *UnsetStmt.
-	T_UnsetStmt
-
 	// T_HelpStmt is the tag for *HelpStmt.
 	T_HelpStmt
 	// Admin / System cluster-management nodes (T7.4).
@@ -533,9 +518,6 @@ const (
 	// T_UninstallPluginStmt is the tag for *UninstallPluginStmt.
 	T_UninstallPluginStmt
 
-	// T_WarmUpStmt is the tag for *WarmUpStmt.
-	T_WarmUpStmt
-
 	// T_CleanStmt is the tag for *CleanStmt.
 	T_CleanStmt
 
@@ -545,33 +527,6 @@ const (
 	// T_RecoverStmt is the tag for *RecoverStmt.
 	T_RecoverStmt
 	// Job DDL nodes (T8.1).
-
-	// T_JobSchedule is the tag for *JobSchedule.
-	T_JobSchedule
-
-	// T_CreateJobStmt is the tag for *CreateJobStmt.
-	T_CreateJobStmt
-
-	// T_AlterJobStmt is the tag for *AlterJobStmt.
-	T_AlterJobStmt
-
-	// T_DropJobStmt is the tag for *DropJobStmt.
-	T_DropJobStmt
-
-	// T_PauseJobStmt is the tag for *PauseJobStmt.
-	T_PauseJobStmt
-
-	// T_ResumeJobStmt is the tag for *ResumeJobStmt.
-	T_ResumeJobStmt
-
-	// T_CancelTaskStmt is the tag for *CancelTaskStmt.
-	T_CancelTaskStmt
-
-	// T_ShowJobStmt is the tag for *ShowJobStmt.
-	T_ShowJobStmt
-
-	// T_ShowJobTaskStmt is the tag for *ShowJobTaskStmt.
-	T_ShowJobTaskStmt
 
 	// T_TaskSchedule is the tag for *TaskSchedule.
 	T_TaskSchedule
@@ -708,8 +663,6 @@ func (t NodeTag) String() string {
 		return "CreateIndexStmt"
 	case T_DropIndexStmt:
 		return "DropIndexStmt"
-	case T_BuildIndexStmt:
-		return "BuildIndexStmt"
 	case T_CreateDatabaseStmt:
 		return "CreateDatabaseStmt"
 	case T_AlterDatabaseStmt:
@@ -884,12 +837,6 @@ func (t NodeTag) String() string {
 		return "DropMTMVStmt"
 	case T_RefreshMTMVStmt:
 		return "RefreshMTMVStmt"
-	case T_PauseMTMVJobStmt:
-		return "PauseMTMVJobStmt"
-	case T_ResumeMTMVJobStmt:
-		return "ResumeMTMVJobStmt"
-	case T_CancelMTMVTaskStmt:
-		return "CancelMTMVTaskStmt"
 	case T_CreateCatalogStmt:
 		return "CreateCatalogStmt"
 	case T_AlterCatalogStmt:
@@ -996,8 +943,6 @@ func (t NodeTag) String() string {
 		return "SetStmt"
 	case T_SetItem:
 		return "SetItem"
-	case T_UnsetStmt:
-		return "UnsetStmt"
 	case T_HelpStmt:
 		return "HelpStmt"
 	case T_AdminStmt:
@@ -1022,32 +967,12 @@ func (t NodeTag) String() string {
 		return "InstallPluginStmt"
 	case T_UninstallPluginStmt:
 		return "UninstallPluginStmt"
-	case T_WarmUpStmt:
-		return "WarmUpStmt"
 	case T_CleanStmt:
 		return "CleanStmt"
 	case T_CancelStmt:
 		return "CancelStmt"
 	case T_RecoverStmt:
 		return "RecoverStmt"
-	case T_JobSchedule:
-		return "JobSchedule"
-	case T_CreateJobStmt:
-		return "CreateJobStmt"
-	case T_AlterJobStmt:
-		return "AlterJobStmt"
-	case T_DropJobStmt:
-		return "DropJobStmt"
-	case T_PauseJobStmt:
-		return "PauseJobStmt"
-	case T_ResumeJobStmt:
-		return "ResumeJobStmt"
-	case T_CancelTaskStmt:
-		return "CancelTaskStmt"
-	case T_ShowJobStmt:
-		return "ShowJobStmt"
-	case T_ShowJobTaskStmt:
-		return "ShowJobTaskStmt"
 	case T_TaskSchedule:
 		return "TaskSchedule"
 	case T_SubmitTaskStmt:

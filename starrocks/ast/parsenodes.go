@@ -255,19 +255,3 @@ func (n *DropIndexStmt) Tag() NodeTag { return T_DropIndexStmt }
 
 // Compile-time assertion that *DropIndexStmt satisfies Node.
 var _ Node = (*DropIndexStmt)(nil)
-
-// BuildIndexStmt represents:
-//
-//	BUILD INDEX name ON table [PARTITIONS(p1, p2, ...)]
-type BuildIndexStmt struct {
-	Name       *ObjectName
-	Table      *ObjectName
-	Partitions []string // optional partition names
-	Loc        Loc
-}
-
-// Tag implements Node.
-func (n *BuildIndexStmt) Tag() NodeTag { return T_BuildIndexStmt }
-
-// Compile-time assertion that *BuildIndexStmt satisfies Node.
-var _ Node = (*BuildIndexStmt)(nil)

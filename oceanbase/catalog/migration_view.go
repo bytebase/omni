@@ -289,8 +289,7 @@ func viewCreateOrder(entries []ViewDiffEntry) map[tableKey]int {
 // string literal, and a column reference inside an ON-clause are all correctly excluded by the
 // structural walk. The body is a SELECT (including UNION/INTERSECT/EXCEPT and parenthesized
 // selects, all *SelectStmt); its refs come from selectTableRefs, the same FROM/JOIN extractor the
-// SDL loader uses, which drops names bound by a top-level CTE. OceanBase has no TABLE query, so no
-// body is a *TableStmt.
+// SDL loader uses, which drops names bound by a top-level CTE.
 //
 // If the body fails to re-parse, or is some other statement shape, the empty set is returned, so the
 // view simply carries no view-on-view ordering constraint; that fallback is conservative (a missing

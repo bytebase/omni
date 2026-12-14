@@ -2084,13 +2084,7 @@ func (p *Parser) parseNewConstructor() (ast.Node, error) {
 		nc.Loc.End = closeTok.Loc.End
 		return nc, nil
 	case int('{'):
-		braced, err := p.parseBracedConstructor(nil)
-		if err != nil {
-			return nil, err
-		}
-		nc.Braced = braced.(*ast.BracedConstructor)
-		nc.Loc.End = nc.Braced.Loc.End
-		return nc, nil
+		return p.parseBracedConstructor(nil)
 	default:
 		return nil, p.syntaxErrorAtCur()
 	}
@@ -3024,8 +3018,6 @@ func nodeLoc(n ast.Node) ast.Loc {
 	case *ast.StructFieldExpr:
 		return v.Loc
 	case *ast.NewConstructor:
-		return v.Loc
-	case *ast.BracedConstructor:
 		return v.Loc
 	case *ast.ReplaceFieldsExpr:
 		return v.Loc

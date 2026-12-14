@@ -54,21 +54,14 @@ func (c *Catalog) createRoutine(stmt *nodes.CreateFunctionStmt) error {
 		definer = "`root`@`%`"
 	}
 
-	// Build characteristics.
-	chars := make(map[string]string)
-	for _, ch := range stmt.Characteristics {
-		chars[ch.Name] = ch.Value
-	}
-
 	routine := &Routine{
-		Name:            name,
-		Database:        db,
-		IsProcedure:     stmt.IsProcedure,
-		Definer:         definer,
-		Params:          params,
-		Returns:         returns,
-		Body:            strings.TrimSpace(stmt.BodyText),
-		Characteristics: chars,
+		Name:        name,
+		Database:    db,
+		IsProcedure: stmt.IsProcedure,
+		Definer:     definer,
+		Params:      params,
+		Returns:     returns,
+		Body:        strings.TrimSpace(stmt.BodyText),
 	}
 
 	routineMap[key] = routine
@@ -241,7 +234,6 @@ func (c *Catalog) ShowCreateProcedure(database, name string) string {
 // MySQL 8.0 format:
 //
 //	CREATE DEFINER=`root`@`%` FUNCTION `name`(a INT, b INT) RETURNS int
-//	    DETERMINISTIC
 //	RETURN a + b
 func showCreateRoutine(r *Routine) string {
 	var b strings.Builder
@@ -276,28 +268,6 @@ func showCreateRoutine(r *Routine) string {
 	// RETURNS (functions only)
 	if !r.IsProcedure && r.Returns != "" {
 		b.WriteString(fmt.Sprintf(" RETURNS %s", r.Returns))
-	}
-
-	// Characteristics -- MySQL 8.0 outputs each on its own line with 4-space indent.
-	// Order: DETERMINISTIC, DATA ACCESS, SQL SECURITY, COMMENT
-	if v, ok := r.Characteristics["DETERMINISTIC"]; ok {
-		if v == "YES" {
-			b.WriteString("\n    DETERMINISTIC")
-		} else {
-			b.WriteString("\n    NOT DETERMINISTIC")
-		}
-	}
-
-	if v, ok := r.Characteristics["DATA ACCESS"]; ok {
-		b.WriteString(fmt.Sprintf("\n    %s", v))
-	}
-
-	if v, ok := r.Characteristics["SQL SECURITY"]; ok {
-		b.WriteString(fmt.Sprintf("\n    SQL SECURITY %s", strings.ToUpper(v)))
-	}
-
-	if v, ok := r.Characteristics["COMMENT"]; ok {
-		b.WriteString(fmt.Sprintf("\n    COMMENT '%s'", escapeComment(v)))
 	}
 
 	// Body -- MySQL 8.0 starts body on its own line with no indent.

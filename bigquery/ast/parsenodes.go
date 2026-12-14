@@ -963,35 +963,17 @@ type StructFieldExpr struct {
 // Tag implements Node.
 func (n *StructFieldExpr) Tag() NodeTag { return T_StructFieldExpr }
 
-// NewConstructor is a proto constructor `NEW type ( args )` (new_constructor) or
-// the braced form `NEW type { … }` (braced_new_constructor). Type is the proto
-// type name (wraps a parsed type_name as a Node). Args holds the parenthesized
-// args; Braced holds the braced constructor (one of Args/Braced is set).
+// NewConstructor is a proto constructor `NEW type ( args )` (new_constructor).
+// Type is the proto type name (wraps a parsed type_name as a Node). Args holds the parenthesized
+// args.
 type NewConstructor struct {
-	Type   *TypeRef           // the proto type_name (rendered)
-	Args   []*StructFieldExpr // parenthesized form args (each `expr [AS id | AS (path)]`)
-	Braced *BracedConstructor // braced form; nil for the parenthesized form
-	Loc    Loc
+	Type *TypeRef           // the proto type_name (rendered)
+	Args []*StructFieldExpr // parenthesized form args (each `expr [AS id | AS (path)]`)
+	Loc  Loc
 }
 
 // Tag implements Node.
 func (n *NewConstructor) Tag() NodeTag { return T_NewConstructor }
-
-// BracedConstructor is a proto braced constructor `{ field… }` (braced_constructor
-// / struct_braced_constructor). Type is the optional leading STRUCT<…> / struct
-// type for struct_braced_constructor (nil for the proto braced_constructor and
-// the bare `STRUCT {…}` no-type form). The field internals are retained as raw
-// field expressions in Fields (each a `path : value` or `path {…}`); the exact
-// proto-field shape is not consumed by bytebase, so fields capture the value
-// expressions for walk/coverage without a bespoke per-field node.
-type BracedConstructor struct {
-	Type   *TypeRef // optional struct type (struct_braced_constructor); nil otherwise
-	Fields []Node   // field value expressions (best-effort capture for walking)
-	Loc    Loc
-}
-
-// Tag implements Node.
-func (n *BracedConstructor) Tag() NodeTag { return T_BracedConstructor }
 
 // ReplaceFieldsExpr is `REPLACE_FIELDS(expr, value AS path, …)`
 // (replace_fields_expression). Expr is the base; Items holds each replacement
@@ -1137,7 +1119,6 @@ var (
 	_ Node = (*StructExpr)(nil)
 	_ Node = (*StructFieldExpr)(nil)
 	_ Node = (*NewConstructor)(nil)
-	_ Node = (*BracedConstructor)(nil)
 	_ Node = (*ReplaceFieldsExpr)(nil)
 	_ Node = (*WithExpr)(nil)
 	_ Node = (*FieldAccess)(nil)
@@ -2506,18 +2487,6 @@ type TableConstraint struct {
 // Tag implements Node.
 func (n *TableConstraint) Tag() NodeTag { return T_TableConstraint }
 
-// InterleaveClause is the Spanner INTERLEAVE IN PARENT clause on CREATE TABLE
-// (opt_spanner_interleave_in_parent_clause): the parent table and the
-// ON DELETE action.
-type InterleaveClause struct {
-	Parent   *PathExpr // parent table (a Node; walked)
-	OnDelete ForeignKeyAction
-	Loc      Loc
-}
-
-// Tag implements Node.
-func (n *InterleaveClause) Tag() NodeTag { return T_InterleaveClause }
-
 // CreateTableStmt is a CREATE TABLE statement (create_table_statement) for the
 // BigQuery + Spanner union. It carries every documented sub-clause of both
 // dialects; a given statement uses the subset its dialect permits (the parser
@@ -2536,19 +2505,18 @@ type CreateTableStmt struct {
 	// distinguishes a present-but-empty `PRIMARY KEY ()` from an absent clause.
 	PrimaryKey       []*KeyPart
 	HasPrimaryKey    bool
-	Interleave       *InterleaveClause // Spanner INTERLEAVE IN PARENT; nil if absent
-	RowDeletion      Node              // Spanner ROW DELETION POLICY (expr); nil if absent (opt_ttl_clause)
-	Like             *PathExpr         // LIKE source table (BigQuery); nil if absent
-	Clone            *PathExpr         // CLONE source table (BigQuery); nil if absent
-	CloneSystemTime  Node              // CLONE ... FOR SYSTEM_TIME AS OF expr; nil if absent
-	CloneWhere       Node              // CLONE ... WHERE expr; nil if absent
-	Copy             *PathExpr         // COPY source table (BigQuery); nil if absent
-	CopySystemTime   Node              // COPY ... FOR SYSTEM_TIME AS OF expr; nil if absent
-	CopyWhere        Node              // COPY ... WHERE expr; nil if absent
-	DefaultCollate   string            // DEFAULT COLLATE spelling; "" if absent
-	PartitionBy      []Node            // PARTITION BY expressions (BigQuery); nil if absent
-	ClusterBy        []Node            // CLUSTER BY expressions (BigQuery); nil if absent
-	PartitionColumns []*ColumnDef      // WITH PARTITION COLUMNS (...) (BigQuery EXTERNAL TABLE)
+	RowDeletion      Node         // Spanner ROW DELETION POLICY (expr); nil if absent (opt_ttl_clause)
+	Like             *PathExpr    // LIKE source table (BigQuery); nil if absent
+	Clone            *PathExpr    // CLONE source table (BigQuery); nil if absent
+	CloneSystemTime  Node         // CLONE ... FOR SYSTEM_TIME AS OF expr; nil if absent
+	CloneWhere       Node         // CLONE ... WHERE expr; nil if absent
+	Copy             *PathExpr    // COPY source table (BigQuery); nil if absent
+	CopySystemTime   Node         // COPY ... FOR SYSTEM_TIME AS OF expr; nil if absent
+	CopyWhere        Node         // COPY ... WHERE expr; nil if absent
+	DefaultCollate   string       // DEFAULT COLLATE spelling; "" if absent
+	PartitionBy      []Node       // PARTITION BY expressions (BigQuery); nil if absent
+	ClusterBy        []Node       // CLUSTER BY expressions (BigQuery); nil if absent
+	PartitionColumns []*ColumnDef // WITH PARTITION COLUMNS (...) (BigQuery EXTERNAL TABLE)
 	Options          []*OptionsEntry
 	AsQuery          Node // AS query (CTAS); nil if absent (*QueryStmt)
 	Loc              Loc
@@ -2854,7 +2822,6 @@ var (
 	_ Node = (*ForeignKeyRef)(nil)
 	_ Node = (*ColumnDef)(nil)
 	_ Node = (*TableConstraint)(nil)
-	_ Node = (*InterleaveClause)(nil)
 	_ Node = (*CreateTableStmt)(nil)
 	_ Node = (*ViewColumn)(nil)
 	_ Node = (*CreateViewStmt)(nil)
@@ -4316,19 +4283,6 @@ type DropRoleStmt struct {
 // Tag implements Node.
 func (n *DropRoleStmt) Tag() NodeTag { return T_DropRoleStmt }
 
-// CreateLocalityGroupStmt is a CREATE LOCALITY GROUP statement (Spanner; truth1
-// DDL-041):
-//
-//	CREATE LOCALITY GROUP name [OPTIONS ( storage_option [, ...] )]
-type CreateLocalityGroupStmt struct {
-	Name    *PathExpr
-	Options []*OptionsEntry
-	Loc     Loc
-}
-
-// Tag implements Node.
-func (n *CreateLocalityGroupStmt) Tag() NodeTag { return T_CreateLocalityGroupStmt }
-
 // AlterLocalityGroupStmt is an ALTER LOCALITY GROUP statement (Spanner; truth1
 // DDL-042):
 //
@@ -4395,7 +4349,6 @@ var (
 	_ Node = (*DropSequenceStmt)(nil)
 	_ Node = (*CreateRoleStmt)(nil)
 	_ Node = (*DropRoleStmt)(nil)
-	_ Node = (*CreateLocalityGroupStmt)(nil)
 	_ Node = (*AlterLocalityGroupStmt)(nil)
 	_ Node = (*DropLocalityGroupStmt)(nil)
 	_ Node = (*CreateProtoBundleStmt)(nil)

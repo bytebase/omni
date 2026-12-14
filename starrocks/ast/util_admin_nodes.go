@@ -150,28 +150,6 @@ func (n *UninstallPluginStmt) Tag() NodeTag { return T_UninstallPluginStmt }
 var _ Node = (*UninstallPluginStmt)(nil)
 
 // ---------------------------------------------------------------------------
-// WARM UP
-// ---------------------------------------------------------------------------
-
-// WarmUpStmt represents:
-//
-//	WARM UP CLUSTER cluster_name FROM cluster_or_compute_group
-//	WARM UP COMPUTE GROUP cg WITH TABLE tbl [PARTITION ...]
-//
-// For best-effort coverage, verb captures the object keyword (CLUSTER /
-// COMPUTE GROUP) and the remaining tokens are stored as raw text in Target.
-type WarmUpStmt struct {
-	Verb   string // "CLUSTER" | "COMPUTE GROUP"
-	Target string // raw remaining text after the verb
-	Loc    Loc
-}
-
-// Tag implements Node.
-func (n *WarmUpStmt) Tag() NodeTag { return T_WarmUpStmt }
-
-var _ Node = (*WarmUpStmt)(nil)
-
-// ---------------------------------------------------------------------------
 // CLEAN
 // ---------------------------------------------------------------------------
 

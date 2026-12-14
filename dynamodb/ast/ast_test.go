@@ -65,8 +65,6 @@ var _ PathStep = (*AllFieldsStep)(nil)
 var _ PathStep = (*IndexStep)(nil)
 var _ PathStep = (*WildcardStep)(nil)
 
-// Table expression nodes (tableexprs.go).
-var _ TableExpr = (*TableRef)(nil)
 var _ TableExpr = (*AliasedSource)(nil)
 var _ TableExpr = (*ExprSource)(nil)
 var _ TableExpr = (*JoinExpr)(nil)
@@ -172,7 +170,6 @@ func TestGetLoc(t *testing.T) {
 		{"AllFieldsStep", &AllFieldsStep{Loc: Loc{Start: 10, End: 20}}},
 		{"IndexStep", &IndexStep{Loc: Loc{Start: 10, End: 20}}},
 		{"WildcardStep", &WildcardStep{Loc: Loc{Start: 10, End: 20}}},
-		{"TableRef", &TableRef{Loc: Loc{Start: 10, End: 20}}},
 		{"AliasedSource", &AliasedSource{Loc: Loc{Start: 10, End: 20}}},
 		{"ExprSource", &ExprSource{Loc: Loc{Start: 10, End: 20}}},
 		{"JoinExpr", &JoinExpr{Loc: Loc{Start: 10, End: 20}}},

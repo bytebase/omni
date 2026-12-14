@@ -81,11 +81,7 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *MinMaxExpr:
 		return v.Loc
-	case *NullIfExpr:
-		return v.Loc
 	case *RowExpr:
-		return v.Loc
-	case *ArrayExpr:
 		return v.Loc
 	case *GroupingFunc:
 		return v.Loc

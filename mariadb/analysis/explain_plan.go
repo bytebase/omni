@@ -162,8 +162,6 @@ func CapAffectedRowsByLimit(stmt ast.Node, rows float64) int64 {
 	case *ast.InsertStmt:
 		if s.Select != nil {
 			limits = selectLimits(s.Select)
-		} else if s.TableSource != nil {
-			limits = []*ast.Limit{s.TableSource.Limit}
 		}
 	case *ast.UpdateStmt:
 		limits = []*ast.Limit{s.Limit}
@@ -519,7 +517,7 @@ func tableFreeSelectRows(sel *ast.SelectStmt) (int, bool) {
 			return left + right, true
 		}
 	}
-	if sel.TableSource != nil || sel.ValuesSource != nil {
+	if sel.ValuesSource != nil {
 		return 0, false
 	}
 	for _, from := range sel.From {

@@ -3,7 +3,6 @@ package catalog
 import (
 	"errors"
 	"slices"
-	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/redshift/ast"
@@ -19,7 +18,7 @@ const analyzeClausesSchema = `
 func newAnalyzeClausesCatalog(t *testing.T) *Catalog {
 	t.Helper()
 	c := New()
-	if _, err := c.Exec(analyzeClausesSchema, nil); err != nil {
+	if err := c.Exec(analyzeClausesSchema); err != nil {
 		t.Fatal(err)
 	}
 	return c
@@ -560,21 +559,11 @@ func TestAnalyzeOpaqueFunctionsInFrom(t *testing.T) {
 		t.Errorf("inner a reads the outer f (LevelsUp %d), want the inner g", v.LevelsUp)
 	}
 
-	// Deparse gives only the alias's column names, which are positional.
-	q, err = analyzeWithOptions(t, c, `SELECT (SELECT f.b FROM ext_rows() f), (SELECT g.c FROM ext_rows() AS g(a, b)),
+	// Aliases and column definition lists name and type the columns, with or
+	// without a COLLATE.
+	if _, err = analyzeWithOptions(t, c, `SELECT (SELECT f.b FROM ext_rows() f), (SELECT g.c FROM ext_rows() AS g(a, b)),
 		(SELECT h.a FROM ext_rows() AS h(a int, b varchar(5))),
-		(SELECT k.a FROM ext_rows() AS k(a text COLLATE tenant.mycoll, b text COLLATE pg_catalog."C"))`, opaque)
-	if err != nil {
+		(SELECT k.a FROM ext_rows() AS k(a text COLLATE tenant.mycoll, b text COLLATE pg_catalog."C"))`, opaque); err != nil {
 		t.Fatal(err)
-	}
-	for i, want := range []string{
-		"FROM ext_rows() f)",
-		"FROM ext_rows() g(a, b))",
-		"FROM ext_rows() h(a integer, b character varying(5)))",
-		`FROM ext_rows() k(a text COLLATE tenant.mycoll, b text COLLATE "C"))`,
-	} {
-		if got := c.DeparseExpr(targetExpr(t, q, i), q.RangeTable, false); !strings.Contains(got, want) {
-			t.Errorf("target %d deparses as %s, want %s", i+1, got, want)
-		}
 	}
 }

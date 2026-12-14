@@ -113,19 +113,8 @@ func (c *Catalog) installMetadataFunctions(meta *metadata.DatabaseSchemaMetadata
 }
 
 // execMetadataDDL runs sql and reports whether every statement in it ran.
-// Exec fails only on SQL that does not parse; a statement that fails reports
-// its error in its result.
 func (c *Catalog) execMetadataDDL(sql string) bool {
-	results, err := c.Exec(sql, nil)
-	if err != nil {
-		return false
-	}
-	for _, r := range results {
-		if r.Error != nil {
-			return false
-		}
-	}
-	return true
+	return c.Exec(sql) == nil
 }
 
 // --- DDL text ---

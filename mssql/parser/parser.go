@@ -1000,12 +1000,7 @@ func (p *Parser) parseCreateStmt() (nodes.StmtNode, error) {
 		p.advance() // consume MATERIALIZED
 		if p.cur.Type == kwVIEW {
 			p.advance() // consume VIEW
-			stmt, err := p.parseCreateMaterializedViewStmt()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Loc.Start = loc
-			return stmt, nil
+			return nil, p.parseCreateMaterializedViewStmt()
 		}
 		return nil, nil
 	case kwVIEW:
@@ -1787,12 +1782,7 @@ func (p *Parser) parseAlterStmt() (nodes.StmtNode, error) {
 		p.advance() // consume MATERIALIZED
 		if p.cur.Type == kwVIEW {
 			p.advance() // consume VIEW
-			stmt, err := p.parseAlterMaterializedViewStmt()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Loc.Start = loc
-			return stmt, nil
+			return nil, p.parseAlterMaterializedViewStmt()
 		}
 		return nil, nil
 	case kwVIEW:

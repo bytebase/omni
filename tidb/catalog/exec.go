@@ -267,7 +267,7 @@ func (c *Catalog) processUtility(stmt nodes.Node, source string) error {
 		return c.truncateTable(s)
 	case *nodes.UseStmt:
 		return c.useDatabase(s)
-	case *nodes.CreateFunctionStmt, *nodes.DropRoutineStmt, *nodes.AlterRoutineStmt:
+	case *nodes.CreateFunctionStmt, *nodes.DropRoutineStmt:
 		// TiDB parses CREATE/DROP PROCEDURE but rejects stored routines at
 		// execution (8108); the catalog keeps a routine model for the Define*
 		// loader path, but Exec matches TiDB and refuses. The parser already
@@ -276,14 +276,6 @@ func (c *Catalog) processUtility(stmt nodes.Node, source string) error {
 		return errStoredRoutineUnsupported()
 	case *nodes.CreateTriggerStmt:
 		return c.createTrigger(s)
-	case *nodes.DropTriggerStmt:
-		return c.dropTrigger(s)
-	case *nodes.CreateEventStmt:
-		return c.createEvent(s)
-	case *nodes.AlterEventStmt:
-		return c.alterEvent(s)
-	case *nodes.DropEventStmt:
-		return c.dropEvent(s)
 	case *nodes.SetStmt:
 		c.sqlModes.Exec(s, "")
 		return c.execSet(s)
@@ -482,17 +474,7 @@ func stmtLocStart(node nodes.Node) int {
 		return s.Loc.Start
 	case *nodes.DropRoutineStmt:
 		return s.Loc.Start
-	case *nodes.AlterRoutineStmt:
-		return s.Loc.Start
 	case *nodes.CreateTriggerStmt:
-		return s.Loc.Start
-	case *nodes.DropTriggerStmt:
-		return s.Loc.Start
-	case *nodes.CreateEventStmt:
-		return s.Loc.Start
-	case *nodes.AlterEventStmt:
-		return s.Loc.Start
-	case *nodes.DropEventStmt:
 		return s.Loc.Start
 	case *nodes.SetStmt:
 		return s.Loc.Start

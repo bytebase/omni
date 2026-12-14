@@ -1,6 +1,9 @@
-# The server this engine's committed answers come from. default records the
+# The servers this engine's committed answers come from. default records the
 # tapes: a single-node CockroachDB, started insecure with an in-memory store.
 # Its SQL wire protocol is PostgreSQL's, but the catalogs, statistics and
-# EXPLAIN output the driver reads are CockroachDB's own.
+# EXPLAIN output the driver reads are CockroachDB's own. v24.1 is the oldest
+# release Bytebase supports, v24.1.0, the first patch of 24.1 and the oldest
+# with an image, for the tests that run omni's output on it.
 # columns: role, image, digest, source tag
 default	cockroachdb/cockroach:v25.2.3	sha256:4a412731d1cfc5d6dea7431b7ce383b502966c9d589163d63db9e1ff7b51495a	v25.2.3
+v24.1	cockroachdb/cockroach:v24.1.0	sha256:cc4e3ee67104d6f6434c81b555d69d4eb319f8aa0c5495931ffbe9273adfc4b5	v24.1.0

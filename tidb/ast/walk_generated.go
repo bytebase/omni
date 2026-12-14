@@ -45,11 +45,6 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-	case *AlterEventStmt:
-		if n.Schedule != nil {
-			Walk(v, n.Schedule)
-		}
-		Walk(v, n.Body)
 	case *AlterPlacementPolicyStmt:
 		for _, item := range n.Options {
 			if item != nil {
@@ -58,15 +53,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 	case *AlterResourceGroupStmt:
 		for _, item := range n.Options {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-	case *AlterRoutineStmt:
-		if n.Name != nil {
-			Walk(v, n.Name)
-		}
-		for _, item := range n.Characteristics {
 			if item != nil {
 				Walk(v, item)
 			}
@@ -167,13 +153,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.RegistrationOp != nil {
 			Walk(v, n.RegistrationOp)
-		}
-	case *AlterViewStmt:
-		if n.Name != nil {
-			Walk(v, n.Name)
-		}
-		if n.Select != nil {
-			Walk(v, n.Select)
 		}
 	case *AnalyzeTableStmt:
 		for _, item := range n.Tables {
@@ -286,18 +265,6 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-	case *CheckTableStmt:
-		for _, item := range n.Tables {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-	case *ChecksumTableStmt:
-		for _, item := range n.Tables {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
 	case *CollateExpr:
 		Walk(v, n.Expr)
 	case *ColumnConstraint:
@@ -365,11 +332,6 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-	case *CreateEventStmt:
-		if n.Schedule != nil {
-			Walk(v, n.Schedule)
-		}
-		Walk(v, n.Body)
 	case *CreateFunctionStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -383,11 +345,6 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Returns)
 		}
 		Walk(v, n.Body)
-		for _, item := range n.Characteristics {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
 	case *CreateIndexStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
@@ -468,9 +425,6 @@ func walkChildren(v Visitor, node Node) {
 	case *CreateTriggerStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
-		}
-		if n.Order != nil {
-			Walk(v, n.Order)
 		}
 		Walk(v, n.Body)
 	case *CreateUserStmt:
@@ -566,10 +520,6 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-	case *DropTriggerStmt:
-		if n.Name != nil {
-			Walk(v, n.Name)
-		}
 	case *DropViewStmt:
 		for _, item := range n.Views {
 			if item != nil {
@@ -581,11 +531,6 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.ThenList {
 			Walk(v, item)
 		}
-	case *EventSchedule:
-		Walk(v, n.At)
-		Walk(v, n.Every)
-		Walk(v, n.Starts)
-		Walk(v, n.Ends)
 	case *ExecuteStmt:
 		for _, item := range n.Params {
 			Walk(v, item)
@@ -834,10 +779,6 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-	case *LoopStmt:
-		for _, item := range n.Stmts {
-			Walk(v, item)
-		}
 	case *MatchExpr:
 		for _, item := range n.Columns {
 			if item != nil {
@@ -908,13 +849,9 @@ func walkChildren(v Visitor, node Node) {
 	case *PositionExpr:
 		Walk(v, n.Substr)
 		Walk(v, n.Str)
-	case *PurgeBinaryLogsStmt:
-		Walk(v, n.BeforeExpr)
 	case *QueryWatchOption:
 		Walk(v, n.ResourceGroupExpr)
 		Walk(v, n.Pattern)
-	case *RawStmt:
-		Walk(v, n.Stmt)
 	case *RecommendIndexOption:
 		Walk(v, n.Value)
 	case *RecommendIndexStmt:
@@ -959,12 +896,6 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Cond)
 	case *ResTarget:
 		Walk(v, n.Val)
-	case *ResignalStmt:
-		for _, item := range n.SetItems {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
 	case *ResourceGroupOption:
 		for _, item := range n.Runaway {
 			if item != nil {
@@ -1076,14 +1007,6 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.LimitCount)
 		Walk(v, n.LimitOffset)
 		Walk(v, n.JobID)
-	case *SignalInfoItem:
-		Walk(v, n.Value)
-	case *SignalStmt:
-		for _, item := range n.SetItems {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
 	case *SplitOption:
 		for _, item := range n.ValueLists {
 			for _, item := range item {

@@ -133,7 +133,6 @@ func astQueryType(node ast.Node) (analysis.QueryType, bool) {
 		return analysis.DML, true
 	case *ast.ShowStmt,
 		*ast.ShowRoutineLoadStmt, *ast.ShowRoutineLoadTaskStmt,
-		*ast.ShowJobStmt, *ast.ShowJobTaskStmt,
 		*ast.ShowConstraintsStmt, *ast.ShowAnalyzeStmt, *ast.ShowStatsStmt,
 		*ast.DescribeStmt, *ast.DescStorageVolumeStmt, *ast.DescPipeStmt, *ast.HelpStmt:
 		return analysis.SelectInfoSchema, true
@@ -153,10 +152,10 @@ func astQueryType(node ast.Node) (analysis.QueryType, bool) {
 		}
 		// TRACE plans the query it wraps and never runs it.
 		return analysis.Explain, true
-	case *ast.SetStmt, *ast.UnsetStmt:
+	case *ast.SetStmt:
 		// SET CATALOG rebinds the session to databases the catalog does not
 		// sync, as a USE of another catalog does.
-		if set, ok := n.(*ast.SetStmt); ok && set.Type == "CATALOG" {
+		if n.Type == "CATALOG" {
 			return analysis.QueryTypeUnknown, true
 		}
 		// A session variable, role or catalog is what the read-only check
@@ -185,10 +184,8 @@ func astQueryType(node ast.Node) (analysis.QueryType, bool) {
 		*ast.PrepareStmt, *ast.ExecuteStmt, *ast.DeallocateStmt,
 		*ast.AnalyzeStmt, *ast.DropStatsStmt,
 		*ast.RefreshExternalTableStmt, *ast.RefreshCatalogStmt,
-		*ast.CleanStmt, *ast.WarmUpStmt, *ast.BackupStmt, *ast.CancelStmt,
-		*ast.PauseRoutineLoadStmt, *ast.ResumeRoutineLoadStmt, *ast.StopRoutineLoadStmt,
-		*ast.PauseJobStmt, *ast.ResumeJobStmt, *ast.CancelTaskStmt,
-		*ast.PauseMTMVJobStmt, *ast.ResumeMTMVJobStmt, *ast.CancelMTMVTaskStmt:
+		*ast.CleanStmt, *ast.BackupStmt, *ast.CancelStmt,
+		*ast.PauseRoutineLoadStmt, *ast.ResumeRoutineLoadStmt, *ast.StopRoutineLoadStmt:
 		// Transaction control, locks, KILL, prepared statements, statistics
 		// and cache maintenance, backups, and job control change no schema
 		// but have effects of their own.
@@ -202,14 +199,12 @@ func astQueryType(node ast.Node) (analysis.QueryType, bool) {
 		*ast.CreateTableStmt, *ast.AlterTableStmt, *ast.DropTableStmt,
 		*ast.CreateViewStmt, *ast.AlterViewStmt, *ast.DropViewStmt,
 		*ast.CreateMTMVStmt, *ast.AlterMTMVStmt, *ast.DropMTMVStmt,
-		*ast.CreateIndexStmt, *ast.DropIndexStmt, *ast.BuildIndexStmt,
-		*ast.CreateFunctionStmt, *ast.DropFunctionStmt,
+		*ast.CreateIndexStmt, *ast.DropIndexStmt, *ast.CreateFunctionStmt, *ast.DropFunctionStmt,
 		*ast.CreateProcedureStmt, *ast.DropProcedureStmt,
 		*ast.CreateCatalogStmt, *ast.AlterCatalogStmt, *ast.DropCatalogStmt,
 		*ast.RecoverStmt, *ast.RestoreStmt,
 		*ast.CreateDictionaryStmt, *ast.AlterDictionaryStmt, *ast.DropDictionaryStmt,
 		*ast.CreateRoutineLoadStmt, *ast.AlterRoutineLoadStmt, *ast.AlterLoadStmt,
-		*ast.CreateJobStmt, *ast.AlterJobStmt, *ast.DropJobStmt,
 		*ast.SubmitTaskStmt, *ast.DropTaskStmt,
 		*ast.CreatePipeStmt, *ast.AlterPipeStmt, *ast.DropPipeStmt,
 		*ast.CreateStorageVolumeStmt, *ast.AlterStorageVolumeStmt, *ast.DropStorageVolumeStmt,

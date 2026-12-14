@@ -1212,28 +1212,6 @@ type ModelCellReference struct {
 
 func (n *ModelCellReference) nodeTag() {}
 
-// ModelForLoop represents FOR loop in model cell assignment.
-//
-//	single_column_for_loop ::=
-//	    FOR dimension_column
-//	      { IN ( { literal [, ...] | subquery } )
-//	      | [ LIKE pattern ] FROM literal TO literal { INCREMENT | DECREMENT } literal
-//	      }
-type ModelForLoop struct {
-	Column      string      // dimension column name
-	InList      *List       // IN ( values ) - list of ExprNode
-	Subquery    *SelectStmt // IN ( subquery )
-	LikePattern ExprNode    // LIKE pattern (for FROM..TO)
-	FromExpr    ExprNode    // FROM literal
-	ToExpr      ExprNode    // TO literal
-	Increment   bool        // true = INCREMENT, false = DECREMENT
-	IncrExpr    ExprNode    // increment/decrement value
-	Loc         Loc
-}
-
-func (n *ModelForLoop) nodeTag()  {}
-func (n *ModelForLoop) exprNode() {}
-
 // FlashbackClause represents a flashback query (AS OF / VERSIONS BETWEEN).
 //
 // Ref: https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/SELECT.html
@@ -1637,7 +1615,6 @@ type CreateTableStmt struct {
 	Constraints      *List            // table-level constraints (list of *TableConstraint)
 	AsQuery          StmtNode         // AS subquery (CTAS)
 	Tablespace       string           // TABLESPACE name
-	Storage          *StorageClause   // storage parameters
 	Partition        *PartitionClause // partitioning
 	OnCommit         string           // ON COMMIT (PRESERVE/DELETE ROWS)
 	Parallel         string           // PARALLEL/NOPARALLEL
@@ -1739,21 +1716,6 @@ type TableConstraint struct {
 }
 
 func (n *TableConstraint) nodeTag() {}
-
-// StorageClause represents Oracle storage parameters.
-type StorageClause struct {
-	Initial     string // INITIAL
-	Next        string // NEXT
-	PctIncrease string // PCTINCREASE
-	MinExtents  string // MINEXTENTS
-	MaxExtents  string // MAXEXTENTS
-	PctFree     string // PCTFREE
-	PctUsed     string // PCTUSED
-	Logging     bool   // LOGGING/NOLOGGING
-	Loc         Loc    // start location
-}
-
-func (n *StorageClause) nodeTag() {}
 
 // PartitionClause represents a partitioning specification.
 type PartitionClause struct {

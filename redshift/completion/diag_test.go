@@ -23,7 +23,7 @@ func TestDiag(t *testing.T) {
 	}
 
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE t1 (c1 int); CREATE TABLE t2 (c1 int, c2 int);", nil)
+	cat.Exec("CREATE TABLE t1 (c1 int); CREATE TABLE t2 (c1 int, c2 int);")
 
 	for _, tc := range cases {
 		// Find cursor position (where | would be or trailing space)

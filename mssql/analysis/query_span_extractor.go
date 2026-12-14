@@ -2412,7 +2412,7 @@ func (q *querySpanExtractor) mergeOverSources(r *analysis.QuerySpanResult, over 
 
 func (q *querySpanExtractor) resolveSimpleExpressionNode(n ast.Node) (analysis.QuerySpanResult, bool, error) {
 	switch v := n.(type) {
-	case *ast.Literal, *ast.VariableRef, *ast.Boolean:
+	case *ast.Literal, *ast.VariableRef:
 		return analysis.QuerySpanResult{Name: q.sliceName(v), SourceColumns: make(analysis.ColumnSet)}, true, nil
 	case *ast.ParenExpr:
 		r, err := q.resolveExpressionNode(v.Expr)

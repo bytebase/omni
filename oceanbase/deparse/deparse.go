@@ -55,11 +55,6 @@ func writeSelectStmt(b *strings.Builder, stmt *ast.SelectStmt, suppressAlias boo
 		return
 	}
 
-	if stmt.TableSource != nil {
-		b.WriteString(deparseTableQueryPrimary(stmt))
-		return
-	}
-
 	if stmt.ValuesSource != nil {
 		b.WriteString(deparseValuesQueryPrimary(stmt))
 		return
@@ -416,22 +411,6 @@ func writeVectorIndexParams(b *strings.Builder, stmt *ast.SelectStmt) {
 		}
 	}
 	b.WriteString(")")
-}
-
-func deparseTableQueryPrimary(stmt *ast.SelectStmt) string {
-	var b strings.Builder
-
-	if len(stmt.CTEs) > 0 {
-		b.WriteString(deparseCTEs(stmt.CTEs))
-		b.WriteString(" ")
-	}
-
-	b.WriteString("table ")
-	if stmt.TableSource.Table != nil {
-		b.WriteString(deparseTableRef(stmt.TableSource.Table))
-	}
-	appendOrderByLimit(&b, stmt.OrderBy, stmt.Limit)
-	return b.String()
 }
 
 func deparseValuesQueryPrimary(stmt *ast.SelectStmt) string {
@@ -1289,26 +1268,6 @@ func writeSelectStmtAlias(b *strings.Builder, stmt *ast.SelectStmt) {
 			b.WriteString("ALL ")
 		}
 		writeSelectStmtAlias(b, stmt.Right)
-		writeOrderByLimitAlias(b, stmt.OrderBy, stmt.Limit)
-		return
-	}
-	if stmt.TableSource != nil {
-		b.WriteString("TABLE ")
-		if t := stmt.TableSource.Table; t != nil {
-			if t.Catalog != "" {
-				b.WriteString(t.Catalog)
-				b.WriteString(".")
-			}
-			if t.Schema != "" {
-				b.WriteString(t.Schema)
-				b.WriteString(".")
-			}
-			b.WriteString(t.Name)
-			if t.Dblink != "" {
-				b.WriteString("@")
-				b.WriteString(t.Dblink)
-			}
-		}
 		writeOrderByLimitAlias(b, stmt.OrderBy, stmt.Limit)
 		return
 	}

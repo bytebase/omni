@@ -66,7 +66,6 @@
 //	DefineProcedure,
 //	DefineRoutine:   stmt.Name.Name
 //	DefineTrigger:   stmt.Name and stmt.Table.Name
-//	DefineEvent:     stmt.Name
 package catalog
 
 import nodes "github.com/bytebase/omni/tidb/ast"
@@ -160,12 +159,4 @@ func (c *Catalog) DefineTrigger(stmt *nodes.CreateTriggerStmt) error {
 		return errWrongArguments("DefineTrigger")
 	}
 	return c.createTrigger(stmt)
-}
-
-// DefineEvent installs an event in the current or specified database.
-func (c *Catalog) DefineEvent(stmt *nodes.CreateEventStmt) error {
-	if stmt == nil || stmt.Name == "" {
-		return errWrongArguments("DefineEvent")
-	}
-	return c.createEvent(stmt)
 }

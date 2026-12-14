@@ -1,12 +1,9 @@
 package ast
 
-// NodeTag identifies the type of a node.
-// Values must match PostgreSQL's NodeTag enum.
+// NodeTag identifies the type of a node. The names are PostgreSQL's; the
+// values are not.
 type NodeTag int
 
-// NodeTag values for all node types.
-// These must match PostgreSQL's generated nodetags.h.
-// We define them manually for the nodes we need.
 const (
 	T_Invalid NodeTag = 0
 
@@ -19,76 +16,35 @@ const (
 
 	// List nodes
 	T_List
-	T_IntList
-	T_OidList
 
 	// Primitive nodes (from primnodes.h)
 	T_Alias
 	T_RangeVar
-	T_TableFunc
 	T_IntoClause
-	T_Var
-	T_Const
-	T_Param
-	T_Aggref
 	T_GroupingFunc
-	T_WindowFunc
-	T_SubscriptingRef
-	T_FuncExpr
 	T_NamedArgExpr
 	T_OpExpr
-	T_DistinctExpr
-	T_NullIfExpr
-	T_ScalarArrayOpExpr
 	T_BoolExpr
 	T_SubLink
-	T_SubPlan
-	T_AlternativeSubPlan
-	T_FieldSelect
-	T_FieldStore
-	T_RelabelType
-	T_CoerceViaIO
-	T_ArrayCoerceExpr
-	T_ConvertRowtypeExpr
-	T_CollateExpr
 	T_CaseExpr
 	T_CaseWhen
-	T_CaseTestExpr
-	T_ArrayExpr
 	T_RowExpr
-	T_RowCompareExpr
 	T_CoalesceExpr
 	T_MinMaxExpr
 	T_SQLValueFunction
 	T_MergeSupportFunc
 	T_XmlExpr
 	T_JsonFormat
-	T_JsonReturning
 	T_JsonValueExpr
-	T_JsonConstructorExpr
 	T_JsonIsPredicate
 	T_JsonBehavior
-	T_JsonExpr
-	T_JsonTablePath
-	T_JsonTablePathScan
-	T_JsonTableSiblingJoin
 	T_NullTest
 	T_BooleanTest
-	T_CoerceToDomain
-	T_CoerceToDomainValue
 	T_SetToDefault
 	T_CurrentOfExpr
-	T_NextValueExpr
-	T_InferenceElem
-	T_TargetEntry
-	T_RangeTblRef
 	T_JoinExpr
-	T_FromExpr
-	T_OnConflictExpr
-	T_MergeAction
 
 	// Parse nodes (from parsenodes.h) - Raw parse tree nodes
-	T_Query
 	T_TypeName
 	T_ColumnRef
 	T_ParamRef
@@ -120,18 +76,8 @@ const (
 	T_PartitionElem
 	T_PartitionSpec
 	T_PartitionBoundSpec
-	T_PartitionRangeDatum
-	T_SinglePartitionSpec
 	T_PartitionCmd
-	T_RangeTblEntry
-	T_RTEPermissionInfo
-	T_RangeTblFunction
-	T_TableSampleClause
-	T_WithCheckOption
-	T_SortGroupClause
 	T_GroupingSet
-	T_WindowClause
-	T_RowMarkClause
 	T_WithClause
 	T_InferClause
 	T_OnConflictClause
@@ -164,9 +110,7 @@ const (
 	T_UpdateStmt
 	T_MergeStmt
 	T_SelectStmt
-	T_SetOperationStmt
 	T_ReturnStmt
-	T_PLAssignStmt
 	T_CreateSchemaStmt
 	T_AlterTableStmt
 	T_ReplicaIdentityStmt
@@ -234,9 +178,7 @@ const (
 	T_FunctionParameter
 	T_AlterFunctionStmt
 	T_DoStmt
-	T_InlineCodeBlock
 	T_CallStmt
-	T_CallContext
 	T_RenameStmt
 	T_AlterObjectDependsStmt
 	T_AlterObjectSchemaStmt

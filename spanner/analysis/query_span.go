@@ -436,9 +436,6 @@ func (w *spanWalker) analyzeStmt(node ast.Node) {
 		w.visitDelete(n)
 	case *ast.MergeStmt:
 		w.visitMerge(n)
-	case *ast.TruncateStmt:
-		w.recordTable(n.Target, "")
-		w.walkPredicate(n.Where)
 	case *ast.ExplainStmt:
 		// EXPLAIN inspects its inner statement's tables while returning plan
 		// text rather than the inner query's rows. Walk the inner statement in
@@ -471,8 +468,6 @@ func (w *spanWalker) analyzeStmt(node ast.Node) {
 			w.walkSubqueriesOnly(target)
 		}
 		w.walkSubqueriesOnly(n.Value)
-	case *ast.DeclareStmt:
-		w.walkSubqueriesOnly(n.Default)
 	case *ast.AssertStmt:
 		w.walkSubqueriesOnly(n.Expr)
 		w.walkSubqueriesOnly(n.Description)
@@ -490,7 +485,7 @@ func (w *spanWalker) analyzeStmt(node ast.Node) {
 // JOIN, a CALL, a set operation's query/TABLE operand, a recursive union's
 // operand, a CTE list, and the statements a pipe operator can carry (INSERT,
 // CREATE TABLE). A pipe operator's expressions (WHERE, EXTEND, AGGREGATE, SET,
-// ASSERT, IF conditions, MATCH_RECOGNIZE …) are walked for predicate-column
+// ASSERT, IF conditions …) are walked for predicate-column
 // references and embedded subqueries.
 func (w *spanWalker) visitPipe(p *ast.Subpipeline) {
 	if p == nil {
@@ -598,8 +593,6 @@ func (w *spanWalker) visitPipe(p *ast.Subpipeline) {
 			for _, branch := range n.Pipelines {
 				w.visitPipe(branch)
 			}
-		case *ast.PipeMatchRecognize:
-			w.walkMatchRecognize(n.Clause)
 		}
 	}
 	if scope != nil {
@@ -654,37 +647,6 @@ func (w *spanWalker) walkSampleExpressions(sc *ast.SampleClause) {
 		w.walkPredicate(expr)
 	}
 	w.walkPredicate(sc.Repeatable)
-}
-
-// walkMatchRecognize walks a MATCH_RECOGNIZE clause's expressions for
-// predicate columns and embedded subqueries.
-func (w *spanWalker) walkMatchRecognize(mr *ast.MatchRecognizeClause) {
-	if mr == nil {
-		return
-	}
-	for _, expr := range mr.PartitionBy {
-		w.walkPredicate(expr)
-	}
-	for _, item := range mr.OrderBy {
-		if item != nil {
-			w.walkPredicate(item.Expr)
-		}
-	}
-	for _, item := range mr.Measures {
-		if item != nil {
-			w.walkPredicate(item.Expr)
-		}
-	}
-	for _, def := range mr.Definitions {
-		if def != nil {
-			w.walkPredicate(def.Expr)
-		}
-	}
-	for _, opt := range mr.Options {
-		if opt != nil {
-			w.walkSubqueriesOnly(opt.Value)
-		}
-	}
 }
 
 // walkPipeItems walks a pipe selection item list for embedded subqueries: each
@@ -1356,10 +1318,6 @@ func (w *spanWalker) buildFromItem(node ast.Node) *relation {
 		w.walkPredicate(n.Array)
 		w.walkPivotExpressions(n.Pivot)
 		w.walkUnpivotExpressions(n.Unpivot)
-		if n.MatchRecognize != nil {
-			w.walkMatchRecognize(n.MatchRecognize)
-			w.failClosed(fmt.Errorf("MATCH_RECOGNIZE changes a FROM source's output columns, which this walker does not resolve (fail closed)"))
-		}
 		w.walkSampleExpressions(n.Sample)
 		return w.finishUnnestRelation(w.unnestElementColumns(n.Array), n.Alias, n.WithOffset, n.WithOffsetAlias)
 	}
@@ -1419,10 +1377,6 @@ func (w *spanWalker) buildJoinPart(b *joinBuilder, top *ast.JoinExpr) joinPart {
 			if col != "" {
 				w.addPredicateColumn(columnRef{Column: col})
 			}
-		}
-		if join.MatchRecognize != nil {
-			w.walkMatchRecognize(join.MatchRecognize)
-			w.failClosed(fmt.Errorf("MATCH_RECOGNIZE changes a FROM source's output columns, which this walker does not resolve (fail closed)"))
 		}
 		acc = w.joinParts(b, acc, right, join)
 		w.addUsingFilters(join.Using, b.cols[acc.start:], acc.using != nil)
@@ -1618,10 +1572,6 @@ func (w *spanWalker) buildTableExpr(n *ast.TableExpr) *relation {
 	w.walkPredicate(n.SystemTime)
 	w.walkPivotExpressions(n.Pivot)
 	w.walkUnpivotExpressions(n.Unpivot)
-	if n.MatchRecognize != nil {
-		w.walkMatchRecognize(n.MatchRecognize)
-		w.failClosed(fmt.Errorf("MATCH_RECOGNIZE changes a FROM source's output columns, which this walker does not resolve (fail closed)"))
-	}
 	w.walkSampleExpressions(n.Sample)
 	return rel
 }
@@ -1989,31 +1939,6 @@ func (w *spanWalker) discoverTables(node ast.Node) {
 		}
 		w.walkPipeItems(n.Transform)
 		w.walkOptionsSubqueries(n.Options)
-	case *ast.CreateConnectionStmt:
-		w.walkOptionsSubqueries(n.Options)
-	case *ast.CreateConstantStmt:
-		w.walkSubqueriesOnly(n.Value)
-	case *ast.PrivilegeRestrictionStmt:
-		if strings.EqualFold(n.ObjectType, "TABLE") || strings.EqualFold(n.ObjectType, "VIEW") {
-			w.recordTable(n.Path, "")
-		}
-	case *ast.AlterRowAccessPolicyStmt:
-		w.recordTable(n.Table, "")
-		for _, act := range n.Actions {
-			if act != nil {
-				w.walkSubqueriesOnly(act.Filter)
-			}
-		}
-	case *ast.BQAlterStmt:
-		if n.OnTable != nil {
-			w.recordTable(n.OnTable, "")
-		}
-		w.walkOptionsSubqueries(n.SetOptions)
-		for _, act := range n.IndexActions {
-			if act != nil {
-				w.walkOptionsSubqueries(act.Options)
-			}
-		}
 	default:
 		// Fallback: re-dispatch known query/DML nodes; otherwise nothing.
 		w.redispatch(node)

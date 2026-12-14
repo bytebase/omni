@@ -1,8 +1,6 @@
 package review
 
 import (
-	"strconv"
-
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/tidb/ast"
 )
@@ -56,16 +54,10 @@ func checkDisallowDropObject(sql string, s *statement, r *reporter) {
 				kind = "procedure"
 			}
 			report(v.Loc, kind, table(v.Name))
-		case *ast.DropTriggerStmt:
-			report(v.Loc, "trigger", table(v.Name))
-		case *ast.DropEventStmt:
-			report(v.Loc, "event", ident(v.Name))
 		case *ast.DropUserStmt:
 			report(v.Loc, "user", accounts(v.Users)...)
 		case *ast.DropRoleStmt:
 			report(v.Loc, "role", accounts(v.Roles)...)
-		case *ast.DropSpatialRefSysStmt:
-			report(v.Loc, "spatial reference system", strconv.FormatInt(v.SRID, 10))
 		case *ast.DropResourceGroupStmt:
 			report(v.Loc, "resource group", ident(v.Name))
 		case *ast.DropPlacementPolicyStmt:

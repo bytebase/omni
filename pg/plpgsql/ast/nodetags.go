@@ -40,7 +40,6 @@ const (
 	T_PLCommit
 	T_PLRollback
 	T_PLNull
-	T_PLException
 	T_PLExceptionWhen
 	T_PLElsIf
 	T_PLRaiseOption
