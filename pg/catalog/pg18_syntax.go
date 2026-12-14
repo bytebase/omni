@@ -103,11 +103,7 @@ func refusePG18Syntax(stmt nodes.Node) error {
 				refusal = enforcedSyntaxError()
 			}
 			return false
-		case *nodes.CreateForeignTableStmt:
-			// The walker does not reach the CREATE TABLE it embeds.
-			refusal = refusePG18Syntax(&n.Base)
-			return false
-		case *nodes.List, *nodes.CreateStmt, *nodes.ColumnDef,
+		case *nodes.List, *nodes.CreateStmt, *nodes.CreateForeignTableStmt, *nodes.ColumnDef,
 			*nodes.AlterTableStmt, *nodes.AlterTableCmd, *nodes.CreateDomainStmt,
 			*nodes.CreateSchemaStmt:
 			// The statements, and their parts, that hold constraints.

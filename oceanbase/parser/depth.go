@@ -87,22 +87,6 @@ func treeHeightExceeds(root nodes.Node, limit int) bool {
 		}
 		kids.entered, kids.children = false, kids.children[:0]
 		nodes.Walk(&kids, top.node)
-		// Walk skips the rows of INSERT ... VALUES and of a VALUES
-		// statement, which deparse recurses into.
-		var rows [][]nodes.ExprNode
-		switch n := top.node.(type) {
-		case *nodes.InsertStmt:
-			rows = n.Values
-		case *nodes.ValuesStmt:
-			rows = n.Rows
-		}
-		for _, row := range rows {
-			for _, e := range row {
-				if e != nil {
-					kids.children = append(kids.children, e)
-				}
-			}
-		}
 		for _, child := range kids.children {
 			stack = append(stack, level{child, top.depth + 1})
 		}

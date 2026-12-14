@@ -290,3 +290,24 @@ func checkChain(n int, named string) string {
 	b.WriteString(");")
 	return b.String()
 }
+
+// TestNestedValuesIsLinear nests VALUES 30 levels deep. A check that reads the
+// rows itself and lets Inspect read them too doubles the work at every level,
+// which this depth turns into a hang.
+func TestNestedValuesIsLinear(t *testing.T) {
+	const depth = 30
+	query := strings.Repeat("VALUES ((", depth) + "SELECT 1" + strings.Repeat("))", depth)
+	c := New()
+	if _, err := c.Exec("CREATE DATABASE d; USE d; CREATE TABLE t (a INT)", nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, sql := range []string{
+		"CREATE VIEW v AS " + query,
+		"CREATE TABLE c AS " + query,
+		"CREATE PROCEDURE p() BEGIN INSERT INTO t VALUES ((" + query + ")); END",
+	} {
+		if _, err := c.Exec(sql, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

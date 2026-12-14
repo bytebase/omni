@@ -4,9 +4,6 @@ package ast
 // foundation ships only the File root container; later migration nodes
 // (identifiers, types, expressions, SELECT core, joins, set-ops, DML, DDL,
 // etc.) populate the rest, following the ZetaSQL-shaped tree.
-//
-// The cmd/genwalker code generator scans this file together with node.go to
-// produce walk_generated.go.
 
 // File is the root node of a parsed GoogleSQL source file. It holds the
 // top-level statement list and the byte range covering the entire file.

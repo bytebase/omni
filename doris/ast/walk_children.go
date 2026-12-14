@@ -1,8 +1,8 @@
 package ast
 
 // walkChildren walks the child nodes of node, calling Walk(v, child)
-// for each child. Maintained manually until the node count warrants a
-// code generator.
+// for each child. It is written by hand, not by cmd/genwalker, because
+// SubqueryExpr.Query must stay unvisited.
 func walkChildren(v Visitor, node Node) {
 	switch n := node.(type) {
 	case *File:
