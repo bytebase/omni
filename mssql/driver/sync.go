@@ -1496,12 +1496,16 @@ func getSpatialIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatap
 		return nil, err
 	}
 
-	// Convert to slice format
+	// Convert to slice format, by name as the other indexes are, since a
+	// map's order differs on every run.
 	tableIndexes := make(map[tableKey][]*metadatapb.IndexMetadata)
 	for k, m := range indexMap {
 		for _, v := range m {
 			tableIndexes[k] = append(tableIndexes[k], v)
 		}
+		slices.SortFunc(tableIndexes[k], func(a, b *metadatapb.IndexMetadata) int {
+			return strings.Compare(a.Name, b.Name)
+		})
 	}
 
 	// Try to get additional spatial index parameters from XML showplan if available
