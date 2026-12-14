@@ -2952,11 +2952,17 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					op.ObjType, op.ObjOID = 'r', toRel.OID
 					mainExtra = append(mainExtra, op)
 				}
+				// SET NOT NULL merges as ADD CONSTRAINT does, in the syntax
+				// PostgreSQL 12 to 17 take, where it makes the constraint.
+				rootSQL := notNullAddConstraintSQL("ALTER TABLE", tableName, rootNotNull, toCol.Name)
+				if notNullSetMakes(rootNotNull, makePGObjectName(fromRel.Name, toCol.Name, "not_null")) {
+					rootSQL = fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(toCol.Name))
+				}
 				mainExtra = append(mainExtra, MigrationOp{
 					Type:          OpAddConstraint,
 					SchemaName:    scName,
 					ObjectName:    fromRel.Name,
-					SQL:           notNullAddConstraintSQL("ALTER TABLE", tableName, rootNotNull, toCol.Name),
+					SQL:           rootSQL,
 					Transactional: true,
 					Phase:         PhaseMain,
 					ObjType:       'r',

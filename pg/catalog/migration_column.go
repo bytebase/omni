@@ -712,11 +712,11 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	// the table gains one adds it first, under its name: the table's then
 	// merges with it, where the descendant's would find the table's copy and
 	// be refused (55000) or merge into it under the table's name.
-	descendantAdds := func() []MigrationOp {
+	descendantAdds := func(inherited string) (before, after []MigrationOp) {
 		if alterStmt != "ALTER TABLE" || to.Version() < PG18 {
-			return nil
+			return nil, nil
 		}
-		return descendantNotNullAddOps(from, to, nnTracker, fromRel, newCol.Name)
+		return descendantNotNullAddOps(from, to, nnTracker, fromRel, newCol.Name, inherited)
 	}
 	if oldCol.NotNull != newCol.NotNull {
 		if newCol.NotNull && alterStmt == "ALTER TABLE" && notNullAddedForAncestor(from, to, diff, fromRel, toRel, newCol) {
@@ -731,7 +731,8 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				SQL:           notNullAddConstraintSQL(alterStmt, tableName, notNullAsAdded(to, toRel, newCol, nn), newCol.Name),
 				Transactional: true,
 			}, nn)
-			for _, d := range descendantAdds() {
+			before, _ := descendantAdds("")
+			for _, d := range before {
 				d.SchemaName, d.ObjectName, d.ObjType, d.ObjOID = schemaName, relName, add.ObjType, add.ObjOID
 				ops = append(ops, d)
 			}
@@ -762,7 +763,8 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				})
 			}
 		} else if newCol.NotNull {
-			for _, d := range descendantAdds() {
+			before, after := descendantAdds(notNullSetPassesDown(from, to, diff, nnTracker, fromRel, toRel, newCol))
+			for _, d := range before {
 				d.SchemaName, d.ObjectName = schemaName, relName
 				ops = append(ops, d)
 			}
@@ -823,6 +825,12 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 			ops = append(ops, set)
 			if rename != nil {
 				ops = append(ops, *rename)
+			}
+			// The children that hold the constraint the table's passes
+			// down as their own make it theirs after it.
+			for _, d := range after {
+				d.SchemaName, d.ObjectName = schemaName, relName
+				ops = append(ops, d)
 			}
 		} else if alterStmt != "ALTER TABLE" || !noInheritDeferredAbove(from, to, fromRel, newCol.Name) {
 			ops = append(ops, MigrationOp{
@@ -955,11 +963,23 @@ func notNullAddedForAncestor(from, to *Catalog, diff *SchemaDiff, fromRel, toRel
 // rel gain as their own on the column, each under its name, the deepest
 // first, so that each table's add merges with those below it. They run in
 // rel's sequence, before rel's own, which merges with them too
-// (notNullAddedForAncestor).
+// (notNullAddedForAncestor). inherited is the name rel's SET NOT NULL gives
+// the copies it passes down, "" where rel's does not set one
+// (notNullSetPassesDown): a child of rel alone that holds the constraint
+// under that name as its own takes it from rel and makes it its own after
+// rel's, in after, with ALTER TABLE ONLY ... SET NOT NULL, the syntax
+// PostgreSQL 12 to 17 take. Where another descendant's add takes that name,
+// rel's would choose another, and every child is added before.
 //
 // pg: src/backend/catalog/heap.c — AdjustNotNullInheritance
-func descendantNotNullAddOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, rel *Relation, colName string) []MigrationOp {
-	var ops []MigrationOp
+func descendantNotNullAddOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, rel *Relation, colName, inherited string) (before, after []MigrationOp) {
+	type add struct {
+		child *Relation
+		nn    *Constraint
+		later bool
+	}
+	var adds []add
+	taken := false
 	seen := make(map[uint32]bool)
 	var walk func(r *Relation)
 	walk = func(r *Relation) {
@@ -983,27 +1003,73 @@ func descendantNotNullAddOps(from, to *Catalog, nnTracker *nnMigrationNameTracke
 			if nn == nil || !nn.ConIsLocal {
 				continue
 			}
-			if nnTracker != nil {
-				key := fmt.Sprintf("%d.%s", child.OID, colName)
-				if nnTracker.descendantAdded[key] {
-					continue
-				}
-				nnTracker.descendantAdded[key] = true
-			}
-			ops = append(ops, MigrationOp{
-				Type:          OpAddConstraint,
-				SchemaName:    child.Schema.Name,
-				ObjectName:    child.Name,
-				SQL:           notNullAddConstraintSQL("ALTER TABLE", migrationTableName(child), nn, colName),
-				Transactional: true,
-			})
-			if nnTracker != nil {
-				nnTracker.add(child.Schema.OID, nn.Name)
-			}
+			later := inherited != "" && r == rel && len(relationParents(child)) == 1 && notNullSetMakes(nn, inherited)
+			taken = taken || !later && nn.Name == inherited
+			adds = append(adds, add{child, nn, later})
 		}
 	}
 	walk(rel)
-	return ops
+	for _, a := range adds {
+		if nnTracker != nil {
+			key := fmt.Sprintf("%d.%s", a.child.OID, colName)
+			if nnTracker.descendantAdded[key] {
+				continue
+			}
+			nnTracker.descendantAdded[key] = true
+		}
+		tableName := migrationTableName(a.child)
+		if a.later && !taken {
+			after = append(after, MigrationOp{
+				Type:          OpAlterColumn,
+				SchemaName:    a.child.Schema.Name,
+				ObjectName:    a.child.Name,
+				SQL:           fmt.Sprintf("ALTER TABLE ONLY %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(colName)),
+				Transactional: true,
+			})
+			continue
+		}
+		// SET NOT NULL reaches the child's children as ADD CONSTRAINT does,
+		// and states one under the name it chooses in the syntax PostgreSQL
+		// 12 to 17 take.
+		sql := notNullAddConstraintSQL("ALTER TABLE", tableName, a.nn, colName)
+		if notNullSetMakes(a.nn, nnTracker.chooseName(a.child, a.child.Name, colName)) {
+			sql = fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(colName))
+		}
+		before = append(before, MigrationOp{
+			Type:          OpAddConstraint,
+			SchemaName:    a.child.Schema.Name,
+			ObjectName:    a.child.Name,
+			SQL:           sql,
+			Transactional: true,
+		})
+		if nnTracker != nil {
+			nnTracker.add(a.child.Schema.OID, a.nn.Name)
+		}
+	}
+	return before, after
+}
+
+// notNullSetPassesDown returns the name of the not-null constraint the
+// table's SET NOT NULL on col makes and passes down to its children, where
+// the target holds it so: valid, inheritable and of the table's own, under
+// the name the statement chooses, with no ancestor setting one too. It
+// returns "" otherwise.
+func notNullSetPassesDown(from, to *Catalog, diff *SchemaDiff, nnTracker *nnMigrationNameTracker, fromRel, toRel *Relation, col *Column) string {
+	if to == nil || to.Version() < PG18 || fromRel == nil || toRel == nil || ancestorSettingNotNull(from, diff, fromRel, col.Name) {
+		return ""
+	}
+	nn := to.findNotNullConstraint(toRel, col.AttNum)
+	if nn == nil || !nn.ConIsLocal {
+		return ""
+	}
+	name := predictedSetNotNullName(from, to, diff, fromRel, fromRel.Name, col.Name)
+	if nnTracker != nil {
+		name = nnTracker.chooseName(fromRel, fromRel.Name, col.Name)
+	}
+	if !notNullSetMakes(nn, name) {
+		return ""
+	}
+	return name
 }
 
 // descendantNotNullValidateOps validates, after rel's ADD of an inheritable

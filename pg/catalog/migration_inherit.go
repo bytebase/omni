@@ -261,14 +261,27 @@ func inheritedColumnOverride(c *Catalog, schemaName string, rel *Relation, col *
 	case !col.HasDefault && (defaultsDiffer || parentHasDefault):
 		sqls = append(sqls, colRef+" DROP DEFAULT")
 	}
-	if col.NotNull && !parentNotNull {
-		// In PostgreSQL 18, SET NOT NULL makes a valid constraint under the
-		// default name, NO INHERIT under ONLY where the table has children;
-		// any other the table holds is added as it is.
-		if nn := c.findNotNullConstraint(rel, col.AttNum); c.Version() >= PG18 && nn != nil && nn.ConIsLocal &&
-			(nn.Name != makePGObjectName(rel.Name, col.Name, "not_null") || nn.ConNoInherit || !nn.Validated || hasInheritanceChildren(c, rel)) {
-			sqls = append(sqls, notNullAddConstraintSQL("ALTER TABLE", formatRelationTargetName(schemaName, rel), nn, col.Name))
-		} else {
+	nn := c.findNotNullConstraint(rel, col.AttNum)
+	pg18Own := c.Version() >= PG18 && nn != nil && nn.ConIsLocal
+	switch {
+	case !col.NotNull:
+	case !parentNotNull && pg18Own && !notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")):
+		// In PostgreSQL 18, SET NOT NULL makes a valid inheritable
+		// constraint under the default name; any other the table holds is
+		// added as it is.
+		sqls = append(sqls, notNullAddConstraintSQL("ALTER TABLE", formatRelationTargetName(schemaName, rel), nn, col.Name))
+	case !parentNotNull && pg18Own && hasInheritanceChildren(c, rel):
+		// Under ONLY it would be NO INHERIT where the table has children.
+		sqls = append(sqls, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", formatRelationTargetName(schemaName, rel), quoteIdentifier(col.Name)))
+	case !parentNotNull:
+		sqls = append(sqls, colRef+" SET NOT NULL")
+	case pg18Own:
+		// The table holds the constraint it inherits as its own too: SET
+		// NOT NULL makes the copy it takes its own, under the name it has.
+		// Under another name, CREATE TABLE declares it
+		// (ownNotNullOverInherited); a column the parent's ADD COLUMN gives
+		// the table cannot take one.
+		if p := inheritedNotNull(c, sources, col.Name); p != nil && p.Validated && notNullSetMakes(nn, p.Name) {
 			sqls = append(sqls, colRef+" SET NOT NULL")
 		}
 	}
@@ -299,6 +312,44 @@ type inheritedColumnRestore struct {
 	parentColumn *Column
 }
 
+// inheritedNotNull returns the not-null constraint a table that only
+// inherits the column takes on it from the first of parents that holds an
+// inheritable one, nil for none.
+//
+// pg: src/backend/commands/tablecmds.c — MergeAttributes
+func inheritedNotNull(c *Catalog, parents []*Relation, name string) *Constraint {
+	for _, parent := range parents {
+		idx, ok := parent.colByName[name]
+		if !ok || !parent.Columns[idx].NotNull {
+			continue
+		}
+		if nn := c.findNotNullConstraint(parent, parent.Columns[idx].AttNum); nn != nil && !nn.ConNoInherit {
+			return nn
+		}
+	}
+	return nil
+}
+
+// ownNotNullOverInherited returns the not-null constraint a new table holds
+// as its own on a column it only inherits, under another name than the one
+// it inherits: CREATE TABLE declares it ([CONSTRAINT name] NOT NULL col,
+// syntax PostgreSQL 18 added), since an inherited constraint cannot be
+// renamed (42P16). It returns nil otherwise, and inheritedColumnOverride
+// sets the rest.
+func ownNotNullOverInherited(c *Catalog, rel *Relation, col *Column) *Constraint {
+	if c.Version() < PG18 || !col.NotNull {
+		return nil
+	}
+	nn := c.findNotNullConstraint(rel, col.AttNum)
+	if nn == nil || !nn.ConIsLocal || !nn.Validated || nn.ConNoInherit {
+		return nil
+	}
+	if p := inheritedNotNull(c, inheritsFrom(c, rel), col.Name); p != nil && p.Validated && p.Name != nn.Name {
+		return nn
+	}
+	return nil
+}
+
 // deferredRootNotNull returns the not-null constraint a rebuilt column's ADD
 // COLUMN would give its descendants when one of them holds a constraint of
 // its own on the column under another name: the copy cannot be renamed
@@ -326,9 +377,10 @@ func deferredRootNotNull(to *Catalog, rel *Relation, col *Column, restores []inh
 // for a foreign table, column options, and apart from them its NOT NULL. Each runs on the table alone where
 // PostgreSQL takes ONLY; a not-null constraint reaches its children, which
 // inherit it from the table in the target too. In PostgreSQL 18, SET NOT NULL
-// makes the copy the parent gives the table its own, and ADD CONSTRAINT adds
-// one under the target's name where parentGives is false: the parent gives
-// none, or gives it only after (deferredRootNotNull). A copy the table only
+// makes the copy the parent gives the table its own, or one SET NOT NULL
+// makes (notNullSetMakes), and ADD CONSTRAINT adds any other under the
+// target's name where parentGives is false: the parent gives none, or gives
+// it only after (deferredRootNotNull). A copy the table only
 // inherits and validated on its own is validated again, after the parent's
 // constraint is back.
 func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGives bool) (other, notNull, validate []MigrationOp) {
@@ -363,7 +415,7 @@ func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGive
 				if nn.Validated && pnn != nil && !pnn.Validated {
 					validate = append(validate, op(fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", tableName, quoteIdentifier(nn.Name))))
 				}
-			case given:
+			case given, notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")):
 				notNull = append(notNull, op(fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name))))
 			default:
 				notNull = append(notNull, op(notNullAddConstraintSQL("ALTER TABLE", tableName, nn, col.Name)))

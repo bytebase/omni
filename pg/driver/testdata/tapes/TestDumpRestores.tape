@@ -203242,8 +203242,9 @@
 |    FROM app.customer;
 |
 | CREATE TABLE "app"."gen_child" (
-|     NOT NULL "y"
 | ) INHERITS ("app"."gen_parent");
+|
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
 |
 | ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 |
@@ -203285,11 +203286,12 @@
 |
 | CREATE TABLE "app"."cub" (
 |     "owner" text DEFAULT NULL,
-|     "age" app.small_positive,
-|     NOT NULL "breed"
+|     "age" app.small_positive
 | ) INHERITS ("app"."dog", "app"."pet");
 |
 | ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
 |
 | ALTER TABLE "app"."cub" OWNER TO "postgres";
 |

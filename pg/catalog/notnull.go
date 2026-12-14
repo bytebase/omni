@@ -586,6 +586,18 @@ func notNullAddConstraintSQL(alterStmt, tableName string, con *Constraint, colNa
 	return sql + constraintValidityClause(con)
 }
 
+// notNullSetMakes reports whether ALTER COLUMN ... SET NOT NULL, which
+// PostgreSQL 12 to 17 take, makes con on a column that holds no not-null
+// constraint, or makes the one it inherits its own: valid, inheritable, and
+// under name, the name the statement gives it. Writing SET NOT NULL there
+// rather than ADD CONSTRAINT keeps the syntax PostgreSQL 18 added for the
+// constraints only it states.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecSetNotNull
+func notNullSetMakes(con *Constraint, name string) bool {
+	return con != nil && con.Validated && !con.ConNoInherit && con.Name == name
+}
+
 // notNullAddedAfter returns the column's NOT VALID not-null constraint the
 // table declares, which no column clause writes, so the migration adds it
 // once the column exists.
