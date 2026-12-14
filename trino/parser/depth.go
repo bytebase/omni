@@ -73,8 +73,8 @@ func (p *Parser) treeTooHigh(root any, textLen int) bool {
 // keeps its own stack, so the tree's height does not matter to the Go stack.
 //
 // The nodes are the structs of this package and trino/ast (the expressions,
-// queries, relations, types, and the rest live here, and ast.Walk does not
-// reach them), and a node's children are the nodes its exported fields hold:
+// queries, relations, types, and the rest live here), and a node's children
+// are the nodes its exported fields hold:
 // through a pointer, an interface, a struct value, or slices of any of them,
 // nested to any depth (GROUPING SETS hold a [][]Expr).
 // A subquery placeholder's body counts below it through SubqueryExpr.Query,

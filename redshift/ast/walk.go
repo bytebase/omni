@@ -2,7 +2,7 @@ package ast
 
 import "reflect"
 
-//go:generate go run ./cmd/genwalker
+//go:generate go run ../../cmd/genwalker
 
 // Visitor defines the interface for AST traversal.
 // Visit is called for each node during a depth-first walk.
@@ -18,12 +18,6 @@ type Visitor interface {
 // then calls w.Visit(nil).
 func Walk(v Visitor, node Node) {
 	if isNilNode(node) {
-		return
-	}
-	// The generated walker has no case for a List inside a List, such as each
-	// function of a RangeFunction.
-	if list, ok := node.(*List); ok {
-		walkList(v, list)
 		return
 	}
 	w := v.Visit(node)
@@ -58,19 +52,4 @@ func (f inspector) Visit(node Node) Visitor {
 		return f
 	}
 	return nil
-}
-
-// walkList visits a List node and then walks each of its items.
-func walkList(v Visitor, list *List) {
-	if list == nil {
-		return
-	}
-	w := v.Visit(list)
-	if w == nil {
-		return
-	}
-	for _, item := range list.Items {
-		Walk(w, item)
-	}
-	w.Visit(nil)
 }

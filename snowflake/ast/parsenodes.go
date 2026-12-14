@@ -5,9 +5,6 @@ import "strings"
 // This file holds the concrete snowflake parse-tree node types. F1 ships
 // only the File root container; Tier 1+ migration nodes (identifiers,
 // types, expressions, SELECT core, DDL, etc.) populate the rest.
-//
-// The cmd/genwalker code generator scans this file together with node.go
-// to produce walk_generated.go.
 
 // File is the root node of a parsed Snowflake source file. It holds the
 // top-level statement list and the byte range covering the entire file.
@@ -6119,8 +6116,6 @@ func (n *CallArg) Tag() NodeTag { return T_CallArg }
 //
 // Args carries the (possibly empty) argument list. Every element is a *CallArg
 // (a positional argument has a zero Name; a named argument records its name).
-// Args is typed []Node so the generated walker descends into each *CallArg —
-// and thence into the argument expression — via walkNodes.
 type CallStmt struct {
 	Name *ObjectName
 	Args []Node // each element is a *CallArg

@@ -2,6 +2,7 @@ package ast
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -234,5 +235,33 @@ func allKnownNodes() []Node {
 
 		// Value nodes
 		&List{}, &String{}, &Integer{},
+	}
+}
+
+// TestWalkNestedSlices pins that Walk reaches the nodes a statement holds in a
+// slice of slices or by value.
+func TestWalkNestedSlices(t *testing.T) {
+	a, b, c := &IntLit{Value: 1}, &IntLit{Value: 2}, &IntLit{Value: 3}
+	rows := [][]ExprNode{{a, b}, {c}}
+	group := &CreateResourceGroupStmt{VCPUs: []VCPUSpec{{Start: 0, End: 1}, {Start: 3, End: 3}}}
+	for _, tc := range []struct {
+		name string
+		root Node
+		want []Node
+	}{
+		{"INSERT ... VALUES", &InsertStmt{Values: rows}, []Node{a, b, c}},
+		{"VALUES", &ValuesStmt{Rows: rows}, []Node{a, b, c}},
+		{"VCPU", group, []Node{&group.VCPUs[0], &group.VCPUs[1]}},
+	} {
+		var got []Node
+		Inspect(tc.root, func(n Node) bool {
+			if n != tc.root {
+				got = append(got, n)
+			}
+			return true
+		})
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: Walk visited %v, want %v", tc.name, got, tc.want)
+		}
 	}
 }

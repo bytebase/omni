@@ -1,6 +1,6 @@
 package ast
 
-//go:generate go run ./cmd/genwalker
+//go:generate go run ../../cmd/genwalker
 
 // Visitor is implemented by clients of Walk.
 //
@@ -49,12 +49,4 @@ func (f inspector) Visit(node Node) Visitor {
 		return f
 	}
 	return nil
-}
-
-// walkNodes visits each entry in nodes by calling Walk on it. Used by
-// walk_generated.go to traverse slice-typed child fields like []Node.
-func walkNodes(v Visitor, nodes []Node) {
-	for _, n := range nodes {
-		Walk(v, n)
-	}
 }

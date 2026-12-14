@@ -21,81 +21,63 @@ func checkViewBodyPreprocess(sel *nodes.SelectStmt) error {
 		return nil
 	}
 	var refusal error
-	var checkExprs func(rows [][]nodes.ExprNode)
-	inspect := func(root nodes.Node) {
-		nodes.Inspect(root, func(n nodes.Node) bool {
-			if refusal != nil {
+	nodes.Inspect(sel, func(n nodes.Node) bool {
+		if refusal != nil {
+			return false
+		}
+		switch x := n.(type) {
+		case *nodes.SelectStmt:
+			if x.Into != nil {
+				refusal = &Error{
+					Code:     ErrViewSelectClause,
+					SQLState: sqlState(ErrViewSelectClause),
+					Message:  "View's SELECT contains a 'INTO' clause",
+				}
 				return false
 			}
-			switch x := n.(type) {
-			case *nodes.SelectStmt:
-				if x.Into != nil {
-					refusal = &Error{
-						Code:     ErrViewSelectClause,
-						SQLState: sqlState(ErrViewSelectClause),
-						Message:  "View's SELECT contains a 'INTO' clause",
-					}
-					return false
+			if x.CalcFoundRows {
+				refusal = &Error{
+					Code:     ErrNotSupportedYet,
+					SQLState: sqlState(ErrNotSupportedYet),
+					Message:  "function SQL_CALC_FOUND_ROWS has only noop implementation in tidb now, use tidb_enable_noop_functions to enable these functions",
 				}
-				if x.CalcFoundRows {
+				return false
+			}
+			for _, g := range x.GroupBy {
+				if g != nil && (g.Desc || g.ExplicitAsc) {
 					refusal = &Error{
 						Code:     ErrNotSupportedYet,
 						SQLState: sqlState(ErrNotSupportedYet),
-						Message:  "function SQL_CALC_FOUND_ROWS has only noop implementation in tidb now, use tidb_enable_noop_functions to enable these functions",
+						Message:  "function GROUP BY expr ASC|DESC has only noop implementation in tidb now, use tidb_enable_noop_functions to enable these functions",
 					}
 					return false
 				}
-				for _, g := range x.GroupBy {
-					if g != nil && (g.Desc || g.ExplicitAsc) {
+			}
+			if len(x.CTEs) > 1 {
+				seen := make(map[string]bool, len(x.CTEs))
+				for _, cte := range x.CTEs {
+					k := toLower(cte.Name)
+					if seen[k] {
 						refusal = &Error{
-							Code:     ErrNotSupportedYet,
-							SQLState: sqlState(ErrNotSupportedYet),
-							Message:  "function GROUP BY expr ASC|DESC has only noop implementation in tidb now, use tidb_enable_noop_functions to enable these functions",
+							Code:     ErrNonuniqTable,
+							SQLState: sqlState(ErrNonuniqTable),
+							Message:  fmt.Sprintf("Not unique table/alias: '%s'", cte.Name),
 						}
 						return false
 					}
-				}
-				if len(x.CTEs) > 1 {
-					seen := make(map[string]bool, len(x.CTEs))
-					for _, cte := range x.CTEs {
-						k := toLower(cte.Name)
-						if seen[k] {
-							refusal = &Error{
-								Code:     ErrNonuniqTable,
-								SQLState: sqlState(ErrNonuniqTable),
-								Message:  fmt.Sprintf("Not unique table/alias: '%s'", cte.Name),
-							}
-							return false
-						}
-						seen[k] = true
-					}
-				}
-			case *nodes.VariableRef:
-				refusal = &Error{
-					Code:     ErrViewSelectVariable,
-					SQLState: sqlState(ErrViewSelectVariable),
-					Message:  "View's SELECT contains a variable or parameter",
-				}
-				return false
-			case *nodes.ValuesStmt:
-				checkExprs(x.Rows)
-			}
-			return refusal == nil
-		})
-	}
-	checkExprs = func(rows [][]nodes.ExprNode) {
-		for _, row := range rows {
-			for _, e := range row {
-				if refusal != nil {
-					return
-				}
-				if e != nil {
-					inspect(e)
+					seen[k] = true
 				}
 			}
+		case *nodes.VariableRef:
+			refusal = &Error{
+				Code:     ErrViewSelectVariable,
+				SQLState: sqlState(ErrViewSelectVariable),
+				Message:  "View's SELECT contains a variable or parameter",
+			}
+			return false
 		}
-	}
-	inspect(sel)
+		return refusal == nil
+	})
 	return refusal
 }
 

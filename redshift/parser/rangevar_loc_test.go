@@ -16,24 +16,16 @@ func rangeVarTexts(t *testing.T, sql string) []string {
 		t.Fatalf("Parse(%q): %v", sql, err)
 	}
 	var texts []string
-	var visit func(nodes.Node) bool
-	visit = func(n nodes.Node) bool {
-		switch n := n.(type) {
-		case *nodes.RangeVar:
+	nodes.Inspect(list, func(n nodes.Node) bool {
+		if n, ok := n.(*nodes.RangeVar); ok {
 			if n.Loc.Start < 0 || n.Loc.End < n.Loc.Start || n.Loc.End > len(sql) {
 				texts = append(texts, "<NoLoc>")
 			} else {
 				texts = append(texts, sql[n.Loc.Start:n.Loc.End])
 			}
-		case *nodes.CreateForeignTableStmt:
-			// The walker does not descend into the embedded CreateStmt.
-			nodes.Inspect(&n.Base, visit)
 		}
 		return true
-	}
-	for _, item := range list.Items {
-		nodes.Inspect(item, visit)
-	}
+	})
 	return texts
 }
 

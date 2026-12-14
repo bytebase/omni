@@ -2,8 +2,7 @@
 
 package ast
 
-// walkChildren walks the child nodes of node, calling Walk(v, child)
-// for each child. This function is generated from parsenodes.go.
+// walkChildren calls Walk(v, child) for each child of node, in field order.
 func walkChildren(v Visitor, node Node) {
 	switch n := node.(type) {
 	case *AlterDatabaseStmt:
@@ -17,6 +16,10 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Schedule)
 		}
 		Walk(v, n.Body)
+	case *AlterResourceGroupStmt:
+		for i := range n.VCPUs {
+			Walk(v, &n.VCPUs[i])
+		}
 	case *AlterRoutineStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -331,6 +334,10 @@ func walkChildren(v Visitor, node Node) {
 			if item != nil {
 				Walk(v, item)
 			}
+		}
+	case *CreateResourceGroupStmt:
+		for i := range n.VCPUs {
+			Walk(v, &n.VCPUs[i])
 		}
 	case *CreateSequenceStmt:
 		if n.Name != nil {
@@ -648,6 +655,11 @@ func walkChildren(v Visitor, node Node) {
 		}
 		for _, item := range n.Columns {
 			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Values {
+			for _, item := range item {
 				Walk(v, item)
 			}
 		}
@@ -1059,6 +1071,11 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 	case *ValuesStmt:
+		for _, item := range n.Rows {
+			for _, item := range item {
+				Walk(v, item)
+			}
+		}
 		for _, item := range n.OrderBy {
 			if item != nil {
 				Walk(v, item)

@@ -2,8 +2,7 @@
 
 package ast
 
-// walkChildren walks the child nodes of node, calling Walk(v, child)
-// for each child. This function is generated from parsenodes.go.
+// walkChildren calls Walk(v, child) for each child of node, in field order.
 func walkChildren(v Visitor, node Node) {
 	switch n := node.(type) {
 	case *AdHocTableRef:
@@ -15,34 +14,52 @@ func walkChildren(v Visitor, node Node) {
 		}
 	case *AliasedTableRef:
 		Walk(v, n.Table)
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		if n.WithTable != nil {
 			Walk(v, n.WithTable)
 		}
 		if n.TableSample != nil {
 			Walk(v, n.TableSample)
 		}
-		walkList(v, n.Hints)
+		if n.Hints != nil {
+			Walk(v, n.Hints)
+		}
 	case *AlterAssemblyStmt:
-		walkList(v, n.Actions)
+		if n.Actions != nil {
+			Walk(v, n.Actions)
+		}
 	case *AlterDatabaseStmt:
-		walkList(v, n.Options)
-		walkList(v, n.FileSpecs)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
+		if n.FileSpecs != nil {
+			Walk(v, n.FileSpecs)
+		}
 	case *AlterFederationStmt:
 		Walk(v, n.Boundary)
 	case *AlterFulltextCatalogStmt:
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *AlterFulltextIndexStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Columns)
-		walkList(v, n.Options)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *AlterIndexStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *AlterMaterializedViewStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -59,7 +76,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.MaxValue)
 		Walk(v, n.Cache)
 	case *AlterServerConfigurationStmt:
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *AlterTableAction:
 		if n.Column != nil {
 			Walk(v, n.Column)
@@ -73,18 +92,24 @@ func walkChildren(v Visitor, node Node) {
 		if n.DataType != nil {
 			Walk(v, n.DataType)
 		}
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 		if n.TargetName != nil {
 			Walk(v, n.TargetName)
 		}
-		walkList(v, n.Names)
+		if n.Names != nil {
+			Walk(v, n.Names)
+		}
 		Walk(v, n.Partition)
 		Walk(v, n.TargetPart)
 	case *AlterTableStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Actions)
+		if n.Actions != nil {
+			Walk(v, n.Actions)
+		}
 	case *AlterXmlSchemaCollectionStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -94,12 +119,22 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Expr)
 		Walk(v, n.TimeZone)
 	case *BackupStmt:
-		walkList(v, n.FileSpecs)
-		walkList(v, n.Devices)
-		walkList(v, n.Options)
+		if n.FileSpecs != nil {
+			Walk(v, n.FileSpecs)
+		}
+		if n.Devices != nil {
+			Walk(v, n.Devices)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *BeginEndStmt:
-		walkList(v, n.Stmts)
-		walkList(v, n.AtomicOptions)
+		if n.Stmts != nil {
+			Walk(v, n.Stmts)
+		}
+		if n.AtomicOptions != nil {
+			Walk(v, n.AtomicOptions)
+		}
 	case *BetweenExpr:
 		Walk(v, n.Expr)
 		Walk(v, n.Low)
@@ -111,10 +146,14 @@ func walkChildren(v Visitor, node Node) {
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CaseExpr:
 		Walk(v, n.Arg)
-		walkList(v, n.WhenList)
+		if n.WhenList != nil {
+			Walk(v, n.WhenList)
+		}
 		Walk(v, n.ElseExpr)
 	case *CaseWhen:
 		Walk(v, n.Condition)
@@ -127,7 +166,9 @@ func walkChildren(v Visitor, node Node) {
 	case *CheckpointStmt:
 		Walk(v, n.Duration)
 	case *CoalesceExpr:
-		walkList(v, n.Args)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
 	case *CollateExpr:
 		Walk(v, n.Expr)
 	case *ColumnDef:
@@ -141,11 +182,15 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Computed)
 		}
 		Walk(v, n.DefaultExpr)
-		walkList(v, n.Constraints)
+		if n.Constraints != nil {
+			Walk(v, n.Constraints)
+		}
 		if n.Nullable != nil {
 			Walk(v, n.Nullable)
 		}
-		walkList(v, n.Indexes)
+		if n.Indexes != nil {
+			Walk(v, n.Indexes)
+		}
 		if n.EncryptedWith != nil {
 			Walk(v, n.EncryptedWith)
 		}
@@ -153,19 +198,29 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.GeneratedAlways)
 		}
 	case *CommonTableExpr:
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		Walk(v, n.Query)
 	case *ComputedColumnDef:
 		Walk(v, n.Expr)
 	case *ConstraintDef:
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		Walk(v, n.Expr)
 		if n.RefTable != nil {
 			Walk(v, n.RefTable)
 		}
-		walkList(v, n.RefColumns)
-		walkList(v, n.IndexOptions)
-		walkList(v, n.EdgeConnections)
+		if n.RefColumns != nil {
+			Walk(v, n.RefColumns)
+		}
+		if n.IndexOptions != nil {
+			Walk(v, n.IndexOptions)
+		}
+		if n.EdgeConnections != nil {
+			Walk(v, n.EdgeConnections)
+		}
 	case *ConvertExpr:
 		if n.DataType != nil {
 			Walk(v, n.DataType)
@@ -178,43 +233,73 @@ func walkChildren(v Visitor, node Node) {
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.ColumnList)
-		walkList(v, n.Sources)
-		walkList(v, n.Options)
+		if n.ColumnList != nil {
+			Walk(v, n.ColumnList)
+		}
+		if n.Sources != nil {
+			Walk(v, n.Sources)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateAggregateStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Params)
+		if n.Params != nil {
+			Walk(v, n.Params)
+		}
 		if n.ReturnType != nil {
 			Walk(v, n.ReturnType)
 		}
 	case *CreateAssemblyStmt:
-		walkList(v, n.FromFiles)
+		if n.FromFiles != nil {
+			Walk(v, n.FromFiles)
+		}
 	case *CreateDatabaseStmt:
-		walkList(v, n.OnPrimary)
-		walkList(v, n.Filegroups)
-		walkList(v, n.LogOn)
-		walkList(v, n.WithOptions)
-		walkList(v, n.AttachOptions)
-		walkList(v, n.Options)
+		if n.OnPrimary != nil {
+			Walk(v, n.OnPrimary)
+		}
+		if n.Filegroups != nil {
+			Walk(v, n.Filegroups)
+		}
+		if n.LogOn != nil {
+			Walk(v, n.LogOn)
+		}
+		if n.WithOptions != nil {
+			Walk(v, n.WithOptions)
+		}
+		if n.AttachOptions != nil {
+			Walk(v, n.AttachOptions)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateFederationStmt:
 		if n.DataType != nil {
 			Walk(v, n.DataType)
 		}
 	case *CreateFulltextCatalogStmt:
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateFulltextIndexStmt:
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateFunctionStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Params)
+		if n.Params != nil {
+			Walk(v, n.Params)
+		}
 		if n.ReturnType != nil {
 			Walk(v, n.ReturnType)
 		}
@@ -222,58 +307,94 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.ReturnsTable)
 		}
 		Walk(v, n.Body)
-		walkList(v, n.Options)
-		walkList(v, n.OrderClause)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
+		if n.OrderClause != nil {
+			Walk(v, n.OrderClause)
+		}
 	case *CreateIndexStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Columns)
-		walkList(v, n.IncludeCols)
-		walkList(v, n.OrderCols)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
+		if n.IncludeCols != nil {
+			Walk(v, n.IncludeCols)
+		}
+		if n.OrderCols != nil {
+			Walk(v, n.OrderCols)
+		}
 		Walk(v, n.WhereClause)
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateJsonIndexStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.ForPaths)
-		walkList(v, n.Options)
+		if n.ForPaths != nil {
+			Walk(v, n.ForPaths)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateMaterializedViewStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.HashColumns)
+		if n.HashColumns != nil {
+			Walk(v, n.HashColumns)
+		}
 		Walk(v, n.Query)
 	case *CreatePartitionFunctionStmt:
 		if n.InputType != nil {
 			Walk(v, n.InputType)
 		}
-		walkList(v, n.Values)
+		if n.Values != nil {
+			Walk(v, n.Values)
+		}
 	case *CreatePartitionSchemeStmt:
-		walkList(v, n.FileGroups)
+		if n.FileGroups != nil {
+			Walk(v, n.FileGroups)
+		}
 	case *CreateProcedureStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Params)
+		if n.Params != nil {
+			Walk(v, n.Params)
+		}
 		Walk(v, n.Body)
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateRemoteTableAsSelectStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 		Walk(v, n.Query)
 	case *CreateSchemaStmt:
-		walkList(v, n.Elements)
+		if n.Elements != nil {
+			Walk(v, n.Elements)
+		}
 	case *CreateSelectiveXmlIndexStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Namespaces)
-		walkList(v, n.Paths)
-		walkList(v, n.Options)
+		if n.Namespaces != nil {
+			Walk(v, n.Namespaces)
+		}
+		if n.Paths != nil {
+			Walk(v, n.Paths)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateSequenceStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -294,14 +415,20 @@ func walkChildren(v Visitor, node Node) {
 		if n.SpatialColumnRef != nil {
 			Walk(v, n.SpatialColumnRef)
 		}
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateStatisticsStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		Walk(v, n.Where)
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateSynonymStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -313,8 +440,12 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Columns)
-		walkList(v, n.Options)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 		Walk(v, n.Query)
 	case *CreateTableCloneStmt:
 		if n.Name != nil {
@@ -327,10 +458,18 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Columns)
-		walkList(v, n.Constraints)
-		walkList(v, n.Indexes)
-		walkList(v, n.TableOptions)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
+		if n.Constraints != nil {
+			Walk(v, n.Constraints)
+		}
+		if n.Indexes != nil {
+			Walk(v, n.Indexes)
+		}
+		if n.TableOptions != nil {
+			Walk(v, n.TableOptions)
+		}
 	case *CreateTriggerStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -338,8 +477,12 @@ func walkChildren(v Visitor, node Node) {
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.TriggerOptions)
-		walkList(v, n.Events)
+		if n.TriggerOptions != nil {
+			Walk(v, n.TriggerOptions)
+		}
+		if n.Events != nil {
+			Walk(v, n.Events)
+		}
 		Walk(v, n.Body)
 	case *CreateTypeStmt:
 		if n.Name != nil {
@@ -348,31 +491,43 @@ func walkChildren(v Visitor, node Node) {
 		if n.BaseType != nil {
 			Walk(v, n.BaseType)
 		}
-		walkList(v, n.TableDef)
+		if n.TableDef != nil {
+			Walk(v, n.TableDef)
+		}
 	case *CreateVectorIndexStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateViewStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		Walk(v, n.Query)
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateXmlIndexStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *CreateXmlSchemaCollectionStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
 		Walk(v, n.XmlSchemaNamespaces)
 	case *CubeExpr:
-		walkList(v, n.Args)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
 	case *DataType:
 		Walk(v, n.Precision)
 		Walk(v, n.Scale)
@@ -388,17 +543,27 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.FileGrowth)
 		}
 	case *DatabaseFilegroup:
-		walkList(v, n.Files)
+		if n.Files != nil {
+			Walk(v, n.Files)
+		}
 	case *DbccOption:
 		Walk(v, n.Value)
 	case *DbccStmt:
-		walkList(v, n.Args)
-		walkList(v, n.Options)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *DeclareCursorStmt:
 		Walk(v, n.Query)
-		walkList(v, n.UpdateCols)
+		if n.UpdateCols != nil {
+			Walk(v, n.UpdateCols)
+		}
 	case *DeclareStmt:
-		walkList(v, n.Variables)
+		if n.Variables != nil {
+			Walk(v, n.Variables)
+		}
 	case *DeleteStmt:
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
@@ -410,19 +575,31 @@ func walkChildren(v Visitor, node Node) {
 		if n.OutputClause != nil {
 			Walk(v, n.OutputClause)
 		}
-		walkList(v, n.FromClause)
+		if n.FromClause != nil {
+			Walk(v, n.FromClause)
+		}
 		Walk(v, n.WhereClause)
-		walkList(v, n.OptionClause)
+		if n.OptionClause != nil {
+			Walk(v, n.OptionClause)
+		}
 	case *DropAggregateStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
 	case *DropStatisticsStmt:
-		walkList(v, n.Names)
+		if n.Names != nil {
+			Walk(v, n.Names)
+		}
 	case *DropStmt:
-		walkList(v, n.Names)
-		walkList(v, n.OnTables)
-		walkList(v, n.Options)
+		if n.Names != nil {
+			Walk(v, n.Names)
+		}
+		if n.OnTables != nil {
+			Walk(v, n.OnTables)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *EdgeConnectionDef:
 		if n.FromTable != nil {
 			Walk(v, n.FromTable)
@@ -431,7 +608,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.ToTable)
 		}
 	case *EnableDisableTriggerStmt:
-		walkList(v, n.Triggers)
+		if n.Triggers != nil {
+			Walk(v, n.Triggers)
+		}
 		if n.OnObject != nil {
 			Walk(v, n.OnObject)
 		}
@@ -441,18 +620,26 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Args)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
 		Walk(v, n.ExecString)
-		walkList(v, n.WithOptions)
+		if n.WithOptions != nil {
+			Walk(v, n.WithOptions)
+		}
 	case *ExistsExpr:
 		Walk(v, n.Subquery)
 	case *FetchClause:
 		Walk(v, n.Count)
 	case *FetchCursorStmt:
 		Walk(v, n.FetchOffset)
-		walkList(v, n.IntoVars)
+		if n.IntoVars != nil {
+			Walk(v, n.IntoVars)
+		}
 	case *FullTextPredicate:
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		if n.PropertyName != nil {
 			Walk(v, n.PropertyName)
 		}
@@ -462,7 +649,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		if n.PropertyName != nil {
 			Walk(v, n.PropertyName)
 		}
@@ -473,20 +662,28 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Args)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
 		if n.ReturnType != nil {
 			Walk(v, n.ReturnType)
 		}
 		if n.Over != nil {
 			Walk(v, n.Over)
 		}
-		walkList(v, n.Within)
+		if n.Within != nil {
+			Walk(v, n.Within)
+		}
 	case *GrantStmt:
-		walkList(v, n.Privileges)
+		if n.Privileges != nil {
+			Walk(v, n.Privileges)
+		}
 		if n.OnName != nil {
 			Walk(v, n.OnName)
 		}
-		walkList(v, n.Principals)
+		if n.Principals != nil {
+			Walk(v, n.Principals)
+		}
 	case *GraphMatchCompositeExpr:
 		if n.Left != nil {
 			Walk(v, n.Left)
@@ -504,7 +701,9 @@ func walkChildren(v Visitor, node Node) {
 	case *GraphMatchPredicate:
 		Walk(v, n.Expression)
 	case *GraphMatchRecursivePredicate:
-		walkList(v, n.Expression)
+		if n.Expression != nil {
+			Walk(v, n.Expression)
+		}
 		if n.Outer != nil {
 			Walk(v, n.Outer)
 		}
@@ -515,7 +714,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Upper)
 		}
 	case *GroupingSetsExpr:
-		walkList(v, n.Sets)
+		if n.Sets != nil {
+			Walk(v, n.Sets)
+		}
 	case *IfStmt:
 		Walk(v, n.Condition)
 		Walk(v, n.Then)
@@ -526,15 +727,23 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.FalseVal)
 	case *InExpr:
 		Walk(v, n.Expr)
-		walkList(v, n.List)
+		if n.List != nil {
+			Walk(v, n.List)
+		}
 		Walk(v, n.Subquery)
 	case *IndexColumn:
 		Walk(v, n.Expr)
 	case *InlineIndexDef:
-		walkList(v, n.Columns)
-		walkList(v, n.IncludeCols)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
+		if n.IncludeCols != nil {
+			Walk(v, n.IncludeCols)
+		}
 		Walk(v, n.WhereClause)
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *InsertBulkColumnDef:
 		if n.DataType != nil {
 			Walk(v, n.DataType)
@@ -543,8 +752,12 @@ func walkChildren(v Visitor, node Node) {
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Columns)
-		walkList(v, n.Options)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *InsertStmt:
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
@@ -553,12 +766,16 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Top)
 		}
 		Walk(v, n.Relation)
-		walkList(v, n.Cols)
+		if n.Cols != nil {
+			Walk(v, n.Cols)
+		}
 		Walk(v, n.Source)
 		if n.OutputClause != nil {
 			Walk(v, n.OutputClause)
 		}
-		walkList(v, n.OptionClause)
+		if n.OptionClause != nil {
+			Walk(v, n.OptionClause)
+		}
 	case *IsExpr:
 		Walk(v, n.Expr)
 		Walk(v, n.Value)
@@ -566,7 +783,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Left)
 		Walk(v, n.Right)
 		Walk(v, n.Condition)
-		walkList(v, n.Using)
+		if n.Using != nil {
+			Walk(v, n.Using)
+		}
 	case *JsonKeyValueExpr:
 		Walk(v, n.Key)
 		Walk(v, n.Value)
@@ -585,8 +804,12 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, item)
 		}
 	case *MergeInsertAction:
-		walkList(v, n.Cols)
-		walkList(v, n.Values)
+		if n.Cols != nil {
+			Walk(v, n.Cols)
+		}
+		if n.Values != nil {
+			Walk(v, n.Values)
+		}
 	case *MergeStmt:
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
@@ -597,13 +820,19 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Target)
 		Walk(v, n.Source)
 		Walk(v, n.OnCondition)
-		walkList(v, n.WhenClauses)
+		if n.WhenClauses != nil {
+			Walk(v, n.WhenClauses)
+		}
 		if n.OutputClause != nil {
 			Walk(v, n.OutputClause)
 		}
-		walkList(v, n.OptionClause)
+		if n.OptionClause != nil {
+			Walk(v, n.OptionClause)
+		}
 	case *MergeUpdateAction:
-		walkList(v, n.SetClause)
+		if n.SetClause != nil {
+			Walk(v, n.SetClause)
+		}
 	case *MergeWhenClause:
 		Walk(v, n.Condition)
 		Walk(v, n.Action)
@@ -612,7 +841,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Type)
 		}
 		Walk(v, n.Expr)
-		walkList(v, n.Args)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
 	case *NextValueForExpr:
 		if n.Sequence != nil {
 			Walk(v, n.Sequence)
@@ -624,7 +855,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Left)
 		Walk(v, n.Right)
 	case *OdbcFunctionCallExpr:
-		walkList(v, n.Args)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
 	case *OdbcLiteralExpr:
 		if n.Value != nil {
 			Walk(v, n.Value)
@@ -634,14 +867,22 @@ func walkChildren(v Visitor, node Node) {
 	case *OrderByItem:
 		Walk(v, n.Expr)
 	case *OutputClause:
-		walkList(v, n.Targets)
+		if n.Targets != nil {
+			Walk(v, n.Targets)
+		}
 		if n.IntoTable != nil {
 			Walk(v, n.IntoTable)
 		}
-		walkList(v, n.IntoCols)
+		if n.IntoCols != nil {
+			Walk(v, n.IntoCols)
+		}
 	case *OverClause:
-		walkList(v, n.PartitionBy)
-		walkList(v, n.OrderBy)
+		if n.PartitionBy != nil {
+			Walk(v, n.PartitionBy)
+		}
+		if n.OrderBy != nil {
+			Walk(v, n.OrderBy)
+		}
 		if n.WindowFrame != nil {
 			Walk(v, n.WindowFrame)
 		}
@@ -664,26 +905,38 @@ func walkChildren(v Visitor, node Node) {
 		if n.ForCol != nil {
 			Walk(v, n.ForCol)
 		}
-		walkList(v, n.InValues)
+		if n.InValues != nil {
+			Walk(v, n.InValues)
+		}
 	case *PredictTableRef:
 		Walk(v, n.Model)
 		Walk(v, n.Data)
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 	case *PrintStmt:
 		Walk(v, n.Expr)
 	case *QueryHint:
 		Walk(v, n.Value)
-		walkList(v, n.Params)
+		if n.Params != nil {
+			Walk(v, n.Params)
+		}
 		if n.TableName != nil {
 			Walk(v, n.TableName)
 		}
-		walkList(v, n.TableHints)
+		if n.TableHints != nil {
+			Walk(v, n.TableHints)
+		}
 	case *RaiseErrorStmt:
 		Walk(v, n.Message)
 		Walk(v, n.Severity)
 		Walk(v, n.State)
-		walkList(v, n.Args)
-		walkList(v, n.Options)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *ReadtextStmt:
 		if n.Column != nil {
 			Walk(v, n.Column)
@@ -695,7 +948,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Expr)
 	case *ReceiveStmt:
 		Walk(v, n.Top)
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		if n.Queue != nil {
 			Walk(v, n.Queue)
 		}
@@ -707,15 +962,25 @@ func walkChildren(v Visitor, node Node) {
 	case *ResTarget:
 		Walk(v, n.Val)
 	case *RestoreStmt:
-		walkList(v, n.FileSpecs)
-		walkList(v, n.Devices)
-		walkList(v, n.Options)
+		if n.FileSpecs != nil {
+			Walk(v, n.FileSpecs)
+		}
+		if n.Devices != nil {
+			Walk(v, n.Devices)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *ReturnStmt:
 		Walk(v, n.Value)
 	case *ReturnsTableDef:
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 	case *RollupExpr:
-		walkList(v, n.Args)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
 	case *RowsetColumnDef:
 		if n.DataType != nil {
 			Walk(v, n.DataType)
@@ -730,22 +995,30 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Nullable)
 		}
 	case *SecurityKeyStmt:
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *SecurityPolicyStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkList(v, n.Predicates)
+		if n.Predicates != nil {
+			Walk(v, n.Predicates)
+		}
 	case *SecurityPredicate:
 		if n.Function != nil {
 			Walk(v, n.Function)
 		}
-		walkList(v, n.Args)
+		if n.Args != nil {
+			Walk(v, n.Args)
+		}
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
 	case *SecurityStmt:
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 		Walk(v, n.WhereClause)
 	case *SelectAssign:
 		Walk(v, n.Value)
@@ -756,16 +1029,26 @@ func walkChildren(v Visitor, node Node) {
 		if n.Top != nil {
 			Walk(v, n.Top)
 		}
-		walkList(v, n.TargetList)
+		if n.TargetList != nil {
+			Walk(v, n.TargetList)
+		}
 		if n.IntoTable != nil {
 			Walk(v, n.IntoTable)
 		}
-		walkList(v, n.FromClause)
+		if n.FromClause != nil {
+			Walk(v, n.FromClause)
+		}
 		Walk(v, n.WhereClause)
-		walkList(v, n.GroupByClause)
+		if n.GroupByClause != nil {
+			Walk(v, n.GroupByClause)
+		}
 		Walk(v, n.HavingClause)
-		walkList(v, n.WindowClause)
-		walkList(v, n.OrderByClause)
+		if n.WindowClause != nil {
+			Walk(v, n.WindowClause)
+		}
+		if n.OrderByClause != nil {
+			Walk(v, n.OrderByClause)
+		}
 		Walk(v, n.OffsetClause)
 		if n.FetchClause != nil {
 			Walk(v, n.FetchClause)
@@ -773,7 +1056,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.ForClause != nil {
 			Walk(v, n.ForClause)
 		}
-		walkList(v, n.OptionClause)
+		if n.OptionClause != nil {
+			Walk(v, n.OptionClause)
+		}
 		if n.Larg != nil {
 			Walk(v, n.Larg)
 		}
@@ -784,17 +1069,25 @@ func walkChildren(v Visitor, node Node) {
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Columns)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
 		Walk(v, n.SourceKey)
 		if n.MatchedColumn != nil {
 			Walk(v, n.MatchedColumn)
 		}
 		Walk(v, n.MatchedKey)
 	case *SensitivityClassificationStmt:
-		walkList(v, n.Columns)
-		walkList(v, n.Options)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *ServiceBrokerStmt:
-		walkList(v, n.Options)
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *SetExpr:
 		if n.Column != nil {
 			Walk(v, n.Column)
@@ -805,7 +1098,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Value)
 	case *SetOptionStmt:
 		Walk(v, n.Value)
-		walkList(v, n.Values)
+		if n.Values != nil {
+			Walk(v, n.Values)
+		}
 	case *SetStmt:
 		Walk(v, n.Value)
 		if n.Cursor != nil {
@@ -815,18 +1110,26 @@ func walkChildren(v Visitor, node Node) {
 		if n.ModuleName != nil {
 			Walk(v, n.ModuleName)
 		}
-		walkList(v, n.CryptoList)
+		if n.CryptoList != nil {
+			Walk(v, n.CryptoList)
+		}
 	case *SubqueryComparisonExpr:
 		Walk(v, n.Left)
 		Walk(v, n.Subquery)
 	case *SubqueryExpr:
 		Walk(v, n.Query)
 	case *TableHint:
-		walkList(v, n.IndexValues)
-		walkList(v, n.ForceSeekColumns)
+		if n.IndexValues != nil {
+			Walk(v, n.IndexValues)
+		}
+		if n.ForceSeekColumns != nil {
+			Walk(v, n.ForceSeekColumns)
+		}
 		Walk(v, n.IntValue)
 	case *TableRef:
-		walkList(v, n.Hints)
+		if n.Hints != nil {
+			Walk(v, n.Hints)
+		}
 		if n.Temporal != nil {
 			Walk(v, n.Temporal)
 		}
@@ -835,8 +1138,12 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Repeatable)
 	case *TableTypeIndex:
 		Walk(v, n.BucketCount)
-		walkList(v, n.Columns)
-		walkList(v, n.IncludeCols)
+		if n.Columns != nil {
+			Walk(v, n.Columns)
+		}
+		if n.IncludeCols != nil {
+			Walk(v, n.IncludeCols)
+		}
 	case *TableVarMethodCallRef:
 		for _, item := range n.Args {
 			Walk(v, item)
@@ -854,15 +1161,21 @@ func walkChildren(v Visitor, node Node) {
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Partitions)
+		if n.Partitions != nil {
+			Walk(v, n.Partitions)
+		}
 	case *TryCastExpr:
 		Walk(v, n.Expr)
 		if n.DataType != nil {
 			Walk(v, n.DataType)
 		}
 	case *TryCatchStmt:
-		walkList(v, n.TryBlock)
-		walkList(v, n.CatchBlock)
+		if n.TryBlock != nil {
+			Walk(v, n.TryBlock)
+		}
+		if n.CatchBlock != nil {
+			Walk(v, n.CatchBlock)
+		}
 	case *TryConvertExpr:
 		if n.DataType != nil {
 			Walk(v, n.DataType)
@@ -879,13 +1192,19 @@ func walkChildren(v Visitor, node Node) {
 		if n.ForCol != nil {
 			Walk(v, n.ForCol)
 		}
-		walkList(v, n.InCols)
+		if n.InCols != nil {
+			Walk(v, n.InCols)
+		}
 	case *UpdateStatisticsStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
 		}
-		walkList(v, n.Names)
-		walkList(v, n.Options)
+		if n.Names != nil {
+			Walk(v, n.Names)
+		}
+		if n.Options != nil {
+			Walk(v, n.Options)
+		}
 	case *UpdateStmt:
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
@@ -894,13 +1213,19 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Top)
 		}
 		Walk(v, n.Relation)
-		walkList(v, n.SetClause)
+		if n.SetClause != nil {
+			Walk(v, n.SetClause)
+		}
 		if n.OutputClause != nil {
 			Walk(v, n.OutputClause)
 		}
-		walkList(v, n.FromClause)
+		if n.FromClause != nil {
+			Walk(v, n.FromClause)
+		}
 		Walk(v, n.WhereClause)
-		walkList(v, n.OptionClause)
+		if n.OptionClause != nil {
+			Walk(v, n.OptionClause)
+		}
 	case *UpdatetextStmt:
 		if n.DestColumn != nil {
 			Walk(v, n.DestColumn)
@@ -914,13 +1239,17 @@ func walkChildren(v Visitor, node Node) {
 	case *UseFederationStmt:
 		Walk(v, n.Value)
 	case *ValuesClause:
-		walkList(v, n.Rows)
+		if n.Rows != nil {
+			Walk(v, n.Rows)
+		}
 	case *VariableDecl:
 		if n.DataType != nil {
 			Walk(v, n.DataType)
 		}
 		Walk(v, n.Default)
-		walkList(v, n.TableDef)
+		if n.TableDef != nil {
+			Walk(v, n.TableDef)
+		}
 	case *WaitForStmt:
 		Walk(v, n.Value)
 		Walk(v, n.InnerStmt)
@@ -931,8 +1260,12 @@ func walkChildren(v Visitor, node Node) {
 	case *WindowBound:
 		Walk(v, n.Offset)
 	case *WindowDef:
-		walkList(v, n.PartitionBy)
-		walkList(v, n.OrderBy)
+		if n.PartitionBy != nil {
+			Walk(v, n.PartitionBy)
+		}
+		if n.OrderBy != nil {
+			Walk(v, n.OrderBy)
+		}
 		if n.Frame != nil {
 			Walk(v, n.Frame)
 		}
@@ -944,9 +1277,13 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.End)
 		}
 	case *WithClause:
-		walkList(v, n.XmlNamespaces)
+		if n.XmlNamespaces != nil {
+			Walk(v, n.XmlNamespaces)
+		}
 		Walk(v, n.CTContext)
-		walkList(v, n.CTEs)
+		if n.CTEs != nil {
+			Walk(v, n.CTEs)
+		}
 	case *WritetextStmt:
 		if n.Column != nil {
 			Walk(v, n.Column)

@@ -200,6 +200,8 @@ func TestResolveQuerySpanNonQueries(t *testing.T) {
 		{"SHOW TABLES", omnianalysis.SelectInfoSchema, false, ""},
 		{"UPDATE t1 SET a = 1", omnianalysis.DML, false, "db.t1."},
 		{"CREATE TABLE t3 (a INT)", omnianalysis.DDL, false, ""},
+		{"INSERT INTO t2 VALUES ((SELECT a FROM t1), 1)", omnianalysis.DML, false, "db.t1.,db.t2."},
+		{"VALUES ROW((SELECT a FROM t1))", omnianalysis.Select, false, "db.t1."},
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {
