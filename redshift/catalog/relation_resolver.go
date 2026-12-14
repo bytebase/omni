@@ -72,14 +72,11 @@ func (c *Catalog) resolveMissingRelation(schemaName, relName string) error {
 }
 
 // resolverSearchPath returns the search path a resolver gets: the catalog's,
-// with $user expanded to the current user.
+// without $user, since the catalog has no session user.
 func (c *Catalog) resolverSearchPath() []string {
 	searchPath := make([]string, 0, len(c.searchPath))
 	for _, name := range c.searchPath {
-		if name == "$user" {
-			name = c.currentUser
-		}
-		if name != "" {
+		if name != "$user" && name != "" {
 			searchPath = append(searchPath, name)
 		}
 	}
@@ -188,7 +185,7 @@ func (c *Catalog) materializeResolvedTable(spec *RelationSpec) error {
 	if !ok {
 		return &Error{Code: CodeInvalidTableDefinition, Message: "relation resolver table definition did not parse to CREATE TABLE"}
 	}
-	return c.DefineRelation(stmt, RelationKindTable)
+	return c.DefineRelation(stmt)
 }
 
 func parseRelationDefinitionView(spec *RelationSpec) (*nodes.ViewStmt, error) {

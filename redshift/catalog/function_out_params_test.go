@@ -11,18 +11,14 @@ LANGUAGE plpgsql
 AS 'BEGIN output_value := input_value::text; END';
 `)
 
-	procs := c.LookupProcByName("f_out_scalar")
+	procs := c.procByName["f_out_scalar"]
 	if len(procs) != 1 {
 		t.Fatalf("procs: got %d, want 1", len(procs))
 	}
-	up := c.userProcs[procs[0].OID]
-	if up == nil {
-		t.Fatal("user proc not found")
-	}
-	if got, want := string(up.ArgModes), "io"; got != want {
+	if got, want := string(procs[0].ArgModes), "io"; got != want {
 		t.Fatalf("arg modes: got %q, want %q", got, want)
 	}
-	if got, want := len(up.AllArgTypes), 2; got != want {
+	if got, want := len(procs[0].AllArgTypes), 2; got != want {
 		t.Fatalf("all arg types count: got %d, want %d", got, want)
 	}
 	if procs[0].RetType != TEXTOID {
@@ -42,7 +38,7 @@ LANGUAGE plpgsql
 AS 'BEGIN doubled := input_value * 2; label := input_value::text; END';
 `)
 
-	procs := c.LookupProcByName("f_out_record")
+	procs := c.procByName["f_out_record"]
 	if len(procs) != 1 {
 		t.Fatalf("procs: got %d, want 1", len(procs))
 	}

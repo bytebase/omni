@@ -125,18 +125,7 @@ func init() {
 
 // aggKind returns pg_aggregate.aggkind for an aggregate: 'n' normal, 'o'
 // ordered-set, 'h' hypothetical-set.
-func (c *Catalog) aggKind(proc *BuiltinProc) byte {
-	if proc.OID >= FirstNormalObjectId {
-		if up := c.userProcs[proc.OID]; up != nil && up.AggKind != 0 {
-			return up.AggKind
-		}
-		return 'n'
-	}
-	return builtinAggKind(proc)
-}
-
-// builtinAggKind returns pg_aggregate.aggkind for a built-in aggregate.
-func builtinAggKind(proc *BuiltinProc) byte {
+func aggKind(proc *BuiltinProc) byte {
 	if agg, ok := builtinOrderedSetAggs[proc.OID]; ok {
 		return agg.kind
 	}
@@ -145,13 +134,7 @@ func builtinAggKind(proc *BuiltinProc) byte {
 
 // aggNumDirectArgs returns pg_aggregate.aggnumdirectargs for an ordered-set
 // or hypothetical-set aggregate, or -1 for any other.
-func (c *Catalog) aggNumDirectArgs(proc *BuiltinProc) int {
-	if proc.OID >= FirstNormalObjectId {
-		if up := c.userProcs[proc.OID]; up != nil && up.AggKind != 0 && up.AggKind != 'n' {
-			return int(up.AggNumDirectArgs)
-		}
-		return -1
-	}
+func aggNumDirectArgs(proc *BuiltinProc) int {
 	if agg, ok := builtinOrderedSetAggs[proc.OID]; ok {
 		return agg.numDirect
 	}

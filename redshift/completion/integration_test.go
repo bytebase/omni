@@ -10,12 +10,12 @@ import (
 func setupCatalog(t *testing.T) *catalog.Catalog {
 	t.Helper()
 	cat := catalog.New()
-	_, err := cat.Exec(`
-		CREATE TABLE users (id serial PRIMARY KEY, name text NOT NULL, email text);
-		CREATE TABLE orders (id serial PRIMARY KEY, user_id int REFERENCES users(id), amount numeric);
+	err := cat.Exec(`
+		CREATE TABLE users (id integer PRIMARY KEY, name text NOT NULL, email text);
+		CREATE TABLE orders (id integer PRIMARY KEY, user_id int REFERENCES users(id), amount numeric);
 		CREATE VIEW active_users AS SELECT * FROM users WHERE name IS NOT NULL;
 		CREATE SEQUENCE order_seq;
-	`, nil)
+	`)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -79,18 +79,9 @@ func AnalyzedExprChildren(expr AnalyzedExpr) []AnalyzedExpr {
 		add(v.LowerExprs...)
 	case *NamedArgExprQ:
 		add(v.Arg)
-	case *ArrayCoerceExprQ:
-		add(v.Arg, v.ElemExpr)
-	case *CoerceToDomainExpr:
-		add(v.Arg)
 	case *RowCompareExprQ:
 		add(v.LArgs...)
 		add(v.RArgs...)
-	case *ConvertRowtypeExprQ:
-		add(v.Arg)
-	case *FieldStoreExprQ:
-		add(v.Arg)
-		add(v.NewVals...)
 	case *GroupingFuncExpr:
 		add(v.Args...)
 	case *XmlExprQ:
@@ -104,15 +95,8 @@ func AnalyzedExprChildren(expr AnalyzedExpr) []AnalyzedExpr {
 		add(v.Expr)
 	case *JsonValueExprQ:
 		add(v.Expr)
-	case *InferenceElemExpr:
-		add(v.Expr)
-	case *PartitionBoundSpecExpr:
-		add(v.LowerBound...)
-		add(v.UpperBound...)
-		add(v.ListValues...)
-	case *VarExpr, *ConstExpr, *SQLValueFuncExpr, *CoerceToDomainValueExpr,
-		*CaseTestExprQ, *ParamExpr, *SetToDefaultExpr, *NextValueExprQ,
-		*SetOpColumnExpr, *SubPlanExpr, *AlternativeSubPlanExpr, *MergeSupportFuncExpr:
+	case *VarExpr, *ConstExpr, *SQLValueFuncExpr,
+		*ParamExpr, *SetOpColumnExpr:
 		// Leaves.
 	}
 	return out

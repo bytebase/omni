@@ -5,36 +5,15 @@ import (
 	"strings"
 
 	nodes "github.com/bytebase/omni/redshift/ast"
-	"github.com/bytebase/omni/redshift/parser"
 )
 
-// UserProc represents a user-defined function or procedure.
-type UserProc struct {
-	OID          uint32
-	Name         string
-	Schema       *Schema
-	Kind         byte // 'f' or 'p'
-	ArgTypes     []uint32
-	RetType      uint32
-	RetSet       bool
-	Volatile     byte
-	Parallel     byte
-	IsStrict     bool
-	SecDef       bool
-	LeakProof    bool
-	Language     string
-	Body         string
-	ArgNames     []string // all parameter names (IN+OUT+INOUT+TABLE)
-	ArgModes     []byte   // 'i','o','b','v','t' per parameter; nil if all IN
-	AllArgTypes  []uint32 // all parameter types (IN+OUT+INOUT); nil if no OUT params
-	NArgDefaults int16    // count of input parameters with defaults
-	AggKind      byte     // for an aggregate, pg_aggregate.aggkind: 'n' normal, 'o' ordered-set, 'h' hypothetical-set
-	// AggNumDirectArgs is pg_aggregate.aggnumdirectargs: the number of
-	// direct arguments of an ordered-set or hypothetical-set aggregate.
-	AggNumDirectArgs int16
-	// ArgDefaultTypes is the type of each parameter default, for the last
+// userProc is what the catalog records of a function a script created, beside
+// its BuiltinProc.
+type userProc struct {
+	schema *Schema
+	// argDefaultTypes is the type of each parameter default, for the last
 	// NArgDefaults input parameters; nil when one could not be analyzed.
-	ArgDefaultTypes []uint32
+	argDefaultTypes []uint32
 }
 
 // CreateFunctionStmt creates a user-defined function or procedure from a pgparser AST.
@@ -56,10 +35,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	// Process options.
 	// pg: src/backend/commands/functioncmds.c — compute_function_attributes
 	// ---------------------------------------------------------------
-	var language, body string
-	var volatile, parallel byte
-	var isStrict, secDef, isLeakProof bool
-	var isWindowFunc bool
+	var language string
 	hasAsClause := false
 	rowsSet := false
 
@@ -74,70 +50,11 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 				language = defElemString(de)
 			case "as":
 				hasAsClause = true
-				// Arg is a String or a List of Strings; use first string.
-				switch v := de.Arg.(type) {
-				case *nodes.String:
-					body = v.Str
-				case *nodes.List:
-					if len(v.Items) > 0 {
-						body = stringVal(v.Items[0])
-					}
-				}
-			case "volatility":
-				// pg: compute_common_attribute — procedures cannot have volatility
+			case "volatility", "parallel", "strict", "called_on_null_input", "window":
+				// pg: compute_common_attribute, compute_function_attributes
 				if isProcedure {
 					return errInvalidFunctionDefinition("invalid attribute in procedure definition")
 				}
-				switch strings.ToLower(defElemString(de)) {
-				case "immutable":
-					volatile = 'i'
-				case "stable":
-					volatile = 's'
-				case "volatile":
-					volatile = 'v'
-				}
-			case "parallel":
-				// pg: compute_common_attribute — procedures cannot have parallel
-				if isProcedure {
-					return errInvalidFunctionDefinition("invalid attribute in procedure definition")
-				}
-				switch strings.ToLower(defElemString(de)) {
-				case "safe":
-					parallel = 's'
-				case "restricted":
-					parallel = 'r'
-				case "unsafe":
-					parallel = 'u'
-				}
-			case "strict":
-				// pg: compute_common_attribute — procedures cannot have strict
-				if isProcedure {
-					return errInvalidFunctionDefinition("invalid attribute in procedure definition")
-				}
-				isStrict = defElemBool(de)
-			case "called_on_null_input":
-				// pg: compute_common_attribute — same as strict (inverse), restricted for procedures
-				if isProcedure {
-					return errInvalidFunctionDefinition("invalid attribute in procedure definition")
-				}
-				isStrict = !defElemBool(de)
-			case "security":
-				// pg: SECURITY DEFINER → Boolean(true), SECURITY INVOKER → Boolean(false)
-				// Also handle String("definer"/"invoker") for manually constructed AST.
-				if s, ok := de.Arg.(*nodes.String); ok {
-					secDef = strings.ToLower(s.Str) == "definer"
-				} else {
-					secDef = defElemBool(de)
-				}
-			case "leakproof":
-				// pg: src/backend/commands/functioncmds.c — compute_common_attribute
-				isLeakProof = defElemBool(de)
-			case "window":
-				// pg: compute_function_attributes — procedures cannot have WINDOW
-				if isProcedure {
-					return errInvalidFunctionDefinition("invalid attribute in procedure definition")
-				}
-				isWindowFunc = defElemBool(de)
 			case "cost":
 				// pg: src/backend/commands/functioncmds.c — compute_function_attributes
 				if v, ok := defElemInt(de); ok && v <= 0 {
@@ -151,14 +68,9 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 						Message: "ROWS must be positive"}
 				}
 				rowsSet = true
-			case "set":
-				// Ignored.
 			}
 		}
 	}
-
-	// Suppress unused variable warning — isWindowFunc is validated above but not stored.
-	_ = isWindowFunc
 
 	// ---------------------------------------------------------------
 	// SQL body default language.
@@ -420,9 +332,6 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// Auto-create shell type.
 			// pg: compute_return_type — TypeShellMake
 			retOID = c.typeShellMake(retType.Name, schema.OID)
-			c.addWarning(CodeUndefinedObject,
-				fmt.Sprintf("type \"%s\" is not yet defined", retType.Name))
-			err = nil
 		}
 
 		// ---------------------------------------------------------------
@@ -486,13 +395,6 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		kind = 'p'
 	}
 
-	if volatile == 0 {
-		volatile = 'v'
-	}
-	if parallel == 0 {
-		parallel = 'u'
-	}
-
 	defaultTypes := c.paramDefaultTypes(stmt.Parameters, argOIDs, int(nArgDefaults))
 
 	// Check for existing function with same signature.
@@ -506,41 +408,25 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			return errInvalidObjectDefinition(fmt.Sprintf(
 				"cannot change return type of existing function %q", name))
 		}
-		// Replace the body and attributes.
+		// A replacement may add parameter defaults, but not remove one or
+		// change one's type.
+		// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (pronargdefaults)
 		up := c.userProcs[existing.OID]
-		if up != nil {
-			// A replacement may add parameter defaults, but not remove one
-			// or change one's type.
-			// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (pronargdefaults)
-			if old := int(up.NArgDefaults); old > 0 {
-				if int(nArgDefaults) < old {
-					return errInvalidFunctionDefinition("cannot remove parameter defaults from existing function")
-				}
-				if up.ArgDefaultTypes != nil && defaultTypes != nil {
-					added := len(defaultTypes) - old
-					for i, typ := range up.ArgDefaultTypes {
-						if defaultTypes[added+i] != typ {
-							return errInvalidFunctionDefinition("cannot change data type of existing parameter default value")
-						}
+		if old := int(existing.NArgDefaults); old > 0 {
+			if int(nArgDefaults) < old {
+				return errInvalidFunctionDefinition("cannot remove parameter defaults from existing function")
+			}
+			if up.argDefaultTypes != nil && defaultTypes != nil {
+				added := len(defaultTypes) - old
+				for i, typ := range up.argDefaultTypes {
+					if defaultTypes[added+i] != typ {
+						return errInvalidFunctionDefinition("cannot change data type of existing parameter default value")
 					}
 				}
 			}
-			up.NArgDefaults = nArgDefaults
-			up.ArgDefaultTypes = defaultTypes
-			existing.NArgDefaults = nArgDefaults
-			up.Volatile = volatile
-			up.Parallel = parallel
-			up.IsStrict = isStrict
-			up.SecDef = secDef
-			up.LeakProof = isLeakProof
-			up.Language = language
-			up.Body = body
 		}
-		existing.Volatile = volatile
-		existing.Parallel = parallel
-		existing.IsStrict = isStrict
-		existing.SecDef = secDef
-		existing.LeakProof = isLeakProof
+		up.argDefaultTypes = defaultTypes
+		existing.NArgDefaults = nArgDefaults
 		return nil
 	}
 
@@ -552,12 +438,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		OID:          procOID,
 		Name:         name,
 		Kind:         kind,
-		SecDef:       secDef,
-		LeakProof:    isLeakProof,
-		IsStrict:     isStrict,
 		RetSet:       returnSet,
-		Volatile:     volatile,
-		Parallel:     parallel,
 		Variadic:     variadicOID,
 		NArgs:        int16(len(argOIDs)),
 		NArgDefaults: nArgDefaults,
@@ -593,66 +474,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	bp.ArgModes = storedArgModes
 	bp.AllArgTypes = storedAllArgTypes
 
-	// Create UserProc metadata.
-	up := &UserProc{
-		OID:          procOID,
-		Name:         name,
-		Schema:       schema,
-		Kind:         kind,
-		ArgTypes:     argOIDs,
-		RetType:      retOID,
-		RetSet:       returnSet,
-		Volatile:     volatile,
-		Parallel:     parallel,
-		IsStrict:     isStrict,
-		SecDef:       secDef,
-		LeakProof:    isLeakProof,
-		Language:     language,
-		Body:         body,
-		ArgNames:     allArgNames,
-		ArgModes:     storedArgModes,
-		AllArgTypes:  storedAllArgTypes,
-		NArgDefaults: nArgDefaults,
-	}
-	c.userProcs[procOID] = up
-
-	// Record dependencies on arg/return types.
-	for _, aoid := range argOIDs {
-		if aoid >= FirstNormalObjectId {
-			c.recordDependency('f', procOID, 0, 't', aoid, 0, DepNormal)
-		}
-	}
-	if retOID >= FirstNormalObjectId {
-		c.recordDependency('f', procOID, 0, 't', retOID, 0, DepNormal)
-	}
-
-	// Record dependencies from default expressions.
-	// pg: src/backend/commands/functioncmds.c — CreateFunction (recordDependencyOnExpr for defaults)
-	if stmt.Parameters != nil {
-		for _, item := range stmt.Parameters.Items {
-			fp, ok := item.(*nodes.FunctionParameter)
-			if !ok || fp.Defexpr == nil {
-				continue
-			}
-			analyzed, err := c.AnalyzeExprNoContext(fp.Defexpr)
-			if err == nil && analyzed != nil {
-				c.recordDependencyOnExpr('f', procOID, analyzed, DepNormal)
-			}
-		}
-	}
-	up.ArgDefaultTypes = defaultTypes
-
-	// Record dependencies from SQL function body.
-	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate
-	//   if (languageObjectId == SQLlanguageId && prosqlbody)
-	//       recordDependencyOnExpr(&myself, prosqlbody, NIL, DEPENDENCY_NORMAL);
-	//
-	// For LANGUAGE sql functions, parse the body and extract table/function
-	// references.
-	if strings.EqualFold(language, "sql") && body != "" {
-		c.recordFuncBodyDeps(procOID, body)
-	}
-
+	c.userProcs[procOID] = &userProc{schema: schema, argDefaultTypes: defaultTypes}
 	return nil
 }
 
@@ -707,270 +529,6 @@ func createFunctionStmtIsProcedure(stmt *nodes.CreateFunctionStmt) bool {
 	return false
 }
 
-// recordFuncBodyDeps parses a SQL function body and records dependencies on
-// tables referenced within it. Extracts relation names from the raw AST
-// rather than doing full semantic analysis, because function bodies may
-// reference function parameters that the analyzer doesn't know about.
-// Silently ignores parse errors to avoid blocking catalog loading.
-func (c *Catalog) recordFuncBodyDeps(funcOID uint32, body string) {
-	stmts, err := parser.Parse(body)
-	if err != nil || stmts == nil {
-		return
-	}
-	for _, stmt := range stmts.Items {
-		raw, ok := stmt.(*nodes.RawStmt)
-		if !ok {
-			continue
-		}
-		c.recordDepsFromNode('f', funcOID, raw.Stmt)
-	}
-}
-
-// recordDepsFromNode walks an AST node tree and records dependencies for
-// any RangeVar (table reference) found. This is a lightweight alternative
-// to full semantic analysis that works even when the query contains
-// unresolvable references (e.g., function parameters).
-func (c *Catalog) recordDepsFromNode(objType byte, objOID uint32, n nodes.Node) {
-	if n == nil {
-		return
-	}
-	switch v := n.(type) {
-	case *nodes.RangeVar:
-		c.recordDepsOnRangeVar(objType, objOID, v)
-	case *nodes.SelectStmt:
-		if v.FromClause != nil {
-			for _, from := range v.FromClause.Items {
-				c.recordDepsFromNode(objType, objOID, from)
-			}
-		}
-		c.recordDepsFromNode(objType, objOID, v.WhereClause)
-		// Redshift's hierarchical-query conditions read whatever their
-		// subqueries name, so the function depends on those tables too.
-		c.recordDepsFromNode(objType, objOID, v.StartWith)
-		c.recordDepsFromNode(objType, objOID, v.ConnectBy)
-		if v.Larg != nil {
-			c.recordDepsFromNode(objType, objOID, v.Larg)
-		}
-		if v.Rarg != nil {
-			c.recordDepsFromNode(objType, objOID, v.Rarg)
-		}
-		if v.WithClause != nil {
-			for _, cte := range v.WithClause.Ctes.Items {
-				c.recordDepsFromNode(objType, objOID, cte)
-			}
-		}
-	case *nodes.CommonTableExpr:
-		c.recordDepsFromNode(objType, objOID, v.Ctequery)
-	case *nodes.JoinExpr:
-		c.recordDepsFromNode(objType, objOID, v.Larg)
-		c.recordDepsFromNode(objType, objOID, v.Rarg)
-	case *nodes.RangeSubselect:
-		c.recordDepsFromNode(objType, objOID, v.Subquery)
-	case *nodes.SubLink:
-		c.recordDepsFromNode(objType, objOID, v.Subselect)
-	case *nodes.BoolExpr:
-		if v.Args != nil {
-			for _, arg := range v.Args.Items {
-				c.recordDepsFromNode(objType, objOID, arg)
-			}
-		}
-	case *nodes.A_Expr:
-		c.recordDepsFromNode(objType, objOID, v.Lexpr)
-		c.recordDepsFromNode(objType, objOID, v.Rexpr)
-	case *nodes.TypeCast:
-		c.recordDepsFromNode(objType, objOID, v.Arg)
-	case *nodes.CaseWhen:
-		c.recordDepsFromNode(objType, objOID, v.Expr)
-		c.recordDepsFromNode(objType, objOID, v.Result)
-	case *nodes.CaseExpr:
-		c.recordDepsFromNode(objType, objOID, v.Arg)
-		if v.Args != nil {
-			for _, arg := range v.Args.Items {
-				c.recordDepsFromNode(objType, objOID, arg)
-			}
-		}
-		c.recordDepsFromNode(objType, objOID, v.Defresult)
-	case *nodes.InsertStmt:
-		c.recordDepsFromNode(objType, objOID, v.Relation)
-		c.recordDepsFromNode(objType, objOID, v.SelectStmt)
-	case *nodes.UpdateStmt:
-		c.recordDepsFromNode(objType, objOID, v.Relation)
-		if v.FromClause != nil {
-			for _, from := range v.FromClause.Items {
-				c.recordDepsFromNode(objType, objOID, from)
-			}
-		}
-	case *nodes.DeleteStmt:
-		c.recordDepsFromNode(objType, objOID, v.Relation)
-	default:
-		// Any other node may wrap a subquery — COALESCE, a function call, a
-		// comparison — so its subtree is searched for the relations inside it.
-		nodes.Inspect(v, func(child nodes.Node) bool {
-			switch child := child.(type) {
-			case *nodes.RangeVar:
-				c.recordDepsOnRangeVar(objType, objOID, child)
-				return false
-			case *nodes.SubLink:
-				c.recordDepsFromNode(objType, objOID, child.Subselect)
-				return false
-			}
-			return true
-		})
-	}
-}
-
-// recordDepsOnRangeVar resolves a RangeVar to a catalog relation and records
-// a dependency if found.
-func (c *Catalog) recordDepsOnRangeVar(objType byte, objOID uint32, rv *nodes.RangeVar) {
-	if rv == nil {
-		return
-	}
-	_, rel, err := c.findRelation(rv.Schemaname, rv.Relname)
-	if err == nil && rel != nil {
-		c.recordDependency(objType, objOID, 0, 'r', rel.OID, 0, DepNormal)
-	}
-}
-
-// CreateCast registers a user-defined cast.
-//
-// pg: src/backend/commands/functioncmds.c — CreateCast
-func (c *Catalog) CreateCast(stmt *nodes.CreateCastStmt) error {
-	// Resolve source type.
-	srcType := convertTypeNameToInternal(stmt.Sourcetype)
-	srcOID, _, err := c.ResolveType(srcType)
-	if err != nil {
-		return err
-	}
-	srcBT := c.typeByOID[srcOID]
-
-	// Resolve target type.
-	tgtType := convertTypeNameToInternal(stmt.Targettype)
-	tgtOID, _, err := c.ResolveType(tgtType)
-	if err != nil {
-		return err
-	}
-	tgtBT := c.typeByOID[tgtOID]
-
-	// pg: CreateCast (line 1591-1599) — pseudo-type check
-	if srcBT != nil && srcBT.Type == 'p' {
-		return &Error{Code: CodeWrongObjectType,
-			Message: fmt.Sprintf("source data type %s is a pseudo-type", srcBT.TypeName)}
-	}
-	if tgtBT != nil && tgtBT.Type == 'p' {
-		return &Error{Code: CodeWrongObjectType,
-			Message: fmt.Sprintf("target data type %s is a pseudo-type", tgtBT.TypeName)}
-	}
-
-	// pg: CreateCast (line 1603-1612) — domain warning
-	if srcBT != nil && srcBT.Type == 'd' {
-		c.addWarning(CodeWarning,
-			"cast will be ignored because the source data type is a domain")
-	}
-	if tgtBT != nil && tgtBT.Type == 'd' {
-		c.addWarning(CodeWarning,
-			"cast will be ignored because the target data type is a domain")
-	}
-
-	// Determine cast method.
-	// pg: CreateCast (line 1617-1690)
-	var method byte
-	var funcOID uint32
-	if stmt.Func != nil {
-		method = 'f'
-		funcOID, err = c.resolveObjectWithArgs(stmt.Func)
-		if err != nil {
-			return err
-		}
-	} else if stmt.Inout {
-		method = 'i'
-	} else {
-		method = 'b'
-	}
-
-	// pg: CreateCast (line 1697-1701) — same-type check
-	if srcOID == tgtOID && method != 'f' {
-		return &Error{Code: CodeInvalidObjectDefinition,
-			Message: fmt.Sprintf("source data type and target data type are the same")}
-	}
-
-	// Map coercion context.
-	// pg: CreateCast (line 1711-1717)
-	var ctx byte
-	switch stmt.Context {
-	case nodes.COERCION_IMPLICIT:
-		ctx = 'i'
-	case nodes.COERCION_ASSIGNMENT:
-		ctx = 'a'
-	default:
-		ctx = 'e'
-	}
-
-	// Duplicate check.
-	// pg: CreateCast (line 1720-1726)
-	key := castKey{source: srcOID, target: tgtOID}
-	if c.castIndex[key] != nil {
-		return &Error{Code: CodeDuplicateObject,
-			Message: fmt.Sprintf("cast from type %s to type %s already exists",
-				c.formatType(srcOID, -1), c.formatType(tgtOID, -1))}
-	}
-
-	// Register the cast.
-	cast := &BuiltinCast{
-		Source:  srcOID,
-		Target:  tgtOID,
-		Func:    funcOID,
-		Context: ctx,
-		Method:  method,
-	}
-	c.castIndex[key] = cast
-
-	return nil
-}
-
-// resolveObjectWithArgs resolves a function from an ObjectWithArgs node.
-//
-// (pgddl helper — simplified version of PG's LookupFuncWithArgs)
-func (c *Catalog) resolveObjectWithArgs(owa *nodes.ObjectWithArgs) (uint32, error) {
-	_, funcName := qualifiedName(owa.Objname)
-	if funcName == "" {
-		return 0, errUndefinedFunction("", nil)
-	}
-
-	// Resolve argument types.
-	var argOIDs []uint32
-	if owa.Objargs != nil {
-		for _, item := range owa.Objargs.Items {
-			if tn, ok := item.(*nodes.TypeName); ok {
-				argType := convertTypeNameToInternal(tn)
-				oid, _, err := c.ResolveType(argType)
-				if err != nil {
-					return 0, err
-				}
-				argOIDs = append(argOIDs, oid)
-			}
-		}
-	}
-
-	// Search procByName for matching function.
-	for _, p := range c.procByName[funcName] {
-		if int(p.NArgs) != len(argOIDs) {
-			continue
-		}
-		match := true
-		for i, a := range argOIDs {
-			if p.ArgTypes[i] != a {
-				match = false
-				break
-			}
-		}
-		if match {
-			return p.OID, nil
-		}
-	}
-
-	return 0, errUndefinedFunction(funcName, argOIDs)
-}
-
 // typeShellMake creates a shell type entry (IsDefined=false).
 //
 // pg: src/backend/catalog/pg_type.c — TypeShellMake
@@ -993,33 +551,11 @@ func (c *Catalog) typeShellMake(name string, namespace uint32) uint32 {
 	return oid
 }
 
-// removeFunction removes a function from all catalog maps.
-func (c *Catalog) removeFunction(procOID uint32, name string) {
-	delete(c.userProcs, procOID)
-	delete(c.procByOID, procOID)
-
-	// Remove from procByName.
-	list := c.procByName[name]
-	for i, p := range list {
-		if p.OID == procOID {
-			c.procByName[name] = append(list[:i], list[i+1:]...)
-			break
-		}
-	}
-	if len(c.procByName[name]) == 0 {
-		delete(c.procByName, name)
-	}
-
-	c.removeComments('f', procOID)
-	c.removeDepsOf('f', procOID)
-	c.removeDepsOn('f', procOID)
-}
-
 // findExactProc finds a proc in a specific schema with exact arg type match.
 func (c *Catalog) findExactProc(schema *Schema, name string, argOIDs []uint32) *BuiltinProc {
 	for _, p := range c.procByName[name] {
 		up := c.userProcs[p.OID]
-		if up == nil || up.Schema.OID != schema.OID {
+		if up == nil || up.schema.OID != schema.OID {
 			continue
 		}
 		if int(p.NArgs) != len(argOIDs) {
@@ -1036,141 +572,5 @@ func (c *Catalog) findExactProc(schema *Schema, name string, argOIDs []uint32) *
 			return p
 		}
 	}
-	return nil
-}
-
-// findUserProcsByName finds all user procs with the given name in a schema.
-func (c *Catalog) findUserProcsByName(schema *Schema, name string) []*UserProc {
-	var result []*UserProc
-	for _, up := range c.userProcs {
-		if up.Name == name && up.Schema.OID == schema.OID {
-			result = append(result, up)
-		}
-	}
-	return result
-}
-
-// AlterFunction alters a function's attributes.
-//
-// pg: src/backend/commands/functioncmds.c — AlterFunction
-func (c *Catalog) AlterFunction(stmt *nodes.AlterFunctionStmt) error {
-	// Resolve function from ObjectWithArgs.
-	if stmt.Func == nil {
-		return errInvalidParameterValue("ALTER FUNCTION requires a function name")
-	}
-
-	schemaName, funcName := qualifiedName(stmt.Func.Objname)
-	schema, err := c.resolveTargetSchema(schemaName)
-	if err != nil {
-		return err
-	}
-
-	// Resolve argument types.
-	var argOIDs []uint32
-	if stmt.Func.Objargs != nil {
-		for _, item := range stmt.Func.Objargs.Items {
-			if tn, ok := item.(*nodes.TypeName); ok {
-				argType := convertTypeNameToInternal(tn)
-				oid, _, err := c.ResolveType(argType)
-				if err != nil {
-					return err
-				}
-				argOIDs = append(argOIDs, oid)
-			}
-		}
-	}
-
-	bp := c.findExactProc(schema, funcName, argOIDs)
-	if bp == nil {
-		return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("function %s does not exist", funcName)}
-	}
-
-	up := c.userProcs[bp.OID]
-
-	// Process actions.
-	if stmt.Actions != nil {
-		for _, item := range stmt.Actions.Items {
-			de, ok := item.(*nodes.DefElem)
-			if !ok {
-				continue
-			}
-			switch strings.ToLower(de.Defname) {
-			case "volatility":
-				v := strings.ToLower(defElemString(de))
-				switch v {
-				case "immutable":
-					bp.Volatile = 'i'
-				case "stable":
-					bp.Volatile = 's'
-				case "volatile":
-					bp.Volatile = 'v'
-				}
-				if up != nil {
-					up.Volatile = bp.Volatile
-				}
-			case "strict":
-				bp.IsStrict = defElemBool(de)
-				if up != nil {
-					up.IsStrict = bp.IsStrict
-				}
-			case "called_on_null_input":
-				bp.IsStrict = !defElemBool(de)
-				if up != nil {
-					up.IsStrict = bp.IsStrict
-				}
-			case "security":
-				// pg: SECURITY DEFINER → Boolean(true), SECURITY INVOKER → Boolean(false)
-				var secDef bool
-				if s, ok := de.Arg.(*nodes.String); ok {
-					secDef = strings.ToLower(s.Str) == "definer"
-				} else {
-					secDef = defElemBool(de)
-				}
-				bp.SecDef = secDef
-				if up != nil {
-					up.SecDef = secDef
-				}
-			case "parallel":
-				v := strings.ToLower(defElemString(de))
-				switch v {
-				case "safe":
-					bp.Parallel = 's'
-				case "restricted":
-					bp.Parallel = 'r'
-				case "unsafe":
-					bp.Parallel = 'u'
-				}
-				if up != nil {
-					up.Parallel = bp.Parallel
-				}
-			case "cost":
-				// pg: src/backend/commands/functioncmds.c — AlterFunction
-				if v, ok := defElemInt(de); ok && v <= 0 {
-					return &Error{Code: CodeInvalidParameterValue,
-						Message: "COST must be positive"}
-				}
-			case "rows":
-				// pg: src/backend/commands/functioncmds.c — AlterFunction (line 1429-1439)
-				if v, ok := defElemInt(de); ok && v <= 0 {
-					return &Error{Code: CodeInvalidParameterValue,
-						Message: "ROWS must be positive"}
-				}
-				if !bp.RetSet {
-					return &Error{Code: CodeInvalidParameterValue,
-						Message: "ROWS is not applicable when function does not return a set"}
-				}
-			case "leakproof":
-				// pg: src/backend/commands/functioncmds.c — AlterFunction (line 1413-1420)
-				lp := defElemBool(de)
-				bp.LeakProof = lp
-				if up != nil {
-					up.LeakProof = lp
-				}
-			case "support", "set":
-				// No-op: not tracked in pgddl.
-			}
-		}
-	}
-
 	return nil
 }

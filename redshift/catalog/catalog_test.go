@@ -53,7 +53,7 @@ func TestOperatorLookup(t *testing.T) {
 	c := New()
 
 	// int4 = int4 should exist.
-	ops := c.LookupOperatorExact("=", INT4OID, INT4OID)
+	ops := c.operByKey[operKey{name: "=", left: INT4OID, right: INT4OID}]
 	if len(ops) == 0 {
 		t.Fatal("expected int4 = int4 operator")
 	}
@@ -66,7 +66,7 @@ func TestProcLookup(t *testing.T) {
 	c := New()
 
 	// "int4in" should exist.
-	procs := c.LookupProcByName("int4in")
+	procs := c.procByName["int4in"]
 	if len(procs) == 0 {
 		t.Fatal("expected int4in proc")
 	}

@@ -12,7 +12,7 @@ import (
 
 func TestQuerySpanSimpleColumnsAndStar(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`CREATE TABLE users (id int, name text, email text, amount int);`, nil); err != nil {
+	if err := c.Exec(`CREATE TABLE users (id int, name text, email text, amount int);`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -27,10 +27,10 @@ func TestQuerySpanSimpleColumnsAndStar(t *testing.T) {
 
 func TestQuerySpanExpressionsAndPredicates(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE users (id int, name text);
 CREATE TABLE payments (id int, user_id int, amount numeric);
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -57,10 +57,10 @@ WHERE payments.amount > 10
 
 func TestQuerySpanJoinUsing(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE left_t (id int, name text);
 CREATE TABLE right_t (id int, status text);
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -77,10 +77,10 @@ CREATE TABLE right_t (id int, status text);
 
 func TestQuerySpanCTESubqueryAndSetOperation(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE t1 (a int, b text);
 CREATE TABLE t2 (c int, d text);
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -102,10 +102,10 @@ CREATE TABLE t2 (c int, d text);
 
 func TestQuerySpanViewDefinitionLineage(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE base (a int, b text);
 CREATE VIEW v AS SELECT a, b FROM base;
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -116,7 +116,7 @@ CREATE VIEW v AS SELECT a, b FROM base;
 
 func TestQuerySpanRedshiftSelectExtensions(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`CREATE TABLE users (id int, password text, amount int);`, nil); err != nil {
+	if err := c.Exec(`CREATE TABLE users (id int, password text, amount int);`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -135,10 +135,10 @@ func TestQuerySpanRedshiftSelectExtensions(t *testing.T) {
 
 func TestQuerySpanRedshiftTopAndMinus(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE all_products (product_id int, name text);
 CREATE TABLE discontinued_products (product_id int);
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -154,7 +154,7 @@ CREATE TABLE discontinued_products (product_id int);
 
 func TestQuerySpanRejectsMutatingRedshiftSelect(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`CREATE TABLE users (id int, manager_id int);`, nil); err != nil {
+	if err := c.Exec(`CREATE TABLE users (id int, manager_id int);`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := getQuerySpan(c, `SELECT id INTO new_users FROM users`); err == nil {
@@ -166,7 +166,7 @@ func TestQuerySpanRejectsMutatingRedshiftSelect(t *testing.T) {
 // the statement's filters, so both columns they name are predicate columns.
 func TestQuerySpanHierarchicalSelect(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`CREATE TABLE users (id int, manager_id int, name text);`, nil); err != nil {
+	if err := c.Exec(`CREATE TABLE users (id int, manager_id int, name text);`); err != nil {
 		t.Fatal(err)
 	}
 	span, err := getQuerySpan(c, `SELECT id FROM users START WITH manager_id IS NULL CONNECT BY PRIOR id = manager_id`)
@@ -189,7 +189,7 @@ func TestQuerySpanHierarchicalSelect(t *testing.T) {
 // column still reads the column beneath it.
 func TestQuerySpanColumnAliases(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`CREATE TABLE t (id int, email text, ssn text);`, nil); err != nil {
+	if err := c.Exec(`CREATE TABLE t (id int, email text, ssn text);`); err != nil {
 		t.Fatal(err)
 	}
 	col := func(name string) analysis.ColumnResource {
@@ -259,10 +259,10 @@ func assertColumnsEqual(t *testing.T, got []analysis.ColumnResource, want ...ana
 
 func TestQuerySpanJoinColumnsAndClauses(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE left_t (id int, name text, secret text);
 CREATE TABLE right_t (id int, status text);
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	leftID := analysis.ColumnResource{Schema: "public", Table: "left_t", Column: "id"}
@@ -292,7 +292,7 @@ CREATE TABLE right_t (id int, status text);
 
 func TestQuerySpanSubqueryColumnAfterWindow(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`CREATE TABLE left_t (id int, name text, secret text);`, nil); err != nil {
+	if err := c.Exec(`CREATE TABLE left_t (id int, name text, secret text);`); err != nil {
 		t.Fatal(err)
 	}
 	// The window's PARTITION BY entry must not shift the subquery's
@@ -303,10 +303,10 @@ func TestQuerySpanSubqueryColumnAfterWindow(t *testing.T) {
 
 func TestQuerySpanOuterQueryReferences(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE t (id int, email text, ssn text);
 CREATE TABLE o (id int);
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	ssn := analysis.ColumnResource{Schema: "public", Table: "t", Column: "ssn"}
@@ -330,7 +330,7 @@ CREATE TABLE o (id int);
 // output again for every path that reaches it.
 func TestQuerySpanPlainFieldOfChainedCTEs(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`CREATE TABLE t (id int);`, nil); err != nil {
+	if err := c.Exec(`CREATE TABLE t (id int);`); err != nil {
 		t.Fatal(err)
 	}
 	ctes := []string{"c0 AS (SELECT id FROM t)"}
@@ -348,13 +348,13 @@ func TestQuerySpanPlainFieldOfChainedCTEs(t *testing.T) {
 // reads, selects the column plainly.
 func TestQuerySpanPlainFieldsThroughViews(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE t (id int, ssn text);
 CREATE VIEW w AS SELECT id, ssn FROM t;
 CREATE VIEW v AS SELECT upper(ssn) AS p FROM t;
 CREATE VIEW overw AS SELECT ssn AS s FROM w;
 CREATE VIEW overv AS SELECT p AS q FROM v;
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
@@ -380,10 +380,10 @@ CREATE VIEW overv AS SELECT p AS q FROM v;
 
 func TestQuerySpanPlainFields(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE t (id int, email text, ssn text);
 CREATE TABLE o (id int);
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
@@ -411,10 +411,10 @@ CREATE TABLE o (id int);
 // rows come back as a top-level one does.
 func TestQuerySpanNestedPredicates(t *testing.T) {
 	c := catalog.New()
-	if _, err := c.Exec(`
+	if err := c.Exec(`
 CREATE TABLE users (id int, name text, ssn text);
 CREATE TABLE orders (id int, user_id int, note text);
-`, nil); err != nil {
+`); err != nil {
 		t.Fatal(err)
 	}
 	users := func(name string) analysis.ColumnResource {

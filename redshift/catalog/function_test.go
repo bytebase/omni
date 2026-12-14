@@ -62,45 +62,6 @@ func markCreateFunctionStmtAsProcedure(stmt *nodes.CreateFunctionStmt) *nodes.Cr
 	return stmt
 }
 
-func makeDropFuncStmt(schema, name string, argTypes []TypeName, ifExists, cascade bool) *nodes.DropStmt {
-	behavior := int(nodes.DROP_RESTRICT)
-	if cascade {
-		behavior = int(nodes.DROP_CASCADE)
-	}
-
-	var nameItems []nodes.Node
-	if schema != "" {
-		nameItems = append(nameItems, &nodes.String{Str: schema})
-	}
-	nameItems = append(nameItems, &nodes.String{Str: name})
-
-	owa := &nodes.ObjectWithArgs{
-		Objname: &nodes.List{Items: nameItems},
-	}
-	if len(argTypes) > 0 {
-		var args []nodes.Node
-		for _, at := range argTypes {
-			args = append(args, makeTypeNameNode(at))
-		}
-		owa.Objargs = &nodes.List{Items: args}
-	} else {
-		owa.ArgsUnspecified = true
-	}
-
-	return &nodes.DropStmt{
-		Objects:    &nodes.List{Items: []nodes.Node{owa}},
-		RemoveType: int(nodes.OBJECT_FUNCTION),
-		Behavior:   behavior,
-		Missing_ok: ifExists,
-	}
-}
-
-func makeDropProcStmt(schema, name string, argTypes []TypeName, ifExists, cascade bool) *nodes.DropStmt {
-	stmt := makeDropFuncStmt(schema, name, argTypes, ifExists, cascade)
-	stmt.RemoveType = int(nodes.OBJECT_PROCEDURE)
-	return stmt
-}
-
 // --- Tests ---
 
 func TestCreateFunction(t *testing.T) {
@@ -114,7 +75,7 @@ func TestCreateFunction(t *testing.T) {
 	}
 
 	// Should be registered as a BuiltinProc.
-	procs := c.LookupProcByName("add_one")
+	procs := c.procByName["add_one"]
 	if len(procs) != 1 {
 		t.Fatalf("procs: got %d, want 1", len(procs))
 	}
@@ -137,7 +98,7 @@ func TestCreateFunctionOverload(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	procs := c.LookupProcByName("myfunc")
+	procs := c.procByName["myfunc"]
 	if len(procs) < 2 {
 		t.Fatalf("overloads: got %d, want >= 2", len(procs))
 	}
@@ -201,71 +162,6 @@ func TestCreateFunctionOrReplaceWrongRetSet(t *testing.T) {
 	assertCode(t, err, CodeInvalidObjectDefinition)
 }
 
-func TestDropFunction(t *testing.T) {
-	c := New()
-	c.CreateFunctionStmt(makeCreateFuncStmt("", "f",
-		[]TypeName{{Name: "int4", TypeMod: -1}},
-		TypeName{Name: "int4", TypeMod: -1},
-		"sql", "SELECT $1", false))
-	err := c.RemoveObjects(makeDropFuncStmt("", "f",
-		[]TypeName{{Name: "int4", TypeMod: -1}}, false, false))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	procs := c.LookupProcByName("f")
-	found := false
-	for _, p := range procs {
-		if c.userProcs[p.OID] != nil {
-			found = true
-		}
-	}
-	if found {
-		t.Error("function should be removed")
-	}
-}
-
-func TestDropFunctionNoArgs(t *testing.T) {
-	c := New()
-	c.CreateFunctionStmt(makeCreateFuncStmt("", "f",
-		[]TypeName{{Name: "int4", TypeMod: -1}},
-		TypeName{Name: "int4", TypeMod: -1},
-		"sql", "SELECT $1", false))
-	// Drop without specifying args -- should find the single overload.
-	err := c.RemoveObjects(makeDropFuncStmt("", "f", nil, false, false))
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestDropFunctionAmbiguous(t *testing.T) {
-	c := New()
-	c.CreateFunctionStmt(makeCreateFuncStmt("", "f",
-		[]TypeName{{Name: "int4", TypeMod: -1}},
-		TypeName{Name: "int4", TypeMod: -1},
-		"sql", "SELECT $1", false))
-	c.CreateFunctionStmt(makeCreateFuncStmt("", "f",
-		[]TypeName{{Name: "text", TypeMod: -1}},
-		TypeName{Name: "text", TypeMod: -1},
-		"sql", "SELECT $1", false))
-	err := c.RemoveObjects(makeDropFuncStmt("", "f", nil, false, false))
-	assertCode(t, err, CodeAmbiguousFunction)
-}
-
-func TestDropFunctionIfExists(t *testing.T) {
-	c := New()
-	err := c.RemoveObjects(makeDropFuncStmt("", "nope", nil, true, false))
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestDropFunctionNonexistent(t *testing.T) {
-	c := New()
-	err := c.RemoveObjects(makeDropFuncStmt("", "nope", nil, false, false))
-	assertCode(t, err, CodeUndefinedFunction)
-}
-
 func TestCreateProcedure(t *testing.T) {
 	c := New()
 	// Procedure: no ReturnType (pass empty TypeName so stmt.ReturnType == nil).
@@ -275,7 +171,7 @@ func TestCreateProcedure(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	procs := c.LookupProcByName("myproc")
+	procs := c.procByName["myproc"]
 	if len(procs) != 1 {
 		t.Fatalf("procs: got %d, want 1", len(procs))
 	}
@@ -287,20 +183,10 @@ func TestCreateProcedure(t *testing.T) {
 	}
 }
 
-func TestDropProcedure(t *testing.T) {
-	c := New()
-	c.CreateFunctionStmt(makeCreateFuncStmt("", "myproc",
-		nil, TypeName{}, "plpgsql", "BEGIN NULL; END;", false))
-	err := c.RemoveObjects(makeDropProcStmt("", "myproc", nil, false, false))
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestUserFunctionResolvableInInfer(t *testing.T) {
 	c := New()
 	// Create a table.
-	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}}}, nil, false), 'r')
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}}}, false))
 
 	// Create a user function.
 	c.CreateFunctionStmt(makeCreateFuncStmt("", "double_it",
@@ -335,33 +221,5 @@ func TestUserFunctionResolvableInInfer(t *testing.T) {
 	}
 	if rel.Columns[0].TypeOID != INT4OID {
 		t.Errorf("type: got %d, want %d", rel.Columns[0].TypeOID, INT4OID)
-	}
-}
-
-func TestDropFunctionCascadeDropsTrigger(t *testing.T) {
-	c := New()
-	// Create trigger function.
-	c.CreateFunctionStmt(makeCreateFuncStmt("", "trig_fn",
-		nil, TypeName{Name: "trigger", TypeMod: -1},
-		"plpgsql", "BEGIN RETURN NEW; END;", false))
-	// Create table.
-	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}}}, nil, false), 'r')
-	// Create trigger.
-	c.CreateTriggerStmt(makeCreateTrigStmt("", "t", "my_trig", TriggerBefore, TriggerEventInsert, false, "", "trig_fn"))
-
-	// Drop function without cascade -> should fail.
-	err := c.RemoveObjects(makeDropFuncStmt("", "trig_fn", nil, false, false))
-	assertCode(t, err, CodeDependentObjects)
-
-	// Drop function with cascade -> should succeed and remove trigger.
-	err = c.RemoveObjects(makeDropFuncStmt("", "trig_fn", nil, false, true))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	rel := c.GetRelation("", "t")
-	trigs := c.TriggersOf(rel.OID)
-	if len(trigs) != 0 {
-		t.Errorf("triggers after cascade: got %d, want 0", len(trigs))
 	}
 }

@@ -37,7 +37,7 @@ func TestCompleteEmpty(t *testing.T) {
 
 func TestCompleteTableFromCatalog(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE users (id int, name text);", nil)
+	cat.Exec("CREATE TABLE users (id int, name text);")
 
 	candidates := complete("SELECT * FROM ", 14, cat)
 	found := false
@@ -84,7 +84,7 @@ func TestCompletePrefixFilter(t *testing.T) {
 
 func TestCompleteCTE(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE users (id int, name text);", nil)
+	cat.Exec("CREATE TABLE users (id int, name text);")
 
 	sql := "WITH active AS (SELECT * FROM users) SELECT * FROM "
 	offset := len(sql)
@@ -104,7 +104,7 @@ func TestCompleteCTE(t *testing.T) {
 
 func TestTrickyCompletePartialSQL(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE orders (id int, amount numeric);", nil)
+	cat.Exec("CREATE TABLE orders (id int, amount numeric);")
 
 	// "SELECT * FROM " — ends abruptly, standard may or may not work
 	// but tricky should handle it
@@ -126,7 +126,7 @@ func TestTrickyCompletePartialSQL(t *testing.T) {
 
 func TestCompleteJoinUsing(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE t1 (id int, name text); CREATE TABLE t2 (id int, age int);", nil)
+	cat.Exec("CREATE TABLE t1 (id int, name text); CREATE TABLE t2 (id int, age int);")
 
 	sql := "SELECT * FROM t1 JOIN t2 USING ("
 	candidates := complete(sql, len(sql), cat)
@@ -202,7 +202,7 @@ func TestCollectCreateIndexColumnList(t *testing.T) {
 
 func TestCompleteCreateIndexColumn(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE orders (id int, amount numeric);", nil)
+	cat.Exec("CREATE TABLE orders (id int, amount numeric);")
 
 	sql := "CREATE INDEX idx ON orders ("
 	candidates := complete(sql, len(sql), cat)
@@ -254,7 +254,7 @@ func TestCollectAlterTableRenameColumn(t *testing.T) {
 
 func TestCompleteAlterTableRenameColumn(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE users (id int, name text);", nil)
+	cat.Exec("CREATE TABLE users (id int, name text);")
 
 	sql := "ALTER TABLE users RENAME COLUMN "
 	candidates := complete(sql, len(sql), cat)
@@ -299,7 +299,7 @@ func TestCollectCommentOn(t *testing.T) {
 
 func TestCompleteCommentOnColumn(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE users (id int, name text);", nil)
+	cat.Exec("CREATE TABLE users (id int, name text);")
 
 	sql := "COMMENT ON COLUMN users."
 	candidates := complete(sql, len(sql), cat)
@@ -367,7 +367,7 @@ func TestCollectDropColumn(t *testing.T) {
 
 func TestCompleteDropColumn(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE t1 (c1 int, c2 text);", nil)
+	cat.Exec("CREATE TABLE t1 (c1 int, c2 text);")
 
 	sql := "ALTER TABLE t1 DROP COLUMN "
 	candidates := complete(sql, len(sql), cat)
@@ -393,7 +393,7 @@ func TestCollectAlterColumn(t *testing.T) {
 
 func TestCompleteAlterColumn(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE t1 (c1 int, c2 text);", nil)
+	cat.Exec("CREATE TABLE t1 (c1 int, c2 text);")
 
 	sql := "ALTER TABLE t1 ALTER COLUMN "
 	candidates := complete(sql, len(sql), cat)
@@ -419,7 +419,7 @@ func TestCollectParenthesizedUnion(t *testing.T) {
 
 func TestCompleteParenthesizedUnion(t *testing.T) {
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE t1 (c1 int); CREATE TABLE t2 (c1 int, c2 int);", nil)
+	cat.Exec("CREATE TABLE t1 (c1 int); CREATE TABLE t2 (c1 int, c2 int);")
 
 	sql := "(SELECT c1 FROM t1) UNION (SELECT  FROM t2)"
 	candidates := complete(sql, 34, cat)
@@ -523,9 +523,9 @@ func TestCompleteAlterViewRenameColumn(t *testing.T) {
 	// With a catalog, column candidates must come from the view or
 	// materialized view being altered, with or without the COLUMN keyword.
 	cat := catalog.New()
-	cat.Exec("CREATE TABLE users (id int, name text);", nil)
-	cat.Exec("CREATE VIEW v AS SELECT id, name FROM users;", nil)
-	cat.Exec("CREATE MATERIALIZED VIEW mv AS SELECT id, name FROM users;", nil)
+	cat.Exec("CREATE TABLE users (id int, name text);")
+	cat.Exec("CREATE VIEW v AS SELECT id, name FROM users;")
+	cat.Exec("CREATE MATERIALIZED VIEW mv AS SELECT id, name FROM users;")
 
 	for _, sql := range []string{
 		"ALTER VIEW v RENAME COLUMN ",

@@ -1,5 +1,7 @@
 package catalog
 
+import "testing"
+
 // legacy_test.go contains legacy types that are only needed by tests.
 // Production code uses the new single-pipeline (analyzeSelectStmt → Query → exprType/exprTypMod/exprCollation).
 // These types exist here to support existing test helpers (reverseConvertSelectStmt, makeViewStmt, etc.)
@@ -14,7 +16,7 @@ func newTestCatalogWithTable() *Catalog {
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
 		{Name: "name", Type: TypeName{Name: "text", TypeMod: -1}},
 		{Name: "val", Type: TypeName{Name: "int8", TypeMod: -1}},
-	}, nil, false), 'r')
+	}, false))
 	return c
 }
 
@@ -53,7 +55,7 @@ const (
 	FromTable    FromKind = iota // plain table reference
 	FromJoin                     // joined tables
 	FromSubquery                 // subquery in FROM
-	FromCTE                      // common table expression reference
+	// common table expression reference
 )
 
 // FromItem represents an item in the FROM clause.
@@ -137,4 +139,14 @@ type Expr struct {
 	// ExprBoolExpr
 	BoolOp   BoolOpType
 	BoolArgs []*Expr
+}
+
+func createTestTable(t *testing.T, c *Catalog) {
+	t.Helper()
+	err := c.DefineRelation(makeCreateTableStmt("", "t",
+		[]ColumnDef{{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}}},
+		false))
+	if err != nil {
+		t.Fatal(err)
+	}
 }
