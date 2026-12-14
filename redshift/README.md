@@ -18,7 +18,7 @@ stmts, err := analysis.Engine.Parse(sql)
 |---------|-------------|
 | `redshift/ast` | AST node types, forked from `pg/ast` |
 | `redshift/parser` | Recursive descent parser |
-| `redshift/catalog` | In-memory catalog simulation, DDL semantic analysis |
+| `redshift/catalog` | In-memory catalog of a synced snapshot, query analysis, and object definitions |
 | `redshift/completion` | Parser-native C3-style SQL completion |
 | `redshift/analysis` | `Engine`, the capabilities Bytebase reads: split, parse, statement ranges, diagnostics, read-only check, explain, query span, changed resources |
 | `redshift/driver` | The driver contract: connect, sync, query, execute, row estimates. **Unverified against a cluster**; see `redshift/driver/VERIFY.md` |

@@ -154,19 +154,6 @@ func TestPGAnalyzerScopeRegressions(t *testing.T) {
 					FROM redshift.week_item_data() wid(week_id integer, sku text);
 			`,
 		},
-		{
-			name: "schema_returns_table_function_available_to_earlier_view",
-			sql: `
-				CREATE SCHEMA redshift;
-				CREATE VIEW v_week_item_data_before_function AS
-					SELECT wid.ad_end_date, wid.lob
-					FROM redshift.week_item_data() wid(ad_end_date, lob);
-				CREATE OR REPLACE FUNCTION redshift.week_item_data()
-				RETURNS TABLE(ad_end_date date, lob text)
-				LANGUAGE plpgsql
-				AS $$ BEGIN RETURN; END; $$;
-			`,
-		},
 	}
 
 	for _, tt := range tests {

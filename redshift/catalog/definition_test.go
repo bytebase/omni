@@ -2491,10 +2491,9 @@ ALTER DATABASE "analytics" OWNER TO "DbAdmin";
 	require.Contains(t, commentedDefault, "DEFAULT 1 -- default\n,")
 }
 
-// TestDatabaseDefinitionDevSnapshotReplay verifies DatabaseDefinition on the
-// recorded Redshift 1.0.539507 cluster sync snapshot (../driver/testdata/sync/dev.json),
-// parsing every statement and executing it against the Redshift catalog simulator.
-func TestDatabaseDefinitionDevSnapshotReplay(t *testing.T) {
+// TestDatabaseDefinitionDevSnapshotParses verifies DatabaseDefinition on the
+// recorded Redshift 1.0.539507 cluster sync snapshot (../driver/testdata/sync/dev.json).
+func TestDatabaseDefinitionDevSnapshotParses(t *testing.T) {
 	body, err := os.ReadFile("../driver/testdata/sync/dev.json")
 	require.NoError(t, err)
 	db := &metadatapb.DatabaseSchemaMetadata{}
@@ -2511,10 +2510,4 @@ func TestDatabaseDefinitionDevSnapshotReplay(t *testing.T) {
 
 	_, err = pgparser.Parse(ddl)
 	require.NoError(t, err)
-
-	results, err := New().Exec(ddl, nil)
-	require.NoError(t, err)
-	for _, r := range results {
-		require.NoError(t, r.Error)
-	}
 }
