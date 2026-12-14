@@ -6,6 +6,15 @@
 # digest is the image's multi-architecture manifest, which a registry cannot
 # move.
 #
+# clickhouse21 is the oldest ClickHouse Bytebase supports, which the tests of
+# omni's output on old releases run that output on (clickhouse/driver's
+# TestClickHouse21*). It is 21.3.2.5, the first release of 21.3, the oldest
+# LTS line of 21.x: Bytebase supports 21.x, and 21.1 and 21.2 were short-lived
+# stable releases nobody keeps running. ClickHouse published 21.3 images under
+# yandex/clickhouse-server until 21.3.17; clickhouse/clickhouse-server holds
+# 21.3 only from 21.3.17.2 on. The image is amd64 alone, and the digest is its
+# manifest's.
+#
 # grammar pins ClickHouse's official ANTLR 4 grammar (Apache-2.0),
 # utils/antlr/ClickHouseParser.g4 and utils/antlr/ClickHouseLexer.g4, at the
 # commit of the v26.8.38.9-lts release. The digest is the SHA-256 of those two
@@ -13,3 +22,4 @@
 # columns: role, image, digest, tag
 default	clickhouse/clickhouse-server:26.8.38.9	sha256:5d30ac138948b43fd928842be7da1dcd2de712d32ba6c42368ff5009ba2072ff	26.8.38.9
 grammar	github.com/ClickHouse/ClickHouse@71391c9b2bbc4d2c104996451586a396138a4785	sha256:b0be7abd61eb8e3eb0a1d7d9dfda431b28f56320d65c10318e5db3bc14029fff	v26.8.38.9-lts
+clickhouse21	yandex/clickhouse-server:21.3.2.5	sha256:2be193e482cccbff87c225e97ddbfa191b2b500bc7f72157a0ae3d85161ce9df	21.3.2.5
