@@ -1,22 +1,10 @@
-package elasticsearch
+package analysis
 
 import (
 	"net/url"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-)
-
-// QueryType classifies an Elasticsearch REST request for cost and routing decisions.
-type QueryType = analysis.QueryType
-
-const (
-	QueryTypeUnknown          = analysis.QueryTypeUnknown
-	QueryTypeSelect           = analysis.Select           // Read-only data query
-	QueryTypeExplain          = analysis.Explain          // Query explanation
-	QueryTypeSelectInfoSchema = analysis.SelectInfoSchema // Read-only cluster/node metadata
-	QueryTypeDDL              = analysis.DDL              // Index/alias/mapping management
-	QueryTypeDML              = analysis.DML              // Document write (index, update, delete)
 )
 
 // route is a request path split into the API it calls. An index name cannot
@@ -169,11 +157,11 @@ var metadataAPIs = map[string]bool{
 // simulation, and a connector secret.
 var dataActions = []string{"results", "_preview", "_explain", "_search", "_simulate", "_secret"}
 
-// ClassifyRequest determines the QueryType for an Elasticsearch REST API request.
-func ClassifyRequest(method, url string) QueryType {
+// ClassifyRequest determines the analysis.QueryType for an Elasticsearch REST API request.
+func ClassifyRequest(method, url string) analysis.QueryType {
 	r := parseRoute(url)
 	if r.undecodable {
-		return QueryTypeDDL
+		return analysis.DDL
 	}
 	switch strings.ToUpper(method) {
 	case "GET", "HEAD":
@@ -184,17 +172,17 @@ func ClassifyRequest(method, url string) QueryType {
 		return classifyPostRequest(r)
 	case "PUT":
 		if r.api == "_doc" || r.api == "_create" || r.api == "_bulk" {
-			return QueryTypeDML
+			return analysis.DML
 		}
-		return QueryTypeDDL
+		return analysis.DDL
 	case "DELETE":
 		if r.api == "_doc" {
-			return QueryTypeDML
+			return analysis.DML
 		}
-		return QueryTypeDDL
+		return analysis.DDL
 	default:
 		// PATCH, the one other Console method, routes to no endpoint.
-		return QueryTypeDML
+		return analysis.DML
 	}
 }
 
@@ -207,20 +195,20 @@ var getReadAPIs = map[string]bool{
 	"_text_structure": true,
 }
 
-func classifyGetRequest(r route) QueryType {
+func classifyGetRequest(r route) analysis.QueryType {
 	switch {
 	case getHasSideEffect(r):
 		return classifyPostRequest(r)
 	case r.api == "":
 		// GET / is the cluster's info, and GET /{index} an index's definition.
-		return QueryTypeSelectInfoSchema
+		return analysis.SelectInfoSchema
 	case metadataAPIs[r.api]:
 		if r.restHas(dataActions...) {
-			return QueryTypeSelect
+			return analysis.Select
 		}
-		return QueryTypeSelectInfoSchema
+		return analysis.SelectInfoSchema
 	case searchAPIs[r.api] || getReadAPIs[r.api]:
-		return QueryTypeSelect
+		return analysis.Select
 	}
 	// An API not known to answer a GET is typed as a POST to it would be.
 	return classifyPostRequest(r)
@@ -241,26 +229,26 @@ func getHasSideEffect(r route) bool {
 	return false
 }
 
-func classifyPostRequest(r route) QueryType {
+func classifyPostRequest(r route) analysis.QueryType {
 	switch {
 	case documentAPIs[r.api]:
-		return QueryTypeDML
+		return analysis.DML
 	case (r.api == "_sql" && r.restHas("close")) || (r.api == "_query" && r.restHas("stop")):
 		// Closing an SQL cursor or stopping an async ES|QL query ends work
 		// that may be another session's.
-		return QueryTypeDML
+		return analysis.DML
 	case searchAPIs[r.api]:
-		return QueryTypeSelect
+		return analysis.Select
 	case r.api == "_fleet" && r.restHas("_fleet_search", "_fleet_msearch"):
-		return QueryTypeSelect
+		return analysis.Select
 	case r.api == "_application" && r.restHas("_search"):
-		return QueryTypeSelect
+		return analysis.Select
 	case r.api == "_ml" && r.restHas("_explain"):
-		return QueryTypeSelect
+		return analysis.Select
 	case r.api == "_cluster" && len(r.rest) == 2 && r.rest[0] == "allocation" && r.rest[1] == "explain":
-		return QueryTypeSelectInfoSchema
+		return analysis.SelectInfoSchema
 	}
 	// Every other POST manages indices, the cluster or a feature, or is not
 	// known to be read-only.
-	return QueryTypeDDL
+	return analysis.DDL
 }

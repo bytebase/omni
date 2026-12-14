@@ -1,4 +1,4 @@
-package elasticsearch
+package analysis
 
 import "github.com/bytebase/omni/analysis"
 

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	es "github.com/bytebase/omni/elasticsearch"
+	"github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 // noPanicScripts are multi-request scripts whose prefixes and one-byte
@@ -70,15 +70,15 @@ func checkEntryPoints(in string) (err error) {
 		}
 	}()
 	entry = "ParseElasticsearchREST"
-	_, _ = es.ParseElasticsearchREST(in)
+	_, _ = analysis.ParseElasticsearchREST(in)
 	entry = "Diagnose"
-	_ = es.Engine.Diagnose(in)
+	_ = analysis.Engine.Diagnose(in)
 	entry = "StatementRanges"
-	_ = es.Engine.StatementRanges(in)
+	_ = analysis.Engine.StatementRanges(in)
 	entry = "QuerySpans"
 	_, _ = querySpan(in)
 	entry = "Split"
-	stmts, splitErr := es.Engine.Split(in)
+	stmts, splitErr := analysis.Engine.Split(in)
 	if splitErr != nil {
 		// A request that fails, last or not, still splits. The parser fails
 		// only when it cannot decode the first character of the text.

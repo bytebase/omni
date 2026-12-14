@@ -8,12 +8,12 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/bytebase/omni/analysis"
-	es "github.com/bytebase/omni/elasticsearch"
+	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 // querySpan is Engine.QuerySpans on one statement.
 func querySpan(statement string) (*analysis.ResolvedSpan, error) {
-	spans, err := es.Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: statement}})
+	spans, err := esanalysis.Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: statement}})
 	if err != nil {
 		return nil, err
 	}

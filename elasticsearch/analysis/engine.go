@@ -1,11 +1,23 @@
-package elasticsearch
+package analysis
 
 import (
 	"errors"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/document"
-	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
+)
+
+// Engine is Elasticsearch's implementation of the omni/analysis capability
+// interfaces.
+var Engine engine
+
+type engine struct{}
+
+var (
+	_ analysis.Splitter          = Engine
+	_ analysis.StatementRanger   = Engine
+	_ analysis.Diagnoser         = Engine
+	_ analysis.QuerySpanResolver = Engine
 )
 
 var _ analysis.DocumentMasker = Engine
@@ -20,5 +32,5 @@ func (engine) DocumentMasking(request analysis.DocumentMaskingRequest) (document
 	if request.Mappings == nil {
 		return nil, errors.New("the Elasticsearch driver reads no field mappings")
 	}
-	return esanalysis.NewMasking(db).Requests(analysis.SpanDocuments[*esanalysis.RequestAnalysis](request.Spans), request.Mappings), nil
+	return NewMasking(db).Requests(analysis.SpanDocuments[*RequestAnalysis](request.Spans), request.Mappings), nil
 }

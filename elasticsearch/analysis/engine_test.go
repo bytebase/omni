@@ -1,4 +1,4 @@
-package elasticsearch
+package analysis
 
 import (
 	"context"
@@ -13,7 +13,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/document"
-	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
 )
@@ -82,9 +81,9 @@ func TestEngineQuerySpans(t *testing.T) {
 	if err != nil || len(spans) != 2 {
 		t.Fatalf("QuerySpans = %v, %v", spans, err)
 	}
-	search := spans[0].Document.(*esanalysis.RequestAnalysis)
+	search := spans[0].Document.(*RequestAnalysis)
 	if spans[0].Type != analysis.Select || search.Index != "users" ||
-		!slices.Equal(search.BlockedFeatures, []esanalysis.BlockedFeature{esanalysis.BlockedFeatureAggs}) ||
+		!slices.Equal(search.BlockedFeatures, []BlockedFeature{BlockedFeatureAggs}) ||
 		!slices.Equal(search.PredicateFields, []string{"contact.email"}) {
 		t.Fatalf("search span = %+v, %+v", spans[0], search)
 	}
@@ -106,13 +105,13 @@ const queryTypesPath = "testdata/query_types.tsv"
 // records each type, so an endpoint a specification bump adds fails here until
 // its type is read and recorded with -update-query-types.
 func TestEngineQuerySpansTypeCorpus(t *testing.T) {
-	f, err := compat.ReadFile(filepath.Join("parser", "testdata", "compat.tsv"))
+	f, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var got strings.Builder
 	got.WriteString("# The type QuerySpans gives each request parser/testdata/compat.tsv accepts.\n")
-	got.WriteString("# Rewrite with: go test ./elasticsearch/ -run '^TestEngineQuerySpansTypeCorpus$' -update-query-types\n")
+	got.WriteString("# Rewrite with: go test ./elasticsearch/analysis -run '^TestEngineQuerySpansTypeCorpus$' -update-query-types\n")
 	got.WriteString("# columns: type, statement\n")
 	for _, row := range f.Rows {
 		if row.Omni != compat.Accept || row.Expected != compat.Accept {

@@ -1,5 +1,5 @@
 # The type QuerySpans gives each request parser/testdata/compat.tsv accepts.
-# Rewrite with: go test ./elasticsearch/ -run '^TestEngineQuerySpansTypeCorpus$' -update-query-types
+# Rewrite with: go test ./elasticsearch/analysis -run '^TestEngineQuerySpansTypeCorpus$' -update-query-types
 # columns: type, statement
 SELECT_INFO_SCHEMA	GET /
 DDL	POST /_aliases

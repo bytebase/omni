@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
-	es "github.com/bytebase/omni/elasticsearch"
+	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 func TestStatementRanges(t *testing.T) {
@@ -25,7 +25,7 @@ func TestStatementRanges(t *testing.T) {
 
 	for i, tc := range cases {
 		t.Run(tc.Description, func(t *testing.T) {
-			got := es.Engine.StatementRanges(tc.Statement)
+			got := esanalysis.Engine.StatementRanges(tc.Statement)
 			if record {
 				cases[i].Result = got
 			} else {

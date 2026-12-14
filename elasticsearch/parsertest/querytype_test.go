@@ -3,21 +3,22 @@ package parsertest
 import (
 	"testing"
 
-	"github.com/bytebase/omni/elasticsearch"
+	"github.com/bytebase/omni/analysis"
+	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 func TestClassifyRequest(t *testing.T) {
 	const (
-		selectType = elasticsearch.QueryTypeSelect
-		info       = elasticsearch.QueryTypeSelectInfoSchema
-		ddl        = elasticsearch.QueryTypeDDL
-		dml        = elasticsearch.QueryTypeDML
+		selectType = analysis.Select
+		info       = analysis.SelectInfoSchema
+		ddl        = analysis.DDL
+		dml        = analysis.DML
 	)
 	cases := []struct {
 		name   string
 		method string
 		url    string
-		want   elasticsearch.QueryType
+		want   analysis.QueryType
 	}{
 		// GET and HEAD read documents, or metadata.
 		{"GET index search", "GET", "/my-index/_search", selectType},
@@ -190,7 +191,7 @@ func TestClassifyRequest(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := elasticsearch.ClassifyRequest(tc.method, tc.url)
+			got := esanalysis.ClassifyRequest(tc.method, tc.url)
 			if got != tc.want {
 				t.Errorf("ClassifyRequest(%q, %q) = %v, want %v", tc.method, tc.url, got, tc.want)
 			}

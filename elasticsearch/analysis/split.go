@@ -1,4 +1,4 @@
-package elasticsearch
+package analysis
 
 import (
 	"strings"

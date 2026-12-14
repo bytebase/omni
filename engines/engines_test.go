@@ -49,7 +49,7 @@ func TestValuesPackages(t *testing.T) {
 		engine.Databricks:    {"databricks/analysis"},
 		engine.Doris:         {"doris/analysis", "doris/completion"},
 		engine.DynamoDB:      {"dynamodb/analysis", "dynamodb/completion"},
-		engine.Elasticsearch: {"elasticsearch"},
+		engine.Elasticsearch: {"elasticsearch/analysis"},
 		engine.Hive:          {"hive/analysis"},
 		engine.MariaDB:       {"mariadb/analysis", "mariadb/completion", "mariadb/review", "mariadb/v1review"},
 		engine.MongoDB:       {"mongo/analysis", "mongo/completion"},

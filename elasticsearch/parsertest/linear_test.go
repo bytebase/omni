@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	es "github.com/bytebase/omni/elasticsearch"
+	"github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/enginetest/cputime"
 )
 
@@ -17,15 +17,18 @@ type entryPoint struct {
 }
 
 var (
-	parseREST       = entryPoint{"ParseElasticsearchREST", func(s string) (int, error) { r, err := es.ParseElasticsearchREST(s); return countRequests(r), err }}
-	split           = entryPoint{"Split", func(s string) (int, error) { r, err := es.Engine.Split(s); return len(r), err }}
-	diagnose        = entryPoint{"Diagnose", func(s string) (int, error) { return len(es.Engine.Diagnose(s)), nil }}
-	statementRanges = entryPoint{"StatementRanges", func(s string) (int, error) { return len(es.Engine.StatementRanges(s)), nil }}
+	parseREST = entryPoint{"ParseElasticsearchREST", func(s string) (int, error) {
+		r, err := analysis.ParseElasticsearchREST(s)
+		return countRequests(r), err
+	}}
+	split           = entryPoint{"Split", func(s string) (int, error) { r, err := analysis.Engine.Split(s); return len(r), err }}
+	diagnose        = entryPoint{"Diagnose", func(s string) (int, error) { return len(analysis.Engine.Diagnose(s)), nil }}
+	statementRanges = entryPoint{"StatementRanges", func(s string) (int, error) { return len(analysis.Engine.StatementRanges(s)), nil }}
 	querySpans      = entryPoint{"QuerySpans", func(s string) (int, error) { _, err := querySpan(s); return 0, err }}
 	allEntryPoints  = []entryPoint{parseREST, split, diagnose, statementRanges, querySpans}
 )
 
-func countRequests(r *es.ParseResult) int {
+func countRequests(r *analysis.ParseResult) int {
 	if r == nil {
 		return 0
 	}

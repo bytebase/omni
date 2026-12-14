@@ -1,4 +1,4 @@
-package elasticsearch
+package analysis
 
 import (
 	"context"
@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 // QuerySpans classifies each request and carries its masking analysis as the
@@ -32,7 +31,7 @@ func querySpan(statement string) (*analysis.ResolvedSpan, error) {
 	}
 
 	if parseResult == nil {
-		return &analysis.ResolvedSpan{Type: QueryTypeUnknown}, nil
+		return &analysis.ResolvedSpan{Type: analysis.QueryTypeUnknown}, nil
 	}
 
 	if len(parseResult.Errors) > 0 {
@@ -43,7 +42,7 @@ func querySpan(statement string) (*analysis.ResolvedSpan, error) {
 	}
 
 	if len(parseResult.Requests) == 0 {
-		return &analysis.ResolvedSpan{Type: QueryTypeUnknown}, nil
+		return &analysis.ResolvedSpan{Type: analysis.QueryTypeUnknown}, nil
 	}
 
 	// After splitting, each statement should contain a single request.
@@ -51,6 +50,6 @@ func querySpan(statement string) (*analysis.ResolvedSpan, error) {
 	req := parseResult.Requests[0]
 	return &analysis.ResolvedSpan{
 		Type:     ClassifyRequest(req.Method, req.URL),
-		Document: esanalysis.AnalyzeRequest(req.Method, req.URL, strings.Join(req.Data, "\n")),
+		Document: AnalyzeRequest(req.Method, req.URL, strings.Join(req.Data, "\n")),
 	}, nil
 }
