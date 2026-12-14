@@ -23,37 +23,27 @@ func TestQuerySpanFidelity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The views the server stored for each fixture, which omni expands.
-	stored := map[string][]testcontainer.SpanView{}
-	span.Check(t, span.Suite{
-		Path:     filepath.Join("testdata", "span.tsv"),
-		Pins:     testcontainer.Pins,
-		Fixtures: filepath.Join("testdata", "span", "fixtures"),
-		Queries:  queries,
-		Omni: func(fx span.Fixture, session, statement string) span.Answer {
-			return omniSpan(stored[fx.Name], session, statement)
-		},
-		Engine: func(t testing.TB) func(span.Fixture, string, string) (span.Answer, error) {
+	span.Check(t, span.Suite[[]testcontainer.SpanView]{
+		Pins:    testcontainer.Pins,
+		Queries: queries,
+		Omni:    omniSpan,
+		Engine: func(t testing.TB) span.Engine[[]testcontainer.SpanView] {
 			s := testcontainer.OpenSpans(t)
-			built := ""
-			return func(fx span.Fixture, session, statement string) (span.Answer, error) {
-				if built != fx.Name {
-					// The harness holds one fixture at a time, so a fixture
-					// is built again when the corpus returns to it.
-					a, err := s.SpanFixture(fx.SQL)
+			return span.Engine[[]testcontainer.SpanView]{
+				Build: func(script string) ([]testcontainer.SpanView, error) {
+					a, err := s.SpanFixture(script)
+					return a.Views, err
+				},
+				Ask: func(_ []testcontainer.SpanView, session, statement string) (span.Answer, error) {
+					a, err := s.Span(session, statement)
 					if err != nil {
-						return span.Answer{}, fmt.Errorf("fixture %s: %w", fx.Name, err)
+						return span.Answer{}, err
 					}
-					stored[fx.Name], built = a.Views, fx.Name
-				}
-				a, err := s.Span(session, statement)
-				if err != nil {
-					return span.Answer{}, err
-				}
-				if a.Error != "" {
-					return span.Answer{Error: a.Error}, nil
-				}
-				return unstatedFields(span.Answer{Tables: a.Tables}), nil
+					if a.Error != "" {
+						return span.Answer{Error: a.Error}, nil
+					}
+					return unstatedFields(span.Answer{Tables: a.Tables}), nil
+				},
 			}
 		},
 	})

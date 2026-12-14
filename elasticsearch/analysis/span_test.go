@@ -38,29 +38,17 @@ func TestQuerySpanFidelity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// What a sync stores for each fixture, which omni resolves against.
-	stored := map[string]syncedIndices{}
-	span.Check(t, span.Suite{
-		Path:     filepath.Join("testdata", "span.tsv"),
-		Pins:     testcontainer.Pins,
-		PinRole:  testcontainer.Driver,
-		Fixtures: filepath.Join("testdata", "span", "fixtures"),
-		Queries:  queries,
-		Omni: func(fx span.Fixture, _, statement string) span.Answer {
-			return omniSpan(stored[fx.Name], statement)
-		},
-		Engine: func(t testing.TB) func(span.Fixture, string, string) (span.Answer, error) {
+	span.Check(t, span.Suite[syncedIndices]{
+		Pins:    testcontainer.Pins,
+		PinRole: testcontainer.Driver,
+		Queries: queries,
+		Omni:    omniSpan,
+		Engine: func(t testing.TB) span.Engine[syncedIndices] {
 			testcontainer.Reset(t)
 			c := testcontainer.Open(t)
-			return func(fx span.Fixture, _, statement string) (span.Answer, error) {
-				if _, ok := stored[fx.Name]; !ok {
-					s, err := buildFixture(c, fx.SQL)
-					if err != nil {
-						return span.Answer{}, fmt.Errorf("fixture %s: %w", fx.Name, err)
-					}
-					stored[fx.Name] = s
-				}
-				return engineSpan(c, statement)
+			return span.Engine[syncedIndices]{
+				Build: func(text string) (syncedIndices, error) { return buildFixture(c, text) },
+				Ask:   func(_ syncedIndices, _, statement string) (span.Answer, error) { return engineSpan(c, statement) },
 			}
 		},
 	})
@@ -277,7 +265,7 @@ func do(c *testcontainer.Client, method, route, body string) (int, []byte, error
 // resolve it: the indices the request names expanded against the synced
 // indices, and the fields each one's mapping defines filtered by the
 // request's _source filtering.
-func omniSpan(s syncedIndices, statement string) span.Answer {
+func omniSpan(s syncedIndices, _, statement string) span.Answer {
 	spans, err := elasticsearch.Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{}, []omnianalysis.QuerySpanStatement{{Text: consoleText(statement)}})
 	if err != nil {
 		return span.Answer{Error: "omni"}

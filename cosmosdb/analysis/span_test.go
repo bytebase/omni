@@ -1,11 +1,8 @@
 package analysis_test
 
 import (
-	"bufio"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -18,29 +15,22 @@ import (
 	"github.com/bytebase/omni/enginetest/tape"
 )
 
+// spanContainer is the container that holds the fixture's document, and the
+// session every query runs in.
+const spanContainer = "document"
+
 // TestQuerySpanFidelity holds Analyze to the Cosmos DB emulator: for each
 // query of testdata/span/queries.sql, the properties a result returns and
 // the stored properties each one's value comes from, as omni's analysis
 // answers them and as the emulator's results state them. testdata/README.md
 // says how each of the emulator's answers is read.
 func TestQuerySpanFidelity(t *testing.T) {
-	queries, err := readSpanCorpus(filepath.Join("testdata", "span", "queries.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The document each fixture's container returned for SELECT *, which
-	// omni's SELECT * is expanded over.
-	stored := map[string]*node{}
-	span.Check(t, span.Suite{
-		Path:     filepath.Join("testdata", "span.tsv"),
-		Pins:     testcontainer.Pins,
-		PinRole:  testcontainer.Emulator,
-		Fixtures: filepath.Join("testdata", "span", "fixtures"),
-		Queries:  queries,
-		Omni: func(fx span.Fixture, _, statement string) span.Answer {
-			return omniSpan(stored[fx.Name], statement)
-		},
-		Engine: func(t testing.TB) func(span.Fixture, string, string) (span.Answer, error) {
+	span.Check(t, span.Suite[*node]{
+		Pins:    testcontainer.Pins,
+		PinRole: testcontainer.Emulator,
+		Queries: span.ReadQueries(t),
+		Omni:    omniSpan,
+		Engine: func(t testing.TB) span.Engine[*node] {
 			raw := tape.OpenRaw(t, testcontainer.Server, testcontainer.Emulator, testcontainer.SpanLive(t))
 			ask := func(req testcontainer.SpanRequest) (testcontainer.SpanAnswer, error) {
 				text, err := json.Marshal(req)
@@ -57,29 +47,29 @@ func TestQuerySpanFidelity(t *testing.T) {
 				}
 				return a, nil
 			}
-			return func(fx span.Fixture, _, statement string) (span.Answer, error) {
-				if stored[fx.Name] == nil {
-					if _, err := ask(testcontainer.SpanRequest{Op: "load", Fixture: fx.Name, Documents: fx.SQL}); err != nil {
-						return span.Answer{}, fmt.Errorf("load fixture %s: %w", fx.Name, err)
+			return span.Engine[*node]{
+				// Build returns the document the container answers SELECT * with,
+				// which omni's SELECT * is expanded over.
+				Build: func(documents string) (*node, error) {
+					if _, err := ask(testcontainer.SpanRequest{Op: "load", Fixture: spanContainer, Documents: documents}); err != nil {
+						return nil, err
 					}
-					a, err := ask(testcontainer.SpanRequest{Op: "query", Fixture: fx.Name, Statement: "SELECT * FROM c"})
+					a, err := ask(testcontainer.SpanRequest{Op: "query", Fixture: spanContainer, Statement: "SELECT * FROM c"})
 					if err != nil {
-						return span.Answer{}, err
+						return nil, err
 					}
 					if a.Error != "" || len(a.Items) != 1 {
-						return span.Answer{}, fmt.Errorf("fixture %s: SELECT * answered %+v; the fixture is one document", fx.Name, a)
+						return nil, fmt.Errorf("SELECT * answered %+v; the fixture is one document", a)
 					}
-					doc, err := parseNode(a.Items[0])
+					return parseNode(a.Items[0])
+				},
+				Ask: func(stored *node, session, statement string) (span.Answer, error) {
+					a, err := ask(testcontainer.SpanRequest{Op: "query", Fixture: session, Statement: statement})
 					if err != nil {
 						return span.Answer{}, err
 					}
-					stored[fx.Name] = doc
-				}
-				a, err := ask(testcontainer.SpanRequest{Op: "query", Fixture: fx.Name, Statement: statement})
-				if err != nil {
-					return span.Answer{}, err
-				}
-				return engineSpan(stored[fx.Name], a)
+					return engineSpan(stored, a)
+				},
 			}
 		},
 	})
@@ -90,7 +80,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 // policies apply, with the container's own name (the first selector)
 // dropped. A SELECT * is expanded over the stored document, as Bytebase's
 // masker looks each returned property up in the stored schema.
-func omniSpan(doc *node, statement string) span.Answer {
+func omniSpan(doc *node, _, statement string) span.Answer {
 	stmts, err := cosmosdb.Parse(statement)
 	if err != nil || len(stmts) != 1 {
 		return span.Answer{Error: "omni"}
@@ -390,36 +380,4 @@ func keysOf(ns []*node) []string {
 		}
 	}
 	return out
-}
-
-// readSpanCorpus reads queries.sql: one query per line, on the fixture and in
-// the session the last "-- fixture:" and "-- session:" lines name. Other
-// lines starting "--" are comments.
-func readSpanCorpus(path string) ([]span.Query, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	var (
-		out              []span.Query
-		fixture, session string
-	)
-	sc := bufio.NewScanner(f)
-	for n := 1; sc.Scan(); n++ {
-		line := strings.TrimSpace(sc.Text())
-		switch {
-		case line == "":
-		case strings.HasPrefix(line, "-- fixture:"):
-			fixture = strings.TrimSpace(strings.TrimPrefix(line, "-- fixture:"))
-		case strings.HasPrefix(line, "-- session:"):
-			session = strings.TrimSpace(strings.TrimPrefix(line, "-- session:"))
-		case strings.HasPrefix(line, "--"):
-		case fixture == "" || session == "":
-			return nil, fmt.Errorf("%s:%d: a query before the -- fixture: and -- session: lines", path, n)
-		default:
-			out = append(out, span.Query{Fixture: fixture, Session: session, Statement: line})
-		}
-	}
-	return out, sc.Err()
 }

@@ -1,13 +1,8 @@
 package analysis
 
 import (
-	"bufio"
 	"errors"
-	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/clickhouse/internal/testcontainer"
@@ -22,39 +17,21 @@ import (
 // ClickHouse stored for the fixture, and as ClickHouse states them.
 // testdata/README.md says where each of ClickHouse's answers comes from.
 func TestQuerySpanFidelity(t *testing.T) {
-	queries, err := readSpanCorpus(filepath.Join("testdata", "span", "queries.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The schema ClickHouse stored for each fixture, which omni resolves
-	// against.
-	stored := map[string]testcontainer.SpanFixture{}
-	span.Check(t, span.Suite{
-		Path:     filepath.Join("testdata", "span.tsv"),
-		Pins:     testcontainer.Pins,
-		Fixtures: filepath.Join("testdata", "span", "fixtures"),
-		Queries:  queries,
-		Omni: func(fx span.Fixture, session, statement string) span.Answer {
-			return omniSpan(stored[fx.Name], session, statement)
-		},
-		Engine: func(t testing.TB) func(span.Fixture, string, string) (span.Answer, error) {
+	span.Check(t, span.Suite[testcontainer.SpanFixture]{
+		Pins:    testcontainer.Pins,
+		Queries: span.ReadQueries(t),
+		Omni:    omniSpan,
+		Engine: func(t testing.TB) span.Engine[testcontainer.SpanFixture] {
 			s := testcontainer.OpenSpans(t)
-			built := ""
-			return func(fx span.Fixture, session, statement string) (span.Answer, error) {
-				if built != fx.Name {
-					// The server holds one fixture at a time, so a fixture
-					// is built again when the corpus returns to it.
-					f, err := s.Fixture(fx.SQL)
+			return span.Engine[testcontainer.SpanFixture]{
+				Build: s.Fixture,
+				Ask: func(_ testcontainer.SpanFixture, session, statement string) (span.Answer, error) {
+					a, err := s.Span(session, statement)
 					if err != nil {
-						return span.Answer{}, fmt.Errorf("fixture %s: %w", fx.Name, err)
+						return span.Answer{}, err
 					}
-					stored[fx.Name], built = f, fx.Name
-				}
-				a, err := s.Span(session, statement)
-				if err != nil {
-					return span.Answer{}, err
-				}
-				return engineSpan(a), nil
+					return engineSpan(a), nil
+				},
 			}
 		},
 	})
@@ -87,19 +64,7 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 			return span.Answer{Error: "UNKNOWN_DATABASE"}
 		}
 	}
-	var a span.Answer
-	for c := range resolved.SourceColumns {
-		a.Tables = append(a.Tables, c.Database+"."+c.Table)
-	}
-	for _, r := range resolved.Results {
-		a.Results = append(a.Results, r.Name)
-		var sources []string
-		for c := range r.SourceColumns {
-			sources = append(sources, c.Database+"."+c.Table+"."+c.Column)
-		}
-		a.Lineage = append(a.Lineage, sources)
-	}
-	return a
+	return span.AnswerOf(resolved)
 }
 
 // spanCatalog is the stored schema as a sync records it: each database's
@@ -177,36 +142,4 @@ func engineSpan(a testcontainer.SpanAnswer) span.Answer {
 		return span.Answer{Error: a.Error}
 	}
 	return span.Answer{Results: a.Columns, Lineage: a.Lineage, Tables: a.Tables}
-}
-
-// readSpanCorpus reads queries.sql: one query per line, in the session (the
-// current database) and on the fixture the last "-- session:" and
-// "-- fixture:" lines name. Other lines starting "--" are comments.
-func readSpanCorpus(path string) ([]span.Query, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	var (
-		out              []span.Query
-		fixture, session string
-	)
-	sc := bufio.NewScanner(f)
-	for n := 1; sc.Scan(); n++ {
-		line := strings.TrimSpace(sc.Text())
-		switch {
-		case line == "":
-		case strings.HasPrefix(line, "-- fixture:"):
-			fixture = strings.TrimSpace(strings.TrimPrefix(line, "-- fixture:"))
-		case strings.HasPrefix(line, "-- session:"):
-			session = strings.TrimSpace(strings.TrimPrefix(line, "-- session:"))
-		case strings.HasPrefix(line, "--"):
-		case fixture == "" || session == "":
-			return nil, fmt.Errorf("%s:%d: a query before the -- fixture: and -- session: lines", path, n)
-		default:
-			out = append(out, span.Query{Fixture: fixture, Session: session, Statement: strings.TrimSuffix(line, ";")})
-		}
-	}
-	return out, sc.Err()
 }
