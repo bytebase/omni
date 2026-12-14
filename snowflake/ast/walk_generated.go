@@ -2,8 +2,7 @@
 
 package ast
 
-// walkChildren walks the child nodes of node, calling Walk(v, child)
-// for each child. This function is generated from parsenodes.go and node.go.
+// walkChildren calls Walk(v, child) for each child of node, in field order.
 func walkChildren(v Visitor, node Node) {
 	switch n := node.(type) {
 	case *AccessExpr:
@@ -19,7 +18,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -53,7 +54,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -69,9 +72,13 @@ func walkChildren(v Visitor, node Node) {
 		if n.NewName != nil {
 			Walk(v, n.NewName)
 		}
-		walkDBSchemaProps(v, n.SetProps)
+		if n.SetProps != nil {
+			walkDBSchemaProps(v, n.SetProps)
+		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -81,7 +88,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.FeaturePolicy != nil {
 			Walk(v, n.FeaturePolicy)
 		}
-		walkLinkedCatalogUpdate(v, n.LinkedCatalog)
+		if n.LinkedCatalog != nil {
+			walkLinkedCatalogUpdate(v, n.LinkedCatalog)
+		}
 	case *AlterDatasetStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -106,14 +115,18 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
 				Walk(v, item)
 			}
 		}
-		walkNodes(v, n.ClusterBy)
+		for _, item := range n.ClusterBy {
+			Walk(v, item)
+		}
 		for _, item := range n.MoreNames {
 			if item != nil {
 				Walk(v, item)
@@ -126,7 +139,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.AddPolicyName)
 		}
 		for _, item := range n.ColumnActions {
-			walkAlterViewColumnAction(v, item)
+			if item != nil {
+				walkAlterViewColumnAction(v, item)
+			}
 		}
 		Walk(v, n.FrozenWhere)
 	case *AlterExternalTableStmt:
@@ -144,7 +159,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -173,7 +190,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -197,8 +216,12 @@ func walkChildren(v Visitor, node Node) {
 		if n.NewName != nil {
 			Walk(v, n.NewName)
 		}
-		walkNodes(v, n.ClusterBy)
-		walkDataMetricAction(v, n.DataMetric)
+		for _, item := range n.ClusterBy {
+			Walk(v, item)
+		}
+		if n.DataMetric != nil {
+			walkDataMetricAction(v, n.DataMetric)
+		}
 	case *AlterNetworkRuleStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -218,7 +241,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -239,7 +264,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -259,7 +286,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -282,7 +311,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.NewName)
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -299,7 +330,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.TableArgs {
-			walkRoutineTableArgType(v, item)
+			if item != nil {
+				walkRoutineTableArgType(v, item)
+			}
 		}
 		if n.NewName != nil {
 			Walk(v, n.NewName)
@@ -310,7 +343,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -324,9 +359,13 @@ func walkChildren(v Visitor, node Node) {
 		if n.NewName != nil {
 			Walk(v, n.NewName)
 		}
-		walkDBSchemaProps(v, n.SetProps)
+		if n.SetProps != nil {
+			walkDBSchemaProps(v, n.SetProps)
+		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -346,7 +385,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -399,7 +440,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -419,7 +462,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -436,7 +481,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -448,7 +495,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 		for _, item := range n.Actions {
-			walkAlterTableAction(v, item)
+			if item != nil {
+				walkAlterTableAction(v, item)
+			}
 		}
 	case *AlterTagStmt:
 		if n.Name != nil {
@@ -482,7 +531,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -504,7 +555,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -525,7 +578,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.NewName)
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -539,12 +594,16 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.MaskingPolicy)
 		}
 		for _, item := range n.ColumnActions {
-			walkAlterViewColumnAction(v, item)
+			if item != nil {
+				walkAlterViewColumnAction(v, item)
+			}
 		}
 		if n.AddPolicyName != nil {
 			Walk(v, n.AddPolicyName)
 		}
-		walkDataMetricAction(v, n.DataMetric)
+		if n.DataMetric != nil {
+			walkDataMetricAction(v, n.DataMetric)
+		}
 		if n.ColumnType != nil {
 			Walk(v, n.ColumnType)
 		}
@@ -564,7 +623,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.UnsetTags {
 			if item != nil {
@@ -577,7 +638,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 	case *ArrayLiteralExpr:
-		walkNodes(v, n.Elements)
+		for _, item := range n.Elements {
+			Walk(v, item)
+		}
 	case *BetweenExpr:
 		Walk(v, n.Expr)
 		Walk(v, n.Low)
@@ -591,11 +654,15 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkNodes(v, n.Args)
+		for _, item := range n.Args {
+			Walk(v, item)
+		}
 	case *CaseExpr:
 		Walk(v, n.Operand)
 		for _, item := range n.Whens {
-			walkWhenClause(v, item)
+			if item != nil {
+				walkWhenClause(v, item)
+			}
 		}
 		Walk(v, n.Else)
 	case *CastExpr:
@@ -623,9 +690,13 @@ func walkChildren(v Visitor, node Node) {
 		if n.ProjectionPolicy != nil {
 			Walk(v, n.ProjectionPolicy)
 		}
-		walkInlineConstraint(v, n.InlineConstraint)
+		if n.InlineConstraint != nil {
+			walkInlineConstraint(v, n.InlineConstraint)
+		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		Walk(v, n.VirtualExpr)
 	case *CommentStmt:
@@ -723,7 +794,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 		for _, item := range n.Args {
-			walkRoutineArg(v, item)
+			if item != nil {
+				walkRoutineArg(v, item)
+			}
 		}
 		if n.ReturnType != nil {
 			Walk(v, n.ReturnType)
@@ -747,7 +820,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Template)
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.Options {
 			if item != nil {
@@ -760,7 +835,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkCloneSource(v, n.Clone)
+		if n.Clone != nil {
+			walkCloneSource(v, n.Clone)
+		}
 		if n.FromShare != nil {
 			Walk(v, n.FromShare)
 		}
@@ -772,7 +849,9 @@ func walkChildren(v Visitor, node Node) {
 		}
 		walkDBSchemaProps(v, &n.Props)
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *CreateDatasetStmt:
 		if n.Name != nil {
@@ -792,28 +871,42 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-		walkNodes(v, n.ClusterBy)
+		for _, item := range n.ClusterBy {
+			Walk(v, item)
+		}
 		Walk(v, n.ImmutableWhere)
 		Walk(v, n.AsQuery)
 		Walk(v, n.RefreshUsing)
-		walkCloneSource(v, n.Clone)
-		walkNodes(v, n.PartitionBy)
+		if n.Clone != nil {
+			walkCloneSource(v, n.Clone)
+		}
+		for _, item := range n.PartitionBy {
+			Walk(v, item)
+		}
 		Walk(v, n.StartAt)
-		walkBackupSource(v, n.FromBackup)
+		if n.FromBackup != nil {
+			walkBackupSource(v, n.FromBackup)
+		}
 	case *CreateEventTableStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkNodes(v, n.ClusterBy)
+		for _, item := range n.ClusterBy {
+			Walk(v, item)
+		}
 		for _, item := range n.Options {
 			if item != nil {
 				Walk(v, item)
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
-		walkCloneSource(v, n.Clone)
+		if n.Clone != nil {
+			walkCloneSource(v, n.Clone)
+		}
 	case *CreateExternalTableStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -824,7 +917,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		Walk(v, n.UsingTemplate)
-		walkNodes(v, n.PartitionBy)
+		for _, item := range n.PartitionBy {
+			Walk(v, item)
+		}
 		if n.Location != nil {
 			Walk(v, n.Location)
 		}
@@ -834,7 +929,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *CreateFileFormatStmt:
 		if n.Name != nil {
@@ -855,7 +952,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.Triggers {
 			if item != nil {
@@ -870,16 +969,26 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 		for _, item := range n.Columns {
-			walkViewColumn(v, item)
+			if item != nil {
+				walkViewColumn(v, item)
+			}
 		}
 		for _, item := range n.ViewCols {
-			walkViewColumn(v, item)
+			if item != nil {
+				walkViewColumn(v, item)
+			}
 		}
-		walkNodes(v, n.ClusterBy)
+		for _, item := range n.ClusterBy {
+			Walk(v, item)
+		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
-		walkRowAccessPolicy(v, n.RowPolicy)
+		if n.RowPolicy != nil {
+			walkRowAccessPolicy(v, n.RowPolicy)
+		}
 		Walk(v, n.Query)
 	case *CreateNetworkRuleStmt:
 		if n.Name != nil {
@@ -928,7 +1037,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		if n.Replica != nil {
 			Walk(v, n.Replica)
@@ -941,20 +1052,26 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Clone)
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *CreateRoutineStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
 		for _, item := range n.Args {
-			walkRoutineArg(v, item)
+			if item != nil {
+				walkRoutineArg(v, item)
+			}
 		}
 		if n.ReturnType != nil {
 			Walk(v, n.ReturnType)
 		}
 		for _, item := range n.ReturnTable {
-			walkRoutineTableColumn(v, item)
+			if item != nil {
+				walkRoutineTableColumn(v, item)
+			}
 		}
 		for _, item := range n.Options {
 			if item != nil {
@@ -965,13 +1082,17 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		walkCloneSource(v, n.Clone)
+		if n.Clone != nil {
+			walkCloneSource(v, n.Clone)
+		}
 		if n.FromBackupSet != nil {
 			Walk(v, n.FromBackupSet)
 		}
 		walkDBSchemaProps(v, &n.Props)
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *CreateSemanticViewStmt:
 		if n.Name != nil {
@@ -988,7 +1109,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *CreateSequenceStmt:
 		if n.Name != nil {
@@ -1013,19 +1136,25 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *CreateStreamStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		if n.Source != nil {
 			Walk(v, n.Source)
 		}
-		walkStreamTimeTravel(v, n.TimeTravel)
+		if n.TimeTravel != nil {
+			walkStreamTimeTravel(v, n.TimeTravel)
+		}
 		for _, item := range n.Options {
 			if item != nil {
 				Walk(v, item)
@@ -1053,25 +1182,39 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-		walkNodes(v, n.ClusterBy)
+		for _, item := range n.ClusterBy {
+			Walk(v, item)
+		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		Walk(v, n.AsSelect)
 		if n.Like != nil {
 			Walk(v, n.Like)
 		}
-		walkCloneSource(v, n.Clone)
+		if n.Clone != nil {
+			walkCloneSource(v, n.Clone)
+		}
 		Walk(v, n.UsingTemplate)
-		walkArchiveSource(v, n.FromArchive)
-		walkBackupSource(v, n.FromBackup)
-		walkRowAccessPolicy(v, n.RowPolicy)
+		if n.FromArchive != nil {
+			walkArchiveSource(v, n.FromArchive)
+		}
+		if n.FromBackup != nil {
+			walkBackupSource(v, n.FromBackup)
+		}
+		if n.RowPolicy != nil {
+			walkRowAccessPolicy(v, n.RowPolicy)
+		}
 		for _, item := range n.Options {
 			if item != nil {
 				Walk(v, item)
 			}
 		}
-		walkNodes(v, n.PartitionBy)
+		for _, item := range n.PartitionBy {
+			Walk(v, item)
+		}
 		if n.AggregationPolicy != nil {
 			Walk(v, n.AggregationPolicy)
 		}
@@ -1094,7 +1237,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		for _, item := range n.Contacts {
 			if item != nil {
@@ -1126,22 +1271,32 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *CreateViewStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
 		for _, item := range n.Columns {
-			walkViewColumn(v, item)
+			if item != nil {
+				walkViewColumn(v, item)
+			}
 		}
 		for _, item := range n.ViewCols {
-			walkViewColumn(v, item)
+			if item != nil {
+				walkViewColumn(v, item)
+			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
-		walkRowAccessPolicy(v, n.RowPolicy)
+		if n.RowPolicy != nil {
+			walkRowAccessPolicy(v, n.RowPolicy)
+		}
 		Walk(v, n.Query)
 	case *CreateWarehouseStmt:
 		if n.Name != nil {
@@ -1158,13 +1313,17 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *DeleteStmt:
 		if n.Target != nil {
 			Walk(v, n.Target)
 		}
-		walkNodes(v, n.Using)
+		for _, item := range n.Using {
+			Walk(v, item)
+		}
 		Walk(v, n.Where)
 	case *DescribeStmt:
 		if n.Name != nil {
@@ -1179,7 +1338,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.TableArgs {
-			walkRoutineTableArgType(v, item)
+			if item != nil {
+				walkRoutineTableArgType(v, item)
+			}
 		}
 	case *DollarRef:
 		if n.Qualifier != nil {
@@ -1206,7 +1367,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.TableArgs {
-			walkRoutineTableArgType(v, item)
+			if item != nil {
+				walkRoutineTableArgType(v, item)
+			}
 		}
 		if n.GracePeriodInDays != nil {
 			Walk(v, n.GracePeriodInDays)
@@ -1234,16 +1397,26 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.DataType)
 		}
 		Walk(v, n.Expr)
-		walkInlineConstraint(v, n.Constraint)
+		if n.Constraint != nil {
+			walkInlineConstraint(v, n.Constraint)
+		}
 	case *File:
-		walkNodes(v, n.Stmts)
+		for _, item := range n.Stmts {
+			Walk(v, item)
+		}
 	case *FuncCallExpr:
 		Walk(v, &n.Name)
-		walkNodes(v, n.Args)
-		for _, item := range n.OrderBy {
-			walkOrderItem(v, item)
+		for _, item := range n.Args {
+			Walk(v, item)
 		}
-		walkWindowSpec(v, n.Over)
+		for _, item := range n.OrderBy {
+			if item != nil {
+				walkOrderItem(v, item)
+			}
+		}
+		if n.Over != nil {
+			walkWindowSpec(v, n.Over)
+		}
 	case *GetStmt:
 		if n.Stage != nil {
 			Walk(v, n.Stage)
@@ -1305,17 +1478,25 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Else)
 	case *InExpr:
 		Walk(v, n.Expr)
-		walkNodes(v, n.Values)
+		for _, item := range n.Values {
+			Walk(v, item)
+		}
 	case *InsertMultiStmt:
 		for _, item := range n.Branches {
-			walkInsertMultiBranch(v, item)
+			if item != nil {
+				walkInsertMultiBranch(v, item)
+			}
 		}
 		Walk(v, n.Select)
 	case *InsertStmt:
 		if n.Target != nil {
 			Walk(v, n.Target)
 		}
-		walkNodeRows(v, n.Values)
+		for _, item := range n.Values {
+			for _, item := range item {
+				Walk(v, item)
+			}
+		}
 		Walk(v, n.Select)
 	case *IntervalExpr:
 		Walk(v, n.Value)
@@ -1337,7 +1518,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Expr)
 		Walk(v, n.Pattern)
 		Walk(v, n.Escape)
-		walkNodes(v, n.AnyValues)
+		for _, item := range n.AnyValues {
+			Walk(v, item)
+		}
 	case *ListStmt:
 		if n.Stage != nil {
 			Walk(v, n.Stage)
@@ -1350,9 +1533,13 @@ func walkChildren(v Visitor, node Node) {
 	case *MatchMeasure:
 		Walk(v, n.Expr)
 	case *MatchRecognizeClause:
-		walkNodes(v, n.PartitionBy)
+		for _, item := range n.PartitionBy {
+			Walk(v, item)
+		}
 		for _, item := range n.OrderBy {
-			walkOrderItem(v, item)
+			if item != nil {
+				walkOrderItem(v, item)
+			}
 		}
 		for _, item := range n.Measures {
 			if item != nil {
@@ -1380,7 +1567,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Source)
 		Walk(v, n.On)
 		for _, item := range n.Whens {
-			walkMergeWhen(v, item)
+			if item != nil {
+				walkMergeWhen(v, item)
+			}
 		}
 	case *ObjectClause:
 		for _, item := range n.Names {
@@ -1399,7 +1588,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.Tags {
-			walkTagAssignment(v, item)
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 		Walk(v, n.Query)
 		if n.Type != nil {
@@ -1445,7 +1636,9 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 		for _, item := range n.OrderBy {
-			walkOrderItem(v, item)
+			if item != nil {
+				walkOrderItem(v, item)
+			}
 		}
 		Walk(v, n.Subquery)
 	case *PivotValue:
@@ -1492,35 +1685,59 @@ func walkChildren(v Visitor, node Node) {
 	case *ScriptAssignStmt:
 		Walk(v, n.Value)
 	case *ScriptBlockStmt:
-		walkNodes(v, n.Decls)
-		walkNodes(v, n.Body)
-		walkNodes(v, n.Handlers)
+		for _, item := range n.Decls {
+			Walk(v, item)
+		}
+		for _, item := range n.Body {
+			Walk(v, item)
+		}
+		for _, item := range n.Handlers {
+			Walk(v, item)
+		}
 	case *ScriptCaseStmt:
 		Walk(v, n.Operand)
-		walkNodes(v, n.Whens)
-		walkNodes(v, n.Else)
+		for _, item := range n.Whens {
+			Walk(v, item)
+		}
+		for _, item := range n.Else {
+			Walk(v, item)
+		}
 	case *ScriptCaseWhen:
 		Walk(v, n.Match)
-		walkNodes(v, n.Body)
+		for _, item := range n.Body {
+			Walk(v, item)
+		}
 	case *ScriptDeclaration:
 		if n.Type != nil {
 			Walk(v, n.Type)
 		}
 		Walk(v, n.Default)
 		Walk(v, n.Query)
-		walkNodes(v, n.ExcArgs)
+		for _, item := range n.ExcArgs {
+			Walk(v, item)
+		}
 	case *ScriptExceptionHandler:
-		walkNodes(v, n.Body)
+		for _, item := range n.Body {
+			Walk(v, item)
+		}
 	case *ScriptForStmt:
 		Walk(v, n.Start)
 		Walk(v, n.End)
-		walkNodes(v, n.Body)
+		for _, item := range n.Body {
+			Walk(v, item)
+		}
 	case *ScriptIfBranch:
 		Walk(v, n.Cond)
-		walkNodes(v, n.Body)
+		for _, item := range n.Body {
+			Walk(v, item)
+		}
 	case *ScriptIfStmt:
-		walkNodes(v, n.Branches)
-		walkNodes(v, n.Else)
+		for _, item := range n.Branches {
+			Walk(v, item)
+		}
+		for _, item := range n.Else {
+			Walk(v, item)
+		}
 	case *ScriptLetStmt:
 		if n.Type != nil {
 			Walk(v, n.Type)
@@ -1528,44 +1745,68 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Default)
 		Walk(v, n.Query)
 	case *ScriptLoopStmt:
-		walkNodes(v, n.Body)
+		for _, item := range n.Body {
+			Walk(v, item)
+		}
 	case *ScriptOpenStmt:
-		walkNodes(v, n.Using)
+		for _, item := range n.Using {
+			Walk(v, item)
+		}
 	case *ScriptRepeatStmt:
-		walkNodes(v, n.Body)
+		for _, item := range n.Body {
+			Walk(v, item)
+		}
 		Walk(v, n.Cond)
 	case *ScriptReturnStmt:
 		Walk(v, n.Value)
 	case *ScriptWhileStmt:
 		Walk(v, n.Cond)
-		walkNodes(v, n.Body)
+		for _, item := range n.Body {
+			Walk(v, item)
+		}
 	case *SelectStmt:
 		for _, item := range n.With {
-			walkCTE(v, item)
+			if item != nil {
+				walkCTE(v, item)
+			}
 		}
 		Walk(v, n.Top)
 		for _, item := range n.Targets {
-			walkSelectTarget(v, item)
+			if item != nil {
+				walkSelectTarget(v, item)
+			}
 		}
-		walkNodes(v, n.From)
+		for _, item := range n.From {
+			Walk(v, item)
+		}
 		Walk(v, n.Where)
-		walkGroupByClause(v, n.GroupBy)
+		if n.GroupBy != nil {
+			walkGroupByClause(v, n.GroupBy)
+		}
 		Walk(v, n.Having)
 		Walk(v, n.Qualify)
 		Walk(v, n.StartWith)
-		walkNodes(v, n.ConnectBy)
+		for _, item := range n.ConnectBy {
+			Walk(v, item)
+		}
 		for _, item := range n.OrderBy {
-			walkOrderItem(v, item)
+			if item != nil {
+				walkOrderItem(v, item)
+			}
 		}
 		Walk(v, n.Limit)
 		Walk(v, n.Offset)
-		walkFetchClause(v, n.Fetch)
+		if n.Fetch != nil {
+			walkFetchClause(v, n.Fetch)
+		}
 	case *SetOperationStmt:
 		Walk(v, n.Left)
 		Walk(v, n.Right)
 	case *SetStmt:
 		for _, item := range n.Vars {
-			walkSetVar(v, item)
+			if item != nil {
+				walkSetVar(v, item)
+			}
 		}
 	case *ShowStmt:
 		if n.ScopeName != nil {
@@ -1588,7 +1829,9 @@ func walkChildren(v Visitor, node Node) {
 	case *SubqueryExpr:
 		Walk(v, n.Query)
 	case *TableConstraint:
-		walkForeignKeyRef(v, n.References)
+		if n.References != nil {
+			walkForeignKeyRef(v, n.References)
+		}
 		Walk(v, n.Check)
 	case *TableRef:
 		if n.Name != nil {
@@ -1660,163 +1903,34 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Target)
 		}
 		for _, item := range n.Sets {
-			walkUpdateSet(v, item)
+			if item != nil {
+				walkUpdateSet(v, item)
+			}
 		}
-		walkNodes(v, n.From)
+		for _, item := range n.From {
+			Walk(v, item)
+		}
 		Walk(v, n.Where)
 	case *UseStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
 	case *ValuesClause:
-		walkNodeRows(v, n.Rows)
-	}
-}
-
-// walkAlterTableAction walks the node-bearing fields of the non-Node helper struct
-// AlterTableAction. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkAlterTableAction(v Visitor, n *AlterTableAction) {
-	if n == nil {
-		return
-	}
-	if n.NewName != nil {
-		Walk(v, n.NewName)
-	}
-	for _, item := range n.Columns {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-	for _, item := range n.ColumnAlters {
-		walkColumnAlter(v, item)
-	}
-	if n.Constraint != nil {
-		Walk(v, n.Constraint)
-	}
-	walkNodes(v, n.ClusterBy)
-	Walk(v, n.ReclusterWhere)
-	for _, item := range n.Tags {
-		walkTagAssignment(v, item)
-	}
-	for _, item := range n.UnsetTags {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-	if n.PolicyName != nil {
-		Walk(v, n.PolicyName)
-	}
-	if n.MaskingPolicy != nil {
-		Walk(v, n.MaskingPolicy)
-	}
-	if n.ProjectionPolicy != nil {
-		Walk(v, n.ProjectionPolicy)
-	}
-	walkDataMetricAction(v, n.DataMetric)
-	for _, item := range n.Options {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-	Walk(v, n.Partition)
-	Walk(v, n.NewPartition)
-	if n.VersionTag != nil {
-		Walk(v, n.VersionTag)
-	}
-}
-
-// walkAlterViewColumnAction walks the node-bearing fields of the non-Node helper struct
-// AlterViewColumnAction. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkAlterViewColumnAction(v Visitor, n *AlterViewColumnAction) {
-	if n == nil {
-		return
-	}
-	if n.MaskingPolicy != nil {
-		Walk(v, n.MaskingPolicy)
-	}
-	if n.ProjectionPolicy != nil {
-		Walk(v, n.ProjectionPolicy)
-	}
-	for _, item := range n.Tags {
-		walkTagAssignment(v, item)
-	}
-	for _, item := range n.UnsetTags {
-		if item != nil {
-			Walk(v, item)
+		for _, item := range n.Rows {
+			for _, item := range item {
+				Walk(v, item)
+			}
 		}
 	}
 }
 
-// walkArchiveSource walks the node-bearing fields of the non-Node helper struct
-// ArchiveSource. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkArchiveSource(v Visitor, n *ArchiveSource) {
-	if n == nil {
-		return
-	}
-	if n.Table != nil {
-		Walk(v, n.Table)
-	}
-	Walk(v, n.Where)
-}
-
-// walkBackupSource walks the node-bearing fields of the non-Node helper struct
-// BackupSource. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkBackupSource(v Visitor, n *BackupSource) {
-	if n == nil {
-		return
-	}
-	if n.BackupSet != nil {
-		Walk(v, n.BackupSet)
+func walkTagAssignment(v Visitor, n *TagAssignment) {
+	if n.Name != nil {
+		Walk(v, n.Name)
 	}
 }
 
-// walkCTE walks the node-bearing fields of the non-Node helper struct
-// CTE. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkCTE(v Visitor, n *CTE) {
-	if n == nil {
-		return
-	}
-	Walk(v, n.Query)
-}
-
-// walkCloneSource walks the node-bearing fields of the non-Node helper struct
-// CloneSource. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkCloneSource(v Visitor, n *CloneSource) {
-	if n == nil {
-		return
-	}
-	if n.Source != nil {
-		Walk(v, n.Source)
-	}
-	Walk(v, n.Value)
-}
-
-// walkColumnAlter walks the node-bearing fields of the non-Node helper struct
-// ColumnAlter. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkColumnAlter(v Visitor, n *ColumnAlter) {
-	if n == nil {
-		return
-	}
-	if n.DataType != nil {
-		Walk(v, n.DataType)
-	}
-	Walk(v, n.DefaultExpr)
-}
-
-// walkDBSchemaProps walks the node-bearing fields of the non-Node helper struct
-// DBSchemaProps. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
 func walkDBSchemaProps(v Visitor, n *DBSchemaProps) {
-	if n == nil {
-		return
-	}
 	for _, item := range n.Options {
 		if item != nil {
 			Walk(v, item)
@@ -1829,126 +1943,7 @@ func walkDBSchemaProps(v Visitor, n *DBSchemaProps) {
 	}
 }
 
-// walkDataMetricAction walks the node-bearing fields of the non-Node helper struct
-// DataMetricAction. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkDataMetricAction(v Visitor, n *DataMetricAction) {
-	if n == nil {
-		return
-	}
-	for _, item := range n.Functions {
-		walkDataMetricFunctionClause(v, item)
-	}
-}
-
-// walkDataMetricExpectation walks the node-bearing fields of the non-Node helper struct
-// DataMetricExpectation. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkDataMetricExpectation(v Visitor, n *DataMetricExpectation) {
-	if n == nil {
-		return
-	}
-	Walk(v, n.Expr)
-}
-
-// walkDataMetricFunctionClause walks the node-bearing fields of the non-Node helper struct
-// DataMetricFunctionClause. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkDataMetricFunctionClause(v Visitor, n *DataMetricFunctionClause) {
-	if n == nil {
-		return
-	}
-	if n.Name != nil {
-		Walk(v, n.Name)
-	}
-	if n.RefTable != nil {
-		Walk(v, n.RefTable)
-	}
-	Walk(v, n.Filter)
-	for _, item := range n.Expectations {
-		walkDataMetricExpectation(v, item)
-	}
-	for _, item := range n.Options {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-}
-
-// walkFetchClause walks the node-bearing fields of the non-Node helper struct
-// FetchClause. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkFetchClause(v Visitor, n *FetchClause) {
-	if n == nil {
-		return
-	}
-	Walk(v, n.Count)
-}
-
-// walkForeignKeyRef walks the node-bearing fields of the non-Node helper struct
-// ForeignKeyRef. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkForeignKeyRef(v Visitor, n *ForeignKeyRef) {
-	if n == nil {
-		return
-	}
-	if n.Table != nil {
-		Walk(v, n.Table)
-	}
-}
-
-// walkGroupByClause walks the node-bearing fields of the non-Node helper struct
-// GroupByClause. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkGroupByClause(v Visitor, n *GroupByClause) {
-	if n == nil {
-		return
-	}
-	walkNodes(v, n.Items)
-}
-
-// walkInlineConstraint walks the node-bearing fields of the non-Node helper struct
-// InlineConstraint. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkInlineConstraint(v Visitor, n *InlineConstraint) {
-	if n == nil {
-		return
-	}
-	walkForeignKeyRef(v, n.References)
-	Walk(v, n.Check)
-}
-
-// walkInsertMultiBranch walks the node-bearing fields of the non-Node helper struct
-// InsertMultiBranch. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkInsertMultiBranch(v Visitor, n *InsertMultiBranch) {
-	if n == nil {
-		return
-	}
-	Walk(v, n.When)
-	if n.Target != nil {
-		Walk(v, n.Target)
-	}
-	walkNodes(v, n.Values)
-}
-
-// walkKeyValuePair walks the node-bearing fields of the non-Node helper struct
-// KeyValuePair. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkKeyValuePair(v Visitor, n *KeyValuePair) {
-	if n == nil {
-		return
-	}
-	Walk(v, n.Value)
-}
-
-// walkLinkedCatalogUpdate walks the node-bearing fields of the non-Node helper struct
-// LinkedCatalogUpdate. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
 func walkLinkedCatalogUpdate(v Visitor, n *LinkedCatalogUpdate) {
-	if n == nil {
-		return
-	}
 	for _, item := range n.Options {
 		if item != nil {
 			Walk(v, item)
@@ -1956,53 +1951,34 @@ func walkLinkedCatalogUpdate(v Visitor, n *LinkedCatalogUpdate) {
 	}
 }
 
-// walkMergeWhen walks the node-bearing fields of the non-Node helper struct
-// MergeWhen. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkMergeWhen(v Visitor, n *MergeWhen) {
-	if n == nil {
-		return
+func walkAlterViewColumnAction(v Visitor, n *AlterViewColumnAction) {
+	if n.MaskingPolicy != nil {
+		Walk(v, n.MaskingPolicy)
 	}
-	Walk(v, n.AndCond)
-	for _, item := range n.Sets {
-		walkUpdateSet(v, item)
+	if n.ProjectionPolicy != nil {
+		Walk(v, n.ProjectionPolicy)
 	}
-	walkNodes(v, n.InsertVals)
-}
-
-// walkOrderItem walks the node-bearing fields of the non-Node helper struct
-// OrderItem. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkOrderItem(v Visitor, n *OrderItem) {
-	if n == nil {
-		return
+	for _, item := range n.Tags {
+		if item != nil {
+			walkTagAssignment(v, item)
+		}
 	}
-	Walk(v, n.Expr)
-}
-
-// walkRoutineArg walks the node-bearing fields of the non-Node helper struct
-// RoutineArg. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkRoutineArg(v Visitor, n *RoutineArg) {
-	if n == nil {
-		return
-	}
-	if n.Type != nil {
-		Walk(v, n.Type)
-	}
-	Walk(v, n.Default)
-	for _, item := range n.Table {
-		walkRoutineTableColumn(v, item)
+	for _, item := range n.UnsetTags {
+		if item != nil {
+			Walk(v, item)
+		}
 	}
 }
 
-// walkRoutineTableArgType walks the node-bearing fields of the non-Node helper struct
-// RoutineTableArgType. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
+func walkDataMetricAction(v Visitor, n *DataMetricAction) {
+	for _, item := range n.Functions {
+		if item != nil {
+			walkDataMetricFunctionClause(v, item)
+		}
+	}
+}
+
 func walkRoutineTableArgType(v Visitor, n *RoutineTableArgType) {
-	if n == nil {
-		return
-	}
 	for _, item := range n.Types {
 		if item != nil {
 			Walk(v, item)
@@ -2010,37 +1986,184 @@ func walkRoutineTableArgType(v Visitor, n *RoutineTableArgType) {
 	}
 }
 
-// walkRoutineTableColumn walks the node-bearing fields of the non-Node helper struct
-// RoutineTableColumn. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkRoutineTableColumn(v Visitor, n *RoutineTableColumn) {
-	if n == nil {
-		return
+func walkAlterTableAction(v Visitor, n *AlterTableAction) {
+	if n.NewName != nil {
+		Walk(v, n.NewName)
 	}
-	if n.Type != nil {
-		Walk(v, n.Type)
+	for _, item := range n.Columns {
+		if item != nil {
+			Walk(v, item)
+		}
+	}
+	for _, item := range n.ColumnAlters {
+		if item != nil {
+			walkColumnAlter(v, item)
+		}
+	}
+	if n.Constraint != nil {
+		Walk(v, n.Constraint)
+	}
+	for _, item := range n.ClusterBy {
+		Walk(v, item)
+	}
+	Walk(v, n.ReclusterWhere)
+	for _, item := range n.Tags {
+		if item != nil {
+			walkTagAssignment(v, item)
+		}
+	}
+	for _, item := range n.UnsetTags {
+		if item != nil {
+			Walk(v, item)
+		}
+	}
+	if n.PolicyName != nil {
+		Walk(v, n.PolicyName)
+	}
+	if n.MaskingPolicy != nil {
+		Walk(v, n.MaskingPolicy)
+	}
+	if n.ProjectionPolicy != nil {
+		Walk(v, n.ProjectionPolicy)
+	}
+	if n.DataMetric != nil {
+		walkDataMetricAction(v, n.DataMetric)
+	}
+	for _, item := range n.Options {
+		if item != nil {
+			Walk(v, item)
+		}
+	}
+	Walk(v, n.Partition)
+	Walk(v, n.NewPartition)
+	if n.VersionTag != nil {
+		Walk(v, n.VersionTag)
 	}
 }
 
-// walkRowAccessPolicy walks the node-bearing fields of the non-Node helper struct
-// RowAccessPolicy. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkRowAccessPolicy(v Visitor, n *RowAccessPolicy) {
-	if n == nil {
-		return
+func walkWhenClause(v Visitor, n *WhenClause) {
+	Walk(v, n.Cond)
+	Walk(v, n.Result)
+}
+
+func walkInlineConstraint(v Visitor, n *InlineConstraint) {
+	if n.References != nil {
+		walkForeignKeyRef(v, n.References)
 	}
+	Walk(v, n.Check)
+}
+
+func walkRoutineArg(v Visitor, n *RoutineArg) {
+	if n.Type != nil {
+		Walk(v, n.Type)
+	}
+	Walk(v, n.Default)
+	for _, item := range n.Table {
+		if item != nil {
+			walkRoutineTableColumn(v, item)
+		}
+	}
+}
+
+func walkCloneSource(v Visitor, n *CloneSource) {
+	if n.Source != nil {
+		Walk(v, n.Source)
+	}
+	Walk(v, n.Value)
+}
+
+func walkBackupSource(v Visitor, n *BackupSource) {
+	if n.BackupSet != nil {
+		Walk(v, n.BackupSet)
+	}
+}
+
+func walkViewColumn(v Visitor, n *ViewColumn) {
+	if n.MaskingPolicy != nil {
+		Walk(v, n.MaskingPolicy)
+	}
+	if n.ProjectionPolicy != nil {
+		Walk(v, n.ProjectionPolicy)
+	}
+	for _, item := range n.Tags {
+		if item != nil {
+			walkTagAssignment(v, item)
+		}
+	}
+}
+
+func walkRowAccessPolicy(v Visitor, n *RowAccessPolicy) {
 	if n.PolicyName != nil {
 		Walk(v, n.PolicyName)
 	}
 }
 
-// walkSelectTarget walks the node-bearing fields of the non-Node helper struct
-// SelectTarget. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkSelectTarget(v Visitor, n *SelectTarget) {
-	if n == nil {
-		return
+func walkRoutineTableColumn(v Visitor, n *RoutineTableColumn) {
+	if n.Type != nil {
+		Walk(v, n.Type)
 	}
+}
+
+func walkStreamTimeTravel(v Visitor, n *StreamTimeTravel) {
+	Walk(v, n.Value)
+}
+
+func walkArchiveSource(v Visitor, n *ArchiveSource) {
+	if n.Table != nil {
+		Walk(v, n.Table)
+	}
+	Walk(v, n.Where)
+}
+
+func walkOrderItem(v Visitor, n *OrderItem) {
+	Walk(v, n.Expr)
+}
+
+func walkWindowSpec(v Visitor, n *WindowSpec) {
+	for _, item := range n.PartitionBy {
+		Walk(v, item)
+	}
+	for _, item := range n.OrderBy {
+		if item != nil {
+			walkOrderItem(v, item)
+		}
+	}
+	if n.Frame != nil {
+		walkWindowFrame(v, n.Frame)
+	}
+}
+
+func walkInsertMultiBranch(v Visitor, n *InsertMultiBranch) {
+	Walk(v, n.When)
+	if n.Target != nil {
+		Walk(v, n.Target)
+	}
+	for _, item := range n.Values {
+		Walk(v, item)
+	}
+}
+
+func walkKeyValuePair(v Visitor, n *KeyValuePair) {
+	Walk(v, n.Value)
+}
+
+func walkMergeWhen(v Visitor, n *MergeWhen) {
+	Walk(v, n.AndCond)
+	for _, item := range n.Sets {
+		if item != nil {
+			walkUpdateSet(v, item)
+		}
+	}
+	for _, item := range n.InsertVals {
+		Walk(v, item)
+	}
+}
+
+func walkCTE(v Visitor, n *CTE) {
+	Walk(v, n.Query)
+}
+
+func walkSelectTarget(v Visitor, n *SelectTarget) {
 	Walk(v, n.Expr)
 	if n.Ilike != nil {
 		Walk(v, n.Ilike)
@@ -2050,121 +2173,73 @@ func walkSelectTarget(v Visitor, n *SelectTarget) {
 	}
 }
 
-// walkSetVar walks the node-bearing fields of the non-Node helper struct
-// SetVar. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
+func walkGroupByClause(v Visitor, n *GroupByClause) {
+	for _, item := range n.Items {
+		Walk(v, item)
+	}
+}
+
+func walkFetchClause(v Visitor, n *FetchClause) {
+	Walk(v, n.Count)
+}
+
 func walkSetVar(v Visitor, n *SetVar) {
-	if n == nil {
-		return
-	}
 	Walk(v, n.Value)
 }
 
-// walkStarReplace walks the node-bearing fields of the non-Node helper struct
-// StarReplace. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkStarReplace(v Visitor, n *StarReplace) {
-	if n == nil {
-		return
-	}
-	Walk(v, n.Expr)
-}
-
-// walkStreamTimeTravel walks the node-bearing fields of the non-Node helper struct
-// StreamTimeTravel. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkStreamTimeTravel(v Visitor, n *StreamTimeTravel) {
-	if n == nil {
-		return
-	}
-	Walk(v, n.Value)
-}
-
-// walkTagAssignment walks the node-bearing fields of the non-Node helper struct
-// TagAssignment. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkTagAssignment(v Visitor, n *TagAssignment) {
-	if n == nil {
-		return
-	}
-	if n.Name != nil {
-		Walk(v, n.Name)
+func walkForeignKeyRef(v Visitor, n *ForeignKeyRef) {
+	if n.Table != nil {
+		Walk(v, n.Table)
 	}
 }
 
-// walkUpdateSet walks the node-bearing fields of the non-Node helper struct
-// UpdateSet. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
 func walkUpdateSet(v Visitor, n *UpdateSet) {
-	if n == nil {
-		return
-	}
 	if n.Column != nil {
 		Walk(v, n.Column)
 	}
 	Walk(v, n.Value)
 }
 
-// walkViewColumn walks the node-bearing fields of the non-Node helper struct
-// ViewColumn. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkViewColumn(v Visitor, n *ViewColumn) {
-	if n == nil {
-		return
+func walkDataMetricFunctionClause(v Visitor, n *DataMetricFunctionClause) {
+	if n.Name != nil {
+		Walk(v, n.Name)
 	}
-	if n.MaskingPolicy != nil {
-		Walk(v, n.MaskingPolicy)
+	if n.RefTable != nil {
+		Walk(v, n.RefTable)
 	}
-	if n.ProjectionPolicy != nil {
-		Walk(v, n.ProjectionPolicy)
+	Walk(v, n.Filter)
+	for _, item := range n.Expectations {
+		if item != nil {
+			walkDataMetricExpectation(v, item)
+		}
 	}
-	for _, item := range n.Tags {
-		walkTagAssignment(v, item)
+	for _, item := range n.Options {
+		if item != nil {
+			Walk(v, item)
+		}
 	}
 }
 
-// walkWhenClause walks the node-bearing fields of the non-Node helper struct
-// WhenClause. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkWhenClause(v Visitor, n *WhenClause) {
-	if n == nil {
-		return
+func walkColumnAlter(v Visitor, n *ColumnAlter) {
+	if n.DataType != nil {
+		Walk(v, n.DataType)
 	}
-	Walk(v, n.Cond)
-	Walk(v, n.Result)
+	Walk(v, n.DefaultExpr)
 }
 
-// walkWindowBound walks the node-bearing fields of the non-Node helper struct
-// WindowBound. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkWindowBound(v Visitor, n *WindowBound) {
-	if n == nil {
-		return
-	}
-	Walk(v, n.Offset)
-}
-
-// walkWindowFrame walks the node-bearing fields of the non-Node helper struct
-// WindowFrame. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
 func walkWindowFrame(v Visitor, n *WindowFrame) {
-	if n == nil {
-		return
-	}
 	walkWindowBound(v, &n.Start)
 	walkWindowBound(v, &n.End)
 }
 
-// walkWindowSpec walks the node-bearing fields of the non-Node helper struct
-// WindowSpec. The helper itself is not visited (it is not a Node); its child
-// nodes are walked in field order.
-func walkWindowSpec(v Visitor, n *WindowSpec) {
-	if n == nil {
-		return
-	}
-	walkNodes(v, n.PartitionBy)
-	for _, item := range n.OrderBy {
-		walkOrderItem(v, item)
-	}
-	walkWindowFrame(v, n.Frame)
+func walkStarReplace(v Visitor, n *StarReplace) {
+	Walk(v, n.Expr)
+}
+
+func walkDataMetricExpectation(v Visitor, n *DataMetricExpectation) {
+	Walk(v, n.Expr)
+}
+
+func walkWindowBound(v Visitor, n *WindowBound) {
+	Walk(v, n.Offset)
 }

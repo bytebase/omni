@@ -36,9 +36,7 @@ jobs:
       # what the PR holds. `git add -A` so a generated file that is new counts too.
       - name: Walkers are in sync
         run: |
-          go generate ./pg/ast/... ./redshift/ast/... ./mysql/ast/... ./mariadb/ast/... \
-            ./tidb/ast/... ./oceanbase/ast/... ./mssql/ast/... ./oracle/ast/... \
-            ./snowflake/ast/... ./spanner/ast/... ./bigquery/ast/...
+          go generate ./*/ast
           git add -A && git diff --cached --exit-code
 
       - name: Proto is formatted, lint-clean, generated and non-breaking

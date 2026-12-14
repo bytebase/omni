@@ -2,8 +2,7 @@
 
 package ast
 
-// walkChildren walks the child nodes of node, calling Walk(v, child)
-// for each child. This function is generated from parsenodes.go.
+// walkChildren calls Walk(v, child) for each child of node, in field order.
 func walkChildren(v Visitor, node Node) {
 	switch n := node.(type) {
 	case *AddQueryWatchStmt:
@@ -736,6 +735,11 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+		for _, item := range n.Values {
+			for _, item := range item {
+				Walk(v, item)
+			}
+		}
 		if n.Select != nil {
 			Walk(v, n.Select)
 		}
@@ -1081,6 +1085,11 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 	case *SplitOption:
+		for _, item := range n.ValueLists {
+			for _, item := range item {
+				Walk(v, item)
+			}
+		}
 		for _, item := range n.Lower {
 			Walk(v, item)
 		}
@@ -1167,6 +1176,12 @@ func walkChildren(v Visitor, node Node) {
 	case *UserSpec:
 		for _, item := range n.AuthFactors {
 			if item != nil {
+				Walk(v, item)
+			}
+		}
+	case *ValuesStmt:
+		for _, item := range n.Rows {
+			for _, item := range item {
 				Walk(v, item)
 			}
 		}
