@@ -359,6 +359,13 @@ func generateForeignTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp 
 				}
 			}
 
+			renames := planNotNullRenames(from, to, entry.From)
+			var schemaOID uint32
+			if entry.From.Schema != nil {
+				schemaOID = entry.From.Schema.OID
+			}
+			ops = append(ops, notNullRenameOps(renames, "ALTER FOREIGN TABLE", qn, entry.SchemaName, entry.Name, entry.To.OID, nil, schemaOID)...)
+
 			for _, col := range entry.Columns {
 				switch col.Action {
 				case DiffAdd:
@@ -413,7 +420,8 @@ func generateForeignTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp 
 					if rebuilds[entry.From.OID][col.Name] {
 						continue
 					}
-					modOps := columnModifyOpsForStmt(from, to, "ALTER FOREIGN TABLE", qn, entry.SchemaName, entry.Name, col, skipCheckDrops)
+					modOps := withoutFreeingDrops(renames, "ALTER FOREIGN TABLE", qn, col.Name,
+						columnModifyOpsForStmt(from, to, "ALTER FOREIGN TABLE", qn, entry.SchemaName, entry.Name, col, skipCheckDrops))
 					for i := range modOps {
 						modOps[i].Phase = PhaseMain
 						modOps[i].ObjType = 'r'
@@ -543,12 +551,10 @@ func foreignNotNullConstraintChangeOps(from, to *Catalog, qn string, entry Relat
 		}
 	}
 	if x.ConNoInherit == y.ConNoInherit && x.Validated == y.Validated || x.ConNoInherit == y.ConNoInherit && !x.Validated && y.Validated {
-		// ALTER FOREIGN TABLE has no RENAME CONSTRAINT; ALTER TABLE renames
-		// a foreign table's.
+		// The constraint took its new name first (notNullRenameOps).
 		var ops []MigrationOp
 		name := x.Name
 		if notNullRenamedAt(from, to, entry.From, x, y) {
-			ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s RENAME CONSTRAINT %s TO %s", qn, quoteIdentifier(x.Name), quoteIdentifier(y.Name))))
 			name = y.Name
 		}
 		if !x.Validated && y.Validated {
