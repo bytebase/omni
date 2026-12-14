@@ -3371,11 +3371,15 @@ func notNullConstraintClause(table string, column *metadatapb.ColumnMetadata, bo
 
 // ownNotNullsOfInheritedColumns are the table constraints a table's CREATE
 // TABLE writes for the columns it only inherits but whose NOT NULL
-// constraint is its own, as pg_dump 18 does: [CONSTRAINT name] NOT NULL col.
-// The column itself comes from INHERITS. A NOT VALID one is added after the
-// table. named writes a default name too, as SDL names every table
-// constraint.
-func ownNotNullsOfInheritedColumns(table *metadatapb.TableMetadata, declared []*metadatapb.ColumnMetadata, named bool) []string {
+// constraint is its own, as pg_dump 18 does: [CONSTRAINT name] NOT NULL col,
+// syntax PostgreSQL 18 added. The column itself comes from INHERITS. A NOT
+// VALID one is added after the table. named writes a default name too, as
+// SDL names every table constraint. A restore script, which has ALTER TABLE,
+// leaves out the ones writeInheritedColumnChanges sets in the syntax
+// PostgreSQL 12 to 17 take (setNotNullKeepsName); SDL has no ALTER TABLE for
+// them, and declaring the column instead would make it the table's own
+// (attislocal), another schema.
+func ownNotNullsOfInheritedColumns(table *metadatapb.TableMetadata, declared []*metadatapb.ColumnMetadata, tables map[string]*metadatapb.TableMetadata, named bool) []string {
 	written := make(map[string]bool, len(declared))
 	for _, column := range declared {
 		written[column.Name] = true
@@ -3386,13 +3390,71 @@ func ownNotNullsOfInheritedColumns(table *metadatapb.TableMetadata, declared []*
 			continue
 		}
 		body := fmt.Sprintf(` NOT NULL "%s"`, escapeIdentifier(column.Name))
-		if named {
+		switch {
+		case named:
 			clauses = append(clauses, namedNotNullConstraint(column, body, column.NotNullNoInherit))
-		} else {
+		case setNotNullKeepsName(table, column, tables):
+		default:
 			clauses = append(clauses, strings.TrimPrefix(notNullConstraintClause(table.Name, column, body, column.NotNullNoInherit), " "))
 		}
 	}
 	return clauses
+}
+
+// setNotNullKeepsName reports whether ALTER TABLE ONLY ... ALTER COLUMN ...
+// SET NOT NULL, which PostgreSQL 12 to 17 take, makes the NOT NULL
+// constraint a table holds as its own on a column it only inherits: valid,
+// inheritable, and under the name PostgreSQL 18 gives it. 18 makes the
+// constraint the column inherits the table's own, under the name it has,
+// which the first parent holding an inheritable one gives (MergeAttributes);
+// where no parent does, it adds one under the table's default name. Where a
+// parent is not in tables, as for a table's definition on its own, the name
+// the statement makes is not known, and it reports false: a child's own
+// constraint under its default name may be one on a column its parent
+// leaves nullable or one over its parent's, and one under its parent's
+// default name may have outlived the parent's.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecSetNotNull
+func setNotNullKeepsName(table *metadatapb.TableMetadata, column *metadatapb.ColumnMetadata, tables map[string]*metadatapb.TableMetadata) bool {
+	if column.Nullable || column.NotNullConstraintName == "" || column.NotNullInherited || column.NotNullNoInherit || column.NotNullNotValidated {
+		return false
+	}
+	name, known, plain := inheritedNotNullName(table.Inherits, column.Name, tables)
+	switch {
+	case !plain || !known:
+		return false
+	case name == "":
+		return column.NotNullConstraintName == makePGObjectName(table.Name, column.Name, "not_null")
+	default:
+		return column.NotNullConstraintName == name
+	}
+}
+
+// inheritedNotNullName is the name of the NOT NULL constraint a table takes
+// on the column from the first of its parents that holds an inheritable one,
+// "" for none. known is false when a parent is not in tables, or records no
+// constraint names. plain is false when the parent's constraint is NOT
+// VALID, which SET NOT NULL does not leave as it is.
+func inheritedNotNullName(parents []*metadatapb.DependencyTable, name string, tables map[string]*metadatapb.TableMetadata) (constraint string, known, plain bool) {
+	for _, parent := range parents {
+		table, ok := tables[getObjectID(parent.Schema, parent.Table)]
+		if !ok {
+			return "", false, true
+		}
+		for _, column := range table.Columns {
+			if column.Name != name || column.Nullable || column.NotNullNoInherit {
+				continue
+			}
+			if column.NotNullNotValidated {
+				return "", false, false
+			}
+			if column.NotNullConstraintName == "" {
+				return "", false, true
+			}
+			return column.NotNullConstraintName, true, true
+		}
+	}
+	return "", true, true
 }
 
 // namedNotNullConstraint is a NOT NULL table constraint with its name,
@@ -3646,9 +3708,11 @@ func writeInheritedColumnChanges(out io.Writer, schema string, table *metadatapb
 			}
 		default:
 		}
-		// A NOT NULL constraint the snapshot names is written in the CREATE
-		// TABLE (ownNotNullsOfInheritedColumns), or comes from INHERITS.
-		if !column.Nullable && column.NotNullConstraintName == "" && (!known || !parentNotNull) {
+		// A NOT NULL constraint the snapshot names comes from INHERITS, is
+		// written in the CREATE TABLE (ownNotNullsOfInheritedColumns), or is
+		// set here in the syntax PostgreSQL 12 to 17 take, which states it
+		// on PostgreSQL 18 (setNotNullKeepsName).
+		if !column.Nullable && column.NotNullConstraintName == "" && (!known || !parentNotNull) || setNotNullKeepsName(table, column, tables) {
 			if _, err := fmt.Fprintf(out, "%s SET NOT NULL;\n\n", alter); err != nil {
 				return err
 			}
@@ -4155,7 +4219,7 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 	}
 	declared := declaredColumns(table, tables)
 	notNull := notNullStyle{table: table.Name, keys: keyColumns(table)}
-	if err := writeCreateTable(out, schema, table.Name, table.Unlogged, declared, localChecks(table.CheckConstraints), table.ExcludeConstraints, notNull, ownNotNullsOfInheritedColumns(table, declared, false)); err != nil {
+	if err := writeCreateTable(out, schema, table.Name, table.Unlogged, declared, localChecks(table.CheckConstraints), table.ExcludeConstraints, notNull, ownNotNullsOfInheritedColumns(table, declared, tables, false)); err != nil {
 		return err
 	}
 	if err := writeInheritsClause(out, table.Inherits); err != nil {

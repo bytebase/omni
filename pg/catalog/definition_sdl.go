@@ -775,7 +775,7 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 		}
 	}
 	if !tableMissingColumnMetadata(table) {
-		for _, constraint := range append(ownNotNullsOfInheritedColumns(table, declared, true), sdlNotValidNotNulls(table.Columns)...) {
+		for _, constraint := range append(ownNotNullsOfInheritedColumns(table, declared, tables, true), sdlNotValidNotNulls(table.Columns)...) {
 			if err := writeItemSep(); err != nil {
 				return err
 			}

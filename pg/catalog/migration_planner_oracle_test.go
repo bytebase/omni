@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -9,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/bytebase/omni/pg/internal/testcontainer"
+	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
 // migrationPlannerCases are schema changes whose migration PostgreSQL refused,
@@ -352,6 +354,31 @@ var migrationPlannerCases = []struct {
 		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p)", false},
 	{"not_null_grandchild_becomes_inherited_only", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ALTER a SET NOT NULL",
 		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)", false},
+	// A table's own NOT NULL on a column it only inherits: SET NOT NULL
+	// states it where it makes the constraint, without ONLY on a table with
+	// children; under another name than the one it inherits, CREATE TABLE
+	// declares it, and a kept child that takes its parent's new one as its
+	// own makes it so after the parent's.
+	{"new_child_not_null_with_children", "CREATE TABLE p (a int, b int)",
+		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE g () INHERITS (c)", true},
+	{"new_child_takes_inherited_not_null", "CREATE TABLE p (a int, b int NOT NULL)",
+		"CREATE TABLE p (a int, b int NOT NULL); CREATE TABLE c () INHERITS (p); ALTER TABLE ONLY c ALTER b SET NOT NULL", true},
+	{"new_child_not_null_over_inherited", "CREATE TABLE p (a int, b int NOT NULL)",
+		"CREATE TABLE p (a int, b int NOT NULL); CREATE TABLE c (NOT NULL b) INHERITS (p)", false},
+	{"kept_child_takes_new_parent_not_null", "CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); CREATE TABLE g () INHERITS (c)",
+		"CREATE TABLE p (a int, b int NOT NULL); CREATE TABLE c () INHERITS (p); CREATE TABLE g () INHERITS (c); ALTER TABLE ONLY c ALTER b SET NOT NULL", true},
+	{"kept_child_own_not_null_with_parent", "CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p)",
+		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; ALTER TABLE p ALTER b SET NOT NULL", true},
+	// SET NOT NULL numbers the default name another constraint of the
+	// schema holds, which ADD CONSTRAINT keeps.
+	{"child_not_null_restored_name_taken",
+		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))", false},
+	{"rebuilt_root_not_null_name_restored_below",
+		"CREATE TABLE p (a int, b int); CREATE TABLE c1 () INHERITS (p); CREATE TABLE c2 () INHERITS (p)",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c1 () INHERITS (p); CREATE TABLE c2 () INHERITS (p); ALTER TABLE c2 ADD CONSTRAINT custom_nn NOT NULL b; ALTER TABLE p ALTER b SET NOT NULL; ALTER TABLE ONLY c1 ALTER b SET NOT NULL", false},
+	{"new_child_not_null_name_taken", "CREATE TABLE p (a int, b int); CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))",
+		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))", false},
 }
 
 // migrationPlannerData are the queries whose rows a case's migration keeps:
@@ -438,7 +465,15 @@ func testMigrationPlanner(t *testing.T, role string, version Version) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			migration := GenerateMigration(from, to, Diff(from, to)).SQL()
+			plan := GenerateMigration(from, to, Diff(from, to))
+			migration := plan.SQL()
+			if version >= PG18 && tc.pg17 {
+				// A change PostgreSQL 17 can make is written in the syntax it
+				// takes.
+				if err := pg17SyntaxRefusal(plan); err != nil {
+					t.Errorf("the migration writes syntax PostgreSQL 18 added for a change PostgreSQL 17 can make: %v\n%s", err, migration)
+				}
+			}
 			if err := o.run(t, tc.from); err != nil {
 				t.Fatal(err)
 			}
@@ -482,6 +517,26 @@ func testMigrationPlanner(t *testing.T, role string, version Version) {
 			}
 		})
 	}
+}
+
+// pg17SyntaxRefusal returns why PostgreSQL 17's grammar refuses a statement
+// of the plan, or nil.
+func pg17SyntaxRefusal(plan *MigrationPlan) error {
+	for _, op := range plan.Ops {
+		list, err := pgparser.ParseRelease(op.SQL, int(PG17))
+		if err != nil {
+			return fmt.Errorf("%q: %w", op.SQL, err)
+		}
+		if list == nil {
+			continue
+		}
+		for _, item := range list.Items {
+			if err := refusePG18Syntax(unwrapRawStmt(item)); err != nil {
+				return fmt.Errorf("%q: %w", op.SQL, err)
+			}
+		}
+	}
+	return nil
 }
 
 // migrationPlannerRows reads the rows query returns, each a line, or none

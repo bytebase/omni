@@ -83,7 +83,7 @@ func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			if ownerOp, ok := buildTableOwnerOp(entry.SchemaName, entry.Name, entry.To); ok {
 				ops = append(ops, ownerOp)
 			}
-			ops = append(ops, inheritedColumnOverrideOps(to, entry.SchemaName, entry.To)...)
+			ops = append(ops, inheritedColumnOverrideOps(from, to, entry.SchemaName, entry.To)...)
 			ops = append(ops, serialSequenceOptionOps(to, entry.SchemaName, entry.To)...)
 
 		case DiffModify:
@@ -247,8 +247,12 @@ func formatCreateTable(from, c *Catalog, schemaName string, fromRel, rel *Relati
 	// inherits, and the CHECKs.
 	inherits := len(inheritsFrom(c, rel)) > 0
 	var items []string
+	var inlineConstraints []string
 	for _, col := range rel.Columns {
 		if inherits && inheritedOnlyColumn(col) && !parentDefaultsDiffer(c, rel, col.Name) {
+			if nn := ownNotNullOverInherited(c, rel, col); nn != nil {
+				inlineConstraints = append(inlineConstraints, fmt.Sprintf("CONSTRAINT %s NOT NULL %s", quoteIdentifier(nn.Name), quoteIdentifier(col.Name)))
+			}
 			continue
 		}
 		items = append(items, formatColumnDef(from, c, rel, col))
@@ -256,7 +260,6 @@ func formatCreateTable(from, c *Catalog, schemaName string, fromRel, rel *Relati
 
 	// Inline constraints: PK, UNIQUE, CHECK (not FK).
 	constraints := c.ConstraintsOf(rel.OID)
-	var inlineConstraints []string
 	for _, con := range constraints {
 		switch con.Type {
 		case ConstraintPK:

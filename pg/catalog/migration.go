@@ -2935,7 +2935,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				mainExtra = append(mainExtra, addOps...)
 				var notNullRestores, validates []MigrationOp
 				for _, r := range restores {
-					other, notNull, validate := inheritedColumnRestoreOps(to, r, rootNotNull == nil)
+					other, notNull, validate := inheritedColumnRestoreOps(from, to, r, rootNotNull == nil)
 					mainExtra = append(mainExtra, other...)
 					notNullRestores = append(notNullRestores, notNull...)
 					validates = append(validates, validate...)
@@ -2952,11 +2952,17 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					op.ObjType, op.ObjOID = 'r', toRel.OID
 					mainExtra = append(mainExtra, op)
 				}
+				// SET NOT NULL merges as ADD CONSTRAINT does, in the syntax
+				// PostgreSQL 12 to 17 take, where it makes the constraint.
+				rootSQL := notNullAddConstraintSQL("ALTER TABLE", tableName, rootNotNull, toCol.Name)
+				if notNullSetMakes(rootNotNull, makePGObjectName(fromRel.Name, toCol.Name, "not_null")) && notNullSetNameFree(from, to, toRel, toCol.Name, rootNotNull.Name, false) {
+					rootSQL = fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(toCol.Name))
+				}
 				mainExtra = append(mainExtra, MigrationOp{
 					Type:          OpAddConstraint,
 					SchemaName:    scName,
 					ObjectName:    fromRel.Name,
-					SQL:           notNullAddConstraintSQL("ALTER TABLE", tableName, rootNotNull, toCol.Name),
+					SQL:           rootSQL,
 					Transactional: true,
 					Phase:         PhaseMain,
 					ObjType:       'r',
