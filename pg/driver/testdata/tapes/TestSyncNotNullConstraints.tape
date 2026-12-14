@@ -20,6 +20,28 @@
 | CREATE SERVER nn_s FOREIGN DATA WRAPPER nn_w;
 | CREATE FOREIGN TABLE nn.ft (x int CONSTRAINT x_nn NOT NULL NO INHERIT, y int, z int NOT NULL) SERVER nn_s;
 | ALTER FOREIGN TABLE nn.ft ADD CONSTRAINT y_nn NOT NULL y NOT VALID;
+| COMMENT ON CONSTRAINT base_a_not_null ON nn.base IS 'base a';
+| COMMENT ON CONSTRAINT base_a_not_null ON nn.child IS 'child copy';
+| COMMENT ON CONSTRAINT c_nn ON nn.base IS 'no inherit';
+| COMMENT ON CONSTRAINT d_nn ON nn.base IS 'not valid';
+| COMMENT ON CONSTRAINT x_nn ON nn.ft IS 'foreign';
+| CREATE TABLE nn.pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a);
+| CREATE TABLE nn.pt1 PARTITION OF nn.pt (b CONSTRAINT pt1_b_own NOT NULL) FOR VALUES IN (1);
+| CREATE TABLE nn.pt2 (a int CONSTRAINT pt2_a_own NOT NULL, b int, c int NOT NULL NO INHERIT, d int);
+| ALTER TABLE nn.pt ATTACH PARTITION nn.pt2 FOR VALUES IN (2);
+| CREATE TABLE nn.pt3 PARTITION OF nn.pt FOR VALUES IN (3) PARTITION BY LIST (b);
+| CREATE TABLE nn.pt31 PARTITION OF nn.pt3 FOR VALUES IN (31);
+| ALTER TABLE nn.pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID;
+| ALTER TABLE nn.pt1 VALIDATE CONSTRAINT pt_d_nv;
+| CREATE TABLE nn.pt4 PARTITION OF nn.pt FOR VALUES IN (4);
+| ALTER TABLE nn.pt4 ADD CONSTRAINT pt4_c_nv NOT NULL c NOT VALID;
+| COMMENT ON CONSTRAINT pt_a_not_null ON nn.pt IS 'parent';
+| COMMENT ON CONSTRAINT pt_a_not_null ON nn.pt1 IS 'pt1 copy';
+| COMMENT ON CONSTRAINT pt2_a_own ON nn.pt2 IS 'pt2 own';
+| COMMENT ON CONSTRAINT pt4_c_nv ON nn.pt4 IS 'pt4 not valid';
+| CREATE TABLE nn.free (a int, b int) PARTITION BY LIST (a);
+| CREATE TABLE nn.free1 PARTITION OF nn.free (b CONSTRAINT free1_b_own NOT NULL) FOR VALUES IN (1);
+| CREATE TABLE nn.free2 PARTITION OF nn.free FOR VALUES IN (2);
 |
 < ok 0 -
 > query
@@ -706,6 +728,192 @@
 : string
 | nn
 : string
+| free
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| free
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| free1
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| free1
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| free2
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| free2
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
 | ft
 : string
 | x
@@ -826,10 +1034,756 @@
 : string
 | []
 : bool false
+< row
+: string
+| nn
+: string
+| pt
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt
+: string
+| d
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt1
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt1
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt1
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt1
+: string
+| d
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt2
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt2
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt2
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt2
+: string
+| d
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt3
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt3
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt3
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt3
+: string
+| d
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt31
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt31
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt31
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt31
+: string
+| d
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt4
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt4
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt4
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| pt4
+: string
+| d
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -846,6 +1800,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | nn
@@ -858,6 +1814,9 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| base a
 < row
 : string
 | nn
@@ -870,6 +1829,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -882,6 +1843,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| no inherit
 < row
 : string
 | nn
@@ -894,6 +1858,9 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: string
+| not valid
 < row
 : string
 | nn
@@ -906,6 +1873,9 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: string
+| child copy
 < row
 : string
 | nn
@@ -918,6 +1888,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | nn
@@ -930,6 +1902,8 @@
 : bool false
 : bool true
 : bool true
+: bool false
+: null
 < row
 : string
 | nn
@@ -942,6 +1916,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -954,6 +1930,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | nn
@@ -966,6 +1944,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | nn
@@ -978,6 +1958,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | nn
@@ -990,6 +1972,22 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| free1
+: string
+| b
+: string
+| free1_b_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | nn
@@ -1002,6 +2000,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| foreign
 < row
 : string
 | nn
@@ -1014,6 +2015,8 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1026,6 +2029,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1038,6 +2043,222 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| pt
+: string
+| a
+: string
+| pt_a_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: string
+| parent
+< row
+: string
+| nn
+: string
+| pt
+: string
+| d
+: string
+| pt_d_nv
+: bool false
+: bool true
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| pt1
+: string
+| a
+: string
+| pt_a_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| pt1 copy
+< row
+: string
+| nn
+: string
+| pt1
+: string
+| b
+: string
+| pt1_b_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| pt1
+: string
+| d
+: string
+| pt_d_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| pt2
+: string
+| a
+: string
+| pt2_a_own
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| pt2 own
+< row
+: string
+| nn
+: string
+| pt2
+: string
+| c
+: string
+| pt2_c_not_null
+: bool true
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| pt2
+: string
+| d
+: string
+| pt_d_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| pt3
+: string
+| a
+: string
+| pt_a_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| pt3
+: string
+| d
+: string
+| pt_d_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| pt31
+: string
+| a
+: string
+| pt_a_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| pt31
+: string
+| d
+: string
+| pt_d_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| pt4
+: string
+| a
+: string
+| pt_a_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| pt4
+: string
+| c
+: string
+| pt4_c_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: string
+| pt4 not valid
+< row
+: string
+| nn
+: string
+| pt4
+: string
+| d
+: string
+| pt_d_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 > query
 |
 | SELECT
@@ -1471,9 +2692,43 @@
 : string
 | nn
 : string
+| free
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967303
+: string
+| nn
+: string
 | k
 : int64 0
 : int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967304
+: string
+| nn
+: string
+| pt
+: int64 0
+: int64 0
 : int64 0
 : null
 : string
@@ -1523,6 +2778,132 @@
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: string
+| nn
+: string
+| pt1
+: string
+| nn
+: string
+| pt
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (a)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| pt2
+: string
+| nn
+: string
+| pt
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (a)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| pt3
+: string
+| nn
+: string
+| pt
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (a)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| pt31
+: string
+| nn
+: string
+| pt3
+: string
+| l
+: string
+| FOR VALUES IN (31)
+: string
+| LIST (b)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| pt4
+: string
+| nn
+: string
+| pt
+: string
+| l
+: string
+| FOR VALUES IN (4)
+: string
+| LIST (a)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| free1
+: string
+| nn
+: string
+| free
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (a)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| free2
+: string
+| nn
+: string
+| free
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (a)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),

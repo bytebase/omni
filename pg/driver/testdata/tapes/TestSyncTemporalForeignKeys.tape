@@ -447,7 +447,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -464,6 +466,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | public
@@ -476,6 +480,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -488,6 +494,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -2065,7 +2073,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -2082,6 +2092,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | public
@@ -2094,6 +2106,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2106,6 +2120,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -3642,7 +3658,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -3659,6 +3677,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | public
@@ -3671,6 +3691,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -3683,6 +3705,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -5242,7 +5266,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -5259,6 +5285,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | public
@@ -5271,6 +5299,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -5283,6 +5313,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -6837,7 +6869,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -6854,6 +6888,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | public
@@ -6866,6 +6902,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -6878,6 +6916,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -8478,7 +8518,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -8495,6 +8537,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | public
@@ -8507,6 +8551,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -8519,6 +8565,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT

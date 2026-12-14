@@ -1055,6 +1055,18 @@ message TablePartitionMetadata {
   // TiDB partition-level placement policy name (PLACEMENT POLICY = ...).
   // Empty when the partition names none and follows its table's.
   string placement_policy = 19;
+
+  // The NOT NULL constraints of a PostgreSQL partition, PostgreSQL 18 and
+  // later. A partition's can differ from its parent's in name (a partition
+  // attached with its own, or one PARTITION OF names), validity (one
+  // validated on the partition alone), NO INHERIT and comment, and a
+  // partition can hold one on a column its parent leaves nullable. A sync
+  // lists each one the partition holds. On a column the list leaves out, a
+  // partition holds its parent's NOT NULL constraint, if the parent holds
+  // one, under the parent's name: the list is empty for a snapshot synced
+  // from an earlier release, and a write-back leaves out a copy whose name
+  // it does not know.
+  repeated NotNullConstraintMetadata not_null_constraints = 20;
 }
 
 // ColumnMetadata is the metadata for columns.
@@ -1216,6 +1228,34 @@ message ColumnMetadata {
   // definition leaves the constraint out. Like inherited, set only for an
   // ordinary table, not a partition.
   bool not_null_inherited = 37;
+
+  // The comment on the column's NOT NULL constraint (PostgreSQL 18 and later,
+  // COMMENT ON CONSTRAINT name ON table). Set only with
+  // not_null_constraint_name, which the comment is stated on.
+  string not_null_constraint_comment = 38;
+}
+
+// NotNullConstraintMetadata is a NOT NULL constraint of a PostgreSQL 18
+// partition (pg_constraint contype 'n'), which a partition holds on a column
+// of its own: TablePartitionMetadata records no columns.
+message NotNullConstraintMetadata {
+  // The column the constraint holds.
+  string column = 1;
+
+  // The constraint's name: its parent's when the partition took it from its
+  // parent with PARTITION OF, the name a statement gave it, or
+  // <partition>_<column>_not_null by default.
+  string name = 2;
+
+  // Whether the constraint is NO INHERIT (connoinherit). A partition holds
+  // one only on a column its parent leaves nullable.
+  bool no_inherit = 3;
+
+  // Whether the constraint is NOT VALID (convalidated false).
+  bool not_validated = 4;
+
+  // The comment on the constraint (COMMENT ON CONSTRAINT).
+  string comment = 5;
 }
 
 message GenerationMetadata {

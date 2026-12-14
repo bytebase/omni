@@ -192039,7 +192039,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -192056,6 +192058,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | Mixed Case
@@ -192068,6 +192072,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192080,6 +192086,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192092,6 +192100,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192104,6 +192114,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192116,6 +192128,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192128,6 +192142,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192140,6 +192156,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192152,6 +192170,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192164,6 +192184,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192176,6 +192198,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192188,6 +192212,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192200,6 +192226,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | app
@@ -192212,6 +192240,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192224,6 +192254,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192236,6 +192268,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192248,6 +192282,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192260,6 +192296,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192272,6 +192310,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192284,6 +192324,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192296,6 +192338,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192308,6 +192352,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192320,6 +192366,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192332,6 +192380,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192344,6 +192394,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192356,6 +192408,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192368,6 +192422,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192380,6 +192436,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192392,6 +192450,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192404,6 +192464,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192416,6 +192478,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192428,6 +192492,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192440,6 +192506,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192452,6 +192520,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192464,6 +192534,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192476,6 +192548,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192488,6 +192562,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192500,6 +192576,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192512,6 +192590,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -192524,6 +192604,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192536,6 +192618,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192548,6 +192632,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192560,6 +192646,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192572,6 +192660,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -192584,6 +192674,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | audit
@@ -192596,6 +192688,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | audit
@@ -192608,6 +192702,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | audit
@@ -192620,6 +192716,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | audit
@@ -192632,6 +192730,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -192644,6 +192744,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -202742,8 +202844,8 @@
 | ALTER TABLE "app"."Own Measure" OWNER TO "postgres";
 |
 | CREATE TABLE "app"."Own Measure 2025" (
-|     "Id" integer NOT NULL,
-|     "On" date NOT NULL
+|     "Id" integer CONSTRAINT "Own Measure_Id_not_null" NOT NULL,
+|     "On" date CONSTRAINT "Own Measure_On_not_null" NOT NULL
 | );
 |
 | ALTER TABLE ONLY "app"."Own Measure" ATTACH PARTITION "app"."Own Measure 2025" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
@@ -202787,7 +202889,7 @@
 |
 | CREATE TABLE "app"."attached_x" (
 |     "id" integer NOT NULL,
-|     "v" text,
+|     "v" text NOT NULL,
 |     CONSTRAINT "attached_x_positive" CHECK (id > 0)
 | );
 |
@@ -202811,8 +202913,8 @@
 | ALTER TABLE "app"."cross_schema" OWNER TO "postgres";
 |
 | CREATE TABLE "audit"."cross_schema_a" (
-|     "id" integer NOT NULL,
-|     "v" text NOT NULL
+|     "id" integer CONSTRAINT "cross_schema_id_not_null" NOT NULL,
+|     "v" text CONSTRAINT "cross_schema_v_not_null" NOT NULL
 | );
 |
 | COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
@@ -202947,25 +203049,25 @@
 | COMMENT ON CONSTRAINT "measurement_peak_check" ON "app"."measurement" IS 'a peak is above the floor';
 |
 | CREATE TABLE "app"."measurement_2025" (
-|     "city_id" integer NOT NULL,
-|     "logdate" date NOT NULL,
-|     "region" text NOT NULL,
+|     "city_id" integer CONSTRAINT "measurement_city_id_not_null" NOT NULL,
+|     "logdate" date CONSTRAINT "measurement_logdate_not_null" NOT NULL,
+|     "region" text CONSTRAINT "measurement_region_not_null" NOT NULL,
 |     "peak" integer,
 |     CONSTRAINT "measurement_peak_check" CHECK (peak > '-100'::integer)
 | ) PARTITION BY LIST (region);
 |
 | CREATE TABLE "app"."measurement_2025_eu" (
-|     "city_id" integer NOT NULL,
-|     "logdate" date NOT NULL,
-|     "region" text NOT NULL,
+|     "city_id" integer CONSTRAINT "measurement_city_id_not_null" NOT NULL,
+|     "logdate" date CONSTRAINT "measurement_logdate_not_null" NOT NULL,
+|     "region" text CONSTRAINT "measurement_region_not_null" NOT NULL,
 |     "peak" integer,
 |     CONSTRAINT "measurement_peak_check" CHECK (peak > '-100'::integer)
 | );
 |
 | CREATE TABLE "app"."measurement_2025_other" (
-|     "city_id" integer NOT NULL,
-|     "logdate" date NOT NULL,
-|     "region" text NOT NULL,
+|     "city_id" integer CONSTRAINT "measurement_city_id_not_null" NOT NULL,
+|     "logdate" date CONSTRAINT "measurement_logdate_not_null" NOT NULL,
+|     "region" text CONSTRAINT "measurement_region_not_null" NOT NULL,
 |     "peak" integer,
 |     CONSTRAINT "measurement_peak_check" CHECK (peak > '-100'::integer)
 | );
@@ -202975,9 +203077,9 @@
 | ALTER TABLE ONLY "app"."measurement_2025" ATTACH PARTITION "app"."measurement_2025_other" DEFAULT;
 |
 | CREATE TABLE "app"."measurement_2026" (
-|     "city_id" integer NOT NULL,
-|     "logdate" date NOT NULL,
-|     "region" text NOT NULL,
+|     "city_id" integer CONSTRAINT "measurement_city_id_not_null" NOT NULL,
+|     "logdate" date CONSTRAINT "measurement_logdate_not_null" NOT NULL,
+|     "region" text CONSTRAINT "measurement_region_not_null" NOT NULL,
 |     "peak" integer,
 |     CONSTRAINT "measurement_peak_check" CHECK (peak > '-100'::integer)
 | ) WITH (fillfactor='50');
@@ -203041,13 +203143,13 @@
 | ALTER TABLE "app"."multi_bound" OWNER TO "postgres";
 |
 | CREATE TABLE "app"."multi_bound_low" (
-|     "a" integer NOT NULL,
-|     "b" integer NOT NULL
+|     "a" integer CONSTRAINT "multi_bound_a_not_null" NOT NULL,
+|     "b" integer CONSTRAINT "multi_bound_b_not_null" NOT NULL
 | );
 |
 | CREATE TABLE "app"."multi_bound_high" (
-|     "a" integer NOT NULL,
-|     "b" integer NOT NULL
+|     "a" integer CONSTRAINT "multi_bound_a_not_null" NOT NULL,
+|     "b" integer CONSTRAINT "multi_bound_b_not_null" NOT NULL
 | );
 |
 | ALTER TABLE ONLY "app"."multi_bound" ATTACH PARTITION "app"."multi_bound_low" FOR VALUES FROM (MINVALUE, MINVALUE) TO (10, MAXVALUE);
@@ -205042,7 +205144,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -209000,7 +209102,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -209017,6 +209121,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | Mixed Case
@@ -209029,6 +209135,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209041,6 +209149,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209053,6 +209163,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209061,10 +209173,12 @@
 : string
 | Id
 : string
-| Own Measure 2025_Id_not_null
+| Own Measure_Id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209073,10 +209187,12 @@
 : string
 | On
 : string
-| Own Measure 2025_On_not_null
+| Own Measure_On_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209089,6 +209205,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209101,6 +209219,22 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| app
+: string
+| attached_x
+: string
+| v
+: string
+| attached_x_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209113,6 +209247,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209125,6 +209261,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209137,6 +209275,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209149,6 +209289,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | app
@@ -209161,6 +209303,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209173,6 +209317,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209185,6 +209331,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209197,6 +209345,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209209,6 +209359,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209221,6 +209373,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209233,6 +209387,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209245,6 +209401,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209253,10 +209411,12 @@
 : string
 | city_id
 : string
-| measurement_2025_city_id_not_null
+| measurement_city_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209265,10 +209425,12 @@
 : string
 | logdate
 : string
-| measurement_2025_logdate_not_null
+| measurement_logdate_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209277,10 +209439,12 @@
 : string
 | region
 : string
-| measurement_2025_region_not_null
+| measurement_region_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209289,10 +209453,12 @@
 : string
 | city_id
 : string
-| measurement_2025_eu_city_id_not_null
+| measurement_city_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209301,10 +209467,12 @@
 : string
 | logdate
 : string
-| measurement_2025_eu_logdate_not_null
+| measurement_logdate_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209313,10 +209481,12 @@
 : string
 | region
 : string
-| measurement_2025_eu_region_not_null
+| measurement_region_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209325,10 +209495,12 @@
 : string
 | city_id
 : string
-| measurement_2025_other_city_id_not_null
+| measurement_city_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209337,10 +209509,12 @@
 : string
 | logdate
 : string
-| measurement_2025_other_logdate_not_null
+| measurement_logdate_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209349,10 +209523,12 @@
 : string
 | region
 : string
-| measurement_2025_other_region_not_null
+| measurement_region_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209361,10 +209537,12 @@
 : string
 | city_id
 : string
-| measurement_2026_city_id_not_null
+| measurement_city_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209373,10 +209551,12 @@
 : string
 | logdate
 : string
-| measurement_2026_logdate_not_null
+| measurement_logdate_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209385,10 +209565,12 @@
 : string
 | region
 : string
-| measurement_2026_region_not_null
+| measurement_region_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209401,6 +209583,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209413,6 +209597,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209421,10 +209607,12 @@
 : string
 | a
 : string
-| multi_bound_high_a_not_null
+| multi_bound_a_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209433,10 +209621,12 @@
 : string
 | b
 : string
-| multi_bound_high_b_not_null
+| multi_bound_b_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209445,10 +209635,12 @@
 : string
 | a
 : string
-| multi_bound_low_a_not_null
+| multi_bound_a_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209457,10 +209649,12 @@
 : string
 | b
 : string
-| multi_bound_low_b_not_null
+| multi_bound_b_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -209473,6 +209667,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209485,6 +209681,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209497,6 +209695,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209509,6 +209709,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209521,6 +209723,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -209533,6 +209737,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | audit
@@ -209541,10 +209747,12 @@
 : string
 | id
 : string
-| cross_schema_a_id_not_null
+| cross_schema_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | audit
@@ -209553,10 +209761,12 @@
 : string
 | v
 : string
-| cross_schema_a_v_not_null
+| cross_schema_v_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | audit
@@ -209569,6 +209779,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | audit
@@ -209581,6 +209793,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -209593,6 +209807,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT

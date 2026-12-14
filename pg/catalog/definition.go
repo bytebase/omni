@@ -429,6 +429,9 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 					}
 				}
 			}
+			if err := writeNotNullComments(&buf, foreignSchema, externalTable.Name, externalTable.Columns, nil); err != nil {
+				return "", err
+			}
 		}
 		if view, ok := viewMap[objectID]; ok {
 			if err := writeView(&buf, getSchemaNameFromID(objectID), view); err != nil {
@@ -3467,10 +3470,11 @@ func namedNotNullConstraint(column *metadatapb.ColumnMetadata, body string, noIn
 	return clause
 }
 
-// keyColumns are the columns of table's primary key.
-func keyColumns(table *metadatapb.TableMetadata) map[string]bool {
+// keyColumns are the columns of the primary key among a table's or a
+// partition's indexes.
+func keyColumns(indexes []*metadatapb.IndexMetadata) map[string]bool {
 	keys := make(map[string]bool)
-	for _, index := range table.Indexes {
+	for _, index := range indexes {
 		if !index.Primary {
 			continue
 		}
@@ -3507,7 +3511,7 @@ func writeNotValidNotNulls(out io.Writer, alter, schema, table string, columns [
 // writeNoInheritKeyNotNulls makes NO INHERIT the NOT NULL constraints of the
 // key columns columnClause wrote inheritable, once the key exists.
 func writeNoInheritKeyNotNulls(out io.Writer, schema string, table *metadatapb.TableMetadata) error {
-	keys := keyColumns(table)
+	keys := keyColumns(table.Indexes)
 	for _, column := range table.Columns {
 		if !keys[column.Name] || column.Nullable || column.NotNullConstraintName == "" || !column.NotNullNoInherit || column.NotNullNotValidated || column.NotNullInherited {
 			continue
@@ -4136,8 +4140,19 @@ func (inh *inheritance) defersComment(schema string, table *metadatapb.TableMeta
 	return isNotValidCheck(check) || check.Inherited && inh.parentHoldsNotValid(table, check.Name)
 }
 
+// defersNotNullComment reports whether the comment on a column's NOT NULL
+// constraint waits for writeDeferredNotValidChecks, as a CHECK's does
+// (defersComment).
+func (inh *inheritance) defersNotNullComment(schema string, table *metadatapb.TableMetadata, column *metadatapb.ColumnMetadata) bool {
+	if inh == nil || !inh.parents[getObjectID(schema, table.Name)] && len(table.Inherits) == 0 {
+		return false
+	}
+	return column.NotNullNotValidated || column.NotNullInherited && inh.parentHoldsNotValidNotNull(table, column.Name)
+}
+
 // writeDeferredNotValidChecks writes the NOT VALID checks of the parents among
-// the ordered tables, then the comments defersComment held back.
+// the ordered tables, then the comments defersComment and
+// defersNotNullComment held back.
 func (inh *inheritance) writeDeferredNotValidChecks(out io.Writer, orderedIDs []string) error {
 	for _, id := range orderedIDs {
 		table, ok := inh.tables[id]
@@ -4190,6 +4205,11 @@ func (inh *inheritance) writeDeferredNotValidChecks(out io.Writer, orderedIDs []
 				}
 			}
 		}
+		if err := writeNotNullComments(out, schema, table.Name, table.Columns, func(column *metadatapb.ColumnMetadata) bool {
+			return !inh.defersNotNullComment(schema, table, column)
+		}); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -4218,7 +4238,7 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 		tables = inh.tables
 	}
 	declared := declaredColumns(table, tables)
-	notNull := notNullStyle{table: table.Name, keys: keyColumns(table)}
+	notNull := notNullStyle{table: table.Name, keys: keyColumns(table.Indexes)}
 	if err := writeCreateTable(out, schema, table.Name, table.Unlogged, declared, localChecks(table.CheckConstraints), table.ExcludeConstraints, notNull, ownNotNullsOfInheritedColumns(table, declared, tables, false)); err != nil {
 		return err
 	}
@@ -4235,12 +4255,17 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 	if _, err := io.WriteString(out, formatWithClause(table.StorageParameters)+";\n\n"); err != nil {
 		return err
 	}
+	// A partitioned table's NOT VALID NOT NULL constraints are added once its
+	// partitions are attached, below.
+	partitioned := len(table.Partitions) > 0
 	if inh == nil || !inh.parents[getObjectID(schema, table.Name)] {
 		if err := writeNotValidChecks(out, schema, table.Name, localChecks(table.CheckConstraints)); err != nil {
 			return err
 		}
-		if err := writeNotValidNotNulls(out, "ALTER TABLE", schema, table.Name, table.Columns); err != nil {
-			return err
+		if !partitioned {
+			if err := writeNotValidNotNulls(out, "ALTER TABLE", schema, table.Name, table.Columns); err != nil {
+				return err
+			}
 		}
 	}
 	if err := writeInheritedColumnChanges(out, schema, table, tables); err != nil {
@@ -4291,6 +4316,11 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 	if err := writeExcludeConstraintComments(out, schema, table.Name, table.ExcludeConstraints); err != nil {
 		return err
 	}
+	if err := writeNotNullComments(out, schema, table.Name, table.Columns, func(column *metadatapb.ColumnMetadata) bool {
+		return partitioned && column.NotNullNotValidated || inh.defersNotNullComment(schema, table, column)
+	}); err != nil {
+		return err
+	}
 
 	for i, sequence := range identitySequences {
 		if err := writeColumnIdentityGeneration(out, schema, generationTypes[i], sequence); err != nil {
@@ -4309,15 +4339,34 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 			if err := writeForeignPartitionComments(out, partitionSchema, partition); err != nil {
 				return err
 			}
+			if err := writeNotNullComments(out, partitionSchema, externalTable.Name, externalTable.Columns, nil); err != nil {
+				return err
+			}
 			continue
 		}
-		if err := writePartitionTable(out, schema, table.Columns, partition, externalTables); err != nil {
+		if err := writePartitionTable(out, schema, table.Columns, columnNotNulls(table.Columns), partition, externalTables); err != nil {
 			return err
 		}
 	}
 
 	for _, partition := range table.Partitions {
 		if err := writeAttachPartition(out, schema, table.Name, partition); err != nil {
+			return err
+		}
+	}
+	if partitioned {
+		// As pg_dump 18 does: a partition holding a NOT VALID copy of the
+		// constraint takes it from this statement, and one holding a valid
+		// copy keeps it. ATTACH PARTITION would refuse a partition that
+		// holds no NOT NULL on a column its parent's NOT VALID constraint
+		// covers.
+		if err := writeNotValidNotNulls(out, "ALTER TABLE", schema, table.Name, table.Columns); err != nil {
+			return err
+		}
+		if err := writeNotNullComments(out, schema, table.Name, table.Columns, func(column *metadatapb.ColumnMetadata) bool { return !column.NotNullNotValidated }); err != nil {
+			return err
+		}
+		if err := writePartitionNotNullComments(out, schema, table.Partitions, externalTables); err != nil {
 			return err
 		}
 	}
@@ -4844,6 +4893,19 @@ func writePartitionPrimaryKey(out io.Writer, parentSchema string, partition *met
 			}
 		}
 	}
+	// A leaf partition's key column can hold a NO INHERIT NOT NULL constraint
+	// of its own, which writePartitionTable wrote inheritable, as
+	// writeNoInheritKeyNotNulls does a table's.
+	keys := keyColumns(partition.Indexes)
+	for _, nn := range partition.NotNullConstraints {
+		if !keys[nn.Column] || !nn.NoInherit || nn.NotValidated {
+			continue
+		}
+		if _, err := fmt.Fprintf(out, "ALTER TABLE \"%s\".\"%s\" ALTER CONSTRAINT \"%s\" NO INHERIT;\n\n",
+			escapeIdentifier(schema), escapeIdentifier(partition.Name), escapeIdentifier(nn.Name)); err != nil {
+			return err
+		}
+	}
 
 	for _, subpartition := range partition.Subpartitions {
 		if err := writePartitionPrimaryKey(out, schema, subpartition); err != nil {
@@ -5128,9 +5190,22 @@ func writeAttachPartition(out io.Writer, parentSchema string, tableName string, 
 	return err
 }
 
-func writePartitionTable(out io.Writer, parentSchema string, columns []*metadatapb.ColumnMetadata, partition *metadatapb.TablePartitionMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata) error {
+// writePartitionTable writes a partition and its subpartitions, each as a
+// table of its own attached to its parent, as pg_dump 18 does. columns are
+// the partitioned table's; parent holds the NOT NULL constraints of the
+// partition's parent by column. A partition the snapshot records NOT NULL
+// constraints for declares the ones it holds valid, under their names, and
+// adds the NOT VALID ones it does not take from its parent once its own
+// partitions are attached (writePartitionNotValidNotNulls); one the snapshot
+// records none for declares its parent's columns' NOT NULL unnamed.
+func writePartitionTable(out io.Writer, parentSchema string, columns []*metadatapb.ColumnMetadata, parent map[string]*metadatapb.NotNullConstraintMetadata, partition *metadatapb.TablePartitionMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata) error {
 	schema := partitionSchemaName(parentSchema, partition)
-	if err := writeCreateTable(out, schema, partition.Name, false, columns, partition.CheckConstraints, partition.ExcludeConstraints, notNullStyle{legacy: true}, nil); err != nil {
+	held := partitionNotNulls(parent, partition)
+	declared, notNull := columns, notNullStyle{legacy: true}
+	if len(partition.NotNullConstraints) > 0 {
+		declared, notNull = partitionColumns(columns, held), notNullStyle{table: partition.Name, keys: keyColumns(partition.Indexes)}
+	}
+	if err := writeCreateTable(out, schema, partition.Name, false, declared, partition.CheckConstraints, partition.ExcludeConstraints, notNull, nil); err != nil {
 		return err
 	}
 
@@ -5178,9 +5253,12 @@ func writePartitionTable(out io.Writer, parentSchema string, columns []*metadata
 			if err := writeForeignPartitionComments(out, subpartitionSchema, subpartition); err != nil {
 				return err
 			}
+			if err := writeNotNullComments(out, subpartitionSchema, externalTable.Name, externalTable.Columns, nil); err != nil {
+				return err
+			}
 			continue
 		}
-		if err := writePartitionTable(out, schema, columns, subpartition, externalTables); err != nil {
+		if err := writePartitionTable(out, schema, columns, held, subpartition, externalTables); err != nil {
 			return err
 		}
 	}
@@ -5191,6 +5269,122 @@ func writePartitionTable(out io.Writer, parentSchema string, columns []*metadata
 		}
 	}
 
+	return writePartitionNotValidNotNulls(out, schema, parent, partition)
+}
+
+// columnNotNulls holds the NOT NULL constraints of a table's columns by
+// column, as partitionNotNulls does a partition's.
+func columnNotNulls(columns []*metadatapb.ColumnMetadata) map[string]*metadatapb.NotNullConstraintMetadata {
+	out := make(map[string]*metadatapb.NotNullConstraintMetadata)
+	for _, column := range columns {
+		if !column.Nullable && column.NotNullConstraintName != "" {
+			out[column.Name] = &metadatapb.NotNullConstraintMetadata{
+				Column:       column.Name,
+				Name:         column.NotNullConstraintName,
+				NoInherit:    column.NotNullNoInherit,
+				NotValidated: column.NotNullNotValidated,
+			}
+		}
+	}
+	return out
+}
+
+// partitionNotNulls holds the NOT NULL constraints a partition holds by
+// column: the ones the snapshot records for it and, on a column it records
+// none for, the copy of its parent's (parent), which a partition takes under
+// its parent's name. A sync records each one a partition holds; a write-back
+// leaves out a copy whose name the catalog guessed.
+func partitionNotNulls(parent map[string]*metadatapb.NotNullConstraintMetadata, partition *metadatapb.TablePartitionMetadata) map[string]*metadatapb.NotNullConstraintMetadata {
+	out := make(map[string]*metadatapb.NotNullConstraintMetadata, len(parent)+len(partition.NotNullConstraints))
+	for column, nn := range parent {
+		if !nn.NoInherit {
+			out[column] = &metadatapb.NotNullConstraintMetadata{Column: column, Name: nn.Name, NotValidated: nn.NotValidated}
+		}
+	}
+	for _, nn := range partition.NotNullConstraints {
+		out[nn.Column] = nn
+	}
+	return out
+}
+
+// partitionColumns are the columns a partition's own CREATE TABLE declares:
+// its parent's, NOT NULL where the partition holds a valid NOT NULL
+// constraint (held, from partitionNotNulls), under its name and NO INHERIT as
+// it is.
+func partitionColumns(columns []*metadatapb.ColumnMetadata, held map[string]*metadatapb.NotNullConstraintMetadata) []*metadatapb.ColumnMetadata {
+	out := make([]*metadatapb.ColumnMetadata, 0, len(columns))
+	for _, column := range columns {
+		declared := proto.CloneOf(column)
+		declared.Nullable = true
+		declared.NotNullConstraintName, declared.NotNullNoInherit, declared.NotNullNotValidated, declared.NotNullInherited, declared.NotNullConstraintComment = "", false, false, false, ""
+		if nn, ok := held[column.Name]; ok && !nn.NotValidated {
+			declared.Nullable = false
+			declared.NotNullConstraintName, declared.NotNullNoInherit = nn.Name, nn.NoInherit
+		}
+		out = append(out, declared)
+	}
+	return out
+}
+
+// writePartitionNotValidNotNulls adds a partition's NOT VALID NOT NULL
+// constraints, but for a copy of its parent's NOT VALID one, which the
+// parent's ALTER TABLE gives it once the partition is attached. It runs before
+// the partition is attached: ATTACH PARTITION refuses a partition holding no
+// NOT NULL where its parent holds one.
+func writePartitionNotValidNotNulls(out io.Writer, schema string, parent map[string]*metadatapb.NotNullConstraintMetadata, partition *metadatapb.TablePartitionMetadata) error {
+	for _, nn := range partition.NotNullConstraints {
+		if !nn.NotValidated {
+			continue
+		}
+		if p, ok := parent[nn.Column]; ok && p.Name == nn.Name && p.NotValidated {
+			continue
+		}
+		noInherit := ""
+		if nn.NoInherit {
+			noInherit = " NO INHERIT"
+		}
+		if _, err := fmt.Fprintf(out, "ALTER TABLE \"%s\".\"%s\" ADD CONSTRAINT \"%s\" NOT NULL \"%s\"%s NOT VALID;\n\n",
+			escapeIdentifier(schema), escapeIdentifier(partition.Name), escapeIdentifier(nn.Name), escapeIdentifier(nn.Column), noInherit); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// writePartitionNotNullComments writes the comments on the NOT NULL
+// constraints of partitions and their subpartitions, once every constraint
+// exists. A foreign partition's are written with it.
+func writePartitionNotNullComments(out io.Writer, parentSchema string, partitions []*metadatapb.TablePartitionMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata) error {
+	for _, partition := range partitions {
+		schema := partitionSchemaName(parentSchema, partition)
+		if _, ok := externalTables[getObjectID(schema, partition.Name)]; ok {
+			continue
+		}
+		for _, nn := range partition.NotNullConstraints {
+			if nn.Comment != "" {
+				if err := writeConstraintComment(out, schema, partition.Name, nn.Name, nn.Comment); err != nil {
+					return err
+				}
+			}
+		}
+		if err := writePartitionNotNullComments(out, schema, partition.Subpartitions, externalTables); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// writeNotNullComments writes the comment on each column's NOT NULL
+// constraint (PostgreSQL 18), but for the columns skip holds back.
+func writeNotNullComments(out io.Writer, schema, table string, columns []*metadatapb.ColumnMetadata, skip func(*metadatapb.ColumnMetadata) bool) error {
+	for _, column := range columns {
+		if column.Nullable || column.NotNullConstraintName == "" || column.NotNullConstraintComment == "" || skip != nil && skip(column) {
+			continue
+		}
+		if err := writeConstraintComment(out, schema, table, column.NotNullConstraintName, column.NotNullConstraintComment); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

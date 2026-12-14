@@ -891,4 +891,36 @@ func TestWritesNotNullConstraints(t *testing.T) {
 	require.NotContains(t, text["public.t"], "ON COLUMN")
 	require.Equal(t, "NOT NULL CONSTRAINT b_nn ON COLUMN b\nNOT NULL CONSTRAINT t_c_not_null ON COLUMN c NO INHERIT\nNOT NULL CONSTRAINT d_nn ON COLUMN d NOT VALID",
 		notNullConstraints("t", columns))
+
+	// A comment on a NOT NULL constraint, and a partition's NOT NULL
+	// constraints, which TablePartitionMetadata lists apart from its table's
+	// columns: the renderer writes them, and the plain listing states the
+	// comments and the constraints a partition does not take from its table
+	// as they are.
+	parted := []*metadata.ColumnMetadata{
+		{Name: "a", Type: "integer", NotNullConstraintName: "p_a_not_null", NotNullConstraintComment: "parent"},
+		{Name: "b", Type: "integer", Nullable: true},
+		{Name: "d", Type: "integer", NotNullConstraintName: "p_d_nv", NotNullNotValidated: true},
+	}
+	partition := &metadata.TablePartitionMetadata{
+		Name: "p1", Type: metadata.TablePartitionMetadata_LIST, Expression: "LIST (a)", Value: "FOR VALUES IN (1)",
+		NotNullConstraints: []*metadata.NotNullConstraintMetadata{
+			{Column: "a", Name: "p_a_not_null", Comment: "copy"},
+			{Column: "b", Name: "p1_b_own", NoInherit: true},
+			{Column: "d", Name: "p_d_nv"},
+		},
+	}
+	text = definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:   "public",
+		Tables: []*metadata.TableMetadata{{Name: "p", Columns: parted, Partitions: []*metadata.TablePartitionMetadata{partition}}},
+	}}})
+	require.Contains(t, text["public.p"], `COMMENT ON CONSTRAINT "p_a_not_null" ON "public"."p" IS 'parent';`)
+	require.Contains(t, text["public.p"], `COMMENT ON CONSTRAINT "p_a_not_null" ON "public"."p1" IS 'copy';`)
+	require.Contains(t, text["public.p"], `"b" integer CONSTRAINT "p1_b_own" NOT NULL NO INHERIT`)
+	require.Contains(t, text["public.p"], `"d" integer CONSTRAINT "p_d_nv" NOT NULL`)
+	require.NotContains(t, text["public.p"], "ON PARTITION")
+	require.Equal(t, "COMMENT ON CONSTRAINT p_a_not_null: parent", notNullConstraintComments(parted))
+	require.Equal(t, "NOT NULL CONSTRAINT p1_b_own ON COLUMN b NO INHERIT\nNOT NULL CONSTRAINT p_d_nv ON COLUMN d",
+		partitionNotNullConstraints(partition.GetNotNullConstraints(), parted))
+	require.Equal(t, "COMMENT ON CONSTRAINT p_a_not_null: copy", partitionNotNullComments(partition.GetNotNullConstraints()))
 }

@@ -26,6 +26,19 @@
 | CREATE SERVER nn_s FOREIGN DATA WRAPPER nn_w;
 | CREATE FOREIGN TABLE nn.ft (x integer CONSTRAINT x_nn NOT NULL NO INHERIT, y integer) SERVER nn_s;
 | ALTER FOREIGN TABLE nn.ft ADD CONSTRAINT y_nn NOT NULL y NOT VALID;
+| COMMENT ON CONSTRAINT b_own ON nn.noinh IS 'no inherit';
+| COMMENT ON CONSTRAINT notvalid_a_nn ON nn.notvalid IS 'not valid';
+| COMMENT ON CONSTRAINT t1_parent_y_not_null ON nn.t1_parent IS 'portable';
+| COMMENT ON CONSTRAINT x_nn ON nn.ft IS 'foreign';
+| CREATE TABLE nn.parted (k integer NOT NULL, v integer, w integer, x integer) PARTITION BY LIST (k);
+| CREATE TABLE nn.parted_a PARTITION OF nn.parted FOR VALUES IN (1);
+| CREATE TABLE nn.parted_b PARTITION OF nn.parted FOR VALUES IN (2);
+| ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_v_ni NOT NULL v NO INHERIT;
+| ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_w_nv NOT NULL w NOT VALID;
+| ALTER TABLE nn.parted ADD CONSTRAINT parted_x_nv NOT NULL x NOT VALID;
+| ALTER TABLE nn.parted_b VALIDATE CONSTRAINT parted_x_nv;
+| COMMENT ON CONSTRAINT parted_k_not_null ON nn.parted_a IS 'copy';
+| COMMENT ON CONSTRAINT parted_a_w_nv ON nn.parted_a IS 'partition not valid';
 |
 < ok 0 -
 > query
@@ -527,6 +540,378 @@
 : string
 | nn
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
 | period_refs
 : string
 | id
@@ -965,7 +1350,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -982,6 +1369,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | nn
@@ -994,6 +1383,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1006,6 +1397,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| foreign
 < row
 : string
 | nn
@@ -1018,6 +1412,8 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1030,6 +1426,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1042,6 +1440,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1054,6 +1454,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1066,6 +1468,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| no inherit
 < row
 : string
 | nn
@@ -1078,6 +1483,123 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: string
+| not valid
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| copy
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_ni
+: bool true
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| parted_a_w_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: string
+| partition not valid
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | nn
@@ -1090,6 +1612,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1102,6 +1626,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1114,6 +1640,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1126,6 +1654,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1138,6 +1668,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1150,6 +1682,9 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| portable
 < row
 : string
 | nn
@@ -1162,6 +1697,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -1174,6 +1711,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -1748,6 +2287,23 @@
 : string
 | nn
 : string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967305
+: string
+| nn
+: string
 | period_refs
 : int64 8192
 : int64 0
@@ -1761,7 +2317,7 @@
 : string
 | []
 < row
-: int64 4294967305
+: int64 4294967306
 : string
 | nn
 : string
@@ -1778,7 +2334,7 @@
 : string
 | []
 < row
-: int64 4294967306
+: int64 4294967307
 : string
 | nn
 : string
@@ -1795,7 +2351,7 @@
 : string
 | []
 < row
-: int64 4294967307
+: int64 4294967308
 : string
 | nn
 : string
@@ -1812,7 +2368,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967309
 : string
 | nn
 : string
@@ -1829,7 +2385,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967310
 : string
 | nn
 : string
@@ -1885,6 +2441,42 @@
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -2048,20 +2640,20 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967310
+: int64 4294967311
 : int64 4294967300
 : int64 1
 < row
-: int64 4294967311
-: int64 4294967306
+: int64 4294967312
+: int64 4294967307
 : int64 1
 < row
-: int64 4294967312
-: int64 4294967306
+: int64 4294967313
+: int64 4294967307
 : int64 2
 < row
-: int64 4294967313
-: int64 4294967306
+: int64 4294967314
+: int64 4294967307
 : int64 3
 > query
 |
@@ -2101,7 +2693,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967310
+: int64 4294967311
 : string
 | nn
 : string
@@ -2118,7 +2710,7 @@
 : null
 : bool false
 < row
-: int64 4294967312
+: int64 4294967313
 : string
 | nn
 : string
@@ -2135,7 +2727,7 @@
 : null
 : bool false
 < row
-: int64 4294967311
+: int64 4294967312
 : string
 | nn
 : string
@@ -2152,7 +2744,7 @@
 : null
 : bool false
 < row
-: int64 4294967313
+: int64 4294967314
 : string
 | nn
 : string
@@ -3524,6 +4116,8 @@
 |
 | ALTER TABLE "nn"."noinh" OWNER TO "postgres";
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+|
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer
@@ -3532,6 +4126,43 @@
 | ALTER TABLE "nn"."notvalid" ADD CONSTRAINT "notvalid_a_nn" NOT NULL "a" NOT VALID;
 |
 | ALTER TABLE "nn"."notvalid" OWNER TO "postgres";
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "nn"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "nn"."parted_a" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     "w" integer,
+|     "x" integer
+| );
+|
+| ALTER TABLE "nn"."parted_a" ADD CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID;
+|
+| CREATE TABLE "nn"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer CONSTRAINT "parted_x_nv" NOT NULL
+| );
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE "nn"."parted" ADD CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID;
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
 |
 | CREATE TABLE "nn"."period_refs" (
 |     "id" int4range,
@@ -3570,6 +4201,8 @@
 |
 | ALTER TABLE "nn"."t1_parent" OWNER TO "postgres";
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+|
 | CREATE TABLE "nn"."virt" (
 |     "a" integer,
 |     "b" integer GENERATED ALWAYS AS ((a * 2)) VIRTUAL,
@@ -3593,6 +4226,8 @@
 | ) SERVER "nn_s";
 |
 | ALTER FOREIGN TABLE "nn"."ft" ADD CONSTRAINT "y_nn" NOT NULL "y" NOT VALID;
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
 |
 | ALTER TABLE "nn"."enf"
 |     ADD CONSTRAINT "enf_r_fk" FOREIGN KEY ("r")
@@ -3800,6 +4435,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+< error
+| 42P01 relation "nn.noinh" does not exist
+> exec
+|
+|
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer
@@ -3817,6 +4458,86 @@
 |
 | ALTER TABLE "nn"."notvalid" OWNER TO "postgres";
 < ok 0 -
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+< error
+| 42704 constraint "notvalid_a_nn" for table "notvalid" does not exist
+> exec
+|
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST (k);
+< ok 0 -
+> exec
+|
+|
+| ALTER TABLE "nn"."parted" OWNER TO "postgres";
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_a" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     "w" integer,
+|     "x" integer
+| );
+< error
+| 42601 syntax error at or near "NO"
+| position: 143
+> exec
+|
+|
+| ALTER TABLE "nn"."parted_a" ADD CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID;
+< error
+| 42601 syntax error at or near "NOT"
+| position: 62
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer CONSTRAINT "parted_x_nv" NOT NULL
+| );
+< ok 0 -
+> exec
+|
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_a" FOR VALUES IN (1);
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_b" FOR VALUES IN (2);
+< ok 0 -
+> exec
+|
+|
+| ALTER TABLE "nn"."parted" ADD CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID;
+< error
+| 42601 syntax error at or near "NOT"
+| position: 58
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+< error
+| 42P01 relation "nn.parted_a" does not exist
 > exec
 |
 |
@@ -3901,6 +4622,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+< error
+| 42704 constraint "t1_parent_y_not_null" for table "t1_parent" does not exist
+> exec
+|
+|
 | CREATE TABLE "nn"."virt" (
 |     "a" integer,
 |     "b" integer GENERATED ALWAYS AS ((a * 2)) VIRTUAL,
@@ -3956,6 +4683,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
+< error
+| 42P01 relation "nn.ft" does not exist
+> exec
+|
+|
 | ALTER TABLE "nn"."enf"
 |     ADD CONSTRAINT "enf_r_fk" FOREIGN KEY ("r")
 |     REFERENCES "nn"."enf" ("id") NOT ENFORCED;
@@ -3995,6 +4728,12 @@
 |     "a" integer,
 |     "b" integer
 | );
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "nn"."period_refs" (
 |     "id" int4range,
 |     "valid" daterange
@@ -4029,6 +4768,10 @@
 | ALTER TABLE "nn"."noinh" OWNER TO postgres;
 | ALTER TABLE "nn"."notvalid" OWNER TO postgres;
 | ALTER TABLE nn.notvalid ADD CONSTRAINT notvalid_a_nn NOT NULL a NOT VALID;
+| ALTER TABLE "nn"."parted" OWNER TO postgres;
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (v CONSTRAINT parted_a_v_ni NOT NULL NO INHERIT) FOR VALUES IN ('1');
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" FOR VALUES IN ('2');
+| ALTER TABLE nn.parted ADD CONSTRAINT parted_x_nv NOT NULL x NOT VALID;
 | ALTER TABLE "nn"."period_refs" OWNER TO postgres;
 | ALTER TABLE "nn"."periods" OWNER TO postgres;
 | ALTER TABLE "nn"."serials" OWNER TO postgres;
@@ -4039,7 +4782,16 @@
 | ALTER TABLE "nn"."t2_child" ADD CONSTRAINT x_own NOT NULL x;
 | ALTER TABLE "nn"."t2_child" OWNER TO postgres;
 | ALTER TABLE "nn"."virt" OWNER TO postgres;
+| ALTER TABLE "nn"."parted_a" OWNER TO postgres;
+| ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_w_nv NOT NULL w NOT VALID;
+| ALTER TABLE "nn"."parted_b" OWNER TO postgres;
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
+| ALTER TABLE nn.parted_b VALIDATE CONSTRAINT parted_x_nv;
 | ALTER TABLE nn.period_refs ADD CONSTRAINT period_refs_fk FOREIGN KEY (id, PERIOD valid) REFERENCES nn.periods (id, PERIOD valid)
 < error
 | 42601 syntax error at or near "NO"
@@ -4083,6 +4835,15 @@
 |     "a" integer,
 |     "b" integer
 | );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST ("k");
 < ok 0 -
 > exec
 |
@@ -4181,6 +4942,26 @@
 | position: 55
 > exec
 |
+| ALTER TABLE "nn"."parted" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (v CONSTRAINT parted_a_v_ni NOT NULL NO INHERIT) FOR VALUES IN ('1');
+< error
+| 42601 syntax error at or near "NO"
+| position: 95
+> exec
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" FOR VALUES IN ('2');
+< ok 0 -
+> exec
+|
+| ALTER TABLE nn.parted ADD CONSTRAINT parted_x_nv NOT NULL x NOT VALID;
+< error
+| 42601 syntax error at or near "NOT"
+| position: 51
+> exec
+|
 | ALTER TABLE "nn"."period_refs" OWNER TO postgres;
 < ok 0 -
 > exec
@@ -4222,10 +5003,55 @@
 | 42P01 relation "nn.virt" does not exist
 > exec
 |
+| ALTER TABLE "nn"."parted_a" OWNER TO postgres;
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+| ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_w_nv NOT NULL w NOT VALID;
+< error
+| 42601 syntax error at or near "NOT"
+| position: 55
+> exec
+|
+| ALTER TABLE "nn"."parted_b" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+< error
+| 42P01 relation "nn.noinh" does not exist
+> exec
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+< error
+| 42704 constraint "notvalid_a_nn" for table "notvalid" does not exist
+> exec
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+< error
+| 42704 constraint "t1_parent_y_not_null" for table "t1_parent" does not exist
+> exec
+|
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
 < error
 | 42601 syntax error at or near "ENFORCED"
 | position: 88
+> exec
+|
+| ALTER TABLE nn.parted_b VALIDATE CONSTRAINT parted_x_nv;
+< error
+| 42704 constraint "parted_x_nv" of relation "parted_b" does not exist
 > exec
 |
 | ALTER TABLE nn.period_refs ADD CONSTRAINT period_refs_fk FOREIGN KEY (id, PERIOD valid) REFERENCES nn.periods (id, PERIOD valid)
@@ -4256,6 +5082,12 @@
 |     "a" integer NOT NULL,
 |     "b" integer
 | );
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer NOT NULL
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "nn"."period_refs" (
 |     "id" int4range,
 |     "valid" daterange
@@ -4285,6 +5117,9 @@
 | ALTER TABLE "nn"."keyed" OWNER TO postgres;
 | ALTER TABLE "nn"."noinh" OWNER TO postgres;
 | ALTER TABLE "nn"."notvalid" OWNER TO postgres;
+| ALTER TABLE "nn"."parted" OWNER TO postgres;
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (v NOT NULL, w NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" FOR VALUES IN ('2');
 | ALTER TABLE "nn"."period_refs" OWNER TO postgres;
 | ALTER TABLE "nn"."periods" OWNER TO postgres;
 | ALTER TABLE "nn"."serials" OWNER TO postgres;
@@ -4295,11 +5130,13 @@
 | ALTER TABLE ONLY "nn"."t2_child" ALTER COLUMN x SET NOT NULL;
 | ALTER TABLE "nn"."t2_child" OWNER TO postgres;
 | ALTER TABLE "nn"."virt" OWNER TO postgres;
+| ALTER TABLE "nn"."parted_a" OWNER TO postgres;
+| ALTER TABLE "nn"."parted_b" OWNER TO postgres;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
 | ALTER TABLE nn.period_refs ADD CONSTRAINT period_refs_fk FOREIGN KEY (id, PERIOD valid) REFERENCES nn.periods (id, PERIOD valid)
 < error
 | 42601 syntax error at or near "WITHOUT"
-| position: 712
+| position: 853
 > exec
 | CREATE SCHEMA nn;
 < ok 0 -
@@ -4337,6 +5174,15 @@
 |     "a" integer NOT NULL,
 |     "b" integer
 | );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer NOT NULL
+| ) PARTITION BY LIST ("k");
 < ok 0 -
 > exec
 |
@@ -4408,6 +5254,18 @@
 < ok 0 -
 > exec
 |
+| ALTER TABLE "nn"."parted" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (v NOT NULL, w NOT NULL) FOR VALUES IN ('1');
+< ok 0 -
+> exec
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" FOR VALUES IN ('2');
+< ok 0 -
+> exec
+|
 | ALTER TABLE "nn"."period_refs" OWNER TO postgres;
 < ok 0 -
 > exec
@@ -4442,6 +5300,14 @@
 | ALTER TABLE "nn"."virt" OWNER TO postgres;
 < error
 | 42P01 relation "nn.virt" does not exist
+> exec
+|
+| ALTER TABLE "nn"."parted_a" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "nn"."parted_b" OWNER TO postgres;
+< ok 0 -
 > exec
 |
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
@@ -4493,12 +5359,38 @@
 |     "b" integer CONSTRAINT "b_own" NOT NULL NO INHERIT
 | );
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+|
 |
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer,
 |     CONSTRAINT "notvalid_a_nn" NOT NULL "a" NOT VALID
 | );
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+|
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer,
+|     CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (
+|     "v" CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID
+| ) FOR VALUES IN (1);
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (
+|     "x" CONSTRAINT "parted_x_nv" NOT NULL
+| ) FOR VALUES IN (2);
 |
 |
 | CREATE TABLE "nn"."period_refs" (
@@ -4537,6 +5429,8 @@
 |     "y" integer NOT NULL
 | );
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+|
 |
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
@@ -4556,6 +5450,8 @@
 |     "y" integer,
 |     CONSTRAINT "y_nn" NOT NULL "y" NOT VALID
 | ) SERVER "nn_s";
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
 |
 |
 |
@@ -4627,6 +5523,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+< error
+| 42P01 relation "nn.noinh" does not exist
+> exec
+|
+|
 |
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
@@ -4636,6 +5538,56 @@
 < error
 | 42601 syntax error at or near "NOT"
 | position: 100
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+< error
+| 42P01 relation "nn.notvalid" does not exist
+> exec
+|
+|
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer,
+|     CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID
+| ) PARTITION BY LIST (k);
+< error
+| 42601 syntax error at or near "NOT"
+| position: 139
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (
+|     "v" CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID
+| ) FOR VALUES IN (1);
+< error
+| 42601 syntax error at or near "NO"
+| position: 105
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (
+|     "x" CONSTRAINT "parted_x_nv" NOT NULL
+| ) FOR VALUES IN (2);
+< error
+| 42P01 relation "nn.parted" does not exist
 > exec
 |
 |
@@ -4708,6 +5660,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+< error
+| 42704 constraint "t1_parent_y_not_null" for table "t1_parent" does not exist
+> exec
+|
+|
 |
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
@@ -4743,6 +5701,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
+< error
+| 42P01 relation "nn.ft" does not exist
+> exec
+|
+|
 |
 | CREATE TABLE "nn"."enf" (
 |     "id" integer NOT NULL,
@@ -4768,6 +5732,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+< error
+| 42P01 relation "nn.noinh" does not exist
+> exec
+|
+|
 |
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
@@ -4777,6 +5747,56 @@
 < error
 | 42601 syntax error at or near "NOT"
 | position: 100
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+< error
+| 42P01 relation "nn.notvalid" does not exist
+> exec
+|
+|
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer,
+|     CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID
+| ) PARTITION BY LIST (k);
+< error
+| 42601 syntax error at or near "NOT"
+| position: 139
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (
+|     "v" CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID
+| ) FOR VALUES IN (1);
+< error
+| 42601 syntax error at or near "NO"
+| position: 105
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (
+|     "x" CONSTRAINT "parted_x_nv" NOT NULL
+| ) FOR VALUES IN (2);
+< error
+| 42P01 relation "nn.parted" does not exist
 > exec
 |
 |
@@ -4828,6 +5848,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+< error
+| 42704 constraint "t1_parent_y_not_null" for table "t1_parent" does not exist
+> exec
+|
+|
 |
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
@@ -4860,6 +5886,12 @@
 < error
 | 42601 syntax error at or near "NO"
 | position: 80
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
+< error
+| 42P01 relation "nn.ft" does not exist
 
 == TestPG18OnlyDefinitions/default/sdl default#1
 > exec
@@ -4897,11 +5929,36 @@
 |     "b" integer CONSTRAINT "b_own" NOT NULL NO INHERIT
 | );
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+|
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer,
 |     CONSTRAINT "notvalid_a_nn" NOT NULL "a" NOT VALID
 | );
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer,
+|     CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (
+|     "v" CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID
+| ) FOR VALUES IN (1);
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (
+|     "x" CONSTRAINT "parted_x_nv" NOT NULL
+| ) FOR VALUES IN (2);
 |
 | CREATE TABLE "nn"."periods" (
 |     "id" int4range NOT NULL,
@@ -4926,6 +5983,8 @@
 |     "y" integer NOT NULL
 | );
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+|
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
 |     CONSTRAINT "t2_child_y_not_null" NOT NULL "y"
@@ -4946,6 +6005,8 @@
 |     "y" integer,
 |     CONSTRAINT "y_nn" NOT NULL "y" NOT VALID
 | ) SERVER "nn_s";
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
 |
 |
 < error
@@ -5020,6 +6081,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+< error
+| 42P01 relation "nn.noinh" does not exist
+> exec
+|
+|
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer,
@@ -5028,6 +6095,55 @@
 < error
 | 42601 syntax error at or near "NOT"
 | position: 99
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+< error
+| 42P01 relation "nn.notvalid" does not exist
+> exec
+|
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer,
+|     CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID
+| ) PARTITION BY LIST (k);
+< error
+| 42601 syntax error at or near "NOT"
+| position: 138
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (
+|     "v" CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID
+| ) FOR VALUES IN (1);
+< error
+| 42601 syntax error at or near "NO"
+| position: 105
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (
+|     "x" CONSTRAINT "parted_x_nv" NOT NULL
+| ) FOR VALUES IN (2);
+< error
+| 42P01 relation "nn.parted" does not exist
 > exec
 |
 |
@@ -5072,6 +6188,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+< error
+| 42704 constraint "t1_parent_y_not_null" for table "t1_parent" does not exist
+> exec
+|
+|
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
 |     CONSTRAINT "t2_child_y_not_null" NOT NULL "y"
@@ -5113,6 +6235,12 @@
 < error
 | 42601 syntax error at or near "NO"
 | position: 79
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
+< error
+| 42P01 relation "nn.ft" does not exist
 
 == TestPG18OnlyDefinitions/default/sdl_migration_18 default#1
 > exec
@@ -5139,6 +6267,12 @@
 |     "a" integer,
 |     "b" integer
 | );
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "nn"."period_refs" (
 |     "id" int4range,
 |     "valid" daterange
@@ -5169,14 +6303,24 @@
 |     "x" integer CONSTRAINT x_nn NOT NULL NO INHERIT,
 |     "y" integer
 | ) SERVER nn_s;
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (v CONSTRAINT parted_a_v_ni NOT NULL NO INHERIT) FOR VALUES IN ('1');
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (x CONSTRAINT parted_x_nv NOT NULL) FOR VALUES IN ('2');
 | ALTER TABLE "nn"."t2_child" ADD CONSTRAINT x_own NOT NULL x;
 | ALTER FOREIGN TABLE "nn"."ft" ADD CONSTRAINT y_nn NOT NULL y NOT VALID;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_check CHECK ((r > 0)) NOT ENFORCED;
 | ALTER TABLE nn.notvalid ADD CONSTRAINT notvalid_a_nn NOT NULL a NOT VALID;
+| ALTER TABLE nn.parted ADD CONSTRAINT parted_x_nv NOT NULL x NOT VALID;
+| ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_w_nv NOT NULL w NOT VALID;
 | ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
 | ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
 | ALTER FOREIGN DATA WRAPPER nn_w OWNER TO postgres;
 | ALTER SERVER nn_s OWNER TO postgres;
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
 | ALTER TABLE nn.period_refs ADD CONSTRAINT period_refs_fk FOREIGN KEY (id, PERIOD valid) REFERENCES nn.periods (id, PERIOD valid)
 < error
@@ -5229,6 +6373,15 @@
 |     "a" integer,
 |     "b" integer
 | );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST ("k");
 < ok 0 -
 > exec
 |
@@ -5291,6 +6444,16 @@
 | position: 76
 > exec
 |
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (v CONSTRAINT parted_a_v_ni NOT NULL NO INHERIT) FOR VALUES IN ('1');
+< error
+| 42601 syntax error at or near "NO"
+| position: 95
+> exec
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (x CONSTRAINT parted_x_nv NOT NULL) FOR VALUES IN ('2');
+< ok 0 -
+> exec
+|
 | ALTER TABLE "nn"."t2_child" ADD CONSTRAINT x_own NOT NULL x;
 < error
 | 42601 syntax error at or near "NOT"
@@ -5315,6 +6478,18 @@
 | position: 55
 > exec
 |
+| ALTER TABLE nn.parted ADD CONSTRAINT parted_x_nv NOT NULL x NOT VALID;
+< error
+| 42601 syntax error at or near "NOT"
+| position: 51
+> exec
+|
+| ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_w_nv NOT NULL w NOT VALID;
+< error
+| 42601 syntax error at or near "NOT"
+| position: 55
+> exec
+|
 | ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
 < error
 | 0A000 FOREIGN KEY constraints cannot be marked NO INHERIT
@@ -5331,6 +6506,36 @@
 |
 | ALTER SERVER nn_s OWNER TO postgres;
 < ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
+< error
+| 42P01 relation "nn.ft" does not exist
+> exec
+|
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+< error
+| 42P01 relation "nn.noinh" does not exist
+> exec
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+< error
+| 42704 constraint "notvalid_a_nn" for table "notvalid" does not exist
+> exec
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+< error
+| 42704 constraint "t1_parent_y_not_null" for table "t1_parent" does not exist
 > exec
 |
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
@@ -5423,6 +6628,8 @@
 |
 | ALTER TABLE "nn"."noinh" OWNER TO "postgres";
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+|
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer
@@ -5431,6 +6638,43 @@
 | ALTER TABLE "nn"."notvalid" ADD CONSTRAINT "notvalid_a_nn" NOT NULL "a" NOT VALID;
 |
 | ALTER TABLE "nn"."notvalid" OWNER TO "postgres";
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "nn"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "nn"."parted_a" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     "w" integer,
+|     "x" integer
+| );
+|
+| ALTER TABLE "nn"."parted_a" ADD CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID;
+|
+| CREATE TABLE "nn"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer CONSTRAINT "parted_x_nv" NOT NULL
+| );
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE "nn"."parted" ADD CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID;
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
 |
 | CREATE TABLE "nn"."periods" (
 |     "id" int4range NOT NULL,
@@ -5472,6 +6716,8 @@
 | );
 |
 | ALTER TABLE "nn"."t1_parent" OWNER TO "postgres";
+|
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
 |
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
@@ -5639,6 +6885,12 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+< error
+| 42P01 relation "nn.noinh" does not exist
+> exec
+|
+|
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer
@@ -5656,6 +6908,86 @@
 |
 | ALTER TABLE "nn"."notvalid" OWNER TO "postgres";
 < ok 0 -
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+< error
+| 42704 constraint "notvalid_a_nn" for table "notvalid" does not exist
+> exec
+|
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST (k);
+< ok 0 -
+> exec
+|
+|
+| ALTER TABLE "nn"."parted" OWNER TO "postgres";
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_a" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     "w" integer,
+|     "x" integer
+| );
+< error
+| 42601 syntax error at or near "NO"
+| position: 143
+> exec
+|
+|
+| ALTER TABLE "nn"."parted_a" ADD CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID;
+< error
+| 42601 syntax error at or near "NOT"
+| position: 62
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer CONSTRAINT "parted_x_nv" NOT NULL
+| );
+< ok 0 -
+> exec
+|
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_a" FOR VALUES IN (1);
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_b" FOR VALUES IN (2);
+< ok 0 -
+> exec
+|
+|
+| ALTER TABLE "nn"."parted" ADD CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID;
+< error
+| 42601 syntax error at or near "NOT"
+| position: 58
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+< error
+| 42P01 relation "nn.parted_a" does not exist
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+< error
+| 42P01 relation "nn.parted_a" does not exist
 > exec
 |
 |
@@ -5746,6 +7078,12 @@
 |
 | ALTER TABLE "nn"."t1_parent" OWNER TO "postgres";
 < ok 0 -
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+< error
+| 42704 constraint "t1_parent_y_not_null" for table "t1_parent" does not exist
 > exec
 |
 |
@@ -5985,7 +7323,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -6002,6 +7342,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 > query
 |
 | SELECT
@@ -6907,6 +8249,8 @@
 |
 | ALTER TABLE "nn"."noinh" OWNER TO "postgres";
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+|
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer
@@ -6915,6 +8259,43 @@
 | ALTER TABLE "nn"."notvalid" ADD CONSTRAINT "notvalid_a_nn" NOT NULL "a" NOT VALID;
 |
 | ALTER TABLE "nn"."notvalid" OWNER TO "postgres";
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "nn"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "nn"."parted_a" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     "w" integer,
+|     "x" integer
+| );
+|
+| ALTER TABLE "nn"."parted_a" ADD CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID;
+|
+| CREATE TABLE "nn"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer CONSTRAINT "parted_x_nv" NOT NULL
+| );
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE "nn"."parted" ADD CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID;
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
 |
 | CREATE TABLE "nn"."period_refs" (
 |     "id" int4range,
@@ -6953,6 +8334,8 @@
 |
 | ALTER TABLE "nn"."t1_parent" OWNER TO "postgres";
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+|
 | CREATE TABLE "nn"."virt" (
 |     "a" integer,
 |     "b" integer GENERATED ALWAYS AS ((a * 2)) VIRTUAL,
@@ -6976,6 +8359,8 @@
 | ) SERVER "nn_s";
 |
 | ALTER FOREIGN TABLE "nn"."ft" ADD CONSTRAINT "y_nn" NOT NULL "y" NOT VALID;
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
 |
 | ALTER TABLE "nn"."enf"
 |     ADD CONSTRAINT "enf_r_fk" FOREIGN KEY ("r")
@@ -7107,7 +8492,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967314
+: int64 4294967315
 : string
 | nn
 : string
@@ -7491,6 +8876,378 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -7944,7 +9701,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -7961,6 +9720,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | nn
@@ -7973,6 +9734,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -7985,6 +9748,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| foreign
 < row
 : string
 | nn
@@ -7997,6 +9763,8 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8009,6 +9777,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8021,6 +9791,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8033,6 +9805,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8045,6 +9819,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| no inherit
 < row
 : string
 | nn
@@ -8057,6 +9834,123 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: string
+| not valid
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| copy
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_ni
+: bool true
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| parted_a_w_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: string
+| partition not valid
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | nn
@@ -8069,6 +9963,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8081,6 +9977,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8093,6 +9991,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8105,6 +10005,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8117,6 +10019,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8129,6 +10033,9 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| portable
 < row
 : string
 | nn
@@ -8141,6 +10048,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -8153,6 +10062,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -8546,7 +10457,7 @@
 | ft
 : string
 | []
-: int64 4294967315
+: int64 4294967316
 : string
 |
 > query
@@ -8638,7 +10549,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967316
+: int64 4294967317
 : string
 | nn
 : string
@@ -8655,7 +10566,7 @@
 : string
 | []
 < row
-: int64 4294967317
+: int64 4294967318
 : string
 | nn
 : string
@@ -8672,7 +10583,7 @@
 : string
 | []
 < row
-: int64 4294967318
+: int64 4294967319
 : string
 | nn
 : string
@@ -8689,7 +10600,7 @@
 : string
 | []
 < row
-: int64 4294967319
+: int64 4294967320
 : string
 | nn
 : string
@@ -8706,7 +10617,7 @@
 : string
 | []
 < row
-: int64 4294967320
+: int64 4294967321
 : string
 | nn
 : string
@@ -8723,7 +10634,24 @@
 : string
 | []
 < row
-: int64 4294967321
+: int64 4294967322
+: string
+| nn
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967323
 : string
 | nn
 : string
@@ -8740,7 +10668,7 @@
 : string
 | []
 < row
-: int64 4294967322
+: int64 4294967324
 : string
 | nn
 : string
@@ -8757,7 +10685,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967325
 : string
 | nn
 : string
@@ -8774,7 +10702,7 @@
 : string
 | []
 < row
-: int64 4294967324
+: int64 4294967326
 : string
 | nn
 : string
@@ -8791,7 +10719,7 @@
 : string
 | []
 < row
-: int64 4294967325
+: int64 4294967327
 : string
 | nn
 : string
@@ -8808,7 +10736,7 @@
 : string
 | []
 < row
-: int64 4294967326
+: int64 4294967328
 : string
 | nn
 : string
@@ -8864,6 +10792,42 @@
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -9027,20 +10991,20 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967327
-: int64 4294967323
+: int64 4294967329
+: int64 4294967325
 : int64 2
 < row
-: int64 4294967328
-: int64 4294967323
+: int64 4294967330
+: int64 4294967325
 : int64 1
 < row
-: int64 4294967329
-: int64 4294967323
+: int64 4294967331
+: int64 4294967325
 : int64 3
 < row
-: int64 4294967330
-: int64 4294967317
+: int64 4294967332
+: int64 4294967318
 : int64 1
 > query
 |
@@ -9080,7 +11044,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967330
+: int64 4294967332
 : string
 | nn
 : string
@@ -9097,7 +11061,7 @@
 : null
 : bool false
 < row
-: int64 4294967327
+: int64 4294967329
 : string
 | nn
 : string
@@ -9114,7 +11078,7 @@
 : null
 : bool false
 < row
-: int64 4294967328
+: int64 4294967330
 : string
 | nn
 : string
@@ -9131,7 +11095,7 @@
 : null
 : bool false
 < row
-: int64 4294967329
+: int64 4294967331
 : string
 | nn
 : string
@@ -9447,6 +11411,12 @@
 |     "a" integer,
 |     "b" integer
 | );
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "nn"."period_refs" (
 |     "id" int4range,
 |     "valid" daterange
@@ -9481,6 +11451,10 @@
 | ALTER TABLE "nn"."noinh" OWNER TO postgres;
 | ALTER TABLE "nn"."notvalid" OWNER TO postgres;
 | ALTER TABLE nn.notvalid ADD CONSTRAINT notvalid_a_nn NOT NULL a NOT VALID;
+| ALTER TABLE "nn"."parted" OWNER TO postgres;
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (v CONSTRAINT parted_a_v_ni NOT NULL NO INHERIT) FOR VALUES IN ('1');
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" FOR VALUES IN ('2');
+| ALTER TABLE nn.parted ADD CONSTRAINT parted_x_nv NOT NULL x NOT VALID;
 | ALTER TABLE "nn"."period_refs" OWNER TO postgres;
 | ALTER TABLE "nn"."periods" OWNER TO postgres;
 | ALTER TABLE "nn"."serials" OWNER TO postgres;
@@ -9491,7 +11465,16 @@
 | ALTER TABLE "nn"."t2_child" ADD CONSTRAINT x_own NOT NULL x;
 | ALTER TABLE "nn"."t2_child" OWNER TO postgres;
 | ALTER TABLE "nn"."virt" OWNER TO postgres;
+| ALTER TABLE "nn"."parted_a" OWNER TO postgres;
+| ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_w_nv NOT NULL w NOT VALID;
+| ALTER TABLE "nn"."parted_b" OWNER TO postgres;
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
+| ALTER TABLE nn.parted_b VALIDATE CONSTRAINT parted_x_nv;
 | ALTER TABLE nn.period_refs ADD CONSTRAINT period_refs_fk FOREIGN KEY (id, PERIOD valid) REFERENCES nn.periods (id, PERIOD valid)
 < ok 0 -
 
@@ -9650,7 +11633,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967381
+: int64 4294967386
 : string
 | nn
 : string
@@ -9972,6 +11955,378 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -10425,7 +12780,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -10442,6 +12799,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | nn
@@ -10454,6 +12813,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10466,6 +12827,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10478,6 +12841,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10490,6 +12855,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10502,6 +12869,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| no inherit
 < row
 : string
 | nn
@@ -10514,6 +12884,123 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: string
+| not valid
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| copy
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_ni
+: bool true
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| parted_a_w_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: string
+| partition not valid
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | nn
@@ -10526,6 +13013,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10538,6 +13027,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10550,6 +13041,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10562,6 +13055,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10574,6 +13069,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10586,6 +13083,9 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| portable
 < row
 : string
 | nn
@@ -10598,6 +13098,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -10610,6 +13112,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -11076,7 +13580,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967382
+: int64 4294967387
 : string
 | nn
 : string
@@ -11093,7 +13597,7 @@
 : string
 | []
 < row
-: int64 4294967383
+: int64 4294967388
 : string
 | nn
 : string
@@ -11110,7 +13614,7 @@
 : string
 | []
 < row
-: int64 4294967384
+: int64 4294967389
 : string
 | nn
 : string
@@ -11127,7 +13631,7 @@
 : string
 | []
 < row
-: int64 4294967385
+: int64 4294967390
 : string
 | nn
 : string
@@ -11144,7 +13648,7 @@
 : string
 | []
 < row
-: int64 4294967386
+: int64 4294967391
 : string
 | nn
 : string
@@ -11161,7 +13665,24 @@
 : string
 | []
 < row
-: int64 4294967387
+: int64 4294967392
+: string
+| nn
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967393
 : string
 | nn
 : string
@@ -11178,7 +13699,7 @@
 : string
 | []
 < row
-: int64 4294967388
+: int64 4294967394
 : string
 | nn
 : string
@@ -11195,7 +13716,7 @@
 : string
 | []
 < row
-: int64 4294967389
+: int64 4294967395
 : string
 | nn
 : string
@@ -11212,7 +13733,7 @@
 : string
 | []
 < row
-: int64 4294967390
+: int64 4294967396
 : string
 | nn
 : string
@@ -11229,7 +13750,7 @@
 : string
 | []
 < row
-: int64 4294967391
+: int64 4294967397
 : string
 | nn
 : string
@@ -11246,7 +13767,7 @@
 : string
 | []
 < row
-: int64 4294967392
+: int64 4294967398
 : string
 | nn
 : string
@@ -11302,6 +13823,42 @@
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -11465,20 +14022,20 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967393
-: int64 4294967383
+: int64 4294967399
+: int64 4294967388
 : int64 1
 < row
-: int64 4294967394
-: int64 4294967389
-: int64 1
-< row
+: int64 4294967400
 : int64 4294967395
-: int64 4294967389
+: int64 1
+< row
+: int64 4294967401
+: int64 4294967395
 : int64 2
 < row
-: int64 4294967396
-: int64 4294967389
+: int64 4294967402
+: int64 4294967395
 : int64 3
 > query
 |
@@ -11518,7 +14075,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967393
+: int64 4294967399
 : string
 | nn
 : string
@@ -11535,7 +14092,7 @@
 : null
 : bool false
 < row
-: int64 4294967395
+: int64 4294967401
 : string
 | nn
 : string
@@ -11552,7 +14109,7 @@
 : null
 : bool false
 < row
-: int64 4294967394
+: int64 4294967400
 : string
 | nn
 : string
@@ -11569,7 +14126,7 @@
 : null
 : bool false
 < row
-: int64 4294967396
+: int64 4294967402
 : string
 | nn
 : string
@@ -11882,12 +14439,38 @@
 |     "b" integer CONSTRAINT "b_own" NOT NULL NO INHERIT
 | );
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+|
 |
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer,
 |     CONSTRAINT "notvalid_a_nn" NOT NULL "a" NOT VALID
 | );
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+|
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer,
+|     CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (
+|     "v" CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID
+| ) FOR VALUES IN (1);
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (
+|     "x" CONSTRAINT "parted_x_nv" NOT NULL
+| ) FOR VALUES IN (2);
 |
 |
 | CREATE TABLE "nn"."period_refs" (
@@ -11926,6 +14509,8 @@
 |     "y" integer NOT NULL
 | );
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+|
 |
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
@@ -11945,6 +14530,8 @@
 |     "y" integer,
 |     CONSTRAINT "y_nn" NOT NULL "y" NOT VALID
 | ) SERVER "nn_s";
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
 |
 |
 |
@@ -12011,12 +14598,59 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+< ok 0 -
+> exec
+|
+|
 |
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer,
 |     CONSTRAINT "notvalid_a_nn" NOT NULL "a" NOT VALID
 | );
+< ok 0 -
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+< ok 0 -
+> exec
+|
+|
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer,
+|     CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID
+| ) PARTITION BY LIST (k);
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (
+|     "v" CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID
+| ) FOR VALUES IN (1);
+< ok 0 -
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+< ok 0 -
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (
+|     "x" CONSTRAINT "parted_x_nv" NOT NULL
+| ) FOR VALUES IN (2);
 < ok 0 -
 > exec
 |
@@ -12087,6 +14721,11 @@
 > exec
 |
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+< ok 0 -
+> exec
+|
+|
 |
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
@@ -12112,6 +14751,11 @@
 |     "y" integer,
 |     CONSTRAINT "y_nn" NOT NULL "y" NOT VALID
 | ) SERVER "nn_s";
+< ok 0 -
+> exec
+|
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
 < ok 0 -
 > exec
 |
@@ -12281,7 +14925,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967348
+: int64 4294967351
 : string
 | nn
 : string
@@ -12665,6 +15309,378 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -13118,7 +16134,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -13135,6 +16153,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | nn
@@ -13147,6 +16167,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13159,6 +16181,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| foreign
 < row
 : string
 | nn
@@ -13171,6 +16196,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13183,6 +16210,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13195,6 +16224,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13207,6 +16238,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13219,6 +16252,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| no inherit
 < row
 : string
 | nn
@@ -13231,6 +16267,123 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| not valid
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| copy
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_ni
+: bool true
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| parted_a_w_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| partition not valid
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | nn
@@ -13243,6 +16396,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13255,6 +16410,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13267,6 +16424,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13279,6 +16438,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13291,6 +16452,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13303,6 +16466,9 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| portable
 < row
 : string
 | nn
@@ -13315,6 +16481,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -13327,6 +16495,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -13720,7 +16890,7 @@
 | ft
 : string
 | []
-: int64 4294967349
+: int64 4294967352
 : string
 |
 > query
@@ -13812,7 +16982,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967350
+: int64 4294967353
 : string
 | nn
 : string
@@ -13829,7 +16999,7 @@
 : string
 | []
 < row
-: int64 4294967351
+: int64 4294967354
 : string
 | nn
 : string
@@ -13846,7 +17016,7 @@
 : string
 | []
 < row
-: int64 4294967352
+: int64 4294967355
 : string
 | nn
 : string
@@ -13863,7 +17033,7 @@
 : string
 | []
 < row
-: int64 4294967353
+: int64 4294967356
 : string
 | nn
 : string
@@ -13880,7 +17050,7 @@
 : string
 | []
 < row
-: int64 4294967354
+: int64 4294967357
 : string
 | nn
 : string
@@ -13897,62 +17067,11 @@
 : string
 | []
 < row
-: int64 4294967355
-: string
-| nn
-: string
-| period_refs
-: int64 8192
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967356
-: string
-| nn
-: string
-| periods
-: int64 8192
-: int64 8192
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967357
-: string
-| nn
-: string
-| serials
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
 : int64 4294967358
 : string
 | nn
 : string
-| t1_parent
+| parted
 : int64 0
 : int64 0
 : int64 0
@@ -13969,6 +17088,74 @@
 : string
 | nn
 : string
+| period_refs
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967360
+: string
+| nn
+: string
+| periods
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967361
+: string
+| nn
+: string
+| serials
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967362
+: string
+| nn
+: string
+| t1_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967363
+: string
+| nn
+: string
 | t2_child
 : int64 0
 : int64 0
@@ -13982,7 +17169,7 @@
 : string
 | []
 < row
-: int64 4294967360
+: int64 4294967364
 : string
 | nn
 : string
@@ -14038,6 +17225,42 @@
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -14201,20 +17424,20 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967361
-: int64 4294967351
+: int64 4294967365
+: int64 4294967354
 : int64 1
 < row
-: int64 4294967362
-: int64 4294967357
+: int64 4294967366
+: int64 4294967361
 : int64 2
 < row
-: int64 4294967363
-: int64 4294967357
+: int64 4294967367
+: int64 4294967361
 : int64 1
 < row
-: int64 4294967364
-: int64 4294967357
+: int64 4294967368
+: int64 4294967361
 : int64 3
 > query
 |
@@ -14254,7 +17477,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967361
+: int64 4294967365
 : string
 | nn
 : string
@@ -14271,7 +17494,7 @@
 : null
 : bool false
 < row
-: int64 4294967362
+: int64 4294967366
 : string
 | nn
 : string
@@ -14288,7 +17511,7 @@
 : null
 : bool false
 < row
-: int64 4294967363
+: int64 4294967367
 : string
 | nn
 : string
@@ -14305,7 +17528,7 @@
 : null
 : bool false
 < row
-: int64 4294967364
+: int64 4294967368
 : string
 | nn
 : string
@@ -14634,11 +17857,36 @@
 |     "b" integer CONSTRAINT "b_own" NOT NULL NO INHERIT
 | );
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+|
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer,
 |     CONSTRAINT "notvalid_a_nn" NOT NULL "a" NOT VALID
 | );
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer,
+|     CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (
+|     "v" CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID
+| ) FOR VALUES IN (1);
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+|
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (
+|     "x" CONSTRAINT "parted_x_nv" NOT NULL
+| ) FOR VALUES IN (2);
 |
 | CREATE TABLE "nn"."periods" (
 |     "id" int4range NOT NULL,
@@ -14663,6 +17911,8 @@
 |     "y" integer NOT NULL
 | );
 |
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
+|
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
 |     CONSTRAINT "t2_child_y_not_null" NOT NULL "y"
@@ -14683,6 +17933,8 @@
 |     "y" integer,
 |     CONSTRAINT "y_nn" NOT NULL "y" NOT VALID
 | ) SERVER "nn_s";
+|
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
 |
 |
 < ok 0 -
@@ -14815,7 +18067,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967331
+: int64 4294967333
 : string
 | nn
 : string
@@ -15199,6 +18451,378 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -15652,7 +19276,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -15669,6 +19295,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | nn
@@ -15681,6 +19309,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15693,6 +19323,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| foreign
 < row
 : string
 | nn
@@ -15705,6 +19338,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15717,6 +19352,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15729,6 +19366,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15741,6 +19380,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15753,6 +19394,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| no inherit
 < row
 : string
 | nn
@@ -15765,6 +19409,123 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| not valid
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| copy
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_ni
+: bool true
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| parted_a_w_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| partition not valid
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | nn
@@ -15777,6 +19538,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15789,6 +19552,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15801,6 +19566,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15813,6 +19580,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15825,6 +19594,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15837,6 +19608,9 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| portable
 < row
 : string
 | nn
@@ -15849,6 +19623,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -15861,6 +19637,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -16254,7 +20032,7 @@
 | ft
 : string
 | []
-: int64 4294967332
+: int64 4294967334
 : string
 |
 > query
@@ -16346,7 +20124,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967333
+: int64 4294967335
 : string
 | nn
 : string
@@ -16363,7 +20141,7 @@
 : string
 | []
 < row
-: int64 4294967334
+: int64 4294967336
 : string
 | nn
 : string
@@ -16380,7 +20158,7 @@
 : string
 | []
 < row
-: int64 4294967335
+: int64 4294967337
 : string
 | nn
 : string
@@ -16397,7 +20175,7 @@
 : string
 | []
 < row
-: int64 4294967336
+: int64 4294967338
 : string
 | nn
 : string
@@ -16414,7 +20192,7 @@
 : string
 | []
 < row
-: int64 4294967337
+: int64 4294967339
 : string
 | nn
 : string
@@ -16431,45 +20209,11 @@
 : string
 | []
 < row
-: int64 4294967338
-: string
-| nn
-: string
-| period_refs
-: int64 8192
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967339
-: string
-| nn
-: string
-| periods
-: int64 8192
-: int64 8192
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
 : int64 4294967340
 : string
 | nn
 : string
-| serials
+| parted
 : int64 0
 : int64 0
 : int64 0
@@ -16486,6 +20230,57 @@
 : string
 | nn
 : string
+| period_refs
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967342
+: string
+| nn
+: string
+| periods
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967343
+: string
+| nn
+: string
+| serials
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967344
+: string
+| nn
+: string
 | t1_parent
 : int64 0
 : int64 0
@@ -16499,7 +20294,7 @@
 : string
 | []
 < row
-: int64 4294967342
+: int64 4294967345
 : string
 | nn
 : string
@@ -16516,7 +20311,7 @@
 : string
 | []
 < row
-: int64 4294967343
+: int64 4294967346
 : string
 | nn
 : string
@@ -16572,6 +20367,42 @@
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -16735,20 +20566,20 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967344
-: int64 4294967340
+: int64 4294967347
+: int64 4294967343
 : int64 2
 < row
-: int64 4294967345
-: int64 4294967340
+: int64 4294967348
+: int64 4294967343
 : int64 1
 < row
-: int64 4294967346
-: int64 4294967334
+: int64 4294967349
+: int64 4294967336
 : int64 1
 < row
-: int64 4294967347
-: int64 4294967340
+: int64 4294967350
+: int64 4294967343
 : int64 3
 > query
 |
@@ -16788,7 +20619,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967346
+: int64 4294967349
 : string
 | nn
 : string
@@ -16805,7 +20636,7 @@
 : null
 : bool false
 < row
-: int64 4294967344
+: int64 4294967347
 : string
 | nn
 : string
@@ -16822,7 +20653,7 @@
 : null
 : bool false
 < row
-: int64 4294967345
+: int64 4294967348
 : string
 | nn
 : string
@@ -16839,7 +20670,7 @@
 : null
 : bool false
 < row
-: int64 4294967347
+: int64 4294967350
 : string
 | nn
 : string
@@ -17157,6 +20988,12 @@
 |     "a" integer,
 |     "b" integer
 | );
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "nn"."period_refs" (
 |     "id" int4range,
 |     "valid" daterange
@@ -17187,14 +21024,24 @@
 |     "x" integer CONSTRAINT x_nn NOT NULL NO INHERIT,
 |     "y" integer
 | ) SERVER nn_s;
+| CREATE TABLE "nn"."parted_a" PARTITION OF "nn"."parted" (v CONSTRAINT parted_a_v_ni NOT NULL NO INHERIT) FOR VALUES IN ('1');
+| CREATE TABLE "nn"."parted_b" PARTITION OF "nn"."parted" (x CONSTRAINT parted_x_nv NOT NULL) FOR VALUES IN ('2');
 | ALTER TABLE "nn"."t2_child" ADD CONSTRAINT x_own NOT NULL x;
 | ALTER FOREIGN TABLE "nn"."ft" ADD CONSTRAINT y_nn NOT NULL y NOT VALID;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_check CHECK ((r > 0)) NOT ENFORCED;
 | ALTER TABLE nn.notvalid ADD CONSTRAINT notvalid_a_nn NOT NULL a NOT VALID;
+| ALTER TABLE nn.parted ADD CONSTRAINT parted_x_nv NOT NULL x NOT VALID;
+| ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_w_nv NOT NULL w NOT VALID;
 | ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
 | ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
 | ALTER FOREIGN DATA WRAPPER nn_w OWNER TO postgres;
 | ALTER SERVER nn_s OWNER TO postgres;
+| COMMENT ON CONSTRAINT "x_nn" ON "nn"."ft" IS 'foreign';
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
 | ALTER TABLE nn.period_refs ADD CONSTRAINT period_refs_fk FOREIGN KEY (id, PERIOD valid) REFERENCES nn.periods (id, PERIOD valid)
 < ok 0 -
@@ -17363,7 +21210,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967397
+: int64 4294967403
 : string
 | nn
 : string
@@ -17747,6 +21594,378 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -18200,7 +22419,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -18217,6 +22438,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | nn
@@ -18229,6 +22452,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18241,6 +22466,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| foreign
 < row
 : string
 | nn
@@ -18253,6 +22481,8 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18265,6 +22495,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18277,6 +22509,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18289,6 +22523,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18301,6 +22537,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| no inherit
 < row
 : string
 | nn
@@ -18313,6 +22552,123 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: string
+| not valid
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| copy
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_ni
+: bool true
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| parted_a_w_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: string
+| partition not valid
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | nn
@@ -18325,6 +22681,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18337,6 +22695,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18349,6 +22709,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18361,6 +22723,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18373,6 +22737,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18385,6 +22751,9 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| portable
 < row
 : string
 | nn
@@ -18397,6 +22766,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -18409,6 +22780,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -18802,7 +23175,7 @@
 | ft
 : string
 | []
-: int64 4294967398
+: int64 4294967404
 : string
 |
 > query
@@ -18894,7 +23267,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967399
+: int64 4294967405
 : string
 | nn
 : string
@@ -18911,7 +23284,7 @@
 : string
 | []
 < row
-: int64 4294967400
+: int64 4294967406
 : string
 | nn
 : string
@@ -18928,7 +23301,7 @@
 : string
 | []
 < row
-: int64 4294967401
+: int64 4294967407
 : string
 | nn
 : string
@@ -18945,7 +23318,7 @@
 : string
 | []
 < row
-: int64 4294967402
+: int64 4294967408
 : string
 | nn
 : string
@@ -18962,7 +23335,7 @@
 : string
 | []
 < row
-: int64 4294967403
+: int64 4294967409
 : string
 | nn
 : string
@@ -18979,7 +23352,24 @@
 : string
 | []
 < row
-: int64 4294967404
+: int64 4294967410
+: string
+| nn
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967411
 : string
 | nn
 : string
@@ -18996,7 +23386,7 @@
 : string
 | []
 < row
-: int64 4294967405
+: int64 4294967412
 : string
 | nn
 : string
@@ -19013,7 +23403,7 @@
 : string
 | []
 < row
-: int64 4294967406
+: int64 4294967413
 : string
 | nn
 : string
@@ -19030,7 +23420,7 @@
 : string
 | []
 < row
-: int64 4294967407
+: int64 4294967414
 : string
 | nn
 : string
@@ -19047,7 +23437,7 @@
 : string
 | []
 < row
-: int64 4294967408
+: int64 4294967415
 : string
 | nn
 : string
@@ -19064,7 +23454,7 @@
 : string
 | []
 < row
-: int64 4294967409
+: int64 4294967416
 : string
 | nn
 : string
@@ -19120,6 +23510,42 @@
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -19283,20 +23709,20 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967410
-: int64 4294967400
-: int64 1
-< row
-: int64 4294967411
+: int64 4294967417
 : int64 4294967406
 : int64 1
 < row
-: int64 4294967412
-: int64 4294967406
+: int64 4294967418
+: int64 4294967413
+: int64 1
+< row
+: int64 4294967419
+: int64 4294967413
 : int64 2
 < row
+: int64 4294967420
 : int64 4294967413
-: int64 4294967406
 : int64 3
 > query
 |
@@ -19336,7 +23762,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967410
+: int64 4294967417
 : string
 | nn
 : string
@@ -19353,7 +23779,7 @@
 : null
 : bool false
 < row
-: int64 4294967412
+: int64 4294967419
 : string
 | nn
 : string
@@ -19370,7 +23796,7 @@
 : null
 : bool false
 < row
-: int64 4294967411
+: int64 4294967418
 : string
 | nn
 : string
@@ -19387,7 +23813,7 @@
 : null
 : bool false
 < row
-: int64 4294967413
+: int64 4294967420
 : string
 | nn
 : string
@@ -19759,6 +24185,8 @@
 |
 | ALTER TABLE "nn"."noinh" OWNER TO "postgres";
 |
+| COMMENT ON CONSTRAINT "b_own" ON "nn"."noinh" IS 'no inherit';
+|
 | CREATE TABLE "nn"."notvalid" (
 |     "a" integer,
 |     "b" integer
@@ -19767,6 +24195,43 @@
 | ALTER TABLE "nn"."notvalid" ADD CONSTRAINT "notvalid_a_nn" NOT NULL "a" NOT VALID;
 |
 | ALTER TABLE "nn"."notvalid" OWNER TO "postgres";
+|
+| COMMENT ON CONSTRAINT "notvalid_a_nn" ON "nn"."notvalid" IS 'not valid';
+|
+| CREATE TABLE "nn"."parted" (
+|     "k" integer NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "nn"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "nn"."parted_a" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer CONSTRAINT "parted_a_v_ni" NOT NULL NO INHERIT,
+|     "w" integer,
+|     "x" integer
+| );
+|
+| ALTER TABLE "nn"."parted_a" ADD CONSTRAINT "parted_a_w_nv" NOT NULL "w" NOT VALID;
+|
+| CREATE TABLE "nn"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" integer,
+|     "w" integer,
+|     "x" integer CONSTRAINT "parted_x_nv" NOT NULL
+| );
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "nn"."parted" ATTACH PARTITION "nn"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE "nn"."parted" ADD CONSTRAINT "parted_x_nv" NOT NULL "x" NOT VALID;
+|
+| COMMENT ON CONSTRAINT "parted_k_not_null" ON "nn"."parted_a" IS 'copy';
+|
+| COMMENT ON CONSTRAINT "parted_a_w_nv" ON "nn"."parted_a" IS 'partition not valid';
 |
 | CREATE TABLE "nn"."periods" (
 |     "id" int4range NOT NULL,
@@ -19808,6 +24273,8 @@
 | );
 |
 | ALTER TABLE "nn"."t1_parent" OWNER TO "postgres";
+|
+| COMMENT ON CONSTRAINT "t1_parent_y_not_null" ON "nn"."t1_parent" IS 'portable';
 |
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
@@ -19977,7 +24444,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967365
+: int64 4294967369
 : string
 | nn
 : string
@@ -20299,6 +24766,378 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| v
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| w
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -20752,7 +25591,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -20769,6 +25610,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | nn
@@ -20781,6 +25624,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20793,6 +25638,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20805,6 +25652,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20817,6 +25666,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20829,6 +25680,9 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: string
+| no inherit
 < row
 : string
 | nn
@@ -20841,6 +25695,123 @@
 : bool false
 : bool true
 : bool false
+: bool false
+: string
+| not valid
+< row
+: string
+| nn
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool false
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: string
+| copy
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_ni
+: bool true
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| w
+: string
+| parted_a_w_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: string
+| partition not valid
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool true
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| x
+: string
+| parted_x_nv
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | nn
@@ -20853,6 +25824,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20865,6 +25838,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20877,6 +25852,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20889,6 +25866,8 @@
 : bool true
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20901,6 +25880,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20913,6 +25894,9 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: string
+| portable
 < row
 : string
 | nn
@@ -20925,6 +25909,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | nn
@@ -20937,6 +25923,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -21403,7 +26391,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967366
+: int64 4294967370
 : string
 | nn
 : string
@@ -21420,7 +26408,7 @@
 : string
 | []
 < row
-: int64 4294967367
+: int64 4294967371
 : string
 | nn
 : string
@@ -21437,7 +26425,7 @@
 : string
 | []
 < row
-: int64 4294967368
+: int64 4294967372
 : string
 | nn
 : string
@@ -21454,7 +26442,7 @@
 : string
 | []
 < row
-: int64 4294967369
+: int64 4294967373
 : string
 | nn
 : string
@@ -21471,7 +26459,7 @@
 : string
 | []
 < row
-: int64 4294967370
+: int64 4294967374
 : string
 | nn
 : string
@@ -21488,7 +26476,24 @@
 : string
 | []
 < row
-: int64 4294967371
+: int64 4294967375
+: string
+| nn
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967376
 : string
 | nn
 : string
@@ -21505,7 +26510,7 @@
 : string
 | []
 < row
-: int64 4294967372
+: int64 4294967377
 : string
 | nn
 : string
@@ -21522,7 +26527,7 @@
 : string
 | []
 < row
-: int64 4294967373
+: int64 4294967378
 : string
 | nn
 : string
@@ -21539,7 +26544,7 @@
 : string
 | []
 < row
-: int64 4294967374
+: int64 4294967379
 : string
 | nn
 : string
@@ -21556,7 +26561,7 @@
 : string
 | []
 < row
-: int64 4294967375
+: int64 4294967380
 : string
 | nn
 : string
@@ -21573,7 +26578,7 @@
 : string
 | []
 < row
-: int64 4294967376
+: int64 4294967381
 : string
 | nn
 : string
@@ -21629,6 +26634,42 @@
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: string
+| nn
+: string
+| parted_a
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| nn
+: string
+| parted_b
+: string
+| nn
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -21792,20 +26833,20 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967377
-: int64 4294967373
+: int64 4294967382
+: int64 4294967378
 : int64 2
 < row
+: int64 4294967383
 : int64 4294967378
-: int64 4294967373
 : int64 1
 < row
-: int64 4294967379
-: int64 4294967373
+: int64 4294967384
+: int64 4294967378
 : int64 3
 < row
-: int64 4294967380
-: int64 4294967367
+: int64 4294967385
+: int64 4294967371
 : int64 1
 > query
 |
@@ -21845,7 +26886,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967380
+: int64 4294967385
 : string
 | nn
 : string
@@ -21862,7 +26903,7 @@
 : null
 : bool false
 < row
-: int64 4294967377
+: int64 4294967382
 : string
 | nn
 : string
@@ -21879,7 +26920,7 @@
 : null
 : bool false
 < row
-: int64 4294967378
+: int64 4294967383
 : string
 | nn
 : string
@@ -21896,7 +26937,7 @@
 : null
 : bool false
 < row
-: int64 4294967379
+: int64 4294967384
 : string
 | nn
 : string

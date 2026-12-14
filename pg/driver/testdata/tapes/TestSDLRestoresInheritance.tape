@@ -18,6 +18,8 @@
 | CREATE TABLE app.child () INHERITS (public.z_parent);
 | CREATE TABLE public.z_parted (id integer NOT NULL, v text) PARTITION BY LIST (v);
 | CREATE TABLE public.a_part PARTITION OF public.z_parted FOR VALUES IN ('a');
+| CREATE TABLE public.a_part2 (id integer CONSTRAINT a_part2_own NOT NULL, v text NOT NULL);
+| ALTER TABLE public.z_parted ATTACH PARTITION public.a_part2 FOR VALUES IN ('b');
 |
 < ok 0 -
 > query
@@ -443,6 +445,68 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -1408,6 +1472,24 @@
 | l
 : string
 | FOR VALUES IN ('a')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
 : string
 | LIST (v)
 : null
@@ -1909,6 +1991,8 @@
 |
 | CREATE TABLE "public"."a_part" PARTITION OF "public"."z_parted" FOR VALUES IN ('a');
 |
+| CREATE TABLE "public"."a_part2" PARTITION OF "public"."z_parted" FOR VALUES IN ('b');
+|
 |
 < ok 0 -
 
@@ -2330,6 +2414,68 @@
 | public
 : string
 | a_part
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
 : string
 | v
 : string
@@ -3315,6 +3461,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -3785,6 +3949,8 @@
 | CREATE TABLE app.child () INHERITS (public.z_parent);
 | CREATE TABLE public.z_parted (id integer NOT NULL, v text) PARTITION BY LIST (v);
 | CREATE TABLE public.a_part PARTITION OF public.z_parted FOR VALUES IN ('a');
+| CREATE TABLE public.a_part2 (id integer CONSTRAINT a_part2_own NOT NULL, v text NOT NULL);
+| ALTER TABLE public.z_parted ATTACH PARTITION public.a_part2 FOR VALUES IN ('b');
 |
 < ok 0 -
 > query
@@ -4210,6 +4376,68 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -5175,6 +5403,24 @@
 | l
 : string
 | FOR VALUES IN ('a')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
 : string
 | LIST (v)
 : null
@@ -5675,6 +5921,8 @@
 |
 | CREATE TABLE "public"."a_part" PARTITION OF "public"."z_parted" FOR VALUES IN ('a');
 |
+| CREATE TABLE "public"."a_part2" PARTITION OF "public"."z_parted" FOR VALUES IN ('b');
+|
 |
 < ok 0 -
 
@@ -6096,6 +6344,68 @@
 | public
 : string
 | a_part
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
 : string
 | v
 : string
@@ -7081,6 +7391,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -7550,6 +7878,8 @@
 | CREATE TABLE app.child () INHERITS (public.z_parent);
 | CREATE TABLE public.z_parted (id integer NOT NULL, v text) PARTITION BY LIST (v);
 | CREATE TABLE public.a_part PARTITION OF public.z_parted FOR VALUES IN ('a');
+| CREATE TABLE public.a_part2 (id integer CONSTRAINT a_part2_own NOT NULL, v text NOT NULL);
+| ALTER TABLE public.z_parted ATTACH PARTITION public.a_part2 FOR VALUES IN ('b');
 |
 < ok 0 -
 > query
@@ -7975,6 +8305,68 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -8945,6 +9337,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -9440,6 +9850,8 @@
 |
 | CREATE TABLE "public"."a_part" PARTITION OF "public"."z_parted" FOR VALUES IN ('a');
 |
+| CREATE TABLE "public"."a_part2" PARTITION OF "public"."z_parted" FOR VALUES IN ('b');
+|
 |
 < ok 0 -
 
@@ -9861,6 +10273,68 @@
 | public
 : string
 | a_part
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
 : string
 | v
 : string
@@ -10846,6 +11320,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -11315,6 +11807,8 @@
 | CREATE TABLE app.child () INHERITS (public.z_parent);
 | CREATE TABLE public.z_parted (id integer NOT NULL, v text) PARTITION BY LIST (v);
 | CREATE TABLE public.a_part PARTITION OF public.z_parted FOR VALUES IN ('a');
+| CREATE TABLE public.a_part2 (id integer CONSTRAINT a_part2_own NOT NULL, v text NOT NULL);
+| ALTER TABLE public.z_parted ATTACH PARTITION public.a_part2 FOR VALUES IN ('b');
 |
 < ok 0 -
 > query
@@ -11740,6 +12234,68 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -12705,6 +13261,24 @@
 | l
 : string
 | FOR VALUES IN ('a')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
 : string
 | LIST (v)
 : null
@@ -13206,6 +13780,8 @@
 |
 | CREATE TABLE "public"."a_part" PARTITION OF "public"."z_parted" FOR VALUES IN ('a');
 |
+| CREATE TABLE "public"."a_part2" PARTITION OF "public"."z_parted" FOR VALUES IN ('b');
+|
 |
 < ok 0 -
 
@@ -13627,6 +14203,68 @@
 | public
 : string
 | a_part
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
 : string
 | v
 : string
@@ -14612,6 +15250,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -15082,6 +15738,8 @@
 | CREATE TABLE app.child () INHERITS (public.z_parent);
 | CREATE TABLE public.z_parted (id integer NOT NULL, v text) PARTITION BY LIST (v);
 | CREATE TABLE public.a_part PARTITION OF public.z_parted FOR VALUES IN ('a');
+| CREATE TABLE public.a_part2 (id integer CONSTRAINT a_part2_own NOT NULL, v text NOT NULL);
+| ALTER TABLE public.z_parted ATTACH PARTITION public.a_part2 FOR VALUES IN ('b');
 |
 < ok 0 -
 > query
@@ -15507,6 +16165,68 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -16472,6 +17192,24 @@
 | l
 : string
 | FOR VALUES IN ('a')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
 : string
 | LIST (v)
 : null
@@ -16973,6 +17711,8 @@
 |
 | CREATE TABLE "public"."a_part" PARTITION OF "public"."z_parted" FOR VALUES IN ('a');
 |
+| CREATE TABLE "public"."a_part2" PARTITION OF "public"."z_parted" FOR VALUES IN ('b');
+|
 |
 < ok 0 -
 
@@ -17394,6 +18134,68 @@
 | public
 : string
 | a_part
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
 : string
 | v
 : string
@@ -18379,6 +19181,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -18849,6 +19669,8 @@
 | CREATE TABLE app.child () INHERITS (public.z_parent);
 | CREATE TABLE public.z_parted (id integer NOT NULL, v text) PARTITION BY LIST (v);
 | CREATE TABLE public.a_part PARTITION OF public.z_parted FOR VALUES IN ('a');
+| CREATE TABLE public.a_part2 (id integer CONSTRAINT a_part2_own NOT NULL, v text NOT NULL);
+| ALTER TABLE public.z_parted ATTACH PARTITION public.a_part2 FOR VALUES IN ('b');
 |
 < ok 0 -
 > query
@@ -19274,6 +20096,68 @@
 : null
 : string
 | YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
 : null
 : null
 : string
@@ -20239,6 +21123,24 @@
 | l
 : string
 | FOR VALUES IN ('a')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
 : string
 | LIST (v)
 : null
@@ -20740,6 +21642,8 @@
 |
 | CREATE TABLE "public"."a_part" PARTITION OF "public"."z_parted" FOR VALUES IN ('a');
 |
+| CREATE TABLE "public"."a_part2" PARTITION OF "public"."z_parted" FOR VALUES IN ('b');
+|
 |
 < ok 0 -
 
@@ -21161,6 +22065,68 @@
 | public
 : string
 | a_part
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
 : string
 | v
 : string
@@ -22146,6 +23112,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -22616,6 +23600,8 @@
 | CREATE TABLE app.child () INHERITS (public.z_parent);
 | CREATE TABLE public.z_parted (id integer NOT NULL, v text) PARTITION BY LIST (v);
 | CREATE TABLE public.a_part PARTITION OF public.z_parted FOR VALUES IN ('a');
+| CREATE TABLE public.a_part2 (id integer CONSTRAINT a_part2_own NOT NULL, v text NOT NULL);
+| ALTER TABLE public.z_parted ATTACH PARTITION public.a_part2 FOR VALUES IN ('b');
 |
 < ok 0 -
 > query
@@ -23056,6 +24042,68 @@
 : string
 | public
 : string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | b_two
 : string
 | id
@@ -23430,7 +24478,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -23447,6 +24497,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -23459,6 +24511,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -23471,6 +24525,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -23483,6 +24539,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -23495,6 +24553,36 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| a_part2_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| a_part2_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -23507,6 +24595,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -23519,6 +24609,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -23531,6 +24623,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -23543,6 +24637,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -23555,6 +24651,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -23567,6 +24665,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -24163,6 +25263,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -24659,6 +25777,11 @@
 |
 | CREATE TABLE "public"."a_part" PARTITION OF "public"."z_parted" FOR VALUES IN ('a');
 |
+| CREATE TABLE "public"."a_part2" PARTITION OF "public"."z_parted" (
+|     "id" CONSTRAINT "a_part2_own" NOT NULL,
+|     "v" NOT NULL
+| ) FOR VALUES IN ('b');
+|
 |
 < ok 0 -
 
@@ -25110,6 +26233,68 @@
 : string
 | public
 : string
+| a_part2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | b_two
 : string
 | id
@@ -25484,7 +26669,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -25501,6 +26688,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -25513,6 +26702,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -25525,6 +26716,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -25537,6 +26730,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -25549,6 +26744,36 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| id
+: string
+| a_part2_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| v
+: string
+| a_part2_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -25561,6 +26786,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -25573,6 +26800,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -25585,6 +26814,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -25597,6 +26828,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -25609,6 +26842,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -25621,6 +26856,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 > query
 |
 | SELECT
@@ -26212,6 +27449,24 @@
 | l
 : string
 | FOR VALUES IN ('a')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| a_part2
+: string
+| public
+: string
+| z_parted
+: string
+| l
+: string
+| FOR VALUES IN ('b')
 : string
 | LIST (v)
 : null

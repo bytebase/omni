@@ -19946,6 +19946,1282 @@
 | DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
+| CREATE TABLE pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID; CREATE TABLE pt1 PARTITION OF pt (b CONSTRAINT pt1_b_own NOT NULL, d CONSTRAINT pt_d_nv NOT NULL) FOR VALUES IN (1); CREATE TABLE pt2 PARTITION OF pt (a CONSTRAINT pt2_a_own NOT NULL, c NOT NULL NO INHERIT) FOR VALUES IN (2); CREATE TABLE pt4 PARTITION OF pt FOR VALUES IN (4); ALTER TABLE pt4 ADD CONSTRAINT pt4_c_nv NOT NULL c NOT VALID; COMMENT ON CONSTRAINT pt_a_not_null ON pt1 IS 'copy'; COMMENT ON CONSTRAINT pt2_a_own ON pt2 IS 'own'; COMMENT ON CONSTRAINT pt4_c_nv ON pt4 IS 'not valid'
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.b integer storage p local true inherited 0
+< row
+: string
+| column pt.c integer storage p local true inherited 0
+< row
+: string
+| column pt.d integer not null storage p local true inherited 0
+< row
+: string
+| column pt1.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.b integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.c integer storage p local false inherited 1
+< row
+: string
+| column pt1.d integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.b integer storage p local false inherited 1
+< row
+: string
+| column pt2.c integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.d integer not null storage p local false inherited 1
+< row
+: string
+| column pt4.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt4.b integer storage p local false inherited 1
+< row
+: string
+| column pt4.c integer not null storage p local false inherited 1
+< row
+: string
+| column pt4.d integer not null storage p local false inherited 1
+< row
+: string
+| constraint comment pt1.pt_a_not_null copy
+< row
+: string
+| constraint comment pt2.pt2_a_own own
+< row
+: string
+| constraint comment pt4.pt4_c_nv not valid
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt.pt_d_nv NOT NULL d NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| constraint pt1.pt1_b_own NOT NULL b local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_d_nv NOT NULL d local true inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt2.pt2_a_own NOT NULL a local true inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt2.pt2_c_not_null NOT NULL c NO INHERIT local true inherited 0 no inherit true valid true
+< row
+: string
+| constraint pt2.pt_d_nv NOT NULL d local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt4.pt4_c_nv NOT NULL c NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| constraint pt4.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt4.pt_d_nv NOT NULL d local false inherited 1 no inherit false valid true
+< row
+: string
+| inherits pt1 pt 1
+< row
+: string
+| inherits pt2 pt 1
+< row
+: string
+| inherits pt4 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID
+< ok 0 -
+> exec
+| CREATE TABLE "public"."pt1" PARTITION OF "public"."pt" (b CONSTRAINT pt1_b_own NOT NULL, d CONSTRAINT pt_d_nv NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."pt2" PARTITION OF "public"."pt" (a CONSTRAINT pt2_a_own NOT NULL, c NOT NULL NO INHERIT) FOR VALUES IN ('2');
+| CREATE TABLE "public"."pt4" PARTITION OF "public"."pt" FOR VALUES IN ('4');
+| ALTER TABLE public.pt4 ADD CONSTRAINT pt4_c_nv NOT NULL c NOT VALID;
+| COMMENT ON CONSTRAINT "pt_a_not_null" ON "public"."pt1" IS 'copy';
+| COMMENT ON CONSTRAINT "pt2_a_own" ON "public"."pt2" IS 'own';
+| COMMENT ON CONSTRAINT "pt4_c_nv" ON "public"."pt4" IS 'not valid';
+| ALTER TABLE public.pt2 VALIDATE CONSTRAINT pt_d_nv;
+| ALTER TABLE public.pt4 VALIDATE CONSTRAINT pt_d_nv
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.b integer storage p local true inherited 0
+< row
+: string
+| column pt.c integer storage p local true inherited 0
+< row
+: string
+| column pt.d integer not null storage p local true inherited 0
+< row
+: string
+| column pt1.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.b integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.c integer storage p local false inherited 1
+< row
+: string
+| column pt1.d integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.b integer storage p local false inherited 1
+< row
+: string
+| column pt2.c integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.d integer not null storage p local false inherited 1
+< row
+: string
+| column pt4.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt4.b integer storage p local false inherited 1
+< row
+: string
+| column pt4.c integer not null storage p local false inherited 1
+< row
+: string
+| column pt4.d integer not null storage p local false inherited 1
+< row
+: string
+| constraint comment pt1.pt_a_not_null copy
+< row
+: string
+| constraint comment pt2.pt2_a_own own
+< row
+: string
+| constraint comment pt4.pt4_c_nv not valid
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt.pt_d_nv NOT NULL d NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| constraint pt1.pt1_b_own NOT NULL b local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_d_nv NOT NULL d local true inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt2.pt2_a_own NOT NULL a local true inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt2.pt2_c_not_null NOT NULL c NO INHERIT local true inherited 0 no inherit true valid true
+< row
+: string
+| constraint pt2.pt_d_nv NOT NULL d local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt4.pt4_c_nv NOT NULL c NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| constraint pt4.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt4.pt_d_nv NOT NULL d local false inherited 1 no inherit false valid true
+< row
+: string
+| inherits pt1 pt 1
+< row
+: string
+| inherits pt2 pt 1
+< row
+: string
+| inherits pt4 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (k int NOT NULL, x int) PARTITION BY LIST (k); CREATE TABLE pa PARTITION OF pt FOR VALUES IN (1); CREATE TABLE pb PARTITION OF pt FOR VALUES IN (2); ALTER TABLE pt ADD CONSTRAINT pt_x_nv NOT NULL x NOT VALID; ALTER TABLE pb VALIDATE CONSTRAINT pt_x_nv
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pa.k integer not null storage p local false inherited 1
+< row
+: string
+| column pa.x integer not null storage p local false inherited 1
+< row
+: string
+| column pb.k integer not null storage p local false inherited 1
+< row
+: string
+| column pb.x integer not null storage p local false inherited 1
+< row
+: string
+| column pt.k integer not null storage p local true inherited 0
+< row
+: string
+| column pt.x integer not null storage p local true inherited 0
+< row
+: string
+| constraint pa.pt_k_not_null NOT NULL k local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pa.pt_x_nv NOT NULL x NOT VALID local false inherited 1 no inherit false valid false
+< row
+: string
+| constraint pb.pt_k_not_null NOT NULL k local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pb.pt_x_nv NOT NULL x local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt.pt_k_not_null NOT NULL k local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt.pt_x_nv NOT NULL x NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| inherits pa pt 1
+< row
+: string
+| inherits pb pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (k int NOT NULL, x int) PARTITION BY LIST (k)
+< ok 0 -
+> exec
+| CREATE TABLE "public"."pa" PARTITION OF "public"."pt" FOR VALUES IN ('1');
+| CREATE TABLE "public"."pb" PARTITION OF "public"."pt" FOR VALUES IN ('2');
+| ALTER TABLE public.pt ADD CONSTRAINT pt_x_nv NOT NULL x NOT VALID;
+| ALTER TABLE public.pb VALIDATE CONSTRAINT pt_x_nv
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pa.k integer not null storage p local false inherited 1
+< row
+: string
+| column pa.x integer not null storage p local false inherited 1
+< row
+: string
+| column pb.k integer not null storage p local false inherited 1
+< row
+: string
+| column pb.x integer not null storage p local false inherited 1
+< row
+: string
+| column pt.k integer not null storage p local true inherited 0
+< row
+: string
+| column pt.x integer not null storage p local true inherited 0
+< row
+: string
+| constraint pa.pt_k_not_null NOT NULL k local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pa.pt_x_nv NOT NULL x NOT VALID local false inherited 1 no inherit false valid false
+< row
+: string
+| constraint pb.pt_k_not_null NOT NULL k local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pb.pt_x_nv NOT NULL x local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt.pt_k_not_null NOT NULL k local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt.pt_x_nv NOT NULL x NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| inherits pa pt 1
+< row
+: string
+| inherits pb pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt (b NOT NULL) FOR VALUES IN (1)
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.b integer storage p local true inherited 0
+< row
+: string
+| column pt1.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.b integer not null storage p local false inherited 1
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt1.pt1_b_not_null NOT NULL b local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| inherits pt1 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a)
+< ok 0 -
+> exec
+| CREATE TABLE "public"."pt1" PARTITION OF "public"."pt" (b NOT NULL) FOR VALUES IN ('1')
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.b integer storage p local true inherited 0
+< row
+: string
+| column pt1.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.b integer not null storage p local false inherited 1
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt1.pt1_b_not_null NOT NULL b local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| inherits pt1 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID; ALTER TABLE pt1 ADD CONSTRAINT pt1_b_own NOT NULL b; ALTER TABLE pt1 ADD CONSTRAINT pt1_c_ni NOT NULL c NO INHERIT; ALTER TABLE pt1 VALIDATE CONSTRAINT pt_d_nv; COMMENT ON CONSTRAINT pt_a_not_null ON pt1 IS 'copy'; COMMENT ON CONSTRAINT pt1_b_own ON pt1 IS 'own'
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.b integer storage p local true inherited 0
+< row
+: string
+| column pt.c integer storage p local true inherited 0
+< row
+: string
+| column pt.d integer not null storage p local true inherited 0
+< row
+: string
+| column pt1.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.b integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.c integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.d integer not null storage p local false inherited 1
+< row
+: string
+| constraint comment pt1.pt1_b_own own
+< row
+: string
+| constraint comment pt1.pt_a_not_null copy
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt.pt_d_nv NOT NULL d NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| constraint pt1.pt1_b_own NOT NULL b local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt1.pt1_c_ni NOT NULL c NO INHERIT local true inherited 0 no inherit true valid true
+< row
+: string
+| constraint pt1.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_d_nv NOT NULL d local false inherited 1 no inherit false valid true
+< row
+: string
+| inherits pt1 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID
+< ok 0 -
+> exec
+| ALTER TABLE public.pt1 ALTER COLUMN b SET NOT NULL;
+| ALTER TABLE public.pt1 RENAME CONSTRAINT pt1_b_not_null TO pt1_b_own;
+| ALTER TABLE public.pt1 ADD CONSTRAINT pt1_c_ni NOT NULL c NO INHERIT;
+| ALTER TABLE public.pt1 VALIDATE CONSTRAINT pt_d_nv;
+| COMMENT ON CONSTRAINT "pt1_b_own" ON "public"."pt1" IS 'own';
+| COMMENT ON CONSTRAINT "pt_a_not_null" ON "public"."pt1" IS 'copy'
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.b integer storage p local true inherited 0
+< row
+: string
+| column pt.c integer storage p local true inherited 0
+< row
+: string
+| column pt.d integer not null storage p local true inherited 0
+< row
+: string
+| column pt1.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.b integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.c integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.d integer not null storage p local false inherited 1
+< row
+: string
+| constraint comment pt1.pt1_b_own own
+< row
+: string
+| constraint comment pt1.pt_a_not_null copy
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt.pt_d_nv NOT NULL d NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| constraint pt1.pt1_b_own NOT NULL b local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt1.pt1_c_ni NOT NULL c NO INHERIT local true inherited 0 no inherit true valid true
+< row
+: string
+| constraint pt1.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_d_nv NOT NULL d local false inherited 1 no inherit false valid true
+< row
+: string
+| inherits pt1 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a); CREATE TABLE pt2 (a int CONSTRAINT pt2_a_own NOT NULL, b int); ALTER TABLE pt ATTACH PARTITION pt2 FOR VALUES IN (2)
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.b integer storage p local true inherited 0
+< row
+: string
+| column pt2.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.b integer storage p local false inherited 1
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt2.pt2_a_own NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| inherits pt2 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a)
+< ok 0 -
+> exec
+| CREATE TABLE "public"."pt2" PARTITION OF "public"."pt" (a CONSTRAINT pt2_a_own NOT NULL) FOR VALUES IN ('2')
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.b integer storage p local true inherited 0
+< row
+: string
+| column pt2.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.b integer storage p local false inherited 1
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt2.pt2_a_own NOT NULL a local true inherited 1 no inherit false valid true
+< row
+: string
+| inherits pt2 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (a int NOT NULL, d int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1); CREATE TABLE pt2 PARTITION OF pt FOR VALUES IN (2); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.d integer not null storage p local true inherited 0
+< row
+: string
+| column pt1.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.d integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.d integer not null storage p local false inherited 1
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt.pt_d_nv NOT NULL d NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| constraint pt1.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_d_nv NOT NULL d NOT VALID local false inherited 1 no inherit false valid false
+< row
+: string
+| constraint pt2.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt2.pt_d_nv NOT NULL d NOT VALID local false inherited 1 no inherit false valid false
+< row
+: string
+| inherits pt1 pt 1
+< row
+: string
+| inherits pt2 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE pt (a int NOT NULL, d int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID
+< ok 0 -
+> exec
+| CREATE TABLE "public"."pt2" PARTITION OF "public"."pt" FOR VALUES IN ('2')
+< ok 0 -
+> query
+|
+| SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+|   || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
+|   || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
+|   || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+|   || coalesce(' expr ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+|   || ' storage ' || a.attstorage::text
+|   || CASE WHEN a.attcompression <> '' THEN ' compression ' || a.attcompression::text ELSE '' END
+|   || coalesce(' collate ' || nullif(a.attcollation, 0)::regcollation::text, '')
+|   || coalesce(' options ' || pg_catalog.array_to_string(a.attfdwoptions, ','), '')
+|   || ' local ' || a.attislocal || ' inherited ' || a.attinhcount
+| FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+|   || ' local ' || k.conislocal || ' inherited ' || k.coninhcount || ' no inherit ' || k.connoinherit || ' valid ' || k.convalidated
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid) FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid) FROM pg_catalog.pg_class c
+| WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('v', 'm')
+| UNION ALL
+| SELECT 'sequence ' || c.relname || ' ' || pg_catalog.format_type(s.seqtypid, NULL) || ' ' || s.seqstart || ' ' || s.seqincrement || ' ' || s.seqmin || ' ' || s.seqmax
+|   || coalesce(' owned by ' || (SELECT oc.relname || '.' || oa.attname FROM pg_catalog.pg_depend dep
+|      JOIN pg_catalog.pg_class oc ON oc.oid = dep.refobjid
+|      JOIN pg_catalog.pg_attribute oa ON oa.attrelid = dep.refobjid AND oa.attnum = dep.refobjsubid
+|      WHERE dep.classid = 'pg_catalog.pg_class'::regclass AND dep.objid = c.oid AND dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.deptype IN ('a', 'i')), '')
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(g.oid) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class c ON c.oid = g.tgrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND NOT g.tgisinternal
+| UNION ALL
+| SELECT 'inherits ' || c.relname || ' ' || p.relname || ' ' || i.inhseqno FROM pg_catalog.pg_inherits i
+| JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| WHERE c.relnamespace = 'public'::regnamespace
+| UNION ALL
+| SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| UNION ALL
+| SELECT 'constraint comment ' || c.relname || '.' || k.conname || ' ' || pg_catalog.obj_description(k.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| WHERE c.relnamespace = 'public'::regnamespace AND pg_catalog.obj_description(k.oid, 'pg_constraint') IS NOT NULL
+| ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| column pt.a integer not null storage p local true inherited 0
+< row
+: string
+| column pt.d integer not null storage p local true inherited 0
+< row
+: string
+| column pt1.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt1.d integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.a integer not null storage p local false inherited 1
+< row
+: string
+| column pt2.d integer not null storage p local false inherited 1
+< row
+: string
+| constraint pt.pt_a_not_null NOT NULL a local true inherited 0 no inherit false valid true
+< row
+: string
+| constraint pt.pt_d_nv NOT NULL d NOT VALID local true inherited 0 no inherit false valid false
+< row
+: string
+| constraint pt1.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt1.pt_d_nv NOT NULL d NOT VALID local false inherited 1 no inherit false valid false
+< row
+: string
+| constraint pt2.pt_a_not_null NOT NULL a local false inherited 1 no inherit false valid true
+< row
+: string
+| constraint pt2.pt_d_nv NOT NULL d local false inherited 1 no inherit false valid true
+< row
+: string
+| inherits pt1 pt 1
+< row
+: string
+| inherits pt2 pt 1
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
 | CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 2)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t
 < ok 0 -
 > query
