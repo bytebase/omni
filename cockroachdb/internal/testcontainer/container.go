@@ -44,6 +44,10 @@ var Pins = func() string {
 // Default is the pin row the tapes replay.
 const Default = "default"
 
+// V241 is the pin row of the oldest release Bytebase supports, for the
+// tests that run omni's output on it.
+const V241 = "v24.1"
+
 var server = &tape.Server{Pins: Pins, Live: live, Codec: Codec{}}
 
 // Open returns t's connection to CockroachDB: a replay of its tape, or the
@@ -54,6 +58,46 @@ var server = &tape.Server{Pins: Pins, Live: live, Codec: Codec{}}
 func Open(t testing.TB) *sql.DB {
 	t.Helper()
 	return tape.Open(t, server, Default)
+}
+
+// OpenRole is Open on the server of another pin row, such as V241.
+func OpenRole(t testing.TB, role string) *sql.DB {
+	t.Helper()
+	return tape.Open(t, server, role)
+}
+
+// OpenDatabase is OpenRole on a database of the given name, for a test that
+// needs more than one database on a server. A recording creates it empty on
+// the top-level test's first connection to it.
+func OpenDatabase(t testing.TB, role, name string) *sql.DB {
+	t.Helper()
+	s := &tape.Server{Pins: Pins, Codec: Codec{}, Live: func(t testing.TB, pin enginetest.Pin) driver.Connector {
+		t.Helper()
+		return liveDatabase(t, pin, name)
+	}}
+	return tape.Open(t, s, role)
+}
+
+// ServerVersion is what SHOW CLUSTER SETTING version answers on the server
+// of pin row role, 24.1 for v24.1.0, read from pins.tsv: the version the
+// sync records, which a test passes on with no exchange on its tape. start
+// holds the server to it.
+func ServerVersion(t testing.TB, role string) string {
+	t.Helper()
+	pin, err := enginetest.LoadPin(Pins, role)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return releaseLine(pin.Tag)
+}
+
+// releaseLine is the release line of a source tag: 25.2 for v25.2.3.
+func releaseLine(tag string) string {
+	version := strings.TrimPrefix(tag, "v")
+	if parts := strings.Split(version, "."); len(parts) > 2 {
+		version = strings.Join(parts[:2], ".")
+	}
+	return version
 }
 
 // Judge returns a connection to the pinned server itself, outside any tape,
@@ -99,12 +143,13 @@ type instance struct {
 	err       error
 
 	mu      sync.Mutex
-	created map[string]bool // the top-level tests whose databases were made
+	created map[string]bool // the databases made, by top-level test and name
 }
 
-// terminate removes this test's server. The first test that starts the
-// instance registers it as a cleanup, so a package run holds one server at a
-// time instead of one per test.
+// terminate removes this test's server. The top-level test registers it as
+// a cleanup, so a package run holds one server at a time instead of one per
+// test. A subtest does not, so that the server outlives it for the next
+// subtest of the same test; Terminate removes a server only subtests used.
 func (in *instance) terminate() {
 	in.termOnce.Do(func() {
 		if in.container != nil {
@@ -139,18 +184,26 @@ func started(t testing.TB, pin enginetest.Pin) *instance {
 	if in.pin != pin {
 		t.Fatalf("this run started CockroachDB at %s, not %s", in.pin, pin)
 	}
-	t.Cleanup(in.terminate)
+	if !strings.Contains(t.Name(), "/") {
+		t.Cleanup(in.terminate)
+	}
 	return in
 }
 
 func live(t testing.TB, pin enginetest.Pin) driver.Connector {
 	t.Helper()
+	return liveDatabase(t, pin, Database(t))
+}
+
+// liveDatabase connects to the named database on the pinned server, which
+// t's top-level test's first connection to it drops and creates empty.
+func liveDatabase(t testing.TB, pin enginetest.Pin, name string) driver.Connector {
+	t.Helper()
 	in := started(t, pin)
-	top := enginetest.TopName(t.Name())
-	name := Database(t)
+	key := enginetest.TopName(t.Name()) + "\x00" + name
 	in.mu.Lock()
 	defer in.mu.Unlock()
-	if !in.created[top] {
+	if !in.created[key] {
 		db := in.admin()
 		defer db.Close()
 		for _, stmt := range []string{
@@ -161,7 +214,7 @@ func live(t testing.TB, pin enginetest.Pin) driver.Connector {
 				t.Fatalf("%s: %v", stmt, err)
 			}
 		}
-		in.created[top] = true
+		in.created[key] = true
 	}
 	return connector{Connector: stdlib.GetConnector(*in.config(name))}
 }
@@ -234,11 +287,7 @@ func (in *instance) start(ctx context.Context) (err error) {
 	}
 	// SHOW CLUSTER SETTING version answers the release line, 25.2 for
 	// v25.2.3; the pin names the image's full tag.
-	want := strings.TrimPrefix(in.pin.Tag, "v")
-	if parts := strings.Split(want, "."); len(parts) > 2 {
-		want = strings.Join(parts[:2], ".")
-	}
-	if version != want {
+	if version != releaseLine(in.pin.Tag) {
 		return fmt.Errorf("the server reports %q, but pins.tsv pins CockroachDB %s", version, in.pin.Tag)
 	}
 	// Automatic statistics move a table's row estimate between recordings;
