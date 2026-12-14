@@ -173,16 +173,16 @@ func TestResolveQualifiedNameAST(t *testing.T) {
 	qn := &ast.QualifiedName{Parts: []*ast.Identifier{
 		{Value: "TPCH"}, {Value: "Sf1"}, {Value: "Nation"},
 	}}
-	if r := c.ResolveQualifiedName(qn); !r.Found || r.Table == nil {
-		t.Fatalf("ResolveQualifiedName(unquoted mixed case) failed: %+v", r)
+	if r := c.ResolveRelation(qn.NormalizedParts()); !r.Found || r.Table == nil {
+		t.Fatalf("ResolveRelation(unquoted mixed case) failed: %+v", r)
 	}
 
 	// 1-part unquoted name with session context.
 	c.SetCurrentCatalog("tpch")
 	c.SetCurrentSchema("sf1")
 	one := &ast.QualifiedName{Parts: []*ast.Identifier{{Value: "NATION"}}}
-	if r := c.ResolveQualifiedName(one); !r.Found || r.Table == nil {
-		t.Fatalf("ResolveQualifiedName(1-part) failed: %+v", r)
+	if r := c.ResolveRelation(one.NormalizedParts()); !r.Found || r.Table == nil {
+		t.Fatalf("ResolveRelation(1-part) failed: %+v", r)
 	}
 
 	// A quoted, case-mismatched component must NOT resolve to the lower-cased
@@ -190,12 +190,7 @@ func TestResolveQualifiedNameAST(t *testing.T) {
 	quoted := &ast.QualifiedName{Parts: []*ast.Identifier{
 		{Value: "TPCH"}, {Value: "SF1", Quoted: true, QuoteRune: '"'}, {Value: "nation"},
 	}}
-	if r := c.ResolveQualifiedName(quoted); r.Found {
+	if r := c.ResolveRelation(quoted.NormalizedParts()); r.Found {
 		t.Errorf("quoted SF1 should not match stored sf1, got %+v", r)
-	}
-
-	// Nil qualified name.
-	if r := c.ResolveQualifiedName(nil); r.Found {
-		t.Errorf("ResolveQualifiedName(nil) found %+v", r)
 	}
 }

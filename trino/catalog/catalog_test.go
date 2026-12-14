@@ -61,9 +61,6 @@ func TestNewCatalogEmpty(t *testing.T) {
 	if got := c.Catalogs(); len(got) != 0 {
 		t.Errorf("new catalog Catalogs() = %v, want empty", got)
 	}
-	if c.HasCatalog("tpch") {
-		t.Error("HasCatalog returned true on empty catalog")
-	}
 	if c.GetCatalog("tpch") != nil {
 		t.Error("GetCatalog returned non-nil on empty catalog")
 	}
@@ -100,27 +97,6 @@ func TestCatalogsSortedAndDeduped(t *testing.T) {
 	}
 }
 
-// TestEnsureCatalogIdent exercises the quote-aware AST boundary: an unquoted
-// identifier folds, a quoted one preserves case, and the two are distinct
-// catalogs.
-func TestEnsureCatalogIdent(t *testing.T) {
-	c := catalog.New()
-	c.EnsureCatalogIdent(&ast.Identifier{Value: "TPCH"})                               // -> "tpch"
-	c.EnsureCatalogIdent(&ast.Identifier{Value: "Hive", Quoted: true, QuoteRune: '"'}) // -> "Hive"
-	if !c.HasCatalog("tpch") {
-		t.Error("unquoted TPCH did not fold to tpch")
-	}
-	if !c.HasCatalog("Hive") {
-		t.Error("quoted Hive did not preserve case")
-	}
-	if c.HasCatalog("hive") {
-		t.Error("quoted Hive must not match lower-cased hive")
-	}
-	if got := c.Catalogs(); !slices.Equal(got, []string{"Hive", "tpch"}) {
-		t.Errorf("Catalogs() = %v, want [Hive tpch]", got)
-	}
-}
-
 // --- Database (catalog) -> Schema -------------------------------------------
 
 func TestSchemasSorted(t *testing.T) {
@@ -131,9 +107,6 @@ func TestSchemasSorted(t *testing.T) {
 	db.EnsureSchema("tiny")
 	if got := db.Schemas(); !slices.Equal(got, []string{"sf1", "sf100", "tiny"}) {
 		t.Errorf("Schemas() = %v, want [sf1 sf100 tiny]", got)
-	}
-	if !db.HasSchema("sf1") {
-		t.Error("HasSchema(sf1) false")
 	}
 	if db.GetSchema("missing") != nil {
 		t.Error("GetSchema(missing) non-nil")
@@ -162,9 +135,6 @@ func TestTablesAndColumns(t *testing.T) {
 	if got := sch.Tables(); !slices.Equal(got, []string{"nation"}) {
 		t.Errorf("Tables() = %v, want [nation]", got)
 	}
-	if !sch.HasTable("nation") {
-		t.Error("HasTable(nation) false")
-	}
 
 	tbl := sch.GetTable("nation")
 	if tbl == nil {
@@ -177,12 +147,6 @@ func TestTablesAndColumns(t *testing.T) {
 	// Columns() returns the ordinal-ordered column slice.
 	if cols := tbl.Columns(); len(cols) != 3 || cols[0].Name != "nationkey" {
 		t.Errorf("Columns() = %v, want 3 columns starting with nationkey", cols)
-	}
-	if !tbl.HasColumn("name") {
-		t.Error("HasColumn(name) false")
-	}
-	if tbl.HasColumn("missing") {
-		t.Error("HasColumn(missing) true")
 	}
 	col := tbl.GetColumn("name")
 	if col == nil {
@@ -197,27 +161,14 @@ func TestTablesAndColumns(t *testing.T) {
 	if tbl.GetColumn("missing") != nil {
 		t.Error("GetColumn(missing) non-nil")
 	}
-	if tbl.Schema() != sch {
-		t.Error("Table.Schema() back-reference wrong")
-	}
 }
 
-// TestNilGuards exercises the defensive nil paths: a nil column passed to
-// AddTable is skipped, and EnsureCatalogIdent(nil) keys on the empty name.
+// TestNilGuards checks that a nil column passed to AddTable is skipped.
 func TestNilGuards(t *testing.T) {
 	sch := catalog.New().EnsureCatalog("c").EnsureSchema("s")
 	tbl := sch.AddTable("t", catalog.NewColumn("a", "bigint", false), nil)
 	if got := tbl.ColumnNames(); !slices.Equal(got, []string{"a"}) {
 		t.Errorf("ColumnNames() = %v, want [a] (nil column skipped)", got)
-	}
-
-	c := catalog.New()
-	db := c.EnsureCatalogIdent(nil) // normalizes to ""
-	if db == nil {
-		t.Fatal("EnsureCatalogIdent(nil) returned nil")
-	}
-	if !c.HasCatalog("") {
-		t.Error(`EnsureCatalogIdent(nil) should register the "" catalog`)
 	}
 }
 
@@ -243,9 +194,6 @@ func TestViews(t *testing.T) {
 	if got := sch.Views(); !slices.Equal(got, []string{"active_users"}) {
 		t.Errorf("Views() = %v, want [active_users]", got)
 	}
-	if !sch.HasView("active_users") {
-		t.Error("HasView(active_users) false")
-	}
 	v := sch.GetView("active_users")
 	if v == nil {
 		t.Fatal("GetView(active_users) nil")
@@ -253,31 +201,12 @@ func TestViews(t *testing.T) {
 	if got := v.ColumnNames(); !slices.Equal(got, []string{"id", "email"}) {
 		t.Errorf("view ColumnNames() = %v, want [id email]", got)
 	}
-	if cols := v.Columns(); len(cols) != 2 || cols[0].Name != "id" {
-		t.Errorf("view Columns() = %v, want 2 columns starting with id", cols)
-	}
-	if v.Schema() != sch {
-		t.Error("View.Schema() back-reference wrong")
-	}
 	// A view is not a table.
-	if sch.HasTable("active_users") {
-		t.Error("HasTable returned true for a view name")
+	if sch.GetTable("active_users") != nil {
+		t.Error("GetTable returned a table for a view name")
 	}
 	if sch.GetView("missing") != nil {
 		t.Error("GetView(missing) non-nil")
-	}
-}
-
-func TestRelationsMergesAndDedups(t *testing.T) {
-	sch := catalog.New().EnsureCatalog("c").EnsureSchema("s")
-	sch.AddTable("orders")
-	sch.AddTable("lineitem")
-	sch.AddView("orders_summary")
-	sch.AddView("orders") // shares a name with the table; Relations dedups
-	got := sch.Relations()
-	want := []string{"lineitem", "orders", "orders_summary"}
-	if !slices.Equal(got, want) {
-		t.Errorf("Relations() = %v, want %v", got, want)
 	}
 }
 

@@ -208,6 +208,24 @@ func TestParseNestedDataTypeAST(t *testing.T) {
 	}
 }
 
+// TestParseCastFunction reads CAST(x, 'T'), which ClickHouse takes beside
+// CAST(x AS T), as a call.
+func TestParseCastFunction(t *testing.T) {
+	stmts, err := Parse("SELECT CAST(x, 'UInt8')")
+	if err != nil {
+		t.Fatalf("Parse failed: %v", err)
+	}
+	call := stmts[0].(*SelectUnionStmt).Items[0].Columns[0].(*FuncCallExpr)
+	if call.Name != "CAST" || len(call.Args) != 2 {
+		t.Fatalf("call = %s with %d arguments, want CAST with 2", call.Name, len(call.Args))
+	}
+	for _, sql := range []string{"SELECT CAST(x, )", "SELECT CAST(x, 'UInt8'", "SELECT CAST(x)"} {
+		if _, err := Parse(sql); err == nil {
+			t.Errorf("Parse(%q) accepted", sql)
+		}
+	}
+}
+
 func TestParseLimitCommaVsOffset(t *testing.T) {
 	stmts1, err := Parse("SELECT 1 LIMIT 0, 10")
 	if err != nil {

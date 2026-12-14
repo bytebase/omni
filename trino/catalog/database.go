@@ -3,8 +3,6 @@ package catalog
 import (
 	"sort"
 	"strings"
-
-	"github.com/bytebase/omni/trino/ast"
 )
 
 // Database is one Trino catalog: the second level of the
@@ -47,12 +45,6 @@ func (d *Database) GetSchema(name string) *Schema {
 	return d.schemas[name]
 }
 
-// HasSchema reports whether the named (normalized) schema is registered.
-func (d *Database) HasSchema(name string) bool {
-	_, ok := d.schemas[name]
-	return ok
-}
-
 // Schemas returns the normalized names of all schemas in this catalog in
 // sorted order.
 func (d *Database) Schemas() []string {
@@ -75,9 +67,8 @@ func (d *Database) Schemas() []string {
 // call it on a string that is already normalized — an already-folded name like
 // "MyView" (the case-preserved result of normalizing the quoted "MyView")
 // contains no surrounding quotes, so a second Normalize would wrongly lower it.
-// Callers that have a parsed ast.Identifier should prefer the *Ident methods
-// (e.g. Catalog.EnsureCatalogIdent) or pass id.Normalize() directly, since the
-// AST node carries the quoting metadata this string helper has to re-derive
+// Callers that have a parsed ast.Identifier should pass id.Normalize(), since
+// the AST node carries the quoting metadata this string helper has to re-derive
 // from literal quote characters. In particular this string form only strips
 // the outer quotes; it does not collapse an embedded doubled-quote escape
 // (`""`), because a raw metadata/identifier name is not a re-quoted source
@@ -90,13 +81,4 @@ func Normalize(ident string) string {
 		return ident[1 : len(ident)-1]
 	}
 	return strings.ToLower(ident)
-}
-
-// normalizeIdent returns the catalog key for a parsed identifier, deferring to
-// the AST node's own quote-aware normalization. A nil identifier yields "".
-func normalizeIdent(id *ast.Identifier) string {
-	if id == nil {
-		return ""
-	}
-	return id.Normalize()
 }

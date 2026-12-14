@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/clickhouse/parser"
 )
 
@@ -112,35 +111,6 @@ func astReadsRows(stmt parser.Statement) bool {
 		return !hasOutfile(s.Output) && (s.Inner == nil || !statementHasOutfile(s.Inner))
 	default:
 		return isReadOnlyAST(stmt)
-	}
-}
-
-func classifyParsedStatement(stmt parser.Statement) analysis.QueryType {
-	if stmt == nil {
-		return analysis.QueryTypeUnknown
-	}
-	switch stmt.(type) {
-	case *parser.SelectUnionStmt, *parser.SelectStmt:
-		if statementHasOutfile(stmt) {
-			return analysis.DML
-		}
-		return analysis.Select
-	case *parser.ExplainStmt:
-		return analysis.Explain
-	case *parser.ShowStmt, *parser.DescribeStmt, *parser.ExistsStmt, *parser.CheckStmt:
-		if statementHasOutfile(stmt) {
-			return analysis.DML
-		}
-		return analysis.SelectInfoSchema
-	case *parser.InsertStmt, *parser.UpdateStmt, *parser.DeleteStmt:
-		return analysis.DML
-	case *parser.CreateDatabaseStmt, *parser.CreateTableStmt, *parser.CreateViewStmt,
-		*parser.CreateDictionaryStmt, *parser.CreateFunctionStmt, *parser.AlterTableStmt,
-		*parser.DropStmt, *parser.AttachStmt, *parser.RenameStmt, *parser.ExchangeStmt,
-		*parser.TruncateStmt, *parser.UndropStmt, *parser.OptimizeStmt:
-		return analysis.DDL
-	default:
-		return analysis.QueryTypeUnknown
 	}
 }
 

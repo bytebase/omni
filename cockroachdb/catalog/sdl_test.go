@@ -524,7 +524,6 @@ func TestSDLKeysKeepTypedConditionals(t *testing.T) {
 
 // TestSDLStarAtCreation expands a star against the relation as it is when
 // the view is created, as CockroachDB does, under the relation's name
-// (simulate.tsv's CREATE VIEW v2 AS SELECT * FROM t rows).
 func TestSDLStarAtCreation(t *testing.T) {
 	loaded, err := catalog.LoadSDL("CREATE TABLE t (id INT8 PRIMARY KEY); CREATE VIEW v AS SELECT * FROM t; ALTER TABLE t ADD COLUMN extra STRING;")
 	require.NoError(t, err)
@@ -683,4 +682,143 @@ func TestSDLRoutineSequenceNames(t *testing.T) {
 		catalog.SDLMigrationOptions{})
 	require.NoError(t, err)
 	require.NotNil(t, plan)
+}
+
+// TestSDLComputedAnnotations keeps an annotation that picks another overload
+// and drops one CockroachDB writes on a literal's own type.
+func TestSDLComputedAnnotations(t *testing.T) {
+	plan, err := catalog.BuildSDLMigrationPlan(
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 AS (length('é':::BYTES)) STORED);",
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 AS (length('é':::STRING)) STORED);",
+		catalog.SDLMigrationOptions{})
+	require.Error(t, err, "%v", plan)
+	plan, err = catalog.BuildSDLMigrationPlan(
+		"CREATE TABLE t (id INT8 PRIMARY KEY, p DECIMAL, a DECIMAL AS (p * 100:::DECIMAL) STORED);",
+		"CREATE TABLE t (id INT8 PRIMARY KEY, p DECIMAL, a DECIMAL AS (p * 100) STORED);",
+		catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	require.Nil(t, plan)
+	_, err = catalog.BuildSDLMigrationPlan(
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a DECIMAL AS ((9007199254740993:::FLOAT8)::DECIMAL) STORED);",
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a DECIMAL AS ((9007199254740993:::DECIMAL)::DECIMAL) STORED);",
+		catalog.SDLMigrationOptions{})
+	require.Error(t, err)
+}
+
+func TestSDLComputedAnnotationOverloads(t *testing.T) {
+	_, err := catalog.BuildSDLMigrationPlan(
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a STRING AS (pg_typeof(1:::INT8)::STRING) STORED);",
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a STRING AS (pg_typeof(1:::DECIMAL)::STRING) STORED);",
+		catalog.SDLMigrationOptions{})
+	require.Error(t, err)
+}
+
+func TestSDLComputedAnnotationContext(t *testing.T) {
+	_, err := catalog.BuildSDLMigrationPlan(
+		"CREATE TABLE t (id INT8 PRIMARY KEY, x INT8, a STRING AS (pg_typeof(x + 1:::DECIMAL)::STRING) STORED);",
+		"CREATE TABLE t (id INT8 PRIMARY KEY, x INT8, a STRING AS (pg_typeof(x + 1)::STRING) STORED);",
+		catalog.SDLMigrationOptions{})
+	require.Error(t, err)
+	plan, err := catalog.BuildSDLMigrationPlan(
+		"CREATE TABLE t (id INT8 PRIMARY KEY, p DECIMAL, a DECIMAL AS (p * 100:::DECIMAL) STORED);",
+		"CREATE TABLE t (id INT8 PRIMARY KEY, p DECIMAL, a DECIMAL AS (p * 100) STORED);",
+		catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	require.Nil(t, plan)
+}
+
+// TestLoadSDLForms loads the forms the fidelity suites' dumps do not write.
+func TestLoadSDLForms(t *testing.T) {
+	load := func(t *testing.T, sdl string) *metadata.SchemaMetadata {
+		t.Helper()
+		meta, err := catalog.LoadSDL(sdl)
+		require.NoError(t, err)
+		return meta.Schemas[0]
+	}
+
+	t.Run("extension", func(t *testing.T) {
+		meta, err := catalog.LoadSDL("CREATE EXTENSION pg_trgm")
+		require.NoError(t, err)
+		require.Equal(t, "pg_trgm", meta.Extensions[0].Name)
+	})
+	t.Run("comments", func(t *testing.T) {
+		s := load(t, `CREATE TYPE pair AS (x INT8, y INT8); COMMENT ON TYPE pair IS 'two';
+CREATE TABLE t (id INT8 PRIMARY KEY); COMMENT ON TABLE t IS 'a'; COMMENT ON TABLE t IS NULL;
+CREATE MATERIALIZED VIEW mv AS SELECT id FROM t; CREATE INDEX i ON mv (id); COMMENT ON INDEX mv@i IS 'key'`)
+		require.Equal(t, "two", s.CompositeTypes[0].Comment)
+		require.Empty(t, s.Tables[0].Comment)
+		require.Equal(t, "key", s.MaterializedViews[0].Indexes[0].Comment)
+	})
+	t.Run("sequence type and owner", func(t *testing.T) {
+		s := load(t, `CREATE TABLE t (id INT8 PRIMARY KEY);
+CREATE SEQUENCE up AS INT4 OWNED BY t.id; ALTER SEQUENCE up AS INT8 OWNED BY NONE;
+CREATE SEQUENCE down AS INT2 INCREMENT BY -1; ALTER SEQUENCE down AS INT4`)
+		up, down := s.Sequences[0], s.Sequences[1]
+		require.Equal(t, []string{"INT8", "1", "9223372036854775807", ""}, []string{up.DataType, up.MinValue, up.MaxValue, up.OwnerTable})
+		require.Equal(t, []string{"INT4", "-2147483648", "-1"}, []string{down.DataType, down.MinValue, down.MaxValue})
+	})
+	t.Run("columns", func(t *testing.T) {
+		s := load(t, `CREATE TABLE t (id SERIAL PRIMARY KEY); CREATE SEQUENCE sq OWNED BY t.id;
+ALTER TABLE t ADD COLUMN n INT4 NOT NULL GENERATED ALWAYS AS IDENTITY`)
+		require.Equal(t, "unique_rowid()", s.Tables[0].Columns[0].Default)
+		// ALTER TABLE gives the sequence INT8 whatever the column's type.
+		require.Equal(t, "INT8", s.Sequences[1].DataType)
+	})
+	t.Run("identity takes over an owned sequence", func(t *testing.T) {
+		s := load(t, `CREATE SEQUENCE sq OWNED BY t.n; CREATE TABLE t (n INT8 GENERATED ALWAYS AS IDENTITY)`)
+		require.Empty(t, s.Sequences[0].OwnerTable)
+		require.Equal(t, "t", s.Sequences[1].OwnerTable)
+	})
+	t.Run("hash-sharded index", func(t *testing.T) {
+		s := load(t, "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8); CREATE INDEX i ON t (a) USING HASH")
+		require.Contains(t, s.Tables[0].Indexes[1].Definition, "WITH ('bucket_count' = 16)")
+	})
+	t.Run("view columns", func(t *testing.T) {
+		s := load(t, `CREATE TABLE t (a INT8 PRIMARY KEY, b INT8);
+CREATE VIEW star AS SELECT * FROM t;
+CREATE VIEW arms AS SELECT a AS x FROM t UNION SELECT b FROM t;
+CREATE MATERIALIZED VIEW mv (c, rowid) AS SELECT b FROM t`)
+		columns := func(list []*metadata.ColumnMetadata) (names []string) {
+			for _, c := range list {
+				names = append(names, c.Name)
+			}
+			return names
+		}
+		require.Equal(t, []string{"a", "b"}, columns(s.Views[0].Columns))
+		require.Equal(t, []string{"x"}, columns(s.Views[1].Columns))
+		// The hidden rowid is not a column of the view.
+		require.Equal(t, []string{"c"}, columns(s.MaterializedViews[0].Columns))
+	})
+}
+
+// TestLoadSDLIdentityBounds refuses the identity sequences CockroachDB does.
+func TestLoadSDLIdentityBounds(t *testing.T) {
+	for options, want := range map[string]string{
+		"INCREMENT 0":           "INCREMENT must not be zero",
+		"CACHE 0":               "CACHE (0) must be greater than zero",
+		"MAXVALUE 40000":        "MAXVALUE (40000) must be less than (32767) for type INT2",
+		"MINVALUE -40000":       "MINVALUE (-40000) must be greater than (-32768) for type INT2",
+		"MINVALUE 9 MAXVALUE 5": "MINVALUE (9) must be less than MAXVALUE (5)",
+		"START 9 MAXVALUE 5":    "START value (9) cannot be greater than MAXVALUE (5)",
+		"START 1 MINVALUE 5":    "START value (1) cannot be less than MINVALUE (5)",
+		"START 5 MINVALUE 5":    "",
+	} {
+		_, err := catalog.LoadSDL("CREATE TABLE t (n INT2 GENERATED ALWAYS AS IDENTITY (" + options + "))")
+		if want == "" {
+			require.NoError(t, err, options)
+		} else {
+			require.ErrorContains(t, err, want, options)
+		}
+	}
+}
+
+// TestSDLDefaultOfUserType finds no change between a literal and the same
+// literal annotated with its column's own enum, as CockroachDB stores it.
+func TestSDLDefaultOfUserType(t *testing.T) {
+	plan, err := catalog.BuildSDLMigrationPlan(
+		"CREATE TYPE public.mood AS ENUM ('a'); CREATE TABLE t (id INT8 PRIMARY KEY, m public.mood DEFAULT 'a':::public.mood);",
+		"CREATE TYPE public.mood AS ENUM ('a'); CREATE TABLE t (id INT8 PRIMARY KEY, m public.mood DEFAULT 'a');",
+		catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	require.Nil(t, plan)
 }

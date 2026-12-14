@@ -10,20 +10,11 @@ package catalog
 type Table struct {
 	// Name is the normalized table name.
 	Name string
-	// schema back-references the owning schema (nil only for a detached
-	// table constructed directly in a test).
-	schema *Schema
 	// columns are the table's columns in definition (ordinal) order.
 	columns []*Column
 	// colByName maps a normalized column name to its index in columns.
 	colByName map[string]int
-	// Comment is the table's comment, nil when it has none.
-	Comment *string
 }
-
-// Schema returns the schema that owns this table, or nil if the table was
-// constructed detached.
-func (t *Table) Schema() *Schema { return t.schema }
 
 // addColumn appends a column, recording its index by its (already-normalized)
 // name. A duplicate name replaces the existing column in place (last definition
@@ -55,13 +46,6 @@ func (t *Table) GetColumn(name string) *Column {
 	return t.columns[idx]
 }
 
-// HasColumn reports whether the table has a column with the given (normalized)
-// name.
-func (t *Table) HasColumn(name string) bool {
-	_, ok := t.colByName[name]
-	return ok
-}
-
 // ColumnNames returns the table's column names in ordinal order (the order
 // completion offers them and SELECT * expands them). Names are normalized.
 func (t *Table) ColumnNames() []string {
@@ -77,8 +61,6 @@ func (t *Table) ColumnNames() []string {
 type View struct {
 	// Name is the normalized view name.
 	Name string
-	// schema back-references the owning schema.
-	schema *Schema
 	// columns are the view's output columns in order.
 	columns []*Column
 	// Definition is the view's defining query text (the SELECT it was created
@@ -87,19 +69,7 @@ type View struct {
 	// Definition leaves the view opaque (lineage stops at the view column).
 	// Consumers populate it from their synced metadata.
 	Definition string
-	// Comment is the view's comment, nil when it has none.
-	Comment *string
-	// Invoker reports SECURITY INVOKER; a view is SECURITY DEFINER by
-	// default.
-	Invoker bool
 }
-
-// Schema returns the schema that owns this view, or nil if detached.
-func (v *View) Schema() *Schema { return v.schema }
-
-// Columns returns the view's output columns in order. The returned slice
-// shares backing storage; callers must not mutate it.
-func (v *View) Columns() []*Column { return v.columns }
 
 // ColumnNames returns the view's output column names in order (normalized).
 func (v *View) ColumnNames() []string {
@@ -121,11 +91,6 @@ type Column struct {
 	Type string
 	// Nullable reports whether the column accepts NULL.
 	Nullable bool
-	// Default is the column's DEFAULT literal as Trino prints it, "" for
-	// none.
-	Default string
-	// Comment is the column's comment, nil when it has none.
-	Comment *string
 }
 
 // NewColumn constructs a Column. name must already be normalized (see the

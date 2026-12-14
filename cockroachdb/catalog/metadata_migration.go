@@ -1769,6 +1769,27 @@ func sequenceCalls(text string) []string {
 	return sequences
 }
 
+// exprVisitor calls visit on every expression of a statement.
+type exprVisitor struct{ visit func(tree.Expr) }
+
+func (v *exprVisitor) VisitPre(expr tree.Expr) (bool, tree.Expr) {
+	v.visit(expr)
+	// The walker does not descend into OVER (...).
+	if f, ok := expr.(*tree.FuncExpr); ok && f.WindowDef != nil {
+		for _, p := range f.WindowDef.Partitions {
+			tree.WalkExprConst(v, p)
+		}
+		for _, o := range f.WindowDef.OrderBy {
+			if o.Expr != nil {
+				tree.WalkExprConst(v, o.Expr)
+			}
+		}
+	}
+	return true, expr
+}
+
+func (*exprVisitor) VisitPost(expr tree.Expr) tree.Expr { return expr }
+
 // returnType is a routine's RETURNS clause as CockroachDB formats it.
 func returnType(definition string) string {
 	stmt, err := parseOne(strings.TrimSuffix(strings.TrimSpace(definition), ";"))
