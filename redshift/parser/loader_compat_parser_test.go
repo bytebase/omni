@@ -29,7 +29,6 @@ func TestLoaderCompatParserAcceptsKeywordIdentifiers(t *testing.T) {
 		`CREATE TABLE "select" (id integer);`,
 		`CREATE TABLE t ("select" integer);`,
 		`CREATE FUNCTION "select"(a integer) RETURNS integer LANGUAGE sql AS 'SELECT $1';`,
-		`CREATE TYPE "select" AS ENUM ('a');`,
 		`CREATE SCHEMA "select";`,
 		`COMMENT ON TABLE "select" IS 'comment';`,
 		`GRANT SELECT ON "select" TO PUBLIC;`,

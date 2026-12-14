@@ -126,37 +126,6 @@ type ViewStmt struct {
 
 func (n *ViewStmt) Tag() NodeTag { return T_ViewStmt }
 
-// IndexStmt represents a CREATE INDEX statement.
-type IndexStmt struct {
-	Idxname                     string    // name of new index, or NULL for default
-	Relation                    *RangeVar // relation to build index on
-	AccessMethod                string    // name of access method (eg. btree)
-	TableSpace                  string    // tablespace, or NULL for default
-	IndexParams                 *List     // columns to index: a list of IndexElem
-	IndexIncludingParams        *List     // additional columns to index: a list of IndexElem
-	Options                     *List     // WITH clause options
-	WhereClause                 Node      // qualification (partial-index predicate)
-	ExcludeOpNames              *List     // exclusion operator names, or NIL if none
-	Idxcomment                  string    // comment to apply to index, or NULL
-	IndexOid                    Oid       // OID of an existing index, if any
-	OldNumber                   uint32    // relfilenumber of existing storage, if any
-	OldCreateSubid              uint32    // rd_createSubid of existing index
-	OldFirstRelfilelocatorSubid uint32    // rd_firstRelfilelocatorSubid of existing index
-	Unique                      bool      // is index unique?
-	Nulls_not_distinct          bool      // null treatment for UNIQUE constraints
-	Primary                     bool      // is index a primary key?
-	Isconstraint                bool      // is it for a pkey/unique constraint?
-	Deferrable                  bool      // is the constraint DEFERRABLE?
-	Initdeferred                bool      // is the constraint INITIALLY DEFERRED?
-	Transformed                 bool      // true when transformIndexStmt is finished
-	Concurrent                  bool      // should this be a concurrent index build?
-	IfNotExists                 bool      // just do nothing if index already exists?
-	ResetDefaultTblspc          bool      // reset default_tablespace prior to executing
-	Loc                         Loc       // token location
-}
-
-func (n *IndexStmt) Tag() NodeTag { return T_IndexStmt }
-
 // DropStmt represents a DROP statement.
 type DropStmt struct {
 	Objects    *List // list of names
@@ -194,18 +163,6 @@ type AlterTableCmd struct {
 }
 
 func (n *AlterTableCmd) Tag() NodeTag { return T_AlterTableCmd }
-
-// AlterTableMoveAllStmt represents ALTER TABLE/INDEX/MATERIALIZED VIEW ALL IN TABLESPACE.
-type AlterTableMoveAllStmt struct {
-	OrigTablespacename string // source tablespace
-	ObjType            int    // Object type to move
-	Roles              *List  // List of roles to move objects of
-	NewTablespacename  string // target tablespace
-	Nowait             bool
-	Loc                Loc // token location
-}
-
-func (n *AlterTableMoveAllStmt) Tag() NodeTag { return T_AlterTableMoveAllStmt }
 
 // CreateSchemaStmt represents a CREATE SCHEMA statement.
 type CreateSchemaStmt struct {
@@ -946,30 +903,6 @@ type CommentStmt struct {
 
 func (n *CommentStmt) Tag() NodeTag { return T_CommentStmt }
 
-// CreateSeqStmt represents a CREATE SEQUENCE statement.
-type CreateSeqStmt struct {
-	Sequence    *RangeVar // sequence to create
-	Options     *List     // list of DefElem
-	OwnerId     Oid       // owner's OID (if specified)
-	ForIdentity bool      // for GENERATED ... AS IDENTITY
-	IfNotExists bool      // just do nothing if it already exists?
-
-	Loc Loc // source location range
-}
-
-func (n *CreateSeqStmt) Tag() NodeTag { return T_CreateSeqStmt }
-
-// AlterSeqStmt represents an ALTER SEQUENCE statement.
-type AlterSeqStmt struct {
-	Sequence    *RangeVar // sequence to alter
-	Options     *List     // list of DefElem
-	ForIdentity bool      // for GENERATED ... AS IDENTITY
-	MissingOk   bool      // skip if sequence doesn't exist?
-	Loc         Loc       // token location
-}
-
-func (n *AlterSeqStmt) Tag() NodeTag { return T_AlterSeqStmt }
-
 // CreateFunctionStmt represents a CREATE FUNCTION statement.
 type CreateFunctionStmt struct {
 	IsOrReplace bool      // T = replace if already exists
@@ -1017,36 +950,6 @@ const (
 
 func (n *FunctionParameter) Tag() NodeTag { return T_FunctionParameter }
 
-// DoStmt represents a DO statement (anonymous code block).
-type DoStmt struct {
-	Args *List // list of DefElem
-	Loc  Loc   // token location
-}
-
-func (n *DoStmt) Tag() NodeTag { return T_DoStmt }
-
-// CreateEnumStmt represents a CREATE TYPE ... AS ENUM statement.
-type CreateEnumStmt struct {
-	TypeName *List // qualified name (list of String)
-	Vals     *List // enum values (list of String)
-	Loc      Loc   // token location
-}
-
-func (n *CreateEnumStmt) Tag() NodeTag { return T_CreateEnumStmt }
-
-// AlterEnumStmt represents an ALTER TYPE ... ENUM statement.
-type AlterEnumStmt struct {
-	Typname            *List  // qualified name (list of String)
-	Oldval             string // old enum value name (for RENAME)
-	Newval             string // new enum value name
-	NewvalNeighbor     string // neighboring enum value for ADD
-	NewvalIsAfter      bool   // place new value after neighbor?
-	SkipIfNewvalExists bool   // no error if new val exists?
-	Loc                Loc    // token location
-}
-
-func (n *AlterEnumStmt) Tag() NodeTag { return T_AlterEnumStmt }
-
 // CreateDomainStmt represents a CREATE DOMAIN statement.
 type CreateDomainStmt struct {
 	Domainname  *List          // qualified name
@@ -1071,28 +974,6 @@ type AlterDomainStmt struct {
 }
 
 func (n *AlterDomainStmt) Tag() NodeTag { return T_AlterDomainStmt }
-
-// CreateTrigStmt represents a CREATE TRIGGER statement.
-type CreateTrigStmt struct {
-	Replace        bool      // replace trigger if already exists?
-	IsConstraint   bool      // is this a constraint trigger?
-	Trigname       string    // trigger name
-	Relation       *RangeVar // relation trigger is on
-	Funcname       *List     // function to call
-	Args           *List     // arguments to the trigger function
-	Row            bool      // ROW or STATEMENT trigger
-	Timing         int16     // BEFORE, AFTER, or INSTEAD
-	Events         int16     // INSERT, UPDATE, DELETE, TRUNCATE
-	Columns        *List     // column names, or NIL for all columns
-	WhenClause     Node      // WHEN clause
-	TransitionRels *List     // list of TransitionTableSpec
-	Deferrable     bool      // constraint trigger is deferrable?
-	Initdeferred   bool      // constraint trigger is initially deferred?
-	Constrrel      *RangeVar // constraint's referenced rel, for FK
-	Loc            Loc       // token location
-}
-
-func (n *CreateTrigStmt) Tag() NodeTag { return T_CreateTrigStmt }
 
 // GrantStmt represents GRANT and REVOKE statements.
 type GrantStmt struct {
@@ -1257,10 +1138,6 @@ const (
 	TRANS_STMT_ROLLBACK
 	TRANS_STMT_SAVEPOINT
 	TRANS_STMT_RELEASE
-	TRANS_STMT_ROLLBACK_TO
-	TRANS_STMT_PREPARE
-	TRANS_STMT_COMMIT_PREPARED
-	TRANS_STMT_ROLLBACK_PREPARED
 )
 
 func (n *TransactionStmt) Tag() NodeTag { return T_TransactionStmt }
@@ -1380,14 +1257,6 @@ type CheckPointStmt struct {
 
 func (n *CheckPointStmt) Tag() NodeTag { return T_CheckPointStmt }
 
-// DiscardStmt - DISCARD
-type DiscardStmt struct {
-	Target DiscardMode
-	Loc    Loc // token location
-}
-
-func (n *DiscardStmt) Tag() NodeTag { return T_DiscardStmt }
-
 // ListenStmt - LISTEN
 type ListenStmt struct {
 	Conditionname string
@@ -1395,14 +1264,6 @@ type ListenStmt struct {
 }
 
 func (n *ListenStmt) Tag() NodeTag { return T_ListenStmt }
-
-// UnlistenStmt - UNLISTEN
-type UnlistenStmt struct {
-	Conditionname string // empty string means UNLISTEN *
-	Loc           Loc    // token location
-}
-
-func (n *UnlistenStmt) Tag() NodeTag { return T_UnlistenStmt }
 
 // NotifyStmt - NOTIFY
 type NotifyStmt struct {
@@ -1485,17 +1346,6 @@ type CallStmt struct {
 }
 
 func (n *CallStmt) Tag() NodeTag { return T_CallStmt }
-
-// SecLabelStmt represents a SECURITY LABEL statement.
-type SecLabelStmt struct {
-	Objtype  ObjectType // object kind
-	Object   Node       // qualified name of object
-	Provider string     // security label provider
-	Label    string     // new security label, or empty to drop
-	Loc      Loc        // token location
-}
-
-func (n *SecLabelStmt) Tag() NodeTag { return T_SecLabelStmt }
 
 // CreateRoleStmt represents CREATE ROLE/USER/GROUP statements.
 type CreateRoleStmt struct {
@@ -1603,14 +1453,6 @@ type AlterSystemStmt struct {
 
 func (n *AlterSystemStmt) Tag() NodeTag { return T_AlterSystemStmt }
 
-// AlterCollationStmt represents ALTER COLLATION ... REFRESH VERSION.
-type AlterCollationStmt struct {
-	Collname *List // qualified name (list of String)
-	Loc      Loc   // token location
-}
-
-func (n *AlterCollationStmt) Tag() NodeTag { return T_AlterCollationStmt }
-
 // DefineStmt represents CREATE AGGREGATE/OPERATOR/TYPE/TEXT SEARCH/COLLATION.
 type DefineStmt struct {
 	Kind        ObjectType // OBJECT_AGGREGATE, OBJECT_OPERATOR, etc.
@@ -1624,24 +1466,6 @@ type DefineStmt struct {
 }
 
 func (n *DefineStmt) Tag() NodeTag { return T_DefineStmt }
-
-// CompositeTypeStmt represents CREATE TYPE name AS (column_list).
-type CompositeTypeStmt struct {
-	Typevar    *RangeVar // type name as RangeVar
-	Coldeflist *List     // list of ColumnDef
-	Loc        Loc       // token location
-}
-
-func (n *CompositeTypeStmt) Tag() NodeTag { return T_CompositeTypeStmt }
-
-// CreateRangeStmt represents CREATE TYPE name AS RANGE (params).
-type CreateRangeStmt struct {
-	TypeName *List // qualified name (list of String)
-	Params   *List // list of DefElem
-	Loc      Loc   // token location
-}
-
-func (n *CreateRangeStmt) Tag() NodeTag { return T_CreateRangeStmt }
 
 // ObjectWithArgs represents a function/operator name with argument types.
 // Used in ALTER FUNCTION, DROP FUNCTION/PROCEDURE/AGGREGATE/OPERATOR etc.
@@ -1662,26 +1486,6 @@ type AlterFunctionStmt struct {
 }
 
 func (n *AlterFunctionStmt) Tag() NodeTag { return T_AlterFunctionStmt }
-
-// CreateEventTrigStmt represents a CREATE EVENT TRIGGER statement.
-type CreateEventTrigStmt struct {
-	Trigname   string // trigger name
-	Eventname  string // event name (e.g., ddl_command_start)
-	Whenclause *List  // list of DefElem (tag filters)
-	Funcname   *List  // qualified function name
-	Loc        Loc    // token location
-}
-
-func (n *CreateEventTrigStmt) Tag() NodeTag { return T_CreateEventTrigStmt }
-
-// AlterEventTrigStmt represents an ALTER EVENT TRIGGER statement.
-type AlterEventTrigStmt struct {
-	Trigname  string // trigger name
-	Tgenabled byte   // 'O'=enable, 'D'=disable, 'R'=replica, 'A'=always
-	Loc       Loc    // token location
-}
-
-func (n *AlterEventTrigStmt) Tag() NodeTag { return T_AlterEventTrigStmt }
 
 // RuleStmt represents a CREATE RULE statement.
 type RuleStmt struct {
@@ -1710,298 +1514,6 @@ type CreatePLangStmt struct {
 
 func (n *CreatePLangStmt) Tag() NodeTag { return T_CreatePLangStmt }
 
-// TriggerTransition represents a transition table specification in CREATE TRIGGER.
-type TriggerTransition struct {
-	Name    string // transition relation name
-	IsNew   bool   // is it NEW TABLE or OLD TABLE?
-	IsTable bool   // is it TABLE or ROW?
-	Loc     Loc    // token location
-}
-
-func (n *TriggerTransition) Tag() NodeTag { return T_TriggerTransition }
-
-// CreateFdwStmt represents a CREATE FOREIGN DATA WRAPPER statement.
-type CreateFdwStmt struct {
-	Fdwname     string // foreign-data wrapper name
-	FuncOptions *List  // HANDLER, VALIDATOR, etc.
-	Options     *List  // generic options to FDW
-	Loc         Loc    // token location
-}
-
-func (n *CreateFdwStmt) Tag() NodeTag { return T_CreateFdwStmt }
-
-// AlterFdwStmt represents an ALTER FOREIGN DATA WRAPPER statement.
-type AlterFdwStmt struct {
-	Fdwname     string // foreign-data wrapper name
-	FuncOptions *List  // HANDLER, VALIDATOR, etc.
-	Options     *List  // generic options to FDW
-	Loc         Loc    // token location
-}
-
-func (n *AlterFdwStmt) Tag() NodeTag { return T_AlterFdwStmt }
-
-// CreateForeignServerStmt represents a CREATE SERVER statement.
-type CreateForeignServerStmt struct {
-	Servername  string // server name
-	Servertype  string // optional server type
-	Version     string // optional server version
-	Fdwname     string // FDW name
-	IfNotExists bool   // just do nothing if it already exists?
-	Options     *List  // generic options to server
-	Loc         Loc    // token location
-}
-
-func (n *CreateForeignServerStmt) Tag() NodeTag { return T_CreateForeignServerStmt }
-
-// AlterForeignServerStmt represents an ALTER SERVER statement.
-type AlterForeignServerStmt struct {
-	Servername string // server name
-	Version    string // optional server version
-	Options    *List  // generic options to server
-	HasVersion bool   // version was specified
-	Loc        Loc    // token location
-}
-
-func (n *AlterForeignServerStmt) Tag() NodeTag { return T_AlterForeignServerStmt }
-
-// CreateForeignTableStmt represents a CREATE FOREIGN TABLE statement.
-type CreateForeignTableStmt struct {
-	Base       CreateStmt // base CREATE TABLE fields
-	Servername string     // server name
-	Options    *List      // generic options to foreign table
-	Loc        Loc        // token location
-}
-
-func (n *CreateForeignTableStmt) Tag() NodeTag { return T_CreateForeignTableStmt }
-
-// CreateUserMappingStmt represents a CREATE USER MAPPING statement.
-type CreateUserMappingStmt struct {
-	User        *RoleSpec // user role
-	Servername  string    // server name
-	IfNotExists bool      // just do nothing if it already exists?
-	Options     *List     // generic options to user mapping
-	Loc         Loc       // token location
-}
-
-func (n *CreateUserMappingStmt) Tag() NodeTag { return T_CreateUserMappingStmt }
-
-// AlterUserMappingStmt represents an ALTER USER MAPPING statement.
-type AlterUserMappingStmt struct {
-	User       *RoleSpec // user role
-	Servername string    // server name
-	Options    *List     // generic options to user mapping
-	Loc        Loc       // token location
-}
-
-func (n *AlterUserMappingStmt) Tag() NodeTag { return T_AlterUserMappingStmt }
-
-// DropUserMappingStmt represents a DROP USER MAPPING statement.
-type DropUserMappingStmt struct {
-	User       *RoleSpec // user role
-	Servername string    // server name
-	MissingOk  bool      // skip error if missing?
-	Loc        Loc       // token location
-}
-
-func (n *DropUserMappingStmt) Tag() NodeTag { return T_DropUserMappingStmt }
-
-// ImportForeignSchemaStmt represents an IMPORT FOREIGN SCHEMA statement.
-type ImportForeignSchemaStmt struct {
-	ServerName   string                  // FDW server name
-	RemoteSchema string                  // remote schema name to import
-	LocalSchema  string                  // local schema to import into
-	ListType     ImportForeignSchemaType // type of table list filter
-	TableList    *List                   // list of tables to import or exclude
-	Options      *List                   // generic options
-	Loc          Loc                     // token location
-}
-
-func (n *ImportForeignSchemaStmt) Tag() NodeTag { return T_ImportForeignSchemaStmt }
-
-// CreateExtensionStmt represents a CREATE EXTENSION statement.
-type CreateExtensionStmt struct {
-	Extname     string // name of the extension to create
-	IfNotExists bool   // just do nothing if it already exists?
-	Options     *List  // list of DefElem nodes
-	Loc         Loc    // token location
-}
-
-func (n *CreateExtensionStmt) Tag() NodeTag { return T_CreateExtensionStmt }
-
-// AlterExtensionStmt represents an ALTER EXTENSION UPDATE statement.
-type AlterExtensionStmt struct {
-	Extname string // name of the extension to alter
-	Options *List  // list of DefElem nodes
-	Loc     Loc    // token location
-}
-
-func (n *AlterExtensionStmt) Tag() NodeTag { return T_AlterExtensionStmt }
-
-// AlterExtensionContentsStmt represents ALTER EXTENSION ADD/DROP object.
-type AlterExtensionContentsStmt struct {
-	Extname string     // name of the extension
-	Action  int        // +1 = ADD, -1 = DROP
-	Objtype ObjectType // object type
-	Object  Node       // qualified name of the object
-	Loc     Loc        // token location
-}
-
-func (n *AlterExtensionContentsStmt) Tag() NodeTag { return T_AlterExtensionContentsStmt }
-
-// CreateTableSpaceStmt represents a CREATE TABLESPACE statement.
-type CreateTableSpaceStmt struct {
-	Tablespacename string    // name of the tablespace to create
-	Owner          *RoleSpec // owner of the tablespace
-	Location       string    // directory path for tablespace
-	Options        *List     // WITH clause options
-	Loc            Loc       // token location
-}
-
-func (n *CreateTableSpaceStmt) Tag() NodeTag { return T_CreateTableSpaceStmt }
-
-// DropTableSpaceStmt represents a DROP TABLESPACE statement.
-type DropTableSpaceStmt struct {
-	Tablespacename string // name of the tablespace to drop
-	MissingOk      bool   // skip error if missing?
-	Loc            Loc    // token location
-}
-
-func (n *DropTableSpaceStmt) Tag() NodeTag { return T_DropTableSpaceStmt }
-
-// AlterTableSpaceOptionsStmt represents ALTER TABLESPACE SET/RESET statement.
-type AlterTableSpaceOptionsStmt struct {
-	Tablespacename string // name of the tablespace
-	Options        *List  // list of DefElem
-	IsReset        bool   // true for RESET, false for SET
-	Loc            Loc    // token location
-}
-
-func (n *AlterTableSpaceOptionsStmt) Tag() NodeTag { return T_AlterTableSpaceOptionsStmt }
-
-// CreateAmStmt represents a CREATE ACCESS METHOD statement.
-type CreateAmStmt struct {
-	Amname      string // access method name
-	HandlerName *List  // handler function name
-	Amtype      byte   // 'i' for INDEX, 't' for TABLE
-	Loc         Loc    // token location
-}
-
-func (n *CreateAmStmt) Tag() NodeTag { return T_CreateAmStmt }
-
-// CreatePolicyStmt represents a CREATE POLICY statement.
-type CreatePolicyStmt struct {
-	PolicyName string    // policy name
-	Table      *RangeVar // the table the policy applies to
-	CmdName    string    // the command name (all, select, insert, update, delete)
-	Permissive bool      // restrictive or permissive policy
-	Roles      *List     // list of roles (RoleSpec)
-	Qual       Node      // USING qualification
-	WithCheck  Node      // WITH CHECK qualification
-	Loc        Loc       // token location
-}
-
-func (n *CreatePolicyStmt) Tag() NodeTag { return T_CreatePolicyStmt }
-
-// AlterPolicyStmt represents an ALTER POLICY statement.
-type AlterPolicyStmt struct {
-	PolicyName string    // policy name
-	Table      *RangeVar // the table the policy applies to
-	Roles      *List     // list of roles (RoleSpec)
-	Qual       Node      // USING qualification
-	WithCheck  Node      // WITH CHECK qualification
-	Loc        Loc       // token location
-}
-
-func (n *AlterPolicyStmt) Tag() NodeTag { return T_AlterPolicyStmt }
-
-// CreatePublicationStmt represents a CREATE PUBLICATION statement.
-type CreatePublicationStmt struct {
-	Pubname      string // publication name
-	Options      *List  // list of DefElem nodes
-	Pubobjects   *List  // list of PublicationObjSpec
-	ForAllTables bool   // FOR ALL TABLES
-	Loc          Loc    // token location
-}
-
-func (n *CreatePublicationStmt) Tag() NodeTag { return T_CreatePublicationStmt }
-
-// AlterPublicationStmt represents an ALTER PUBLICATION statement.
-type AlterPublicationStmt struct {
-	Pubname      string        // publication name
-	Options      *List         // list of DefElem nodes
-	Pubobjects   *List         // list of PublicationObjSpec
-	ForAllTables bool          // FOR ALL TABLES
-	Action       DefElemAction // SET, ADD, DROP
-	Loc          Loc           // token location
-}
-
-func (n *AlterPublicationStmt) Tag() NodeTag { return T_AlterPublicationStmt }
-
-// PublicationObjSpec represents a publication object specification.
-type PublicationObjSpec struct {
-	Pubobjtype PublicationObjSpecType // object type
-	Name       string                 // schema name for TABLES IN SCHEMA
-	Pubtable   *PublicationTable      // table specification
-	Loc        Loc                    // token location
-}
-
-func (n *PublicationObjSpec) Tag() NodeTag { return T_PublicationObjSpec }
-
-// PublicationTable represents a table in a publication.
-type PublicationTable struct {
-	Relation    *RangeVar // relation to publish
-	WhereClause Node      // WHERE clause for row filter
-	Columns     *List     // column list filter
-	Loc         Loc       // token location
-}
-
-func (n *PublicationTable) Tag() NodeTag { return T_PublicationTable }
-
-// CreateSubscriptionStmt represents a CREATE SUBSCRIPTION statement.
-type CreateSubscriptionStmt struct {
-	Subname     string // subscription name
-	Conninfo    string // connection string
-	Publication *List  // list of publication names (String nodes)
-	Options     *List  // list of DefElem
-	Loc         Loc    // token location
-}
-
-func (n *CreateSubscriptionStmt) Tag() NodeTag { return T_CreateSubscriptionStmt }
-
-// AlterSubscriptionStmt represents an ALTER SUBSCRIPTION statement.
-type AlterSubscriptionStmt struct {
-	Kind        AlterSubscriptionType // kind of alter
-	Subname     string                // subscription name
-	Conninfo    string                // connection string
-	Publication *List                 // list of publication names
-	Options     *List                 // list of DefElem
-	Loc         Loc                   // token location
-}
-
-func (n *AlterSubscriptionStmt) Tag() NodeTag { return T_AlterSubscriptionStmt }
-
-// DropSubscriptionStmt represents a DROP SUBSCRIPTION statement.
-type DropSubscriptionStmt struct {
-	Subname   string       // subscription name
-	MissingOk bool         // skip error if missing?
-	Behavior  DropBehavior // RESTRICT or CASCADE
-	Loc       Loc          // token location
-}
-
-func (n *DropSubscriptionStmt) Tag() NodeTag { return T_DropSubscriptionStmt }
-
-// AlterObjectDependsStmt represents ALTER ... DEPENDS ON EXTENSION statement.
-type AlterObjectDependsStmt struct {
-	ObjectType ObjectType // OBJECT_FUNCTION, etc
-	Relation   *RangeVar  // for relation types
-	Object     Node       // qualified name of object
-	Extname    Node       // extension name (String node)
-	Remove     bool       // true if NO DEPENDS
-	Loc        Loc        // token location
-}
-
-func (n *AlterObjectDependsStmt) Tag() NodeTag { return T_AlterObjectDependsStmt }
-
 // AlterOperatorStmt represents ALTER OPERATOR ... SET (...) statement.
 type AlterOperatorStmt struct {
 	Opername *ObjectWithArgs // operator name and argument types
@@ -2011,15 +1523,6 @@ type AlterOperatorStmt struct {
 
 func (n *AlterOperatorStmt) Tag() NodeTag { return T_AlterOperatorStmt }
 
-// AlterTypeStmt represents ALTER TYPE ... SET (...) statement.
-type AlterTypeStmt struct {
-	TypeName *List // qualified name (list of String)
-	Options  *List // list of DefElem
-	Loc      Loc   // token location
-}
-
-func (n *AlterTypeStmt) Tag() NodeTag { return T_AlterTypeStmt }
-
 // AlterDefaultPrivilegesStmt represents ALTER DEFAULT PRIVILEGES statement.
 type AlterDefaultPrivilegesStmt struct {
 	Options *List      // list of DefElem
@@ -2028,61 +1531,6 @@ type AlterDefaultPrivilegesStmt struct {
 }
 
 func (n *AlterDefaultPrivilegesStmt) Tag() NodeTag { return T_AlterDefaultPrivilegesStmt }
-
-// AlterTSDictionaryStmt represents ALTER TEXT SEARCH DICTIONARY statement.
-type AlterTSDictionaryStmt struct {
-	Dictname *List // qualified name
-	Options  *List // definition list
-	Loc      Loc   // token location
-}
-
-func (n *AlterTSDictionaryStmt) Tag() NodeTag { return T_AlterTSDictionaryStmt }
-
-// AlterTSConfigurationStmt represents ALTER TEXT SEARCH CONFIGURATION statement.
-type AlterTSConfigurationStmt struct {
-	Kind      AlterTSConfigType // ADD/ALTER/DROP MAPPING etc
-	Cfgname   *List             // qualified config name
-	Tokentype *List             // list of token type names
-	Dicts     *List             // list of dictionary names
-	Override  bool              // if ALTER MAPPING
-	Replace   bool              // if replacing dicts
-	MissingOk bool              // for IF EXISTS
-	Loc       Loc               // token location
-}
-
-func (n *AlterTSConfigurationStmt) Tag() NodeTag { return T_AlterTSConfigurationStmt }
-
-// CreateStatsStmt represents CREATE STATISTICS statement.
-type CreateStatsStmt struct {
-	Defnames    *List  // qualified name
-	StatTypes   *List  // stat types (list of String)
-	Exprs       *List  // expressions (list of StatsElem)
-	Relations   *List  // FROM clause (list of RangeVar)
-	Stxcomment  string // comment
-	IfNotExists bool   // IF NOT EXISTS
-	Loc         Loc    // token location
-}
-
-func (n *CreateStatsStmt) Tag() NodeTag { return T_CreateStatsStmt }
-
-// StatsElem represents a statistics element.
-type StatsElem struct {
-	Name string // column name, or NULL
-	Expr Node   // expression, or NULL
-	Loc  Loc    // token location
-}
-
-func (n *StatsElem) Tag() NodeTag { return T_StatsElem }
-
-// AlterStatsStmt represents ALTER STATISTICS statement.
-type AlterStatsStmt struct {
-	Defnames      *List // qualified name
-	MissingOk     bool  // IF EXISTS
-	Stxstattarget int   // new statistics target
-	Loc           Loc   // token location
-}
-
-func (n *AlterStatsStmt) Tag() NodeTag { return T_AlterStatsStmt }
 
 // CreateOpClassStmt represents CREATE OPERATOR CLASS statement.
 type CreateOpClassStmt struct {
@@ -2110,26 +1558,6 @@ type CreateOpClassItem struct {
 
 func (n *CreateOpClassItem) Tag() NodeTag { return T_CreateOpClassItem }
 
-// CreateOpFamilyStmt represents CREATE OPERATOR FAMILY statement.
-type CreateOpFamilyStmt struct {
-	Opfamilyname *List  // qualified name
-	Amname       string // access method name
-	Loc          Loc    // token location
-}
-
-func (n *CreateOpFamilyStmt) Tag() NodeTag { return T_CreateOpFamilyStmt }
-
-// AlterOpFamilyStmt represents ALTER OPERATOR FAMILY statement.
-type AlterOpFamilyStmt struct {
-	Opfamilyname *List  // qualified name
-	Amname       string // access method name
-	IsDrop       bool   // true for DROP, false for ADD
-	Items        *List  // list of CreateOpClassItem
-	Loc          Loc    // token location
-}
-
-func (n *AlterOpFamilyStmt) Tag() NodeTag { return T_AlterOpFamilyStmt }
-
 // CreateCastStmt represents CREATE CAST statement.
 type CreateCastStmt struct {
 	Sourcetype *TypeName       // source type
@@ -2142,18 +1570,6 @@ type CreateCastStmt struct {
 
 func (n *CreateCastStmt) Tag() NodeTag { return T_CreateCastStmt }
 
-// CreateTransformStmt represents CREATE TRANSFORM statement.
-type CreateTransformStmt struct {
-	Replace  bool            // OR REPLACE
-	TypeName *TypeName       // target type
-	Lang     string          // language name
-	Fromsql  *ObjectWithArgs // FROM SQL function
-	Tosql    *ObjectWithArgs // TO SQL function
-	Loc      Loc             // token location
-}
-
-func (n *CreateTransformStmt) Tag() NodeTag { return T_CreateTransformStmt }
-
 // CreateConversionStmt represents CREATE CONVERSION statement.
 type CreateConversionStmt struct {
 	ConversionName  *List  // conversion name
@@ -2165,24 +1581,6 @@ type CreateConversionStmt struct {
 }
 
 func (n *CreateConversionStmt) Tag() NodeTag { return T_CreateConversionStmt }
-
-// DropOwnedStmt represents DROP OWNED BY statement.
-type DropOwnedStmt struct {
-	Roles    *List        // list of RoleSpec
-	Behavior DropBehavior // RESTRICT or CASCADE
-	Loc      Loc          // token location
-}
-
-func (n *DropOwnedStmt) Tag() NodeTag { return T_DropOwnedStmt }
-
-// ReassignOwnedStmt represents REASSIGN OWNED BY statement.
-type ReassignOwnedStmt struct {
-	Roles   *List     // list of RoleSpec
-	Newrole *RoleSpec // new owner
-	Loc     Loc       // token location
-}
-
-func (n *ReassignOwnedStmt) Tag() NodeTag { return T_ReassignOwnedStmt }
 
 // SQLValueFunction represents SQL-standard functions that don't require
 // a function call syntax, e.g. CURRENT_DATE, CURRENT_USER, etc.

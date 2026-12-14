@@ -11,13 +11,9 @@ import (
 //	ABORT_P opt_transaction opt_transaction_chain
 //	| BEGIN_P opt_transaction transaction_mode_list_or_empty
 //	| START TRANSACTION transaction_mode_list_or_empty
-//	| PREPARE TRANSACTION Sconst
-//	| COMMIT PREPARED Sconst
-//	| ROLLBACK PREPARED Sconst
 //	| COMMIT opt_transaction opt_transaction_chain
 //	| END_P opt_transaction opt_transaction_chain
 //	| ROLLBACK opt_transaction opt_transaction_chain
-//	| ROLLBACK opt_transaction TO [SAVEPOINT] ColId
 //	| SAVEPOINT ColId
 //	| RELEASE [SAVEPOINT] ColId
 func (p *Parser) parseTransactionStmt() (nodes.Node, error) {
@@ -72,36 +68,8 @@ func (p *Parser) parseTransactionStmtInner() (nodes.Node, error) {
 			Options: options,
 		}, nil
 
-	case PREPARE:
-		// PREPARE TRANSACTION Sconst
-		p.advance() // consume PREPARE
-		if _, err := p.expect(TRANSACTION); err != nil {
-			return nil, err
-		}
-		gid := p.cur.Str
-		if _, err := p.expect(SCONST); err != nil {
-			return nil, err
-		}
-		return &nodes.TransactionStmt{
-			Kind: nodes.TRANS_STMT_PREPARE,
-			Gid:  gid,
-		}, nil
-
 	case COMMIT:
 		p.advance() // consume COMMIT
-		// COMMIT PREPARED Sconst
-		if p.cur.Type == PREPARED {
-			p.advance() // consume PREPARED
-			gid := p.cur.Str
-			if _, err := p.expect(SCONST); err != nil {
-				return nil, err
-			}
-			return &nodes.TransactionStmt{
-				Kind: nodes.TRANS_STMT_COMMIT_PREPARED,
-				Gid:  gid,
-			}, nil
-		}
-		// COMMIT opt_transaction opt_transaction_chain
 		p.parseOptTransaction()
 		chain, err := p.parseOptTransactionChain()
 		if err != nil {
@@ -126,35 +94,7 @@ func (p *Parser) parseTransactionStmtInner() (nodes.Node, error) {
 
 	case ROLLBACK:
 		p.advance() // consume ROLLBACK
-		// ROLLBACK PREPARED Sconst
-		if p.cur.Type == PREPARED {
-			p.advance() // consume PREPARED
-			gid := p.cur.Str
-			if _, err := p.expect(SCONST); err != nil {
-				return nil, err
-			}
-			return &nodes.TransactionStmt{
-				Kind: nodes.TRANS_STMT_ROLLBACK_PREPARED,
-				Gid:  gid,
-			}, nil
-		}
-		// ROLLBACK opt_transaction TO [SAVEPOINT] ColId
-		// ROLLBACK opt_transaction opt_transaction_chain
 		p.parseOptTransaction()
-		if p.cur.Type == TO {
-			p.advance() // consume TO
-			if p.cur.Type == SAVEPOINT && p.keywordLeads(isColIdToken) {
-				p.advance() // consume SAVEPOINT
-			}
-			name, err := p.parseColId()
-			if err != nil {
-				return nil, err
-			}
-			return &nodes.TransactionStmt{
-				Kind:      nodes.TRANS_STMT_ROLLBACK_TO,
-				Savepoint: name,
-			}, nil
-		}
 		chain, err := p.parseOptTransactionChain()
 		if err != nil {
 			return nil, err

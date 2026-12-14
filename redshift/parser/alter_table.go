@@ -7,7 +7,7 @@ import (
 )
 
 // parseAlterTableStmt parses an ALTER TABLE statement and its variants
-// (ALTER INDEX, ALTER SEQUENCE, ALTER VIEW, ALTER MATERIALIZED VIEW, ALTER FOREIGN TABLE).
+// (ALTER VIEW, ALTER MATERIALIZED VIEW).
 //
 // Ref: https://www.postgresql.org/docs/17/sql-altertable.html
 //
@@ -19,29 +19,16 @@ import (
 //	    RENAME CONSTRAINT constraint_name TO new_constraint_name
 //	ALTER TABLE [ IF EXISTS ] name
 //	    RENAME TO new_name
-//	ALTER TABLE ALL IN TABLESPACE name [ OWNED BY role_name [, ... ] ]
-//	    SET TABLESPACE new_tablespace [ NOWAIT ]
 func (p *Parser) parseAlterTableStmt() (nodes.Node, error) {
-	// Already consumed ALTER; current token is TABLE, INDEX, SEQUENCE, VIEW, MATERIALIZED, or FOREIGN.
+	// Already consumed ALTER; current token is TABLE, VIEW or MATERIALIZED.
 	alterLoc := p.prev.Loc // position of ALTER keyword
 	switch p.cur.Type {
 	case TABLE:
 		return p.parseAlterTable(alterLoc)
-	case INDEX:
-		return p.parseAlterIndex(alterLoc)
-	case SEQUENCE:
-		return p.parseAlterSequence(alterLoc)
 	case VIEW:
 		return p.parseAlterView(alterLoc)
 	case MATERIALIZED:
 		return p.parseAlterMaterializedView(alterLoc)
-	case FOREIGN:
-		return p.parseAlterForeignTable(alterLoc)
-	case EVENT:
-		p.advance() // consume EVENT
-		return p.parseAlterEventTrigStmt()
-	case EXTENSION:
-		return p.parseAlterExtensionStmt()
 	// exhaustive: gram.y:2081 AlterTableStmt — caller handles nil via outer error
 	default:
 		return nil, nil
@@ -51,11 +38,6 @@ func (p *Parser) parseAlterTableStmt() (nodes.Node, error) {
 // parseAlterTable handles ALTER TABLE ...
 func (p *Parser) parseAlterTable(alterLoc int) (nodes.Node, error) {
 	p.advance() // consume TABLE
-
-	// ALTER TABLE ALL IN TABLESPACE ...
-	if p.cur.Type == ALL {
-		return p.parseAlterTableMoveAll(int(nodes.OBJECT_TABLE), alterLoc)
-	}
 
 	// IF EXISTS
 	missingOk := false
@@ -106,239 +88,6 @@ func (p *Parser) parseAlterTable(alterLoc int) (nodes.Node, error) {
 		ObjType:    int(nodes.OBJECT_TABLE),
 		Missing_ok: missingOk,
 		Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseAlterIndex handles ALTER INDEX ...
-func (p *Parser) parseAlterIndex(alterLoc int) (nodes.Node, error) {
-	p.advance() // consume INDEX
-
-	// ALTER INDEX ALL IN TABLESPACE ...
-	if p.cur.Type == ALL {
-		return p.parseAlterTableMoveAll(int(nodes.OBJECT_INDEX), alterLoc)
-	}
-
-	// IF EXISTS
-	missingOk := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		missingOk = true
-	}
-
-	// qualified_name
-	nameStart := p.pos()
-	names, err := p.parseQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	rv := makeRangeVarFromAnyName(names, nodes.Loc{Start: nameStart, End: p.prev.End})
-
-	// Check for RENAME
-	if p.cur.Type == RENAME {
-		p.advance() // consume RENAME
-		if _, err := p.expect(TO); err != nil {
-			return nil, err
-		}
-		newname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.RenameStmt{
-			RenameType: nodes.OBJECT_INDEX,
-			Relation:   rv,
-			Newname:    newname,
-			MissingOk:  missingOk,
-			Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
-	}
-
-	// ALTER INDEX name ATTACH PARTITION name
-	if p.cur.Type == ATTACH {
-		attachLoc := p.pos()
-		p.advance() // ATTACH
-		if _, err := p.expect(PARTITION); err != nil {
-			return nil, err
-		}
-		partStart := p.pos()
-		partNames, err := p.parseQualifiedName()
-		if err != nil {
-			return nil, err
-		}
-		if !p.collectMode() && partNames == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		partRv := makeRangeVarFromAnyName(partNames, nodes.Loc{Start: partStart, End: p.prev.End})
-		cmd := &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_AttachPartition),
-			Def: &nodes.PartitionCmd{
-				Name: partRv,
-				Loc:  nodes.Loc{Start: attachLoc, End: p.prev.End},
-			},
-			Loc: nodes.Loc{Start: attachLoc, End: p.prev.End},
-		}
-		return &nodes.AlterTableStmt{
-			Relation:   rv,
-			Cmds:       &nodes.List{Items: []nodes.Node{cmd}},
-			ObjType:    int(nodes.OBJECT_INDEX),
-			Missing_ok: missingOk,
-			Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
-	}
-
-	// ALTER INDEX name [NO] DEPENDS ON EXTENSION ext_name
-	if p.cur.Type == DEPENDS || (p.cur.Type == NO && p.peekNext().Type == DEPENDS) {
-		remove := p.parseOptNo()
-		p.advance() // consume DEPENDS
-		if _, err := p.expect(ON); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(EXTENSION); err != nil {
-			return nil, err
-		}
-		extname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterObjectDependsStmt{
-			ObjectType: nodes.OBJECT_INDEX,
-			Relation:   rv,
-			Extname:    &nodes.String{Str: extname},
-			Remove:     remove,
-		}, nil
-	}
-
-	cmds, err := p.parseAlterTableCmds()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableStmt{
-		Relation:   rv,
-		Cmds:       cmds,
-		ObjType:    int(nodes.OBJECT_INDEX),
-		Missing_ok: missingOk,
-		Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseAlterSequence handles ALTER SEQUENCE ...
-func (p *Parser) parseAlterSequence(alterLoc int) (nodes.Node, error) {
-	p.advance() // consume SEQUENCE
-
-	missingOk := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		missingOk = true
-	}
-
-	nameStart := p.pos()
-	names, err := p.parseQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	nameLoc := nodes.Loc{Start: nameStart, End: p.prev.End}
-
-	// Check for RENAME (produces RenameStmt, uses makeRangeVarFromAnyName)
-	if p.cur.Type == RENAME {
-		rv := makeRangeVarFromAnyName(names, nameLoc)
-		p.advance()
-		if _, err := p.expect(TO); err != nil {
-			return nil, err
-		}
-		newname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.RenameStmt{
-			RenameType: nodes.OBJECT_SEQUENCE,
-			Relation:   rv,
-			Newname:    newname,
-			MissingOk:  missingOk,
-			Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
-	}
-
-	// Check for SET SCHEMA (produces AlterObjectSchemaStmt)
-	if p.cur.Type == SET && p.peekNext().Type == SCHEMA {
-		rv := makeRangeVarFromAnyName(names, nameLoc)
-		p.advance() // consume SET
-		p.advance() // consume SCHEMA
-		newschema, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterObjectSchemaStmt{
-			ObjectType: nodes.OBJECT_SEQUENCE,
-			Relation:   rv,
-			Newschema:  newschema,
-			MissingOk:  missingOk,
-		}, nil
-	}
-
-	// PG 15+: ALTER SEQUENCE name SET LOGGED | SET UNLOGGED
-	// These appear in PG's SeqOptElem grammar but require the SET keyword (unlike
-	// CREATE SEQUENCE where bare LOGGED/UNLOGGED is accepted). Produce the same
-	// DefElem shape as the bare LOGGED/UNLOGGED SeqOptElem (Defname="logged",
-	// Arg=Boolean{true/false}) so downstream consumers stay uniform.
-	if p.cur.Type == SET && (p.peekNext().Type == LOGGED || p.peekNext().Type == UNLOGGED) {
-		rv := makeRangeVarFromNames(names, nameLoc)
-		p.advance() // consume SET
-		logged := p.cur.Type == LOGGED
-		p.advance() // consume LOGGED or UNLOGGED
-		opt := makeDefElem("logged", &nodes.Boolean{Boolval: logged})
-		return &nodes.AlterSeqStmt{
-			Sequence:  rv,
-			Options:   &nodes.List{Items: []nodes.Node{opt}},
-			MissingOk: missingOk,
-			Loc:       nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
-	}
-
-	if p.collectMode() {
-		// Offer both alternatives at the cursor: alter_table_cmds and the
-		// SeqOptList.
-		if _, err := p.parseAlterTableCmds(); err != nil && err != errCollecting {
-			return nil, err
-		}
-		for _, t := range seqOptElemLeadTokens {
-			p.addTokenCandidate(t)
-		}
-		return nil, errCollecting
-	}
-
-	// Anything but a SeqOptElem goes through alter_table_cmds in the yacc
-	// grammar (OWNER TO, DROP, ...).
-	if !p.isSeqOptElemStart() {
-		rv := makeRangeVarFromAnyName(names, nameLoc)
-		cmds, err := p.parseAlterTableCmds()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableStmt{
-			Relation:   rv,
-			Cmds:       cmds,
-			ObjType:    int(nodes.OBJECT_SEQUENCE),
-			Missing_ok: missingOk,
-			Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
-	}
-
-	// AlterSeqStmt: ALTER SEQUENCE name SeqOptList
-	rv := makeRangeVarFromNames(names, nameLoc)
-	options, err := p.parseSeqOptList()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterSeqStmt{
-		Sequence:  rv,
-		Options:   options,
-		MissingOk: missingOk,
-		Loc:       nodes.Loc{Start: alterLoc, End: p.prev.End},
 	}, nil
 }
 
@@ -403,11 +152,6 @@ func (p *Parser) parseAlterMaterializedView(alterLoc int) (nodes.Node, error) {
 		return nil, err
 	}
 
-	// ALTER MATERIALIZED VIEW ALL IN TABLESPACE ...
-	if p.cur.Type == ALL {
-		return p.parseAlterTableMoveAll(int(nodes.OBJECT_MATVIEW), alterLoc)
-	}
-
 	missingOk := false
 	if p.cur.Type == IF_P {
 		p.advance()
@@ -442,28 +186,6 @@ func (p *Parser) parseAlterMaterializedView(alterLoc int) (nodes.Node, error) {
 			Relation:   rv,
 			Newschema:  newschema,
 			MissingOk:  missingOk,
-		}, nil
-	}
-
-	// ALTER MATERIALIZED VIEW name [NO] DEPENDS ON EXTENSION ext_name
-	if p.cur.Type == DEPENDS || (p.cur.Type == NO && p.peekNext().Type == DEPENDS) {
-		remove := p.parseOptNo()
-		p.advance() // consume DEPENDS
-		if _, err := p.expect(ON); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(EXTENSION); err != nil {
-			return nil, err
-		}
-		extname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterObjectDependsStmt{
-			ObjectType: nodes.OBJECT_MATVIEW,
-			Relation:   rv,
-			Extname:    &nodes.String{Str: extname},
-			Remove:     remove,
 		}, nil
 	}
 
@@ -545,123 +267,6 @@ func (p *Parser) parseAlterViewRename(rv *nodes.RangeVar, missingOk bool, alterL
 		Newname:      newname,
 		MissingOk:    missingOk,
 		Loc:          nodes.Loc{Start: alterLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseAlterForeignTable handles ALTER FOREIGN TABLE ... and ALTER FOREIGN DATA WRAPPER ...
-func (p *Parser) parseAlterForeignTable(alterLoc int) (nodes.Node, error) {
-	p.advance() // consume FOREIGN
-
-	// ALTER FOREIGN DATA WRAPPER ...
-	if p.cur.Type == DATA_P {
-		return p.parseAlterFdwStmt()
-	}
-
-	if _, err := p.expect(TABLE); err != nil {
-		return nil, err
-	}
-
-	missingOk := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		missingOk = true
-	}
-
-	rel, err := p.parseRelationExpr()
-	if err != nil {
-		return nil, err
-	}
-
-	// Check for RENAME
-	if p.cur.Type == RENAME {
-		return p.parseAlterTableRename(rel, nodes.OBJECT_FOREIGN_TABLE, missingOk, alterLoc)
-	}
-
-	// Check for SET SCHEMA (produces AlterObjectSchemaStmt)
-	if p.cur.Type == SET && p.peekNext().Type == SCHEMA {
-		p.advance() // consume SET
-		p.advance() // consume SCHEMA
-		newschema, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterObjectSchemaStmt{
-			ObjectType: nodes.OBJECT_FOREIGN_TABLE,
-			Relation:   rel,
-			Newschema:  newschema,
-			MissingOk:  missingOk,
-			Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
-	}
-
-	cmds, err := p.parseAlterTableCmds()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableStmt{
-		Relation:   rel,
-		Cmds:       cmds,
-		ObjType:    int(nodes.OBJECT_FOREIGN_TABLE),
-		Missing_ok: missingOk,
-		Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseAlterTableMoveAll parses ALTER TABLE/INDEX/MATERIALIZED VIEW ALL IN TABLESPACE ...
-//
-//	ALTER TABLE ALL IN TABLESPACE name [OWNED BY role_list] SET TABLESPACE name [NOWAIT]
-func (p *Parser) parseAlterTableMoveAll(objType int, alterLoc int) (*nodes.AlterTableMoveAllStmt, error) {
-	p.advance() // consume ALL
-	if _, err := p.expect(IN_P); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(TABLESPACE); err != nil {
-		return nil, err
-	}
-	origTs, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-
-	var roles *nodes.List
-	if p.cur.Type == OWNED {
-		p.advance() // OWNED
-		if _, err := p.expect(BY); err != nil {
-			return nil, err
-		}
-		roles, err = p.parseRoleList()
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if _, err := p.expect(SET); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(TABLESPACE); err != nil {
-		return nil, err
-	}
-	newTs, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-
-	nowait := false
-	if p.cur.Type == NOWAIT {
-		p.advance()
-		nowait = true
-	}
-
-	return &nodes.AlterTableMoveAllStmt{
-		OrigTablespacename: origTs,
-		ObjType:            objType,
-		Roles:              roles,
-		NewTablespacename:  newTs,
-		Nowait:             nowait,
-		Loc:                nodes.Loc{Start: alterLoc, End: p.prev.End},
 	}, nil
 }
 

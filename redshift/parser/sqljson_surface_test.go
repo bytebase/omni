@@ -26,7 +26,6 @@ func TestSQLJSONQueryFunctionPassingArguments(t *testing.T) {
 		`SELECT JSON_QUERY(js, '$.date() < $x' PASSING '12:34'::timetz AS x) FROM t`,
 		`SELECT JSON_QUERY(js, '$.date() < $x' PASSING '1234'::int AS x) FROM t`,
 		`SELECT JSON_QUERY(js, '$.date() < $x' PASSING time '12:34' AS x) FROM t`,
-		`CREATE INDEX ON t (JSON_QUERY(js, '$.date() < $x' PASSING '12:34'::timetz AS x))`,
 	}
 
 	for _, sql := range tests {

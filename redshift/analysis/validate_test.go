@@ -393,13 +393,6 @@ func TestValidateQuery(t *testing.T) {
 			wantErr:            false,
 		},
 		{
-			name:               "CREATE INDEX",
-			statement:          "CREATE INDEX idx_users_name ON users(name)",
-			wantCanRunReadOnly: false,
-			wantReturnsData:    false,
-			wantErr:            false,
-		},
-		{
 			name:               "CREATE DATABASE",
 			statement:          "CREATE DATABASE testdb",
 			wantCanRunReadOnly: false,

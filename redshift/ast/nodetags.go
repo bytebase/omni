@@ -84,7 +84,6 @@ const (
 	T_CTECycleClause
 	T_CommonTableExpr
 	T_MergeWhenClause
-	T_TriggerTransition
 	T_JsonOutput
 	T_JsonArgument
 	T_JsonFuncExpr
@@ -111,7 +110,6 @@ const (
 	T_CreateSchemaStmt
 	T_AlterTableStmt
 	T_AlterTableCmd
-	T_AlterCollationStmt
 	T_AlterDomainStmt
 	T_GrantStmt
 	T_ObjectWithArgs
@@ -127,72 +125,33 @@ const (
 	T_VariableShowStmt
 	T_CreateStmt
 	T_Constraint
-	T_CreateTableSpaceStmt
-	T_DropTableSpaceStmt
-	T_AlterTableSpaceOptionsStmt
-	T_AlterTableMoveAllStmt
-	T_CreateExtensionStmt
-	T_AlterExtensionStmt
-	T_AlterExtensionContentsStmt
-	T_CreateFdwStmt
-	T_AlterFdwStmt
-	T_CreateForeignServerStmt
-	T_AlterForeignServerStmt
-	T_CreateForeignTableStmt
-	T_CreateUserMappingStmt
-	T_AlterUserMappingStmt
-	T_DropUserMappingStmt
-	T_ImportForeignSchemaStmt
-	T_CreatePolicyStmt
-	T_AlterPolicyStmt
-	T_CreateAmStmt
-	T_CreateTrigStmt
-	T_CreateEventTrigStmt
-	T_AlterEventTrigStmt
 	T_CreatePLangStmt
 	T_CreateRoleStmt
 	T_AlterRoleStmt
 	T_AlterRoleSetStmt
 	T_DropRoleStmt
-	T_CreateSeqStmt
-	T_AlterSeqStmt
 	T_DefineStmt
 	T_CreateDomainStmt
 	T_CreateOpClassStmt
 	T_CreateOpClassItem
-	T_CreateOpFamilyStmt
-	T_AlterOpFamilyStmt
 	T_DropStmt
 	T_TruncateStmt
 	T_CommentStmt
-	T_SecLabelStmt
 	T_DeclareCursorStmt
 	T_ClosePortalStmt
 	T_FetchStmt
-	T_IndexStmt
-	T_CreateStatsStmt
-	T_StatsElem
-	T_AlterStatsStmt
 	T_CreateFunctionStmt
 	T_FunctionParameter
 	T_AlterFunctionStmt
-	T_DoStmt
 	T_CallStmt
 	T_RenameStmt
-	T_AlterObjectDependsStmt
 	T_AlterObjectSchemaStmt
 	T_AlterOwnerStmt
 	T_AlterOperatorStmt
-	T_AlterTypeStmt
 	T_RuleStmt
 	T_NotifyStmt
 	T_ListenStmt
-	T_UnlistenStmt
 	T_TransactionStmt
-	T_CompositeTypeStmt
-	T_CreateEnumStmt
-	T_CreateRangeStmt
-	T_AlterEnumStmt
 	T_ViewStmt
 	T_LoadStmt
 	T_CreatedbStmt
@@ -208,25 +167,12 @@ const (
 	T_CreateTableAsStmt
 	T_RefreshMatViewStmt
 	T_CheckPointStmt
-	T_DiscardStmt
 	T_LockStmt
 	T_ConstraintsSetStmt
 	T_ReindexStmt
 	T_CreateConversionStmt
 	T_CreateCastStmt
-	T_CreateTransformStmt
 	T_PrepareStmt
 	T_ExecuteStmt
 	T_DeallocateStmt
-	T_DropOwnedStmt
-	T_ReassignOwnedStmt
-	T_AlterTSDictionaryStmt
-	T_AlterTSConfigurationStmt
-	T_PublicationTable
-	T_PublicationObjSpec
-	T_CreatePublicationStmt
-	T_AlterPublicationStmt
-	T_CreateSubscriptionStmt
-	T_AlterSubscriptionStmt
-	T_DropSubscriptionStmt
 )

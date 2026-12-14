@@ -238,27 +238,6 @@ func TestAlterDatabaseResetAll(t *testing.T) {
 	}
 }
 
-func TestAlterDatabaseSetTablespace(t *testing.T) {
-	stmt := parseAlterDatabaseStmt(t, "ALTER DATABASE mydb SET TABLESPACE newtbs")
-	if stmt.Dbname != "mydb" {
-		t.Errorf("expected dbname 'mydb', got %q", stmt.Dbname)
-	}
-	if stmt.Options == nil || len(stmt.Options.Items) != 1 {
-		t.Fatalf("expected 1 option, got %v", stmt.Options)
-	}
-	opt := stmt.Options.Items[0].(*nodes.DefElem)
-	if opt.Defname != "tablespace" {
-		t.Errorf("expected option name 'tablespace', got %q", opt.Defname)
-	}
-	arg, ok := opt.Arg.(*nodes.String)
-	if !ok {
-		t.Fatalf("expected string arg, got %T", opt.Arg)
-	}
-	if arg.Str != "newtbs" {
-		t.Errorf("expected 'newtbs', got %q", arg.Str)
-	}
-}
-
 // === DROP DATABASE tests ===
 
 func TestDropDatabase(t *testing.T) {

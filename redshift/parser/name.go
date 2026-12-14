@@ -157,18 +157,6 @@ func (p *Parser) parseNonReservedWord() (string, error) {
 	return "", p.syntaxErrorAtCur()
 }
 
-// parseNonReservedWordOrSconstStrict parses NonReservedWord_or_Sconst and
-// fails on anything else, unlike parseNonReservedWordOrSconst, which takes
-// whatever token comes.
-//
-//	NonReservedWord_or_Sconst: NonReservedWord | Sconst
-func (p *Parser) parseNonReservedWordOrSconstStrict() (string, error) {
-	if p.cur.Type == SCONST && !p.collectMode() {
-		return p.advance().Str, nil
-	}
-	return p.parseNonReservedWord()
-}
-
 // parseColLabel parses a ColLabel (any identifier or keyword).
 //
 //	ColLabel: IDENT | unreserved_keyword | col_name_keyword | type_func_name_keyword | reserved_keyword

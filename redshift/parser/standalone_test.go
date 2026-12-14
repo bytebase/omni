@@ -62,44 +62,6 @@ func TestDropOperatorUnary(t *testing.T) {
 	}
 }
 
-func TestAlterOperatorUnary(t *testing.T) {
-	tests := []string{
-		"ALTER EXTENSION myext ADD OPERATOR + (NONE, integer)",
-		"ALTER EXTENSION myext ADD OPERATOR + (integer, NONE)",
-	}
-	for _, sql := range tests {
-		t.Run(sql, func(t *testing.T) {
-			parseOK(t, sql)
-			CheckLocations(t, sql)
-		})
-	}
-	for _, sql := range []string{
-		"ALTER EXTENSION myext ADD OPERATOR + (integer)",
-		"ALTER EXTENSION myext DROP OPERATOR + (integer)",
-	} {
-		t.Run(sql, func(t *testing.T) {
-			parseFailsAt(t, sql, strings.Index(sql, ")"))
-		})
-	}
-}
-
-func TestDdlCompatUnloggedView(t *testing.T) {
-	tests := []string{
-		"CREATE UNLOGGED VIEW v AS SELECT 1",
-		"CREATE UNLOGGED VIEW myschema.v AS SELECT a, b FROM t",
-		"CREATE UNLOGGED VIEW v (x, y) AS SELECT 1, 2",
-		"CREATE UNLOGGED VIEW v AS SELECT * FROM t WITH CHECK OPTION",
-		"CREATE UNLOGGED VIEW v AS SELECT * FROM t WITH LOCAL CHECK OPTION",
-		"CREATE UNLOGGED VIEW v AS SELECT * FROM t WITH CASCADED CHECK OPTION",
-	}
-	for _, sql := range tests {
-		t.Run(sql, func(t *testing.T) {
-			parseOK(t, sql)
-			CheckLocations(t, sql)
-		})
-	}
-}
-
 func TestDdlCompatModifyingCTE(t *testing.T) {
 	tests := []string{
 		"WITH moved AS (DELETE FROM t1 WHERE id > 100 RETURNING *) INSERT INTO t2 SELECT * FROM moved",

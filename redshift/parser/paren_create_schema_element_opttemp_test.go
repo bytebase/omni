@@ -7,8 +7,8 @@ import (
 )
 
 // KB-2d bug 1: CREATE SCHEMA's schema_element CREATE arm did not recognize
-// OptTemp modifiers (TEMP/TEMPORARY/LOCAL TEMP/UNLOGGED) or OR REPLACE combined
-// with OptTemp before VIEW/TABLE/SEQUENCE. The result was that
+// OptTemp modifiers (TEMP/TEMPORARY/LOCAL TEMP) or OR REPLACE combined
+// with OptTemp before VIEW/TABLE. The result was that
 //
 //	CREATE SCHEMA s CREATE TEMP VIEW v AS SELECT 1
 //
@@ -95,36 +95,6 @@ func TestCreateSchemaSchemaElementOptTemp(t *testing.T) {
 		}
 		if vs.View.Relpersistence != 't' {
 			t.Errorf("expected Relpersistence='t', got %q", string(vs.View.Relpersistence))
-		}
-	})
-
-	t.Run("CREATE SCHEMA with inline CREATE TEMP SEQUENCE", func(t *testing.T) {
-		stmt := singleStmt(t, "CREATE SCHEMA s CREATE TEMP SEQUENCE seq")
-		elts := schemaElts(t, stmt)
-		if len(elts) != 1 {
-			t.Fatalf("expected 1 schema element, got %d", len(elts))
-		}
-		cs, ok := elts[0].(*nodes.CreateSeqStmt)
-		if !ok {
-			t.Fatalf("expected *CreateSeqStmt, got %T", elts[0])
-		}
-		if cs.Sequence == nil || cs.Sequence.Relpersistence != 't' {
-			t.Errorf("expected Relpersistence='t', got %+v", cs.Sequence)
-		}
-	})
-
-	t.Run("CREATE SCHEMA with inline CREATE UNLOGGED TABLE", func(t *testing.T) {
-		stmt := singleStmt(t, "CREATE SCHEMA s CREATE UNLOGGED TABLE t (id int)")
-		elts := schemaElts(t, stmt)
-		if len(elts) != 1 {
-			t.Fatalf("expected 1 schema element, got %d", len(elts))
-		}
-		cs, ok := elts[0].(*nodes.CreateStmt)
-		if !ok {
-			t.Fatalf("expected *CreateStmt, got %T", elts[0])
-		}
-		if cs.Relation == nil || cs.Relation.Relpersistence != 'u' {
-			t.Errorf("expected Relpersistence='u', got %+v", cs.Relation)
 		}
 	})
 

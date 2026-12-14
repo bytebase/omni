@@ -110,9 +110,6 @@ func TestAggregateEmptyArgsRejected(t *testing.T) {
 		"ALTER AGGREGATE b() OWNER TO u",
 		"ALTER AGGREGATE b() SET SCHEMA s",
 		"COMMENT ON AGGREGATE b() IS 'x'",
-		"SECURITY LABEL ON AGGREGATE b() IS 'x'",
-		"ALTER EXTENSION e ADD AGGREGATE b()",
-		"ALTER EXTENSION e DROP AGGREGATE b()",
 	} {
 		_, err := parse(sql)
 		if err == nil {
@@ -133,9 +130,6 @@ func TestAggregateStarAndTypedArgsAccepted(t *testing.T) {
 		"ALTER AGGREGATE c(int, text) OWNER TO u",
 		"COMMENT ON AGGREGATE a(*) IS 'x'",
 		"COMMENT ON AGGREGATE c(int, text) IS 'x'",
-		"ALTER EXTENSION e ADD AGGREGATE a(*)",
-		"ALTER EXTENSION e ADD AGGREGATE c(int, text)",
-		"ALTER EXTENSION e DROP AGGREGATE o(int ORDER BY text)",
 	} {
 		result, err := parse(sql)
 		if err != nil {

@@ -4,6 +4,10 @@
 
 Redshift-only material stays here because tests read it: `PAREN_AUDIT*.md`, `PARSER_DISPATCH_AUDIT.md`, and `testdata/`. The legacy-parser gap triage lives in `../compat/`.
 
+## Which PostgreSQL statements are parsed
+
+Redshift forked PostgreSQL 8.0. The parser keeps AWS's commands and the 8.0 statements nothing shows Redshift refuses (`SAVEPOINT`, `CREATE RULE`, `LISTEN`). It drops the ones AWS lists as unsupported (indexes, triggers, sequences, tablespaces), the ones whose server error is on record (`UNLISTEN`, `ROLLBACK TO`, `DISCARD`), and the ones PostgreSQL added after 8.0 that AWS does not document (extensions, publications, `DO`). Do not port a statement of the last three kinds from `pg/parser`.
+
 ## Redshift-only FIRST-set predicates
 
 Defined in `first_sets.go` alongside the predicates inherited from `pg/parser/first_sets.go`:

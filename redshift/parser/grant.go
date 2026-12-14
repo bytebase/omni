@@ -1,7 +1,6 @@
 package parser
 
 import (
-	"fmt"
 	"strings"
 
 	nodes "github.com/bytebase/omni/redshift/ast"
@@ -583,13 +582,6 @@ func (p *Parser) parseGrantTarget(isRevoke bool) (nodes.GrantTargetType, nodes.O
 			return 0, 0, nil, redshiftGrantObject, err
 		}
 		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_TABLE, list, redshiftGrantObject, nil
-	case SEQUENCE:
-		p.advance()
-		list, err := p.parseGrantObjectAnyNameList()
-		if err != nil {
-			return 0, 0, nil, redshiftGrantObject, err
-		}
-		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_SEQUENCE, list, redshiftGrantObject, nil
 	case FUNCTION:
 		p.advance()
 		list, err := p.parseGrantFunctionWithArgtypesList()
@@ -604,13 +596,6 @@ func (p *Parser) parseGrantTarget(isRevoke bool) (nodes.GrantTargetType, nodes.O
 			return 0, 0, nil, redshiftGrantObject, err
 		}
 		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_PROCEDURE, list, redshiftGrantObject, nil
-	case ROUTINE:
-		p.advance()
-		list, err := p.parseGrantFunctionWithArgtypesList()
-		if err != nil {
-			return 0, 0, nil, redshiftGrantObject, err
-		}
-		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_ROUTINE, list, redshiftGrantObject, nil
 	case DATABASE:
 		p.advance()
 		names, err := p.parseNameList()
@@ -618,13 +603,6 @@ func (p *Parser) parseGrantTarget(isRevoke bool) (nodes.GrantTargetType, nodes.O
 			return 0, 0, nil, redshiftGrantObject, err
 		}
 		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_DATABASE, makeNameListAsAnyNameList(names), redshiftGrantObject, nil
-	case DOMAIN_P:
-		p.advance()
-		objects, err := p.parseAnyNameList()
-		if err != nil {
-			return 0, 0, nil, redshiftGrantObject, err
-		}
-		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_DOMAIN, objects, redshiftGrantObject, nil
 	case LANGUAGE:
 		p.advance()
 		names, err := p.parseNameList()
@@ -632,16 +610,6 @@ func (p *Parser) parseGrantTarget(isRevoke bool) (nodes.GrantTargetType, nodes.O
 			return 0, 0, nil, redshiftGrantObject, err
 		}
 		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_LANGUAGE, makeNameListAsAnyNameList(names), redshiftGrantObject, nil
-	case LARGE_P:
-		p.advance()
-		if _, err := p.expect(OBJECT_P); err != nil {
-			return 0, 0, nil, redshiftGrantObject, err
-		}
-		list, err := p.parseNumericOnlyList()
-		if err != nil {
-			return 0, 0, nil, redshiftGrantObject, err
-		}
-		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_LARGEOBJECT, list, redshiftGrantObject, nil
 	case SCHEMA:
 		p.advance()
 		names, err := p.parseNameList()
@@ -649,41 +617,6 @@ func (p *Parser) parseGrantTarget(isRevoke bool) (nodes.GrantTargetType, nodes.O
 			return 0, 0, nil, redshiftGrantObject, err
 		}
 		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_SCHEMA, makeNameListAsAnyNameList(names), redshiftGrantObject, nil
-	case TABLESPACE:
-		p.advance()
-		names, err := p.parseNameList()
-		if err != nil {
-			return 0, 0, nil, redshiftGrantObject, err
-		}
-		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_TABLESPACE, makeNameListAsAnyNameList(names), redshiftGrantObject, nil
-	case TYPE_P:
-		p.advance()
-		objects, err := p.parseAnyNameList()
-		if err != nil {
-			return 0, 0, nil, redshiftGrantObject, err
-		}
-		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_TYPE, objects, redshiftGrantObject, nil
-	case FOREIGN:
-		p.advance()
-		if p.cur.Type == DATA_P {
-			p.advance()
-			if _, err := p.expect(WRAPPER); err != nil {
-				return 0, 0, nil, redshiftGrantObject, err
-			}
-			names, err := p.parseNameList()
-			if err != nil {
-				return 0, 0, nil, redshiftGrantObject, err
-			}
-			return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_FDW, makeNameListAsAnyNameList(names), redshiftGrantObject, nil
-		}
-		if _, err := p.expect(SERVER); err != nil {
-			return 0, 0, nil, redshiftGrantObject, err
-		}
-		names, err := p.parseNameList()
-		if err != nil {
-			return 0, 0, nil, redshiftGrantObject, err
-		}
-		return nodes.ACL_TARGET_OBJECT, nodes.OBJECT_FOREIGN_SERVER, makeNameListAsAnyNameList(names), redshiftGrantObject, nil
 	case ALL:
 		p.advance()
 		var objType nodes.ObjectType
@@ -691,25 +624,17 @@ func (p *Parser) parseGrantTarget(isRevoke bool) (nodes.GrantTargetType, nodes.O
 		case TABLES:
 			p.advance()
 			objType = nodes.OBJECT_TABLE
-		case SEQUENCES:
-			p.advance()
-			objType = nodes.OBJECT_SEQUENCE
 		case FUNCTIONS:
 			p.advance()
 			objType = nodes.OBJECT_FUNCTION
 		case PROCEDURES:
 			p.advance()
 			objType = nodes.OBJECT_PROCEDURE
-		case ROUTINES:
-			p.advance()
-			objType = nodes.OBJECT_ROUTINE
 		default:
 			if p.collectMode() {
 				p.addTokenCandidate(TABLES)
-				p.addTokenCandidate(SEQUENCES)
 				p.addTokenCandidate(FUNCTIONS)
 				p.addTokenCandidate(PROCEDURES)
-				p.addTokenCandidate(ROUTINES)
 				return 0, 0, nil, redshiftGrantObject, errCollecting
 			}
 			return 0, 0, nil, redshiftGrantObject, p.syntaxErrorAtCur()
@@ -1762,21 +1687,6 @@ func (p *Parser) acceptRedshiftKeyword(word string) bool {
 	return true
 }
 
-func (p *Parser) parseNumericOnlyList() (*nodes.List, error) {
-	result := &nodes.List{}
-	for {
-		val, err := p.parseNumericOnlyRequired()
-		if err != nil {
-			return nil, err
-		}
-		result.Items = append(result.Items, val)
-		if p.cur.Type != ',' {
-			return result, nil
-		}
-		p.advance()
-	}
-}
-
 func (p *Parser) parseGrantFunctionWithArgtypesList() (*nodes.List, error) {
 	fn, err := p.parseGrantFunctionWithArgtypes()
 	if err != nil {
@@ -2817,157 +2727,6 @@ func (p *Parser) parseDropRoleOptions() *nodes.List {
 	}
 }
 
-func (p *Parser) parseCreatePolicyStmt() (nodes.Node, error) {
-	loc := p.prev.Loc // position of CREATE keyword
-	p.advance()       // consume POLICY
-	policyName, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(ON); err != nil {
-		return nil, err
-	}
-	nameStart := p.pos()
-	names, err := p.parseQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	table := makeRangeVarFromNames(names, nodes.Loc{Start: nameStart, End: p.prev.End})
-	// RowSecurityDefaultPermissive: AS IDENT, whose action takes only
-	// permissive and restrictive.
-	permissive := true
-	if p.cur.Type == AS {
-		p.advance()
-		if p.cur.Type != IDENT {
-			if _, err := p.expect(IDENT); err != nil {
-				return nil, err
-			}
-		}
-		switch p.cur.Str {
-		case "permissive":
-		case "restrictive":
-			permissive = false
-		default:
-			return nil, &ParseError{Message: fmt.Sprintf("unrecognized row security option \"%s\"", p.cur.Str), Position: p.cur.Loc}
-		}
-		p.advance()
-	}
-	cmdName := "all"
-	if p.cur.Type == FOR {
-		p.advance()
-		if cmdName, err = p.parseRowSecurityCmd(); err != nil {
-			return nil, err
-		}
-	}
-	var roles *nodes.List
-	if p.cur.Type == TO {
-		p.advance()
-		var err error
-		roles, err = p.parseRoleList()
-		if err != nil {
-			return nil, err
-		}
-	}
-	qual, withCheck, err := p.parseRowSecurityExprs()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.CreatePolicyStmt{
-		PolicyName: policyName, Table: table, CmdName: cmdName,
-		Permissive: permissive, Roles: roles, Qual: qual, WithCheck: withCheck,
-		Loc: nodes.Loc{Start: loc, End: p.prev.End},
-	}, nil
-}
-
-func (p *Parser) parseAlterPolicyStmt() (nodes.Node, error) {
-	loc := p.prev.Loc // position of ALTER keyword
-	p.advance()       // consume POLICY
-	// gram.y has IF EXISTS only in ALTER POLICY ... RENAME TO.
-	missingOk := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		missingOk = true
-	}
-	policyName, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(ON); err != nil {
-		return nil, err
-	}
-	nameStart := p.pos()
-	names, err := p.parseQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	table := makeRangeVarFromNames(names, nodes.Loc{Start: nameStart, End: p.prev.End})
-	// ALTER POLICY name ON qualified_name RENAME TO name
-	if p.cur.Type == RENAME || missingOk {
-		if _, err := p.expect(RENAME); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(TO); err != nil {
-			return nil, err
-		}
-		newname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.RenameStmt{
-			RenameType: nodes.OBJECT_POLICY,
-			Relation:   table,
-			Subname:    policyName,
-			Newname:    newname,
-			MissingOk:  missingOk,
-			Loc:        nodes.Loc{Start: loc, End: p.prev.End},
-		}, nil
-	}
-	var roles *nodes.List
-	if p.cur.Type == TO {
-		p.advance()
-		var err error
-		roles, err = p.parseRoleList()
-		if err != nil {
-			return nil, err
-		}
-	}
-	qual, withCheck, err := p.parseRowSecurityExprs()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterPolicyStmt{
-		PolicyName: policyName, Table: table, Roles: roles, Qual: qual, WithCheck: withCheck,
-		Loc: nodes.Loc{Start: loc, End: p.prev.End},
-	}, nil
-}
-
-// parseRowSecurityExprs parses the RowSecurityOptionalExpr and
-// RowSecurityOptionalWithCheck that end a policy statement.
-//
-//	RowSecurityOptionalExpr: USING '(' a_expr ')' | /* EMPTY */
-//	RowSecurityOptionalWithCheck: WITH CHECK '(' a_expr ')' | /* EMPTY */
-func (p *Parser) parseRowSecurityExprs() (qual, withCheck nodes.Node, err error) {
-	if p.cur.Type == USING {
-		p.advance()
-		if qual, err = p.parseParenRequiredAExpr(); err != nil {
-			return nil, nil, err
-		}
-	}
-	if p.cur.Type == WITH {
-		p.advance()
-		if _, err = p.expect(CHECK); err != nil {
-			return nil, nil, err
-		}
-		if withCheck, err = p.parseParenRequiredAExpr(); err != nil {
-			return nil, nil, err
-		}
-	}
-	return qual, withCheck, nil
-}
-
 // parseParenRequiredAExpr parses '(' a_expr ')'.
 func (p *Parser) parseParenRequiredAExpr() (nodes.Node, error) {
 	if _, err := p.expect('('); err != nil {
@@ -2981,32 +2740,4 @@ func (p *Parser) parseParenRequiredAExpr() (nodes.Node, error) {
 		return nil, err
 	}
 	return expr, nil
-}
-
-// parseRowSecurityCmd parses row_security_cmd: ALL | SELECT | INSERT |
-// UPDATE | DELETE_P.
-func (p *Parser) parseRowSecurityCmd() (string, error) {
-	var cmd string
-	switch p.cur.Type {
-	case ALL:
-		cmd = "all"
-	case SELECT:
-		cmd = "select"
-	case INSERT:
-		cmd = "insert"
-	case UPDATE:
-		cmd = "update"
-	case DELETE_P:
-		cmd = "delete"
-	default:
-		if p.collectMode() {
-			for _, t := range []int{ALL, SELECT, INSERT, UPDATE, DELETE_P} {
-				p.addTokenCandidate(t)
-			}
-			return "", errCollecting
-		}
-		return "", p.syntaxErrorAtCur()
-	}
-	p.advance()
-	return cmd, nil
 }

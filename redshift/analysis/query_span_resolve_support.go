@@ -50,11 +50,6 @@ func schemaHasRelation(schema *metadata.SchemaMetadata, name string) bool {
 			return true
 		}
 	}
-	for _, sequence := range schema.GetSequences() {
-		if sequence.GetName() == name {
-			return true
-		}
-	}
 	return false
 }
 

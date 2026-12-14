@@ -32,26 +32,6 @@ func TestLocAlterTableCmd(t *testing.T) {
 	assert.Equal(t, "ADD COLUMN x int", got)
 }
 
-func TestLocAlterSeqStmt(t *testing.T) {
-	sql := "ALTER SEQUENCE myseq RESTART WITH 1"
-	tree, err := parser.Parse(sql)
-	require.NoError(t, err)
-	raw := tree.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.AlterSeqStmt)
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	assert.Equal(t, sql, got)
-}
-
-func TestLocAlterTableMoveAllStmt(t *testing.T) {
-	sql := "ALTER TABLE ALL IN TABLESPACE ts1 SET TABLESPACE ts2"
-	tree, err := parser.Parse(sql)
-	require.NoError(t, err)
-	raw := tree.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.AlterTableMoveAllStmt)
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	assert.Equal(t, sql, got)
-}
-
 func TestLocPartitionCmd(t *testing.T) {
 	sql := "ALTER TABLE t ATTACH PARTITION p FOR VALUES FROM (1) TO (10)"
 	tree, err := parser.Parse(sql)

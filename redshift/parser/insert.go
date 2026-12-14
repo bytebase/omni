@@ -535,4 +535,4 @@ func (p *Parser) parseSetTargetList() (*nodes.List, error) {
 	return &nodes.List{Items: items}, nil
 }
 
-// parseIndexParams and parseIndexElem are defined in create_index.go
+// parseIndexParams and parseIndexElem are defined in index_elem.go

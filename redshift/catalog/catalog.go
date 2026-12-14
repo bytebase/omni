@@ -134,7 +134,6 @@ func (c *Catalog) addSchema(oid uint32, name string) {
 		OID:       oid,
 		Name:      name,
 		Relations: make(map[string]*Relation),
-		Sequences: make(map[string]bool),
 	}
 	c.schemas[oid] = s
 	c.schemaByName[name] = s

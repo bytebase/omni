@@ -3874,11 +3874,6 @@ func (p *Parser) isReservedForClause() bool {
 	return false
 }
 
-// parseFromList is a compatibility wrapper that calls parseFromListFull.
-func (p *Parser) parseFromList() (*nodes.List, error) {
-	return p.parseFromListFull()
-}
-
 // isJoinKeyword checks if the current token is a join-related keyword.
 func (p *Parser) isJoinKeyword() bool {
 	switch p.cur.Type {

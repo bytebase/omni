@@ -385,16 +385,6 @@ const (
 	CTEMaterializeNever
 )
 
-// DiscardMode represents DISCARD target types.
-type DiscardMode int
-
-const (
-	DISCARD_ALL DiscardMode = iota
-	DISCARD_PLANS
-	DISCARD_SEQUENCES
-	DISCARD_TEMP
-)
-
 // VariableSetKind represents SET variable kinds.
 type VariableSetKind int
 
@@ -461,26 +451,6 @@ const (
 	CURSOR_OPT_PARALLEL_OK  = 0x0800
 )
 
-// Trigger type bitmask constants (from trigger.h).
-const (
-	TRIGGER_TYPE_ROW      = 1 << 0
-	TRIGGER_TYPE_BEFORE   = 1 << 1
-	TRIGGER_TYPE_INSERT   = 1 << 2
-	TRIGGER_TYPE_DELETE   = 1 << 3
-	TRIGGER_TYPE_UPDATE   = 1 << 4
-	TRIGGER_TYPE_TRUNCATE = 1 << 5
-	TRIGGER_TYPE_INSTEAD  = 1 << 6
-	TRIGGER_TYPE_AFTER    = 0 // default (not BEFORE, not INSTEAD)
-)
-
-// Trigger fire condition constants (from trigger.h).
-const (
-	TRIGGER_FIRES_ON_ORIGIN  = 'O'
-	TRIGGER_FIRES_ALWAYS     = 'A'
-	TRIGGER_FIRES_ON_REPLICA = 'R'
-	TRIGGER_DISABLED         = 'D'
-)
-
 // ConstraintAttributeSpec bit constants (from gram.y).
 const (
 	CAS_NOT_DEFERRABLE      = 1 << 0
@@ -489,15 +459,6 @@ const (
 	CAS_INITIALLY_DEFERRED  = 1 << 3
 	CAS_NOT_VALID           = 1 << 4
 	CAS_NO_INHERIT          = 1 << 5
-)
-
-// ImportForeignSchemaType represents the type of foreign schema import.
-type ImportForeignSchemaType int
-
-const (
-	FDW_IMPORT_SCHEMA_ALL ImportForeignSchemaType = iota
-	FDW_IMPORT_SCHEMA_LIMIT_TO
-	FDW_IMPORT_SCHEMA_EXCEPT
 )
 
 // DefElemAction represents the action for ALTER ... OPTIONS.
@@ -510,45 +471,6 @@ const (
 	DEFELEM_DROP
 )
 
-// PublicationObjSpecType represents the type of publication object.
-type PublicationObjSpecType int
-
-const (
-	PUBLICATIONOBJ_TABLE PublicationObjSpecType = iota
-	PUBLICATIONOBJ_TABLES_IN_SCHEMA
-	PUBLICATIONOBJ_TABLES_IN_CUR_SCHEMA
-	PUBLICATIONOBJ_CONTINUATION
-)
-
-// AlterSubscriptionType represents the kind of ALTER SUBSCRIPTION.
-type AlterSubscriptionType int
-
-const (
-	ALTER_SUBSCRIPTION_OPTIONS AlterSubscriptionType = iota
-	ALTER_SUBSCRIPTION_CONNECTION
-	ALTER_SUBSCRIPTION_SET_PUBLICATION
-	ALTER_SUBSCRIPTION_ADD_PUBLICATION
-	ALTER_SUBSCRIPTION_DROP_PUBLICATION
-	ALTER_SUBSCRIPTION_REFRESH
-	ALTER_SUBSCRIPTION_ENABLED
-	ALTER_SUBSCRIPTION_SKIP
-)
-
-// AlterPublicationAction represents the action for ALTER PUBLICATION.
-type AlterPublicationAction int
-
-const (
-	AP_AddObjects AlterPublicationAction = iota
-	AP_DropObjects
-	AP_SetObjects
-)
-
-// AMTYPE constants for access method types.
-const (
-	AMTYPE_INDEX = 'i'
-	AMTYPE_TABLE = 't'
-)
-
 // CoercionContext represents cast context.
 type CoercionContext int
 
@@ -557,17 +479,6 @@ const (
 	COERCION_ASSIGNMENT                        // coercion in context of assignment
 	COERCION_PLPGSQL                           // explicit coercion in PL/pgSQL
 	COERCION_EXPLICIT                          // explicit cast operation
-)
-
-// AlterTSConfigType represents ALTER TEXT SEARCH CONFIGURATION kinds.
-type AlterTSConfigType int
-
-const (
-	ALTER_TSCONFIG_ADD_MAPPING AlterTSConfigType = iota
-	ALTER_TSCONFIG_ALTER_MAPPING_FOR_TOKEN
-	ALTER_TSCONFIG_REPLACE_DICT
-	ALTER_TSCONFIG_REPLACE_DICT_FOR_TOKEN
-	ALTER_TSCONFIG_DROP_MAPPING
 )
 
 // OPCLASS_ITEM_* constants for CreateOpClassItem.

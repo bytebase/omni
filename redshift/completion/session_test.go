@@ -93,9 +93,6 @@ func redshiftTestMetadata() *metadatapb.DatabaseSchemaMetadata {
 				MaterializedViews: []*metadatapb.MaterializedViewMetadata{
 					{Name: "orders_summary", Definition: "SELECT id, amount FROM orders"},
 				},
-				Sequences: []*metadatapb.SequenceMetadata{
-					{Name: "order_seq"},
-				},
 			},
 			{
 				Name: "analytics",
@@ -170,7 +167,6 @@ func TestEngineComplete_QuotingSlotsAndMetadata(t *testing.T) {
 	require.True(t, hasSessionCandidate(got, `"Order Items"`, analysis.CandidateTable), "got %v", got)
 	require.True(t, hasSessionCandidate(got, "active_orders", analysis.CandidateView), "got %v", got)
 	require.True(t, hasSessionCandidate(got, "orders_summary", analysis.CandidateMaterializedView), "got %v", got)
-	require.True(t, hasSessionCandidate(got, "order_seq", analysis.CandidateSequence), "got %v", got)
 	require.True(t, slices.IsSortedFunc(got, compareSessionCandidates))
 
 	// Quoted columns are surfaced quoted.
@@ -237,7 +233,7 @@ func TestEngineComplete_NilOrFailedMetadata(t *testing.T) {
 		for _, c := range Engine.Complete(context.Background(), request, stmt, line, col) {
 			require.NotContains(t, []analysis.CandidateType{
 				analysis.CandidateSchema, analysis.CandidateTable, analysis.CandidateView,
-				analysis.CandidateMaterializedView, analysis.CandidateColumn, analysis.CandidateSequence,
+				analysis.CandidateMaterializedView, analysis.CandidateColumn,
 			}, c.Type)
 		}
 
@@ -270,7 +266,7 @@ func TestEngineComplete_RedshiftSlotsAndCoverageMatrix(t *testing.T) {
 		{name: "prefix filtering", input: "SH|", want: []wantSpec{{"SHOW", analysis.CandidateKeyword}}, absentText: []string{"SELECT", "COPY"}},
 		{name: "create dispatch", input: "CREATE |", want: []wantSpec{{"TABLE", analysis.CandidateKeyword}, {"VIEW", analysis.CandidateKeyword}, {"SCHEMA", analysis.CandidateKeyword}, {"DATABASE", analysis.CandidateKeyword}}},
 		{name: "alter dispatch", input: "ALTER |", want: []wantSpec{{"TABLE", analysis.CandidateKeyword}, {"DATABASE", analysis.CandidateKeyword}, {"ROLE", analysis.CandidateKeyword}, {"SCHEMA", analysis.CandidateKeyword}}},
-		{name: "drop dispatch", input: "DROP |", want: []wantSpec{{"TABLE", analysis.CandidateKeyword}, {"VIEW", analysis.CandidateKeyword}, {"INDEX", analysis.CandidateKeyword}, {"FUNCTION", analysis.CandidateKeyword}}},
+		{name: "drop dispatch", input: "DROP |", want: []wantSpec{{"TABLE", analysis.CandidateKeyword}, {"VIEW", analysis.CandidateKeyword}, {"FUNCTION", analysis.CandidateKeyword}}},
 		{name: "create table options", input: "CREATE TABLE t (id INT) |", want: []wantSpec{{"DISTSTYLE", analysis.CandidateKeyword}, {"DISTKEY", analysis.CandidateKeyword}, {"SORTKEY", analysis.CandidateKeyword}, {"ENCODE", analysis.CandidateKeyword}}},
 		{name: "create table option prefix DIS", input: "CREATE TABLE t (id INT) DIS|", want: []wantSpec{{"DISTSTYLE", analysis.CandidateKeyword}, {"DISTKEY", analysis.CandidateKeyword}}, absentText: []string{"SORTKEY", "ENCODE"}},
 		{name: "create table option prefix D", input: "CREATE TABLE t (id INT) D|", want: []wantSpec{{"DISTSTYLE", analysis.CandidateKeyword}}, absentText: []string{"ENCODE"}},

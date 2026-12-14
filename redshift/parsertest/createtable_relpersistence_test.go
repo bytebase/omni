@@ -24,24 +24,6 @@ func TestCreateTempTableRelpersistence(t *testing.T) {
 	}
 }
 
-func TestCreateUnloggedTable(t *testing.T) {
-	input := "CREATE UNLOGGED TABLE t (id int)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.CreateStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CreateStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Relation.Relpersistence != 'u' {
-		t.Errorf("expected Relpersistence='u' for UNLOGGED TABLE, got %q", stmt.Relation.Relpersistence)
-	}
-}
-
 func TestCreatePermanentTable(t *testing.T) {
 	input := "CREATE TABLE t (id int)"
 

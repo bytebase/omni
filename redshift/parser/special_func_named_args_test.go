@@ -55,12 +55,12 @@ func TestSubstringPlainCall(t *testing.T) {
 // ROWS FROM) has no AexprConst, so func_name(args) 'string' is refused
 // there and stays a typed constant elsewhere.
 func TestFuncOnlyTakesNoTypedConst(t *testing.T) {
-	for _, sql := range []string{"CREATE INDEX i ON t (f(1) 's')", "SELECT * FROM ROWS FROM (f(1) 's')"} {
+	for _, sql := range []string{"INSERT INTO t VALUES (1) ON CONFLICT (f(1) 's') DO NOTHING", "SELECT * FROM ROWS FROM (f(1) 's')"} {
 		if _, err := Parse(sql); err == nil {
 			t.Errorf("Parse(%q) accepted", sql)
 		}
 	}
-	for _, sql := range []string{"SELECT f(1) 's'", "CREATE INDEX i ON t (f(g(1) 's'))", "SELECT * FROM ROWS FROM (f(1))"} {
+	for _, sql := range []string{"SELECT f(1) 's'", "INSERT INTO t VALUES (1) ON CONFLICT (f(g(1) 's')) DO NOTHING", "SELECT * FROM ROWS FROM (f(1))"} {
 		if _, err := Parse(sql); err != nil {
 			t.Errorf("Parse(%q): %v", sql, err)
 		}

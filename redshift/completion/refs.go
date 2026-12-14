@@ -122,28 +122,6 @@ func extractTableRefsLexer(sql string, cursorOffset int) []tableRef {
 			continue
 		}
 
-		// DDL: CREATE [UNIQUE] INDEX ... ON [schema.]table
-		if typ == parser.CREATE {
-			j := i + 1
-			if j < len(tokens) && tokens[j].Type == parser.UNIQUE {
-				j++
-			}
-			if j < len(tokens) && tokens[j].Type == parser.INDEX {
-				// Scan forward to ON keyword
-				for k := j + 1; k < len(tokens); k++ {
-					if tokens[k].Type == parser.ON {
-						ref, skip := lexerExtractTableAfter(tokens, k+1)
-						if ref != nil {
-							refs = append(refs, *ref)
-						}
-						i = k + skip
-						break
-					}
-				}
-			}
-			continue
-		}
-
 		// DDL: COMMENT ON COLUMN [schema.]table.column
 		// Handles both complete (table.col) and incomplete (table.) forms.
 		if typ == parser.COMMENT {

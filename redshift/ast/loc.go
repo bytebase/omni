@@ -46,12 +46,7 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *CreateSchemaStmt:
 		return v.Loc
-	case *CreateTableSpaceStmt:
-		return v.Loc
 	case *CommentStmt:
-		return v.Loc
-	case *SecLabelStmt:
-
 		return v.Loc
 
 	// Expression nodes
@@ -179,8 +174,6 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 
 	// Publication
-	case *PublicationObjSpec:
-		return v.Loc
 
 	// --- Section 1.1: FROM/Join nodes ---
 	case *JoinExpr:
@@ -229,103 +222,39 @@ func NodeLoc(n Node) Loc {
 	// --- Section 2.1: Type & operator definitions ---
 	case *DefineStmt:
 		return v.Loc
-	case *CompositeTypeStmt:
-		return v.Loc
-	case *CreateEnumStmt:
-		return v.Loc
-	case *CreateRangeStmt:
-		return v.Loc
 	case *CreateOpClassStmt:
-		return v.Loc
-	case *CreateOpFamilyStmt:
 		return v.Loc
 	case *CreateOpClassItem:
 		return v.Loc
 	case *CreateConversionStmt:
 		return v.Loc
-	case *CreateStatsStmt:
-		return v.Loc
 	case *AlterDefaultPrivilegesStmt:
-		return v.Loc
-	case *AlterOpFamilyStmt:
 		return v.Loc
 	case *AlterOperatorStmt:
 		return v.Loc
-	case *AlterStatsStmt:
-		return v.Loc
-	case *StatsElem:
-		return v.Loc
 
 	// --- Section 2.2: Extension nodes ---
-	case *CreateExtensionStmt:
-		return v.Loc
-	case *AlterExtensionStmt:
-		return v.Loc
-	case *AlterExtensionContentsStmt:
-		return v.Loc
-	case *CreateAmStmt:
-		return v.Loc
 	case *CreateCastStmt:
-		return v.Loc
-	case *CreateTransformStmt:
 		return v.Loc
 
 	// --- Section 2.3: Foreign data wrapper nodes ---
-	case *CreateFdwStmt:
-		return v.Loc
-	case *CreateForeignServerStmt:
-		return v.Loc
-	case *CreateForeignTableStmt:
-		return v.Loc
 	case *CreatePLangStmt:
-		return v.Loc
-	case *CreateUserMappingStmt:
-		return v.Loc
-	case *AlterFdwStmt:
-		return v.Loc
-	case *AlterForeignServerStmt:
-		return v.Loc
-	case *AlterUserMappingStmt:
-		return v.Loc
-	case *DropUserMappingStmt:
-		return v.Loc
-	case *ImportForeignSchemaStmt:
 		return v.Loc
 
 	// --- Section 3.1: General ALTER nodes ---
-	case *AlterCollationStmt:
-		return v.Loc
 	case *AlterDomainStmt:
 		return v.Loc
-	case *AlterEnumStmt:
-		return v.Loc
-	case *AlterEventTrigStmt:
-		return v.Loc
 	case *AlterFunctionStmt:
-		return v.Loc
-	case *AlterObjectDependsStmt:
 		return v.Loc
 	case *AlterObjectSchemaStmt:
 		return v.Loc
 	case *AlterOwnerStmt:
-		return v.Loc
-	case *AlterTableSpaceOptionsStmt:
-		return v.Loc
-	case *AlterTSConfigurationStmt:
-		return v.Loc
-	case *AlterTSDictionaryStmt:
-		return v.Loc
-	case *AlterTypeStmt:
 		return v.Loc
 
 	// --- Section 3.2: ALTER TABLE nodes ---
 	case *AlterTableStmt:
 		return v.Loc
 	case *AlterTableCmd:
-		return v.Loc
-	case *AlterSeqStmt:
-		return v.Loc
-	case *AlterTableMoveAllStmt:
 		return v.Loc
 	case *PartitionCmd:
 		return v.Loc
@@ -343,34 +272,18 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *AlterRoleSetStmt:
 		return v.Loc
-	case *AlterPolicyStmt:
-		return v.Loc
-	case *CreatePolicyStmt:
-		return v.Loc
 	case *DropRoleStmt:
 		return v.Loc
 	case *AccessPriv:
 		return v.Loc
 
 	// --- Section 3.4: Publication & subscription nodes ---
-	case *CreatePublicationStmt:
-		return v.Loc
-	case *AlterPublicationStmt:
-		return v.Loc
-	case *CreateSubscriptionStmt:
-		return v.Loc
-	case *AlterSubscriptionStmt:
-		return v.Loc
-	case *PublicationTable:
-		return v.Loc
 	case *RuleStmt:
 		return v.Loc
 
 	// --- Section 4.1: Database & schema nodes ---
 
 	// --- Section 4.2: Sequence, function & domain nodes ---
-	case *CreateSeqStmt:
-		return v.Loc
 	case *CreateDomainStmt:
 		return v.Loc
 	case *CreateFunctionStmt:
@@ -381,14 +294,6 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 
 	// --- Section 4.3: Trigger, index & view nodes ---
-	case *CreateTrigStmt:
-		return v.Loc
-	case *CreateEventTrigStmt:
-		return v.Loc
-	case *TriggerTransition:
-		return v.Loc
-	case *IndexStmt:
-		return v.Loc
 	case *IndexElem:
 		return v.Loc
 	case *ViewStmt:
@@ -405,21 +310,13 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *CallStmt:
 		return v.Loc
-	case *DoStmt:
-		return v.Loc
 	case *CheckPointStmt:
-		return v.Loc
-	case *DiscardStmt:
 		return v.Loc
 	case *ListenStmt:
 		return v.Loc
 	case *NotifyStmt:
 		return v.Loc
-	case *UnlistenStmt:
-		return v.Loc
 	case *LoadStmt:
-		return v.Loc
-	case *ReassignOwnedStmt:
 		return v.Loc
 
 	// --- Section 4.5: Cursor, prepare & IO nodes ---
@@ -456,12 +353,6 @@ func NodeLoc(n Node) Loc {
 	case *ConstraintsSetStmt:
 		return v.Loc
 	case *DropStmt:
-		return v.Loc
-	case *DropOwnedStmt:
-		return v.Loc
-	case *DropSubscriptionStmt:
-		return v.Loc
-	case *DropTableSpaceStmt:
 		return v.Loc
 	case *TruncateStmt:
 		return v.Loc

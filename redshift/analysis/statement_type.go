@@ -20,10 +20,6 @@ func statementTypeOf(node ast.Node) analysis.StatementType {
 		return analysis.CreateTable
 	case *ast.ViewStmt:
 		return analysis.CreateView
-	case *ast.IndexStmt:
-		return analysis.CreateIndex
-	case *ast.CreateSeqStmt:
-		return analysis.CreateSequence
 	case *ast.CreateSchemaStmt:
 		return analysis.CreateSchema
 	case *ast.CreateFunctionStmt:
@@ -39,8 +35,6 @@ func statementTypeOf(node ast.Node) analysis.StatementType {
 			return analysis.AlterView
 		}
 		return analysis.AlterTable
-	case *ast.AlterSeqStmt:
-		return analysis.AlterSequence
 	case *ast.RenameStmt:
 		return renameStatementType(n.RenameType)
 	case *ast.CommentStmt:
@@ -76,10 +70,6 @@ func dropStatementType(objectType ast.ObjectType) analysis.StatementType {
 		return analysis.DropTable
 	case ast.OBJECT_SCHEMA:
 		return analysis.DropSchema
-	case ast.OBJECT_INDEX:
-		return analysis.DropIndex
-	case ast.OBJECT_SEQUENCE:
-		return analysis.DropSequence
 	case ast.OBJECT_FUNCTION:
 		return analysis.DropFunction
 	default:
@@ -89,12 +79,8 @@ func dropStatementType(objectType ast.ObjectType) analysis.StatementType {
 
 func renameStatementType(objectType ast.ObjectType) analysis.StatementType {
 	switch objectType {
-	case ast.OBJECT_INDEX:
-		return analysis.RenameIndex
 	case ast.OBJECT_SCHEMA:
 		return analysis.RenameSchema
-	case ast.OBJECT_SEQUENCE:
-		return analysis.RenameSequence
 	case ast.OBJECT_VIEW, ast.OBJECT_MATVIEW:
 		return analysis.AlterView
 	case ast.OBJECT_TABLE:
@@ -119,10 +105,6 @@ func redshiftObjectStatementType(command, objectType string) analysis.StatementT
 		switch strings.ToLower(objectType) {
 		case "database":
 			return analysis.AlterDatabase
-		case "index":
-			return analysis.AlterIndex
-		case "sequence":
-			return analysis.AlterSequence
 		case "table":
 			return analysis.AlterTable
 		case "view", "external view", "materialized view":

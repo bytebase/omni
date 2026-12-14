@@ -156,7 +156,7 @@ func TestCollectAfterCreate(t *testing.T) {
 	if candidates == nil {
 		t.Fatal("expected non-nil candidates")
 	}
-	for _, tok := range []int{TABLE, VIEW, INDEX, FUNCTION, SCHEMA, DATABASE} {
+	for _, tok := range []int{TABLE, VIEW, FUNCTION, SCHEMA, DATABASE} {
 		if !candidates.HasToken(tok) {
 			t.Errorf("missing CREATE sub-keyword: %d", tok)
 		}
@@ -180,7 +180,7 @@ func TestCollectAfterDrop(t *testing.T) {
 	if candidates == nil {
 		t.Fatal("expected non-nil candidates")
 	}
-	for _, tok := range []int{TABLE, VIEW, INDEX, FUNCTION, SCHEMA} {
+	for _, tok := range []int{TABLE, VIEW, FUNCTION, SCHEMA} {
 		if !candidates.HasToken(tok) {
 			t.Errorf("missing DROP sub-keyword: %d", tok)
 		}

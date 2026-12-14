@@ -267,22 +267,6 @@ func TestLocCreateTable(t *testing.T) {
 	}
 }
 
-// TestLocCreateIndex validates Loc.End for CREATE INDEX nodes.
-func TestLocCreateIndex(t *testing.T) {
-	tests := []string{
-		"CREATE INDEX idx ON t (a)",
-		"CREATE UNIQUE INDEX idx ON t (a, b)",
-		"CREATE INDEX IF NOT EXISTS idx ON t (a)",
-		"CREATE INDEX idx ON t USING btree (a)",
-		"CREATE INDEX idx ON t (a) WHERE a > 0",
-	}
-	for _, sql := range tests {
-		t.Run(sql, func(t *testing.T) {
-			parseAndCheckLoc(t, sql)
-		})
-	}
-}
-
 // TestLocCreateView validates Loc.End for CREATE VIEW nodes.
 func TestLocCreateView(t *testing.T) {
 	tests := []string{
@@ -321,8 +305,6 @@ func TestLocAlterTable(t *testing.T) {
 func TestLocAlterMisc(t *testing.T) {
 	tests := []string{
 		"ALTER DOMAIN d SET NOT NULL",
-		"ALTER TYPE t ADD VALUE 'v'",
-		"ALTER SEQUENCE s RESTART",
 	}
 	for _, sql := range tests {
 		t.Run(sql, func(t *testing.T) {
@@ -338,33 +320,6 @@ func TestLocCreateFunction(t *testing.T) {
 		"CREATE FUNCTION f(a int, b text) RETURNS void AS $$ $$ LANGUAGE SQL",
 		"CREATE OR REPLACE FUNCTION f() RETURNS int AS 'body' LANGUAGE plpgsql IMMUTABLE",
 		"CREATE FUNCTION f() RETURNS int AS 'body' LANGUAGE SQL STRICT SECURITY DEFINER",
-	}
-	for _, sql := range tests {
-		t.Run(sql, func(t *testing.T) {
-			parseAndCheckLoc(t, sql)
-		})
-	}
-}
-
-// TestLocTrigger validates Loc.End for CREATE TRIGGER nodes.
-func TestLocTrigger(t *testing.T) {
-	tests := []string{
-		"CREATE TRIGGER tr AFTER INSERT ON t FOR EACH ROW EXECUTE FUNCTION f()",
-		"CREATE TRIGGER tr BEFORE UPDATE ON t FOR EACH ROW EXECUTE PROCEDURE f()",
-		"CREATE TRIGGER tr AFTER DELETE ON t EXECUTE FUNCTION f()",
-	}
-	for _, sql := range tests {
-		t.Run(sql, func(t *testing.T) {
-			parseAndCheckLoc(t, sql)
-		})
-	}
-}
-
-// TestLocType validates Loc.End for CREATE TYPE nodes.
-func TestLocType(t *testing.T) {
-	tests := []string{
-		"CREATE TYPE t AS (a int, b text)",
-		"CREATE TYPE t AS ENUM ('a', 'b', 'c')",
 	}
 	for _, sql := range tests {
 		t.Run(sql, func(t *testing.T) {
@@ -390,7 +345,6 @@ func TestLocDrop(t *testing.T) {
 	tests := []string{
 		"DROP TABLE t",
 		"DROP TABLE IF EXISTS t CASCADE",
-		"DROP INDEX idx",
 		"DROP VIEW v",
 		"DROP FUNCTION f()",
 		"DROP SCHEMA s CASCADE",
@@ -468,7 +422,6 @@ func TestLocTransaction(t *testing.T) {
 		"START TRANSACTION",
 		"SAVEPOINT sp1",
 		"RELEASE SAVEPOINT sp1",
-		"ROLLBACK TO SAVEPOINT sp1",
 	}
 	for _, sql := range tests {
 		t.Run(sql, func(t *testing.T) {

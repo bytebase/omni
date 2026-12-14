@@ -43,20 +43,6 @@ func TestGetStatementTypes(t *testing.T) {
 			},
 		},
 		{
-			name:      "create index",
-			statement: "CREATE INDEX idx_t1_id ON t1(id);",
-			want: []analysis.StatementType{
-				analysis.CreateIndex,
-			},
-		},
-		{
-			name:      "create sequence",
-			statement: "CREATE SEQUENCE seq1;",
-			want: []analysis.StatementType{
-				analysis.CreateSequence,
-			},
-		},
-		{
 			name:      "create schema",
 			statement: "CREATE SCHEMA s1;",
 			want: []analysis.StatementType{
@@ -157,11 +143,6 @@ func TestGetStatementTypes(t *testing.T) {
 		{
 			name:      "prepare",
 			statement: "PREPARE purge_stmt(int) AS DELETE FROM t1 WHERE id = $1;",
-			want:      []analysis.StatementType{},
-		},
-		{
-			name:      "do block",
-			statement: "DO $$ BEGIN DELETE FROM t1; END $$;",
 			want:      []analysis.StatementType{},
 		},
 	}

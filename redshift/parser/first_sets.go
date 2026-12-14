@@ -374,9 +374,8 @@ func (p *Parser) isSubTypeStart() bool {
 	return subTypeLeadSet[p.cur.Type]
 }
 
-// isOptTableQualifiedNameStart reports whether tok, the token after TEMP,
-// TEMPORARY or UNLOGGED in OptTempTableName, starts opt_table
-// qualified_name: TABLE or a ColId. Otherwise the keyword is the table's
+// isOptTableQualifiedNameStart reports whether tok, the token after TEMP or
+// TEMPORARY in OptTempTableName, starts opt_table qualified_name: TABLE or a ColId. Otherwise the keyword is the table's
 // name (SELECT INTO temp).
 //
 // Grammar reference: OptTempTableName and opt_table in
@@ -438,42 +437,19 @@ func (p *Parser) isCreateStmtTailStart() bool {
 	return createStmtTailLeadSet[p.cur.Type]
 }
 
-// seqOptElemLeadTokens is the FIRST set of SeqOptElem, what ALTER SEQUENCE
-// name takes as AlterSeqStmt's SeqOptList; any other token after the name
-// goes on with alter_table_cmds (AlterTableStmt: ALTER SEQUENCE
-// qualified_name alter_table_cmds). NO also starts NO INHERIT and NO FORCE
-// there, so isSeqOptElemStart asks the token after it.
+// seqOptElemLeadTokens is the FIRST set of SeqOptElem, the options of an
+// identity column.
 //
-// Grammar reference: AlterSeqStmt, SeqOptElem and AlterTableStmt in
-// postgres/src/backend/parser/gram.y.
+// Grammar reference: SeqOptElem in postgres/src/backend/parser/gram.y.
 //
 // DO NOT extend this list without also extending parseSeqOptElem in
 // sequence.go, and vice versa.
 var seqOptElemLeadTokens = []int{AS, CACHE, CYCLE, NO, INCREMENT, LOGGED, MAXVALUE, MINVALUE, OWNED, SEQUENCE, START, RESTART, UNLOGGED}
 
-// isSeqOptElemStart reports whether the current token starts a SeqOptElem
-// after ALTER SEQUENCE name.
-//
-// No PG oracle test: TestIsSeqOptElemStartMatchesSlice checks the predicate
-// against the whole Keywords table.
-func (p *Parser) isSeqOptElemStart() bool {
-	if !slices.Contains(seqOptElemLeadTokens, p.cur.Type) {
-		return false
-	}
-	if p.cur.Type == NO {
-		switch p.peekNext().Type {
-		case CYCLE, MAXVALUE, MINVALUE:
-			return true
-		}
-		return false
-	}
-	return true
-}
-
 // isSeqOptElemLead reports whether the current token starts a SeqOptElem
-// where nothing else can start with it: after a SeqOptList's first element,
-// and in CREATE SEQUENCE's OptSeqOptList. NO leads there whatever follows
-// it, so NO INHERIT fails at INHERIT, as in gram.y.
+// where nothing else can start with it: after a SeqOptList's first element.
+// NO leads there whatever follows it, so NO INHERIT fails at INHERIT, as in
+// gram.y.
 //
 // Its set is seqOptElemLeadTokens, which pg/parser's TestSeqOptElemLeadTokensMatchPG
 // holds to PostgreSQL.

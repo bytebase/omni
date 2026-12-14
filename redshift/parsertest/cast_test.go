@@ -162,39 +162,3 @@ func TestCreateDefaultConversion(t *testing.T) {
 // =============================================================================
 // CREATE TRANSFORM tests
 // =============================================================================
-
-func TestCreateTransform(t *testing.T) {
-	input := "CREATE TRANSFORM FOR int LANGUAGE plpgsql (FROM SQL WITH FUNCTION from_func(int), TO SQL WITH FUNCTION to_func(int))"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt, ok := result.Items[0].(*nodes.CreateTransformStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CreateTransformStmt, got %T", result.Items[0])
-	}
-	if stmt.Lang != "plpgsql" {
-		t.Errorf("expected lang 'plpgsql', got %q", stmt.Lang)
-	}
-	if stmt.Fromsql == nil {
-		t.Error("expected non-nil Fromsql")
-	}
-	if stmt.Tosql == nil {
-		t.Error("expected non-nil Tosql")
-	}
-}
-
-func TestDropTransform(t *testing.T) {
-	input := "DROP TRANSFORM FOR int LANGUAGE plpgsql"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt, ok := result.Items[0].(*nodes.DropStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DropStmt, got %T", result.Items[0])
-	}
-	if stmt.RemoveType != int(nodes.OBJECT_TRANSFORM) {
-		t.Errorf("expected OBJECT_TRANSFORM, got %d", stmt.RemoveType)
-	}
-}

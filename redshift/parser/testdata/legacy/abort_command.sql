@@ -73,7 +73,6 @@ ABORT WORK;
 BEGIN;
 CREATE TABLE abort_ddl_test (id int, data text);
 ALTER TABLE abort_ddl_test ADD COLUMN created_at timestamp;
-CREATE INDEX idx_abort_test ON abort_ddl_test(id);
 ABORT TRANSACTION;
 
 -- Clean up

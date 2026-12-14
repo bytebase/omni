@@ -164,30 +164,6 @@ func TestTransactionRelease(t *testing.T) {
 	}
 }
 
-// TestTransactionRollbackToSavepoint tests: ROLLBACK TO SAVEPOINT sp1
-func TestTransactionRollbackToSavepoint(t *testing.T) {
-	stmt := parseTransactionStmt(t, "ROLLBACK TO SAVEPOINT sp1")
-
-	if stmt.Kind != nodes.TRANS_STMT_ROLLBACK_TO {
-		t.Errorf("expected Kind TRANS_STMT_ROLLBACK_TO (%d), got %d", nodes.TRANS_STMT_ROLLBACK_TO, stmt.Kind)
-	}
-	if stmt.Savepoint != "sp1" {
-		t.Errorf("expected Savepoint 'sp1', got %q", stmt.Savepoint)
-	}
-}
-
-// TestTransactionRollbackTo tests: ROLLBACK TO sp1
-func TestTransactionRollbackTo(t *testing.T) {
-	stmt := parseTransactionStmt(t, "ROLLBACK TO sp1")
-
-	if stmt.Kind != nodes.TRANS_STMT_ROLLBACK_TO {
-		t.Errorf("expected Kind TRANS_STMT_ROLLBACK_TO (%d), got %d", nodes.TRANS_STMT_ROLLBACK_TO, stmt.Kind)
-	}
-	if stmt.Savepoint != "sp1" {
-		t.Errorf("expected Savepoint 'sp1', got %q", stmt.Savepoint)
-	}
-}
-
 // TestTransactionCommitAndChain tests: COMMIT AND CHAIN
 func TestTransactionCommitAndChain(t *testing.T) {
 	stmt := parseTransactionStmt(t, "COMMIT AND CHAIN")

@@ -509,7 +509,6 @@ func (p *Parser) parseCreatedbOptName() (string, error) {
 //
 // This dispatches between:
 //   - AlterDatabaseStmt (ALTER DATABASE name [WITH] createdb_opt_list)
-//   - AlterDatabaseStmt (ALTER DATABASE name SET TABLESPACE name)
 //   - AlterDatabaseSetStmt (ALTER DATABASE name SET/RESET ...)
 //   - AlterDatabaseStmt (ALTER DATABASE name CONNECTION LIMIT ...)
 func (p *Parser) parseAlterDatabaseDispatch(stmtLoc int) (nodes.Node, error) {
@@ -570,22 +569,6 @@ func (p *Parser) parseAlterDatabaseDispatch(stmtLoc int) (nodes.Node, error) {
 		}, nil
 
 	case SET:
-		// Could be SET TABLESPACE or SET variable
-		next := p.peekNext()
-		if next.Type == TABLESPACE {
-			// ALTER DATABASE name SET TABLESPACE name
-			p.advance() // consume SET
-			p.advance() // consume TABLESPACE
-			tbsName, err := p.parseName()
-			if err != nil {
-				return nil, err
-			}
-			return &nodes.AlterDatabaseStmt{
-				Dbname:  name,
-				Options: &nodes.List{Items: []nodes.Node{makeDefElem("tablespace", &nodes.String{Str: tbsName})}},
-				Loc:     nodes.Loc{Start: stmtLoc, End: p.prev.End},
-			}, nil
-		}
 		// ALTER DATABASE name SET variable = value (SetResetClause)
 		return p.parseAlterDatabaseSetStmt(name, stmtLoc)
 
