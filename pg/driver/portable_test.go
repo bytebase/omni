@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"regexp"
@@ -454,9 +455,15 @@ type refusal struct {
 // the refused statements again while one more of them runs.
 func applyOutput(t *testing.T, role, name, text string, unordered bool) []refusal {
 	t.Helper()
-	ctx := context.Background()
 	db := testcontainer.OpenDatabase(t, role, name)
 	t.Cleanup(func() { db.Close() })
+	return applyIn(t, db, text, unordered)
+}
+
+// applyIn is applyOutput in db, a database that exists.
+func applyIn(t *testing.T, db *sql.DB, text string, unordered bool) []refusal {
+	t.Helper()
+	ctx := context.Background()
 	if _, err := db.ExecContext(ctx, text); err == nil {
 		return nil
 	}
