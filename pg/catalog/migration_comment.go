@@ -435,6 +435,16 @@ func renameNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (Migrati
 	if ox == nil || notNullRenamedAt(from, to, targetRel, ox, oy) {
 		return MigrationOp{}, false
 	}
+	targetSchema := schemaName
+	if targetRel.Schema != nil {
+		targetSchema = targetRel.Schema.Name
+	}
+	// A column the migration drops and adds again takes its constraint
+	// with it, and the ADD COLUMN names the new one.
+	toTarget := to.GetRelation(targetSchema, targetRel.Name)
+	if toTarget == nil || generatedRebuild(from, to, targetRel, toTarget, targetRel.Columns[targetRel.colByName[toColName]]) {
+		return MigrationOp{}, false
+	}
 	// PostgreSQL refuses to rename an inherited constraint (42P16), a
 	// rename that does not reach every copy (42704, 42P16), and one taking
 	// a name another not-null constraint holds once the migration's own
@@ -457,14 +467,7 @@ func renameNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (Migrati
 			return MigrationOp{}, false
 		}
 	}
-	targetSchema := schemaName
-	if targetRel.Schema != nil {
-		targetSchema = targetRel.Schema.Name
-	}
-	targetObjOID := toRel.OID
-	if toOwner := to.GetRelation(targetSchema, targetRel.Name); toOwner != nil {
-		targetObjOID = toOwner.OID
-	}
+	targetObjOID := toTarget.OID
 	tableName := fmt.Sprintf("%s.%s", quoteIdentifier(targetSchema), quoteIdentifier(targetRel.Name))
 	if targetRel.Persistence == 't' || isTempSchemaName(targetSchema) {
 		tableName = quoteIdentifier(targetRel.Name)

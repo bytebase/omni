@@ -301,6 +301,8 @@ var migrationPlannerCases = []struct {
 		"CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int, c int CONSTRAINT x NOT NULL)", false},
 	{"rename_not_null_freed_by_drop_not_null_foreign", foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL) SERVER s",
 		foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT y NOT NULL, b int) SERVER s", false},
+	{"rename_not_null_comment_rebuilt", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)",
+		"CREATE TABLE t (a int GENERATED ALWAYS AS (1) STORED CONSTRAINT y NOT NULL); COMMENT ON CONSTRAINT y ON t IS 'k'", false},
 	// A table that gains a named not-null constraint while a descendant
 	// holds or gains its own adds it under its name: a RENAME after SET NOT
 	// NULL would not find the descendant's under the default name (42704).
@@ -344,6 +346,8 @@ var migrationPlannerCases = []struct {
 		"CREATE TABLE p1 (a int CONSTRAINT y NOT NULL); CREATE TABLE p2 (a int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p1, p2)", false},
 	{"rename_not_null_freed_by_not_valid", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)",
 		"CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int); ALTER TABLE t ADD CONSTRAINT z NOT NULL b NOT VALID", false},
+	{"rename_not_null_freed_by_other_parent", "CREATE TABLE p (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL NO INHERIT); CREATE TABLE q (b int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p, q)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL, b int); CREATE TABLE q (b int); CREATE TABLE ch () INHERITS (p, q)", false},
 	{"not_null_child_becomes_inherited_only", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER a SET NOT NULL",
 		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p)", false},
 	{"not_null_grandchild_becomes_inherited_only", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ALTER a SET NOT NULL",
@@ -385,6 +389,10 @@ var migrationPlannerGaps = map[string]string{
 	// The name the rename takes is freed by the drop that replaces the other
 	// constraint with a NOT VALID one, which runs after the renames.
 	"rename_not_null_freed_by_not_valid": "differs",
+	// The name the rename takes in a descendant is freed by another
+	// parent's DROP NOT NULL; the renames of a table wait only for its own
+	// drops, and the parent's NO INHERIT drop frees nothing below it.
+	"rename_not_null_freed_by_other_parent": "differs",
 	// No ALTER makes a table's own not-null constraint one it only inherits:
 	// DROP NOT NULL and DROP CONSTRAINT refuse an inherited one (42P16).
 	"not_null_child_becomes_inherited_only":      "differs",

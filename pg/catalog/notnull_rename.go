@@ -251,7 +251,8 @@ func (s *notNullNameState) droppable(column string) bool {
 
 // drop removes the constraint rel's DROP NOT NULL of column drops, with the
 // copies it takes along: a descendant's copy goes when it is not the
-// descendant's own and the last parent holding it drops it.
+// descendant's own and the last parent holding it drops it. A NO INHERIT
+// constraint has no copies, so the walk stops at one.
 //
 // pg: src/backend/commands/tablecmds.c — dropconstraint_internal
 func (s *notNullNameState) drop(column string) {
@@ -263,6 +264,9 @@ func (s *notNullNameState) drop(column string) {
 			if col == column {
 				delete(names, name)
 			}
+		}
+		if nn := notNullOf(s.from, r, column); nn != nil && nn.ConNoInherit {
+			return
 		}
 		for _, oid := range s.from.findChildRelations(r.OID) {
 			child := s.from.relationByOID[oid]
