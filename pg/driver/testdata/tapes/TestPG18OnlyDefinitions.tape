@@ -4697,14 +4697,13 @@
 | ALTER TABLE "nn"."t1_parent" OWNER TO "postgres";
 |
 | CREATE TABLE "nn"."t2_child" (
-|     CONSTRAINT "x_own" NOT NULL "x"
+|     CONSTRAINT "x_own" NOT NULL "x",
+|     NOT NULL "y"
 | ) INHERITS ("nn"."t1_parent");
 |
 | ALTER TABLE ONLY "nn"."t2_child" ALTER COLUMN "x" DROP DEFAULT;
 |
 | ALTER TABLE ONLY "nn"."t2_child" ALTER COLUMN "y" DROP DEFAULT;
-|
-| ALTER TABLE ONLY "nn"."t2_child" ALTER COLUMN "y" SET NOT NULL;
 |
 | ALTER TABLE "nn"."t2_child" OWNER TO "postgres";
 |
@@ -4872,7 +4871,8 @@
 |
 |
 | CREATE TABLE "nn"."t2_child" (
-|     CONSTRAINT "x_own" NOT NULL "x"
+|     CONSTRAINT "x_own" NOT NULL "x",
+|     NOT NULL "y"
 | ) INHERITS ("nn"."t1_parent");
 < error
 | 42601 syntax error at or near "NOT"
@@ -4887,12 +4887,6 @@
 |
 |
 | ALTER TABLE ONLY "nn"."t2_child" ALTER COLUMN "y" DROP DEFAULT;
-< error
-| 42P01 relation "nn.t2_child" does not exist
-> exec
-|
-|
-| ALTER TABLE ONLY "nn"."t2_child" ALTER COLUMN "y" SET NOT NULL;
 < error
 | 42P01 relation "nn.t2_child" does not exist
 > exec
@@ -17225,14 +17219,13 @@
 | ALTER TABLE "nn"."t1_parent" OWNER TO "postgres";
 |
 | CREATE TABLE "nn"."t2_child" (
-|     CONSTRAINT "x_own" NOT NULL "x"
+|     CONSTRAINT "x_own" NOT NULL "x",
+|     NOT NULL "y"
 | ) INHERITS ("nn"."t1_parent");
 |
 | ALTER TABLE ONLY "nn"."t2_child" ALTER COLUMN "x" DROP DEFAULT;
 |
 | ALTER TABLE ONLY "nn"."t2_child" ALTER COLUMN "y" DROP DEFAULT;
-|
-| ALTER TABLE ONLY "nn"."t2_child" ALTER COLUMN "y" SET NOT NULL;
 |
 | ALTER TABLE "nn"."t2_child" OWNER TO "postgres";
 |
@@ -18173,7 +18166,7 @@
 : string
 | y
 : string
-| t1_parent_y_not_null
+| t2_child_y_not_null
 : bool false
 : bool false
 : bool false

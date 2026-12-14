@@ -3408,33 +3408,26 @@ func ownNotNullsOfInheritedColumns(table *metadatapb.TableMetadata, declared []*
 // constraint the column inherits the table's own, under the name it has,
 // which the first parent holding an inheritable one gives (MergeAttributes);
 // where no parent does, it adds one under the table's default name. Where a
-// parent is not in tables, as for a table's definition on its own, a name a
-// parent's default or the table's gives is taken to be the one the
-// statement makes.
+// parent is not in tables, as for a table's definition on its own, the name
+// the statement makes is not known, and it reports false: a child's own
+// constraint under its default name may be one on a column its parent
+// leaves nullable or one over its parent's, and one under its parent's
+// default name may have outlived the parent's.
 //
 // pg: src/backend/commands/tablecmds.c — ATExecSetNotNull
 func setNotNullKeepsName(table *metadatapb.TableMetadata, column *metadatapb.ColumnMetadata, tables map[string]*metadatapb.TableMetadata) bool {
 	if column.Nullable || column.NotNullConstraintName == "" || column.NotNullInherited || column.NotNullNoInherit || column.NotNullNotValidated {
 		return false
 	}
-	ownDefault := makePGObjectName(table.Name, column.Name, "not_null")
 	name, known, plain := inheritedNotNullName(table.Inherits, column.Name, tables)
 	switch {
-	case !plain:
+	case !plain || !known:
 		return false
-	case known && name == "":
-		return column.NotNullConstraintName == ownDefault
-	case known:
+	case name == "":
+		return column.NotNullConstraintName == makePGObjectName(table.Name, column.Name, "not_null")
+	default:
 		return column.NotNullConstraintName == name
-	case column.NotNullConstraintName == ownDefault:
-		return true
 	}
-	for _, parent := range table.Inherits {
-		if column.NotNullConstraintName == makePGObjectName(parent.Table, column.Name, "not_null") {
-			return true
-		}
-	}
-	return false
 }
 
 // inheritedNotNullName is the name of the NOT NULL constraint a table takes

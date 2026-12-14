@@ -106,7 +106,8 @@ CREATE FOREIGN TABLE app.ft (a integer NOT NULL, b integer CONSTRAINT ft_b_named
 // definition states both in that syntax. SDL has no ALTER TABLE for it and
 // writes the table constraint PostgreSQL 18 added: declaring the column in
 // the child instead would make the column the child's own (attislocal), a
-// schema of its own.
+// schema of its own. A TableDefinition, given no parent, cannot tell which
+// name the statement gives, and writes that table constraint too.
 const inheritedNotNullSchema = `
 CREATE SCHEMA inh;
 CREATE TABLE inh.t1_base (x integer, y integer NOT NULL, z integer);
@@ -170,6 +171,11 @@ type outputForm struct {
 	// unordered marks a form whose statements are a set, as the files of a
 	// multi-file SDL are, which run in whatever order the server takes them.
 	unordered bool
+	// noParents marks a form that writes each table without its parents, as
+	// TableDefinition does: it cannot tell which name ALTER TABLE ONLY ...
+	// SET NOT NULL gives a table's own NOT NULL on a column it inherits, and
+	// writes the table constraint PostgreSQL 18 added.
+	noParents bool
 	render    func(source, empty *metadatapb.DatabaseSchemaMetadata) (string, error)
 }
 
@@ -237,7 +243,7 @@ func outputForms(t *testing.T, tables []string) []outputForm {
 			}
 			return b.String(), err
 		}},
-		{name: "tables", schemas: tables, noForeignTables: true, render: func(source, _ *metadatapb.DatabaseSchemaMetadata) (string, error) {
+		{name: "tables", schemas: tables, noForeignTables: true, noParents: true, render: func(source, _ *metadatapb.DatabaseSchemaMetadata) (string, error) {
 			return eachTableDefinition(source, tables)
 		}},
 	}
@@ -462,21 +468,18 @@ func syncDatabase(t *testing.T, role, name string) *metadatapb.DatabaseSchemaMet
 
 // unexplained returns the refusals that do not carry syntax re, nor follow
 // from one that does: a statement naming a relation whose CREATE the server
-// refused.
+// refused for it, or for naming such a relation itself.
 func unexplained(refused []refusal, re *regexp.Regexp) []refusal {
 	var lost []string
 	var out []refusal
 	for _, r := range refused {
-		if re.MatchString(r.statement) {
-			if name := createdRelation.FindStringSubmatch(r.statement); name != nil {
-				lost = append(lost, name[1])
-			}
+		if !re.MatchString(r.statement) && !slices.ContainsFunc(lost, func(name string) bool { return strings.Contains(r.statement, name) }) {
+			out = append(out, r)
 			continue
 		}
-		if slices.ContainsFunc(lost, func(name string) bool { return strings.Contains(r.statement, name) }) {
-			continue
+		if name := createdRelation.FindStringSubmatch(r.statement); name != nil {
+			lost = append(lost, name[1])
 		}
-		out = append(out, r)
 	}
 	return out
 }
@@ -510,15 +513,16 @@ func TestPortableDefinitions(t *testing.T) {
 // NOT NULL with ALTER TABLE, which SDL has none of: the SDL writes it as the
 // table constraint PostgreSQL 18 added, which 12 to 17 refuse, and omni
 // refuses an SDL migration asked for a release before 18, which reads the SDL
-// with that release's grammar.
+// with that release's grammar. A TableDefinition, given no parent, writes
+// that table constraint too.
 func TestPortableInheritedNotNullDefinitions(t *testing.T) {
 	checkPortable(t, "omni_portable_inh", inheritedNotNullSchema, []string{"inh"}, true)
 }
 
 // checkPortable runs the check of TestPortableDefinitions on setup. With
-// sdl18, the SDL states a fact in the syntax PostgreSQL 18 added: a release
-// before 18 refuses exactly the statements in it, and omni an SDL migration
-// asked for one.
+// sdl18, the SDL and the TableDefinitions state a fact in the syntax
+// PostgreSQL 18 added: a release before 18 refuses exactly the statements in
+// it, and omni an SDL migration asked for one.
 func checkPortable(t *testing.T, prefix, setup string, tables []string, sdl18 bool) {
 	source := syncSetup(t, testcontainer.PG18, prefix+"_source", setup)
 	for _, role := range []string{"pg12", testcontainer.Default, testcontainer.PG18} {
@@ -533,7 +537,7 @@ func checkPortable(t *testing.T, prefix, setup string, tables []string, sdl18 bo
 					continue
 				}
 				t.Run(form.name, func(t *testing.T) {
-					needs18 := sdl18 && form.sdl
+					needs18 := sdl18 && (form.sdl || form.noParents)
 					text, err := form.render(source.meta, empty)
 					if needs18 && form.migration && !form.for18(t) {
 						if err == nil {
@@ -548,7 +552,7 @@ func checkPortable(t *testing.T, prefix, setup string, tables []string, sdl18 bo
 					refused := applyOutput(t, role, name, text, form.unordered)
 					if needs18 && !form.migration && role != testcontainer.PG18 {
 						if len(refused) == 0 {
-							t.Fatalf("%s takes the SDL's PostgreSQL 18 syntax", role)
+							t.Fatalf("%s takes the PostgreSQL 18 syntax of the %s", role, form.name)
 						}
 						if lost := unexplained(refused, pg18OnlySyntax); len(lost) > 0 {
 							t.Errorf("%s refuses statements without PostgreSQL 18 syntax:%s", role, formatRefusals(lost))
@@ -577,14 +581,7 @@ func checkPortable(t *testing.T, prefix, setup string, tables []string, sdl18 bo
 // 17's grammar. A metadata migration asked for an unknown release reads the
 // snapshot as 17's, which holds no NOT NULL constraint, and writes the rest:
 // on 17.12 too, only statements in syntax 18 added are refused.
-//
-// A TableDefinition, which is given no parent, cannot tell a child's own NOT
-// NULL under its default name on a column its parent holds NOT NULL (which
-// only the table constraint PostgreSQL 18 added states) from one on a column
-// its parent leaves nullable (which ALTER TABLE ONLY ... SET NOT NULL states
-// in every release), and writes the second: on 18 the child then holds the
-// constraint it inherits as its own, under the parent's name
-// (tableDefinitionParentNotNullName).
+
 func TestPG18OnlyDefinitions(t *testing.T) {
 	source := syncSetup(t, testcontainer.PG18, "omni_pg18only_source", pg18OnlySchema)
 	for _, role := range []string{testcontainer.Default, testcontainer.PG18} {
@@ -619,34 +616,12 @@ func TestPG18OnlyDefinitions(t *testing.T) {
 					if len(refused) > 0 {
 						t.Fatalf("%s refuses the %s:%s\n%s", role, form.name, formatRefusals(refused), text)
 					}
-					want := form.view(source.meta)
-					if form.name == "tables" {
-						want = tableDefinitionParentNotNullName(want, "nn", "t2_child", "y", "t1_parent_y_not_null")
-					}
 					restored := syncDatabase(t, role, name)
-					if diff := restoreDiff(want, form.view(restored)); diff != "" {
+					if diff := restoreDiff(form.view(source.meta), form.view(restored)); diff != "" {
 						t.Errorf("the restored database differs from the source (-source +restored):\n%s\n%s", diff, text)
 					}
 				})
 			}
 		})
 	}
-}
-
-// tableDefinitionParentNotNullName returns m with the NOT NULL constraint of
-// the column of schema.table under name, the parent's, as a TableDefinition
-// restores it on PostgreSQL 18 (TestPG18OnlyDefinitions). It fails the test
-// through the comparison once the definition keeps the child's own name.
-func tableDefinitionParentNotNullName(m *metadatapb.DatabaseSchemaMetadata, schema, table, column, name string) *metadatapb.DatabaseSchemaMetadata {
-	m = proto.CloneOf(m)
-	for _, s := range m.Schemas {
-		for _, t := range s.Tables {
-			for _, c := range t.Columns {
-				if s.Name == schema && t.Name == table && c.Name == column {
-					c.NotNullConstraintName = name
-				}
-			}
-		}
-	}
-	return m
 }
