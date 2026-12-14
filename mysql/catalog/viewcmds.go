@@ -218,31 +218,18 @@ func (v *viewBody) reachableBlocks() []*nodes.SelectStmt {
 
 // inspectBlockOwnNodes visits nodes belonging directly to block without
 // descending into nested SelectStmt query blocks or CTE definitions.
-// Also walks ValuesSource.Rows, which nodes.Inspect skips.
 func inspectBlockOwnNodes(block *nodes.SelectStmt, fn func(nodes.Node) bool) {
-	walk := func(root nodes.Node) {
-		nodes.Inspect(root, func(n nodes.Node) bool {
-			switch e := n.(type) {
-			case *nodes.SelectStmt:
-				if e != block {
-					return false
-				}
-			case *nodes.CommonTableExpr:
+	nodes.Inspect(block, func(n nodes.Node) bool {
+		switch e := n.(type) {
+		case *nodes.SelectStmt:
+			if e != block {
 				return false
 			}
-			return fn(n)
-		})
-	}
-	walk(block)
-	if block.ValuesSource != nil {
-		for _, row := range block.ValuesSource.Rows {
-			for _, item := range row {
-				if item != nil {
-					walk(item)
-				}
-			}
+		case *nodes.CommonTableExpr:
+			return false
 		}
-	}
+		return fn(n)
+	})
 }
 
 // validateViewBodyPreAnalysis checks view body restrictions that mysql:8.0.46
@@ -669,38 +656,26 @@ func (v *viewBody) walk(block *nodes.SelectStmt, ctes []*nodes.CommonTableExpr, 
 	v.blocks = append(v.blocks, viewBlock{block: block, owner: owner})
 	var children []*nodes.SelectStmt
 	var names []string
-	inspectBlock := func(root nodes.Node) {
-		nodes.Inspect(root, func(n nodes.Node) bool {
-			switch e := n.(type) {
-			case *nodes.SelectStmt:
-				if e == block {
-					return true
-				}
-				// A nested block reads through its own scope: walked below.
-				children = append(children, e)
-				return false
-			case *nodes.CommonTableExpr:
-				// Walked below, with the CTE as the body's owner.
-				return false
-			case *nodes.TableRef:
-				// The dummy DUAL reads no CTE, whatever a CTE of that name is.
-				if e.Schema == "" && e.Name != "" && !isDualRef(e, source) {
-					names = append(names, e.Name)
-				}
+	nodes.Inspect(block, func(n nodes.Node) bool {
+		switch e := n.(type) {
+		case *nodes.SelectStmt:
+			if e == block {
+				return true
 			}
-			return true
-		})
-	}
-	inspectBlock(block)
-	if block.ValuesSource != nil {
-		for _, row := range block.ValuesSource.Rows {
-			for _, item := range row {
-				if item != nil {
-					inspectBlock(item)
-				}
+			// A nested block reads through its own scope: walked below.
+			children = append(children, e)
+			return false
+		case *nodes.CommonTableExpr:
+			// Walked below, with the CTE as the body's owner.
+			return false
+		case *nodes.TableRef:
+			// The dummy DUAL reads no CTE, whatever a CTE of that name is.
+			if e.Schema == "" && e.Name != "" && !isDualRef(e, source) {
+				names = append(names, e.Name)
 			}
 		}
-	}
+		return true
+	})
 	for _, name := range names {
 		cte := visibleCte(visible, name)
 		if cte == nil {
@@ -931,40 +906,17 @@ func exprNamesColumn(expr nodes.ExprNode) bool {
 }
 
 // containsParamMarker reports whether the subtree holds a `?` parameter
-// marker, at any depth including nested subqueries. It also inspects the rows
-// of INSERT ... VALUES and of a VALUES statement, which nodes.Inspect's walker
-// skips, so a marker in a stored routine or trigger body cannot slip past.
+// marker, at any depth including nested subqueries.
 func containsParamMarker(n nodes.Node) bool {
 	found := false
 	nodes.Inspect(n, func(x nodes.Node) bool {
 		if found {
 			return false
 		}
-		switch e := x.(type) {
-		case *nodes.ParamMarkerExpr:
-			found = true
-		case *nodes.InsertStmt:
-			found = rowsHaveParamMarker(e.Values)
-		case *nodes.ValuesStmt:
-			found = rowsHaveParamMarker(e.Rows)
-		}
+		_, found = x.(*nodes.ParamMarkerExpr)
 		return !found
 	})
 	return found
-}
-
-// rowsHaveParamMarker reports whether any expression in the rows of an
-// INSERT ... VALUES or a VALUES statement holds a `?` marker. Those rows are
-// not reached by nodes.Inspect, so containsParamMarker checks them here.
-func rowsHaveParamMarker(rows [][]nodes.ExprNode) bool {
-	for _, row := range rows {
-		for _, v := range row {
-			if v != nil && containsParamMarker(v) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // alterView applies ALTER VIEW; source is as for createView.

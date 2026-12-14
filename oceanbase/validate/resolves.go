@@ -115,21 +115,8 @@ func (v *validator) undeclaredIn(expr nodes.ExprNode) *nodes.ColumnRef {
 // resolver stops at one that isn't.
 func (v *validator) limitsResolve(stmt nodes.Node) bool {
 	ok := true
-	// Inspect doesn't reach the rows of VALUES.
-	inRows := func(rows [][]nodes.ExprNode) {
-		for _, row := range rows {
-			for _, e := range row {
-				ok = ok && v.limitsResolve(e)
-			}
-		}
-	}
 	nodes.Inspect(stmt, func(n nodes.Node) bool {
-		switch n := n.(type) {
-		case *nodes.InsertStmt:
-			inRows(n.Values)
-		case *nodes.ValuesStmt:
-			inRows(n.Rows)
-		case *nodes.Limit:
+		if n, isLimit := n.(*nodes.Limit); isLimit {
 			for _, e := range []nodes.ExprNode{n.Count, n.Offset} {
 				if c, isVar := e.(*nodes.ColumnRef); isVar && (c.Table != "" || !v.scope.declares(c.Column)) {
 					ok = false

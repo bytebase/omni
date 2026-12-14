@@ -355,40 +355,17 @@ func selectHasUnexpandedStar(sel *nodes.SelectStmt) bool {
 }
 
 // containsParamMarker reports whether the subtree holds a `?` parameter
-// marker, at any depth including nested subqueries. It also inspects the rows
-// of INSERT ... VALUES and of a VALUES statement, which nodes.Inspect's walker
-// skips, so a marker in a stored routine or trigger body cannot slip past.
+// marker, at any depth including nested subqueries.
 func containsParamMarker(n nodes.Node) bool {
 	found := false
 	nodes.Inspect(n, func(x nodes.Node) bool {
 		if found {
 			return false
 		}
-		switch e := x.(type) {
-		case *nodes.ParamMarkerExpr:
-			found = true
-		case *nodes.InsertStmt:
-			found = rowsHaveParamMarker(e.Values)
-		case *nodes.ValuesStmt:
-			found = rowsHaveParamMarker(e.Rows)
-		}
+		_, found = x.(*nodes.ParamMarkerExpr)
 		return !found
 	})
 	return found
-}
-
-// rowsHaveParamMarker reports whether any expression in the rows of an
-// INSERT ... VALUES or a VALUES statement holds a `?` marker. Those rows are
-// not reached by nodes.Inspect, so containsParamMarker checks them here.
-func rowsHaveParamMarker(rows [][]nodes.ExprNode) bool {
-	for _, row := range rows {
-		for _, v := range row {
-			if v != nil && containsParamMarker(v) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // alterView applies ALTER VIEW; source is as for createView.
@@ -2014,59 +1991,32 @@ func (c *Catalog) resolveQueryFirst(sel *nodes.SelectStmt, isView bool, targetDB
 
 // collectSelectBlocks collects all SelectStmt query blocks in sel in order,
 // including set-op arms, parenthesized queries, CTE bodies, derived tables,
-// and subqueries in expressions (including inside VALUES ROW(...) items, which
-// nodes.Inspect skips).
+// and subqueries in expressions (including inside VALUES ROW(...) items).
 func collectSelectBlocks(root *nodes.SelectStmt) []*nodes.SelectStmt {
 	var blocks []*nodes.SelectStmt
-	var walk func(nodes.Node)
-	walk = func(node nodes.Node) {
-		nodes.Inspect(node, func(n nodes.Node) bool {
-			if s, ok := n.(*nodes.SelectStmt); ok {
-				blocks = append(blocks, s)
-				if s.ValuesSource != nil {
-					for _, row := range s.ValuesSource.Rows {
-						for _, item := range row {
-							if item != nil {
-								walk(item)
-							}
-						}
-					}
-				}
-			}
-			return true
-		})
-	}
-	walk(root)
+	nodes.Inspect(root, func(n nodes.Node) bool {
+		if s, ok := n.(*nodes.SelectStmt); ok {
+			blocks = append(blocks, s)
+		}
+		return true
+	})
 	return blocks
 }
 
 // inspectBlockOwnNodes visits AST nodes belonging directly to block without
 // descending into nested SelectStmt query blocks or CTE definitions.
-// Also walks ValuesSource.Rows, which nodes.Inspect skips.
 func inspectBlockOwnNodes(block *nodes.SelectStmt, fn func(nodes.Node) bool) {
-	walk := func(root nodes.Node) {
-		nodes.Inspect(root, func(n nodes.Node) bool {
-			switch e := n.(type) {
-			case *nodes.SelectStmt:
-				if e != block {
-					return false
-				}
-			case *nodes.CommonTableExpr:
+	nodes.Inspect(block, func(n nodes.Node) bool {
+		switch e := n.(type) {
+		case *nodes.SelectStmt:
+			if e != block {
 				return false
 			}
-			return fn(n)
-		})
-	}
-	walk(block)
-	if block.ValuesSource != nil {
-		for _, row := range block.ValuesSource.Rows {
-			for _, item := range row {
-				if item != nil {
-					walk(item)
-				}
-			}
+		case *nodes.CommonTableExpr:
+			return false
 		}
-	}
+		return fn(n)
+	})
 }
 
 // defaultIsNull reports whether a JSON_VALUE response is DEFAULT NULL.
