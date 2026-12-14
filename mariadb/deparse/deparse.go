@@ -64,11 +64,6 @@ func writeSelectStmt(b *strings.Builder, stmt *ast.SelectStmt, suppressAlias boo
 		return
 	}
 
-	if stmt.TableSource != nil {
-		b.WriteString(deparseTableQueryPrimary(stmt))
-		return
-	}
-
 	if stmt.ValuesSource != nil {
 		b.WriteString(deparseValuesQueryPrimary(stmt))
 		writeProcedure(b, stmt.Procedure)
@@ -273,28 +268,6 @@ func writeParenSource(b *strings.Builder, stmt *ast.SelectStmt) {
 	if stmt.Limit != nil {
 		writeLimit(b, stmt.Limit)
 	}
-}
-
-func deparseTableQueryPrimary(stmt *ast.SelectStmt) string {
-	var b strings.Builder
-
-	if len(stmt.CTEs) > 0 {
-		b.WriteString(deparseCTEs(stmt.CTEs))
-		b.WriteString(" ")
-	}
-
-	b.WriteString("table ")
-	if stmt.TableSource.Table != nil {
-		b.WriteString(deparseTableRef(stmt.TableSource.Table))
-	}
-	appendOrderByLimit(&b, stmt.OrderBy, stmt.Limit)
-	// MariaDB has no TABLE statement, so this writer is unreachable; it still
-	// writes the locking clause rather than disagree with the VALUES writer.
-	if stmt.ForUpdate != nil {
-		b.WriteString(" ")
-		b.WriteString(deparseForUpdate(stmt.ForUpdate))
-	}
-	return b.String()
 }
 
 // deparseValuesQueryPrimary formats a table value constructor and the
@@ -1015,18 +988,6 @@ func writeSelectStmtAlias(b *strings.Builder, stmt *ast.SelectStmt) {
 			b.WriteString("ALL ")
 		}
 		writeSelectStmtAlias(b, stmt.Right)
-		writeOrderByLimitAlias(b, stmt.OrderBy, stmt.Limit)
-		return
-	}
-	if stmt.TableSource != nil {
-		b.WriteString("TABLE ")
-		if t := stmt.TableSource.Table; t != nil {
-			if t.Schema != "" {
-				b.WriteString(t.Schema)
-				b.WriteString(".")
-			}
-			b.WriteString(t.Name)
-		}
 		writeOrderByLimitAlias(b, stmt.OrderBy, stmt.Limit)
 		return
 	}

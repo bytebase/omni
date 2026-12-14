@@ -139,8 +139,6 @@ func needsExecute(node ast.Node) bool {
 	switch n := node.(type) {
 	case *ast.SetStmt:
 		return n.Type != "DEFAULT STORAGE VOLUME" && !slices.ContainsFunc(n.Items, setsServerState)
-	case *ast.UnsetStmt:
-		return !strings.EqualFold(n.Scope, "GLOBAL")
 	}
 	return false
 }
@@ -180,7 +178,6 @@ func isReadOnlyAST(node ast.Node) bool {
 		// without seeing a recognised variant keyword).
 		return n.Type != ""
 	case *ast.ShowRoutineLoadStmt, *ast.ShowRoutineLoadTaskStmt,
-		*ast.ShowJobStmt, *ast.ShowJobTaskStmt,
 		*ast.ShowConstraintsStmt, *ast.ShowAnalyzeStmt, *ast.ShowStatsStmt:
 		return true
 	case *ast.DescribeStmt:

@@ -127,7 +127,7 @@ func Classify(node ast.Node) analysis.QueryType {
 		*ast.CreateChangeStreamStmt, *ast.AlterChangeStreamStmt, *ast.DropChangeStreamStmt,
 		*ast.CreateSequenceStmt, *ast.AlterSequenceStmt, *ast.DropSequenceStmt,
 		*ast.CreateRoleStmt, *ast.DropRoleStmt,
-		*ast.CreateLocalityGroupStmt, *ast.AlterLocalityGroupStmt, *ast.DropLocalityGroupStmt,
+		*ast.AlterLocalityGroupStmt, *ast.DropLocalityGroupStmt,
 		*ast.CreateProtoBundleStmt, *ast.AlterProtoBundleStmt,
 		*ast.CreatePropertyGraphStmt,
 		*ast.DefineTableStmt, *ast.CreateModelStmt, *ast.CreateConnectionStmt,

@@ -1,20 +1,21 @@
 package v1review
 
 import (
+	"strconv"
+
 	"github.com/bytebase/omni/oceanbase/ast"
 	"github.com/bytebase/omni/v1review"
-	"strconv"
 )
 
 // StatementInsertRowLimitProbes returns, in order, the indexes of the
-// top-level INSERT and REPLACE statements whose rows come from a query or a
-// table: the ones the V1 rule STATEMENT_INSERT_ROW_LIMIT has the database
+// top-level INSERT and REPLACE statements whose rows come from a query: the
+// ones the V1 rule STATEMENT_INSERT_ROW_LIMIT has the database
 // estimate. The live rule EXPLAINs each and passes the results to
 // StatementInsertRowLimit.
 func StatementInsertRowLimitProbes(stmts []ast.Node) []int {
 	var probes []int
 	for i, stmt := range stmts {
-		if insert, ok := stmt.(*ast.InsertStmt); ok && (insert.Select != nil || insert.TableSource != nil) {
+		if insert, ok := stmt.(*ast.InsertStmt); ok && insert.Select != nil {
 			probes = append(probes, i)
 		}
 	}
@@ -36,7 +37,7 @@ func StatementInsertRowLimit(stmts []ast.Node, probes map[int]v1review.Probe, ma
 			continue
 		}
 		start, end := anchor(insert.Loc)
-		if insert.Select != nil || insert.TableSource != nil {
+		if insert.Select != nil {
 			if probe, ok := probes[i]; ok {
 				if f, ok := rowLimitFinding(probe, maxRows, i); ok {
 					f.Start, f.End = start, end

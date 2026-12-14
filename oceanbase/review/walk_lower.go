@@ -94,7 +94,7 @@ func (b *builder) statement(n ast.Node) bool {
 	// OceanBase has no EXPLAIN ANALYZE (oceanbase/parser/explain_forms_test.go), so an EXPLAIN here reports a plan and
 	// never runs the statement it carries; MySQL and TiDB lower the ANALYZE
 	// form as the statement it performs.
-	case *ast.SelectStmt, *ast.DoStmt, *ast.ValuesStmt, *ast.TableStmt, *ast.ExplainStmt:
+	case *ast.SelectStmt, *ast.DoStmt, *ast.ValuesStmt, *ast.ExplainStmt:
 		if b.callsStoredFunction(n) {
 			b.forgetTemporary()
 		}

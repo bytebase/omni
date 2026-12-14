@@ -425,16 +425,6 @@ type PLNull struct {
 
 func (n *PLNull) Tag() NodeTag { return T_PLNull }
 
-// PLException represents the EXCEPTION section of a block.
-// (This is not used directly as a top-level node; PLBlock.Exceptions
-// holds PLExceptionWhen nodes. Kept for potential future use.)
-type PLException struct {
-	Whens []Node // list of PLExceptionWhen nodes
-	Loc   Loc    // source location range
-}
-
-func (n *PLException) Tag() NodeTag { return T_PLException }
-
 // PLExceptionWhen represents a single WHEN clause in an EXCEPTION block.
 type PLExceptionWhen struct {
 	Conditions []string // condition names or SQLSTATE codes (joined by OR in source)

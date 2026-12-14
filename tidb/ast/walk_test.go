@@ -136,16 +136,16 @@ func allKnownNodes() []Node {
 		// Statements
 		&SelectStmt{}, &InsertStmt{}, &UpdateStmt{}, &DeleteStmt{},
 		&CreateTableStmt{}, &CreateIndexStmt{}, &CreateViewStmt{}, &CreateDatabaseStmt{},
-		&CreateFunctionStmt{}, &CreateTriggerStmt{}, &CreateEventStmt{},
+		&CreateFunctionStmt{}, &CreateTriggerStmt{},
 		&CreateUserStmt{}, &CreateRoleStmt{},
-		&CreateResourceGroupStmt{}, &CreateSpatialRefSysStmt{},
-		&AlterTableStmt{}, &AlterDatabaseStmt{}, &AlterViewStmt{}, &AlterEventStmt{},
-		&AlterRoutineStmt{}, &AlterUserStmt{},
+		&CreateResourceGroupStmt{},
+		&AlterTableStmt{}, &AlterDatabaseStmt{},
+		&AlterUserStmt{},
 		&AlterResourceGroupStmt{}, &AlterInstanceStmt{},
 		&DropTableStmt{}, &DropIndexStmt{}, &DropViewStmt{}, &DropDatabaseStmt{},
-		&DropRoutineStmt{}, &DropTriggerStmt{}, &DropEventStmt{},
+		&DropRoutineStmt{},
 		&DropUserStmt{}, &DropRoleStmt{},
-		&DropResourceGroupStmt{}, &DropSpatialRefSysStmt{},
+		&DropResourceGroupStmt{},
 		&CreateSequenceStmt{}, &AlterSequenceStmt{}, &DropSequenceStmt{}, &SequenceOption{},
 		&TruncateStmt{}, &RenameTableStmt{}, &RenameUserStmt{},
 		&SetStmt{}, &SetTransactionStmt{}, &SetPasswordStmt{},
@@ -157,17 +157,17 @@ func allKnownNodes() []Node {
 		&FlushStmt{}, &KillStmt{}, &LoadDataStmt{},
 		&PrepareStmt{}, &ExecuteStmt{}, &DeallocateStmt{},
 		&DoStmt{}, &CallStmt{},
-		&AnalyzeTableStmt{}, &OptimizeTableStmt{}, &CheckTableStmt{}, &RepairTableStmt{},
-		&ChecksumTableStmt{},
+		&AnalyzeTableStmt{}, &OptimizeTableStmt{}, &RepairTableStmt{},
+
 		&HandlerOpenStmt{}, &HandlerReadStmt{}, &HandlerCloseStmt{},
-		&SignalStmt{}, &ResignalStmt{}, &GetDiagnosticsStmt{},
+		&GetDiagnosticsStmt{},
 		&ChangeReplicationSourceStmt{}, &ChangeReplicationFilterStmt{},
 		&StartReplicaStmt{}, &StopReplicaStmt{}, &ResetReplicaStmt{},
 		&StartGroupReplicationStmt{}, &StopGroupReplicationStmt{},
 		&XAStmt{},
-		&BeginEndBlock{}, &DeclareVarStmt{}, &DeclareConditionStmt{},
+		&BeginEndBlock{}, &DeclareVarStmt{},
 		&DeclareCursorStmt{}, &DeclareHandlerStmt{},
-		&IfStmt{}, &CaseStmtNode{}, &WhileStmt{}, &RepeatStmt{}, &LoopStmt{},
+		&IfStmt{}, &CaseStmtNode{}, &WhileStmt{}, &RepeatStmt{},
 		&LeaveStmt{}, &IterateStmt{}, &ReturnStmt{},
 		&OpenCursorStmt{}, &FetchCursorStmt{}, &CloseCursorStmt{},
 		&ResetMasterStmt{}, &ResetPersistStmt{},
@@ -177,8 +177,7 @@ func allKnownNodes() []Node {
 		&LockInstanceStmt{}, &UnlockInstanceStmt{},
 		&TableStmt{}, &ValuesStmt{},
 		&BinlogStmt{}, &CloneStmt{}, &RestartStmt{}, &ShutdownStmt{},
-		&HelpStmt{}, &PurgeBinaryLogsStmt{}, &ImportIntoStmt{},
-		&RawStmt{},
+		&HelpStmt{}, &ImportIntoStmt{},
 
 		// Expressions
 		&ColumnRef{}, &IntLit{}, &FloatLit{}, &StringLit{},
@@ -223,11 +222,10 @@ func allKnownNodes() []Node {
 		&ReplicationOption{}, &ReplicationFilter{},
 
 		// Signal/diagnostics components
-		&SignalInfoItem{}, &DiagnosticsItem{},
+		&DiagnosticsItem{},
 
 		// Compound statement components
 		&ElseIf{}, &CaseStmtWhen{}, &FuncParam{},
-		&RoutineCharacteristic{}, &TriggerOrder{}, &EventSchedule{},
 
 		// Rename components
 		&RenameTablePair{}, &RenameUserPair{},
@@ -235,7 +233,7 @@ func allKnownNodes() []Node {
 		&LoadIndexTable{},
 
 		// Value nodes
-		&List{}, &String{}, &Integer{},
+		&List{}, &String{},
 	}
 }
 

@@ -80,10 +80,10 @@ func classify(node ast.Node) analysis.QueryType {
 	case *ast.GQLStmt:
 		return analysis.Select
 
-	// SET assigns a variable or the transaction's mode, DECLARE declares a
-	// variable, and ASSERT raises an error when its condition is false: none
-	// changes data. Their expressions may read tables, which the span records.
-	case *ast.SetStmt, *ast.DeclareStmt, *ast.AssertStmt:
+	// SET assigns a variable or the transaction's mode, and ASSERT raises an
+	// error when its condition is false: neither changes data. Their
+	// expressions may read tables, which the span records.
+	case *ast.SetStmt, *ast.AssertStmt:
 		return analysis.Select
 
 	case *ast.ShowStmt, *ast.DescribeStmt:
@@ -93,7 +93,7 @@ func classify(node ast.Node) analysis.QueryType {
 		return analysis.Explain
 
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt,
-		*ast.MergeStmt, *ast.TruncateStmt:
+		*ast.MergeStmt:
 		return analysis.DML
 
 	// EXPORT writes rows or a model outside the database; LOAD DATA and CLONE
@@ -108,22 +108,10 @@ func classify(node ast.Node) analysis.QueryType {
 		*ast.CallStmt, *ast.ExecuteImmediateStmt:
 		return analysis.DML
 
-	// Procedural control flow runs the statements in its body; on its own a
-	// BREAK, CONTINUE, RETURN or RAISE is script code.
-	case *ast.BeginEndBlock, *ast.IfStmt, *ast.CaseStmt, *ast.WhileStmt,
-		*ast.LoopStmt, *ast.RepeatStmt, *ast.ForInStmt, *ast.LabeledStmt:
-		return classifyScript(n)
-	case *ast.BreakStmt, *ast.ContinueStmt, *ast.ReturnStmt, *ast.RaiseStmt:
-		return analysis.DML
-
 	case *ast.CreateTableStmt, *ast.CreateViewStmt, *ast.CreateIndexStmt,
 		*ast.CreateSchemaStmt, *ast.CreateDatabaseStmt,
 		*ast.AlterStmt, *ast.DropStmt, *ast.RenameStmt, *ast.UndropStmt,
-		*ast.CreateFunctionStmt, *ast.CreateProcedureStmt,
-		*ast.CreateMaterializedViewStmt, *ast.CreateSnapshotStmt,
-		*ast.SearchVectorIndexStmt, *ast.CreateRowAccessPolicyStmt,
-		*ast.CreateEntityStmt, *ast.BQAlterStmt, *ast.BQDropStmt,
-		*ast.DropAllRowAccessPoliciesStmt,
+		*ast.CreateFunctionStmt, *ast.SearchVectorIndexStmt, *ast.BQDropStmt,
 		*ast.CreateChangeStreamStmt, *ast.AlterChangeStreamStmt, *ast.DropChangeStreamStmt,
 		*ast.CreateSequenceStmt, *ast.AlterSequenceStmt, *ast.DropSequenceStmt,
 		*ast.CreateRoleStmt, *ast.DropRoleStmt,
@@ -131,9 +119,7 @@ func classify(node ast.Node) analysis.QueryType {
 		*ast.CreateProtoBundleStmt, *ast.AlterProtoBundleStmt,
 		*ast.CreatePlacementStmt, *ast.AlterPlacementStmt, *ast.DropPlacementStmt,
 		*ast.CreatePropertyGraphStmt,
-		*ast.DefineTableStmt, *ast.CreateModelStmt, *ast.AlterModelStmt, *ast.CreateConnectionStmt,
-		*ast.CreateConstantStmt, *ast.PrivilegeRestrictionStmt, *ast.AlterRowAccessPolicyStmt,
-		*ast.GrantStmt, *ast.RevokeStmt:
+		*ast.DefineTableStmt, *ast.CreateModelStmt, *ast.AlterModelStmt, *ast.GrantStmt, *ast.RevokeStmt:
 		return analysis.DDL
 
 	// ANALYZE builds a new optimizer statistics package, which Spanner's DDL
@@ -145,62 +131,6 @@ func classify(node ast.Node) analysis.QueryType {
 	default:
 		return analysis.QueryTypeUnknown
 	}
-}
-
-// classifyScript classifies a procedural statement by the statements its
-// bodies run: DDL when one of them is DDL, otherwise DML, since running a
-// block is code whatever it holds. A nested statement this package cannot
-// classify makes the block Unknown.
-func classifyScript(node ast.Node) analysis.QueryType {
-	t := analysis.DML
-	for _, stmt := range scriptBody(node) {
-		switch nested := classify(stmt); nested {
-		case analysis.QueryTypeUnknown:
-			return analysis.QueryTypeUnknown
-		case analysis.DDL:
-			t = analysis.DDL
-		}
-	}
-	return t
-}
-
-// scriptBody returns the statements a procedural statement runs, in every
-// branch.
-func scriptBody(node ast.Node) []ast.Node {
-	var body []ast.Node
-	switch n := node.(type) {
-	case *ast.BeginEndBlock:
-		body = append(body, n.Body...)
-		body = append(body, n.Exception...)
-	case *ast.IfStmt:
-		body = append(body, n.Then...)
-		for _, c := range n.ElseIf {
-			if c != nil {
-				body = append(body, c.Then...)
-			}
-		}
-		body = append(body, n.Else...)
-	case *ast.CaseStmt:
-		for _, c := range n.Whens {
-			if c != nil {
-				body = append(body, c.Then...)
-			}
-		}
-		body = append(body, n.Else...)
-	case *ast.WhileStmt:
-		body = n.Body
-	case *ast.LoopStmt:
-		body = n.Body
-	case *ast.RepeatStmt:
-		body = n.Body
-	case *ast.ForInStmt:
-		body = n.Body
-	case *ast.LabeledStmt:
-		if n.Stmt != nil {
-			body = []ast.Node{n.Stmt}
-		}
-	}
-	return body
 }
 
 // classifyPipe classifies a pipe suffix by what its operators do. It is Select

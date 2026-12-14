@@ -173,8 +173,6 @@ func sexpr(n ast.Node) string {
 		return fmt.Sprintf("(with %d %s)", len(v.Vars), sexpr(v.Body))
 	case *ast.ReplaceFieldsExpr:
 		return fmt.Sprintf("(replacefields %s %d)", sexpr(v.Expr), len(v.Items))
-	case *ast.BracedConstructor:
-		return fmt.Sprintf("(braced %d)", len(v.Fields))
 	case nil:
 		return "<nil>"
 	default:

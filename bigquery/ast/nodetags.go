@@ -72,7 +72,6 @@ const (
 	T_ExistsExpr
 	T_ArraySubqueryExpr
 	T_NewConstructor
-	T_BracedConstructor
 	T_ReplaceFieldsExpr
 	T_WithExpr
 	T_WindowSpec
@@ -163,7 +162,6 @@ const (
 	T_ForeignKeyRef
 	T_ColumnDef
 	T_TableConstraint
-	T_InterleaveClause
 	T_CreateTableStmt
 	T_ViewColumn
 	T_CreateViewStmt
@@ -206,7 +204,6 @@ const (
 	T_DropSequenceStmt
 	T_CreateRoleStmt
 	T_DropRoleStmt
-	T_CreateLocalityGroupStmt
 	T_AlterLocalityGroupStmt
 	T_DropLocalityGroupStmt
 	T_CreateProtoBundleStmt
@@ -445,8 +442,6 @@ func (t NodeTag) String() string {
 		return "ArraySubqueryExpr"
 	case T_NewConstructor:
 		return "NewConstructor"
-	case T_BracedConstructor:
-		return "BracedConstructor"
 	case T_ReplaceFieldsExpr:
 		return "ReplaceFieldsExpr"
 	case T_WithExpr:
@@ -583,8 +578,6 @@ func (t NodeTag) String() string {
 		return "ColumnDef"
 	case T_TableConstraint:
 		return "TableConstraint"
-	case T_InterleaveClause:
-		return "InterleaveClause"
 	case T_CreateTableStmt:
 		return "CreateTableStmt"
 	case T_ViewColumn:
@@ -643,8 +636,6 @@ func (t NodeTag) String() string {
 		return "CreateRoleStmt"
 	case T_DropRoleStmt:
 		return "DropRoleStmt"
-	case T_CreateLocalityGroupStmt:
-		return "CreateLocalityGroupStmt"
 	case T_AlterLocalityGroupStmt:
 		return "AlterLocalityGroupStmt"
 	case T_DropLocalityGroupStmt:

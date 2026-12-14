@@ -221,10 +221,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Options != nil {
 			Walk(v, n.Options)
 		}
-	case *ArrayExpr:
-		if n.Elements != nil {
-			Walk(v, n.Elements)
-		}
 	case *BoolExpr:
 		if n.Args != nil {
 			Walk(v, n.Args)
@@ -695,11 +691,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Options != nil {
 			Walk(v, n.Options)
 		}
-	case *FromExpr:
-		if n.Fromlist != nil {
-			Walk(v, n.Fromlist)
-		}
-		Walk(v, n.Quals)
 	case *FuncCall:
 		if n.Funcname != nil {
 			Walk(v, n.Funcname)
@@ -920,19 +911,12 @@ func walkChildren(v Visitor, node Node) {
 		if n.TypeName != nil {
 			Walk(v, n.TypeName)
 		}
-		if n.Returning != nil {
-			Walk(v, n.Returning)
-		}
 	case *JsonParseExpr:
 		if n.Expr != nil {
 			Walk(v, n.Expr)
 		}
 		if n.Output != nil {
 			Walk(v, n.Output)
-		}
-	case *JsonReturning:
-		if n.Format != nil {
-			Walk(v, n.Format)
 		}
 	case *JsonScalarExpr:
 		Walk(v, n.Expr)
@@ -1035,10 +1019,6 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Source)
 	case *NamedArgExpr:
 		Walk(v, n.Arg)
-	case *NullIfExpr:
-		if n.Args != nil {
-			Walk(v, n.Args)
-		}
 	case *NullTest:
 		Walk(v, n.Arg)
 	case *ObjectWithArgs:
@@ -1262,21 +1242,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Rarg != nil {
 			Walk(v, n.Rarg)
 		}
-	case *SetOperationStmt:
-		Walk(v, n.Larg)
-		Walk(v, n.Rarg)
-		if n.ColTypes != nil {
-			Walk(v, n.ColTypes)
-		}
-		if n.ColTypmods != nil {
-			Walk(v, n.ColTypmods)
-		}
-		if n.ColCollations != nil {
-			Walk(v, n.ColCollations)
-		}
-		if n.GroupClauses != nil {
-			Walk(v, n.GroupClauses)
-		}
 	case *SortBy:
 		Walk(v, n.Node)
 		if n.UseOp != nil {
@@ -1372,18 +1337,6 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Query)
 		if n.Options != nil {
 			Walk(v, n.Options)
-		}
-	case *WindowClause:
-		if n.PartitionClause != nil {
-			Walk(v, n.PartitionClause)
-		}
-		if n.OrderClause != nil {
-			Walk(v, n.OrderClause)
-		}
-		Walk(v, n.StartOffset)
-		Walk(v, n.EndOffset)
-		if n.RunCondition != nil {
-			Walk(v, n.RunCondition)
 		}
 	case *WindowDef:
 		if n.PartitionClause != nil {

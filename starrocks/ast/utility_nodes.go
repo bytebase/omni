@@ -163,28 +163,6 @@ func (n *SetItem) Tag() NodeTag { return T_SetItem }
 var _ Node = (*SetItem)(nil)
 
 // ---------------------------------------------------------------------------
-// UNSET
-// ---------------------------------------------------------------------------
-
-// UnsetStmt represents an UNSET statement (variable clearing).
-//
-//	UNSET [GLOBAL|SESSION] VARIABLE name [, name ...]
-//	UNSET [GLOBAL|SESSION] VARIABLE ALL
-type UnsetStmt struct {
-	// Type is "VARIABLE" (the only supported form so far).
-	Type  string
-	Scope string   // "GLOBAL", "SESSION", or ""
-	Names []string // variable names; empty when All is true
-	All   bool     // UNSET VARIABLE ALL (or UNSET VARIABLE *)
-	Loc   Loc
-}
-
-// Tag implements Node.
-func (n *UnsetStmt) Tag() NodeTag { return T_UnsetStmt }
-
-var _ Node = (*UnsetStmt)(nil)
-
-// ---------------------------------------------------------------------------
 // HELP
 // ---------------------------------------------------------------------------
 

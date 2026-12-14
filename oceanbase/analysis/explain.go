@@ -134,8 +134,6 @@ func explainedStart(node ast.Node) (int, bool) {
 		return n.Loc.Start, true
 	case *ast.DeleteStmt:
 		return n.Loc.Start, true
-	case *ast.TableStmt:
-		return n.Loc.Start, true
 	case *ast.ValuesStmt:
 		return n.Loc.Start, true
 	default:

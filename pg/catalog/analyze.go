@@ -2075,8 +2075,6 @@ func (ac *analyzeCtx) transformExpr(n nodes.Node) (AnalyzedExpr, error) {
 		return ac.transformBooleanTest(v)
 	case *nodes.SQLValueFunction:
 		return ac.transformSQLValueFunction(v)
-	case *nodes.ArrayExpr:
-		return ac.transformArrayExpr(v)
 	case *nodes.A_ArrayExpr:
 		return ac.transformAArrayExpr(v)
 	case *nodes.RowExpr:
@@ -4862,56 +4860,6 @@ func (ac *analyzeCtx) transformAArrayExprWithTarget(ae *nodes.A_ArrayExpr, targe
 	}, nil
 }
 
-// transformArrayExpr transforms an ARRAY[...] constructor.
-//
-// pg: src/backend/parser/parse_expr.c — transformArrayExpr
-func (ac *analyzeCtx) transformArrayExpr(ae *nodes.ArrayExpr) (AnalyzedExpr, error) {
-	var elems []AnalyzedExpr
-
-	if ae.Elements != nil {
-		for _, item := range ae.Elements.Items {
-			expr, err := ac.transformExpr(item)
-			if err != nil {
-				return nil, err
-			}
-			elems = append(elems, expr)
-		}
-	}
-
-	// Determine common element type.
-	var elemType uint32
-	if len(elems) > 0 {
-		var err error
-		elemType, err = ac.catalog.selectCommonType(elems, "ARRAY")
-		if err != nil {
-			return nil, err
-		}
-	} else {
-		elemType = TEXTOID
-	}
-
-	// Coerce elements to common type.
-	for i, elem := range elems {
-		et := elem.exprType()
-		if et != elemType {
-			var err error
-			elems[i], err = ac.catalog.coerceToTargetType(elem, et, elemType, 'i')
-			if err != nil {
-				return nil, err
-			}
-		}
-	}
-
-	// Find array type for element type.
-	arrayType := ac.catalog.findArrayType(elemType)
-
-	return &ArrayExprQ{
-		ElementType: elemType,
-		ArrayType:   arrayType,
-		Elements:    elems,
-	}, nil
-}
-
 // transformRowExpr transforms a ROW(...) expression.
 //
 // pg: src/backend/parser/parse_expr.c — transformRowExpr
@@ -6450,8 +6398,6 @@ func figureColName(n nodes.Node) string {
 			return "greatest"
 		}
 		return "least"
-	case *nodes.NullIfExpr:
-		return "nullif"
 	case *nodes.SQLValueFunction:
 		switch v.Op {
 		case nodes.SVFOP_CURRENT_DATE:
@@ -6482,7 +6428,7 @@ func figureColName(n nodes.Node) string {
 		return figureColName(v.Arg)
 	case *nodes.A_Const:
 		return "?column?"
-	case *nodes.ArrayExpr, *nodes.A_ArrayExpr:
+	case *nodes.A_ArrayExpr:
 		return "array"
 	case *nodes.RowExpr:
 		return "row"

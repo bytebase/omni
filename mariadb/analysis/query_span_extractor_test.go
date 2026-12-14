@@ -1639,7 +1639,6 @@ func TestQueryTypeOfEveryAcceptedStatement(t *testing.T) {
 // statement QueryTypeUnknown.
 func TestClassifyQueryTypeNamesEveryStatementNode(t *testing.T) {
 	notClassified := map[string]string{
-		"RawStmt":          "Parse returns statement nodes unwrapped",
 		"SetStatementStmt": "getQuerySpan resolves the statement it wraps",
 	}
 	named := typeSwitchCases(t, "query_span_extractor.go", "classifyQueryType")

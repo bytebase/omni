@@ -145,12 +145,7 @@ const (
 	T_PipeExportData
 	T_PipeCreateTable
 	T_PipeInsert
-	T_PipeMatchRecognize
 	T_TableClause
-	T_MatchRecognizeClause
-	T_MatchRecognizeDefine
-	T_RowPattern
-	T_RowPatternQuantifier
 
 	// Core DDL (googlesql/parser-ddl node).
 	//
@@ -165,7 +160,6 @@ const (
 	T_TableConstraint
 	T_InterleaveClause
 	T_CreateTableStmt
-	T_ViewColumn
 	T_CreateViewStmt
 	T_CreateIndexStmt
 	T_CreateSchemaStmt
@@ -181,15 +175,8 @@ const (
 	// (CAPACITY/RESERVATION/ASSIGNMENT), and their BigQuery-only ALTER/DROP forms.
 	T_FunctionParam
 	T_CreateFunctionStmt
-	T_CreateProcedureStmt
-	T_CreateMaterializedViewStmt
-	T_CreateSnapshotStmt
 	T_SearchVectorIndexStmt
-	T_CreateRowAccessPolicyStmt
-	T_CreateEntityStmt
-	T_BQAlterStmt
 	T_BQDropStmt
-	T_DropAllRowAccessPoliciesStmt
 
 	// Spanner-specific DDL (parser-ddl-spanner node): CHANGE STREAM, SEQUENCE,
 	// ROLE, LOCALITY GROUP, and PROTO BUNDLE CREATE/ALTER/DROP forms. These have
@@ -233,7 +220,6 @@ const (
 	T_MergeStmt
 	T_MergeWhen
 	T_MergeAction
-	T_TruncateStmt
 	T_Returning
 
 	// Transactions / batch + utility statements (parser-utility node).
@@ -247,7 +233,6 @@ const (
 	T_BatchStmt
 	T_AssertStmt
 	T_AnalyzeStmt
-	T_TableAndColumnInfo
 	T_DescribeStmt
 	T_ShowStmt
 	T_ImportStmt
@@ -326,40 +311,15 @@ const (
 	T_UnpivotInItem
 	T_SampleClause
 
-	// Procedural / scripting statements (parser-scripting node). The control-flow
-	// and variable statements of BigQuery's procedural language
-	// (GoogleSQLParser.g4 §2.11): a hand-port of ZetaSQL's script statement_list.
-	T_DeclareStmt
 	T_SetStmt
-	T_IfStmt
-	T_ElseIfClause
-	T_CaseStmt
-	T_WhenThenClause
-	T_WhileStmt
-	T_LoopStmt
-	T_RepeatStmt
-	T_ForInStmt
-	T_BeginEndBlock
-	T_BreakStmt
-	T_ContinueStmt
-	T_ReturnStmt
-	T_RaiseStmt
 	T_ExecuteImmediateStmt
 	T_UsingArg
-	T_LabeledStmt
 
 	// Additional GoogleSQL / BigQuery statements & table sources.
 	T_GraphTableQuery
 	T_ExplainStmt
 	T_DefineTableStmt
 	T_CreateModelStmt
-	T_CreateConnectionStmt
-	T_CreateConstantStmt
-	T_PrivilegeRestrictionStmt
-	T_PrivilegeRestrictionAction
-	T_AlterRowAccessPolicyStmt
-	T_RowAccessPolicyAction
-	T_AlterIndexAction
 )
 
 // String returns a human-readable representation of the tag.
@@ -565,18 +525,8 @@ func (t NodeTag) String() string {
 		return "PipeCreateTable"
 	case T_PipeInsert:
 		return "PipeInsert"
-	case T_PipeMatchRecognize:
-		return "PipeMatchRecognize"
 	case T_TableClause:
 		return "TableClause"
-	case T_MatchRecognizeClause:
-		return "MatchRecognizeClause"
-	case T_MatchRecognizeDefine:
-		return "MatchRecognizeDefine"
-	case T_RowPattern:
-		return "RowPattern"
-	case T_RowPatternQuantifier:
-		return "RowPatternQuantifier"
 	case T_OptionsEntry:
 		return "OptionsEntry"
 	case T_KeyPart:
@@ -591,8 +541,6 @@ func (t NodeTag) String() string {
 		return "InterleaveClause"
 	case T_CreateTableStmt:
 		return "CreateTableStmt"
-	case T_ViewColumn:
-		return "ViewColumn"
 	case T_CreateViewStmt:
 		return "CreateViewStmt"
 	case T_CreateIndexStmt:
@@ -611,24 +559,10 @@ func (t NodeTag) String() string {
 		return "FunctionParam"
 	case T_CreateFunctionStmt:
 		return "CreateFunctionStmt"
-	case T_CreateProcedureStmt:
-		return "CreateProcedureStmt"
-	case T_CreateMaterializedViewStmt:
-		return "CreateMaterializedViewStmt"
-	case T_CreateSnapshotStmt:
-		return "CreateSnapshotStmt"
 	case T_SearchVectorIndexStmt:
 		return "SearchVectorIndexStmt"
-	case T_CreateRowAccessPolicyStmt:
-		return "CreateRowAccessPolicyStmt"
-	case T_CreateEntityStmt:
-		return "CreateEntityStmt"
-	case T_BQAlterStmt:
-		return "BQAlterStmt"
 	case T_BQDropStmt:
 		return "BQDropStmt"
-	case T_DropAllRowAccessPoliciesStmt:
-		return "DropAllRowAccessPoliciesStmt"
 	case T_ChangeStreamTrackedTable:
 		return "ChangeStreamTrackedTable"
 	case T_CreateChangeStreamStmt:
@@ -687,8 +621,6 @@ func (t NodeTag) String() string {
 		return "MergeWhen"
 	case T_MergeAction:
 		return "MergeAction"
-	case T_TruncateStmt:
-		return "TruncateStmt"
 	case T_Returning:
 		return "Returning"
 	case T_TransactionStmt:
@@ -701,8 +633,6 @@ func (t NodeTag) String() string {
 		return "AssertStmt"
 	case T_AnalyzeStmt:
 		return "AnalyzeStmt"
-	case T_TableAndColumnInfo:
-		return "TableAndColumnInfo"
 	case T_DescribeStmt:
 		return "DescribeStmt"
 	case T_ShowStmt:
@@ -801,42 +731,12 @@ func (t NodeTag) String() string {
 		return "UnpivotInItem"
 	case T_SampleClause:
 		return "SampleClause"
-	case T_DeclareStmt:
-		return "DeclareStmt"
 	case T_SetStmt:
 		return "SetStmt"
-	case T_IfStmt:
-		return "IfStmt"
-	case T_ElseIfClause:
-		return "ElseIfClause"
-	case T_CaseStmt:
-		return "CaseStmt"
-	case T_WhenThenClause:
-		return "WhenThenClause"
-	case T_WhileStmt:
-		return "WhileStmt"
-	case T_LoopStmt:
-		return "LoopStmt"
-	case T_RepeatStmt:
-		return "RepeatStmt"
-	case T_ForInStmt:
-		return "ForInStmt"
-	case T_BeginEndBlock:
-		return "BeginEndBlock"
-	case T_BreakStmt:
-		return "BreakStmt"
-	case T_ContinueStmt:
-		return "ContinueStmt"
-	case T_ReturnStmt:
-		return "ReturnStmt"
-	case T_RaiseStmt:
-		return "RaiseStmt"
 	case T_ExecuteImmediateStmt:
 		return "ExecuteImmediateStmt"
 	case T_UsingArg:
 		return "UsingArg"
-	case T_LabeledStmt:
-		return "LabeledStmt"
 	case T_GraphTableQuery:
 		return "GraphTableQuery"
 	case T_ExplainStmt:
@@ -845,20 +745,6 @@ func (t NodeTag) String() string {
 		return "DefineTableStmt"
 	case T_CreateModelStmt:
 		return "CreateModelStmt"
-	case T_CreateConnectionStmt:
-		return "CreateConnectionStmt"
-	case T_CreateConstantStmt:
-		return "CreateConstantStmt"
-	case T_PrivilegeRestrictionStmt:
-		return "PrivilegeRestrictionStmt"
-	case T_PrivilegeRestrictionAction:
-		return "PrivilegeRestrictionAction"
-	case T_AlterRowAccessPolicyStmt:
-		return "AlterRowAccessPolicyStmt"
-	case T_RowAccessPolicyAction:
-		return "RowAccessPolicyAction"
-	case T_AlterIndexAction:
-		return "AlterIndexAction"
 	default:
 		return "Unknown"
 	}

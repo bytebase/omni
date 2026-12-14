@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/tidb/ast"
@@ -251,34 +250,6 @@ func TestDefineProcedure_HappyPath(t *testing.T) {
 	}
 }
 
-// TestDefineProcedure_Characteristics protects the deliberately-kept catalog
-// characteristic model. TiDB's parser rejects characteristics on CREATE
-// PROCEDURE (parser.TestRoutineGrammarRejected), so a characteristic-bearing
-// routine can now only be installed via the parser-free Define API. This
-// asserts that path still stores and re-emits them in SHOW CREATE PROCEDURE.
-func TestDefineProcedure_Characteristics(t *testing.T) {
-	c := newCatalogWithDB(t, "mydb")
-	stmt := &nodes.CreateFunctionStmt{
-		IsProcedure: true,
-		Name:        &nodes.TableRef{Name: "p"},
-		BodyText:    "BEGIN SELECT 1; END",
-		Characteristics: []*nodes.RoutineCharacteristic{
-			{Name: "DETERMINISTIC", Value: "YES"},
-			{Name: "SQL SECURITY", Value: "INVOKER"},
-			{Name: "COMMENT", Value: "hi"},
-		},
-	}
-	if err := c.DefineProcedure(stmt); err != nil {
-		t.Fatalf("DefineProcedure: %v", err)
-	}
-	got := c.ShowCreateProcedure("mydb", "p")
-	for _, want := range []string{"DETERMINISTIC", "SQL SECURITY INVOKER", "COMMENT 'hi'"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("ShowCreateProcedure missing %q in:\n%s", want, got)
-		}
-	}
-}
-
 // -- §6.2 Duplicate install ----------------------------------------------
 
 func TestDefineDatabase_Duplicate(t *testing.T) {
@@ -319,7 +290,6 @@ func TestDefine_NilStmt(t *testing.T) {
 	assertErrCode(t, c.DefineProcedure(nil), ErrWrongArguments)
 	assertErrCode(t, c.DefineRoutine(nil), ErrWrongArguments)
 	assertErrCode(t, c.DefineTrigger(nil), ErrWrongArguments)
-	assertErrCode(t, c.DefineEvent(nil), ErrWrongArguments)
 }
 
 func TestDefine_IncompleteStmt(t *testing.T) {
@@ -332,7 +302,6 @@ func TestDefine_IncompleteStmt(t *testing.T) {
 	assertErrCode(t, c.DefineFunction(&nodes.CreateFunctionStmt{}), ErrWrongArguments)
 	assertErrCode(t, c.DefineTrigger(&nodes.CreateTriggerStmt{}), ErrWrongArguments)
 	assertErrCode(t, c.DefineTrigger(&nodes.CreateTriggerStmt{Name: "x"}), ErrWrongArguments)
-	assertErrCode(t, c.DefineEvent(&nodes.CreateEventStmt{}), ErrWrongArguments)
 }
 
 // -- §6.5 Cross-database explicit schema --------------------------------

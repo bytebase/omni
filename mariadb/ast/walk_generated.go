@@ -16,10 +16,6 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Schedule)
 		}
 		Walk(v, n.Body)
-	case *AlterResourceGroupStmt:
-		for i := range n.VCPUs {
-			Walk(v, &n.VCPUs[i])
-		}
 	case *AlterRoutineStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -334,10 +330,6 @@ func walkChildren(v Visitor, node Node) {
 			if item != nil {
 				Walk(v, item)
 			}
-		}
-	case *CreateResourceGroupStmt:
-		for i := range n.VCPUs {
-			Walk(v, &n.VCPUs[i])
 		}
 	case *CreateSequenceStmt:
 		if n.Name != nil {
@@ -666,9 +658,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Select != nil {
 			Walk(v, n.Select)
 		}
-		if n.TableSource != nil {
-			Walk(v, n.TableSource)
-		}
 		for _, item := range n.SetList {
 			if item != nil {
 				Walk(v, item)
@@ -840,8 +829,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 	case *PurgeBinaryLogsStmt:
 		Walk(v, n.BeforeExpr)
-	case *RawStmt:
-		Walk(v, n.Stmt)
 	case *RenameTablePair:
 		if n.Old != nil {
 			Walk(v, n.Old)
@@ -941,9 +928,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Right != nil {
 			Walk(v, n.Right)
 		}
-		if n.TableSource != nil {
-			Walk(v, n.TableSource)
-		}
 		if n.ValuesSource != nil {
 			Walk(v, n.ValuesSource)
 		}
@@ -1014,21 +998,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.SystemTime != nil {
 			Walk(v, n.SystemTime)
-		}
-	case *TableStmt:
-		if n.Table != nil {
-			Walk(v, n.Table)
-		}
-		for _, item := range n.OrderBy {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		if n.Limit != nil {
-			Walk(v, n.Limit)
-		}
-		if n.Into != nil {
-			Walk(v, n.Into)
 		}
 	case *TruncateStmt:
 		for _, item := range n.Tables {

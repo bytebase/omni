@@ -121,7 +121,7 @@ func (b *builder) statement(n ast.Node) bool {
 			b.forgetTemporary()
 		}
 		return true
-	case *ast.SelectStmt, *ast.DoStmt, *ast.ValuesStmt, *ast.TableStmt:
+	case *ast.SelectStmt, *ast.DoStmt, *ast.ValuesStmt:
 		if b.callsStoredFunction(n) {
 			b.forgetTemporary()
 		}

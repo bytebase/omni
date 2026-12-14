@@ -81,15 +81,15 @@ func TestGetQueryType(t *testing.T) {
 	// does not run; they keep MySQL's classes.
 	for _, node := range []ast.Node{
 		&ast.BeginEndBlock{}, &ast.CaseStmtNode{}, &ast.IfStmt{}, &ast.WhileStmt{}, &ast.RepeatStmt{},
-		&ast.LoopStmt{}, &ast.LeaveStmt{}, &ast.IterateStmt{}, &ast.ReturnStmt{},
-		&ast.DeclareVarStmt{}, &ast.DeclareConditionStmt{}, &ast.DeclareHandlerStmt{}, &ast.DeclareCursorStmt{},
+		&ast.LeaveStmt{}, &ast.IterateStmt{}, &ast.ReturnStmt{},
+		&ast.DeclareVarStmt{}, &ast.DeclareHandlerStmt{}, &ast.DeclareCursorStmt{},
 		&ast.OpenCursorStmt{}, &ast.FetchCursorStmt{}, &ast.CloseCursorStmt{},
-		&ast.SignalStmt{}, &ast.ResignalStmt{}, &ast.GetDiagnosticsStmt{},
+		&ast.GetDiagnosticsStmt{},
 		&ast.HandlerOpenStmt{}, &ast.HandlerReadStmt{}, &ast.HandlerCloseStmt{},
 		&ast.LockInstanceStmt{}, &ast.UnlockInstanceStmt{}, &ast.ResetPersistStmt{},
 		&ast.ChangeReplicationSourceStmt{}, &ast.ChangeReplicationFilterStmt{},
 		&ast.StartReplicaStmt{}, &ast.StopReplicaStmt{}, &ast.ResetReplicaStmt{},
-		&ast.PurgeBinaryLogsStmt{}, &ast.ResetMasterStmt{},
+		&ast.ResetMasterStmt{},
 		&ast.StartGroupReplicationStmt{}, &ast.StopGroupReplicationStmt{},
 	} {
 		got, _ := getQueryType(node, false)
@@ -142,14 +142,8 @@ func TestQueryTypeOfEveryAcceptedStatement(t *testing.T) {
 // node that getQueryType does not name, which would leave the statement
 // QueryTypeUnknown.
 func TestGetQueryTypeNamesEveryStatementNode(t *testing.T) {
-	notClassified := map[string]string{
-		"RawStmt": "Parse returns statement nodes unwrapped",
-	}
 	named := typeSwitchCases(t, "query_type.go", "getQueryType")
 	for _, name := range statementNodes(t, filepath.Join("..", "ast", "parsenodes.go")) {
-		if _, ok := notClassified[name]; ok {
-			continue
-		}
 		if !named[name] {
 			t.Errorf("getQueryType does not name ast.%s", name)
 		}

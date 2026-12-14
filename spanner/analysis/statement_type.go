@@ -50,14 +50,10 @@ func statementTypeOf(node ast.Node) analysis.StatementType {
 		return analysis.Delete
 	case *ast.MergeStmt:
 		return analysis.Merge
-	case *ast.TruncateStmt:
-		return analysis.Truncate
 
 	case *ast.CreateTableStmt:
 		return analysis.CreateTable
 	case *ast.CreateViewStmt:
-		return analysis.CreateView
-	case *ast.CreateMaterializedViewStmt:
 		return analysis.CreateView
 	case *ast.CreateIndexStmt:
 		return analysis.CreateIndex
@@ -69,15 +65,8 @@ func statementTypeOf(node ast.Node) analysis.StatementType {
 		return analysis.CreateDatabase
 	case *ast.CreateFunctionStmt:
 		return analysis.CreateFunction
-	case *ast.CreateProcedureStmt:
-		return analysis.CreateProcedure
 	case *ast.CreateSequenceStmt:
 		return analysis.CreateSequence
-	case *ast.CreateSnapshotStmt:
-		if n.Schema {
-			return analysis.CreateSchema
-		}
-		return analysis.CreateTable
 
 	case *ast.AlterStmt:
 		return alterStatementType(n.Object)
@@ -87,8 +76,6 @@ func statementTypeOf(node ast.Node) analysis.StatementType {
 		return analysis.AlterSequence
 	case *ast.DropSequenceStmt:
 		return analysis.DropSequence
-	case *ast.BQAlterStmt:
-		return bqAlterStatementType(n.Object)
 	case *ast.BQDropStmt:
 		return bqDropStatementType(n.Object)
 
@@ -219,17 +206,6 @@ func dropStatementType(kind ast.DropObjectKind) analysis.StatementType {
 		return analysis.DropDatabase
 	case ast.DropTableFunction:
 		return analysis.DropFunction
-	default:
-		return analysis.StatementTypeUnspecified
-	}
-}
-
-func bqAlterStatementType(kind ast.BQAlterObjectKind) analysis.StatementType {
-	switch kind {
-	case ast.BQAlterMaterializedView, ast.BQAlterApproxView:
-		return analysis.AlterView
-	case ast.BQAlterSearchIndex, ast.BQAlterVectorIndex:
-		return analysis.AlterIndex
 	default:
 		return analysis.StatementTypeUnspecified
 	}

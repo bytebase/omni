@@ -81,8 +81,7 @@ func isReadOnlyQuery(node ast.Node) bool {
 		case *ast.PipeInsert, *ast.PipeCreateTable, *ast.PipeExportData:
 			readOnly = false
 			return false
-		case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt, *ast.TruncateStmt,
-			*ast.ExportDataStmt, *ast.ExportModelStmt, *ast.ExportMetadataStmt,
+		case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt, *ast.ExportDataStmt, *ast.ExportModelStmt, *ast.ExportMetadataStmt,
 			*ast.LoadDataStmt, *ast.CloneDataStmt,
 			*ast.CallStmt, *ast.ExecuteImmediateStmt:
 			readOnly = false

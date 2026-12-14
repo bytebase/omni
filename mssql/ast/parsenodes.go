@@ -3025,32 +3025,6 @@ type AlterAssemblyStmt struct {
 func (n *AlterAssemblyStmt) nodeTag()  {}
 func (n *AlterAssemblyStmt) stmtNode() {}
 
-// AssemblyAction represents a typed action in an ALTER ASSEMBLY statement.
-// Replaces nodes.String concatenations for FROM, PERMISSION_SET, DROP FILE, ADD FILE.
-//
-// Examples:
-//   - Name="FROM", Value="C:\\path\\to\\assembly.dll"
-//   - Name="PERMISSION_SET", Value="SAFE"
-//   - Name="VISIBILITY", Value="ON"
-//   - Name="DROP FILE"
-//   - Name="ADD FILE"
-type AssemblyAction struct {
-	Name  string // action name: "FROM", "PERMISSION_SET", "VISIBILITY", "DROP FILE", "ADD FILE"
-	Value string // action value (may be empty)
-	Loc   Loc
-}
-
-func (n *AssemblyAction) nodeTag() {}
-
-// AssemblyFile represents a file path in a CREATE ASSEMBLY FROM clause.
-// Replaces nodes.String for file paths.
-type AssemblyFile struct {
-	Path string // file path
-	Loc  Loc
-}
-
-func (n *AssemblyFile) nodeTag() {}
-
 // ---------- Batch 46: SERVICE BROKER ----------
 
 // ServiceBrokerStmt is a generic Service Broker statement node.
@@ -3671,51 +3645,6 @@ type CreateVectorIndexStmt struct {
 
 func (n *CreateVectorIndexStmt) nodeTag()  {}
 func (n *CreateVectorIndexStmt) stmtNode() {}
-
-// CreateMaterializedViewStmt represents a CREATE MATERIALIZED VIEW AS SELECT statement.
-//
-// Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-materialized-view-as-select-transact-sql
-//
-//	CREATE MATERIALIZED VIEW [ schema_name. ] materialized_view_name
-//	    WITH (
-//	      <distribution_option>
-//	      [, FOR_APPEND ]
-//	    )
-//	    AS <select_statement>
-//
-//	<distribution_option> ::=
-//	    {
-//	        DISTRIBUTION = HASH ( distribution_column_name [, ...n] )
-//	      | DISTRIBUTION = ROUND_ROBIN
-//	    }
-type CreateMaterializedViewStmt struct {
-	Name         *TableRef // view name (may include schema)
-	Distribution string    // "HASH" or "ROUND_ROBIN"
-	HashColumns  *List     // columns for HASH distribution
-	ForAppend    bool      // FOR_APPEND option
-	Query        StmtNode  // the SELECT statement
-	Loc          Loc
-}
-
-func (n *CreateMaterializedViewStmt) nodeTag()  {}
-func (n *CreateMaterializedViewStmt) stmtNode() {}
-
-// AlterMaterializedViewStmt represents an ALTER MATERIALIZED VIEW statement.
-//
-// Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-materialized-view-transact-sql
-//
-//	ALTER MATERIALIZED VIEW [ schema_name. ] view_name
-//	{
-//	    REBUILD | DISABLE
-//	}
-type AlterMaterializedViewStmt struct {
-	Name   *TableRef // view name (may include schema)
-	Action string    // "REBUILD" or "DISABLE"
-	Loc    Loc
-}
-
-func (n *AlterMaterializedViewStmt) nodeTag()  {}
-func (n *AlterMaterializedViewStmt) stmtNode() {}
 
 // CopyIntoStmt represents a COPY INTO statement (Azure Synapse / Fabric).
 //

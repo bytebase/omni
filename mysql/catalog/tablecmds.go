@@ -3516,8 +3516,6 @@ func applyIndexOptions(idx *Index, opts []*nodes.IndexOption) {
 			idx.Visible = false
 		case "KEY_BLOCK_SIZE":
 			switch n := opt.Value.(type) {
-			case *nodes.Integer:
-				idx.KeyBlockSize = int(n.Ival)
 			case *nodes.IntLit:
 				idx.KeyBlockSize = int(n.Value)
 			}

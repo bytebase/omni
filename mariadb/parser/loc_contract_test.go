@@ -364,23 +364,6 @@ func TestLocSpans(t *testing.T) {
 	}
 }
 
-// locKindsNotBuilt lists the node kinds with a Loc that the parser never
-// builds, so TestLocSpans cannot pin them.
-var locKindsNotBuilt = map[string]string{
-	"AlterLogfileGroupStmt":   "MariaDB has no logfile group statement; Bytebase names the node",
-	"CreateLogfileGroupStmt":  "MariaDB has no logfile group statement; Bytebase names the node",
-	"DropLogfileGroupStmt":    "MariaDB has no logfile group statement; Bytebase names the node",
-	"AlterTablespaceStmt":     "MariaDB has no tablespace statement; Bytebase names the node",
-	"CreateTablespaceStmt":    "MariaDB has no tablespace statement; Bytebase names the node",
-	"DropTablespaceStmt":      "MariaDB has no tablespace statement; Bytebase names the node",
-	"AlterResourceGroupStmt":  "MariaDB has no resource group statement",
-	"CreateResourceGroupStmt": "MariaDB has no resource group statement",
-	"DropResourceGroupStmt":   "MariaDB has no resource group statement",
-	"SetResourceGroupStmt":    "MariaDB has no resource group statement",
-	"RawStmt":                 "Parse returns statement nodes unwrapped",
-	"TableStmt":               "MariaDB has no TABLE statement",
-}
-
 // TestLocSpansCoverEveryNodeKind requires a TestLocSpans case for every
 // struct in mariadb/ast that carries a Loc, so a new node kind gets its
 // location pinned when it is added.
@@ -407,12 +390,6 @@ func TestLocSpansCoverEveryNodeKind(t *testing.T) {
 			}
 			name := ts.Name.Name
 			kinds[name] = true
-			if _, ok := locKindsNotBuilt[name]; ok {
-				if pinned[name] {
-					t.Errorf("%s is pinned in locSpanCases but listed in locKindsNotBuilt", name)
-				}
-				continue
-			}
 			if !pinned[name] {
 				t.Errorf("ast.%s carries a Loc but has no locSpanCases entry", name)
 			}

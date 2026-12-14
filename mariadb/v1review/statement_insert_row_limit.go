@@ -1,20 +1,21 @@
 package v1review
 
 import (
+	"strconv"
+
 	"github.com/bytebase/omni/mariadb/ast"
 	"github.com/bytebase/omni/v1review"
-	"strconv"
 )
 
 // StatementInsertRowLimitProbes returns, in order, the indexes of the
-// top-level INSERT and REPLACE statements whose rows come from a query or a
-// table (INSERT ... SELECT, INSERT ... TABLE): the ones the V1 rule
-// STATEMENT_INSERT_ROW_LIMIT has the database estimate. The live rule EXPLAINs and
+// top-level INSERT and REPLACE statements whose rows come from a query
+// (INSERT ... SELECT): the ones the V1 rule STATEMENT_INSERT_ROW_LIMIT has the
+// database estimate. The live rule EXPLAINs and
 // estimates each and passes the results to StatementInsertRowLimit.
 func StatementInsertRowLimitProbes(stmts []ast.Node) []int {
 	var probes []int
 	for i, stmt := range stmts {
-		if insert, ok := stmt.(*ast.InsertStmt); ok && (insert.Select != nil || insert.TableSource != nil) {
+		if insert, ok := stmt.(*ast.InsertStmt); ok && insert.Select != nil {
 			probes = append(probes, i)
 		}
 	}
@@ -23,7 +24,7 @@ func StatementInsertRowLimitProbes(stmts []ast.Node) []int {
 
 // StatementInsertRowLimit reports, in statement order, each top-level
 // INSERT or REPLACE that inserts more than maxRows rows. An INSERT ... VALUES
-// counts its row lists; one whose rows come from a query or a table is judged from its
+// counts its row lists; one whose rows come from a query is judged from its
 // probe: DryRunFailed when the EXPLAIN failed (Value the error),
 // RowCountFailed when the estimate failed (Value the error), and
 // RowLimitExceeded when the estimate exceeds maxRows. A query-sourced INSERT
@@ -37,7 +38,7 @@ func StatementInsertRowLimit(stmts []ast.Node, probes map[int]v1review.Probe, ma
 		if !ok {
 			continue
 		}
-		if insert.Select == nil && insert.TableSource == nil {
+		if insert.Select == nil {
 			if len(insert.Values) > maxRows {
 				findings = append(findings, v1review.Finding{Code: v1review.RowLimitExceeded, Value: strconv.Itoa(len(insert.Values)), Statement: i})
 			}

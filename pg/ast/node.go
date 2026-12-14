@@ -51,20 +51,6 @@ func (l *List) Len() int {
 	return len(l.Items)
 }
 
-// IntList represents a list of integers.
-type IntList struct {
-	Items []int
-}
-
-func (l *IntList) Tag() NodeTag { return T_IntList }
-
-// OidList represents a list of OIDs.
-type OidList struct {
-	Items []Oid
-}
-
-func (l *OidList) Tag() NodeTag { return T_OidList }
-
 // String represents a PostgreSQL String value node.
 type String struct {
 	Str string

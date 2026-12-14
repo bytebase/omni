@@ -85,7 +85,7 @@ var sourceClauseCases = []struct {
 // LIMIT, and INTO, as MariaDB's query_expression_body_ext and select rules
 // do. When the constructor held them too, every walk visited them twice, and
 // a constructor nested in the ORDER BY of another doubled the walk at each
-// level. MariaDB has no TABLE statement, so no TableStmt appears.
+// level.
 func TestSourceClausesHaveOneOwner(t *testing.T) {
 	for _, tc := range sourceClauseCases {
 		list := ParseAndCheck(t, tc.sql)
@@ -131,8 +131,6 @@ func TestSourceClausesHaveOneOwner(t *testing.T) {
 				if len(n.OrderBy) > 0 || n.Limit != nil {
 					t.Errorf("%s: the ValuesStmt holds clauses its SelectStmt holds", tc.sql)
 				}
-			case *ast.TableStmt:
-				t.Errorf("%s: a TableStmt", tc.sql)
 			}
 			return true
 		})

@@ -93,8 +93,6 @@ func checkDisallowDropObject(sql string, s *statement, r *reporter) {
 			reportAt(code, anchor(s, n, v.Loc), drops(kind, names...))
 		case *ast.DropSpatialRefSysStmt:
 			report(v.Loc, "spatial reference system", strconv.FormatInt(v.SRID, 10))
-		case *ast.DropResourceGroupStmt:
-			report(v.Loc, "resource group", ident(v.Name))
 		case *ast.CatalogStmt:
 			if v.Action == "DROP" {
 				report(v.Loc, "catalog", ident(v.Name))
