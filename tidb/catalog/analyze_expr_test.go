@@ -48,13 +48,12 @@ func TestAnalyzeKeywordArg(t *testing.T) {
 	}
 }
 
-// TestAnalyzeKeywordArgViewLineage pins the consequence, not just the shape.
+// TestAnalyzeKeywordArgView pins the consequence, not just the shape.
 // A view body the analyzer cannot read is stored with AnalyzedQuery nil and no
-// error (define.go documents that), so ExpandMergeViews has nothing to expand
-// and a query over the view silently loses the view's lineage. Before the
+// error (define.go documents that), so the view's columns silently get no type. Before the
 // analyzer learned KeywordArg, that was the standing behaviour for every view
 // over TIMESTAMPDIFF, TIMESTAMPADD or GET_FORMAT.
-func TestAnalyzeKeywordArgViewLineage(t *testing.T) {
+func TestAnalyzeKeywordArgView(t *testing.T) {
 	c := New()
 	for _, ddl := range []string{
 		"CREATE DATABASE vdb",
@@ -78,18 +77,6 @@ func TestAnalyzeKeywordArgViewLineage(t *testing.T) {
 		t.Fatal("view v was not created")
 	}
 	if view.AnalyzedQuery == nil {
-		t.Fatal("view v has no AnalyzedQuery, so its lineage cannot be expanded")
-	}
-
-	sel := parseSelect(t, "SELECT d FROM v")
-	q, err := c.AnalyzeSelectStmt(sel)
-	if err != nil {
-		t.Fatalf("analyze over the view: %v", err)
-	}
-	expanded := q.ExpandMergeViews(c)
-	for _, rte := range expanded.RangeTable {
-		if rte.IsView && rte.Subquery == nil {
-			t.Errorf("the view body was not expanded into the query, so its lineage is lost")
-		}
+		t.Fatal("view v has no AnalyzedQuery, so its columns cannot be typed")
 	}
 }

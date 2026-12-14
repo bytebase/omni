@@ -10,20 +10,19 @@ const (
 )
 
 type Constraint struct {
-	Name          string
-	Type          ConstraintType
-	Table         *Table
-	Columns       []string
-	IndexName     string
-	RefDatabase   string
-	RefTable      string
-	RefColumns    []string
-	OnDelete      string
-	OnUpdate      string
-	MatchType     string
-	CheckExpr     string
-	NotEnforced   bool
-	CheckAnalyzed AnalyzedExpr // Phase 3: analyzed CHECK expression body
+	Name        string
+	Type        ConstraintType
+	Table       *Table
+	Columns     []string
+	IndexName   string
+	RefDatabase string
+	RefTable    string
+	RefColumns  []string
+	OnDelete    string
+	OnUpdate    string
+	MatchType   string
+	CheckExpr   string
+	NotEnforced bool
 	// checkRefs holds the lowered names of the columns a CHECK reads, taken
 	// from the expression it was declared with (checkExprRefs) and following
 	// renames; nil where the catalog did not read them.

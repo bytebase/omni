@@ -24,9 +24,8 @@ func TestQuantifiedComparison(t *testing.T) {
 	} {
 		t.Run(c.input, func(t *testing.T) {
 			node := parseExpr(t, c.input)
-			rewritten := RewriteExpr(node)
-			if got := Deparse(rewritten); got != c.want {
-				t.Errorf("Deparse(RewriteExpr(%q)) = %q, want %q", c.input, got, c.want)
+			if got := Deparse(node); got != c.want {
+				t.Errorf("Deparse(%q) = %q, want %q", c.input, got, c.want)
 			}
 		})
 	}
@@ -40,8 +39,8 @@ func TestQuantifiedComparison(t *testing.T) {
 func TestNestedQuantifiedComparison(t *testing.T) {
 	for _, input := range nestedQuantifiedShapes {
 		t.Run(input, func(t *testing.T) {
-			once := Deparse(RewriteExpr(parseExpr(t, input)))
-			if twice := Deparse(RewriteExpr(parseExpr(t, once))); twice != once {
+			once := Deparse(parseExpr(t, input))
+			if twice := Deparse(parseExpr(t, once)); twice != once {
 				t.Errorf("Deparse(%q) = %q, which reads back as %q", input, once, twice)
 			}
 		})

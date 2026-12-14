@@ -674,27 +674,6 @@ func analyzeStatementQualifiers(statement string, pos int, defaultDB string, cas
 	return out, caretDBs
 }
 
-// statementReferencesDatabase reports whether dbName appears as a database
-// qualifier (`dbName.`) in statement, at an identifier token boundary.
-func statementReferencesDatabase(statement, dbName string) bool {
-	if dbName == "" {
-		return false
-	}
-	toks := scanQualTokens(statement)
-	for i := 0; i+1 < len(toks); i++ {
-		if !toks[i].isWord || toks[i+1].punct != '.' {
-			continue
-		}
-		if i > 0 && toks[i-1].punct == '.' {
-			continue
-		}
-		if strings.EqualFold(toks[i].text, dbName) {
-			return true
-		}
-	}
-	return false
-}
-
 func isMultiTableStatementVerb(verb string) bool {
 	switch verb {
 	case "DROP", "RENAME", "LOCK", "TRUNCATE", "ANALYZE", "CHECK", "CHECKSUM", "OPTIMIZE", "REPAIR", "FLUSH":

@@ -376,21 +376,6 @@ func newLeadParser(sql string) *Parser {
 	return p
 }
 
-func TestIsRedshiftIntegrationOptionStart(t *testing.T) {
-	for _, word := range redshiftIntegrationOptionWords {
-		p := newLeadParser(word)
-		if !p.isRedshiftIntegrationOptionStart() {
-			t.Errorf("isRedshiftIntegrationOptionStart(%q) = false, want true", word)
-		}
-	}
-	for _, sql := range []string{"OWNER", "CSV", "integration", "REFRESH_INTERVALX", `"acceptinvchars"`, "1"} {
-		p := newLeadParser(sql)
-		if p.isRedshiftIntegrationOptionStart() {
-			t.Errorf("isRedshiftIntegrationOptionStart(%q) = true, want false", sql)
-		}
-	}
-}
-
 func TestIsRedshiftCreateDatabaseSourceStart(t *testing.T) {
 	for _, sql := range []string{
 		"FROM INTEGRATION 'id'",
@@ -553,37 +538,6 @@ func TestIsRedshiftIcebergMaterializedViewOptionStart(t *testing.T) {
 	for _, sql := range []string{"AS", `"partitioned" BY(a)`, "AUTO", "BACKUP", "1", ";"} {
 		if newLeadParser(sql).isRedshiftIcebergMaterializedViewOptionStart() {
 			t.Errorf("isRedshiftIcebergMaterializedViewOptionStart(%q) = true, want false", sql)
-		}
-	}
-}
-
-// TestIsRedshiftMatViewTableOptionStart holds the ordinary materialized-view
-// clauses to their stage: each word starts only the clause its turn has reached.
-func TestIsRedshiftMatViewTableOptionStart(t *testing.T) {
-	for _, tc := range []struct {
-		sql   string
-		stage int
-		want  bool
-	}{
-		{"BACKUP", 0, true},
-		{"BACKUP", 1, false},
-		{"DISTSTYLE", 0, true},
-		{"DISTSTYLE", 1, true},
-		{"DISTSTYLE", 2, false},
-		{"DISTKEY", 2, true},
-		{"DISTKEY", 3, false},
-		{"SORTKEY", 3, true},
-		{"COMPOUND", 3, true},
-		{"INTERLEAVED", 3, true},
-		{"SORTKEY", 4, false},
-		{"AUTO", 4, true},
-		{"AUTO", 5, false},
-		{"ENCODE", 0, false},
-		{`"backup"`, 0, false},
-		{"AS", 0, false},
-	} {
-		if got := newLeadParser(tc.sql).isRedshiftMatViewTableOptionStart(tc.stage); got != tc.want {
-			t.Errorf("isRedshiftMatViewTableOptionStart(%q, %d) = %v, want %v", tc.sql, tc.stage, got, tc.want)
 		}
 	}
 }

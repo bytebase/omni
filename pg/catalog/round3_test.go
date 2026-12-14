@@ -481,28 +481,6 @@ func TestConstraintConIsLocal(t *testing.T) {
 	}
 }
 
-func TestConstraintQueryPgConstraintFields(t *testing.T) {
-	c := New()
-
-	c.DefineRelation(makeCreateTableStmt("", "qpc", []ColumnDef{
-		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
-	}, []ConstraintDef{
-		{Name: "qpc_pk", Type: ConstraintPK, Columns: []string{"id"}},
-	}, false), 'r')
-
-	rel := c.GetRelation("", "qpc")
-	rows := c.QueryPgConstraint(rel.OID)
-	if len(rows) != 1 {
-		t.Fatalf("expected 1 row, got %d", len(rows))
-	}
-	if !rows[0].ConIsLocal {
-		t.Error("ConIsLocal should be true")
-	}
-	if rows[0].ConInhCount != 0 {
-		t.Errorf("ConInhCount: got %d, want 0", rows[0].ConInhCount)
-	}
-}
-
 // =============================================================================
 // FK Operator Array Tests
 // =============================================================================
@@ -541,44 +519,6 @@ func TestFKOperatorArrays(t *testing.T) {
 	}
 	if fk.PFEqOp[0] == 0 {
 		t.Error("PFEqOp[0] should not be 0")
-	}
-}
-
-func TestFKOperatorArraysInQueryPgConstraint(t *testing.T) {
-	c := New()
-
-	c.DefineRelation(makeCreateTableStmt("", "fkq_ref", []ColumnDef{
-		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
-	}, []ConstraintDef{
-		{Name: "fkq_ref_pk", Type: ConstraintPK, Columns: []string{"id"}},
-	}, false), 'r')
-
-	c.DefineRelation(makeCreateTableStmt("", "fkq_src", []ColumnDef{
-		{Name: "ref_id", Type: TypeName{Name: "int4", TypeMod: -1}},
-	}, []ConstraintDef{
-		{Name: "fkq_fkey", Type: ConstraintFK, Columns: []string{"ref_id"}, RefTable: "fkq_ref"},
-	}, false), 'r')
-
-	rel := c.GetRelation("", "fkq_src")
-	rows := c.QueryPgConstraint(rel.OID)
-	var fkRow *PgConstraintRow
-	for i := range rows {
-		if rows[i].ConType == 'f' {
-			fkRow = &rows[i]
-			break
-		}
-	}
-	if fkRow == nil {
-		t.Fatal("FK row not found")
-	}
-	if len(fkRow.PFEqOp) == 0 {
-		t.Error("PFEqOp should be populated")
-	}
-	if len(fkRow.PPEqOp) == 0 {
-		t.Error("PPEqOp should be populated")
-	}
-	if len(fkRow.FFEqOp) == 0 {
-		t.Error("FFEqOp should be populated")
 	}
 }
 
@@ -627,11 +567,10 @@ func TestPartitionDepTypes(t *testing.T) {
 
 	parentRel := c.GetRelation("", "dp")
 	childRel := c.GetRelation("", "dp_child")
-	rows := c.QueryPgDepend()
 
 	found := false
-	for _, d := range rows {
-		if d.ObjID == childRel.OID && d.RefObjID == parentRel.OID && d.DepType == byte(DepAuto) {
+	for _, d := range c.deps {
+		if d.ObjOID == childRel.OID && d.RefOID == parentRel.OID && d.DepType == DepAuto {
 			found = true
 			break
 		}

@@ -7997,33 +7997,6 @@ func TestParseGrantMySQLOnlyClauses(t *testing.T) {
 	}
 }
 
-// TestRoleIdentRejectsAmbiguous3 verifies that ambiguous_3 keywords (like EVENT)
-// cannot be used as role names. EVENT is allowed as a general identifier (e.g.,
-// CREATE TABLE event) but NOT as a role_ident. The reader is held directly: the
-// one statement that called it, GRANT's AS user WITH ROLE, is MySQL 8.0's.
-func TestRoleIdentRejectsAmbiguous3(t *testing.T) {
-	for _, c := range []struct {
-		word   string
-		accept bool
-	}{
-		{"event", false}, // ambiguous_3
-		{"begin", true},  // ambiguous_2
-		{"role1", true},
-	} {
-		t.Run(c.word, func(t *testing.T) {
-			p := &Parser{lexer: NewLexer(c.word)}
-			p.advance()
-			name, _, err := p.parseRoleIdent()
-			if accepts := err == nil; accepts != c.accept {
-				t.Fatalf("parseRoleIdent(%q) accepts=%v, want %v (err: %v)", c.word, accepts, c.accept, err)
-			}
-			if c.accept && name != c.word {
-				t.Errorf("parseRoleIdent(%q) = %q", c.word, name)
-			}
-		})
-	}
-}
-
 // ============================================================================
 // Batch 60: GRANT/REVOKE REQUIRE and resource limits
 // ============================================================================

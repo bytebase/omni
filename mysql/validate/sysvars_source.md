@@ -1,8 +1,7 @@
 # MySQL 8.0 system variable table — provenance
 
-`sysvars.go` embeds the MySQL 8.0 session/global system variable name set used
-by the SET-assignment validator to implement the `sp_head::find_variable`
-fallback (see Bug 2 / Phase 6 of `docs/plans/2026-04-21-mysql-parser-validator-split.md`).
+`sysvars.go` embeds the MySQL 8.0 session/global system variable name set, which
+`mysql/catalog` checks a SET statement against.
 
 ## Source: Strategy B (running container — performance_schema dump)
 

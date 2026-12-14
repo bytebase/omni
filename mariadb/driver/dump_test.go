@@ -684,19 +684,6 @@ func TestTriggerOrderSDL(t *testing.T) {
 				}
 				return text
 			}
-			files := func(meta *metadatapb.DatabaseSchemaMetadata) string {
-				t.Helper()
-				defs, err := catalog.MultiFileDefinition(meta)
-				if err != nil {
-					t.Fatal(err)
-				}
-				slices.SortFunc(defs, func(a, b catalog.DefinitionFile) int { return strings.Compare(a.Name, b.Name) })
-				var contents []string
-				for _, def := range defs {
-					contents = append(contents, def.Content)
-				}
-				return strings.Join(contents, "\n")
-			}
 			migrate := func(source, target string) string {
 				t.Helper()
 				load := func(sdl string) *catalog.Catalog {
@@ -711,9 +698,9 @@ func TestTriggerOrderSDL(t *testing.T) {
 			}
 			for _, name := range slices.Sorted(maps.Keys(triggerOrderTargets)) {
 				target := resetTriggerOrder(t, d, triggerOrderTargets[name])
-				targetSDL := files(target)
+				targetSDL := dump(target)
 				current := resetTriggerOrder(t, d, triggerOrderFrom)
-				if plan := migrate(dump(current), files(current)); plan != "" {
+				if plan := migrate(dump(current), dump(current)); plan != "" {
 					t.Errorf("%s: unchanged schema planned:\n%s", name, plan)
 				}
 				plan := migrate(dump(current), targetSDL)

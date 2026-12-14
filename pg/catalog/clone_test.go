@@ -193,10 +193,9 @@ func TestClonePreservesState(t *testing.T) {
 	}
 
 	// Verify trigger.
-	trigRows := clone.QueryPgTrigger(users.OID)
 	foundTrig := false
-	for _, r := range trigRows {
-		if r.TgName == "users_trg" {
+	for _, r := range clone.triggersByRel[users.OID] {
+		if r.Name == "users_trg" {
 			foundTrig = true
 		}
 	}
@@ -205,10 +204,9 @@ func TestClonePreservesState(t *testing.T) {
 	}
 
 	// Verify comment.
-	descRows := clone.QueryPgDescription()
 	foundComment := false
-	for _, r := range descRows {
-		if r.ObjOID == users.OID && r.Description == "Users table" {
+	for key, text := range clone.comments {
+		if key.ObjOID == users.OID && text == "Users table" {
 			foundComment = true
 		}
 	}

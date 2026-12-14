@@ -554,8 +554,7 @@ func analyzeWindowDef(c *Catalog, wd *nodes.WindowDef, scope *analyzerScope, isD
 
 // analyzePositionExpr resolves POSITION(substr IN str). The node has to be
 // analyzed and not skipped: an unanalyzed expression fails the whole view
-// body, createView then stores a nil AnalyzedQuery, and ExpandMergeViews can
-// neither expand the view nor carry its column lineage.
+// body, createView then stores a nil AnalyzedQuery, and the view's columns get no type.
 //
 // MySQL 8.0, whose stored form this catalog follows, resolves
 // POSITION(a IN b) to locate(a, b), so that is the call this records;

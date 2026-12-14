@@ -149,18 +149,6 @@ type GrantTarget struct {
 	Loc       ast.Loc
 }
 
-// IsSchema reports whether the target's entity-kind qualifier is the SCHEMA
-// keyword (case-insensitive), the common "grant on a schema" form.
-func (t *GrantTarget) IsSchema() bool {
-	return t.Qualifier != nil && strings.EqualFold(t.Qualifier.Value, "SCHEMA")
-}
-
-// IsTable reports whether the target's entity-kind qualifier is the TABLE
-// keyword (case-insensitive).
-func (t *GrantTarget) IsTable() bool {
-	return t.Qualifier != nil && strings.EqualFold(t.Qualifier.Value, "TABLE")
-}
-
 // ---------------------------------------------------------------------------
 // Statement AST
 // ---------------------------------------------------------------------------

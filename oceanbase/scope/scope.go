@@ -245,18 +245,6 @@ func foldKey(name string) string {
 	return b.String()
 }
 
-// MarkCoalesced marks a column from a table as hidden by USING/NATURAL.
-func (s *Scope) MarkCoalesced(tableName, colName string) {
-	key := strings.ToLower(tableName) + "." + strings.ToLower(colName)
-	s.coalescedCols[key] = true
-}
-
-// IsCoalesced returns true if the column is hidden by USING/NATURAL.
-func (s *Scope) IsCoalesced(tableName, colName string) bool {
-	key := strings.ToLower(tableName) + "." + strings.ToLower(colName)
-	return s.coalescedCols[key]
-}
-
 // MarkCoalescedEntry marks a column on a specific entry index as hidden by USING/NATURAL.
 func (s *Scope) MarkCoalescedEntry(entryIdx int, colName string) {
 	s.coalescedEntries[entryColKey{entry: entryIdx, col: strings.ToLower(colName)}] = true

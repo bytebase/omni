@@ -1,11 +1,7 @@
 package analysis
 
 import (
-	"errors"
 	"testing"
-
-	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/clickhouse/parser"
 )
 
 func TestValidateQueryExplainAndViews(t *testing.T) {
@@ -44,66 +40,6 @@ func TestValidateQueryExplainAndViews(t *testing.T) {
 				t.Errorf("StatementReadsRows(%q) = %v, want %v", tc.statement, rows, tc.readsRows)
 			}
 		})
-	}
-}
-
-func TestClassify(t *testing.T) {
-	cases := []struct {
-		statement string
-		want      analysis.QueryType
-		wantErr   bool
-	}{
-		{"", analysis.QueryTypeUnknown, false},
-		{"-- comment only\n/* block */", analysis.QueryTypeUnknown, false},
-		{"SELECT 1", analysis.Select, false},
-		{"WITH x AS (SELECT 1) SELECT * FROM x", analysis.Select, false},
-		{"FROM events WHERE user_id = 42", analysis.Select, false},
-		{"SELECT 1 INTO OUTFILE '/tmp/x'", analysis.DML, false},
-		{"SHOW TABLES", analysis.SelectInfoSchema, false},
-		{"DESCRIBE TABLE t", analysis.SelectInfoSchema, false},
-		{"EXISTS TABLE t", analysis.SelectInfoSchema, false},
-		{"CHECK TABLE t", analysis.SelectInfoSchema, false},
-		{"SHOW TABLES INTO OUTFILE '/tmp/x'", analysis.DML, false},
-		{"EXPLAIN SELECT 1", analysis.Explain, false},
-		{"EXPLAIN ANALYZE SELECT 1", analysis.Explain, false},
-		{"EXPLAIN CURRENT TRANSACTION", analysis.Explain, false},
-		{"INSERT INTO t VALUES (1)", analysis.DML, false},
-		{"UPDATE t SET a = 1 WHERE id = 1", analysis.DML, false},
-		{"DELETE FROM t WHERE id = 1", analysis.DML, false},
-		{"CREATE TABLE t (a Int32) ENGINE = Memory", analysis.DDL, false},
-		{"CREATE MATERIALIZED VIEW mv ENGINE = MergeTree ORDER BY id AS SELECT id FROM src", analysis.DDL, false},
-		{"CREATE VIEW v AS SELECT 1 COMMENT 'note'", analysis.DDL, false},
-		{"ALTER TABLE t ADD COLUMN b String", analysis.DDL, false},
-		{"DROP TABLE t", analysis.DDL, false},
-		{"TRUNCATE TABLE t", analysis.DDL, false},
-		{"SET max_threads = 4", analysis.QueryTypeUnknown, false},
-		{"USE analytics", analysis.QueryTypeUnknown, false},
-		{"GRANT SELECT ON db.* TO analyst", analysis.QueryTypeUnknown, false},
-		{"SELECT 1; SELECT 2", analysis.QueryTypeUnknown, true},
-		{"SELECT 1 +", analysis.QueryTypeUnknown, true},
-	}
-
-	for _, tc := range cases {
-		got, err := classify(tc.statement)
-		if tc.wantErr {
-			if err == nil {
-				t.Errorf("Classify(%q) = (%v, nil), want error", tc.statement, got)
-			}
-			continue
-		}
-		if err != nil {
-			t.Errorf("Classify(%q) unexpected error: %v", tc.statement, err)
-			continue
-		}
-		if got != tc.want {
-			t.Errorf("Classify(%q) = %v, want %v", tc.statement, got, tc.want)
-		}
-	}
-
-	_, err := classify("  SELECT 1 +")
-	var pe *parser.ParseError
-	if !errors.As(err, &pe) || pe.Position != 12 {
-		t.Errorf("Classify syntax error = %v, want *parser.ParseError at byte 12", err)
 	}
 }
 

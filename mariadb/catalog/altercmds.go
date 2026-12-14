@@ -2438,17 +2438,6 @@ func dropColumnCheck(tbl *Table, colName string) {
 	tbl.Constraints = kept
 }
 
-// isImplicitJSONCheck reports whether the constraint is the json_valid check a
-// JSON column carries, which the catalog names after that column. It is not a
-// constraint a statement can name: it comes and goes with its column.
-//
-// The answer comes from the constraint's own record of how it was made, not
-// from its SQL, since a statement may declare a check with the same name and
-// expression and that one is ordinary. See Constraint.Implicit.
-func isImplicitJSONCheck(con *Constraint) bool {
-	return con != nil && con.Type == ConCheck && con.Implicit
-}
-
 // moveColumnChecks follows a renamed column: the check it carries belongs to
 // it, so the ownership moves to the new name. Every check the column carries
 // moves, not only the json_valid one the catalog wrote — ownership left behind

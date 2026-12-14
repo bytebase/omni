@@ -361,8 +361,6 @@ func TestEngineComplete_StatementIsolationUTF16AndFunctions(t *testing.T) {
 	require.Equal(t, "users", QuoteIdentifierIfNeeded("users", false))
 	require.True(t, caretInsideBacktickIdentifier("SELECT * FROM `o", 16))
 	require.False(t, caretInsideBacktickIdentifier("SELECT '`' FROM ", 16))
-	require.True(t, statementReferencesDatabase("SELECT * FROM `otherdb` . t2", "otherdb"))
-	require.False(t, statementReferencesDatabase("SELECT /* otherdb. */ * FROM t", "otherdb"))
 }
 
 func TestEngineComplete_BrokenTrailingStatementScalesLinearly(t *testing.T) {
@@ -441,7 +439,7 @@ func TestDatabaseQualifiersInStatement(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := databaseQualifiersInStatement(tc.statement, tc.defaultDB, tc.caseSensitive)
+			got, _ := analyzeStatementQualifiers(tc.statement, 0, tc.defaultDB, tc.caseSensitive)
 			require.Equal(t, tc.want, got)
 		})
 	}
@@ -780,10 +778,6 @@ func TestDollarAndUnicodeIdentifiersConsistentAcrossHelpers(t *testing.T) {
 	require.Equal(t, len("café$2"), extractIdentPrefixLen("USE café$2", len("USE café$2")))
 	require.Equal(t, 1, extractIdentPrefixLen("sales$archive.t", len("sales$archive.t")))
 
-	require.True(t, statementReferencesDatabase("SELECT * FROM sales$archive.t1", "sales$archive"))
-	require.False(t, statementReferencesDatabase("SELECT * FROM sales$archive.t1", "archive"))
-	require.False(t, statementReferencesDatabase("SELECT * FROM café.t1", "fé"))
-
 	require.False(t, identifierNeedsQuoting("sales$archive", nil))
 	require.True(t, identifierNeedsQuoting("1$bad", nil))
 
@@ -966,9 +960,6 @@ func TestEngineComplete_All12ReproScenarios(t *testing.T) {
 	require.True(t, containsCandidate(gotCommentParen, "`my-func`", analysis.CandidateFunction), "got %v", gotCommentParen)
 	require.False(t, containsCandidate(gotCommentParen, "`my-func`()", analysis.CandidateFunction), "got %v", gotCommentParen)
 
-	// 12. statementReferencesDatabase respects quoted identifier token boundaries.
-	require.False(t, statementReferencesDatabase("SELECT `old.db.foo` FROM t", "db"))
-	require.True(t, statementReferencesDatabase("SELECT * FROM `a``b`.t", "a`b"))
 }
 
 func TestEngineComplete_CodexRound4Fixes(t *testing.T) {

@@ -30,15 +30,6 @@ func (op Operation) IsRead() bool {
 	return false
 }
 
-// IsWrite returns true for write operations.
-func (op Operation) IsWrite() bool { return op == OpWrite }
-
-// IsAdmin returns true for administrative operations.
-func (op Operation) IsAdmin() bool { return op == OpAdmin }
-
-// IsInfo returns true for informational/metadata operations.
-func (op Operation) IsInfo() bool { return op == OpInfo }
-
 // String returns a human-readable name for the operation.
 func (op Operation) String() string {
 	switch op {

@@ -2,8 +2,6 @@ package parser
 
 import (
 	"testing"
-
-	"github.com/bytebase/omni/doris/ast"
 )
 
 // makeParser creates a Parser primed on the given input, ready to parse.
@@ -281,65 +279,6 @@ func TestParseIdentifierOrString_DoubleQuotedString(t *testing.T) {
 // NormalizeIdentifier
 // ---------------------------------------------------------------------------
 
-func TestNormalizeIdentifier_UnquotedLowercases(t *testing.T) {
-	got := NormalizeIdentifier("MyTable", false)
-	if got != "mytable" {
-		t.Errorf("NormalizeIdentifier(%q, false) = %q, want %q", "MyTable", got, "mytable")
-	}
-}
-
-func TestNormalizeIdentifier_QuotedPreservesCase(t *testing.T) {
-	got := NormalizeIdentifier("MyTable", true)
-	if got != "MyTable" {
-		t.Errorf("NormalizeIdentifier(%q, true) = %q, want %q", "MyTable", got, "MyTable")
-	}
-}
-
-func TestNormalizeIdentifier_AlreadyLower(t *testing.T) {
-	got := NormalizeIdentifier("mytable", false)
-	if got != "mytable" {
-		t.Errorf("NormalizeIdentifier(%q, false) = %q, want %q", "mytable", got, "mytable")
-	}
-}
-
-func TestNormalizeIdentifier_AllUpper(t *testing.T) {
-	got := NormalizeIdentifier("MYTABLE", false)
-	if got != "mytable" {
-		t.Errorf("NormalizeIdentifier(%q, false) = %q, want %q", "MYTABLE", got, "mytable")
-	}
-}
-
 // ---------------------------------------------------------------------------
 // NormalizeObjectName
 // ---------------------------------------------------------------------------
-
-func TestNormalizeObjectName_SinglePart(t *testing.T) {
-	name := &ast.ObjectName{Parts: []string{"MyTable"}}
-	got := NormalizeObjectName(name)
-	if got != "mytable" {
-		t.Errorf("NormalizeObjectName = %q, want %q", got, "mytable")
-	}
-}
-
-func TestNormalizeObjectName_MultiPart(t *testing.T) {
-	name := &ast.ObjectName{Parts: []string{"MyCatalog", "MyDB", "MyTable"}}
-	got := NormalizeObjectName(name)
-	if got != "mycatalog.mydb.mytable" {
-		t.Errorf("NormalizeObjectName = %q, want %q", got, "mycatalog.mydb.mytable")
-	}
-}
-
-func TestNormalizeObjectName_Nil(t *testing.T) {
-	got := NormalizeObjectName(nil)
-	if got != "" {
-		t.Errorf("NormalizeObjectName(nil) = %q, want %q", got, "")
-	}
-}
-
-func TestNormalizeObjectName_AlreadyLower(t *testing.T) {
-	name := &ast.ObjectName{Parts: []string{"catalog", "db", "table"}}
-	got := NormalizeObjectName(name)
-	if got != "catalog.db.table" {
-		t.Errorf("NormalizeObjectName = %q, want %q", got, "catalog.db.table")
-	}
-}

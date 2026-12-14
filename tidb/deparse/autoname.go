@@ -255,3 +255,14 @@ func stringLitName(n *ast.StringLit) string {
 	}
 	return n.Value
 }
+
+// unwrapParen strips ParenExpr wrappers to get the inner expression.
+func unwrapParen(node ast.ExprNode) ast.ExprNode {
+	for {
+		p, ok := node.(*ast.ParenExpr)
+		if !ok {
+			return node
+		}
+		node = p.Expr
+	}
+}

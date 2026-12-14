@@ -159,19 +159,6 @@ func (p *MigrationPlan) SQL() string {
 	return strings.Join(parts, ";\n")
 }
 
-// Filter returns a new MigrationPlan containing only operations for which fn returns true.
-// bytebase uses it to strip ops it does not want to apply (PG strips the archive schema;
-// pg/catalog/migration.go:163).
-func (p *MigrationPlan) Filter(fn func(MigrationOp) bool) *MigrationPlan {
-	var ops []MigrationOp
-	for _, op := range p.Ops {
-		if fn(op) {
-			ops = append(ops, op)
-		}
-	}
-	return &MigrationPlan{Ops: ops}
-}
-
 // HasWarnings reports whether any operation carries a non-empty warning.
 func (p *MigrationPlan) HasWarnings() bool {
 	for _, op := range p.Ops {

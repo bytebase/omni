@@ -1,8 +1,6 @@
 package parser
 
 import (
-	"strings"
-
 	"github.com/bytebase/omni/trino/ast"
 )
 
@@ -124,44 +122,6 @@ func (p *Parser) parseQualifiedName() (*ast.QualifiedName, error) {
 		qn.Loc.End = part.Loc.End
 	}
 	return qn, nil
-}
-
-// NormalizeTrinoIdentifier returns the canonical form of a single Trino
-// identifier given its raw source spelling (with or without surrounding
-// quotes). A "double-quoted" identifier has its surrounding quotes removed and
-// its case preserved; any other spelling folds to lower case (Trino unquoted
-// identifiers are case-insensitive).
-//
-// This is a byte-for-byte port of the legacy bytebase NormalizeTrinoIdentifier
-// helper so the bytebase consumers (lineage, completion, data-access-control
-// name resolution) compare names exactly as before. In particular it
-// intentionally matches legacy by:
-//   - stripping ONLY surrounding double-quotes (a backtick-quoted spelling is
-//     lower-cased whole — backticks are not valid Trino identifier quoting
-//     anyway; see the divergence ledger), and
-//   - NOT collapsing a doubled-quote ("") escape, mirroring legacy's plain
-//     slice of the inter-quote bytes.
-//
-// Callers that have an already-lexed token should use ast.Identifier.Normalize
-// instead, which collapses the "" escape from the decoded Value.
-func NormalizeTrinoIdentifier(raw string) string {
-	if strings.HasPrefix(raw, `"`) && strings.HasSuffix(raw, `"`) && len(raw) >= 2 {
-		return raw[1 : len(raw)-1]
-	}
-	return strings.ToLower(raw)
-}
-
-// ExtractQualifiedNameParts parses a dotted name string and returns its
-// per-component normalized parts (see ast.QualifiedName.NormalizedParts). It is
-// the string-input counterpart of parseQualifiedName, for callers (catalog
-// lookups, lineage) that hold a name string rather than a token stream. Mirrors
-// the legacy bytebase ExtractQualifiedNameParts helper.
-func ExtractQualifiedNameParts(input string) ([]string, error) {
-	qn, errs := ParseQualifiedName(input)
-	if len(errs) > 0 {
-		return nil, &errs[0]
-	}
-	return qn.NormalizedParts(), nil
 }
 
 // ParseQualifiedName parses a complete qualified name from a standalone string,

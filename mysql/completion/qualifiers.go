@@ -111,11 +111,6 @@ type aliasMap struct {
 	lower map[string][]string
 }
 
-func databaseQualifiersInStatement(statement, defaultDB string, caseSensitive bool) []string {
-	qualifiers, _ := analyzeStatementQualifiers(statement, 0, defaultDB, caseSensitive)
-	return qualifiers
-}
-
 // analyzeStatementQualifiers extracts database qualifiers referenced in
 // statement (excluding defaultDB), distinguishing them from ordinary
 // table/alias qualifiers such as `SELECT a. FROM users a`, and resolves the
@@ -677,27 +672,6 @@ func analyzeStatementQualifiers(statement string, pos int, defaultDB string, cas
 		}
 	}
 	return out, caretDBs
-}
-
-// statementReferencesDatabase reports whether dbName appears as a database
-// qualifier (`dbName.`) in statement, at an identifier token boundary.
-func statementReferencesDatabase(statement, dbName string) bool {
-	if dbName == "" {
-		return false
-	}
-	toks := scanQualTokens(statement)
-	for i := 0; i+1 < len(toks); i++ {
-		if !toks[i].isWord || toks[i+1].punct != '.' {
-			continue
-		}
-		if i > 0 && toks[i-1].punct == '.' {
-			continue
-		}
-		if strings.EqualFold(toks[i].text, dbName) {
-			return true
-		}
-	}
-	return false
 }
 
 func isMultiTableStatementVerb(verb string) bool {

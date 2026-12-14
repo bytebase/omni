@@ -40,7 +40,7 @@ func TestWalkSelectStmt(t *testing.T) {
 
 	// Check first node is SelectStmt
 	if tags[0] != T_SelectStmt {
-		t.Errorf("first node should be SelectStmt, got %s", NodeTagName(tags[0]))
+		t.Errorf("first node should be SelectStmt, got %v", tags[0])
 	}
 
 	// Verify specific types are present
@@ -50,7 +50,7 @@ func TestWalkSelectStmt(t *testing.T) {
 	}
 	for _, want := range []NodeTag{T_SelectStmt, T_List, T_ResTarget, T_ColumnRef, T_String, T_RangeVar, T_A_Expr, T_A_Const, T_Integer} {
 		if !tagSet[want] {
-			t.Errorf("expected %s to be visited", NodeTagName(want))
+			t.Errorf("expected %v to be visited", want)
 		}
 	}
 }
@@ -117,7 +117,7 @@ func TestInspectPruning(t *testing.T) {
 	// A_Const and Integer should NOT be visited (pruned under A_Expr)
 	for _, tag := range visited {
 		if tag == T_A_Const || tag == T_Integer {
-			t.Errorf("should not have visited %s (pruned)", NodeTagName(tag))
+			t.Errorf("should not have visited %v (pruned)", tag)
 		}
 	}
 	// But A_Expr itself should be visited
