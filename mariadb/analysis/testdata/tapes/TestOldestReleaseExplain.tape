@@ -1,0 +1,387 @@
+-- pin: mariadb107 mariadb:10.7.8 sha256:9a48ac9f196f3d4fd6fea2cab59a49df9e7ca459bf14b2f7b85a0e38a5454571 mariadb-10.7.8
+
+== TestOldestReleaseExplain mariadb107#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, j JSON, KEY ka (a))
+< ok 0 0
+> exec
+| CREATE TABLE u (id INT PRIMARY KEY AUTO_INCREMENT, t_id INT, v INT, KEY kt (t_id))
+< ok 0 0
+> exec
+| CREATE TABLE hist (id INT PRIMARY KEY, v INT) WITH SYSTEM VERSIONING
+< ok 0 0
+> exec
+| CREATE TABLE pt (id INT NOT NULL, d INT NOT NULL, PRIMARY KEY (id, d)) PARTITION BY RANGE (d) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN MAXVALUE)
+< ok 0 0
+> exec
+| CREATE SEQUENCE s
+< ok 0 0
+> exec
+| CREATE VIEW vt AS SELECT id, a FROM t
+< ok 0 0
+> exec
+| INSERT INTO t VALUES (1, 1, '[1]'), (2, 2, '[2]'), (3, 2, NULL)
+< ok 3 0
+> exec
+| INSERT INTO u (t_id, v) VALUES (1, 10), (2, 20), (2, -1)
+< ok 3 1
+> exec
+| INSERT INTO hist VALUES (1, 1)
+< ok 1 0
+> exec
+| INSERT INTO pt VALUES (1, 1), (2, 20)
+< ok 2 0
+> exec
+| EXPLAIN SELECT * FROM t WHERE id = 1
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM t WHERE id = 1
+< ok 0 0
+> exec
+| SELECT * FROM t WHERE id = 1 LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT t.id, u.v FROM t JOIN u ON u.t_id = t.id WHERE u.v > 1 ORDER BY t.id LIMIT 10
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT t.id, u.v FROM t JOIN u ON u.t_id = t.id WHERE u.v > 1 ORDER BY t.id LIMIT 10
+< ok 0 0
+> exec
+| SELECT t.id, u.v FROM t JOIN u ON u.t_id = t.id WHERE u.v > 1 ORDER BY t.id LIMIT 10
+< ok 0 0
+> exec
+| EXPLAIN SELECT a, COUNT(*) FROM t GROUP BY a HAVING COUNT(*) > 1
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT a, COUNT(*) FROM t GROUP BY a HAVING COUNT(*) > 1
+< ok 0 0
+> exec
+| SELECT a, COUNT(*) FROM t GROUP BY a HAVING COUNT(*) > 1 LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM t WHERE id IN (SELECT t_id FROM u) AND EXISTS (SELECT 1 FROM u WHERE u.t_id = t.id)
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM t WHERE id IN (SELECT t_id FROM u) AND EXISTS (SELECT 1 FROM u WHERE u.t_id = t.id)
+< ok 0 0
+> exec
+| SELECT * FROM t WHERE id IN (SELECT t_id FROM u) AND EXISTS (SELECT 1 FROM u WHERE u.t_id = t.id) LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT (SELECT MAX(v) FROM u WHERE u.t_id = t.id) AS m FROM t
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT (SELECT MAX(v) FROM u WHERE u.t_id = t.id) AS m FROM t
+< ok 0 0
+> exec
+| SELECT (SELECT MAX(v) FROM u WHERE u.t_id = t.id) AS m FROM t LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM (SELECT id, a FROM t) AS d WHERE d.a > 0
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM (SELECT id, a FROM t) AS d WHERE d.a > 0
+< ok 0 0
+> exec
+| SELECT * FROM (SELECT id, a FROM t) AS d WHERE d.a > 0 LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN WITH c AS (SELECT id FROM t) SELECT * FROM c
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON WITH c AS (SELECT id FROM t) SELECT * FROM c
+< ok 0 0
+> exec
+| WITH c AS (SELECT id FROM t) SELECT * FROM c LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 5) SELECT n FROM r
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 5) SELECT n FROM r
+< ok 0 0
+> exec
+| WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 5) SELECT n FROM r LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT id, ROW_NUMBER() OVER (PARTITION BY a ORDER BY id) AS rn, SUM(a) OVER w FROM t WINDOW w AS (ORDER BY id)
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT id, ROW_NUMBER() OVER (PARTITION BY a ORDER BY id) AS rn, SUM(a) OVER w FROM t WINDOW w AS (ORDER BY id)
+< ok 0 0
+> exec
+| SELECT id, ROW_NUMBER() OVER (PARTITION BY a ORDER BY id) AS rn, SUM(a) OVER w FROM t WINDOW w AS (ORDER BY id) LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT id FROM t UNION SELECT t_id FROM u
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT id FROM t UNION SELECT t_id FROM u
+< ok 0 0
+> exec
+| SELECT id FROM t UNION SELECT t_id FROM u LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT id FROM t UNION ALL SELECT t_id FROM u ORDER BY 1 LIMIT 2
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT id FROM t UNION ALL SELECT t_id FROM u ORDER BY 1 LIMIT 2
+< ok 0 0
+> exec
+| SELECT id FROM t UNION ALL SELECT t_id FROM u ORDER BY 1 LIMIT 2
+< ok 0 0
+> exec
+| EXPLAIN SELECT id FROM t INTERSECT SELECT t_id FROM u
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT id FROM t INTERSECT SELECT t_id FROM u
+< ok 0 0
+> exec
+| SELECT id FROM t INTERSECT SELECT t_id FROM u LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT id FROM t EXCEPT SELECT t_id FROM u
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT id FROM t EXCEPT SELECT t_id FROM u
+< ok 0 0
+> exec
+| SELECT id FROM t EXCEPT SELECT t_id FROM u LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN (SELECT id FROM t ORDER BY id LIMIT 2) UNION (SELECT t_id FROM u)
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON (SELECT id FROM t ORDER BY id LIMIT 2) UNION (SELECT t_id FROM u)
+< ok 0 0
+> exec
+| (SELECT id FROM t ORDER BY id LIMIT 2) UNION (SELECT t_id FROM u) LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT id FROM t ORDER BY id OFFSET 1 ROWS FETCH FIRST 2 ROWS ONLY
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT id FROM t ORDER BY id OFFSET 1 ROWS FETCH FIRST 2 ROWS ONLY
+< ok 0 0
+> exec
+| SELECT * FROM (SELECT id FROM t ORDER BY id OFFSET 1 ROWS FETCH FIRST 2 ROWS ONLY) result LIMIT 100;
+< ok 0 0
+> exec
+| EXPLAIN SELECT id FROM t ORDER BY id LIMIT 1, 2
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT id FROM t ORDER BY id LIMIT 1, 2
+< ok 0 0
+> exec
+| SELECT id FROM t ORDER BY id LIMIT 1, 2
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM hist FOR SYSTEM_TIME ALL
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM hist FOR SYSTEM_TIME ALL
+< ok 0 0
+> exec
+| SELECT * FROM hist FOR SYSTEM_TIME ALL LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM pt PARTITION (p0)
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM pt PARTITION (p0)
+< ok 0 0
+> exec
+| SELECT * FROM pt PARTITION (p0) LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM JSON_TABLE('[1, 2]', '$[*]' COLUMNS (x INT PATH '$')) AS jt
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM JSON_TABLE('[1, 2]', '$[*]' COLUMNS (x INT PATH '$')) AS jt
+< ok 0 0
+> exec
+| SELECT * FROM JSON_TABLE('[1, 2]', '$[*]' COLUMNS (x INT PATH '$')) AS jt LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT JSON_EXTRACT(j, '$[0]') FROM t WHERE JSON_CONTAINS(j, '1')
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT JSON_EXTRACT(j, '$[0]') FROM t WHERE JSON_CONTAINS(j, '1')
+< ok 0 0
+> exec
+| SELECT JSON_EXTRACT(j, '$[0]') FROM t WHERE JSON_CONTAINS(j, '1') LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT NEXTVAL(s)
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT NEXTVAL(s)
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM vt WHERE a = 2
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM vt WHERE a = 2
+< ok 0 0
+> exec
+| SELECT * FROM vt WHERE a = 2 LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT STRAIGHT_JOIN t.id FROM t USE INDEX (ka) JOIN u FORCE INDEX (kt) ON u.t_id = t.id
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT STRAIGHT_JOIN t.id FROM t USE INDEX (ka) JOIN u FORCE INDEX (kt) ON u.t_id = t.id
+< ok 0 0
+> exec
+| SELECT STRAIGHT_JOIN t.id FROM t USE INDEX (ka) JOIN u FORCE INDEX (kt) ON u.t_id = t.id LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT SQL_NO_CACHE DISTINCT a FROM t
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT SQL_NO_CACHE DISTINCT a FROM t
+< ok 0 0
+> exec
+| SELECT SQL_NO_CACHE DISTINCT a FROM t LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM t WHERE a = 1 FOR UPDATE
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM t WHERE a = 1 FOR UPDATE
+< ok 0 0
+> exec
+| SELECT * FROM t WHERE a = 1 LIMIT 100 FOR UPDATE
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM t WHERE a = 1 LOCK IN SHARE MODE
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM t WHERE a = 1 LOCK IN SHARE MODE
+< ok 0 0
+> exec
+| SELECT * FROM t WHERE a = 1 LIMIT 100 LOCK IN SHARE MODE
+< ok 0 0
+> exec
+| EXPLAIN SELECT 1
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT 1
+< ok 0 0
+> exec
+| SELECT 1 LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN SELECT 1 FROM DUAL
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT 1 FROM DUAL
+< ok 0 0
+> exec
+| SELECT 1 FROM DUAL LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN VALUES (1, 2), (3, 4)
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON VALUES (1, 2), (3, 4)
+< ok 0 0
+> exec
+| VALUES (1, 2), (3, 4) LIMIT 100
+< ok 0 0
+> exec
+| EXPLAIN UPDATE t SET a = a + 1 WHERE id = 1
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON UPDATE t SET a = a + 1 WHERE id = 1
+< ok 0 0
+> exec
+| EXPLAIN UPDATE t SET a = 0 ORDER BY id LIMIT 1
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON UPDATE t SET a = 0 ORDER BY id LIMIT 1
+< ok 0 0
+> exec
+| EXPLAIN UPDATE t JOIN u ON u.t_id = t.id SET t.a = u.v WHERE u.v > 100
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON UPDATE t JOIN u ON u.t_id = t.id SET t.a = u.v WHERE u.v > 100
+< ok 0 0
+> exec
+| EXPLAIN DELETE FROM u WHERE v < -100
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON DELETE FROM u WHERE v < -100
+< ok 0 0
+> exec
+| EXPLAIN DELETE FROM u WHERE v < -100 ORDER BY id LIMIT 1
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON DELETE FROM u WHERE v < -100 ORDER BY id LIMIT 1
+< ok 0 0
+> exec
+| EXPLAIN DELETE t FROM t JOIN u ON u.t_id = t.id WHERE u.v < -100
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON DELETE t FROM t JOIN u ON u.t_id = t.id WHERE u.v < -100
+< ok 0 0
+> exec
+| EXPLAIN DELETE FROM u WHERE v < -100 RETURNING id
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON DELETE FROM u WHERE v < -100 RETURNING id
+< ok 0 0
+> exec
+| EXPLAIN INSERT INTO u (t_id, v) SELECT id, a FROM t WHERE id > 100
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON INSERT INTO u (t_id, v) SELECT id, a FROM t WHERE id > 100
+< ok 0 0
+> exec
+| EXPLAIN INSERT INTO u (t_id, v) VALUES (1, 1)
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON INSERT INTO u (t_id, v) VALUES (1, 1)
+< ok 0 0
+> exec
+| EXPLAIN INSERT INTO t (id, a) VALUES (1, 1) ON DUPLICATE KEY UPDATE a = VALUES(a)
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON INSERT INTO t (id, a) VALUES (1, 1) ON DUPLICATE KEY UPDATE a = VALUES(a)
+< ok 0 0
+> exec
+| EXPLAIN REPLACE INTO t (id, a) VALUES (1, 1)
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON REPLACE INTO t (id, a) VALUES (1, 1)
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM t
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM t
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM t WHERE a = 1
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM t WHERE a = 1
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM t
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM t
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM pt
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM pt
+< ok 0 0
+> exec
+| EXPLAIN SELECT * FROM t
+< ok 0 0
+> exec
+| EXPLAIN FORMAT=JSON SELECT * FROM t
+< ok 0 0
