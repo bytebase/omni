@@ -56,6 +56,9 @@ const (
 	Folded = "lctn1"
 	// MySQL84 is mysql:8.4.13, the 8.4 LTS release.
 	MySQL84 = "mysql84"
+	// MySQL57 is mysql:5.7.16, the oldest release Bytebase supports, as it
+	// starts: character set latin1 and explicit_defaults_for_timestamp off.
+	MySQL57 = "mysql57"
 )
 
 // servers holds the server of each role, started on first use. The binary
@@ -69,6 +72,8 @@ var servers = map[string]*Server{
 	// 3675 "disk is full") on 4K-sector disks while succeeding on 512B-sector
 	// disks. Pin fsync so recordings reproduce across host storage devices.
 	MySQL84: {role: MySQL84, args: []string{"--skip-log-bin", "--innodb-flush-method=fsync"}},
+	// MySQL 5.7 starts with the binary log off.
+	MySQL57: {role: MySQL57},
 }
 
 // Options is how a test's connection differs from the plain one.

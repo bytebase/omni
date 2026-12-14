@@ -1,0 +1,98 @@
+ALTER TABLE accounts
+	ADD COLUMN phone VARCHAR(20) CHARACTER SET ascii NULL AFTER email,
+	DROP COLUMN flags,
+	MODIFY COLUMN note VARCHAR(200) COMMENT 'longer note',
+	ALTER COLUMN status SET DEFAULT 'closed',
+	ADD COLUMN score INT GENERATED ALWAYS AS (balance * 100) VIRTUAL,
+	ADD KEY idx_status (status),
+	DROP KEY idx_bio_prefix,
+	COMMENT = 'accounts, v2';
+
+ALTER TABLE orders
+	DROP FOREIGN KEY fk_orders_parent,
+	DROP FOREIGN KEY fk_orders_account,
+	ADD COLUMN placed_at DATETIME NOT NULL DEFAULT '2020-01-01 00:00:00';
+
+ALTER TABLE orders ADD CONSTRAINT fk_orders_account FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE legacy_latin
+	MODIFY COLUMN name VARCHAR(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT 'unnamed',
+	MODIFY COLUMN amount INT(8) UNSIGNED ZEROFILL,
+	ADD UNIQUE KEY uk_name (name),
+	DROP KEY uk_code_d,
+	RENAME INDEX idx_code_name TO idx_code_and_name,
+	ROW_FORMAT=DYNAMIC;
+
+ALTER TABLE plain_default
+	MODIFY COLUMN stamped TIMESTAMP NULL DEFAULT NULL,
+	ADD COLUMN added TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+	CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+ALTER TABLE t_keyless ADD PRIMARY KEY (a), MODIFY COLUMN a INT NOT NULL;
+
+ALTER TABLE t_myisam ENGINE=InnoDB;
+
+ALTER TABLE `back``tick` ADD INDEX `i``x` (`c``ol`);
+
+DROP TABLE t_memory;
+
+CREATE TABLE audit_log (
+	id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+	account_id BIGINT NOT NULL,
+	happened DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+	what VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+	PRIMARY KEY (id),
+	KEY idx_account_happened (account_id, happened),
+	CONSTRAINT fk_audit_account FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE metrics_hash PARTITION BY HASH (id) PARTITIONS 6;
+
+ALTER TABLE p_list ADD PARTITION (PARTITION pj VALUES IN ('jp'));
+
+ALTER TABLE p_linear REMOVE PARTITIONING;
+
+DROP VIEW v_named_cols_ref;
+
+CREATE OR REPLACE VIEW v_open_accounts AS
+	SELECT id AS acct_id, email AS acct_email, phone FROM accounts WHERE status <> 'closed';
+
+CREATE VIEW v_audit AS SELECT account_id, COUNT(*) AS n FROM audit_log GROUP BY account_id;
+
+DROP FUNCTION fn_latin;
+
+DROP FUNCTION fn_format_tag;
+
+CREATE FUNCTION fn_format_tag(p_prefix VARCHAR(16) CHARSET utf8mb4, p_id BIGINT)
+RETURNS VARCHAR(64) CHARSET utf8mb4
+DETERMINISTIC
+NO SQL
+COMMENT 'formats a tag, v2'
+BEGIN
+	RETURN CONCAT(p_prefix, '#', p_id);
+END;
+
+ALTER PROCEDURE sp_touch_order COMMENT 'reads an order''s total, v2' SQL SECURITY INVOKER;
+
+CREATE PROCEDURE sp_new(IN p INT) DETERMINISTIC SELECT p * 2;
+
+DROP TRIGGER tr_b;
+
+DROP TRIGGER trg_orders_bi;
+
+CREATE TRIGGER trg_orders_bi
+BEFORE INSERT ON orders
+FOR EACH ROW
+BEGIN
+	IF NEW.total < 10 THEN
+		SET NEW.total = 10;
+	END IF;
+END;
+
+CREATE TRIGGER tr_audit AFTER DELETE ON accounts FOR EACH ROW INSERT INTO trig_log (id) VALUES (OLD.id);
+
+ALTER EVENT ev_daily_check ON SCHEDULE EVERY 12 HOUR STARTS '2030-01-01 00:00:00' COMMENT 'twice a day';
+
+DROP EVENT ev_window;
+
+CREATE EVENT ev_new ON SCHEDULE EVERY 1 WEEK STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE DO DELETE FROM audit_log WHERE happened < '2000-01-01';
