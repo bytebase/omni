@@ -2,9 +2,8 @@
 //
 // The package mirrors omni's doris/ast, snowflake/ast and mysql/ast
 // conventions: every concrete node implements Node by exposing a
-// Tag() NodeTag method, every node carries a Loc field for source-position
-// tracking, and walk_generated.go dispatches walker traversal via a type
-// switch.
+// Tag() NodeTag method, and every node carries a Loc field for
+// source-position tracking.
 //
 // Trino's grammar (derived from the official SqlBase.g4) is large — 81
 // statement forms with deep query/expression layers. This file ships only
