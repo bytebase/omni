@@ -7,9 +7,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest"
 )
 
@@ -44,7 +46,7 @@ func (r *recorder) passed() bool { return len(r.errors) == 0 && r.fatal == "" }
 
 // run checks s against a recorder, on a goroutine of its own because Fatalf
 // ends the goroutine it runs on.
-func run(t *testing.T, s Suite) *recorder {
+func run(t *testing.T, s Suite[string]) *recorder {
 	t.Helper()
 	rec := &recorder{TB: t}
 	done := make(chan struct{})
@@ -70,30 +72,34 @@ func rows(omni, engine Answer) string {
 	return b.String()
 }
 
-// suite writes pins.tsv, a fixture and span.tsv into a fresh directory.
-func suite(t *testing.T, file string, engine, omni Answer, asked *int) Suite {
+const ddl = "CREATE TABLE t (a int, b int);"
+
+// suite runs the test in a fresh directory that holds pins.tsv, a fixture and
+// span.tsv.
+func suite(t *testing.T, file string, engine, omni Answer, asked *int) Suite[string] {
 	t.Helper()
-	dir := t.TempDir()
-	write(t, filepath.Join(dir, "pins.tsv"), "default\timg:1\tsha256:abc\tv1\n")
-	write(t, filepath.Join(dir, "fx.sql"), "CREATE TABLE t (a int, b int);\n")
+	t.Chdir(t.TempDir())
+	write(t, "pins.tsv", "default\timg:1\tsha256:abc\tv1\n")
+	write(t, filepath.Join(fixturesDir, "fx.sql"), ddl+"\n")
 	if file != "" {
-		write(t, filepath.Join(dir, "span.tsv"), header+file)
+		write(t, spanFile, header+file)
 	}
-	return Suite{
-		Path:     filepath.Join(dir, "span.tsv"),
-		Pins:     filepath.Join(dir, "pins.tsv"),
-		Fixtures: dir,
-		Queries:  []Query{{Fixture: "fx", Session: "c.s", Statement: "Q"}},
-		Omni:     func(Fixture, string, string) Answer { return omni },
-		Engine: func(testing.TB) func(Fixture, string, string) (Answer, error) {
-			return func(fx Fixture, session, statement string) (Answer, error) {
-				if fx.SQL != "CREATE TABLE t (a int, b int);" || session != "c.s" || statement != "Q" {
-					return Answer{}, errors.New("asked about something else")
-				}
-				if asked != nil {
-					*asked++
-				}
-				return engine, nil
+	return Suite[string]{
+		Pins:    "pins.tsv",
+		Queries: []Query{{Fixture: "fx", Session: "c.s", Statement: "Q"}},
+		Omni:    func(string, string, string) Answer { return omni },
+		Engine: func(testing.TB) Engine[string] {
+			return Engine[string]{
+				Build: func(ddl string) (string, error) { return "stored " + ddl, nil },
+				Ask: func(stored, session, statement string) (Answer, error) {
+					if stored != "stored "+ddl || session != "c.s" || statement != "Q" {
+						return Answer{}, errors.New("asked about something else")
+					}
+					if asked != nil {
+						*asked++
+					}
+					return engine, nil
+				},
 			}
 		},
 	}
@@ -101,6 +107,9 @@ func suite(t *testing.T, file string, engine, omni Answer, asked *int) Suite {
 
 func write(t *testing.T, path, text string) {
 	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -159,19 +168,19 @@ func TestCheckFailsAClosedGapUntilUpdated(t *testing.T) {
 	if rec := run(t, s); !rec.passed() {
 		t.Errorf("-update-compat: %q %q", rec.errors, rec.fatal)
 	}
-	if got := read(t, s.Path); got != header+rows(answer, answer) {
+	if got := read(t, spanFile); got != header+rows(answer, answer) {
 		t.Errorf("-update-compat did not commit the closed gap:\n%s", got)
 	}
 }
 
 func TestCheckFailsARegressionAndNeverWritesIt(t *testing.T) {
 	s := suite(t, rows(answer, answer), answer, Answer{Error: "omni"}, nil)
-	before := read(t, s.Path)
+	before := read(t, spanFile)
 	updating(t)
 	if rec := run(t, s); !rec.failed("a regression") {
 		t.Errorf("a regression passed: %q", rec.errors)
 	}
-	if read(t, s.Path) != before {
+	if read(t, spanFile) != before {
 		t.Errorf("-update-compat wrote a regression")
 	}
 }
@@ -207,11 +216,62 @@ func TestRecordingStartsAMissingFileAndAsksEachQueryOnce(t *testing.T) {
 	if rec := run(t, s); !rec.passed() {
 		t.Errorf("recording: %q %q", rec.errors, rec.fatal)
 	}
-	if got := read(t, s.Path); got != header+rows(answer, answer) {
+	if got := read(t, spanFile); got != header+rows(answer, answer) {
 		t.Errorf("the recording wrote:\n%s", got)
 	}
 	if asked != 1 {
 		t.Errorf("the engine was asked %d times about one query", asked)
+	}
+}
+
+func TestCheckBuildsAFixtureAgainWhenTheQueriesReturnToIt(t *testing.T) {
+	t.Setenv(enginetest.RecordEnv, "1")
+	t.Setenv("CI", "")
+	s := suite(t, "", answer, answer, nil)
+	write(t, filepath.Join(fixturesDir, "other.sql"), "other")
+	s.Queries = []Query{{"fx", "s", "Q"}, {"fx", "s", "R"}, {"other", "s", "Q"}, {"fx", "s", "S"}}
+	var calls []string
+	s.Engine = func(testing.TB) Engine[string] {
+		return Engine[string]{
+			Build: func(ddl string) (string, error) {
+				calls = append(calls, "build "+ddl)
+				return ddl, nil
+			},
+			Ask: func(stored, _, statement string) (Answer, error) {
+				calls = append(calls, statement+" on "+stored)
+				return answer, nil
+			},
+		}
+	}
+	if rec := run(t, s); !rec.passed() {
+		t.Fatalf("recording: %q %q", rec.errors, rec.fatal)
+	}
+	want := []string{"build " + ddl, "Q on " + ddl, "R on " + ddl, "build other", "Q on other", "build " + ddl, "S on " + ddl}
+	if !slices.Equal(calls, want) {
+		t.Errorf("the engine was sent %q, want %q", calls, want)
+	}
+}
+
+func TestReadQueries(t *testing.T) {
+	t.Chdir(t.TempDir())
+	write(t, queriesFile, "-- a comment\n-- fixture: f\n-- session: s\n\n  Q1  \n-- session: s2\nQ2\n-- fixture: g\nQ3\n")
+	want := []Query{{"f", "s", "Q1"}, {"f", "s2", "Q2"}, {"g", "s2", "Q3"}}
+	if got := ReadQueries(t); !slices.Equal(got, want) {
+		t.Errorf("ReadQueries = %q, want %q", got, want)
+	}
+}
+
+func TestAnswerOf(t *testing.T) {
+	a := analysis.ColumnResource{Server: "link", Database: "d", Table: "t", Column: "a"}
+	got := AnswerOf(&analysis.ResolvedSpan{
+		SourceColumns:     analysis.ColumnSet{{Server: "link", Database: "d", Table: "v", Column: "a"}: true},
+		TablesBehindViews: analysis.ColumnSet{{Database: "d", Table: "t"}: true},
+		Results:           []analysis.QuerySpanResult{{Name: "a", SourceColumns: analysis.ColumnSet{a: true}}, {Name: "one"}},
+	})
+	for aspect, want := range map[string]string{Results: "a, one", Lineage: "d.t.a | -", Tables: "d.t, d.v"} {
+		if cell := got.Cell(aspect); cell != want {
+			t.Errorf("%s: %q, want %q", aspect, cell, want)
+		}
 	}
 }
 

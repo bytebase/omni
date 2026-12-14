@@ -116,7 +116,7 @@ type Row struct {
 	Omni      string // omni's answer when the row was last updated
 	Expected  string // the engine's answer
 	Source    string // engine, or - before a recording fills Expected
-	Fixture   string // the starting schema, a file of the suite's fixture directory
+	Fixture   string // the starting schema, testdata/span/fixtures/<Fixture>.sql
 	Session   string // the session's catalog and schema, which unqualified names resolve in
 	Aspect    string // one of Aspects
 	Statement string
