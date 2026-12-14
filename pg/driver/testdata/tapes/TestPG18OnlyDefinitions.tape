@@ -12,6 +12,11 @@
 | CREATE TABLE nn.t2_child (CONSTRAINT x_own NOT NULL x, NOT NULL y) INHERITS (nn.t1_parent);
 | CREATE TABLE nn.keyed (id integer CONSTRAINT keyed_id_nn NOT NULL PRIMARY KEY);
 | ALTER TABLE nn.keyed ALTER CONSTRAINT keyed_id_nn NO INHERIT;
+| CREATE TABLE nn.idents (id integer GENERATED ALWAYS AS IDENTITY);
+| ALTER TABLE nn.idents ALTER CONSTRAINT idents_id_not_null NO INHERIT;
+| CREATE TABLE nn.serials (id serial, big bigserial CONSTRAINT serials_big_own NOT NULL, small smallserial);
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
 | CREATE TABLE nn.virt (a integer, b integer GENERATED ALWAYS AS (a * 2), c integer GENERATED ALWAYS AS (a + 1) VIRTUAL);
 | CREATE TABLE nn.enf (id integer PRIMARY KEY, r integer, CONSTRAINT enf_r_check CHECK (r > 0) NOT ENFORCED);
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
@@ -335,6 +340,38 @@
 : string
 | nn
 : string
+| idents
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
 | keyed
 : string
 | id
@@ -605,6 +642,102 @@
 | pg_catalog
 : string
 | daterange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: string
+| nextval('nn.serials_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: null
+: int64 2
+: string
+| nextval('nn.serials_big_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| smallint
+: null
+: int64 16
+: int64 0
+: null
+: int64 3
+: string
+| nextval('nn.serials_small_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int2
 : null
 : null
 : string
@@ -889,6 +1022,18 @@
 : string
 | nn
 : string
+| idents
+: string
+| id
+: string
+| idents_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
 | keyed
 : string
 | id
@@ -954,6 +1099,42 @@
 | valid
 : string
 | periods_valid_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| serials_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| serials_big_own
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| serials_small_not_null
 : bool false
 : bool false
 : bool false
@@ -1499,6 +1680,23 @@
 : string
 | nn
 : string
+| idents
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967301
+: string
+| nn
+: string
 | keyed
 : int64 0
 : int64 8192
@@ -1512,7 +1710,7 @@
 : string
 | []
 < row
-: int64 4294967301
+: int64 4294967302
 : string
 | nn
 : string
@@ -1529,7 +1727,7 @@
 : string
 | []
 < row
-: int64 4294967302
+: int64 4294967303
 : string
 | nn
 : string
@@ -1546,7 +1744,7 @@
 : string
 | []
 < row
-: int64 4294967303
+: int64 4294967304
 : string
 | nn
 : string
@@ -1563,7 +1761,7 @@
 : string
 | []
 < row
-: int64 4294967304
+: int64 4294967305
 : string
 | nn
 : string
@@ -1580,7 +1778,24 @@
 : string
 | []
 < row
-: int64 4294967305
+: int64 4294967306
+: string
+| nn
+: string
+| serials
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967307
 : string
 | nn
 : string
@@ -1597,7 +1812,7 @@
 : string
 | []
 < row
-: int64 4294967306
+: int64 4294967308
 : string
 | nn
 : string
@@ -1614,7 +1829,7 @@
 : string
 | []
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | nn
 : string
@@ -1832,6 +2047,22 @@
 < column "oid" "OID"
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
+< row
+: int64 4294967310
+: int64 4294967300
+: int64 1
+< row
+: int64 4294967311
+: int64 4294967306
+: int64 1
+< row
+: int64 4294967312
+: int64 4294967306
+: int64 2
+< row
+: int64 4294967313
+: int64 4294967306
+: int64 3
 > query
 |
 | 	SELECT
@@ -1869,6 +2100,74 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
+< row
+: int64 4294967310
+: string
+| nn
+: string
+| idents_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967312
+: string
+| nn
+: string
+| serials_big_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967311
+: string
+| nn
+: string
+| serials_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967313
+: string
+| nn
+: string
+| serials_small_seq
+: string
+| smallint
+: int64 1
+: int64 1
+: int64 32767
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -3152,6 +3451,33 @@
 |
 | COMMENT ON SCHEMA "public" IS 'standard public schema';
 |
+| CREATE SEQUENCE "nn"."serials_big_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "nn"."serials_id_seq"
+|     AS integer
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 2147483647
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "nn"."serials_small_seq"
+|     AS smallint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 32767
+| 	CACHE 1
+| 	NO CYCLE;
+|
 | SET default_tablespace = '';
 |
 | CREATE FOREIGN DATA WRAPPER "nn_w";
@@ -3165,6 +3491,21 @@
 | ALTER TABLE "nn"."enf" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "nn"."enf" ADD CONSTRAINT "enf_pkey" PRIMARY KEY (id);
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL NO INHERIT
+| );
+|
+| ALTER TABLE "nn"."idents" OWNER TO "postgres";
+|
+| ALTER TABLE "nn"."idents" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+|     SEQUENCE NAME "nn"."idents_id_seq"
+|     START WITH 1
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 2147483647
+|     CACHE 1
+| );
 |
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT "keyed_id_nn" NOT NULL
@@ -3208,6 +3549,20 @@
 |
 | ALTER TABLE ONLY "nn"."periods" ADD CONSTRAINT "periods_pk" PRIMARY KEY (id, valid WITHOUT OVERLAPS);
 |
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallint DEFAULT nextval('nn.serials_small_seq'::regclass) NOT NULL
+| );
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+|
+| ALTER SEQUENCE "nn"."serials_small_seq" OWNED BY "nn"."serials"."small";
+|
+| ALTER TABLE "nn"."serials" OWNER TO "postgres";
+|
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -3250,7 +3605,7 @@
 |
 < error
 | 42601 syntax error at or near "ENFORCED"
-| position: 656
+| position: 1075
 > exec
 |
 | SET statement_timeout = 0;
@@ -3309,6 +3664,42 @@
 > exec
 |
 |
+| CREATE SEQUENCE "nn"."serials_big_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+< ok 0 -
+> exec
+|
+|
+| CREATE SEQUENCE "nn"."serials_id_seq"
+|     AS integer
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 2147483647
+| 	CACHE 1
+| 	NO CYCLE;
+< ok 0 -
+> exec
+|
+|
+| CREATE SEQUENCE "nn"."serials_small_seq"
+|     AS smallint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 32767
+| 	CACHE 1
+| 	NO CYCLE;
+< ok 0 -
+> exec
+|
+|
 | SET default_tablespace = '';
 < ok 0 -
 > exec
@@ -3339,6 +3730,34 @@
 | ALTER TABLE ONLY "nn"."enf" ADD CONSTRAINT "enf_pkey" PRIMARY KEY (id);
 < error
 | 42P01 relation "nn.enf" does not exist
+> exec
+|
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL NO INHERIT
+| );
+< error
+| 42601 syntax error at or near "NO"
+| position: 58
+> exec
+|
+|
+| ALTER TABLE "nn"."idents" OWNER TO "postgres";
+< error
+| 42P01 relation "nn.idents" does not exist
+> exec
+|
+|
+| ALTER TABLE "nn"."idents" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+|     SEQUENCE NAME "nn"."idents_id_seq"
+|     START WITH 1
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 2147483647
+|     CACHE 1
+| );
+< error
+| 42P01 relation "nn.idents" does not exist
 > exec
 |
 |
@@ -3431,6 +3850,41 @@
 < error
 | 42601 syntax error at or near "WITHOUT"
 | position: 86
+> exec
+|
+|
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallint DEFAULT nextval('nn.serials_small_seq'::regclass) NOT NULL
+| );
+< error
+| 42601 syntax error at or near "NO"
+| position: 106
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_small_seq" OWNED BY "nn"."serials"."small";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+| ALTER TABLE "nn"."serials" OWNER TO "postgres";
+< error
+| 42P01 relation "nn.serials" does not exist
 > exec
 |
 |
@@ -3526,6 +3980,9 @@
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY ("id")
 | );
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY
+| );
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT keyed_id_nn NOT NULL,
 |     CONSTRAINT "keyed_pkey" PRIMARY KEY ("id")
@@ -3547,6 +4004,11 @@
 |     "valid" daterange NOT NULL,
 |     CONSTRAINT "periods_pk" PRIMARY KEY ("id", "valid" WITHOUT OVERLAPS)
 | );
+| CREATE TABLE "nn"."serials" (
+|     "id" serial NOT NULL,
+|     "big" bigserial CONSTRAINT serials_big_own NOT NULL,
+|     "small" smallserial NOT NULL
+| );
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -3556,15 +4018,20 @@
 |     "b" integer GENERATED ALWAYS AS ((a * 2)) VIRTUAL,
 |     "c" integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL
 | );
+| ALTER TABLE nn.idents ALTER CONSTRAINT idents_id_not_null NO INHERIT;
 | ALTER TABLE nn.keyed ALTER CONSTRAINT keyed_id_nn NO INHERIT;
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
 | ALTER TABLE "nn"."enf" OWNER TO postgres;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_check CHECK ((r > 0)) NOT ENFORCED;
+| ALTER TABLE "nn"."idents" OWNER TO postgres;
 | ALTER TABLE "nn"."keyed" OWNER TO postgres;
 | ALTER TABLE "nn"."noinh" OWNER TO postgres;
 | ALTER TABLE "nn"."notvalid" OWNER TO postgres;
 | ALTER TABLE nn.notvalid ADD CONSTRAINT notvalid_a_nn NOT NULL a NOT VALID;
 | ALTER TABLE "nn"."period_refs" OWNER TO postgres;
 | ALTER TABLE "nn"."periods" OWNER TO postgres;
+| ALTER TABLE "nn"."serials" OWNER TO postgres;
 | ALTER TABLE "nn"."t1_parent" OWNER TO postgres;
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT t2_child_y_not_null NOT NULL y
@@ -3576,7 +4043,7 @@
 | ALTER TABLE nn.period_refs ADD CONSTRAINT period_refs_fk FOREIGN KEY (id, PERIOD valid) REFERENCES nn.periods (id, PERIOD valid)
 < error
 | 42601 syntax error at or near "NO"
-| position: 318
+| position: 405
 > exec
 | CREATE SCHEMA nn;
 < ok 0 -
@@ -3586,6 +4053,12 @@
 |     "id" integer NOT NULL,
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY ("id")
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY
 | );
 < ok 0 -
 > exec
@@ -3630,6 +4103,14 @@
 | position: 148
 > exec
 |
+| CREATE TABLE "nn"."serials" (
+|     "id" serial NOT NULL,
+|     "big" bigserial CONSTRAINT serials_big_own NOT NULL,
+|     "small" smallserial NOT NULL
+| );
+< ok 0 -
+> exec
+|
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -3647,7 +4128,22 @@
 | position: 92
 > exec
 |
+| ALTER TABLE nn.idents ALTER CONSTRAINT idents_id_not_null NO INHERIT;
+< error
+| 0A000 FOREIGN KEY constraints cannot be marked NO INHERIT
+> exec
+|
 | ALTER TABLE nn.keyed ALTER CONSTRAINT keyed_id_nn NO INHERIT;
+< error
+| 0A000 FOREIGN KEY constraints cannot be marked NO INHERIT
+> exec
+|
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
+< error
+| 0A000 FOREIGN KEY constraints cannot be marked NO INHERIT
+> exec
+|
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
 < error
 | 0A000 FOREIGN KEY constraints cannot be marked NO INHERIT
 > exec
@@ -3660,6 +4156,10 @@
 < error
 | 42601 syntax error at or near "ENFORCED"
 | position: 68
+> exec
+|
+| ALTER TABLE "nn"."idents" OWNER TO postgres;
+< ok 0 -
 > exec
 |
 | ALTER TABLE "nn"."keyed" OWNER TO postgres;
@@ -3688,6 +4188,10 @@
 | ALTER TABLE "nn"."periods" OWNER TO postgres;
 < error
 | 42P01 relation "nn.periods" does not exist
+> exec
+|
+| ALTER TABLE "nn"."serials" OWNER TO postgres;
+< ok 0 -
 > exec
 |
 | ALTER TABLE "nn"."t1_parent" OWNER TO postgres;
@@ -3737,6 +4241,9 @@
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY ("id")
 | );
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY
+| );
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer NOT NULL,
 |     CONSTRAINT "keyed_pkey" PRIMARY KEY ("id")
@@ -3758,6 +4265,11 @@
 |     "valid" daterange NOT NULL,
 |     CONSTRAINT "periods_pk" PRIMARY KEY ("id", "valid" WITHOUT OVERLAPS)
 | );
+| CREATE TABLE "nn"."serials" (
+|     "id" serial NOT NULL,
+|     "big" bigserial NOT NULL,
+|     "small" smallserial NOT NULL
+| );
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -3769,11 +4281,13 @@
 | );
 | ALTER TABLE "nn"."enf" OWNER TO postgres;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_check CHECK ((r > 0)) NOT ENFORCED;
+| ALTER TABLE "nn"."idents" OWNER TO postgres;
 | ALTER TABLE "nn"."keyed" OWNER TO postgres;
 | ALTER TABLE "nn"."noinh" OWNER TO postgres;
 | ALTER TABLE "nn"."notvalid" OWNER TO postgres;
 | ALTER TABLE "nn"."period_refs" OWNER TO postgres;
 | ALTER TABLE "nn"."periods" OWNER TO postgres;
+| ALTER TABLE "nn"."serials" OWNER TO postgres;
 | ALTER TABLE "nn"."t1_parent" OWNER TO postgres;
 | CREATE TABLE "nn"."t2_child" (
 |
@@ -3785,7 +4299,7 @@
 | ALTER TABLE nn.period_refs ADD CONSTRAINT period_refs_fk FOREIGN KEY (id, PERIOD valid) REFERENCES nn.periods (id, PERIOD valid)
 < error
 | 42601 syntax error at or near "WITHOUT"
-| position: 625
+| position: 712
 > exec
 | CREATE SCHEMA nn;
 < ok 0 -
@@ -3795,6 +4309,12 @@
 |     "id" integer NOT NULL,
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY ("id")
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY
 | );
 < ok 0 -
 > exec
@@ -3837,6 +4357,14 @@
 | position: 148
 > exec
 |
+| CREATE TABLE "nn"."serials" (
+|     "id" serial NOT NULL,
+|     "big" bigserial NOT NULL,
+|     "small" smallserial NOT NULL
+| );
+< ok 0 -
+> exec
+|
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -3864,6 +4392,10 @@
 | position: 68
 > exec
 |
+| ALTER TABLE "nn"."idents" OWNER TO postgres;
+< ok 0 -
+> exec
+|
 | ALTER TABLE "nn"."keyed" OWNER TO postgres;
 < ok 0 -
 > exec
@@ -3883,6 +4415,10 @@
 | ALTER TABLE "nn"."periods" OWNER TO postgres;
 < error
 | 42P01 relation "nn.periods" does not exist
+> exec
+|
+| ALTER TABLE "nn"."serials" OWNER TO postgres;
+< ok 0 -
 > exec
 |
 | ALTER TABLE "nn"."t1_parent" OWNER TO postgres;
@@ -3941,6 +4477,11 @@
 | );
 |
 |
+| CREATE TABLE "nn"."idents" (
+|     "id" integer GENERATED ALWAYS AS IDENTITY
+| );
+|
+|
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT "keyed_id_nn" NOT NULL,
 |     CONSTRAINT "keyed_pkey" PRIMARY KEY (id)
@@ -3972,6 +4513,23 @@
 |     "valid" daterange NOT NULL,
 |     CONSTRAINT "periods_pk" PRIMARY KEY (id, valid WITHOUT OVERLAPS)
 | );
+|
+|
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallserial
+| );
+|
+|
+| CREATE SEQUENCE "nn"."serials_big_seq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE CACHE 1;
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+|
+|
+| CREATE SEQUENCE "nn"."serials_id_seq" AS integer START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 NO CYCLE CACHE 1;
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
 |
 |
 | CREATE TABLE "nn"."t1_parent" (
@@ -4042,6 +4600,14 @@
 |
 |
 |
+| CREATE TABLE "nn"."idents" (
+|     "id" integer GENERATED ALWAYS AS IDENTITY
+| );
+< ok 0 -
+> exec
+|
+|
+|
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT "keyed_id_nn" NOT NULL,
 |     CONSTRAINT "keyed_pkey" PRIMARY KEY (id)
@@ -4094,6 +4660,42 @@
 < error
 | 42601 syntax error at or near "WITHOUT"
 | position: 146
+> exec
+|
+|
+|
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallserial
+| );
+< error
+| 42601 syntax error at or near "NO"
+| position: 107
+> exec
+|
+|
+|
+| CREATE SEQUENCE "nn"."serials_big_seq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE CACHE 1;
+< ok 0 -
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+|
+| CREATE SEQUENCE "nn"."serials_id_seq" AS integer START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 NO CYCLE CACHE 1;
+< ok 0 -
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+< error
+| 42P01 relation "nn.serials" does not exist
 > exec
 |
 |
@@ -4203,6 +4805,30 @@
 |
 |
 |
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallserial
+| );
+< error
+| 42601 syntax error at or near "NO"
+| position: 107
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+|
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT "x_own" NOT NULL "x",
 |     CONSTRAINT "t2_child_y_not_null" NOT NULL "y"
@@ -4245,12 +4871,20 @@
 |
 | CREATE SERVER "nn_s" FOREIGN DATA WRAPPER "nn_w";
 |
+| CREATE SEQUENCE "nn"."serials_big_seq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE CACHE 1;
+|
+| CREATE SEQUENCE "nn"."serials_id_seq" AS integer START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 NO CYCLE CACHE 1;
+|
 | CREATE TABLE "nn"."enf" (
 |     "id" integer NOT NULL,
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY (id),
 |     CONSTRAINT "enf_r_check" CHECK (r > 0) NOT ENFORCED,
 |     CONSTRAINT "enf_r_fk" FOREIGN KEY ("r") REFERENCES "nn"."enf" ("id") NOT ENFORCED
+| );
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer GENERATED ALWAYS AS IDENTITY
 | );
 |
 | CREATE TABLE "nn"."keyed" (
@@ -4281,6 +4915,12 @@
 |     CONSTRAINT "period_refs_fk" FOREIGN KEY ("id", PERIOD "valid") REFERENCES "nn"."periods" ("id", PERIOD "valid")
 | );
 |
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallserial
+| );
+|
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -4297,6 +4937,10 @@
 |     "c" integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL
 | );
 |
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+|
 | CREATE FOREIGN TABLE "nn"."ft" (
 |     "x" integer CONSTRAINT "x_nn" NOT NULL NO INHERIT,
 |     "y" integer,
@@ -4306,7 +4950,7 @@
 |
 < error
 | 42601 syntax error at or near "ENFORCED"
-| position: 342
+| position: 605
 > exec
 | CREATE SCHEMA IF NOT EXISTS "nn";
 < ok 0 -
@@ -4328,6 +4972,16 @@
 > exec
 |
 |
+| CREATE SEQUENCE "nn"."serials_big_seq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE CACHE 1;
+< ok 0 -
+> exec
+|
+|
+| CREATE SEQUENCE "nn"."serials_id_seq" AS integer START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 NO CYCLE CACHE 1;
+< ok 0 -
+> exec
+|
+|
 | CREATE TABLE "nn"."enf" (
 |     "id" integer NOT NULL,
 |     "r" integer,
@@ -4338,6 +4992,13 @@
 < error
 | 42601 syntax error at or near "ENFORCED"
 | position: 164
+> exec
+|
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer GENERATED ALWAYS AS IDENTITY
+| );
+< ok 0 -
 > exec
 |
 |
@@ -4392,6 +5053,17 @@
 > exec
 |
 |
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallserial
+| );
+< error
+| 42601 syntax error at or near "NO"
+| position: 106
+> exec
+|
+|
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -4421,6 +5093,18 @@
 > exec
 |
 |
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
 | CREATE FOREIGN TABLE "nn"."ft" (
 |     "x" integer CONSTRAINT "x_nn" NOT NULL NO INHERIT,
 |     "y" integer,
@@ -4439,6 +5123,9 @@
 |     "id" integer NOT NULL,
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY ("id")
+| );
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY
 | );
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT keyed_id_nn NOT NULL,
@@ -4461,6 +5148,11 @@
 |     "valid" daterange NOT NULL,
 |     CONSTRAINT "periods_pk" PRIMARY KEY ("id", "valid" WITHOUT OVERLAPS)
 | );
+| CREATE TABLE "nn"."serials" (
+|     "id" serial NOT NULL,
+|     "big" bigserial CONSTRAINT serials_big_own NOT NULL,
+|     "small" smallserial NOT NULL
+| );
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -4481,13 +5173,15 @@
 | ALTER FOREIGN TABLE "nn"."ft" ADD CONSTRAINT y_nn NOT NULL y NOT VALID;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_check CHECK ((r > 0)) NOT ENFORCED;
 | ALTER TABLE nn.notvalid ADD CONSTRAINT notvalid_a_nn NOT NULL a NOT VALID;
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
 | ALTER FOREIGN DATA WRAPPER nn_w OWNER TO postgres;
 | ALTER SERVER nn_s OWNER TO postgres;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
 | ALTER TABLE nn.period_refs ADD CONSTRAINT period_refs_fk FOREIGN KEY (id, PERIOD valid) REFERENCES nn.periods (id, PERIOD valid)
 < error
 | 42601 syntax error at or near "NO"
-| position: 398
+| position: 485
 > exec
 | CREATE SCHEMA nn;
 < ok 0 -
@@ -4505,6 +5199,12 @@
 |     "id" integer NOT NULL,
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY ("id")
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY
 | );
 < ok 0 -
 > exec
@@ -4547,6 +5247,14 @@
 < error
 | 42601 syntax error at or near "WITHOUT"
 | position: 148
+> exec
+|
+| CREATE TABLE "nn"."serials" (
+|     "id" serial NOT NULL,
+|     "big" bigserial CONSTRAINT serials_big_own NOT NULL,
+|     "small" smallserial NOT NULL
+| );
+< ok 0 -
 > exec
 |
 | CREATE TABLE "nn"."t1_parent" (
@@ -4607,6 +5315,16 @@
 | position: 55
 > exec
 |
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
+< error
+| 0A000 FOREIGN KEY constraints cannot be marked NO INHERIT
+> exec
+|
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
+< error
+| 0A000 FOREIGN KEY constraints cannot be marked NO INHERIT
+> exec
+|
 | ALTER FOREIGN DATA WRAPPER nn_w OWNER TO postgres;
 < ok 0 -
 > exec
@@ -4629,6 +5347,36 @@
 == TestPG18OnlyDefinitions/default/tables default#1
 > exec
 | CREATE SCHEMA "nn";
+| CREATE SEQUENCE "nn"."serials_big_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+|
+| CREATE SEQUENCE "nn"."serials_id_seq"
+|     AS integer
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 2147483647
+| 	CACHE 1
+| 	NO CYCLE;
+|
+|
+| CREATE SEQUENCE "nn"."serials_small_seq"
+|     AS smallint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 32767
+| 	CACHE 1
+| 	NO CYCLE;
+|
+|
 | CREATE TABLE "nn"."enf" (
 |     "id" integer NOT NULL,
 |     "r" integer,
@@ -4642,6 +5390,21 @@
 | ALTER TABLE "nn"."enf"
 |     ADD CONSTRAINT "enf_r_fk" FOREIGN KEY ("r")
 |     REFERENCES "nn"."enf" ("id") NOT ENFORCED;
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL NO INHERIT
+| );
+|
+| ALTER TABLE "nn"."idents" OWNER TO "postgres";
+|
+| ALTER TABLE "nn"."idents" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+|     SEQUENCE NAME "nn"."idents_id_seq"
+|     START WITH 1
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 2147483647
+|     CACHE 1
+| );
 |
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT "keyed_id_nn" NOT NULL
@@ -4689,6 +5452,20 @@
 |     ADD CONSTRAINT "period_refs_fk" FOREIGN KEY ("id", PERIOD "valid")
 |     REFERENCES "nn"."periods" ("id", PERIOD "valid");
 |
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallint DEFAULT nextval('nn.serials_small_seq'::regclass) NOT NULL
+| );
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+|
+| ALTER SEQUENCE "nn"."serials_small_seq" OWNED BY "nn"."serials"."small";
+|
+| ALTER TABLE "nn"."serials" OWNER TO "postgres";
+|
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -4718,11 +5495,50 @@
 |
 < error
 | 42601 syntax error at or near "ENFORCED"
-| position: 138
+| position: 560
 > exec
 | CREATE SCHEMA "nn";
 < ok 0 -
 > exec
+|
+| CREATE SEQUENCE "nn"."serials_big_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+< ok 0 -
+> exec
+|
+|
+|
+| CREATE SEQUENCE "nn"."serials_id_seq"
+|     AS integer
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 2147483647
+| 	CACHE 1
+| 	NO CYCLE;
+< ok 0 -
+> exec
+|
+|
+|
+| CREATE SEQUENCE "nn"."serials_small_seq"
+|     AS smallint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 32767
+| 	CACHE 1
+| 	NO CYCLE;
+< ok 0 -
+> exec
+|
+|
 |
 | CREATE TABLE "nn"."enf" (
 |     "id" integer NOT NULL,
@@ -4731,7 +5547,7 @@
 | );
 < error
 | 42601 syntax error at or near "ENFORCED"
-| position: 119
+| position: 121
 > exec
 |
 |
@@ -4753,6 +5569,34 @@
 < error
 | 42601 syntax error at or near "ENFORCED"
 | position: 111
+> exec
+|
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL NO INHERIT
+| );
+< error
+| 42601 syntax error at or near "NO"
+| position: 58
+> exec
+|
+|
+| ALTER TABLE "nn"."idents" OWNER TO "postgres";
+< error
+| 42P01 relation "nn.idents" does not exist
+> exec
+|
+|
+| ALTER TABLE "nn"."idents" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+|     SEQUENCE NAME "nn"."idents_id_seq"
+|     START WITH 1
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 2147483647
+|     CACHE 1
+| );
+< error
+| 42P01 relation "nn.idents" does not exist
 > exec
 |
 |
@@ -4854,6 +5698,41 @@
 < error
 | 42601 syntax error at or near ""valid""
 | position: 96
+> exec
+|
+|
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallint DEFAULT nextval('nn.serials_small_seq'::regclass) NOT NULL
+| );
+< error
+| 42601 syntax error at or near "NO"
+| position: 106
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_small_seq" OWNED BY "nn"."serials"."small";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+| ALTER TABLE "nn"."serials" OWNER TO "postgres";
+< error
+| 42P01 relation "nn.serials" does not exist
 > exec
 |
 |
@@ -5955,6 +6834,33 @@
 |
 | COMMENT ON SCHEMA "public" IS 'standard public schema';
 |
+| CREATE SEQUENCE "nn"."serials_big_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "nn"."serials_id_seq"
+|     AS integer
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 2147483647
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "nn"."serials_small_seq"
+|     AS smallint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 32767
+| 	CACHE 1
+| 	NO CYCLE;
+|
 | SET default_tablespace = '';
 |
 | CREATE FOREIGN DATA WRAPPER "nn_w";
@@ -5968,6 +6874,21 @@
 | ALTER TABLE "nn"."enf" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "nn"."enf" ADD CONSTRAINT "enf_pkey" PRIMARY KEY (id);
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL NO INHERIT
+| );
+|
+| ALTER TABLE "nn"."idents" OWNER TO "postgres";
+|
+| ALTER TABLE "nn"."idents" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+|     SEQUENCE NAME "nn"."idents_id_seq"
+|     START WITH 1
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 2147483647
+|     CACHE 1
+| );
 |
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT "keyed_id_nn" NOT NULL
@@ -6010,6 +6931,20 @@
 | ALTER TABLE "nn"."periods" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "nn"."periods" ADD CONSTRAINT "periods_pk" PRIMARY KEY (id, valid WITHOUT OVERLAPS);
+|
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallint DEFAULT nextval('nn.serials_small_seq'::regclass) NOT NULL
+| );
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+|
+| ALTER SEQUENCE "nn"."serials_small_seq" OWNED BY "nn"."serials"."small";
+|
+| ALTER TABLE "nn"."serials" OWNER TO "postgres";
 |
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
@@ -6172,7 +7107,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967308
+: int64 4294967314
 : string
 | nn
 : string
@@ -6376,6 +7311,38 @@
 : string
 | int4
 : null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| idents
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
 : null
 : string
 | []
@@ -6654,6 +7621,102 @@
 | pg_catalog
 : string
 | daterange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: string
+| nextval('nn.serials_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: null
+: int64 2
+: string
+| nextval('nn.serials_big_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| smallint
+: null
+: int64 16
+: int64 0
+: null
+: int64 3
+: string
+| nextval('nn.serials_small_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int2
 : null
 : null
 : string
@@ -6938,6 +8001,18 @@
 : string
 | nn
 : string
+| idents
+: string
+| id
+: string
+| idents_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
 | keyed
 : string
 | id
@@ -7003,6 +8078,42 @@
 | valid
 : string
 | periods_valid_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| serials_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| serials_big_own
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| serials_small_not_null
 : bool false
 : bool false
 : bool false
@@ -7435,7 +8546,7 @@
 | ft
 : string
 | []
-: int64 4294967309
+: int64 4294967315
 : string
 |
 > query
@@ -7527,7 +8638,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967316
 : string
 | nn
 : string
@@ -7544,7 +8655,24 @@
 : string
 | []
 < row
-: int64 4294967311
+: int64 4294967317
+: string
+| nn
+: string
+| idents
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967318
 : string
 | nn
 : string
@@ -7561,7 +8689,7 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967319
 : string
 | nn
 : string
@@ -7578,7 +8706,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967320
 : string
 | nn
 : string
@@ -7595,7 +8723,7 @@
 : string
 | []
 < row
-: int64 4294967314
+: int64 4294967321
 : string
 | nn
 : string
@@ -7612,7 +8740,7 @@
 : string
 | []
 < row
-: int64 4294967315
+: int64 4294967322
 : string
 | nn
 : string
@@ -7629,7 +8757,24 @@
 : string
 | []
 < row
-: int64 4294967316
+: int64 4294967323
+: string
+| nn
+: string
+| serials
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967324
 : string
 | nn
 : string
@@ -7646,7 +8791,7 @@
 : string
 | []
 < row
-: int64 4294967317
+: int64 4294967325
 : string
 | nn
 : string
@@ -7663,7 +8808,7 @@
 : string
 | []
 < row
-: int64 4294967318
+: int64 4294967326
 : string
 | nn
 : string
@@ -7881,6 +9026,22 @@
 < column "oid" "OID"
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
+< row
+: int64 4294967327
+: int64 4294967323
+: int64 2
+< row
+: int64 4294967328
+: int64 4294967323
+: int64 1
+< row
+: int64 4294967329
+: int64 4294967323
+: int64 3
+< row
+: int64 4294967330
+: int64 4294967317
+: int64 1
 > query
 |
 | 	SELECT
@@ -7918,6 +9079,74 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
+< row
+: int64 4294967330
+: string
+| nn
+: string
+| idents_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967327
+: string
+| nn
+: string
+| serials_big_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967328
+: string
+| nn
+: string
+| serials_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967329
+: string
+| nn
+: string
+| serials_small_seq
+: string
+| smallint
+: int64 1
+: int64 1
+: int64 32767
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -8203,6 +9432,9 @@
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY ("id")
 | );
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY
+| );
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT keyed_id_nn NOT NULL,
 |     CONSTRAINT "keyed_pkey" PRIMARY KEY ("id")
@@ -8224,6 +9456,11 @@
 |     "valid" daterange NOT NULL,
 |     CONSTRAINT "periods_pk" PRIMARY KEY ("id", "valid" WITHOUT OVERLAPS)
 | );
+| CREATE TABLE "nn"."serials" (
+|     "id" serial NOT NULL,
+|     "big" bigserial CONSTRAINT serials_big_own NOT NULL,
+|     "small" smallserial NOT NULL
+| );
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -8233,15 +9470,20 @@
 |     "b" integer GENERATED ALWAYS AS ((a * 2)) VIRTUAL,
 |     "c" integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL
 | );
+| ALTER TABLE nn.idents ALTER CONSTRAINT idents_id_not_null NO INHERIT;
 | ALTER TABLE nn.keyed ALTER CONSTRAINT keyed_id_nn NO INHERIT;
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
 | ALTER TABLE "nn"."enf" OWNER TO postgres;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_check CHECK ((r > 0)) NOT ENFORCED;
+| ALTER TABLE "nn"."idents" OWNER TO postgres;
 | ALTER TABLE "nn"."keyed" OWNER TO postgres;
 | ALTER TABLE "nn"."noinh" OWNER TO postgres;
 | ALTER TABLE "nn"."notvalid" OWNER TO postgres;
 | ALTER TABLE nn.notvalid ADD CONSTRAINT notvalid_a_nn NOT NULL a NOT VALID;
 | ALTER TABLE "nn"."period_refs" OWNER TO postgres;
 | ALTER TABLE "nn"."periods" OWNER TO postgres;
+| ALTER TABLE "nn"."serials" OWNER TO postgres;
 | ALTER TABLE "nn"."t1_parent" OWNER TO postgres;
 | CREATE TABLE "nn"."t2_child" (
 |     CONSTRAINT t2_child_y_not_null NOT NULL y
@@ -8408,7 +9650,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967351
+: int64 4294967381
 : string
 | nn
 : string
@@ -8550,6 +9792,38 @@
 : string
 | int4
 : null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| idents
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
 : null
 : string
 | []
@@ -8828,6 +10102,102 @@
 | pg_catalog
 : string
 | daterange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: string
+| nextval('nn.serials_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: null
+: int64 2
+: string
+| nextval('nn.serials_big_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| smallint
+: null
+: int64 16
+: int64 0
+: null
+: int64 3
+: string
+| nextval('nn.serials_small_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int2
 : null
 : null
 : string
@@ -9088,6 +10458,18 @@
 : string
 | nn
 : string
+| idents
+: string
+| id
+: string
+| idents_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
 | keyed
 : string
 | id
@@ -9153,6 +10535,42 @@
 | valid
 : string
 | periods_valid_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| serials_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| serials_big_own
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| serials_small_not_null
 : bool false
 : bool false
 : bool false
@@ -9658,7 +11076,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967352
+: int64 4294967382
 : string
 | nn
 : string
@@ -9675,7 +11093,24 @@
 : string
 | []
 < row
-: int64 4294967353
+: int64 4294967383
+: string
+| nn
+: string
+| idents
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967384
 : string
 | nn
 : string
@@ -9692,7 +11127,7 @@
 : string
 | []
 < row
-: int64 4294967354
+: int64 4294967385
 : string
 | nn
 : string
@@ -9709,7 +11144,7 @@
 : string
 | []
 < row
-: int64 4294967355
+: int64 4294967386
 : string
 | nn
 : string
@@ -9726,7 +11161,7 @@
 : string
 | []
 < row
-: int64 4294967356
+: int64 4294967387
 : string
 | nn
 : string
@@ -9743,7 +11178,7 @@
 : string
 | []
 < row
-: int64 4294967357
+: int64 4294967388
 : string
 | nn
 : string
@@ -9760,7 +11195,24 @@
 : string
 | []
 < row
-: int64 4294967358
+: int64 4294967389
+: string
+| nn
+: string
+| serials
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967390
 : string
 | nn
 : string
@@ -9777,7 +11229,7 @@
 : string
 | []
 < row
-: int64 4294967359
+: int64 4294967391
 : string
 | nn
 : string
@@ -9794,7 +11246,7 @@
 : string
 | []
 < row
-: int64 4294967360
+: int64 4294967392
 : string
 | nn
 : string
@@ -10012,6 +11464,22 @@
 < column "oid" "OID"
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
+< row
+: int64 4294967393
+: int64 4294967383
+: int64 1
+< row
+: int64 4294967394
+: int64 4294967389
+: int64 1
+< row
+: int64 4294967395
+: int64 4294967389
+: int64 2
+< row
+: int64 4294967396
+: int64 4294967389
+: int64 3
 > query
 |
 | 	SELECT
@@ -10049,6 +11517,74 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
+< row
+: int64 4294967393
+: string
+| nn
+: string
+| idents_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967395
+: string
+| nn
+: string
+| serials_big_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967394
+: string
+| nn
+: string
+| serials_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967396
+: string
+| nn
+: string
+| serials_small_seq
+: string
+| smallint
+: int64 1
+: int64 1
+: int64 32767
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -10330,6 +11866,11 @@
 | );
 |
 |
+| CREATE TABLE "nn"."idents" (
+|     "id" integer GENERATED ALWAYS AS IDENTITY
+| );
+|
+|
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT "keyed_id_nn" NOT NULL,
 |     CONSTRAINT "keyed_pkey" PRIMARY KEY (id)
@@ -10361,6 +11902,23 @@
 |     "valid" daterange NOT NULL,
 |     CONSTRAINT "periods_pk" PRIMARY KEY (id, valid WITHOUT OVERLAPS)
 | );
+|
+|
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallserial
+| );
+|
+|
+| CREATE SEQUENCE "nn"."serials_big_seq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE CACHE 1;
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+|
+|
+| CREATE SEQUENCE "nn"."serials_id_seq" AS integer START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 NO CYCLE CACHE 1;
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
 |
 |
 | CREATE TABLE "nn"."t1_parent" (
@@ -10428,6 +11986,14 @@
 |
 |
 |
+| CREATE TABLE "nn"."idents" (
+|     "id" integer GENERATED ALWAYS AS IDENTITY
+| );
+< ok 0 -
+> exec
+|
+|
+|
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT "keyed_id_nn" NOT NULL,
 |     CONSTRAINT "keyed_pkey" PRIMARY KEY (id)
@@ -10477,6 +12043,42 @@
 |
 |
 |
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallserial
+| );
+< error
+| 42P01 relation "nn.serials_id_seq" does not exist
+| position: 67
+> exec
+|
+|
+|
+| CREATE SEQUENCE "nn"."serials_big_seq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE CACHE 1;
+< ok 0 -
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+|
+| CREATE SEQUENCE "nn"."serials_id_seq" AS integer START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 NO CYCLE CACHE 1;
+< ok 0 -
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+< error
+| 42P01 relation "nn.serials" does not exist
+> exec
+|
+|
+|
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -10520,6 +12122,26 @@
 |     "valid" daterange,
 |     CONSTRAINT "period_refs_fk" FOREIGN KEY ("id", PERIOD "valid") REFERENCES "nn"."periods" ("id", PERIOD "valid")
 | );
+< ok 0 -
+> exec
+|
+|
+|
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallserial
+| );
+< ok 0 -
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+< ok 0 -
+> exec
+|
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
 < ok 0 -
 
 == TestPG18OnlyDefinitions/pg18/multi_file pg18#2
@@ -10659,7 +12281,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967330
+: int64 4294967348
 : string
 | nn
 : string
@@ -10863,6 +12485,38 @@
 : string
 | int4
 : null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| idents
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
 : null
 : string
 | []
@@ -11141,6 +12795,102 @@
 | pg_catalog
 : string
 | daterange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: string
+| nextval('nn.serials_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: null
+: int64 2
+: string
+| nextval('nn.serials_big_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| smallint
+: null
+: int64 16
+: int64 0
+: null
+: int64 3
+: string
+| nextval('nn.serials_small_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int2
 : null
 : null
 : string
@@ -11425,6 +13175,18 @@
 : string
 | nn
 : string
+| idents
+: string
+| id
+: string
+| idents_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
 | keyed
 : string
 | id
@@ -11490,6 +13252,42 @@
 | valid
 : string
 | periods_valid_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| serials_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| serials_big_own
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| serials_small_not_null
 : bool false
 : bool false
 : bool false
@@ -11922,7 +13720,7 @@
 | ft
 : string
 | []
-: int64 4294967331
+: int64 4294967349
 : string
 |
 > query
@@ -12014,7 +13812,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967332
+: int64 4294967350
 : string
 | nn
 : string
@@ -12031,7 +13829,24 @@
 : string
 | []
 < row
-: int64 4294967333
+: int64 4294967351
+: string
+| nn
+: string
+| idents
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967352
 : string
 | nn
 : string
@@ -12048,7 +13863,7 @@
 : string
 | []
 < row
-: int64 4294967334
+: int64 4294967353
 : string
 | nn
 : string
@@ -12065,7 +13880,7 @@
 : string
 | []
 < row
-: int64 4294967335
+: int64 4294967354
 : string
 | nn
 : string
@@ -12082,7 +13897,7 @@
 : string
 | []
 < row
-: int64 4294967336
+: int64 4294967355
 : string
 | nn
 : string
@@ -12099,7 +13914,7 @@
 : string
 | []
 < row
-: int64 4294967337
+: int64 4294967356
 : string
 | nn
 : string
@@ -12116,7 +13931,24 @@
 : string
 | []
 < row
-: int64 4294967338
+: int64 4294967357
+: string
+| nn
+: string
+| serials
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967358
 : string
 | nn
 : string
@@ -12133,7 +13965,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967359
 : string
 | nn
 : string
@@ -12150,7 +13982,7 @@
 : string
 | []
 < row
-: int64 4294967340
+: int64 4294967360
 : string
 | nn
 : string
@@ -12368,6 +14200,22 @@
 < column "oid" "OID"
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
+< row
+: int64 4294967361
+: int64 4294967351
+: int64 1
+< row
+: int64 4294967362
+: int64 4294967357
+: int64 2
+< row
+: int64 4294967363
+: int64 4294967357
+: int64 1
+< row
+: int64 4294967364
+: int64 4294967357
+: int64 3
 > query
 |
 | 	SELECT
@@ -12405,6 +14253,74 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
+< row
+: int64 4294967361
+: string
+| nn
+: string
+| idents_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967362
+: string
+| nn
+: string
+| serials_big_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967363
+: string
+| nn
+: string
+| serials_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967364
+: string
+| nn
+: string
+| serials_small_seq
+: string
+| smallint
+: int64 1
+: int64 1
+: int64 32767
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -12692,12 +14608,20 @@
 |
 | CREATE SERVER "nn_s" FOREIGN DATA WRAPPER "nn_w";
 |
+| CREATE SEQUENCE "nn"."serials_big_seq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE CACHE 1;
+|
+| CREATE SEQUENCE "nn"."serials_id_seq" AS integer START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 NO CYCLE CACHE 1;
+|
 | CREATE TABLE "nn"."enf" (
 |     "id" integer NOT NULL,
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY (id),
 |     CONSTRAINT "enf_r_check" CHECK (r > 0) NOT ENFORCED,
 |     CONSTRAINT "enf_r_fk" FOREIGN KEY ("r") REFERENCES "nn"."enf" ("id") NOT ENFORCED
+| );
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer GENERATED ALWAYS AS IDENTITY
 | );
 |
 | CREATE TABLE "nn"."keyed" (
@@ -12728,6 +14652,12 @@
 |     CONSTRAINT "period_refs_fk" FOREIGN KEY ("id", PERIOD "valid") REFERENCES "nn"."periods" ("id", PERIOD "valid")
 | );
 |
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallserial
+| );
+|
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -12743,6 +14673,10 @@
 |     "b" integer GENERATED ALWAYS AS ((a * 2)) VIRTUAL,
 |     "c" integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL
 | );
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
 |
 | CREATE FOREIGN TABLE "nn"."ft" (
 |     "x" integer CONSTRAINT "x_nn" NOT NULL NO INHERIT,
@@ -12881,7 +14815,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967319
+: int64 4294967331
 : string
 | nn
 : string
@@ -13085,6 +15019,38 @@
 : string
 | int4
 : null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| idents
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
 : null
 : string
 | []
@@ -13363,6 +15329,102 @@
 | pg_catalog
 : string
 | daterange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: string
+| nextval('nn.serials_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: null
+: int64 2
+: string
+| nextval('nn.serials_big_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| smallint
+: null
+: int64 16
+: int64 0
+: null
+: int64 3
+: string
+| nextval('nn.serials_small_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int2
 : null
 : null
 : string
@@ -13647,6 +15709,18 @@
 : string
 | nn
 : string
+| idents
+: string
+| id
+: string
+| idents_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
 | keyed
 : string
 | id
@@ -13712,6 +15786,42 @@
 | valid
 : string
 | periods_valid_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| serials_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| serials_big_own
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| serials_small_not_null
 : bool false
 : bool false
 : bool false
@@ -14144,7 +16254,7 @@
 | ft
 : string
 | []
-: int64 4294967320
+: int64 4294967332
 : string
 |
 > query
@@ -14236,7 +16346,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967321
+: int64 4294967333
 : string
 | nn
 : string
@@ -14253,7 +16363,24 @@
 : string
 | []
 < row
-: int64 4294967322
+: int64 4294967334
+: string
+| nn
+: string
+| idents
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967335
 : string
 | nn
 : string
@@ -14270,7 +16397,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967336
 : string
 | nn
 : string
@@ -14287,7 +16414,7 @@
 : string
 | []
 < row
-: int64 4294967324
+: int64 4294967337
 : string
 | nn
 : string
@@ -14304,7 +16431,7 @@
 : string
 | []
 < row
-: int64 4294967325
+: int64 4294967338
 : string
 | nn
 : string
@@ -14321,7 +16448,7 @@
 : string
 | []
 < row
-: int64 4294967326
+: int64 4294967339
 : string
 | nn
 : string
@@ -14338,7 +16465,24 @@
 : string
 | []
 < row
-: int64 4294967327
+: int64 4294967340
+: string
+| nn
+: string
+| serials
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967341
 : string
 | nn
 : string
@@ -14355,7 +16499,7 @@
 : string
 | []
 < row
-: int64 4294967328
+: int64 4294967342
 : string
 | nn
 : string
@@ -14372,7 +16516,7 @@
 : string
 | []
 < row
-: int64 4294967329
+: int64 4294967343
 : string
 | nn
 : string
@@ -14590,6 +16734,22 @@
 < column "oid" "OID"
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
+< row
+: int64 4294967344
+: int64 4294967340
+: int64 2
+< row
+: int64 4294967345
+: int64 4294967340
+: int64 1
+< row
+: int64 4294967346
+: int64 4294967334
+: int64 1
+< row
+: int64 4294967347
+: int64 4294967340
+: int64 3
 > query
 |
 | 	SELECT
@@ -14627,6 +16787,74 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
+< row
+: int64 4294967346
+: string
+| nn
+: string
+| idents_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967344
+: string
+| nn
+: string
+| serials_big_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967345
+: string
+| nn
+: string
+| serials_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967347
+: string
+| nn
+: string
+| serials_small_seq
+: string
+| smallint
+: int64 1
+: int64 1
+: int64 32767
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -14914,6 +17142,9 @@
 |     "r" integer,
 |     CONSTRAINT "enf_pkey" PRIMARY KEY ("id")
 | );
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY
+| );
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT keyed_id_nn NOT NULL,
 |     CONSTRAINT "keyed_pkey" PRIMARY KEY ("id")
@@ -14935,6 +17166,11 @@
 |     "valid" daterange NOT NULL,
 |     CONSTRAINT "periods_pk" PRIMARY KEY ("id", "valid" WITHOUT OVERLAPS)
 | );
+| CREATE TABLE "nn"."serials" (
+|     "id" serial NOT NULL,
+|     "big" bigserial CONSTRAINT serials_big_own NOT NULL,
+|     "small" smallserial NOT NULL
+| );
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
 |     "y" integer NOT NULL
@@ -14955,6 +17191,8 @@
 | ALTER FOREIGN TABLE "nn"."ft" ADD CONSTRAINT y_nn NOT NULL y NOT VALID;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_check CHECK ((r > 0)) NOT ENFORCED;
 | ALTER TABLE nn.notvalid ADD CONSTRAINT notvalid_a_nn NOT NULL a NOT VALID;
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
+| ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
 | ALTER FOREIGN DATA WRAPPER nn_w OWNER TO postgres;
 | ALTER SERVER nn_s OWNER TO postgres;
 | ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
@@ -15125,7 +17363,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967361
+: int64 4294967397
 : string
 | nn
 : string
@@ -15329,6 +17567,38 @@
 : string
 | int4
 : null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| idents
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
 : null
 : string
 | []
@@ -15607,6 +17877,102 @@
 | pg_catalog
 : string
 | daterange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: string
+| nextval('nn.serials_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: null
+: int64 2
+: string
+| nextval('nn.serials_big_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| smallint
+: null
+: int64 16
+: int64 0
+: null
+: int64 3
+: string
+| nextval('nn.serials_small_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int2
 : null
 : null
 : string
@@ -15891,6 +18257,18 @@
 : string
 | nn
 : string
+| idents
+: string
+| id
+: string
+| idents_id_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
 | keyed
 : string
 | id
@@ -15956,6 +18334,42 @@
 | valid
 : string
 | periods_valid_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| serials_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| serials_big_own
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| serials_small_not_null
 : bool false
 : bool false
 : bool false
@@ -16388,7 +18802,7 @@
 | ft
 : string
 | []
-: int64 4294967362
+: int64 4294967398
 : string
 |
 > query
@@ -16480,7 +18894,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967363
+: int64 4294967399
 : string
 | nn
 : string
@@ -16497,7 +18911,24 @@
 : string
 | []
 < row
-: int64 4294967364
+: int64 4294967400
+: string
+| nn
+: string
+| idents
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967401
 : string
 | nn
 : string
@@ -16514,7 +18945,7 @@
 : string
 | []
 < row
-: int64 4294967365
+: int64 4294967402
 : string
 | nn
 : string
@@ -16531,7 +18962,7 @@
 : string
 | []
 < row
-: int64 4294967366
+: int64 4294967403
 : string
 | nn
 : string
@@ -16548,7 +18979,7 @@
 : string
 | []
 < row
-: int64 4294967367
+: int64 4294967404
 : string
 | nn
 : string
@@ -16565,7 +18996,7 @@
 : string
 | []
 < row
-: int64 4294967368
+: int64 4294967405
 : string
 | nn
 : string
@@ -16582,7 +19013,24 @@
 : string
 | []
 < row
-: int64 4294967369
+: int64 4294967406
+: string
+| nn
+: string
+| serials
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967407
 : string
 | nn
 : string
@@ -16599,7 +19047,7 @@
 : string
 | []
 < row
-: int64 4294967370
+: int64 4294967408
 : string
 | nn
 : string
@@ -16616,7 +19064,7 @@
 : string
 | []
 < row
-: int64 4294967371
+: int64 4294967409
 : string
 | nn
 : string
@@ -16834,6 +19282,22 @@
 < column "oid" "OID"
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
+< row
+: int64 4294967410
+: int64 4294967400
+: int64 1
+< row
+: int64 4294967411
+: int64 4294967406
+: int64 1
+< row
+: int64 4294967412
+: int64 4294967406
+: int64 2
+< row
+: int64 4294967413
+: int64 4294967406
+: int64 3
 > query
 |
 | 	SELECT
@@ -16871,6 +19335,74 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
+< row
+: int64 4294967410
+: string
+| nn
+: string
+| idents_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967412
+: string
+| nn
+: string
+| serials_big_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967411
+: string
+| nn
+: string
+| serials_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967413
+: string
+| nn
+: string
+| serials_small_seq
+: string
+| smallint
+: int64 1
+: int64 1
+: int64 32767
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -17151,6 +19683,36 @@
 == TestPG18OnlyDefinitions/pg18/tables pg18#1
 > exec
 | CREATE SCHEMA "nn";
+| CREATE SEQUENCE "nn"."serials_big_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+|
+| CREATE SEQUENCE "nn"."serials_id_seq"
+|     AS integer
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 2147483647
+| 	CACHE 1
+| 	NO CYCLE;
+|
+|
+| CREATE SEQUENCE "nn"."serials_small_seq"
+|     AS smallint
+| 	START WITH 1
+| 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 32767
+| 	CACHE 1
+| 	NO CYCLE;
+|
+|
 | CREATE TABLE "nn"."enf" (
 |     "id" integer NOT NULL,
 |     "r" integer,
@@ -17164,6 +19726,21 @@
 | ALTER TABLE "nn"."enf"
 |     ADD CONSTRAINT "enf_r_fk" FOREIGN KEY ("r")
 |     REFERENCES "nn"."enf" ("id") NOT ENFORCED;
+|
+| CREATE TABLE "nn"."idents" (
+|     "id" integer NOT NULL NO INHERIT
+| );
+|
+| ALTER TABLE "nn"."idents" OWNER TO "postgres";
+|
+| ALTER TABLE "nn"."idents" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+|     SEQUENCE NAME "nn"."idents_id_seq"
+|     START WITH 1
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 2147483647
+|     CACHE 1
+| );
 |
 | CREATE TABLE "nn"."keyed" (
 |     "id" integer CONSTRAINT "keyed_id_nn" NOT NULL
@@ -17210,6 +19787,20 @@
 | ALTER TABLE "nn"."period_refs"
 |     ADD CONSTRAINT "period_refs_fk" FOREIGN KEY ("id", PERIOD "valid")
 |     REFERENCES "nn"."periods" ("id", PERIOD "valid");
+|
+| CREATE TABLE "nn"."serials" (
+|     "id" integer DEFAULT nextval('nn.serials_id_seq'::regclass) NOT NULL NO INHERIT,
+|     "big" bigint DEFAULT nextval('nn.serials_big_seq'::regclass) CONSTRAINT "serials_big_own" NOT NULL NO INHERIT,
+|     "small" smallint DEFAULT nextval('nn.serials_small_seq'::regclass) NOT NULL
+| );
+|
+| ALTER SEQUENCE "nn"."serials_big_seq" OWNED BY "nn"."serials"."big";
+|
+| ALTER SEQUENCE "nn"."serials_id_seq" OWNED BY "nn"."serials"."id";
+|
+| ALTER SEQUENCE "nn"."serials_small_seq" OWNED BY "nn"."serials"."small";
+|
+| ALTER TABLE "nn"."serials" OWNER TO "postgres";
 |
 | CREATE TABLE "nn"."t1_parent" (
 |     "x" integer,
@@ -17386,7 +19977,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967341
+: int64 4294967365
 : string
 | nn
 : string
@@ -17528,6 +20119,38 @@
 : string
 | int4
 : null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| idents
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
 : null
 : string
 | []
@@ -17806,6 +20429,102 @@
 | pg_catalog
 : string
 | daterange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: string
+| nextval('nn.serials_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: null
+: int64 2
+: string
+| nextval('nn.serials_big_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| smallint
+: null
+: int64 16
+: int64 0
+: null
+: int64 3
+: string
+| nextval('nn.serials_small_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int2
 : null
 : null
 : string
@@ -18066,6 +20785,18 @@
 : string
 | nn
 : string
+| idents
+: string
+| id
+: string
+| idents_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
 | keyed
 : string
 | id
@@ -18131,6 +20862,42 @@
 | valid
 : string
 | periods_valid_not_null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| id
+: string
+| serials_id_not_null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| big
+: string
+| serials_big_own
+: bool true
+: bool false
+: bool false
+< row
+: string
+| nn
+: string
+| serials
+: string
+| small
+: string
+| serials_small_not_null
 : bool false
 : bool false
 : bool false
@@ -18636,7 +21403,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967342
+: int64 4294967366
 : string
 | nn
 : string
@@ -18653,7 +21420,24 @@
 : string
 | []
 < row
-: int64 4294967343
+: int64 4294967367
+: string
+| nn
+: string
+| idents
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967368
 : string
 | nn
 : string
@@ -18670,7 +21454,7 @@
 : string
 | []
 < row
-: int64 4294967344
+: int64 4294967369
 : string
 | nn
 : string
@@ -18687,7 +21471,7 @@
 : string
 | []
 < row
-: int64 4294967345
+: int64 4294967370
 : string
 | nn
 : string
@@ -18704,7 +21488,7 @@
 : string
 | []
 < row
-: int64 4294967346
+: int64 4294967371
 : string
 | nn
 : string
@@ -18721,7 +21505,7 @@
 : string
 | []
 < row
-: int64 4294967347
+: int64 4294967372
 : string
 | nn
 : string
@@ -18738,7 +21522,24 @@
 : string
 | []
 < row
-: int64 4294967348
+: int64 4294967373
+: string
+| nn
+: string
+| serials
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967374
 : string
 | nn
 : string
@@ -18755,7 +21556,7 @@
 : string
 | []
 < row
-: int64 4294967349
+: int64 4294967375
 : string
 | nn
 : string
@@ -18772,7 +21573,7 @@
 : string
 | []
 < row
-: int64 4294967350
+: int64 4294967376
 : string
 | nn
 : string
@@ -18990,6 +21791,22 @@
 < column "oid" "OID"
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
+< row
+: int64 4294967377
+: int64 4294967373
+: int64 2
+< row
+: int64 4294967378
+: int64 4294967373
+: int64 1
+< row
+: int64 4294967379
+: int64 4294967373
+: int64 3
+< row
+: int64 4294967380
+: int64 4294967367
+: int64 1
 > query
 |
 | 	SELECT
@@ -19027,6 +21844,74 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
+< row
+: int64 4294967380
+: string
+| nn
+: string
+| idents_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967377
+: string
+| nn
+: string
+| serials_big_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967378
+: string
+| nn
+: string
+| serials_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967379
+: string
+| nn
+: string
+| serials_small_seq
+: string
+| smallint
+: int64 1
+: int64 1
+: int64 32767
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description

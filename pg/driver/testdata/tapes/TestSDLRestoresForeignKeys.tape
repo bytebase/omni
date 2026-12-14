@@ -19,6 +19,8 @@
 | CREATE SCHEMA app;
 | CREATE TABLE app.a_ref (id integer, z integer REFERENCES public.zeta (id));
 | CREATE TABLE public.b_ref (id integer, a integer REFERENCES public.alpha (id));
+| CREATE TABLE public.pair (a integer, b integer, CONSTRAINT pair_key UNIQUE (a, b));
+| CREATE TABLE public.full_ref (a integer, b integer, CONSTRAINT full_ref_fk FOREIGN KEY (a, b) REFERENCES public.pair (a, b) MATCH FULL ON DELETE SET NULL);
 |
 < ok 0 -
 > query
@@ -457,6 +459,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -491,6 +555,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -778,6 +904,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -1084,6 +1235,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -1312,9 +1487,9 @@
 : string
 | public
 : string
-| mid
+| full_ref
 : int64 0
-: int64 8192
+: int64 0
 : int64 0
 : null
 : string
@@ -1329,7 +1504,7 @@
 : string
 | public
 : string
-| self_ref
+| mid
 : int64 0
 : int64 8192
 : int64 0
@@ -1346,7 +1521,7 @@
 : string
 | public
 : string
-| uix
+| pair
 : int64 0
 : int64 8192
 : int64 0
@@ -1360,6 +1535,40 @@
 | []
 < row
 : int64 4294967305
+: string
+| public
+: string
+| self_ref
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967306
+: string
+| public
+: string
+| uix
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967307
 : string
 | public
 : string
@@ -1923,6 +2132,18 @@
 |     CONSTRAINT "b_ref_a_fkey" FOREIGN KEY ("a") REFERENCES "public"."alpha" ("id")
 | );
 |
+| CREATE TABLE "public"."pair" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "pair_key" UNIQUE (a, b)
+| );
+|
+| CREATE TABLE "public"."full_ref" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "full_ref_fk" FOREIGN KEY ("a", "b") REFERENCES "public"."pair" ("a", "b") MATCH FULL ON DELETE SET NULL
+| );
+|
 | CREATE TABLE "public"."self_ref" (
 |     "id" integer NOT NULL,
 |     "parent" integer,
@@ -2043,7 +2264,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967308
 : string
 | app
 : string
@@ -2379,6 +2600,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -2413,6 +2696,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -2700,6 +3045,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -3006,6 +3376,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -3162,7 +3556,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -3179,7 +3573,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | public
 : string
@@ -3196,7 +3590,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | public
 : string
@@ -3213,7 +3607,7 @@
 : string
 | []
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | public
 : string
@@ -3230,7 +3624,24 @@
 : string
 | []
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| public
+: string
+| full_ref
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967314
 : string
 | public
 : string
@@ -3247,7 +3658,24 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967315
+: string
+| public
+: string
+| pair
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967316
 : string
 | public
 : string
@@ -3264,7 +3692,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967317
 : string
 | public
 : string
@@ -3281,7 +3709,7 @@
 : string
 | []
 < row
-: int64 4294967314
+: int64 4294967318
 : string
 | public
 : string
@@ -3808,6 +4236,8 @@
 | CREATE SCHEMA app;
 | CREATE TABLE app.a_ref (id integer, z integer REFERENCES public.zeta (id));
 | CREATE TABLE public.b_ref (id integer, a integer REFERENCES public.alpha (id));
+| CREATE TABLE public.pair (a integer, b integer, CONSTRAINT pair_key UNIQUE (a, b));
+| CREATE TABLE public.full_ref (a integer, b integer, CONSTRAINT full_ref_fk FOREIGN KEY (a, b) REFERENCES public.pair (a, b) MATCH FULL ON DELETE SET NULL);
 |
 < ok 0 -
 > query
@@ -4246,6 +4676,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -4280,6 +4772,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -4567,6 +5121,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -4873,6 +5452,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -5101,9 +5704,9 @@
 : string
 | public
 : string
-| mid
+| full_ref
 : int64 0
-: int64 8192
+: int64 0
 : int64 0
 : null
 : string
@@ -5118,7 +5721,7 @@
 : string
 | public
 : string
-| self_ref
+| mid
 : int64 0
 : int64 8192
 : int64 0
@@ -5135,7 +5738,7 @@
 : string
 | public
 : string
-| uix
+| pair
 : int64 0
 : int64 8192
 : int64 0
@@ -5149,6 +5752,40 @@
 | []
 < row
 : int64 4294967305
+: string
+| public
+: string
+| self_ref
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967306
+: string
+| public
+: string
+| uix
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967307
 : string
 | public
 : string
@@ -5711,6 +6348,18 @@
 |     CONSTRAINT "b_ref_a_fkey" FOREIGN KEY ("a") REFERENCES "public"."alpha" ("id")
 | );
 |
+| CREATE TABLE "public"."pair" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "pair_key" UNIQUE (a, b)
+| );
+|
+| CREATE TABLE "public"."full_ref" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "full_ref_fk" FOREIGN KEY ("a", "b") REFERENCES "public"."pair" ("a", "b") MATCH FULL ON DELETE SET NULL
+| );
+|
 | CREATE TABLE "public"."self_ref" (
 |     "id" integer NOT NULL,
 |     "parent" integer,
@@ -5831,7 +6480,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967308
 : string
 | app
 : string
@@ -6167,6 +6816,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -6201,6 +6912,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -6488,6 +7261,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -6794,6 +7592,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -6950,7 +7772,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -6967,7 +7789,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | public
 : string
@@ -6984,7 +7806,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | public
 : string
@@ -7001,7 +7823,7 @@
 : string
 | []
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | public
 : string
@@ -7018,7 +7840,24 @@
 : string
 | []
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| public
+: string
+| full_ref
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967314
 : string
 | public
 : string
@@ -7035,7 +7874,24 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967315
+: string
+| public
+: string
+| pair
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967316
 : string
 | public
 : string
@@ -7052,7 +7908,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967317
 : string
 | public
 : string
@@ -7069,7 +7925,7 @@
 : string
 | []
 < row
-: int64 4294967314
+: int64 4294967318
 : string
 | public
 : string
@@ -7595,6 +8451,8 @@
 | CREATE SCHEMA app;
 | CREATE TABLE app.a_ref (id integer, z integer REFERENCES public.zeta (id));
 | CREATE TABLE public.b_ref (id integer, a integer REFERENCES public.alpha (id));
+| CREATE TABLE public.pair (a integer, b integer, CONSTRAINT pair_key UNIQUE (a, b));
+| CREATE TABLE public.full_ref (a integer, b integer, CONSTRAINT full_ref_fk FOREIGN KEY (a, b) REFERENCES public.pair (a, b) MATCH FULL ON DELETE SET NULL);
 |
 < ok 0 -
 > query
@@ -8033,6 +8891,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -8067,6 +8987,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -8354,6 +9336,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -8660,6 +9667,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -8888,9 +9919,9 @@
 : string
 | public
 : string
-| mid
+| full_ref
 : int64 0
-: int64 8192
+: int64 0
 : int64 0
 : null
 : string
@@ -8905,7 +9936,7 @@
 : string
 | public
 : string
-| self_ref
+| mid
 : int64 0
 : int64 8192
 : int64 0
@@ -8922,7 +9953,7 @@
 : string
 | public
 : string
-| uix
+| pair
 : int64 0
 : int64 8192
 : int64 0
@@ -8936,6 +9967,40 @@
 | []
 < row
 : int64 4294967305
+: string
+| public
+: string
+| self_ref
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967306
+: string
+| public
+: string
+| uix
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967307
 : string
 | public
 : string
@@ -9498,6 +10563,18 @@
 |     CONSTRAINT "b_ref_a_fkey" FOREIGN KEY ("a") REFERENCES "public"."alpha" ("id")
 | );
 |
+| CREATE TABLE "public"."pair" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "pair_key" UNIQUE (a, b)
+| );
+|
+| CREATE TABLE "public"."full_ref" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "full_ref_fk" FOREIGN KEY ("a", "b") REFERENCES "public"."pair" ("a", "b") MATCH FULL ON DELETE SET NULL
+| );
+|
 | CREATE TABLE "public"."self_ref" (
 |     "id" integer NOT NULL,
 |     "parent" integer,
@@ -9618,7 +10695,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967308
 : string
 | app
 : string
@@ -9954,6 +11031,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -9988,6 +11127,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -10275,6 +11476,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -10581,6 +11807,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -10737,7 +11987,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -10754,7 +12004,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | public
 : string
@@ -10771,7 +12021,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | public
 : string
@@ -10788,7 +12038,7 @@
 : string
 | []
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | public
 : string
@@ -10805,7 +12055,24 @@
 : string
 | []
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| public
+: string
+| full_ref
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967314
 : string
 | public
 : string
@@ -10822,7 +12089,24 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967315
+: string
+| public
+: string
+| pair
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967316
 : string
 | public
 : string
@@ -10839,7 +12123,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967317
 : string
 | public
 : string
@@ -10856,7 +12140,7 @@
 : string
 | []
 < row
-: int64 4294967314
+: int64 4294967318
 : string
 | public
 : string
@@ -11382,6 +12666,8 @@
 | CREATE SCHEMA app;
 | CREATE TABLE app.a_ref (id integer, z integer REFERENCES public.zeta (id));
 | CREATE TABLE public.b_ref (id integer, a integer REFERENCES public.alpha (id));
+| CREATE TABLE public.pair (a integer, b integer, CONSTRAINT pair_key UNIQUE (a, b));
+| CREATE TABLE public.full_ref (a integer, b integer, CONSTRAINT full_ref_fk FOREIGN KEY (a, b) REFERENCES public.pair (a, b) MATCH FULL ON DELETE SET NULL);
 |
 < ok 0 -
 > query
@@ -11820,6 +13106,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -11854,6 +13202,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -12141,6 +13551,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -12447,6 +13882,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -12675,9 +14134,9 @@
 : string
 | public
 : string
-| mid
+| full_ref
 : int64 0
-: int64 8192
+: int64 0
 : int64 0
 : null
 : string
@@ -12692,7 +14151,7 @@
 : string
 | public
 : string
-| self_ref
+| mid
 : int64 0
 : int64 8192
 : int64 0
@@ -12709,7 +14168,7 @@
 : string
 | public
 : string
-| uix
+| pair
 : int64 0
 : int64 8192
 : int64 0
@@ -12723,6 +14182,40 @@
 | []
 < row
 : int64 4294967305
+: string
+| public
+: string
+| self_ref
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967306
+: string
+| public
+: string
+| uix
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967307
 : string
 | public
 : string
@@ -13286,6 +14779,18 @@
 |     CONSTRAINT "b_ref_a_fkey" FOREIGN KEY ("a") REFERENCES "public"."alpha" ("id")
 | );
 |
+| CREATE TABLE "public"."pair" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "pair_key" UNIQUE (a, b)
+| );
+|
+| CREATE TABLE "public"."full_ref" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "full_ref_fk" FOREIGN KEY ("a", "b") REFERENCES "public"."pair" ("a", "b") MATCH FULL ON DELETE SET NULL
+| );
+|
 | CREATE TABLE "public"."self_ref" (
 |     "id" integer NOT NULL,
 |     "parent" integer,
@@ -13406,7 +14911,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967308
 : string
 | app
 : string
@@ -13742,6 +15247,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -13776,6 +15343,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -14063,6 +15692,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -14369,6 +16023,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -14525,7 +16203,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -14542,7 +16220,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | public
 : string
@@ -14559,7 +16237,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | public
 : string
@@ -14576,7 +16254,7 @@
 : string
 | []
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | public
 : string
@@ -14593,7 +16271,24 @@
 : string
 | []
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| public
+: string
+| full_ref
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967314
 : string
 | public
 : string
@@ -14610,7 +16305,24 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967315
+: string
+| public
+: string
+| pair
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967316
 : string
 | public
 : string
@@ -14627,7 +16339,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967317
 : string
 | public
 : string
@@ -14644,7 +16356,7 @@
 : string
 | []
 < row
-: int64 4294967314
+: int64 4294967318
 : string
 | public
 : string
@@ -15171,6 +16883,8 @@
 | CREATE SCHEMA app;
 | CREATE TABLE app.a_ref (id integer, z integer REFERENCES public.zeta (id));
 | CREATE TABLE public.b_ref (id integer, a integer REFERENCES public.alpha (id));
+| CREATE TABLE public.pair (a integer, b integer, CONSTRAINT pair_key UNIQUE (a, b));
+| CREATE TABLE public.full_ref (a integer, b integer, CONSTRAINT full_ref_fk FOREIGN KEY (a, b) REFERENCES public.pair (a, b) MATCH FULL ON DELETE SET NULL);
 |
 < ok 0 -
 > query
@@ -15609,6 +17323,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -15643,6 +17419,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -15930,6 +17768,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -16236,6 +18099,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -16464,9 +18351,9 @@
 : string
 | public
 : string
-| mid
+| full_ref
 : int64 0
-: int64 8192
+: int64 0
 : int64 0
 : null
 : string
@@ -16481,7 +18368,7 @@
 : string
 | public
 : string
-| self_ref
+| mid
 : int64 0
 : int64 8192
 : int64 0
@@ -16498,7 +18385,7 @@
 : string
 | public
 : string
-| uix
+| pair
 : int64 0
 : int64 8192
 : int64 0
@@ -16512,6 +18399,40 @@
 | []
 < row
 : int64 4294967305
+: string
+| public
+: string
+| self_ref
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967306
+: string
+| public
+: string
+| uix
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967307
 : string
 | public
 : string
@@ -17075,6 +18996,18 @@
 |     CONSTRAINT "b_ref_a_fkey" FOREIGN KEY ("a") REFERENCES "public"."alpha" ("id")
 | );
 |
+| CREATE TABLE "public"."pair" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "pair_key" UNIQUE (a, b)
+| );
+|
+| CREATE TABLE "public"."full_ref" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "full_ref_fk" FOREIGN KEY ("a", "b") REFERENCES "public"."pair" ("a", "b") MATCH FULL ON DELETE SET NULL
+| );
+|
 | CREATE TABLE "public"."self_ref" (
 |     "id" integer NOT NULL,
 |     "parent" integer,
@@ -17195,7 +19128,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967308
 : string
 | app
 : string
@@ -17531,6 +19464,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -17565,6 +19560,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -17852,6 +19909,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -18158,6 +20240,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -18314,7 +20420,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -18331,7 +20437,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | public
 : string
@@ -18348,7 +20454,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | public
 : string
@@ -18365,7 +20471,7 @@
 : string
 | []
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | public
 : string
@@ -18382,7 +20488,24 @@
 : string
 | []
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| public
+: string
+| full_ref
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967314
 : string
 | public
 : string
@@ -18399,7 +20522,24 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967315
+: string
+| public
+: string
+| pair
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967316
 : string
 | public
 : string
@@ -18416,7 +20556,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967317
 : string
 | public
 : string
@@ -18433,7 +20573,7 @@
 : string
 | []
 < row
-: int64 4294967314
+: int64 4294967318
 : string
 | public
 : string
@@ -18960,6 +21100,8 @@
 | CREATE SCHEMA app;
 | CREATE TABLE app.a_ref (id integer, z integer REFERENCES public.zeta (id));
 | CREATE TABLE public.b_ref (id integer, a integer REFERENCES public.alpha (id));
+| CREATE TABLE public.pair (a integer, b integer, CONSTRAINT pair_key UNIQUE (a, b));
+| CREATE TABLE public.full_ref (a integer, b integer, CONSTRAINT full_ref_fk FOREIGN KEY (a, b) REFERENCES public.pair (a, b) MATCH FULL ON DELETE SET NULL);
 |
 < ok 0 -
 > query
@@ -19398,6 +21540,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -19432,6 +21636,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -19719,6 +21985,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -20025,6 +22316,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -20253,9 +22568,9 @@
 : string
 | public
 : string
-| mid
+| full_ref
 : int64 0
-: int64 8192
+: int64 0
 : int64 0
 : null
 : string
@@ -20270,7 +22585,7 @@
 : string
 | public
 : string
-| self_ref
+| mid
 : int64 0
 : int64 8192
 : int64 0
@@ -20287,7 +22602,7 @@
 : string
 | public
 : string
-| uix
+| pair
 : int64 0
 : int64 8192
 : int64 0
@@ -20301,6 +22616,40 @@
 | []
 < row
 : int64 4294967305
+: string
+| public
+: string
+| self_ref
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967306
+: string
+| public
+: string
+| uix
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967307
 : string
 | public
 : string
@@ -20864,6 +23213,18 @@
 |     CONSTRAINT "b_ref_a_fkey" FOREIGN KEY ("a") REFERENCES "public"."alpha" ("id")
 | );
 |
+| CREATE TABLE "public"."pair" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "pair_key" UNIQUE (a, b)
+| );
+|
+| CREATE TABLE "public"."full_ref" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "full_ref_fk" FOREIGN KEY ("a", "b") REFERENCES "public"."pair" ("a", "b") MATCH FULL ON DELETE SET NULL
+| );
+|
 | CREATE TABLE "public"."self_ref" (
 |     "id" integer NOT NULL,
 |     "parent" integer,
@@ -20984,7 +23345,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967308
 : string
 | app
 : string
@@ -21320,6 +23681,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -21354,6 +23777,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -21641,6 +24126,31 @@
 : null
 : string
 | 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
 : bool false
 : bool false
 < row
@@ -21947,6 +24457,30 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -22103,7 +24637,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -22120,7 +24654,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | public
 : string
@@ -22137,7 +24671,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | public
 : string
@@ -22154,7 +24688,7 @@
 : string
 | []
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | public
 : string
@@ -22171,7 +24705,24 @@
 : string
 | []
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| public
+: string
+| full_ref
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967314
 : string
 | public
 : string
@@ -22188,7 +24739,24 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967315
+: string
+| public
+: string
+| pair
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967316
 : string
 | public
 : string
@@ -22205,7 +24773,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967317
 : string
 | public
 : string
@@ -22222,7 +24790,7 @@
 : string
 | []
 < row
-: int64 4294967314
+: int64 4294967318
 : string
 | public
 : string
@@ -22749,6 +25317,8 @@
 | CREATE SCHEMA app;
 | CREATE TABLE app.a_ref (id integer, z integer REFERENCES public.zeta (id));
 | CREATE TABLE public.b_ref (id integer, a integer REFERENCES public.alpha (id));
+| CREATE TABLE public.pair (a integer, b integer, CONSTRAINT pair_key UNIQUE (a, b));
+| CREATE TABLE public.full_ref (a integer, b integer, CONSTRAINT full_ref_fk FOREIGN KEY (a, b) REFERENCES public.pair (a, b) MATCH FULL ON DELETE SET NULL);
 |
 < ok 0 -
 > query
@@ -23187,6 +25757,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -23221,6 +25853,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -23586,6 +26280,32 @@
 : string
 | public
 : string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | self_ref
 : string
 | self_ref_pkey
@@ -23904,6 +26624,32 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -24136,9 +26882,9 @@
 : string
 | public
 : string
-| mid
+| full_ref
 : int64 0
-: int64 8192
+: int64 0
 : int64 0
 : null
 : string
@@ -24153,7 +26899,7 @@
 : string
 | public
 : string
-| self_ref
+| mid
 : int64 0
 : int64 8192
 : int64 0
@@ -24170,7 +26916,7 @@
 : string
 | public
 : string
-| uix
+| pair
 : int64 0
 : int64 8192
 : int64 0
@@ -24184,6 +26930,40 @@
 | []
 < row
 : int64 4294967305
+: string
+| public
+: string
+| self_ref
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967306
+: string
+| public
+: string
+| uix
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967307
 : string
 | public
 : string
@@ -24747,6 +27527,18 @@
 |     CONSTRAINT "b_ref_a_fkey" FOREIGN KEY ("a") REFERENCES "public"."alpha" ("id")
 | );
 |
+| CREATE TABLE "public"."pair" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "pair_key" UNIQUE (a, b)
+| );
+|
+| CREATE TABLE "public"."full_ref" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "full_ref_fk" FOREIGN KEY ("a", "b") REFERENCES "public"."pair" ("a", "b") MATCH FULL ON DELETE SET NULL
+| );
+|
 | CREATE TABLE "public"."self_ref" (
 |     "id" integer NOT NULL,
 |     "parent" integer,
@@ -24867,7 +27659,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967308
 : string
 | app
 : string
@@ -25203,6 +27995,68 @@
 : string
 | public
 : string
+| full_ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| full_ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | id
@@ -25237,6 +28091,68 @@
 | mid
 : string
 | z
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pair
+: string
+| b
 : string
 | integer
 : null
@@ -25602,6 +28518,32 @@
 : string
 | public
 : string
+| pair
+: string
+| pair_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX pair_key ON public.pair USING btree (a, b)
+: string
+| {a,b}
+: string
+| {int4_ops,int4_ops}
+: string
+| {t,t}
+: bool true
+: null
+: string
+| 0 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | self_ref
 : string
 | self_ref_pkey
@@ -25920,6 +28862,32 @@
 : string
 | public
 : string
+| full_ref
+: string
+| full_ref_fk
+: string
+| public
+: string
+| pair
+: string
+| n
+: string
+| a
+: string
+| f
+: string
+| ["a","b"]
+: string
+| ["a","b"]
+: null
+: bool false
+: bool false
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | mid
 : string
 | mid_z_fkey
@@ -26080,7 +29048,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -26097,7 +29065,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | public
 : string
@@ -26114,7 +29082,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | public
 : string
@@ -26131,7 +29099,7 @@
 : string
 | []
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | public
 : string
@@ -26148,7 +29116,24 @@
 : string
 | []
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| public
+: string
+| full_ref
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967314
 : string
 | public
 : string
@@ -26165,7 +29150,24 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967315
+: string
+| public
+: string
+| pair
+: int64 0
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967316
 : string
 | public
 : string
@@ -26182,7 +29184,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967317
 : string
 | public
 : string
@@ -26199,7 +29201,7 @@
 : string
 | []
 < row
-: int64 4294967314
+: int64 4294967318
 : string
 | public
 : string

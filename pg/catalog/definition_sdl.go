@@ -369,12 +369,14 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 		return nil
 	}
 
-	// A table comes after each table its foreign keys reference, from any
-	// schema: SDL writes a foreign key inside its table and allows no ALTER
-	// TABLE that adds one. A table pulls each such table not written yet
-	// into its place, so the order is the snapshot's wherever no reference
-	// asks otherwise. A cycle of references cannot be ordered, and such a
-	// snapshot does not restore from its SDL.
+	// A table comes after the tables it inherits from and each table its
+	// foreign keys reference, from any schema: CREATE TABLE ... INHERITS
+	// names parents that exist, and SDL writes a foreign key inside its
+	// table and allows no ALTER TABLE that adds one. A table pulls each such
+	// table not written yet into its place, so the order is the snapshot's
+	// wherever neither asks otherwise. A cycle of references cannot be
+	// ordered, and such a snapshot does not restore from its SDL. A
+	// partition is written with its parent (writePartitionTablesSDL).
 	written := make(map[string]bool)
 	var writeTableAfterReferenced func(schemaName string, table *metadatapb.TableMetadata) error
 	writeTableAfterReferenced = func(schemaName string, table *metadatapb.TableMetadata) error {
@@ -553,8 +555,12 @@ func extractSequenceNameFromNextval(defaultValue string) string {
 }
 
 func isSerialColumn(column *metadatapb.ColumnMetadata, tableName string, sequences []*metadatapb.SequenceMetadata) (isSerial bool, serialType string) {
-	// Serial columns must be NOT NULL
-	if column.Nullable {
+	// Serial columns must be NOT NULL. A serial's NOT NULL is inheritable,
+	// and PostgreSQL 18 refuses NO INHERIT beside it (42601): a column whose
+	// constraint is NO INHERIT is written as what a serial expands to, its
+	// sequence, a nextval() default and ALTER SEQUENCE ... OWNED BY, which
+	// give the same column with the constraint NO INHERIT.
+	if column.Nullable || column.NotNullNoInherit {
 		return false, ""
 	}
 
@@ -993,13 +999,18 @@ type sdlTableRef struct {
 	schema, id string
 }
 
-// sdlReferencedTables returns the other tables referenced by the foreign keys
-// writeTableConstraintsSDL writes for table, in the order of its keys.
+// sdlReferencedTables returns the tables table's CREATE TABLE names: the
+// parents its INHERITS lists, in their order, then the tables referenced by
+// the foreign keys writeTableConstraintsSDL writes for it, in the order of
+// its keys.
 func sdlReferencedTables(table *metadatapb.TableMetadata, tablesMissingColumns map[string]bool) []sdlTableRef {
-	if tableMissingColumnMetadata(table) {
-		return nil
-	}
 	var refs []sdlTableRef
+	for _, parent := range table.Inherits {
+		refs = append(refs, sdlTableRef{schema: parent.Schema, id: getObjectID(parent.Schema, parent.Table)})
+	}
+	if tableMissingColumnMetadata(table) {
+		return refs
+	}
 	for _, fk := range table.ForeignKeys {
 		id := getObjectID(fk.ReferencedSchema, fk.ReferencedTable)
 		if tablesMissingColumns[id] {
@@ -1580,6 +1591,14 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 	}
 	if _, err := io.WriteString(out, ")"); err != nil {
 		return err
+	}
+
+	// MATCH SIMPLE is the default; FULL and PARTIAL are written, as a
+	// definition writes them.
+	if fk.MatchType == "FULL" || fk.MatchType == "PARTIAL" {
+		if _, err := io.WriteString(out, " MATCH "+fk.MatchType); err != nil {
+			return err
+		}
 	}
 
 	// Add ON DELETE clause if specified
