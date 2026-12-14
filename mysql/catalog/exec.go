@@ -4295,6 +4295,14 @@ func isDML(stmt nodes.Node) bool {
 // processUtility applies one statement. source is the text it was parsed
 // from, which its Loc offsets index into, or "" when there is none.
 func (c *Catalog) processUtility(stmt nodes.Node, source string) error {
+	// MySQL looks up the system variables a stored program sets while it parses the program, so
+	// before the program's database, table or name. An SDL may hold a program the server
+	// already stores, whose variables are its own.
+	if !c.loadingSDL {
+		if a := validate.UnknownSystemVariable(stmt); a != nil {
+			return errUnknownSystemVariable(a.SystemVariable)
+		}
+	}
 	if err := validateExpressionSemantics(stmt); err != nil {
 		return err
 	}

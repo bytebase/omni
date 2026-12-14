@@ -507,3 +507,54 @@ ok:6a3cc41ffbec	ok:6a3cc41ffbec	engine	objects@trigger	trigger:order	CREATE TRIG
 3011	3011	engine	objects@trigger	trigger:order	CREATE TRIGGER tr2 AFTER INSERT ON t FOR EACH ROW PRECEDES utf8mb4 SET @c = 2
 1359	1359	engine	objects@trigger	trigger:order	CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2
 ok:c56d144ed865	ok:c56d144ed865	engine	objects@trigger	trigger:order	CREATE TRIGGER IF NOT EXISTS utf8mb4 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2
+1193	1193	engine	objects@event	program:set	CREATE EVENT e ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO SET nosuchvar = 1
+ok:405358ee498c	ok:405358ee498c	engine	objects@event	program:set	CREATE EVENT e ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DECLARE x INT; SET x = 1, sql_mode = ''; END
+1193	1193	engine	objects@event	program:set	ALTER EVENT utf8mb4 DO SET nosuchvar = 1
+1193	1193	engine	objects@event	program:set	ALTER EVENT nosuch DO SET nosuchvar = 1
+1193	1193	engine	objects@routine	program:set	CREATE PROCEDURE utf8mb4() SET nosuchvar = 1
+1193	1193	engine	objects@routine	program:set	CREATE PROCEDURE IF NOT EXISTS utf8mb4() SET nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() BEGIN SET NoSuchVar := 1; END
+1193	1193	engine	objects@trigger	program:set	CREATE FUNCTION f() RETURNS INT DETERMINISTIC BEGIN SET nosuchvar = 1; RETURN 1; END
+1193	1193	engine	objects@trigger	program:set	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1, nosuchvar = 2
+1193	1193	engine	objects@trigger	program:set	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET c = 1
+ok:463b3ae4d6d7	ok:463b3ae4d6d7	engine	objects@trigger	program:set	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+1193	1193	engine	objects@trigger	program:set	CREATE TRIGGER tr2 BEFORE INSERT ON nosuch FOR EACH ROW SET nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE nosuch.p() SET nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET GLOBAL nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET SESSION nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET LOCAL nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET PERSIST nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET PERSIST_ONLY nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET @@nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET @@session.nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET @@global.nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET @a = 1, nosuchvar = 1
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() BEGIN DECLARE x INT; SET x = 1, nosuchvar = 2; END
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() BEGIN DECLARE x INT; SET @@x = 1; END
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() BEGIN BEGIN DECLARE x INT; END; SET x = 1; END
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION SET nosuchvar = 1; END
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() IF 1 THEN SET nosuchvar = 1; END IF
+1193	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() WHILE 0 DO SET nosuchvar = 1; END WHILE
+ok:f924c3c1b421	ok:f924c3c1b421	engine	objects@trigger	program:set	CREATE PROCEDURE p(x INT) SET x = 1
+ok:6494ebaa20ba	ok:6494ebaa20ba	engine	objects@trigger	program:set	CREATE PROCEDURE p(x INT) BEGIN SET X = 1; END
+ok:6f85af2ae481	ok:6f85af2ae481	engine	objects@trigger	program:set	CREATE FUNCTION f(x INT) RETURNS INT DETERMINISTIC BEGIN SET x = 1; RETURN x; END
+ok:3d71d3160619	ok:3d71d3160619	engine	objects@trigger	program:set	CREATE PROCEDURE p() BEGIN DECLARE x INT; BEGIN SET x = 1; END; END
+ok:f467cdfabb97	ok:f467cdfabb97	engine	objects@trigger	program:set	CREATE PROCEDURE p() BEGIN DECLARE x INT; DECLARE EXIT HANDLER FOR SQLEXCEPTION SET x = 1; END
+ok:546098b990f9	ok:546098b990f9	engine	objects@trigger	program:set	CREATE PROCEDURE p() BEGIN DECLARE x INT; SET GLOBAL max_connections = 100, x = 1; END
+1064	1064	engine	objects@trigger	program:set	CREATE PROCEDURE p(x INT) SET SESSION x = 1
+1064	1064	engine	objects@trigger	program:set	CREATE PROCEDURE p(sql_mode INT) SET @a = 1, GLOBAL sql_mode = ''
+ok:bfe13f84297a	ok:bfe13f84297a	engine	objects@trigger	program:set	CREATE PROCEDURE p(sql_mode INT) SET @@session.sql_mode = ''
+ok:9e3d2567eb6d	ok:9e3d2567eb6d	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET @nosuchvar = 1
+ok:17ff04773c95	ok:17ff04773c95	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET sql_mode = '', SESSION time_zone = '+00:00', GLOBAL max_connections = 100
+ok:43a1bee588af	ok:43a1bee588af	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET @@sql_mode = '', @@session.time_zone = '+00:00', @@global.max_connections = 100
+ok:4149e291eaa3	ok:4149e291eaa3	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET max_connections = 100
+ok:a83bd3bfbcc3	ok:a83bd3bfbcc3	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET NAMES utf8mb4
+ok:ceedb18e493d	ok:ceedb18e493d	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET CHARACTER SET utf8mb4
+ok:1b7fbea0d956	ok:1b7fbea0d956	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET autocommít = 1
+ok:22b4eeb22751	ok:22b4eeb22751	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET GLOBAL hot.key_buffer_size = 1048576
+ok	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET GLOBAL validate_password.policy = 1
+ok	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET tx_isolation = 'READ-COMMITTED'
+ok	1193	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET restrict_fk_on_non_standard_key = 1
+ok:648a2f3cae9c	ok:648a2f3cae9c	engine	objects@trigger	program:set	CREATE PROCEDURE p() SET GLOBAL expire_logs_days = 1

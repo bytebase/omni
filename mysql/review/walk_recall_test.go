@@ -312,3 +312,20 @@ func TestWalkThroughMySQLColumnsAndChecks(t *testing.T) {
 		{sql: "CREATE EVENT e2 ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01' ENDS '2031-01-01 00:00:00' DO COMMIT;"},
 	})
 }
+
+// TestWalkThroughMySQLProgramVariables pins the walk's finding on a stored
+// program that sets a system variable the server doesn't have, which comes
+// before any other. Each refusal was verified on mysql:8.0.46.
+func TestWalkThroughMySQLProgramVariables(t *testing.T) {
+	const want = "System variable `zzz` doesn't exist."
+	runRecallCases(t, []recallCase{
+		{sql: "CREATE PROCEDURE p2() SET zzz = 1;", want: want},
+		{sql: "CREATE PROCEDURE p2() SET @@GLOBAL.zzz = 1;", want: want},
+		{sql: "CREATE FUNCTION nosuch.f2() RETURNS INT DETERMINISTIC BEGIN SET zzz = 1; RETURN 1; END;", want: want},
+		{sql: "CREATE TRIGGER tr BEFORE INSERT ON nosuch FOR EACH ROW SET zzz = 1;", want: want},
+		{sql: "CREATE EVENT e2 ON SCHEDULE EVERY 1 DAY DO SET zzz = 1;", want: want},
+		{sql: "ALTER EVENT nosuch DO SET zzz = 1;", want: want},
+		{sql: "CREATE PROCEDURE p2(zzz INT) BEGIN DECLARE yyy INT; SET zzz = 1, yyy = 2, sql_mode = ''; END;"},
+		{sql: "CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;"},
+	})
+}

@@ -24,10 +24,15 @@ from `../tapes/TestProgramSimulation.tape` without starting a server, and diffs
 every object kind against `mysql/catalog`. `mysql/review`'s `TestWalkSimulation`
 also verifies all rows offline (`programs` subtest).
 
-**507 rows (472 from compat.tsv's statements on the 5 fixtures, 25 `event:*`
-rows on `objects@event` and `one_table@missing`, and 10 `trigger:order` rows on
-`objects@trigger`, from `../../simulate_families_test.go`): 507 agree, 0
-disagree (100.00%).**
+**558 rows (472 from compat.tsv's statements on the 5 fixtures, 25 `event:*`
+rows on `objects@event` and `one_table@missing`, 10 `trigger:order` rows on
+`objects@trigger`, and 51 `program:set` rows on `objects@trigger`,
+`objects@routine` and `objects@event`, from
+`../../simulate_families_test.go`): 555 agree, 3 disagree.** The 3 set a
+variable `mysql:8.0.46` lacks (1193) and another server has, so the catalog
+accepts them on purpose: a component's (`validate_password.policy`), 5.7's
+`tx_isolation`, and 8.4's `restrict_fk_on_non_standard_key`. See
+`validate.UnknownSystemVariable`.
 
 ## Commands
 

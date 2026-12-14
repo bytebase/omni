@@ -1,7 +1,8 @@
 // Code generated from MySQL 8.0 reference list — DO NOT EDIT BY HAND.
 // See sysvars_source.md for the dump procedure.
 
-// Package validate holds MySQL 8.0's system variable names and their scopes.
+// Package validate holds MySQL's system variable names and scopes, and finds a
+// stored program that sets one no server has.
 package validate
 
 import "strings"
@@ -667,9 +668,14 @@ var knownSystemVariables = map[string]struct{}{
 	"xa_detach_on_prepare":                                      {},
 }
 
-// IsKnownSystemVariable reports whether name (case-insensitive) is a MySQL 8.0
-// system variable.
+// IsKnownSystemVariable reports whether name (case-insensitive) is a system
+// variable of MySQL 8.0, or of another supported release, plugin or
+// MySQL-compatible server (otherSystemVariables).
 func IsKnownSystemVariable(name string) bool {
-	_, ok := knownSystemVariables[strings.ToLower(name)]
+	name = strings.ToLower(name)
+	if _, ok := knownSystemVariables[name]; ok {
+		return true
+	}
+	_, ok := otherSystemVariables[name]
 	return ok
 }

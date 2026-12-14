@@ -68,7 +68,7 @@ func TestProgramSimulationMySQL84(t *testing.T) {
 		Pins:     testcontainer.Pins,
 		PinRole:  testcontainer.MySQL84,
 		Fixtures: filepath.Join("testdata", "fixtures"),
-		Rows:     slices.Concat(rows, eventRows, triggerOrderRows),
+		Rows:     slices.Concat(rows, eventRows, triggerOrderRows, programSetRows),
 		Omni:     programSimulationOmniAt(MySQL84),
 		Engine:   programSimulationEngineOn(testcontainer.MySQL84),
 	})

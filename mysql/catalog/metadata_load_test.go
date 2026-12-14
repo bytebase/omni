@@ -687,6 +687,32 @@ func TestLoadMetadataInstallsEvents(t *testing.T) {
 	}
 }
 
+// TestLoadMetadataKeepsProgramsThatSetUnknownVariables: the server already
+// stores these programs, so whatever variables they set are its own.
+func TestLoadMetadataKeepsProgramsThatSetUnknownVariables(t *testing.T) {
+	c, report := loadMySQLSnapshot(t, snapshot(&metadata.SchemaMetadata{
+		Tables: []*metadata.TableMetadata{{
+			Name:     "t",
+			Columns:  []*metadata.ColumnMetadata{{Name: "a", Type: "int"}},
+			Triggers: []*metadata.TriggerMetadata{{Name: "tr", Timing: "BEFORE", Event: "INSERT", Body: "SET vendor_var = 1"}},
+		}},
+		Functions:  []*metadata.FunctionMetadata{{Name: "f", Definition: "CREATE FUNCTION `f`() RETURNS int DETERMINISTIC BEGIN SET vendor_var = 1; RETURN 1; END"}},
+		Procedures: []*metadata.ProcedureMetadata{{Name: "p", Definition: "CREATE PROCEDURE `p`() SET vendor_var = 1"}},
+		Events:     []*metadata.EventMetadata{{Name: "e", Definition: "CREATE EVENT `e` ON SCHEDULE EVERY 1 DAY DO SET vendor_var = 1"}},
+	}))
+	requireReport(t, report, nil, nil)
+	db := snapshotDatabase(t, c)
+	if p := db.Procedures["p"]; p == nil || p.Body != "SET vendor_var = 1" {
+		t.Errorf("procedure p = %+v, want the stored body", p)
+	}
+	if tr := db.Triggers["tr"]; tr == nil || tr.Body != "SET vendor_var = 1" {
+		t.Errorf("trigger tr = %+v, want the stored body", tr)
+	}
+	if db.Functions["f"] == nil || db.Events["e"] == nil {
+		t.Errorf("functions %v, events %v; want f and e", db.Functions, db.Events)
+	}
+}
+
 func TestLoadMetadataInstallsRoutines(t *testing.T) {
 	c, report := loadMySQLSnapshot(t, snapshot(&metadata.SchemaMetadata{
 		Functions: []*metadata.FunctionMetadata{

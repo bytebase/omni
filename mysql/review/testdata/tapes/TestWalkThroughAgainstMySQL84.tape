@@ -45,8 +45,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -82,11 +82,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -189,11 +189,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -252,7 +252,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -283,14 +283,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -300,14 +300,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -321,8 +321,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -331,7 +331,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -370,7 +370,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -406,7 +406,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -442,7 +442,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -477,7 +477,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 27
@@ -511,7 +511,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 27
@@ -545,7 +545,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -580,7 +580,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -686,8 +686,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -723,11 +723,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -830,11 +830,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -893,7 +893,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -924,14 +924,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -941,14 +941,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -962,8 +962,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -972,7 +972,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -1011,7 +1011,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1047,7 +1047,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1083,7 +1083,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1119,7 +1119,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1155,7 +1155,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1191,7 +1191,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1227,7 +1227,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1263,7 +1263,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1299,7 +1299,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1335,7 +1335,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1371,7 +1371,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1407,7 +1407,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1443,7 +1443,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1479,7 +1479,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1515,7 +1515,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1551,7 +1551,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1587,7 +1587,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -1738,8 +1738,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -1775,11 +1775,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -1882,11 +1882,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -1945,7 +1945,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -1976,14 +1976,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -1993,14 +1993,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -2014,8 +2014,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -2024,7 +2024,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -2063,7 +2063,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2099,7 +2099,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2135,7 +2135,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2171,7 +2171,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2207,7 +2207,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2243,7 +2243,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2279,7 +2279,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2315,7 +2315,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -2350,7 +2350,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -2467,8 +2467,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -2504,11 +2504,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -2611,11 +2611,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -2674,7 +2674,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -2705,14 +2705,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -2722,14 +2722,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -2743,8 +2743,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -2753,7 +2753,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -2792,7 +2792,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2828,7 +2828,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2864,7 +2864,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2900,7 +2900,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2936,7 +2936,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -2972,7 +2972,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -3082,8 +3082,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -3119,11 +3119,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -3226,11 +3226,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -3289,7 +3289,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -3320,14 +3320,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -3337,14 +3337,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -3358,8 +3358,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -3368,7 +3368,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -3407,7 +3407,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -3443,7 +3443,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3451,7 +3451,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3459,7 +3459,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3467,7 +3467,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3475,7 +3475,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3483,7 +3483,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3491,7 +3491,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3499,7 +3499,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3587,8 +3587,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -3624,11 +3624,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -3731,11 +3731,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -3794,7 +3794,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -3825,14 +3825,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -3842,14 +3842,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -3863,8 +3863,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -3873,7 +3873,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -3912,7 +3912,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -3948,7 +3948,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3956,7 +3956,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -3964,7 +3964,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -4037,8 +4037,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -4074,11 +4074,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -4181,11 +4181,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -4244,7 +4244,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -4275,14 +4275,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -4292,14 +4292,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -4313,8 +4313,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -4323,7 +4323,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -4362,7 +4362,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -4398,7 +4398,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -4434,7 +4434,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -4470,7 +4470,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 27
@@ -4504,7 +4504,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 27
@@ -4538,7 +4538,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 27
@@ -4572,7 +4572,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 27
@@ -4606,7 +4606,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 25
@@ -4638,7 +4638,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 25
@@ -4670,7 +4670,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 25
@@ -4702,7 +4702,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 25
@@ -4830,8 +4830,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -4867,11 +4867,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -4974,11 +4974,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -5037,7 +5037,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -5068,14 +5068,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -5085,14 +5085,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -5106,8 +5106,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -5116,7 +5116,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -5155,7 +5155,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -5194,7 +5194,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -5233,7 +5233,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -5270,7 +5270,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -5368,8 +5368,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -5405,11 +5405,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -5512,11 +5512,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -5575,7 +5575,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -5606,14 +5606,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -5623,14 +5623,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -5644,8 +5644,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -5654,7 +5654,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -5693,7 +5693,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -5729,7 +5729,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -5765,7 +5765,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -5801,7 +5801,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -5837,7 +5837,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -5873,7 +5873,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -5909,7 +5909,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -5945,7 +5945,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -5981,7 +5981,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -6018,7 +6018,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -6055,7 +6055,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -6180,8 +6180,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -6217,11 +6217,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -6324,11 +6324,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -6387,7 +6387,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -6418,14 +6418,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -6435,14 +6435,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -6456,8 +6456,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -6466,7 +6466,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -6505,7 +6505,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -6541,7 +6541,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -6577,7 +6577,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -6617,7 +6617,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -6657,7 +6657,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -6697,7 +6697,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -6737,7 +6737,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -6781,7 +6781,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -6825,7 +6825,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 41
@@ -6873,7 +6873,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 41
@@ -6921,7 +6921,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 41
@@ -6969,7 +6969,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 41
@@ -7017,7 +7017,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 41
@@ -7065,7 +7065,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 41
@@ -7207,8 +7207,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -7244,11 +7244,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -7351,11 +7351,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -7414,7 +7414,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -7445,14 +7445,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -7462,14 +7462,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -7483,8 +7483,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -7493,7 +7493,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -7532,7 +7532,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -7568,7 +7568,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -7604,7 +7604,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -7640,7 +7640,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -7676,7 +7676,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -7716,7 +7716,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -7756,7 +7756,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -7868,8 +7868,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -7905,11 +7905,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -8012,11 +8012,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -8075,7 +8075,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -8106,14 +8106,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -8123,14 +8123,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -8144,8 +8144,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -8154,7 +8154,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -8193,7 +8193,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -8229,7 +8229,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -8266,7 +8266,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -8303,7 +8303,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -8342,7 +8342,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -8381,7 +8381,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -8420,7 +8420,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -8530,8 +8530,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -8567,11 +8567,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -8674,11 +8674,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -8737,7 +8737,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -8768,14 +8768,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -8785,14 +8785,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -8806,8 +8806,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -8816,7 +8816,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -8855,7 +8855,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -8891,7 +8891,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -8931,7 +8931,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -8970,7 +8970,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -9009,7 +9009,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -9047,7 +9047,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -9089,7 +9089,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 34
@@ -9130,7 +9130,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -9170,7 +9170,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -9214,7 +9214,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 39
@@ -9260,7 +9260,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 41
@@ -9308,7 +9308,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 45
@@ -9360,7 +9360,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 45
@@ -9412,7 +9412,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 45
@@ -9581,8 +9581,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -9623,11 +9623,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -9741,11 +9741,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -9804,7 +9804,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -9835,14 +9835,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -9852,14 +9852,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -9873,8 +9873,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -9883,7 +9883,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -9922,7 +9922,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -9967,7 +9967,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10012,7 +10012,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10057,7 +10057,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10102,7 +10102,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10147,7 +10147,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10192,7 +10192,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10237,7 +10237,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10282,7 +10282,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10327,7 +10327,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10372,7 +10372,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10417,7 +10417,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -10550,8 +10550,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`made4`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | made4
@@ -10648,8 +10648,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`made`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | made
@@ -10813,8 +10813,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`made2`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | made2
@@ -10872,8 +10872,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`made2`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | made2
@@ -10986,8 +10986,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`made3`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | made3
@@ -11164,8 +11164,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -11201,11 +11201,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -11308,11 +11308,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -11371,7 +11371,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -11402,14 +11402,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -11419,14 +11419,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -11440,8 +11440,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -11450,7 +11450,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -11489,7 +11489,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -11525,7 +11525,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -11561,7 +11561,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -11597,7 +11597,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -11633,7 +11633,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -11737,8 +11737,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -11774,11 +11774,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -11881,11 +11881,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -11944,7 +11944,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -11975,14 +11975,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -11992,14 +11992,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -12013,8 +12013,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -12023,7 +12023,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -12062,7 +12062,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -12098,7 +12098,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -12140,7 +12140,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -12182,7 +12182,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -12224,7 +12224,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -12266,7 +12266,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -12308,7 +12308,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -12350,7 +12350,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 40
@@ -12478,8 +12478,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -12515,11 +12515,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -12622,11 +12622,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -12685,7 +12685,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -12716,14 +12716,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -12733,14 +12733,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -12754,8 +12754,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -12764,7 +12764,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -12803,7 +12803,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -12839,7 +12839,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -12876,7 +12876,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -12916,7 +12916,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -12958,7 +12958,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -13002,7 +13002,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 41
@@ -13050,7 +13050,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 43
@@ -13100,7 +13100,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 47
@@ -13154,7 +13154,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 47
@@ -13288,8 +13288,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -13325,11 +13325,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -13432,11 +13432,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -13495,7 +13495,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -13526,14 +13526,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -13543,14 +13543,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -13569,8 +13569,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -13579,7 +13579,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -13618,7 +13618,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -13655,7 +13655,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -13694,7 +13694,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -13733,7 +13733,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -13792,8 +13792,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`made`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | made
@@ -13874,8 +13874,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -13911,11 +13911,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -14018,11 +14018,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -14081,7 +14081,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -14112,14 +14112,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -14129,14 +14129,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -14150,8 +14150,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -14160,7 +14160,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -14199,7 +14199,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -14235,7 +14235,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -14273,7 +14273,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -14373,8 +14373,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -14410,11 +14410,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -14517,11 +14517,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -14580,7 +14580,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -14611,14 +14611,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -14628,14 +14628,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -14649,8 +14649,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -14659,7 +14659,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -14698,7 +14698,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -14734,7 +14734,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -14770,7 +14770,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -14806,7 +14806,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -14842,7 +14842,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -14878,7 +14878,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -14914,7 +14914,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -15006,8 +15006,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`tmp`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tmp
@@ -15025,8 +15025,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`tmp`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tmp
@@ -15045,8 +15045,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`tmp`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tmp
@@ -15104,8 +15104,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -15141,11 +15141,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -15248,11 +15248,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -15311,7 +15311,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -15342,14 +15342,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -15359,14 +15359,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -15380,8 +15380,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -15390,7 +15390,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -15429,7 +15429,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -15465,7 +15465,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -15501,7 +15501,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -15537,7 +15537,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -15582,8 +15582,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`r`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | r
@@ -15610,8 +15610,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`r`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | r
@@ -15623,8 +15623,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`tp`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tp
@@ -15648,8 +15648,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`r`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | r
@@ -15661,8 +15661,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`tp`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tp
@@ -15685,8 +15685,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`r`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | r
@@ -15698,8 +15698,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`tp`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tp
@@ -15765,8 +15765,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -15802,11 +15802,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -15909,11 +15909,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -15972,7 +15972,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -16003,14 +16003,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -16020,14 +16020,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -16041,8 +16041,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -16051,7 +16051,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -16090,7 +16090,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -16126,7 +16126,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -16163,7 +16163,7 @@
 | trigger	shop		tt	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -16200,7 +16200,7 @@
 | trigger	shop		tt	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -16268,8 +16268,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`shadow`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | shadow
@@ -16287,8 +16287,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`shadow`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | shadow
@@ -16361,8 +16361,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -16398,11 +16398,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -16505,11 +16505,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -16568,7 +16568,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -16599,26 +16599,26 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -16632,8 +16632,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -16642,7 +16642,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -16681,7 +16681,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -16720,7 +16720,7 @@
 | trigger	q		ot	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -16759,7 +16759,7 @@
 | trigger	q		ot	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -16798,7 +16798,7 @@
 | trigger	q		ot	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -16865,8 +16865,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`made`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | made
@@ -16955,8 +16955,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -16992,11 +16992,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -17099,11 +17099,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -17162,7 +17162,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -17193,14 +17193,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -17210,14 +17210,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -17231,8 +17231,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -17241,7 +17241,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -17280,7 +17280,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -17316,7 +17316,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -17353,7 +17353,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -17467,8 +17467,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -17509,11 +17509,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -17638,11 +17638,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -17710,7 +17710,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -17741,14 +17741,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -17763,14 +17763,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -17794,8 +17794,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -17809,7 +17809,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -17853,7 +17853,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -17897,7 +17897,7 @@
 | trigger	shop		tré	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 36
@@ -17940,7 +17940,7 @@
 | trigger	shop		tré	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -17982,7 +17982,7 @@
 | trigger	shop		tré	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 34
@@ -18023,7 +18023,7 @@
 | trigger	shop		tré	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -18063,7 +18063,7 @@
 | trigger	shop		tré	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -18102,7 +18102,7 @@
 | trigger	shop		tré	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -18140,7 +18140,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -18178,7 +18178,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -18216,7 +18216,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -18339,8 +18339,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -18381,11 +18381,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -18510,11 +18510,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -18582,7 +18582,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -18613,14 +18613,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -18630,14 +18630,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -18651,8 +18651,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -18661,7 +18661,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -18705,7 +18705,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -18745,7 +18745,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -18785,7 +18785,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 34
@@ -18826,7 +18826,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -18870,7 +18870,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 41
@@ -18918,7 +18918,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 46
@@ -18971,7 +18971,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 46
@@ -19024,7 +19024,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 50
@@ -19081,7 +19081,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 50
@@ -19138,7 +19138,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 51
@@ -19196,7 +19196,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 51
@@ -19254,7 +19254,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 51
@@ -19312,7 +19312,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 51
@@ -19459,8 +19459,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -19496,11 +19496,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -19603,11 +19603,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -19666,7 +19666,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -19697,14 +19697,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -19714,14 +19714,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -19735,8 +19735,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -19745,7 +19745,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -19784,7 +19784,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -19820,7 +19820,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -19857,7 +19857,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -19897,7 +19897,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -19941,7 +19941,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -19986,7 +19986,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -20102,8 +20102,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -20144,11 +20144,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -20284,11 +20284,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -20347,7 +20347,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -20378,14 +20378,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -20395,14 +20395,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -20416,8 +20416,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -20426,7 +20426,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -20470,7 +20470,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -20510,7 +20510,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -20550,7 +20550,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -20590,7 +20590,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -20630,7 +20630,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -20670,7 +20670,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -20710,7 +20710,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 34
@@ -20751,7 +20751,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 34
@@ -20792,7 +20792,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 36
@@ -20835,7 +20835,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -20879,7 +20879,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 39
@@ -20925,7 +20925,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 39
@@ -20971,7 +20971,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -21015,7 +21015,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 39
@@ -21061,7 +21061,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -21106,7 +21106,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -21150,7 +21150,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -21194,7 +21194,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -21239,7 +21239,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -21284,7 +21284,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -21329,7 +21329,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -21493,8 +21493,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -21530,11 +21530,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -21637,11 +21637,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -21700,7 +21700,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -21731,14 +21731,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -21748,14 +21748,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -21769,8 +21769,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -21779,7 +21779,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -21818,7 +21818,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -21854,7 +21854,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -21890,7 +21890,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -21926,7 +21926,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -21962,7 +21962,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -21998,7 +21998,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -22034,7 +22034,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -22144,8 +22144,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -22181,11 +22181,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -22288,11 +22288,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -22351,7 +22351,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -22382,14 +22382,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -22399,14 +22399,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -22420,8 +22420,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -22430,7 +22430,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -22469,7 +22469,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -22505,7 +22505,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -22541,7 +22541,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -22578,7 +22578,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -22615,7 +22615,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -22652,7 +22652,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -22689,7 +22689,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -22726,7 +22726,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -22765,7 +22765,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -22804,7 +22804,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -22840,7 +22840,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -22961,8 +22961,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -22998,11 +22998,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -23105,11 +23105,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -23168,7 +23168,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -23199,14 +23199,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -23216,14 +23216,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -23237,8 +23237,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -23247,7 +23247,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -23286,7 +23286,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23322,7 +23322,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23358,7 +23358,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23394,7 +23394,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23430,7 +23430,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23466,7 +23466,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23502,7 +23502,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -23537,7 +23537,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -23572,7 +23572,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -23607,7 +23607,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -23642,7 +23642,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -23681,7 +23681,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -23720,7 +23720,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -23857,8 +23857,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -23894,11 +23894,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -24001,11 +24001,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -24064,7 +24064,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -24095,14 +24095,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -24112,14 +24112,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -24133,8 +24133,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -24143,7 +24143,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -24182,7 +24182,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -24218,7 +24218,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -24254,7 +24254,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -24290,7 +24290,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -24329,7 +24329,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -24435,8 +24435,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -24472,11 +24472,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -24579,11 +24579,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -24642,7 +24642,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -24673,14 +24673,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -24690,14 +24690,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -24711,8 +24711,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -24721,7 +24721,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -24760,7 +24760,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -24796,7 +24796,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -24832,7 +24832,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -24868,7 +24868,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -24904,7 +24904,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -24940,7 +24940,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -24977,7 +24977,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -25014,7 +25014,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -25050,7 +25050,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -25163,8 +25163,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -25200,11 +25200,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -25307,11 +25307,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -25370,7 +25370,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -25401,14 +25401,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -25418,14 +25418,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -25439,8 +25439,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -25449,7 +25449,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -25488,7 +25488,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -25524,7 +25524,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -25562,7 +25562,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -25600,7 +25600,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -25639,7 +25639,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -25679,7 +25679,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -25721,7 +25721,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -25765,7 +25765,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -25809,7 +25809,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 39
@@ -25855,7 +25855,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 38
@@ -25900,7 +25900,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -25944,7 +25944,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 36
@@ -25987,7 +25987,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -26122,8 +26122,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -26159,11 +26159,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -26266,11 +26266,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -26329,7 +26329,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -26360,14 +26360,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -26377,14 +26377,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -26398,8 +26398,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -26408,7 +26408,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -26447,7 +26447,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -26483,7 +26483,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -26523,7 +26523,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -26562,7 +26562,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -26600,7 +26600,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -26638,7 +26638,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -26745,8 +26745,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -26782,11 +26782,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -26889,11 +26889,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -26952,7 +26952,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -26983,14 +26983,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -27000,14 +27000,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -27021,8 +27021,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -27031,7 +27031,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -27070,7 +27070,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -27106,7 +27106,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -27142,7 +27142,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -27238,8 +27238,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -27275,11 +27275,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -27382,11 +27382,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -27445,7 +27445,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -27476,14 +27476,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -27493,14 +27493,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -27514,8 +27514,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -27524,7 +27524,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -27563,7 +27563,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -27599,7 +27599,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -27607,7 +27607,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -27615,7 +27615,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -27623,7 +27623,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -27631,7 +27631,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -27639,7 +27639,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -27647,7 +27647,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -27655,7 +27655,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -27663,7 +27663,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 1
@@ -27758,8 +27758,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -27795,11 +27795,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -27902,11 +27902,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -27965,7 +27965,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -27996,14 +27996,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -28013,14 +28013,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -28034,8 +28034,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -28044,7 +28044,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -28083,7 +28083,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -28119,7 +28119,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -28156,7 +28156,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -28192,7 +28192,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -28228,7 +28228,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -28264,7 +28264,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -28300,7 +28300,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -28393,7 +28393,7 @@
 < error
 | 1049 42000 Unknown database 'z'
 
-== TestWalkThroughAgainstMySQL84/qualified_events mysql84#1
+== TestWalkThroughAgainstMySQL84/programs_that_set_variables mysql84#1
 > exec
 | CREATE DATABASE shop
 < ok 1 0
@@ -28430,22 +28430,16 @@
 > exec
 | CREATE EVENT e ON SCHEDULE EVERY 1 DAY DO SELECT 1;
 < ok 0 0
-> exec
-| CREATE DATABASE q;
-< ok 1 0
-> exec
-| CREATE EVENT q.e ON SCHEDULE EVERY 1 DAY DO SELECT 2;
-< ok 0 0
 
-== TestWalkThroughAgainstMySQL84/qualified_events mysql84#2
+== TestWalkThroughAgainstMySQL84/programs_that_set_variables mysql84#2
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -28481,11 +28475,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -28588,11 +28582,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -28651,7 +28645,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -28682,14 +28676,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -28699,14 +28693,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -28720,8 +28714,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -28730,7 +28724,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -28769,7 +28763,709 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 29
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 29
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 29
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 29
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 29
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 29
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 29
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 30
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| procedure	shop		p2	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| trigger	shop		tr	
+
+== TestWalkThroughAgainstMySQL84/programs_that_set_variables mysql84#3
+> exec
+| USE shop
+< ok 0 0
+> exec
+| SET foreign_key_checks = 1
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() SET zzz = 1;
+< error
+| 1193 HY000 Unknown system variable 'zzz'
+> exec
+| CREATE PROCEDURE p2() BEGIN DECLARE x INT; SET x = 1, SESSION zzz = 1; END;
+< error
+| 1193 HY000 Unknown system variable 'zzz'
+> exec
+| CREATE FUNCTION f() RETURNS int DETERMINISTIC BEGIN SET zzz = 1; RETURN 1; END;
+< error
+| 1193 HY000 Unknown system variable 'zzz'
+> exec
+| CREATE TRIGGER tr2 BEFORE INSERT ON nosuch FOR EACH ROW SET zzz = 1;
+< error
+| 1193 HY000 Unknown system variable 'zzz'
+> exec
+| CREATE EVENT e ON SCHEDULE EVERY 1 DAY DO SET zzz = 1;
+< error
+| 1193 HY000 Unknown system variable 'zzz'
+> exec
+| ALTER EVENT nosuch DO SET @@zzz = 1;
+< error
+| 1193 HY000 Unknown system variable 'zzz'
+> exec
+| CREATE PROCEDURE p2(x INT) BEGIN DECLARE y INT; SET x = 1, y = 2, sql_mode = '', @z = 3; END;
+< ok 0 0
+> exec
+| CREATE TRIGGER tr2 BEFORE INSERT ON nokey FOR EACH ROW SET NEW.a = 1;
+< ok 0 0
+
+== TestWalkThroughAgainstMySQL84/qualified_events mysql84#1
+> exec
+| CREATE DATABASE shop
+< ok 1 0
+> exec
+| USE shop
+< ok 0 0
+> exec
+| CREATE TABLE r (id int PRIMARY KEY);
+< ok 0 0
+> exec
+| CREATE TABLE t (id int PRIMARY KEY, a int, b int, KEY i (a), CONSTRAINT fk1 FOREIGN KEY (b) REFERENCES r (id));
+< ok 0 0
+> exec
+| CREATE TABLE child (id int PRIMARY KEY, b int, FOREIGN KEY (b) REFERENCES r (id));
+< ok 0 0
+> exec
+| CREATE TABLE nokey (a int);
+< ok 0 0
+> exec
+| CREATE TABLE trg (a int);
+< ok 0 0
+> exec
+| CREATE TRIGGER tr BEFORE INSERT ON trg FOR EACH ROW SET NEW.a = 1;
+< ok 0 0
+> exec
+| CREATE VIEW v AS SELECT id FROM r;
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() SELECT 1;
+< ok 0 0
+> exec
+| CREATE FUNCTION f() RETURNS int DETERMINISTIC RETURN 1;
+< ok 0 0
+> exec
+| CREATE EVENT e ON SCHEDULE EVERY 1 DAY DO SELECT 1;
+< ok 0 0
+> exec
+| CREATE DATABASE q;
+< ok 1 0
+> exec
+| CREATE EVENT q.e ON SCHEDULE EVERY 1 DAY DO SELECT 2;
+< ok 0 0
+
+== TestWalkThroughAgainstMySQL84/qualified_events mysql84#2
+> exec
+| SET SESSION group_concat_max_len = 16777216
+< ok 0 0
+> query
+| SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
+< row
+: bytes
+| child
+: bytes
+| BASE TABLE
+< row
+: bytes
+| nokey
+: bytes
+| BASE TABLE
+< row
+: bytes
+| r
+: bytes
+| BASE TABLE
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+< row
+: bytes
+| trg
+: bytes
+| BASE TABLE
+< row
+: bytes
+| v
+: bytes
+| VIEW
+> query
+| SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
+| 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
+| 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
+< row
+: bytes
+| child
+: bytes
+| id
+: bytes
+|
+: bytes
+|
+: bytes
+| NULL
+< row
+: bytes
+| child
+: bytes
+| b
+: bytes
+|
+: bytes
+|
+: bytes
+| NULL
+< row
+: bytes
+| nokey
+: bytes
+| a
+: bytes
+|
+: bytes
+|
+: bytes
+| NULL
+< row
+: bytes
+| r
+: bytes
+| id
+: bytes
+|
+: bytes
+|
+: bytes
+| NULL
+< row
+: bytes
+| t
+: bytes
+| id
+: bytes
+|
+: bytes
+|
+: bytes
+| NULL
+< row
+: bytes
+| t
+: bytes
+| a
+: bytes
+|
+: bytes
+|
+: bytes
+| NULL
+< row
+: bytes
+| t
+: bytes
+| b
+: bytes
+|
+: bytes
+|
+: bytes
+| NULL
+< row
+: bytes
+| trg
+: bytes
+| a
+: bytes
+|
+: bytes
+|
+: bytes
+| NULL
+< row
+: bytes
+| v
+: bytes
+| id
+: bytes
+|
+: bytes
+|
+: bytes
+| NULL
+> query
+| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "NON_UNIQUE" "INT" "int32"
+< column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
+< row
+: bytes
+| child
+: bytes
+| b
+: int64 1
+: bytes
+| b
+: int64 -1
+< row
+: bytes
+| child
+: bytes
+| PRIMARY
+: int64 0
+: bytes
+| id
+: int64 -1
+< row
+: bytes
+| r
+: bytes
+| PRIMARY
+: int64 0
+: bytes
+| id
+: int64 -1
+< row
+: bytes
+| t
+: bytes
+| fk1
+: int64 1
+: bytes
+| b
+: int64 -1
+< row
+: bytes
+| t
+: bytes
+| i
+: int64 1
+: bytes
+| a
+: int64 -1
+< row
+: bytes
+| t
+: bytes
+| PRIMARY
+: int64 0
+: bytes
+| id
+: int64 -1
+> query
+| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
+| 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| child
+: bytes
+| child_ibfk_1
+: bytes
+| r
+: bytes
+| b
+: bytes
+| id
+< row
+: bytes
+| t
+: bytes
+| fk1
+: bytes
+| r
+: bytes
+| b
+: bytes
+| id
+> query
+| SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
+| 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
+< result
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< row
+: bytes
+| trg
+: bytes
+| tr
+> query
+| SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| FUNCTION
+: bytes
+| f
+< row
+: bytes
+| PROCEDURE
+: bytes
+| p
+> query
+| SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+< result
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
+< row
+: bytes
+| EVENT
+: bytes
+| e
+> query
+| SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "ENGINE" "VARCHAR"
+< row
+: bytes
+| child
+: bytes
+| InnoDB
+< row
+: bytes
+| nokey
+: bytes
+| InnoDB
+< row
+: bytes
+| r
+: bytes
+| InnoDB
+< row
+: bytes
+| t
+: bytes
+| InnoDB
+< row
+: bytes
+| trg
+: bytes
+| InnoDB
+> query
+| SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
+| SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
+| UNION ALL SELECT CONCAT_WS('\t', 'relation', TABLE_SCHEMA, '', TABLE_NAME, TABLE_TYPE), TABLE_SCHEMA FROM information_schema.TABLES
+| UNION ALL SELECT CONCAT_WS('\t', 'column', TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, ''), TABLE_SCHEMA FROM information_schema.COLUMNS
+| UNION ALL SELECT DISTINCT CONCAT_WS('\t', 'index', TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, ''), TABLE_SCHEMA FROM information_schema.STATISTICS
+| UNION ALL SELECT CONCAT_WS('\t', 'foreign key', CONSTRAINT_SCHEMA, TABLE_NAME, CONSTRAINT_NAME, ''), CONSTRAINT_SCHEMA FROM information_schema.REFERENTIAL_CONSTRAINTS
+| UNION ALL SELECT CONCAT_WS('\t', 'trigger', TRIGGER_SCHEMA, '', TRIGGER_NAME, ''), TRIGGER_SCHEMA FROM information_schema.TRIGGERS
+| UNION ALL SELECT CONCAT_WS('\t', LOWER(ROUTINE_TYPE), ROUTINE_SCHEMA, '', ROUTINE_NAME, ''), ROUTINE_SCHEMA FROM information_schema.ROUTINES
+| UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
+| ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
+< result
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -28807,7 +29503,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -28844,7 +29540,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -28881,7 +29577,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -28918,7 +29614,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -28956,7 +29652,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -28994,7 +29690,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -29032,7 +29728,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -29070,7 +29766,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -29109,7 +29805,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -29148,7 +29844,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -29282,8 +29978,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -29319,11 +30015,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -29426,11 +30122,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -29489,7 +30185,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -29520,14 +30216,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -29537,14 +30233,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -29558,8 +30254,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -29568,7 +30264,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -29607,7 +30303,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 34
@@ -29648,7 +30344,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -29690,7 +30386,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -29732,7 +30428,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 34
@@ -29773,7 +30469,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -29815,7 +30511,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -29857,7 +30553,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -29899,7 +30595,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 34
@@ -29940,7 +30636,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 34
@@ -30064,8 +30760,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -30101,11 +30797,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -30208,11 +30904,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -30271,7 +30967,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -30302,14 +30998,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -30319,14 +31015,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -30340,8 +31036,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -30350,7 +31046,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -30389,7 +31085,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -30425,7 +31121,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -30467,7 +31163,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -30509,7 +31205,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -30553,7 +31249,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 36
@@ -30596,7 +31292,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 36
@@ -30639,7 +31335,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 36
@@ -30682,7 +31378,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -30724,7 +31420,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -30766,7 +31462,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 35
@@ -30890,8 +31586,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -30927,11 +31623,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -31034,11 +31730,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -31097,7 +31793,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -31128,14 +31824,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -31145,14 +31841,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -31166,8 +31862,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -31176,7 +31872,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -31215,7 +31911,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31251,7 +31947,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31287,7 +31983,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31323,7 +32019,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31359,7 +32055,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31395,7 +32091,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31431,7 +32127,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31467,7 +32163,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31503,7 +32199,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31623,8 +32319,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -31660,11 +32356,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -31767,11 +32463,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -31830,7 +32526,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -31861,14 +32557,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -31878,14 +32574,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -31899,8 +32595,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -31909,7 +32605,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -31948,7 +32644,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -31984,7 +32680,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -32020,7 +32716,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -32056,7 +32752,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32093,7 +32789,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32130,7 +32826,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32167,7 +32863,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32204,7 +32900,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32241,7 +32937,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32278,7 +32974,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32315,7 +33011,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32352,7 +33048,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32389,7 +33085,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32426,7 +33122,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -32464,7 +33160,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32501,7 +33197,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -32645,8 +33341,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -32682,11 +33378,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -32789,11 +33485,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -32852,7 +33548,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -32883,14 +33579,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -32900,14 +33596,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -32921,8 +33617,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -32931,7 +33627,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -32970,7 +33666,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -33006,7 +33702,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -33042,7 +33738,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -33079,7 +33775,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -33116,7 +33812,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -33153,7 +33849,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -33190,7 +33886,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -33227,7 +33923,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -33264,7 +33960,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -33301,7 +33997,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -33347,8 +34043,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33380,8 +34076,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33407,8 +34103,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33434,8 +34130,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33461,8 +34157,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33494,8 +34190,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33528,8 +34224,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33561,8 +34257,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33594,8 +34290,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33612,8 +34308,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`tt`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tt
@@ -33636,8 +34332,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`t`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -33654,8 +34350,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`tt`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tt
@@ -33720,8 +34416,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -33757,11 +34453,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -33864,11 +34560,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -33927,7 +34623,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -33958,14 +34654,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -33975,14 +34671,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -33996,8 +34692,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -34006,7 +34702,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -34045,7 +34741,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -34081,7 +34777,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -34118,7 +34814,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -34155,7 +34851,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -34191,7 +34887,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -34228,7 +34924,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -34265,7 +34961,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -34325,8 +35021,8 @@
 > query
 | SHOW CREATE TABLE `q`.`tmp`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tmp
@@ -34340,8 +35036,8 @@
 > query
 | SHOW CREATE TABLE `q`.`tmp`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tmp
@@ -34355,8 +35051,8 @@
 > query
 | SHOW CREATE TABLE `q`.`tmp`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | tmp
@@ -34434,8 +35130,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -34476,11 +35172,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -34594,11 +35290,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -34657,7 +35353,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -34688,14 +35384,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -34705,14 +35401,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -34726,8 +35422,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -34736,7 +35432,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -34780,7 +35476,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 31
@@ -34818,7 +35514,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -34857,7 +35553,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -34896,7 +35592,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -34998,8 +35694,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -35035,11 +35731,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -35142,11 +35838,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -35205,7 +35901,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -35236,14 +35932,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -35253,14 +35949,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -35274,8 +35970,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -35284,7 +35980,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -35323,7 +36019,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -35359,7 +36055,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -35395,7 +36091,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -35431,7 +36127,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -35467,7 +36163,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -35502,7 +36198,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 28
@@ -35610,8 +36306,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -35647,11 +36343,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -35754,11 +36450,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -35817,7 +36513,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -35848,14 +36544,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -35865,14 +36561,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -35886,8 +36582,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -35896,7 +36592,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -35935,7 +36631,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -35971,7 +36667,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -36007,7 +36703,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -36043,7 +36739,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -36079,7 +36775,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -36115,7 +36811,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -36151,7 +36847,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -36191,7 +36887,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -36231,7 +36927,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 37
@@ -36275,7 +36971,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 40
@@ -36322,7 +37018,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 40
@@ -36369,7 +37065,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 40
@@ -36416,7 +37112,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 40
@@ -36463,7 +37159,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 40
@@ -36510,7 +37206,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 40
@@ -36662,8 +37358,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | child
@@ -36699,11 +37395,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | child
@@ -36806,11 +37502,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | child
@@ -36869,7 +37565,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -36900,14 +37596,14 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < row
 : bytes
 | trg
@@ -36917,14 +37613,14 @@
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < row
 : bytes
 | FUNCTION
@@ -36938,8 +37634,8 @@
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 < row
 : bytes
 | EVENT
@@ -36948,7 +37644,7 @@
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -36987,7 +37683,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -37023,7 +37719,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -37059,7 +37755,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -37095,7 +37791,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -37131,7 +37827,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -37167,7 +37863,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -37203,7 +37899,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -37239,7 +37935,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -37275,7 +37971,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29

@@ -39,7 +39,7 @@ func TestProgramSimulation(t *testing.T) {
 		Path:     filepath.Join("testdata", "programs", "simulate.tsv"),
 		Pins:     testcontainer.Pins,
 		Fixtures: filepath.Join("testdata", "fixtures"),
-		Rows:     slices.Concat(rows, eventRows, triggerOrderRows),
+		Rows:     slices.Concat(rows, eventRows, triggerOrderRows, programSetRows),
 		Omni:     programSimulationOmni,
 		Engine:   programSimulationEngine,
 	})

@@ -665,6 +665,15 @@ SET FOREIGN_KEY_CHECKS = 1;
 	}
 }
 
+// TestSDLKeepsProgramThatSetsUnknownVariable: an SDL may be the dump of a
+// server whose variables omni does not list.
+func TestSDLKeepsProgramThatSetsUnknownVariable(t *testing.T) {
+	db := loadSDLForDB(t, "CREATE DATABASE app;\nUSE app;\nCREATE PROCEDURE p() SET vendor_var = 1;", "app")
+	if db.Procedures["p"] == nil {
+		t.Fatal("procedure p not loaded")
+	}
+}
+
 // TestSDLViewCTEShadowsTable verifies that a top-level CTE whose name collides
 // with a declared table does not create a spurious dependency edge to that table
 // (the CTE is query-local scope and shadows the real object). The view must still
