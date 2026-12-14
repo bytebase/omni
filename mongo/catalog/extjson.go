@@ -15,10 +15,10 @@ import (
 // server reported rather than the JSON types an ordinary decoder would give
 // them.
 //
-// Only the BSON kinds gomongo can build from mongosh are rendered: numbers,
+// Only the BSON kinds mongo/internal/shell can build from mongosh are rendered: numbers,
 // strings, booleans, null, documents, arrays, ObjectID, date, timestamp,
 // regular expression and Decimal128. A binary, min/max key, symbol, JavaScript
-// value or DBPointer has no mongosh spelling in gomongo, so an option carrying
+// value or DBPointer has no mongosh spelling there, so an option carrying
 // one is refused rather than silently written as something else.
 func renderExtendedJSON(text string) (string, error) {
 	dec := json.NewDecoder(strings.NewReader(text))
@@ -152,7 +152,7 @@ func (v *jsonValue) objectLiteral() (string, error) {
 		}
 	}
 	if isJavaScriptWithScope(v.fields) {
-		return "", fmt.Errorf("JavaScript with scope has no mongosh spelling gomongo can execute")
+		return "", fmt.Errorf("JavaScript with scope has no mongosh spelling omni can execute")
 	}
 	parts := make([]string, len(v.fields))
 	for i, field := range v.fields {
@@ -258,9 +258,9 @@ func extendedJSONLiteral(field jsonField) (literal string, handled bool, err err
 	case "$timestamp":
 		return timestampLiteral(field.value)
 	case "$regularExpression":
-		return "", true, fmt.Errorf("a BSON regular expression has no faithful mongosh spelling: MongoDB regexes are PCRE and gomongo builds one only from a JavaScript literal")
+		return "", true, fmt.Errorf("a BSON regular expression has no faithful mongosh spelling: MongoDB regexes are PCRE and omni builds one only from a JavaScript literal")
 	case "$binary", "$minKey", "$maxKey", "$symbol", "$code", "$scope", "$dbPointer", "$undefined", "$uuid":
-		return "", true, fmt.Errorf("%s has no mongosh spelling gomongo can execute", field.key)
+		return "", true, fmt.Errorf("%s has no mongosh spelling omni can execute", field.key)
 	}
 	return "", false, nil
 }
@@ -275,7 +275,7 @@ func (v *jsonValue) stringValue() (string, bool) {
 func doubleLiteral(text string) (string, error) {
 	switch text {
 	case "Infinity", "-Infinity", "NaN":
-		return "", fmt.Errorf("the double %s has no mongosh literal gomongo can execute", text)
+		return "", fmt.Errorf("the double %s has no mongosh literal omni can execute", text)
 	}
 	number, err := strconv.ParseFloat(text, 64)
 	if err != nil {

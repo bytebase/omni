@@ -18,7 +18,7 @@ A statement MongoDB refuses has `error:<codeName>` in each expected cell.
 How MongoDB's answers are read, in `mongo/internal/testcontainer/span.go`:
 
 - The fixture is mongosh statements (in a `.sql` file, the name
-  `enginetest/span` reads) run through gomongo, as Bytebase runs
+  `enginetest/span` reads) run through `mongo/internal/shell`, as Bytebase runs
   them, each in the database the last `// database:` line names; a view is
   made with the `create` command. The answer is each database's views with
   their listCollections options, which is the definition `mongo/driver`'s
@@ -34,7 +34,7 @@ How MongoDB's answers are read, in `mongo/internal/testcontainer/span.go`:
   stage names is not, so it is planned in turn (`aggregate([])` over it) and
   the answer names what it reads. MongoDB's answer is therefore collections
   only.
-- gomongo has no `db.getSiblingDB` and does not plan `findOne`, so the judge
+- `mongo/internal/shell` has no `db.getSiblingDB` and does not plan `findOne`, so the judge
   runs `db.getSiblingDB("x").c.find()` as `db.c.find()` in database `x`, and
   plans a `findOne` as the `find` MongoDB runs for it.
 

@@ -1,6 +1,6 @@
 // Package driver is MongoDB's implementation of the driver contract in
 // github.com/bytebase/omni/driver: it connects through the mongo-go-driver
-// client, runs mongosh statements through gomongo, syncs a database's
+// client, runs mongosh statements through mongo/internal/shell, syncs a database's
 // collections and indexes into omni/metadata, dumps them as mongosh, and runs
 // interactive queries and change scripts.
 //

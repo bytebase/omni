@@ -97,7 +97,7 @@ func TestDatabaseDefinitionRefusesAnOptionItCannotRender(t *testing.T) {
 		want    string
 	}{
 		{
-			name:    "a BSON kind gomongo cannot build",
+			name:    "a BSON kind omni cannot build",
 			options: `{"validator":{"$jsonSchema":{"bsonType":"binData"}},"indexOptionDefaults":{"storageEngine":{"wiredTiger":{"configString":{"$binary":{"base64":"AQI=","subType":"00"}}}}}}`,
 			want:    "no mongosh spelling",
 		},

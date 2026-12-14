@@ -7,7 +7,7 @@
 // MongoDB has no database/sql driver, so the tape cannot sit at that seam.
 // Open returns the driver's own client instead: the requests are the calls the
 // driver makes of the mongo-go-driver client (listdatabases, listcollections,
-// collstats, listindexes, a command, a mongosh statement through gomongo), and
+// collstats, listindexes, a command, a mongosh statement through mongo/internal/shell), and
 // each answer is what the client returned. An answer's BSON is carried as
 // canonical Extended JSON, so the tape holds every BSON kind, documents
 // included; container_test.go holds that to a corpus of all of them.
@@ -28,7 +28,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -38,17 +37,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/docker/go-connections/nat"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
-	"github.com/bytebase/gomongo"
-	"github.com/bytebase/gomongo/types"
-
 	"github.com/bytebase/omni/enginetest"
 	"github.com/bytebase/omni/enginetest/tape"
+	"github.com/bytebase/omni/mongo/internal/shell"
 )
 
 // Pins is mongo/testdata/pins.tsv.
@@ -57,8 +55,13 @@ var Pins = func() string {
 	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "pins.tsv")
 }()
 
-// Default is the pin role of the one MongoDB the tests ask.
-const Default = "default"
+// The pin roles of the servers the tests ask. The driver's tests ask Default;
+// the shell's ask all three.
+const (
+	Default    = "default"
+	MongoDB44  = "mongodb44"
+	DocumentDB = "documentdb"
+)
 
 var server = &tape.Server{Pins: Pins, Codec: codec{}}
 
@@ -210,9 +213,9 @@ func (c *Client) RunCommand(ctx context.Context, database string, command bson.D
 	return decodeDoc(doc)
 }
 
-// Execute runs one mongosh statement, as gomongo does, reading at most maxRows
+// Execute runs one mongosh statement, as mongo/internal/shell does, reading at most maxRows
 // rows when that is positive.
-func (c *Client) Execute(ctx context.Context, database, statement string, maxRows int64) (*gomongo.Result, error) {
+func (c *Client) Execute(ctx context.Context, database, statement string, maxRows int64) (*shell.Result, error) {
 	doc, err := c.do(ctx, request{Op: opExecute, Database: database, Statement: statement, MaxRows: maxRows})
 	if err != nil {
 		return nil, err
@@ -224,7 +227,7 @@ func (c *Client) Execute(ctx context.Context, database, statement string, maxRow
 	if err := unmarshalJSON(doc, &payload); err != nil {
 		return nil, err
 	}
-	result := &gomongo.Result{Operation: types.OperationType(payload.Operation)}
+	result := &shell.Result{Operation: shell.OperationType(payload.Operation)}
 	for _, raw := range payload.Values {
 		value, err := decodeValue(raw)
 		if err != nil {
@@ -329,61 +332,61 @@ func encodeError(err error) *clientError {
 	return &clientError{Message: err.Error()}
 }
 
-// operationType names a gomongo operation, so a tape reads as the operation it
+// operationType names a shell operation, so a tape reads as the operation it
 // recorded rather than as its number.
-type operationType types.OperationType
+type operationType shell.OperationType
 
-var operationNames = map[types.OperationType]string{
-	types.OpUnknown:                "OpUnknown",
-	types.OpNoOp:                   "OpNoOp",
-	types.OpFind:                   "OpFind",
-	types.OpFindOne:                "OpFindOne",
-	types.OpAggregate:              "OpAggregate",
-	types.OpShowDatabases:          "OpShowDatabases",
-	types.OpShowCollections:        "OpShowCollections",
-	types.OpGetCollectionNames:     "OpGetCollectionNames",
-	types.OpGetCollectionInfos:     "OpGetCollectionInfos",
-	types.OpGetIndexes:             "OpGetIndexes",
-	types.OpCountDocuments:         "OpCountDocuments",
-	types.OpEstimatedDocumentCount: "OpEstimatedDocumentCount",
-	types.OpDistinct:               "OpDistinct",
-	types.OpInsertOne:              "OpInsertOne",
-	types.OpInsertMany:             "OpInsertMany",
-	types.OpUpdateOne:              "OpUpdateOne",
-	types.OpUpdateMany:             "OpUpdateMany",
-	types.OpReplaceOne:             "OpReplaceOne",
-	types.OpDeleteOne:              "OpDeleteOne",
-	types.OpDeleteMany:             "OpDeleteMany",
-	types.OpFindOneAndUpdate:       "OpFindOneAndUpdate",
-	types.OpFindOneAndReplace:      "OpFindOneAndReplace",
-	types.OpFindOneAndDelete:       "OpFindOneAndDelete",
-	types.OpCreateIndex:            "OpCreateIndex",
-	types.OpCreateIndexes:          "OpCreateIndexes",
-	types.OpDropIndex:              "OpDropIndex",
-	types.OpDropIndexes:            "OpDropIndexes",
-	types.OpDrop:                   "OpDrop",
-	types.OpCreateCollection:       "OpCreateCollection",
-	types.OpDropDatabase:           "OpDropDatabase",
-	types.OpRenameCollection:       "OpRenameCollection",
-	types.OpDbStats:                "OpDbStats",
-	types.OpCollectionStats:        "OpCollectionStats",
-	types.OpServerStatus:           "OpServerStatus",
-	types.OpServerBuildInfo:        "OpServerBuildInfo",
-	types.OpDbVersion:              "OpDbVersion",
-	types.OpHostInfo:               "OpHostInfo",
-	types.OpListCommands:           "OpListCommands",
-	types.OpRunCommand:             "OpRunCommand",
-	types.OpDataSize:               "OpDataSize",
-	types.OpStorageSize:            "OpStorageSize",
-	types.OpTotalIndexSize:         "OpTotalIndexSize",
-	types.OpTotalSize:              "OpTotalSize",
-	types.OpIsCapped:               "OpIsCapped",
-	types.OpValidate:               "OpValidate",
-	types.OpLatencyStats:           "OpLatencyStats",
+var operationNames = map[shell.OperationType]string{
+	shell.OpUnknown:                "OpUnknown",
+	shell.OpNoOp:                   "OpNoOp",
+	shell.OpFind:                   "OpFind",
+	shell.OpFindOne:                "OpFindOne",
+	shell.OpAggregate:              "OpAggregate",
+	shell.OpShowDatabases:          "OpShowDatabases",
+	shell.OpShowCollections:        "OpShowCollections",
+	shell.OpGetCollectionNames:     "OpGetCollectionNames",
+	shell.OpGetCollectionInfos:     "OpGetCollectionInfos",
+	shell.OpGetIndexes:             "OpGetIndexes",
+	shell.OpCountDocuments:         "OpCountDocuments",
+	shell.OpEstimatedDocumentCount: "OpEstimatedDocumentCount",
+	shell.OpDistinct:               "OpDistinct",
+	shell.OpInsertOne:              "OpInsertOne",
+	shell.OpInsertMany:             "OpInsertMany",
+	shell.OpUpdateOne:              "OpUpdateOne",
+	shell.OpUpdateMany:             "OpUpdateMany",
+	shell.OpReplaceOne:             "OpReplaceOne",
+	shell.OpDeleteOne:              "OpDeleteOne",
+	shell.OpDeleteMany:             "OpDeleteMany",
+	shell.OpFindOneAndUpdate:       "OpFindOneAndUpdate",
+	shell.OpFindOneAndReplace:      "OpFindOneAndReplace",
+	shell.OpFindOneAndDelete:       "OpFindOneAndDelete",
+	shell.OpCreateIndex:            "OpCreateIndex",
+	shell.OpCreateIndexes:          "OpCreateIndexes",
+	shell.OpDropIndex:              "OpDropIndex",
+	shell.OpDropIndexes:            "OpDropIndexes",
+	shell.OpDrop:                   "OpDrop",
+	shell.OpCreateCollection:       "OpCreateCollection",
+	shell.OpDropDatabase:           "OpDropDatabase",
+	shell.OpRenameCollection:       "OpRenameCollection",
+	shell.OpDbStats:                "OpDbStats",
+	shell.OpCollectionStats:        "OpCollectionStats",
+	shell.OpServerStatus:           "OpServerStatus",
+	shell.OpServerBuildInfo:        "OpServerBuildInfo",
+	shell.OpDbVersion:              "OpDbVersion",
+	shell.OpHostInfo:               "OpHostInfo",
+	shell.OpListCommands:           "OpListCommands",
+	shell.OpRunCommand:             "OpRunCommand",
+	shell.OpDataSize:               "OpDataSize",
+	shell.OpStorageSize:            "OpStorageSize",
+	shell.OpTotalIndexSize:         "OpTotalIndexSize",
+	shell.OpTotalSize:              "OpTotalSize",
+	shell.OpIsCapped:               "OpIsCapped",
+	shell.OpValidate:               "OpValidate",
+	shell.OpLatencyStats:           "OpLatencyStats",
 }
 
-var operationValues = func() map[string]types.OperationType {
-	values := make(map[string]types.OperationType, len(operationNames))
+var operationValues = func() map[string]shell.OperationType {
+	values := make(map[string]shell.OperationType, len(operationNames))
 	for op, name := range operationNames {
 		values[name] = op
 	}
@@ -391,9 +394,9 @@ var operationValues = func() map[string]types.OperationType {
 }()
 
 func (o operationType) MarshalJSON() ([]byte, error) {
-	name, ok := operationNames[types.OperationType(o)]
+	name, ok := operationNames[shell.OperationType(o)]
 	if !ok {
-		return nil, fmt.Errorf("testcontainer: unknown gomongo operation %d", int(o))
+		return nil, fmt.Errorf("testcontainer: unknown shell operation %d", int(o))
 	}
 	return json.Marshal(name)
 }
@@ -405,7 +408,7 @@ func (o *operationType) UnmarshalJSON(b []byte) error {
 	}
 	value, ok := operationValues[name]
 	if !ok {
-		return fmt.Errorf("testcontainer: unknown gomongo operation %q", name)
+		return fmt.Errorf("testcontainer: unknown shell operation %q", name)
 	}
 	*o = operationType(value)
 	return nil
@@ -530,23 +533,40 @@ const (
 	connectTimeout = 10 * time.Second
 )
 
-var liveServer struct {
-	once   sync.Once
+// liveServers holds the pinned servers this run started, by pin role.
+var liveServers struct {
+	mu     sync.Mutex
+	byRole map[string]*liveServer
+}
+
+type liveServer struct {
 	client *mongo.Client
 	err    error
 }
 
-// live returns the pinned server's client, starting the container on the first
-// call. Only a recording calls it.
-func live() *mongo.Client {
-	liveServer.once.Do(func() {
-		liveServer.client, liveServer.err = start(context.Background())
-	})
-	return liveServer.client
+// live returns the client of the pinned server in pin row role, starting the
+// container on the first call. Only a recording calls it.
+func live(t testing.TB, role string) *mongo.Client {
+	t.Helper()
+	liveServers.mu.Lock()
+	defer liveServers.mu.Unlock()
+	s := liveServers.byRole[role]
+	if s == nil {
+		s = &liveServer{}
+		s.client, s.err = start(context.Background(), role)
+		if liveServers.byRole == nil {
+			liveServers.byRole = map[string]*liveServer{}
+		}
+		liveServers.byRole[role] = s
+	}
+	if s.err != nil {
+		t.Fatalf("start the %s server: %v", role, s.err)
+	}
+	return s.client
 }
 
-func start(ctx context.Context) (*mongo.Client, error) {
-	pin, err := enginetest.LoadPin(Pins, Default)
+func start(ctx context.Context, role string) (_ *mongo.Client, err error) {
+	pin, err := enginetest.LoadPin(Pins, role)
 	if err != nil {
 		return nil, err
 	}
@@ -558,42 +578,50 @@ func start(ctx context.Context) (*mongo.Client, error) {
 			err = fmt.Errorf("docker provider panic: %v", r)
 		}
 	}()
-	container, err := testcontainers.Run(ctx, pin.ImageRef(),
+	port := "27017/tcp"
+	uriOptions := "authSource=admin&directConnection=true"
+	run := []testcontainers.ContainerCustomizer{
 		testcontainers.WithEnv(map[string]string{
 			"MONGO_INITDB_ROOT_USERNAME": user,
 			"MONGO_INITDB_ROOT_PASSWORD": password,
 		}),
-		testcontainers.WithExposedPorts("27017/tcp"),
 		// With a root user to create, the image first runs a mongod bound
 		// to localhost alone, which logs the same line and then stops; the
 		// server the tests reach is the second.
 		testcontainers.WithWaitStrategy(
-			wait.ForLog("Waiting for connections").WithOccurrence(2).WithStartupTimeout(3*time.Minute)),
-	)
+			wait.ForLog("Waiting for connections").WithOccurrence(2).WithStartupTimeout(3 * time.Minute)),
+	}
+	if role == DocumentDB {
+		port = "10260/tcp"
+		uriOptions += "&tls=true&tlsInsecure=true"
+		run = []testcontainers.ContainerCustomizer{
+			testcontainers.WithEnv(map[string]string{"DOCUMENTDB_USAGE_TELEMETRY": "false"}),
+			testcontainers.WithCmd("--username", user, "--password", password),
+			testcontainers.WithWaitStrategy(wait.ForLog("documentdb").WithStartupTimeout(3 * time.Minute)),
+		}
+	}
+	container, err := testcontainers.Run(ctx, pin.ImageRef(), append(run, testcontainers.WithExposedPorts(port))...)
 	if err != nil {
 		return nil, err
 	}
 	if err := checkDigest(ctx, container, pin.Digest); err != nil {
 		return nil, err
 	}
-	port, err := container.MappedPort(ctx, "27017/tcp")
+	addr, err := container.PortEndpoint(ctx, nat.Port(port), "")
 	if err != nil {
 		return nil, err
 	}
-	host, err := container.Host(ctx)
-	if err != nil {
-		return nil, err
-	}
-	client, err := connect(ctx, net.JoinHostPort(host, port.Port()))
+	client, err := connect(ctx, addr, uriOptions)
 	if err != nil {
 		return nil, err
 	}
 	var build bson.M
 	if err := client.Database("admin").RunCommand(ctx, bson.D{{Key: "buildInfo", Value: 1}}).Decode(&build); err != nil {
-		return nil, fmt.Errorf("MongoDB does not answer: %w", err)
+		return nil, fmt.Errorf("the server does not answer: %w", err)
 	}
 	version, _ := build["version"].(string)
-	if want := strings.TrimPrefix(pin.Tag, "r"); version != want {
+	// DocumentDB answers with the MongoDB version it speaks, not its own.
+	if want := strings.TrimPrefix(pin.Tag, "r"); role != DocumentDB && version != want {
 		return nil, fmt.Errorf("the server reports %q, but pins.tsv pins MongoDB %s (%s)", version, want, pin.Tag)
 	}
 	return client, nil
@@ -601,9 +629,9 @@ func start(ctx context.Context) (*mongo.Client, error) {
 
 // connect returns a client for the pinned server at addr, signing in as the
 // container's root user.
-func connect(ctx context.Context, addr string) (*mongo.Client, error) {
-	uri := fmt.Sprintf("mongodb://%s:%s@%s/?authSource=admin&directConnection=true&connectTimeoutMS=%d",
-		user, password, addr, connectTimeout.Milliseconds())
+func connect(ctx context.Context, addr, uriOptions string) (*mongo.Client, error) {
+	uri := fmt.Sprintf("mongodb://%s:%s@%s/?%s&connectTimeoutMS=%d",
+		user, password, addr, uriOptions, connectTimeout.Milliseconds())
 	opts := options.Client().ApplyURI(uri)
 	client, err := mongo.Connect(opts)
 	if err != nil {
@@ -643,8 +671,8 @@ func checkDigest(ctx context.Context, container testcontainers.Container, digest
 	return fmt.Errorf("the MongoDB container runs an image with digests %v, but pins.tsv pins %s", image.RepoDigests, digest)
 }
 
-// emptied records the top-level tests whose first live call has emptied the
-// server, so a test reads the same answers recorded alone as in a run of its
+// emptied records the top-level tests whose first live call to a pin role has
+// emptied its server, so a test reads the same answers recorded alone as in a run of its
 // package.
 var emptied struct {
 	mu   sync.Mutex
@@ -655,9 +683,9 @@ var emptied struct {
 // MongoDB's own, and every account the databases' drops leave, so what an
 // earlier test left behind cannot reach the tape. An account in admin is not
 // in a database a test made, as Oracle's database link is not in a schema.
-func emptyOnce(t testing.TB, client *mongo.Client) {
+func emptyOnce(t testing.TB, client *mongo.Client, role string) {
 	t.Helper()
-	top := enginetest.TopName(t.Name())
+	top := role + " " + enginetest.TopName(t.Name())
 	emptied.mu.Lock()
 	defer emptied.mu.Unlock()
 	if emptied.done[top] {
@@ -699,15 +727,20 @@ func emptyOnce(t testing.TB, client *mongo.Client) {
 	emptied.done[top] = true
 }
 
-// Terminate removes the server this run started.
+// Terminate disconnects from the servers this run started, whose containers
+// testcontainers removes when the run ends.
 func Terminate() {
-	if liveServer.client == nil {
-		return
-	}
+	liveServers.mu.Lock()
+	defer liveServers.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if err := liveServer.client.Disconnect(ctx); err != nil {
-		fmt.Printf("testcontainer: disconnect MongoDB: %v\n", err)
+	for role, s := range liveServers.byRole {
+		if s.client == nil {
+			continue
+		}
+		if err := s.client.Disconnect(ctx); err != nil {
+			fmt.Printf("testcontainer: disconnect %s: %v\n", role, err)
+		}
 	}
 }
 
@@ -722,11 +755,8 @@ func liveDo(t testing.TB, text string) (string, error) {
 		return "", fmt.Errorf("testcontainer: unreadable request %q: %w", text, err)
 	}
 	ctx := context.Background()
-	client := live()
-	if client == nil {
-		t.Fatalf("start MongoDB: %v", liveServer.err)
-	}
-	emptyOnce(t, client)
+	client := live(t, Default)
+	emptyOnce(t, client, Default)
 	var a answer
 	switch req.Op {
 	case opPing:
@@ -802,11 +832,11 @@ func liveDo(t testing.TB, text string) (string, error) {
 			return "", err
 		}
 	case opExecute:
-		var opts []gomongo.ExecuteOption
+		var opts []shell.ExecuteOption
 		if req.MaxRows > 0 {
-			opts = append(opts, gomongo.WithMaxRows(req.MaxRows))
+			opts = append(opts, shell.WithMaxRows(req.MaxRows))
 		}
-		result, err := gomongo.NewClient(client).Execute(ctx, req.Database, req.Statement, opts...)
+		result, err := shell.NewClient(client).Execute(ctx, req.Database, req.Statement, opts...)
 		if err != nil {
 			a.Error = encodeError(err)
 			break
@@ -815,7 +845,7 @@ func liveDo(t testing.TB, text string) (string, error) {
 		copy(values, result.Value)
 		name, ok := operationNames[result.Operation]
 		if !ok {
-			return "", fmt.Errorf("testcontainer: gomongo answered an unknown operation %d", int(result.Operation))
+			return "", fmt.Errorf("testcontainer: the shell answered an unknown operation %d", int(result.Operation))
 		}
 		doc := bson.D{{Key: "operation", Value: name}, {Key: "values", Value: values}}
 		if a.Value, err = encodeDoc(doc); err != nil {

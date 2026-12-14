@@ -6,13 +6,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bytebase/gomongo"
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	mongoanalysis "github.com/bytebase/omni/mongo/analysis"
 	"github.com/bytebase/omni/mongo/ast"
+	"github.com/bytebase/omni/mongo/internal/shell"
 	"github.com/bytebase/omni/mongo/parser"
 )
 
@@ -30,7 +30,7 @@ func (*session) Close() error { return nil }
 
 // Query runs each statement of script in order and returns one Result per
 // statement run. Errors MongoDB's client returned stay the client's types (a
-// mongo.CommandError, a gomongo parse error).
+// mongo.CommandError, a shell parse error).
 //
 // A statement that fails ends the script with its error on its own Result.
 // Only text the mongo parser cannot split at all is an error for the call,
@@ -119,7 +119,7 @@ func describePlan(statement string) *driver.Plan {
 // whose rows are the values as relaxed Extended JSON, which is what the editor
 // shows. maxResultBytes caps the rows read and sets Result.Truncated when that
 // is positive.
-func convertResult(res *gomongo.Result, statement string, maxResultBytes int64) *driver.Result {
+func convertResult(res *shell.Result, statement string, maxResultBytes int64) *driver.Result {
 	result := &driver.Result{
 		Statement: statement,
 		Columns:   []driver.Column{{Name: "result", TypeName: "TEXT"}},

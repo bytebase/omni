@@ -1,6 +1,6 @@
 // The starting databases of span.tsv: mongosh statements, one per line, each
 // run in the database the last "// database:" line names. A view is made with
-// the create command, since gomongo, which runs these lines as Bytebase runs a
+// the create command, since mongo/internal/shell, which runs these lines as Bytebase runs a
 // statement, has no db.createView.
 // database: hr
 db.employees.insertOne({_id: 1, name: "ann", salary: 100, dept: 1, boss: null})
