@@ -459,8 +459,8 @@ func TestSDLRestoresForeignKeys(t *testing.T) {
 // foreignKeySchema is the schema the SDL restore of foreign keys is held to:
 // a chain whose referencing table sorts first, a table referencing two
 // others, a self-reference, a key onto a unique index rather than a
-// constraint, and a table referencing one in a schema that sorts after its
-// own.
+// constraint, a table referencing one in a schema that sorts after its own,
+// and a MATCH FULL key.
 const foreignKeySchema = `
 CREATE TABLE public.zeta (id integer PRIMARY KEY);
 CREATE TABLE public.mid (id integer PRIMARY KEY, z integer REFERENCES public.zeta (id));
@@ -472,6 +472,41 @@ CREATE TABLE public.a_uix (k integer REFERENCES public.uix (k));
 CREATE SCHEMA app;
 CREATE TABLE app.a_ref (id integer, z integer REFERENCES public.zeta (id));
 CREATE TABLE public.b_ref (id integer, a integer REFERENCES public.alpha (id));
+CREATE TABLE public.pair (a integer, b integer, CONSTRAINT pair_key UNIQUE (a, b));
+CREATE TABLE public.full_ref (a integer, b integer, CONSTRAINT full_ref_fk FOREIGN KEY (a, b) REFERENCES public.pair (a, b) MATCH FULL ON DELETE SET NULL);
+`
+
+// TestSDLRestoresInheritance restores from its SDL a schema whose inheriting
+// tables sort before the tables they inherit from. CREATE TABLE ... INHERITS
+// names parents that exist, and SDL writes no ALTER TABLE ... INHERIT, so a
+// table must come after its parents. A partition is written with its
+// partitioned table, whatever its name.
+func TestSDLRestoresInheritance(t *testing.T) {
+	for _, role := range versions {
+		t.Run(role, func(t *testing.T) {
+			source, restored := restoreDefinition(t, role, "omni_sdl_inherit", inheritanceSchema, sdlDefinition)
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("the schema the SDL restores differs from the source (-source +restored):\n%s", diff)
+			}
+		})
+	}
+}
+
+// inheritanceSchema is the schema the SDL restore of inheritance is held to: a
+// child whose name sorts before its parent's, a grandchild sorting before
+// both, a table inheriting from two parents that sort after it, a child in a
+// schema that sorts before its parent's, and a partition whose name sorts
+// before its partitioned table's.
+const inheritanceSchema = `
+CREATE TABLE public.z_parent (id integer NOT NULL, note text DEFAULT 'n', CONSTRAINT z_parent_id_check CHECK (id > 0));
+CREATE TABLE public.m_child (extra integer) INHERITS (public.z_parent);
+CREATE TABLE public.a_grandchild (below integer NOT NULL) INHERITS (public.m_child);
+CREATE TABLE public.y_other (tag text NOT NULL);
+CREATE TABLE public.b_two (n integer) INHERITS (public.z_parent, public.y_other);
+CREATE SCHEMA app;
+CREATE TABLE app.child () INHERITS (public.z_parent);
+CREATE TABLE public.z_parted (id integer NOT NULL, v text) PARTITION BY LIST (v);
+CREATE TABLE public.a_part PARTITION OF public.z_parted FOR VALUES IN ('a');
 `
 
 // gapMarker ends a corpus line whose objects a dump cannot faithfully

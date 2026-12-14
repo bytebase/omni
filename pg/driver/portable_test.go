@@ -119,11 +119,14 @@ CREATE TABLE inh.t3_below () INHERITS (inh.t2_child);
 `
 
 // pg18OnlySchema holds what only PostgreSQL 18 can: NOT NULL constraints NO
-// INHERIT (a key column's too) and NOT VALID, a child's own NOT NULL under a
-// name ALTER COLUMN ... SET NOT NULL does not give (one of its own, and its
+// INHERIT (a key column's, an identity column's and serial columns' too, one
+// of them under a name of its own) and NOT VALID, a child's own NOT NULL under
+// a name ALTER COLUMN ... SET NOT NULL does not give (one of its own, and its
 // default on a column its parent holds NOT NULL), VIRTUAL generated columns,
 // NOT ENFORCED constraints, temporal keys and PERIOD foreign keys, and a
-// foreign table's NO INHERIT and NOT VALID NOT NULL.
+// foreign table's NO INHERIT and NOT VALID NOT NULL. A key, identity or
+// serial column takes NO INHERIT only after it is made, through ALTER
+// CONSTRAINT: CREATE TABLE refuses NO INHERIT beside each (42601).
 const pg18OnlySchema = `
 CREATE SCHEMA nn;
 CREATE TABLE nn.noinh (a integer NOT NULL NO INHERIT, b integer CONSTRAINT b_own NOT NULL NO INHERIT);
@@ -133,6 +136,11 @@ CREATE TABLE nn.t1_parent (x integer, y integer NOT NULL);
 CREATE TABLE nn.t2_child (CONSTRAINT x_own NOT NULL x, NOT NULL y) INHERITS (nn.t1_parent);
 CREATE TABLE nn.keyed (id integer CONSTRAINT keyed_id_nn NOT NULL PRIMARY KEY);
 ALTER TABLE nn.keyed ALTER CONSTRAINT keyed_id_nn NO INHERIT;
+CREATE TABLE nn.idents (id integer GENERATED ALWAYS AS IDENTITY);
+ALTER TABLE nn.idents ALTER CONSTRAINT idents_id_not_null NO INHERIT;
+CREATE TABLE nn.serials (id serial, big bigserial CONSTRAINT serials_big_own NOT NULL, small smallserial);
+ALTER TABLE nn.serials ALTER CONSTRAINT serials_id_not_null NO INHERIT;
+ALTER TABLE nn.serials ALTER CONSTRAINT serials_big_own NO INHERIT;
 CREATE TABLE nn.virt (a integer, b integer GENERATED ALWAYS AS (a * 2), c integer GENERATED ALWAYS AS (a + 1) VIRTUAL);
 CREATE TABLE nn.enf (id integer PRIMARY KEY, r integer, CONSTRAINT enf_r_check CHECK (r > 0) NOT ENFORCED);
 ALTER TABLE nn.enf ADD CONSTRAINT enf_r_fk FOREIGN KEY (r) REFERENCES nn.enf (id) NOT ENFORCED;
@@ -187,10 +195,11 @@ func (f outputForm) for18(t *testing.T) bool {
 // view returns m as the form writes it: on its schemas, without foreign
 // tables where it writes none, and with every CHECK valid where it is SDL,
 // whose CREATE TABLE validates the CHECKs it declares (validChecks). SDL,
-// having no ALTER TABLE, drops a key column's NO INHERIT, which the key it
-// declares refuses (42601), and an SDL a server runs as it is makes every
-// NOT NULL constraint valid, which LoadSDL keeps NOT VALID for an SDL
-// migration.
+// having no ALTER TABLE, drops a key or identity column's NO INHERIT, which
+// the key or identity it declares refuses (42601), and an SDL a server runs
+// as it is makes every NOT NULL constraint valid, which LoadSDL keeps NOT
+// VALID for an SDL migration. A serial column keeps its NO INHERIT: SDL
+// writes it as its sequence and default.
 func (f outputForm) view(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
 	m = onSchemas(m, f.schemas)
 	if f.noForeignTables {
@@ -213,7 +222,8 @@ func (f outputForm) view(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.Datab
 			}
 			for _, column := range table.Columns {
 				column.NotNullNotValidated = column.NotNullNotValidated && f.migration
-				column.NotNullNoInherit = column.NotNullNoInherit && !keys[column.Name]
+				identity := column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED
+				column.NotNullNoInherit = column.NotNullNoInherit && !keys[column.Name] && !identity
 			}
 		}
 		for _, table := range s.ExternalTables {

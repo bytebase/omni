@@ -8,7 +8,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"google.golang.org/protobuf/proto"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
+	pganalysis "github.com/bytebase/omni/pg/analysis"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
 
@@ -16,9 +18,7 @@ import (
 // sync reads: a default name and one of the table's own, NO INHERIT, NOT
 // VALID, a copy a child inherits (NOT VALID where the parent's was added
 // after the child, valid where the child came after), a child's own
-// constraint on a column it inherits, and a foreign table's. The parent's
-// name sorts before its children's: the SDL writes tables in the snapshot's
-// order and puts no parent before its children.
+// constraint on a column it inherits, and a foreign table's.
 const notNullSchema = `
 CREATE SCHEMA nn;
 CREATE TABLE nn.base (
@@ -181,13 +181,31 @@ func TestSyncNotNullConstraintsBefore18(t *testing.T) {
 	}
 }
 
-// TestNotNullConstraintsRestore restores notNullSchema from its dump and from
-// its SDL definition on PostgreSQL 18, and syncs the restored database: each
-// constraint comes back with its name and NO INHERIT, and from the dump with
-// its validity. The SDL writes a NOT VALID one inside CREATE TABLE, which
-// PostgreSQL makes valid there, as it does a CHECK (validChecks); LoadSDL
-// keeps it NOT VALID (TestSyncedNotNullConstraintsMigrate).
+// TestNotNullConstraintsRestore restores notNullSchema from its dump, from
+// its SDL definition and through the SDL migration from an empty database on
+// PostgreSQL 18, and syncs the restored database: each constraint comes back
+// with its name and NO INHERIT, and from the dump with its validity. The SDL
+// writes a NOT VALID one inside CREATE TABLE, which PostgreSQL makes valid
+// there, as it does a CHECK (validChecks); LoadSDL keeps it NOT VALID, with
+// every copy the parent's children inherit, as ALTER TABLE ... ADD
+// CONSTRAINT ... NOT VALID makes them. A copy that is valid while the
+// parent's constraint is NOT VALID, as child2's (made after the constraint),
+// is a fact no CREATE TABLE states: declaring the constraint in the child
+// makes it the child's own. The SDL migration restores child2's copy NOT
+// VALID.
 func TestNotNullConstraintsRestore(t *testing.T) {
+	version := testcontainer.ServerVersion(t, testcontainer.PG18)
+	sdlMigration := func(m *metadatapb.DatabaseSchemaMetadata) (string, error) {
+		target, err := sdlDefinition(m)
+		if err != nil {
+			return "", err
+		}
+		return pganalysis.Engine.SDLMigration(context.Background(), omnianalysis.SDLMigrationRequest{
+			Target:        target,
+			Current:       &omnianalysis.Database{Metadata: &metadatapb.DatabaseSchemaMetadata{}},
+			EngineVersion: version,
+		})
+	}
 	for _, r := range []struct {
 		name   string
 		render renderer
@@ -195,6 +213,15 @@ func TestNotNullConstraintsRestore(t *testing.T) {
 	}{
 		{"dump", dumpDefinition, func(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata { return m }},
 		{"sdl", sdlDefinition, validNotNulls},
+		{"sdl_migration", sdlMigration, func(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
+			m = proto.CloneOf(m)
+			for _, c := range findTable(t, m, "nn", "child2").GetColumns() {
+				if c.GetName() == "d" {
+					c.NotNullNotValidated = true
+				}
+			}
+			return m
+		}},
 	} {
 		t.Run(r.name, func(t *testing.T) {
 			source, restored := restoreDefinition(t, testcontainer.PG18, "omni_notnull_"+r.name, notNullSchema, r.render)
@@ -206,8 +233,9 @@ func TestNotNullConstraintsRestore(t *testing.T) {
 }
 
 // notNullChange renames, validates and changes the NO INHERIT of
-// notNullMigrationSchema's constraints; notNullDefaultNameChange renames a
-// constraint to and from its default name.
+// notNullMigrationSchema's constraints, a serial column's among them, which
+// SDL writes as its sequence and default once it is NO INHERIT;
+// notNullDefaultNameChange renames a constraint to and from its default name.
 const (
 	notNullMigrationSchema = `
 CREATE SCHEMA nn;
@@ -217,7 +245,8 @@ ALTER TABLE nn.p ADD CONSTRAINT e_nn NOT NULL e NOT VALID;
 CREATE TABLE nn.t (
     b int CONSTRAINT b_nn NOT NULL,
     c int CONSTRAINT c_nn NOT NULL,
-    d int CONSTRAINT d_nn NOT NULL NO INHERIT
+    d int CONSTRAINT d_nn NOT NULL NO INHERIT,
+    e serial
 );
 `
 	notNullChange = `
@@ -228,6 +257,7 @@ ALTER TABLE nn.t ALTER CONSTRAINT b_nn NO INHERIT;
 ALTER TABLE nn.t RENAME CONSTRAINT c_nn TO c_renamed;
 ALTER TABLE nn.t ALTER CONSTRAINT c_renamed NO INHERIT;
 ALTER TABLE nn.t ALTER CONSTRAINT d_nn INHERIT;
+ALTER TABLE nn.t ALTER CONSTRAINT t_e_not_null NO INHERIT;
 `
 	notNullDefaultNameChange = `
 ALTER TABLE nn.p RENAME CONSTRAINT a_nn TO p_a_not_null;
