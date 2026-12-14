@@ -374,6 +374,9 @@ var migrationPlannerCases = []struct {
 	{"child_not_null_restored_name_taken",
 		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))",
 		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))", false},
+	{"rebuilt_root_not_null_name_restored_below",
+		"CREATE TABLE p (a int, b int); CREATE TABLE c1 () INHERITS (p); CREATE TABLE c2 () INHERITS (p)",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c1 () INHERITS (p); CREATE TABLE c2 () INHERITS (p); ALTER TABLE c2 ADD CONSTRAINT custom_nn NOT NULL b; ALTER TABLE p ALTER b SET NOT NULL; ALTER TABLE ONLY c1 ALTER b SET NOT NULL", false},
 	{"new_child_not_null_name_taken", "CREATE TABLE p (a int, b int); CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))",
 		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))", false},
 }

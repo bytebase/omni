@@ -604,11 +604,15 @@ func notNullSetMakes(con *Constraint, name string) bool {
 // descendant the constraint reaches, and numbers the default otherwise
 // (ChooseConstraintName). A constraint of either catalog holding name there
 // makes it false, but for the not-null constraints on the column the
-// statement makes, rel's and its descendants' in to, and rel's in from,
-// which the migration replaces.
+// statement makes or the migration makes after it: rel's in from, which the
+// migration replaces, rel's in to, and its descendants' in to that only
+// inherit it. later counts the descendants' own in to with them, where the
+// migration adds those after the statement; where it adds them before, as
+// it does a rebuilt column's (deferredRootNotNull), they hold the name when
+// the statement runs.
 //
 // pg: src/backend/catalog/pg_constraint.c — ChooseConstraintName
-func notNullSetNameFree(from, to *Catalog, rel *Relation, colName, name string) bool {
+func notNullSetNameFree(from, to *Catalog, rel *Relation, colName, name string, later bool) bool {
 	if rel == nil || rel.Schema == nil {
 		return false
 	}
@@ -631,7 +635,7 @@ func notNullSetNameFree(from, to *Catalog, rel *Relation, colName, name string) 
 					namespaces[t.Schema.OID] = true
 				}
 				if idx, ok := t.colByName[colName]; ok && (c == to || t == r) {
-					if nn := c.findNotNullConstraint(t, t.Columns[idx].AttNum); nn != nil {
+					if nn := c.findNotNullConstraint(t, t.Columns[idx].AttNum); nn != nil && (t == r || !nn.ConIsLocal || later) {
 						made[nn.OID] = true
 					}
 				}

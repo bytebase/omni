@@ -265,7 +265,7 @@ func inheritedColumnOverride(from, c *Catalog, schemaName string, rel *Relation,
 	pg18Own := c.Version() >= PG18 && nn != nil && nn.ConIsLocal
 	switch {
 	case !col.NotNull:
-	case !parentNotNull && pg18Own && (!notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")) || !notNullSetNameFree(from, c, rel, col.Name, nn.Name)):
+	case !parentNotNull && pg18Own && (!notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")) || !notNullSetNameFree(from, c, rel, col.Name, nn.Name, false)):
 		// In PostgreSQL 18, SET NOT NULL makes a valid inheritable
 		// constraint under the default name, where no other constraint of
 		// the schema holds it; any other the table holds is added as it is.
@@ -415,7 +415,7 @@ func inheritedColumnRestoreOps(from, to *Catalog, r inheritedColumnRestore, pare
 				if nn.Validated && pnn != nil && !pnn.Validated {
 					validate = append(validate, op(fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", tableName, quoteIdentifier(nn.Name))))
 				}
-			case given, notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")) && notNullSetNameFree(from, to, rel, col.Name, nn.Name):
+			case given, notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")) && notNullSetNameFree(from, to, rel, col.Name, nn.Name, false):
 				notNull = append(notNull, op(fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name))))
 			default:
 				notNull = append(notNull, op(notNullAddConstraintSQL("ALTER TABLE", tableName, nn, col.Name)))
