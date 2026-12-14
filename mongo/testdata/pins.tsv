@@ -3,6 +3,10 @@
 # driver test reads: MongoDB 8.0, the 8.0 LTS line. Bytebase supports MongoDB
 # 4.4 and later, which mongo/driver pins with the wire-version refusal its
 # client sends, not with a second server.
+# mongo/internal/shell records on default and two more servers, since what its
+# commands are accepted as differs between them: mongodb44 is the oldest
+# MongoDB Bytebase supports, and documentdb is DocumentDB, which speaks
+# MongoDB's protocol over PostgreSQL.
 # mongosh judges mongo/parser's compat.tsv and is no server: MongoDB's server
 # does not parse mongosh syntax. It pins mongodb-js/mongosh (Apache-2.0) at
 # the release commit in the source tag; the digest is the SHA-256 of the
@@ -10,4 +14,6 @@
 # reads to generate mongo/testdata/MongoShell.g4.
 # columns: role, image, digest, source tag
 default	mongo:8.0.38	sha256:d97fea17ccb8d004cd137be8dab54d70d0df11be69c9f422aefe4484c8414ab7	r8.0.38
+mongodb44	mongo:4.4.30	sha256:4be76f674fc4b27859816811b8baa3c51830eb1dbf4ca81a51e26b79edd662ef	r4.4.30
+documentdb	ghcr.io/documentdb/documentdb/documentdb-local:pg17-1.2.0	sha256:1d40546ccf53a0229f98a0848b7c3d6d74dc35a9fa535a1d1c8f70e3bed10d23	v1.2.0
 mongosh	github.com/mongodb-js/mongosh@82c228b597c3221de59bdbfaff4c346622780cdd	sha256:8a62b35159f7080fd1defc4fd63c4b0f75f91a62e50e56cc1855b9e62f27e087	v2.14.3

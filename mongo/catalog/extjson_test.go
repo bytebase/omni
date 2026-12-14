@@ -36,7 +36,7 @@ func TestRenderExtendedJSON(t *testing.T) {
 	}
 }
 
-func TestRenderExtendedJSONRefusesAKindGomongoCannotBuild(t *testing.T) {
+func TestRenderExtendedJSONRefusesAKindTheShellCannotBuild(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		in   string

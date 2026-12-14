@@ -94,7 +94,7 @@ func writeView(b *strings.Builder, view *metadata.ViewMetadata) error {
 
 // writeIndex writes the statement that creates index on collection. The
 // createIndexes command carries every option listIndexes reports; mongosh's
-// createIndex wrapper, and the subset of it gomongo executes, does not.
+// createIndex wrapper, and the subset of it mongo/internal/shell runs, does not.
 func writeIndex(b *strings.Builder, collection string, index *metadata.IndexMetadata) error {
 	if len(index.GetExpressions()) != 1 {
 		return fmt.Errorf("index %q on collection %q has %d expressions; an index's key is one document",

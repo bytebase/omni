@@ -1,0 +1,38 @@
+-- pin: default mongo:8.0.38 sha256:d97fea17ccb8d004cd137be8dab54d70d0df11be69c9f422aefe4484c8414ab7 r8.0.38
+-- pin: mongodb44 mongo:4.4.30 sha256:4be76f674fc4b27859816811b8baa3c51830eb1dbf4ca81a51e26b79edd662ef r4.4.30
+
+== TestIsCappedTrue/mongo4 mongodb44#1
+> raw
+| {"database":"admin","command":{"hello":{"$numberInt":"1"}}}
+< raw
+| {"isWritablePrimary":true,"maxBsonObjectSize":{"$numberInt":"16777216"},"maxMessageSizeBytes":{"$numberInt":"48000000"},"maxWriteBatchSize":{"$numberInt":"100000"},"minWireVersion":{"$numberInt":"0"},"maxWireVersion":{"$numberInt":"9"},"readOnly":false,"ok":{"$numberDouble":"1.0"}}
+> raw
+| {"database":"testdb_is_capped_true_mongo4","command":{"create":"capped_coll","capped":true,"size":{"$numberLong":"1048576"}}}
+< raw
+| {"ok":{"$numberDouble":"1.0"}}
+> raw
+| {"database":"testdb_is_capped_true_mongo4","command":{"collStats":"capped_coll"}}
+< raw
+| {"ns":"testdb_is_capped_true_mongo4.capped_coll","size":{"$numberInt":"0"},"count":{"$numberInt":"0"},"storageSize":{"$numberInt":"4096"},"capped":true,"nindexes":{"$numberInt":"1"},"totalIndexSize":{"$numberInt":"4096"},"ok":{"$numberDouble":"1.0"}}
+> raw
+| {"database":"testdb_is_capped_true_mongo4","command":{"dropDatabase":{"$numberInt":"1"}}}
+< raw
+| {"dropped":"testdb_is_capped_true_mongo4","ok":{"$numberDouble":"1.0"}}
+
+== TestIsCappedTrue/mongo8 default#1
+> raw
+| {"database":"admin","command":{"hello":{"$numberInt":"1"}}}
+< raw
+| {"isWritablePrimary":true,"maxBsonObjectSize":{"$numberInt":"16777216"},"maxMessageSizeBytes":{"$numberInt":"48000000"},"maxWriteBatchSize":{"$numberInt":"100000"},"minWireVersion":{"$numberInt":"0"},"maxWireVersion":{"$numberInt":"25"},"readOnly":false,"ok":{"$numberDouble":"1.0"}}
+> raw
+| {"database":"testdb_is_capped_true_mongo8","command":{"create":"capped_coll","capped":true,"size":{"$numberLong":"1048576"}}}
+< raw
+| {"ok":{"$numberDouble":"1.0"}}
+> raw
+| {"database":"testdb_is_capped_true_mongo8","command":{"collStats":"capped_coll"}}
+< raw
+| {"ns":"testdb_is_capped_true_mongo8.capped_coll","size":{"$numberInt":"0"},"count":{"$numberInt":"0"},"storageSize":{"$numberInt":"4096"},"capped":true,"nindexes":{"$numberInt":"1"},"totalIndexSize":{"$numberInt":"4096"},"ok":{"$numberDouble":"1.0"}}
+> raw
+| {"database":"testdb_is_capped_true_mongo8","command":{"dropDatabase":{"$numberInt":"1"}}}
+< raw
+| {"ok":{"$numberDouble":"1.0"}}

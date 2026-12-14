@@ -4,15 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/bytebase/gomongo"
-	"github.com/bytebase/gomongo/types"
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/mongo/internal/shell"
 	"github.com/bytebase/omni/mongo/parser"
 )
 
-// Execute runs every statement of script in order through gomongo, reporting
+// Execute runs every statement of script in order through mongo/internal/shell, reporting
 // each step to opts.Log, and returns the rows they affected in total: the
 // documents a write inserted, modified or deleted, as the client's answer
 // counts them. A statement that returns no count, such as a find, contributes
@@ -55,15 +54,15 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 // modified or deleted. Any other operation reports zero, since a document a
 // read returns may carry fields named like a write's counts, and a write that
 // changed nothing reports zero too.
-func affectedRows(result *gomongo.Result) int64 {
+func affectedRows(result *shell.Result) int64 {
 	if result == nil || len(result.Value) != 1 {
 		return 0
 	}
 	switch result.Operation {
-	case types.OpInsertOne, types.OpInsertMany,
-		types.OpUpdateOne, types.OpUpdateMany,
-		types.OpReplaceOne,
-		types.OpDeleteOne, types.OpDeleteMany:
+	case shell.OpInsertOne, shell.OpInsertMany,
+		shell.OpUpdateOne, shell.OpUpdateMany,
+		shell.OpReplaceOne,
+		shell.OpDeleteOne, shell.OpDeleteMany:
 	default:
 		return 0
 	}
@@ -78,7 +77,7 @@ func affectedRows(result *gomongo.Result) int64 {
 		case "insertedId":
 			inserted = 1
 		case "insertedIds":
-			// gomongo answers with the Go driver's InsertedIDs, a []any, while a
+			// The shell answers with the Go driver's InsertedIDs, a []any, while a
 			// tape has carried the same field through Extended JSON, which decodes
 			// an array into a bson.A.
 			switch ids := field.Value.(type) {

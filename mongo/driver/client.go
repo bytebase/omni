@@ -4,9 +4,10 @@ import (
 	"context"
 	"sort"
 
-	"github.com/bytebase/gomongo"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+
+	"github.com/bytebase/omni/mongo/internal/shell"
 )
 
 // client is what the driver asks of a MongoDB client: the commands sync reads
@@ -27,7 +28,7 @@ type client interface {
 	CollStats(ctx context.Context, database, collection string) (bson.M, error)
 	ListIndexes(ctx context.Context, database, collection string) ([]bson.M, error)
 	RunCommand(ctx context.Context, database string, command bson.D) (bson.M, error)
-	Execute(ctx context.Context, database, statement string, maxRows int64) (*gomongo.Result, error)
+	Execute(ctx context.Context, database, statement string, maxRows int64) (*shell.Result, error)
 }
 
 // liveClient is the client the driver opens against a server.
@@ -91,12 +92,12 @@ func (c liveClient) RunCommand(ctx context.Context, database string, command bso
 	return result, nil
 }
 
-func (c liveClient) Execute(ctx context.Context, database, statement string, maxRows int64) (*gomongo.Result, error) {
-	var opts []gomongo.ExecuteOption
+func (c liveClient) Execute(ctx context.Context, database, statement string, maxRows int64) (*shell.Result, error) {
+	var opts []shell.ExecuteOption
 	if maxRows > 0 {
-		opts = append(opts, gomongo.WithMaxRows(maxRows))
+		opts = append(opts, shell.WithMaxRows(maxRows))
 	}
-	return gomongo.NewClient(c.client).Execute(ctx, database, statement, opts...)
+	return shell.NewClient(c.client).Execute(ctx, database, statement, opts...)
 }
 
 // readCursor decodes every document a cursor holds, ordered by name.

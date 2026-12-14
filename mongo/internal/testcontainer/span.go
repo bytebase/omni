@@ -12,10 +12,9 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 
-	"github.com/bytebase/gomongo"
-
 	"github.com/bytebase/omni/enginetest/tape"
 	"github.com/bytebase/omni/mongo/ast"
+	"github.com/bytebase/omni/mongo/internal/shell"
 	"github.com/bytebase/omni/mongo/parser"
 )
 
@@ -37,11 +36,8 @@ type Spans struct {
 func OpenSpans(t testing.TB) *Spans {
 	t.Helper()
 	return &Spans{raw: tape.OpenRaw(t, server, Default, func(request string) (string, error) {
-		client := live()
-		if client == nil {
-			t.Fatalf("start MongoDB: %v", liveServer.err)
-		}
-		emptyOnce(t, client)
+		client := live(t, Default)
+		emptyOnce(t, client, Default)
 		return spanLive(context.Background(), client, request)
 	})}
 }
@@ -152,9 +148,9 @@ func liveSpanFixture(ctx context.Context, client *mongo.Client, script string) (
 			return SpanFixture{}, fmt.Errorf("drop %s: %w", name, err)
 		}
 	}
-	shell := gomongo.NewClient(client)
+	runner := shell.NewClient(client)
 	for _, s := range steps {
-		if _, err := shell.Execute(ctx, s.database, s.statement); err != nil {
+		if _, err := runner.Execute(ctx, s.database, s.statement); err != nil {
 			return SpanFixture{}, fmt.Errorf("in %s: %s: %w", s.database, s.statement, err)
 		}
 	}
@@ -196,7 +192,7 @@ func liveSpan(ctx context.Context, client *mongo.Client, database, statement str
 	if err != nil {
 		return SpanAnswer{}, err
 	}
-	shell := gomongo.NewClient(client)
+	runner := shell.NewClient(client)
 	kinds := map[string]map[string]string{}
 	kind := func(ns string) (string, error) {
 		db, coll, _ := strings.Cut(ns, ".")
@@ -222,7 +218,7 @@ func liveSpan(ctx context.Context, client *mongo.Client, database, statement str
 	for len(queue) > 0 {
 		p := queue[0]
 		queue = queue[1:]
-		result, err := shell.Execute(ctx, p.database, p.statement)
+		result, err := runner.Execute(ctx, p.database, p.statement)
 		if err != nil {
 			var ce mongo.CommandError
 			if first && errors.As(err, &ce) && ce.Name != "" {
@@ -262,7 +258,7 @@ func liveSpan(ctx context.Context, client *mongo.Client, database, statement str
 }
 
 // explainable returns the database a statement reads in and the statement
-// that plans it. gomongo, as Bytebase runs it, takes a database rather than
+// that plans it. The shell, as Bytebase runs it, takes a database rather than
 // db.getSiblingDB, and does not plan findOne, which MongoDB plans as a find.
 func explainable(database, statement string) (string, string, error) {
 	nodes, err := parser.Parse(statement)
