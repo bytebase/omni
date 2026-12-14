@@ -130,12 +130,6 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *InferClause:
 		return v.Loc
-	case *PartitionSpec:
-		return v.Loc
-	case *PartitionElem:
-		return v.Loc
-	case *PartitionBoundSpec:
-		return v.Loc
 	case *RangeTableSample:
 		return v.Loc
 	case *RangeTableFunc:
@@ -255,8 +249,6 @@ func NodeLoc(n Node) Loc {
 	case *AlterTableStmt:
 		return v.Loc
 	case *AlterTableCmd:
-		return v.Loc
-	case *PartitionCmd:
 		return v.Loc
 	case *RenameStmt:
 		return v.Loc

@@ -64,24 +64,21 @@ func TestListElements(t *testing.T) {
 	})
 }
 
-// TestTableConstraintSyntax pins the constraint productions' own tokens,
-// as pg/parser's TestTableConstraintSyntaxMatchesPG does against
-// PostgreSQL 17. CHECK, CONSTRAINT, FOREIGN, PRIMARY, and UNIQUE are
-// Redshift reserved words (r_pg_keywords), usable as column names only
-// when delimited, and CHECK, which Redshift's CREATE TABLE does not list
-// among its constraints (r_CREATE_TABLE_NEW), takes its expression in
-// parentheses in the grammar this fork comes from. EXCLUDE is not
-// reserved, so it names a column unless USING or '(' follows it.
+// TestTableConstraintSyntax pins the constraint productions' own tokens.
+// CHECK, CONSTRAINT, FOREIGN, PRIMARY, and UNIQUE are Redshift reserved
+// words (r_pg_keywords), usable as column names only when delimited, and
+// AWS lists check and exclusion constraints among the PostgreSQL features
+// Redshift lacks. EXCLUDE is not reserved, so it names a column.
 func TestTableConstraintSyntax(t *testing.T) {
 	assertStrictCases(t, []strictCase{
-		{"CREATE TABLE t (id int, check int)", `syntax error at or near "int"`, 30},
+		{"CREATE TABLE t (id int, check int)", `syntax error at or near "check"`, 24},
 		{"CREATE TABLE t (id int, primary int)", `syntax error at or near "int"`, 32},
 		{"CREATE TABLE t (id int, constraint int)", `syntax error at or near ")"`, 38},
-		{"ALTER TABLE t ADD check int", `syntax error at or near "int"`, 24},
-		{"CREATE TABLE t (id int CHECK id > 0)", `syntax error at or near "id"`, 29},
-		{"CREATE TABLE t (id int, CHECK id > 0)", `syntax error at or near "id"`, 30},
+		{"ALTER TABLE t ADD check int", `syntax error at or near "check"`, 18},
+		{"CREATE TABLE t (id int CHECK (id > 0))", `syntax error at or near "CHECK"`, 23},
+		{"CREATE TABLE t (id int, CHECK (id > 0))", `syntax error at or near "CHECK"`, 24},
+		{"CREATE TABLE t (id int, EXCLUDE USING gist (id WITH =))", `syntax error at or near "USING"`, 32},
 		{"CREATE TABLE t (id int, \"check\" int)", "", 0},
-		{"CREATE TABLE t (id int CHECK (id > 0))", "", 0},
 		{"CREATE TABLE t (exclude int)", "", 0},
 		{"CREATE TABLE t (id int, PRIMARY KEY (id), UNIQUE (id), FOREIGN KEY (id) REFERENCES u (id))", "", 0},
 	})

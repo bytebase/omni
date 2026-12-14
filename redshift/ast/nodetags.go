@@ -72,10 +72,6 @@ const (
 	T_DefElem
 	T_LockingClause
 	T_XmlSerialize
-	T_PartitionElem
-	T_PartitionSpec
-	T_PartitionBoundSpec
-	T_PartitionCmd
 	T_GroupingSet
 	T_WithClause
 	T_InferClause

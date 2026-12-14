@@ -47,11 +47,8 @@ func TestRangeVarLoc(t *testing.T) {
 		{`CREATE TEMP TABLE x (a int)`, []string{"x"}},
 		{`CREATE TABLE #tmp (a int)`, []string{"#tmp"}},
 		{`CREATE TABLE #tmp AS SELECT 1`, []string{"#tmp"}},
-		{`CREATE TABLE c PARTITION OF s.p FOR VALUES IN (1)`, []string{"c", "s.p"}},
-		{`CREATE TABLE c (a int) INHERITS (p1, s.p2)`, []string{"c", "p1", "s.p2"}},
 		{`CREATE TABLE c (a int REFERENCES r(a), FOREIGN KEY (a) REFERENCES s.r2 (b))`, []string{"c", "r", "s.r2"}},
 		{`CREATE TABLE x (LIKE s.y)`, []string{"x", "s.y"}},
-		{`CREATE TABLE x OF typ`, []string{"x"}},
 		{`CREATE TABLE x AS SELECT 1`, []string{"x"}},
 		{`CREATE TABLE s.x (a) AS SELECT 1`, []string{"s.x"}},
 		{`CREATE TABLE x AS EXECUTE p`, []string{"x"}},
@@ -67,10 +64,6 @@ func TestRangeVarLoc(t *testing.T) {
 		{`ALTER TABLE ONLY t ADD COLUMN b int`, []string{"ONLY t"}},
 		{`ALTER TABLE t * ADD COLUMN b int`, []string{"t *"}},
 		{`ALTER TABLE IF EXISTS t RENAME TO u`, []string{"t"}},
-		{`ALTER TABLE t ATTACH PARTITION s.c FOR VALUES IN (1)`, []string{"t", "s.c"}},
-		{`ALTER TABLE t DETACH PARTITION s.c`, []string{"t", "s.c"}},
-		{`ALTER TABLE t INHERIT s.p`, []string{"t", "s.p"}},
-		{`ALTER TABLE t NO INHERIT s.p`, []string{"t", "s.p"}},
 		{`ALTER VIEW s.v RENAME TO w`, []string{"s.v"}},
 		{`ALTER MATERIALIZED VIEW s.mv RENAME TO w`, []string{"s.mv"}},
 		{`ALTER RULE r ON s.t RENAME TO u`, []string{"s.t"}},
@@ -112,12 +105,12 @@ func TestRangeVarLoc(t *testing.T) {
 }
 
 // TestCreateTableAsIntoLoc pins that the IntoClause of CREATE TABLE AS spans
-// create_as_target, from the name through OptTableSpace, as it does for
+// create_as_target, from the name through the table attributes, as it does for
 // CREATE MATERIALIZED VIEW.
 func TestCreateTableAsIntoLoc(t *testing.T) {
 	for _, tc := range []struct{ sql, want string }{
 		{`CREATE TABLE s.x AS SELECT 1`, "s.x"},
-		{`CREATE TABLE s.x (a, b) WITH (fillfactor = 10) AS SELECT 1, 2`, "s.x (a, b) WITH (fillfactor = 10)"},
+		{`CREATE TABLE s.x (a, b) DISTSTYLE EVEN AS SELECT 1, 2`, "s.x (a, b) DISTSTYLE EVEN"},
 		{`CREATE TEMP TABLE x (a) ON COMMIT DROP AS SELECT 1`, "x (a) ON COMMIT DROP"},
 	} {
 		list, err := Parse(tc.sql)

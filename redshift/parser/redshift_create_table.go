@@ -120,14 +120,6 @@ func (p *Parser) parseRedshiftCreateTableAttributes() (*nodes.List, error) {
 	}
 }
 
-func (p *Parser) parseRedshiftCreateTableAttributesInto(options *nodes.List) (*nodes.List, error) {
-	attrs, err := p.parseRedshiftCreateTableAttributes()
-	if err != nil {
-		return nil, err
-	}
-	return appendNodeLists(options, attrs), nil
-}
-
 func (p *Parser) parseRedshiftColumnAttribute() (nodes.Node, error) {
 	switch {
 	case p.acceptRedshiftKeyword("encode"):
@@ -140,17 +132,15 @@ func (p *Parser) parseRedshiftColumnAttribute() (nodes.Node, error) {
 		return makeDefElem("distkey", nil), nil
 	case p.acceptRedshiftKeyword("sortkey"):
 		return makeDefElem("sortkey", nil), nil
-	case p.cur.Type == IDENTITY_P:
-		return p.parseRedshiftIdentityColumnConstraint()
 	// optional-probe: Redshift column attributes are optional in the column constraint loop.
 	default:
 		return nil, nil
 	}
 }
 
-func (p *Parser) parseRedshiftIdentityColumnConstraint() (*nodes.Constraint, error) {
-	p.advance() // IDENTITY
-
+// parseRedshiftIdentityOptions parses the [ ( seed, step ) ] after IDENTITY.
+// when is 'a' for GENERATED ALWAYS and 'd' otherwise.
+func (p *Parser) parseRedshiftIdentityOptions(when byte) (*nodes.Constraint, error) {
 	var opts *nodes.List
 	if p.cur.Type == '(' {
 		var err error
@@ -162,7 +152,7 @@ func (p *Parser) parseRedshiftIdentityColumnConstraint() (*nodes.Constraint, err
 
 	return &nodes.Constraint{
 		Contype:       nodes.CONSTR_IDENTITY,
-		GeneratedWhen: 'd',
+		GeneratedWhen: when,
 		Options:       opts,
 		Loc:           nodes.NoLoc(),
 	}, nil

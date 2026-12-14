@@ -153,15 +153,6 @@ func loaderCompatAcceptCases() []loaderCompatCase {
 			`,
 		},
 		{
-			name: "check_constraint_function_dependency",
-			sql: `
-				CREATE FUNCTION is_positive(x integer) RETURNS boolean LANGUAGE sql AS 'SELECT $1 > 0';
-				CREATE TABLE t (
-					x integer CHECK (is_positive(x))
-				);
-			`,
-		},
-		{
 			name: "view_concat_ws_variadic_builtin",
 			sql: `
 				CREATE TABLE items (a text, b integer);

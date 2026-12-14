@@ -595,61 +595,7 @@ func (p *Parser) parseCreateTempDispatch() (nodes.Node, error) {
 	if _, err := p.expect(TABLE); err != nil {
 		return nil, err
 	}
-
-	ifNotExists := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(NOT); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		ifNotExists = true
-	}
-
-	nameStart := p.pos()
-	names, hashTemp, err := p.parseRedshiftCreateTableName()
-	if err != nil {
-		return nil, err
-	}
-	nameLoc := nodes.Loc{Start: nameStart, End: p.prev.End}
-	if hashTemp {
-		relpersistence = byte(nodes.RELPERSISTENCE_TEMP)
-	}
-
-	// Determine if this is CTAS or regular CREATE TABLE.
-	if p.cur.Type == '(' {
-		node, err := p.parseCreateTableOrCTASAfterParen(names, nameLoc, relpersistence, ifNotExists)
-		if err != nil {
-			return node, err
-		}
-		if node != nil {
-			switch n := node.(type) {
-			case *nodes.CreateStmt:
-				n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-			case *nodes.CreateTableAsStmt:
-				n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-			}
-		}
-		return node, nil
-	}
-
-	// No '(' - check for AS (CTAS with no column list), PARTITION, OF
-	if p.startsCreateAsTail() {
-		stmt, err := p.finishCTAS(names, nameLoc, nil, relpersistence, ifNotExists)
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
-	}
-
-	// Must be PARTITION OF, OF, or error
-	stmt, err := p.finishCreateStmt(names, nameLoc, relpersistence, ifNotExists)
-	if stmt != nil {
-		stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-	}
-	return stmt, err
+	return p.parseCreateTableTail(loc, relpersistence)
 }
 
 // parseCreateOrCTAS parses CREATE TABLE ... which could be either a regular
@@ -658,18 +604,19 @@ func (p *Parser) parseCreateTempDispatch() (nodes.Node, error) {
 func (p *Parser) parseCreateOrCTAS() (nodes.Node, error) {
 	loc := p.pos()
 	p.advance() // consume CREATE
-	relpersistence := byte(nodes.RELPERSISTENCE_PERMANENT)
 	if _, err := p.expect(TABLE); err != nil {
 		return nil, err
 	}
+	return p.parseCreateTableTail(loc, byte(nodes.RELPERSISTENCE_PERMANENT))
+}
 
+// parseCreateTableTail parses what follows CREATE [TEMP] TABLE, the rest of
+// a CREATE TABLE or a CREATE TABLE AS. loc is CREATE's.
+func (p *Parser) parseCreateTableTail(loc int, relpersistence byte) (nodes.Node, error) {
 	ifNotExists := false
 	if p.cur.Type == IF_P {
 		p.advance()
-		if _, err := p.expect(NOT); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(EXISTS); err != nil {
+		if err := p.expectNotExists(); err != nil {
 			return nil, err
 		}
 		ifNotExists = true
@@ -685,38 +632,26 @@ func (p *Parser) parseCreateOrCTAS() (nodes.Node, error) {
 		relpersistence = byte(nodes.RELPERSISTENCE_TEMP)
 	}
 
-	// Determine if this is CTAS or regular CREATE TABLE.
+	var node nodes.Node
 	if p.cur.Type == '(' {
-		node, err := p.parseCreateTableOrCTASAfterParen(names, nameLoc, relpersistence, ifNotExists)
-		if err != nil {
-			return node, err
+		node, err = p.parseCreateTableOrCTASAfterParen(names, nameLoc, relpersistence, ifNotExists)
+	} else {
+		if p.collectMode() {
+			p.addTokenCandidate('(')
 		}
-		if node != nil {
-			switch n := node.(type) {
-			case *nodes.CreateStmt:
-				n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-			case *nodes.CreateTableAsStmt:
-				n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-			}
-		}
-		return node, nil
+		// No '(': CREATE TABLE AS with no column list.
+		node, err = p.finishCTAS(names, nameLoc, nil, relpersistence, ifNotExists)
 	}
-
-	// No '(' - check for AS or USING (CTAS with no column list)
-	if p.startsCreateAsTail() {
-		stmt, err := p.finishCTAS(names, nameLoc, nil, relpersistence, ifNotExists)
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
+	if err != nil {
+		return nil, err
 	}
-
-	// PARTITION OF, OF, etc.
-	stmt, err := p.finishCreateStmt(names, nameLoc, relpersistence, ifNotExists)
-	if stmt != nil {
-		stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
+	switch n := node.(type) {
+	case *nodes.CreateStmt:
+		n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
+	case *nodes.CreateTableAsStmt:
+		n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 	}
-	return stmt, err
+	return node, nil
 }
 
 func (p *Parser) parseRedshiftCreateTableName() (*nodes.List, bool, error) {
@@ -751,7 +686,7 @@ func (p *Parser) parseCreateTableOrCTASAfterParen(names *nodes.List, nameLoc nod
 	// We use a simple heuristic: parse inside parens. If the first token
 	// after a name is ',' or ')' (no type), it's likely a CTAS column list.
 	// If it's a type name or constraint keyword, it's a CREATE TABLE.
-	// Also special cases: LIKE, CHECK, CONSTRAINT, PRIMARY, UNIQUE, FOREIGN, EXCLUDE
+	// Also special cases: LIKE, CONSTRAINT, PRIMARY, UNIQUE, FOREIGN
 	// are table element starters.
 
 	// Peek inside the parens to determine the type.
@@ -783,7 +718,7 @@ func (p *Parser) parseCreateTableOrCTASAfterParen(names *nodes.List, nameLoc nod
 	// Check if this is a CTAS column list by looking at what the first identifier
 	// is followed by. In CTAS, column names are bare ColIds separated by commas.
 	// In CREATE TABLE, column names are followed by type names.
-	// Special keywords like LIKE, CHECK, CONSTRAINT, PRIMARY, UNIQUE, FOREIGN, EXCLUDE
+	// Special keywords like LIKE, CONSTRAINT, PRIMARY, UNIQUE, FOREIGN
 	// indicate CREATE TABLE.
 	if p.isCreateTableElement() {
 		// This is a regular CREATE TABLE.
@@ -866,42 +801,24 @@ func (p *Parser) parseCreateTableOrCTASAfterParen(names *nodes.List, nameLoc nod
 // isCreateTableElement returns true if the current token starts a table element
 // that is NOT a simple column name (i.e., a table constraint or LIKE).
 func (p *Parser) isCreateTableElement() bool {
-	return p.cur.Type == LIKE || p.startsTableConstraint()
-}
-
-// startsCreateAsTail reports whether the token after CREATE TABLE's name
-// goes on with create_as_target (gram.y: qualified_name opt_column_list
-// table_access_method_clause OptWith OnCommitOption OptTableSpace AS ...).
-// CreateStmt goes on only with isCreateStmtTailStart's tokens. Redshift's table
-// attributes (DISTSTYLE, SORTKEY, ...) belong to the CTAS tail here.
-func (p *Parser) startsCreateAsTail() bool {
-	return !p.collectMode() && !p.isCreateStmtTailStart()
+	return p.cur.Type == LIKE || p.isTableConstraintStart()
 }
 
 // finishCTAS completes parsing a CTAS statement after names and optional column
-// list have been parsed. Handles OptAccessMethod, OptWith, OnCommitOption,
-// OptTableSpace, AS, SelectStmt, and opt_with_data.
+// list have been parsed. Handles WITHOUT OIDS, OnCommitOption, Redshift's
+// table attributes, AS, SelectStmt, and opt_with_data.
 func (p *Parser) finishCTAS(names *nodes.List, nameLoc nodes.Loc, colNames *nodes.List, relpersistence byte, ifNotExists bool) (*nodes.CreateTableAsStmt, error) {
 	rv := makeRangeVarFromAnyName(names, nameLoc)
 	rv.Relpersistence = relpersistence
 
-	accessMethod, err := p.parseOptAccessMethod()
-	if err != nil {
-		return nil, err
-	}
-	options, err := p.parseOptWith()
-	if err != nil {
+	if err := p.parseOptWithoutOids(); err != nil {
 		return nil, err
 	}
 	onCommit, err := p.parseOnCommitOption()
 	if err != nil {
 		return nil, err
 	}
-	tableSpace, err := p.parseOptTableSpace()
-	if err != nil {
-		return nil, err
-	}
-	options, err = p.parseRedshiftCreateTableAttributesInto(options)
+	options, err := p.parseRedshiftCreateTableAttributes()
 	if err != nil {
 		return nil, err
 	}
@@ -941,14 +858,12 @@ func (p *Parser) finishCTAS(names *nodes.List, nameLoc nodes.Loc, colNames *node
 	}
 
 	into := &nodes.IntoClause{
-		Rel:            rv,
-		ColNames:       colNames,
-		AccessMethod:   accessMethod,
-		Options:        options,
-		OnCommit:       onCommit,
-		TableSpaceName: tableSpace,
-		SkipData:       !withData,
-		Loc:            intoLoc,
+		Rel:      rv,
+		ColNames: colNames,
+		Options:  options,
+		OnCommit: onCommit,
+		SkipData: !withData,
+		Loc:      intoLoc,
 	}
 
 	return &nodes.CreateTableAsStmt{
@@ -957,44 +872,6 @@ func (p *Parser) finishCTAS(names *nodes.List, nameLoc nodes.Loc, colNames *node
 		Objtype:     nodes.OBJECT_TABLE,
 		IfNotExists: ifNotExists,
 	}, nil
-}
-
-// finishCreateStmt completes parsing a regular CREATE TABLE after the name
-// has been parsed. Handles PARTITION OF, OF, etc.
-func (p *Parser) finishCreateStmt(names *nodes.List, nameLoc nodes.Loc, relpersistence byte, ifNotExists bool) (*nodes.CreateStmt, error) {
-	rv := makeRangeVarFromNames(names, nameLoc)
-	rv.Relpersistence = relpersistence
-
-	stmt := &nodes.CreateStmt{
-		Relation:    rv,
-		IfNotExists: ifNotExists,
-	}
-
-	switch p.cur.Type {
-	case PARTITION:
-		p.advance()
-		if _, err := p.expect(OF); err != nil {
-			return nil, err
-		}
-		return p.parseCreateStmtPartitionOf(stmt, relpersistence)
-	case OF:
-		p.advance()
-		return p.parseCreateStmtOf(stmt)
-	}
-
-	// Should have '(' but we already handled that case
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	tableElts, err := p.parseOptTableElementList()
-	if err != nil {
-		return nil, err
-	}
-	stmt.TableElts = tableElts
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return p.finishCreateStmtTail(stmt)
 }
 
 // parseWithStmt parses a WITH clause followed by SELECT, INSERT, UPDATE, DELETE, or MERGE.

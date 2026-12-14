@@ -6,40 +6,32 @@ import (
 	nodes "github.com/bytebase/omni/redshift/ast"
 )
 
-// parseAlterTableStmt parses an ALTER TABLE statement and its variants
-// (ALTER VIEW, ALTER MATERIALIZED VIEW).
+// parseAlterTableStmt parses ALTER TABLE, ALTER VIEW and ALTER MATERIALIZED
+// VIEW. ALTER has been consumed. TABLE takes a relation_expr, the views a
+// qualified_name; AWS's commands differ by relation, and one list of actions
+// is read for all three.
 //
-// Ref: https://www.postgresql.org/docs/17/sql-altertable.html
-//
-//	ALTER TABLE [ IF EXISTS ] [ ONLY ] name [ * ]
-//	    action [, ... ]
-//	ALTER TABLE [ IF EXISTS ] [ ONLY ] name [ * ]
-//	    RENAME [ COLUMN ] column_name TO new_column_name
-//	ALTER TABLE [ IF EXISTS ] [ ONLY ] name [ * ]
-//	    RENAME CONSTRAINT constraint_name TO new_constraint_name
-//	ALTER TABLE [ IF EXISTS ] name
-//	    RENAME TO new_name
+//	ALTER { TABLE | [MATERIALIZED] VIEW } [IF EXISTS] name { RENAME ... | alter_table_cmds }
 func (p *Parser) parseAlterTableStmt() (nodes.Node, error) {
-	// Already consumed ALTER; current token is TABLE, VIEW or MATERIALIZED.
-	alterLoc := p.prev.Loc // position of ALTER keyword
+	alterLoc := p.prev.Loc
+	objType := nodes.OBJECT_TABLE
 	switch p.cur.Type {
 	case TABLE:
-		return p.parseAlterTable(alterLoc)
+		p.advance()
 	case VIEW:
-		return p.parseAlterView(alterLoc)
+		p.advance()
+		objType = nodes.OBJECT_VIEW
 	case MATERIALIZED:
-		return p.parseAlterMaterializedView(alterLoc)
+		p.advance()
+		if _, err := p.expect(VIEW); err != nil {
+			return nil, err
+		}
+		objType = nodes.OBJECT_MATVIEW
 	// exhaustive: gram.y:2081 AlterTableStmt — caller handles nil via outer error
 	default:
 		return nil, nil
 	}
-}
 
-// parseAlterTable handles ALTER TABLE ...
-func (p *Parser) parseAlterTable(alterLoc int) (nodes.Node, error) {
-	p.advance() // consume TABLE
-
-	// IF EXISTS
 	missingOk := false
 	if p.cur.Type == IF_P {
 		p.advance()
@@ -49,35 +41,25 @@ func (p *Parser) parseAlterTable(alterLoc int) (nodes.Node, error) {
 		missingOk = true
 	}
 
-	// relation_expr
-	rel, err := p.parseRelationExpr()
-	if err != nil {
-		return nil, err
-	}
-
-	// Check for RENAME (produces RenameStmt, not AlterTableStmt)
-	if p.cur.Type == RENAME {
-		return p.parseAlterTableRename(rel, nodes.OBJECT_TABLE, missingOk, alterLoc)
-	}
-
-	// Check for SET SCHEMA (produces AlterObjectSchemaStmt)
-	if p.cur.Type == SET && p.peekNext().Type == SCHEMA {
-		p.advance() // consume SET
-		p.advance() // consume SCHEMA
-		newschema, err := p.parseName()
+	var rel *nodes.RangeVar
+	var err error
+	if objType == nodes.OBJECT_TABLE {
+		if rel, err = p.parseRelationExpr(); err != nil {
+			return nil, err
+		}
+	} else {
+		nameStart := p.pos()
+		names, err := p.parseQualifiedName()
 		if err != nil {
 			return nil, err
 		}
-		return &nodes.AlterObjectSchemaStmt{
-			ObjectType: nodes.OBJECT_TABLE,
-			Relation:   rel,
-			Newschema:  newschema,
-			MissingOk:  missingOk,
-			Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
+		rel = makeRangeVarFromAnyName(names, nodes.Loc{Start: nameStart, End: p.prev.End})
 	}
 
-	// alter_table_cmds
+	// RENAME produces a RenameStmt, not an AlterTableStmt.
+	if p.cur.Type == RENAME {
+		return p.parseAlterTableRename(rel, objType, missingOk, alterLoc)
+	}
 	cmds, err := p.parseAlterTableCmds()
 	if err != nil {
 		return nil, err
@@ -85,293 +67,51 @@ func (p *Parser) parseAlterTable(alterLoc int) (nodes.Node, error) {
 	return &nodes.AlterTableStmt{
 		Relation:   rel,
 		Cmds:       cmds,
-		ObjType:    int(nodes.OBJECT_TABLE),
+		ObjType:    int(objType),
 		Missing_ok: missingOk,
 		Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
 	}, nil
 }
 
-// parseAlterView handles ALTER VIEW ...
-func (p *Parser) parseAlterView(alterLoc int) (nodes.Node, error) {
-	p.advance() // consume VIEW
-
-	missingOk := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		missingOk = true
-	}
-
-	nameStart := p.pos()
-	names, err := p.parseQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	rv := makeRangeVarFromAnyName(names, nodes.Loc{Start: nameStart, End: p.prev.End})
-
-	// Check for RENAME
-	if p.cur.Type == RENAME {
-		return p.parseAlterViewRename(rv, missingOk, alterLoc, nodes.OBJECT_VIEW)
-	}
-
-	// Check for SET SCHEMA (produces AlterObjectSchemaStmt)
-	if p.cur.Type == SET && p.peekNext().Type == SCHEMA {
-		p.advance() // consume SET
-		p.advance() // consume SCHEMA
-		newschema, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterObjectSchemaStmt{
-			ObjectType: nodes.OBJECT_VIEW,
-			Relation:   rv,
-			Newschema:  newschema,
-			MissingOk:  missingOk,
-		}, nil
-	}
-
-	cmds, err := p.parseAlterTableCmds()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableStmt{
-		Relation:   rv,
-		Cmds:       cmds,
-		ObjType:    int(nodes.OBJECT_VIEW),
-		Missing_ok: missingOk,
-		Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseAlterMaterializedView handles ALTER MATERIALIZED VIEW ...
-func (p *Parser) parseAlterMaterializedView(alterLoc int) (nodes.Node, error) {
-	p.advance() // consume MATERIALIZED
-	if _, err := p.expect(VIEW); err != nil {
-		return nil, err
-	}
-
-	missingOk := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		missingOk = true
-	}
-
-	nameStart := p.pos()
-	names, err := p.parseQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	rv := makeRangeVarFromAnyName(names, nodes.Loc{Start: nameStart, End: p.prev.End})
-
-	// Check for RENAME
-	if p.cur.Type == RENAME {
-		return p.parseAlterViewRename(rv, missingOk, alterLoc, nodes.OBJECT_MATVIEW)
-	}
-
-	// Check for SET SCHEMA (produces AlterObjectSchemaStmt)
-	if p.cur.Type == SET && p.peekNext().Type == SCHEMA {
-		p.advance() // consume SET
-		p.advance() // consume SCHEMA
-		newschema, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterObjectSchemaStmt{
-			ObjectType: nodes.OBJECT_MATVIEW,
-			Relation:   rv,
-			Newschema:  newschema,
-			MissingOk:  missingOk,
-		}, nil
-	}
-
-	cmds, err := p.parseAlterTableCmds()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableStmt{
-		Relation:   rv,
-		Cmds:       cmds,
-		ObjType:    int(nodes.OBJECT_MATVIEW),
-		Missing_ok: missingOk,
-		Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseAlterViewRename parses the RENAME forms shared by ALTER VIEW and
-// ALTER MATERIALIZED VIEW (gram.y RenameStmt):
+// parseAlterTableRename parses the RENAME forms of ALTER TABLE, ALTER VIEW
+// and ALTER MATERIALIZED VIEW. relType is the relation's object type.
 //
-//	ALTER [MATERIALIZED] VIEW qualified_name RENAME TO name
-//	ALTER [MATERIALIZED] VIEW qualified_name RENAME opt_column name TO name
-//
-// COLUMN is optional in the column form, exactly as for ALTER TABLE.
-// relType is OBJECT_VIEW or OBJECT_MATVIEW.
-func (p *Parser) parseAlterViewRename(rv *nodes.RangeVar, missingOk bool, alterLoc int, relType nodes.ObjectType) (nodes.Node, error) {
-	p.advance() // consume RENAME
-
-	if p.collectMode() {
-		p.addTokenCandidate(TO)
-		p.addTokenCandidate(COLUMN)
-		// Also valid: column name directly (RENAME col_name TO ...)
-		p.addRuleCandidate("columnref")
-		return nil, nil
-	}
-
-	// RENAME TO newname
-	if p.cur.Type == TO {
-		p.advance()
-		newname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.RenameStmt{
-			RenameType: relType,
-			Relation:   rv,
-			Newname:    newname,
-			MissingOk:  missingOk,
-			Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
-	}
-
-	// RENAME [COLUMN] oldname TO newname
-	if p.cur.Type == COLUMN {
-		p.advance()
-		if p.collectMode() {
-			p.addRuleCandidate("columnref")
-			return nil, nil
-		}
-	}
-	oldname, err := p.parseColId()
-	if err != nil {
-		return nil, err
-	}
-	if oldname == "" {
-		return nil, p.syntaxErrorAtCur()
-	}
-	if _, err := p.expect(TO); err != nil {
-		return nil, err
-	}
-	newname, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.RenameStmt{
-		RenameType:   nodes.OBJECT_COLUMN,
-		RelationType: relType,
-		Relation:     rv,
-		Subname:      oldname,
-		Newname:      newname,
-		MissingOk:    missingOk,
-		Loc:          nodes.Loc{Start: alterLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseAlterTableRename parses the RENAME forms of ALTER TABLE and ALTER
-// FOREIGN TABLE. relType is OBJECT_TABLE or OBJECT_FOREIGN_TABLE.
-//
-//	ALTER TABLE relation_expr RENAME TO name                         -- gram.y:9480
-//	ALTER FOREIGN TABLE relation_expr RENAME TO name                 -- gram.y:9590
-//	ALTER TABLE relation_expr RENAME opt_column name TO name         -- gram.y:9612
-//	ALTER TABLE relation_expr RENAME CONSTRAINT name TO name         -- gram.y:9684
-//	ALTER FOREIGN TABLE relation_expr RENAME opt_column name TO name -- gram.y:9706
-//
-// Each production has an IF_P EXISTS twin. The foreign-table productions
-// set renameType (RENAME TO) or relationType (RENAME COLUMN) to
-// OBJECT_FOREIGN_TABLE, and there is no RENAME CONSTRAINT production for a
-// foreign table.
+//	RENAME TO name
+//	RENAME opt_column name TO name
 func (p *Parser) parseAlterTableRename(rel *nodes.RangeVar, relType nodes.ObjectType, missingOk bool, alterLoc int) (nodes.Node, error) {
 	p.advance() // consume RENAME
 
 	if p.collectMode() {
 		p.addTokenCandidate(TO)
 		p.addTokenCandidate(COLUMN)
-		if relType == nodes.OBJECT_TABLE {
-			p.addTokenCandidate(CONSTRAINT)
-		}
 		// Also valid: column name directly (RENAME col_name TO ...)
 		p.addRuleCandidate("columnref")
 		return nil, errCollecting
 	}
 
-	switch p.cur.Type {
-	case TO:
-		// RENAME TO name
-		p.advance()
-		newname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.RenameStmt{
-			RenameType: relType,
-			Relation:   rel,
-			Newname:    newname,
-			MissingOk:  missingOk,
-			Loc:        nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
-	case CONSTRAINT:
-		// RENAME CONSTRAINT name TO name
-		if relType != nodes.OBJECT_TABLE {
-			return nil, p.syntaxErrorAtCur()
-		}
-		p.advance() // consume CONSTRAINT
-		if p.collectMode() {
-			p.addRuleCandidate("qualified_name")
-			return nil, errCollecting
-		}
-		oldname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(TO); err != nil {
-			return nil, err
-		}
-		newname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.RenameStmt{
-			RenameType:   nodes.OBJECT_TABCONSTRAINT,
-			RelationType: nodes.OBJECT_TABLE,
-			Relation:     rel,
-			Subname:      oldname,
-			Newname:      newname,
-			MissingOk:    missingOk,
-			Loc:          nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
-	default:
-		// RENAME opt_column name TO name
+	stmt := &nodes.RenameStmt{RenameType: relType, Relation: rel, MissingOk: missingOk}
+	var err error
+	if p.cur.Type != TO {
 		if p.cur.Type == COLUMN {
-			p.advance() // consume COLUMN
+			p.advance()
 			if p.collectMode() {
 				p.addRuleCandidate("columnref")
 				return nil, errCollecting
 			}
 		}
-		oldname, err := p.parseName()
-		if err != nil {
+		stmt.RenameType, stmt.RelationType = nodes.OBJECT_COLUMN, relType
+		if stmt.Subname, err = p.parseName(); err != nil {
 			return nil, err
 		}
-		if _, err := p.expect(TO); err != nil {
-			return nil, err
-		}
-		newname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.RenameStmt{
-			RenameType:   nodes.OBJECT_COLUMN,
-			RelationType: relType,
-			Relation:     rel,
-			Subname:      oldname,
-			Newname:      newname,
-			MissingOk:    missingOk,
-			Loc:          nodes.Loc{Start: alterLoc, End: p.prev.End},
-		}, nil
 	}
+	if _, err := p.expect(TO); err != nil {
+		return nil, err
+	}
+	if stmt.Newname, err = p.parseName(); err != nil {
+		return nil, err
+	}
+	stmt.Loc = nodes.Loc{Start: alterLoc, End: p.prev.End}
+	return stmt, nil
 }
 
 // parseAlterTableCmds parses a comma-separated list of alter_table_cmd.
@@ -399,10 +139,7 @@ func (p *Parser) parseAlterTableCmd() (*nodes.AlterTableCmd, error) {
 	if p.collectMode() {
 		p.cachedCollect("parseAlterTableCmd", func() {
 			for _, t := range []int{
-				ADD_P, DROP, ALTER, OWNER, VALIDATE,
-				INHERIT, NO, ATTACH, DETACH,
-				ENABLE_P, DISABLE_P, FORCE, CLUSTER,
-				SET, RESET, REPLICA, OF, NOT, OPTIONS,
+				ADD_P, DROP, ALTER, OWNER, SET,
 				RENAME, IDENT, PARTITION,
 			} {
 				p.addTokenCandidate(t)
@@ -422,36 +159,8 @@ func (p *Parser) parseAlterTableCmd() (*nodes.AlterTableCmd, error) {
 		cmd, err = p.parseAlterTableAlter()
 	case OWNER:
 		cmd, err = p.parseAlterTableOwner()
-	case VALIDATE:
-		cmd, err = p.parseAlterTableValidate()
-	case INHERIT:
-		cmd, err = p.parseAlterTableInherit()
-	case NO:
-		cmd, err = p.parseAlterTableNo()
-	case ATTACH:
-		cmd, err = p.parseAlterTableAttach()
-	case DETACH:
-		cmd, err = p.parseAlterTableDetach()
-	case ENABLE_P:
-		cmd, err = p.parseAlterTableEnable()
-	case DISABLE_P:
-		cmd, err = p.parseAlterTableDisable()
-	case FORCE:
-		cmd, err = p.parseAlterTableForce()
-	case CLUSTER:
-		cmd, err = p.parseAlterTableCluster()
 	case SET:
 		cmd, err = p.parseAlterTableSet()
-	case RESET:
-		cmd, err = p.parseAlterTableReset()
-	case REPLICA:
-		cmd, err = p.parseAlterTableReplica()
-	case OF:
-		cmd, err = p.parseAlterTableOf()
-	case NOT:
-		cmd, err = p.parseAlterTableNot()
-	case OPTIONS:
-		cmd, err = p.parseAlterTableOptions()
 	default:
 		if p.redshiftWordEqual("append") {
 			cmd, err = p.parseRedshiftAlterTableAppend()
@@ -796,8 +505,8 @@ func (p *Parser) parseAlterTableAdd() (*nodes.AlterTableCmd, error) {
 	if p.collectMode() {
 		p.cachedCollect("parseAlterTableAdd", func() {
 			for _, t := range []int{
-				COLUMN, IF_P, CONSTRAINT, CHECK,
-				UNIQUE, PRIMARY, EXCLUDE, FOREIGN,
+				COLUMN, IF_P, CONSTRAINT,
+				UNIQUE, PRIMARY, FOREIGN,
 			} {
 				p.addTokenCandidate(t)
 			}
@@ -811,7 +520,7 @@ func (p *Parser) parseAlterTableAdd() (*nodes.AlterTableCmd, error) {
 		return p.parseRedshiftAlterTableAddPartition(false)
 	}
 
-	if p.startsTableConstraint() {
+	if p.isTableConstraintStart() {
 		// ADD TableConstraint
 		constr, err := p.parseTableConstraint()
 		if err != nil {
@@ -950,66 +659,18 @@ func (p *Parser) parseAlterTableAlter() (*nodes.AlterTableCmd, error) {
 
 	if p.collectMode() {
 		p.addTokenCandidate(COLUMN)
-		p.addTokenCandidate(CONSTRAINT)
 		p.addRuleCandidate("columnref")
 		return nil, nil
 	}
 
-	hasColumnKeyword := false
 	if p.cur.Type == COLUMN {
 		p.advance()
-		hasColumnKeyword = true
-	}
-
-	if hasColumnKeyword && p.collectMode() {
-		p.addRuleCandidate("columnref")
-		return nil, nil
-	}
-
-	// Check for ALTER CONSTRAINT (no column involved)
-	if !hasColumnKeyword && p.cur.Type == CONSTRAINT {
-		p.advance() // consume CONSTRAINT
 		if p.collectMode() {
-			p.addRuleCandidate("qualified_name")
+			p.addRuleCandidate("columnref")
 			return nil, nil
 		}
-		name, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		// ConstraintAttributeSpec (we consume but don't store — matches
-		// yacc behavior). Only a foreign key's deferrability changes.
-		if _, err := p.parseKindAttributes("FOREIGN KEY", true, false, false); err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_AlterConstraint),
-			Name:    name,
-		}, nil
 	}
 
-	// ALTER opt_column Iconst SET STATISTICS set_statistics_value
-	if p.cur.Type == ICONST {
-		num := int16(p.cur.Ival)
-		p.advance()
-		if _, err := p.expect(SET); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(STATISTICS); err != nil {
-			return nil, err
-		}
-		val, err := p.parseSetStatisticsValue()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_SetStatistics),
-			Num:     num,
-			Def:     val,
-		}, nil
-	}
-
-	// Regular column name
 	colname, err := p.parseColId()
 	if err != nil {
 		return nil, err
@@ -1097,50 +758,14 @@ func (p *Parser) parseRedshiftAlterSortkey() (*nodes.AlterTableCmd, error) {
 func (p *Parser) parseAlterColumnAction(colname string) (*nodes.AlterTableCmd, error) {
 	switch p.cur.Type {
 	case SET:
-		if p.isAlterIdentityOption() {
-			opts, err := p.parseAlterIdentityColumnOptionList()
-			if err != nil {
-				return nil, err
-			}
-			return &nodes.AlterTableCmd{
-				Subtype: int(nodes.AT_SetIdentity),
-				Name:    colname,
-				Def:     opts,
-			}, nil
-		}
 		p.advance() // consume SET
 		return p.parseAlterColumnSet(colname)
 	case DROP:
 		p.advance() // consume DROP
 		return p.parseAlterColumnDrop(colname)
 	case TYPE_P:
-		return p.parseAlterColumnType(colname, false)
-	case ADD_P:
-		p.advance() // consume ADD
-		return p.parseAlterColumnAddGenerated(colname)
-	case RESET:
-		// ALTER opt_column ColId RESET reloptions
-		p.advance() // consume RESET
-		defs, err := p.parseReloptions()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_ResetOptions),
-			Name:    colname,
-			Def:     defs,
-		}, nil
-	case OPTIONS:
-		// alter_generic_options
-		opts, err := p.parseAlterGenericOptions()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_AlterColumnGenericOptions),
-			Name:    colname,
-			Def:     opts,
-		}, nil
+		p.advance() // consume TYPE
+		return p.parseAlterColumnType(colname)
 	default:
 		if p.consumeRedshiftWord("encode") {
 			encoding, err := p.parseRedshiftOptionWord()
@@ -1153,30 +778,8 @@ func (p *Parser) parseAlterColumnAction(colname string) (*nodes.AlterTableCmd, e
 				Def:     &nodes.String{Str: strings.ToLower(encoding)},
 			}, nil
 		}
-		// ALTER COLUMN ColId alter_identity_column_option_list
-		// The first token should be RESTART, SET, or a keyword that starts an identity option.
-		if p.cur.Type == RESTART || (p.cur.Type == SET && p.isAlterIdentityOption()) {
-			opts, err := p.parseAlterIdentityColumnOptionList()
-			if err != nil {
-				return nil, err
-			}
-			return &nodes.AlterTableCmd{
-				Subtype: int(nodes.AT_SetIdentity),
-				Name:    colname,
-				Def:     opts,
-			}, nil
-		}
-		// exhaustive-gap fix: unknown sub-action after ALTER [COLUMN] name.
-		// Previously returned a zero-value AlterTableCmd (AT_AddColumn ghost).
 		return nil, p.syntaxErrorAtCur()
 	}
-}
-
-// isAlterIdentityOption reports whether the current SET starts an
-// alter_identity_column_option (SET GENERATED or SET SeqOptElem) rather than
-// another SET subcommand.
-func (p *Parser) isAlterIdentityOption() bool {
-	return isAlterIdentityOptionStart(p.peekNext())
 }
 
 // parseAlterColumnSet handles ALTER COLUMN colname SET ...
@@ -1213,7 +816,7 @@ func (p *Parser) parseAlterColumnSet(colname string) (*nodes.AlterTableCmd, erro
 		if _, err := p.expect(TYPE_P); err != nil {
 			return nil, err
 		}
-		return p.parseAlterColumnTypeInner(colname)
+		return p.parseAlterColumnType(colname)
 	case STATISTICS:
 		// SET STATISTICS set_statistics_value
 		p.advance()
@@ -1227,9 +830,9 @@ func (p *Parser) parseAlterColumnSet(colname string) (*nodes.AlterTableCmd, erro
 			Def:     val,
 		}, nil
 	case STORAGE:
-		// SET column_storage: STORAGE ColId | STORAGE DEFAULT
+		// SET STORAGE ColId
 		p.advance()
-		storageVal, err := p.parseColIdOrDefault()
+		storageVal, err := p.parseColId()
 		if err != nil {
 			return nil, err
 		}
@@ -1237,67 +840,6 @@ func (p *Parser) parseAlterColumnSet(colname string) (*nodes.AlterTableCmd, erro
 			Subtype: int(nodes.AT_SetStorage),
 			Name:    colname,
 			Def:     &nodes.String{Str: storageVal},
-		}, nil
-	case COMPRESSION:
-		// SET column_compression: COMPRESSION ColId | COMPRESSION DEFAULT
-		p.advance()
-		compVal, err := p.parseColIdOrDefault()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_SetCompression),
-			Name:    colname,
-			Def:     &nodes.String{Str: compVal},
-		}, nil
-	case EXPRESSION:
-		// SET EXPRESSION AS '(' a_expr ')'
-		p.advance()
-		if _, err := p.expect(AS); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		expr, err := p.parseAExpr(0)
-		if err != nil {
-			return nil, err
-		}
-		if expr == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_SetExpression),
-			Name:    colname,
-			Def:     expr,
-		}, nil
-	case GENERATED:
-		// SET GENERATED generated_when
-		p.advance()
-		gw, err := p.parseGeneratedWhen()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_SetIdentity),
-			Name:    colname,
-			Def: &nodes.List{Items: []nodes.Node{
-				makeDefElem("generated", makeIntConst(int64(gw))),
-			}},
-		}, nil
-	case '(':
-		// SET reloptions
-		defs, err := p.parseReloptions()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_SetOptions),
-			Name:    colname,
-			Def:     defs,
 		}, nil
 	default:
 		// exhaustive-gap fix: unknown keyword after ALTER [COLUMN] name SET.
@@ -1310,8 +852,6 @@ func (p *Parser) parseAlterColumnSet(colname string) (*nodes.AlterTableCmd, erro
 //
 //	ALTER opt_column ColId DROP DEFAULT
 //	ALTER opt_column ColId DROP NOT NULL_P
-//	ALTER opt_column ColId DROP EXPRESSION [IF_P EXISTS]
-//	ALTER opt_column ColId DROP IDENTITY_P [IF_P EXISTS]
 func (p *Parser) parseAlterColumnDrop(colname string) (*nodes.AlterTableCmd, error) {
 	switch p.cur.Type {
 	case DEFAULT:
@@ -1329,40 +869,14 @@ func (p *Parser) parseAlterColumnDrop(colname string) (*nodes.AlterTableCmd, err
 			Subtype: int(nodes.AT_DropNotNull),
 			Name:    colname,
 		}, nil
-	case EXPRESSION, IDENTITY_P:
-		subtype := nodes.AT_DropExpression
-		if p.cur.Type == IDENTITY_P {
-			subtype = nodes.AT_DropIdentity
-		}
-		p.advance()
-		missingOk := false
-		if p.cur.Type == IF_P {
-			p.advance()
-			if _, err := p.expect(EXISTS); err != nil {
-				return nil, err
-			}
-			missingOk = true
-		}
-		return &nodes.AlterTableCmd{
-			Subtype:    int(subtype),
-			Name:       colname,
-			Missing_ok: missingOk,
-		}, nil
 	default:
 		return nil, p.syntaxErrorAtCur()
 	}
 }
 
-// parseAlterColumnType handles ALTER COLUMN colname TYPE Typename ...
-func (p *Parser) parseAlterColumnType(colname string, hasSetData bool) (*nodes.AlterTableCmd, error) {
-	if !hasSetData {
-		p.advance() // consume TYPE
-	}
-	return p.parseAlterColumnTypeInner(colname)
-}
-
-// parseAlterColumnTypeInner is the common code for TYPE typename [COLLATE] [USING]
-func (p *Parser) parseAlterColumnTypeInner(colname string) (*nodes.AlterTableCmd, error) {
+// parseAlterColumnType parses what follows ALTER COLUMN colname TYPE:
+// Typename [USING a_expr]. The expression is read and not stored.
+func (p *Parser) parseAlterColumnType(colname string) (*nodes.AlterTableCmd, error) {
 	tn, err := p.parseTypename()
 	if err != nil {
 		return nil, err
@@ -1370,66 +884,16 @@ func (p *Parser) parseAlterColumnTypeInner(colname string) (*nodes.AlterTableCmd
 	if tn == nil {
 		return nil, p.syntaxErrorAtCur()
 	}
-	coldef := &nodes.ColumnDef{TypeName: tn}
-
-	// opt_collate_clause
-	if p.cur.Type == COLLATE {
-		p.advance()
-		collname, err := p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-		coldef.CollClause = &nodes.CollateClause{
-			Collname: collname,
-			Loc:      nodes.NoLoc(),
-		}
-	}
-
-	// USING a_expr (consumed but not stored — matches yacc behavior where it goes to
-	// transform analysis, not the raw parse tree)
 	if p.cur.Type == USING {
 		p.advance()
 		if _, err = p.parseRequiredAExpr(0); err != nil {
 			return nil, err
 		}
 	}
-
 	return &nodes.AlterTableCmd{
 		Subtype: int(nodes.AT_AlterColumnType),
 		Name:    colname,
-		Def:     coldef,
-	}, nil
-}
-
-// parseAlterColumnAddGenerated handles ALTER COLUMN colname ADD GENERATED ...
-func (p *Parser) parseAlterColumnAddGenerated(colname string) (*nodes.AlterTableCmd, error) {
-	if _, err := p.expect(GENERATED); err != nil {
-		return nil, err
-	}
-	gw, err := p.parseGeneratedWhen()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(AS); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(IDENTITY_P); err != nil {
-		return nil, err
-	}
-	opts, err := p.parseOptParenthesizedSeqOptList()
-	if err != nil {
-		return nil, err
-	}
-	c := &nodes.Constraint{
-		Contype:       nodes.CONSTR_IDENTITY,
-		GeneratedWhen: byte(gw),
-		Options:       opts,
-		Loc:           nodes.NoLoc(),
-	}
-	return &nodes.AlterTableCmd{
-		Subtype: int(nodes.AT_AddIdentity),
-		Name:    colname,
-		Def:     c,
+		Def:     &nodes.ColumnDef{TypeName: tn},
 	}, nil
 }
 
@@ -1447,272 +911,6 @@ func (p *Parser) parseAlterTableOwner() (*nodes.AlterTableCmd, error) {
 		Subtype:  int(nodes.AT_ChangeOwner),
 		Newowner: roleSpec,
 	}, nil
-}
-
-// parseAlterTableValidate handles VALIDATE CONSTRAINT name.
-func (p *Parser) parseAlterTableValidate() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume VALIDATE
-	if _, err := p.expect(CONSTRAINT); err != nil {
-		return nil, err
-	}
-	name, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableCmd{
-		Subtype: int(nodes.AT_ValidateConstraint),
-		Name:    name,
-	}, nil
-}
-
-// parseAlterTableInherit handles INHERIT qualified_name.
-func (p *Parser) parseAlterTableInherit() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume INHERIT
-	nameStart := p.pos()
-	names, err := p.parseQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	if names == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
-	rv := makeRangeVarFromAnyName(names, nodes.Loc{Start: nameStart, End: p.prev.End})
-	return &nodes.AlterTableCmd{
-		Subtype: int(nodes.AT_AddInherit),
-		Def:     rv,
-	}, nil
-}
-
-// parseAlterTableNo handles NO INHERIT and NO FORCE ROW LEVEL SECURITY.
-//
-//	NO INHERIT qualified_name
-//	NO FORCE ROW LEVEL SECURITY
-func (p *Parser) parseAlterTableNo() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume NO
-
-	switch p.cur.Type {
-	case INHERIT:
-		p.advance()
-		rv, err := p.parseAlterTableQualifiedName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_DropInherit),
-			Def:     rv,
-		}, nil
-	case FORCE:
-		p.advance() // FORCE
-		if err := p.expectRowLevelSecurity(); err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_NoForceRowSecurity),
-		}, nil
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-}
-
-// parseAlterTableAttach handles ATTACH PARTITION qualified_name ForValues.
-func (p *Parser) parseAlterTableAttach() (*nodes.AlterTableCmd, error) {
-	partLoc := p.pos()
-	p.advance() // consume ATTACH
-	if _, err := p.expect(PARTITION); err != nil {
-		return nil, err
-	}
-	rv, err := p.parseAlterTableQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	bound, err := p.parseForValues()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableCmd{
-		Subtype: int(nodes.AT_AttachPartition),
-		Def: &nodes.PartitionCmd{
-			Name:  rv,
-			Bound: bound,
-			Loc:   nodes.Loc{Start: partLoc, End: p.prev.End},
-		},
-	}, nil
-}
-
-// parseAlterTableDetach handles DETACH PARTITION ...
-//
-//	DETACH PARTITION qualified_name opt_concurrently
-//	DETACH PARTITION qualified_name FINALIZE
-func (p *Parser) parseAlterTableDetach() (*nodes.AlterTableCmd, error) {
-	partLoc := p.pos()
-	p.advance() // consume DETACH
-	if _, err := p.expect(PARTITION); err != nil {
-		return nil, err
-	}
-	rv, err := p.parseAlterTableQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-
-	subtype := nodes.AT_DetachPartition
-	concurrent := false
-	switch p.cur.Type {
-	case CONCURRENTLY:
-		p.advance()
-		concurrent = true
-	case FINALIZE:
-		p.advance()
-		subtype = nodes.AT_DetachPartitionFinalize
-	}
-	return &nodes.AlterTableCmd{
-		Subtype: int(subtype),
-		Def: &nodes.PartitionCmd{
-			Name:       rv,
-			Concurrent: concurrent,
-			Loc:        nodes.Loc{Start: partLoc, End: p.prev.End},
-		},
-	}, nil
-}
-
-// parseAlterTableQualifiedName parses the qualified_name of INHERIT, NO
-// INHERIT, ATTACH PARTITION and DETACH PARTITION into a RangeVar.
-func (p *Parser) parseAlterTableQualifiedName() (*nodes.RangeVar, error) {
-	nameStart := p.pos()
-	names, err := p.parseQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	return makeRangeVarFromAnyName(names, nodes.Loc{Start: nameStart, End: p.prev.End}), nil
-}
-
-// parseAlterTableEnable handles ENABLE TRIGGER/RULE/ROW LEVEL SECURITY.
-//
-//	ENABLE_P TRIGGER name | ENABLE_P TRIGGER ALL | ENABLE_P TRIGGER USER
-//	ENABLE_P ALWAYS TRIGGER name | ENABLE_P REPLICA TRIGGER name
-//	ENABLE_P RULE name | ENABLE_P ALWAYS RULE name | ENABLE_P REPLICA RULE name
-//	ENABLE_P ROW LEVEL SECURITY
-func (p *Parser) parseAlterTableEnable() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume ENABLE
-
-	switch p.cur.Type {
-	case TRIGGER:
-		p.advance()
-		return p.parseAlterTableTriggerTarget(nodes.AT_EnableTrig, nodes.AT_EnableTrigAll, nodes.AT_EnableTrigUser)
-	case ALWAYS, REPLICA:
-		trig, rule := nodes.AT_EnableAlwaysTrig, nodes.AT_EnableAlwaysRule
-		if p.cur.Type == REPLICA {
-			trig, rule = nodes.AT_EnableReplicaTrig, nodes.AT_EnableReplicaRule
-		}
-		p.advance() // consume ALWAYS or REPLICA
-		subtype := rule
-		if p.cur.Type == TRIGGER {
-			subtype = trig
-			p.advance()
-		} else if _, err := p.expect(RULE); err != nil {
-			return nil, err
-		}
-		return p.parseAlterTableNamedCmd(subtype)
-	case RULE:
-		p.advance()
-		return p.parseAlterTableNamedCmd(nodes.AT_EnableRule)
-	case ROW:
-		p.advance() // ROW
-		if err := p.expectLevelSecurity(); err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{Subtype: int(nodes.AT_EnableRowSecurity)}, nil
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-}
-
-// parseAlterTableDisable handles DISABLE TRIGGER/RULE/ROW LEVEL SECURITY.
-//
-//	DISABLE_P TRIGGER name | DISABLE_P TRIGGER ALL | DISABLE_P TRIGGER USER
-//	DISABLE_P RULE name
-//	DISABLE_P ROW LEVEL SECURITY
-func (p *Parser) parseAlterTableDisable() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume DISABLE
-
-	switch p.cur.Type {
-	case TRIGGER:
-		p.advance()
-		return p.parseAlterTableTriggerTarget(nodes.AT_DisableTrig, nodes.AT_DisableTrigAll, nodes.AT_DisableTrigUser)
-	case RULE:
-		p.advance()
-		return p.parseAlterTableNamedCmd(nodes.AT_DisableRule)
-	case ROW:
-		p.advance() // ROW
-		if err := p.expectLevelSecurity(); err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{Subtype: int(nodes.AT_DisableRowSecurity)}, nil
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-}
-
-// parseAlterTableTriggerTarget parses what follows ENABLE_P TRIGGER or
-// DISABLE_P TRIGGER: ALL, USER, or a trigger name.
-func (p *Parser) parseAlterTableTriggerTarget(named, all, user nodes.AlterTableType) (*nodes.AlterTableCmd, error) {
-	switch p.cur.Type {
-	case ALL:
-		p.advance()
-		return &nodes.AlterTableCmd{Subtype: int(all)}, nil
-	case USER:
-		p.advance()
-		return &nodes.AlterTableCmd{Subtype: int(user)}, nil
-	default:
-		return p.parseAlterTableNamedCmd(named)
-	}
-}
-
-// parseAlterTableNamedCmd parses the name that ends a trigger, rule or
-// constraint command and returns the command of the given subtype.
-func (p *Parser) parseAlterTableNamedCmd(subtype nodes.AlterTableType) (*nodes.AlterTableCmd, error) {
-	name, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableCmd{
-		Subtype: int(subtype),
-		Name:    name,
-	}, nil
-}
-
-// parseAlterTableForce handles FORCE ROW LEVEL SECURITY.
-func (p *Parser) parseAlterTableForce() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume FORCE
-	if err := p.expectRowLevelSecurity(); err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableCmd{Subtype: int(nodes.AT_ForceRowSecurity)}, nil
-}
-
-// expectRowLevelSecurity consumes ROW LEVEL SECURITY.
-func (p *Parser) expectRowLevelSecurity() error {
-	if _, err := p.expect(ROW); err != nil {
-		return err
-	}
-	return p.expectLevelSecurity()
-}
-
-// expectLevelSecurity consumes LEVEL SECURITY, the rest of ROW LEVEL SECURITY.
-func (p *Parser) expectLevelSecurity() error {
-	if _, err := p.expect(LEVEL); err != nil {
-		return err
-	}
-	_, err := p.expect(SECURITY)
-	return err
-}
-
-// parseAlterTableCluster handles CLUSTER ON name.
-func (p *Parser) parseAlterTableCluster() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume CLUSTER
-	if _, err := p.expect(ON); err != nil {
-		return nil, err
-	}
-	return p.parseAlterTableNamedCmd(nodes.AT_ClusterOn)
 }
 
 // parseAlterTableSet handles SET ... subcommands at the table level.
@@ -1743,65 +941,10 @@ func (p *Parser) parseAlterTableSet() (*nodes.AlterTableCmd, error) {
 		}), nil
 	case WITHOUT:
 		p.advance() // consume WITHOUT
-		switch p.cur.Type {
-		case CLUSTER:
-			p.advance()
-			return &nodes.AlterTableCmd{Subtype: int(nodes.AT_DropCluster)}, nil
-		case OIDS:
-			p.advance()
-			return &nodes.AlterTableCmd{Subtype: int(nodes.AT_DropOids)}, nil
-		default:
-			// exhaustive-gap fix: SET WITHOUT <unknown>. Only CLUSTER / OIDS legal.
-			return nil, p.syntaxErrorAtCur()
-		}
-	case LOGGED:
-		p.advance()
-		return &nodes.AlterTableCmd{Subtype: int(nodes.AT_SetLogged)}, nil
-	case UNLOGGED:
-		p.advance()
-		return &nodes.AlterTableCmd{Subtype: int(nodes.AT_SetUnLogged)}, nil
-	case ACCESS:
-		// SET ACCESS METHOD set_access_method_name: ColId | DEFAULT
-		p.advance() // consume ACCESS
-		if _, err := p.expect(METHOD); err != nil {
+		if _, err := p.expect(OIDS); err != nil {
 			return nil, err
 		}
-		if p.cur.Type == DEFAULT {
-			p.advance()
-			return &nodes.AlterTableCmd{
-				Subtype: int(nodes.AT_SetAccessMethod),
-				Name:    "",
-			}, nil
-		}
-		name, err := p.parseColId()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_SetAccessMethod),
-			Name:    name,
-		}, nil
-	case '(':
-		// SET reloptions (starts with '(' because reloptions = '(' reloption_list ')')
-		opts, err := p.parseReloptions()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterTableCmd{
-			Subtype: int(nodes.AT_SetRelOptions),
-			Def:     opts,
-		}, nil
-	case WITH:
-		p.advance() // consume WITH
-		if p.cur.Type == OIDS {
-			p.advance()
-			return &nodes.AlterTableCmd{Subtype: int(nodes.AT_DropOids)}, nil
-		}
-		// exhaustive-gap fix: SET WITH <unknown>. Only OIDS legal.
-		return nil, p.syntaxErrorAtCur()
-	case TABLESPACE:
-		p.advance()
-		return p.parseAlterTableNamedCmd(nodes.AT_SetTableSpace)
+		return &nodes.AlterTableCmd{Subtype: int(nodes.AT_DropOids)}, nil
 	default:
 		if p.consumeRedshiftWord("file") {
 			if _, err := p.expect(FORMAT); err != nil {
@@ -1818,81 +961,6 @@ func (p *Parser) parseAlterTableSet() (*nodes.AlterTableCmd, error) {
 		// exhaustive-gap fix: SET <unknown>. No legal SET alternative matched.
 		return nil, p.syntaxErrorAtCur()
 	}
-}
-
-// parseAlterTableReset handles RESET reloptions.
-func (p *Parser) parseAlterTableReset() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume RESET
-	opts, err := p.parseReloptions()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableCmd{
-		Subtype: int(nodes.AT_ResetRelOptions),
-		Def:     opts,
-	}, nil
-}
-
-// parseAlterTableReplica handles REPLICA IDENTITY_P replica_identity.
-//
-//	replica_identity: NOTHING | FULL | DEFAULT | USING INDEX name
-func (p *Parser) parseAlterTableReplica() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume REPLICA
-	if _, err := p.expect(IDENTITY_P); err != nil {
-		return nil, err
-	}
-
-	switch p.cur.Type {
-	case DEFAULT, FULL, NOTHING:
-		p.advance()
-		return &nodes.AlterTableCmd{Subtype: int(nodes.AT_ReplicaIdentity)}, nil
-	case USING:
-		p.advance() // USING
-		if _, err := p.expect(INDEX); err != nil {
-			return nil, err
-		}
-		return p.parseAlterTableNamedCmd(nodes.AT_ReplicaIdentity)
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-}
-
-// parseAlterTableOf handles OF any_name.
-func (p *Parser) parseAlterTableOf() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume OF
-	names, err := p.parseAnyName()
-	if err != nil {
-		return nil, err
-	}
-	if names == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
-	tn := makeTypeNameFromNameList(names)
-	return &nodes.AlterTableCmd{
-		Subtype: int(nodes.AT_AddOf),
-		Def:     tn,
-	}, nil
-}
-
-// parseAlterTableNot handles NOT OF.
-func (p *Parser) parseAlterTableNot() (*nodes.AlterTableCmd, error) {
-	p.advance() // consume NOT
-	if _, err := p.expect(OF); err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableCmd{Subtype: int(nodes.AT_DropOf)}, nil
-}
-
-// parseAlterTableOptions handles bare alter_generic_options (for foreign tables).
-func (p *Parser) parseAlterTableOptions() (*nodes.AlterTableCmd, error) {
-	opts, err := p.parseAlterGenericOptions()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterTableCmd{
-		Subtype: int(nodes.AT_GenericOptions),
-		Def:     opts,
-	}, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -1991,30 +1059,8 @@ func (p *Parser) parseSignedIconst() int64 {
 	return val
 }
 
-// parseGeneratedWhen parses generated_when: ALWAYS | BY DEFAULT
-func (p *Parser) parseGeneratedWhen() (byte, error) {
-	if p.cur.Type == ALWAYS {
-		p.advance()
-		return 'a', nil
-	}
-	if _, err := p.expect(BY); err != nil {
-		return 0, err
-	}
-	if _, err := p.expect(DEFAULT); err != nil {
-		return 0, err
-	}
-	return 'd', nil
-}
-
-// parseSetStatisticsValue parses set_statistics_value. DEFAULT yields a nil
-// node, as in gram.y.
-//
-//	set_statistics_value: SignedIconst | DEFAULT
+// parseSetStatisticsValue parses SET STATISTICS' number.
 func (p *Parser) parseSetStatisticsValue() (nodes.Node, error) {
-	if p.cur.Type == DEFAULT {
-		p.advance()
-		return nil, nil
-	}
 	// SignedIconst: Iconst | '+' Iconst | '-' Iconst
 	sign := p.cur.Type
 	if sign == '+' || sign == '-' {
@@ -2030,16 +1076,6 @@ func (p *Parser) parseSetStatisticsValue() (nodes.Node, error) {
 	return makeIntConst(num.Ival), nil
 }
 
-// parseColIdOrDefault parses the argument of column_storage and
-// column_compression: ColId, or DEFAULT read as "default".
-func (p *Parser) parseColIdOrDefault() (string, error) {
-	if p.cur.Type == DEFAULT {
-		p.advance()
-		return "default", nil
-	}
-	return p.parseColId()
-}
-
 // expectNotExists consumes NOT EXISTS, the rest of IF NOT EXISTS after IF.
 func (p *Parser) expectNotExists() error {
 	if _, err := p.expect(NOT); err != nil {
@@ -2047,186 +1083,4 @@ func (p *Parser) expectNotExists() error {
 	}
 	_, err := p.expect(EXISTS)
 	return err
-}
-
-// parseAlterIdentityColumnOptionList parses alter_identity_column_option_list.
-func (p *Parser) parseAlterIdentityColumnOptionList() (*nodes.List, error) {
-	var items []nodes.Node
-	for {
-		opt, err := p.parseAlterIdentityColumnOption()
-		if err != nil {
-			return nil, err
-		}
-		if opt == nil {
-			break
-		}
-		items = append(items, opt)
-	}
-	if len(items) == 0 {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return &nodes.List{Items: items}, nil
-}
-
-// parseAlterIdentityColumnOption parses alter_identity_column_option.
-//
-//	RESTART | RESTART opt_with NumericOnly | SET SeqOptElem | SET GENERATED generated_when
-func (p *Parser) parseAlterIdentityColumnOption() (nodes.Node, error) {
-	switch p.cur.Type {
-	case RESTART:
-		p.advance()
-		// opt_with NumericOnly: after WITH the number is required.
-		hasWith := p.isAnyWithStart()
-		if hasWith {
-			p.advance()
-		}
-		if p.isNumericOnlyStart() {
-			val, err := p.parseNumericOnlyRequired()
-			if err != nil {
-				return nil, err
-			}
-			return makeDefElem("restart", val), nil
-		}
-		if hasWith {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return makeDefElem("restart", nil), nil
-	case SET:
-		p.advance()
-		if p.cur.Type == GENERATED {
-			p.advance()
-			gw, err := p.parseGeneratedWhen()
-			if err != nil {
-				return nil, err
-			}
-			return makeDefElem("generated", makeIntConst(int64(gw))), nil
-		}
-		// SET SeqOptElem. gram.y rejects AS, RESTART and OWNED BY here
-		// after reading them, as not supported here, at the option.
-		optTok := p.cur
-		elem, err := p.parseOneSeqOptElem()
-		if err != nil {
-			return nil, err
-		}
-		switch elem.Defname {
-		case "as", "restart", "owned_by":
-			return nil, &ParseError{Message: "sequence option \"" + elem.Defname + "\" not supported here", Position: optTok.Loc}
-		}
-		return elem, nil
-	// optional-probe: alter_identity_column_option list — list caller breaks on nil after first match
-	default:
-		return nil, nil
-	}
-}
-
-// parseAlterGenericOptions parses alter_generic_options:
-//
-//	OPTIONS '(' alter_generic_option_list ')'
-func (p *Parser) parseAlterGenericOptions() (*nodes.List, error) {
-	if _, err := p.expect(OPTIONS); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	list, err := p.parseAlterGenericOptionList()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return list, nil
-}
-
-// parseAlterGenericOptionList parses alter_generic_option_list.
-func (p *Parser) parseAlterGenericOptionList() (*nodes.List, error) {
-	var items []nodes.Node
-	for {
-		elem, err := p.parseAlterGenericOptionElem()
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, elem)
-		if p.cur.Type != ',' {
-			return &nodes.List{Items: items}, nil
-		}
-		p.advance()
-	}
-}
-
-// parseAlterGenericOptionElem parses alter_generic_option_elem.
-//
-//	generic_option_elem
-//	| SET generic_option_elem
-//	| ADD_P generic_option_elem
-//	| DROP generic_option_name
-func (p *Parser) parseAlterGenericOptionElem() (*nodes.DefElem, error) {
-	// SET, ADD and DROP are also ColLabels: followed by the Sconst of
-	// generic_option_arg, the keyword is the option's name.
-	if p.peekNext().Type == SCONST {
-		return p.parseGenericOptionElem()
-	}
-	switch p.cur.Type {
-	case SET, ADD_P:
-		action := nodes.DEFELEM_SET
-		if p.cur.Type == ADD_P {
-			action = nodes.DEFELEM_ADD
-		}
-		p.advance()
-		n, err := p.parseGenericOptionElem()
-		if err != nil {
-			return nil, err
-		}
-		n.Defaction = int(action)
-		return n, nil
-	case DROP:
-		p.advance()
-		name, err := p.parseColLabel()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.DefElem{
-			Defname:   name,
-			Defaction: int(nodes.DEFELEM_DROP),
-			Loc:       nodes.NoLoc(),
-		}, nil
-	default:
-		return p.parseGenericOptionElem()
-	}
-}
-
-// parseGenericOptionElem parses generic_option_elem.
-//
-//	generic_option_elem: generic_option_name generic_option_arg
-//	generic_option_name: ColLabel
-//	generic_option_arg: Sconst
-func (p *Parser) parseGenericOptionElem() (*nodes.DefElem, error) {
-	name, err := p.parseColLabel()
-	if err != nil {
-		return nil, err
-	}
-	arg, err := p.expect(SCONST)
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.DefElem{
-		Defname: name,
-		Arg:     &nodes.String{Str: arg.Str},
-		Loc:     nodes.NoLoc(),
-	}, nil
-}
-
-// parseOneSeqOptElem parses the single SeqOptElem after SET in
-// alter_identity_column_option. A following option is the next
-// alter_identity_column_option, so it is not read here.
-func (p *Parser) parseOneSeqOptElem() (*nodes.DefElem, error) {
-	elem, err := p.parseSeqOptElem()
-	if err != nil {
-		return nil, err
-	}
-	if elem == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return elem, nil
 }

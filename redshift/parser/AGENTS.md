@@ -6,7 +6,9 @@ Redshift-only material stays here because tests read it: `PAREN_AUDIT*.md`, `PAR
 
 ## Which PostgreSQL statements are parsed
 
-Redshift forked PostgreSQL 8.0. The parser keeps AWS's commands and the 8.0 statements nothing shows Redshift refuses (`SAVEPOINT`, `CREATE RULE`, `LISTEN`). It drops the ones AWS lists as unsupported (indexes, triggers, sequences, tablespaces), the ones whose server error is on record (`UNLISTEN`, `ROLLBACK TO`, `DISCARD`), and the ones PostgreSQL added after 8.0 that AWS does not document (extensions, publications, `DO`). Do not port a statement of the last three kinds from `pg/parser`.
+Redshift forked PostgreSQL 8.0. The parser keeps AWS's commands and the 8.0 statements nothing shows Redshift refuses (`SAVEPOINT`, `CREATE RULE`, `LISTEN`). It drops the ones AWS lists as unsupported (indexes, triggers, sequences, tablespaces), the ones whose server error is on record (`UNLISTEN`, `ROLLBACK TO`, `DISCARD`), and the ones PostgreSQL added after 8.0 that AWS does not document (extensions, publications, `DO`). Do not port a statement or clause of the last three kinds from `pg/parser`.
+
+`CREATE TABLE` and `ALTER TABLE` follow the same rule clause by clause. AWS [lists](https://docs.aws.amazon.com/redshift/latest/dg/c_unsupported-postgresql-features.html) partitioning, inheritance, tablespaces and check and exclusion constraints as unsupported, so none is parsed, in a domain either. Clauses newer than 8.0 (storage parameters, access methods, `NOT VALID`, generated columns, `SET SCHEMA`) are not parsed unless AWS documents them. Two undocumented forms stay: `IF [NOT] EXISTS` on any of these, and `GENERATED ALWAYS AS IDENTITY`, which `testdata/legacy` uses.
 
 ## Redshift-only FIRST-set predicates
 

@@ -32,20 +32,6 @@ func TestLocAlterTableCmd(t *testing.T) {
 	assert.Equal(t, "ADD COLUMN x int", got)
 }
 
-func TestLocPartitionCmd(t *testing.T) {
-	sql := "ALTER TABLE t ATTACH PARTITION p FOR VALUES FROM (1) TO (10)"
-	tree, err := parser.Parse(sql)
-	require.NoError(t, err)
-	raw := tree.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.AlterTableStmt)
-	require.NotNil(t, stmt.Cmds)
-	require.Len(t, stmt.Cmds.Items, 1)
-	cmd := stmt.Cmds.Items[0].(*nodes.AlterTableCmd)
-	pcmd := cmd.Def.(*nodes.PartitionCmd)
-	got := sql[pcmd.Loc.Start:pcmd.Loc.End]
-	assert.Equal(t, "ATTACH PARTITION p FOR VALUES FROM (1) TO (10)", got)
-}
-
 func TestLocRenameStmt(t *testing.T) {
 	sql := "ALTER TABLE t RENAME COLUMN old TO new"
 	tree, err := parser.Parse(sql)

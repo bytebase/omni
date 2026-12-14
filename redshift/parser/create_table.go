@@ -1,40 +1,21 @@
 package parser
 
 import (
-	"fmt"
-	"strings"
-
 	nodes "github.com/bytebase/omni/redshift/ast"
 )
 
 // finishCreateStmtTail parses what follows CreateStmt's
-// '(' OptTableElementList ')':
-//
-//	OptInherit OptPartitionSpec table_access_method_clause OptWith
-//	OnCommitOption OptTableSpace
-//
-// and Redshift's table attributes after them.
+// '(' OptTableElementList ')': WITHOUT OIDS, OnCommitOption and Redshift's
+// table attributes.
 func (p *Parser) finishCreateStmtTail(stmt *nodes.CreateStmt) (*nodes.CreateStmt, error) {
 	var err error
-	if stmt.InhRelations, err = p.parseOptInherit(); err != nil {
-		return nil, err
-	}
-	if stmt.Partspec, err = p.parseOptPartitionSpec(); err != nil {
-		return nil, err
-	}
-	if stmt.AccessMethod, err = p.parseOptAccessMethod(); err != nil {
-		return nil, err
-	}
-	if stmt.Options, err = p.parseOptWith(); err != nil {
+	if err = p.parseOptWithoutOids(); err != nil {
 		return nil, err
 	}
 	if stmt.OnCommit, err = p.parseOnCommitOption(); err != nil {
 		return nil, err
 	}
-	if stmt.Tablespacename, err = p.parseOptTableSpace(); err != nil {
-		return nil, err
-	}
-	if stmt.Options, err = p.parseRedshiftCreateTableAttributesInto(stmt.Options); err != nil {
+	if stmt.Options, err = p.parseRedshiftCreateTableAttributes(); err != nil {
 		return nil, err
 	}
 	return stmt, nil
@@ -59,121 +40,6 @@ func (p *Parser) parseOptTemp() (byte, error) {
 	default:
 		return 'p', nil
 	}
-}
-
-// parseCreateStmtPartitionOf parses the PARTITION OF variant of CREATE TABLE.
-func (p *Parser) parseCreateStmtPartitionOf(stmt *nodes.CreateStmt, relpersistence byte) (*nodes.CreateStmt, error) {
-	// parent table name
-	parentStart := p.pos()
-	parentNames, err := p.parseQualifiedName()
-	if err != nil {
-		return stmt, err
-	}
-	parentRv := makeRangeVarFromNames(parentNames, nodes.Loc{Start: parentStart, End: p.prev.End})
-	parentRv.Relpersistence = relpersistence
-
-	// Optional '(' TypedTableElementList ')'
-	if p.cur.Type == '(' {
-		p.advance()
-		elts, err := p.parseTypedTableElementList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.TableElts = elts
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-	}
-
-	// ForValues
-	stmt.InhRelations = &nodes.List{Items: []nodes.Node{parentRv}}
-	partbound, err := p.parseForValues()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Partbound = partbound
-
-	// OptPartitionSpec
-	partspec, err := p.parseOptPartitionSpec()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Partspec = partspec
-
-	// OptAccessMethod
-	if stmt.AccessMethod, err = p.parseOptAccessMethod(); err != nil {
-		return nil, err
-	}
-
-	// OptWith
-	if stmt.Options, err = p.parseOptWith(); err != nil {
-		return nil, err
-	}
-
-	// OnCommitOption
-	if stmt.OnCommit, err = p.parseOnCommitOption(); err != nil {
-		return nil, err
-	}
-
-	// OptTableSpace
-	if stmt.Tablespacename, err = p.parseOptTableSpace(); err != nil {
-		return nil, err
-	}
-	stmt.Options, err = p.parseRedshiftCreateTableAttributesInto(stmt.Options)
-	if err != nil {
-		return nil, err
-	}
-
-	return stmt, nil
-}
-
-// parseCreateStmtOf parses the OF typename variant of CREATE TABLE.
-func (p *Parser) parseCreateStmtOf(stmt *nodes.CreateStmt) (*nodes.CreateStmt, error) {
-	// any_name -> TypeName
-	anyName, err := p.parseAnyName()
-	if err != nil {
-		return stmt, err
-	}
-	stmt.OfTypename = makeTypeNameFromNameList(anyName)
-
-	// OptTypedTableElementList: '(' TypedTableElementList ')' | EMPTY
-	if p.cur.Type == '(' {
-		p.advance()
-		elts, err := p.parseTypedTableElementList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.TableElts = elts
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-	}
-
-	// OptAccessMethod
-	if stmt.AccessMethod, err = p.parseOptAccessMethod(); err != nil {
-		return nil, err
-	}
-
-	// OptWith
-	if stmt.Options, err = p.parseOptWith(); err != nil {
-		return nil, err
-	}
-
-	// OnCommitOption
-	if stmt.OnCommit, err = p.parseOnCommitOption(); err != nil {
-		return nil, err
-	}
-
-	// OptTableSpace
-	if stmt.Tablespacename, err = p.parseOptTableSpace(); err != nil {
-		return nil, err
-	}
-	stmt.Options, err = p.parseRedshiftCreateTableAttributesInto(stmt.Options)
-	if err != nil {
-		return nil, err
-	}
-
-	return stmt, nil
 }
 
 // makeTypeNameFromNameList creates a TypeName from an any_name list.
@@ -224,7 +90,7 @@ func (p *Parser) parseTableElementList() (*nodes.List, error) {
 //
 //	TableElement: columnDef | TableConstraint | TableLikeClause
 func (p *Parser) parseTableElement() (nodes.Node, error) {
-	if p.startsTableConstraint() {
+	if p.isTableConstraintStart() {
 		return p.parseTableConstraint()
 	}
 	if p.cur.Type == LIKE {
@@ -256,11 +122,6 @@ func (p *Parser) parseColumnDef() (*nodes.ColumnDef, error) {
 		TypeName: tn,
 		IsLocal:  true,
 		Loc:      nodes.NoLoc(),
-	}
-
-	n.Fdwoptions, err = p.parseCreateGenericOptions()
-	if err != nil {
-		return nil, err
 	}
 
 	// opt_column_constraints
@@ -295,53 +156,12 @@ func (p *Parser) parseOptColumnConstraints() (*nodes.List, error) {
 	return &nodes.List{Items: items}, nil
 }
 
-// parseCreateGenericOptions parses create_generic_options.
-//
-//	create_generic_options: OPTIONS '(' generic_option_list ')' | /* EMPTY */
-func (p *Parser) parseCreateGenericOptions() (*nodes.List, error) {
-	if p.cur.Type != OPTIONS {
-		return nil, nil
-	}
-	p.advance()
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	list, err := p.parseGenericOptionList()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return list, nil
-}
-
-// parseGenericOptionList parses generic_option_list.
-//
-//	generic_option_list: generic_option_elem | generic_option_list ',' generic_option_elem
-func (p *Parser) parseGenericOptionList() (*nodes.List, error) {
-	var items []nodes.Node
-	for {
-		elem, err := p.parseGenericOptionElem()
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, elem)
-		if p.cur.Type != ',' {
-			return &nodes.List{Items: items}, nil
-		}
-		p.advance()
-	}
-}
-
 // parseColConstraint parses a single ColConstraint.
 //
 //	ColConstraint:
 //	    CONSTRAINT name ColConstraintElem
 //	    | ColConstraintElem
 //	    | COLLATE any_name
-//	    | COMPRESSION ColId
-//	    | STORAGE ColId
 //	    | ConstraintAttr
 //
 // A constraint spans from its first token, CONSTRAINT when it is named, to
@@ -405,20 +225,11 @@ func (p *Parser) parseColConstraintBody() (nodes.Node, error) {
 			Contype: nodes.CONSTR_NULL,
 			Loc:     nodes.NoLoc(),
 		}, nil
-	case UNIQUE:
-		return p.parseColConstraintElem()
-	case PRIMARY:
-		return p.parseColConstraintElem()
-	case CHECK:
-		return p.parseColConstraintElem()
-	case DEFAULT:
-		return p.parseColConstraintElem()
-	case REFERENCES:
-		return p.parseColConstraintElem()
-	case GENERATED:
+	case UNIQUE, PRIMARY, DEFAULT, REFERENCES, GENERATED:
 		return p.parseColConstraintElem()
 	case IDENTITY_P:
-		return p.parseRedshiftIdentityColumnConstraint()
+		p.advance()
+		return p.parseRedshiftIdentityOptions('d')
 	case COLLATE:
 		p.advance()
 		collname, err := p.parseAnyName()
@@ -431,50 +242,6 @@ func (p *Parser) parseColConstraintBody() (nodes.Node, error) {
 		return &nodes.CollateClause{
 			Collname: collname,
 			Loc:      nodes.NoLoc(),
-		}, nil
-	case COMPRESSION:
-		// column_compression: COMPRESSION ColId | COMPRESSION DEFAULT
-		p.advance()
-		var id string
-		if p.cur.Type == DEFAULT {
-			p.advance()
-			id = "default"
-		} else {
-			var err error
-			id, err = p.parseColId()
-			if err != nil {
-				return nil, err
-			}
-		}
-		if !p.collectMode() && id == "" {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return &nodes.DefElem{
-			Defname: "compression",
-			Arg:     &nodes.String{Str: id},
-			Loc:     nodes.NoLoc(),
-		}, nil
-	case STORAGE:
-		// column_storage: STORAGE ColId | STORAGE DEFAULT
-		p.advance()
-		var id string
-		if p.cur.Type == DEFAULT {
-			p.advance()
-			id = "default"
-		} else {
-			var err error
-			id, err = p.parseColId()
-			if err != nil {
-				return nil, err
-			}
-		}
-		if !p.collectMode() && id == "" {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return &nodes.DefElem{
-			Defname: "storage",
-			Arg:     &nodes.String{Str: id},
-			Loc:     nodes.NoLoc(),
 		}, nil
 	case DEFERRABLE:
 		p.advance()
@@ -516,12 +283,9 @@ func (p *Parser) parseColConstraintBody() (nodes.Node, error) {
 // parseColConstraintElem parses a ColConstraintElem.
 //
 //	ColConstraintElem:
-//	    NOT NULL | NULL | UNIQUE | PRIMARY KEY | CHECK '(' a_expr ')' no_inherit
-//	    | DEFAULT b_expr | REFERENCES qualified_name opt_column_list key_match key_actions ConstraintAttributeSpec
-//	    | GENERATED ALWAYS AS IDENTITY_P OptParenthesizedSeqOptList
-//	    | GENERATED BY DEFAULT AS IDENTITY_P OptParenthesizedSeqOptList
-//	    | GENERATED ALWAYS AS '(' a_expr ')' STORED
-//	    | GENERATED BY DEFAULT AS '(' a_expr ')' STORED
+//	    NOT NULL | NULL | UNIQUE | PRIMARY KEY | DEFAULT b_expr
+//	    | REFERENCES qualified_name opt_column_list key_match key_actions ConstraintAttributeSpec
+//	    | GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY [ '(' seed ',' step ')' ]
 func (p *Parser) parseColConstraintElem() (nodes.Node, error) {
 	switch p.cur.Type {
 	case NOT:
@@ -541,63 +305,18 @@ func (p *Parser) parseColConstraintElem() (nodes.Node, error) {
 		}, nil
 	case UNIQUE:
 		p.advance()
-		nullsNotDistinct, err := p.parseOptUniqueNullTreatment()
-		if err != nil {
-			return nil, err
-		}
-		options, indexspace, err := p.parseIndexOptions()
-		if err != nil {
-			return nil, err
-		}
 		return &nodes.Constraint{
-			Contype:          nodes.CONSTR_UNIQUE,
-			NullsNotDistinct: nullsNotDistinct,
-			Options:          options,
-			Indexspace:       indexspace,
-			Loc:              nodes.NoLoc(),
+			Contype: nodes.CONSTR_UNIQUE,
+			Loc:     nodes.NoLoc(),
 		}, nil
 	case PRIMARY:
 		p.advance() // PRIMARY
 		if _, err := p.expect(KEY); err != nil {
 			return nil, err
 		}
-		options, indexspace, err := p.parseIndexOptions()
-		if err != nil {
-			return nil, err
-		}
 		return &nodes.Constraint{
-			Contype:    nodes.CONSTR_PRIMARY,
-			Options:    options,
-			Indexspace: indexspace,
-			Loc:        nodes.NoLoc(),
-		}, nil
-	case CHECK:
-		// CHECK '(' a_expr ')' opt_no_inherit: the parentheses belong to
-		// the production, not to the expression.
-		p.advance() // CHECK
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		expr, err := p.parseAExpr(0)
-		if err != nil {
-			return nil, err
-		}
-		if !p.collectMode() && expr == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		noInherit, err := p.parseNoInherit()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.Constraint{
-			Contype:        nodes.CONSTR_CHECK,
-			RawExpr:        expr,
-			IsNoInherit:    noInherit,
-			Loc:            nodes.NoLoc(),
-			InitiallyValid: true,
+			Contype: nodes.CONSTR_PRIMARY,
+			Loc:     nodes.NoLoc(),
 		}, nil
 	case DEFAULT:
 		p.advance()
@@ -632,180 +351,55 @@ func (p *Parser) parseColConstraintElem() (nodes.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		updAction, delAction, delSetCols, err := p.parseKeyActions()
+		updAction, delAction, err := p.parseKeyActions()
 		if err != nil {
 			return nil, err
 		}
 		// The column's DEFERRABLE and INITIALLY clauses that follow are
-		// kept on the key; NOT VALID and NO INHERIT do not follow a
-		// column's constraint.
-		attrs, err := p.parseConstraintAttrs(false)
+		// kept on the key.
+		attrs, err := p.parseConstraintAttrs()
 		if err != nil {
 			return nil, err
 		}
 		n := &nodes.Constraint{
-			Contype:        nodes.CONSTR_FOREIGN,
-			Pktable:        refRv,
-			PkAttrs:        pkAttrs,
-			FkMatchtype:    matchType,
-			FkUpdaction:    updAction,
-			FkDelaction:    delAction,
-			FkDelsetcols:   delSetCols,
-			Loc:            nodes.NoLoc(),
-			InitiallyValid: true,
+			Contype:     nodes.CONSTR_FOREIGN,
+			Pktable:     refRv,
+			PkAttrs:     pkAttrs,
+			FkMatchtype: matchType,
+			FkUpdaction: updAction,
+			FkDelaction: delAction,
+			Loc:         nodes.NoLoc(),
 		}
 		applyConstraintAttrs(n, attrs)
 		return n, nil
 	case GENERATED:
 		return p.parseGeneratedConstraint()
-	// exhaustive: gram.y:3901 — ColConstraintElem enumerates NOT NULL /
-	// NULL / UNIQUE / PRIMARY KEY / CHECK / DEFAULT / REFERENCES /
-	// GENERATED. A `CONSTRAINT name <bad>` should raise rather than be
-	// silently dropped at the caller.
+	// exhaustive: ColConstraintElem's alternatives are above. A `CONSTRAINT
+	// name <bad>` should raise rather than be silently dropped at the caller.
 	default:
 		return nil, p.syntaxErrorAtCur()
 	}
 }
 
-// parseGeneratedConstraint parses GENERATED ... column constraints.
+// parseGeneratedConstraint parses a column's GENERATED constraint. AWS
+// documents the BY DEFAULT form only.
+//
+//	GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY [ ( seed, step ) ]
 func (p *Parser) parseGeneratedConstraint() (*nodes.Constraint, error) {
 	p.advance() // GENERATED
-
+	when, rest := byte('d'), []int{BY, DEFAULT, AS}
 	if p.cur.Type == ALWAYS {
-		p.advance() // ALWAYS
-		if _, err := p.expect(AS); err != nil {
-			return nil, err
-		}
-		if p.cur.Type == IDENTITY_P {
-			// GENERATED ALWAYS AS IDENTITY OptParenthesizedSeqOptList
-			p.advance() // IDENTITY
-			opts, err := p.parseRedshiftIdentitySeqOptions()
-			if err != nil {
-				return nil, err
-			}
-			return &nodes.Constraint{
-				Contype:       nodes.CONSTR_IDENTITY,
-				GeneratedWhen: 'a',
-				Options:       opts,
-				Loc:           nodes.NoLoc(),
-			}, nil
-		}
-		// GENERATED ALWAYS AS '(' a_expr ')' STORED
-		expr, err := p.parseGeneratedExpr()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.Constraint{
-			Contype:       nodes.CONSTR_GENERATED,
-			GeneratedWhen: 'a',
-			RawExpr:       expr,
-			Loc:           nodes.NoLoc(),
-		}, nil
+		when, rest = 'a', []int{ALWAYS, AS}
 	}
-
-	// GENERATED BY DEFAULT AS ...
-	for _, tok := range []int{BY, DEFAULT, AS} {
+	for _, tok := range rest {
 		if _, err := p.expect(tok); err != nil {
 			return nil, err
 		}
 	}
-	if p.cur.Type == IDENTITY_P {
-		p.advance()
-		opts, err := p.parseRedshiftIdentitySeqOptions()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.Constraint{
-			Contype:       nodes.CONSTR_IDENTITY,
-			GeneratedWhen: 'd',
-			Options:       opts,
-			Loc:           nodes.NoLoc(),
-		}, nil
-	}
-	// GENERATED BY DEFAULT AS '(' a_expr ')' STORED
-	expr, err := p.parseGeneratedExpr()
-	if err != nil {
+	if _, err := p.expect(IDENTITY_P); err != nil {
 		return nil, err
 	}
-	return &nodes.Constraint{
-		Contype:       nodes.CONSTR_GENERATED,
-		GeneratedWhen: 'd',
-		RawExpr:       expr,
-		Loc:           nodes.NoLoc(),
-	}, nil
-}
-
-// parseGeneratedExpr parses the '(' a_expr ')' STORED that ends a
-// generated column's constraint (gram.y ColConstraintElem).
-func (p *Parser) parseGeneratedExpr() (nodes.Node, error) {
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	expr, err := p.parseAExpr(0)
-	if err != nil {
-		return nil, err
-	}
-	if expr == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(STORED); err != nil {
-		return nil, err
-	}
-	return expr, nil
-}
-
-// parseOptParenthesizedSeqOptList parses OptParenthesizedSeqOptList.
-//
-//	OptParenthesizedSeqOptList: '(' SeqOptList ')' | /* EMPTY */
-func (p *Parser) parseOptParenthesizedSeqOptList() (*nodes.List, error) {
-	if p.cur.Type != '(' {
-		return nil, nil
-	}
-	p.advance()
-	opts, err := p.parseSeqOptList()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return opts, nil
-}
-
-// parseRedshiftIdentitySeqOptions parses what follows IDENTITY on a Redshift
-// identity column. Redshift writes the seed and step as two numbers in
-// parentheses, where PostgreSQL writes a SeqOptList:
-//
-//	IDENTITY [ ( seed, step ) ]
-//
-// Both are read: a '(' whose first token is not a SeqOptElem is the seed and
-// step form, so CREATE TABLE a (b INT GENERATED BY DEFAULT AS IDENTITY(1, 10))
-// and PostgreSQL's IDENTITY (START WITH 1) both parse. The options are the
-// start and increment DefElems the bare IDENTITY column attribute records.
-//
-// Grammar reference: r_CREATE_TABLE_NEW's createTableNew_column_attributes in
-// RedshiftDocs.g4, and ColConstraintElem in postgres/src/backend/parser/gram.y.
-func (p *Parser) parseRedshiftIdentitySeqOptions() (*nodes.List, error) {
-	if p.cur.Type != '(' {
-		return nil, nil
-	}
-	if p.collectMode() || p.cursorAfterCur() {
-		// A cursor after '(' may write either form, so both are offered: the
-		// sequence options of PostgreSQL's, and the seed and step of Redshift's.
-		for _, tok := range seqOptElemLeadTokens {
-			p.addTokenCandidate(tok)
-		}
-		return nil, nil
-	}
-	// The token after '(' decides: a SeqOptElem lead continues PostgreSQL's
-	// form, and a number is Redshift's seed and step.
-	if isSeqOptElemLeadToken(p.peekNext()) {
-		return p.parseOptParenthesizedSeqOptList()
-	}
-	return p.parseRedshiftIdentitySeedStepOptions()
+	return p.parseRedshiftIdentityOptions(when)
 }
 
 // parseRedshiftIdentitySeedStepOptions parses IDENTITY's ( seed, step ). Both
@@ -880,130 +474,35 @@ func (p *Parser) parseTableConstraint() (*nodes.Constraint, error) {
 // parseConstraintElem parses a ConstraintElem.
 //
 //	ConstraintElem:
-//	    UNIQUE opt_unique_null_treatment '(' columnList ')' opt_c_include opt_definition OptConsTableSpace ConstraintAttributeSpec
-//	    | UNIQUE ExistingIndex ConstraintAttributeSpec
-//	    | PRIMARY KEY '(' columnList ')' opt_c_include opt_definition OptConsTableSpace ConstraintAttributeSpec
-//	    | PRIMARY KEY ExistingIndex ConstraintAttributeSpec
-//	    | CHECK '(' a_expr ')' ConstraintAttributeSpec
+//	    UNIQUE '(' columnList ')' ConstraintAttributeSpec
+//	    | PRIMARY KEY '(' columnList ')' ConstraintAttributeSpec
 //	    | FOREIGN KEY '(' columnList ')' REFERENCES qualified_name opt_column_list key_match key_actions ConstraintAttributeSpec
-//	    | EXCLUDE ...
 func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
+	n := &nodes.Constraint{Loc: nodes.NoLoc()}
+	var err error
 	switch p.cur.Type {
 	case UNIQUE:
 		p.advance()
-		nullsNotDistinct, err := p.parseOptUniqueNullTreatment()
-		if err != nil {
+		n.Contype = nodes.CONSTR_UNIQUE
+		if n.Keys, err = p.parseParenColumnList(); err != nil {
 			return nil, err
 		}
-
-		if p.cur.Type == USING {
-			return p.parseExistingIndexConstraint(nodes.CONSTR_UNIQUE, "UNIQUE")
-		}
-
-		keys, err := p.parseParenColumnList()
-		if err != nil {
-			return nil, err
-		}
-		including, err := p.parseOptCInclude()
-		if err != nil {
-			return nil, err
-		}
-		options, indexspace, err := p.parseIndexOptions()
-		if err != nil {
-			return nil, err
-		}
-		attrs, err := p.parseKindAttributes("UNIQUE", true, false, false)
-		if err != nil {
-			return nil, err
-		}
-		n := &nodes.Constraint{
-			Contype:          nodes.CONSTR_UNIQUE,
-			NullsNotDistinct: nullsNotDistinct,
-			Keys:             keys,
-			Including:        including,
-			Options:          options,
-			Indexspace:       indexspace,
-			Loc:              nodes.NoLoc(),
-			InitiallyValid:   true,
-		}
-		applyConstraintAttrs(n, attrs)
-		return n, nil
-
 	case PRIMARY:
 		p.advance() // PRIMARY
 		if _, err := p.expect(KEY); err != nil {
 			return nil, err
 		}
-
-		if p.cur.Type == USING {
-			return p.parseExistingIndexConstraint(nodes.CONSTR_PRIMARY, "PRIMARY KEY")
-		}
-
-		keys, err := p.parseParenColumnList()
-		if err != nil {
+		n.Contype = nodes.CONSTR_PRIMARY
+		if n.Keys, err = p.parseParenColumnList(); err != nil {
 			return nil, err
 		}
-		including, err := p.parseOptCInclude()
-		if err != nil {
-			return nil, err
-		}
-		options, indexspace, err := p.parseIndexOptions()
-		if err != nil {
-			return nil, err
-		}
-		attrs, err := p.parseKindAttributes("PRIMARY KEY", true, false, false)
-		if err != nil {
-			return nil, err
-		}
-		n := &nodes.Constraint{
-			Contype:        nodes.CONSTR_PRIMARY,
-			Keys:           keys,
-			Including:      including,
-			Options:        options,
-			Indexspace:     indexspace,
-			Loc:            nodes.NoLoc(),
-			InitiallyValid: true,
-		}
-		applyConstraintAttrs(n, attrs)
-		return n, nil
-
-	case CHECK:
-		// CHECK '(' a_expr ')' ConstraintAttributeSpec: the parentheses
-		// belong to the production, not to the expression.
-		p.advance()
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		expr, err := p.parseAExpr(0)
-		if err != nil {
-			return nil, err
-		}
-		if expr == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		attrs, err := p.parseKindAttributes("CHECK", false, true, true)
-		if err != nil {
-			return nil, err
-		}
-		n := &nodes.Constraint{
-			Contype:        nodes.CONSTR_CHECK,
-			RawExpr:        expr,
-			Loc:            nodes.NoLoc(),
-			InitiallyValid: true,
-		}
-		applyConstraintAttrs(n, attrs)
-		return n, nil
-
 	case FOREIGN:
 		p.advance() // FOREIGN
 		if _, err := p.expect(KEY); err != nil {
 			return nil, err
 		}
-		fkAttrs, err := p.parseParenColumnList()
-		if err != nil {
+		n.Contype = nodes.CONSTR_FOREIGN
+		if n.FkAttrs, err = p.parseParenColumnList(); err != nil {
 			return nil, err
 		}
 		if _, err := p.expect(REFERENCES); err != nil {
@@ -1014,157 +513,30 @@ func (p *Parser) parseConstraintElem() (*nodes.Constraint, error) {
 		if err != nil {
 			return nil, err
 		}
-		refRv := makeRangeVarFromNames(refNames, nodes.Loc{Start: refStart, End: p.prev.End})
-		pkAttrs, err := p.parseOptColumnList()
-		if err != nil {
+		n.Pktable = makeRangeVarFromNames(refNames, nodes.Loc{Start: refStart, End: p.prev.End})
+		if n.PkAttrs, err = p.parseOptColumnList(); err != nil {
 			return nil, err
 		}
-		matchType, err := p.parseKeyMatch()
-		if err != nil {
+		if n.FkMatchtype, err = p.parseKeyMatch(); err != nil {
 			return nil, err
 		}
-		updAction, delAction, delSetCols, err := p.parseKeyActions()
-		if err != nil {
+		if n.FkUpdaction, n.FkDelaction, err = p.parseKeyActions(); err != nil {
 			return nil, err
 		}
-		attrs, err := p.parseKindAttributes("FOREIGN KEY", true, true, false)
-		if err != nil {
-			return nil, err
+	default:
+		// CONSTRAINT name followed by anything else is refused here rather
+		// than dropped by the caller.
+		if p.collectMode() {
+			return nil, nil
 		}
-		n := &nodes.Constraint{
-			Contype:        nodes.CONSTR_FOREIGN,
-			FkAttrs:        fkAttrs,
-			Pktable:        refRv,
-			PkAttrs:        pkAttrs,
-			FkMatchtype:    matchType,
-			FkUpdaction:    updAction,
-			FkDelaction:    delAction,
-			FkDelsetcols:   delSetCols,
-			Loc:            nodes.NoLoc(),
-			InitiallyValid: true,
-		}
-		applyConstraintAttrs(n, attrs)
-		return n, nil
-
-	case EXCLUDE:
-		return p.parseExclusionConstraint()
+		return nil, p.syntaxErrorAtCur()
 	}
-	// exhaustive: gram.y ConstraintElem is CHECK, UNIQUE, PRIMARY KEY,
-	// EXCLUDE, or FOREIGN KEY, so CONSTRAINT name followed by anything
-	// else is refused here rather than dropped by the caller.
-	if p.collectMode() {
-		return nil, nil
-	}
-	return nil, p.syntaxErrorAtCur()
-}
-
-// parseExclusionConstraint parses EXCLUDE constraint.
-func (p *Parser) parseExclusionConstraint() (*nodes.Constraint, error) {
-	p.advance() // EXCLUDE
-	am, err := p.parseAccessMethodClause()
+	attrs, err := p.parseConstraintAttrs()
 	if err != nil {
 		return nil, err
-	}
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	excl, err := p.parseExclusionConstraintList()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	including, err := p.parseOptCInclude()
-	if err != nil {
-		return nil, err
-	}
-	options, indexspace, err := p.parseIndexOptions()
-	if err != nil {
-		return nil, err
-	}
-	where, err := p.parseWhereClauseOpt()
-	if err != nil {
-		return nil, err
-	}
-	attrs, err := p.parseKindAttributes("EXCLUDE", true, false, false)
-	if err != nil {
-		return nil, err
-	}
-	n := &nodes.Constraint{
-		Contype:        nodes.CONSTR_EXCLUSION,
-		AccessMethod:   am,
-		Exclusions:     excl,
-		Including:      including,
-		Options:        options,
-		Indexspace:     indexspace,
-		WhereClause:    where,
-		Loc:            nodes.NoLoc(),
-		InitiallyValid: true,
 	}
 	applyConstraintAttrs(n, attrs)
 	return n, nil
-}
-
-// parseAccessMethodClause parses access_method_clause.
-//
-//	access_method_clause: USING name | /* EMPTY */
-func (p *Parser) parseAccessMethodClause() (string, error) {
-	if p.cur.Type != USING {
-		return "", nil
-	}
-	p.advance()
-	return p.parseName()
-}
-
-// parseExclusionConstraintList parses ExclusionConstraintList.
-//
-//	ExclusionConstraintList: ExclusionConstraintElem
-//	    | ExclusionConstraintList ',' ExclusionConstraintElem
-func (p *Parser) parseExclusionConstraintList() (*nodes.List, error) {
-	elem, err := p.parseExclusionConstraintElem()
-	if err != nil {
-		return nil, err
-	}
-	items := []nodes.Node{elem}
-	for p.cur.Type == ',' {
-		p.advance()
-		elem, err = p.parseExclusionConstraintElem()
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, elem)
-	}
-	return &nodes.List{Items: items}, nil
-}
-
-// parseExclusionConstraintElem parses a single exclusion constraint element.
-//
-//	ExclusionConstraintElem: index_elem WITH any_operator | index_elem WITH OPERATOR '(' any_operator ')'
-func (p *Parser) parseExclusionConstraintElem() (*nodes.List, error) {
-	idxElem, err := p.parseIndexElem()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(WITH); err != nil {
-		return nil, err
-	}
-	var op *nodes.List
-	if p.cur.Type == OPERATOR {
-		p.advance()
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		if op, err = p.parseAnyOperator(); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-	} else if op, err = p.parseAnyOperator(); err != nil {
-		return nil, err
-	}
-	return &nodes.List{Items: []nodes.Node{idxElem, op}}, nil
 }
 
 // parseOptCollate parses opt_collate.
@@ -1223,25 +595,9 @@ func (p *Parser) parseOptNullsOrder() int {
 	return int(nodes.SORTBY_NULLS_DEFAULT)
 }
 
-// parseWhereClauseOpt parses an optional WHERE clause.
-func (p *Parser) parseWhereClauseOpt() (nodes.Node, error) {
-	if p.cur.Type != WHERE {
-		return nil, nil
-	}
-	p.advance()
-	result, err := p.parseAExpr(0)
-	if err != nil {
-		return nil, err
-	}
-	if result == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return result, nil
-}
-
 // parseTableLikeClause parses a LIKE clause in CREATE TABLE.
 //
-//	TableLikeClause: LIKE qualified_name TableLikeOptionList?
+//	LIKE parent_table [ { INCLUDING | EXCLUDING } DEFAULTS ]
 func (p *Parser) parseTableLikeClause() (*nodes.TableLikeClause, error) {
 	likeLoc := p.pos()
 	p.advance() // LIKE
@@ -1254,132 +610,18 @@ func (p *Parser) parseTableLikeClause() (*nodes.TableLikeClause, error) {
 		return nil, p.syntaxErrorAtCur()
 	}
 	rv := makeRangeVarFromNames(names, nodes.Loc{Start: nameStart, End: p.prev.End})
-	var opts uint32
-	for p.cur.Type == INCLUDING || p.cur.Type == EXCLUDING {
-		isIncluding := p.cur.Type == INCLUDING
+	includingDefaults := p.cur.Type == INCLUDING
+	if includingDefaults || p.cur.Type == EXCLUDING {
 		p.advance()
-		opt, err := p.parseTableLikeOption()
-		if err != nil {
+		if _, err := p.expect(DEFAULTS); err != nil {
 			return nil, err
-		}
-		if isIncluding {
-			opts |= opt
-		} else {
-			opts &^= opt
 		}
 	}
 	return &nodes.TableLikeClause{
-		Relation: rv,
-		Options:  opts,
-		Loc:      nodes.Loc{Start: likeLoc, End: p.prev.End},
+		Relation:          rv,
+		IncludingDefaults: includingDefaults,
+		Loc:               nodes.Loc{Start: likeLoc, End: p.prev.End},
 	}, nil
-}
-
-// parseTableLikeOption parses a single TableLikeOption keyword.
-//
-//	TableLikeOption: COMMENTS | COMPRESSION | CONSTRAINTS | DEFAULTS
-//	    | IDENTITY_P | GENERATED | INDEXES | STATISTICS | STORAGE | ALL
-func (p *Parser) parseTableLikeOption() (uint32, error) {
-	var opt uint32
-	switch p.cur.Type {
-	case ALL:
-		opt = 0xFFFFFFFF
-	case COMMENTS:
-		opt = 1
-	case COMPRESSION:
-		opt = 2
-	case CONSTRAINTS:
-		opt = 4
-	case DEFAULTS:
-		opt = 8
-	case GENERATED:
-		opt = 16
-	case IDENTITY_P:
-		opt = 32
-	case INDEXES:
-		opt = 64
-	case STATISTICS:
-		opt = 128
-	case STORAGE:
-		opt = 256
-	default:
-		return 0, p.syntaxErrorAtCur()
-	}
-	p.advance()
-	return opt, nil
-}
-
-// parseTypedTableElementList parses a TypedTableElementList.
-func (p *Parser) parseTypedTableElementList() (*nodes.List, error) {
-	elem, err := p.parseTypedTableElement()
-	if err != nil || elem == nil {
-		return nil, err
-	}
-	items := []nodes.Node{elem}
-	for p.cur.Type == ',' {
-		p.advance()
-		elem, err = p.parseTypedTableElement()
-		if err != nil {
-			return nil, err
-		}
-		if elem == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		items = append(items, elem)
-	}
-	return &nodes.List{Items: items}, nil
-}
-
-// parseTypedTableElement parses a single TypedTableElement.
-//
-//	TypedTableElement: columnOptions | TableConstraint
-func (p *Parser) parseTypedTableElement() (nodes.Node, error) {
-	if p.startsTableConstraint() {
-		c, err := p.parseTableConstraint()
-		if err != nil || c == nil {
-			return nil, err
-		}
-		return c, nil
-	}
-	c, err := p.parseColumnOptions()
-	if err != nil || c == nil {
-		return nil, err
-	}
-	return c, nil
-}
-
-// parseColumnOptions parses columnOptions.
-//
-//	columnOptions: ColId opt_column_constraints | ColId WITH OPTIONS opt_column_constraints
-func (p *Parser) parseColumnOptions() (*nodes.ColumnDef, error) {
-	start := p.pos()
-	colname, err := p.parseColId()
-	if err != nil {
-		return nil, err
-	}
-
-	n := &nodes.ColumnDef{
-		Colname:  colname,
-		TypeName: nil,
-		IsLocal:  true,
-		Loc:      nodes.NoLoc(),
-	}
-
-	if p.cur.Type == WITH {
-		p.advance()
-		if _, err := p.expect(OPTIONS); err != nil {
-			return nil, err
-		}
-	}
-
-	qualList, err := p.parseOptColumnConstraints()
-	if err != nil {
-		return nil, err
-	}
-	splitColQualList(qualList, n)
-	n.Loc = nodes.Loc{Start: start, End: p.prev.End}
-
-	return n, nil
 }
 
 // splitColQualList distributes constraint items to a ColumnDef.
@@ -1391,21 +633,9 @@ func splitColQualList(qualList *nodes.List, coldef *nodes.ColumnDef) {
 	for _, item := range qualList.Items {
 		if cc, ok := item.(*nodes.CollateClause); ok {
 			coldef.CollClause = cc
-		} else if de, ok := item.(*nodes.DefElem); ok && de.Defname == "compression" {
-			if s, ok := de.Arg.(*nodes.String); ok {
-				coldef.Compression = s.Str
-			}
 		} else if de, ok := item.(*nodes.DefElem); ok && de.Defname == "encode" {
 			if s, ok := de.Arg.(*nodes.String); ok {
 				coldef.Compression = s.Str
-			}
-		} else if de, ok := item.(*nodes.DefElem); ok && de.Defname == "storage" {
-			if s, ok := de.Arg.(*nodes.String); ok {
-				coldef.StorageName = s.Str
-			}
-		} else if de, ok := item.(*nodes.DefElem); ok && de.Defname == "fdwoptions" {
-			if l, ok := de.Arg.(*nodes.List); ok {
-				coldef.Fdwoptions = l
 			}
 		} else {
 			constraints = append(constraints, item)
@@ -1506,13 +736,13 @@ func (p *Parser) parseKeyMatch() (byte, error) {
 	}
 }
 
-// parseKeyActions parses key_actions, returning (update action, delete action, delete set cols).
+// parseKeyActions parses key_actions, returning (update action, delete action).
 //
 //	key_actions:
 //	    key_update | key_delete | key_update key_delete | key_delete key_update | /* EMPTY */
 //	key_update: ON UPDATE key_action
 //	key_delete: ON DELETE_P key_action
-func (p *Parser) parseKeyActions() (updAction byte, delAction byte, delSetCols *nodes.List, err error) {
+func (p *Parser) parseKeyActions() (updAction byte, delAction byte, err error) {
 	updAction = 'a' // default NO ACTION
 	delAction = 'a' // default NO ACTION
 
@@ -1520,28 +750,17 @@ func (p *Parser) parseKeyActions() (updAction byte, delAction byte, delSetCols *
 	// a key action until both are read.
 	var sawUpdate, sawDelete bool
 	for p.cur.Type == ON && !(sawUpdate && sawDelete) {
-		onLoc := p.pos()
 		p.advance() // ON
 		switch {
 		case p.cur.Type == UPDATE && !sawUpdate:
 			p.advance() // UPDATE
-			var cols *nodes.List
-			if updAction, err = p.parseKeyActionType(&cols); err != nil {
-				return
-			}
-			if cols != nil {
-				// gram.y's key_update refuses a column list.
-				what := "SET NULL"
-				if updAction == 'd' {
-					what = "SET DEFAULT"
-				}
-				err = &ParseError{Code: "0A000", Message: "a column list with " + what + " is only supported for ON DELETE actions", Position: onLoc}
+			if updAction, err = p.parseKeyActionType(); err != nil {
 				return
 			}
 			sawUpdate = true
 		case p.cur.Type == DELETE_P && !sawDelete:
 			p.advance() // DELETE
-			if delAction, err = p.parseKeyActionType(&delSetCols); err != nil {
+			if delAction, err = p.parseKeyActionType(); err != nil {
 				return
 			}
 			sawDelete = true
@@ -1563,12 +782,10 @@ func (p *Parser) parseKeyActions() (updAction byte, delAction byte, delSetCols *
 	return
 }
 
-// parseKeyActionType parses a key_action, and the column list of SET NULL
-// or SET DEFAULT into setCols.
+// parseKeyActionType parses a key_action.
 //
-//	key_action: NO ACTION | RESTRICT | CASCADE
-//	    | SET NULL_P opt_column_list | SET DEFAULT opt_column_list
-func (p *Parser) parseKeyActionType(setCols **nodes.List) (byte, error) {
+//	key_action: NO ACTION | RESTRICT | CASCADE | SET NULL_P | SET DEFAULT
+func (p *Parser) parseKeyActionType() (byte, error) {
 	switch p.cur.Type {
 	case NO:
 		p.advance()
@@ -1599,11 +816,6 @@ func (p *Parser) parseKeyActionType(setCols **nodes.List) (byte, error) {
 			return 0, p.syntaxErrorAtCur()
 		}
 		p.advance()
-		cols, err := p.parseOptColumnList()
-		if err != nil {
-			return 0, err
-		}
-		*setCols = cols
 		return action, nil
 	}
 	if p.collectMode() {
@@ -1615,53 +827,26 @@ func (p *Parser) parseKeyActionType(setCols **nodes.List) (byte, error) {
 	return 0, p.syntaxErrorAtCur()
 }
 
-// parseConstraintAttributeSpec parses ConstraintAttributeSpec and returns
-// its CAS bits.
+// parseConstraintAttrs parses ConstraintAttributeSpec and returns its CAS
+// bits. It refuses INITIALLY DEFERRED with NOT DEFERRABLE, and DEFERRABLE
+// with NOT DEFERRABLE or INITIALLY IMMEDIATE with INITIALLY DEFERRED, at the
+// attribute that conflicts. A NOT before anything but DEFERRABLE ends the
+// list: after a column's key, it is NOT NULL's.
 //
-//	ConstraintAttributeSpec: /* EMPTY */ | ConstraintAttributeSpec ConstraintAttributeElem
-func (p *Parser) parseConstraintAttributeSpec() (int64, error) {
-	return p.parseConstraintAttrs(true)
-}
-
-// parseConstraintAttrs parses constraint attributes. validity tells whether
-// NOT VALID and NO INHERIT belong to the production; when they do not, they
-// end it; when they do, NOT and NO start nothing else. Like gram.y's
-// ConstraintAttributeSpec, it refuses INITIALLY DEFERRED with NOT
-// DEFERRABLE, and DEFERRABLE with NOT DEFERRABLE or INITIALLY IMMEDIATE
-// with INITIALLY DEFERRED, at the attribute that conflicts.
-//
-// pg: src/backend/parser/gram.y — ConstraintAttributeSpec
-func (p *Parser) parseConstraintAttrs(validity bool) (int64, error) {
+//	ConstraintAttributeSpec: { [NOT] DEFERRABLE | INITIALLY { IMMEDIATE | DEFERRED } } [...]
+func (p *Parser) parseConstraintAttrs() (int64, error) {
 	var attrs int64
 	for {
 		loc := p.cur.Loc
 		var bit int64
 		switch p.cur.Type {
 		case NOT:
-			switch p.peekNext().Type {
-			case DEFERRABLE:
-				bit = int64(nodes.CAS_NOT_DEFERRABLE)
-			case VALID:
-				if !validity {
-					return attrs, nil
-				}
-				bit = int64(nodes.CAS_NOT_VALID)
-			default:
-				// In ConstraintAttributeSpec, NOT starts an attribute and
-				// nothing else, so the error is at the token after it.
-				if !validity {
-					return attrs, nil
-				}
-				p.advance()
-				if p.collectMode() {
-					p.addTokenCandidate(DEFERRABLE)
-					p.addTokenCandidate(VALID)
-					return attrs, nil
-				}
-				return 0, p.syntaxErrorAtCur()
+			if p.peekNext().Type != DEFERRABLE {
+				return attrs, nil
 			}
 			p.advance()
 			p.advance()
+			bit = int64(nodes.CAS_NOT_DEFERRABLE)
 		case DEFERRABLE:
 			p.advance()
 			bit = int64(nodes.CAS_DEFERRABLE)
@@ -1679,15 +864,6 @@ func (p *Parser) parseConstraintAttrs(validity bool) (int64, error) {
 				return 0, p.syntaxErrorAtCur()
 			}
 			p.advance()
-		case NO:
-			if !validity {
-				return attrs, nil
-			}
-			p.advance()
-			if _, err := p.expect(INHERIT); err != nil {
-				return 0, err
-			}
-			bit = int64(nodes.CAS_NO_INHERIT)
 		default:
 			return attrs, nil
 		}
@@ -1703,44 +879,6 @@ func (p *Parser) parseConstraintAttrs(validity bool) (int64, error) {
 	}
 }
 
-// processCASbits refuses the attributes a constraint of the kind cannot
-// take: deferrable, notValid, and noInherit tell which it can. The server
-// reports no position for these: the location gram.y passes is
-// ConstraintAttributeSpec's, which begins with the empty alternative and so
-// is always -1.
-//
-// pg: src/backend/parser/gram.y — processCASbits
-func (p *Parser) processCASbits(attrs int64, constrType string, deferrable, notValid, noInherit bool) error {
-	if p.collectMode() {
-		return nil
-	}
-	refuse := func(what string) error {
-		return &ParseError{Code: "0A000", Message: constrType + " constraints cannot be marked " + what, Position: -1}
-	}
-	switch {
-	case !deferrable && attrs&int64(nodes.CAS_DEFERRABLE|nodes.CAS_INITIALLY_DEFERRED) != 0:
-		return refuse("DEFERRABLE")
-	case !notValid && attrs&int64(nodes.CAS_NOT_VALID) != 0:
-		return refuse("NOT VALID")
-	case !noInherit && attrs&int64(nodes.CAS_NO_INHERIT) != 0:
-		return refuse("NO INHERIT")
-	}
-	return nil
-}
-
-// parseKindAttributes parses the ConstraintAttributeSpec of a constraint of
-// the kind and refuses the attributes the kind cannot take.
-func (p *Parser) parseKindAttributes(constrType string, deferrable, notValid, noInherit bool) (int64, error) {
-	attrs, err := p.parseConstraintAttributeSpec()
-	if err != nil {
-		return 0, err
-	}
-	if err := p.processCASbits(attrs, constrType, deferrable, notValid, noInherit); err != nil {
-		return 0, err
-	}
-	return attrs, nil
-}
-
 // applyConstraintAttrs applies constraint attribute flags to a Constraint node.
 func applyConstraintAttrs(n *nodes.Constraint, attrs int64) {
 	if attrs&int64(nodes.CAS_DEFERRABLE) != 0 {
@@ -1750,357 +888,17 @@ func applyConstraintAttrs(n *nodes.Constraint, attrs int64) {
 		n.Initdeferred = true
 		n.Deferrable = true
 	}
-	if attrs&int64(nodes.CAS_NOT_VALID) != 0 {
-		n.SkipValidation = true
-		n.InitiallyValid = false
-	}
-	if attrs&int64(nodes.CAS_NO_INHERIT) != 0 {
-		n.IsNoInherit = true
-	}
 }
 
-// parseOptUniqueNullTreatment parses opt_unique_null_treatment.
-//
-//	opt_unique_null_treatment: NULLS_P DISTINCT | NULLS_P NOT DISTINCT | /* EMPTY */
-//
-// PG's gram.y keeps the plain NULLS_P token here. base_yylex only
-// reclassifies NULLS_P -> NULLS_LA when followed by FIRST_P/LAST_P
-// (for ORDER BY x NULLS FIRST/LAST), which matches omni's
-// reclassification rule. UNIQUE NULLS [NOT] DISTINCT therefore sees
-// the raw NULLS_P token and must probe for it directly.
-func (p *Parser) parseOptUniqueNullTreatment() (bool, error) {
-	if p.cur.Type != NULLS_P {
-		return false, nil
+// parseOptWithoutOids parses WITHOUT OIDS. Tables have none, so it says
+// nothing.
+func (p *Parser) parseOptWithoutOids() error {
+	if p.cur.Type != WITHOUT {
+		return nil
 	}
 	p.advance()
-	notDistinct := p.cur.Type == NOT
-	if notDistinct {
-		p.advance()
-	}
-	if _, err := p.expect(DISTINCT); err != nil {
-		return false, err
-	}
-	return notDistinct, nil
-}
-
-// parseOptCInclude parses opt_c_include.
-//
-//	opt_c_include: INCLUDE '(' columnList ')' | /* EMPTY */
-func (p *Parser) parseOptCInclude() (*nodes.List, error) {
-	if p.cur.Type != INCLUDE {
-		return nil, nil
-	}
-	p.advance()
-	return p.parseParenColumnList()
-}
-
-// parseOptDefinition parses opt_definition.
-//
-//	opt_definition: WITH definition | /* EMPTY */
-//	definition: '(' def_list ')'
-//
-// Nowhere opt_definition stands does anything else start with WITH, so it
-// is read as the clause.
-func (p *Parser) parseOptDefinition() (*nodes.List, error) {
-	if p.cur.Type != WITH {
-		return nil, nil
-	}
-	p.advance() // WITH
-	return p.parseDefinition()
-}
-
-// parseOptConsTableSpace parses OptConsTableSpace.
-//
-//	OptConsTableSpace: USING INDEX TABLESPACE name | /* EMPTY */
-//
-// Nothing else after a key's options starts with USING, so the clause is
-// read from it.
-func (p *Parser) parseOptConsTableSpace() (string, error) {
-	if p.cur.Type != USING {
-		return "", nil
-	}
-	p.advance() // USING
-	if _, err := p.expect(INDEX); err != nil {
-		return "", err
-	}
-	if _, err := p.expect(TABLESPACE); err != nil {
-		return "", err
-	}
-	return p.parseName()
-}
-
-// parseExistingIndexConstraint parses the rest of a UNIQUE or PRIMARY KEY
-// table constraint on an existing index. The current token is USING, which
-// starts nothing else there.
-//
-//	UNIQUE ExistingIndex ConstraintAttributeSpec
-//	PRIMARY KEY ExistingIndex ConstraintAttributeSpec
-//	ExistingIndex: USING INDEX name
-func (p *Parser) parseExistingIndexConstraint(contype nodes.ConstrType, constrType string) (*nodes.Constraint, error) {
-	p.advance() // USING
-	if _, err := p.expect(INDEX); err != nil {
-		return nil, err
-	}
-	if p.collectMode() {
-		p.addRuleCandidate("qualified_name")
-		return nil, nil
-	}
-	idxName, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-	attrs, err := p.parseKindAttributes(constrType, true, false, false)
-	if err != nil {
-		return nil, err
-	}
-	n := &nodes.Constraint{
-		Contype:        contype,
-		Indexname:      idxName,
-		Loc:            nodes.NoLoc(),
-		InitiallyValid: true,
-	}
-	applyConstraintAttrs(n, attrs)
-	return n, nil
-}
-
-// parseIndexOptions parses the opt_definition OptConsTableSpace of a key
-// or exclusion constraint.
-func (p *Parser) parseIndexOptions() (*nodes.List, string, error) {
-	options, err := p.parseOptDefinition()
-	if err != nil {
-		return nil, "", err
-	}
-	indexspace, err := p.parseOptConsTableSpace()
-	if err != nil {
-		return nil, "", err
-	}
-	return options, indexspace, nil
-}
-
-// parseNoInherit parses opt_no_inherit. Nothing else after a column's
-// CHECK starts with NO, so the clause is read from it.
-//
-//	opt_no_inherit: NO INHERIT | /* EMPTY */
-func (p *Parser) parseNoInherit() (bool, error) {
-	if p.cur.Type != NO {
-		return false, nil
-	}
-	p.advance()
-	if _, err := p.expect(INHERIT); err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
-// parseOptInherit parses OptInherit.
-//
-//	OptInherit: INHERITS '(' qualified_name_list ')' | /* EMPTY */
-func (p *Parser) parseOptInherit() (*nodes.List, error) {
-	if p.cur.Type != INHERITS {
-		return nil, nil
-	}
-	p.advance()
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	list, err := p.parseQualifiedNameList()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return list, nil
-}
-
-// parseOptPartitionSpec parses OptPartitionSpec.
-//
-//	OptPartitionSpec: PartitionSpec | /* EMPTY */
-func (p *Parser) parseOptPartitionSpec() (*nodes.PartitionSpec, error) {
-	if p.cur.Type == PARTITION {
-		return p.parsePartitionSpec()
-	}
-	return nil, nil
-}
-
-// parsePartitionSpec parses PartitionSpec.
-//
-//	PartitionSpec: PARTITION BY ColId '(' part_params ')'
-func (p *Parser) parsePartitionSpec() (*nodes.PartitionSpec, error) {
-	p.advance() // PARTITION
-	if _, err := p.expect(BY); err != nil {
-		return nil, err
-	}
-	strategy, err := p.parseColId()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	params, err := p.parsePartParams()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	code, err := parsePartitionStrategy(strategy)
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.PartitionSpec{
-		Strategy:   code,
-		PartParams: params,
-		Loc:        nodes.NoLoc(),
-	}, nil
-}
-
-// parsePartitionStrategy converts partition strategy name to internal code.
-// gram.y's parsePartitionStrategy refuses any other name once the
-// PartitionSpec is read, with no position.
-func parsePartitionStrategy(strategy string) (string, error) {
-	switch strings.ToLower(strategy) {
-	case "list":
-		return "l", nil
-	case "range":
-		return "r", nil
-	case "hash":
-		return "h", nil
-	}
-	return "", &ParseError{Code: "22023", Message: fmt.Sprintf("unrecognized partitioning strategy \"%s\"", strategy), Position: -1}
-}
-
-// parsePartParams parses part_params.
-//
-//	part_params: part_elem | part_params ',' part_elem
-func (p *Parser) parsePartParams() (*nodes.List, error) {
-	elem, err := p.parsePartElem()
-	if err != nil {
-		return nil, err
-	}
-	items := []nodes.Node{elem}
-	for p.cur.Type == ',' {
-		p.advance()
-		elem, err = p.parsePartElem()
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, elem)
-	}
-	return &nodes.List{Items: items}, nil
-}
-
-// parsePartElem parses a single partition key element.
-//
-//	part_elem:
-//	    ColId opt_collate opt_qualified_name
-//	    | func_expr_windowless opt_collate opt_qualified_name
-//	    | '(' a_expr ')' opt_collate opt_qualified_name
-func (p *Parser) parsePartElem() (*nodes.PartitionElem, error) {
-	if p.cur.Type == '(' {
-		p.advance()
-		expr, err := p.parseAExpr(0)
-		if err != nil {
-			return nil, err
-		}
-		if expr == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		collation, opclass, err := p.parsePartElemTail()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.PartitionElem{
-			Expr:      expr,
-			Collation: collation,
-			Opclass:   opclass,
-			Loc:       nodes.NoLoc(),
-		}, nil
-	}
-
-	if p.isColIdElemStart() {
-		name, err := p.parseColId()
-		if err != nil {
-			return nil, err
-		}
-		collation, opclass, err := p.parsePartElemTail()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.PartitionElem{
-			Name:      name,
-			Collation: collation,
-			Opclass:   opclass,
-			Loc:       nodes.NoLoc(),
-		}, nil
-	}
-
-	// func_expr_windowless
-	expr, err := p.parseFuncExprWindowless()
-	if err != nil {
-		return nil, err
-	}
-	if expr == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
-	collation, opclass, err := p.parsePartElemTail()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.PartitionElem{
-		Expr:      expr,
-		Collation: collation,
-		Opclass:   opclass,
-		Loc:       nodes.NoLoc(),
-	}, nil
-}
-
-// parsePartElemTail parses the opt_collate opt_qualified_name that ends a
-// part_elem.
-func (p *Parser) parsePartElemTail() (*nodes.List, *nodes.List, error) {
-	collation, err := p.parseOptCollate()
-	if err != nil {
-		return nil, nil, err
-	}
-	opclass, err := p.parseOptQualifiedName()
-	if err != nil {
-		return nil, nil, err
-	}
-	return collation, opclass, nil
-}
-
-// parseOptAccessMethod parses OptAccessMethod.
-//
-//	OptAccessMethod: USING name | /* EMPTY */
-func (p *Parser) parseOptAccessMethod() (string, error) {
-	if p.cur.Type == USING {
-		p.advance()
-		return p.parseName()
-	}
-	return "", nil
-}
-
-// parseOptWith parses OptWith for CREATE TABLE. WITH starts nothing else
-// there, so it is read as the clause; WITH OIDS has been a syntax error
-// since PostgreSQL 12.
-//
-//	OptWith: WITH reloptions | WITHOUT OIDS | /* EMPTY */
-func (p *Parser) parseOptWith() (*nodes.List, error) {
-	switch p.cur.Type {
-	case WITH:
-		p.advance() // WITH
-		return p.parseReloptions()
-	case WITHOUT:
-		p.advance() // WITHOUT
-		if _, err := p.expect(OIDS); err != nil {
-			return nil, err
-		}
-	}
-	return nil, nil
+	_, err := p.expect(OIDS)
+	return err
 }
 
 // parseReloptions parses reloptions.
@@ -2200,142 +998,4 @@ func (p *Parser) parseOnCommitOption() (nodes.OnCommitAction, error) {
 		return nodes.ONCOMMIT_PRESERVE_ROWS, nil
 	}
 	return 0, p.syntaxErrorAtCur()
-}
-
-// parseOptTableSpace parses OptTableSpace.
-//
-//	OptTableSpace: TABLESPACE name | /* EMPTY */
-func (p *Parser) parseOptTableSpace() (string, error) {
-	if p.cur.Type == TABLESPACE {
-		p.advance()
-		return p.parseName()
-	}
-	return "", nil
-}
-
-// parseForValues parses ForValues (partition bound spec).
-//
-//	ForValues: PartitionBoundSpec | DEFAULT
-func (p *Parser) parseForValues() (*nodes.PartitionBoundSpec, error) {
-	if p.cur.Type == DEFAULT {
-		p.advance()
-		return &nodes.PartitionBoundSpec{
-			IsDefault: true,
-			Loc:       nodes.NoLoc(),
-		}, nil
-	}
-	return p.parsePartitionBoundSpec()
-}
-
-// parsePartitionBoundSpec parses PartitionBoundSpec.
-//
-//	PartitionBoundSpec:
-//	    FOR VALUES IN '(' expr_list ')'
-//	    | FOR VALUES FROM '(' expr_list ')' TO '(' expr_list ')'
-//	    | FOR VALUES WITH '(' hash_partbound ')'
-func (p *Parser) parsePartitionBoundSpec() (*nodes.PartitionBoundSpec, error) {
-	if _, err := p.expect(FOR); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(VALUES); err != nil {
-		return nil, err
-	}
-
-	switch p.cur.Type {
-	case IN_P:
-		p.advance()
-		list, err := p.parseParenExprList()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.PartitionBoundSpec{
-			Strategy:   'l',
-			Listdatums: list,
-			Loc:        nodes.NoLoc(),
-		}, nil
-	case FROM:
-		p.advance()
-		lower, err := p.parseParenExprList()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(TO); err != nil {
-			return nil, err
-		}
-		upper, err := p.parseParenExprList()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.PartitionBoundSpec{
-			Strategy:    'r',
-			Lowerdatums: lower,
-			Upperdatums: upper,
-			Loc:         nodes.NoLoc(),
-		}, nil
-	case WITH:
-		p.advance()
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		spec := &nodes.PartitionBoundSpec{
-			Strategy:  'h',
-			Modulus:   -1,
-			Remainder: -1,
-			Loc:       nodes.NoLoc(),
-		}
-		// hash_partbound: hash_partbound_elem [, ...]
-		var unknown *ParseError
-		for {
-			// hash_partbound_elem: NonReservedWord Iconst
-			nameTok := p.cur
-			name, err := p.parseNonReservedWord()
-			if err != nil {
-				return nil, err
-			}
-			val, err := p.expect(ICONST)
-			if err != nil {
-				return nil, err
-			}
-			switch name {
-			case "modulus":
-				spec.Modulus = int(val.Ival)
-			case "remainder":
-				spec.Remainder = int(val.Ival)
-			default:
-				if unknown == nil {
-					unknown = p.syntaxErrorAtTok(nameTok)
-				}
-			}
-			if p.cur.Type != ',' {
-				break
-			}
-			p.advance()
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		// gram.y's action rejects any other name as a syntax error at it,
-		// once the whole bound has been read.
-		if unknown != nil {
-			return nil, unknown
-		}
-		return spec, nil
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-}
-
-// parseParenExprList parses '(' expr_list ')'.
-func (p *Parser) parseParenExprList() (*nodes.List, error) {
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	list, err := p.parseExprListFull()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return list, nil
 }

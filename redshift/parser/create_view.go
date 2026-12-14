@@ -231,7 +231,7 @@ func (p *Parser) parseCreateMatViewStmt() (*nodes.CreateTableAsStmt, error) {
 		ifNotExists = true
 	}
 
-	// create_mv_target: qualified_name opt_column_list OptAccessMethod opt_reloptions OptTableSpace
+	// create_mv_target: qualified_name opt_column_list [USING ICEBERG] and Redshift's options
 	into, err := p.parseCreateMvTarget()
 	if err != nil {
 		return nil, err
@@ -267,7 +267,7 @@ func (p *Parser) parseCreateMatViewStmt() (*nodes.CreateTableAsStmt, error) {
 // parseCreateMvTarget parses create_mv_target.
 //
 //	create_mv_target:
-//	    qualified_name opt_column_list OptAccessMethod opt_reloptions OptTableSpace
+//	    qualified_name opt_column_list [USING ICEBERG] Redshift's options
 func (p *Parser) parseCreateMvTarget() (*nodes.IntoClause, error) {
 	loc := p.pos()
 	names, err := p.parseQualifiedName()
@@ -281,58 +281,49 @@ func (p *Parser) parseCreateMvTarget() (*nodes.IntoClause, error) {
 		return nil, err
 	}
 	// USING ICEBERG is the docs' other alternative: it takes LOCATION,
-	// PARTITIONED BY and TABLE PROPERTIES, and neither PostgreSQL's reloptions
-	// nor a table space. ICEBERG is the unquoted keyword there, so a quoted
-	// "iceberg" is a table access method's name.
-	iceberg := p.cur.Type == USING && p.redshiftTokIsWord(p.peekNext(), "iceberg")
-	accessMethodQuoted := p.cur.Type == USING && p.isDelimitedIdentToken(p.peekNext())
-	accessMethod, err := p.parseOptAccessMethod()
+	// PARTITIONED BY and TABLE PROPERTIES. ICEBERG is the unquoted keyword.
+	accessMethod := ""
+	if p.cur.Type == USING {
+		p.advance()
+		if p.collectMode() {
+			p.addWordCandidate("ICEBERG")
+			return nil, errCollecting
+		}
+		if !p.redshiftKeywordIs("iceberg") {
+			return nil, p.syntaxErrorAtCur()
+		}
+		p.advance()
+		accessMethod = "iceberg"
+	}
+	options, err := p.parseRedshiftMaterializedViewOptions(accessMethod != "")
 	if err != nil {
 		return nil, err
-	}
-	var options *nodes.List
-	if !iceberg {
-		if options, err = p.parseOptReloptions(); err != nil {
-			return nil, err
-		}
-	}
-	options, err = p.parseRedshiftMaterializedViewOptionsInto(options, iceberg)
-	if err != nil {
-		return nil, err
-	}
-	tableSpace := ""
-	if !iceberg {
-		if tableSpace, err = p.parseOptTableSpace(); err != nil {
-			return nil, err
-		}
 	}
 
 	return &nodes.IntoClause{
-		Rel:                rv,
-		ColNames:           colNames,
-		AccessMethod:       accessMethod,
-		AccessMethodQuoted: accessMethodQuoted,
-		Options:            options,
-		TableSpaceName:     tableSpace,
-		Loc:                nodes.Loc{Start: loc, End: p.prev.End},
+		Rel:          rv,
+		ColNames:     colNames,
+		AccessMethod: accessMethod,
+		Options:      options,
+		Loc:          nodes.Loc{Start: loc, End: p.prev.End},
 	}, nil
 }
 
-// parseRedshiftMaterializedViewOptionsInto parses the clauses
+// parseRedshiftMaterializedViewOptions parses the clauses
 // r_CREATE_MATERIALIZED_VIEW puts after the view's name, its column list and
 // its access method: BACKUP, DISTSTYLE, DISTKEY, SORTKEY and AUTO REFRESH,
 // plus the LOCATION, PARTITIONED BY and TABLE PROPERTIES tail that only the
 // USING ICEBERG form takes.
 //
 // Grammar reference: materializedViewCreateSqlCommand in RedshiftDocs.g4.
-func (p *Parser) parseRedshiftMaterializedViewOptionsInto(options *nodes.List, iceberg bool) (*nodes.List, error) {
+func (p *Parser) parseRedshiftMaterializedViewOptions(iceberg bool) (*nodes.List, error) {
 	if iceberg {
 		// The Iceberg form is the docs' other alternative: it takes LOCATION,
 		// PARTITIONED BY and TABLE PROPERTIES in that order, and none of the
 		// ordinary clauses below.
-		return p.parseRedshiftIcebergMaterializedViewOptions(options)
+		return p.parseRedshiftIcebergMaterializedViewOptions()
 	}
-	return p.parseRedshiftMatViewTableOptions(options)
+	return p.parseRedshiftMatViewTableOptions()
 }
 
 // parseRedshiftMatViewTableOptions parses the clauses
@@ -347,7 +338,8 @@ func (p *Parser) parseRedshiftMaterializedViewOptionsInto(options *nodes.List, i
 //
 // These are not CREATE TABLE's attributes: ENCODE, SORTKEY AUTO and a bare
 // DISTKEY are no part of the production, so they are not read here.
-func (p *Parser) parseRedshiftMatViewTableOptions(options *nodes.List) (*nodes.List, error) {
+func (p *Parser) parseRedshiftMatViewTableOptions() (*nodes.List, error) {
+	var options *nodes.List
 	// stage records how far the last clause read got, which decides the clauses
 	// still open: BACKUP, DISTSTYLE, DISTKEY, SORTKEY, AUTO REFRESH, in order.
 	stage := -1
@@ -486,7 +478,8 @@ func (p *Parser) addRedshiftMatViewTableOptionCandidates(stage int) {
 //
 // The table properties keep the shape ALTER TABLE ... SET TABLE PROPERTIES
 // gives them: a list of one DefElem per 'name' = 'value' pair.
-func (p *Parser) parseRedshiftIcebergMaterializedViewOptions(options *nodes.List) (*nodes.List, error) {
+func (p *Parser) parseRedshiftIcebergMaterializedViewOptions() (*nodes.List, error) {
+	var options *nodes.List
 	// The clauses come in this order and each once, so stage records how far
 	// the last one read got: 0 before LOCATION, 1 before PARTITIONED BY, 2
 	// before TABLE PROPERTIES and 3 after it.

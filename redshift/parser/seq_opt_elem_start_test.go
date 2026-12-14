@@ -1,20 +1,8 @@
 package parser
 
 import (
-	"slices"
 	"testing"
 )
-
-// TestIsSeqOptElemLeadMatchesSlice checks isSeqOptElemLead against every
-// keyword: it accepts exactly seqOptElemLeadTokens.
-func TestIsSeqOptElemLeadMatchesSlice(t *testing.T) {
-	for _, kw := range Keywords {
-		p := &Parser{cur: Token{Type: kw.Token, Str: kw.Name}}
-		if got, want := p.isSeqOptElemLead(), slices.Contains(seqOptElemLeadTokens, kw.Token); got != want {
-			t.Errorf("isSeqOptElemLead(%q) = %v, want %v", kw.Name, got, want)
-		}
-	}
-}
 
 // TestIsNumericOnlyStartMatchesSlice checks isNumericOnlyStart against every
 // keyword, none of which starts a NumericOnly, and the tokens that do.

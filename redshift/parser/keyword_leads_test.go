@@ -1,7 +1,6 @@
 package parser
 
 import (
-	"slices"
 	"testing"
 )
 
@@ -22,10 +21,6 @@ func TestKeywordLeadPredicates(t *testing.T) {
 		}
 		if got, want := isTempStart(tok), kw.Token == TEMP || kw.Token == TEMPORARY; got != want {
 			t.Errorf("isTempStart(%q) = %v, want %v", kw.Name, got, want)
-		}
-		identityOption := kw.Token == GENERATED || slices.Contains(seqOptElemLeadTokens, kw.Token)
-		if got := isAlterIdentityOptionStart(tok); got != identityOption {
-			t.Errorf("isAlterIdentityOptionStart(%q) = %v, want %v", kw.Name, got, identityOption)
 		}
 	}
 	ident := Token{Type: IDENT, Str: "a"}

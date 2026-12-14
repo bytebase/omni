@@ -96,19 +96,12 @@ func (n *DeleteStmt) Tag() NodeTag { return T_DeleteStmt }
 
 // CreateStmt represents a CREATE TABLE statement.
 type CreateStmt struct {
-	Relation       *RangeVar      // relation to create
-	TableElts      *List          // column definitions (ColumnDef)
-	InhRelations   *List          // relations to inherit from (RangeVar)
-	Partbound      Node           // FOR VALUES clause
-	Partspec       *PartitionSpec // PARTITION BY clause
-	OfTypename     *TypeName      // OF typename
-	Constraints    *List          // constraints (Constraint)
-	Options        *List          // options from WITH clause
-	OnCommit       OnCommitAction // what to do at commit time
-	Tablespacename string         // table space to use, or NULL
-	AccessMethod   string         // table access method
-	IfNotExists    bool           // just do nothing if it already exists?
-	Loc            Loc            // token location
+	Relation    *RangeVar      // relation to create
+	TableElts   *List          // column definitions (ColumnDef)
+	Options     *List          // table attributes (DefElem)
+	OnCommit    OnCommitAction // what to do at commit time
+	IfNotExists bool           // just do nothing if it already exists?
+	Loc         Loc            // token location
 }
 
 func (n *CreateStmt) Tag() NodeTag { return T_CreateStmt }
@@ -154,7 +147,6 @@ func (n *AlterTableStmt) Tag() NodeTag { return T_AlterTableStmt }
 type AlterTableCmd struct {
 	Subtype    int    // Type of table alteration to apply
 	Name       string // column, constraint, or trigger to act on
-	Num        int16  // attribute number for columns referenced by number
 	Newowner   *RoleSpec
 	Def        Node // definition of new column, index, constraint, etc.
 	Behavior   int  // RESTRICT or CASCADE for DROP cases
@@ -200,18 +192,14 @@ func (n *Alias) Tag() NodeTag { return T_Alias }
 
 // IntoClause represents SELECT INTO clause.
 type IntoClause struct {
-	Rel          *RangeVar // target relation name
-	ColNames     *List     // column names to assign, or NIL
-	AccessMethod string    // table access method
-	// AccessMethodQuoted records that the name was written as a delimited
-	// identifier, which the parser folds and the deparser must quote again.
-	AccessMethodQuoted bool
-	Options            *List          // options from WITH clause
-	OnCommit           OnCommitAction // what to do at commit time
-	TableSpaceName     string         // table space to use, or NULL
-	ViewQuery          Node           // materialized view's SELECT query
-	SkipData           bool           // true for WITH NO DATA
-	Loc                Loc            // token location
+	Rel          *RangeVar      // target relation name
+	ColNames     *List          // column names to assign, or NIL
+	AccessMethod string         // "iceberg" for a materialized view USING ICEBERG
+	Options      *List          // table attributes (DefElem)
+	OnCommit     OnCommitAction // what to do at commit time
+	ViewQuery    Node           // materialized view's SELECT query
+	SkipData     bool           // true for WITH NO DATA
+	Loc          Loc            // token location
 }
 
 func (n *IntoClause) Tag() NodeTag { return T_IntoClause }
@@ -328,7 +316,6 @@ type ColumnDef struct {
 	IsNotNull        bool           // NOT NULL constraint
 	IsFromType       bool           // column definition came from table type
 	Storage          byte           // attstorage setting, or 0 for default
-	StorageName      string         // storage directive name or NULL
 	RawDefault       Node           // default value (untransformed parse tree)
 	CookedDefault    Node           // default value (transformed expr tree)
 	Identity         byte           // attidentity setting
@@ -337,7 +324,6 @@ type ColumnDef struct {
 	CollClause       *CollateClause // column collation clause
 	CollOid          Oid            // collation OID
 	Constraints      *List          // other constraints on column
-	Fdwoptions       *List          // per-column FDW options
 	Loc              Loc            // parse location, or -1 if none/unknown
 }
 
@@ -345,36 +331,21 @@ func (n *ColumnDef) Tag() NodeTag { return T_ColumnDef }
 
 // Constraint represents a constraint definition in CREATE TABLE.
 type Constraint struct {
-	Contype            ConstrType // constraint type (see above)
-	Conname            string     // constraint name, or NULL if unnamed
-	Deferrable         bool       // DEFERRABLE?
-	Initdeferred       bool       // INITIALLY DEFERRED?
-	Loc                Loc        // token location, or -1 if unknown
-	IsNoInherit        bool       // NO INHERIT?
-	RawExpr            Node       // CHECK expression (raw parse tree)
-	CookedExpr         string     // CHECK expression (cooked)
-	GeneratedWhen      byte       // ALWAYS or BY DEFAULT
-	NullsNotDistinct   bool       // UNIQUE nulls distinct?
-	Keys               *List      // PRIMARY KEY/UNIQUE column names
-	Including          *List      // PRIMARY KEY/UNIQUE INCLUDE column names
-	Exclusions         *List      // exclusion constraint
-	Options            *List      // WITH clause options
-	Indexname          string     // existing index to use; else NULL
-	Indexspace         string     // index tablespace; NULL for default
-	ResetDefaultTblspc bool       // reset default_tablespace prior to creating the index
-	AccessMethod       string     // index access method; NULL for default
-	WhereClause        Node       // WHERE for partial index
-	Pktable            *RangeVar  // the table the constraint references
-	FkAttrs            *List      // FOREIGN KEY column names
-	PkAttrs            *List      // PRIMARY KEY column names
-	FkMatchtype        byte       // FULL, PARTIAL, SIMPLE
-	FkUpdaction        byte       // ON UPDATE action
-	FkDelaction        byte       // ON DELETE action
-	FkDelsetcols       *List      // ON DELETE SET column names
-	OldConpfeqop       *List      // pg_constraint.conpfeqop of old constraint
-	OldPktableOid      Oid        // pg_constraint.confrelid of old constraint
-	SkipValidation     bool       // skip validation of existing rows?
-	InitiallyValid     bool       // mark the new constraint as valid?
+	Contype       ConstrType // constraint type (see above)
+	Conname       string     // constraint name, or NULL if unnamed
+	Deferrable    bool       // DEFERRABLE?
+	Initdeferred  bool       // INITIALLY DEFERRED?
+	Loc           Loc        // token location, or -1 if unknown
+	RawExpr       Node       // DEFAULT expression (raw parse tree)
+	GeneratedWhen byte       // ALWAYS or BY DEFAULT
+	Keys          *List      // PRIMARY KEY/UNIQUE column names
+	Options       *List      // IDENTITY seed and step
+	Pktable       *RangeVar  // the table the constraint references
+	FkAttrs       *List      // FOREIGN KEY column names
+	PkAttrs       *List      // PRIMARY KEY column names
+	FkMatchtype   byte       // FULL, PARTIAL, SIMPLE
+	FkUpdaction   byte       // ON UPDATE action
+	FkDelaction   byte       // ON DELETE action
 }
 
 func (n *Constraint) Tag() NodeTag { return T_Constraint }
@@ -466,50 +437,6 @@ type CollateClause struct {
 
 func (n *CollateClause) Tag() NodeTag { return T_CollateClause }
 
-// PartitionSpec represents PARTITION BY clause.
-type PartitionSpec struct {
-	Strategy   string // partitioning strategy (PARTITION_STRATEGY_*)
-	PartParams *List  // partition key list
-	Loc        Loc    // token location, or -1 if unknown
-}
-
-func (n *PartitionSpec) Tag() NodeTag { return T_PartitionSpec }
-
-// PartitionElem represents a single partition key element.
-type PartitionElem struct {
-	Name      string // name of column to partition on, or ""
-	Expr      Node   // expression to partition on, or nil
-	Collation *List  // name of collation; nil = default
-	Opclass   *List  // name of desired opclass; nil = default
-	Loc       Loc    // token location, or -1 if unknown
-}
-
-func (n *PartitionElem) Tag() NodeTag { return T_PartitionElem }
-
-// PartitionBoundSpec represents a partition bound specification.
-type PartitionBoundSpec struct {
-	Strategy    byte  // PARTITION_STRATEGY_* code
-	IsDefault   bool  // is it a default partition bound?
-	Modulus     int   // hash partition modulus
-	Remainder   int   // hash partition remainder
-	Listdatums  *List // list of Consts (or Exprs) for LIST
-	Lowerdatums *List // list of Consts (or Exprs) for RANGE lower
-	Upperdatums *List // list of Consts (or Exprs) for RANGE upper
-	Loc         Loc
-}
-
-func (n *PartitionBoundSpec) Tag() NodeTag { return T_PartitionBoundSpec }
-
-// PartitionCmd represents ALTER TABLE ATTACH/DETACH PARTITION.
-type PartitionCmd struct {
-	Name       *RangeVar           // partition to attach/detach
-	Bound      *PartitionBoundSpec // FOR VALUES, if attaching
-	Concurrent bool
-	Loc        Loc // token location
-}
-
-func (n *PartitionCmd) Tag() NodeTag { return T_PartitionCmd }
-
 // OnConflictClause represents ON CONFLICT clause.
 type OnConflictClause struct {
 	Action      int // DO NOTHING or DO UPDATE
@@ -536,7 +463,6 @@ type DefElem struct {
 	Defnamespace string // namespace (NULL if none)
 	Defname      string // option name
 	Arg          Node   // option value (can be integer, string, TypeName, etc)
-	Defaction    int    // unspecified action, or SET/ADD/DROP (DefElemAction)
 	Loc          Loc    // token location, or -1 if unknown
 }
 
@@ -737,12 +663,9 @@ func (n *RangeTableSample) Tag() NodeTag { return T_RangeTableSample }
 
 // TableLikeClause represents LIKE clause in CREATE TABLE.
 type TableLikeClause struct {
-	Relation      *RangeVar // relation to clone
-	Options       uint32    // OR of TableLikeOption flags
-	RelationOid   Oid       // set during parse analysis to the OID of the relation
-	Columns       *List     // list of ColumnDef nodes
-	AncillaryData *List     // list of DefElem nodes for INDEX etc
-	Loc           Loc       // token location
+	Relation          *RangeVar // relation to clone
+	IncludingDefaults bool      // INCLUDING DEFAULTS
+	Loc               Loc       // token location
 }
 
 func (n *TableLikeClause) Tag() NodeTag { return T_TableLikeClause }
@@ -964,13 +887,10 @@ func (n *CreateDomainStmt) Tag() NodeTag { return T_CreateDomainStmt }
 
 // AlterDomainStmt represents an ALTER DOMAIN statement.
 type AlterDomainStmt struct {
-	Subtype   byte         // 'T' = default, 'N' = NOT NULL, 'O' = drop NOT NULL, 'C' = add constraint, 'X' = drop constraint
-	Typname   *List        // qualified name
-	Name      string       // constraint name, or NULL
-	Def       Node         // definition of default or constraint
-	Behavior  DropBehavior // cascade behavior
-	MissingOk bool         // skip if domain doesn't exist?
-	Loc       Loc          // token location
+	Subtype byte  // 'T' = default, 'N' = drop NOT NULL, 'O' = set NOT NULL
+	Typname *List // qualified name
+	Def     Node  // definition of default, or NULL to drop it
+	Loc     Loc   // token location
 }
 
 func (n *AlterDomainStmt) Tag() NodeTag { return T_AlterDomainStmt }
@@ -1197,8 +1117,7 @@ func (n *RenameStmt) Tag() NodeTag { return T_RenameStmt }
 
 // AlterObjectSchemaStmt represents ALTER ... SET SCHEMA statement.
 type AlterObjectSchemaStmt struct {
-	ObjectType ObjectType // OBJECT_TABLE, etc
-	Relation   *RangeVar  // table, sequence, view, matview, index
+	ObjectType ObjectType // OBJECT_DOMAIN, etc
 	Object     Node       // qualified name of object
 	Newschema  string     // new schema name
 	MissingOk  bool       // skip error if missing?

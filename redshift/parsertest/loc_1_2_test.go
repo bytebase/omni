@@ -131,7 +131,7 @@ func TestLocMultiAssignRef(t *testing.T) {
 }
 
 func TestLocTableLikeClause(t *testing.T) {
-	sql := "CREATE TABLE t2 (LIKE t1 INCLUDING ALL)"
+	sql := "CREATE TABLE t2 (LIKE t1 INCLUDING DEFAULTS)"
 	list, err := parser.Parse(sql)
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +140,7 @@ func TestLocTableLikeClause(t *testing.T) {
 	cs := raw.Stmt.(*nodes.CreateStmt)
 	tlc := cs.TableElts.Items[0].(*nodes.TableLikeClause)
 	got := sql[tlc.Loc.Start:tlc.Loc.End]
-	want := "LIKE t1 INCLUDING ALL"
+	want := "LIKE t1 INCLUDING DEFAULTS"
 	if got != want {
 		t.Errorf("TableLikeClause text = %q, want %q", got, want)
 	}

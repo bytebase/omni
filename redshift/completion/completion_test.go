@@ -212,9 +212,6 @@ func TestCollectAlterTableRename(t *testing.T) {
 	if !cs.HasToken(parser.TO) {
 		t.Error("expected TO token after ALTER TABLE RENAME")
 	}
-	if !cs.HasToken(parser.CONSTRAINT) {
-		t.Error("expected CONSTRAINT token after ALTER TABLE RENAME")
-	}
 }
 
 func TestCollectAlterTableRenameColumn(t *testing.T) {
@@ -414,38 +411,6 @@ func TestCollectDropConstraint(t *testing.T) {
 	cs := parser.Collect(sql, len(sql))
 	if cs == nil || !cs.HasRule("qualified_name") {
 		t.Error("expected qualified_name rule after ALTER TABLE DROP CONSTRAINT")
-	}
-}
-
-func TestCollectRenameConstraint(t *testing.T) {
-	sql := "ALTER TABLE t1 RENAME CONSTRAINT "
-	cs := parser.Collect(sql, len(sql))
-	if cs == nil || !cs.HasRule("qualified_name") {
-		t.Error("expected qualified_name rule after ALTER TABLE RENAME CONSTRAINT")
-	}
-}
-
-func TestCollectAlterConstraint(t *testing.T) {
-	sql := "ALTER TABLE t1 ALTER CONSTRAINT "
-	cs := parser.Collect(sql, len(sql))
-	if cs == nil || !cs.HasRule("qualified_name") {
-		t.Error("expected qualified_name rule after ALTER TABLE ALTER CONSTRAINT")
-	}
-}
-
-func TestCollectUniqueUsingIndex(t *testing.T) {
-	sql := "CREATE TABLE t (a int, UNIQUE USING INDEX "
-	cs := parser.Collect(sql, len(sql))
-	if cs == nil || !cs.HasRule("qualified_name") {
-		t.Error("expected qualified_name rule after UNIQUE USING INDEX")
-	}
-}
-
-func TestCollectPrimaryKeyUsingIndex(t *testing.T) {
-	sql := "CREATE TABLE t (a int, PRIMARY KEY USING INDEX "
-	cs := parser.Collect(sql, len(sql))
-	if cs == nil || !cs.HasRule("qualified_name") {
-		t.Error("expected qualified_name rule after PRIMARY KEY USING INDEX")
 	}
 }
 

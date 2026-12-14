@@ -204,40 +204,6 @@ func TestCreateTableColumnUnique(t *testing.T) {
 	}
 }
 
-// TestCreateTableColumnCheck tests: CREATE TABLE t (age integer CHECK (age > 0))
-func TestCreateTableColumnCheck(t *testing.T) {
-	input := "CREATE TABLE t (age integer CHECK (age > 0))"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt := result.Items[0].(*nodes.CreateStmt)
-	col := stmt.TableElts.Items[0].(*nodes.ColumnDef)
-
-	if col.Constraints == nil || len(col.Constraints.Items) != 1 {
-		t.Fatalf("expected 1 constraint, got %v", col.Constraints)
-	}
-
-	constr := col.Constraints.Items[0].(*nodes.Constraint)
-	if constr.Contype != nodes.CONSTR_CHECK {
-		t.Errorf("expected CONSTR_CHECK, got %d", constr.Contype)
-	}
-	if constr.RawExpr == nil {
-		t.Fatal("expected RawExpr for CHECK constraint")
-	}
-
-	// RawExpr should be an A_Expr (age > 0)
-	aexpr, ok := constr.RawExpr.(*nodes.A_Expr)
-	if !ok {
-		t.Fatalf("expected *nodes.A_Expr, got %T", constr.RawExpr)
-	}
-	if aexpr.Kind != nodes.AEXPR_OP {
-		t.Errorf("expected AEXPR_OP, got %d", aexpr.Kind)
-	}
-}
-
 // TestCreateTableColumnReferences tests: CREATE TABLE t (user_id integer REFERENCES users(id))
 func TestCreateTableColumnReferences(t *testing.T) {
 	input := "CREATE TABLE t (user_id integer REFERENCES users(id))"
@@ -521,12 +487,10 @@ func TestCreateTableTableDriven(t *testing.T) {
 		{"column DEFAULT string", "CREATE TABLE t (name text DEFAULT 'hello')"},
 		{"column PRIMARY KEY", "CREATE TABLE t (id integer PRIMARY KEY)"},
 		{"column UNIQUE", "CREATE TABLE t (name varchar UNIQUE)"},
-		{"column CHECK", "CREATE TABLE t (age integer CHECK (age > 0))"},
 		{"column REFERENCES", "CREATE TABLE t (user_id integer REFERENCES users(id))"},
 		{"column REFERENCES no columns", "CREATE TABLE t (user_id integer REFERENCES users)"},
 		{"table PRIMARY KEY", "CREATE TABLE t (id integer, PRIMARY KEY (id))"},
 		{"table UNIQUE", "CREATE TABLE t (id integer, UNIQUE (id))"},
-		{"table CHECK", "CREATE TABLE t (id integer, CHECK (id > 0))"},
 		{"table FOREIGN KEY", "CREATE TABLE t (id integer, FOREIGN KEY (id) REFERENCES t2(id))"},
 		{"table FOREIGN KEY no ref cols", "CREATE TABLE t (id integer, FOREIGN KEY (id) REFERENCES t2)"},
 		{"named column constraint", "CREATE TABLE t (id integer CONSTRAINT pk_id PRIMARY KEY)"},
