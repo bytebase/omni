@@ -39,6 +39,10 @@ const Default = "default"
 // which compares database names, is case-sensitive.
 const CaseSensitive = "case_sensitive"
 
+// MSSQL2019 is the pin role of SQL Server 2019, the oldest release Bytebase
+// supports, which the tests of omni's output run it on.
+const MSSQL2019 = "mssql2019"
+
 // password is the sa password of a server this package starts.
 const password = "Str0ngPa$$w0rd!"
 
@@ -148,6 +152,7 @@ type instance struct {
 
 	mu      sync.Mutex
 	emptied map[string]bool // the top-level tests the server was emptied for
+	created map[string]bool // a top-level test and a database it created, joined by a NUL
 }
 
 var shared = struct {
@@ -161,7 +166,7 @@ func started(t testing.TB, pin enginetest.Pin) *instance {
 	shared.Lock()
 	in := shared.byRole[pin.Role]
 	if in == nil {
-		in = &instance{pin: pin, emptied: map[string]bool{}}
+		in = &instance{pin: pin, emptied: map[string]bool{}, created: map[string]bool{}}
 		shared.byRole[pin.Role] = in
 	}
 	shared.Unlock()

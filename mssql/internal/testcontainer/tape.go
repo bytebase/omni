@@ -39,6 +39,29 @@ func OpenCaseSensitive(t testing.TB) *sql.DB {
 	return tape.Open(t, server, CaseSensitive)
 }
 
+// OpenRole is Open on the server of another pin row, such as MSSQL2019.
+func OpenRole(t testing.TB, role string) *sql.DB {
+	t.Helper()
+	return tape.Open(t, server, role)
+}
+
+// OpenDatabase is OpenRole on the database name, for a test that needs
+// databases of its own beside Database. A recording creates it empty on the
+// top-level test's first OpenDatabase of it, after the emptying Open does,
+// and a later OpenDatabase of the name in the same top-level test connects
+// to it as it is.
+func OpenDatabase(t testing.TB, role, name string) *sql.DB {
+	t.Helper()
+	s := &tape.Server{Pins: Pins, Codec: Codec{}, Live: func(t testing.TB, pin enginetest.Pin) driver.Connector {
+		t.Helper()
+		in := started(t, pin)
+		emptyOnce(t, in, Database(t))
+		createOnce(t, in, name)
+		return connector{connectTo(t, in, name)}
+	}}
+	return tape.Open(t, s, role)
+}
+
 // Database is the name of the database Open connects t to: one per
 // top-level test, named for it, so that a test reads the same DB_NAME() in
 // every recording. SQL Server keeps 128 characters of a name, so a long test
@@ -107,6 +130,24 @@ func emptyOnce(t testing.TB, in *instance, database string) {
 		}
 	}
 	in.emptied[top] = true
+}
+
+// createOnce creates the database name on t's top-level test's first call
+// for it.
+func createOnce(t testing.TB, in *instance, name string) {
+	t.Helper()
+	key := enginetest.TopName(t.Name()) + "\x00" + name
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if in.created[key] {
+		return
+	}
+	db := sql.OpenDB(in.connector)
+	defer db.Close()
+	if _, err := db.ExecContext(context.Background(), "CREATE DATABASE "+quoteName(name)); err != nil {
+		t.Fatalf("CREATE DATABASE %s: %v", quoteName(name), err)
+	}
+	in.created[key] = true
 }
 
 // connectTo is the client's connector to database on the started server.
