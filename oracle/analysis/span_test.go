@@ -1,13 +1,10 @@
 package analysis
 
 import (
-	"bufio"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -26,35 +23,22 @@ import (
 // stored for the fixture, and as Oracle states them. testdata/README.md says
 // where each of Oracle's answers comes from.
 func TestQuerySpanFidelity(t *testing.T) {
-	queries, err := readSpanCorpus(filepath.Join("testdata", "span", "queries.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The schema Oracle stored for each fixture, which omni resolves against.
-	stored := map[string]*spanFixture{}
-	span.Check(t, span.Suite{
-		Path:     filepath.Join("testdata", "span.tsv"),
-		Pins:     testcontainer.Pins,
-		Fixtures: filepath.Join("testdata", "span", "fixtures"),
-		Queries:  queries,
-		Omni: func(fx span.Fixture, session, statement string) span.Answer {
-			return omniSpan(stored[fx.Name], session, statement)
-		},
-		Engine: func(t testing.TB) func(span.Fixture, string, string) (span.Answer, error) {
+	span.Check(t, span.Suite[*spanFixture]{
+		Pins:    testcontainer.Pins,
+		Queries: span.ReadQueries(t),
+		Omni:    omniSpan,
+		Engine: func(t testing.TB) span.Engine[*spanFixture] {
 			e := &spanEngine{ctx: context.Background(), db: testcontainer.Open(t, "system")}
-			built := ""
-			return func(fx span.Fixture, session, statement string) (span.Answer, error) {
-				if built != fx.Name {
-					if built != "" {
-						return span.Answer{}, fmt.Errorf("fixture %s: the test builds one fixture, and %s is built", fx.Name, built)
+			built := false
+			return span.Engine[*spanFixture]{
+				Build: func(ddl string) (*spanFixture, error) {
+					if built {
+						return nil, errors.New("the test builds one fixture, and one is built")
 					}
-					s, err := e.fixture(fx.SQL)
-					if err != nil {
-						return span.Answer{}, fmt.Errorf("fixture %s: %w", fx.Name, err)
-					}
-					stored[fx.Name], built = s, fx.Name
-				}
-				return e.span(stored[fx.Name], session, statement)
+					built = true
+					return e.fixture(ddl)
+				},
+				Ask: e.span,
 			}
 		},
 	})
@@ -88,25 +72,7 @@ func omniSpan(fx *spanFixture, session, statement string) span.Answer {
 	case resolved.NotFoundError != nil:
 		return span.Answer{Error: omniRefusal(resolved.NotFoundError)}
 	}
-	var a span.Answer
-	tables := map[string]bool{}
-	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
-		for c := range read {
-			tables[spanName(c.Database, c.Table)] = true
-		}
-	}
-	for name := range tables {
-		a.Tables = append(a.Tables, name)
-	}
-	for _, r := range resolved.Results {
-		a.Results = append(a.Results, r.Name)
-		var sources []string
-		for c := range r.SourceColumns {
-			sources = append(sources, spanName(c.Database, c.Table, c.Column))
-		}
-		a.Lineage = append(a.Lineage, sources)
-	}
-	return a
+	return span.AnswerOf(resolved)
 }
 
 // omniRefusal names a missing resource by the number of the error Oracle
@@ -632,36 +598,4 @@ WHERE p.statement_id = '` + planID + `' ORDER BY p.id`)
 		}
 	}
 	return nil
-}
-
-// readSpanCorpus reads queries.sql: one query per line, in the session and
-// on the fixture the last "-- session:" and "-- fixture:" lines name. Other
-// lines starting "--" are comments.
-func readSpanCorpus(path string) ([]span.Query, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	var (
-		out              []span.Query
-		fixture, session string
-	)
-	sc := bufio.NewScanner(f)
-	for n := 1; sc.Scan(); n++ {
-		line := strings.TrimSpace(sc.Text())
-		switch {
-		case line == "":
-		case strings.HasPrefix(line, "-- fixture:"):
-			fixture = strings.TrimSpace(strings.TrimPrefix(line, "-- fixture:"))
-		case strings.HasPrefix(line, "-- session:"):
-			session = strings.TrimSpace(strings.TrimPrefix(line, "-- session:"))
-		case strings.HasPrefix(line, "--"):
-		case fixture == "" || session == "":
-			return nil, fmt.Errorf("%s:%d: a query before the -- fixture: and -- session: lines", path, n)
-		default:
-			out = append(out, span.Query{Fixture: fixture, Session: session, Statement: line})
-		}
-	}
-	return out, sc.Err()
 }

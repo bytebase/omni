@@ -16,6 +16,7 @@
 package span
 
 import (
+	"bufio"
 	"errors"
 	"flag"
 	"fmt"
@@ -25,6 +26,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest"
 	"github.com/bytebase/omni/enginetest/compat"
 )
@@ -34,18 +36,57 @@ var show = flag.String("span-show", "", "print omni's and the engine's whole ans
 // maxReported caps the rows one failure prints.
 const maxReported = 25
 
-// A Fixture is a starting schema: <name>.sql in the suite's fixture
-// directory, the DDL that builds it in an empty catalog.
-type Fixture struct {
-	Name string
-	SQL  string
-}
+// Where every engine's analysis package keeps its suite. Tests run in their
+// package directory.
+const (
+	spanFile    = "testdata/span.tsv"
+	queriesFile = "testdata/span/queries.sql"
+	// fixturesDir holds the starting schemas: <name>.sql, the DDL that builds
+	// one in an empty catalog.
+	fixturesDir = "testdata/span/fixtures"
+)
 
 // A Query is one statement of the corpus, run in a session on a fixture.
 type Query struct {
 	Fixture   string
 	Session   string
 	Statement string
+}
+
+// ReadQueries reads testdata/span/queries.sql: one query per line, on the
+// fixture and in the session the last "-- fixture:" and "-- session:" lines
+// name. Other lines starting "--" are comments.
+func ReadQueries(t testing.TB) []Query {
+	t.Helper()
+	f, err := os.Open(queriesFile)
+	if err != nil {
+		t.Fatalf("%v", err)
+	}
+	defer f.Close()
+	var (
+		out              []Query
+		fixture, session string
+	)
+	sc := bufio.NewScanner(f)
+	for n := 1; sc.Scan(); n++ {
+		line := strings.TrimSpace(sc.Text())
+		switch {
+		case line == "":
+		case strings.HasPrefix(line, "-- fixture:"):
+			fixture = strings.TrimSpace(strings.TrimPrefix(line, "-- fixture:"))
+		case strings.HasPrefix(line, "-- session:"):
+			session = strings.TrimSpace(strings.TrimPrefix(line, "-- session:"))
+		case strings.HasPrefix(line, "--"):
+		case fixture == "" || session == "":
+			t.Fatalf("%s:%d: a query before the -- fixture: and -- session: lines", queriesFile, n)
+		default:
+			out = append(out, Query{Fixture: fixture, Session: session, Statement: line})
+		}
+	}
+	if err := sc.Err(); err != nil {
+		t.Fatalf("%s: %v", queriesFile, err)
+	}
+	return out
 }
 
 // An Answer is one side's span of a query.
@@ -64,6 +105,29 @@ type Answer struct {
 	// order. An engine's answer may hold Unstated, where it does not name
 	// them all.
 	Tables []string
+}
+
+// AnswerOf is the answer a span omni resolved gives. Its tables include the
+// ones its views read, which an engine's plan names. A linked server is not
+// part of a name.
+func AnswerOf(resolved *analysis.ResolvedSpan) Answer {
+	var a Answer
+	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+		for c := range read {
+			c.Server, c.Column = "", ""
+			a.Tables = append(a.Tables, c.String())
+		}
+	}
+	for _, r := range resolved.Results {
+		a.Results = append(a.Results, r.Name)
+		var sources []string
+		for c := range r.SourceColumns {
+			c.Server = ""
+			sources = append(sources, c.String())
+		}
+		a.Lineage = append(a.Lineage, sources)
+	}
+	return a
 }
 
 // Cell renders one aspect of the answer as a span.tsv cell.
@@ -113,27 +177,32 @@ func oneLine(s string) string {
 	return strings.NewReplacer("\t", `\t`, "\n", `\n`, "\r", `\r`).Replace(s)
 }
 
-// A Suite is one engine's span.tsv and what checks it.
-type Suite struct {
-	// Path is the span.tsv.
-	Path string
+// A Suite is one engine's span.tsv and what checks it. S is the schema the
+// engine stored for a fixture, which omni resolves the queries against.
+type Suite[S any] struct {
 	// Pins is the engine's pins.tsv; the PinRole row (default "default") is
 	// the pin Expected was recorded at.
 	Pins    string
 	PinRole string
-	// Fixtures is the directory of starting schemas.
-	Fixtures string
 	// Queries are the queries the file must hold rows for, in order.
 	Queries []Query
-	// Omni is omni's span of a query. It runs after Engine has answered the
-	// same query, so an engine's test can hand omni the schema the engine
-	// stored for the fixture.
-	Omni func(fx Fixture, session, statement string) Answer
-	// Engine returns the function that asks the engine about one query. It
-	// runs in a replay too, where a tape answers: what it sends must depend
-	// on the fixture, the session and the statement alone. An error means no
-	// answer, never a refusal.
-	Engine func(t testing.TB) func(fx Fixture, session, statement string) (Answer, error)
+	// Omni is omni's span of a query.
+	Omni func(stored S, session, statement string) Answer
+	// Engine opens the engine. Check calls it after its checks of the file, so
+	// a stale file does not also fail as a tape the test left unread.
+	Engine func(t testing.TB) Engine[S]
+}
+
+// An Engine answers a suite's queries. It runs in a replay too, where a tape
+// answers: what it sends must depend on its arguments alone. An error means no
+// answer, never a refusal.
+type Engine[S any] struct {
+	// Build builds a fixture from its DDL, in place of the one before it, and
+	// returns the schema the engine stored. A fixture is built again when the
+	// queries return to it.
+	Build func(ddl string) (S, error)
+	// Ask asks about one query on the fixture built last.
+	Ask func(stored S, session, statement string) (Answer, error)
 }
 
 // Check holds omni to the suite's span.tsv, as simulate.Check holds a
@@ -142,12 +211,12 @@ type Suite struct {
 // omni's answer moved: a row that agreed and no longer does is a regression,
 // and any other move is committed with -update-compat. The test also fails
 // when the engine's answer is not the one the row records.
-func Check(t *testing.T, s Suite) {
+func Check[S any](t *testing.T, s Suite[S]) {
 	t.Helper()
 	check(t, s)
 }
 
-func check(t testing.TB, s Suite) {
+func check[S any](t testing.TB, s Suite[S]) {
 	t.Helper()
 	mode, err := enginetest.RunMode()
 	if err != nil {
@@ -169,12 +238,12 @@ func check(t testing.TB, s Suite) {
 	run := enginetest.RunCommand(t)
 	record := enginetest.RecordCommand(t)
 	changed := false
-	f, err := ReadFile(s.Path)
+	f, err := ReadFile(spanFile)
 	switch {
 	case errors.Is(err, os.ErrNotExist) && recording:
 		f, changed = &File{}, true
 	case errors.Is(err, os.ErrNotExist):
-		t.Fatalf("no %s. Record it:\n  %s", s.Path, record)
+		t.Fatalf("no %s. Record it:\n  %s", spanFile, record)
 	case err != nil:
 		t.Fatalf("%v", err)
 	}
@@ -182,15 +251,15 @@ func check(t testing.TB, s Suite) {
 	merged, added, removed := merge(f.Rows, s.Queries)
 	if added+removed > 0 {
 		if !recording {
-			t.Fatalf("%s: its rows are not the suite's queries: %d to add, %d to remove. Record them:\n  %s", s.Path, added, removed, record)
+			t.Fatalf("%s: its rows are not the suite's queries: %d to add, %d to remove. Record them:\n  %s", spanFile, added, removed, record)
 		}
-		t.Logf("%s: %d rows added, %d removed", s.Path, added, removed)
+		t.Logf("%s: %d rows added, %d removed", spanFile, added, removed)
 		f.Rows, changed = merged, true
 	}
 
 	if f.Pin != pin.String() {
 		if !recording {
-			t.Fatalf("%s was recorded at pin %q, but %s pins %q. Record it:\n  %s", s.Path, f.Pin, s.Pins, pin, record)
+			t.Fatalf("%s was recorded at pin %q, but %s pins %q. Record it:\n  %s", spanFile, f.Pin, s.Pins, pin, record)
 		}
 		for i := range f.Rows {
 			f.Rows[i].Expected, f.Rows[i].Source = Unjudged, noSource
@@ -202,7 +271,7 @@ func check(t testing.TB, s Suite) {
 		var unjudged []string
 		for _, r := range f.Rows {
 			if r.Expected == Unjudged || r.Omni == Unjudged {
-				unjudged = append(unjudged, fmt.Sprintf("%s: no engine has answered:\n    %s\n", r.where(s.Path), r.Statement))
+				unjudged = append(unjudged, fmt.Sprintf("%s: no engine has answered:\n    %s\n", r.where(spanFile), r.Statement))
 			}
 		}
 		if len(unjudged) > 0 {
@@ -210,47 +279,56 @@ func check(t testing.TB, s Suite) {
 		}
 	}
 
-	fixtures := map[string]Fixture{}
+	fixtures := map[string]string{}
 	for _, r := range f.Rows {
 		if _, ok := fixtures[r.Fixture]; ok {
 			continue
 		}
-		path := filepath.Join(s.Fixtures, r.Fixture+".sql")
+		path := filepath.Join(fixturesDir, r.Fixture+".sql")
 		b, err := os.ReadFile(path)
 		if err != nil {
-			t.Fatalf("%s names fixture %s: %v", r.where(s.Path), r.Fixture, err)
+			t.Fatalf("%s names fixture %s: %v", r.where(spanFile), r.Fixture, err)
 		}
-		fixtures[r.Fixture] = Fixture{Name: r.Fixture, SQL: strings.TrimSpace(string(b))}
+		fixtures[r.Fixture] = strings.TrimSpace(string(b))
 	}
 
-	ask := s.Engine(t)
+	engine := s.Engine(t)
+	var (
+		stored S
+		built  string
+	)
 	tally := map[string]*counts{}
 	var moved, closed, shifted, unsaid, regressed []string
 	for i := 0; i < len(f.Rows); {
 		// The rows of one query are consecutive, one per aspect.
 		first := f.Rows[i]
-		fx := fixtures[first.Fixture]
-		engine, err := ask(fx, first.Session, first.Statement)
-		if err != nil {
-			t.Fatalf("%s: the engine gave no answer: %v\n    %s", first.where(s.Path), err, first.Statement)
+		if built != first.Fixture {
+			if stored, err = engine.Build(fixtures[first.Fixture]); err != nil {
+				t.Fatalf("%s: build the fixture: %v", first.where(spanFile), err)
+			}
+			built = first.Fixture
 		}
-		omni := s.Omni(fx, first.Session, first.Statement)
+		answer, err := engine.Ask(stored, first.Session, first.Statement)
+		if err != nil {
+			t.Fatalf("%s: the engine gave no answer: %v\n    %s", first.where(spanFile), err, first.Statement)
+		}
+		omni := s.Omni(stored, first.Session, first.Statement)
 		if *show != "" && strings.Contains(first.Fixture+"\t"+first.Session+"\t"+first.Statement, *show) {
-			t.Logf("%s\n  omni:   %+v\n  engine: %+v", first.Statement, omni, engine)
+			t.Logf("%s\n  omni:   %+v\n  engine: %+v", first.Statement, omni, answer)
 		}
 		for ; i < len(f.Rows) && sameQuery(f.Rows[i], first); i++ {
 			r := &f.Rows[i]
-			got := engine.Cell(r.Aspect)
+			got := answer.Cell(r.Aspect)
 			switch {
 			case got == r.Expected:
 			case recording && r.Expected == Unjudged:
 				r.Expected, r.Source, changed = got, compat.SourceEngine, true
 			case recording:
-				moved = append(moved, fmt.Sprintf("%s: the engine now answers %s, and the row records %s at the same pin:\n    %s\n", r.where(s.Path), got, r.Expected, r.Statement))
+				moved = append(moved, fmt.Sprintf("%s: the engine now answers %s, and the row records %s at the same pin:\n    %s\n", r.where(spanFile), got, r.Expected, r.Statement))
 			case verifying:
-				moved = append(moved, fmt.Sprintf("%s: the engine now answers %s, and the row records %s:\n    %s\n", r.where(s.Path), got, r.Expected, r.Statement))
+				moved = append(moved, fmt.Sprintf("%s: the engine now answers %s, and the row records %s:\n    %s\n", r.where(spanFile), got, r.Expected, r.Statement))
 			default:
-				moved = append(moved, fmt.Sprintf("%s: the tape answers %s, and the row records %s:\n    %s\n", r.where(s.Path), got, r.Expected, r.Statement))
+				moved = append(moved, fmt.Sprintf("%s: the tape answers %s, and the row records %s:\n    %s\n", r.where(spanFile), got, r.Expected, r.Statement))
 			}
 
 			now := omni.Cell(r.Aspect)
@@ -262,16 +340,16 @@ func check(t testing.TB, s Suite) {
 			switch {
 			case now == r.Omni:
 			case Agrees(r.Aspect, r.Omni, r.Expected) && !agrees:
-				regressed = append(regressed, r.describe(s.Path, now)+was)
+				regressed = append(regressed, r.describe(spanFile, now)+was)
 			case compat.Updating():
 				r.Omni, changed = now, true
 			case Agrees(r.Aspect, r.Omni, r.Expected):
 				// Both answers agree: omni moved where the engine states nothing.
-				unsaid = append(unsaid, r.describe(s.Path, now)+was)
+				unsaid = append(unsaid, r.describe(spanFile, now)+was)
 			case agrees:
-				closed = append(closed, r.describe(s.Path, now))
+				closed = append(closed, r.describe(spanFile, now))
 			default:
-				shifted = append(shifted, r.describe(s.Path, now)+was)
+				shifted = append(shifted, r.describe(spanFile, now)+was)
 			}
 			n := tally[r.Aspect]
 			if n == nil {
@@ -299,16 +377,16 @@ func check(t testing.TB, s Suite) {
 	report(t, "a known difference is now another one. Commit it:\n  "+run+" -update-compat", shifted)
 	report(t, "omni's answer moved where the engine states nothing, and still agrees. Commit it:\n  "+run+" -update-compat", unsaid)
 	report(t, "a regression: omni agreed with the engine and no longer does", regressed)
-	logTally(t, s.Path, f.Pin, tally)
+	logTally(t, spanFile, f.Pin, tally)
 
 	if changed {
 		if verifying {
-			t.Fatalf("span: internal error: verify mode attempted to write %s", s.Path)
+			t.Fatalf("span: internal error: verify mode attempted to write %s", spanFile)
 		}
-		if err := f.Write(s.Path); err != nil {
+		if err := f.Write(spanFile); err != nil {
 			t.Fatalf("%v", err)
 		}
-		t.Logf("wrote %s", s.Path)
+		t.Logf("wrote %s", spanFile)
 	}
 }
 

@@ -1,14 +1,11 @@
 package analysis
 
 import (
-	"bufio"
 	"context"
 	"database/sql"
 	"encoding/xml"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -25,22 +22,11 @@ import (
 // Server stored for the fixture, and as SQL Server states them.
 // testdata/README.md says where each of SQL Server's answers comes from.
 func TestQuerySpanFidelity(t *testing.T) {
-	queries, err := readSpanCorpus(filepath.Join("testdata", "span", "queries.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The schema SQL Server stored for each fixture, which omni resolves
-	// against.
-	stored := map[string]*spanFixture{}
-	span.Check(t, span.Suite{
-		Path:     filepath.Join("testdata", "span.tsv"),
-		Pins:     testcontainer.Pins,
-		Fixtures: filepath.Join("testdata", "span", "fixtures"),
-		Queries:  queries,
-		Omni: func(fx span.Fixture, session, statement string) span.Answer {
-			return omniSpan(stored[fx.Name], session, statement)
-		},
-		Engine: func(t testing.TB) func(span.Fixture, string, string) (span.Answer, error) {
+	span.Check(t, span.Suite[*spanFixture]{
+		Pins:    testcontainer.Pins,
+		Queries: span.ReadQueries(t),
+		Omni:    omniSpan,
+		Engine: func(t testing.TB) span.Engine[*spanFixture] {
 			ctx := context.Background()
 			conn, err := testcontainer.Open(t).Conn(ctx)
 			if err != nil {
@@ -48,16 +34,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 			}
 			t.Cleanup(func() { conn.Close() })
 			e := &spanEngine{ctx: ctx, conn: conn, home: testcontainer.Database(t)}
-			built := ""
-			return func(fx span.Fixture, session, statement string) (span.Answer, error) {
-				if built != fx.Name {
-					s, err := e.fixture(fx.SQL)
-					if err != nil {
-						return span.Answer{}, fmt.Errorf("fixture %s: %w", fx.Name, err)
-					}
-					stored[fx.Name], built = s, fx.Name
-				}
-				return e.span(stored[fx.Name], session, statement)
+			return span.Engine[*spanFixture]{
+				Build: e.fixture,
+				Ask:   e.span,
 			}
 		},
 	})
@@ -78,25 +57,7 @@ func omniSpan(fx *spanFixture, session, statement string) span.Answer {
 	if err != nil || resolved.NotFoundError != nil {
 		return span.Answer{Error: omniRefusal(err, resolved)}
 	}
-	var a span.Answer
-	tables := map[string]bool{}
-	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
-		for c := range read {
-			tables[spanName(c.Database, c.Schema, c.Table)] = true
-		}
-	}
-	for name := range tables {
-		a.Tables = append(a.Tables, name)
-	}
-	for _, r := range resolved.Results {
-		a.Results = append(a.Results, r.Name)
-		var sources []string
-		for c := range r.SourceColumns {
-			sources = append(sources, spanName(c.Database, c.Schema, c.Table, c.Column))
-		}
-		a.Lineage = append(a.Lineage, sources)
-	}
-	return a
+	return span.AnswerOf(resolved)
 }
 
 // omniRefusal names why omni gives no span: the number of the error SQL
@@ -527,36 +488,4 @@ func unbracket(s string) string {
 		return strings.ReplaceAll(s[1:len(s)-1], "]]", "]")
 	}
 	return s
-}
-
-// readSpanCorpus reads queries.sql: one query per line, in the session and
-// on the fixture the last "-- session:" and "-- fixture:" lines name. Other
-// lines starting "--" are comments.
-func readSpanCorpus(path string) ([]span.Query, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	var (
-		out              []span.Query
-		fixture, session string
-	)
-	sc := bufio.NewScanner(f)
-	for n := 1; sc.Scan(); n++ {
-		line := strings.TrimSpace(sc.Text())
-		switch {
-		case line == "":
-		case strings.HasPrefix(line, "-- fixture:"):
-			fixture = strings.TrimSpace(strings.TrimPrefix(line, "-- fixture:"))
-		case strings.HasPrefix(line, "-- session:"):
-			session = strings.TrimSpace(strings.TrimPrefix(line, "-- session:"))
-		case strings.HasPrefix(line, "--"):
-		case fixture == "" || session == "":
-			return nil, fmt.Errorf("%s:%d: a query before the -- fixture: and -- session: lines", path, n)
-		default:
-			out = append(out, span.Query{Fixture: fixture, Session: session, Statement: strings.TrimSuffix(line, ";")})
-		}
-	}
-	return out, sc.Err()
 }

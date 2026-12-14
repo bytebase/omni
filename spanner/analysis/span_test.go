@@ -1,11 +1,6 @@
 package analysis
 
 import (
-	"bufio"
-	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
@@ -25,39 +20,24 @@ const spanDatabase = "spandb"
 // emulator stored for the fixture, and as the emulator states them.
 // testdata/README.md says where each of its answers comes from.
 func TestQuerySpanFidelity(t *testing.T) {
-	queries, err := readSpanCorpus(filepath.Join("testdata", "span", "queries.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The schema the emulator stored for each fixture, which omni resolves
-	// against.
-	stored := map[string][]testcontainer.SpanSchema{}
-	span.Check(t, span.Suite{
-		Path:     filepath.Join("testdata", "span.tsv"),
-		Pins:     testcontainer.Pins,
-		Fixtures: filepath.Join("testdata", "span", "fixtures"),
-		Queries:  queries,
-		Omni: func(fx span.Fixture, _, statement string) span.Answer {
-			return omniSpan(stored[fx.Name], statement)
-		},
-		Engine: func(t testing.TB) func(span.Fixture, string, string) (span.Answer, error) {
+	span.Check(t, span.Suite[[]testcontainer.SpanSchema]{
+		Pins:    testcontainer.Pins,
+		Queries: span.ReadQueries(t),
+		Omni:    omniSpan,
+		Engine: func(t testing.TB) span.Engine[[]testcontainer.SpanSchema] {
 			o := testcontainer.Open(t)
-			built := ""
-			return func(fx span.Fixture, _, statement string) (span.Answer, error) {
-				if built != fx.Name {
-					// The harness holds one fixture at a time, so a fixture
-					// is built again when the corpus returns to it.
-					a, err := o.SpanFixture(fx.SQL)
+			return span.Engine[[]testcontainer.SpanSchema]{
+				Build: func(ddl string) ([]testcontainer.SpanSchema, error) {
+					a, err := o.SpanFixture(ddl)
+					return a.Schemas, err
+				},
+				Ask: func(_ []testcontainer.SpanSchema, _, statement string) (span.Answer, error) {
+					a, err := o.Span(statement)
 					if err != nil {
-						return span.Answer{}, fmt.Errorf("fixture %s: %w", fx.Name, err)
+						return span.Answer{}, err
 					}
-					stored[fx.Name], built = a.Schemas, fx.Name
-				}
-				a, err := o.Span(statement)
-				if err != nil {
-					return span.Answer{}, err
-				}
-				return engineSpan(a), nil
+					return engineSpan(a), nil
+				},
 			}
 		},
 	})
@@ -65,7 +45,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 
 // omniSpan is the resolver's answer, resolved as Bytebase resolves it
 // for Spanner, against the metadata its sync stores.
-func omniSpan(schemas []testcontainer.SpanSchema, statement string) span.Answer {
+func omniSpan(schemas []testcontainer.SpanSchema, _, statement string) span.Answer {
 	meta := spanMetadata(schemas)
 	opts := spannerResolveOptions()
 	opts.DefaultDatabase = spanDatabase
@@ -79,15 +59,12 @@ func omniSpan(schemas []testcontainer.SpanSchema, statement string) span.Answer 
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}
+	// Not span.AnswerOf: the names leave out the database (spanDatabase).
 	var a span.Answer
-	tables := map[string]bool{}
 	for _, read := range []analysis.ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
 		for c := range read {
-			tables[qualifySpan(c.Schema, c.Table)] = true
+			a.Tables = append(a.Tables, qualifySpan(c.Schema, c.Table))
 		}
-	}
-	for name := range tables {
-		a.Tables = append(a.Tables, name)
 	}
 	for _, r := range resolved.Results {
 		a.Results = append(a.Results, r.Name)
@@ -143,36 +120,4 @@ func engineSpan(a testcontainer.SpanAnswer) span.Answer {
 		out.Lineage = append(out.Lineage, []string{span.Unstated})
 	}
 	return out
-}
-
-// readSpanCorpus reads queries.sql: one query per line, in the session and
-// on the fixture the last "-- session:" and "-- fixture:" lines name. Other
-// lines starting "--" are comments.
-func readSpanCorpus(path string) ([]span.Query, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	var (
-		out              []span.Query
-		fixture, session string
-	)
-	sc := bufio.NewScanner(f)
-	for n := 1; sc.Scan(); n++ {
-		line := strings.TrimSpace(sc.Text())
-		switch {
-		case line == "":
-		case strings.HasPrefix(line, "-- fixture:"):
-			fixture = strings.TrimSpace(strings.TrimPrefix(line, "-- fixture:"))
-		case strings.HasPrefix(line, "-- session:"):
-			session = strings.TrimSpace(strings.TrimPrefix(line, "-- session:"))
-		case strings.HasPrefix(line, "--"):
-		case fixture == "" || session == "":
-			return nil, fmt.Errorf("%s:%d: a query before the -- fixture: and -- session: lines", path, n)
-		default:
-			out = append(out, span.Query{Fixture: fixture, Session: session, Statement: strings.TrimSuffix(line, ";")})
-		}
-	}
-	return out, sc.Err()
 }
