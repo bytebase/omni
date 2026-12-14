@@ -429,19 +429,45 @@ func renameNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (Migrati
 			targetRel = owner
 		}
 	}
-	// A constraint whose names both sides know is renamed with its owner's
-	// column changes (notNullConstraintChangeOps), comment or not.
-	if ox, oy := notNullConstraintPair(from, to, targetRel, toColName); notNullRenamedAt(from, to, targetRel, ox, oy) {
+	// A constraint whose names both sides know is renamed before its
+	// owner's other changes (planNotNullRenames), comment or not.
+	ox, oy := notNullConstraintPair(from, to, targetRel, toColName)
+	if ox == nil || notNullRenamedAt(from, to, targetRel, ox, oy) {
 		return MigrationOp{}, false
 	}
 	targetSchema := schemaName
 	if targetRel.Schema != nil {
 		targetSchema = targetRel.Schema.Name
 	}
-	targetObjOID := toRel.OID
-	if toOwner := to.GetRelation(targetSchema, targetRel.Name); toOwner != nil {
-		targetObjOID = toOwner.OID
+	// A column the migration drops and adds again takes its constraint
+	// with it, and the ADD COLUMN names the new one.
+	toTarget := to.GetRelation(targetSchema, targetRel.Name)
+	if toTarget == nil || generatedRebuild(from, to, targetRel, toTarget, targetRel.Columns[targetRel.colByName[toColName]]) {
+		return MigrationOp{}, false
 	}
+	// PostgreSQL refuses to rename an inherited constraint (42P16), a
+	// rename that does not reach every copy (42704, 42P16), and one taking
+	// a name another not-null constraint holds once the migration's own
+	// renames have run (42710).
+	if ox.ConInhCount > 0 {
+		return MigrationOp{}, false
+	}
+	if !ox.ConNoInherit && !notNullRenameRecurses(from, to, targetRel, toColName, fromNN) {
+		return MigrationOp{}, false
+	}
+	held := notNullNamesAfterRenames(from, to, targetRel)
+	reach := []*Relation{targetRel}
+	if !ox.ConNoInherit {
+		for _, d := range from.findAllInheritors(targetRel) {
+			reach = append(reach, d.rel)
+		}
+	}
+	for _, r := range reach {
+		if column, ok := held[r.OID][conName]; ok && column != toColName {
+			return MigrationOp{}, false
+		}
+	}
+	targetObjOID := toTarget.OID
 	tableName := fmt.Sprintf("%s.%s", quoteIdentifier(targetSchema), quoteIdentifier(targetRel.Name))
 	if targetRel.Persistence == 't' || isTempSchemaName(targetSchema) {
 		tableName = quoteIdentifier(targetRel.Name)

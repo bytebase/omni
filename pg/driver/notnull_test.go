@@ -233,6 +233,17 @@ ALTER TABLE nn.t ALTER CONSTRAINT d_nn INHERIT;
 ALTER TABLE nn.p RENAME CONSTRAINT a_nn TO p_a_not_null;
 ALTER TABLE nn.t RENAME CONSTRAINT b_nn TO t_b_not_null;
 `
+	notNullSwapChange = `
+ALTER TABLE nn.t RENAME CONSTRAINT b_nn TO swapped;
+ALTER TABLE nn.t RENAME CONSTRAINT c_nn TO b_nn;
+ALTER TABLE nn.t RENAME CONSTRAINT swapped TO c_nn;
+ALTER TABLE nn.p RENAME CONSTRAINT a_nn TO swapped;
+ALTER TABLE nn.p RENAME CONSTRAINT e_nn TO a_nn;
+ALTER TABLE nn.p RENAME CONSTRAINT swapped TO e_nn;
+`
+	notNullLocalChange = `
+ALTER TABLE nn.ch ALTER COLUMN a SET NOT NULL;
+`
 )
 
 // TestSyncedNotNullConstraintsMigrate migrates on PostgreSQL 18 between
@@ -241,23 +252,33 @@ ALTER TABLE nn.t RENAME CONSTRAINT b_nn TO t_b_not_null;
 // asks pg/analysis's Engine for them with the server's version, and syncs the
 // target again; a second migration finds nothing to do. A rename to or from
 // a default name is the metadata migration's: the SDL writes no default
-// name, and a NOT NULL that names none keeps the constraint's name. The
-// metadata migration writes no foreign table; the planner's oracle
-// (pg/catalog TestMigrationPlannerMatchesPostgres) renames one.
+// name, and a NOT NULL that names none keeps the constraint's name. Names
+// swapped within a table, and the copies its children inherit, go through a
+// temporary name. A child taking its inherited constraint
+// as its own goes forward only: no ALTER makes a table's own constraint one
+// it only inherits. The metadata migration writes no foreign table; the
+// planner's oracle (pg/catalog TestMigrationPlannerMatchesPostgres) renames
+// one.
 func TestSyncedNotNullConstraintsMigrate(t *testing.T) {
 	ctx := context.Background()
 	version := testcontainer.ServerVersion(t, testcontainer.PG18)
 	for _, change := range []struct {
 		name, change string
 		kinds        []string
+		forwardOnly  bool
 	}{
-		{"change", notNullChange, []string{"metadata", "sdl"}},
-		{"default", notNullDefaultNameChange, []string{"metadata"}},
+		{"change", notNullChange, []string{"metadata", "sdl"}, false},
+		{"default", notNullDefaultNameChange, []string{"metadata"}, false},
+		{"swap", notNullSwapChange, []string{"metadata", "sdl"}, false},
+		{"local", notNullLocalChange, []string{"metadata", "sdl"}, true},
 	} {
 		for _, dir := range []struct{ name, from, to string }{
 			{"forward", notNullMigrationSchema, notNullMigrationSchema + change.change},
 			{"reverse", notNullMigrationSchema + change.change, notNullMigrationSchema},
 		} {
+			if change.forwardOnly && dir.name == "reverse" {
+				continue
+			}
 			prefix := "omni_nn_" + change.name + "_" + dir.name
 			target := syncSetup(t, testcontainer.PG18, prefix+"_target", dir.to)
 			migrations := engineMigrations(ctx, target.meta, version)

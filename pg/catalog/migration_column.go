@@ -51,6 +51,14 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 		if rel.To != nil {
 			relOID = rel.To.OID
 		}
+		// The table's renames, and the DROP NOT NULLs they wait for, run
+		// before its other changes; the name tracker follows them first.
+		renames := planNotNullRenames(from, to, rel.From)
+		var schemaOID uint32
+		if rel.From != nil && rel.From.Schema != nil {
+			schemaOID = rel.From.Schema.OID
+		}
+		ops = append(ops, notNullRenameOps(renames, "ALTER TABLE", tableName, rel.SchemaName, rel.Name, relOID, nnTracker, schemaOID)...)
 
 		for _, col := range rel.Columns {
 			if col.Action != DiffModify && columnChangeFromParent(from, to, rel, col) {
@@ -147,7 +155,8 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						Priority:      PriorityColumn,
 					})
 				}
-				modOps := columnModifyOpsForStmtWithDiff(from, to, diff, nnTracker, "ALTER TABLE", tableName, rel.SchemaName, rel.Name, col, nil)
+				modOps := withoutFreeingDrops(renames, "ALTER TABLE", tableName, col.Name,
+					columnModifyOpsForStmtWithDiff(from, to, diff, nnTracker, "ALTER TABLE", tableName, rel.SchemaName, rel.Name, col, nil))
 				// A STORED column that becomes plain keeps its values through
 				// DROP EXPRESSION, which goes among the drops when a column it
 				// reads is retyped, dropped or rebuilt: PostgreSQL refuses those
@@ -757,13 +766,14 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				d.SchemaName, d.ObjectName = schemaName, relName
 				ops = append(ops, d)
 			}
-			ops = append(ops, MigrationOp{
+			set := MigrationOp{
 				Type:          OpAlterColumn,
 				SchemaName:    schemaName,
 				ObjectName:    relName,
 				SQL:           fmt.Sprintf("%s SET NOT NULL", colRef),
 				Transactional: true,
-			})
+			}
+			var rename *MigrationOp
 			if alterStmt == "ALTER TABLE" && to != nil && to.Version() >= PG18 {
 				toRel := to.GetRelation(schemaName, relName)
 				var fromRel *Relation
@@ -786,19 +796,33 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 					}
 					finalNN := defaultNN
 					if toNNCon != nil && toNNCon.ConIsLocal && toNNCon.Name != "" && toNNCon.Name != defaultNN {
-						ops = append(ops, MigrationOp{
-							Type:          OpAlterColumn,
-							SchemaName:    schemaName,
-							ObjectName:    relName,
-							SQL:           fmt.Sprintf("%s %s RENAME CONSTRAINT %s TO %s", alterStmt, tableName, quoteIdentifier(defaultNN), quoteIdentifier(toNNCon.Name)),
-							Transactional: true,
-						})
+						// SET NOT NULL names the constraint by default, and a
+						// RENAME gives it the target's name, unless the RENAME
+						// would not reach every copy: a descendant holding or
+						// gaining its own keeps its name (42704). ADD CONSTRAINT
+						// names it at once then.
+						if setNotNullRenameReaches(from, to, fromRel, newCol.Name) {
+							rename = &MigrationOp{
+								Type:          OpAlterColumn,
+								SchemaName:    schemaName,
+								ObjectName:    relName,
+								SQL:           fmt.Sprintf("%s %s RENAME CONSTRAINT %s TO %s", alterStmt, tableName, quoteIdentifier(defaultNN), quoteIdentifier(toNNCon.Name)),
+								Transactional: true,
+							}
+						} else {
+							set.Type = OpAddConstraint
+							set.SQL = notNullAddConstraintSQL(alterStmt, tableName, toNNCon, newCol.Name)
+						}
 						finalNN = toNNCon.Name
 					}
 					if nnTracker != nil && fromRel != nil && fromRel.Schema != nil {
 						nnTracker.add(fromRel.Schema.OID, finalNN)
 					}
 				}
+			}
+			ops = append(ops, set)
+			if rename != nil {
+				ops = append(ops, *rename)
 			}
 		} else if alterStmt != "ALTER TABLE" || !noInheritDeferredAbove(from, to, fromRel, newCol.Name) {
 			ops = append(ops, MigrationOp{

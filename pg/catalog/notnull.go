@@ -478,13 +478,27 @@ func (c *Catalog) findAllDescendants(oid uint32) []uint32 {
 
 // notNullConstraintChanged reports whether a column NOT NULL in both
 // catalogs holds a not-null constraint whose NO INHERIT marking, validity or
-// name differs (PostgreSQL 18).
+// name differs, or that the table takes as its own (PostgreSQL 18).
 func notNullConstraintChanged(from, to *Catalog, fromRel, toRel *Relation, a, b *Column) bool {
 	if !a.NotNull || !b.NotNull || from.Version() < PG18 || to.Version() < PG18 {
 		return false
 	}
 	x, y := from.findNotNullConstraint(fromRel, a.AttNum), to.findNotNullConstraint(toRel, b.AttNum)
-	return x != nil && y != nil && (x.ConNoInherit != y.ConNoInherit || x.Validated != y.Validated || notNullRenamed(x, y))
+	return x != nil && y != nil && (x.ConNoInherit != y.ConNoInherit || x.Validated != y.Validated || notNullRenamed(x, y) ||
+		notNullBecomesLocal(fromRel, toRel, x, y))
+}
+
+// notNullBecomesLocal reports whether an ordinary table takes as its own a
+// not-null constraint it only inherits, and still inherits: SET NOT NULL
+// marks it so. Locality counts for an ordinary table alone, as the sync
+// records it (not_null_inherited). The reverse is not reported: no ALTER
+// makes a table's own constraint one it only inherits (DROP NOT NULL and
+// DROP CONSTRAINT refuse an inherited one, 42P16).
+//
+// pg: src/backend/commands/tablecmds.c — ATExecSetNotNull
+func notNullBecomesLocal(fromRel, toRel *Relation, x, y *Constraint) bool {
+	return x != nil && y != nil && !x.ConIsLocal && x.ConInhCount > 0 && y.ConIsLocal && y.ConInhCount > 0 &&
+		fromRel.RelKind == 'r' && fromRel.PartitionOf == 0 && toRel.RelKind == 'r' && toRel.PartitionOf == 0
 }
 
 // notNullRenamed reports whether a kept not-null constraint x takes the
@@ -501,54 +515,18 @@ func notNullRenamed(x, y *Constraint) bool {
 }
 
 // notNullRenamedAt reports whether the migration renames rel's not-null
-// constraint x in place, to y's name: RENAME CONSTRAINT renames only a
-// constraint the table holds without inheriting it (42P16 otherwise), and
-// recurses to each descendant's copy, which must hold the same name (42704
-// otherwise). One the migration drops and adds again takes y's name then.
-// The rename runs before the table's column changes, so a name another
-// not-null constraint still holds then (one a DROP NOT NULL or another
-// rename frees) is not renamed to (42710): the table keeps x's name.
-//
-// pg: src/backend/commands/tablecmds.c — rename_constraint_internal
+// constraint x in place, to y's name (planNotNullRenames). One the migration
+// drops and adds again takes y's name then.
 func notNullRenamedAt(from, to *Catalog, rel *Relation, x, y *Constraint) bool {
 	if !notNullRenamed(x, y) || notNullReplaced(x, y) || rel == nil {
 		return false
 	}
 	i := indexOfAttNum(rel, x.Columns[0])
-	if i < 0 || notNullNameHeld(from, to, rel, x, y.Name) {
+	if i < 0 {
 		return false
 	}
-	if x.ConNoInherit {
-		return true
-	}
-	for _, oid := range from.findAllDescendants(rel.OID) {
-		d := from.relationByOID[oid]
-		if nn := notNullOf(from, d, rel.Columns[i].Name); nn == nil || nn.Name != x.Name || notNullNameHeld(from, to, d, nn, y.Name) {
-			return false
-		}
-	}
-	return true
-}
-
-// notNullNameHeld reports whether a not-null constraint of rel other than x
-// holds name on a column the migration keeps, so it is still there when x's
-// rename runs; a dropped column's goes before.
-func notNullNameHeld(from, to *Catalog, rel *Relation, x *Constraint, name string) bool {
-	var target *Relation
-	if rel.Schema != nil {
-		target = to.GetRelation(rel.Schema.Name, rel.Name)
-	}
-	for _, con := range from.consByRel[rel.OID] {
-		if con == x || con.Name != name || con.Type != ConstraintNotNull || len(con.Columns) != 1 {
-			continue
-		}
-		if i := indexOfAttNum(rel, con.Columns[0]); i < 0 || target == nil {
-			return true
-		} else if _, kept := target.colByName[rel.Columns[i].Name]; kept {
-			return true
-		}
-	}
-	return false
+	name, ok := planNotNullRenames(from, to, rel).renamed[rel.Columns[i].Name]
+	return ok && name == y.Name
 }
 
 // notNullNameAfterRename is the name rel's kept not-null constraint x holds
@@ -736,19 +714,10 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 		return nil
 	}
 	var ops []MigrationOp
-	// A renamed constraint takes its name first, before any table's other
-	// changes: PhaseMain runs a parent's ops before its children's, which
-	// then name their copies as the rename left them, and a constraint the
-	// migration adds may take the name it frees.
-	if notNullRenamedAt(from, to, rel.From, x, y) {
-		rename := op(PhaseMain, fmt.Sprintf("ALTER TABLE %s RENAME CONSTRAINT %s TO %s", tableName, quoteIdentifier(x.Name), quoteIdentifier(y.Name)))
-		rename.Priority = PriorityTable
-		ops = append(ops, rename)
-		if rel.From.Schema != nil {
-			nnTracker.remove(rel.From.Schema.OID, x.Name)
-			nnTracker.add(rel.From.Schema.OID, y.Name)
-		}
-	}
+	// A renamed constraint took its name first, before any table's other
+	// changes (notNullRenameOps): PhaseMain runs a parent's ops before its
+	// children's, which then name their copies as the rename left them, and
+	// a constraint the migration adds may take the name it frees.
 	name := notNullNameAfterRename(from, to, rel.From, x, y)
 	switch {
 	case !x.ConNoInherit && y.ConNoInherit && notNullNoInheritAfter(to, rel.To, col.To):
@@ -767,6 +736,11 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 	}
 	if !x.Validated && y.Validated {
 		ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", tableName, quoteIdentifier(name))))
+	}
+	// SET NOT NULL marks a constraint the table only inherits its own,
+	// keeping its name and validity, and changes no descendant's.
+	if notNullBecomesLocal(rel.From, rel.To, x, y) && !notNullReplacedAbove(from, to, rel.From, col.To.Name) {
+		ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.To.Name))))
 	}
 	return ops
 }

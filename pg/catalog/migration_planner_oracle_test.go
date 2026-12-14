@@ -268,16 +268,90 @@ var migrationPlannerCases = []struct {
 		foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT y NOT NULL) SERVER s", false},
 	{"rename_not_null_foreign_validate", foreignServer + "CREATE FOREIGN TABLE ft (a int) SERVER s; ALTER FOREIGN TABLE ft ADD CONSTRAINT x NOT NULL a NOT VALID",
 		foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT y NOT NULL) SERVER s", false},
+	// Renames run in an order that frees each name before another takes
+	// it: around a cycle through a temporary name, and after a DROP NOT NULL
+	// that frees one, which runs before them.
+	{"rename_not_null_swap", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL)", false},
+	{"rename_not_null_chain", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int CONSTRAINT z NOT NULL)", false},
+	{"rename_not_null_cycle", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL, c int CONSTRAINT z NOT NULL)",
+		"CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int CONSTRAINT z NOT NULL, c int CONSTRAINT x NOT NULL)", false},
+	{"rename_not_null_swap_default_name", "CREATE TABLE t (a int NOT NULL, b int CONSTRAINT y NOT NULL)",
+		"CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int CONSTRAINT t_a_not_null NOT NULL)", false},
+	{"rename_not_null_swap_inherited", "CREATE TABLE p (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)", false},
+	{"rename_not_null_swap_partitioned", "CREATE TABLE pt (k int, a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL) PARTITION BY LIST (k); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1)",
+		"CREATE TABLE pt (k int, a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL) PARTITION BY LIST (k); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1)", false},
+	{"rename_not_null_swap_no_inherit", "CREATE TABLE p (a int CONSTRAINT x NOT NULL NO INHERIT, b int CONSTRAINT y NOT NULL NO INHERIT); CREATE TABLE ch (a int CONSTRAINT y NOT NULL) INHERITS (p)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL NO INHERIT, b int CONSTRAINT x NOT NULL NO INHERIT); CREATE TABLE ch (a int CONSTRAINT y NOT NULL) INHERITS (p)", false},
+	{"rename_not_null_swap_comment", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL); COMMENT ON CONSTRAINT x ON t IS 'k'",
+		"CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL); COMMENT ON CONSTRAINT y ON t IS 'k'", false},
+	{"rename_not_null_swap_validate", "CREATE TABLE p (a int, b int CONSTRAINT y NOT NULL); ALTER TABLE p ADD CONSTRAINT x NOT NULL a NOT VALID; CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p)", false},
+	{"rename_not_null_swap_no_inherit_after", "CREATE TABLE p (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT y NO INHERIT", false},
+	{"rename_not_null_swap_foreign", foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL) SERVER s",
+		foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL) SERVER s", false},
+	{"rename_not_null_frees_default_name", "CREATE TABLE t (a int CONSTRAINT t_c_not_null NOT NULL, b int CONSTRAINT y NOT NULL, c int)",
+		"CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL, c int NOT NULL)", false},
+	{"rename_not_null_freed_by_drop_not_null", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int)", false},
+	{"rename_not_null_freed_by_drop_not_null_inherited", "CREATE TABLE p (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL, b int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)", false},
+	{"rename_not_null_freed_by_drop_not_null_retyped", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL, b bigint)", false},
+	{"rename_not_null_freed_by_drop_not_null_reused", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)",
+		"CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int, c int CONSTRAINT x NOT NULL)", false},
+	{"rename_not_null_freed_by_drop_not_null_foreign", foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL) SERVER s",
+		foreignServer + "CREATE FOREIGN TABLE ft (a int CONSTRAINT y NOT NULL, b int) SERVER s", false},
+	{"rename_not_null_comment_rebuilt", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)",
+		"CREATE TABLE t (a int GENERATED ALWAYS AS (1) STORED CONSTRAINT y NOT NULL); COMMENT ON CONSTRAINT y ON t IS 'k'", false},
+	// A table that gains a named not-null constraint while a descendant
+	// holds or gains its own adds it under its name: a RENAME after SET NOT
+	// NULL would not find the descendant's under the default name (42704).
+	{"not_null_named_over_child_own", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE ch ADD CONSTRAINT x NOT NULL a",
+		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE ch ALTER a SET NOT NULL", false},
+	{"not_null_named_over_grandchild_own", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ADD CONSTRAINT x NOT NULL a",
+		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ALTER a SET NOT NULL", false},
+	{"not_null_named_over_child_other_name", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE ch ADD CONSTRAINT c NOT NULL a",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE ch ADD CONSTRAINT c NOT NULL a; ALTER TABLE p ADD CONSTRAINT x NOT NULL a", false},
+	{"not_null_named_over_child_gaining_own", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ADD CONSTRAINT c NOT NULL a; ALTER TABLE p ADD CONSTRAINT x NOT NULL a", false},
+	{"not_null_named_middle_over_grandchild_own", "CREATE TABLE p (z int); CREATE TABLE ch (a int) INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ADD CONSTRAINT x NOT NULL a",
+		"CREATE TABLE p (z int); CREATE TABLE ch (a int CONSTRAINT x NOT NULL) INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ALTER a SET NOT NULL", false},
+	// A table takes as its own a not-null constraint it inherits, at any
+	// depth, through SET NOT NULL, which keeps its name and validity.
+	{"not_null_child_becomes_local", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p)",
+		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER a SET NOT NULL", false},
+	{"not_null_grandchild_becomes_local", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)",
+		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ALTER a SET NOT NULL", false},
+	{"not_null_child_becomes_local_renamed", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE ch ALTER a SET NOT NULL", false},
+	{"not_null_child_becomes_local_not_valid", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE p ADD CONSTRAINT x NOT NULL a NOT VALID",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE p ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE ch ALTER a SET NOT NULL", false},
+	{"not_null_child_becomes_local_validated", "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT x NOT NULL a NOT VALID",
+		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE ch VALIDATE CONSTRAINT x; ALTER TABLE ch ALTER a SET NOT NULL", false},
+	{"not_null_two_parents_child_becomes_local", "CREATE TABLE p1 (a int CONSTRAINT x NOT NULL); CREATE TABLE p2 (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p1, p2)",
+		"CREATE TABLE p1 (a int CONSTRAINT x NOT NULL); CREATE TABLE p2 (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p1, p2); ALTER TABLE ch ALTER a SET NOT NULL", false},
 
 	// Recorded as gaps (migrationPlannerGaps).
 	{"publication_virtual_expression",
 		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t",
 		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 2)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t", false},
 	{"rename_not_null_to_unnamed", "CREATE TABLE t (a int CONSTRAINT x NOT NULL)", "CREATE TABLE t (a int NOT NULL)", false},
-	{"rename_not_null_swap", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int CONSTRAINT x NOT NULL)", false},
-	{"rename_not_null_freed_by_drop_not_null", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)", "CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int)", false},
 	{"rename_not_null_child_own_name", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch (a int CONSTRAINT c NOT NULL) INHERITS (p)",
 		"CREATE TABLE p (a int CONSTRAINT y NOT NULL); CREATE TABLE ch (a int CONSTRAINT c NOT NULL) INHERITS (p)", false},
+	{"rename_not_null_grandchild_own_name", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc (a int CONSTRAINT g NOT NULL) INHERITS (ch)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc (a int CONSTRAINT g NOT NULL) INHERITS (ch)", false},
+	{"rename_not_null_partition_own_name", "CREATE TABLE pt (a int CONSTRAINT x NOT NULL) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt (CONSTRAINT c NOT NULL a) FOR VALUES IN (1)",
+		"CREATE TABLE pt (a int CONSTRAINT y NOT NULL) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt (CONSTRAINT c NOT NULL a) FOR VALUES IN (1)", false},
+	{"rename_not_null_two_parents", "CREATE TABLE p1 (a int CONSTRAINT x NOT NULL); CREATE TABLE p2 (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p1, p2)",
+		"CREATE TABLE p1 (a int CONSTRAINT y NOT NULL); CREATE TABLE p2 (a int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p1, p2)", false},
+	{"rename_not_null_freed_by_not_valid", "CREATE TABLE t (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL)",
+		"CREATE TABLE t (a int CONSTRAINT y NOT NULL, b int); ALTER TABLE t ADD CONSTRAINT z NOT NULL b NOT VALID", false},
+	{"rename_not_null_freed_by_other_parent", "CREATE TABLE p (a int CONSTRAINT x NOT NULL, b int CONSTRAINT y NOT NULL NO INHERIT); CREATE TABLE q (b int CONSTRAINT y NOT NULL); CREATE TABLE ch () INHERITS (p, q)",
+		"CREATE TABLE p (a int CONSTRAINT y NOT NULL, b int); CREATE TABLE q (b int); CREATE TABLE ch () INHERITS (p, q)", false},
+	{"not_null_child_becomes_inherited_only", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER a SET NOT NULL",
+		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p)", false},
+	{"not_null_grandchild_becomes_inherited_only", "CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ALTER a SET NOT NULL",
+		"CREATE TABLE p (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch)", false},
 }
 
 // migrationPlannerData are the queries whose rows a case's migration keeps:
@@ -302,13 +376,27 @@ var migrationPlannerGaps = map[string]string{
 	// source's name: an SDL written before the sync read these names states
 	// none, and a migration does not rename what it leaves unstated.
 	"rename_not_null_to_unnamed": "differs",
-	// The rename runs before the table's column changes, so a name another
-	// not-null constraint holds until then is not renamed to (42710).
-	"rename_not_null_swap":                   "differs",
-	"rename_not_null_freed_by_drop_not_null": "differs",
-	// A descendant holding its own name refuses the parent's rename (42704),
-	// and ALTER TABLE ONLY refuses one with descendants (42P16).
-	"rename_not_null_child_own_name": "differs",
+	// A descendant holding the column's constraint under another name
+	// refuses the parent's rename (42704), and ALTER TABLE ONLY refuses one
+	// with descendants (42P16), at any depth and for a partition too; one
+	// inheriting it from a second parent refuses it as well (42P16), and
+	// renaming that copy is refused for it being inherited (42P16). Only
+	// dropping and adding the constraint again would reach these targets.
+	"rename_not_null_child_own_name":      "differs",
+	"rename_not_null_grandchild_own_name": "differs",
+	"rename_not_null_partition_own_name":  "differs",
+	"rename_not_null_two_parents":         "differs",
+	// The name the rename takes is freed by the drop that replaces the other
+	// constraint with a NOT VALID one, which runs after the renames.
+	"rename_not_null_freed_by_not_valid": "differs",
+	// The name the rename takes in a descendant is freed by another
+	// parent's DROP NOT NULL; the renames of a table wait only for its own
+	// drops, and the parent's NO INHERIT drop frees nothing below it.
+	"rename_not_null_freed_by_other_parent": "differs",
+	// No ALTER makes a table's own not-null constraint one it only inherits:
+	// DROP NOT NULL and DROP CONSTRAINT refuse an inherited one (42P16).
+	"not_null_child_becomes_inherited_only":      "differs",
+	"not_null_grandchild_becomes_inherited_only": "differs",
 }
 
 // TestMigrationPlannerMatchesPostgres runs each migrationPlannerCases
