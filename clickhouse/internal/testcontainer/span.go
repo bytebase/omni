@@ -50,10 +50,11 @@ func OpenSpans(t testing.TB) *Spans {
 		if err != nil {
 			t.Fatalf("%v", err)
 		}
-		if err := start(context.Background(), pin); err != nil {
+		in, err := start(context.Background(), pin)
+		if err != nil {
 			t.Fatalf("ClickHouse: %v", err)
 		}
-		l := &spanLive{conns: map[string]*sql.DB{}}
+		l := &spanLive{in: in, conns: map[string]*sql.DB{}}
 		t.Cleanup(l.close)
 		live = l.do
 	}
@@ -129,6 +130,7 @@ func (s *Spans) Span(database, statement string) (SpanAnswer, error) {
 }
 
 type spanLive struct {
+	in    *instance
 	conns map[string]*sql.DB
 	// views maps database.view to its stored SELECT, for following a
 	// column read through a view into its definition.
@@ -146,7 +148,7 @@ func (l *spanLive) close() {
 func (l *spanLive) conn(database string) *sql.DB {
 	db, ok := l.conns[database]
 	if !ok {
-		db = sql.OpenDB(connector(database))
+		db = sql.OpenDB(l.in.connector(database))
 		db.SetMaxOpenConns(1)
 		l.conns[database] = db
 	}
@@ -178,7 +180,7 @@ func (l *spanLive) fixture(ctx context.Context, sqlText string) (SpanFixture, er
 	var fx SpanFixture
 	l.close()
 	l.conns = map[string]*sql.DB{}
-	if err := empty(ctx, "default"); err != nil {
+	if err := l.in.empty(ctx, "default"); err != nil {
 		return fx, err
 	}
 	root := l.conn("default")

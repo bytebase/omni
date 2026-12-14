@@ -13,15 +13,27 @@ import (
 )
 
 func TestPin(t *testing.T) {
-	pin, err := enginetest.LoadPin(Pins, Default)
+	for role, repository := range map[string]string{
+		Default:      "clickhouse/clickhouse-server:",
+		ClickHouse21: "yandex/clickhouse-server:",
+	} {
+		pin, err := enginetest.LoadPin(Pins, role)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pin.Image != repository+pin.Tag {
+			t.Errorf("%s: image = %q, tag = %q", role, pin.Image, pin.Tag)
+		}
+		if !strings.HasPrefix(pin.Digest, "sha256:") {
+			t.Errorf("%s: digest = %q", role, pin.Digest)
+		}
+	}
+	pin, err := enginetest.LoadPin(Pins, ClickHouse21)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pin.Image != "clickhouse/clickhouse-server:"+pin.Tag {
-		t.Errorf("image = %q, tag = %q", pin.Image, pin.Tag)
-	}
-	if !strings.HasPrefix(pin.Digest, "sha256:") {
-		t.Errorf("digest = %q", pin.Digest)
+	if !strings.HasPrefix(pin.Tag, "21.") {
+		t.Errorf("%s pins %s, not a 21.x release", ClickHouse21, pin.Tag)
 	}
 }
 

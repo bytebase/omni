@@ -1,8 +1,8 @@
 // Package testcontainer is how clickhouse's driver tests reach ClickHouse:
 // through a tape (enginetest/tape) that replays the pinned server's answers,
-// or, in a recording (OMNI_RECORD=1), through the pinned server itself. The
-// server is one testcontainer, started by the first test that records on it
-// and removed by Terminate, which the package's TestMain calls.
+// or, in a recording (OMNI_RECORD=1), through the pinned server itself. Each
+// pin role's server is one testcontainer, started by the first test that
+// records on it and removed by Terminate, which the package's TestMain calls.
 //
 // ClickHouse's Go client is a database/sql driver, so a test gets an ordinary
 // *sql.DB and the tape holds the statements and rows, not a private protocol.
@@ -42,8 +42,13 @@ var Pins = func() string {
 	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "pins.tsv")
 }()
 
-// Default is the pin row of the one server the tests ask.
-const Default = "default"
+// Two of the pin rows in pins.tsv. Default is the server every test asks
+// unless it names another role; ClickHouse21 is the oldest release Bytebase
+// supports, which the tests of omni's output on old releases ask.
+const (
+	Default      = "default"
+	ClickHouse21 = "clickhouse21"
+)
 
 // User is the image's own account, with no password.
 const User = "default"
@@ -51,7 +56,8 @@ const User = "default"
 // Port is the native protocol's port, which the client speaks.
 const Port = "9000"
 
-var server struct {
+// An instance is one pinned server this run started.
+type instance struct {
 	once      sync.Once
 	pin       enginetest.Pin
 	container testcontainers.Container
@@ -63,6 +69,11 @@ var server struct {
 	emptied map[string]bool // the top-level tests the server was emptied for
 }
 
+var servers = struct {
+	sync.Mutex
+	byRole map[string]*instance
+}{byRole: map[string]*instance{}}
+
 // Open returns t's connection to ClickHouse on the database named for t's
 // top-level test: a replay of its tape, or the pinned server in a recording.
 // In a recording each top-level test starts on a server that holds nothing
@@ -70,11 +81,17 @@ var server struct {
 // image's own is dropped and the test's database is created empty.
 func Open(t testing.TB) *sql.DB {
 	t.Helper()
+	return OpenRole(t, Default)
+}
+
+// OpenRole is Open on the server of another pin row, such as ClickHouse21.
+func OpenRole(t testing.TB, role string) *sql.DB {
+	t.Helper()
 	s := &tape.Server{Pins: Pins, Codec: Codec{}, Types: Types, Live: func(t testing.TB, pin enginetest.Pin) driver.Connector {
 		t.Helper()
 		return live(t, pin)
 	}}
-	return tape.Open(t, s, Default)
+	return tape.Open(t, s, role)
 }
 
 // Judge returns a live connection to the pinned ClickHouse server, outside any
@@ -85,10 +102,11 @@ func Judge(t testing.TB, pin enginetest.Pin) *sql.DB {
 	if !enginetest.Recording(t) {
 		t.Fatalf("testcontainer.Judge outside a recording or verification: a replay reaches no server")
 	}
-	if err := start(context.Background(), pin); err != nil {
+	in, err := start(context.Background(), pin)
+	if err != nil {
 		t.Fatalf("ClickHouse: %v", err)
 	}
-	db := sql.OpenDB(connector("default"))
+	db := sql.OpenDB(in.connector("default"))
 	t.Cleanup(func() { _ = db.Close() })
 	return db
 }
@@ -102,21 +120,22 @@ func OpenMissingDatabase(t testing.TB, name string) *sql.DB {
 	t.Helper()
 	s := &tape.Server{Pins: Pins, Codec: Codec{}, Types: Types, Live: func(t testing.TB, pin enginetest.Pin) driver.Connector {
 		t.Helper()
-		if err := start(context.Background(), pin); err != nil {
+		in, err := start(context.Background(), pin)
+		if err != nil {
 			t.Fatalf("ClickHouse: %v", err)
 		}
 		top := enginetest.TopName(t.Name())
-		server.mu.Lock()
-		defer server.mu.Unlock()
-		if !server.emptied[top] {
+		in.mu.Lock()
+		defer in.mu.Unlock()
+		if !in.emptied[top] {
 			// empty keeps the database it is given and creates it if it is not
 			// there; the image's own is in systemDatabases and already there.
-			if err := empty(context.Background(), "default"); err != nil {
+			if err := in.empty(context.Background(), "default"); err != nil {
 				t.Fatalf("ClickHouse: empty the server for %s: %v", top, err)
 			}
-			server.emptied[top] = true
+			in.emptied[top] = true
 		}
-		return connector(name)
+		return in.connector(name)
 	}}
 	return tape.Open(t, s, Default)
 }
@@ -138,27 +157,28 @@ var notNameChars = regexp.MustCompile(`[^a-z0-9_]`)
 // first on t's top-level test's first connection.
 func live(t testing.TB, pin enginetest.Pin) driver.Connector {
 	t.Helper()
-	if err := start(context.Background(), pin); err != nil {
+	in, err := start(context.Background(), pin)
+	if err != nil {
 		t.Fatalf("ClickHouse: %v", err)
 	}
 	database := Database(t)
 	top := enginetest.TopName(t.Name())
-	server.mu.Lock()
-	defer server.mu.Unlock()
-	if !server.emptied[top] {
-		if err := empty(context.Background(), database); err != nil {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if !in.emptied[top] {
+		if err := in.empty(context.Background(), database); err != nil {
 			t.Fatalf("ClickHouse: empty the server for %s: %v", top, err)
 		}
-		server.emptied[top] = true
+		in.emptied[top] = true
 	}
-	return connector(database)
+	return in.connector(database)
 }
 
 // connector connects to database on the pinned server, with the settings the
 // driver opens with.
-func connector(database string) driver.Connector {
+func (in *instance) connector(database string) driver.Connector {
 	return clickhouse.Connector(&clickhouse.Options{
-		Addr: []string{server.host + ":" + server.port},
+		Addr: []string{in.host + ":" + in.port},
 		Auth: clickhouse.Auth{
 			Database: database,
 			Username: User,
@@ -170,23 +190,41 @@ func connector(database string) driver.Connector {
 	})
 }
 
-// start starts the pinned server once and checks it is the pinned image.
-func start(ctx context.Context, pin enginetest.Pin) error {
-	server.once.Do(func() {
-		server.pin = pin
-		server.emptied = map[string]bool{}
-		server.err = boot(ctx, pin)
-	})
-	if server.err != nil {
-		return server.err
+// start starts the server of pin once and checks it is the pinned image.
+func start(ctx context.Context, pin enginetest.Pin) (*instance, error) {
+	servers.Lock()
+	in := servers.byRole[pin.Role]
+	if in == nil {
+		in = &instance{pin: pin, emptied: map[string]bool{}}
+		servers.byRole[pin.Role] = in
 	}
-	if server.pin != pin {
-		return fmt.Errorf("this run started %s, not %s", server.pin, pin)
+	servers.Unlock()
+	in.once.Do(func() { in.err = in.boot(ctx) })
+	if in.err != nil {
+		return nil, in.err
 	}
-	return nil
+	if in.pin != pin {
+		return nil, fmt.Errorf("this run started %s, not %s", in.pin, pin)
+	}
+	return in, nil
 }
 
-func boot(ctx context.Context, pin enginetest.Pin) (err error) {
+// accessManagement lets the image's own account manage users, roles, row
+// policies, quotas and settings profiles with SQL, as every later pin's
+// users.xml already does. 21.3's users.xml leaves it off, and its entrypoint
+// turns it on only for an account it creates, so ClickHouse21 is started with
+// this file in users.d. The root element is <yandex>, the one 21.3 reads.
+const accessManagement = `<yandex>
+    <users>
+        <default>
+            <access_management>1</access_management>
+        </default>
+    </users>
+</yandex>
+`
+
+func (in *instance) boot(ctx context.Context) (err error) {
+	pin := in.pin
 	// testcontainers panics when Docker is missing; fail the test instead of
 	// the binary.
 	defer func() {
@@ -194,11 +232,20 @@ func boot(ctx context.Context, pin enginetest.Pin) (err error) {
 			err = fmt.Errorf("docker provider panic: %v", r)
 		}
 	}()
+	var files []testcontainers.ContainerFile
+	if pin.Role == ClickHouse21 {
+		files = append(files, testcontainers.ContainerFile{
+			Reader:            strings.NewReader(accessManagement),
+			ContainerFilePath: "/etc/clickhouse-server/users.d/access_management.xml",
+			FileMode:          0o644,
+		})
+	}
 	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: testcontainers.ContainerRequest{
 			Image:        pin.ImageRef(),
 			ExposedPorts: []string{Port + "/tcp"},
 			Env:          map[string]string{"CLICKHOUSE_SKIP_USER_SETUP": "1"},
+			Files:        files,
 			// The server's stdout carries the entrypoint's lines only; the
 			// server's own "Ready for connections" goes to its log file. The
 			// listening port is up a moment before a query can run, so boot
@@ -208,7 +255,7 @@ func boot(ctx context.Context, pin enginetest.Pin) (err error) {
 		Started: true,
 	})
 	if c != nil {
-		server.container = c
+		in.container = c
 	}
 	if err != nil {
 		return fmt.Errorf("start ClickHouse: %w", err)
@@ -216,15 +263,15 @@ func boot(ctx context.Context, pin enginetest.Pin) (err error) {
 	if err := checkDigest(ctx, c, pin.Digest); err != nil {
 		return err
 	}
-	if server.host, err = c.Host(ctx); err != nil {
+	if in.host, err = c.Host(ctx); err != nil {
 		return fmt.Errorf("ClickHouse's host: %w", err)
 	}
 	mapped, err := c.MappedPort(ctx, Port)
 	if err != nil {
 		return fmt.Errorf("ClickHouse's port: %w", err)
 	}
-	server.port = mapped.Port()
-	if err := waitForAnswer(ctx, pin); err != nil {
+	in.port = mapped.Port()
+	if err := in.waitForAnswer(ctx); err != nil {
 		return err
 	}
 	return nil
@@ -232,13 +279,16 @@ func boot(ctx context.Context, pin enginetest.Pin) (err error) {
 
 // waitForAnswer asks the server a question until it answers with the pinned
 // release, which is what "ready" means to the client.
-func waitForAnswer(ctx context.Context, pin enginetest.Pin) error {
+func (in *instance) waitForAnswer(ctx context.Context) error {
+	pin := in.pin
 	deadline := time.Now().Add(2 * time.Minute)
 	var last error
 	for time.Now().Before(deadline) {
-		db := sql.OpenDB(connector("default"))
+		db := sql.OpenDB(in.connector("default"))
 		var version string
-		last = db.QueryRowContext(ctx, "SELECT VERSION()").Scan(&version)
+		// version() is the function's own name: 21.3 has no VERSION(), which
+		// later releases take as a case-insensitive alias.
+		last = db.QueryRowContext(ctx, "SELECT version()").Scan(&version)
 		_ = db.Close()
 		if last == nil {
 			if version != pin.Tag {
@@ -258,8 +308,8 @@ func waitForAnswer(ctx context.Context, pin enginetest.Pin) error {
 // empty drops every database but the image's own, creates database empty,
 // and drops every account, role, row policy, quota and settings profile but
 // the image's own.
-func empty(ctx context.Context, database string) error {
-	db := sql.OpenDB(connector("default"))
+func (in *instance) empty(ctx context.Context, database string) error {
+	db := sql.OpenDB(in.connector("default"))
 	defer db.Close()
 	db.SetMaxOpenConns(1)
 
@@ -292,8 +342,9 @@ func empty(ctx context.Context, database string) error {
 	}
 	// A row policy outlives the table and the database it names. The image's
 	// own quota and settings profiles live in users.xml, which DROP cannot
-	// change; every other one is a test's.
-	policies, err := rows(ctx, db, "SELECT short_name, database, table FROM system.row_policies WHERE storage != 'users_xml'")
+	// change; every other one is a test's. The storage is named users_xml,
+	// and users.xml on 21.3.
+	policies, err := rows(ctx, db, "SELECT short_name, database, table FROM system.row_policies WHERE storage NOT IN ('users_xml', 'users.xml')")
 	if err != nil {
 		return err
 	}
@@ -308,7 +359,7 @@ func empty(ctx context.Context, database string) error {
 		{"system.quotas", "DROP QUOTA IF EXISTS "},
 		{"system.settings_profiles", "DROP SETTINGS PROFILE IF EXISTS "},
 	} {
-		entities, err := names(ctx, db, "SELECT name FROM "+kind.table+" WHERE storage != 'users_xml'")
+		entities, err := names(ctx, db, "SELECT name FROM "+kind.table+" WHERE storage NOT IN ('users_xml', 'users.xml')")
 		if err != nil {
 			return err
 		}
@@ -400,10 +451,14 @@ func checkDigest(ctx context.Context, c testcontainers.Container, digest string)
 	return fmt.Errorf("the ClickHouse container runs an image with digests %v, but %s pins %s", img.RepoDigests, Pins, digest)
 }
 
-// Terminate removes the server this process started.
+// Terminate removes the servers this process started.
 func Terminate() {
-	if server.container != nil {
-		_ = testcontainers.TerminateContainer(server.container)
+	servers.Lock()
+	defer servers.Unlock()
+	for _, in := range servers.byRole {
+		if in.container != nil {
+			_ = testcontainers.TerminateContainer(in.container)
+		}
 	}
 }
 
