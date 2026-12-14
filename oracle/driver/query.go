@@ -12,9 +12,9 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	omnidriver "github.com/bytebase/omni/driver"
-	omnioracle "github.com/bytebase/omni/oracle"
 	oracleanalysis "github.com/bytebase/omni/oracle/analysis"
 	"github.com/bytebase/omni/oracle/ast"
+	"github.com/bytebase/omni/oracle/parser"
 	goora "github.com/sijms/go-ora/v2"
 )
 
@@ -23,7 +23,7 @@ import (
 // type. Masking is not applied: an Oracle query result carries no masking
 // request of its own, and the caller masks.
 func (s *session) Query(ctx context.Context, script string, opts omnidriver.QueryOptions) ([]*omnidriver.Result, error) {
-	parsed, err := omnioracle.Parse(withoutSQLPlusCommands(script))
+	parsed, err := parser.ParseScript(withoutSQLPlusCommands(script))
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +33,7 @@ func (s *session) Query(ctx context.Context, script string, opts omnidriver.Quer
 	}
 	var prepared []preparedStmt
 	for _, statement := range parsed {
-		if statement.Empty() {
+		if statement.Node == nil {
 			continue
 		}
 		text := statement.Text
@@ -44,7 +44,7 @@ func (s *session) Query(ctx context.Context, script string, opts omnidriver.Quer
 		// validator: a SELECT that declares PL/SQL inline is refused read-only,
 		// and still returns its rows.
 		returnsData := false
-		switch statement.AST.(type) {
+		switch statement.Node.(type) {
 		case *ast.SelectStmt, *ast.ExplainPlanStmt:
 			returnsData = true
 		}

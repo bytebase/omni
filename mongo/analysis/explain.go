@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/mongo"
 	"github.com/bytebase/omni/mongo/ast"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
 // explainCursorMethod is how a mongosh statement asks for its own plan: a
@@ -103,21 +103,17 @@ func explainExecutes(statement string, cursor ast.CursorMethod) bool {
 // explain request plans one statement at a time: both the driver and the API
 // gate split a multi-statement request first.
 func singleCollectionStatement(statement string) (*ast.CollectionStatement, error) {
-	statements, err := mongo.Parse(statement)
+	nodes, err := parser.Parse(statement)
 	if err != nil {
 		return nil, err
 	}
-	if len(statements) == 0 {
+	if len(nodes) == 0 {
 		return nil, errors.New("a plan needs a statement to plan")
 	}
-	if len(statements) > 1 {
+	if len(nodes) > 1 {
 		return nil, errors.New("a plan covers a single statement")
 	}
-	node := statements[0].AST
-	if node == nil {
-		return nil, errors.New("the statement cannot be planned")
-	}
-	collection, ok := node.(*ast.CollectionStatement)
+	collection, ok := nodes[0].(*ast.CollectionStatement)
 	if !ok {
 		return nil, errors.New("MongoDB plans a query over a collection, and this statement queries none")
 	}

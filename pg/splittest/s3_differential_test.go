@@ -6,13 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // S3 server-side differential (v1.2 S line, framework G4 proposition).
@@ -60,12 +61,14 @@ func wholeScriptError(ctx context.Context, db *sql.DB, script string) (*pgconn.P
 	return pgErr, pos, nil
 }
 
-// sqlForServer returns the SQL a segment would actually send to the
-// database: metacommand lines are trivia in the real pipeline (parsed
-// out before execution), so they must be stripped before handing the
-// text to PostgreSQL, which has no notion of psql backslash commands.
+// metacommandLine matches the psql command lines trivia writes. The only
+// lines starting with a backslash otherwise are COPY's "\." terminators.
+var metacommandLine = regexp.MustCompile(`(?m)^\\[a-z].*\n`)
+
+// sqlForServer returns text without its psql commands, which a server cannot
+// read.
 func sqlForServer(text string) string {
-	return pg.StripTopLevelMetacommands(text)
+	return metacommandLine.ReplaceAllString(text, "")
 }
 
 // segmentedRun executes the non-empty segments one by one inside an
@@ -76,7 +79,7 @@ func sqlForServer(text string) string {
 // top-level semicolon inside a segment, executing it as a batch would
 // hide the very drift this differential exists to catch, so that is a
 // hard error.
-func segmentedRun(t *testing.T, ctx context.Context, db *sql.DB, segs []pg.Segment) (int, *pgconn.PgError, error) {
+func segmentedRun(t *testing.T, ctx context.Context, db *sql.DB, segs []parser.Segment) (int, *pgconn.PgError, error) {
 	conn, err := db.Conn(ctx)
 	if err != nil {
 		return -1, nil, err
@@ -90,7 +93,7 @@ func segmentedRun(t *testing.T, ctx context.Context, db *sql.DB, segs []pg.Segme
 		if s.Empty() {
 			continue
 		}
-		if sub := pg.Split(s.Text); nonEmptyCount(sub) > 1 {
+		if sub := parser.Split(s.Text); nonEmptyCount(sub) > 1 {
 			t.Errorf("segment %d contains %d statements (splitter drift): %q", i, nonEmptyCount(sub), s.Text)
 		}
 		if _, execErr := conn.ExecContext(ctx, sqlForServer(s.Text)); execErr != nil {
@@ -105,7 +108,7 @@ func segmentedRun(t *testing.T, ctx context.Context, db *sql.DB, segs []pg.Segme
 }
 
 // nonEmptyCount counts the non-Empty segments in a slice.
-func nonEmptyCount(segs []pg.Segment) int {
+func nonEmptyCount(segs []parser.Segment) int {
 	n := 0
 	for _, s := range segs {
 		if !s.Empty() {
@@ -154,14 +157,14 @@ func TestS3Differential(t *testing.T) {
 
 	for i := 0; i < n; i++ {
 		script := Compose(r, atoms, 1+r.Intn(4))
-		segs := pg.Split(script.SQL)
+		segs := parser.Split(script.SQL)
 
 		// Pipeline-faithful batch: non-empty segments only, with each
 		// segment's offset in the batch for position mapping.
 		var batch strings.Builder
 		type span struct{ segIdx, start, end int }
 		var spans []span
-		var live []pg.Segment
+		var live []parser.Segment
 		for si, s := range segs {
 			if s.Empty() {
 				continue

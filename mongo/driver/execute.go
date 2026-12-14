@@ -9,7 +9,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/mongo"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
 // Execute runs every statement of script in order through gomongo, reporting
@@ -24,7 +24,7 @@ import (
 // Execute runs each statement on its own whatever opts.Transaction,
 // opts.Isolation and opts.MaxRetries say.
 func (d *Driver) Execute(ctx context.Context, script string, opts driver.ExecuteOptions) (int64, error) {
-	statements, err := mongo.Parse(script)
+	nodes, err := parser.Parse(script)
 	if err != nil {
 		// Log the unparseable input as a failed command so the parse error is
 		// visible in the task run log instead of the statement silently
@@ -33,18 +33,12 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 		logCommandResponse(opts.Log, 0, nil, err)
 		return 0, fmt.Errorf("failed to split MongoDB statement: %w", err)
 	}
-	if len(statements) == 0 {
-		return 0, nil
-	}
-
 	var total int64
-	for _, statement := range statements {
-		logCommandExecute(opts.Log, driver.Command{
-			Text:      statement.Text,
-			ByteStart: statement.ByteStart,
-			ByteEnd:   statement.ByteEnd,
-		})
-		result, err := d.client.Execute(ctx, d.databaseName, statement.Text, 0)
+	for _, node := range nodes {
+		start, end := node.GetLoc().Start, parser.StatementEnd(script, node)
+		statement := script[start:end]
+		logCommandExecute(opts.Log, driver.Command{Text: statement, ByteStart: start, ByteEnd: end})
+		result, err := d.client.Execute(ctx, d.databaseName, statement, 0)
 		if err != nil {
 			logCommandResponse(opts.Log, 0, nil, err)
 			return total, err

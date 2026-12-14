@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/dynamodb"
 	"github.com/bytebase/omni/dynamodb/catalog"
 	"github.com/bytebase/omni/dynamodb/parser"
 	"github.com/bytebase/omni/metadata"
@@ -1013,7 +1012,7 @@ func findMetadataTable(tables []*metadata.TableMetadata, name string, quoted boo
 // relative to that segment. Segment end offsets are exclusive at statement
 // boundaries so a cursor immediately after ';' begins a new empty statement.
 func extractCurrentStatement(statement string, pos int) (string, int) {
-	segs := dynamodb.Split(statement)
+	segs := parser.Split(statement)
 	for i, seg := range segs {
 		if pos < seg.ByteStart {
 			continue

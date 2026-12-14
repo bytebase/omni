@@ -3,10 +3,10 @@ package analysis
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/mssql"
+	"github.com/bytebase/omni/mssql/parser"
+
+	"github.com/stretchr/testify/require"
 )
 
 // TestStatementTypeOfExecute holds a procedure called by name without EXEC as
@@ -20,14 +20,14 @@ func TestStatementTypeOfExecute(t *testing.T) {
 		"my_proc",
 		"dbo.my_proc @p = 1",
 	} {
-		stmts, err := mssql.Parse(sql)
+		list, err := parser.Parse(sql)
 		if err != nil {
 			t.Fatalf("Parse(%q): %v", sql, err)
 		}
-		if len(stmts) != 1 {
-			t.Fatalf("Parse(%q): %d statements, want 1", sql, len(stmts))
+		if len(list.Items) != 1 {
+			t.Fatalf("Parse(%q): %d statements, want 1", sql, len(list.Items))
 		}
-		if got := statementTypeOf(stmts[0].AST); got != analysis.Execute {
+		if got := statementTypeOf(list.Items[0]); got != analysis.Execute {
 			t.Errorf("StatementTypeOf(%q) = %v, want Execute", sql, got)
 		}
 	}

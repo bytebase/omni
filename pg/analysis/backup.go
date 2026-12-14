@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	omnipg "github.com/bytebase/omni/pg"
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/pg/ast"
 )
 
@@ -95,7 +95,7 @@ type backupStatement struct {
 // tables resolve. A statement with a data-modifying CTE, an unqualified table
 // the search path does not find, or statements of different types on one
 // table are errors.
-func TransformDMLToSelect(stmts []omnipg.Statement, statement string, opts BackupOptions) ([]backupStatement, error) {
+func TransformDMLToSelect(stmts []analysis.ParsedStatement, statement string, opts BackupOptions) ([]backupStatement, error) {
 	statementInfoList, err := prepareTransformation(stmts, statement, opts)
 	if err != nil {
 		return nil, fmt.Errorf("failed to prepare transformation: %w", err)
@@ -380,15 +380,11 @@ func extractNodeText(loc ast.Loc, sql string) string {
 	return strings.TrimSpace(sql[loc.Start:loc.End])
 }
 
-func prepareTransformation(stmts []omnipg.Statement, statement string, opts BackupOptions) ([]statementInfo, error) {
+func prepareTransformation(stmts []analysis.ParsedStatement, statement string, opts BackupOptions) ([]statementInfo, error) {
 	searchPath := opts.SearchPath
 	var dmls []statementInfo
 	for i, stmt := range stmts {
-		if stmt.Empty() {
-			continue
-		}
-
-		switch n := stmt.AST.(type) {
+		switch n := stmt.Node.(type) {
 		case *ast.VariableSetStmt:
 			if newSearchPath := setSearchPath(n); len(newSearchPath) > 0 {
 				searchPath = newSearchPath

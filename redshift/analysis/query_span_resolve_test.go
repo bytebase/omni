@@ -16,7 +16,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/redshift"
+	"github.com/bytebase/omni/redshift/ast"
 )
 
 func TestRedshiftQuerySpanSupportedShapes(t *testing.T) {
@@ -889,13 +889,13 @@ func TestRedshiftQuerySpanHierarchicalClauses(t *testing.T) {
 // an UNLOAD whose query is not SQL, is classified on its AST instead.
 func TestQuerySpanTypeCoversCompatCorpus(t *testing.T) {
 	for _, stmt := range acceptedCorpusStatements(t) {
-		got := querySpanType(stmt.AST, false)
+		got := querySpanType(stmt.Node.(ast.Node), false)
 		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: redshiftSpanCatalog()}, []analysis.QuerySpanStatement{{Text: stmt.Text}})
 		if err == nil {
 			got = spans[0].Type
 		}
 		if got == analysis.QueryTypeUnknown {
-			t.Errorf("%q (%T) is QueryTypeUnknown", stmt.Text, stmt.AST)
+			t.Errorf("%q (%T) is QueryTypeUnknown", stmt.Text, stmt.Node.(ast.Node))
 		}
 	}
 }
@@ -903,26 +903,22 @@ func TestQuerySpanTypeCoversCompatCorpus(t *testing.T) {
 // acceptedCorpusStatements returns the statements of compat.tsv's rows that
 // omni accepts and Redshift's documentation does not reject: the
 // documentation leaves much of what Redshift runs undocumented.
-func acceptedCorpusStatements(t *testing.T) []redshift.Statement {
+func acceptedCorpusStatements(t *testing.T) []analysis.ParsedStatement {
 	t.Helper()
 	f, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var statements []redshift.Statement
+	var statements []analysis.ParsedStatement
 	for _, row := range f.Rows {
 		if row.Omni != compat.Accept || (row.Expected != compat.Accept && row.Expected != compat.Undocumented) {
 			continue
 		}
-		stmts, err := redshift.Parse(row.Statement)
+		stmts, err := parseStatements(row.Statement)
 		if err != nil {
 			t.Fatalf("%s: %q: compat.tsv says omni accepts it, but Parse fails: %v", row.Rule, row.Statement, err)
 		}
-		for _, stmt := range stmts {
-			if !stmt.Empty() {
-				statements = append(statements, stmt)
-			}
-		}
+		statements = append(statements, stmts...)
 	}
 	return statements
 }
@@ -930,7 +926,7 @@ func acceptedCorpusStatements(t *testing.T) []redshift.Statement {
 // notTopLevelStmts are the statement nodes of redshift/ast that the parser
 // never returns as a statement of its own.
 var notTopLevelStmts = []string{
-	"RawStmt",          // the wrapper redshift.Parse unwraps
+	"RawStmt",          // the wrapper parseNodes unwraps
 	"ReturnStmt",       // the body of a SQL-standard function
 	"SetOperationStmt", // a node of the planner's tree; the parser builds SelectStmt
 }
@@ -1032,10 +1028,10 @@ func TestQuerySpanType(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.statement, func(t *testing.T) {
-			stmts, err := redshift.Parse(tc.statement)
+			nodes, err := parseNodes(tc.statement)
 			require.NoError(t, err)
-			require.Len(t, stmts, 1)
-			require.Equal(t, tc.want, querySpanType(stmts[0].AST, false))
+			require.Len(t, nodes, 1)
+			require.Equal(t, tc.want, querySpanType(nodes[0], false))
 		})
 	}
 }
@@ -1046,8 +1042,8 @@ func TestQuerySpanType(t *testing.T) {
 func TestQuerySpanTypeAgreesWithValidateQuery(t *testing.T) {
 	reads := []analysis.QueryType{analysis.Select, analysis.SelectInfoSchema, analysis.Explain}
 	for _, stmt := range acceptedCorpusStatements(t) {
-		readOnly, _ := validateEditorStatement(stmt.AST)
-		if got := querySpanType(stmt.AST, false); readOnly && !slices.Contains(reads, got) {
+		readOnly, _ := validateEditorStatement(stmt.Node.(ast.Node))
+		if got := querySpanType(stmt.Node.(ast.Node), false); readOnly && !slices.Contains(reads, got) {
 			t.Errorf("%q: ValidateQuery allows it read-only, but querySpanType = %v", stmt.Text, got)
 		}
 	}

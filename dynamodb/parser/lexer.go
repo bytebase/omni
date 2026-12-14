@@ -497,7 +497,7 @@ func (l *Lexer) scanOperator() Token {
 // smoke tests), so these forms come from the PartiQL/Ion specs.
 func (l *Lexer) scanIonLiteral() Token {
 	// Delegate the Ion sub-mode scan to the shared, package-level scanner so
-	// the lexer and the statement splitter (dynamodb.Split) agree byte-for-byte
+	// the lexer and the statement splitter (Split) agree byte-for-byte
 	// on where an Ion literal ends. l.pos is AT the opening backtick; the
 	// shared scanner takes the position just past it.
 	end, closed := ScanIonLiteral(l.input, l.pos+1)
@@ -520,7 +520,7 @@ func (l *Lexer) scanIonLiteral() Token {
 // and closed=false.
 //
 // This is the single source of truth for Ion-literal boundaries, shared by the
-// lexer's scanIonLiteral and the statement splitter (dynamodb.Split) so they can
+// lexer's scanIonLiteral and the statement splitter (Split) so they can
 // never disagree on where a backtick literal ends (e.g. when a ';' or backtick
 // sits inside an Ion // line comment, /* */ block comment, short/long string,
 // quoted symbol, or base64 blob). See ionScanner for the per-construct rules

@@ -9,7 +9,6 @@ import (
 
 	omnianalysis "github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/oracle"
 	"github.com/bytebase/omni/oracle/analysis"
 	"github.com/bytebase/omni/oracle/ast"
 	"github.com/bytebase/omni/oracle/parser"
@@ -1250,12 +1249,12 @@ func extractExplicitViewColumns(definition string) []string {
 		return nil
 	}
 	// Definition comes from an engine-accepted synced view or materialized view; downgrade parse errors to no explicit aliases.
-	stmts, err := oracle.Parse(definition)
+	stmts, err := parser.ParseScript(definition)
 	if err != nil {
 		return nil
 	}
 	for _, stmt := range stmts {
-		cv, ok := stmt.AST.(*ast.CreateViewStmt)
+		cv, ok := stmt.Node.(*ast.CreateViewStmt)
 		if !ok || cv == nil || cv.Columns == nil || cv.Columns.Len() == 0 {
 			continue
 		}
@@ -1274,12 +1273,12 @@ func extractExplicitViewColumns(definition string) []string {
 
 func extractSelectFromViewDefinition(definition string) string {
 	// Definition comes from an engine-accepted synced view or materialized view; downgrade parse errors to no inferred columns.
-	stmts, err := oracle.Parse(definition)
+	stmts, err := parser.ParseScript(definition)
 	if err != nil {
 		return ""
 	}
 	for _, stmt := range stmts {
-		cv, ok := stmt.AST.(*ast.CreateViewStmt)
+		cv, ok := stmt.Node.(*ast.CreateViewStmt)
 		if !ok || cv == nil || cv.Query == nil {
 			continue
 		}

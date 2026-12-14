@@ -7,7 +7,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	omnipg "github.com/bytebase/omni/pg"
 )
 
 // TestReturningLineageOfOldAndNew pins the lineage of a RETURNING list that
@@ -61,14 +60,14 @@ func TestReturningLineageOfOldAndNew(t *testing.T) {
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			e := newFallbackTestExtractor(t)
-			stmts, err := omnipg.Parse(tc.statement)
+			nodes, err := parseNodes(tc.statement)
 			require.NoError(t, err)
 			accesses := analysis.ColumnSet{
 				{Database: "db", Schema: "public", Table: "t"}: true,
 				{Database: "db", Schema: "public", Table: "o"}: true,
 			}
 			var got [][]string
-			for _, set := range e.returningLineage(stmts[0].AST, accesses) {
+			for _, set := range e.returningLineage(nodes[0], accesses) {
 				got = append(got, predicateColumnNames(set))
 			}
 			require.Equal(t, tc.want, got)

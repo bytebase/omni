@@ -5,8 +5,8 @@ import (
 	"unicode"
 
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/oracle"
 	"github.com/bytebase/omni/oracle/ast"
+	"github.com/bytebase/omni/oracle/parser"
 )
 
 // fromItem analyzes one FROM item in the block whose scope is sc. sc.from
@@ -1403,11 +1403,11 @@ func storedViewKeepsRowid(definition string) bool {
 	if strings.TrimSpace(definition) == "" {
 		return true
 	}
-	stmts, err := oracle.Parse("CREATE VIEW OMNI_PROBE AS " + definition)
+	stmts, err := parser.ParseScript("CREATE VIEW OMNI_PROBE AS " + definition)
 	if err != nil || len(stmts) == 0 {
 		return true
 	}
-	cv, ok := stmts[0].AST.(*ast.CreateViewStmt)
+	cv, ok := stmts[0].Node.(*ast.CreateViewStmt)
 	if !ok {
 		return true
 	}

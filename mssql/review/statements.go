@@ -5,7 +5,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
 	"github.com/bytebase/omni/mssql/parser"
 	"github.com/bytebase/omni/review"
@@ -20,7 +19,7 @@ type statement struct {
 	loc ast.Loc
 }
 
-// parseReview parses the text with mssql.Parse, the entry Bytebase parses
+// parseReview parses the text with parser.Parse, the entry Bytebase parses
 // SQL Server with, and returns the statements and their ranges. T-SQL has
 // no lexical splitter: statements need not end with a semicolon, so only
 // the parser tells where one ends. A text that does not parse is split at
@@ -28,24 +27,21 @@ type statement struct {
 // error can be trusted, and one finding per sheet is the contract. A GO
 // batch separator is a statement of its own, which no rule reads.
 func parseReview(sql string) ([]review.Range, []statement, *review.Finding) {
-	parsed, err := mssql.Parse(sql)
+	list, err := parser.Parse(sql)
 	if err != nil {
 		ranges := semicolonRanges(sql)
 		return ranges, nil, syntaxFinding(err, ranges)
 	}
 	var ranges []review.Range
 	var stmts []statement
-	for _, p := range parsed {
-		if p.Empty() {
-			continue
-		}
-		loc := contentLoc(sql, p.ByteStart, p.ByteEnd)
+	for i, segment := range parser.StatementSegments(sql, list) {
+		loc := contentLoc(sql, segment.ByteStart, segment.ByteEnd)
 		if loc.End <= loc.Start {
 			continue
 		}
 		index := len(ranges)
 		ranges = append(ranges, review.Range{Start: loc.Start, End: loc.End})
-		stmts = append(stmts, statement{index: index, node: p.AST, loc: loc})
+		stmts = append(stmts, statement{index: index, node: list.Items[i], loc: loc})
 	}
 	return ranges, stmts, nil
 }

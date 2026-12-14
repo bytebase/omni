@@ -11,7 +11,6 @@ import (
 
 	"github.com/bytebase/omni/enginetest/tape"
 	"github.com/bytebase/omni/metadata"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/analysis"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
@@ -175,7 +174,7 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 	for _, rt := range roundTrips {
 		exec(t, db, rt.setup)
 
-		stmts, err := omnipg.Parse(rt.script)
+		stmts, err := analysis.ParseStatements(rt.script)
 		require.NoError(t, err, rt.name)
 		backups, err := analysis.TransformDMLToSelect(stmts, rt.script, analysis.BackupOptions{
 			SearchPath:     []string{"public"},

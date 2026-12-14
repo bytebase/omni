@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"strings"
+
 	"fmt"
 
 	"github.com/bytebase/omni/mongo/ast"
@@ -36,6 +38,20 @@ func Parse(input string) ([]ast.Node, error) {
 		return nil, result.Errors[0]
 	}
 	return result.Nodes, nil
+}
+
+// StatementEnd returns where the statement node is, one Parse read from input,
+// ends with the semicolon after it, or node's own end when none follows.
+func StatementEnd(input string, node ast.Node) int {
+	end := node.GetLoc().End
+	i := end
+	for i < len(input) && strings.IndexByte(" \t\n\r", input[i]) >= 0 {
+		i++
+	}
+	if i < len(input) && input[i] == ';' {
+		return i + 1
+	}
+	return end
 }
 
 // ParseBestEffort parses a mongosh input string, recovering from errors.

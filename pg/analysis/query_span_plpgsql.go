@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 	plpgsqlast "github.com/bytebase/omni/pg/plpgsql/ast"
@@ -41,15 +40,15 @@ func procBody(proc *catalog.UserProc) snapshotFunc {
 // transformReturnStmt makes it.
 //
 // pg: src/backend/parser/analyze.c — transformReturnStmt
-func sqlStandardBody(text string) ([]omnipg.Statement, error) {
-	parsed, err := omnipg.Parse(text)
+func sqlStandardBody(text string) ([]analysis.ParsedStatement, error) {
+	parsed, err := parseStatements(text)
 	if err != nil {
 		return nil, err
 	}
 	if len(parsed) != 1 {
 		return nil, nil
 	}
-	fn, ok := parsed[0].AST.(*ast.CreateFunctionStmt)
+	fn, ok := parsed[0].Node.(*ast.CreateFunctionStmt)
 	if !ok || fn.SqlBody == nil {
 		return nil, nil
 	}
@@ -65,14 +64,14 @@ func sqlStandardBody(text string) ([]omnipg.Statement, error) {
 	default:
 		items = []ast.Node{body}
 	}
-	stmts := make([]omnipg.Statement, 0, len(items))
+	stmts := make([]analysis.ParsedStatement, 0, len(items))
 	for _, item := range items {
 		if ret, ok := item.(*ast.ReturnStmt); ok {
 			loc := ast.NodeLoc(ret.Returnval)
 			if loc.Start < 0 || loc.End > len(text) {
 				return nil, fmt.Errorf("RETURN expression without a position")
 			}
-			sel, err := omnipg.Parse("SELECT " + text[loc.Start:loc.End])
+			sel, err := parseStatements("SELECT " + text[loc.Start:loc.End])
 			if err != nil {
 				return nil, err
 			}
@@ -83,7 +82,7 @@ func sqlStandardBody(text string) ([]omnipg.Statement, error) {
 		if loc.Start < 0 || loc.End > len(text) {
 			return nil, fmt.Errorf("%T without a position", item)
 		}
-		stmts = append(stmts, omnipg.Statement{Text: text[loc.Start:loc.End], AST: item, ByteStart: loc.Start, ByteEnd: loc.End})
+		stmts = append(stmts, analysis.ParsedStatement{Statement: analysis.Statement{Text: text[loc.Start:loc.End], Start: loc.Start, End: loc.End}, Node: item})
 	}
 	return stmts, nil
 }
@@ -247,7 +246,7 @@ func (e *querySpanExtractor) analyzeSQLBody(body string) ([]analysis.ColumnSet, 
 		return nil, nil
 	}
 
-	stmts, err := omnipg.Parse(body)
+	stmts, err := parseStatements(body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse SQL function body: %w", err)
 	}
@@ -256,29 +255,22 @@ func (e *querySpanExtractor) analyzeSQLBody(body string) ([]analysis.ColumnSet, 
 
 // analyzeSQLStatements returns the lineage of a SQL function's result: the
 // output columns of its last statement.
-func (e *querySpanExtractor) analyzeSQLStatements(stmts []omnipg.Statement) ([]analysis.ColumnSet, error) {
+func (e *querySpanExtractor) analyzeSQLStatements(stmts []analysis.ParsedStatement) ([]analysis.ColumnSet, error) {
 	// Every statement in the body runs, so each one's conditions count; the
 	// last one returns the function's result.
-	last := -1
-	for i, stmt := range stmts {
-		if stmt.AST != nil {
-			last = i
-		}
-	}
+	last := len(stmts) - 1
 	var result []analysis.ColumnSet
 	for i, stmt := range stmts {
-		if stmt.AST == nil {
-			continue
-		}
+		node := stmt.Node.(ast.Node)
 		accesses := e.accessTablesOf(stmt.Text)
 		// The caller reads what the body reads, whether or not the result shows it.
 		mergeSourceColumnSetInto(e.funcSourceColumns, accesses)
-		selStmt, ok := stmt.AST.(*ast.SelectStmt)
+		selStmt, ok := node.(*ast.SelectStmt)
 		if !ok {
 			// The analyzer reads SELECT alone, so another statement's conditions
 			// and RETURNING list are matched by name.
-			e.collectFallbackPredicateColumns(stmt.AST, accesses)
-			returning := e.returningLineage(stmt.AST, accesses)
+			e.collectFallbackPredicateColumns(node, accesses)
+			returning := e.returningLineage(node, accesses)
 			if i == last {
 				result = returning
 			} else {
@@ -635,11 +627,11 @@ func (a *plpgsqlAnalyzer) handleCondition(expr string) {
 		return
 	}
 	mergeSourceColumnSetInto(a.extractor.predicateColumns, a.analyzeEmbeddedExpr(expr))
-	stmts, err := omnipg.Parse("SELECT " + expr)
-	if err != nil || len(stmts) != 1 {
+	nodes, err := parseNodes("SELECT " + expr)
+	if err != nil || len(nodes) != 1 {
 		return
 	}
-	a.addScopeReferences(stmts[0].AST)
+	a.addScopeReferences(nodes[0])
 }
 
 // addScopeReferences records, as predicates, the columns that the variables
@@ -682,11 +674,11 @@ func (a *plpgsqlAnalyzer) analyzeQuerySources(sql string) analysis.ColumnSet {
 // overload it is. The procedure runs for its effects, so the values passed to
 // it count as predicates.
 func (a *plpgsqlAnalyzer) handleCall(stmt *plpgsqlast.PLCall) {
-	stmts, err := omnipg.Parse(stmt.SQLText)
-	if err != nil || len(stmts) != 1 {
+	nodes, err := parseNodes(stmt.SQLText)
+	if err != nil || len(nodes) != 1 {
 		return
 	}
-	call, ok := stmts[0].AST.(*ast.CallStmt)
+	call, ok := nodes[0].(*ast.CallStmt)
 	if !ok || call.Funccall == nil {
 		return
 	}
@@ -776,19 +768,19 @@ func (a *plpgsqlAnalyzer) handleReturnNext(stmt *plpgsqlast.PLReturnNext) {
 }
 
 func (a *plpgsqlAnalyzer) handleExecSQL(stmt *plpgsqlast.PLExecSQL) {
-	stmts, err := omnipg.Parse(stmt.SQLText)
-	if err != nil || len(stmts) != 1 {
+	nodes, err := parseNodes(stmt.SQLText)
+	if err != nil || len(nodes) != 1 {
 		return
 	}
 	var results []analysis.ColumnSet
-	if _, ok := stmts[0].AST.(*ast.SelectStmt); ok {
+	if _, ok := nodes[0].(*ast.SelectStmt); ok {
 		results = a.analyzeEmbeddedSQL(stmt.SQLText)
 	} else {
 		// The analyzer reads SELECT alone, so another statement, which runs for
 		// its effect, has its conditions and RETURNING list matched by name.
 		accesses := a.extractor.accessTablesOf(stmt.SQLText)
-		a.extractor.collectFallbackPredicateColumns(stmts[0].AST, accesses)
-		results = a.extractor.returningLineage(stmts[0].AST, accesses)
+		a.extractor.collectFallbackPredicateColumns(nodes[0], accesses)
+		results = a.extractor.returningLineage(nodes[0], accesses)
 	}
 	for i, varName := range stmt.Into {
 		if i < len(results) {
@@ -800,11 +792,11 @@ func (a *plpgsqlAnalyzer) handleExecSQL(stmt *plpgsqlast.PLExecSQL) {
 // handleDynExecute analyzes EXECUTE of a constant query like the statement it
 // runs. A query built at run time cannot be analyzed.
 func (a *plpgsqlAnalyzer) handleDynExecute(stmt *plpgsqlast.PLDynExecute) {
-	stmts, err := omnipg.Parse("SELECT " + stmt.Query)
-	if err != nil || len(stmts) != 1 {
+	nodes, err := parseNodes("SELECT " + stmt.Query)
+	if err != nil || len(nodes) != 1 {
 		return
 	}
-	sel, ok := stmts[0].AST.(*ast.SelectStmt)
+	sel, ok := nodes[0].(*ast.SelectStmt)
 	if !ok || sel.TargetList == nil || len(sel.TargetList.Items) != 1 {
 		return
 	}
@@ -908,15 +900,15 @@ func (a *plpgsqlAnalyzer) analyzeEmbeddedSQL(sql string) []analysis.ColumnSet {
 	// regardless of whether full analysis succeeds.
 	accesses := a.collectAccessTablesFromSQL(substituted)
 
-	stmts, err := omnipg.Parse(substituted)
+	nodes, err := parseNodes(substituted)
 	if err != nil {
 		return nil
 	}
-	if len(stmts) == 0 {
+	if len(nodes) == 0 {
 		return nil
 	}
 
-	selStmt, ok := stmts[0].AST.(*ast.SelectStmt)
+	selStmt, ok := nodes[0].(*ast.SelectStmt)
 	if !ok {
 		return nil
 	}
@@ -1013,17 +1005,17 @@ func (a *plpgsqlAnalyzer) analyzeEmbeddedExpr(expr string) analysis.ColumnSet {
 		}
 	}
 	if len(merged) == 0 {
-		if stmts, err := omnipg.Parse("SELECT " + expr); err == nil && len(stmts) == 1 {
-			mergeSourceColumnSetInto(merged, a.scopeSources(stmts[0].AST))
+		if nodes, err := parseNodes("SELECT " + expr); err == nil && len(nodes) == 1 {
+			mergeSourceColumnSetInto(merged, a.scopeSources(nodes[0]))
 		}
 	}
 	return merged
 }
 
 func (a *plpgsqlAnalyzer) substituteVariables(sql string) string {
-	stmts, err := omnipg.Parse(sql)
-	if err == nil && len(stmts) > 0 {
-		if selStmt, ok := stmts[0].AST.(*ast.SelectStmt); ok {
+	nodes, err := parseNodes(sql)
+	if err == nil && len(nodes) > 0 {
+		if selStmt, ok := nodes[0].(*ast.SelectStmt); ok {
 			if _, err := a.extractor.analyzeSelect(selStmt); err == nil {
 				return sql
 			}

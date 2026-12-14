@@ -6,8 +6,8 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/oracle"
 	"github.com/bytebase/omni/oracle/ast"
+	"github.com/bytebase/omni/oracle/parser"
 )
 
 func DatabaseDefinition(to *metadatapb.DatabaseSchemaMetadata) (string, error) {
@@ -1378,11 +1378,11 @@ func inferredViewQueryColumnNamesForSchema(definition string, schema *metadatapb
 	if query == "" {
 		return nil, false
 	}
-	stmts, err := oracle.Parse("CREATE VIEW OMNI_PROBE AS " + query)
+	stmts, err := parser.ParseScript("CREATE VIEW OMNI_PROBE AS " + query)
 	if err != nil || len(stmts) == 0 {
 		return nil, false
 	}
-	cv, ok := stmts[0].AST.(*ast.CreateViewStmt)
+	cv, ok := stmts[0].Node.(*ast.CreateViewStmt)
 	if !ok || cv.Query == nil {
 		return nil, false
 	}

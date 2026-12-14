@@ -3,7 +3,7 @@ package analysis
 import (
 	"context"
 	goast "go/ast"
-	"go/parser"
+	goparser "go/parser"
 	"go/token"
 	"os"
 	"path/filepath"
@@ -13,8 +13,8 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/compat"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 func TestQueryTypeStatements(t *testing.T) {
@@ -145,21 +145,21 @@ func corpusQueryType(t *testing.T, statement string) analysis.QueryType {
 	if err == nil {
 		return spans[0].Type
 	}
-	stmts, parseErr := mssql.Parse(statement)
-	if parseErr != nil || len(stmts) != 1 {
-		t.Fatalf("%q: resolve: %v; parse: %v, %d statements", statement, err, parseErr, len(stmts))
+	list, parseErr := parser.Parse(statement)
+	if parseErr != nil || len(list.Items) != 1 {
+		t.Fatalf("%q: resolve: %v; parse: %v, %d statements", statement, err, parseErr, len(list.Items))
 	}
-	return classifyQueryType(stmts[0].AST, false)
+	return classifyQueryType(list.Items[0], false)
 }
 
 // isUse reports a USE statement, which stays Unknown: the span does not follow
 // a default-database change.
 func isUse(statement string) bool {
-	stmts, err := mssql.Parse(statement)
-	if err != nil || len(stmts) != 1 {
+	list, err := parser.Parse(statement)
+	if err != nil || len(list.Items) != 1 {
 		return false
 	}
-	_, ok := stmts[0].AST.(*ast.UseStmt)
+	_, ok := list.Items[0].(*ast.UseStmt)
 	return ok
 }
 
@@ -180,7 +180,7 @@ func TestQueryTypeHandlesEveryStatementNode(t *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		f, err := parser.ParseFile(fset, path, nil, 0)
+		f, err := goparser.ParseFile(fset, path, nil, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -202,7 +202,7 @@ func TestQueryTypeHandlesEveryStatementNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := parser.ParseFile(fset, "query_type.go", source, 0)
+	f, err := goparser.ParseFile(fset, "query_type.go", source, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

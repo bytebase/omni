@@ -1,12 +1,13 @@
 package analysis
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/ast"
+	"github.com/bytebase/omni/redshift/parser"
 )
 
 // extractChangedResources returns the resources a script writes and its DML
@@ -16,28 +17,27 @@ func extractChangedResources(statement, database, schema string) (*analysis.Stat
 	if schema == "" {
 		schema = "public"
 	}
-	stmts, err := redshift.Parse(statement)
+	stmts, err := parseStatements(statement)
 	if err != nil {
 		return nil, err
 	}
-	rawSummary := redshift.ExtractChangedResourcesFromStatements(stmts, database, schema)
 	ddlAffected := ddlAffectedTables(stmts, database, schema)
 
 	changes := &analysis.StatementChanges{}
-	for _, table := range rawSummary.Tables {
+	for _, table := range changedTables(stmts, database, schema) {
 		changes.Resources = append(changes.Resources, analysis.ChangedResource{
-			Database:    table.Database,
-			Schema:      table.Schema,
-			Table:       table.Name,
-			AffectsData: ddlAffected[tableKey{database: table.Database, schema: table.Schema, name: table.Name}],
+			Database:    table.database,
+			Schema:      table.schema,
+			Table:       table.name,
+			AffectsData: ddlAffected[table.tableKey],
 		})
 	}
 
-	segments := redshift.Split(statement)
+	segments := parser.Split(statement)
 	// paths tracks the search path set after the starting one, which the EXPLAIN connection
 	// does not have.
-	var paths redshift.SearchPathTracker
-	sampleDML := func(stmt redshift.Statement) {
+	var paths searchPathTracker
+	sampleDML := func(stmt analysis.ParsedStatement) {
 		changes.DMLCount++
 		text := strings.TrimSpace(sampleText(segments, stmt))
 		if replay := paths.Current(); len(replay) > 0 {
@@ -52,7 +52,7 @@ func extractChangedResources(statement, database, schema string) (*analysis.Stat
 		}
 		if tableSchema == "" {
 			tableSchema = schema
-			// Like redshift.ExtractChangedResources, unqualified names resolve to the first schema.
+			// As in changedTables, unqualified names resolve to the first schema.
 			if current := paths.Current(); len(current) > 0 {
 				tableSchema = current[0]
 			}
@@ -65,7 +65,8 @@ func extractChangedResources(statement, database, schema string) (*analysis.Stat
 		})
 	}
 	for _, stmt := range stmts {
-		switch n := stmt.AST.(type) {
+		node := stmt.Node.(ast.Node)
+		switch n := node.(type) {
 		case *ast.InsertStmt:
 			if rows, ok := insertValuesRowCount(n); ok {
 				changes.InsertCount += rows
@@ -92,7 +93,7 @@ func extractChangedResources(statement, database, schema string) (*analysis.Stat
 			}
 		default:
 		}
-		paths.Apply(stmt.AST)
+		paths.Apply(node)
 	}
 	return changes, nil
 }
@@ -104,25 +105,132 @@ type tableKey struct {
 }
 
 // ddlAffectedTables returns the tables whose existing rows the script's DDL affects.
-// redshift's walk also flags DML targets and merges flags across statements, so it
+// changedTables also flags DML targets and merges flags across statements, so it
 // reads the script's DDL statements only.
-func ddlAffectedTables(stmts []redshift.Statement, database, schema string) map[tableKey]bool {
-	var ddlStatements []redshift.Statement
+func ddlAffectedTables(stmts []analysis.ParsedStatement, database, schema string) map[tableKey]bool {
+	var ddlStatements []analysis.ParsedStatement
 	for _, stmt := range stmts {
-		switch stmt.AST.(type) {
+		switch stmt.Node.(type) {
 		case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt:
 		default:
 			ddlStatements = append(ddlStatements, stmt)
 		}
 	}
-	summary := redshift.ExtractChangedResourcesFromStatements(ddlStatements, database, schema)
 	affected := make(map[tableKey]bool)
-	for _, table := range summary.Tables {
-		if table.Affected {
-			affected[tableKey{database: table.Database, schema: table.Schema, name: table.Name}] = true
+	for _, table := range changedTables(ddlStatements, database, schema) {
+		if table.affected {
+			affected[table.tableKey] = true
 		}
 	}
 	return affected
+}
+
+// changedTable is a table a script creates, alters, drops or writes rows to.
+type changedTable struct {
+	tableKey
+	affected bool
+}
+
+// changedTables returns the tables stmts change, each once, ordered by name.
+// affected marks one a statement other than a CREATE changes.
+func changedTables(stmts []analysis.ParsedStatement, currentDatabase, currentSchema string) []changedTable {
+	affectedByKey := make(map[tableKey]bool)
+	var paths searchPathTracker
+	for _, stmt := range stmts {
+		node := stmt.Node.(ast.Node)
+		// Unqualified names resolve to the first schema of the search path.
+		searchPath := currentSchema
+		if current := paths.Current(); len(current) > 0 {
+			searchPath = current[0]
+		}
+		switch n := node.(type) {
+		case *ast.SelectStmt:
+			if n.IntoClause != nil {
+				addChangedRangeVar(affectedByKey, n.IntoClause.Rel, currentDatabase, searchPath, false)
+			}
+		case *ast.CreateStmt:
+			addChangedRangeVar(affectedByKey, n.Relation, currentDatabase, searchPath, false)
+		case *ast.AlterTableStmt:
+			if n.ObjType == int(ast.OBJECT_TABLE) {
+				addChangedRangeVar(affectedByKey, n.Relation, currentDatabase, searchPath, true)
+			}
+		case *ast.DropStmt:
+			if n.RemoveType == int(ast.OBJECT_TABLE) {
+				for _, item := range n.Objects.Items {
+					addChangedNameParts(affectedByKey, nameParts(item), currentDatabase, searchPath, true)
+				}
+			}
+		case *ast.InsertStmt:
+			addChangedRangeVar(affectedByKey, n.Relation, currentDatabase, searchPath, true)
+		case *ast.UpdateStmt:
+			addChangedRangeVar(affectedByKey, n.Relation, currentDatabase, searchPath, true)
+		case *ast.DeleteStmt:
+			addChangedRangeVar(affectedByKey, n.Relation, currentDatabase, searchPath, true)
+		}
+		paths.Apply(node)
+	}
+
+	tables := make([]changedTable, 0, len(affectedByKey))
+	for key, affected := range affectedByKey {
+		tables = append(tables, changedTable{key, affected})
+	}
+	slices.SortFunc(tables, func(a, b changedTable) int {
+		return strings.Compare(a.database+"."+a.schema+"."+a.name, b.database+"."+b.schema+"."+b.name)
+	})
+	return tables
+}
+
+func addChangedRangeVar(tables map[tableKey]bool, rv *ast.RangeVar, currentDatabase, currentSchema string, affected bool) {
+	if rv == nil {
+		return
+	}
+	database := rv.Catalogname
+	if database == "" {
+		database = currentDatabase
+	}
+	schema := rv.Schemaname
+	if schema == "" {
+		schema = currentSchema
+	}
+	addChangedTable(tables, tableKey{database, schema, rv.Relname}, affected)
+}
+
+func addChangedNameParts(tables map[tableKey]bool, parts []string, currentDatabase, currentSchema string, affected bool) {
+	if len(parts) == 0 {
+		return
+	}
+	table := tableKey{currentDatabase, currentSchema, parts[len(parts)-1]}
+	switch len(parts) {
+	case 2:
+		table.schema = parts[0]
+	case 3:
+		table.database = parts[0]
+		table.schema = parts[1]
+	}
+	addChangedTable(tables, table, affected)
+}
+
+func addChangedTable(tables map[tableKey]bool, table tableKey, affected bool) {
+	if table.name != "" {
+		tables[table] = tables[table] || affected
+	}
+}
+
+func nameParts(node ast.Node) []string {
+	switch n := node.(type) {
+	case *ast.List:
+		parts := make([]string, 0, len(n.Items))
+		for _, item := range n.Items {
+			if s, ok := item.(*ast.String); ok {
+				parts = append(parts, s.Str)
+			}
+		}
+		return parts
+	case *ast.String:
+		return []string{n.Str}
+	default:
+		return nil
+	}
 }
 
 // sampleText returns the script's text of one statement, from its first token
@@ -130,8 +238,8 @@ func ddlAffectedTables(stmts []redshift.Statement, database, schema string) map[
 // statement's last token, so a comment before that semicolon would move into
 // the next statement's text; a sample taken from the splitter keeps it, and
 // stays one statement EXPLAIN can run.
-func sampleText(segments []redshift.Segment, stmt redshift.Statement) string {
-	start := ast.NodeLoc(stmt.AST).Start
+func sampleText(segments []parser.Segment, stmt analysis.ParsedStatement) string {
+	start := ast.NodeLoc(stmt.Node.(ast.Node)).Start
 	if start < 0 {
 		return stmt.Text
 	}
@@ -162,7 +270,7 @@ func insertValuesRowCount(n *ast.InsertStmt) (int, bool) {
 // scriptSearchPath is the search path a script's next statement resolves under.
 type scriptSearchPath struct {
 	initial []string
-	changes redshift.SearchPathTracker
+	changes searchPathTracker
 }
 
 // callsSearchPathSetConfig reports whether node calls set_config on the
@@ -215,7 +323,7 @@ func SplitSearchPath(statement string) (string, string) {
 	}
 	// The splitter finds the boundary outside a quoted identifier, which may
 	// itself hold a semicolon.
-	segments := redshift.Split(statement)
+	segments := parser.Split(statement)
 	if len(segments) < 2 {
 		return "", statement
 	}

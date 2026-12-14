@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/parser"
@@ -87,7 +86,7 @@ func quoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 // earlier statements nor broken trailing statements affect completion or cost.
 func statementAtCaret(statement string, bytePos int) (string, int) {
 	bytePos = max(0, min(bytePos, len(statement)))
-	segs := omnipg.Split(statement)
+	segs := parser.Split(statement)
 	if len(segs) == 0 {
 		return statement, bytePos
 	}

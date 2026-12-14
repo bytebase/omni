@@ -4,7 +4,6 @@ import (
 	"os"
 	"testing"
 
-	"github.com/bytebase/omni/mssql"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 )
@@ -24,7 +23,7 @@ func TestLimitCorpus(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.Stmt, func(t *testing.T) {
-			got, err := mssql.StatementWithResultLimit(tc.Stmt, tc.Limit)
+			got, err := StatementWithResultLimit(tc.Stmt, tc.Limit)
 			require.NoError(t, err)
 			require.Equal(t, tc.Want, got)
 		})

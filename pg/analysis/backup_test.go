@@ -4,15 +4,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/stretchr/testify/require"
 )
 
-func parseScript(t *testing.T, script string) []omnipg.Statement {
+func parseScript(t *testing.T, script string) []analysis.ParsedStatement {
 	t.Helper()
-	stmts, err := omnipg.Parse(script)
+	stmts, err := parseStatements(script)
 	require.NoError(t, err)
 	return stmts
 }
@@ -100,7 +100,7 @@ func TestTransformDMLToSelectRefuses(t *testing.T) {
 
 	_, err = backupsOf(t, "WITH d AS (DELETE FROM o RETURNING *) UPDATE t SET a = 1", nil)
 	require.EqualError(t, err, `failed to prepare transformation: prior backup does not support data-modifying WITH query "d"; rewrite the statement without it, or disable or skip prior backup`)
-	require.Equal(t, []string{"d"}, DataModifyingCTENames(parseScript(t, "WITH d AS (DELETE FROM o RETURNING *), s AS (SELECT 1) SELECT 1")[0].AST))
+	require.Equal(t, []string{"d"}, DataModifyingCTENames(parseScript(t, "WITH d AS (DELETE FROM o RETURNING *), s AS (SELECT 1) SELECT 1")[0].Node.(ast.Node)))
 }
 
 func TestPrependStatements(t *testing.T) {

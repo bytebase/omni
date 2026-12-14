@@ -6,7 +6,6 @@ import (
 	"unicode"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/parser"
 )
 
@@ -21,7 +20,7 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		script += ";"
 	}
 
-	_, err := mssql.ParseScript(script)
+	_, err := parser.ParseScript(script)
 	if err == nil {
 		return []analysis.Diagnostic{}
 	}

@@ -3,7 +3,7 @@ package splittest
 import (
 	"testing"
 
-	pg "github.com/bytebase/omni/pg"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // TestKnownBetterThanPsqlSplitAsSingleStatements pins that every
@@ -11,7 +11,7 @@ import (
 // the shapes where omni intentionally exceeds psql's client scanner.
 func TestKnownBetterThanPsqlSplitAsSingleStatements(t *testing.T) {
 	for _, sql := range KnownBetterThanPsql {
-		segs := pg.Split(sql)
+		segs := parser.Split(sql)
 		n := 0
 		for _, s := range segs {
 			if !s.Empty() {

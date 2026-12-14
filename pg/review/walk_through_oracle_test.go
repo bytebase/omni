@@ -16,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
+	"github.com/bytebase/omni/pg/parser"
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 	"github.com/bytebase/omni/review/walk/walktest"
@@ -414,7 +414,7 @@ func TestWalkThroughSweep(t *testing.T) {
 // semicolon.
 func splitStatements(sql string) []string {
 	var out []string
-	for _, seg := range pg.Split(sql) {
+	for _, seg := range parser.Split(sql) {
 		if seg.Empty() {
 			continue
 		}
@@ -873,7 +873,7 @@ func bytebaseExec(change string, tenant bool, owner string) (autocommit bool, st
 		change = strings.TrimSpace(strings.Join(remaining, "\n"))
 	}
 	// Execute: SplitSQL and FilterEmptyStatements, then the loop.
-	for _, seg := range pg.Split(change) {
+	for _, seg := range parser.Split(change) {
 		if !seg.Empty() {
 			stmts = append(stmts, seg.Text)
 		}

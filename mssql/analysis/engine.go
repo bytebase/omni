@@ -9,7 +9,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
 	"github.com/bytebase/omni/mssql/parser"
 )
@@ -27,8 +26,8 @@ var (
 	_ analysis.QueryValidator = Engine
 )
 
-// Split returns mssql.Split's segments; a GO separator is an empty segment,
-// and so is the whitespace mssql.Split leaves out.
+// Split returns parser.Split's segments; a GO separator is an empty segment,
+// and so is the whitespace parser.Split leaves out.
 func (engine) Split(script string) ([]analysis.Statement, error) {
 	return splitScript(script), nil
 }
@@ -41,7 +40,7 @@ func splitScript(script string) []analysis.Statement {
 			statements = append(statements, analysis.Statement{Text: script[end:start], Empty: true, Start: end, End: start})
 		}
 	}
-	for _, s := range mssql.Split(script) {
+	for _, s := range parser.Split(script) {
 		gap(s.ByteStart)
 		statements = append(statements, analysis.Statement{Text: script[s.ByteStart:s.ByteEnd], Empty: s.Empty, Start: s.ByteStart, End: s.ByteEnd})
 		end = s.ByteEnd
@@ -75,7 +74,7 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 
 // parseBatches parses whole each batch, the text between GO lines that the
 // driver sends as one request, and holds it to where SQL Server lets each
-// statement stand (mssql.ParseScript): every segment parsed alone is its
+// statement stand (parser.ParseScript): every segment parsed alone is its
 // batch's first, so `SELECT 1; my_proc;` and `SELECT 1; CREATE VIEW ...` pass
 // segment by segment.
 func parseBatches(script string) error {
@@ -90,7 +89,7 @@ func parseBatches(script string) error {
 		}
 		batch := batcher.Batch()
 		if batch.Text != "" {
-			if _, parseErr := mssql.ParseScript(batch.Text); parseErr != nil {
+			if _, parseErr := parser.ParseScript(batch.Text); parseErr != nil {
 				return syntaxError(batch.Text, parseErr, analysis.PositionAt(script, batch.Start))
 			}
 		}

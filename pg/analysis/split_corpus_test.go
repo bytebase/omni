@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	omnipg "github.com/bytebase/omni/pg"
+	"github.com/bytebase/omni/pg/parser"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 )
@@ -38,7 +38,7 @@ func TestSplitCorpus(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.Description, func(t *testing.T) {
-			segments := omnipg.Split(tc.Input)
+			segments := parser.Split(tc.Input)
 			require.Len(t, segments, len(tc.Result))
 			for i, want := range tc.Result {
 				got := segments[i]
@@ -60,7 +60,7 @@ func TestSplitLargeInsertScriptScalesLinearly(t *testing.T) {
 	}
 
 	started := time.Now()
-	segments := omnipg.Split(builder.String())
+	segments := parser.Split(builder.String())
 	elapsed := time.Since(started)
 
 	var nonEmpty int

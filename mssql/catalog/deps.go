@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
 	mssqlparser "github.com/bytebase/omni/mssql/parser"
 )
@@ -131,13 +130,13 @@ type tableRefID struct {
 }
 
 func parseDefinitionTableRefs(definition, defaultSchemaName string) ([]tableRefID, bool) {
-	stmts, err := mssql.Parse(creationDefinition(definition))
-	if err != nil || len(stmts) == 0 {
+	list, err := mssqlparser.Parse(creationDefinition(definition))
+	if err != nil || len(list.Items) == 0 {
 		return nil, false
 	}
 	var root ast.Node
-	for i := range stmts {
-		switch n := stmts[i].AST.(type) {
+	for i := range list.Items {
+		switch n := list.Items[i].(type) {
 		case *ast.CreateFunctionStmt:
 			if n.Body != nil {
 				root = n.Body

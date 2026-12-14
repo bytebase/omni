@@ -9,7 +9,6 @@ import (
 
 	omnianalysis "github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/oracle"
 	"github.com/bytebase/omni/oracle/analysis"
 	"github.com/bytebase/omni/oracle/ast"
 	"github.com/bytebase/omni/oracle/catalog"
@@ -462,9 +461,9 @@ func parsePackageMembers(definition string) (procs []string, funcs []string) {
 		return nil, nil
 	}
 	// Definition comes from an engine-accepted synced package spec; downgrade parse errors to empty members.
-	stmts, err := oracle.Parse(definition)
+	stmts, err := parser.ParseScript(definition)
 	if err != nil {
-		stmts, err = oracle.Parse("CREATE OR REPLACE " + definition)
+		stmts, err = parser.ParseScript("CREATE OR REPLACE " + definition)
 		if err != nil {
 			return nil, nil
 		}
@@ -473,7 +472,7 @@ func parsePackageMembers(definition string) (procs []string, funcs []string) {
 	// are present so private body helpers are not exposed.
 	var specStmts, bodyStmts []*ast.CreatePackageStmt
 	for _, s := range stmts {
-		pkg, ok := s.AST.(*ast.CreatePackageStmt)
+		pkg, ok := s.Node.(*ast.CreatePackageStmt)
 		if !ok || pkg == nil {
 			continue
 		}

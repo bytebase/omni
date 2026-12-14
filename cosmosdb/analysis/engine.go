@@ -2,9 +2,11 @@ package analysis
 
 import (
 	"context"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/cosmosdb"
+	"github.com/bytebase/omni/cosmosdb/ast"
+	"github.com/bytebase/omni/cosmosdb/parser"
 	"github.com/bytebase/omni/document"
 )
 
@@ -20,23 +22,28 @@ var (
 	_ analysis.QuerySpanResolver = Engine
 )
 
-// Split returns the one query cosmosdb.Parse accepts, and its error for
-// a script it rejects.
+// Split returns the one query parseQuery accepts, and its error for a script
+// it rejects.
 func (engine) Split(script string) ([]analysis.Statement, error) {
-	statements, err := cosmosdb.Parse(script)
+	query, err := parseQuery(script)
+	if err != nil || query == nil {
+		return nil, err
+	}
+	start := query.StmtLocation
+	text := strings.TrimRight(script[start:start+query.StmtLen], " \t\n\r\f")
+	return []analysis.Statement{{Text: text, Start: start, End: start + len(text)}}, nil
+}
+
+// parseQuery parses the one query script holds, nil for a blank script.
+func parseQuery(script string) (*ast.RawStmt, error) {
+	if strings.TrimSpace(script) == "" {
+		return nil, nil
+	}
+	list, err := parser.Parse(script)
 	if err != nil {
 		return nil, err
 	}
-	var segments []analysis.Statement
-	for _, statement := range statements {
-		segments = append(segments, analysis.Statement{
-			Text:  statement.Text,
-			Empty: statement.Empty(),
-			Start: statement.ByteStart,
-			End:   statement.ByteEnd,
-		})
-	}
-	return segments, nil
+	return list.Items[0].(*ast.RawStmt), nil
 }
 
 // QuerySpans returns each query's analysis as its span's Document, which is

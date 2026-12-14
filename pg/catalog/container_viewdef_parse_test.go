@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	pg "github.com/bytebase/omni/pg"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // viewDefCase describes a PG feature to exercise. SetupSQL creates the
@@ -1595,7 +1595,7 @@ func TestViewDefParse(t *testing.T) {
 			fullSQL := fmt.Sprintf("CREATE VIEW test_parse AS %s;", def)
 
 			// Attempt to parse with omni.
-			_, parseErr := pg.Parse(fullSQL)
+			_, parseErr := parser.Parse(fullSQL)
 			if parseErr != nil {
 				failed++
 				failures = append(failures, fmt.Sprintf("[%s] %v\n  viewdef: %s", tc.Name, parseErr, def))

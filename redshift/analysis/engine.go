@@ -7,7 +7,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/parser"
 )
 
@@ -35,7 +34,7 @@ func (engine) Split(script string) ([]analysis.Statement, error) {
 }
 
 func splitScript(script string) []analysis.Statement {
-	segments := redshift.Split(script)
+	segments := parser.Split(script)
 	if len(segments) == 0 {
 		return nil
 	}
@@ -59,15 +58,12 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		if segment.Empty {
 			continue
 		}
-		statements, err := redshift.Parse(segment.Text)
+		nodes, err := parseNodes(segment.Text)
 		if err != nil {
 			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
 		}
-		for _, statement := range statements {
-			if statement.Empty() {
-				continue
-			}
-			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: statement.AST})
+		for _, node := range nodes {
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: node})
 		}
 	}
 	return parsed, nil
@@ -131,7 +127,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		// The driver sets the selected schema's search path before each
 		// statement.
 		if request.DefaultSchema != "" {
-			script.changes = redshift.SearchPathTracker{Autocommit: true}
+			script.changes = searchPathTracker{Autocommit: true}
 		}
 		span, err := querySpan(ctx, request, statement, script)
 		if err != nil {

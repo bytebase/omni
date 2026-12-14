@@ -14,7 +14,7 @@ import (
 	gocql "github.com/apache/cassandra-gocql-driver/v2"
 	"gopkg.in/inf.v0"
 
-	"github.com/bytebase/omni/cassandra"
+	"github.com/bytebase/omni/cassandra/parser"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -40,7 +40,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		return nil, errors.New("Cassandra does not support EXPLAIN")
 	}
 	var results []*driver.Result
-	for _, segment := range cassandra.Split(script) {
+	for _, segment := range parser.Split(script) {
 		// An empty segment, only whitespace and comments, is no statement:
 		// sending a trailing "-- done" would fail a script whose earlier
 		// statements already ran.

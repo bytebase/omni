@@ -9,7 +9,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
 
@@ -286,9 +285,9 @@ func TestCollectFallbackPredicateColumns(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newFallbackTestExtractor(t)
-			stmts, err := omnipg.Parse(tc.statement)
+			nodes, err := parseNodes(tc.statement)
 			require.NoError(t, err)
-			e.collectFallbackPredicateColumns(stmts[0].AST, accesses)
+			e.collectFallbackPredicateColumns(nodes[0], accesses)
 			require.Equal(t, tc.want, predicateColumnNames(e.predicateColumns))
 		})
 	}
@@ -297,9 +296,9 @@ func TestCollectFallbackPredicateColumns(t *testing.T) {
 func TestGetQuerySpanFallbackKeepsPredicateColumns(t *testing.T) {
 	// * over the unknown columns of a function fails omni's analysis.
 	statement := "SELECT * FROM o JOIN t ON t.id = o.id AND t.ssn = '1' CROSS JOIN unknown_rows() f"
-	stmts, err := omnipg.Parse(statement)
+	nodes, err := parseNodes(statement)
 	require.NoError(t, err)
-	_, err = newFallbackTestExtractor(t).analyzeSelect(stmts[0].AST.(*ast.SelectStmt))
+	_, err = newFallbackTestExtractor(t).analyzeSelect(nodes[0].(*ast.SelectStmt))
 	require.Error(t, err, "the statement must fail analysis to reach the fallback")
 
 	span := spanFor(t, statement, healthySchema())

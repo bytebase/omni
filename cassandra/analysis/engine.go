@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/cassandra"
+	"github.com/bytebase/omni/cassandra/ast"
 	"github.com/bytebase/omni/cassandra/parser"
 	"github.com/bytebase/omni/metadata"
 )
@@ -38,7 +38,7 @@ func splitScript(script string) []analysis.Statement {
 			statements = append(statements, analysis.Statement{Text: script[end:start], Empty: true, Start: end, End: start})
 		}
 	}
-	for _, s := range cassandra.Split(script) {
+	for _, s := range parser.Split(script) {
 		gap(s.ByteStart)
 		statements = append(statements, analysis.Statement{Text: s.Text, Empty: s.Empty, Start: s.ByteStart, End: s.ByteEnd})
 		end = s.ByteEnd
@@ -55,12 +55,12 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		if segment.Empty {
 			continue
 		}
-		statements, err := cassandra.Parse(segment.Text)
+		list, err := parser.Parse(segment.Text)
 		if err != nil {
 			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
 		}
-		for _, statement := range statements {
-			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: statement.AST})
+		for _, item := range list.Items {
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: item.(*ast.RawStmt).Stmt})
 		}
 	}
 	return parsed, nil

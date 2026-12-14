@@ -7,9 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/cosmosdb"
 	"github.com/bytebase/omni/cosmosdb/analysis"
-	"github.com/bytebase/omni/cosmosdb/ast"
 	"github.com/bytebase/omni/cosmosdb/internal/testcontainer"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/enginetest/tape"
@@ -81,15 +79,10 @@ func TestQuerySpanFidelity(t *testing.T) {
 // dropped. A SELECT * is expanded over the stored document, as Bytebase's
 // masker looks each returned property up in the stored schema.
 func omniSpan(doc *node, _, statement string) span.Answer {
-	stmts, err := cosmosdb.Parse(statement)
-	if err != nil || len(stmts) != 1 {
+	qa, err := analysis.AnalyzeQuery(statement)
+	if err != nil || qa == nil {
 		return span.Answer{Error: "omni"}
 	}
-	sel, ok := stmts[0].AST.(*ast.SelectStmt)
-	if !ok {
-		return span.Answer{Error: "omni"}
-	}
-	qa := analysis.Analyze(sel)
 	var a span.Answer
 	if qa.SelectStar {
 		for _, p := range qa.StarPaths {

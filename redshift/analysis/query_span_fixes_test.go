@@ -11,7 +11,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/cputime"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/redshift"
+	"github.com/bytebase/omni/redshift/ast"
 )
 
 // TestRedshiftQuerySpanFunctionLineageMergesSetOpArms covers defect 6: a
@@ -398,12 +398,12 @@ func TestRedshiftFunctionSourceManyResolvedJoinsStayLinear(t *testing.T) {
 		parts[i] = fmt.Sprintf("c a%d", i)
 	}
 	sql := "WITH c AS (SELECT 1 AS x) SELECT 1 FROM " + strings.Join(parts, " CROSS JOIN ")
-	stmts, err := parseRedshiftSpan(sql)
+	nodes, err := parseRedshiftSpan(sql)
 	require.NoError(t, err)
-	require.Len(t, stmts, 1)
+	require.Len(t, nodes, 1)
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	cputime.Within(t, 2*time.Second, fmt.Sprintf("function sources over %d resolved CTE joins", joins), func() {
-		_, _, _, err := q.collectFunctionBodySources(stmts[0].AST, map[string]bool{}, make(map[string]functionBodySources))
+		_, _, _, err := q.collectFunctionBodySources(nodes[0], map[string]bool{}, make(map[string]functionBodySources))
 		require.NoError(t, err)
 	})
 }
@@ -414,12 +414,12 @@ func TestRedshiftFunctionSourceManyResolvedJoinsStayLinear(t *testing.T) {
 func TestRedshiftFunctionSourceNestedScalarSubqueriesStayLinear(t *testing.T) {
 	const depth = 1000
 	sql := "SELECT " + strings.Repeat("(", depth) + "1" + strings.Repeat(")", depth)
-	stmts, err := parseRedshiftSpan(sql)
+	nodes, err := parseRedshiftSpan(sql)
 	require.NoError(t, err)
-	require.Len(t, stmts, 1)
+	require.Len(t, nodes, 1)
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	cputime.Within(t, 2*time.Second, fmt.Sprintf("function sources through %d nested scalar subqueries", depth), func() {
-		_, _, _, err := q.collectFunctionBodySources(stmts[0].AST, map[string]bool{}, make(map[string]functionBodySources))
+		_, _, _, err := q.collectFunctionBodySources(nodes[0], map[string]bool{}, make(map[string]functionBodySources))
 		require.NoError(t, err)
 	})
 }
@@ -447,12 +447,12 @@ func TestRedshiftFunctionSourceNestedDerivedTablesStayLinear(t *testing.T) {
 	for i := 0; i < depth; i++ {
 		sql = "SELECT (SELECT * FROM (" + sql + ") d" + fmt.Sprint(i) + ") AS x"
 	}
-	stmts, err := parseRedshiftSpan(sql)
+	nodes, err := parseRedshiftSpan(sql)
 	require.NoError(t, err)
-	require.Len(t, stmts, 1)
+	require.Len(t, nodes, 1)
 	q := newQuerySpanResolver("db", []string{"public"}, redshiftQuerySpanContext(t))
 	cputime.Within(t, 2*time.Second, fmt.Sprintf("function sources through %d nested derived tables", depth), func() {
-		_, _, _, err := q.collectFunctionBodySources(stmts[0].AST, map[string]bool{}, make(map[string]functionBodySources))
+		_, _, _, err := q.collectFunctionBodySources(nodes[0], map[string]bool{}, make(map[string]functionBodySources))
 		require.NoError(t, err)
 	})
 }
@@ -682,7 +682,7 @@ func TestRedshiftQuerySpanParsesStatementOnce(t *testing.T) {
 	old := parseRedshiftSpan
 	t.Cleanup(func() { parseRedshiftSpan = old })
 	calls := 0
-	parseRedshiftSpan = func(sql string) ([]redshift.Statement, error) {
+	parseRedshiftSpan = func(sql string) ([]ast.Node, error) {
 		calls++
 		return old(sql)
 	}

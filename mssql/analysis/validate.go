@@ -2,8 +2,8 @@ package analysis
 
 import (
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 // ValidateQuery reports whether a script may run in the SQL editor's
@@ -12,22 +12,19 @@ import (
 // option returns no data, so it clears returnsData. DECLARE and SET @variable
 // are refused, and so is a script with no statement.
 func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
-	statements, err := mssql.ParseScript(script)
+	list, err := parser.ParseScript(script)
 	if err != nil {
 		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
-	if len(statements) == 0 {
+	if len(list.Items) == 0 {
 		return false, false, nil
 	}
 	returnsData = true
-	for _, s := range statements {
-		if s.Empty() {
+	for _, node := range list.Items {
+		if isReadOnlySelect(node) {
 			continue
 		}
-		if isReadOnlySelect(s.AST) {
-			continue
-		}
-		if !isReadOnlySessionOption(s.AST) {
+		if !isReadOnlySessionOption(node) {
 			return false, false, nil
 		}
 		returnsData = false

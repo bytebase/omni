@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/ast"
+	"github.com/bytebase/omni/redshift/parser"
 )
 
 // Execute runs script under opts.Transaction, reporting each step to opts.Log
@@ -31,7 +31,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 	}
 
 	var commands []driver.Command
-	for _, segment := range redshift.Split(script) {
+	for _, segment := range parser.Split(script) {
 		if segment.Empty() {
 			continue
 		}
@@ -65,22 +65,22 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 // VACUUM's parse node but runs inside one on a cluster and rolls back with it,
 // so only VACUUM is refused.
 func refuseImplicitCommit(statement string) error {
-	stmts, err := redshift.Parse(statement)
+	list, err := parser.Parse(statement)
 	if err != nil {
 		return err
 	}
-	for _, stmt := range stmts {
-		switch node := stmt.AST.(type) {
+	for _, item := range list.Items {
+		switch node := item.(*ast.RawStmt).Stmt.(type) {
 		case *ast.TruncateStmt, *ast.CreatedbStmt, *ast.DropdbStmt:
-			return fmt.Errorf("the script holds a statement Redshift commits on its own (%s), so it cannot run in one transaction; run it in autocommit mode", stmt.Text)
+			return fmt.Errorf("the script holds a statement Redshift commits on its own (%s), so it cannot run in one transaction; run it in autocommit mode", statement)
 		case *ast.VacuumStmt:
 			if node.IsVacuumCmd {
-				return fmt.Errorf("the script holds a statement Redshift commits on its own (%s), so it cannot run in one transaction; run it in autocommit mode", stmt.Text)
+				return fmt.Errorf("the script holds a statement Redshift commits on its own (%s), so it cannot run in one transaction; run it in autocommit mode", statement)
 			}
 		case *ast.TransactionStmt:
 			// BEGIN, COMMIT, END and ROLLBACK in a script would decide the
 			// transaction this call promised to own.
-			return fmt.Errorf("the script holds its own transaction control (%s), so it cannot run in one transaction; run it in autocommit mode", stmt.Text)
+			return fmt.Errorf("the script holds its own transaction control (%s), so it cannot run in one transaction; run it in autocommit mode", statement)
 		}
 	}
 	return nil
@@ -192,7 +192,7 @@ func (d *Driver) createDatabaseExecute(ctx context.Context, script string) error
 // created and left empty.
 func creationStatements(script string) ([]string, string, error) {
 	var statements []string
-	for _, segment := range redshift.Split(script) {
+	for _, segment := range parser.Split(script) {
 		if !segment.Empty() {
 			statements = append(statements, segment.Text)
 		}
@@ -213,14 +213,14 @@ func creationStatements(script string) ([]string, string, error) {
 // getDatabaseInCreateDatabaseStatement reads the name a CREATE DATABASE
 // statement creates.
 func getDatabaseInCreateDatabaseStatement(createDatabaseStatement string) (string, error) {
-	stmts, err := redshift.Parse(createDatabaseStatement)
+	list, err := parser.Parse(createDatabaseStatement)
 	if err != nil {
 		return "", err
 	}
-	if len(stmts) != 1 {
+	if len(list.Items) != 1 {
 		return "", errors.New("database name not found")
 	}
-	createDB, ok := stmts[0].AST.(*ast.CreatedbStmt)
+	createDB, ok := list.Items[0].(*ast.RawStmt).Stmt.(*ast.CreatedbStmt)
 	if !ok || strings.TrimSpace(createDB.Dbname) == "" {
 		return "", errors.New("database name not found")
 	}

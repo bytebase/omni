@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
 
@@ -38,16 +38,14 @@ type backedUpDML struct {
 
 // BackedUpDMLs returns the UPDATE and DELETE statements of a parsed script,
 // the statements a prior backup covers, in order.
-func BackedUpDMLs(stmts []omnipg.Statement) []backedUpDML {
+func BackedUpDMLs(stmts []analysis.ParsedStatement) []backedUpDML {
 	var dmls []backedUpDML
 	for _, stmt := range stmts {
-		if stmt.Empty() {
-			continue
-		}
-		switch stmt.AST.(type) {
+		switch stmt.Node.(type) {
 		case *ast.UpdateStmt, *ast.DeleteStmt:
-			nodeLoc := ast.NodeLoc(stmt.AST)
-			dmls = append(dmls, backedUpDML{Node: stmt.AST, Text: stmt.Text, Start: nodeLoc.Start, End: nodeLoc.End})
+			node := stmt.Node.(ast.Node)
+			nodeLoc := ast.NodeLoc(node)
+			dmls = append(dmls, backedUpDML{Node: node, Text: stmt.Text, Start: nodeLoc.Start, End: nodeLoc.End})
 		default:
 		}
 	}
@@ -58,14 +56,11 @@ func BackedUpDMLs(stmts []omnipg.Statement) []backedUpDML {
 // schema.table. As a backup does, an unqualified table resolves along
 // searchPath, which a SET search_path in the script replaces; one that does
 // not resolve changes no table.
-func tableDMLs(stmts []omnipg.Statement, searchPath []string, searchRelation func(searchPath []string, name string) string, schema, table string) map[ast.Node]bool {
+func tableDMLs(stmts []analysis.ParsedStatement, searchPath []string, searchRelation func(searchPath []string, name string) string, schema, table string) map[ast.Node]bool {
 	result := make(map[ast.Node]bool)
 	for _, stmt := range stmts {
-		if stmt.Empty() {
-			continue
-		}
 		var relation *ast.RangeVar
-		switch n := stmt.AST.(type) {
+		switch n := stmt.Node.(type) {
 		case *ast.VariableSetStmt:
 			if newSearchPath := setSearchPath(n); len(newSearchPath) > 0 {
 				searchPath = newSearchPath
@@ -80,7 +75,7 @@ func tableDMLs(stmts []omnipg.Statement, searchPath []string, searchRelation fun
 		}
 		target, err := extractTableReferenceFromRangeVar(relation, searchRelation, searchPath)
 		if err == nil && target != nil && target.Schema == schema && target.Table == table {
-			result[stmt.AST] = true
+			result[stmt.Node.(ast.Node)] = true
 		}
 	}
 	return result
@@ -288,12 +283,9 @@ func keyColumns(table *metadata.TableMetadata, key *metadata.IndexMetadata) ([]s
 
 // prependStatements returns the first SET role or SET search_path of a parsed
 // script, without its trailing ';', which a restore runs first; or "".
-func prependStatements(stmts []omnipg.Statement) string {
+func prependStatements(stmts []analysis.ParsedStatement) string {
 	for _, stmt := range stmts {
-		if stmt.Empty() {
-			continue
-		}
-		vs, ok := stmt.AST.(*ast.VariableSetStmt)
+		vs, ok := stmt.Node.(*ast.VariableSetStmt)
 		if !ok {
 			continue
 		}

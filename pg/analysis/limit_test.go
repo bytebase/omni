@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -302,7 +301,7 @@ func TestGetStatementWithResultLimitInlineClauseOrder(t *testing.T) {
 			}
 			assertSubstringsInOrder(t, got, tt.clausesInOrder)
 
-			_, err = omnipg.Parse(got)
+			_, err = parseNodes(got)
 			require.NoError(t, err, "rewritten SQL should remain parseable: %s", got)
 		})
 	}

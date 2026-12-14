@@ -2,9 +2,9 @@ package catalog
 
 import (
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/analysis"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 // getViewDependencies returns the tables a view definition reads, as
@@ -12,16 +12,16 @@ import (
 // parse the CREATE VIEW, resolve the select body's source columns against an
 // empty catalog, and keep the table-level resources.
 func getViewDependencies(viewDef, schemaName string) ([]string, error) {
-	stmts, err := mssql.Parse(viewDef)
+	list, err := parser.Parse(viewDef)
 	if err != nil {
 		return nil, err
 	}
-	if len(stmts) == 0 {
+	if len(list.Items) == 0 {
 		return nil, nil
 	}
 	var query *ast.SelectStmt
-	for i := range stmts {
-		createView, ok := stmts[i].AST.(*ast.CreateViewStmt)
+	for i := range list.Items {
+		createView, ok := list.Items[i].(*ast.CreateViewStmt)
 		if !ok || createView.Query == nil {
 			continue
 		}

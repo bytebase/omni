@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/bytebase/omni/analysis"
-	omniredshift "github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/catalog"
 	"github.com/bytebase/omni/redshift/parser"
 )
@@ -93,7 +92,7 @@ func quoteIdentifierIfNeeded(name string, caretInQuotes bool) string {
 // earlier statements nor broken trailing statements affect completion or cost.
 func statementAtCaret(statement string, bytePos int) (string, int) {
 	bytePos = max(0, min(bytePos, len(statement)))
-	segs := omniredshift.Split(statement)
+	segs := parser.Split(statement)
 	if len(segs) == 0 {
 		return statement, bytePos
 	}

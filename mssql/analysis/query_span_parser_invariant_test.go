@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 func TestQuerySpanParserStructuralInvariants(t *testing.T) {
@@ -216,11 +216,11 @@ func TestQuerySpanParserStructuralInvariants(t *testing.T) {
 			name: "table_variable_in_from",
 			sql:  "DECLARE @t TABLE(id INT); SELECT id FROM @t",
 			check: func(t *testing.T, _ ast.Node) {
-				stmts, err := mssql.Parse("DECLARE @t TABLE(id INT); SELECT id FROM @t")
-				if err != nil || len(stmts) < 2 {
-					t.Fatalf("parse: %v, len=%d", err, len(stmts))
+				list, err := parser.Parse("DECLARE @t TABLE(id INT); SELECT id FROM @t")
+				if err != nil || len(list.Items) < 2 {
+					t.Fatalf("parse: %v, len=%d", err, len(list.Items))
 				}
-				tv := findFirst[*ast.TableVarRef](mustSelect(t, stmts[1].AST).FromClause)
+				tv := findFirst[*ast.TableVarRef](mustSelect(t, list.Items[1]).FromClause)
 				if tv == nil || tv.Name != "@t" {
 					t.Errorf("got %+v", tv)
 				}
@@ -267,14 +267,14 @@ func TestQuerySpanParserStructuralInvariants(t *testing.T) {
 
 	for _, p := range invariants {
 		t.Run(p.name, func(t *testing.T) {
-			stmts, err := mssql.Parse(p.sql)
+			list, err := parser.Parse(p.sql)
 			if err != nil {
 				t.Fatalf("parse err: %v\nSQL: %s", err, p.sql)
 			}
-			if len(stmts) == 0 || stmts[0].AST == nil {
+			if len(list.Items) == 0 || list.Items[0] == nil {
 				t.Fatal("empty parse result")
 			}
-			p.check(t, stmts[0].AST)
+			p.check(t, list.Items[0])
 		})
 	}
 }

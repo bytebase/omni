@@ -11,13 +11,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
 	"time"
 
 	gomssqldb "github.com/microsoft/go-mssqldb"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
-	omnimssql "github.com/bytebase/omni/mssql"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 func quoteIdent(name string) string {
@@ -581,11 +582,11 @@ func TestClassifyReceiveAndReadText(t *testing.T) {
 		{"RECEIVE @h = conversation_handle FROM dbo.q;", stmtTypeRowCountGenerating},
 		{"READTEXT t.c @ptr 0 100;", stmtTypeResultSetGenerating | stmtTypeRowCountGenerating | stmtTypeUntraced},
 	} {
-		stmts, err := omnimssql.Parse(tc.sql)
-		if err != nil || len(stmts) != 1 {
+		list, err := parser.Parse(tc.sql)
+		if err != nil || len(list.Items) != 1 {
 			t.Fatalf("%q: %v", tc.sql, err)
 		}
-		got, err := getStmtType(stmts[0].AST)
+		got, err := getStmtType(list.Items[0])
 		if err != nil {
 			t.Fatalf("%q: %v", tc.sql, err)
 		}
@@ -706,11 +707,11 @@ func TestClassifySetNoExecOutputAndControlFlow(t *testing.T) {
 		{sql: "UPDATE dbo.t SET id = id OUTPUT inserted.id INTO dbo.audit;", want: stmtTypeRowCountGenerating},
 		{sql: "IF 1 = 1 SELECT 1;", wantErr: "unsupported control flow statement"},
 	} {
-		stmts, err := omnimssql.Parse(tc.sql)
-		if err != nil || len(stmts) != 1 {
-			t.Fatalf("%q: parse = %d, %v", tc.sql, len(stmts), err)
+		list, err := parser.Parse(tc.sql)
+		if err != nil || len(list.Items) != 1 {
+			t.Fatalf("%q: parse = %d, %v", tc.sql, len(list.Items), err)
 		}
-		got, err := getStmtType(stmts[0].AST)
+		got, err := getStmtType(list.Items[0])
 		if tc.wantErr != "" {
 			if err == nil || err.Error() != tc.wantErr {
 				t.Errorf("%q: err = %v, want %q", tc.sql, err, tc.wantErr)

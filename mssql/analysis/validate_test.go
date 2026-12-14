@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/mssql"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 func TestValidateQuery(t *testing.T) {
@@ -72,11 +72,11 @@ func TestStatementTypeOf(t *testing.T) {
 		{"SELECT 1", analysis.StatementTypeUnspecified},
 	}
 	for _, tc := range tests {
-		stmts, err := mssql.Parse(tc.statement)
-		if err != nil || len(stmts) != 1 {
+		list, err := parser.Parse(tc.statement)
+		if err != nil || len(list.Items) != 1 {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		if got := statementTypeOf(stmts[0].AST); got != tc.want {
+		if got := statementTypeOf(list.Items[0]); got != tc.want {
 			t.Errorf("%q: got %v, want %v", tc.statement, got, tc.want)
 		}
 	}

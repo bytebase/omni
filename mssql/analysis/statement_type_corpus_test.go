@@ -5,11 +5,11 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/mssql/parser"
+
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
-
-	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/mssql"
 )
 
 type statementTypeCorpusCase struct {
@@ -48,17 +48,14 @@ func TestStatementTypeCorpus(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.Statement, func(t *testing.T) {
-			stmts, err := mssql.Parse(tc.Statement)
+			list, err := parser.Parse(tc.Statement)
 			require.NoError(t, err)
-			require.NotEmpty(t, stmts)
+			require.NotEmpty(t, list.Items)
 
 			seen := make(map[string]bool)
-			for _, s := range stmts {
-				if s.Empty() {
-					continue
-				}
-				name, ok := statementTypeNames[statementTypeOf(s.AST)]
-				require.True(t, ok, "statement type %d has no corpus name", statementTypeOf(s.AST))
+			for _, node := range list.Items {
+				name, ok := statementTypeNames[statementTypeOf(node)]
+				require.True(t, ok, "statement type %d has no corpus name", statementTypeOf(node))
 				seen[name] = true
 			}
 			got := make([]string, 0, len(seen))

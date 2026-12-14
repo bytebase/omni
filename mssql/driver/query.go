@@ -13,9 +13,9 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
-	omnimssql "github.com/bytebase/omni/mssql"
 	mssqlanalysis "github.com/bytebase/omni/mssql/analysis"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 // stmtType says what a statement of a batch returns.
@@ -112,34 +112,38 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	return results, nil
 }
 
+// batchStatement is one statement of a batch.
+type batchStatement struct {
+	text string
+	node ast.Node
+}
+
 // queryBatch runs one batch and returns one result per statement, plus the
 // further result sets a procedure call returns. stop reports that a statement
 // failed, which ends the script; err reports that the batch could not be split
 // or classified at all.
 func (s *session) queryBatch(ctx context.Context, batch string, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
-	statements, err := omnimssql.Parse(batch)
+	list, err := parser.Parse(batch)
 	if err != nil {
 		return nil, nil, true, err
 	}
-	var nonEmpty []omnimssql.Statement
-	for _, statement := range statements {
-		if !statement.Empty() {
-			nonEmpty = append(nonEmpty, statement)
-		}
-	}
-	if len(nonEmpty) == 0 {
+	if len(list.Items) == 0 {
 		return nil, nil, false, nil
+	}
+	statements := make([]batchStatement, len(list.Items))
+	for i, segment := range parser.StatementSegments(batch, list) {
+		statements[i] = batchStatement{text: segment.Text, node: list.Items[i]}
 	}
 
 	if opts.Explain {
-		return s.explainBatch(ctx, nonEmpty, opts)
+		return s.explainBatch(ctx, statements, opts)
 	}
-	return s.runBatch(ctx, nonEmpty, opts)
+	return s.runBatch(ctx, statements, opts)
 }
 
 // explainBatch runs each statement under the session's plan output and returns
 // the plan as the statement's result.
-func (s *session) explainBatch(ctx context.Context, statements []omnimssql.Statement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
+func (s *session) explainBatch(ctx context.Context, statements []batchStatement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
 	showplan := showplanStatistic(opts.ExplainFormat)
 	if _, err := s.conn.ExecContext(ctx, "SET "+showplan+" ON"); err != nil {
 		return nil, nil, true, fmt.Errorf("failed to enable explain mode: %w", err)
@@ -152,7 +156,7 @@ func (s *session) explainBatch(ctx context.Context, statements []omnimssql.State
 	results := make([]*driver.Result, 0, len(statements))
 	for _, statement := range statements {
 		start := time.Now()
-		rows, err := s.conn.QueryContext(ctx, statement.Text)
+		rows, err := s.conn.QueryContext(ctx, statement.text)
 		var result *driver.Result
 		if err != nil {
 			result = &driver.Result{Err: err}
@@ -163,7 +167,7 @@ func (s *session) explainBatch(ctx context.Context, statements []omnimssql.State
 				result = &driver.Result{Err: err}
 			}
 		}
-		result.Statement = statement.Text
+		result.Statement = statement.text
 		result.Latency = time.Since(start)
 		if result.Err != nil {
 			results = append(results, result)
@@ -204,7 +208,7 @@ func showplanFormat(format analysis.ExplainFormat) string {
 // *sqlexp.ReturnMessage message loop, whose MsgRowsAffected values are
 // interleaved with MsgNext and MsgNextResultSet; a tape cannot carry the message
 // object or that order, so only a lone statement's count is read.
-func (s *session) runBatch(ctx context.Context, statements []omnimssql.Statement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
+func (s *session) runBatch(ctx context.Context, statements []batchStatement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
 	if len(statements) == 1 {
 		results, extras, stop, err := s.runStatementAlone(ctx, statements[0], opts)
 		return results, extras, stop, err
@@ -215,12 +219,12 @@ func (s *session) runBatch(ctx context.Context, statements []omnimssql.Statement
 // runStatementAlone runs a lone statement, which reports its own affected rows.
 // stop reports that the statement failed to run, which ends the script: a
 // result whose rows masking withheld carries an error too, and does not.
-func (s *session) runStatementAlone(ctx context.Context, statement omnimssql.Statement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
-	t, err := getStmtType(statement.AST)
+func (s *session) runStatementAlone(ctx context.Context, statement batchStatement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
+	t, err := getStmtType(statement.node)
 	if err != nil {
 		return nil, nil, true, err
 	}
-	text := statement.Text
+	text := statement.text
 	if t&(stmtTypeResultSetGenerating|stmtTypeProcedure) != 0 {
 		text = withResultLimit(text, opts.Limit)
 	}
@@ -254,18 +258,18 @@ func (s *session) runStatementAlone(ctx context.Context, statement omnimssql.Sta
 
 // runBatchTogether sends the whole batch in one request and gives each statement
 // the result set the server returned for it.
-func (s *session) runBatchTogether(ctx context.Context, statements []omnimssql.Statement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
+func (s *session) runBatchTogether(ctx context.Context, statements []batchStatement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
 	start := time.Now()
 	types := make([]stmtType, 0, len(statements))
 	texts := make([]string, 0, len(statements))
 	batchText := new(strings.Builder)
 	for _, statement := range statements {
-		t, err := getStmtType(statement.AST)
+		t, err := getStmtType(statement.node)
 		if err != nil {
 			return nil, nil, true, err
 		}
 		types = append(types, t)
-		text := statement.Text
+		text := statement.text
 		if t&(stmtTypeResultSetGenerating|stmtTypeProcedure) != 0 {
 			text = withResultLimit(text, opts.Limit)
 		}
@@ -391,7 +395,7 @@ func withResultLimit(text string, limit int) string {
 	if limit <= 0 {
 		return text
 	}
-	if limited, err := omnimssql.StatementWithResultLimit(text, limit); err == nil {
+	if limited, err := mssqlanalysis.StatementWithResultLimit(text, limit); err == nil {
 		return limited
 	}
 	return text

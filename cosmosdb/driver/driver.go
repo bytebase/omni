@@ -65,7 +65,7 @@
 // rows a page already delivered, since the client's pager reads a page at a
 // time; a plan is one row and is returned whole.
 //
-// Session.Query splits a script at its top-level semicolons (cosmosdb.Split),
+// Session.Query splits a script at its top-level semicolons (parser.Split),
 // runs each statement of it in order and returns one Result per statement run;
 // a statement that fails ends the script.
 //

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/cassandra"
 	"github.com/bytebase/omni/cassandra/internal/testcontainer"
+	"github.com/bytebase/omni/cassandra/parser"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/enginetest/tape"
 	"github.com/bytebase/omni/metadata"
@@ -37,7 +37,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 			return span.Engine[testcontainer.SpanFixture]{
 				Build: func(ddl string) (testcontainer.SpanFixture, error) {
 					var statements []string
-					for _, seg := range cassandra.Split(ddl) {
+					for _, seg := range parser.Split(ddl) {
 						if !seg.Empty {
 							statements = append(statements, strings.TrimSuffix(strings.TrimSpace(seg.Text), ";"))
 						}

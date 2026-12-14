@@ -1,34 +1,34 @@
 package v1review
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // probeSettings returns the settings ProbeSessionSettings gives each
 // statement of sql, keyed by statement index.
 func probeSettings(t *testing.T, sql string) [][]string {
 	t.Helper()
-	stmts, err := pg.Parse(sql)
+	list, err := parser.Parse(sql)
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
 	var nodes []ast.Node
 	var texts []string
 	var want []int
-	for i, stmt := range stmts {
-		nodes = append(nodes, stmt.AST)
-		texts = append(texts, strings.TrimRight(strings.TrimSpace(stmt.Text), ";"))
+	for i, item := range list.Items {
+		raw := item.(*ast.RawStmt)
+		nodes = append(nodes, raw.Stmt)
+		texts = append(texts, sql[raw.Loc.Start:raw.Loc.End])
 		want = append(want, i)
 	}
 	result := ProbeSessionSettings(nodes, texts, want)
-	got := make([][]string, len(stmts))
-	for i := range stmts {
+	got := make([][]string, len(nodes))
+	for i := range nodes {
 		got[i] = result[i]
 	}
 	return got
@@ -147,15 +147,17 @@ SELECT 1;`,
 }
 
 func TestProbeSessionSettingsWant(t *testing.T) {
-	stmts, err := pg.Parse("SET ROLE r; SELECT 1; SET search_path = a; SELECT 2")
+	const sql = "SET ROLE r; SELECT 1; SET search_path = a; SELECT 2"
+	list, err := parser.Parse(sql)
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
 	var nodes []ast.Node
 	var texts []string
-	for _, stmt := range stmts {
-		nodes = append(nodes, stmt.AST)
-		texts = append(texts, strings.TrimRight(strings.TrimSpace(stmt.Text), ";"))
+	for _, item := range list.Items {
+		raw := item.(*ast.RawStmt)
+		nodes = append(nodes, raw.Stmt)
+		texts = append(texts, sql[raw.Loc.Start:raw.Loc.End])
 	}
 	got := ProbeSessionSettings(nodes, texts, []int{3, 1, 1, 9})
 	want := map[int][]string{

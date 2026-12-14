@@ -6,26 +6,26 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 // parseScript parses each statement of script on its own, with where it
 // starts, as Bytebase's splitter hands statements over.
 func parseScript(t *testing.T, script string) []parsedStatement {
 	t.Helper()
-	stmts, err := mssql.Parse(script)
+	list, err := parser.Parse(script)
 	if err != nil {
 		t.Fatalf("parse %q: %v", script, err)
 	}
 	var result []parsedStatement
-	for _, stmt := range stmts {
-		nodes, err := mssql.Parse(stmt.Text)
-		if err != nil || len(nodes) != 1 {
-			t.Fatalf("parse %q: %v", stmt.Text, err)
+	for _, segment := range parser.StatementSegments(script, list) {
+		alone, err := parser.Parse(segment.Text)
+		if err != nil || len(alone.Items) != 1 {
+			t.Fatalf("parse %q: %v", segment.Text, err)
 		}
-		start := analysis.PositionAt(script, stmt.ByteStart)
-		result = append(result, parsedStatement{Text: stmt.Text, Node: nodes[0].AST, StartLine: start.Line, StartColumn: start.Column - 1})
+		start := analysis.PositionAt(script, segment.ByteStart)
+		result = append(result, parsedStatement{Text: segment.Text, Node: alone.Items[0], StartLine: start.Line, StartColumn: start.Column - 1})
 	}
 	return result
 }

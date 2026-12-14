@@ -13,9 +13,9 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/redshift"
 	redshiftanalysis "github.com/bytebase/omni/redshift/analysis"
 	"github.com/bytebase/omni/redshift/ast"
+	"github.com/bytebase/omni/redshift/parser"
 )
 
 // Session opens one server connection held until Close, so session state such
@@ -43,7 +43,7 @@ func (s *session) Close() error {
 // and the server's: pgx's *pgconn.PgError for a statement Redshift refused.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
 	var statements []string
-	for _, segment := range redshift.Split(script) {
+	for _, segment := range parser.Split(script) {
 		if !segment.Empty() {
 			statements = append(statements, segment.Text)
 		}
@@ -112,13 +112,13 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 // rather than its own: the analysis also says whether a statement is read-only,
 // which a session does not need.
 func classifyQuery(statement string) (bool, error) {
-	parsed, err := redshift.Parse(statement)
+	list, err := parser.Parse(statement)
 	if err != nil {
 		return false, err
 	}
-	nodes := make([]ast.Node, 0, len(parsed))
-	for _, stmt := range parsed {
-		nodes = append(nodes, stmt.AST)
+	nodes := make([]ast.Node, 0, len(list.Items))
+	for _, item := range list.Items {
+		nodes = append(nodes, item.(*ast.RawStmt).Stmt)
 	}
 	_, returnsData := redshiftanalysis.ValidateQuery(nodes)
 	return returnsData, nil

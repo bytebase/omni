@@ -2,8 +2,8 @@ package analysis
 
 import (
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/cassandra"
 	"github.com/bytebase/omni/cassandra/ast"
+	"github.com/bytebase/omni/cassandra/parser"
 )
 
 // ValidateQuery reports whether script may run in the SQL editor's read-only
@@ -17,15 +17,12 @@ import (
 // carries no statements to refuse and returns (true, true, nil). Syntax and lex
 // errors are returned so callers fail closed before execution.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
-	stmts, err := cassandra.Parse(script)
+	list, err := parser.Parse(script)
 	if err != nil {
 		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
-	for _, stmt := range stmts {
-		if stmt.Empty() {
-			continue
-		}
-		if _, ok := stmt.AST.(*ast.SelectStmt); !ok {
+	for _, item := range list.Items {
+		if _, ok := item.(*ast.RawStmt).Stmt.(*ast.SelectStmt); !ok {
 			return false, false, nil
 		}
 	}

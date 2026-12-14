@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 )
@@ -231,21 +230,21 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*an
 	e.ctx = ctx
 
 	// Step 1: Parse with omni.
-	stmts, err := omnipg.Parse(stmt)
+	nodes, err := parseNodes(stmt)
 	if err != nil {
 		return nil, err
 	}
-	if len(stmts) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
+	if len(nodes) != 1 {
+		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(nodes))
 	}
 	if e.scriptSearchPath != nil {
-		e.scriptSearchPath.apply(stmts[0].AST)
+		e.scriptSearchPath.apply(nodes[0])
 	}
 
 	// Step 2: Extract access tables (non-fatal on error — some statement
 	// types like SET don't have table references).
 	accessesMap := make(analysis.ColumnSet)
-	accessTables, err := e.accessTablesOfNode(stmts[0].AST)
+	accessTables, err := e.accessTablesOfNode(nodes[0])
 	if err == nil {
 		for _, resource := range accessTables {
 			accessesMap[resource] = true
@@ -259,9 +258,9 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*an
 	}
 
 	// Step 4: Classify query type.
-	queryType, isExplainAnalyze := classifyQueryType(stmts[0].AST, allSystems)
+	queryType, isExplainAnalyze := classifyQueryType(nodes[0], allSystems)
 	// A plain EXPLAIN runs nothing, so it calls nothing.
-	if callsSearchPathSetConfig(stmts[0].AST) && (queryType != analysis.Explain || isExplainAnalyze) {
+	if callsSearchPathSetConfig(nodes[0]) && (queryType != analysis.Explain || isExplainAnalyze) {
 		queryType = analysis.QueryTypeUnknown
 	}
 
@@ -272,7 +271,7 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*an
 	if queryType != analysis.Select || isExplainAnalyze {
 		var unresolved *analysis.UnresolvedColumnsError
 		if isExplainAnalyze {
-			if err := e.collectExplainedPredicateColumns(stmts[0].AST, accessesMap); err != nil {
+			if err := e.collectExplainedPredicateColumns(nodes[0], accessesMap); err != nil {
 				return nil, err
 			}
 			e.mergeFunctionAccesses(accessesMap)
@@ -291,7 +290,7 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*an
 	}
 
 	// Step 6: Cast to SelectStmt, init catalog, analyze.
-	selStmt, ok := stmts[0].AST.(*ast.SelectStmt)
+	selStmt, ok := nodes[0].(*ast.SelectStmt)
 	if !ok {
 		// Not a SelectStmt (e.g., SET, SHOW classified as Select type).
 		return &analysis.ResolvedSpan{

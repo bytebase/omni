@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/bytebase/omni/redshift"
 )
 
 func TestStatementWithResultLimit(t *testing.T) {
@@ -202,7 +200,7 @@ func TestRewriteResultLimitClauseOrder(t *testing.T) {
 			}
 			assertSubstringsInOrder(t, got, tt.clausesInOrder)
 
-			_, err = redshift.Parse(got)
+			_, err = parseNodes(got)
 			require.NoError(t, err, "rewritten SQL should remain parseable: %s", got)
 		})
 	}

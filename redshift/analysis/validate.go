@@ -2,20 +2,15 @@ package analysis
 
 import (
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/ast"
 )
 
 // ValidateQuery judges the script's statements with the package function of the
 // same name, which takes them parsed.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
-	statements, err := redshift.Parse(script)
+	nodes, err := parseNodes(script)
 	if err != nil {
 		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
-	}
-	nodes := make([]ast.Node, 0, len(statements))
-	for _, statement := range statements {
-		nodes = append(nodes, statement.AST)
 	}
 	readOnly, returnsData := ValidateQuery(nodes)
 	return readOnly, returnsData, nil
@@ -83,15 +78,12 @@ func validateEditorStatement(node ast.Node) (bool, bool) {
 // to columns: a procedure call's OUT and INOUT parameters. A caller that masks
 // columns by tracing them has no lineage for those rows, so it withholds them.
 func UntracedRows(statement string) bool {
-	parsed, err := redshift.Parse(statement)
+	nodes, err := parseNodes(statement)
 	if err != nil {
 		return false
 	}
-	for _, stmt := range parsed {
-		if stmt.Empty() {
-			continue
-		}
-		switch node := stmt.AST.(type) {
+	for _, node := range nodes {
+		switch node := node.(type) {
 		case *ast.CallStmt:
 			return true
 		case *ast.FetchStmt:

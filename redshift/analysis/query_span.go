@@ -5,7 +5,6 @@ import (
 	"sort"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/ast"
 	"github.com/bytebase/omni/redshift/catalog"
 )
@@ -24,25 +23,25 @@ type QuerySpan struct {
 	PredicateColumns []analysis.ColumnResource
 }
 
-// parseRedshiftSpan is redshift.Parse behind a variable so a test can prove a
+// parseRedshiftSpan is parseNodes behind a variable so a test can prove a
 // statement is parsed once per analysis.
-var parseRedshiftSpan = redshift.Parse
+var parseRedshiftSpan = parseNodes
 
 // getQuerySpan parses and analyzes a single Redshift SELECT statement.
 func getQuerySpan(c *catalog.Catalog, sql string) (*QuerySpan, error) {
 	if c == nil {
 		return nil, fmt.Errorf("catalog is nil")
 	}
-	stmts, err := parseRedshiftSpan(sql)
+	nodes, err := parseRedshiftSpan(sql)
 	if err != nil {
 		return nil, err
 	}
-	if len(stmts) != 1 || stmts[0].Empty() {
+	if len(nodes) != 1 {
 		return nil, fmt.Errorf("expected exactly one SELECT statement")
 	}
-	stmt, ok := stmts[0].AST.(*ast.SelectStmt)
+	stmt, ok := nodes[0].(*ast.SelectStmt)
 	if !ok {
-		return nil, fmt.Errorf("expected SELECT statement, got %T", stmts[0].AST)
+		return nil, fmt.Errorf("expected SELECT statement, got %T", nodes[0])
 	}
 	return getQuerySpanFromSelect(c, sql, stmt)
 }

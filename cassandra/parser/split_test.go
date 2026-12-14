@@ -73,3 +73,38 @@ func TestSplitKeepsEmptySegments(t *testing.T) {
 		})
 	}
 }
+
+func TestSplit(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected int
+	}{
+		{"", 0},
+		{"SELECT * FROM users", 1},
+		{"SELECT * FROM users;", 1},
+		{"SELECT * FROM users; INSERT INTO t (id) VALUES (1)", 2},
+		{"SELECT * FROM users; ; INSERT INTO t (id) VALUES (1)", 3}, // the empty segment is kept
+		{"SELECT * FROM users WHERE name = 'hello;world'", 1},       // semicolon inside string
+		{`SELECT * FROM users WHERE name = "test;col"`, 1},          // semicolon inside quoted ident
+		{"SELECT * FROM users; -- comment with ; inside\nINSERT INTO t (id) VALUES (1)", 2},
+		{"SELECT * FROM users /* ; */ ; SELECT 1", 2},
+		{"CREATE FUNCTION f() RETURNS NULL ON NULL INPUT RETURNS text LANGUAGE java AS $$return \";\";$$", 1}, // semicolon in code block
+		{"BEGIN BATCH INSERT INTO t (id) VALUES (1); INSERT INTO t (id) VALUES (2); APPLY BATCH;", 1},         // a batch is one statement
+		{"BEGIN UNLOGGED BATCH INSERT INTO t (id) VALUES (1); APPLY BATCH; SELECT 1", 2},
+		{"BEGIN COUNTER BATCH UPDATE t SET c = c + 1 WHERE id = 1; APPLY BATCH", 1},
+		{"BEGIN BATCH INSERT INTO t (id) VALUES (1); -- one; two\nAPPLY BATCH;", 1}, // a semicolon in a comment does not close a batch
+		{"BEGIN BATCH INSERT INTO t (id) VALUES (1); INSERT INTO t (id) VALUES (2); INSERT INTO t (id) VALUES (3); APPLY BATCH; SELECT 1", 2},
+		{"BEGIN BATCH APPLY BATCH; SELECT 1", 2}, // a batch that closes at once is one statement too
+	}
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			segs := Split(tt.input)
+			if len(segs) != tt.expected {
+				t.Errorf("Split(%q): got %d segments, want %d", tt.input, len(segs), tt.expected)
+				for i, s := range segs {
+					t.Logf("  segment %d: %q (empty=%v)", i, s.Text, s.Empty)
+				}
+			}
+		})
+	}
+}

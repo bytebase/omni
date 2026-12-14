@@ -11,8 +11,8 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 type querySpanExtractor struct {
@@ -362,12 +362,12 @@ func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out analysis.Col
 		return
 	}
 	seen[key] = true
-	stmts, err := mssql.Parse(rel.view.Definition)
+	list, err := parser.Parse(rel.view.Definition)
 	if err != nil {
 		return
 	}
-	for _, s := range stmts {
-		cv, ok := s.AST.(*ast.CreateViewStmt)
+	for _, stmt := range list.Items {
+		cv, ok := stmt.(*ast.CreateViewStmt)
 		if !ok {
 			continue
 		}
@@ -390,13 +390,13 @@ func (q *querySpanExtractor) getColumnsFromCreateView(definition string, viewDat
 		return nil, fmt.Errorf("cyclic view reference detected while resolving %q", viewName)
 	}
 
-	stmts, err := mssql.Parse(definition)
+	list, err := parser.Parse(definition)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse CREATE VIEW definition: %w", err)
 	}
 	var createView *ast.CreateViewStmt
-	for _, s := range stmts {
-		if cv, ok := s.AST.(*ast.CreateViewStmt); ok {
+	for _, stmt := range list.Items {
+		if cv, ok := stmt.(*ast.CreateViewStmt); ok {
 			createView = cv
 			break
 		}
@@ -711,30 +711,22 @@ func isSystemResource(resource analysis.ColumnResource, ignoreCaseSensitive bool
 func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, *untracedError, error) {
 	q.source = statement
 
-	stmts, err := mssql.Parse(statement)
+	list, err := parser.Parse(statement)
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(stmts) == 0 {
+	if len(list.Items) == 0 {
 		return &analysis.ResolvedSpan{
 			Type:          analysis.Select,
 			SourceColumns: make(analysis.ColumnSet),
 			Results:       []analysis.QuerySpanResult{},
 		}, nil, nil
 	}
-	if len(stmts) != 1 {
-		return nil, nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
+	if len(list.Items) != 1 {
+		return nil, nil, fmt.Errorf("expected exactly 1 statement, got %d", len(list.Items))
 	}
 
-	root := stmts[0].AST
-	if root == nil {
-		// An empty statement.
-		return &analysis.ResolvedSpan{
-			Type:          analysis.Select,
-			SourceColumns: make(analysis.ColumnSet),
-			Results:       []analysis.QuerySpanResult{},
-		}, nil, nil
-	}
+	root := list.Items[0]
 	if _, isGo := root.(*ast.GoStmt); isGo {
 		// A bare "GO" batch separator.
 		return &analysis.ResolvedSpan{

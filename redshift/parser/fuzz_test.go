@@ -16,7 +16,7 @@ func FuzzParse(f *testing.F) {
 		tree, err := Parse(sql)
 		// PostgreSQL reports a grammar action's error, such as a constraint
 		// attribute its kind cannot take, with no position, and so does
-		// Parse: Position -1, which redshift/diagnose places at the statement.
+		// Parse: Position -1, which redshift/analysis marks at the script's start.
 		var pe *ParseError
 		if errors.As(err, &pe) && pe.Position == -1 {
 			return

@@ -5,27 +5,12 @@ Recursive descent parser for PostgreSQL 17, producing a full AST with position t
 ## Public API
 
 ```go
-import "github.com/bytebase/omni/pg"
+import "github.com/bytebase/omni/pg/analysis"
 
-stmts, err := pg.Parse(sql)
+stmts, err := analysis.Engine.Parse(sql)
 ```
 
-### `Parse(sql string) ([]Statement, error)`
-
-Splits and parses a SQL string into individual statements.
-
-### `Statement`
-
-```go
-type Statement struct {
-    Text      string       // SQL text including trailing semicolon
-    AST       ast.Node     // Inner statement node (e.g. *ast.SelectStmt)
-    ByteStart int          // Inclusive start byte offset
-    ByteEnd   int          // Exclusive end byte offset
-    Start     Position     // Start line:column (1-based)
-    End       Position     // End line:column (1-based)
-}
-```
+`Engine.Parse` returns each statement's text, byte range and node (`analysis.ParsedStatement` in the repo's root `analysis` package). `pg/parser` holds the calls under it: `Split`, which cuts a script into segments without parsing, `Parse`, and `CollectCompletion`.
 
 ## Packages
 

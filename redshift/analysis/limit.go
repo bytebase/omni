@@ -6,7 +6,6 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/ast"
 )
 
@@ -46,15 +45,15 @@ func rewriteResultLimit(statement string, limit int) (string, error) {
 		return "", errors.New("empty statement")
 	}
 
-	stmts, err := redshift.Parse(statement)
+	nodes, err := parseNodes(statement)
 	if err != nil {
 		return "", fmt.Errorf("failed to parse statement: %w", err)
 	}
-	if len(stmts) != 1 {
-		return "", fmt.Errorf("expected exactly one statement, got %d", len(stmts))
+	if len(nodes) != 1 {
+		return "", fmt.Errorf("expected exactly one statement, got %d", len(nodes))
 	}
 
-	sel, ok := stmts[0].AST.(*ast.SelectStmt)
+	sel, ok := nodes[0].(*ast.SelectStmt)
 	if !ok {
 		// Non-SELECT statement, return as-is.
 		return statement, nil

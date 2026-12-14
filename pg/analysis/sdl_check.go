@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/parser"
@@ -18,11 +17,11 @@ var _ analysis.SDLChecker = Engine
 // CheckSDLIntegrity's. Of files with one path, the integrity check reads the
 // last, and it reads none when one of them does not parse.
 func (e engine) CheckSDL(files []analysis.SDLFile) [][]analysis.SDLFinding {
-	parsed := make([][]omnipg.Statement, len(files))
+	parsed := make([][]analysis.ParsedStatement, len(files))
 	results := make([][]analysis.SDLFinding, len(files))
 	parses := true
 	var distinct []analysis.SDLFile
-	var distinctParsed [][]omnipg.Statement
+	var distinctParsed [][]analysis.ParsedStatement
 	for i, file := range files {
 		stmts, syntaxError := parseSDL(file.Text)
 		if syntaxError != nil {
@@ -44,14 +43,7 @@ func (e engine) CheckSDL(files []analysis.SDLFile) [][]analysis.SDLFinding {
 		if results[i] != nil {
 			continue
 		}
-		statements := make([]analysis.ParsedStatement, 0, len(parsed[i]))
-		for _, stmt := range parsed[i] {
-			statements = append(statements, analysis.ParsedStatement{
-				Statement: analysis.Statement{Text: stmt.Text, Empty: stmt.Empty(), Start: stmt.ByteStart, End: stmt.ByteEnd},
-				Node:      stmt.AST,
-			})
-		}
-		results[i] = analysis.DisallowedSDLStatements(e, file.Text, statements, allowedInSDL)
+		results[i] = analysis.DisallowedSDLStatements(e, file.Text, parsed[i], allowedInSDL)
 		if len(results[i]) > 0 {
 			continue
 		}
@@ -235,15 +227,12 @@ func CheckSDLStyle(sql string) []SDLFinding {
 	return checkSDLStyle(sql, stmts)
 }
 
-func checkSDLStyle(sql string, stmts []omnipg.Statement) []SDLFinding {
+func checkSDLStyle(sql string, stmts []analysis.ParsedStatement) []SDLFinding {
 	var findings []SDLFinding
 	for _, stmt := range stmts {
-		if stmt.AST == nil {
-			continue
-		}
 		anchor := sdlStatementAnchor(sql, stmt)
 
-		switch n := stmt.AST.(type) {
+		switch n := stmt.Node.(type) {
 		case *ast.CreateStmt:
 			findings = checkSDLCreateStmt(n, anchor, findings)
 		case *ast.IndexStmt:
@@ -280,11 +269,11 @@ func checkSDLStyle(sql string, stmts []omnipg.Statement) []SDLFinding {
 
 // parseSDL rejects unbalanced parentheses, which the parser may recover from
 // silently, then parses. A failure is returned as an sdlSyntaxError finding.
-func parseSDL(sql string) ([]omnipg.Statement, *SDLFinding) {
+func parseSDL(sql string) ([]analysis.ParsedStatement, *SDLFinding) {
 	if pos, err := validateSDLParenBalance(sql); err != nil {
 		return nil, &SDLFinding{Code: sdlSyntaxError, Start: pos, Detail: err.Error()}
 	}
-	stmts, err := omnipg.Parse(sql)
+	stmts, err := parseStatements(sql)
 	if err != nil {
 		start := -1
 		var parseErr *parser.ParseError
@@ -301,16 +290,12 @@ type sdlAnchor struct {
 	statementStart int
 }
 
-func sdlStatementAnchor(sql string, stmt omnipg.Statement) sdlAnchor {
-	start := stmt.ByteStart
-	for start < stmt.ByteEnd && sdlIsSpace(sql[start]) {
+func sdlStatementAnchor(sql string, stmt analysis.ParsedStatement) sdlAnchor {
+	start := stmt.Start
+	for start < stmt.End && isSpace(sql[start]) {
 		start++
 	}
 	return sdlAnchor{statementStart: start}
-}
-
-func sdlIsSpace(c byte) bool {
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v'
 }
 
 // with anchors f at the statement itself.
