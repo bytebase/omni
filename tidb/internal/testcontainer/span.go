@@ -39,17 +39,18 @@ func OpenSpans(t testing.TB) *Spans {
 		t.Fatalf("%v", err)
 	}
 	if mode != enginetest.ModeReplay {
-		pin, err := enginetest.LoadPin(Pins, "default")
+		pin, err := enginetest.LoadPin(Pins, Default)
 		if err != nil {
 			t.Fatalf("%v", err)
 		}
 		db := sql.OpenDB(Options{}.live(t, pin))
 		db.SetMaxOpenConns(1)
-		l := &spanLive{db: db, addr: shared.config.Addr, user: shared.config.User}
+		config := servers[Default].config
+		l := &spanLive{db: db, addr: config.Addr, user: config.User}
 		t.Cleanup(l.close)
 		live = l.do
 	}
-	return &Spans{raw: tape.OpenRaw(t, &tape.Server{Pins: Pins}, "default", live)}
+	return &Spans{raw: tape.OpenRaw(t, &tape.Server{Pins: Pins}, Default, live)}
 }
 
 // SpanFixture is the schema TiDB stored for a fixture.

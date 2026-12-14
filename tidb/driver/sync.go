@@ -461,7 +461,10 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	var baseTableNames []string
 	var baseTables []*metadatapb.TableMetadata
 	for tableRows.Next() {
-		var tableName, tableType, engine, collation, createOptions, comment, shardingInfo, pkType, placementPolicy string
+		var tableName, tableType, engine, createOptions, comment, shardingInfo, pkType, placementPolicy string
+		// TiDB 5.0 declares TABLE_COLLATION NOT NULL, folds the IFNULL away
+		// for it, and holds NULL for a view, so the column can be NULL.
+		var collation sql.NullString
 		var rowCount, dataSize, indexSize, dataFree int64
 		dest := []any{
 			&tableName,
@@ -518,14 +521,14 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 				Columns:               columns,
 				ForeignKeys:           foreignKeysMap[tableName],
 				Engine:                engine,
-				Collation:             collation,
+				Collation:             collation.String,
 				RowCount:              rowCount,
 				DataSize:              dataSize,
 				IndexSize:             indexSize,
 				DataFree:              dataFree,
 				CreateOptions:         createOptions,
 				Comment:               comment,
-				Charset:               convertCollationToCharset(collation),
+				Charset:               convertCollationToCharset(collation.String),
 				Partitions:            partitionTables[tableName],
 				ShardingInfo:          shardingInfo,
 				PrimaryKeyType:        pkType,
