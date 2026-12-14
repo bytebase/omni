@@ -236,6 +236,9 @@ type metadataObject struct {
 	// parentIndexKey is the key of the partitioned table's index a
 	// partition's index is attached to.
 	parentIndexKey string
+	// partition is the snapshot's entry for a partition, whose NOT NULL
+	// constraints it records (setSnapshotPartitionNotNullConstraints).
+	partition *metadata.TablePartitionMetadata
 }
 
 // key names the object in the dependency graph and the report.
@@ -435,10 +438,11 @@ func appendPartitionTables(out []*metadataObject, schema string, t *metadata.Tab
 		for _, p := range partitions {
 			partitionSchema := partitionSchemaName(parentSchema, p)
 			o := &metadataObject{
-				kind:   metadataTable,
-				schema: partitionSchema,
-				name:   p.GetName(),
-				table:  &metadata.TableMetadata{Name: p.GetName(), Owner: t.GetOwner(), Columns: columns, StorageParameters: p.GetStorageParameters()},
+				kind:      metadataTable,
+				schema:    partitionSchema,
+				name:      p.GetName(),
+				table:     &metadata.TableMetadata{Name: p.GetName(), Owner: t.GetOwner(), Columns: columns, StorageParameters: p.GetStorageParameters()},
+				partition: p,
 			}
 			if p.GetExpression() != "" && p.GetValue() != "" {
 				o.partitionOf, o.partitionParentSchema, o.partitionBound = parent, parentSchema, p.GetValue()
@@ -1005,6 +1009,7 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 			}
 		}
 		c.setSnapshotNotNullConstraints(o)
+		c.setSnapshotPartitionNotNullConstraints(o)
 		c.hideColumns(o)
 		if rel := c.GetRelation(o.schema, o.name); rel != nil {
 			rel.RowSecurity = o.table.GetRowLevelSecurity()
@@ -1531,6 +1536,66 @@ func (c *Catalog) setSnapshotNotNullConstraints(o *metadataObject) {
 	}
 }
 
+// setSnapshotPartitionNotNullConstraints gives partition o the NOT NULL
+// constraints the snapshot records for it (PostgreSQL 18 and later): PARTITION
+// OF gave it its parent's, under its parent's names, and the partition may
+// hold them under names of its own, validated apart from its parent's, and
+// hold others on columns its parent leaves nullable, NO INHERIT or NOT VALID
+// among them. It runs before o's own partitions exist, so they take what it
+// holds as PARTITION OF passes it on. A catalog before PostgreSQL 18 takes
+// only the columns the partition makes NOT NULL. A snapshot that records
+// none, synced before PostgreSQL 18 or carried by Bytebase's API, leaves what
+// PARTITION OF gave. A constraint the catalog refuses to add, which no
+// server's snapshot holds, is left out.
+func (c *Catalog) setSnapshotPartitionNotNullConstraints(o *metadataObject) {
+	if len(o.partition.GetNotNullConstraints()) == 0 {
+		return
+	}
+	rel := c.GetRelation(o.schema, o.name)
+	if rel == nil {
+		return
+	}
+	table := quoteIdent(o.schema) + "." + quoteIdent(o.name)
+	for _, m := range o.partition.GetNotNullConstraints() {
+		idx, ok := rel.colByName[m.GetColumn()]
+		if !ok || m.GetName() == "" {
+			continue
+		}
+		if c.Version() < PG18 {
+			if !rel.Columns[idx].NotNull {
+				c.alterSnapshotTable("ALTER TABLE " + table + " ALTER COLUMN " + quoteIdent(m.GetColumn()) + " SET NOT NULL")
+			}
+			continue
+		}
+		nn := c.findNotNullConstraint(rel, rel.Columns[idx].AttNum)
+		if nn == nil {
+			sql := "ALTER TABLE " + table + " ADD CONSTRAINT " + quoteIdent(m.GetName()) + " NOT NULL " + quoteIdent(m.GetColumn())
+			if m.GetNoInherit() {
+				sql += " NO INHERIT"
+			}
+			c.yieldGuessedName(rel.OID, m.GetName())
+			c.alterSnapshotTable(sql)
+			if nn = c.findNotNullConstraint(rel, rel.Columns[idx].AttNum); nn == nil {
+				continue
+			}
+		}
+		if nn.Name != m.GetName() {
+			c.yieldGuessedName(rel.OID, m.GetName())
+		}
+		nn.Name, nn.nameGuessed, nn.nameChosen = m.GetName(), false, false
+		nn.ConNoInherit = m.GetNoInherit()
+		nn.Validated = !m.GetNotValidated()
+	}
+}
+
+// alterSnapshotTable runs an ALTER TABLE a snapshot's facts call for, and
+// leaves out one the catalog refuses.
+func (c *Catalog) alterSnapshotTable(sql string) {
+	if stmt, err := parseStatement[*nodes.AlterTableStmt](sql); err == nil {
+		_ = c.AlterTableStmt(stmt)
+	}
+}
+
 func metadataSequenceStmt(schema string, seq *metadata.SequenceMetadata) *nodes.CreateSeqStmt {
 	var opts []nodes.Node
 	if tn, err := parseTypeName(seq.GetDataType()); err == nil {
@@ -1896,6 +1961,9 @@ func (c *Catalog) installMetadataComments(meta *metadata.DatabaseSchemaMetadata)
 		columns := func(relation string, cols []*metadata.ColumnMetadata) {
 			for _, col := range cols {
 				comment("COLUMN "+qualified(relation)+"."+quoteIdent(col.GetName()), col.GetComment())
+				if name := col.GetNotNullConstraintName(); name != "" && !col.GetNullable() {
+					comment("CONSTRAINT "+quoteIdent(name)+" ON "+qualified(relation), col.GetNotNullConstraintComment())
+				}
 			}
 		}
 		indexes := func(schemaName, relation string, idxs []*metadata.IndexMetadata) {
@@ -1950,6 +2018,11 @@ func (c *Catalog) installMetadataComments(meta *metadata.DatabaseSchemaMetadata)
 				}
 				for _, ex := range p.GetExcludeConstraints() {
 					comment("CONSTRAINT "+quoteIdent(ex.GetName())+" ON "+partQualified, ex.GetComment())
+				}
+				for _, nn := range p.GetNotNullConstraints() {
+					if nn.GetName() != "" {
+						comment("CONSTRAINT "+quoteIdent(nn.GetName())+" ON "+partQualified, nn.GetComment())
+					}
 				}
 			})
 		}

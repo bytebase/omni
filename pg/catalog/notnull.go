@@ -1136,10 +1136,17 @@ func ancestorValidatingNotNull(from, to *Catalog, rel *Relation, colName string)
 	return walk(rel)
 }
 
-// parentNotNullNotValid reports whether a table rel inherits from holds its
-// not-null constraint on the column NOT VALID.
+// parentNotNullNotValid reports whether a table rel inherits from, or the
+// table rel is a partition of, holds its not-null constraint on the column
+// NOT VALID.
 func parentNotNullNotValid(c *Catalog, rel *Relation, colName string) bool {
-	for _, parent := range inheritsFrom(c, rel) {
+	parents := inheritsFrom(c, rel)
+	if rel != nil && rel.PartitionOf != 0 {
+		if parent := c.GetRelationByOID(rel.PartitionOf); parent != nil {
+			parents = append(parents, parent)
+		}
+	}
+	for _, parent := range parents {
 		if pi, ok := parent.colByName[colName]; ok {
 			if nn := c.findNotNullConstraint(parent, parent.Columns[pi].AttNum); nn != nil && !nn.Validated {
 				return true

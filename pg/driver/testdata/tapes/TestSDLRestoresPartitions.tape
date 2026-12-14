@@ -38648,7 +38648,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -38665,6 +38667,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -38677,6 +38681,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -38689,6 +38695,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -38701,6 +38709,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -38713,6 +38723,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38725,6 +38737,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38737,6 +38751,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38749,6 +38765,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38761,6 +38779,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38773,6 +38793,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38785,6 +38807,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38797,6 +38821,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38809,6 +38835,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38821,6 +38849,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38833,6 +38863,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38845,6 +38877,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38857,6 +38891,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -38869,6 +38905,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -38881,6 +38919,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38893,6 +38933,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38905,6 +38947,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38917,6 +38961,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38929,6 +38975,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -38941,6 +38989,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -38953,6 +39003,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38965,6 +39017,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -38977,6 +39031,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -38989,6 +39045,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -39001,6 +39059,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -39013,6 +39073,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -39025,6 +39087,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -39037,6 +39101,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | other
@@ -39049,6 +39115,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 > query
 |
 | SELECT
@@ -40816,7 +40884,9 @@
 |
 | CREATE TABLE "app"."late_x" PARTITION OF "app"."late" (
 |     CONSTRAINT "late_x_pkey" PRIMARY KEY (id),
-|     CONSTRAINT "late_x_positive" CHECK (id > 0)
+|     CONSTRAINT "late_x_positive" CHECK (id > 0),
+|     "id" NOT NULL,
+|     "v" NOT NULL
 | ) FOR VALUES IN ('x');
 |
 | CREATE INDEX "late_x_id" ON "app"."late_x" (id);
@@ -41868,7 +41938,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -42224,7 +42294,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -42241,6 +42313,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -42253,6 +42327,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -42265,6 +42341,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -42277,6 +42355,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -42289,6 +42369,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42301,6 +42383,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42313,6 +42397,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42325,6 +42411,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42337,6 +42425,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42349,6 +42439,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42361,6 +42453,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42373,6 +42467,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42385,6 +42481,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42397,6 +42495,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42409,6 +42509,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42421,6 +42523,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42433,6 +42537,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -42445,6 +42551,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -42457,6 +42565,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42469,6 +42579,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42481,6 +42593,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42493,6 +42607,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42505,6 +42621,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -42517,6 +42635,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -42529,6 +42649,22 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| app
+: string
+| late_x
+: string
+| v
+: string
+| late_x_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42541,6 +42677,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -42553,6 +42691,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -42565,6 +42705,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42577,6 +42719,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42589,6 +42733,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | app
@@ -42601,6 +42747,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | other
@@ -42613,6 +42761,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 > query
 |
 | SELECT

@@ -921,6 +921,9 @@ func writeForeignTablesSDL(out io.Writer, schema *metadatapb.SchemaMetadata, for
 				}
 			}
 		}
+		if err := writeNotNullComments(out, schema.Name, table.Name, table.Columns, nil); err != nil {
+			return err
+		}
 		for _, trigger := range table.Triggers {
 			if trigger.SkipDump {
 				continue
@@ -980,7 +983,7 @@ func writeTableConstraintCommentsSDL(out io.Writer, schemaName string, table *me
 			}
 		}
 	}
-	return nil
+	return writeNotNullComments(out, schemaName, table.Name, table.Columns, nil)
 }
 
 // collectTableMap maps every table of schemas by getObjectID.
@@ -1118,13 +1121,15 @@ func writeIndexSDL(out io.Writer, schemaName string, tableName string, index *me
 
 // sdltable is the part of a table a partition's definition needs: the name it
 // is a partition of, the columns a snapshot without the partition's bound falls
-// back to, and the constraints its partitions inherit instead of listing.
+// back to, and the constraints its partitions inherit instead of listing,
+// NOT NULL ones by column.
 type sdltable struct {
 	schema   string
 	name     string
 	columns  []*metadatapb.ColumnMetadata
 	checks   []*metadatapb.CheckConstraintMetadata
 	excludes []*metadatapb.ExcludeConstraintMetadata
+	notNulls map[string]*metadatapb.NotNullConstraintMetadata
 }
 
 // partitionKeyReported reports whether a snapshot says what a partitioned
@@ -1157,6 +1162,7 @@ func writePartitionTablesSDL(out io.Writer, schemaName string, table *metadatapb
 		columns:  table.Columns,
 		checks:   table.CheckConstraints,
 		excludes: table.ExcludeConstraints,
+		notNulls: columnNotNulls(table.Columns),
 	}, table.Partitions)
 }
 
@@ -1171,12 +1177,20 @@ func writePartitionsSDL(out io.Writer, parentSchema string, parent sdltable, par
 				return err
 			}
 		}
+		for _, nn := range partition.NotNullConstraints {
+			if nn.Comment != "" {
+				if err := writeConstraintComment(out, schema, partition.Name, nn.Name, nn.Comment); err != nil {
+					return err
+				}
+			}
+		}
 		if err := writePartitionsSDL(out, schema, sdltable{
 			schema:   schema,
 			name:     partition.Name,
 			columns:  parent.columns,
 			checks:   partition.CheckConstraints,
 			excludes: partition.ExcludeConstraints,
+			notNulls: partitionNotNulls(parent.notNulls, partition),
 		}, partition.Subpartitions); err != nil {
 			return err
 		}
@@ -1190,9 +1204,13 @@ func writePartitionSDL(out io.Writer, schemaName string, parent sdltable, partit
 		// it inherits, cannot say what the partition holds; the parent's
 		// columns make it the plain table LoadMetadata installs from the same
 		// snapshot.
+		columns := parent.columns
+		if len(partition.NotNullConstraints) > 0 {
+			columns = partitionColumns(parent.columns, partitionNotNulls(parent.notNulls, partition))
+		}
 		if err := writeCreateTableSDL(out, schemaName, &metadatapb.TableMetadata{
 			Name:               partition.Name,
-			Columns:            parent.columns,
+			Columns:            columns,
 			CheckConstraints:   partition.CheckConstraints,
 			ExcludeConstraints: partition.ExcludeConstraints,
 			StorageParameters:  partition.StorageParameters,
@@ -1224,7 +1242,8 @@ func writePartitionSDL(out io.Writer, schemaName string, parent sdltable, partit
 
 // writePartitionElementsSDL writes the element list of a partition's CREATE
 // TABLE ... PARTITION OF: the constraints the partition does not inherit, which
-// are the ones named unlike its parent's, and any key it holds alone.
+// are the ones named unlike its parent's, any key it holds alone, and the NOT
+// NULL constraints PARTITION OF does not give it (partitionNotNullElementsSDL).
 func writePartitionElementsSDL(out io.Writer, parent sdltable, partition *metadatapb.TablePartitionMetadata) error {
 	inherited := make(map[string]bool, len(parent.checks)+len(parent.excludes))
 	for _, check := range parent.checks {
@@ -1289,12 +1308,52 @@ func writePartitionElementsSDL(out io.Writer, parent sdltable, partition *metada
 			return err
 		}
 	}
+	for _, element := range partitionNotNullElementsSDL(parent, partition) {
+		if err := writeItemSep(); err != nil {
+			return err
+		}
+		if _, err := io.WriteString(out, element); err != nil {
+			return err
+		}
+	}
 
 	if first {
 		return nil
 	}
 	_, err := io.WriteString(out, "\n)")
 	return err
+}
+
+// partitionNotNullElementsSDL are the elements a partition's CREATE TABLE ...
+// PARTITION OF writes for the NOT NULL constraints the snapshot records for it
+// (PostgreSQL 18). PARTITION OF gives a partition a valid copy of each of its
+// parent's under the parent's name, and LoadSDL makes the copy of a NOT VALID
+// one NOT VALID (markSDLNotValidNotNulls), so those need none. A valid one
+// under another name, on a column the parent leaves nullable, NO INHERIT, or a
+// valid copy of the parent's NOT VALID one is written on its column,
+// "col" [CONSTRAINT name] NOT NULL [NO INHERIT], which PostgreSQL 12 to 17
+// take, naming it unless the name is the partition's default. The copy is
+// then the partition's own (conislocal), which neither PostgreSQL nor the
+// metadata holds apart for a partition. A NOT VALID one of the partition's
+// own is the table constraint CONSTRAINT name NOT NULL col NOT VALID, which
+// LoadSDL keeps NOT VALID.
+func partitionNotNullElementsSDL(parent sdltable, partition *metadatapb.TablePartitionMetadata) []string {
+	var out []string
+	for _, nn := range partition.NotNullConstraints {
+		inherited, ok := parent.notNulls[nn.Column]
+		copied := ok && inherited.Name == nn.Name && !nn.NoInherit
+		body := fmt.Sprintf(` NOT NULL "%s"`, escapeIdentifier(nn.Column))
+		column := &metadatapb.ColumnMetadata{Name: nn.Column, NotNullConstraintName: nn.Name}
+		switch {
+		case nn.NotValidated && copied && inherited.NotValidated:
+		case nn.NotValidated:
+			out = append(out, namedNotNullConstraint(column, body, nn.NoInherit)+" NOT VALID")
+		case copied && !inherited.NotValidated:
+		default:
+			out = append(out, fmt.Sprintf(`"%s"%s`, escapeIdentifier(nn.Column), notNullConstraintClause(partition.Name, column, " NOT NULL", nn.NoInherit)))
+		}
+	}
+	return out
 }
 
 // writePartitionIndexesSDL writes the indexes of each partition and attaches

@@ -199,8 +199,8 @@ CREATE TABLE "app"."Own Measure" (
 ALTER TABLE "app"."Own Measure" OWNER TO "postgres";
 
 CREATE TABLE "app"."Own Measure 2025" (
-    "Id" integer NOT NULL,
-    "On" date NOT NULL
+    "Id" integer CONSTRAINT "Own Measure_Id_not_null" NOT NULL,
+    "On" date CONSTRAINT "Own Measure_On_not_null" NOT NULL
 );
 
 ALTER TABLE ONLY "app"."Own Measure" ATTACH PARTITION "app"."Own Measure 2025" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
@@ -244,7 +244,7 @@ ALTER TABLE "app"."attached" OWNER TO "postgres";
 
 CREATE TABLE "app"."attached_x" (
     "id" integer NOT NULL,
-    "v" text,
+    "v" text NOT NULL,
     CONSTRAINT "attached_x_positive" CHECK (id > 0)
 );
 
@@ -268,8 +268,8 @@ CREATE TABLE "app"."cross_schema" (
 ALTER TABLE "app"."cross_schema" OWNER TO "postgres";
 
 CREATE TABLE "audit"."cross_schema_a" (
-    "id" integer NOT NULL,
-    "v" text NOT NULL
+    "id" integer CONSTRAINT "cross_schema_id_not_null" NOT NULL,
+    "v" text CONSTRAINT "cross_schema_v_not_null" NOT NULL
 );
 
 COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
@@ -406,25 +406,25 @@ ALTER TABLE "app"."measurement" OWNER TO "postgres";
 COMMENT ON CONSTRAINT "measurement_peak_check" ON "app"."measurement" IS 'a peak is above the floor';
 
 CREATE TABLE "app"."measurement_2025" (
-    "city_id" integer NOT NULL,
-    "logdate" date NOT NULL,
-    "region" text NOT NULL,
+    "city_id" integer CONSTRAINT "measurement_city_id_not_null" NOT NULL,
+    "logdate" date CONSTRAINT "measurement_logdate_not_null" NOT NULL,
+    "region" text CONSTRAINT "measurement_region_not_null" NOT NULL,
     "peak" integer,
     CONSTRAINT "measurement_peak_check" CHECK (peak > '-100'::integer)
 ) PARTITION BY LIST (region);
 
 CREATE TABLE "app"."measurement_2025_eu" (
-    "city_id" integer NOT NULL,
-    "logdate" date NOT NULL,
-    "region" text NOT NULL,
+    "city_id" integer CONSTRAINT "measurement_city_id_not_null" NOT NULL,
+    "logdate" date CONSTRAINT "measurement_logdate_not_null" NOT NULL,
+    "region" text CONSTRAINT "measurement_region_not_null" NOT NULL,
     "peak" integer,
     CONSTRAINT "measurement_peak_check" CHECK (peak > '-100'::integer)
 );
 
 CREATE TABLE "app"."measurement_2025_other" (
-    "city_id" integer NOT NULL,
-    "logdate" date NOT NULL,
-    "region" text NOT NULL,
+    "city_id" integer CONSTRAINT "measurement_city_id_not_null" NOT NULL,
+    "logdate" date CONSTRAINT "measurement_logdate_not_null" NOT NULL,
+    "region" text CONSTRAINT "measurement_region_not_null" NOT NULL,
     "peak" integer,
     CONSTRAINT "measurement_peak_check" CHECK (peak > '-100'::integer)
 );
@@ -434,9 +434,9 @@ ALTER TABLE ONLY "app"."measurement_2025" ATTACH PARTITION "app"."measurement_20
 ALTER TABLE ONLY "app"."measurement_2025" ATTACH PARTITION "app"."measurement_2025_other" DEFAULT;
 
 CREATE TABLE "app"."measurement_2026" (
-    "city_id" integer NOT NULL,
-    "logdate" date NOT NULL,
-    "region" text NOT NULL,
+    "city_id" integer CONSTRAINT "measurement_city_id_not_null" NOT NULL,
+    "logdate" date CONSTRAINT "measurement_logdate_not_null" NOT NULL,
+    "region" text CONSTRAINT "measurement_region_not_null" NOT NULL,
     "peak" integer,
     CONSTRAINT "measurement_peak_check" CHECK (peak > '-100'::integer)
 ) WITH (fillfactor='50');
@@ -500,13 +500,13 @@ CREATE TABLE "app"."multi_bound" (
 ALTER TABLE "app"."multi_bound" OWNER TO "postgres";
 
 CREATE TABLE "app"."multi_bound_low" (
-    "a" integer NOT NULL,
-    "b" integer NOT NULL
+    "a" integer CONSTRAINT "multi_bound_a_not_null" NOT NULL,
+    "b" integer CONSTRAINT "multi_bound_b_not_null" NOT NULL
 );
 
 CREATE TABLE "app"."multi_bound_high" (
-    "a" integer NOT NULL,
-    "b" integer NOT NULL
+    "a" integer CONSTRAINT "multi_bound_a_not_null" NOT NULL,
+    "b" integer CONSTRAINT "multi_bound_b_not_null" NOT NULL
 );
 
 ALTER TABLE ONLY "app"."multi_bound" ATTACH PARTITION "app"."multi_bound_low" FOR VALUES FROM (MINVALUE, MINVALUE) TO (10, MAXVALUE);

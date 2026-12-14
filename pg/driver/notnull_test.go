@@ -18,7 +18,15 @@ import (
 // sync reads: a default name and one of the table's own, NO INHERIT, NOT
 // VALID, a copy a child inherits (NOT VALID where the parent's was added
 // after the child, valid where the child came after), a child's own
-// constraint on a column it inherits, and a foreign table's.
+// constraint on a column it inherits, a foreign table's, and comments on
+// them. Its partitions hold their parent's under the parent's name, one a
+// column element names (pt1_b_own), the names of a table attached with its
+// own (pt2_a_own) and NO INHERIT on a column the parent leaves nullable, a
+// NOT VALID copy in each partition that existed when the parent added it,
+// at every level, but in the one that validated it (pt1), a valid copy in
+// the partition made after it (pt4), and a NOT VALID constraint of a
+// partition's own, with comments. A partition of a table that holds no NOT
+// NULL holds one of its own (free1).
 const notNullSchema = `
 CREATE SCHEMA nn;
 CREATE TABLE nn.base (
@@ -37,6 +45,28 @@ CREATE FOREIGN DATA WRAPPER nn_w;
 CREATE SERVER nn_s FOREIGN DATA WRAPPER nn_w;
 CREATE FOREIGN TABLE nn.ft (x int CONSTRAINT x_nn NOT NULL NO INHERIT, y int, z int NOT NULL) SERVER nn_s;
 ALTER FOREIGN TABLE nn.ft ADD CONSTRAINT y_nn NOT NULL y NOT VALID;
+COMMENT ON CONSTRAINT base_a_not_null ON nn.base IS 'base a';
+COMMENT ON CONSTRAINT base_a_not_null ON nn.child IS 'child copy';
+COMMENT ON CONSTRAINT c_nn ON nn.base IS 'no inherit';
+COMMENT ON CONSTRAINT d_nn ON nn.base IS 'not valid';
+COMMENT ON CONSTRAINT x_nn ON nn.ft IS 'foreign';
+CREATE TABLE nn.pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a);
+CREATE TABLE nn.pt1 PARTITION OF nn.pt (b CONSTRAINT pt1_b_own NOT NULL) FOR VALUES IN (1);
+CREATE TABLE nn.pt2 (a int CONSTRAINT pt2_a_own NOT NULL, b int, c int NOT NULL NO INHERIT, d int);
+ALTER TABLE nn.pt ATTACH PARTITION nn.pt2 FOR VALUES IN (2);
+CREATE TABLE nn.pt3 PARTITION OF nn.pt FOR VALUES IN (3) PARTITION BY LIST (b);
+CREATE TABLE nn.pt31 PARTITION OF nn.pt3 FOR VALUES IN (31);
+ALTER TABLE nn.pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID;
+ALTER TABLE nn.pt1 VALIDATE CONSTRAINT pt_d_nv;
+CREATE TABLE nn.pt4 PARTITION OF nn.pt FOR VALUES IN (4);
+ALTER TABLE nn.pt4 ADD CONSTRAINT pt4_c_nv NOT NULL c NOT VALID;
+COMMENT ON CONSTRAINT pt_a_not_null ON nn.pt IS 'parent';
+COMMENT ON CONSTRAINT pt_a_not_null ON nn.pt1 IS 'pt1 copy';
+COMMENT ON CONSTRAINT pt2_a_own ON nn.pt2 IS 'pt2 own';
+COMMENT ON CONSTRAINT pt4_c_nv ON nn.pt4 IS 'pt4 not valid';
+CREATE TABLE nn.free (a int, b int) PARTITION BY LIST (a);
+CREATE TABLE nn.free1 PARTITION OF nn.free (b CONSTRAINT free1_b_own NOT NULL) FOR VALUES IN (1);
+CREATE TABLE nn.free2 PARTITION OF nn.free FOR VALUES IN (2);
 `
 
 // notNullColumns lists each column of a table with its NOT NULL constraint
@@ -44,9 +74,29 @@ ALTER FOREIGN TABLE nn.ft ADD CONSTRAINT y_nn NOT NULL y NOT VALID;
 func notNullColumns(columns []*metadatapb.ColumnMetadata) []string {
 	var out []string
 	for _, c := range columns {
-		out = append(out, fmt.Sprintf("%s: nullable=%t name=%q no_inherit=%t not_valid=%t inherited=%t",
-			c.GetName(), c.GetNullable(), c.GetNotNullConstraintName(), c.GetNotNullNoInherit(), c.GetNotNullNotValidated(), c.GetNotNullInherited()))
+		out = append(out, fmt.Sprintf("%s: nullable=%t name=%q no_inherit=%t not_valid=%t inherited=%t comment=%q",
+			c.GetName(), c.GetNullable(), c.GetNotNullConstraintName(), c.GetNotNullNoInherit(), c.GetNotNullNotValidated(), c.GetNotNullInherited(), c.GetNotNullConstraintComment()))
 	}
+	return out
+}
+
+// partitionNotNullConstraints lists the NOT NULL constraints the sync read for
+// each partition of a table, at every level, by partition.
+func partitionNotNullConstraints(table *metadatapb.TableMetadata) map[string][]string {
+	out := map[string][]string{}
+	var walk func([]*metadatapb.TablePartitionMetadata)
+	walk = func(partitions []*metadatapb.TablePartitionMetadata) {
+		for _, p := range partitions {
+			list := []string{}
+			for _, nn := range p.GetNotNullConstraints() {
+				list = append(list, fmt.Sprintf("%s: name=%q no_inherit=%t not_valid=%t comment=%q",
+					nn.GetColumn(), nn.GetName(), nn.GetNoInherit(), nn.GetNotValidated(), nn.GetComment()))
+			}
+			out[p.GetName()] = list
+			walk(p.GetSubpartitions())
+		}
+	}
+	walk(table.GetPartitions())
 	return out
 }
 
@@ -66,6 +116,7 @@ func TestSyncNotNullConstraints(t *testing.T) {
 		"child":  notNullColumns(findTable(t, m, "nn", "child").GetColumns()),
 		"child2": notNullColumns(findTable(t, m, "nn", "child2").GetColumns()),
 		"k":      notNullColumns(findTable(t, m, "nn", "k").GetColumns()),
+		"pt":     notNullColumns(findTable(t, m, "nn", "pt").GetColumns()),
 	}
 	for _, s := range m.GetSchemas() {
 		for _, ft := range s.GetExternalTables() {
@@ -76,71 +127,127 @@ func TestSyncNotNullConstraints(t *testing.T) {
 	}
 	want := map[string][]string{
 		"base": {
-			`a: nullable=false name="base_a_not_null" no_inherit=false not_valid=false inherited=false`,
-			`b: nullable=false name="b_nn" no_inherit=false not_valid=false inherited=false`,
-			`c: nullable=false name="c_nn" no_inherit=true not_valid=false inherited=false`,
-			`d: nullable=false name="d_nn" no_inherit=false not_valid=true inherited=false`,
-			`e: nullable=true name="" no_inherit=false not_valid=false inherited=false`,
+			`a: nullable=false name="base_a_not_null" no_inherit=false not_valid=false inherited=false comment="base a"`,
+			`b: nullable=false name="b_nn" no_inherit=false not_valid=false inherited=false comment=""`,
+			`c: nullable=false name="c_nn" no_inherit=true not_valid=false inherited=false comment="no inherit"`,
+			`d: nullable=false name="d_nn" no_inherit=false not_valid=true inherited=false comment="not valid"`,
+			`e: nullable=true name="" no_inherit=false not_valid=false inherited=false comment=""`,
 		},
 		// A child added before the NOT VALID constraint takes a NOT VALID
 		// copy; its own constraint on an inherited column is local.
 		"child": {
-			`a: nullable=false name="base_a_not_null" no_inherit=false not_valid=false inherited=true`,
-			`b: nullable=false name="b_nn" no_inherit=false not_valid=false inherited=true`,
-			`c: nullable=true name="" no_inherit=false not_valid=false inherited=false`,
-			`d: nullable=false name="d_nn" no_inherit=false not_valid=true inherited=true`,
-			`e: nullable=false name="e_own" no_inherit=false not_valid=false inherited=false`,
+			`a: nullable=false name="base_a_not_null" no_inherit=false not_valid=false inherited=true comment="child copy"`,
+			`b: nullable=false name="b_nn" no_inherit=false not_valid=false inherited=true comment=""`,
+			`c: nullable=true name="" no_inherit=false not_valid=false inherited=false comment=""`,
+			`d: nullable=false name="d_nn" no_inherit=false not_valid=true inherited=true comment=""`,
+			`e: nullable=false name="e_own" no_inherit=false not_valid=false inherited=false comment=""`,
 		},
 		// A child added after it takes a valid copy.
 		"child2": {
-			`a: nullable=false name="base_a_not_null" no_inherit=false not_valid=false inherited=true`,
-			`b: nullable=false name="b_nn" no_inherit=false not_valid=false inherited=true`,
-			`c: nullable=true name="" no_inherit=false not_valid=false inherited=false`,
-			`d: nullable=false name="d_nn" no_inherit=false not_valid=false inherited=true`,
-			`e: nullable=true name="" no_inherit=false not_valid=false inherited=false`,
-			`f: nullable=false name="f_nn" no_inherit=true not_valid=false inherited=false`,
+			`a: nullable=false name="base_a_not_null" no_inherit=false not_valid=false inherited=true comment=""`,
+			`b: nullable=false name="b_nn" no_inherit=false not_valid=false inherited=true comment=""`,
+			`c: nullable=true name="" no_inherit=false not_valid=false inherited=false comment=""`,
+			`d: nullable=false name="d_nn" no_inherit=false not_valid=false inherited=true comment=""`,
+			`e: nullable=true name="" no_inherit=false not_valid=false inherited=false comment=""`,
+			`f: nullable=false name="f_nn" no_inherit=true not_valid=false inherited=false comment=""`,
 		},
 		"k": {
-			`id: nullable=false name="id_nn" no_inherit=false not_valid=false inherited=false`,
+			`id: nullable=false name="id_nn" no_inherit=false not_valid=false inherited=false comment=""`,
 		},
 		"ft": {
-			`x: nullable=false name="x_nn" no_inherit=true not_valid=false inherited=false`,
-			`y: nullable=false name="y_nn" no_inherit=false not_valid=true inherited=false`,
-			`z: nullable=false name="ft_z_not_null" no_inherit=false not_valid=false inherited=false`,
+			`x: nullable=false name="x_nn" no_inherit=true not_valid=false inherited=false comment="foreign"`,
+			`y: nullable=false name="y_nn" no_inherit=false not_valid=true inherited=false comment=""`,
+			`z: nullable=false name="ft_z_not_null" no_inherit=false not_valid=false inherited=false comment=""`,
+		},
+		// A partitioned table's columns hold its own constraints; its
+		// partitions' are listed below.
+		"pt": {
+			`a: nullable=false name="pt_a_not_null" no_inherit=false not_valid=false inherited=false comment="parent"`,
+			`b: nullable=true name="" no_inherit=false not_valid=false inherited=false comment=""`,
+			`c: nullable=true name="" no_inherit=false not_valid=false inherited=false comment=""`,
+			`d: nullable=false name="pt_d_nv" no_inherit=false not_valid=true inherited=false comment=""`,
 		},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("not-null constraints (-want +got):\n%s", diff)
 	}
-
-	// A target that carries none of the four fields, as a client that
-	// drops them sends, is the synced schema: no migration renames,
-	// validates or rewrites a constraint for their absence, either way.
-	version := testcontainer.ServerVersion(t, testcontainer.PG18)
-	stripped := proto.CloneOf(m)
-	for _, s := range stripped.GetSchemas() {
-		for _, table := range s.GetTables() {
-			clearNotNullConstraints(table.GetColumns())
-		}
-		for _, ft := range s.GetExternalTables() {
-			clearNotNullConstraints(ft.GetColumns())
-		}
+	wantPartitions := map[string][]string{
+		// A partition takes its parent's constraint under the parent's name;
+		// pt1 validated its copy of pt_d_nv.
+		"pt1": {
+			`a: name="pt_a_not_null" no_inherit=false not_valid=false comment="pt1 copy"`,
+			`b: name="pt1_b_own" no_inherit=false not_valid=false comment=""`,
+			`d: name="pt_d_nv" no_inherit=false not_valid=false comment=""`,
+		},
+		// A table attached keeps the names it held, and NO INHERIT on a
+		// column its parent leaves nullable.
+		"pt2": {
+			`a: name="pt2_a_own" no_inherit=false not_valid=false comment="pt2 own"`,
+			`c: name="pt2_c_not_null" no_inherit=true not_valid=false comment=""`,
+			`d: name="pt_d_nv" no_inherit=false not_valid=true comment=""`,
+		},
+		"pt3": {
+			`a: name="pt_a_not_null" no_inherit=false not_valid=false comment=""`,
+			`d: name="pt_d_nv" no_inherit=false not_valid=true comment=""`,
+		},
+		"pt31": {
+			`a: name="pt_a_not_null" no_inherit=false not_valid=false comment=""`,
+			`d: name="pt_d_nv" no_inherit=false not_valid=true comment=""`,
+		},
+		// Made after the parent's NOT VALID constraint, pt4 takes it valid.
+		"pt4": {
+			`a: name="pt_a_not_null" no_inherit=false not_valid=false comment=""`,
+			`c: name="pt4_c_nv" no_inherit=false not_valid=true comment="pt4 not valid"`,
+			`d: name="pt_d_nv" no_inherit=false not_valid=false comment=""`,
+		},
 	}
-	for _, dir := range []struct {
-		name     string
-		from, to *metadatapb.DatabaseSchemaMetadata
-	}{{"to_stripped", m, stripped}, {"from_stripped", stripped, m}} {
-		migration, err := engineMigrations(context.Background(), dir.to, version)["metadata"](dir.from)
-		if err != nil {
-			t.Fatal(err)
+	if diff := cmp.Diff(wantPartitions, partitionNotNullConstraints(findTable(t, m, "nn", "pt"))); diff != "" {
+		t.Errorf("partitions' not-null constraints (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(map[string][]string{
+		"free1": {`b: name="free1_b_own" no_inherit=false not_valid=false comment=""`},
+		"free2": {},
+	}, partitionNotNullConstraints(findTable(t, m, "nn", "free"))); diff != "" {
+		t.Errorf("free's partitions' not-null constraints (-want +got):\n%s", diff)
+	}
+
+	// A target that carries none of the fields, as a client that drops them
+	// sends, is the synced schema: no migration renames, validates, comments
+	// or rewrites a constraint for their absence, either way. Nor is one
+	// that carries the names and not the comments and partitions' lists, as
+	// Bytebase's API sends until it carries them.
+	version := testcontainer.ServerVersion(t, testcontainer.PG18)
+	for _, strip := range []struct {
+		name  string
+		clear func([]*metadatapb.ColumnMetadata)
+	}{{"stripped", clearNotNullConstraints}, {"api", clearNotNullComments}} {
+		stripped := proto.CloneOf(m)
+		for _, s := range stripped.GetSchemas() {
+			for _, table := range s.GetTables() {
+				strip.clear(table.GetColumns())
+				clearPartitionNotNullConstraints(table.GetPartitions())
+			}
+			for _, ft := range s.GetExternalTables() {
+				strip.clear(ft.GetColumns())
+			}
 		}
-		if migration != "" {
-			t.Errorf("%s: the metadata migration is not empty:\n%s", dir.name, migration)
+		for _, dir := range []struct {
+			name     string
+			from, to *metadatapb.DatabaseSchemaMetadata
+		}{{"to_" + strip.name, m, stripped}, {"from_" + strip.name, stripped, m}} {
+			migration, err := engineMigrations(context.Background(), dir.to, version)["metadata"](dir.from)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if migration != "" {
+				t.Errorf("%s: the metadata migration is not empty:\n%s", dir.name, migration)
+			}
 		}
 	}
 }
 
-// validNotNulls returns m with its NOT VALID not-null constraints valid.
+// validNotNulls returns m with its NOT VALID not-null constraints valid,
+// its partitions' among them.
 func validNotNulls(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
 	m = proto.CloneOf(m)
 	for _, s := range m.GetSchemas() {
@@ -148,6 +255,9 @@ func validNotNulls(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSch
 			for _, c := range table.GetColumns() {
 				c.NotNullNotValidated = false
 			}
+			forEachPartitionNotNull(table.GetPartitions(), func(_ *metadatapb.TablePartitionMetadata, nn *metadatapb.NotNullConstraintMetadata) {
+				nn.NotValidated = false
+			})
 		}
 		for _, ft := range s.GetExternalTables() {
 			for _, c := range ft.GetColumns() {
@@ -158,26 +268,56 @@ func validNotNulls(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSch
 	return m
 }
 
+// forEachPartitionNotNull calls f with each NOT NULL constraint of each
+// partition, at every level.
+func forEachPartitionNotNull(partitions []*metadatapb.TablePartitionMetadata, f func(*metadatapb.TablePartitionMetadata, *metadatapb.NotNullConstraintMetadata)) {
+	for _, p := range partitions {
+		for _, nn := range p.GetNotNullConstraints() {
+			f(p, nn)
+		}
+		forEachPartitionNotNull(p.GetSubpartitions(), f)
+	}
+}
+
 func clearNotNullConstraints(columns []*metadatapb.ColumnMetadata) {
 	for _, c := range columns {
-		c.NotNullConstraintName, c.NotNullNoInherit, c.NotNullNotValidated, c.NotNullInherited = "", false, false, false
+		c.NotNullConstraintName, c.NotNullNoInherit, c.NotNullNotValidated, c.NotNullInherited, c.NotNullConstraintComment = "", false, false, false, ""
+	}
+}
+
+func clearNotNullComments(columns []*metadatapb.ColumnMetadata) {
+	for _, c := range columns {
+		c.NotNullConstraintComment = ""
+	}
+}
+
+func clearPartitionNotNullConstraints(partitions []*metadatapb.TablePartitionMetadata) {
+	for _, p := range partitions {
+		p.NotNullConstraints = nil
+		clearPartitionNotNullConstraints(p.GetSubpartitions())
 	}
 }
 
 // TestSyncNotNullConstraintsBefore18 syncs a named NOT NULL on PostgreSQL
-// 17, which catalogs no not-null constraint: the column records none.
+// 17, which catalogs no not-null constraint: the column records none, and a
+// partition holding a NOT NULL of its own records none either.
 func TestSyncNotNullConstraintsBefore18(t *testing.T) {
 	d := openDriver(t, testcontainer.Default)
-	mustExec(t, d.db, `CREATE TABLE t (a int NOT NULL, b int)`)
+	mustExec(t, d.db, `CREATE TABLE t (a int NOT NULL, b int);
+CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a);
+CREATE TABLE pt1 PARTITION OF pt (b CONSTRAINT pt1_b_own NOT NULL) FOR VALUES IN (1)`)
 	m, err := d.SyncDatabase(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if diff := cmp.Diff([]string{
-		`a: nullable=false name="" no_inherit=false not_valid=false inherited=false`,
-		`b: nullable=true name="" no_inherit=false not_valid=false inherited=false`,
+		`a: nullable=false name="" no_inherit=false not_valid=false inherited=false comment=""`,
+		`b: nullable=true name="" no_inherit=false not_valid=false inherited=false comment=""`,
 	}, notNullColumns(findTable(t, m, "public", "t").GetColumns())); diff != "" {
 		t.Errorf("columns (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(map[string][]string{"pt1": {}}, partitionNotNullConstraints(findTable(t, m, "public", "pt"))); diff != "" {
+		t.Errorf("partitions (-want +got):\n%s", diff)
 	}
 }
 
@@ -248,6 +388,12 @@ CREATE TABLE nn.t (
     d int CONSTRAINT d_nn NOT NULL NO INHERIT,
     e serial
 );
+CREATE TABLE nn.pt (a int NOT NULL, b int, c int, d int, e int) PARTITION BY LIST (a);
+CREATE TABLE nn.pt1 PARTITION OF nn.pt (b CONSTRAINT pt1_b_own NOT NULL) FOR VALUES IN (1);
+CREATE TABLE nn.pt2 PARTITION OF nn.pt FOR VALUES IN (2);
+ALTER TABLE nn.pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID;
+COMMENT ON CONSTRAINT a_nn ON nn.p IS 'a';
+COMMENT ON CONSTRAINT pt_a_not_null ON nn.pt1 IS 'pt1 copy';
 `
 	notNullChange = `
 ALTER TABLE nn.p RENAME CONSTRAINT a_nn TO a_renamed;
@@ -274,11 +420,32 @@ ALTER TABLE nn.p RENAME CONSTRAINT swapped TO e_nn;
 	notNullLocalChange = `
 ALTER TABLE nn.ch ALTER COLUMN a SET NOT NULL;
 `
+	notNullCommentChange = `
+COMMENT ON CONSTRAINT a_nn ON nn.p IS 'a changed';
+COMMENT ON CONSTRAINT a_nn ON nn.ch IS 'ch copy';
+COMMENT ON CONSTRAINT f_nn ON nn.ch IS 'f';
+COMMENT ON CONSTRAINT e_nn ON nn.p IS 'not valid';
+COMMENT ON CONSTRAINT d_nn ON nn.t IS 'no inherit';
+COMMENT ON CONSTRAINT pt_a_not_null ON nn.pt1 IS NULL;
+COMMENT ON CONSTRAINT pt1_b_own ON nn.pt1 IS 'own';
+COMMENT ON CONSTRAINT pt_d_nv ON nn.pt2 IS 'pt2 copy';
+`
+	notNullPartitionChange = `
+ALTER TABLE nn.pt1 RENAME CONSTRAINT pt1_b_own TO pt1_b_renamed;
+ALTER TABLE nn.pt2 ADD CONSTRAINT pt2_c_own NOT NULL c;
+ALTER TABLE nn.pt2 ADD CONSTRAINT pt2_b_ni NOT NULL b NO INHERIT;
+ALTER TABLE nn.pt2 ADD CONSTRAINT pt2_e_nv NOT NULL e NOT VALID;
+COMMENT ON CONSTRAINT pt2_c_own ON nn.pt2 IS 'pt2 own';
+`
+	notNullPartitionValidateChange = `
+ALTER TABLE nn.pt2 VALIDATE CONSTRAINT pt_d_nv;
+`
 )
 
 // TestSyncedNotNullConstraintsMigrate migrates on PostgreSQL 18 between
-// schemas whose not-null constraints differ in name, NO INHERIT and validity,
-// both ways, through the metadata migration and the synced SDL, as Bytebase
+// schemas whose not-null constraints differ in name, NO INHERIT, validity and
+// comment, a partition's among them, both ways, through the metadata
+// migration and the synced SDL, as Bytebase
 // asks pg/analysis's Engine for them with the server's version, and syncs the
 // target again; a second migration finds nothing to do. A rename to or from
 // a default name is the metadata migration's: the SDL writes no default
@@ -286,9 +453,10 @@ ALTER TABLE nn.ch ALTER COLUMN a SET NOT NULL;
 // swapped within a table, and the copies its children inherit, go through a
 // temporary name. A child taking its inherited constraint
 // as its own goes forward only: no ALTER makes a table's own constraint one
-// it only inherits. The metadata migration writes no foreign table; the
-// planner's oracle (pg/catalog TestMigrationPlannerMatchesPostgres) renames
-// one.
+// it only inherits, and a partition validating its copy of its parent's NOT
+// VALID constraint goes forward only: no ALTER makes a copy NOT VALID again.
+// The metadata migration writes no foreign table; the planner's oracle
+// (pg/catalog TestMigrationPlannerMatchesPostgres) renames one.
 func TestSyncedNotNullConstraintsMigrate(t *testing.T) {
 	ctx := context.Background()
 	version := testcontainer.ServerVersion(t, testcontainer.PG18)
@@ -301,6 +469,9 @@ func TestSyncedNotNullConstraintsMigrate(t *testing.T) {
 		{"default", notNullDefaultNameChange, []string{"metadata"}, false},
 		{"swap", notNullSwapChange, []string{"metadata", "sdl"}, false},
 		{"local", notNullLocalChange, []string{"metadata", "sdl"}, true},
+		{"comment", notNullCommentChange, []string{"metadata", "sdl"}, false},
+		{"partition", notNullPartitionChange, []string{"metadata", "sdl"}, false},
+		{"partition_validate", notNullPartitionValidateChange, []string{"metadata", "sdl"}, true},
 	} {
 		for _, dir := range []struct{ name, from, to string }{
 			{"forward", notNullMigrationSchema, notNullMigrationSchema + change.change},

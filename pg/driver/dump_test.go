@@ -495,8 +495,9 @@ func TestSDLRestoresInheritance(t *testing.T) {
 // inheritanceSchema is the schema the SDL restore of inheritance is held to: a
 // child whose name sorts before its parent's, a grandchild sorting before
 // both, a table inheriting from two parents that sort after it, a child in a
-// schema that sorts before its parent's, and a partition whose name sorts
-// before its partitioned table's.
+// schema that sorts before its parent's, and partitions whose names sort
+// before their partitioned table's, one attached with NOT NULL constraints
+// of its own, which PostgreSQL 18 names apart from its parent's.
 const inheritanceSchema = `
 CREATE TABLE public.z_parent (id integer NOT NULL, note text DEFAULT 'n', CONSTRAINT z_parent_id_check CHECK (id > 0));
 CREATE TABLE public.m_child (extra integer) INHERITS (public.z_parent);
@@ -507,6 +508,8 @@ CREATE SCHEMA app;
 CREATE TABLE app.child () INHERITS (public.z_parent);
 CREATE TABLE public.z_parted (id integer NOT NULL, v text) PARTITION BY LIST (v);
 CREATE TABLE public.a_part PARTITION OF public.z_parted FOR VALUES IN ('a');
+CREATE TABLE public.a_part2 (id integer CONSTRAINT a_part2_own NOT NULL, v text NOT NULL);
+ALTER TABLE public.z_parted ATTACH PARTITION public.a_part2 FOR VALUES IN ('b');
 `
 
 // gapMarker ends a corpus line whose objects a dump cannot faithfully

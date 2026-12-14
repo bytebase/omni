@@ -446,6 +446,11 @@ func generatePartitionChildDDL(from, c *Catalog, entry RelationDiffEntry) []Migr
 	b.WriteString(qn)
 	b.WriteString(" PARTITION OF ")
 	b.WriteString(parentQN)
+	if elems := partitionNotNullElements(c, rel, parentRel); len(elems) > 0 {
+		b.WriteString(" (")
+		b.WriteString(strings.Join(elems, ", "))
+		b.WriteString(")")
+	}
 	if boundClause := formatPartitionBound(rel.PartitionBound); boundClause != "" {
 		b.WriteString(" ")
 		b.WriteString(boundClause)
@@ -482,6 +487,62 @@ func generatePartitionChildDDL(from, c *Catalog, entry RelationDiffEntry) []Migr
 		ops = append(ops, ownerOp)
 	}
 	return ops
+}
+
+// partitionNotNullElements returns the column elements CREATE TABLE ...
+// PARTITION OF writes for the partition's valid not-null constraints that
+// the statement does not take from its parent as they are: one under another
+// name, one on a column the parent leaves nullable, NO INHERIT, or its own
+// copy of the parent's. A partition takes the parent's under the parent's
+// name, and an element without a name gives the partition's default
+// (PostgreSQL 18.7). A NOT VALID one, which CREATE TABLE would make valid,
+// is added after the table (generateConstraintDDL). Before PostgreSQL 18 a
+// column the partition holds NOT NULL and the parent does not is the only
+// fact.
+//
+// pg: src/backend/commands/tablecmds.c — MergeAttributes
+func partitionNotNullElements(c *Catalog, rel, parent *Relation) []string {
+	var elems []string
+	for _, col := range rel.Columns {
+		if !col.NotNull {
+			continue
+		}
+		var parentCol *Column
+		if pi, ok := parent.colByName[col.Name]; ok {
+			parentCol = parent.Columns[pi]
+		}
+		if c.Version() < PG18 {
+			if parentCol == nil || !parentCol.NotNull {
+				elems = append(elems, quoteIdentifier(col.Name)+" NOT NULL")
+			}
+			continue
+		}
+		nn := c.findNotNullConstraint(rel, col.AttNum)
+		if nn == nil || !nn.Validated {
+			continue
+		}
+		var parentNN *Constraint
+		if parentCol != nil {
+			if pnn := c.findNotNullConstraint(parent, parentCol.AttNum); pnn != nil && !pnn.ConNoInherit {
+				parentNN = pnn
+			}
+		}
+		if parentNN != nil && nn.Name == parentNN.Name && !nn.ConIsLocal {
+			continue
+		}
+		clause := "NOT NULL"
+		// A name LoadMetadata guessed is left to the server.
+		if !nn.nameGuessed && nn.Name != makePGObjectName(rel.Name, col.Name, "not_null") {
+			clause = "CONSTRAINT " + quoteIdentifier(nn.Name) + " NOT NULL"
+		}
+		// PostgreSQL refuses NO INHERIT on a column the partition takes NOT
+		// NULL from its parent.
+		if nn.ConNoInherit && parentNN == nil {
+			clause += " NO INHERIT"
+		}
+		elems = append(elems, quoteIdentifier(col.Name)+" "+clause)
+	}
+	return elems
 }
 
 // formatPartitionValue formats a single partition bound value.

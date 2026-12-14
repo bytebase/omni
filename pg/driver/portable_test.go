@@ -31,7 +31,10 @@ import (
 // defaults, CHECK and foreign keys with NOT VALID ones among them, keys,
 // exclusion, partitions, inheritance with a child that declares an
 // inherited column itself, domains, types, functions, views and a foreign
-// table. The tables of public and inh use nothing of app, so their
+// table. Its partitions hold NOT NULL constraints PostgreSQL 18 names apart
+// from their parent's: a table attached with names of its own, a column
+// element's name, and NOT NULL on columns the parent leaves nullable, at two
+// levels. The tables of public and inh use nothing of app, so their
 // TableDefinitions restore on their own.
 const portableSchema = `
 CREATE TABLE public.ids (
@@ -64,6 +67,12 @@ ALTER TABLE public.events_2025 ALTER COLUMN kind SET NOT NULL;
 CREATE TABLE public.shards (id integer NOT NULL) PARTITION BY HASH (id);
 CREATE TABLE public.shards_0 PARTITION OF public.shards FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 CREATE TABLE public.shards_1 PARTITION OF public.shards FOR VALUES WITH (MODULUS 2, REMAINDER 1);
+CREATE TABLE public.parted (k integer NOT NULL, v text, w text) PARTITION BY LIST (k);
+CREATE TABLE public.parted_a (k integer CONSTRAINT parted_a_k_own NOT NULL, v text NOT NULL, w text);
+ALTER TABLE public.parted ATTACH PARTITION public.parted_a FOR VALUES IN (1);
+CREATE TABLE public.parted_b PARTITION OF public.parted (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN (2);
+CREATE TABLE public.parted_c PARTITION OF public.parted FOR VALUES IN (3) PARTITION BY LIST (v);
+CREATE TABLE public.parted_c1 PARTITION OF public.parted_c (v NOT NULL) FOR VALUES IN ('x');
 CREATE SCHEMA inh;
 CREATE TABLE inh.t1_base (
     id integer NOT NULL,
@@ -123,10 +132,13 @@ CREATE TABLE inh.t3_below () INHERITS (inh.t2_child);
 // of them under a name of its own) and NOT VALID, a child's own NOT NULL under
 // a name ALTER COLUMN ... SET NOT NULL does not give (one of its own, and its
 // default on a column its parent holds NOT NULL), VIRTUAL generated columns,
-// NOT ENFORCED constraints, temporal keys and PERIOD foreign keys, and a
-// foreign table's NO INHERIT and NOT VALID NOT NULL. A key, identity or
-// serial column takes NO INHERIT only after it is made, through ALTER
-// CONSTRAINT: CREATE TABLE refuses NO INHERIT beside each (42601).
+// NOT ENFORCED constraints, temporal keys and PERIOD foreign keys, a
+// foreign table's NO INHERIT and NOT VALID NOT NULL, comments on NOT NULL
+// constraints, which PostgreSQL 17 catalogs none of, and a partition's NO
+// INHERIT and NOT VALID ones, its NOT VALID copies of its parent's NOT VALID
+// one, and a copy one partition validated alone. A key, identity or serial
+// column takes NO INHERIT only after it is made, through ALTER CONSTRAINT:
+// CREATE TABLE refuses NO INHERIT beside each (42601).
 const pg18OnlySchema = `
 CREATE SCHEMA nn;
 CREATE TABLE nn.noinh (a integer NOT NULL NO INHERIT, b integer CONSTRAINT b_own NOT NULL NO INHERIT);
@@ -150,6 +162,19 @@ CREATE FOREIGN DATA WRAPPER nn_w;
 CREATE SERVER nn_s FOREIGN DATA WRAPPER nn_w;
 CREATE FOREIGN TABLE nn.ft (x integer CONSTRAINT x_nn NOT NULL NO INHERIT, y integer) SERVER nn_s;
 ALTER FOREIGN TABLE nn.ft ADD CONSTRAINT y_nn NOT NULL y NOT VALID;
+COMMENT ON CONSTRAINT b_own ON nn.noinh IS 'no inherit';
+COMMENT ON CONSTRAINT notvalid_a_nn ON nn.notvalid IS 'not valid';
+COMMENT ON CONSTRAINT t1_parent_y_not_null ON nn.t1_parent IS 'portable';
+COMMENT ON CONSTRAINT x_nn ON nn.ft IS 'foreign';
+CREATE TABLE nn.parted (k integer NOT NULL, v integer, w integer, x integer) PARTITION BY LIST (k);
+CREATE TABLE nn.parted_a PARTITION OF nn.parted FOR VALUES IN (1);
+CREATE TABLE nn.parted_b PARTITION OF nn.parted FOR VALUES IN (2);
+ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_v_ni NOT NULL v NO INHERIT;
+ALTER TABLE nn.parted_a ADD CONSTRAINT parted_a_w_nv NOT NULL w NOT VALID;
+ALTER TABLE nn.parted ADD CONSTRAINT parted_x_nv NOT NULL x NOT VALID;
+ALTER TABLE nn.parted_b VALIDATE CONSTRAINT parted_x_nv;
+COMMENT ON CONSTRAINT parted_k_not_null ON nn.parted_a IS 'copy';
+COMMENT ON CONSTRAINT parted_a_w_nv ON nn.parted_a IS 'partition not valid';
 `
 
 // pg18OnlySyntax matches the syntax PostgreSQL 18 added that pg18OnlySchema's
@@ -225,6 +250,9 @@ func (f outputForm) view(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.Datab
 				identity := column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED
 				column.NotNullNoInherit = column.NotNullNoInherit && !keys[column.Name] && !identity
 			}
+			forEachPartitionNotNull(table.Partitions, func(_ *metadatapb.TablePartitionMetadata, nn *metadatapb.NotNullConstraintMetadata) {
+				nn.NotValidated = nn.NotValidated && f.migration
+			})
 		}
 		for _, table := range s.ExternalTables {
 			for _, column := range table.Columns {
@@ -476,9 +504,49 @@ func syncDatabase(t *testing.T, role, name string) *metadatapb.DatabaseSchemaMet
 	return m
 }
 
+// notNullComments matches a COMMENT ON CONSTRAINT of a NOT NULL constraint
+// m records, which a release before PostgreSQL 18 refuses: it catalogs no
+// NOT NULL constraint to comment on.
+func notNullComments(m *metadatapb.DatabaseSchemaMetadata) *regexp.Regexp {
+	names := map[string]bool{}
+	for _, s := range m.GetSchemas() {
+		for _, table := range s.GetTables() {
+			for _, column := range table.GetColumns() {
+				if column.GetNotNullConstraintComment() != "" {
+					names[column.GetNotNullConstraintName()] = true
+				}
+			}
+			forEachPartitionNotNull(table.GetPartitions(), func(_ *metadatapb.TablePartitionMetadata, nn *metadatapb.NotNullConstraintMetadata) {
+				if nn.GetComment() != "" {
+					names[nn.GetName()] = true
+				}
+			})
+		}
+		for _, table := range s.GetExternalTables() {
+			for _, column := range table.GetColumns() {
+				if column.GetNotNullConstraintComment() != "" {
+					names[column.GetNotNullConstraintName()] = true
+				}
+			}
+		}
+	}
+	var quoted []string
+	for name := range names {
+		quoted = append(quoted, regexp.QuoteMeta(`"`+name+`"`))
+	}
+	slices.Sort(quoted)
+	return regexp.MustCompile(`^COMMENT ON CONSTRAINT (?:` + strings.Join(quoted, "|") + `) ON `)
+}
+
+// either matches what a or b matches.
+func either(a, b *regexp.Regexp) *regexp.Regexp {
+	return regexp.MustCompile(`(?:` + a.String() + `)|(?:` + b.String() + `)`)
+}
+
 // unexplained returns the refusals that do not carry syntax re, nor follow
 // from one that does: a statement naming a relation whose CREATE the server
-// refused for it, or for naming such a relation itself.
+// refused for it, or a constraint whose ADD CONSTRAINT it refused for it, or
+// for naming such a relation itself.
 func unexplained(refused []refusal, re *regexp.Regexp) []refusal {
 	var lost []string
 	var out []refusal
@@ -490,11 +558,17 @@ func unexplained(refused []refusal, re *regexp.Regexp) []refusal {
 		if name := createdRelation.FindStringSubmatch(r.statement); name != nil {
 			lost = append(lost, name[1])
 		}
+		if name := addedConstraint.FindStringSubmatch(r.statement); name != nil {
+			lost = append(lost, strings.Trim(name[1], `"`))
+		}
 	}
 	return out
 }
 
-var createdRelation = regexp.MustCompile(`^CREATE (?:UNLOGGED |FOREIGN )?TABLE (?:IF NOT EXISTS )?("[^"]+"\."[^"]+"|\S+)`)
+var (
+	createdRelation = regexp.MustCompile(`^CREATE (?:UNLOGGED |FOREIGN )?TABLE (?:IF NOT EXISTS )?("[^"]+"\."[^"]+"|\S+)`)
+	addedConstraint = regexp.MustCompile(`ADD CONSTRAINT ("[^"]+"|\S+)`)
+)
 
 // formatRefusals lists refusals for a failure message.
 func formatRefusals(refused []refusal) string {
@@ -585,8 +659,9 @@ func checkPortable(t *testing.T, prefix, setup string, tables []string, sdl18 bo
 // TestPG18OnlyDefinitions holds every form omni writes a database in to
 // PostgreSQL 18's syntax only where the fact it states needs it.
 // pg18OnlySchema's forms run on PostgreSQL 18.7 and restore the source's
-// facts; on 17.12 the server refuses only statements in syntax 18 added, and
-// what depends on what they create. omni refuses a migration asked for 17,
+// facts; on 17.12 the server refuses only statements in syntax 18 added, the
+// comments on NOT NULL constraints, which 17 does not catalog, and what
+// depends on what they create. omni refuses a migration asked for 17,
 // and an SDL migration asked for an unknown release, whose SDL it reads with
 // 17's grammar. A metadata migration asked for an unknown release reads the
 // snapshot as 17's, which holds no NOT NULL constraint, and writes the rest:
@@ -594,6 +669,7 @@ func checkPortable(t *testing.T, prefix, setup string, tables []string, sdl18 bo
 
 func TestPG18OnlyDefinitions(t *testing.T) {
 	source := syncSetup(t, testcontainer.PG18, "omni_pg18only_source", pg18OnlySchema)
+	pg18Only := either(pg18OnlySyntax, notNullComments(source.meta))
 	for _, role := range []string{testcontainer.Default, testcontainer.PG18} {
 		t.Run(role, func(t *testing.T) {
 			empty := syncSetup(t, role, "omni_pg18only_empty", "").meta
@@ -618,7 +694,7 @@ func TestPG18OnlyDefinitions(t *testing.T) {
 						if len(refused) == 0 {
 							t.Fatalf("%s takes every statement:\n%s", role, text)
 						}
-						if lost := unexplained(refused, pg18OnlySyntax); len(lost) > 0 {
+						if lost := unexplained(refused, pg18Only); len(lost) > 0 {
 							t.Errorf("%s refuses statements without PostgreSQL 18 syntax:%s\n%s", role, formatRefusals(lost), text)
 						}
 						return

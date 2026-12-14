@@ -89,6 +89,7 @@ func (d *describer) table(schemaName string, table *metadata.TableMetadata, owne
 			each(table.GetColumns(), clearField[*metadata.ColumnMetadata]("default_constraint_name"))
 		}, text: defaultConstraintNames(table.GetColumns())},
 		{strip: func(table *tablepb) { each(table.GetColumns(), clearNotNullConstraint) }, text: notNullConstraints(table.GetName(), table.GetColumns())},
+		{strip: func(table *tablepb) { each(table.GetColumns(), clearNotNullConstraintComment) }, text: notNullConstraintComments(table.GetColumns())},
 		{strip: clearField[*tablepb]("sorting_keys"), text: plainFact("SORTING KEY", strings.Join(table.GetSortingKeys(), ", "))},
 		{strip: clearField[*tablepb]("sharding_info"), text: plainFact("SHARDING", table.GetShardingInfo())},
 		{strip: clearField[*tablepb]("primary_key_type"), text: plainFact("PRIMARY KEY TYPE", table.GetPrimaryKeyType())},
@@ -182,6 +183,14 @@ func partitionParts(partitions []*metadata.TablePartitionMetadata, columns []*me
 		part(func(p *partitionpb) { each(p.GetIndexes(), clearIndexComment) }, func(p *partitionpb) string { return indexComments(p.GetIndexes()) }),
 		part(clearField[*partitionpb]("check_constraints"), func(p *partitionpb) string { return plainConstraints("CHECK", p.GetCheckConstraints()) }),
 		part(clearField[*partitionpb]("exclude_constraints"), func(p *partitionpb) string { return plainConstraints("EXCLUDE", p.GetExcludeConstraints()) }),
+		part(func(p *partitionpb) {
+			each(p.GetNotNullConstraints(), clearField[*metadata.NotNullConstraintMetadata]("comment"))
+		}, func(p *partitionpb) string {
+			return partitionNotNullComments(p.GetNotNullConstraints())
+		}),
+		part(clearField[*partitionpb]("not_null_constraints"), func(p *partitionpb) string {
+			return partitionNotNullConstraints(p.GetNotNullConstraints(), columns)
+		}),
 	}
 }
 
@@ -512,6 +521,54 @@ func clearNotNullConstraint(column *metadata.ColumnMetadata) {
 	column.NotNullNoInherit = false
 	column.NotNullNotValidated = false
 	column.NotNullInherited = false
+	column.NotNullConstraintComment = ""
+}
+
+// notNullConstraintComments states the comments on the NOT NULL constraints
+// of a table's columns, which PostgreSQL 18 syncs.
+func notNullConstraintComments(columns []*metadata.ColumnMetadata) string {
+	return list(columns, "\n", func(column *metadata.ColumnMetadata) string {
+		if column.GetNotNullConstraintName() == "" || column.GetNullable() {
+			return ""
+		}
+		return plainFact("COMMENT ON CONSTRAINT "+ident(column.GetNotNullConstraintName()), column.GetNotNullConstraintComment())
+	})
+}
+
+var clearNotNullConstraintComment = clearField[*metadata.ColumnMetadata]("not_null_constraint_comment")
+
+// partitionNotNullConstraints states the NOT NULL constraints PostgreSQL 18
+// syncs for a partition that its table's columns do not say: all but the
+// table's own under the table's name and as valid as the table's, which a
+// partition takes from it. One on a column the table leaves nullable, under
+// another name, NO INHERIT, or validated apart from the table's is stated.
+func partitionNotNullConstraints(constraints []*metadata.NotNullConstraintMetadata, columns []*metadata.ColumnMetadata) string {
+	byName := make(map[string]*metadata.ColumnMetadata, len(columns))
+	for _, column := range columns {
+		byName[column.GetName()] = column
+	}
+	return list(constraints, "\n", func(nn *metadata.NotNullConstraintMetadata) string {
+		if column := byName[nn.GetColumn()]; column != nil && !column.GetNullable() && nn.GetName() == column.GetNotNullConstraintName() &&
+			!nn.GetNoInherit() && nn.GetNotValidated() == column.GetNotNullNotValidated() {
+			return ""
+		}
+		text := fmt.Sprintf("NOT NULL CONSTRAINT %s ON COLUMN %s", ident(nn.GetName()), ident(nn.GetColumn()))
+		if nn.GetNoInherit() {
+			text += " NO INHERIT"
+		}
+		if nn.GetNotValidated() {
+			text += " NOT VALID"
+		}
+		return text
+	})
+}
+
+// partitionNotNullComments states the comments on a partition's NOT NULL
+// constraints.
+func partitionNotNullComments(constraints []*metadata.NotNullConstraintMetadata) string {
+	return list(constraints, "\n", func(nn *metadata.NotNullConstraintMetadata) string {
+		return plainFact("COMMENT ON CONSTRAINT "+ident(nn.GetName()), nn.GetComment())
+	})
 }
 
 // disabledRules names the rules that are switched off. Only PostgreSQL syncs

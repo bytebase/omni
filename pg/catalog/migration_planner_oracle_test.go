@@ -332,8 +332,31 @@ var migrationPlannerCases = []struct {
 		"CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE ch VALIDATE CONSTRAINT x; ALTER TABLE ch ALTER a SET NOT NULL", false},
 	{"not_null_two_parents_child_becomes_local", "CREATE TABLE p1 (a int CONSTRAINT x NOT NULL); CREATE TABLE p2 (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p1, p2)",
 		"CREATE TABLE p1 (a int CONSTRAINT x NOT NULL); CREATE TABLE p2 (a int CONSTRAINT x NOT NULL); CREATE TABLE ch () INHERITS (p1, p2); ALTER TABLE ch ALTER a SET NOT NULL", false},
+	// A new partition takes its parent's not-null constraints under the
+	// parent's names; CREATE TABLE ... PARTITION OF states the ones it holds
+	// otherwise, a NOT VALID one is added after it, and a partition's
+	// constraints change and take comments as a table's do.
+	{"new_partition_not_null_facts", "CREATE TABLE pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID",
+		"CREATE TABLE pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID; " +
+			"CREATE TABLE pt1 PARTITION OF pt (b CONSTRAINT pt1_b_own NOT NULL, d CONSTRAINT pt_d_nv NOT NULL) FOR VALUES IN (1); " +
+			"CREATE TABLE pt2 PARTITION OF pt (a CONSTRAINT pt2_a_own NOT NULL, c NOT NULL NO INHERIT) FOR VALUES IN (2); " +
+			"CREATE TABLE pt4 PARTITION OF pt FOR VALUES IN (4); ALTER TABLE pt4 ADD CONSTRAINT pt4_c_nv NOT NULL c NOT VALID; " +
+			"COMMENT ON CONSTRAINT pt_a_not_null ON pt1 IS 'copy'; COMMENT ON CONSTRAINT pt2_a_own ON pt2 IS 'own'; COMMENT ON CONSTRAINT pt4_c_nv ON pt4 IS 'not valid'", false},
+	{"new_partition_validated_copy", "CREATE TABLE pt (k int NOT NULL, x int) PARTITION BY LIST (k)",
+		"CREATE TABLE pt (k int NOT NULL, x int) PARTITION BY LIST (k); CREATE TABLE pa PARTITION OF pt FOR VALUES IN (1); CREATE TABLE pb PARTITION OF pt FOR VALUES IN (2); " +
+			"ALTER TABLE pt ADD CONSTRAINT pt_x_nv NOT NULL x NOT VALID; ALTER TABLE pb VALIDATE CONSTRAINT pt_x_nv", false},
+	{"new_partition_own_not_null", "CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a)",
+		"CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt (b NOT NULL) FOR VALUES IN (1)", true},
+	{"partition_not_null_facts_change", "CREATE TABLE pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID",
+		"CREATE TABLE pt (a int NOT NULL, b int, c int, d int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID; " +
+			"ALTER TABLE pt1 ADD CONSTRAINT pt1_b_own NOT NULL b; ALTER TABLE pt1 ADD CONSTRAINT pt1_c_ni NOT NULL c NO INHERIT; ALTER TABLE pt1 VALIDATE CONSTRAINT pt_d_nv; " +
+			"COMMENT ON CONSTRAINT pt_a_not_null ON pt1 IS 'copy'; COMMENT ON CONSTRAINT pt1_b_own ON pt1 IS 'own'", false},
 
 	// Recorded as gaps (migrationPlannerGaps).
+	{"new_partition_attached_not_null_name", "CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a)",
+		"CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a); CREATE TABLE pt2 (a int CONSTRAINT pt2_a_own NOT NULL, b int); ALTER TABLE pt ATTACH PARTITION pt2 FOR VALUES IN (2)", false},
+	{"new_partition_not_valid_copy", "CREATE TABLE pt (a int NOT NULL, d int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID",
+		"CREATE TABLE pt (a int NOT NULL, d int) PARTITION BY LIST (a); CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN (1); CREATE TABLE pt2 PARTITION OF pt FOR VALUES IN (2); ALTER TABLE pt ADD CONSTRAINT pt_d_nv NOT NULL d NOT VALID", false},
 	{"publication_virtual_expression",
 		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t",
 		"CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 2)); DROP PUBLICATION IF EXISTS pub; CREATE PUBLICATION pub FOR TABLE t", false},
@@ -424,6 +447,17 @@ var migrationPlannerGaps = map[string]string{
 	// DROP NOT NULL and DROP CONSTRAINT refuse an inherited one (42P16).
 	"not_null_child_becomes_inherited_only":      "differs",
 	"not_null_grandchild_becomes_inherited_only": "differs",
+	// CREATE TABLE ... PARTITION OF makes a not-null constraint a column
+	// element names the partition's own (conislocal), where ATTACH PARTITION
+	// of a table holding it leaves it inherited only, and makes valid the
+	// copy of a parent's NOT VALID constraint, which a partition that
+	// existed when the parent added it holds NOT VALID. Only a CREATE TABLE
+	// and ATTACH PARTITION would reach these targets. A synced snapshot
+	// records no locality for a partition's constraints; it records the
+	// NOT VALID copy (TablePartitionMetadata.not_null_constraints), which a
+	// migration creating the partition makes valid.
+	"new_partition_attached_not_null_name": "differs",
+	"new_partition_not_valid_copy":         "differs",
 }
 
 // TestMigrationPlannerMatchesPostgres runs each migrationPlannerCases

@@ -341,11 +341,12 @@ func TestPGMigrationsNameNotNullConstraints(t *testing.T) {
 // TestPGWalkThroughWritesNotNullConstraints replays, at PostgreSQL 18,
 // statements on a NOT NULL constraint whose name the sync recorded, and reads
 // the constraint back from the schema the replay returns: its name, NO
-// INHERIT and validity, as PostgreSQL holds them after the script.
+// INHERIT, validity and comment, as PostgreSQL holds them after the script,
+// and a partition's NOT NULL constraints, which its entry lists.
 func TestPGWalkThroughWritesNotNullConstraints(t *testing.T) {
 	database := pg18FormSchema(nil, nil, nil)
 	database.Metadata.Schemas[0].Tables[0].Columns = []*metadata.ColumnMetadata{
-		{Name: "a", Type: "integer", Position: 1, NotNullConstraintName: "nn"},
+		{Name: "a", Type: "integer", Position: 1, NotNullConstraintName: "nn", NotNullConstraintComment: "synced"},
 		{Name: "b", Type: "integer", Nullable: true, Position: 2},
 	}
 	for _, tc := range []struct {
@@ -353,16 +354,20 @@ func TestPGWalkThroughWritesNotNullConstraints(t *testing.T) {
 		want   []string
 	}{
 		{"ALTER TABLE public.t RENAME CONSTRAINT nn TO x; ALTER TABLE public.t ALTER CONSTRAINT x NO INHERIT;", []string{
-			`a: nullable=false name="x" no_inherit=true not_valid=false`,
-			`b: nullable=true name="" no_inherit=false not_valid=false`,
+			`a: nullable=false name="x" no_inherit=true not_valid=false comment="synced"`,
+			`b: nullable=true name="" no_inherit=false not_valid=false comment=""`,
 		}},
-		{"ALTER TABLE public.t ADD CONSTRAINT bn NOT NULL b NOT VALID;", []string{
-			`a: nullable=false name="nn" no_inherit=false not_valid=false`,
-			`b: nullable=false name="bn" no_inherit=false not_valid=true`,
+		{"ALTER TABLE public.t ADD CONSTRAINT bn NOT NULL b NOT VALID; COMMENT ON CONSTRAINT bn ON public.t IS 'added';", []string{
+			`a: nullable=false name="nn" no_inherit=false not_valid=false comment="synced"`,
+			`b: nullable=false name="bn" no_inherit=false not_valid=true comment="added"`,
 		}},
 		{"ALTER TABLE public.t ALTER COLUMN b SET NOT NULL; ALTER TABLE public.t DROP CONSTRAINT nn;", []string{
-			`a: nullable=true name="" no_inherit=false not_valid=false`,
-			`b: nullable=false name="t_b_not_null" no_inherit=false not_valid=false`,
+			`a: nullable=true name="" no_inherit=false not_valid=false comment=""`,
+			`b: nullable=false name="t_b_not_null" no_inherit=false not_valid=false comment=""`,
+		}},
+		{"COMMENT ON CONSTRAINT nn ON public.t IS NULL;", []string{
+			`a: nullable=false name="nn" no_inherit=false not_valid=false comment=""`,
+			`b: nullable=true name="" no_inherit=false not_valid=false comment=""`,
 		}},
 	} {
 		result := walkThroughPG(t, analysis.WalkThroughRequest{Database: database, Script: tc.script, EngineVersion: pg18Version})
@@ -371,7 +376,52 @@ func TestPGWalkThroughWritesNotNullConstraints(t *testing.T) {
 		}
 		var got []string
 		for _, c := range result.Database.Metadata.GetSchemas()[0].GetTables()[0].GetColumns() {
-			got = append(got, fmt.Sprintf("%s: nullable=%t name=%q no_inherit=%t not_valid=%t", c.GetName(), c.GetNullable(), c.GetNotNullConstraintName(), c.GetNotNullNoInherit(), c.GetNotNullNotValidated()))
+			got = append(got, fmt.Sprintf("%s: nullable=%t name=%q no_inherit=%t not_valid=%t comment=%q", c.GetName(), c.GetNullable(), c.GetNotNullConstraintName(), c.GetNotNullNoInherit(), c.GetNotNullNotValidated(), c.GetNotNullConstraintComment()))
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s:\ngot  %q\nwant %q", tc.script, got, tc.want)
+		}
+	}
+
+	// A partition holds its parent's constraint under the parent's name, and
+	// constraints of its own.
+	parted := pg18FormSchema(nil, nil, nil)
+	parted.Metadata.Schemas[0].Tables[0] = &metadata.TableMetadata{
+		Name: "pt",
+		Columns: []*metadata.ColumnMetadata{
+			{Name: "a", Type: "integer", Position: 1, NotNullConstraintName: "pt_a_not_null"},
+			{Name: "b", Type: "integer", Nullable: true, Position: 2},
+		},
+		Partitions: []*metadata.TablePartitionMetadata{{
+			Name: "p1", Type: metadata.TablePartitionMetadata_LIST, Expression: "LIST (a)", Value: "FOR VALUES IN (1)",
+			NotNullConstraints: []*metadata.NotNullConstraintMetadata{{Column: "a", Name: "pt_a_not_null"}},
+		}},
+	}
+	for _, tc := range []struct {
+		script    string
+		partition int
+		want      []string
+	}{
+		{"ALTER TABLE public.p1 ADD CONSTRAINT p1_b_own NOT NULL b NO INHERIT; COMMENT ON CONSTRAINT pt_a_not_null ON public.p1 IS 'copy';", 0, []string{
+			`a: name="pt_a_not_null" no_inherit=false not_valid=false comment="copy"`,
+			`b: name="p1_b_own" no_inherit=true not_valid=false comment=""`,
+		}},
+		{"ALTER TABLE public.p1 ADD CONSTRAINT p1_b_nv NOT NULL b NOT VALID;", 0, []string{
+			`a: name="pt_a_not_null" no_inherit=false not_valid=false comment=""`,
+			`b: name="p1_b_nv" no_inherit=false not_valid=true comment=""`,
+		}},
+		{"CREATE TABLE public.p2 PARTITION OF public.pt (b CONSTRAINT p2_b_own NOT NULL) FOR VALUES IN (2);", 1, []string{
+			`a: name="pt_a_not_null" no_inherit=false not_valid=false comment=""`,
+			`b: name="p2_b_own" no_inherit=false not_valid=false comment=""`,
+		}},
+	} {
+		result := walkThroughPG(t, analysis.WalkThroughRequest{Database: parted, Script: tc.script, EngineVersion: pg18Version})
+		if result.Finding != nil || result.Database == nil {
+			t.Fatalf("%s: %+v", tc.script, result)
+		}
+		var got []string
+		for _, nn := range result.Database.Metadata.GetSchemas()[0].GetTables()[0].GetPartitions()[tc.partition].GetNotNullConstraints() {
+			got = append(got, fmt.Sprintf("%s: name=%q no_inherit=%t not_valid=%t comment=%q", nn.GetColumn(), nn.GetName(), nn.GetNoInherit(), nn.GetNotValidated(), nn.GetComment()))
 		}
 		if !slices.Equal(got, tc.want) {
 			t.Errorf("%s:\ngot  %q\nwant %q", tc.script, got, tc.want)

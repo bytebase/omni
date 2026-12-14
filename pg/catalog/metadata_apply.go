@@ -1399,6 +1399,7 @@ func relationToPartitionProto(c *Catalog, rel, parentRel *Relation, parentSchema
 	part.CheckConstraints = tbl.CheckConstraints
 	part.ExcludeConstraints = tbl.ExcludeConstraints
 	part.StorageParameters = tbl.StorageParameters
+	part.NotNullConstraints = partitionNotNullConstraints(c, rel)
 	return part
 }
 
@@ -2058,6 +2059,7 @@ func mergeColumnProto(cat *Catalog, existing *metadatapb.ColumnMetadata, fromCol
 		updated.NotNullNoInherit = existing.NotNullNoInherit
 		updated.NotNullNotValidated = existing.NotNullNotValidated
 		updated.NotNullInherited = existing.NotNullInherited
+		updated.NotNullConstraintComment = existing.NotNullConstraintComment
 	}
 	if len(toCol.ForeignOptions) == 0 && (fromCol == nil || len(fromCol.ForeignOptions) == 0) && len(existing.Options) > 0 {
 		updated.Options = slices.Clone(existing.Options)
@@ -3233,13 +3235,14 @@ func applyInheritedCheckLocality(result *metadatapb.DatabaseSchemaMetadata, catB
 // notNullFacts is what the metadata records of a column's NOT NULL
 // constraint (PostgreSQL 18), as sync reads it.
 type notNullFacts struct {
-	name                           string
+	name, comment                  string
 	noInherit, notValid, inherited bool
 }
 
 // columnNotNullFacts reads the NOT NULL constraint of rel's column col in c.
 // A name the catalog guessed for a snapshot that recorded none is left out,
-// as the snapshot left it.
+// as the snapshot left it, and the comment with it: the metadata states a
+// comment on the constraint it names.
 func columnNotNullFacts(c *Catalog, rel *Relation, col *Column) notNullFacts {
 	nn := c.findNotNullConstraint(rel, col.AttNum)
 	if nn == nil || !col.NotNull {
@@ -3247,20 +3250,46 @@ func columnNotNullFacts(c *Catalog, rel *Relation, col *Column) notNullFacts {
 	}
 	facts := notNullFacts{
 		name:      nn.Name,
+		comment:   c.comments[commentKey{ObjType: 'c', ObjOID: nn.OID}],
 		noInherit: nn.ConNoInherit,
 		notValid:  !nn.Validated,
 		inherited: !nn.ConIsLocal && rel.RelKind == 'r' && rel.PartitionOf == 0,
 	}
 	if nn.nameGuessed {
-		facts.name = ""
+		facts.name, facts.comment = "", ""
 	}
 	return facts
 }
 
+// partitionNotNullConstraints lists the NOT NULL constraints of partition rel
+// in c, in column order, as sync reads them; one whose name the catalog
+// guessed is left out. A foreign partition records its own with the columns
+// of its foreign table.
+func partitionNotNullConstraints(c *Catalog, rel *Relation) []*metadatapb.NotNullConstraintMetadata {
+	if rel.RelKind == 'f' {
+		return nil
+	}
+	var out []*metadatapb.NotNullConstraintMetadata
+	for _, col := range rel.Columns {
+		if facts := columnNotNullFacts(c, rel, col); facts.name != "" {
+			out = append(out, &metadatapb.NotNullConstraintMetadata{
+				Column:       col.Name,
+				Name:         facts.name,
+				NoInherit:    facts.noInherit,
+				NotValidated: facts.notValid,
+				Comment:      facts.comment,
+			})
+		}
+	}
+	return out
+}
+
 // notNullFactsChangedColumns returns, for each table of catAfter at
 // PostgreSQL 18 or later, its columns whose NOT NULL constraint the script
-// added, renamed, made NO INHERIT or inheritable, validated, or took as its
-// own; Diff compares only some of these.
+// added, renamed, made NO INHERIT or inheritable, validated, commented, or
+// took as its own; Diff compares only some of these. A table the script
+// attached as a partition, or detached, has every column listed: the metadata
+// records a partition's constraints apart from its columns.
 func notNullFactsChangedColumns(catBefore, catAfter *Catalog) map[*Relation][]*Column {
 	if catBefore == nil || catAfter == nil || catAfter.Version() < PG18 {
 		return nil
@@ -3271,6 +3300,7 @@ func notNullFactsChangedColumns(catBefore, catAfter *Catalog) map[*Relation][]*C
 			continue
 		}
 		before := catBefore.relationByOID[rel.OID]
+		moved := before != nil && (before.PartitionOf == 0) != (rel.PartitionOf == 0)
 		for _, col := range rel.Columns {
 			after := columnNotNullFacts(catAfter, rel, col)
 			var was notNullFacts
@@ -3279,7 +3309,7 @@ func notNullFactsChangedColumns(catBefore, catAfter *Catalog) map[*Relation][]*C
 					was = columnNotNullFacts(catBefore, before, before.Columns[i])
 				}
 			}
-			if after != was {
+			if after != was || moved && after.name != "" {
 				changed[rel] = append(changed[rel], col)
 			}
 		}
@@ -3292,9 +3322,16 @@ func notNullFactsChanged(catBefore, catAfter *Catalog) bool {
 }
 
 // applyNotNullFacts restates the NOT NULL constraint of each column
-// notNullFactsChangedColumns finds.
+// notNullFactsChangedColumns finds, and every NOT NULL constraint of a
+// partition one of whose constraints it finds.
 func applyNotNullFacts(result *metadatapb.DatabaseSchemaMetadata, catBefore, catAfter *Catalog) {
 	for rel, cols := range notNullFactsChangedColumns(catBefore, catAfter) {
+		if rel.PartitionOf != 0 && rel.RelKind != 'f' {
+			if p := findPartitionInSchema(result, rel.Schema.Name, rel.Name); p != nil {
+				p.NotNullConstraints = partitionNotNullConstraints(catAfter, rel)
+				continue
+			}
+		}
 		sm := findSchema(result, rel.Schema.Name)
 		if sm == nil {
 			continue
@@ -3315,6 +3352,7 @@ func applyNotNullFacts(result *metadatapb.DatabaseSchemaMetadata, catBefore, cat
 				cm.NotNullNoInherit = facts.noInherit
 				cm.NotNullNotValidated = facts.notValid
 				cm.NotNullInherited = facts.inherited
+				cm.NotNullConstraintComment = facts.comment
 				break
 			}
 		}

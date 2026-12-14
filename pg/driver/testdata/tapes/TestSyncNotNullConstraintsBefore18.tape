@@ -2,7 +2,9 @@
 
 == TestSyncNotNullConstraintsBefore18 default#1
 > exec
-| CREATE TABLE t (a int NOT NULL, b int)
+| CREATE TABLE t (a int NOT NULL, b int);
+| CREATE TABLE pt (a int NOT NULL, b int) PARTITION BY LIST (a);
+| CREATE TABLE pt1 PARTITION OF pt (b CONSTRAINT pt1_b_own NOT NULL) FOR VALUES IN (1)
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -181,6 +183,130 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| public
+: string
+| pt
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pt
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pt1
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| pt1
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | public
@@ -555,6 +681,23 @@
 : string
 | public
 : string
+| pt
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967298
+: string
+| public
+: string
 | t
 : int64 0
 : int64 0
@@ -607,6 +750,24 @@
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: string
+| public
+: string
+| pt1
+: string
+| public
+: string
+| pt
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (a)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),

@@ -35,6 +35,12 @@
 | CREATE TABLE public.shards (id integer NOT NULL) PARTITION BY HASH (id);
 | CREATE TABLE public.shards_0 PARTITION OF public.shards FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE public.shards_1 PARTITION OF public.shards FOR VALUES WITH (MODULUS 2, REMAINDER 1);
+| CREATE TABLE public.parted (k integer NOT NULL, v text, w text) PARTITION BY LIST (k);
+| CREATE TABLE public.parted_a (k integer CONSTRAINT parted_a_k_own NOT NULL, v text NOT NULL, w text);
+| ALTER TABLE public.parted ATTACH PARTITION public.parted_a FOR VALUES IN (1);
+| CREATE TABLE public.parted_b PARTITION OF public.parted (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN (2);
+| CREATE TABLE public.parted_c PARTITION OF public.parted FOR VALUES IN (3) PARTITION BY LIST (v);
+| CREATE TABLE public.parted_c1 PARTITION OF public.parted_c (v NOT NULL) FOR VALUES IN ('x');
 | CREATE SCHEMA inh;
 | CREATE TABLE inh.t1_base (
 |     id integer NOT NULL,
@@ -1829,6 +1835,471 @@
 : string
 | public
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | ref_target
 : string
 | id
@@ -2076,7 +2547,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -2093,6 +2566,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -2105,6 +2580,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -2117,6 +2594,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -2129,6 +2608,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -2141,6 +2622,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -2153,6 +2636,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -2165,6 +2650,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -2177,6 +2664,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -2189,6 +2678,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -2201,6 +2692,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -2213,6 +2706,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -2225,6 +2720,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -2237,6 +2734,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -2249,6 +2748,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -2261,6 +2762,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -2273,6 +2776,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -2285,6 +2790,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -2297,6 +2804,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2309,6 +2818,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2321,6 +2832,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2333,6 +2846,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2345,6 +2860,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2357,6 +2874,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -2369,6 +2888,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -2381,6 +2902,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -2393,6 +2916,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -2405,6 +2930,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -2417,6 +2944,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2429,6 +2958,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2441,6 +2972,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2453,6 +2986,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2465,6 +3000,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2477,6 +3014,120 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| parted_a_k_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| parted_b_w_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| parted_c1_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -2489,6 +3140,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2501,6 +3154,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2513,6 +3168,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2525,6 +3182,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -2537,6 +3196,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -2549,6 +3210,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 > query
 |
 | SELECT
@@ -3541,6 +4204,23 @@
 : string
 | public
 : string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967312
+: string
+| public
+: string
 | ref_target
 : int64 8192
 : int64 16384
@@ -3554,7 +4234,7 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967313
 : string
 | public
 : string
@@ -3571,7 +4251,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967314
 : string
 | public
 : string
@@ -3699,6 +4379,78 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -3718,7 +4470,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967314
+: int64 4294967315
 : string
 | app
 : string
@@ -3847,7 +4599,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967315
+: int64 4294967316
 : string
 | app
 : string
@@ -3954,7 +4706,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967316
+: int64 4294967317
 : string
 | app
 : string
@@ -3970,7 +4722,7 @@
 |
 : null
 < row
-: int64 4294967317
+: int64 4294967318
 : string
 | app
 : string
@@ -4003,23 +4755,23 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967318
+: int64 4294967319
 : int64 4294967310
 : int64 1
 < row
-: int64 4294967319
+: int64 4294967320
 : int64 4294967310
 : int64 2
 < row
-: int64 4294967320
+: int64 4294967321
 : int64 4294967310
 : int64 3
 < row
-: int64 4294967321
+: int64 4294967322
 : int64 4294967310
 : int64 4
 < row
-: int64 4294967322
+: int64 4294967323
 : int64 4294967310
 : int64 5
 > query
@@ -4060,7 +4812,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967318
+: int64 4294967319
 : string
 | public
 : string
@@ -4077,7 +4829,7 @@
 : null
 : bool false
 < row
-: int64 4294967319
+: int64 4294967320
 : string
 | public
 : string
@@ -4094,7 +4846,7 @@
 : null
 : bool false
 < row
-: int64 4294967320
+: int64 4294967321
 : string
 | public
 : string
@@ -4111,7 +4863,7 @@
 : null
 : bool false
 < row
-: int64 4294967321
+: int64 4294967322
 : string
 | public
 : string
@@ -4128,7 +4880,7 @@
 : null
 : bool false
 < row
-: int64 4294967322
+: int64 4294967323
 : string
 | public
 : string
@@ -4180,7 +4932,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967323
+: int64 4294967324
 : string
 | app
 : string
@@ -4189,7 +4941,7 @@
 | sad
 : null
 < row
-: int64 4294967323
+: int64 4294967324
 : string
 | app
 : string
@@ -4242,8 +4994,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967324
 : int64 4294967325
+: int64 4294967326
 : string
 | app
 : string
@@ -4256,8 +5008,8 @@
 : null
 : null
 < row
-: int64 4294967324
 : int64 4294967325
+: int64 4294967326
 : string
 | app
 : string
@@ -4399,7 +5151,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967326
+: int64 4294967327
 : string
 | app
 : string
@@ -4525,6 +5277,12 @@
 | CREATE TABLE public.shards (id integer NOT NULL) PARTITION BY HASH (id);
 | CREATE TABLE public.shards_0 PARTITION OF public.shards FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE public.shards_1 PARTITION OF public.shards FOR VALUES WITH (MODULUS 2, REMAINDER 1);
+| CREATE TABLE public.parted (k integer NOT NULL, v text, w text) PARTITION BY LIST (k);
+| CREATE TABLE public.parted_a (k integer CONSTRAINT parted_a_k_own NOT NULL, v text NOT NULL, w text);
+| ALTER TABLE public.parted ATTACH PARTITION public.parted_a FOR VALUES IN (1);
+| CREATE TABLE public.parted_b PARTITION OF public.parted (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN (2);
+| CREATE TABLE public.parted_c PARTITION OF public.parted FOR VALUES IN (3) PARTITION BY LIST (v);
+| CREATE TABLE public.parted_c1 PARTITION OF public.parted_c (v NOT NULL) FOR VALUES IN ('x');
 | CREATE SCHEMA inh;
 | CREATE TABLE inh.t1_base (
 |     id integer NOT NULL,
@@ -6319,6 +7077,471 @@
 : string
 | public
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | ref_target
 : string
 | id
@@ -7526,6 +8749,23 @@
 : string
 | public
 : string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967312
+: string
+| public
+: string
 | ref_target
 : int64 8192
 : int64 16384
@@ -7539,7 +8779,7 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967313
 : string
 | public
 : string
@@ -7556,7 +8796,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967314
 : string
 | public
 : string
@@ -7684,6 +8924,78 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -7703,7 +9015,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967314
+: int64 4294967315
 : string
 | app
 : string
@@ -7832,7 +9144,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967315
+: int64 4294967316
 : string
 | app
 : string
@@ -7939,7 +9251,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967316
+: int64 4294967317
 : string
 | app
 : string
@@ -7955,7 +9267,7 @@
 |
 : null
 < row
-: int64 4294967317
+: int64 4294967318
 : string
 | app
 : string
@@ -7988,23 +9300,23 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967318
+: int64 4294967319
 : int64 4294967310
 : int64 1
 < row
-: int64 4294967319
+: int64 4294967320
 : int64 4294967310
 : int64 2
 < row
-: int64 4294967320
+: int64 4294967321
 : int64 4294967310
 : int64 3
 < row
-: int64 4294967321
+: int64 4294967322
 : int64 4294967310
 : int64 4
 < row
-: int64 4294967322
+: int64 4294967323
 : int64 4294967310
 : int64 5
 > query
@@ -8045,7 +9357,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967318
+: int64 4294967319
 : string
 | public
 : string
@@ -8062,7 +9374,7 @@
 : null
 : bool false
 < row
-: int64 4294967319
+: int64 4294967320
 : string
 | public
 : string
@@ -8079,7 +9391,7 @@
 : null
 : bool false
 < row
-: int64 4294967320
+: int64 4294967321
 : string
 | public
 : string
@@ -8096,7 +9408,7 @@
 : null
 : bool false
 < row
-: int64 4294967321
+: int64 4294967322
 : string
 | public
 : string
@@ -8113,7 +9425,7 @@
 : null
 : bool false
 < row
-: int64 4294967322
+: int64 4294967323
 : string
 | public
 : string
@@ -8165,7 +9477,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967323
+: int64 4294967324
 : string
 | app
 : string
@@ -8174,7 +9486,7 @@
 | sad
 : null
 < row
-: int64 4294967323
+: int64 4294967324
 : string
 | app
 : string
@@ -8227,8 +9539,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967324
 : int64 4294967325
+: int64 4294967326
 : string
 | app
 : string
@@ -8241,8 +9553,8 @@
 : null
 : null
 < row
-: int64 4294967324
 : int64 4294967325
+: int64 4294967326
 : string
 | app
 : string
@@ -8384,7 +9696,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967326
+: int64 4294967327
 : string
 | app
 : string
@@ -9606,14 +10918,14 @@
 | ALTER TABLE "public"."events" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."events_2025" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
-|     "kind" text
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
+|     "kind" text NOT NULL
 | );
 |
 | CREATE TABLE "public"."events_rest" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
 |     "kind" text
 | );
 |
@@ -9676,6 +10988,46 @@
 |
 | ALTER TABLE ONLY "public"."ids" ADD CONSTRAINT "ids_pkey" PRIMARY KEY (a);
 |
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "public"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "public"."parted_a" (
+|     "k" integer CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| CREATE TABLE "public"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text CONSTRAINT "parted_b_w_own" NOT NULL
+| );
+|
+| CREATE TABLE "public"."parted_c" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| ALTER TABLE ONLY "public"."parted_c" ATTACH PARTITION "public"."parted_c1" FOR VALUES IN ('x');
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_c" FOR VALUES IN (3);
+|
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text
@@ -9707,11 +11059,11 @@
 | ALTER TABLE "public"."shards" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."shards_0" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | CREATE TABLE "public"."shards_1" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | ALTER TABLE ONLY "public"."shards" ATTACH PARTITION "public"."shards_0" FOR VALUES WITH (modulus 2, remainder 0);
@@ -9891,14 +11243,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967327
+: int64 4294967328
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967328
+: int64 4294967329
 : string
 | inh
 : string
@@ -11218,7 +12570,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -11536,6 +12888,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -12456,7 +14273,7 @@
 | ft
 : string
 | []
-: int64 4294967329
+: int64 4294967330
 : string
 |
 > query
@@ -12566,7 +14383,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967330
+: int64 4294967331
 : string
 | app
 : string
@@ -12584,7 +14401,7 @@
 : string
 | []
 < row
-: int64 4294967331
+: int64 4294967332
 : string
 | inh
 : string
@@ -12601,7 +14418,7 @@
 : string
 | []
 < row
-: int64 4294967332
+: int64 4294967333
 : string
 | inh
 : string
@@ -12618,7 +14435,7 @@
 : string
 | []
 < row
-: int64 4294967333
+: int64 4294967334
 : string
 | inh
 : string
@@ -12635,7 +14452,7 @@
 : string
 | []
 < row
-: int64 4294967334
+: int64 4294967335
 : string
 | inh
 : string
@@ -12652,7 +14469,7 @@
 : string
 | []
 < row
-: int64 4294967335
+: int64 4294967336
 : string
 | public
 : string
@@ -12669,7 +14486,7 @@
 : string
 | []
 < row
-: int64 4294967336
+: int64 4294967337
 : string
 | public
 : string
@@ -12686,7 +14503,7 @@
 : string
 | []
 < row
-: int64 4294967337
+: int64 4294967338
 : string
 | public
 : string
@@ -12703,7 +14520,7 @@
 : string
 | []
 < row
-: int64 4294967338
+: int64 4294967339
 : string
 | public
 : string
@@ -12720,7 +14537,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967340
 : string
 | public
 : string
@@ -12737,7 +14554,7 @@
 : string
 | []
 < row
-: int64 4294967340
+: int64 4294967341
 : string
 | public
 : string
@@ -12754,7 +14571,24 @@
 : string
 | []
 < row
-: int64 4294967341
+: int64 4294967342
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967343
 : string
 | public
 : string
@@ -12771,7 +14605,7 @@
 : string
 | []
 < row
-: int64 4294967342
+: int64 4294967344
 : string
 | public
 : string
@@ -12788,7 +14622,7 @@
 : string
 | []
 < row
-: int64 4294967343
+: int64 4294967345
 : string
 | public
 : string
@@ -12884,6 +14718,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -12935,7 +14841,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967344
+: int64 4294967346
 : string
 | app
 : string
@@ -13064,7 +14970,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967345
+: int64 4294967347
 : string
 | app
 : string
@@ -13171,7 +15077,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967346
+: int64 4294967348
 : string
 | app
 : string
@@ -13187,7 +15093,7 @@
 |
 : null
 < row
-: int64 4294967347
+: int64 4294967349
 : string
 | app
 : string
@@ -13220,24 +15126,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967348
-: int64 4294967340
+: int64 4294967350
+: int64 4294967341
 : int64 3
 < row
-: int64 4294967349
-: int64 4294967340
+: int64 4294967351
+: int64 4294967341
 : int64 4
 < row
-: int64 4294967350
-: int64 4294967340
+: int64 4294967352
+: int64 4294967341
 : int64 1
 < row
-: int64 4294967351
-: int64 4294967340
+: int64 4294967353
+: int64 4294967341
 : int64 2
 < row
-: int64 4294967352
-: int64 4294967340
+: int64 4294967354
+: int64 4294967341
 : int64 5
 > query
 |
@@ -13277,7 +15183,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967350
+: int64 4294967352
 : string
 | public
 : string
@@ -13294,7 +15200,7 @@
 : null
 : bool false
 < row
-: int64 4294967351
+: int64 4294967353
 : string
 | public
 : string
@@ -13311,7 +15217,7 @@
 : null
 : bool false
 < row
-: int64 4294967348
+: int64 4294967350
 : string
 | public
 : string
@@ -13328,7 +15234,7 @@
 : null
 : bool false
 < row
-: int64 4294967349
+: int64 4294967351
 : string
 | public
 : string
@@ -13345,7 +15251,7 @@
 : null
 : bool false
 < row
-: int64 4294967352
+: int64 4294967354
 : string
 | public
 : string
@@ -13397,7 +15303,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967353
+: int64 4294967355
 : string
 | app
 : string
@@ -13406,7 +15312,7 @@
 | sad
 : null
 < row
-: int64 4294967353
+: int64 4294967355
 : string
 | app
 : string
@@ -13459,8 +15365,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967354
-: int64 4294967355
+: int64 4294967356
+: int64 4294967357
 : string
 | app
 : string
@@ -13473,8 +15379,8 @@
 : null
 : null
 < row
-: int64 4294967354
-: int64 4294967355
+: int64 4294967356
+: int64 4294967357
 : string
 | app
 : string
@@ -13616,7 +15522,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967356
+: int64 4294967358
 : string
 | app
 : string
@@ -13768,6 +15674,11 @@
 |     "note" text NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -13814,9 +15725,13 @@
 | ALTER TABLE "public"."circles" OWNER TO postgres;
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
 | ALTER TABLE "public"."events" OWNER TO postgres;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 | ALTER TABLE "public"."ids" OWNER TO postgres;
+| ALTER TABLE "public"."parted" OWNER TO postgres;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
 | ALTER TABLE "public"."ref_target" OWNER TO postgres;
 | ALTER TABLE "public"."refs" OWNER TO postgres;
 | ALTER TABLE public.refs ADD CONSTRAINT refs_c_check CHECK ((c <> ''::text)) NOT VALID;
@@ -13825,6 +15740,11 @@
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE "public"."events_2025" OWNER TO postgres;
 | ALTER TABLE "public"."events_rest" OWNER TO postgres;
+| ALTER TABLE "public"."parted_a" OWNER TO postgres;
+| ALTER TABLE "public"."parted_b" OWNER TO postgres;
+| ALTER TABLE "public"."parted_c" OWNER TO postgres;
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
+| ALTER TABLE "public"."parted_c1" OWNER TO postgres;
 | ALTER TABLE "public"."shards_0" OWNER TO postgres;
 | ALTER TABLE "public"."shards_1" OWNER TO postgres;
 | COMMENT ON TABLE "app"."items" IS 'items';
@@ -14007,14 +15927,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967495
+: int64 4294967502
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967496
+: int64 4294967503
 : string
 | inh
 : string
@@ -15241,7 +17161,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -15559,6 +17479,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -16570,7 +18955,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967497
+: int64 4294967504
 : string
 | app
 : string
@@ -16588,7 +18973,7 @@
 : string
 | []
 < row
-: int64 4294967498
+: int64 4294967505
 : string
 | inh
 : string
@@ -16605,7 +18990,7 @@
 : string
 | []
 < row
-: int64 4294967499
+: int64 4294967506
 : string
 | inh
 : string
@@ -16622,7 +19007,7 @@
 : string
 | []
 < row
-: int64 4294967500
+: int64 4294967507
 : string
 | inh
 : string
@@ -16639,7 +19024,7 @@
 : string
 | []
 < row
-: int64 4294967501
+: int64 4294967508
 : string
 | inh
 : string
@@ -16656,7 +19041,7 @@
 : string
 | []
 < row
-: int64 4294967502
+: int64 4294967509
 : string
 | public
 : string
@@ -16673,7 +19058,7 @@
 : string
 | []
 < row
-: int64 4294967503
+: int64 4294967510
 : string
 | public
 : string
@@ -16690,7 +19075,7 @@
 : string
 | []
 < row
-: int64 4294967504
+: int64 4294967511
 : string
 | public
 : string
@@ -16707,7 +19092,7 @@
 : string
 | []
 < row
-: int64 4294967505
+: int64 4294967512
 : string
 | public
 : string
@@ -16724,7 +19109,7 @@
 : string
 | []
 < row
-: int64 4294967506
+: int64 4294967513
 : string
 | public
 : string
@@ -16741,7 +19126,7 @@
 : string
 | []
 < row
-: int64 4294967507
+: int64 4294967514
 : string
 | public
 : string
@@ -16758,7 +19143,24 @@
 : string
 | []
 < row
-: int64 4294967508
+: int64 4294967515
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967516
 : string
 | public
 : string
@@ -16775,7 +19177,7 @@
 : string
 | []
 < row
-: int64 4294967509
+: int64 4294967517
 : string
 | public
 : string
@@ -16792,7 +19194,7 @@
 : string
 | []
 < row
-: int64 4294967510
+: int64 4294967518
 : string
 | public
 : string
@@ -16888,6 +19290,60 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -16920,6 +19376,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -16939,7 +19413,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967511
+: int64 4294967519
 : string
 | app
 : string
@@ -17068,7 +19542,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967512
+: int64 4294967520
 : string
 | app
 : string
@@ -17175,7 +19649,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967513
+: int64 4294967521
 : string
 | app
 : string
@@ -17191,7 +19665,7 @@
 |
 : null
 < row
-: int64 4294967514
+: int64 4294967522
 : string
 | app
 : string
@@ -17224,24 +19698,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967515
-: int64 4294967507
+: int64 4294967523
+: int64 4294967514
 : int64 1
 < row
-: int64 4294967516
-: int64 4294967507
+: int64 4294967524
+: int64 4294967514
 : int64 2
 < row
-: int64 4294967517
-: int64 4294967507
+: int64 4294967525
+: int64 4294967514
 : int64 3
 < row
-: int64 4294967518
-: int64 4294967507
+: int64 4294967526
+: int64 4294967514
 : int64 4
 < row
-: int64 4294967519
-: int64 4294967507
+: int64 4294967527
+: int64 4294967514
 : int64 5
 > query
 |
@@ -17281,7 +19755,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967515
+: int64 4294967523
 : string
 | public
 : string
@@ -17298,7 +19772,7 @@
 : null
 : bool false
 < row
-: int64 4294967516
+: int64 4294967524
 : string
 | public
 : string
@@ -17315,7 +19789,7 @@
 : null
 : bool false
 < row
-: int64 4294967517
+: int64 4294967525
 : string
 | public
 : string
@@ -17332,7 +19806,7 @@
 : null
 : bool false
 < row
-: int64 4294967518
+: int64 4294967526
 : string
 | public
 : string
@@ -17349,7 +19823,7 @@
 : null
 : bool false
 < row
-: int64 4294967519
+: int64 4294967527
 : string
 | public
 : string
@@ -17401,7 +19875,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967520
+: int64 4294967528
 : string
 | app
 : string
@@ -17410,7 +19884,7 @@
 | sad
 : null
 < row
-: int64 4294967520
+: int64 4294967528
 : string
 | app
 : string
@@ -17463,8 +19937,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967521
-: int64 4294967522
+: int64 4294967529
+: int64 4294967530
 : string
 | app
 : string
@@ -17477,8 +19951,8 @@
 : null
 : null
 < row
-: int64 4294967521
-: int64 4294967522
+: int64 4294967529
+: int64 4294967530
 : string
 | app
 : string
@@ -17620,7 +20094,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967523
+: int64 4294967531
 : string
 | app
 : string
@@ -17754,6 +20228,11 @@
 |     "note" text CONSTRAINT ids_note_named NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -17800,9 +20279,13 @@
 | ALTER TABLE "public"."circles" OWNER TO postgres;
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
 | ALTER TABLE "public"."events" OWNER TO postgres;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 | ALTER TABLE "public"."ids" OWNER TO postgres;
+| ALTER TABLE "public"."parted" OWNER TO postgres;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (k CONSTRAINT parted_a_k_own NOT NULL, v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
 | ALTER TABLE "public"."ref_target" OWNER TO postgres;
 | ALTER TABLE "public"."refs" OWNER TO postgres;
 | ALTER TABLE public.refs ADD CONSTRAINT refs_c_check CHECK ((c <> ''::text)) NOT VALID;
@@ -17811,6 +20294,11 @@
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE "public"."events_2025" OWNER TO postgres;
 | ALTER TABLE "public"."events_rest" OWNER TO postgres;
+| ALTER TABLE "public"."parted_a" OWNER TO postgres;
+| ALTER TABLE "public"."parted_b" OWNER TO postgres;
+| ALTER TABLE "public"."parted_c" OWNER TO postgres;
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
+| ALTER TABLE "public"."parted_c1" OWNER TO postgres;
 | ALTER TABLE "public"."shards_0" OWNER TO postgres;
 | ALTER TABLE "public"."shards_1" OWNER TO postgres;
 | COMMENT ON TABLE "app"."items" IS 'items';
@@ -17975,14 +20463,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967436
+: int64 4294967441
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967437
+: int64 4294967442
 : string
 | inh
 : string
@@ -19209,7 +21697,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -19527,6 +22015,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -20538,7 +23491,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967438
+: int64 4294967443
 : string
 | app
 : string
@@ -20556,7 +23509,7 @@
 : string
 | []
 < row
-: int64 4294967439
+: int64 4294967444
 : string
 | inh
 : string
@@ -20573,7 +23526,7 @@
 : string
 | []
 < row
-: int64 4294967440
+: int64 4294967445
 : string
 | inh
 : string
@@ -20590,7 +23543,7 @@
 : string
 | []
 < row
-: int64 4294967441
+: int64 4294967446
 : string
 | inh
 : string
@@ -20607,7 +23560,7 @@
 : string
 | []
 < row
-: int64 4294967442
+: int64 4294967447
 : string
 | inh
 : string
@@ -20624,7 +23577,7 @@
 : string
 | []
 < row
-: int64 4294967443
+: int64 4294967448
 : string
 | public
 : string
@@ -20641,7 +23594,7 @@
 : string
 | []
 < row
-: int64 4294967444
+: int64 4294967449
 : string
 | public
 : string
@@ -20658,7 +23611,7 @@
 : string
 | []
 < row
-: int64 4294967445
+: int64 4294967450
 : string
 | public
 : string
@@ -20675,7 +23628,7 @@
 : string
 | []
 < row
-: int64 4294967446
+: int64 4294967451
 : string
 | public
 : string
@@ -20692,7 +23645,7 @@
 : string
 | []
 < row
-: int64 4294967447
+: int64 4294967452
 : string
 | public
 : string
@@ -20709,7 +23662,7 @@
 : string
 | []
 < row
-: int64 4294967448
+: int64 4294967453
 : string
 | public
 : string
@@ -20726,7 +23679,24 @@
 : string
 | []
 < row
-: int64 4294967449
+: int64 4294967454
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967455
 : string
 | public
 : string
@@ -20743,7 +23713,7 @@
 : string
 | []
 < row
-: int64 4294967450
+: int64 4294967456
 : string
 | public
 : string
@@ -20760,7 +23730,7 @@
 : string
 | []
 < row
-: int64 4294967451
+: int64 4294967457
 : string
 | public
 : string
@@ -20856,6 +23826,60 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -20888,6 +23912,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -20907,7 +23949,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967452
+: int64 4294967458
 : string
 | app
 : string
@@ -21036,7 +24078,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967453
+: int64 4294967459
 : string
 | app
 : string
@@ -21143,7 +24185,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967454
+: int64 4294967460
 : string
 | app
 : string
@@ -21159,7 +24201,7 @@
 |
 : null
 < row
-: int64 4294967455
+: int64 4294967461
 : string
 | app
 : string
@@ -21192,24 +24234,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967456
-: int64 4294967448
+: int64 4294967462
+: int64 4294967453
 : int64 1
 < row
-: int64 4294967457
-: int64 4294967448
+: int64 4294967463
+: int64 4294967453
 : int64 2
 < row
-: int64 4294967458
-: int64 4294967448
+: int64 4294967464
+: int64 4294967453
 : int64 3
 < row
-: int64 4294967459
-: int64 4294967448
+: int64 4294967465
+: int64 4294967453
 : int64 4
 < row
-: int64 4294967460
-: int64 4294967448
+: int64 4294967466
+: int64 4294967453
 : int64 5
 > query
 |
@@ -21249,7 +24291,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967456
+: int64 4294967462
 : string
 | public
 : string
@@ -21266,7 +24308,7 @@
 : null
 : bool false
 < row
-: int64 4294967457
+: int64 4294967463
 : string
 | public
 : string
@@ -21283,7 +24325,7 @@
 : null
 : bool false
 < row
-: int64 4294967458
+: int64 4294967464
 : string
 | public
 : string
@@ -21300,7 +24342,7 @@
 : null
 : bool false
 < row
-: int64 4294967459
+: int64 4294967465
 : string
 | public
 : string
@@ -21317,7 +24359,7 @@
 : null
 : bool false
 < row
-: int64 4294967460
+: int64 4294967466
 : string
 | public
 : string
@@ -21369,7 +24411,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967461
+: int64 4294967467
 : string
 | app
 : string
@@ -21378,7 +24420,7 @@
 | sad
 : null
 < row
-: int64 4294967461
+: int64 4294967467
 : string
 | app
 : string
@@ -21431,8 +24473,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967462
-: int64 4294967463
+: int64 4294967468
+: int64 4294967469
 : string
 | app
 : string
@@ -21445,8 +24487,8 @@
 : null
 : null
 < row
-: int64 4294967462
-: int64 4294967463
+: int64 4294967468
+: int64 4294967469
 : string
 | app
 : string
@@ -21588,7 +24630,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967464
+: int64 4294967470
 : string
 | app
 : string
@@ -21722,6 +24764,11 @@
 |     "note" text NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -21768,9 +24815,13 @@
 | ALTER TABLE "public"."circles" OWNER TO postgres;
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
 | ALTER TABLE "public"."events" OWNER TO postgres;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 | ALTER TABLE "public"."ids" OWNER TO postgres;
+| ALTER TABLE "public"."parted" OWNER TO postgres;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
 | ALTER TABLE "public"."ref_target" OWNER TO postgres;
 | ALTER TABLE "public"."refs" OWNER TO postgres;
 | ALTER TABLE public.refs ADD CONSTRAINT refs_c_check CHECK ((c <> ''::text)) NOT VALID;
@@ -21779,6 +24830,11 @@
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE "public"."events_2025" OWNER TO postgres;
 | ALTER TABLE "public"."events_rest" OWNER TO postgres;
+| ALTER TABLE "public"."parted_a" OWNER TO postgres;
+| ALTER TABLE "public"."parted_b" OWNER TO postgres;
+| ALTER TABLE "public"."parted_c" OWNER TO postgres;
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
+| ALTER TABLE "public"."parted_c1" OWNER TO postgres;
 | ALTER TABLE "public"."shards_0" OWNER TO postgres;
 | ALTER TABLE "public"."shards_1" OWNER TO postgres;
 | COMMENT ON TABLE "app"."items" IS 'items';
@@ -21979,14 +25035,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967554
+: int64 4294967563
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967555
+: int64 4294967564
 : string
 | inh
 : string
@@ -23213,7 +26269,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -23531,6 +26587,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -24542,7 +28063,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967556
+: int64 4294967565
 : string
 | app
 : string
@@ -24560,7 +28081,7 @@
 : string
 | []
 < row
-: int64 4294967557
+: int64 4294967566
 : string
 | inh
 : string
@@ -24577,7 +28098,7 @@
 : string
 | []
 < row
-: int64 4294967558
+: int64 4294967567
 : string
 | inh
 : string
@@ -24594,7 +28115,7 @@
 : string
 | []
 < row
-: int64 4294967559
+: int64 4294967568
 : string
 | inh
 : string
@@ -24611,7 +28132,7 @@
 : string
 | []
 < row
-: int64 4294967560
+: int64 4294967569
 : string
 | inh
 : string
@@ -24628,7 +28149,7 @@
 : string
 | []
 < row
-: int64 4294967561
+: int64 4294967570
 : string
 | public
 : string
@@ -24645,7 +28166,7 @@
 : string
 | []
 < row
-: int64 4294967562
+: int64 4294967571
 : string
 | public
 : string
@@ -24662,7 +28183,7 @@
 : string
 | []
 < row
-: int64 4294967563
+: int64 4294967572
 : string
 | public
 : string
@@ -24679,7 +28200,7 @@
 : string
 | []
 < row
-: int64 4294967564
+: int64 4294967573
 : string
 | public
 : string
@@ -24696,7 +28217,7 @@
 : string
 | []
 < row
-: int64 4294967565
+: int64 4294967574
 : string
 | public
 : string
@@ -24713,7 +28234,7 @@
 : string
 | []
 < row
-: int64 4294967566
+: int64 4294967575
 : string
 | public
 : string
@@ -24730,7 +28251,24 @@
 : string
 | []
 < row
-: int64 4294967567
+: int64 4294967576
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967577
 : string
 | public
 : string
@@ -24747,7 +28285,7 @@
 : string
 | []
 < row
-: int64 4294967568
+: int64 4294967578
 : string
 | public
 : string
@@ -24764,7 +28302,7 @@
 : string
 | []
 < row
-: int64 4294967569
+: int64 4294967579
 : string
 | public
 : string
@@ -24860,6 +28398,60 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -24892,6 +28484,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -24911,7 +28521,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967570
+: int64 4294967580
 : string
 | app
 : string
@@ -25040,7 +28650,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967571
+: int64 4294967581
 : string
 | app
 : string
@@ -25147,7 +28757,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967572
+: int64 4294967582
 : string
 | app
 : string
@@ -25163,7 +28773,7 @@
 |
 : null
 < row
-: int64 4294967573
+: int64 4294967583
 : string
 | app
 : string
@@ -25196,24 +28806,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967574
-: int64 4294967566
+: int64 4294967584
+: int64 4294967575
 : int64 1
 < row
+: int64 4294967585
 : int64 4294967575
-: int64 4294967566
 : int64 2
 < row
-: int64 4294967576
-: int64 4294967566
+: int64 4294967586
+: int64 4294967575
 : int64 3
 < row
-: int64 4294967577
-: int64 4294967566
+: int64 4294967587
+: int64 4294967575
 : int64 4
 < row
-: int64 4294967578
-: int64 4294967566
+: int64 4294967588
+: int64 4294967575
 : int64 5
 > query
 |
@@ -25253,7 +28863,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967574
+: int64 4294967584
 : string
 | public
 : string
@@ -25270,7 +28880,7 @@
 : null
 : bool false
 < row
-: int64 4294967575
+: int64 4294967585
 : string
 | public
 : string
@@ -25287,7 +28897,7 @@
 : null
 : bool false
 < row
-: int64 4294967576
+: int64 4294967586
 : string
 | public
 : string
@@ -25304,7 +28914,7 @@
 : null
 : bool false
 < row
-: int64 4294967577
+: int64 4294967587
 : string
 | public
 : string
@@ -25321,7 +28931,7 @@
 : null
 : bool false
 < row
-: int64 4294967578
+: int64 4294967588
 : string
 | public
 : string
@@ -25373,7 +28983,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967579
+: int64 4294967589
 : string
 | app
 : string
@@ -25382,7 +28992,7 @@
 | sad
 : null
 < row
-: int64 4294967579
+: int64 4294967589
 : string
 | app
 : string
@@ -25435,8 +29045,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967580
-: int64 4294967581
+: int64 4294967590
+: int64 4294967591
 : string
 | app
 : string
@@ -25449,8 +29059,8 @@
 : null
 : null
 < row
-: int64 4294967580
-: int64 4294967581
+: int64 4294967590
+: int64 4294967591
 : string
 | app
 : string
@@ -25592,7 +29202,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967582
+: int64 4294967592
 : string
 | app
 : string
@@ -25791,7 +29401,9 @@
 |     CONSTRAINT "events_pkey" PRIMARY KEY (id, at)
 | ) PARTITION BY RANGE (at);
 |
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (
+|     "kind" NOT NULL
+| ) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 |
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 |
@@ -25806,6 +29418,28 @@
 |     "note" text DEFAULT 'n'::text CONSTRAINT "ids_note_named" NOT NULL,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY (a)
 | );
+|
+|
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (
+|     "k" CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" NOT NULL
+| ) FOR VALUES IN (1);
+|
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (
+|     "w" CONSTRAINT "parted_b_w_own" NOT NULL
+| ) FOR VALUES IN (2);
+|
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN (3) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (
+|     "v" NOT NULL
+| ) FOR VALUES IN ('x');
 |
 |
 | CREATE TABLE "public"."ref_target" (
@@ -25978,14 +29612,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967387
+: int64 4294967390
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967388
+: int64 4294967391
 : string
 | inh
 : string
@@ -27305,7 +30939,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -27623,6 +31257,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -28543,7 +32642,7 @@
 | ft
 : string
 | []
-: int64 4294967389
+: int64 4294967392
 : string
 |
 > query
@@ -28653,7 +32752,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967390
+: int64 4294967393
 : string
 | app
 : string
@@ -28671,7 +32770,7 @@
 : string
 | []
 < row
-: int64 4294967391
+: int64 4294967394
 : string
 | inh
 : string
@@ -28688,7 +32787,7 @@
 : string
 | []
 < row
-: int64 4294967392
+: int64 4294967395
 : string
 | inh
 : string
@@ -28705,7 +32804,7 @@
 : string
 | []
 < row
-: int64 4294967393
+: int64 4294967396
 : string
 | inh
 : string
@@ -28722,7 +32821,7 @@
 : string
 | []
 < row
-: int64 4294967394
+: int64 4294967397
 : string
 | inh
 : string
@@ -28739,7 +32838,7 @@
 : string
 | []
 < row
-: int64 4294967395
+: int64 4294967398
 : string
 | public
 : string
@@ -28756,7 +32855,7 @@
 : string
 | []
 < row
-: int64 4294967396
+: int64 4294967399
 : string
 | public
 : string
@@ -28773,7 +32872,7 @@
 : string
 | []
 < row
-: int64 4294967397
+: int64 4294967400
 : string
 | public
 : string
@@ -28790,7 +32889,7 @@
 : string
 | []
 < row
-: int64 4294967398
+: int64 4294967401
 : string
 | public
 : string
@@ -28807,7 +32906,7 @@
 : string
 | []
 < row
-: int64 4294967399
+: int64 4294967402
 : string
 | public
 : string
@@ -28824,7 +32923,7 @@
 : string
 | []
 < row
-: int64 4294967400
+: int64 4294967403
 : string
 | public
 : string
@@ -28841,7 +32940,24 @@
 : string
 | []
 < row
-: int64 4294967401
+: int64 4294967404
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967405
 : string
 | public
 : string
@@ -28858,7 +32974,7 @@
 : string
 | []
 < row
-: int64 4294967402
+: int64 4294967406
 : string
 | public
 : string
@@ -28875,7 +32991,7 @@
 : string
 | []
 < row
-: int64 4294967403
+: int64 4294967407
 : string
 | public
 : string
@@ -28971,6 +33087,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -29022,7 +33210,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967404
+: int64 4294967408
 : string
 | app
 : string
@@ -29151,7 +33339,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967405
+: int64 4294967409
 : string
 | app
 : string
@@ -29258,7 +33446,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967406
+: int64 4294967410
 : string
 | app
 : string
@@ -29274,7 +33462,7 @@
 |
 : null
 < row
-: int64 4294967407
+: int64 4294967411
 : string
 | app
 : string
@@ -29307,24 +33495,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967408
-: int64 4294967400
+: int64 4294967412
+: int64 4294967403
 : int64 1
 < row
-: int64 4294967409
-: int64 4294967400
+: int64 4294967413
+: int64 4294967403
 : int64 2
 < row
-: int64 4294967410
-: int64 4294967400
+: int64 4294967414
+: int64 4294967403
 : int64 3
 < row
-: int64 4294967411
-: int64 4294967400
+: int64 4294967415
+: int64 4294967403
 : int64 4
 < row
-: int64 4294967412
-: int64 4294967400
+: int64 4294967416
+: int64 4294967403
 : int64 5
 > query
 |
@@ -29364,7 +33552,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967408
+: int64 4294967412
 : string
 | public
 : string
@@ -29381,7 +33569,7 @@
 : null
 : bool false
 < row
-: int64 4294967409
+: int64 4294967413
 : string
 | public
 : string
@@ -29398,7 +33586,7 @@
 : null
 : bool false
 < row
-: int64 4294967410
+: int64 4294967414
 : string
 | public
 : string
@@ -29415,7 +33603,7 @@
 : null
 : bool false
 < row
-: int64 4294967411
+: int64 4294967415
 : string
 | public
 : string
@@ -29432,7 +33620,7 @@
 : null
 : bool false
 < row
-: int64 4294967412
+: int64 4294967416
 : string
 | public
 : string
@@ -29484,7 +33672,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967413
+: int64 4294967417
 : string
 | app
 : string
@@ -29493,7 +33681,7 @@
 | sad
 : null
 < row
-: int64 4294967413
+: int64 4294967417
 : string
 | app
 : string
@@ -29546,8 +33734,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967414
-: int64 4294967415
+: int64 4294967418
+: int64 4294967419
 : string
 | app
 : string
@@ -29560,8 +33748,8 @@
 : null
 : null
 < row
-: int64 4294967414
-: int64 4294967415
+: int64 4294967418
+: int64 4294967419
 : string
 | app
 : string
@@ -29703,7 +33891,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967416
+: int64 4294967420
 : string
 | app
 : string
@@ -29906,7 +34094,9 @@
 |     CONSTRAINT "events_pkey" PRIMARY KEY (id, at)
 | ) PARTITION BY RANGE (at);
 |
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (
+|     "kind" NOT NULL
+| ) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 |
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 |
@@ -29920,6 +34110,27 @@
 |     "note" text DEFAULT 'n'::text CONSTRAINT "ids_note_named" NOT NULL,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY (a)
 | );
+|
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (
+|     "k" CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" NOT NULL
+| ) FOR VALUES IN (1);
+|
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (
+|     "w" CONSTRAINT "parted_b_w_own" NOT NULL
+| ) FOR VALUES IN (2);
+|
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN (3) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (
+|     "v" NOT NULL
+| ) FOR VALUES IN ('x');
 |
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
@@ -30079,14 +34290,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967357
+: int64 4294967359
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967358
+: int64 4294967360
 : string
 | inh
 : string
@@ -31406,7 +35617,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -31724,6 +35935,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -32644,7 +37320,7 @@
 | ft
 : string
 | []
-: int64 4294967359
+: int64 4294967361
 : string
 |
 > query
@@ -32754,7 +37430,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967360
+: int64 4294967362
 : string
 | app
 : string
@@ -32772,7 +37448,7 @@
 : string
 | []
 < row
-: int64 4294967361
+: int64 4294967363
 : string
 | inh
 : string
@@ -32789,7 +37465,7 @@
 : string
 | []
 < row
-: int64 4294967362
+: int64 4294967364
 : string
 | inh
 : string
@@ -32806,7 +37482,7 @@
 : string
 | []
 < row
-: int64 4294967363
+: int64 4294967365
 : string
 | inh
 : string
@@ -32823,7 +37499,7 @@
 : string
 | []
 < row
-: int64 4294967364
+: int64 4294967366
 : string
 | inh
 : string
@@ -32840,7 +37516,7 @@
 : string
 | []
 < row
-: int64 4294967365
+: int64 4294967367
 : string
 | public
 : string
@@ -32857,7 +37533,7 @@
 : string
 | []
 < row
-: int64 4294967366
+: int64 4294967368
 : string
 | public
 : string
@@ -32874,7 +37550,7 @@
 : string
 | []
 < row
-: int64 4294967367
+: int64 4294967369
 : string
 | public
 : string
@@ -32891,7 +37567,7 @@
 : string
 | []
 < row
-: int64 4294967368
+: int64 4294967370
 : string
 | public
 : string
@@ -32908,7 +37584,7 @@
 : string
 | []
 < row
-: int64 4294967369
+: int64 4294967371
 : string
 | public
 : string
@@ -32925,7 +37601,7 @@
 : string
 | []
 < row
-: int64 4294967370
+: int64 4294967372
 : string
 | public
 : string
@@ -32942,7 +37618,24 @@
 : string
 | []
 < row
-: int64 4294967371
+: int64 4294967373
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967374
 : string
 | public
 : string
@@ -32959,7 +37652,7 @@
 : string
 | []
 < row
-: int64 4294967372
+: int64 4294967375
 : string
 | public
 : string
@@ -32976,7 +37669,7 @@
 : string
 | []
 < row
-: int64 4294967373
+: int64 4294967376
 : string
 | public
 : string
@@ -33072,6 +37765,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -33123,7 +37888,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967374
+: int64 4294967377
 : string
 | app
 : string
@@ -33252,7 +38017,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967375
+: int64 4294967378
 : string
 | app
 : string
@@ -33359,7 +38124,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967376
+: int64 4294967379
 : string
 | app
 : string
@@ -33375,7 +38140,7 @@
 |
 : null
 < row
-: int64 4294967377
+: int64 4294967380
 : string
 | app
 : string
@@ -33408,24 +38173,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967378
-: int64 4294967370
+: int64 4294967381
+: int64 4294967372
 : int64 1
 < row
-: int64 4294967379
-: int64 4294967370
+: int64 4294967382
+: int64 4294967372
 : int64 2
 < row
-: int64 4294967380
-: int64 4294967370
+: int64 4294967383
+: int64 4294967372
 : int64 3
 < row
-: int64 4294967381
-: int64 4294967370
+: int64 4294967384
+: int64 4294967372
 : int64 4
 < row
-: int64 4294967382
-: int64 4294967370
+: int64 4294967385
+: int64 4294967372
 : int64 5
 > query
 |
@@ -33465,7 +38230,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967378
+: int64 4294967381
 : string
 | public
 : string
@@ -33482,7 +38247,7 @@
 : null
 : bool false
 < row
-: int64 4294967379
+: int64 4294967382
 : string
 | public
 : string
@@ -33499,7 +38264,7 @@
 : null
 : bool false
 < row
-: int64 4294967380
+: int64 4294967383
 : string
 | public
 : string
@@ -33516,7 +38281,7 @@
 : null
 : bool false
 < row
-: int64 4294967381
+: int64 4294967384
 : string
 | public
 : string
@@ -33533,7 +38298,7 @@
 : null
 : bool false
 < row
-: int64 4294967382
+: int64 4294967385
 : string
 | public
 : string
@@ -33585,7 +38350,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967383
+: int64 4294967386
 : string
 | app
 : string
@@ -33594,7 +38359,7 @@
 | sad
 : null
 < row
-: int64 4294967383
+: int64 4294967386
 : string
 | app
 : string
@@ -33647,8 +38412,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967384
-: int64 4294967385
+: int64 4294967387
+: int64 4294967388
 : string
 | app
 : string
@@ -33661,8 +38426,8 @@
 : null
 : null
 < row
-: int64 4294967384
-: int64 4294967385
+: int64 4294967387
+: int64 4294967388
 : string
 | app
 : string
@@ -33804,7 +38569,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967386
+: int64 4294967389
 : string
 | app
 : string
@@ -33968,6 +38733,11 @@
 |     "note" text NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -33989,8 +38759,12 @@
 |     "b" integer NOT NULL,
 |     "c" integer
 | ) SERVER portable_s;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
 | CREATE TABLE "public"."shards_0" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
@@ -34195,14 +38969,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967524
+: int64 4294967532
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967525
+: int64 4294967533
 : string
 | inh
 : string
@@ -35522,7 +40296,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -35840,6 +40614,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -36760,7 +41999,7 @@
 | ft
 : string
 | []
-: int64 4294967526
+: int64 4294967534
 : string
 |
 > query
@@ -36870,7 +42109,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967527
+: int64 4294967535
 : string
 | app
 : string
@@ -36888,7 +42127,7 @@
 : string
 | []
 < row
-: int64 4294967528
+: int64 4294967536
 : string
 | inh
 : string
@@ -36905,7 +42144,7 @@
 : string
 | []
 < row
-: int64 4294967529
+: int64 4294967537
 : string
 | inh
 : string
@@ -36922,7 +42161,7 @@
 : string
 | []
 < row
-: int64 4294967530
+: int64 4294967538
 : string
 | inh
 : string
@@ -36939,7 +42178,7 @@
 : string
 | []
 < row
-: int64 4294967531
+: int64 4294967539
 : string
 | inh
 : string
@@ -36956,7 +42195,7 @@
 : string
 | []
 < row
-: int64 4294967532
+: int64 4294967540
 : string
 | public
 : string
@@ -36973,7 +42212,7 @@
 : string
 | []
 < row
-: int64 4294967533
+: int64 4294967541
 : string
 | public
 : string
@@ -36990,7 +42229,7 @@
 : string
 | []
 < row
-: int64 4294967534
+: int64 4294967542
 : string
 | public
 : string
@@ -37007,7 +42246,7 @@
 : string
 | []
 < row
-: int64 4294967535
+: int64 4294967543
 : string
 | public
 : string
@@ -37024,7 +42263,7 @@
 : string
 | []
 < row
-: int64 4294967536
+: int64 4294967544
 : string
 | public
 : string
@@ -37041,7 +42280,7 @@
 : string
 | []
 < row
-: int64 4294967537
+: int64 4294967545
 : string
 | public
 : string
@@ -37058,7 +42297,24 @@
 : string
 | []
 < row
-: int64 4294967538
+: int64 4294967546
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967547
 : string
 | public
 : string
@@ -37075,7 +42331,7 @@
 : string
 | []
 < row
-: int64 4294967539
+: int64 4294967548
 : string
 | public
 : string
@@ -37092,7 +42348,7 @@
 : string
 | []
 < row
-: int64 4294967540
+: int64 4294967549
 : string
 | public
 : string
@@ -37188,6 +42444,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -37239,7 +42567,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967541
+: int64 4294967550
 : string
 | app
 : string
@@ -37368,7 +42696,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967542
+: int64 4294967551
 : string
 | app
 : string
@@ -37475,7 +42803,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967543
+: int64 4294967552
 : string
 | app
 : string
@@ -37491,7 +42819,7 @@
 |
 : null
 < row
-: int64 4294967544
+: int64 4294967553
 : string
 | app
 : string
@@ -37524,24 +42852,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
+: int64 4294967554
 : int64 4294967545
-: int64 4294967537
 : int64 1
 < row
-: int64 4294967546
-: int64 4294967537
+: int64 4294967555
+: int64 4294967545
 : int64 2
 < row
-: int64 4294967547
-: int64 4294967537
+: int64 4294967556
+: int64 4294967545
 : int64 3
 < row
-: int64 4294967548
-: int64 4294967537
+: int64 4294967557
+: int64 4294967545
 : int64 4
 < row
-: int64 4294967549
-: int64 4294967537
+: int64 4294967558
+: int64 4294967545
 : int64 5
 > query
 |
@@ -37581,7 +42909,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967545
+: int64 4294967554
 : string
 | public
 : string
@@ -37598,7 +42926,7 @@
 : null
 : bool false
 < row
-: int64 4294967546
+: int64 4294967555
 : string
 | public
 : string
@@ -37615,7 +42943,7 @@
 : null
 : bool false
 < row
-: int64 4294967547
+: int64 4294967556
 : string
 | public
 : string
@@ -37632,7 +42960,7 @@
 : null
 : bool false
 < row
-: int64 4294967548
+: int64 4294967557
 : string
 | public
 : string
@@ -37649,7 +42977,7 @@
 : null
 : bool false
 < row
-: int64 4294967549
+: int64 4294967558
 : string
 | public
 : string
@@ -37701,7 +43029,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967550
+: int64 4294967559
 : string
 | app
 : string
@@ -37710,7 +43038,7 @@
 | sad
 : null
 < row
-: int64 4294967550
+: int64 4294967559
 : string
 | app
 : string
@@ -37763,8 +43091,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967551
-: int64 4294967552
+: int64 4294967560
+: int64 4294967561
 : string
 | app
 : string
@@ -37777,8 +43105,8 @@
 : null
 : null
 < row
-: int64 4294967551
-: int64 4294967552
+: int64 4294967560
+: int64 4294967561
 : string
 | app
 : string
@@ -37920,7 +43248,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967553
+: int64 4294967562
 : string
 | app
 : string
@@ -38084,6 +43412,11 @@
 |     "note" text CONSTRAINT ids_note_named NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -38105,8 +43438,12 @@
 |     "b" integer CONSTRAINT ft_b_named NOT NULL,
 |     "c" integer
 | ) SERVER portable_s;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (k CONSTRAINT parted_a_k_own NOT NULL, v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
 | CREATE TABLE "public"."shards_0" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
@@ -38293,14 +43630,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967465
+: int64 4294967471
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967466
+: int64 4294967472
 : string
 | inh
 : string
@@ -39620,7 +44957,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -39938,6 +45275,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -40858,7 +46660,7 @@
 | ft
 : string
 | []
-: int64 4294967467
+: int64 4294967473
 : string
 |
 > query
@@ -40968,7 +46770,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967468
+: int64 4294967474
 : string
 | app
 : string
@@ -40986,7 +46788,7 @@
 : string
 | []
 < row
-: int64 4294967469
+: int64 4294967475
 : string
 | inh
 : string
@@ -41003,7 +46805,7 @@
 : string
 | []
 < row
-: int64 4294967470
+: int64 4294967476
 : string
 | inh
 : string
@@ -41020,7 +46822,7 @@
 : string
 | []
 < row
-: int64 4294967471
+: int64 4294967477
 : string
 | inh
 : string
@@ -41037,7 +46839,7 @@
 : string
 | []
 < row
-: int64 4294967472
+: int64 4294967478
 : string
 | inh
 : string
@@ -41054,7 +46856,7 @@
 : string
 | []
 < row
-: int64 4294967473
+: int64 4294967479
 : string
 | public
 : string
@@ -41071,7 +46873,7 @@
 : string
 | []
 < row
-: int64 4294967474
+: int64 4294967480
 : string
 | public
 : string
@@ -41088,7 +46890,7 @@
 : string
 | []
 < row
-: int64 4294967475
+: int64 4294967481
 : string
 | public
 : string
@@ -41105,7 +46907,7 @@
 : string
 | []
 < row
-: int64 4294967476
+: int64 4294967482
 : string
 | public
 : string
@@ -41122,7 +46924,7 @@
 : string
 | []
 < row
-: int64 4294967477
+: int64 4294967483
 : string
 | public
 : string
@@ -41139,7 +46941,7 @@
 : string
 | []
 < row
-: int64 4294967478
+: int64 4294967484
 : string
 | public
 : string
@@ -41156,7 +46958,24 @@
 : string
 | []
 < row
-: int64 4294967479
+: int64 4294967485
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967486
 : string
 | public
 : string
@@ -41173,7 +46992,7 @@
 : string
 | []
 < row
-: int64 4294967480
+: int64 4294967487
 : string
 | public
 : string
@@ -41190,7 +47009,7 @@
 : string
 | []
 < row
-: int64 4294967481
+: int64 4294967488
 : string
 | public
 : string
@@ -41286,6 +47105,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -41337,7 +47228,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967482
+: int64 4294967489
 : string
 | app
 : string
@@ -41466,7 +47357,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967483
+: int64 4294967490
 : string
 | app
 : string
@@ -41573,7 +47464,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967484
+: int64 4294967491
 : string
 | app
 : string
@@ -41589,7 +47480,7 @@
 |
 : null
 < row
-: int64 4294967485
+: int64 4294967492
 : string
 | app
 : string
@@ -41622,24 +47513,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967486
-: int64 4294967478
+: int64 4294967493
+: int64 4294967484
 : int64 1
 < row
-: int64 4294967487
-: int64 4294967478
+: int64 4294967494
+: int64 4294967484
 : int64 2
 < row
-: int64 4294967488
-: int64 4294967478
+: int64 4294967495
+: int64 4294967484
 : int64 3
 < row
-: int64 4294967489
-: int64 4294967478
+: int64 4294967496
+: int64 4294967484
 : int64 4
 < row
-: int64 4294967490
-: int64 4294967478
+: int64 4294967497
+: int64 4294967484
 : int64 5
 > query
 |
@@ -41679,7 +47570,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967486
+: int64 4294967493
 : string
 | public
 : string
@@ -41696,7 +47587,7 @@
 : null
 : bool false
 < row
-: int64 4294967487
+: int64 4294967494
 : string
 | public
 : string
@@ -41713,7 +47604,7 @@
 : null
 : bool false
 < row
-: int64 4294967488
+: int64 4294967495
 : string
 | public
 : string
@@ -41730,7 +47621,7 @@
 : null
 : bool false
 < row
-: int64 4294967489
+: int64 4294967496
 : string
 | public
 : string
@@ -41747,7 +47638,7 @@
 : null
 : bool false
 < row
-: int64 4294967490
+: int64 4294967497
 : string
 | public
 : string
@@ -41799,7 +47690,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967491
+: int64 4294967498
 : string
 | app
 : string
@@ -41808,7 +47699,7 @@
 | sad
 : null
 < row
-: int64 4294967491
+: int64 4294967498
 : string
 | app
 : string
@@ -41861,8 +47752,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967492
-: int64 4294967493
+: int64 4294967499
+: int64 4294967500
 : string
 | app
 : string
@@ -41875,8 +47766,8 @@
 : null
 : null
 < row
-: int64 4294967492
-: int64 4294967493
+: int64 4294967499
+: int64 4294967500
 : string
 | app
 : string
@@ -42018,7 +47909,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967494
+: int64 4294967501
 : string
 | app
 : string
@@ -42182,6 +48073,11 @@
 |     "note" text NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -42203,8 +48099,12 @@
 |     "b" integer NOT NULL,
 |     "c" integer
 | ) SERVER portable_s;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
 | CREATE TABLE "public"."shards_0" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
@@ -42427,14 +48327,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967583
+: int64 4294967593
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967584
+: int64 4294967594
 : string
 | inh
 : string
@@ -43754,7 +49654,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -44072,6 +49972,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -44992,7 +51357,7 @@
 | ft
 : string
 | []
-: int64 4294967585
+: int64 4294967595
 : string
 |
 > query
@@ -45102,7 +51467,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967586
+: int64 4294967596
 : string
 | app
 : string
@@ -45120,7 +51485,7 @@
 : string
 | []
 < row
-: int64 4294967587
+: int64 4294967597
 : string
 | inh
 : string
@@ -45137,7 +51502,7 @@
 : string
 | []
 < row
-: int64 4294967588
+: int64 4294967598
 : string
 | inh
 : string
@@ -45154,7 +51519,7 @@
 : string
 | []
 < row
-: int64 4294967589
+: int64 4294967599
 : string
 | inh
 : string
@@ -45171,7 +51536,7 @@
 : string
 | []
 < row
-: int64 4294967590
+: int64 4294967600
 : string
 | inh
 : string
@@ -45188,7 +51553,7 @@
 : string
 | []
 < row
-: int64 4294967591
+: int64 4294967601
 : string
 | public
 : string
@@ -45205,7 +51570,7 @@
 : string
 | []
 < row
-: int64 4294967592
+: int64 4294967602
 : string
 | public
 : string
@@ -45222,7 +51587,7 @@
 : string
 | []
 < row
-: int64 4294967593
+: int64 4294967603
 : string
 | public
 : string
@@ -45239,7 +51604,7 @@
 : string
 | []
 < row
-: int64 4294967594
+: int64 4294967604
 : string
 | public
 : string
@@ -45256,7 +51621,7 @@
 : string
 | []
 < row
-: int64 4294967595
+: int64 4294967605
 : string
 | public
 : string
@@ -45273,7 +51638,7 @@
 : string
 | []
 < row
-: int64 4294967596
+: int64 4294967606
 : string
 | public
 : string
@@ -45290,7 +51655,24 @@
 : string
 | []
 < row
-: int64 4294967597
+: int64 4294967607
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967608
 : string
 | public
 : string
@@ -45307,7 +51689,7 @@
 : string
 | []
 < row
-: int64 4294967598
+: int64 4294967609
 : string
 | public
 : string
@@ -45324,7 +51706,7 @@
 : string
 | []
 < row
-: int64 4294967599
+: int64 4294967610
 : string
 | public
 : string
@@ -45420,6 +51802,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -45471,7 +51925,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967600
+: int64 4294967611
 : string
 | app
 : string
@@ -45600,7 +52054,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967601
+: int64 4294967612
 : string
 | app
 : string
@@ -45707,7 +52161,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967602
+: int64 4294967613
 : string
 | app
 : string
@@ -45723,7 +52177,7 @@
 |
 : null
 < row
-: int64 4294967603
+: int64 4294967614
 : string
 | app
 : string
@@ -45756,24 +52210,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967604
-: int64 4294967596
+: int64 4294967615
+: int64 4294967606
 : int64 1
 < row
-: int64 4294967605
-: int64 4294967596
+: int64 4294967616
+: int64 4294967606
 : int64 2
 < row
+: int64 4294967617
 : int64 4294967606
-: int64 4294967596
 : int64 3
 < row
-: int64 4294967607
-: int64 4294967596
+: int64 4294967618
+: int64 4294967606
 : int64 4
 < row
-: int64 4294967608
-: int64 4294967596
+: int64 4294967619
+: int64 4294967606
 : int64 5
 > query
 |
@@ -45813,7 +52267,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967604
+: int64 4294967615
 : string
 | public
 : string
@@ -45830,7 +52284,7 @@
 : null
 : bool false
 < row
-: int64 4294967605
+: int64 4294967616
 : string
 | public
 : string
@@ -45847,7 +52301,7 @@
 : null
 : bool false
 < row
-: int64 4294967606
+: int64 4294967617
 : string
 | public
 : string
@@ -45864,7 +52318,7 @@
 : null
 : bool false
 < row
-: int64 4294967607
+: int64 4294967618
 : string
 | public
 : string
@@ -45881,7 +52335,7 @@
 : null
 : bool false
 < row
-: int64 4294967608
+: int64 4294967619
 : string
 | public
 : string
@@ -45933,7 +52387,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967609
+: int64 4294967620
 : string
 | app
 : string
@@ -45942,7 +52396,7 @@
 | sad
 : null
 < row
-: int64 4294967609
+: int64 4294967620
 : string
 | app
 : string
@@ -45995,8 +52449,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967610
-: int64 4294967611
+: int64 4294967621
+: int64 4294967622
 : string
 | app
 : string
@@ -46009,8 +52463,8 @@
 : null
 : null
 < row
-: int64 4294967610
-: int64 4294967611
+: int64 4294967621
+: int64 4294967622
 : string
 | app
 : string
@@ -46152,7 +52606,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967612
+: int64 4294967623
 : string
 | app
 : string
@@ -46353,14 +52807,14 @@
 | ALTER TABLE "public"."events" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."events_2025" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
-|     "kind" text
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
+|     "kind" text NOT NULL
 | );
 |
 | CREATE TABLE "public"."events_rest" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
 |     "kind" text
 | );
 |
@@ -46423,6 +52877,46 @@
 |
 | ALTER TABLE ONLY "public"."ids" ADD CONSTRAINT "ids_pkey" PRIMARY KEY (a);
 |
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "public"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "public"."parted_a" (
+|     "k" integer CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| CREATE TABLE "public"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text CONSTRAINT "parted_b_w_own" NOT NULL
+| );
+|
+| CREATE TABLE "public"."parted_c" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| ALTER TABLE ONLY "public"."parted_c" ATTACH PARTITION "public"."parted_c1" FOR VALUES IN ('x');
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_c" FOR VALUES IN (3);
+|
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text
@@ -46467,11 +52961,11 @@
 | ALTER TABLE "public"."shards" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."shards_0" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | CREATE TABLE "public"."shards_1" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | ALTER TABLE ONLY "public"."shards" ATTACH PARTITION "public"."shards_0" FOR VALUES WITH (modulus 2, remainder 0);
@@ -46627,7 +53121,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967417
+: int64 4294967421
 : string
 | inh
 : string
@@ -47571,7 +54065,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -47889,6 +54383,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -48850,7 +55809,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967418
+: int64 4294967422
 : string
 | inh
 : string
@@ -48867,7 +55826,7 @@
 : string
 | []
 < row
-: int64 4294967419
+: int64 4294967423
 : string
 | inh
 : string
@@ -48884,7 +55843,7 @@
 : string
 | []
 < row
-: int64 4294967420
+: int64 4294967424
 : string
 | inh
 : string
@@ -48901,7 +55860,7 @@
 : string
 | []
 < row
-: int64 4294967421
+: int64 4294967425
 : string
 | inh
 : string
@@ -48918,7 +55877,7 @@
 : string
 | []
 < row
-: int64 4294967422
+: int64 4294967426
 : string
 | public
 : string
@@ -48935,7 +55894,7 @@
 : string
 | []
 < row
-: int64 4294967423
+: int64 4294967427
 : string
 | public
 : string
@@ -48952,7 +55911,7 @@
 : string
 | []
 < row
-: int64 4294967424
+: int64 4294967428
 : string
 | public
 : string
@@ -48969,7 +55928,7 @@
 : string
 | []
 < row
-: int64 4294967425
+: int64 4294967429
 : string
 | public
 : string
@@ -48986,7 +55945,7 @@
 : string
 | []
 < row
-: int64 4294967426
+: int64 4294967430
 : string
 | public
 : string
@@ -49003,7 +55962,7 @@
 : string
 | []
 < row
-: int64 4294967427
+: int64 4294967431
 : string
 | public
 : string
@@ -49020,7 +55979,24 @@
 : string
 | []
 < row
-: int64 4294967428
+: int64 4294967432
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967433
 : string
 | public
 : string
@@ -49037,7 +56013,7 @@
 : string
 | []
 < row
-: int64 4294967429
+: int64 4294967434
 : string
 | public
 : string
@@ -49054,7 +56030,7 @@
 : string
 | []
 < row
-: int64 4294967430
+: int64 4294967435
 : string
 | public
 : string
@@ -49143,6 +56119,78 @@
 | DEFAULT
 : string
 | RANGE (at)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
 : null
 : string
 | []
@@ -49345,24 +56393,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
+: int64 4294967436
 : int64 4294967431
-: int64 4294967427
 : int64 3
 < row
-: int64 4294967432
-: int64 4294967427
+: int64 4294967437
+: int64 4294967431
 : int64 4
 < row
-: int64 4294967433
-: int64 4294967427
+: int64 4294967438
+: int64 4294967431
 : int64 1
 < row
-: int64 4294967434
-: int64 4294967427
+: int64 4294967439
+: int64 4294967431
 : int64 2
 < row
-: int64 4294967435
-: int64 4294967427
+: int64 4294967440
+: int64 4294967431
 : int64 5
 > query
 |
@@ -49402,7 +56450,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967433
+: int64 4294967438
 : string
 | public
 : string
@@ -49419,7 +56467,7 @@
 : null
 : bool false
 < row
-: int64 4294967434
+: int64 4294967439
 : string
 | public
 : string
@@ -49436,7 +56484,7 @@
 : null
 : bool false
 < row
-: int64 4294967431
+: int64 4294967436
 : string
 | public
 : string
@@ -49453,7 +56501,7 @@
 : null
 : bool false
 < row
-: int64 4294967432
+: int64 4294967437
 : string
 | public
 : string
@@ -49470,7 +56518,7 @@
 : null
 : bool false
 < row
-: int64 4294967435
+: int64 4294967440
 : string
 | public
 : string
@@ -49778,6 +56826,12 @@
 | CREATE TABLE public.shards (id integer NOT NULL) PARTITION BY HASH (id);
 | CREATE TABLE public.shards_0 PARTITION OF public.shards FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE public.shards_1 PARTITION OF public.shards FOR VALUES WITH (MODULUS 2, REMAINDER 1);
+| CREATE TABLE public.parted (k integer NOT NULL, v text, w text) PARTITION BY LIST (k);
+| CREATE TABLE public.parted_a (k integer CONSTRAINT parted_a_k_own NOT NULL, v text NOT NULL, w text);
+| ALTER TABLE public.parted ATTACH PARTITION public.parted_a FOR VALUES IN (1);
+| CREATE TABLE public.parted_b PARTITION OF public.parted (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN (2);
+| CREATE TABLE public.parted_c PARTITION OF public.parted FOR VALUES IN (3) PARTITION BY LIST (v);
+| CREATE TABLE public.parted_c1 PARTITION OF public.parted_c (v NOT NULL) FOR VALUES IN ('x');
 | CREATE SCHEMA inh;
 | CREATE TABLE inh.t1_base (
 |     id integer NOT NULL,
@@ -51572,6 +58626,471 @@
 : string
 | public
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | ref_target
 : string
 | id
@@ -52779,6 +60298,23 @@
 : string
 | public
 : string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967312
+: string
+| public
+: string
 | ref_target
 : int64 8192
 : int64 16384
@@ -52792,7 +60328,7 @@
 : string
 | []
 < row
-: int64 4294967312
+: int64 4294967313
 : string
 | public
 : string
@@ -52809,7 +60345,7 @@
 : string
 | []
 < row
-: int64 4294967313
+: int64 4294967314
 : string
 | public
 : string
@@ -52937,6 +60473,78 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -52956,7 +60564,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967314
+: int64 4294967315
 : string
 | app
 : string
@@ -53085,7 +60693,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967315
+: int64 4294967316
 : string
 | app
 : string
@@ -53191,7 +60799,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967316
+: int64 4294967317
 : string
 | app
 : string
@@ -53207,7 +60815,7 @@
 |
 : null
 < row
-: int64 4294967317
+: int64 4294967318
 : string
 | app
 : string
@@ -53240,23 +60848,23 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967318
+: int64 4294967319
 : int64 4294967310
 : int64 1
 < row
-: int64 4294967319
+: int64 4294967320
 : int64 4294967310
 : int64 2
 < row
-: int64 4294967320
+: int64 4294967321
 : int64 4294967310
 : int64 3
 < row
-: int64 4294967321
+: int64 4294967322
 : int64 4294967310
 : int64 4
 < row
-: int64 4294967322
+: int64 4294967323
 : int64 4294967310
 : int64 5
 > query
@@ -53297,7 +60905,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967318
+: int64 4294967319
 : string
 | public
 : string
@@ -53314,7 +60922,7 @@
 : null
 : bool false
 < row
-: int64 4294967319
+: int64 4294967320
 : string
 | public
 : string
@@ -53331,7 +60939,7 @@
 : null
 : bool false
 < row
-: int64 4294967320
+: int64 4294967321
 : string
 | public
 : string
@@ -53348,7 +60956,7 @@
 : null
 : bool false
 < row
-: int64 4294967321
+: int64 4294967322
 : string
 | public
 : string
@@ -53365,7 +60973,7 @@
 : null
 : bool false
 < row
-: int64 4294967322
+: int64 4294967323
 : string
 | public
 : string
@@ -53417,7 +61025,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967323
+: int64 4294967324
 : string
 | app
 : string
@@ -53426,7 +61034,7 @@
 | sad
 : null
 < row
-: int64 4294967323
+: int64 4294967324
 : string
 | app
 : string
@@ -53479,8 +61087,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967324
 : int64 4294967325
+: int64 4294967326
 : string
 | app
 : string
@@ -53493,8 +61101,8 @@
 : null
 : null
 < row
-: int64 4294967324
 : int64 4294967325
+: int64 4294967326
 : string
 | app
 : string
@@ -53636,7 +61244,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967326
+: int64 4294967327
 : string
 | app
 : string
@@ -54857,14 +62465,14 @@
 | ALTER TABLE "public"."events" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."events_2025" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
-|     "kind" text
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
+|     "kind" text NOT NULL
 | );
 |
 | CREATE TABLE "public"."events_rest" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
 |     "kind" text
 | );
 |
@@ -54927,6 +62535,46 @@
 |
 | ALTER TABLE ONLY "public"."ids" ADD CONSTRAINT "ids_pkey" PRIMARY KEY (a);
 |
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "public"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "public"."parted_a" (
+|     "k" integer CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| CREATE TABLE "public"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text CONSTRAINT "parted_b_w_own" NOT NULL
+| );
+|
+| CREATE TABLE "public"."parted_c" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| ALTER TABLE ONLY "public"."parted_c" ATTACH PARTITION "public"."parted_c1" FOR VALUES IN ('x');
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_c" FOR VALUES IN (3);
+|
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text
@@ -54958,11 +62606,11 @@
 | ALTER TABLE "public"."shards" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."shards_0" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | CREATE TABLE "public"."shards_1" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | ALTER TABLE ONLY "public"."shards" ATTACH PARTITION "public"."shards_0" FOR VALUES WITH (modulus 2, remainder 0);
@@ -55142,14 +62790,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967327
+: int64 4294967328
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967328
+: int64 4294967329
 : string
 | inh
 : string
@@ -56469,7 +64117,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -56787,6 +64435,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -57707,7 +65820,7 @@
 | ft
 : string
 | []
-: int64 4294967329
+: int64 4294967330
 : string
 |
 > query
@@ -57817,7 +65930,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967330
+: int64 4294967331
 : string
 | app
 : string
@@ -57835,7 +65948,7 @@
 : string
 | []
 < row
-: int64 4294967331
+: int64 4294967332
 : string
 | inh
 : string
@@ -57852,7 +65965,7 @@
 : string
 | []
 < row
-: int64 4294967332
+: int64 4294967333
 : string
 | inh
 : string
@@ -57869,7 +65982,7 @@
 : string
 | []
 < row
-: int64 4294967333
+: int64 4294967334
 : string
 | inh
 : string
@@ -57886,7 +65999,7 @@
 : string
 | []
 < row
-: int64 4294967334
+: int64 4294967335
 : string
 | inh
 : string
@@ -57903,7 +66016,7 @@
 : string
 | []
 < row
-: int64 4294967335
+: int64 4294967336
 : string
 | public
 : string
@@ -57920,7 +66033,7 @@
 : string
 | []
 < row
-: int64 4294967336
+: int64 4294967337
 : string
 | public
 : string
@@ -57937,7 +66050,7 @@
 : string
 | []
 < row
-: int64 4294967337
+: int64 4294967338
 : string
 | public
 : string
@@ -57954,7 +66067,7 @@
 : string
 | []
 < row
-: int64 4294967338
+: int64 4294967339
 : string
 | public
 : string
@@ -57971,7 +66084,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967340
 : string
 | public
 : string
@@ -57988,7 +66101,7 @@
 : string
 | []
 < row
-: int64 4294967340
+: int64 4294967341
 : string
 | public
 : string
@@ -58005,7 +66118,24 @@
 : string
 | []
 < row
-: int64 4294967341
+: int64 4294967342
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967343
 : string
 | public
 : string
@@ -58022,7 +66152,7 @@
 : string
 | []
 < row
-: int64 4294967342
+: int64 4294967344
 : string
 | public
 : string
@@ -58039,7 +66169,7 @@
 : string
 | []
 < row
-: int64 4294967343
+: int64 4294967345
 : string
 | public
 : string
@@ -58135,6 +66265,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -58186,7 +66388,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967344
+: int64 4294967346
 : string
 | app
 : string
@@ -58315,7 +66517,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967345
+: int64 4294967347
 : string
 | app
 : string
@@ -58421,7 +66623,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967346
+: int64 4294967348
 : string
 | app
 : string
@@ -58437,7 +66639,7 @@
 |
 : null
 < row
-: int64 4294967347
+: int64 4294967349
 : string
 | app
 : string
@@ -58470,24 +66672,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967348
-: int64 4294967340
+: int64 4294967350
+: int64 4294967341
 : int64 3
 < row
-: int64 4294967349
-: int64 4294967340
+: int64 4294967351
+: int64 4294967341
 : int64 4
 < row
-: int64 4294967350
-: int64 4294967340
+: int64 4294967352
+: int64 4294967341
 : int64 1
 < row
-: int64 4294967351
-: int64 4294967340
+: int64 4294967353
+: int64 4294967341
 : int64 2
 < row
-: int64 4294967352
-: int64 4294967340
+: int64 4294967354
+: int64 4294967341
 : int64 5
 > query
 |
@@ -58527,7 +66729,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967350
+: int64 4294967352
 : string
 | public
 : string
@@ -58544,7 +66746,7 @@
 : null
 : bool false
 < row
-: int64 4294967351
+: int64 4294967353
 : string
 | public
 : string
@@ -58561,7 +66763,7 @@
 : null
 : bool false
 < row
-: int64 4294967348
+: int64 4294967350
 : string
 | public
 : string
@@ -58578,7 +66780,7 @@
 : null
 : bool false
 < row
-: int64 4294967349
+: int64 4294967351
 : string
 | public
 : string
@@ -58595,7 +66797,7 @@
 : null
 : bool false
 < row
-: int64 4294967352
+: int64 4294967354
 : string
 | public
 : string
@@ -58647,7 +66849,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967353
+: int64 4294967355
 : string
 | app
 : string
@@ -58656,7 +66858,7 @@
 | sad
 : null
 < row
-: int64 4294967353
+: int64 4294967355
 : string
 | app
 : string
@@ -58709,8 +66911,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967354
-: int64 4294967355
+: int64 4294967356
+: int64 4294967357
 : string
 | app
 : string
@@ -58723,8 +66925,8 @@
 : null
 : null
 < row
-: int64 4294967354
-: int64 4294967355
+: int64 4294967356
+: int64 4294967357
 : string
 | app
 : string
@@ -58866,7 +67068,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967356
+: int64 4294967358
 : string
 | app
 : string
@@ -59018,6 +67220,11 @@
 |     "note" text NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -59064,9 +67271,13 @@
 | ALTER TABLE "public"."circles" OWNER TO postgres;
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
 | ALTER TABLE "public"."events" OWNER TO postgres;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 | ALTER TABLE "public"."ids" OWNER TO postgres;
+| ALTER TABLE "public"."parted" OWNER TO postgres;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
 | ALTER TABLE "public"."ref_target" OWNER TO postgres;
 | ALTER TABLE "public"."refs" OWNER TO postgres;
 | ALTER TABLE public.refs ADD CONSTRAINT refs_c_check CHECK ((c <> ''::text)) NOT VALID;
@@ -59075,6 +67286,11 @@
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE "public"."events_2025" OWNER TO postgres;
 | ALTER TABLE "public"."events_rest" OWNER TO postgres;
+| ALTER TABLE "public"."parted_a" OWNER TO postgres;
+| ALTER TABLE "public"."parted_b" OWNER TO postgres;
+| ALTER TABLE "public"."parted_c" OWNER TO postgres;
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
+| ALTER TABLE "public"."parted_c1" OWNER TO postgres;
 | ALTER TABLE "public"."shards_0" OWNER TO postgres;
 | ALTER TABLE "public"."shards_1" OWNER TO postgres;
 | COMMENT ON TABLE "app"."items" IS 'items';
@@ -59257,14 +67473,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967495
+: int64 4294967502
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967496
+: int64 4294967503
 : string
 | inh
 : string
@@ -60491,7 +68707,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -60809,6 +69025,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -61820,7 +70501,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967497
+: int64 4294967504
 : string
 | app
 : string
@@ -61838,7 +70519,7 @@
 : string
 | []
 < row
-: int64 4294967498
+: int64 4294967505
 : string
 | inh
 : string
@@ -61855,7 +70536,7 @@
 : string
 | []
 < row
-: int64 4294967499
+: int64 4294967506
 : string
 | inh
 : string
@@ -61872,7 +70553,7 @@
 : string
 | []
 < row
-: int64 4294967500
+: int64 4294967507
 : string
 | inh
 : string
@@ -61889,7 +70570,7 @@
 : string
 | []
 < row
-: int64 4294967501
+: int64 4294967508
 : string
 | inh
 : string
@@ -61906,7 +70587,7 @@
 : string
 | []
 < row
-: int64 4294967502
+: int64 4294967509
 : string
 | public
 : string
@@ -61923,7 +70604,7 @@
 : string
 | []
 < row
-: int64 4294967503
+: int64 4294967510
 : string
 | public
 : string
@@ -61940,7 +70621,7 @@
 : string
 | []
 < row
-: int64 4294967504
+: int64 4294967511
 : string
 | public
 : string
@@ -61957,7 +70638,7 @@
 : string
 | []
 < row
-: int64 4294967505
+: int64 4294967512
 : string
 | public
 : string
@@ -61974,7 +70655,7 @@
 : string
 | []
 < row
-: int64 4294967506
+: int64 4294967513
 : string
 | public
 : string
@@ -61991,7 +70672,7 @@
 : string
 | []
 < row
-: int64 4294967507
+: int64 4294967514
 : string
 | public
 : string
@@ -62008,7 +70689,24 @@
 : string
 | []
 < row
-: int64 4294967508
+: int64 4294967515
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967516
 : string
 | public
 : string
@@ -62025,7 +70723,7 @@
 : string
 | []
 < row
-: int64 4294967509
+: int64 4294967517
 : string
 | public
 : string
@@ -62042,7 +70740,7 @@
 : string
 | []
 < row
-: int64 4294967510
+: int64 4294967518
 : string
 | public
 : string
@@ -62138,6 +70836,60 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -62170,6 +70922,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -62189,7 +70959,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967511
+: int64 4294967519
 : string
 | app
 : string
@@ -62318,7 +71088,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967512
+: int64 4294967520
 : string
 | app
 : string
@@ -62424,7 +71194,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967513
+: int64 4294967521
 : string
 | app
 : string
@@ -62440,7 +71210,7 @@
 |
 : null
 < row
-: int64 4294967514
+: int64 4294967522
 : string
 | app
 : string
@@ -62473,24 +71243,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967515
-: int64 4294967507
+: int64 4294967523
+: int64 4294967514
 : int64 1
 < row
-: int64 4294967516
-: int64 4294967507
+: int64 4294967524
+: int64 4294967514
 : int64 2
 < row
-: int64 4294967517
-: int64 4294967507
+: int64 4294967525
+: int64 4294967514
 : int64 3
 < row
-: int64 4294967518
-: int64 4294967507
+: int64 4294967526
+: int64 4294967514
 : int64 4
 < row
-: int64 4294967519
-: int64 4294967507
+: int64 4294967527
+: int64 4294967514
 : int64 5
 > query
 |
@@ -62530,7 +71300,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967515
+: int64 4294967523
 : string
 | public
 : string
@@ -62547,7 +71317,7 @@
 : null
 : bool false
 < row
-: int64 4294967516
+: int64 4294967524
 : string
 | public
 : string
@@ -62564,7 +71334,7 @@
 : null
 : bool false
 < row
-: int64 4294967517
+: int64 4294967525
 : string
 | public
 : string
@@ -62581,7 +71351,7 @@
 : null
 : bool false
 < row
-: int64 4294967518
+: int64 4294967526
 : string
 | public
 : string
@@ -62598,7 +71368,7 @@
 : null
 : bool false
 < row
-: int64 4294967519
+: int64 4294967527
 : string
 | public
 : string
@@ -62650,7 +71420,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967520
+: int64 4294967528
 : string
 | app
 : string
@@ -62659,7 +71429,7 @@
 | sad
 : null
 < row
-: int64 4294967520
+: int64 4294967528
 : string
 | app
 : string
@@ -62712,8 +71482,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967521
-: int64 4294967522
+: int64 4294967529
+: int64 4294967530
 : string
 | app
 : string
@@ -62726,8 +71496,8 @@
 : null
 : null
 < row
-: int64 4294967521
-: int64 4294967522
+: int64 4294967529
+: int64 4294967530
 : string
 | app
 : string
@@ -62869,7 +71639,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967523
+: int64 4294967531
 : string
 | app
 : string
@@ -63003,6 +71773,11 @@
 |     "note" text CONSTRAINT ids_note_named NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -63049,9 +71824,13 @@
 | ALTER TABLE "public"."circles" OWNER TO postgres;
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
 | ALTER TABLE "public"."events" OWNER TO postgres;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 | ALTER TABLE "public"."ids" OWNER TO postgres;
+| ALTER TABLE "public"."parted" OWNER TO postgres;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (k CONSTRAINT parted_a_k_own NOT NULL, v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
 | ALTER TABLE "public"."ref_target" OWNER TO postgres;
 | ALTER TABLE "public"."refs" OWNER TO postgres;
 | ALTER TABLE public.refs ADD CONSTRAINT refs_c_check CHECK ((c <> ''::text)) NOT VALID;
@@ -63060,6 +71839,11 @@
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE "public"."events_2025" OWNER TO postgres;
 | ALTER TABLE "public"."events_rest" OWNER TO postgres;
+| ALTER TABLE "public"."parted_a" OWNER TO postgres;
+| ALTER TABLE "public"."parted_b" OWNER TO postgres;
+| ALTER TABLE "public"."parted_c" OWNER TO postgres;
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
+| ALTER TABLE "public"."parted_c1" OWNER TO postgres;
 | ALTER TABLE "public"."shards_0" OWNER TO postgres;
 | ALTER TABLE "public"."shards_1" OWNER TO postgres;
 | COMMENT ON TABLE "app"."items" IS 'items';
@@ -63224,14 +72008,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967436
+: int64 4294967441
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967437
+: int64 4294967442
 : string
 | inh
 : string
@@ -64458,7 +73242,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -64776,6 +73560,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -65787,7 +75036,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967438
+: int64 4294967443
 : string
 | app
 : string
@@ -65805,7 +75054,7 @@
 : string
 | []
 < row
-: int64 4294967439
+: int64 4294967444
 : string
 | inh
 : string
@@ -65822,7 +75071,7 @@
 : string
 | []
 < row
-: int64 4294967440
+: int64 4294967445
 : string
 | inh
 : string
@@ -65839,7 +75088,7 @@
 : string
 | []
 < row
-: int64 4294967441
+: int64 4294967446
 : string
 | inh
 : string
@@ -65856,7 +75105,7 @@
 : string
 | []
 < row
-: int64 4294967442
+: int64 4294967447
 : string
 | inh
 : string
@@ -65873,7 +75122,7 @@
 : string
 | []
 < row
-: int64 4294967443
+: int64 4294967448
 : string
 | public
 : string
@@ -65890,7 +75139,7 @@
 : string
 | []
 < row
-: int64 4294967444
+: int64 4294967449
 : string
 | public
 : string
@@ -65907,7 +75156,7 @@
 : string
 | []
 < row
-: int64 4294967445
+: int64 4294967450
 : string
 | public
 : string
@@ -65924,7 +75173,7 @@
 : string
 | []
 < row
-: int64 4294967446
+: int64 4294967451
 : string
 | public
 : string
@@ -65941,7 +75190,7 @@
 : string
 | []
 < row
-: int64 4294967447
+: int64 4294967452
 : string
 | public
 : string
@@ -65958,7 +75207,7 @@
 : string
 | []
 < row
-: int64 4294967448
+: int64 4294967453
 : string
 | public
 : string
@@ -65975,7 +75224,24 @@
 : string
 | []
 < row
-: int64 4294967449
+: int64 4294967454
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967455
 : string
 | public
 : string
@@ -65992,7 +75258,7 @@
 : string
 | []
 < row
-: int64 4294967450
+: int64 4294967456
 : string
 | public
 : string
@@ -66009,7 +75275,7 @@
 : string
 | []
 < row
-: int64 4294967451
+: int64 4294967457
 : string
 | public
 : string
@@ -66105,6 +75371,60 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -66137,6 +75457,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -66156,7 +75494,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967452
+: int64 4294967458
 : string
 | app
 : string
@@ -66285,7 +75623,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967453
+: int64 4294967459
 : string
 | app
 : string
@@ -66391,7 +75729,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967454
+: int64 4294967460
 : string
 | app
 : string
@@ -66407,7 +75745,7 @@
 |
 : null
 < row
-: int64 4294967455
+: int64 4294967461
 : string
 | app
 : string
@@ -66440,24 +75778,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967456
-: int64 4294967448
+: int64 4294967462
+: int64 4294967453
 : int64 1
 < row
-: int64 4294967457
-: int64 4294967448
+: int64 4294967463
+: int64 4294967453
 : int64 2
 < row
-: int64 4294967458
-: int64 4294967448
+: int64 4294967464
+: int64 4294967453
 : int64 3
 < row
-: int64 4294967459
-: int64 4294967448
+: int64 4294967465
+: int64 4294967453
 : int64 4
 < row
-: int64 4294967460
-: int64 4294967448
+: int64 4294967466
+: int64 4294967453
 : int64 5
 > query
 |
@@ -66497,7 +75835,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967456
+: int64 4294967462
 : string
 | public
 : string
@@ -66514,7 +75852,7 @@
 : null
 : bool false
 < row
-: int64 4294967457
+: int64 4294967463
 : string
 | public
 : string
@@ -66531,7 +75869,7 @@
 : null
 : bool false
 < row
-: int64 4294967458
+: int64 4294967464
 : string
 | public
 : string
@@ -66548,7 +75886,7 @@
 : null
 : bool false
 < row
-: int64 4294967459
+: int64 4294967465
 : string
 | public
 : string
@@ -66565,7 +75903,7 @@
 : null
 : bool false
 < row
-: int64 4294967460
+: int64 4294967466
 : string
 | public
 : string
@@ -66617,7 +75955,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967461
+: int64 4294967467
 : string
 | app
 : string
@@ -66626,7 +75964,7 @@
 | sad
 : null
 < row
-: int64 4294967461
+: int64 4294967467
 : string
 | app
 : string
@@ -66679,8 +76017,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967462
-: int64 4294967463
+: int64 4294967468
+: int64 4294967469
 : string
 | app
 : string
@@ -66693,8 +76031,8 @@
 : null
 : null
 < row
-: int64 4294967462
-: int64 4294967463
+: int64 4294967468
+: int64 4294967469
 : string
 | app
 : string
@@ -66836,7 +76174,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967464
+: int64 4294967470
 : string
 | app
 : string
@@ -66970,6 +76308,11 @@
 |     "note" text NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -67016,9 +76359,13 @@
 | ALTER TABLE "public"."circles" OWNER TO postgres;
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
 | ALTER TABLE "public"."events" OWNER TO postgres;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 | ALTER TABLE "public"."ids" OWNER TO postgres;
+| ALTER TABLE "public"."parted" OWNER TO postgres;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
 | ALTER TABLE "public"."ref_target" OWNER TO postgres;
 | ALTER TABLE "public"."refs" OWNER TO postgres;
 | ALTER TABLE public.refs ADD CONSTRAINT refs_c_check CHECK ((c <> ''::text)) NOT VALID;
@@ -67027,6 +76374,11 @@
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE "public"."events_2025" OWNER TO postgres;
 | ALTER TABLE "public"."events_rest" OWNER TO postgres;
+| ALTER TABLE "public"."parted_a" OWNER TO postgres;
+| ALTER TABLE "public"."parted_b" OWNER TO postgres;
+| ALTER TABLE "public"."parted_c" OWNER TO postgres;
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
+| ALTER TABLE "public"."parted_c1" OWNER TO postgres;
 | ALTER TABLE "public"."shards_0" OWNER TO postgres;
 | ALTER TABLE "public"."shards_1" OWNER TO postgres;
 | COMMENT ON TABLE "app"."items" IS 'items';
@@ -67227,14 +76579,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967554
+: int64 4294967563
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967555
+: int64 4294967564
 : string
 | inh
 : string
@@ -68461,7 +77813,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -68779,6 +78131,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -69790,7 +79607,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967556
+: int64 4294967565
 : string
 | app
 : string
@@ -69808,7 +79625,7 @@
 : string
 | []
 < row
-: int64 4294967557
+: int64 4294967566
 : string
 | inh
 : string
@@ -69825,7 +79642,7 @@
 : string
 | []
 < row
-: int64 4294967558
+: int64 4294967567
 : string
 | inh
 : string
@@ -69842,7 +79659,7 @@
 : string
 | []
 < row
-: int64 4294967559
+: int64 4294967568
 : string
 | inh
 : string
@@ -69859,7 +79676,7 @@
 : string
 | []
 < row
-: int64 4294967560
+: int64 4294967569
 : string
 | inh
 : string
@@ -69876,7 +79693,7 @@
 : string
 | []
 < row
-: int64 4294967561
+: int64 4294967570
 : string
 | public
 : string
@@ -69893,7 +79710,7 @@
 : string
 | []
 < row
-: int64 4294967562
+: int64 4294967571
 : string
 | public
 : string
@@ -69910,7 +79727,7 @@
 : string
 | []
 < row
-: int64 4294967563
+: int64 4294967572
 : string
 | public
 : string
@@ -69927,7 +79744,7 @@
 : string
 | []
 < row
-: int64 4294967564
+: int64 4294967573
 : string
 | public
 : string
@@ -69944,7 +79761,7 @@
 : string
 | []
 < row
-: int64 4294967565
+: int64 4294967574
 : string
 | public
 : string
@@ -69961,7 +79778,7 @@
 : string
 | []
 < row
-: int64 4294967566
+: int64 4294967575
 : string
 | public
 : string
@@ -69978,7 +79795,24 @@
 : string
 | []
 < row
-: int64 4294967567
+: int64 4294967576
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967577
 : string
 | public
 : string
@@ -69995,7 +79829,7 @@
 : string
 | []
 < row
-: int64 4294967568
+: int64 4294967578
 : string
 | public
 : string
@@ -70012,7 +79846,7 @@
 : string
 | []
 < row
-: int64 4294967569
+: int64 4294967579
 : string
 | public
 : string
@@ -70108,6 +79942,60 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -70140,6 +80028,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -70159,7 +80065,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967570
+: int64 4294967580
 : string
 | app
 : string
@@ -70288,7 +80194,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967571
+: int64 4294967581
 : string
 | app
 : string
@@ -70394,7 +80300,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967572
+: int64 4294967582
 : string
 | app
 : string
@@ -70410,7 +80316,7 @@
 |
 : null
 < row
-: int64 4294967573
+: int64 4294967583
 : string
 | app
 : string
@@ -70443,24 +80349,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967574
-: int64 4294967566
+: int64 4294967584
+: int64 4294967575
 : int64 1
 < row
+: int64 4294967585
 : int64 4294967575
-: int64 4294967566
 : int64 2
 < row
-: int64 4294967576
-: int64 4294967566
+: int64 4294967586
+: int64 4294967575
 : int64 3
 < row
-: int64 4294967577
-: int64 4294967566
+: int64 4294967587
+: int64 4294967575
 : int64 4
 < row
-: int64 4294967578
-: int64 4294967566
+: int64 4294967588
+: int64 4294967575
 : int64 5
 > query
 |
@@ -70500,7 +80406,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967574
+: int64 4294967584
 : string
 | public
 : string
@@ -70517,7 +80423,7 @@
 : null
 : bool false
 < row
-: int64 4294967575
+: int64 4294967585
 : string
 | public
 : string
@@ -70534,7 +80440,7 @@
 : null
 : bool false
 < row
-: int64 4294967576
+: int64 4294967586
 : string
 | public
 : string
@@ -70551,7 +80457,7 @@
 : null
 : bool false
 < row
-: int64 4294967577
+: int64 4294967587
 : string
 | public
 : string
@@ -70568,7 +80474,7 @@
 : null
 : bool false
 < row
-: int64 4294967578
+: int64 4294967588
 : string
 | public
 : string
@@ -70620,7 +80526,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967579
+: int64 4294967589
 : string
 | app
 : string
@@ -70629,7 +80535,7 @@
 | sad
 : null
 < row
-: int64 4294967579
+: int64 4294967589
 : string
 | app
 : string
@@ -70682,8 +80588,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967580
-: int64 4294967581
+: int64 4294967590
+: int64 4294967591
 : string
 | app
 : string
@@ -70696,8 +80602,8 @@
 : null
 : null
 < row
-: int64 4294967580
-: int64 4294967581
+: int64 4294967590
+: int64 4294967591
 : string
 | app
 : string
@@ -70839,7 +80745,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967582
+: int64 4294967592
 : string
 | app
 : string
@@ -71038,7 +80944,9 @@
 |     CONSTRAINT "events_pkey" PRIMARY KEY (id, at)
 | ) PARTITION BY RANGE (at);
 |
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (
+|     "kind" NOT NULL
+| ) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 |
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 |
@@ -71053,6 +80961,28 @@
 |     "note" text DEFAULT 'n'::text CONSTRAINT "ids_note_named" NOT NULL,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY (a)
 | );
+|
+|
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (
+|     "k" CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" NOT NULL
+| ) FOR VALUES IN (1);
+|
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (
+|     "w" CONSTRAINT "parted_b_w_own" NOT NULL
+| ) FOR VALUES IN (2);
+|
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN (3) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (
+|     "v" NOT NULL
+| ) FOR VALUES IN ('x');
 |
 |
 | CREATE TABLE "public"."ref_target" (
@@ -71225,14 +81155,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967387
+: int64 4294967390
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967388
+: int64 4294967391
 : string
 | inh
 : string
@@ -72552,7 +82482,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -72870,6 +82800,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -73790,7 +84185,7 @@
 | ft
 : string
 | []
-: int64 4294967389
+: int64 4294967392
 : string
 |
 > query
@@ -73900,7 +84295,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967390
+: int64 4294967393
 : string
 | app
 : string
@@ -73918,7 +84313,7 @@
 : string
 | []
 < row
-: int64 4294967391
+: int64 4294967394
 : string
 | inh
 : string
@@ -73935,7 +84330,7 @@
 : string
 | []
 < row
-: int64 4294967392
+: int64 4294967395
 : string
 | inh
 : string
@@ -73952,7 +84347,7 @@
 : string
 | []
 < row
-: int64 4294967393
+: int64 4294967396
 : string
 | inh
 : string
@@ -73969,7 +84364,7 @@
 : string
 | []
 < row
-: int64 4294967394
+: int64 4294967397
 : string
 | inh
 : string
@@ -73986,7 +84381,7 @@
 : string
 | []
 < row
-: int64 4294967395
+: int64 4294967398
 : string
 | public
 : string
@@ -74003,7 +84398,7 @@
 : string
 | []
 < row
-: int64 4294967396
+: int64 4294967399
 : string
 | public
 : string
@@ -74020,7 +84415,7 @@
 : string
 | []
 < row
-: int64 4294967397
+: int64 4294967400
 : string
 | public
 : string
@@ -74037,7 +84432,7 @@
 : string
 | []
 < row
-: int64 4294967398
+: int64 4294967401
 : string
 | public
 : string
@@ -74054,7 +84449,7 @@
 : string
 | []
 < row
-: int64 4294967399
+: int64 4294967402
 : string
 | public
 : string
@@ -74071,7 +84466,7 @@
 : string
 | []
 < row
-: int64 4294967400
+: int64 4294967403
 : string
 | public
 : string
@@ -74088,7 +84483,24 @@
 : string
 | []
 < row
-: int64 4294967401
+: int64 4294967404
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967405
 : string
 | public
 : string
@@ -74105,7 +84517,7 @@
 : string
 | []
 < row
-: int64 4294967402
+: int64 4294967406
 : string
 | public
 : string
@@ -74122,7 +84534,7 @@
 : string
 | []
 < row
-: int64 4294967403
+: int64 4294967407
 : string
 | public
 : string
@@ -74218,6 +84630,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -74269,7 +84753,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967404
+: int64 4294967408
 : string
 | app
 : string
@@ -74398,7 +84882,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967405
+: int64 4294967409
 : string
 | app
 : string
@@ -74504,7 +84988,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967406
+: int64 4294967410
 : string
 | app
 : string
@@ -74520,7 +85004,7 @@
 |
 : null
 < row
-: int64 4294967407
+: int64 4294967411
 : string
 | app
 : string
@@ -74553,24 +85037,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967408
-: int64 4294967400
+: int64 4294967412
+: int64 4294967403
 : int64 1
 < row
-: int64 4294967409
-: int64 4294967400
+: int64 4294967413
+: int64 4294967403
 : int64 2
 < row
-: int64 4294967410
-: int64 4294967400
+: int64 4294967414
+: int64 4294967403
 : int64 3
 < row
-: int64 4294967411
-: int64 4294967400
+: int64 4294967415
+: int64 4294967403
 : int64 4
 < row
-: int64 4294967412
-: int64 4294967400
+: int64 4294967416
+: int64 4294967403
 : int64 5
 > query
 |
@@ -74610,7 +85094,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967408
+: int64 4294967412
 : string
 | public
 : string
@@ -74627,7 +85111,7 @@
 : null
 : bool false
 < row
-: int64 4294967409
+: int64 4294967413
 : string
 | public
 : string
@@ -74644,7 +85128,7 @@
 : null
 : bool false
 < row
-: int64 4294967410
+: int64 4294967414
 : string
 | public
 : string
@@ -74661,7 +85145,7 @@
 : null
 : bool false
 < row
-: int64 4294967411
+: int64 4294967415
 : string
 | public
 : string
@@ -74678,7 +85162,7 @@
 : null
 : bool false
 < row
-: int64 4294967412
+: int64 4294967416
 : string
 | public
 : string
@@ -74730,7 +85214,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967413
+: int64 4294967417
 : string
 | app
 : string
@@ -74739,7 +85223,7 @@
 | sad
 : null
 < row
-: int64 4294967413
+: int64 4294967417
 : string
 | app
 : string
@@ -74792,8 +85276,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967414
-: int64 4294967415
+: int64 4294967418
+: int64 4294967419
 : string
 | app
 : string
@@ -74806,8 +85290,8 @@
 : null
 : null
 < row
-: int64 4294967414
-: int64 4294967415
+: int64 4294967418
+: int64 4294967419
 : string
 | app
 : string
@@ -74949,7 +85433,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967416
+: int64 4294967420
 : string
 | app
 : string
@@ -75152,7 +85636,9 @@
 |     CONSTRAINT "events_pkey" PRIMARY KEY (id, at)
 | ) PARTITION BY RANGE (at);
 |
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (
+|     "kind" NOT NULL
+| ) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 |
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 |
@@ -75166,6 +85652,27 @@
 |     "note" text DEFAULT 'n'::text CONSTRAINT "ids_note_named" NOT NULL,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY (a)
 | );
+|
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (
+|     "k" CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" NOT NULL
+| ) FOR VALUES IN (1);
+|
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (
+|     "w" CONSTRAINT "parted_b_w_own" NOT NULL
+| ) FOR VALUES IN (2);
+|
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN (3) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (
+|     "v" NOT NULL
+| ) FOR VALUES IN ('x');
 |
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
@@ -75325,14 +85832,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967357
+: int64 4294967359
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967358
+: int64 4294967360
 : string
 | inh
 : string
@@ -76652,7 +87159,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -76970,6 +87477,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -77890,7 +88862,7 @@
 | ft
 : string
 | []
-: int64 4294967359
+: int64 4294967361
 : string
 |
 > query
@@ -78000,7 +88972,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967360
+: int64 4294967362
 : string
 | app
 : string
@@ -78018,7 +88990,7 @@
 : string
 | []
 < row
-: int64 4294967361
+: int64 4294967363
 : string
 | inh
 : string
@@ -78035,7 +89007,7 @@
 : string
 | []
 < row
-: int64 4294967362
+: int64 4294967364
 : string
 | inh
 : string
@@ -78052,7 +89024,7 @@
 : string
 | []
 < row
-: int64 4294967363
+: int64 4294967365
 : string
 | inh
 : string
@@ -78069,7 +89041,7 @@
 : string
 | []
 < row
-: int64 4294967364
+: int64 4294967366
 : string
 | inh
 : string
@@ -78086,7 +89058,7 @@
 : string
 | []
 < row
-: int64 4294967365
+: int64 4294967367
 : string
 | public
 : string
@@ -78103,7 +89075,7 @@
 : string
 | []
 < row
-: int64 4294967366
+: int64 4294967368
 : string
 | public
 : string
@@ -78120,7 +89092,7 @@
 : string
 | []
 < row
-: int64 4294967367
+: int64 4294967369
 : string
 | public
 : string
@@ -78137,7 +89109,7 @@
 : string
 | []
 < row
-: int64 4294967368
+: int64 4294967370
 : string
 | public
 : string
@@ -78154,7 +89126,7 @@
 : string
 | []
 < row
-: int64 4294967369
+: int64 4294967371
 : string
 | public
 : string
@@ -78171,7 +89143,7 @@
 : string
 | []
 < row
-: int64 4294967370
+: int64 4294967372
 : string
 | public
 : string
@@ -78188,7 +89160,24 @@
 : string
 | []
 < row
-: int64 4294967371
+: int64 4294967373
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967374
 : string
 | public
 : string
@@ -78205,7 +89194,7 @@
 : string
 | []
 < row
-: int64 4294967372
+: int64 4294967375
 : string
 | public
 : string
@@ -78222,7 +89211,7 @@
 : string
 | []
 < row
-: int64 4294967373
+: int64 4294967376
 : string
 | public
 : string
@@ -78318,6 +89307,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -78369,7 +89430,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967374
+: int64 4294967377
 : string
 | app
 : string
@@ -78498,7 +89559,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967375
+: int64 4294967378
 : string
 | app
 : string
@@ -78604,7 +89665,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967376
+: int64 4294967379
 : string
 | app
 : string
@@ -78620,7 +89681,7 @@
 |
 : null
 < row
-: int64 4294967377
+: int64 4294967380
 : string
 | app
 : string
@@ -78653,24 +89714,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967378
-: int64 4294967370
+: int64 4294967381
+: int64 4294967372
 : int64 1
 < row
-: int64 4294967379
-: int64 4294967370
+: int64 4294967382
+: int64 4294967372
 : int64 2
 < row
-: int64 4294967380
-: int64 4294967370
+: int64 4294967383
+: int64 4294967372
 : int64 3
 < row
-: int64 4294967381
-: int64 4294967370
+: int64 4294967384
+: int64 4294967372
 : int64 4
 < row
-: int64 4294967382
-: int64 4294967370
+: int64 4294967385
+: int64 4294967372
 : int64 5
 > query
 |
@@ -78710,7 +89771,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967378
+: int64 4294967381
 : string
 | public
 : string
@@ -78727,7 +89788,7 @@
 : null
 : bool false
 < row
-: int64 4294967379
+: int64 4294967382
 : string
 | public
 : string
@@ -78744,7 +89805,7 @@
 : null
 : bool false
 < row
-: int64 4294967380
+: int64 4294967383
 : string
 | public
 : string
@@ -78761,7 +89822,7 @@
 : null
 : bool false
 < row
-: int64 4294967381
+: int64 4294967384
 : string
 | public
 : string
@@ -78778,7 +89839,7 @@
 : null
 : bool false
 < row
-: int64 4294967382
+: int64 4294967385
 : string
 | public
 : string
@@ -78830,7 +89891,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967383
+: int64 4294967386
 : string
 | app
 : string
@@ -78839,7 +89900,7 @@
 | sad
 : null
 < row
-: int64 4294967383
+: int64 4294967386
 : string
 | app
 : string
@@ -78892,8 +89953,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967384
-: int64 4294967385
+: int64 4294967387
+: int64 4294967388
 : string
 | app
 : string
@@ -78906,8 +89967,8 @@
 : null
 : null
 < row
-: int64 4294967384
-: int64 4294967385
+: int64 4294967387
+: int64 4294967388
 : string
 | app
 : string
@@ -79049,7 +90110,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967386
+: int64 4294967389
 : string
 | app
 : string
@@ -79213,6 +90274,11 @@
 |     "note" text NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -79234,8 +90300,12 @@
 |     "b" integer NOT NULL,
 |     "c" integer
 | ) SERVER portable_s;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
 | CREATE TABLE "public"."shards_0" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
@@ -79440,14 +90510,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967524
+: int64 4294967532
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967525
+: int64 4294967533
 : string
 | inh
 : string
@@ -80767,7 +91837,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -81085,6 +92155,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -82005,7 +93540,7 @@
 | ft
 : string
 | []
-: int64 4294967526
+: int64 4294967534
 : string
 |
 > query
@@ -82115,7 +93650,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967527
+: int64 4294967535
 : string
 | app
 : string
@@ -82133,7 +93668,7 @@
 : string
 | []
 < row
-: int64 4294967528
+: int64 4294967536
 : string
 | inh
 : string
@@ -82150,7 +93685,7 @@
 : string
 | []
 < row
-: int64 4294967529
+: int64 4294967537
 : string
 | inh
 : string
@@ -82167,7 +93702,7 @@
 : string
 | []
 < row
-: int64 4294967530
+: int64 4294967538
 : string
 | inh
 : string
@@ -82184,7 +93719,7 @@
 : string
 | []
 < row
-: int64 4294967531
+: int64 4294967539
 : string
 | inh
 : string
@@ -82201,7 +93736,7 @@
 : string
 | []
 < row
-: int64 4294967532
+: int64 4294967540
 : string
 | public
 : string
@@ -82218,7 +93753,7 @@
 : string
 | []
 < row
-: int64 4294967533
+: int64 4294967541
 : string
 | public
 : string
@@ -82235,7 +93770,7 @@
 : string
 | []
 < row
-: int64 4294967534
+: int64 4294967542
 : string
 | public
 : string
@@ -82252,7 +93787,7 @@
 : string
 | []
 < row
-: int64 4294967535
+: int64 4294967543
 : string
 | public
 : string
@@ -82269,7 +93804,7 @@
 : string
 | []
 < row
-: int64 4294967536
+: int64 4294967544
 : string
 | public
 : string
@@ -82286,7 +93821,7 @@
 : string
 | []
 < row
-: int64 4294967537
+: int64 4294967545
 : string
 | public
 : string
@@ -82303,7 +93838,24 @@
 : string
 | []
 < row
-: int64 4294967538
+: int64 4294967546
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967547
 : string
 | public
 : string
@@ -82320,7 +93872,7 @@
 : string
 | []
 < row
-: int64 4294967539
+: int64 4294967548
 : string
 | public
 : string
@@ -82337,7 +93889,7 @@
 : string
 | []
 < row
-: int64 4294967540
+: int64 4294967549
 : string
 | public
 : string
@@ -82433,6 +93985,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -82484,7 +94108,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967541
+: int64 4294967550
 : string
 | app
 : string
@@ -82613,7 +94237,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967542
+: int64 4294967551
 : string
 | app
 : string
@@ -82719,7 +94343,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967543
+: int64 4294967552
 : string
 | app
 : string
@@ -82735,7 +94359,7 @@
 |
 : null
 < row
-: int64 4294967544
+: int64 4294967553
 : string
 | app
 : string
@@ -82768,24 +94392,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
+: int64 4294967554
 : int64 4294967545
-: int64 4294967537
 : int64 1
 < row
-: int64 4294967546
-: int64 4294967537
+: int64 4294967555
+: int64 4294967545
 : int64 2
 < row
-: int64 4294967547
-: int64 4294967537
+: int64 4294967556
+: int64 4294967545
 : int64 3
 < row
-: int64 4294967548
-: int64 4294967537
+: int64 4294967557
+: int64 4294967545
 : int64 4
 < row
-: int64 4294967549
-: int64 4294967537
+: int64 4294967558
+: int64 4294967545
 : int64 5
 > query
 |
@@ -82825,7 +94449,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967545
+: int64 4294967554
 : string
 | public
 : string
@@ -82842,7 +94466,7 @@
 : null
 : bool false
 < row
-: int64 4294967546
+: int64 4294967555
 : string
 | public
 : string
@@ -82859,7 +94483,7 @@
 : null
 : bool false
 < row
-: int64 4294967547
+: int64 4294967556
 : string
 | public
 : string
@@ -82876,7 +94500,7 @@
 : null
 : bool false
 < row
-: int64 4294967548
+: int64 4294967557
 : string
 | public
 : string
@@ -82893,7 +94517,7 @@
 : null
 : bool false
 < row
-: int64 4294967549
+: int64 4294967558
 : string
 | public
 : string
@@ -82945,7 +94569,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967550
+: int64 4294967559
 : string
 | app
 : string
@@ -82954,7 +94578,7 @@
 | sad
 : null
 < row
-: int64 4294967550
+: int64 4294967559
 : string
 | app
 : string
@@ -83007,8 +94631,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967551
-: int64 4294967552
+: int64 4294967560
+: int64 4294967561
 : string
 | app
 : string
@@ -83021,8 +94645,8 @@
 : null
 : null
 < row
-: int64 4294967551
-: int64 4294967552
+: int64 4294967560
+: int64 4294967561
 : string
 | app
 : string
@@ -83164,7 +94788,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967553
+: int64 4294967562
 : string
 | app
 : string
@@ -83328,6 +94952,11 @@
 |     "note" text CONSTRAINT ids_note_named NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -83349,8 +94978,12 @@
 |     "b" integer CONSTRAINT ft_b_named NOT NULL,
 |     "c" integer
 | ) SERVER portable_s;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (k CONSTRAINT parted_a_k_own NOT NULL, v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
 | CREATE TABLE "public"."shards_0" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
@@ -83537,14 +95170,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967465
+: int64 4294967471
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967466
+: int64 4294967472
 : string
 | inh
 : string
@@ -84864,7 +96497,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -85182,6 +96815,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -86102,7 +98200,7 @@
 | ft
 : string
 | []
-: int64 4294967467
+: int64 4294967473
 : string
 |
 > query
@@ -86212,7 +98310,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967468
+: int64 4294967474
 : string
 | app
 : string
@@ -86230,7 +98328,7 @@
 : string
 | []
 < row
-: int64 4294967469
+: int64 4294967475
 : string
 | inh
 : string
@@ -86247,7 +98345,7 @@
 : string
 | []
 < row
-: int64 4294967470
+: int64 4294967476
 : string
 | inh
 : string
@@ -86264,7 +98362,7 @@
 : string
 | []
 < row
-: int64 4294967471
+: int64 4294967477
 : string
 | inh
 : string
@@ -86281,7 +98379,7 @@
 : string
 | []
 < row
-: int64 4294967472
+: int64 4294967478
 : string
 | inh
 : string
@@ -86298,7 +98396,7 @@
 : string
 | []
 < row
-: int64 4294967473
+: int64 4294967479
 : string
 | public
 : string
@@ -86315,7 +98413,7 @@
 : string
 | []
 < row
-: int64 4294967474
+: int64 4294967480
 : string
 | public
 : string
@@ -86332,7 +98430,7 @@
 : string
 | []
 < row
-: int64 4294967475
+: int64 4294967481
 : string
 | public
 : string
@@ -86349,7 +98447,7 @@
 : string
 | []
 < row
-: int64 4294967476
+: int64 4294967482
 : string
 | public
 : string
@@ -86366,7 +98464,7 @@
 : string
 | []
 < row
-: int64 4294967477
+: int64 4294967483
 : string
 | public
 : string
@@ -86383,7 +98481,7 @@
 : string
 | []
 < row
-: int64 4294967478
+: int64 4294967484
 : string
 | public
 : string
@@ -86400,7 +98498,24 @@
 : string
 | []
 < row
-: int64 4294967479
+: int64 4294967485
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967486
 : string
 | public
 : string
@@ -86417,7 +98532,7 @@
 : string
 | []
 < row
-: int64 4294967480
+: int64 4294967487
 : string
 | public
 : string
@@ -86434,7 +98549,7 @@
 : string
 | []
 < row
-: int64 4294967481
+: int64 4294967488
 : string
 | public
 : string
@@ -86530,6 +98645,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -86581,7 +98768,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967482
+: int64 4294967489
 : string
 | app
 : string
@@ -86710,7 +98897,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967483
+: int64 4294967490
 : string
 | app
 : string
@@ -86816,7 +99003,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967484
+: int64 4294967491
 : string
 | app
 : string
@@ -86832,7 +99019,7 @@
 |
 : null
 < row
-: int64 4294967485
+: int64 4294967492
 : string
 | app
 : string
@@ -86865,24 +99052,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967486
-: int64 4294967478
+: int64 4294967493
+: int64 4294967484
 : int64 1
 < row
-: int64 4294967487
-: int64 4294967478
+: int64 4294967494
+: int64 4294967484
 : int64 2
 < row
-: int64 4294967488
-: int64 4294967478
+: int64 4294967495
+: int64 4294967484
 : int64 3
 < row
-: int64 4294967489
-: int64 4294967478
+: int64 4294967496
+: int64 4294967484
 : int64 4
 < row
-: int64 4294967490
-: int64 4294967478
+: int64 4294967497
+: int64 4294967484
 : int64 5
 > query
 |
@@ -86922,7 +99109,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967486
+: int64 4294967493
 : string
 | public
 : string
@@ -86939,7 +99126,7 @@
 : null
 : bool false
 < row
-: int64 4294967487
+: int64 4294967494
 : string
 | public
 : string
@@ -86956,7 +99143,7 @@
 : null
 : bool false
 < row
-: int64 4294967488
+: int64 4294967495
 : string
 | public
 : string
@@ -86973,7 +99160,7 @@
 : null
 : bool false
 < row
-: int64 4294967489
+: int64 4294967496
 : string
 | public
 : string
@@ -86990,7 +99177,7 @@
 : null
 : bool false
 < row
-: int64 4294967490
+: int64 4294967497
 : string
 | public
 : string
@@ -87042,7 +99229,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967491
+: int64 4294967498
 : string
 | app
 : string
@@ -87051,7 +99238,7 @@
 | sad
 : null
 < row
-: int64 4294967491
+: int64 4294967498
 : string
 | app
 : string
@@ -87104,8 +99291,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967492
-: int64 4294967493
+: int64 4294967499
+: int64 4294967500
 : string
 | app
 : string
@@ -87118,8 +99305,8 @@
 : null
 : null
 < row
-: int64 4294967492
-: int64 4294967493
+: int64 4294967499
+: int64 4294967500
 : string
 | app
 : string
@@ -87261,7 +99448,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967494
+: int64 4294967501
 : string
 | app
 : string
@@ -87425,6 +99612,11 @@
 |     "note" text NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -87446,8 +99638,12 @@
 |     "b" integer NOT NULL,
 |     "c" integer
 | ) SERVER portable_s;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
 | CREATE TABLE "public"."shards_0" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
@@ -87670,14 +99866,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967583
+: int64 4294967593
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967584
+: int64 4294967594
 : string
 | inh
 : string
@@ -88997,7 +101193,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -89315,6 +101511,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -90235,7 +102896,7 @@
 | ft
 : string
 | []
-: int64 4294967585
+: int64 4294967595
 : string
 |
 > query
@@ -90345,7 +103006,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967586
+: int64 4294967596
 : string
 | app
 : string
@@ -90363,7 +103024,7 @@
 : string
 | []
 < row
-: int64 4294967587
+: int64 4294967597
 : string
 | inh
 : string
@@ -90380,7 +103041,7 @@
 : string
 | []
 < row
-: int64 4294967588
+: int64 4294967598
 : string
 | inh
 : string
@@ -90397,7 +103058,7 @@
 : string
 | []
 < row
-: int64 4294967589
+: int64 4294967599
 : string
 | inh
 : string
@@ -90414,7 +103075,7 @@
 : string
 | []
 < row
-: int64 4294967590
+: int64 4294967600
 : string
 | inh
 : string
@@ -90431,7 +103092,7 @@
 : string
 | []
 < row
-: int64 4294967591
+: int64 4294967601
 : string
 | public
 : string
@@ -90448,7 +103109,7 @@
 : string
 | []
 < row
-: int64 4294967592
+: int64 4294967602
 : string
 | public
 : string
@@ -90465,7 +103126,7 @@
 : string
 | []
 < row
-: int64 4294967593
+: int64 4294967603
 : string
 | public
 : string
@@ -90482,7 +103143,7 @@
 : string
 | []
 < row
-: int64 4294967594
+: int64 4294967604
 : string
 | public
 : string
@@ -90499,7 +103160,7 @@
 : string
 | []
 < row
-: int64 4294967595
+: int64 4294967605
 : string
 | public
 : string
@@ -90516,7 +103177,7 @@
 : string
 | []
 < row
-: int64 4294967596
+: int64 4294967606
 : string
 | public
 : string
@@ -90533,7 +103194,24 @@
 : string
 | []
 < row
-: int64 4294967597
+: int64 4294967607
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967608
 : string
 | public
 : string
@@ -90550,7 +103228,7 @@
 : string
 | []
 < row
-: int64 4294967598
+: int64 4294967609
 : string
 | public
 : string
@@ -90567,7 +103245,7 @@
 : string
 | []
 < row
-: int64 4294967599
+: int64 4294967610
 : string
 | public
 : string
@@ -90663,6 +103341,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -90714,7 +103464,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967600
+: int64 4294967611
 : string
 | app
 : string
@@ -90843,7 +103593,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967601
+: int64 4294967612
 : string
 | app
 : string
@@ -90949,7 +103699,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967602
+: int64 4294967613
 : string
 | app
 : string
@@ -90965,7 +103715,7 @@
 |
 : null
 < row
-: int64 4294967603
+: int64 4294967614
 : string
 | app
 : string
@@ -90998,24 +103748,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967604
-: int64 4294967596
+: int64 4294967615
+: int64 4294967606
 : int64 1
 < row
-: int64 4294967605
-: int64 4294967596
+: int64 4294967616
+: int64 4294967606
 : int64 2
 < row
+: int64 4294967617
 : int64 4294967606
-: int64 4294967596
 : int64 3
 < row
-: int64 4294967607
-: int64 4294967596
+: int64 4294967618
+: int64 4294967606
 : int64 4
 < row
-: int64 4294967608
-: int64 4294967596
+: int64 4294967619
+: int64 4294967606
 : int64 5
 > query
 |
@@ -91055,7 +103805,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967604
+: int64 4294967615
 : string
 | public
 : string
@@ -91072,7 +103822,7 @@
 : null
 : bool false
 < row
-: int64 4294967605
+: int64 4294967616
 : string
 | public
 : string
@@ -91089,7 +103839,7 @@
 : null
 : bool false
 < row
-: int64 4294967606
+: int64 4294967617
 : string
 | public
 : string
@@ -91106,7 +103856,7 @@
 : null
 : bool false
 < row
-: int64 4294967607
+: int64 4294967618
 : string
 | public
 : string
@@ -91123,7 +103873,7 @@
 : null
 : bool false
 < row
-: int64 4294967608
+: int64 4294967619
 : string
 | public
 : string
@@ -91175,7 +103925,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967609
+: int64 4294967620
 : string
 | app
 : string
@@ -91184,7 +103934,7 @@
 | sad
 : null
 < row
-: int64 4294967609
+: int64 4294967620
 : string
 | app
 : string
@@ -91237,8 +103987,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967610
-: int64 4294967611
+: int64 4294967621
+: int64 4294967622
 : string
 | app
 : string
@@ -91251,8 +104001,8 @@
 : null
 : null
 < row
-: int64 4294967610
-: int64 4294967611
+: int64 4294967621
+: int64 4294967622
 : string
 | app
 : string
@@ -91394,7 +104144,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967612
+: int64 4294967623
 : string
 | app
 : string
@@ -91595,14 +104345,14 @@
 | ALTER TABLE "public"."events" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."events_2025" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
-|     "kind" text
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
+|     "kind" text NOT NULL
 | );
 |
 | CREATE TABLE "public"."events_rest" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
 |     "kind" text
 | );
 |
@@ -91665,6 +104415,46 @@
 |
 | ALTER TABLE ONLY "public"."ids" ADD CONSTRAINT "ids_pkey" PRIMARY KEY (a);
 |
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "public"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "public"."parted_a" (
+|     "k" integer CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| CREATE TABLE "public"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text CONSTRAINT "parted_b_w_own" NOT NULL
+| );
+|
+| CREATE TABLE "public"."parted_c" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| ALTER TABLE ONLY "public"."parted_c" ATTACH PARTITION "public"."parted_c1" FOR VALUES IN ('x');
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_c" FOR VALUES IN (3);
+|
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text
@@ -91709,11 +104499,11 @@
 | ALTER TABLE "public"."shards" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."shards_0" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | CREATE TABLE "public"."shards_1" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | ALTER TABLE ONLY "public"."shards" ATTACH PARTITION "public"."shards_0" FOR VALUES WITH (modulus 2, remainder 0);
@@ -91869,7 +104659,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967417
+: int64 4294967421
 : string
 | inh
 : string
@@ -92813,7 +105603,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -93131,6 +105921,471 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -94092,7 +107347,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967418
+: int64 4294967422
 : string
 | inh
 : string
@@ -94109,7 +107364,7 @@
 : string
 | []
 < row
-: int64 4294967419
+: int64 4294967423
 : string
 | inh
 : string
@@ -94126,7 +107381,7 @@
 : string
 | []
 < row
-: int64 4294967420
+: int64 4294967424
 : string
 | inh
 : string
@@ -94143,7 +107398,7 @@
 : string
 | []
 < row
-: int64 4294967421
+: int64 4294967425
 : string
 | inh
 : string
@@ -94160,7 +107415,7 @@
 : string
 | []
 < row
-: int64 4294967422
+: int64 4294967426
 : string
 | public
 : string
@@ -94177,7 +107432,7 @@
 : string
 | []
 < row
-: int64 4294967423
+: int64 4294967427
 : string
 | public
 : string
@@ -94194,7 +107449,7 @@
 : string
 | []
 < row
-: int64 4294967424
+: int64 4294967428
 : string
 | public
 : string
@@ -94211,7 +107466,7 @@
 : string
 | []
 < row
-: int64 4294967425
+: int64 4294967429
 : string
 | public
 : string
@@ -94228,7 +107483,7 @@
 : string
 | []
 < row
-: int64 4294967426
+: int64 4294967430
 : string
 | public
 : string
@@ -94245,7 +107500,7 @@
 : string
 | []
 < row
-: int64 4294967427
+: int64 4294967431
 : string
 | public
 : string
@@ -94262,7 +107517,24 @@
 : string
 | []
 < row
-: int64 4294967428
+: int64 4294967432
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967433
 : string
 | public
 : string
@@ -94279,7 +107551,7 @@
 : string
 | []
 < row
-: int64 4294967429
+: int64 4294967434
 : string
 | public
 : string
@@ -94296,7 +107568,7 @@
 : string
 | []
 < row
-: int64 4294967430
+: int64 4294967435
 : string
 | public
 : string
@@ -94385,6 +107657,78 @@
 | DEFAULT
 : string
 | RANGE (at)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
 : null
 : string
 | []
@@ -94586,24 +107930,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
+: int64 4294967436
 : int64 4294967431
-: int64 4294967427
 : int64 3
 < row
-: int64 4294967432
-: int64 4294967427
+: int64 4294967437
+: int64 4294967431
 : int64 4
 < row
-: int64 4294967433
-: int64 4294967427
+: int64 4294967438
+: int64 4294967431
 : int64 1
 < row
-: int64 4294967434
-: int64 4294967427
+: int64 4294967439
+: int64 4294967431
 : int64 2
 < row
-: int64 4294967435
-: int64 4294967427
+: int64 4294967440
+: int64 4294967431
 : int64 5
 > query
 |
@@ -94643,7 +107987,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967433
+: int64 4294967438
 : string
 | public
 : string
@@ -94660,7 +108004,7 @@
 : null
 : bool false
 < row
-: int64 4294967434
+: int64 4294967439
 : string
 | public
 : string
@@ -94677,7 +108021,7 @@
 : null
 : bool false
 < row
-: int64 4294967431
+: int64 4294967436
 : string
 | public
 : string
@@ -94694,7 +108038,7 @@
 : null
 : bool false
 < row
-: int64 4294967432
+: int64 4294967437
 : string
 | public
 : string
@@ -94711,7 +108055,7 @@
 : null
 : bool false
 < row
-: int64 4294967435
+: int64 4294967440
 : string
 | public
 : string
@@ -95179,7 +108523,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -95196,6 +108542,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 > query
 |
 | SELECT
@@ -96142,14 +109490,14 @@
 | ALTER TABLE "public"."events" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."events_2025" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
-|     "kind" text
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
+|     "kind" text NOT NULL
 | );
 |
 | CREATE TABLE "public"."events_rest" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
 |     "kind" text
 | );
 |
@@ -96212,6 +109560,46 @@
 |
 | ALTER TABLE ONLY "public"."ids" ADD CONSTRAINT "ids_pkey" PRIMARY KEY (a);
 |
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "public"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "public"."parted_a" (
+|     "k" integer CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| CREATE TABLE "public"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text CONSTRAINT "parted_b_w_own" NOT NULL
+| );
+|
+| CREATE TABLE "public"."parted_c" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| ALTER TABLE ONLY "public"."parted_c" ATTACH PARTITION "public"."parted_c1" FOR VALUES IN ('x');
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_c" FOR VALUES IN (3);
+|
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text
@@ -96243,11 +109631,11 @@
 | ALTER TABLE "public"."shards" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."shards_0" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | CREATE TABLE "public"."shards_1" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | ALTER TABLE ONLY "public"."shards" ATTACH PARTITION "public"."shards_0" FOR VALUES WITH (modulus 2, remainder 0);
@@ -96427,14 +109815,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967327
+: int64 4294967328
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967328
+: int64 4294967329
 : string
 | inh
 : string
@@ -97754,7 +111142,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -98087,6 +111475,471 @@
 : string
 | public
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | ref_target
 : string
 | id
@@ -98334,7 +112187,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -98351,6 +112206,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -98363,6 +112220,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -98375,6 +112234,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -98387,6 +112248,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -98399,6 +112262,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -98411,6 +112276,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -98423,6 +112290,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -98435,6 +112304,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -98447,6 +112318,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -98459,6 +112332,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -98471,6 +112346,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -98483,6 +112360,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -98495,6 +112374,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -98507,6 +112388,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -98519,6 +112402,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -98531,6 +112416,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -98543,6 +112430,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -98555,6 +112444,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98567,6 +112458,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98579,6 +112472,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98591,6 +112486,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98603,6 +112500,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98611,10 +112510,12 @@
 : string
 | id
 : string
-| events_2025_id_not_null
+| events_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -98623,10 +112524,26 @@
 : string
 | at
 : string
-| events_2025_at_not_null
+| events_at_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| events_2025
+: string
+| kind
+: string
+| events_2025_kind_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -98635,10 +112552,12 @@
 : string
 | id
 : string
-| events_rest_id_not_null
+| events_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -98647,10 +112566,12 @@
 : string
 | at
 : string
-| events_rest_at_not_null
+| events_at_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -98663,6 +112584,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98675,6 +112598,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98687,6 +112612,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98699,6 +112626,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98711,6 +112640,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98723,6 +112654,120 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| parted_a_k_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| parted_b_w_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| parted_c1_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -98735,6 +112780,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98747,6 +112794,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98759,6 +112808,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98771,6 +112822,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -98779,10 +112832,12 @@
 : string
 | id
 : string
-| shards_0_id_not_null
+| shards_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -98791,10 +112846,12 @@
 : string
 | id
 : string
-| shards_1_id_not_null
+| shards_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 > query
 |
 | SELECT
@@ -99485,7 +113542,7 @@
 | ft
 : string
 | []
-: int64 4294967329
+: int64 4294967330
 : string
 |
 > query
@@ -99595,7 +113652,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967330
+: int64 4294967331
 : string
 | app
 : string
@@ -99613,7 +113670,7 @@
 : string
 | []
 < row
-: int64 4294967331
+: int64 4294967332
 : string
 | inh
 : string
@@ -99630,7 +113687,7 @@
 : string
 | []
 < row
-: int64 4294967332
+: int64 4294967333
 : string
 | inh
 : string
@@ -99647,7 +113704,7 @@
 : string
 | []
 < row
-: int64 4294967333
+: int64 4294967334
 : string
 | inh
 : string
@@ -99664,7 +113721,7 @@
 : string
 | []
 < row
-: int64 4294967334
+: int64 4294967335
 : string
 | inh
 : string
@@ -99681,7 +113738,7 @@
 : string
 | []
 < row
-: int64 4294967335
+: int64 4294967336
 : string
 | public
 : string
@@ -99698,7 +113755,7 @@
 : string
 | []
 < row
-: int64 4294967336
+: int64 4294967337
 : string
 | public
 : string
@@ -99715,7 +113772,7 @@
 : string
 | []
 < row
-: int64 4294967337
+: int64 4294967338
 : string
 | public
 : string
@@ -99732,7 +113789,7 @@
 : string
 | []
 < row
-: int64 4294967338
+: int64 4294967339
 : string
 | public
 : string
@@ -99749,7 +113806,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967340
 : string
 | public
 : string
@@ -99766,7 +113823,7 @@
 : string
 | []
 < row
-: int64 4294967340
+: int64 4294967341
 : string
 | public
 : string
@@ -99783,7 +113840,24 @@
 : string
 | []
 < row
-: int64 4294967341
+: int64 4294967342
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967343
 : string
 | public
 : string
@@ -99800,7 +113874,7 @@
 : string
 | []
 < row
-: int64 4294967342
+: int64 4294967344
 : string
 | public
 : string
@@ -99817,7 +113891,7 @@
 : string
 | []
 < row
-: int64 4294967343
+: int64 4294967345
 : string
 | public
 : string
@@ -99913,6 +113987,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -99964,7 +114110,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967344
+: int64 4294967346
 : string
 | app
 : string
@@ -100093,7 +114239,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967345
+: int64 4294967347
 : string
 | app
 : string
@@ -100200,7 +114346,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967346
+: int64 4294967348
 : string
 | app
 : string
@@ -100216,7 +114362,7 @@
 |
 : null
 < row
-: int64 4294967347
+: int64 4294967349
 : string
 | app
 : string
@@ -100249,24 +114395,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967348
-: int64 4294967340
+: int64 4294967350
+: int64 4294967341
 : int64 3
 < row
-: int64 4294967349
-: int64 4294967340
+: int64 4294967351
+: int64 4294967341
 : int64 4
 < row
-: int64 4294967350
-: int64 4294967340
+: int64 4294967352
+: int64 4294967341
 : int64 1
 < row
-: int64 4294967351
-: int64 4294967340
+: int64 4294967353
+: int64 4294967341
 : int64 2
 < row
-: int64 4294967352
-: int64 4294967340
+: int64 4294967354
+: int64 4294967341
 : int64 5
 > query
 |
@@ -100306,7 +114452,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967350
+: int64 4294967352
 : string
 | public
 : string
@@ -100323,7 +114469,7 @@
 : null
 : bool false
 < row
-: int64 4294967351
+: int64 4294967353
 : string
 | public
 : string
@@ -100340,7 +114486,7 @@
 : null
 : bool false
 < row
-: int64 4294967348
+: int64 4294967350
 : string
 | public
 : string
@@ -100357,7 +114503,7 @@
 : null
 : bool false
 < row
-: int64 4294967349
+: int64 4294967351
 : string
 | public
 : string
@@ -100374,7 +114520,7 @@
 : null
 : bool false
 < row
-: int64 4294967352
+: int64 4294967354
 : string
 | public
 : string
@@ -100426,7 +114572,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967353
+: int64 4294967355
 : string
 | app
 : string
@@ -100435,7 +114581,7 @@
 | sad
 : null
 < row
-: int64 4294967353
+: int64 4294967355
 : string
 | app
 : string
@@ -100488,8 +114634,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967354
-: int64 4294967355
+: int64 4294967356
+: int64 4294967357
 : string
 | app
 : string
@@ -100502,8 +114648,8 @@
 : null
 : null
 < row
-: int64 4294967354
-: int64 4294967355
+: int64 4294967356
+: int64 4294967357
 : string
 | app
 : string
@@ -100645,7 +114791,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967356
+: int64 4294967358
 : string
 | app
 : string
@@ -100797,6 +114943,11 @@
 |     "note" text CONSTRAINT ids_note_named NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -100843,9 +114994,13 @@
 | ALTER TABLE "public"."circles" OWNER TO postgres;
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
 | ALTER TABLE "public"."events" OWNER TO postgres;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 | ALTER TABLE "public"."ids" OWNER TO postgres;
+| ALTER TABLE "public"."parted" OWNER TO postgres;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (k CONSTRAINT parted_a_k_own NOT NULL, v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
 | ALTER TABLE "public"."ref_target" OWNER TO postgres;
 | ALTER TABLE "public"."refs" OWNER TO postgres;
 | ALTER TABLE public.refs ADD CONSTRAINT refs_c_check CHECK ((c <> ''::text)) NOT VALID;
@@ -100854,6 +115009,11 @@
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE "public"."events_2025" OWNER TO postgres;
 | ALTER TABLE "public"."events_rest" OWNER TO postgres;
+| ALTER TABLE "public"."parted_a" OWNER TO postgres;
+| ALTER TABLE "public"."parted_b" OWNER TO postgres;
+| ALTER TABLE "public"."parted_c" OWNER TO postgres;
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
+| ALTER TABLE "public"."parted_c1" OWNER TO postgres;
 | ALTER TABLE "public"."shards_0" OWNER TO postgres;
 | ALTER TABLE "public"."shards_1" OWNER TO postgres;
 | COMMENT ON TABLE "app"."items" IS 'items';
@@ -101018,14 +115178,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967436
+: int64 4294967441
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967437
+: int64 4294967442
 : string
 | inh
 : string
@@ -102252,7 +116412,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -102585,6 +116745,471 @@
 : string
 | public
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | ref_target
 : string
 | id
@@ -102832,7 +117457,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -102849,6 +117476,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -102861,6 +117490,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -102873,6 +117504,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -102885,6 +117518,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -102897,6 +117532,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -102909,6 +117546,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -102921,6 +117560,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -102933,6 +117574,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -102945,6 +117588,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -102957,6 +117602,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -102969,6 +117616,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -102981,6 +117630,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -102993,6 +117644,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -103005,6 +117658,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -103017,6 +117672,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -103029,6 +117686,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103041,6 +117700,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103053,6 +117714,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103065,6 +117728,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103077,6 +117742,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103089,6 +117756,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -103101,6 +117770,22 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| events_2025
+: string
+| kind
+: string
+| events_2025_kind_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -103113,6 +117798,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -103125,6 +117812,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -103137,6 +117826,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103149,6 +117840,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103161,6 +117854,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103173,6 +117868,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103185,6 +117882,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103197,6 +117896,120 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| parted_a_k_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| parted_b_w_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| parted_c1_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -103209,6 +118022,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103221,6 +118036,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103233,6 +118050,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103245,6 +118064,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -103257,6 +118078,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -103269,6 +118092,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 > query
 |
 | SELECT
@@ -104050,7 +118875,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967438
+: int64 4294967443
 : string
 | app
 : string
@@ -104068,7 +118893,7 @@
 : string
 | []
 < row
-: int64 4294967439
+: int64 4294967444
 : string
 | inh
 : string
@@ -104085,7 +118910,7 @@
 : string
 | []
 < row
-: int64 4294967440
+: int64 4294967445
 : string
 | inh
 : string
@@ -104102,7 +118927,7 @@
 : string
 | []
 < row
-: int64 4294967441
+: int64 4294967446
 : string
 | inh
 : string
@@ -104119,7 +118944,7 @@
 : string
 | []
 < row
-: int64 4294967442
+: int64 4294967447
 : string
 | inh
 : string
@@ -104136,7 +118961,7 @@
 : string
 | []
 < row
-: int64 4294967443
+: int64 4294967448
 : string
 | public
 : string
@@ -104153,7 +118978,7 @@
 : string
 | []
 < row
-: int64 4294967444
+: int64 4294967449
 : string
 | public
 : string
@@ -104170,7 +118995,7 @@
 : string
 | []
 < row
-: int64 4294967445
+: int64 4294967450
 : string
 | public
 : string
@@ -104187,7 +119012,7 @@
 : string
 | []
 < row
-: int64 4294967446
+: int64 4294967451
 : string
 | public
 : string
@@ -104204,7 +119029,7 @@
 : string
 | []
 < row
-: int64 4294967447
+: int64 4294967452
 : string
 | public
 : string
@@ -104221,7 +119046,7 @@
 : string
 | []
 < row
-: int64 4294967448
+: int64 4294967453
 : string
 | public
 : string
@@ -104238,7 +119063,24 @@
 : string
 | []
 < row
-: int64 4294967449
+: int64 4294967454
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967455
 : string
 | public
 : string
@@ -104255,7 +119097,7 @@
 : string
 | []
 < row
-: int64 4294967450
+: int64 4294967456
 : string
 | public
 : string
@@ -104272,7 +119114,7 @@
 : string
 | []
 < row
-: int64 4294967451
+: int64 4294967457
 : string
 | public
 : string
@@ -104368,6 +119210,60 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -104400,6 +119296,24 @@
 : null
 : string
 | []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -104419,7 +119333,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967452
+: int64 4294967458
 : string
 | app
 : string
@@ -104548,7 +119462,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967453
+: int64 4294967459
 : string
 | app
 : string
@@ -104655,7 +119569,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967454
+: int64 4294967460
 : string
 | app
 : string
@@ -104671,7 +119585,7 @@
 |
 : null
 < row
-: int64 4294967455
+: int64 4294967461
 : string
 | app
 : string
@@ -104704,24 +119618,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967456
-: int64 4294967448
+: int64 4294967462
+: int64 4294967453
 : int64 1
 < row
-: int64 4294967457
-: int64 4294967448
+: int64 4294967463
+: int64 4294967453
 : int64 2
 < row
-: int64 4294967458
-: int64 4294967448
+: int64 4294967464
+: int64 4294967453
 : int64 3
 < row
-: int64 4294967459
-: int64 4294967448
+: int64 4294967465
+: int64 4294967453
 : int64 4
 < row
-: int64 4294967460
-: int64 4294967448
+: int64 4294967466
+: int64 4294967453
 : int64 5
 > query
 |
@@ -104761,7 +119675,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967456
+: int64 4294967462
 : string
 | public
 : string
@@ -104778,7 +119692,7 @@
 : null
 : bool false
 < row
-: int64 4294967457
+: int64 4294967463
 : string
 | public
 : string
@@ -104795,7 +119709,7 @@
 : null
 : bool false
 < row
-: int64 4294967458
+: int64 4294967464
 : string
 | public
 : string
@@ -104812,7 +119726,7 @@
 : null
 : bool false
 < row
-: int64 4294967459
+: int64 4294967465
 : string
 | public
 : string
@@ -104829,7 +119743,7 @@
 : null
 : bool false
 < row
-: int64 4294967460
+: int64 4294967466
 : string
 | public
 : string
@@ -104881,7 +119795,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967461
+: int64 4294967467
 : string
 | app
 : string
@@ -104890,7 +119804,7 @@
 | sad
 : null
 < row
-: int64 4294967461
+: int64 4294967467
 : string
 | app
 : string
@@ -104943,8 +119857,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967462
-: int64 4294967463
+: int64 4294967468
+: int64 4294967469
 : string
 | app
 : string
@@ -104957,8 +119871,8 @@
 : null
 : null
 < row
-: int64 4294967462
-: int64 4294967463
+: int64 4294967468
+: int64 4294967469
 : string
 | app
 : string
@@ -105100,7 +120014,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967464
+: int64 4294967470
 : string
 | app
 : string
@@ -105299,7 +120213,9 @@
 |     CONSTRAINT "events_pkey" PRIMARY KEY (id, at)
 | ) PARTITION BY RANGE (at);
 |
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (
+|     "kind" NOT NULL
+| ) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 |
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 |
@@ -105314,6 +120230,28 @@
 |     "note" text DEFAULT 'n'::text CONSTRAINT "ids_note_named" NOT NULL,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY (a)
 | );
+|
+|
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (
+|     "k" CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" NOT NULL
+| ) FOR VALUES IN (1);
+|
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (
+|     "w" CONSTRAINT "parted_b_w_own" NOT NULL
+| ) FOR VALUES IN (2);
+|
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN (3) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (
+|     "v" NOT NULL
+| ) FOR VALUES IN ('x');
 |
 |
 | CREATE TABLE "public"."ref_target" (
@@ -105486,14 +120424,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967387
+: int64 4294967390
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967388
+: int64 4294967391
 : string
 | inh
 : string
@@ -106813,7 +121751,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -107146,6 +122084,471 @@
 : string
 | public
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | ref_target
 : string
 | id
@@ -107393,7 +122796,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -107410,6 +122815,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -107422,6 +122829,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -107434,6 +122843,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -107446,6 +122857,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -107458,6 +122871,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -107470,6 +122885,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -107482,6 +122899,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -107494,6 +122913,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -107506,6 +122927,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -107518,6 +122941,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -107530,6 +122955,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -107542,6 +122969,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -107554,6 +122983,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -107566,6 +122997,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -107578,6 +123011,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -107590,6 +123025,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -107602,6 +123039,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -107614,6 +123053,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107626,6 +123067,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107638,6 +123081,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107650,6 +123095,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107662,6 +123109,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107674,6 +123123,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -107686,6 +123137,22 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| events_2025
+: string
+| kind
+: string
+| events_2025_kind_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -107698,6 +123165,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -107710,6 +123179,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -107722,6 +123193,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107734,6 +123207,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107746,6 +123221,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107758,6 +123235,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107770,6 +123249,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107782,6 +123263,120 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| parted_a_k_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| parted_b_w_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| parted_c1_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -107794,6 +123389,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107806,6 +123403,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107818,6 +123417,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107830,6 +123431,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -107842,6 +123445,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -107854,6 +123459,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 > query
 |
 | SELECT
@@ -108544,7 +124151,7 @@
 | ft
 : string
 | []
-: int64 4294967389
+: int64 4294967392
 : string
 |
 > query
@@ -108654,7 +124261,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967390
+: int64 4294967393
 : string
 | app
 : string
@@ -108672,7 +124279,7 @@
 : string
 | []
 < row
-: int64 4294967391
+: int64 4294967394
 : string
 | inh
 : string
@@ -108689,7 +124296,7 @@
 : string
 | []
 < row
-: int64 4294967392
+: int64 4294967395
 : string
 | inh
 : string
@@ -108706,7 +124313,7 @@
 : string
 | []
 < row
-: int64 4294967393
+: int64 4294967396
 : string
 | inh
 : string
@@ -108723,7 +124330,7 @@
 : string
 | []
 < row
-: int64 4294967394
+: int64 4294967397
 : string
 | inh
 : string
@@ -108740,7 +124347,7 @@
 : string
 | []
 < row
-: int64 4294967395
+: int64 4294967398
 : string
 | public
 : string
@@ -108757,7 +124364,7 @@
 : string
 | []
 < row
-: int64 4294967396
+: int64 4294967399
 : string
 | public
 : string
@@ -108774,7 +124381,7 @@
 : string
 | []
 < row
-: int64 4294967397
+: int64 4294967400
 : string
 | public
 : string
@@ -108791,7 +124398,7 @@
 : string
 | []
 < row
-: int64 4294967398
+: int64 4294967401
 : string
 | public
 : string
@@ -108808,7 +124415,7 @@
 : string
 | []
 < row
-: int64 4294967399
+: int64 4294967402
 : string
 | public
 : string
@@ -108825,7 +124432,7 @@
 : string
 | []
 < row
-: int64 4294967400
+: int64 4294967403
 : string
 | public
 : string
@@ -108842,7 +124449,24 @@
 : string
 | []
 < row
-: int64 4294967401
+: int64 4294967404
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967405
 : string
 | public
 : string
@@ -108859,7 +124483,7 @@
 : string
 | []
 < row
-: int64 4294967402
+: int64 4294967406
 : string
 | public
 : string
@@ -108876,7 +124500,7 @@
 : string
 | []
 < row
-: int64 4294967403
+: int64 4294967407
 : string
 | public
 : string
@@ -108972,6 +124596,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -109023,7 +124719,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967404
+: int64 4294967408
 : string
 | app
 : string
@@ -109152,7 +124848,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967405
+: int64 4294967409
 : string
 | app
 : string
@@ -109259,7 +124955,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967406
+: int64 4294967410
 : string
 | app
 : string
@@ -109275,7 +124971,7 @@
 |
 : null
 < row
-: int64 4294967407
+: int64 4294967411
 : string
 | app
 : string
@@ -109308,24 +125004,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967408
-: int64 4294967400
+: int64 4294967412
+: int64 4294967403
 : int64 1
 < row
-: int64 4294967409
-: int64 4294967400
+: int64 4294967413
+: int64 4294967403
 : int64 2
 < row
-: int64 4294967410
-: int64 4294967400
+: int64 4294967414
+: int64 4294967403
 : int64 3
 < row
-: int64 4294967411
-: int64 4294967400
+: int64 4294967415
+: int64 4294967403
 : int64 4
 < row
-: int64 4294967412
-: int64 4294967400
+: int64 4294967416
+: int64 4294967403
 : int64 5
 > query
 |
@@ -109365,7 +125061,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967408
+: int64 4294967412
 : string
 | public
 : string
@@ -109382,7 +125078,7 @@
 : null
 : bool false
 < row
-: int64 4294967409
+: int64 4294967413
 : string
 | public
 : string
@@ -109399,7 +125095,7 @@
 : null
 : bool false
 < row
-: int64 4294967410
+: int64 4294967414
 : string
 | public
 : string
@@ -109416,7 +125112,7 @@
 : null
 : bool false
 < row
-: int64 4294967411
+: int64 4294967415
 : string
 | public
 : string
@@ -109433,7 +125129,7 @@
 : null
 : bool false
 < row
-: int64 4294967412
+: int64 4294967416
 : string
 | public
 : string
@@ -109485,7 +125181,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967413
+: int64 4294967417
 : string
 | app
 : string
@@ -109494,7 +125190,7 @@
 | sad
 : null
 < row
-: int64 4294967413
+: int64 4294967417
 : string
 | app
 : string
@@ -109547,8 +125243,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967414
-: int64 4294967415
+: int64 4294967418
+: int64 4294967419
 : string
 | app
 : string
@@ -109561,8 +125257,8 @@
 : null
 : null
 < row
-: int64 4294967414
-: int64 4294967415
+: int64 4294967418
+: int64 4294967419
 : string
 | app
 : string
@@ -109704,7 +125400,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967416
+: int64 4294967420
 : string
 | app
 : string
@@ -109907,7 +125603,9 @@
 |     CONSTRAINT "events_pkey" PRIMARY KEY (id, at)
 | ) PARTITION BY RANGE (at);
 |
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (
+|     "kind" NOT NULL
+| ) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 |
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
 |
@@ -109921,6 +125619,27 @@
 |     "note" text DEFAULT 'n'::text CONSTRAINT "ids_note_named" NOT NULL,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY (a)
 | );
+|
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (
+|     "k" CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" NOT NULL
+| ) FOR VALUES IN (1);
+|
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (
+|     "w" CONSTRAINT "parted_b_w_own" NOT NULL
+| ) FOR VALUES IN (2);
+|
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN (3) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (
+|     "v" NOT NULL
+| ) FOR VALUES IN ('x');
 |
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
@@ -110080,14 +125799,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967357
+: int64 4294967359
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967358
+: int64 4294967360
 : string
 | inh
 : string
@@ -111407,7 +127126,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -111740,6 +127459,471 @@
 : string
 | public
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | ref_target
 : string
 | id
@@ -111987,7 +128171,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -112004,6 +128190,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -112016,6 +128204,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -112028,6 +128218,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -112040,6 +128232,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -112052,6 +128246,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -112064,6 +128260,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -112076,6 +128274,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -112088,6 +128288,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -112100,6 +128302,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -112112,6 +128316,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -112124,6 +128330,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -112136,6 +128344,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -112148,6 +128358,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -112160,6 +128372,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -112172,6 +128386,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -112184,6 +128400,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -112196,6 +128414,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -112208,6 +128428,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112220,6 +128442,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112232,6 +128456,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112244,6 +128470,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112256,6 +128484,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112268,6 +128498,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -112280,6 +128512,22 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| events_2025
+: string
+| kind
+: string
+| events_2025_kind_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -112292,6 +128540,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -112304,6 +128554,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -112316,6 +128568,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112328,6 +128582,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112340,6 +128596,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112352,6 +128610,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112364,6 +128624,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112376,6 +128638,120 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| parted_a_k_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| parted_b_w_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| parted_c1_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -112388,6 +128764,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112400,6 +128778,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112412,6 +128792,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112424,6 +128806,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -112436,6 +128820,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -112448,6 +128834,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 > query
 |
 | SELECT
@@ -113138,7 +129526,7 @@
 | ft
 : string
 | []
-: int64 4294967359
+: int64 4294967361
 : string
 |
 > query
@@ -113248,7 +129636,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967360
+: int64 4294967362
 : string
 | app
 : string
@@ -113266,7 +129654,7 @@
 : string
 | []
 < row
-: int64 4294967361
+: int64 4294967363
 : string
 | inh
 : string
@@ -113283,7 +129671,7 @@
 : string
 | []
 < row
-: int64 4294967362
+: int64 4294967364
 : string
 | inh
 : string
@@ -113300,7 +129688,7 @@
 : string
 | []
 < row
-: int64 4294967363
+: int64 4294967365
 : string
 | inh
 : string
@@ -113317,7 +129705,7 @@
 : string
 | []
 < row
-: int64 4294967364
+: int64 4294967366
 : string
 | inh
 : string
@@ -113334,7 +129722,7 @@
 : string
 | []
 < row
-: int64 4294967365
+: int64 4294967367
 : string
 | public
 : string
@@ -113351,7 +129739,7 @@
 : string
 | []
 < row
-: int64 4294967366
+: int64 4294967368
 : string
 | public
 : string
@@ -113368,7 +129756,7 @@
 : string
 | []
 < row
-: int64 4294967367
+: int64 4294967369
 : string
 | public
 : string
@@ -113385,7 +129773,7 @@
 : string
 | []
 < row
-: int64 4294967368
+: int64 4294967370
 : string
 | public
 : string
@@ -113402,7 +129790,7 @@
 : string
 | []
 < row
-: int64 4294967369
+: int64 4294967371
 : string
 | public
 : string
@@ -113419,7 +129807,7 @@
 : string
 | []
 < row
-: int64 4294967370
+: int64 4294967372
 : string
 | public
 : string
@@ -113436,7 +129824,24 @@
 : string
 | []
 < row
-: int64 4294967371
+: int64 4294967373
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967374
 : string
 | public
 : string
@@ -113453,7 +129858,7 @@
 : string
 | []
 < row
-: int64 4294967372
+: int64 4294967375
 : string
 | public
 : string
@@ -113470,7 +129875,7 @@
 : string
 | []
 < row
-: int64 4294967373
+: int64 4294967376
 : string
 | public
 : string
@@ -113566,6 +129971,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -113617,7 +130094,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967374
+: int64 4294967377
 : string
 | app
 : string
@@ -113746,7 +130223,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967375
+: int64 4294967378
 : string
 | app
 : string
@@ -113853,7 +130330,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967376
+: int64 4294967379
 : string
 | app
 : string
@@ -113869,7 +130346,7 @@
 |
 : null
 < row
-: int64 4294967377
+: int64 4294967380
 : string
 | app
 : string
@@ -113902,24 +130379,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967378
-: int64 4294967370
+: int64 4294967381
+: int64 4294967372
 : int64 1
 < row
-: int64 4294967379
-: int64 4294967370
+: int64 4294967382
+: int64 4294967372
 : int64 2
 < row
-: int64 4294967380
-: int64 4294967370
+: int64 4294967383
+: int64 4294967372
 : int64 3
 < row
-: int64 4294967381
-: int64 4294967370
+: int64 4294967384
+: int64 4294967372
 : int64 4
 < row
-: int64 4294967382
-: int64 4294967370
+: int64 4294967385
+: int64 4294967372
 : int64 5
 > query
 |
@@ -113959,7 +130436,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967378
+: int64 4294967381
 : string
 | public
 : string
@@ -113976,7 +130453,7 @@
 : null
 : bool false
 < row
-: int64 4294967379
+: int64 4294967382
 : string
 | public
 : string
@@ -113993,7 +130470,7 @@
 : null
 : bool false
 < row
-: int64 4294967380
+: int64 4294967383
 : string
 | public
 : string
@@ -114010,7 +130487,7 @@
 : null
 : bool false
 < row
-: int64 4294967381
+: int64 4294967384
 : string
 | public
 : string
@@ -114027,7 +130504,7 @@
 : null
 : bool false
 < row
-: int64 4294967382
+: int64 4294967385
 : string
 | public
 : string
@@ -114079,7 +130556,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967383
+: int64 4294967386
 : string
 | app
 : string
@@ -114088,7 +130565,7 @@
 | sad
 : null
 < row
-: int64 4294967383
+: int64 4294967386
 : string
 | app
 : string
@@ -114141,8 +130618,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967384
-: int64 4294967385
+: int64 4294967387
+: int64 4294967388
 : string
 | app
 : string
@@ -114155,8 +130632,8 @@
 : null
 : null
 < row
-: int64 4294967384
-: int64 4294967385
+: int64 4294967387
+: int64 4294967388
 : string
 | app
 : string
@@ -114298,7 +130775,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967386
+: int64 4294967389
 : string
 | app
 : string
@@ -114462,6 +130939,11 @@
 |     "note" text CONSTRAINT ids_note_named NOT NULL DEFAULT 'n'::text,
 |     CONSTRAINT "ids_pkey" PRIMARY KEY ("a")
 | );
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST ("k");
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text,
@@ -114483,8 +130965,12 @@
 |     "b" integer CONSTRAINT ft_b_named NOT NULL,
 |     "c" integer
 | ) SERVER portable_s;
-| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| CREATE TABLE "public"."events_2025" PARTITION OF "public"."events" (kind NOT NULL) FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE "public"."events_rest" PARTITION OF "public"."events" DEFAULT;
+| CREATE TABLE "public"."parted_a" PARTITION OF "public"."parted" (k CONSTRAINT parted_a_k_own NOT NULL, v NOT NULL) FOR VALUES IN ('1');
+| CREATE TABLE "public"."parted_b" PARTITION OF "public"."parted" (w CONSTRAINT parted_b_w_own NOT NULL) FOR VALUES IN ('2');
+| CREATE TABLE "public"."parted_c" PARTITION OF "public"."parted" FOR VALUES IN ('3') PARTITION BY LIST ("v");
+| CREATE TABLE "public"."parted_c1" PARTITION OF "public"."parted_c" (v NOT NULL) FOR VALUES IN ('x');
 | CREATE TABLE "public"."shards_0" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE "public"."shards_1" PARTITION OF "public"."shards" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE public.circles ADD CONSTRAINT circles_c_excl EXCLUDE USING gist (c WITH &&);
@@ -114671,14 +131157,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967465
+: int64 4294967471
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294967466
+: int64 4294967472
 : string
 | inh
 : string
@@ -115998,7 +132484,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -116331,6 +132817,471 @@
 : string
 | public
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | ref_target
 : string
 | id
@@ -116578,7 +133529,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -116595,6 +133548,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | app
@@ -116607,6 +133562,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -116619,6 +133576,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -116631,6 +133590,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | app
@@ -116643,6 +133604,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -116655,6 +133618,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -116667,6 +133632,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -116679,6 +133646,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -116691,6 +133660,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -116703,6 +133674,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -116715,6 +133688,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -116727,6 +133702,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -116739,6 +133716,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -116751,6 +133730,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -116763,6 +133744,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -116775,6 +133758,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -116787,6 +133772,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -116799,6 +133786,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116811,6 +133800,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116823,6 +133814,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116835,6 +133828,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116847,6 +133842,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116859,6 +133856,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -116871,6 +133870,22 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| events_2025
+: string
+| kind
+: string
+| events_2025_kind_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -116883,6 +133898,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -116895,6 +133912,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -116907,6 +133926,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116919,6 +133940,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116931,6 +133954,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116943,6 +133968,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116955,6 +133982,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116967,6 +133996,120 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| parted_a_k_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| parted_b_w_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| parted_c1_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -116979,6 +134122,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -116991,6 +134136,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -117003,6 +134150,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -117015,6 +134164,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -117027,6 +134178,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -117039,6 +134192,8 @@
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 > query
 |
 | SELECT
@@ -117729,7 +134884,7 @@
 | ft
 : string
 | []
-: int64 4294967467
+: int64 4294967473
 : string
 |
 > query
@@ -117839,7 +134994,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967468
+: int64 4294967474
 : string
 | app
 : string
@@ -117857,7 +135012,7 @@
 : string
 | []
 < row
-: int64 4294967469
+: int64 4294967475
 : string
 | inh
 : string
@@ -117874,7 +135029,7 @@
 : string
 | []
 < row
-: int64 4294967470
+: int64 4294967476
 : string
 | inh
 : string
@@ -117891,7 +135046,7 @@
 : string
 | []
 < row
-: int64 4294967471
+: int64 4294967477
 : string
 | inh
 : string
@@ -117908,7 +135063,7 @@
 : string
 | []
 < row
-: int64 4294967472
+: int64 4294967478
 : string
 | inh
 : string
@@ -117925,7 +135080,7 @@
 : string
 | []
 < row
-: int64 4294967473
+: int64 4294967479
 : string
 | public
 : string
@@ -117942,7 +135097,7 @@
 : string
 | []
 < row
-: int64 4294967474
+: int64 4294967480
 : string
 | public
 : string
@@ -117959,7 +135114,7 @@
 : string
 | []
 < row
-: int64 4294967475
+: int64 4294967481
 : string
 | public
 : string
@@ -117976,7 +135131,7 @@
 : string
 | []
 < row
-: int64 4294967476
+: int64 4294967482
 : string
 | public
 : string
@@ -117993,7 +135148,7 @@
 : string
 | []
 < row
-: int64 4294967477
+: int64 4294967483
 : string
 | public
 : string
@@ -118010,7 +135165,7 @@
 : string
 | []
 < row
-: int64 4294967478
+: int64 4294967484
 : string
 | public
 : string
@@ -118027,7 +135182,24 @@
 : string
 | []
 < row
-: int64 4294967479
+: int64 4294967485
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967486
 : string
 | public
 : string
@@ -118044,7 +135216,7 @@
 : string
 | []
 < row
-: int64 4294967480
+: int64 4294967487
 : string
 | public
 : string
@@ -118061,7 +135233,7 @@
 : string
 | []
 < row
-: int64 4294967481
+: int64 4294967488
 : string
 | public
 : string
@@ -118157,6 +135329,78 @@
 : string
 | public
 : string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
 | shards_0
 : string
 | public
@@ -118208,7 +135452,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967482
+: int64 4294967489
 : string
 | app
 : string
@@ -118337,7 +135581,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967483
+: int64 4294967490
 : string
 | app
 : string
@@ -118444,7 +135688,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967484
+: int64 4294967491
 : string
 | app
 : string
@@ -118460,7 +135704,7 @@
 |
 : null
 < row
-: int64 4294967485
+: int64 4294967492
 : string
 | app
 : string
@@ -118493,24 +135737,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967486
-: int64 4294967478
+: int64 4294967493
+: int64 4294967484
 : int64 1
 < row
-: int64 4294967487
-: int64 4294967478
+: int64 4294967494
+: int64 4294967484
 : int64 2
 < row
-: int64 4294967488
-: int64 4294967478
+: int64 4294967495
+: int64 4294967484
 : int64 3
 < row
-: int64 4294967489
-: int64 4294967478
+: int64 4294967496
+: int64 4294967484
 : int64 4
 < row
-: int64 4294967490
-: int64 4294967478
+: int64 4294967497
+: int64 4294967484
 : int64 5
 > query
 |
@@ -118550,7 +135794,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967486
+: int64 4294967493
 : string
 | public
 : string
@@ -118567,7 +135811,7 @@
 : null
 : bool false
 < row
-: int64 4294967487
+: int64 4294967494
 : string
 | public
 : string
@@ -118584,7 +135828,7 @@
 : null
 : bool false
 < row
-: int64 4294967488
+: int64 4294967495
 : string
 | public
 : string
@@ -118601,7 +135845,7 @@
 : null
 : bool false
 < row
-: int64 4294967489
+: int64 4294967496
 : string
 | public
 : string
@@ -118618,7 +135862,7 @@
 : null
 : bool false
 < row
-: int64 4294967490
+: int64 4294967497
 : string
 | public
 : string
@@ -118670,7 +135914,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967491
+: int64 4294967498
 : string
 | app
 : string
@@ -118679,7 +135923,7 @@
 | sad
 : null
 < row
-: int64 4294967491
+: int64 4294967498
 : string
 | app
 : string
@@ -118732,8 +135976,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967492
-: int64 4294967493
+: int64 4294967499
+: int64 4294967500
 : string
 | app
 : string
@@ -118746,8 +135990,8 @@
 : null
 : null
 < row
-: int64 4294967492
-: int64 4294967493
+: int64 4294967499
+: int64 4294967500
 : string
 | app
 : string
@@ -118889,7 +136133,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967494
+: int64 4294967501
 : string
 | app
 : string
@@ -119090,14 +136334,14 @@
 | ALTER TABLE "public"."events" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."events_2025" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
-|     "kind" text
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
+|     "kind" text NOT NULL
 | );
 |
 | CREATE TABLE "public"."events_rest" (
-|     "id" integer NOT NULL,
-|     "at" date NOT NULL,
+|     "id" integer CONSTRAINT "events_id_not_null" NOT NULL,
+|     "at" date CONSTRAINT "events_at_not_null" NOT NULL,
 |     "kind" text
 | );
 |
@@ -119160,6 +136404,46 @@
 |
 | ALTER TABLE ONLY "public"."ids" ADD CONSTRAINT "ids_pkey" PRIMARY KEY (a);
 |
+| CREATE TABLE "public"."parted" (
+|     "k" integer NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (k);
+|
+| ALTER TABLE "public"."parted" OWNER TO "postgres";
+|
+| CREATE TABLE "public"."parted_a" (
+|     "k" integer CONSTRAINT "parted_a_k_own" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| CREATE TABLE "public"."parted_b" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text CONSTRAINT "parted_b_w_own" NOT NULL
+| );
+|
+| CREATE TABLE "public"."parted_c" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text,
+|     "w" text
+| ) PARTITION BY LIST (v);
+|
+| CREATE TABLE "public"."parted_c1" (
+|     "k" integer CONSTRAINT "parted_k_not_null" NOT NULL,
+|     "v" text NOT NULL,
+|     "w" text
+| );
+|
+| ALTER TABLE ONLY "public"."parted_c" ATTACH PARTITION "public"."parted_c1" FOR VALUES IN ('x');
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_a" FOR VALUES IN (1);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_b" FOR VALUES IN (2);
+|
+| ALTER TABLE ONLY "public"."parted" ATTACH PARTITION "public"."parted_c" FOR VALUES IN (3);
+|
 | CREATE TABLE "public"."ref_target" (
 |     "id" integer NOT NULL,
 |     "code" text
@@ -119204,11 +136488,11 @@
 | ALTER TABLE "public"."shards" OWNER TO "postgres";
 |
 | CREATE TABLE "public"."shards_0" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | CREATE TABLE "public"."shards_1" (
-|     "id" integer NOT NULL
+|     "id" integer CONSTRAINT "shards_id_not_null" NOT NULL
 | );
 |
 | ALTER TABLE ONLY "public"."shards" ATTACH PARTITION "public"."shards_0" FOR VALUES WITH (modulus 2, remainder 0);
@@ -119364,7 +136648,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967417
+: int64 4294967421
 : string
 | inh
 : string
@@ -120308,7 +137592,7 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
@@ -120641,6 +137925,471 @@
 : string
 | public
 : string
+| parted
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| w
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | ref_target
 : string
 | id
@@ -120888,7 +138637,9 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, att.attname, con.conname, con.connoinherit, NOT con.convalidated,
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition,
+|     rel.relispartition AND rel.relkind IN ('r', 'p'),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = rel.relnamespace
@@ -120905,6 +138656,8 @@
 < column "connoinherit" "BOOL"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< column "?column?" "BOOL"
+< column "obj_description" "TEXT"
 < row
 : string
 | inh
@@ -120917,6 +138670,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -120929,6 +138684,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -120941,6 +138698,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -120953,6 +138712,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -120965,6 +138726,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -120977,6 +138740,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | inh
@@ -120989,6 +138754,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -121001,6 +138768,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -121013,6 +138782,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -121025,6 +138796,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -121037,6 +138810,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | inh
@@ -121049,6 +138824,8 @@
 : bool false
 : bool false
 : bool true
+: bool false
+: null
 < row
 : string
 | public
@@ -121061,6 +138838,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121073,6 +138852,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121085,6 +138866,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121097,6 +138880,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121109,6 +138894,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121117,10 +138904,12 @@
 : string
 | id
 : string
-| events_2025_id_not_null
+| events_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -121129,10 +138918,26 @@
 : string
 | at
 : string
-| events_2025_at_not_null
+| events_at_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| events_2025
+: string
+| kind
+: string
+| events_2025_kind_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -121141,10 +138946,12 @@
 : string
 | id
 : string
-| events_rest_id_not_null
+| events_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -121153,10 +138960,12 @@
 : string
 | at
 : string
-| events_rest_at_not_null
+| events_at_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -121169,6 +138978,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121181,6 +138992,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121193,6 +139006,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121205,6 +139020,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121217,6 +139034,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121229,6 +139048,120 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| k
+: string
+| parted_a_k_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| v
+: string
+| parted_a_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| w
+: string
+| parted_b_w_own
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| k
+: string
+| parted_k_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| v
+: string
+| parted_c1_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -121241,6 +139174,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121253,6 +139188,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121265,6 +139202,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121277,6 +139216,8 @@
 : bool false
 : bool false
 : bool false
+: bool false
+: null
 < row
 : string
 | public
@@ -121285,10 +139226,12 @@
 : string
 | id
 : string
-| shards_0_id_not_null
+| shards_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 < row
 : string
 | public
@@ -121297,10 +139240,12 @@
 : string
 | id
 : string
-| shards_1_id_not_null
+| shards_id_not_null
 : bool false
 : bool false
 : bool false
+: bool true
+: null
 > query
 |
 | SELECT
@@ -122030,7 +139975,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967418
+: int64 4294967422
 : string
 | inh
 : string
@@ -122047,7 +139992,7 @@
 : string
 | []
 < row
-: int64 4294967419
+: int64 4294967423
 : string
 | inh
 : string
@@ -122064,7 +140009,7 @@
 : string
 | []
 < row
-: int64 4294967420
+: int64 4294967424
 : string
 | inh
 : string
@@ -122081,7 +140026,7 @@
 : string
 | []
 < row
-: int64 4294967421
+: int64 4294967425
 : string
 | inh
 : string
@@ -122098,7 +140043,7 @@
 : string
 | []
 < row
-: int64 4294967422
+: int64 4294967426
 : string
 | public
 : string
@@ -122115,7 +140060,7 @@
 : string
 | []
 < row
-: int64 4294967423
+: int64 4294967427
 : string
 | public
 : string
@@ -122132,7 +140077,7 @@
 : string
 | []
 < row
-: int64 4294967424
+: int64 4294967428
 : string
 | public
 : string
@@ -122149,7 +140094,7 @@
 : string
 | []
 < row
-: int64 4294967425
+: int64 4294967429
 : string
 | public
 : string
@@ -122166,7 +140111,7 @@
 : string
 | []
 < row
-: int64 4294967426
+: int64 4294967430
 : string
 | public
 : string
@@ -122183,7 +140128,7 @@
 : string
 | []
 < row
-: int64 4294967427
+: int64 4294967431
 : string
 | public
 : string
@@ -122200,7 +140145,24 @@
 : string
 | []
 < row
-: int64 4294967428
+: int64 4294967432
+: string
+| public
+: string
+| parted
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967433
 : string
 | public
 : string
@@ -122217,7 +140179,7 @@
 : string
 | []
 < row
-: int64 4294967429
+: int64 4294967434
 : string
 | public
 : string
@@ -122234,7 +140196,7 @@
 : string
 | []
 < row
-: int64 4294967430
+: int64 4294967435
 : string
 | public
 : string
@@ -122323,6 +140285,78 @@
 | DEFAULT
 : string
 | RANGE (at)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_a
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (1)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_b
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (2)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c
+: string
+| public
+: string
+| parted
+: string
+| l
+: string
+| FOR VALUES IN (3)
+: string
+| LIST (k)
+: null
+: string
+| []
+< row
+: string
+| public
+: string
+| parted_c1
+: string
+| public
+: string
+| parted_c
+: string
+| l
+: string
+| FOR VALUES IN ('x')
+: string
+| LIST (v)
 : null
 : string
 | []
@@ -122525,24 +140559,24 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
+: int64 4294967436
 : int64 4294967431
-: int64 4294967427
 : int64 3
 < row
-: int64 4294967432
-: int64 4294967427
+: int64 4294967437
+: int64 4294967431
 : int64 4
 < row
-: int64 4294967433
-: int64 4294967427
+: int64 4294967438
+: int64 4294967431
 : int64 1
 < row
-: int64 4294967434
-: int64 4294967427
+: int64 4294967439
+: int64 4294967431
 : int64 2
 < row
-: int64 4294967435
-: int64 4294967427
+: int64 4294967440
+: int64 4294967431
 : int64 5
 > query
 |
@@ -122582,7 +140616,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967433
+: int64 4294967438
 : string
 | public
 : string
@@ -122599,7 +140633,7 @@
 : null
 : bool false
 < row
-: int64 4294967434
+: int64 4294967439
 : string
 | public
 : string
@@ -122616,7 +140650,7 @@
 : null
 : bool false
 < row
-: int64 4294967431
+: int64 4294967436
 : string
 | public
 : string
@@ -122633,7 +140667,7 @@
 : null
 : bool false
 < row
-: int64 4294967432
+: int64 4294967437
 : string
 | public
 : string
@@ -122650,7 +140684,7 @@
 : null
 : bool false
 < row
-: int64 4294967435
+: int64 4294967440
 : string
 | public
 : string
