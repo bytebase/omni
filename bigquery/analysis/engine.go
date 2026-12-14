@@ -3,10 +3,8 @@ package analysis
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/bigquery/diagnostics"
 	"github.com/bytebase/omni/bigquery/parser"
 	"github.com/bytebase/omni/metadata"
 )
@@ -69,23 +67,6 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		}
 	}
 	return parsed, nil
-}
-
-// Diagnose reports every syntax error except the parser's "statement parsing is
-// not yet supported" stubs, which mark valid statements it does not model.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	positions := analysis.NewPositions(script)
-	result := []analysis.Diagnostic{}
-	for _, d := range diagnostics.Analyze(script) {
-		if strings.HasSuffix(d.Message, "statement parsing is not yet supported") {
-			continue
-		}
-		result = append(result, analysis.Diagnostic{
-			Start:   positions.At(d.Range.Start.Offset),
-			Message: d.Message,
-		})
-	}
-	return result
 }
 
 // syntaxError converts a parse error in text, which starts at base in the

@@ -137,8 +137,7 @@ func Classify(node ast.Node) Category {
 // empty, consists only of whitespace or comments, or if parsing yields no
 // nodes.
 //
-// Callers that need strict parse-error reporting should use the
-// snowflake/diagnostics package instead.
+// Engine.Diagnose reports the errors this ignores.
 func ClassifySQL(sql string) Category {
 	result := parser.ParseBestEffort(sql)
 	if result.File == nil || len(result.File.Stmts) == 0 {
