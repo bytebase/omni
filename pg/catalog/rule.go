@@ -4827,10 +4827,6 @@ func (c *Catalog) ruleExprHasAggOrWindow(b *ruleBindings, root nodes.Node) (hasA
 			if v.Elements != nil {
 				walk(v.Elements)
 			}
-		case *nodes.ArrayExpr:
-			if v.Elements != nil {
-				walk(v.Elements)
-			}
 		case *nodes.A_Indirection:
 			walk(v.Arg)
 			if v.Indirection != nil {
@@ -5311,10 +5307,6 @@ func (c *Catalog) checkRuleUngroupedColumns(b *ruleBindings, s *nodes.SelectStmt
 			if v.Elements != nil {
 				return walk(v.Elements, false)
 			}
-		case *nodes.ArrayExpr:
-			if v.Elements != nil {
-				return walk(v.Elements, false)
-			}
 		case *nodes.A_Indirection:
 			if err := walk(v.Arg, false); err != nil {
 				return err
@@ -5528,10 +5520,6 @@ func (c *Catalog) checkRuleGroupingFuncs(b *ruleBindings, s *nodes.SelectStmt) e
 				collectGF(v.Args)
 			}
 		case *nodes.A_ArrayExpr:
-			if v.Elements != nil {
-				collectGF(v.Elements)
-			}
-		case *nodes.ArrayExpr:
 			if v.Elements != nil {
 				collectGF(v.Elements)
 			}
@@ -6562,15 +6550,6 @@ func (c *Catalog) bindRuleExpr(b *ruleBindings, n nodes.Node, ctx *ruleEvalConte
 		return nil
 	case *nodes.MultiAssignRef:
 		return c.bindRuleExpr(b, v.Source, ctx)
-	case *nodes.ArrayExpr:
-		if v.Elements != nil {
-			for _, item := range v.Elements.Items {
-				if err := c.bindRuleExpr(b, item, ctx); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
 	case *nodes.GroupingFunc:
 		if v.Args != nil {
 			for _, item := range v.Args.Items {
@@ -7053,17 +7032,6 @@ func (c *Catalog) inferRuleExprType(b *ruleBindings, n nodes.Node, ctx *ruleEval
 			return 0
 		}
 	case *nodes.A_ArrayExpr:
-		if v.Elements != nil {
-			for _, item := range v.Elements.Items {
-				if t := c.inferRuleExprType(b, item, ctx); t != 0 && t != UNKNOWNOID {
-					if bt := c.typeByOID[t]; bt != nil && bt.Array != 0 {
-						return bt.Array
-					}
-				}
-			}
-		}
-		return TEXTARRAYOID
-	case *nodes.ArrayExpr:
 		if v.Elements != nil {
 			for _, item := range v.Elements.Items {
 				if t := c.inferRuleExprType(b, item, ctx); t != 0 && t != UNKNOWNOID {
@@ -7998,12 +7966,6 @@ func (c *Catalog) inferPreparedDMLParamTypes(b *ruleBindings, n nodes.Node, para
 				}
 				for _, item := range ev.Elements.Items {
 					walkExpr(item, elemCommon)
-				}
-			}
-		case *nodes.ArrayExpr:
-			if ev.Elements != nil {
-				for _, item := range ev.Elements.Items {
-					walkExpr(item, 0)
 				}
 			}
 		case *nodes.RowExpr:
@@ -10101,9 +10063,6 @@ func (d *ruleDeparser) deparseExpr(n nodes.Node) string {
 			return "CURRENT_SCHEMA"
 		}
 
-	case *nodes.ArrayExpr:
-		return fmt.Sprintf("ARRAY[%s]", d.deparseExprList(v.Elements))
-
 	case *nodes.GroupingFunc:
 		return fmt.Sprintf("GROUPING(%s)", d.deparseExprList(v.Args))
 
@@ -10554,13 +10513,7 @@ func (d *ruleDeparser) deparseJsonOutput(out *nodes.JsonOutput) string {
 	if out == nil || out.TypeName == nil {
 		return ""
 	}
-	s := "RETURNING " + d.deparseTypeName(out.TypeName)
-	if out.Returning != nil {
-		if f := deparseJsonFormat(out.Returning.Format); f != "" {
-			s += " " + f
-		}
-	}
-	return s
+	return "RETURNING " + d.deparseTypeName(out.TypeName)
 }
 
 func (d *ruleDeparser) deparseJsonBehavior(jb *nodes.JsonBehavior) string {

@@ -510,13 +510,8 @@ func TestDatabaseMetadataExplicitDefaultNullPreserved(t *testing.T) {
 		Event:    "INSERT",
 		BodyText: "SET NEW.id = NEW.id",
 	}))
-	require.NoError(t, allocCatalog.DefineEvent(&nodes.CreateEventStmt{
-		Name:     "ev_alloc",
-		Schedule: &nodes.EventSchedule{RawText: "EVERY 1 HOUR"},
-		Comment:  "ev cmt",
-		BodyText: "SELECT 1",
-	}))
 	allocMeta := allocCatalog.DatabaseMetadata("alloc_db")
+	allocMeta.Schemas[0].Events = []*metadata.EventMetadata{{Name: "ev_alloc", Definition: "CREATE EVENT `ev_alloc` ON SCHEDULE EVERY 1 HOUR DO SELECT 1"}}
 	rendered, err := DatabaseDefinition(allocMeta, DefinitionOptions{})
 	require.NoError(t, err)
 	require.Contains(t, rendered, "AUTO_ID_CACHE=200")
@@ -534,9 +529,6 @@ func TestDatabaseMetadataExplicitDefaultNullPreserved(t *testing.T) {
 	require.Len(t, allocSchema.Procedures, 1)
 	require.Equal(t, "proc_noop", allocSchema.Procedures[0].Name)
 	require.Contains(t, allocSchema.Procedures[0].Definition, "PROCEDURE `proc_noop`")
-	require.Len(t, allocSchema.Events, 1)
-	require.Equal(t, "ev_alloc", allocSchema.Events[0].Name)
-	require.Equal(t, "ev cmt", allocSchema.Events[0].Comment)
 	require.Len(t, allocSchema.Tables[0].Triggers, 1)
 	require.Equal(t, "trg_alloc", allocSchema.Tables[0].Triggers[0].Name)
 
@@ -550,7 +542,6 @@ func TestDatabaseMetadataExplicitDefaultNullPreserved(t *testing.T) {
 	require.Empty(t, reAllocDB.Functions)
 	require.Empty(t, reAllocDB.Procedures)
 	require.Contains(t, reAllocDB.Triggers, "trg_alloc")
-	require.Empty(t, reAllocDB.Events)
 
 	// DatabaseDefinition renders view execution attributes, placement policy, TiFlash, cache, compression, key block size, escaped comments, and global temp tables.
 	defCatalog := New()
@@ -668,38 +659,37 @@ func TestDatabaseMetadataTriggerActionOrderAndBacktickQuoting(t *testing.T) {
 	_, err := c.Exec("CREATE DATABASE trg_db; USE trg_db;\nCREATE TABLE `t``1` (a INT);", &ExecOptions{ContinueOnError: false})
 	require.NoError(t, err)
 	require.NoError(t, c.DefineTrigger(&nodes.CreateTriggerStmt{
+		Name:     "z`_first",
+		Table:    &nodes.TableRef{Name: "t`1"},
+		Timing:   "BEFORE",
+		Event:    "INSERT",
+		BodyText: "SET NEW.a = 2",
+	}))
+	require.NoError(t, c.DefineTrigger(&nodes.CreateTriggerStmt{
 		Name:     "a_base",
 		Table:    &nodes.TableRef{Name: "t`1"},
 		Timing:   "BEFORE",
 		Event:    "INSERT",
 		BodyText: "SET NEW.a = 1",
 	}))
-	require.NoError(t, c.DefineTrigger(&nodes.CreateTriggerStmt{
-		Name:     "z`_precedes",
-		Table:    &nodes.TableRef{Name: "t`1"},
-		Timing:   "BEFORE",
-		Event:    "INSERT",
-		BodyText: "SET NEW.a = 2",
-		Order:    &nodes.TriggerOrder{Follows: false, TriggerName: "a_base"},
-	}))
 
 	meta := c.DatabaseMetadata("trg_db")
 	triggers := meta.Schemas[0].Tables[0].Triggers
 	require.Len(t, triggers, 2)
-	require.Equal(t, "z`_precedes", triggers[0].Name)
+	require.Equal(t, "z`_first", triggers[0].Name)
 	require.Equal(t, "a_base", triggers[1].Name)
 
 	def, err := DatabaseDefinition(meta, DefinitionOptions{})
 	require.NoError(t, err)
-	require.Contains(t, def, "CREATE TRIGGER `z``_precedes`")
+	require.Contains(t, def, "CREATE TRIGGER `z``_first`")
 	require.Contains(t, def, "ON `t``1` FOR EACH ROW")
-	require.Less(t, strings.Index(def, "CREATE TRIGGER `z``_precedes`"), strings.Index(def, "CREATE TRIGGER `a_base`"))
+	require.Less(t, strings.Index(def, "CREATE TRIGGER `z``_first`"), strings.Index(def, "CREATE TRIGGER `a_base`"))
 
 	loaded := New()
 	_, err = loaded.LoadMetadata(context.Background(), meta)
 	require.NoError(t, err)
 	loadMeta := loaded.DatabaseMetadata("trg_db")
-	require.Equal(t, "z`_precedes", loadMeta.Schemas[0].Tables[0].Triggers[0].Name)
+	require.Equal(t, "z`_first", loadMeta.Schemas[0].Tables[0].Triggers[0].Name)
 	require.Equal(t, "a_base", loadMeta.Schemas[0].Tables[0].Triggers[1].Name)
 }
 
@@ -728,13 +718,9 @@ func TestDatabaseMetadataComputedViewColumnTypesAndBacktickRoutines(t *testing.T
 		Params:      []*nodes.FuncParam{{Direction: "IN", Name: "in`x", TypeName: &nodes.DataType{Name: "int"}}},
 		BodyText:    "SELECT 1",
 	}))
-	require.NoError(t, c.DefineEvent(&nodes.CreateEventStmt{
-		Name:     "ev`1",
-		Schedule: &nodes.EventSchedule{RawText: "EVERY 1 HOUR"},
-		BodyText: "SELECT 1",
-	}))
 
 	meta := c.DatabaseMetadata("vdb")
+	meta.Schemas[0].Events = []*metadata.EventMetadata{{Name: "ev`1", Definition: "CREATE EVENT `ev``1` ON SCHEDULE EVERY 1 HOUR DO SELECT 1"}}
 	var compView *metadata.ViewMetadata
 	for _, v := range meta.Schemas[0].Views {
 		if v.Name == "v_comp" {

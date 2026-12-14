@@ -1064,8 +1064,6 @@ func reconcileIndexesFromShowCreate(table *metadatapb.TableMetadata, constraints
 				idx.IsGlobal = false
 			case "KEY_BLOCK_SIZE":
 				switch n := opt.Value.(type) {
-				case *tidbast.Integer:
-					idx.KeyBlockSize = n.Ival
 				case *tidbast.IntLit:
 					idx.KeyBlockSize = n.Value
 				}

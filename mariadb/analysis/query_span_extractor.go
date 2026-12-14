@@ -593,8 +593,6 @@ func (q *querySpanExtractor) extractSelectRoot(root ast.Node) (*pseudoTable, err
 			q.collectExplainedQueryColumns(n.Stmt)
 		}
 		return &pseudoTable{}, nil
-	case *ast.TableStmt:
-		return q.extractTableStmt(n)
 	case *ast.ValuesStmt:
 		return q.extractValuesStmt(n)
 	default:
@@ -630,8 +628,6 @@ func (q *querySpanExtractor) extractSelectStmt(stmt *ast.SelectStmt) (*pseudoTab
 	switch {
 	case stmt.ParenSource != nil:
 		table, err = q.extractSelectStmt(stmt.ParenSource)
-	case stmt.TableSource != nil:
-		table, err = q.extractTableStmt(stmt.TableSource)
 	case stmt.ValuesSource != nil:
 		table, err = q.extractValuesStmt(stmt.ValuesSource)
 	case stmt.SetOp != ast.SetOpNone:
@@ -720,22 +716,6 @@ func (q *querySpanExtractor) extractQuerySpecification(stmt *ast.SelectStmt) (*p
 	return &pseudoTable{
 		Columns: results,
 	}, nil
-}
-
-func (q *querySpanExtractor) extractTableStmt(stmt *ast.TableStmt) (*pseudoTable, error) {
-	if stmt == nil || stmt.Table == nil {
-		return &pseudoTable{}, nil
-	}
-	if stmt.Into != nil {
-		return nil, errors.New("meet unsupported table statement with into")
-	}
-	tableSource, err := q.findTableSchema(stmt.Table.Schema, stmt.Table.Name)
-	if err != nil {
-		return nil, err
-	}
-	q.selectItems = tableSource.GetQuerySpanResult()
-	q.collectTrailingClauses(stmt.OrderBy, stmt.Limit)
-	return &pseudoTable{Columns: tableSource.GetQuerySpanResult()}, nil
 }
 
 // extractValuesStmt merges every row into its column, since each row is
@@ -1671,7 +1651,7 @@ func literalNodeLoc(node ast.Node) (ast.Loc, bool) {
 
 func classifyQueryType(node ast.Node, allSystems bool, source string) analysis.QueryType {
 	switch n := node.(type) {
-	case *ast.SelectStmt, *ast.TableStmt, *ast.ValuesStmt:
+	case *ast.SelectStmt, *ast.ValuesStmt:
 		if allSystems {
 			return analysis.SelectInfoSchema
 		}
@@ -1682,7 +1662,7 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) analysis.Q
 		}
 		if n.Analyze {
 			switch n.Stmt.(type) {
-			case *ast.SelectStmt, *ast.TableStmt, *ast.ValuesStmt:
+			case *ast.SelectStmt, *ast.ValuesStmt:
 				return analysis.Select
 			default:
 				return analysis.DML
@@ -1691,7 +1671,7 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) analysis.Q
 		return analysis.Explain
 	case *ast.ShowStmt, *ast.HelpStmt:
 		return analysis.SelectInfoSchema
-	case *ast.SetStmt, *ast.SetTransactionStmt, *ast.SetResourceGroupStmt:
+	case *ast.SetStmt, *ast.SetTransactionStmt:
 		if setsBeyondSession(n) {
 			return analysis.DDL
 		}
@@ -1706,16 +1686,14 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) analysis.Q
 		*ast.CreatePackageStmt, *ast.DropPackageStmt,
 		*ast.CreateDatabaseStmt, *ast.CreateTableStmt, *ast.CreateIndexStmt, *ast.CreateViewStmt,
 		*ast.CreateEventStmt, *ast.CreateTriggerStmt, *ast.CreateFunctionStmt,
-		*ast.CreateUserStmt, *ast.CreateRoleStmt, *ast.CreateTablespaceStmt, *ast.CreateServerStmt,
-		*ast.CreateLogfileGroupStmt, *ast.CreateSpatialRefSysStmt, *ast.CreateResourceGroupStmt,
-		*ast.AlterDatabaseStmt, *ast.AlterTableStmt, *ast.AlterViewStmt, *ast.AlterEventStmt,
-		*ast.AlterUserStmt, *ast.AlterRoutineStmt, *ast.AlterTablespaceStmt, *ast.AlterServerStmt,
-		*ast.AlterLogfileGroupStmt, *ast.AlterResourceGroupStmt, *ast.AlterInstanceStmt,
+		*ast.CreateUserStmt, *ast.CreateRoleStmt, *ast.CreateServerStmt,
+		*ast.CreateSpatialRefSysStmt, *ast.AlterDatabaseStmt, *ast.AlterTableStmt, *ast.AlterViewStmt, *ast.AlterEventStmt,
+		*ast.AlterUserStmt, *ast.AlterRoutineStmt, *ast.AlterServerStmt,
+		*ast.AlterInstanceStmt,
 		*ast.DropDatabaseStmt, *ast.DropTableStmt, *ast.DropIndexStmt, *ast.DropViewStmt,
 		*ast.DropEventStmt, *ast.DropTriggerStmt, *ast.DropRoutineStmt,
-		*ast.DropUserStmt, *ast.DropRoleStmt, *ast.DropTablespaceStmt, *ast.DropServerStmt,
-		*ast.DropLogfileGroupStmt, *ast.DropSpatialRefSysStmt, *ast.DropResourceGroupStmt,
-		*ast.RenameTableStmt, *ast.RenameUserStmt, *ast.TruncateStmt, *ast.ImportTableStmt,
+		*ast.DropUserStmt, *ast.DropRoleStmt, *ast.DropServerStmt,
+		*ast.DropSpatialRefSysStmt, *ast.RenameTableStmt, *ast.RenameUserStmt, *ast.TruncateStmt, *ast.ImportTableStmt,
 		*ast.GrantStmt, *ast.RevokeStmt, *ast.GrantRoleStmt, *ast.RevokeRoleStmt,
 		*ast.InstallPluginStmt, *ast.UninstallPluginStmt, *ast.InstallComponentStmt,
 		*ast.UninstallComponentStmt, *ast.CloneStmt:
@@ -1828,9 +1806,6 @@ func collectAccessTablesFromNode(result analysis.ColumnSet, node ast.Node, scope
 		if inner := n.ParenSource; inner != nil {
 			collectAccessTablesFromNode(result, inner, scope)
 		}
-		if tableStmt := n.TableSource; tableStmt != nil {
-			collectAccessTablesFromNode(result, tableStmt, scope)
-		}
 		if valuesStmt := n.ValuesSource; valuesStmt != nil {
 			collectAccessTablesFromNode(result, valuesStmt, scope)
 		}
@@ -1862,7 +1837,6 @@ func collectAccessTablesFromNode(result analysis.ColumnSet, node ast.Node, scope
 			}
 		}
 		collectAccessTablesFromNode(result, n.Select, scope)
-		collectAccessTablesFromNode(result, n.TableSource, scope)
 		for _, assignment := range n.SetList {
 			if assignment != nil {
 				collectAccessTablesFromExpr(result, assignment.Value, scope)
@@ -1949,13 +1923,6 @@ func collectAccessTablesFromNode(result analysis.ColumnSet, node ast.Node, scope
 		collectAccessTablesFromTableRefs(result, n.Tables, scope)
 	case *ast.RepairTableStmt:
 		collectAccessTablesFromTableRefs(result, n.Tables, scope)
-	case *ast.TableStmt:
-		if n == nil {
-			return
-		}
-		collectAccessTablesFromTableRef(result, n.Table, scope)
-		collectAccessTablesFromOrderBy(result, n.OrderBy, scope)
-		collectAccessTablesFromLimit(result, n.Limit, scope)
 	case *ast.ValuesStmt:
 		for _, row := range n.Rows {
 			for _, expr := range row {

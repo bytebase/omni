@@ -34,7 +34,7 @@ func TestIsDDL(t *testing.T) {
 		// Privilege / account / routine / event / trigger statements: DDLNode in
 		// neither pingcap nor here.
 		&GrantStmt{}, &RevokeStmt{}, &CreateUserStmt{}, &AlterUserStmt{}, &DropUserStmt{},
-		&CreateRoleStmt{}, &CreateEventStmt{}, &CreateTriggerStmt{}, &CreateFunctionStmt{},
+		&CreateRoleStmt{}, &CreateTriggerStmt{}, &CreateFunctionStmt{},
 		// SET / SHOW / USE and DML.
 		&SetStmt{}, &ShowStmt{}, &UseStmt{},
 		&SelectStmt{}, &InsertStmt{}, &UpdateStmt{}, &DeleteStmt{},

@@ -60,10 +60,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Options != nil {
 			Walk(v, n.Options)
 		}
-	case *AlterMaterializedViewStmt:
-		if n.Name != nil {
-			Walk(v, n.Name)
-		}
 	case *AlterPartitionFunctionStmt:
 		Walk(v, n.BoundaryValue)
 	case *AlterSequenceStmt:
@@ -340,14 +336,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Options != nil {
 			Walk(v, n.Options)
 		}
-	case *CreateMaterializedViewStmt:
-		if n.Name != nil {
-			Walk(v, n.Name)
-		}
-		if n.HashColumns != nil {
-			Walk(v, n.HashColumns)
-		}
-		Walk(v, n.Query)
 	case *CreatePartitionFunctionStmt:
 		if n.InputType != nil {
 			Walk(v, n.InputType)

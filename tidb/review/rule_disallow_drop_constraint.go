@@ -124,7 +124,7 @@ func checkDisallowDropConstraint(sql string, stmts []statement, r *reporter) []d
 			foreign = v.Table != nil && v.Table.Schema != ""
 		}
 		switch s.node.(type) {
-		case *ast.CreateFunctionStmt, *ast.CreateTriggerStmt, *ast.CreateEventStmt, *ast.AlterEventStmt:
+		case *ast.CreateFunctionStmt, *ast.CreateTriggerStmt:
 			inBody = true
 			keptTouched, keptReplaced = slices.Clone(touched), slices.Clone(replaced)
 		}

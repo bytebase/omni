@@ -1683,14 +1683,8 @@ func TestQueryTypeOfEveryAcceptedStatement(t *testing.T) {
 // statement node that classifyQueryType does not name, which would leave the
 // statement QueryTypeUnknown.
 func TestClassifyQueryTypeNamesEveryStatementNode(t *testing.T) {
-	notClassified := map[string]string{
-		"RawStmt": "Parse returns statement nodes unwrapped",
-	}
 	named := typeSwitchCases(t, "query_span_extractor.go", "classifyQueryType")
 	for _, name := range statementNodes(t, filepath.Join("..", "ast", "parsenodes.go")) {
-		if _, ok := notClassified[name]; ok {
-			continue
-		}
 		if !named[name] {
 			t.Errorf("classifyQueryType does not name ast.%s", name)
 		}

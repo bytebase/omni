@@ -404,17 +404,6 @@ func TestLocSpans(t *testing.T) {
 	}
 }
 
-// locKindsNotBuilt lists the node kinds with a Loc that the parser never
-// builds, so TestLocSpans cannot pin them.
-var locKindsNotBuilt = map[string]string{
-	"AlterResourceGroupStmt":  "OceanBase has no resource group statement",
-	"CreateResourceGroupStmt": "OceanBase has no resource group statement",
-	"DropResourceGroupStmt":   "OceanBase has no resource group statement",
-	"SetResourceGroupStmt":    "OceanBase has no resource group statement",
-	"TableStmt":               "OceanBase has no TABLE query",
-	"RawStmt":                 "Parse returns statement nodes unwrapped",
-}
-
 // TestLocSpansCoverEveryNodeKind requires a TestLocSpans case for every
 // struct in oceanbase/ast that carries a Loc, so a new node kind gets its
 // location pinned when it is added.
@@ -441,12 +430,6 @@ func TestLocSpansCoverEveryNodeKind(t *testing.T) {
 			}
 			name := ts.Name.Name
 			kinds[name] = true
-			if _, ok := locKindsNotBuilt[name]; ok {
-				if pinned[name] {
-					t.Errorf("%s is pinned in locSpanCases but listed in locKindsNotBuilt", name)
-				}
-				continue
-			}
 			if !pinned[name] {
 				t.Errorf("ast.%s carries a Loc but has no locSpanCases entry", name)
 			}

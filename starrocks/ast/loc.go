@@ -20,8 +20,6 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *DropIndexStmt:
 		return v.Loc
-	case *BuildIndexStmt:
-		return v.Loc
 	case *CreateDatabaseStmt:
 		return v.Loc
 	case *AlterDatabaseStmt:
@@ -202,12 +200,6 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *RefreshMTMVStmt:
 		return v.Loc
-	case *PauseMTMVJobStmt:
-		return v.Loc
-	case *ResumeMTMVJobStmt:
-		return v.Loc
-	case *CancelMTMVTaskStmt:
-		return v.Loc
 	case *CreateCatalogStmt:
 		return v.Loc
 	case *AlterCatalogStmt:
@@ -314,8 +306,6 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *SetItem:
 		return v.Loc
-	case *UnsetStmt:
-		return v.Loc
 	case *HelpStmt:
 		return v.Loc
 	case *AdminStmt:
@@ -340,8 +330,6 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *UninstallPluginStmt:
 		return v.Loc
-	case *WarmUpStmt:
-		return v.Loc
 	case *CleanStmt:
 		return v.Loc
 	case *CancelStmt:
@@ -350,24 +338,6 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 
 	// Job DDL nodes (T8.1).
-	case *JobSchedule:
-		return v.Loc
-	case *CreateJobStmt:
-		return v.Loc
-	case *AlterJobStmt:
-		return v.Loc
-	case *DropJobStmt:
-		return v.Loc
-	case *PauseJobStmt:
-		return v.Loc
-	case *ResumeJobStmt:
-		return v.Loc
-	case *CancelTaskStmt:
-		return v.Loc
-	case *ShowJobStmt:
-		return v.Loc
-	case *ShowJobTaskStmt:
-		return v.Loc
 	case *TaskSchedule:
 		return v.Loc
 	case *SubmitTaskStmt:
@@ -453,8 +423,6 @@ func SetNodeLoc(n Node, loc Loc) {
 		v.Loc = loc
 	case *DropIndexStmt:
 		v.Loc = loc
-	case *BuildIndexStmt:
-		v.Loc = loc
 	case *CreateDatabaseStmt:
 		v.Loc = loc
 	case *AlterDatabaseStmt:
@@ -635,12 +603,6 @@ func SetNodeLoc(n Node, loc Loc) {
 		v.Loc = loc
 	case *RefreshMTMVStmt:
 		v.Loc = loc
-	case *PauseMTMVJobStmt:
-		v.Loc = loc
-	case *ResumeMTMVJobStmt:
-		v.Loc = loc
-	case *CancelMTMVTaskStmt:
-		v.Loc = loc
 	case *CreateCatalogStmt:
 		v.Loc = loc
 	case *AlterCatalogStmt:
@@ -747,8 +709,6 @@ func SetNodeLoc(n Node, loc Loc) {
 		v.Loc = loc
 	case *SetItem:
 		v.Loc = loc
-	case *UnsetStmt:
-		v.Loc = loc
 	case *HelpStmt:
 		v.Loc = loc
 	case *AdminStmt:
@@ -773,31 +733,11 @@ func SetNodeLoc(n Node, loc Loc) {
 		v.Loc = loc
 	case *UninstallPluginStmt:
 		v.Loc = loc
-	case *WarmUpStmt:
-		v.Loc = loc
 	case *CleanStmt:
 		v.Loc = loc
 	case *CancelStmt:
 		v.Loc = loc
 	case *RecoverStmt:
-		v.Loc = loc
-	case *JobSchedule:
-		v.Loc = loc
-	case *CreateJobStmt:
-		v.Loc = loc
-	case *AlterJobStmt:
-		v.Loc = loc
-	case *DropJobStmt:
-		v.Loc = loc
-	case *PauseJobStmt:
-		v.Loc = loc
-	case *ResumeJobStmt:
-		v.Loc = loc
-	case *CancelTaskStmt:
-		v.Loc = loc
-	case *ShowJobStmt:
-		v.Loc = loc
-	case *ShowJobTaskStmt:
 		v.Loc = loc
 	case *TaskSchedule:
 		v.Loc = loc

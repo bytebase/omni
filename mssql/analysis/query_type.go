@@ -129,7 +129,6 @@ func classifyQueryType(node ast.Node, allSystems bool) analysis.QueryType {
 		*ast.CreateSpatialIndexStmt, *ast.CreateJsonIndexStmt, *ast.CreateVectorIndexStmt,
 		*ast.CreateAggregateStmt, *ast.DropAggregateStmt,
 		*ast.CreateAssemblyStmt, *ast.AlterAssemblyStmt,
-		*ast.CreateMaterializedViewStmt, *ast.AlterMaterializedViewStmt,
 		*ast.CreateTableCloneStmt,
 		*ast.CreateTableAsSelectStmt, *ast.CreateRemoteTableAsSelectStmt,
 		*ast.CreateFederationStmt, *ast.AlterFederationStmt, *ast.DropFederationStmt, *ast.UseFederationStmt,

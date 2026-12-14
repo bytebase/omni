@@ -300,9 +300,6 @@ func TestMTMVNodeTags(t *testing.T) {
 		{&ast.DropMTMVStmt{}, ast.T_DropMTMVStmt, "DropMTMVStmt"},
 		{&ast.RefreshMTMVStmt{}, ast.T_RefreshMTMVStmt, "RefreshMTMVStmt"},
 		{&ast.MTMVRefreshTrigger{}, ast.T_MTMVRefreshTrigger, "MTMVRefreshTrigger"},
-		{&ast.PauseMTMVJobStmt{}, ast.T_PauseMTMVJobStmt, "PauseMTMVJobStmt"},
-		{&ast.ResumeMTMVJobStmt{}, ast.T_ResumeMTMVJobStmt, "ResumeMTMVJobStmt"},
-		{&ast.CancelMTMVTaskStmt{}, ast.T_CancelMTMVTaskStmt, "CancelMTMVTaskStmt"},
 	}
 	for _, tt := range tests {
 		if tt.node.Tag() != tt.want {
@@ -325,9 +322,6 @@ func TestMTMVNodeTagStrings(t *testing.T) {
 		{ast.T_DropMTMVStmt, "DropMTMVStmt"},
 		{ast.T_RefreshMTMVStmt, "RefreshMTMVStmt"},
 		{ast.T_MTMVRefreshTrigger, "MTMVRefreshTrigger"},
-		{ast.T_PauseMTMVJobStmt, "PauseMTMVJobStmt"},
-		{ast.T_ResumeMTMVJobStmt, "ResumeMTMVJobStmt"},
-		{ast.T_CancelMTMVTaskStmt, "CancelMTMVTaskStmt"},
 	}
 	for _, tt := range tests {
 		if tt.tag.String() != tt.want {

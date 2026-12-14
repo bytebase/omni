@@ -700,14 +700,6 @@ type JoinExpr struct {
 
 func (n *JoinExpr) Tag() NodeTag { return T_JoinExpr }
 
-// FromExpr represents a FROM clause.
-type FromExpr struct {
-	Fromlist *List // List of join subtrees
-	Quals    Node  // qualifiers on join, if any
-}
-
-func (n *FromExpr) Tag() NodeTag { return T_FromExpr }
-
 // IndexElem represents a column reference in an index definition.
 type IndexElem struct {
 	Name          string      // name of attribute to index, or NULL
@@ -897,21 +889,6 @@ const (
 
 func (n *MinMaxExpr) Tag() NodeTag { return T_MinMaxExpr }
 
-// NullIfExpr represents a NULLIF expression.
-// This is represented as an OpExpr in the parse tree.
-type NullIfExpr struct {
-	Opno         Oid   // PG_OPERATOR OID of the operator
-	Opfuncid     Oid   // PG_PROC OID of underlying function
-	Opresulttype Oid   // PG_TYPE OID of result value
-	Opretset     bool  // true if operator returns set
-	Opcollid     Oid   // OID of collation of result
-	Inputcollid  Oid   // OID of collation that operator should use
-	Args         *List // arguments to the operator (min 2)
-	Loc          Loc   // token location, or -1 if unknown
-}
-
-func (n *NullIfExpr) Tag() NodeTag { return T_NullIfExpr }
-
 // RowExpr represents a ROW() or (a, b, c) expression.
 type RowExpr struct {
 	Args      *List        // the fields
@@ -922,18 +899,6 @@ type RowExpr struct {
 }
 
 func (n *RowExpr) Tag() NodeTag { return T_RowExpr }
-
-// ArrayExpr represents an ARRAY[] construct.
-type ArrayExpr struct {
-	ArrayTypeid   Oid   // type of expression result
-	ArrayCollid   Oid   // OID of collation, or InvalidOid if none
-	ElementTypeid Oid   // common type of array elements
-	Elements      *List // list of Array elements
-	Multidims     bool  // true if elements are sub-arrays
-	Loc           Loc   // token location, or -1 if unknown
-}
-
-func (n *ArrayExpr) Tag() NodeTag { return T_ArrayExpr }
 
 // A_ArrayExpr represents an ARRAY[] construct in raw parse tree.
 type A_ArrayExpr struct {
@@ -972,27 +937,6 @@ const (
 )
 
 func (n *GroupingSet) Tag() NodeTag { return T_GroupingSet }
-
-// WindowClause represents a WINDOW clause entry.
-type WindowClause struct {
-	Name              string // window name (NULL if none)
-	Refname           string // referenced window name (NULL if none)
-	PartitionClause   *List  // PARTITION BY list
-	OrderClause       *List  // ORDER BY list
-	FrameOptions      int    // frame_clause options, see WindowDef
-	StartOffset       Node   // expression for starting bound, if any
-	EndOffset         Node   // expression for ending bound, if any
-	RunCondition      *List  // qual to help short-circuit execution
-	StartInRangeFunc  Oid    // in_range function for start bound
-	EndInRangeFunc    Oid    // in_range function for end bound
-	InRangeColl       Oid    // collation for in_range comparisons
-	InRangeAsc        bool   // use ASC sort order for in_range?
-	InRangeNullsFirst bool   // nulls sort first for in_range?
-	Winref            uint32 // ID referenced by window functions
-	Copiedorder       bool   // did we copy orderClause from refname?
-}
-
-func (n *WindowClause) Tag() NodeTag { return T_WindowClause }
 
 // MergeStmt represents a MERGE statement.
 type MergeStmt struct {
@@ -1376,31 +1320,6 @@ type LockStmt struct {
 }
 
 func (n *LockStmt) Tag() NodeTag { return T_LockStmt }
-
-// SetOperationStmt represents a set-operation (UNION/INTERSECT/EXCEPT) tree.
-type SetOperationStmt struct {
-	Op            SetOperation // type of set op
-	All           bool         // ALL specified?
-	Larg          Node         // left child
-	Rarg          Node         // right child
-	ColTypes      *List        // OID list of output column types
-	ColTypmods    *List        // integer list of output column typmods
-	ColCollations *List        // OID list of output column collations
-	GroupClauses  *List        // list of SortGroupClause
-}
-
-func (n *SetOperationStmt) Tag() NodeTag { return T_SetOperationStmt }
-
-// SortGroupClause represents a single element of ORDER BY, GROUP BY, etc.
-type SortGroupClause struct {
-	TleSortGroupRef uint32 // reference into targetlist
-	Eqop            Oid    // operator for equality comparison
-	Sortop          Oid    // operator for sorting
-	Nulls_first     bool   // sort nulls first
-	Hashable        bool   // can hash for grouping?
-}
-
-func (n *SortGroupClause) Tag() NodeTag { return T_SortGroupClause }
 
 // RenameStmt represents ALTER ... RENAME statement.
 type RenameStmt struct {
@@ -2428,15 +2347,6 @@ type JsonFormat struct {
 
 func (n *JsonFormat) Tag() NodeTag { return T_JsonFormat }
 
-// JsonReturning represents the RETURNING clause of a JSON function.
-type JsonReturning struct {
-	Format *JsonFormat
-	Typid  Oid
-	Typmod int32
-}
-
-func (n *JsonReturning) Tag() NodeTag { return T_JsonReturning }
-
 // JsonValueExpr represents a JSON value expression.
 type JsonValueExpr struct {
 	RawExpr       Node
@@ -2449,9 +2359,8 @@ func (n *JsonValueExpr) Tag() NodeTag { return T_JsonValueExpr }
 
 // JsonOutput represents the output clause of JSON constructors.
 type JsonOutput struct {
-	TypeName  *TypeName
-	Returning *JsonReturning
-	Loc       Loc
+	TypeName *TypeName
+	Loc      Loc
 }
 
 func (n *JsonOutput) Tag() NodeTag { return T_JsonOutput }

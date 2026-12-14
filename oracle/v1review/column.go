@@ -1,7 +1,6 @@
 package v1review
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/bytebase/omni/oracle/ast"
@@ -89,9 +88,6 @@ func firstTypeModInt(tn *ast.TypeName) (int, bool) {
 	switch n := tn.TypeMods.Items[0].(type) {
 	case *ast.Integer:
 		return int(n.Ival), true
-	case *ast.Float:
-		v, err := strconv.Atoi(n.Fval)
-		return v, err == nil
 	}
 	return 0, false
 }

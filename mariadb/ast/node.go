@@ -68,10 +68,3 @@ type String struct {
 }
 
 func (s *String) nodeTag() {}
-
-// Integer represents an integer value node.
-type Integer struct {
-	Ival int64
-}
-
-func (i *Integer) nodeTag() {}

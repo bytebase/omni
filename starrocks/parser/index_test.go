@@ -286,13 +286,6 @@ func TestDropIndexNodeTag(t *testing.T) {
 	}
 }
 
-func TestBuildIndexNodeTag(t *testing.T) {
-	stmt := &ast.BuildIndexStmt{}
-	if stmt.Tag() != ast.T_BuildIndexStmt {
-		t.Errorf("Tag() = %v, want T_BuildIndexStmt", stmt.Tag())
-	}
-}
-
 // TestCreateIndexCreateTableNowSupported verifies that CREATE TABLE
 // no longer returns an unsupported error.
 func TestCreateIndexCreateTableNowSupported(t *testing.T) {

@@ -58,49 +58,8 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt) error {
 		Body:     strings.TrimSpace(stmt.BodyText),
 	}
 
-	if stmt.Order != nil {
-		trigger.Order = &TriggerOrderInfo{
-			Follows:     stmt.Order.Follows,
-			TriggerName: stmt.Order.TriggerName,
-		}
-	}
-
 	assignTriggerActionOrder(db, trigger)
 	db.Triggers[key] = trigger
-	return nil
-}
-
-func (c *Catalog) dropTrigger(stmt *nodes.DropTriggerStmt) error {
-	schema := ""
-	if stmt.Name != nil {
-		schema = stmt.Name.Schema
-	}
-	db, err := c.resolveDatabase(schema)
-	if err != nil {
-		if stmt.IfExists {
-			return nil
-		}
-		return err
-	}
-
-	name := ""
-	if stmt.Name != nil {
-		name = stmt.Name.Name
-	}
-	key := toLower(name)
-
-	tr, exists := db.Triggers[key]
-	if !exists {
-		if stmt.IfExists {
-			return nil
-		}
-		return errNoSuchTrigger(db.Name, name)
-	}
-
-	delete(db.Triggers, key)
-	if tr != nil {
-		renumberTriggerGroup(db, tr.Table, tr.Timing, tr.Event)
-	}
 	return nil
 }
 
@@ -122,29 +81,7 @@ func triggerGroupPeers(db *Database, tableName, timing, event string) []*Trigger
 
 func assignTriggerActionOrder(db *Database, trigger *Trigger) {
 	peers := triggerGroupPeers(db, trigger.Table, trigger.Timing, trigger.Event)
-	insertIdx := len(peers)
-	if trigger.Order != nil {
-		for i, peer := range peers {
-			if strings.EqualFold(peer.Name, trigger.Order.TriggerName) {
-				if trigger.Order.Follows {
-					insertIdx = i + 1
-				} else {
-					insertIdx = i
-				}
-				break
-			}
-		}
-	}
-	peers = slices.Insert(peers, insertIdx, trigger)
-	for i, peer := range peers {
-		peer.ActionOrder = i + 1
-	}
-}
-
-func renumberTriggerGroup(db *Database, tableName, timing, event string) {
-	for i, peer := range triggerGroupPeers(db, tableName, timing, event) {
-		peer.ActionOrder = i + 1
-	}
+	trigger.ActionOrder = len(peers) + 1
 }
 
 // ShowCreateTrigger produces MySQL 8.0-compatible SHOW CREATE TRIGGER output.

@@ -926,9 +926,8 @@ func acceptedCorpusStatements(t *testing.T) []analysis.ParsedStatement {
 // notTopLevelStmts are the statement nodes of redshift/ast that the parser
 // never returns as a statement of its own.
 var notTopLevelStmts = []string{
-	"RawStmt",          // the wrapper parseNodes unwraps
-	"ReturnStmt",       // the body of a SQL-standard function
-	"SetOperationStmt", // a node of the planner's tree; the parser builds SelectStmt
+	"RawStmt",    // the wrapper parseNodes unwraps
+	"ReturnStmt", // the body of a SQL-standard function
 }
 
 // TestQuerySpanTypeHandlesEveryStatementNode fails when redshift/ast declares

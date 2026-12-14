@@ -54,8 +54,6 @@ func (r *whereFunctionRule) onStatement(node ast.Node) {
 		r.checkSelectNode(n.Query)
 	case *ast.CreateViewStmt:
 		r.checkSelectNode(n.Query)
-	case *ast.CreateMaterializedViewStmt:
-		r.checkSelectNode(n.Query)
 	case *ast.CreateRemoteTableAsSelectStmt:
 		r.checkSelectNode(n.Query)
 	case *ast.UpdateStmt:

@@ -182,8 +182,6 @@ func (q *queryCheck) query(sel *ast.SelectStmt, outer *queryScope) {
 	case sel.ValuesSource != nil:
 		q.values(sel.ValuesSource, &queryScope{outer: outer})
 		return
-	case sel.TableSource != nil:
-		return
 	}
 	s := &queryScope{outer: outer}
 	q.from(sel.From, s)

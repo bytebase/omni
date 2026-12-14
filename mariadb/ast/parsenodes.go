@@ -37,9 +37,6 @@ type SelectStmt struct {
 	// node stands for. It holds only the rows; the ORDER BY, LIMIT, locking,
 	// and INTO after it are this node's, except that an ORDER BY and LIMIT
 	// after the last operand of a set operation are the set operation's.
-	// MariaDB has no TABLE query primary, and the parser never sets
-	// TableSource.
-	TableSource  *TableStmt  // TABLE query primary (MySQL only; never set)
 	ValuesSource *ValuesStmt // VALUES query primary
 	// ParenSource is the inner query of a parenthesized query expression
 	// ( SELECT ... ). When non-nil this node is a parentheses wrapper: its own
@@ -125,7 +122,6 @@ type InsertStmt struct {
 	Columns        []*ColumnRef  // explicit column list; nil without one, non-nil and empty for ()
 	Values         [][]ExprNode  // VALUES rows; a row of () has no elements
 	Select         *SelectStmt   // INSERT ... SELECT
-	TableSource    *TableStmt    // INSERT ... TABLE table_name (MySQL only; never set)
 	SetList        []*Assignment // INSERT ... SET col=val (MySQL extension)
 	OnDuplicateKey []*Assignment // ON DUPLICATE KEY UPDATE
 	Returning      []Node        // RETURNING select-list (MariaDB; INSERT/REPLACE)
@@ -441,7 +437,7 @@ func (c *IndexColumn) nodeTag() {}
 type IndexOption struct {
 	Loc   Loc
 	Name  string
-	Value Node // heterogeneous: may be *String, *Integer, or other literal nodes
+	Value Node // heterogeneous: a *String or another literal node
 	// Engine marks an engine-defined option, `name = value`: a name the storage
 	// engine rather than the grammar knows, such as a vector index's M and
 	// DISTANCE. Name keeps the spelling written. Value is nil for DEFAULT.
@@ -2697,21 +2693,6 @@ type DeclareCursorStmt struct {
 func (s *DeclareCursorStmt) nodeTag()  {}
 func (s *DeclareCursorStmt) stmtNode() {}
 
-// TableStmt represents a TABLE statement (MySQL 8.0.19+).
-// TABLE t is equivalent to SELECT * FROM t.
-//
-// MariaDB has no TABLE statement, and the parser never builds a TableStmt.
-type TableStmt struct {
-	Loc     Loc
-	Table   *TableRef      // table name
-	OrderBy []*OrderByItem // optional ORDER BY
-	Limit   *Limit         // optional LIMIT/OFFSET
-	Into    *IntoClause    // optional INTO OUTFILE/DUMPFILE/var
-}
-
-func (s *TableStmt) nodeTag()  {}
-func (s *TableStmt) stmtNode() {}
-
 // ValuesStmt represents a MariaDB table value constructor:
 // VALUES (1,2), (3,4) returns rows of values.
 //
@@ -2939,67 +2920,6 @@ type UninstallComponentStmt struct {
 func (s *UninstallComponentStmt) nodeTag()  {}
 func (s *UninstallComponentStmt) stmtNode() {}
 
-// CreateTablespaceStmt represents a CREATE TABLESPACE statement.
-// MariaDB has no CREATE TABLESPACE, so the parser never builds this. It stays because Bytebase
-// builds against this tree.
-type CreateTablespaceStmt struct {
-	Loc             Loc
-	Undo            bool   // UNDO tablespace
-	Name            string // tablespace name
-	DataFile        string // ADD DATAFILE 'file_name'
-	AutoextendSize  string // AUTOEXTEND_SIZE value
-	FileBlockSize   string // FILE_BLOCK_SIZE value
-	Encryption      string // ENCRYPTION value ('Y' or 'N')
-	UseLogfileGroup string // USE LOGFILE GROUP name
-	ExtentSize      string // EXTENT_SIZE value
-	InitialSize     string // INITIAL_SIZE value
-	MaxSize         string // MAX_SIZE value
-	NodeGroup       string // NODEGROUP value
-	Wait            bool   // WAIT
-	Comment         string // COMMENT value
-	Engine          string // ENGINE name
-	EngineAttribute string // ENGINE_ATTRIBUTE value
-}
-
-func (s *CreateTablespaceStmt) nodeTag()  {}
-func (s *CreateTablespaceStmt) stmtNode() {}
-
-// AlterTablespaceStmt represents an ALTER TABLESPACE statement.
-// MariaDB has no ALTER TABLESPACE, so the parser never builds this. It stays because Bytebase
-// builds against this tree.
-type AlterTablespaceStmt struct {
-	Loc             Loc
-	Undo            bool   // UNDO tablespace
-	Name            string // tablespace name
-	AddDataFile     string // ADD DATAFILE 'file_name'
-	DropDataFile    string // DROP DATAFILE 'file_name'
-	InitialSize     string // INITIAL_SIZE value
-	Wait            bool   // WAIT
-	RenameTo        string // RENAME TO tablespace_name
-	AutoextendSize  string // AUTOEXTEND_SIZE value
-	Encryption      string // ENCRYPTION value
-	Engine          string // ENGINE name
-	EngineAttribute string // ENGINE_ATTRIBUTE value
-	SetActive       bool   // SET ACTIVE
-	SetInactive     bool   // SET INACTIVE
-}
-
-func (s *AlterTablespaceStmt) nodeTag()  {}
-func (s *AlterTablespaceStmt) stmtNode() {}
-
-// DropTablespaceStmt represents a DROP TABLESPACE statement.
-// MariaDB has no DROP TABLESPACE, so the parser never builds this. It stays because Bytebase
-// builds against this tree.
-type DropTablespaceStmt struct {
-	Loc    Loc
-	Undo   bool   // UNDO tablespace
-	Name   string // tablespace name
-	Engine string // ENGINE name
-}
-
-func (s *DropTablespaceStmt) nodeTag()  {}
-func (s *DropTablespaceStmt) stmtNode() {}
-
 // CreateServerStmt represents a CREATE SERVER statement.
 type CreateServerStmt struct {
 	Loc         Loc
@@ -3033,52 +2953,6 @@ type DropServerStmt struct {
 func (s *DropServerStmt) nodeTag()  {}
 func (s *DropServerStmt) stmtNode() {}
 
-// CreateLogfileGroupStmt represents a CREATE LOGFILE GROUP statement (NDB).
-// MariaDB has no CREATE LOGFILE GROUP, so the parser never builds this. It stays because Bytebase
-// builds against this tree.
-type CreateLogfileGroupStmt struct {
-	Loc            Loc
-	Name           string // logfile group name
-	UndoFile       string // ADD UNDOFILE 'file_name'
-	InitialSize    string // INITIAL_SIZE value
-	UndoBufferSize string // UNDO_BUFFER_SIZE value
-	RedoBufferSize string // REDO_BUFFER_SIZE value
-	NodeGroup      string // NODEGROUP value
-	Wait           bool   // WAIT
-	Comment        string // COMMENT 'string'
-	Engine         string // ENGINE name
-}
-
-func (s *CreateLogfileGroupStmt) nodeTag()  {}
-func (s *CreateLogfileGroupStmt) stmtNode() {}
-
-// AlterLogfileGroupStmt represents an ALTER LOGFILE GROUP statement (NDB).
-// MariaDB has no ALTER LOGFILE GROUP, so the parser never builds this. It stays because Bytebase
-// builds against this tree.
-type AlterLogfileGroupStmt struct {
-	Loc         Loc
-	Name        string // logfile group name
-	UndoFile    string // ADD UNDOFILE 'file_name'
-	InitialSize string // INITIAL_SIZE value
-	Wait        bool   // WAIT
-	Engine      string // ENGINE name
-}
-
-func (s *AlterLogfileGroupStmt) nodeTag()  {}
-func (s *AlterLogfileGroupStmt) stmtNode() {}
-
-// DropLogfileGroupStmt represents a DROP LOGFILE GROUP statement (NDB).
-// MariaDB has no DROP LOGFILE GROUP, so the parser never builds this. It stays because Bytebase
-// builds against this tree.
-type DropLogfileGroupStmt struct {
-	Loc    Loc
-	Name   string // logfile group name
-	Engine string // ENGINE name
-}
-
-func (s *DropLogfileGroupStmt) nodeTag()  {}
-func (s *DropLogfileGroupStmt) stmtNode() {}
-
 // CreateSpatialRefSysStmt represents a CREATE SPATIAL REFERENCE SYSTEM statement.
 type CreateSpatialRefSysStmt struct {
 	Loc          Loc
@@ -3109,50 +2983,6 @@ func (s *DropSpatialRefSysStmt) stmtNode() {}
 // answers 1064 for CREATE, ALTER and DROP RESOURCE GROUP and for SET RESOURCE
 // GROUP, so the parser reads none of them and produces none of these nodes.
 // The types stay because callers name them in type switches.
-
-// VCPUSpec represents a VCPU specification in a resource group (e.g., 0-3 or 5).
-type VCPUSpec struct {
-	Start int64
-	End   int64 // -1 means single CPU (no range)
-}
-
-func (v *VCPUSpec) nodeTag() {}
-
-// CreateResourceGroupStmt represents a CREATE RESOURCE GROUP statement.
-type CreateResourceGroupStmt struct {
-	Loc            Loc
-	Name           string     // group name
-	Type           string     // SYSTEM or USER
-	VCPUs          []VCPUSpec // VCPU specs
-	ThreadPriority *int64     // THREAD_PRIORITY value
-	Enable         *bool      // ENABLE or DISABLE (nil = not specified)
-}
-
-func (s *CreateResourceGroupStmt) nodeTag()  {}
-func (s *CreateResourceGroupStmt) stmtNode() {}
-
-// AlterResourceGroupStmt represents an ALTER RESOURCE GROUP statement.
-type AlterResourceGroupStmt struct {
-	Loc            Loc
-	Name           string     // group name
-	VCPUs          []VCPUSpec // VCPU specs
-	ThreadPriority *int64     // THREAD_PRIORITY value
-	Enable         *bool      // ENABLE or DISABLE (nil = not specified)
-	Force          bool       // FORCE
-}
-
-func (s *AlterResourceGroupStmt) nodeTag()  {}
-func (s *AlterResourceGroupStmt) stmtNode() {}
-
-// DropResourceGroupStmt represents a DROP RESOURCE GROUP statement.
-type DropResourceGroupStmt struct {
-	Loc   Loc
-	Name  string // group name
-	Force bool   // FORCE
-}
-
-func (s *DropResourceGroupStmt) nodeTag()  {}
-func (s *DropResourceGroupStmt) stmtNode() {}
 
 // AlterViewStmt represents an ALTER VIEW statement.
 type AlterViewStmt struct {
@@ -3537,18 +3367,6 @@ type RenameUserPair struct {
 
 func (p *RenameUserPair) nodeTag() {}
 
-// SetResourceGroupStmt represents a SET RESOURCE GROUP statement. This engine
-// has no such statement and the parser produces none of these; see the note on
-// VCPUSpec.
-type SetResourceGroupStmt struct {
-	Loc       Loc
-	Name      string  // group name
-	ThreadIDs []int64 // FOR thread_id [, thread_id] ...
-}
-
-func (s *SetResourceGroupStmt) nodeTag()  {}
-func (s *SetResourceGroupStmt) stmtNode() {}
-
 // HelpStmt represents a HELP 'topic' statement.
 type HelpStmt struct {
 	Loc   Loc
@@ -3557,16 +3375,6 @@ type HelpStmt struct {
 
 func (s *HelpStmt) nodeTag()  {}
 func (s *HelpStmt) stmtNode() {}
-
-// RawStmt wraps a statement node with its location span.
-type RawStmt struct {
-	Loc     Loc
-	StmtLen int
-	Stmt    StmtNode
-}
-
-func (s *RawStmt) nodeTag()  {}
-func (s *RawStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
 // Sequence statements and expressions (BYT-9135, MariaDB 11.8).

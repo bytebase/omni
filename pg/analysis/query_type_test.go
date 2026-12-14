@@ -56,7 +56,6 @@ var notTopLevelStmts = []string{
 	"RawStmt",             // the wrapper parseNodes unwraps
 	"ReplicaIdentityStmt", // a subcommand of ALTER TABLE
 	"ReturnStmt",          // the body of a SQL-standard function
-	"SetOperationStmt",    // a node of the planner's tree; the parser builds SelectStmt
 }
 
 // TestClassifyQueryTypeHandlesEveryStatementNode fails when pg/ast declares a

@@ -169,9 +169,6 @@ func TestAnalyze(t *testing.T) {
 		if a.Options != nil {
 			t.Errorf("Options = %v, want nil", a.Options)
 		}
-		if a.Targets != nil {
-			t.Errorf("Targets = %v, want nil", a.Targets)
-		}
 	})
 
 	// Both BigQuery and Spanner shift `ANALYZE OPTIONS(...)` into opt_options_list

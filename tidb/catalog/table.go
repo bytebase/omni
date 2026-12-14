@@ -169,7 +169,6 @@ type Routine struct {
 	Params              []*RoutineParam
 	Returns             string // return type string for functions (empty for procedures)
 	Body                string
-	Characteristics     map[string]string // name -> value (DETERMINISTIC, COMMENT, etc.)
 	SQLMode             string
 	CharacterSetClient  string
 	CollationConnection string
@@ -193,36 +192,12 @@ type Trigger struct {
 	Event               string // INSERT, UPDATE, DELETE
 	Definer             string
 	Body                string
-	Order               *TriggerOrderInfo
 	ActionOrder         int
 	SQLMode             string
 	CharacterSetClient  string
 	CollationConnection string
 	HasSessionContext   bool
 	SkipDump            bool
-}
-
-// TriggerOrderInfo represents FOLLOWS/PRECEDES ordering.
-type TriggerOrderInfo struct {
-	Follows     bool
-	TriggerName string
-}
-
-// Event represents a scheduled event in the catalog.
-type Event struct {
-	Name                string
-	Database            *Database
-	Definer             string
-	Schedule            string // raw schedule text (e.g. "EVERY 1 HOUR", "AT '2024-01-01 00:00:00'")
-	OnCompletion        string // PRESERVE, NOT PRESERVE, or "" (default NOT PRESERVE)
-	Enable              string // ENABLE, DISABLE, DISABLE ON SLAVE, or "" (default ENABLE)
-	Comment             string
-	Body                string
-	SQLMode             string
-	CharacterSetClient  string
-	CollationConnection string
-	TimeZone            string
-	HasSessionContext   bool
 }
 
 // cloneTable returns a deep copy of the table's mutable state.

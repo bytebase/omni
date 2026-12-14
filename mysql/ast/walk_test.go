@@ -180,7 +180,6 @@ func allKnownNodes() []Node {
 		&TableStmt{}, &ValuesStmt{},
 		&BinlogStmt{}, &CloneStmt{}, &RestartStmt{}, &ShutdownStmt{},
 		&HelpStmt{}, &PurgeBinaryLogsStmt{}, &ImportTableStmt{},
-		&RawStmt{},
 
 		// Expressions
 		&ColumnRef{}, &IntLit{}, &FloatLit{}, &StringLit{},
@@ -234,7 +233,7 @@ func allKnownNodes() []Node {
 		&LoadIndexTable{},
 
 		// Value nodes
-		&List{}, &String{}, &Integer{},
+		&List{}, &String{},
 	}
 }
 
