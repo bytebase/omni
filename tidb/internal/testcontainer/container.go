@@ -1,8 +1,9 @@
 // Package testcontainer is how tidb's tests reach TiDB: through a tape
 // (enginetest/tape) that replays the pinned server's answers, or, in a
-// recording (OMNI_RECORD=1), through the pinned server itself. That server is
-// one testcontainer per test binary, started by the first test that records
-// and removed by Terminate, which the package's TestMain calls.
+// recording (OMNI_RECORD=1), through the pinned server itself. Each row of
+// tidb/testdata/pins.tsv a test may ask for by its role is one testcontainer
+// per test binary, started by the first test that records on it and removed
+// by Terminate, which the package's TestMain calls.
 package testcontainer
 
 import (
@@ -34,6 +35,28 @@ var Pins = func() string {
 	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "pins.tsv")
 }()
 
+// Roles of pins.tsv a test reaches a server of.
+const (
+	// Default is pingcap/tidb:v8.5.5, which records the tapes.
+	Default = "default"
+	// TiDB50 is pingcap/tidb:v5.0.0, the oldest release of the oldest major
+	// Bytebase supports, which the tests of what omni writes for a server run
+	// their output on.
+	TiDB50 = "tidb50"
+)
+
+// servers holds the server of each role, started on first use.
+var servers = map[string]*server{Default: {}, TiDB50: {}}
+
+// server is one role's server.
+type server struct {
+	once      sync.Once
+	pin       enginetest.Pin
+	container testcontainers.Container
+	config    *mysql.Config
+	err       error
+}
+
 // Open returns t's connection to TiDB: a replay of its tape, or the pinned
 // server in a recording. Each call is a connection of its own, at session
 // defaults with the database test selected.
@@ -44,6 +67,8 @@ func Open(t testing.TB) *sql.DB {
 
 // Options is how a test's connection differs from the plain one.
 type Options struct {
+	// Role is the pins.tsv row of the server. Empty is Default.
+	Role string
 	// Database is selected when the connection opens. Empty selects the
 	// database test, which the tests that share the server take.
 	Database string
@@ -54,28 +79,41 @@ type Options struct {
 	Loc *time.Location
 }
 
+func (o Options) role() string {
+	if o.Role == "" {
+		return Default
+	}
+	return o.Role
+}
+
 // OpenWith is Open with other connection settings.
 func OpenWith(t testing.TB, o Options) *sql.DB {
 	t.Helper()
-	return tape.Open(t, &tape.Server{Pins: Pins, Live: o.live, Codec: Codec{}}, "default")
+	return tape.Open(t, &tape.Server{Pins: Pins, Live: o.live, Codec: Codec{}}, o.role())
 }
 
-// Reset runs fn on the pinned server before a test opens its connection,
+// Reset runs fn on the default server before a test opens its connection,
 // in a recording only: it puts the server into the state the test's tape
 // starts from, so a replay needs nothing. fn's connection is not recorded.
 func Reset(t testing.TB, fn func(ctx context.Context, db *sql.DB) error) {
 	t.Helper()
+	ResetOn(t, Default, fn)
+}
+
+// ResetOn is Reset on the server of role.
+func ResetOn(t testing.TB, role string, fn func(ctx context.Context, db *sql.DB) error) {
+	t.Helper()
 	if !enginetest.Recording(t) {
 		return
 	}
-	pin, err := enginetest.LoadPin(Pins, "default")
+	pin, err := enginetest.LoadPin(Pins, role)
 	if err != nil {
 		t.Fatalf("%v", err)
 	}
-	db := sql.OpenDB(Options{}.live(t, pin))
+	db := sql.OpenDB(Options{Role: role}.live(t, pin))
 	defer db.Close()
 	if err := fn(context.Background(), db); err != nil {
-		t.Fatalf("reset TiDB: %v", err)
+		t.Fatalf("reset TiDB (%s): %v", role, err)
 	}
 }
 
@@ -88,40 +126,37 @@ func Judge(t testing.TB) *sql.DB {
 	if !enginetest.Recording(t) {
 		t.Fatalf("testcontainer.Judge outside a recording: a replay reaches no server")
 	}
-	pin, err := enginetest.LoadPin(Pins, "default")
+	pin, err := enginetest.LoadPin(Pins, Default)
 	if err != nil {
 		t.Fatalf("%v", err)
 	}
 	Options{}.live(t, pin)
-	cfg := shared.config.Clone()
+	cfg := servers[Default].config.Clone()
 	cfg.InterpolateParams = false
 	db := sql.OpenDB(must(mysql.NewConnector(cfg)))
 	t.Cleanup(func() { db.Close() })
 	return db
 }
 
-var shared struct {
-	once      sync.Once
-	pin       enginetest.Pin
-	container testcontainers.Container
-	config    *mysql.Config
-	err       error
-}
-
-// live connects to the pinned server, starting it on the first call.
+// live connects to the server of the pin's role, starting it on the first
+// call.
 func (o Options) live(t testing.TB, pin enginetest.Pin) driver.Connector {
 	t.Helper()
-	shared.once.Do(func() {
-		shared.pin = pin
-		shared.err = start(context.Background(), pin)
+	s := servers[pin.Role]
+	if s == nil || pin.Role != o.role() {
+		t.Fatalf("testcontainer: no server of role %q", pin.Role)
+	}
+	s.once.Do(func() {
+		s.pin = pin
+		s.err = s.start(context.Background(), pin)
 	})
-	if shared.err != nil {
-		t.Fatalf("start TiDB: %v", shared.err)
+	if s.err != nil {
+		t.Fatalf("start TiDB (%s): %v", pin.Role, s.err)
 	}
-	if shared.pin != pin {
-		t.Fatalf("this run started TiDB at %s, not %s", shared.pin, pin)
+	if s.pin != pin {
+		t.Fatalf("this run started TiDB at %s, not %s", s.pin, pin)
 	}
-	cfg := shared.config.Clone()
+	cfg := s.config.Clone()
 	cfg.ParseTime = o.ParseTime
 	if o.Database != "" {
 		cfg.DBName = o.Database
@@ -136,7 +171,7 @@ func (o Options) live(t testing.TB, pin enginetest.Pin) driver.Connector {
 	return c
 }
 
-func start(ctx context.Context, pin enginetest.Pin) error {
+func (s *server) start(ctx context.Context, pin enginetest.Pin) error {
 	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: testcontainers.ContainerRequest{
 			Image:        pin.ImageRef(),
@@ -148,7 +183,7 @@ func start(ctx context.Context, pin enginetest.Pin) error {
 	if err != nil {
 		return err
 	}
-	shared.container = c
+	s.container = c
 	if err := CheckDigest(ctx, c, pin.Digest); err != nil {
 		return err
 	}
@@ -171,7 +206,7 @@ func start(ctx context.Context, pin enginetest.Pin) error {
 	// A statement that hangs fails its test, not the run.
 	cfg.ReadTimeout = 30 * time.Second
 	cfg.WriteTimeout = 30 * time.Second
-	shared.config = cfg
+	s.config = cfg
 
 	db := sql.OpenDB(must(mysql.NewConnector(cfg)))
 	defer db.Close()
@@ -204,10 +239,12 @@ func must(c driver.Connector, err error) driver.Connector {
 	return c
 }
 
-// Terminate removes the server, if this run started one.
+// Terminate removes the servers this run started.
 func Terminate() {
-	if shared.container != nil {
-		_ = testcontainers.TerminateContainer(shared.container)
+	for _, s := range servers {
+		if s.container != nil {
+			_ = testcontainers.TerminateContainer(s.container)
+		}
 	}
 }
 
