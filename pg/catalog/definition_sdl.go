@@ -771,7 +771,7 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 
 	// Write columns
 	declared := sdlColumns(table, tables)
-	keys := keyColumns(table)
+	keys := keyColumns(table.Indexes)
 	for _, column := range declared {
 		if err := writeItemSep(); err != nil {
 			return err
@@ -1336,9 +1336,13 @@ func writePartitionElementsSDL(out io.Writer, parent sdltable, partition *metada
 // then the partition's own (conislocal), which neither PostgreSQL nor the
 // metadata holds apart for a partition. A NOT VALID one of the partition's
 // own is the table constraint CONSTRAINT name NOT NULL col NOT VALID, which
-// LoadSDL keeps NOT VALID.
+// LoadSDL keeps NOT VALID. A column of the partition's primary key, which the
+// elements declare beside it, is written inheritable, as a table's is: the
+// key refuses a NO INHERIT one (42601), and SDL has no ALTER to make it so
+// after.
 func partitionNotNullElementsSDL(parent sdltable, partition *metadatapb.TablePartitionMetadata) []string {
 	var out []string
+	keys := keyColumns(partition.Indexes)
 	for _, nn := range partition.NotNullConstraints {
 		inherited, ok := parent.notNulls[nn.Column]
 		copied := ok && inherited.Name == nn.Name && !nn.NoInherit
@@ -1350,7 +1354,7 @@ func partitionNotNullElementsSDL(parent sdltable, partition *metadatapb.TablePar
 			out = append(out, namedNotNullConstraint(column, body, nn.NoInherit)+" NOT VALID")
 		case copied && !inherited.NotValidated:
 		default:
-			out = append(out, fmt.Sprintf(`"%s"%s`, escapeIdentifier(nn.Column), notNullConstraintClause(partition.Name, column, " NOT NULL", nn.NoInherit)))
+			out = append(out, fmt.Sprintf(`"%s"%s`, escapeIdentifier(nn.Column), notNullConstraintClause(partition.Name, column, " NOT NULL", nn.NoInherit && !keys[nn.Column])))
 		}
 	}
 	return out

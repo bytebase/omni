@@ -213,9 +213,10 @@ func TestSyncNotNullConstraints(t *testing.T) {
 
 	// A target that carries none of the fields, as a client that drops them
 	// sends, is the synced schema: no migration renames, validates, comments
-	// or rewrites a constraint for their absence, either way. Nor is one
-	// that carries the names and not the comments and partitions' lists, as
-	// Bytebase's API sends until it carries them.
+	// or rewrites a constraint for their absence. Nor is one that carries the
+	// names and not the comments and partitions' lists, as Bytebase's API
+	// sends until it carries them. A source is a sync, which records what the
+	// database holds (TestSyncedNotNullConstraintsMigrate's "first").
 	version := testcontainer.ServerVersion(t, testcontainer.PG18)
 	for _, strip := range []struct {
 		name  string
@@ -231,17 +232,12 @@ func TestSyncNotNullConstraints(t *testing.T) {
 				strip.clear(ft.GetColumns())
 			}
 		}
-		for _, dir := range []struct {
-			name     string
-			from, to *metadatapb.DatabaseSchemaMetadata
-		}{{"to_" + strip.name, m, stripped}, {"from_" + strip.name, stripped, m}} {
-			migration, err := engineMigrations(context.Background(), dir.to, version)["metadata"](dir.from)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if migration != "" {
-				t.Errorf("%s: the metadata migration is not empty:\n%s", dir.name, migration)
-			}
+		migration, err := engineMigrations(context.Background(), stripped, version)["metadata"](m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if migration != "" {
+			t.Errorf("to_%s: the metadata migration is not empty:\n%s", strip.name, migration)
 		}
 	}
 }
@@ -372,6 +368,70 @@ func TestNotNullConstraintsRestore(t *testing.T) {
 	}
 }
 
+// TestPartitionNotNullDefinitionsRestore restores from its dump and its SDL
+// on PostgreSQL 18 a leaf partition whose primary key's column holds a NO
+// INHERIT NOT NULL constraint of its own, which ADD PRIMARY KEY refuses
+// (55000), so the dump makes it NO INHERIT once the key exists; and, from the
+// dump, the comments on the NOT NULL constraints of a foreign partition and
+// a foreign subpartition. The SDL writes the key inside the partition and has
+// no ALTER, so it leaves the constraint inheritable, as it does a table's key
+// column's; it writes no foreign partition, so the foreign ones are the
+// dump's alone.
+func TestPartitionNotNullDefinitionsRestore(t *testing.T) {
+	const key = `
+CREATE SCHEMA nk;
+CREATE TABLE nk.pt (a int NOT NULL, b int) PARTITION BY LIST (a);
+CREATE TABLE nk.pt_key PARTITION OF nk.pt FOR VALUES IN (1);
+ALTER TABLE nk.pt_key ADD CONSTRAINT pt_key_pkey PRIMARY KEY (b);
+ALTER TABLE nk.pt_key ALTER CONSTRAINT pt_key_b_not_null NO INHERIT;
+COMMENT ON CONSTRAINT pt_key_b_not_null ON nk.pt_key IS 'key';
+`
+	const foreign = `
+CREATE EXTENSION postgres_fdw;
+CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'postgres');
+CREATE TABLE nk.pt_sub PARTITION OF nk.pt FOR VALUES IN (2) PARTITION BY LIST (b);
+CREATE FOREIGN TABLE nk.pt_remote PARTITION OF nk.pt_sub FOR VALUES IN (20) SERVER loopback OPTIONS (table_name 'x');
+ALTER FOREIGN TABLE nk.pt_remote ADD CONSTRAINT pt_remote_b_own NOT NULL b;
+COMMENT ON CONSTRAINT pt_a_not_null ON nk.pt_remote IS 'remote copy';
+COMMENT ON CONSTRAINT pt_remote_b_own ON nk.pt_remote IS 'remote own';
+CREATE FOREIGN TABLE nk.pt_direct PARTITION OF nk.pt FOR VALUES IN (3) SERVER loopback OPTIONS (table_name 'y');
+COMMENT ON CONSTRAINT pt_a_not_null ON nk.pt_direct IS 'direct copy';
+`
+	for _, r := range []struct {
+		name   string
+		setup  string
+		render renderer
+		want   func(*metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata
+	}{
+		{"dump", key + foreign, dumpDefinition, func(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata { return m }},
+		{"sdl", key, sdlDefinition, func(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
+			m = proto.CloneOf(m)
+			forEachPartitionNotNull(findTable(t, m, "nk", "pt").GetPartitions(), func(p *metadatapb.TablePartitionMetadata, nn *metadatapb.NotNullConstraintMetadata) {
+				if p.GetName() == "pt_key" && nn.GetColumn() == "b" {
+					nn.NoInherit = false
+				}
+			})
+			return m
+		}},
+	} {
+		t.Run(r.name, func(t *testing.T) {
+			source, restored := restoreDefinition(t, testcontainer.PG18, "omni_partition_notnull_"+r.name, r.setup, r.render)
+			if diff := restoreDiff(r.want(source), restored); diff != "" {
+				t.Errorf("the restored database differs from the source (-source +restored):\n%s", diff)
+			}
+			var held int
+			forEachPartitionNotNull(findTable(t, source, "nk", "pt").GetPartitions(), func(p *metadatapb.TablePartitionMetadata, nn *metadatapb.NotNullConstraintMetadata) {
+				if p.GetName() == "pt_key" && nn.GetColumn() == "b" && nn.GetNoInherit() && nn.GetComment() == "key" {
+					held++
+				}
+			})
+			if held != 1 {
+				t.Errorf("the source records pt_key's NO INHERIT key constraint %d times, want 1", held)
+			}
+		})
+	}
+}
+
 // notNullChange renames, validates and changes the NO INHERIT of
 // notNullMigrationSchema's constraints, a serial column's among them, which
 // SDL writes as its sequence and default once it is NO INHERIT;
@@ -440,6 +500,18 @@ COMMENT ON CONSTRAINT pt2_c_own ON nn.pt2 IS 'pt2 own';
 	notNullPartitionValidateChange = `
 ALTER TABLE nn.pt2 VALIDATE CONSTRAINT pt_d_nv;
 `
+	// notNullFirstSchema holds no comment on a NOT NULL constraint and no
+	// partition holding one; notNullFirstChange adds the first of each.
+	notNullFirstSchema = `
+CREATE SCHEMA nn;
+CREATE TABLE nn.t (c int NOT NULL);
+CREATE TABLE nn.pt (a int, b int) PARTITION BY LIST (a);
+CREATE TABLE nn.pt1 PARTITION OF nn.pt FOR VALUES IN (1);
+`
+	notNullFirstChange = `
+ALTER TABLE nn.pt1 ADD CONSTRAINT pt1_b_own NOT NULL b;
+COMMENT ON CONSTRAINT t_c_not_null ON nn.t IS 'first';
+`
 )
 
 // TestSyncedNotNullConstraintsMigrate migrates on PostgreSQL 18 between
@@ -456,7 +528,11 @@ ALTER TABLE nn.pt2 VALIDATE CONSTRAINT pt_d_nv;
 // it only inherits, and a partition validating its copy of its parent's NOT
 // VALID constraint goes forward only: no ALTER makes a copy NOT VALID again.
 // The metadata migration writes no foreign table; the planner's oracle
-// (pg/catalog TestMigrationPlannerMatchesPostgres) renames one.
+// (pg/catalog TestMigrationPlannerMatchesPostgres) renames one. A source
+// holding no NOT NULL constraint comment and no partition's NOT NULL
+// constraint takes the first of each ("first"); a target that records none
+// anywhere is taken as a client's that does not carry them, so only the SDL
+// migration drops the last ones.
 func TestSyncedNotNullConstraintsMigrate(t *testing.T) {
 	ctx := context.Background()
 	version := testcontainer.ServerVersion(t, testcontainer.PG18)
@@ -464,26 +540,37 @@ func TestSyncedNotNullConstraintsMigrate(t *testing.T) {
 		name, change string
 		kinds        []string
 		forwardOnly  bool
+		base         string
+		reverseKinds []string
 	}{
-		{"change", notNullChange, []string{"metadata", "sdl"}, false},
-		{"default", notNullDefaultNameChange, []string{"metadata"}, false},
-		{"swap", notNullSwapChange, []string{"metadata", "sdl"}, false},
-		{"local", notNullLocalChange, []string{"metadata", "sdl"}, true},
-		{"comment", notNullCommentChange, []string{"metadata", "sdl"}, false},
-		{"partition", notNullPartitionChange, []string{"metadata", "sdl"}, false},
-		{"partition_validate", notNullPartitionValidateChange, []string{"metadata", "sdl"}, true},
+		{name: "change", change: notNullChange, kinds: []string{"metadata", "sdl"}},
+		{name: "default", change: notNullDefaultNameChange, kinds: []string{"metadata"}},
+		{name: "swap", change: notNullSwapChange, kinds: []string{"metadata", "sdl"}},
+		{name: "local", change: notNullLocalChange, kinds: []string{"metadata", "sdl"}, forwardOnly: true},
+		{name: "comment", change: notNullCommentChange, kinds: []string{"metadata", "sdl"}},
+		{name: "partition", change: notNullPartitionChange, kinds: []string{"metadata", "sdl"}},
+		{name: "partition_validate", change: notNullPartitionValidateChange, kinds: []string{"metadata", "sdl"}, forwardOnly: true},
+		{name: "first", change: notNullFirstChange, kinds: []string{"metadata", "sdl"}, base: notNullFirstSchema, reverseKinds: []string{"sdl"}},
 	} {
+		base := notNullMigrationSchema
+		if change.base != "" {
+			base = change.base
+		}
 		for _, dir := range []struct{ name, from, to string }{
-			{"forward", notNullMigrationSchema, notNullMigrationSchema + change.change},
-			{"reverse", notNullMigrationSchema + change.change, notNullMigrationSchema},
+			{"forward", base, base + change.change},
+			{"reverse", base + change.change, base},
 		} {
 			if change.forwardOnly && dir.name == "reverse" {
 				continue
 			}
+			kinds := change.kinds
+			if dir.name == "reverse" && change.reverseKinds != nil {
+				kinds = change.reverseKinds
+			}
 			prefix := "omni_nn_" + change.name + "_" + dir.name
 			target := syncSetup(t, testcontainer.PG18, prefix+"_target", dir.to)
 			migrations := engineMigrations(ctx, target.meta, version)
-			for _, kind := range change.kinds {
+			for _, kind := range kinds {
 				source := syncSetup(t, testcontainer.PG18, prefix+"_"+kind, dir.from)
 				migration, err := migrations[kind](source.meta)
 				if err != nil {

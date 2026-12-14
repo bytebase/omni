@@ -536,8 +536,9 @@ func partitionNotNullElements(c *Catalog, rel, parent *Relation) []string {
 			clause = "CONSTRAINT " + quoteIdentifier(nn.Name) + " NOT NULL"
 		}
 		// PostgreSQL refuses NO INHERIT on a column the partition takes NOT
-		// NULL from its parent.
-		if nn.ConNoInherit && parentNN == nil {
+		// NULL from its parent; a key column's is made so once the key exists
+		// (notNullNoInheritAfterOp).
+		if nn.ConNoInherit && parentNN == nil && !notNullNoInheritAfter(c, rel, col) {
 			clause += " NO INHERIT"
 		}
 		elems = append(elems, quoteIdentifier(col.Name)+" "+clause)

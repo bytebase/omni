@@ -141,11 +141,15 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 // read them, or a target that came through Bytebase's API, which does not
 // carry them. A partition's NOT NULL constraints are copied the same way, as
 // a list (unknownPartitionNotNulls), and so are the comments on the
-// constraints both name alike where one snapshot carries no such comment at
-// all, as an API that carries the names and not the comments sends. A fact
-// one side does not know is no change, so the migration renames,
-// re-validates, re-inherits, comments or drops no constraint for its
-// absence. The inputs are not modified.
+// constraints both name alike where the target carries no such comment at
+// all, as an API that carries the names and not the comments sends. The
+// source is a sync, so a source that records no partition's constraint or no
+// comment holds none: the migration adds the target's first ones. A target
+// that records none anywhere is the API's until it carries them, so the
+// migration does not drop the source's last ones. A fact one side does not
+// know is no change, so the migration renames, re-validates, re-inherits,
+// comments or drops no constraint for its absence. The inputs are not
+// modified.
 func withKnownNotNullFacts(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata) (*metadatapb.DatabaseSchemaMetadata, *metadatapb.DatabaseSchemaMetadata) {
 	type columnKey struct{ schema, table, column string }
 	index := func(meta *metadatapb.DatabaseSchemaMetadata) map[columnKey]*metadatapb.ColumnMetadata {
@@ -167,7 +171,6 @@ func withKnownNotNullFacts(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata) 
 		}
 		return columns
 	}
-	oldComments, newComments := carriesNotNullComments(oldMeta), carriesNotNullComments(newMeta)
 	// fill reports the columns of to whose facts from knows and to does not.
 	fill := func(from, to map[columnKey]*metadatapb.ColumnMetadata, comments bool) map[columnKey]*metadatapb.ColumnMetadata {
 		missing := make(map[columnKey]*metadatapb.ColumnMetadata)
@@ -186,10 +189,10 @@ func withKnownNotNullFacts(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata) 
 		return missing
 	}
 	// fillPartitions reports the partitions of to whose constraints from
-	// knows and to does not.
-	fillPartitions := func(from, to *metadatapb.DatabaseSchemaMetadata, comments bool) map[partitionKey][]*metadatapb.NotNullConstraintMetadata {
+	// knows and to does not; target says to is the target.
+	fillPartitions := func(from, to *metadatapb.DatabaseSchemaMetadata, comments, target bool) map[partitionKey][]*metadatapb.NotNullConstraintMetadata {
 		known := partitionNotNullLists(from)
-		unknown := unknownPartitionNotNulls(to)
+		unknown := unknownPartitionNotNulls(to, target)
 		missing := make(map[partitionKey][]*metadatapb.NotNullConstraintMetadata)
 		for key, list := range partitionNotNullLists(to) {
 			if unknown[key] {
@@ -242,10 +245,9 @@ func withKnownNotNullFacts(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata) 
 		return meta
 	}
 	oldColumns, newColumns := index(oldMeta), index(newMeta)
-	oldFill := !oldComments && newComments
-	newFill := !newComments && oldComments
-	return apply(oldMeta, fill(newColumns, oldColumns, oldFill), fillPartitions(newMeta, oldMeta, oldFill)),
-		apply(newMeta, fill(oldColumns, newColumns, newFill), fillPartitions(oldMeta, newMeta, newFill))
+	comments := !carriesNotNullComments(newMeta)
+	return apply(oldMeta, fill(newColumns, oldColumns, false), fillPartitions(newMeta, oldMeta, false, false)),
+		apply(newMeta, fill(oldColumns, newColumns, comments), fillPartitions(oldMeta, newMeta, comments, true))
 }
 
 // carriesNotNullComments reports whether meta records a comment on any NOT
@@ -294,9 +296,10 @@ func partitionNotNullLists(meta *metadatapb.DatabaseSchemaMetadata) map[partitio
 // constraints meta does not know. A partition records none when its snapshot
 // does not carry them, and when it holds none, which on PostgreSQL 18 it can
 // only do while its table has no NOT NULL column. A list is unknown where it
-// is empty and either the partition's table has a NOT NULL column or no
-// partition of meta records one, as a client that does not carry them sends.
-func unknownPartitionNotNulls(meta *metadatapb.DatabaseSchemaMetadata) map[partitionKey]bool {
+// is empty and either the partition's table has a NOT NULL column or, for a
+// target, no partition of meta records one, as a client that does not carry
+// them sends.
+func unknownPartitionNotNulls(meta *metadatapb.DatabaseSchemaMetadata, target bool) map[partitionKey]bool {
 	carries := false
 	for _, schema := range meta.GetSchemas() {
 		for _, table := range schema.GetTables() {
@@ -310,7 +313,7 @@ func unknownPartitionNotNulls(meta *metadatapb.DatabaseSchemaMetadata) map[parti
 		for _, table := range schema.GetTables() {
 			notNull := slices.ContainsFunc(table.GetColumns(), func(col *metadatapb.ColumnMetadata) bool { return !col.GetNullable() })
 			forEachPartition(schema.GetName(), table, func(partitionSchema string, p *metadatapb.TablePartitionMetadata) {
-				if len(p.GetNotNullConstraints()) == 0 && (notNull || !carries) {
+				if len(p.GetNotNullConstraints()) == 0 && (notNull || target && !carries) {
 					unknown[partitionKey{partitionSchema, p.GetName()}] = true
 				}
 			})

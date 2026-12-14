@@ -414,6 +414,15 @@ func TestPGWalkThroughWritesNotNullConstraints(t *testing.T) {
 			`a: name="pt_a_not_null" no_inherit=false not_valid=false comment=""`,
 			`b: name="p2_b_own" no_inherit=false not_valid=false comment=""`,
 		}},
+		// A rename of the parent's column renames the partition's, and the
+		// list names the constraint by its column.
+		{"ALTER TABLE public.pt RENAME COLUMN a TO z;", 0, []string{
+			`z: name="pt_a_not_null" no_inherit=false not_valid=false comment=""`,
+		}},
+		{"ALTER TABLE public.p1 ADD CONSTRAINT p1_b_own NOT NULL b; ALTER TABLE public.pt RENAME COLUMN b TO y;", 0, []string{
+			`a: name="pt_a_not_null" no_inherit=false not_valid=false comment=""`,
+			`y: name="p1_b_own" no_inherit=false not_valid=false comment=""`,
+		}},
 	} {
 		result := walkThroughPG(t, analysis.WalkThroughRequest{Database: parted, Script: tc.script, EngineVersion: pg18Version})
 		if result.Finding != nil || result.Database == nil {

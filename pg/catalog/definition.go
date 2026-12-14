@@ -3470,10 +3470,11 @@ func namedNotNullConstraint(column *metadatapb.ColumnMetadata, body string, noIn
 	return clause
 }
 
-// keyColumns are the columns of table's primary key.
-func keyColumns(table *metadatapb.TableMetadata) map[string]bool {
+// keyColumns are the columns of the primary key among a table's or a
+// partition's indexes.
+func keyColumns(indexes []*metadatapb.IndexMetadata) map[string]bool {
 	keys := make(map[string]bool)
-	for _, index := range table.Indexes {
+	for _, index := range indexes {
 		if !index.Primary {
 			continue
 		}
@@ -3510,7 +3511,7 @@ func writeNotValidNotNulls(out io.Writer, alter, schema, table string, columns [
 // writeNoInheritKeyNotNulls makes NO INHERIT the NOT NULL constraints of the
 // key columns columnClause wrote inheritable, once the key exists.
 func writeNoInheritKeyNotNulls(out io.Writer, schema string, table *metadatapb.TableMetadata) error {
-	keys := keyColumns(table)
+	keys := keyColumns(table.Indexes)
 	for _, column := range table.Columns {
 		if !keys[column.Name] || column.Nullable || column.NotNullConstraintName == "" || !column.NotNullNoInherit || column.NotNullNotValidated || column.NotNullInherited {
 			continue
@@ -4237,7 +4238,7 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 		tables = inh.tables
 	}
 	declared := declaredColumns(table, tables)
-	notNull := notNullStyle{table: table.Name, keys: keyColumns(table)}
+	notNull := notNullStyle{table: table.Name, keys: keyColumns(table.Indexes)}
 	if err := writeCreateTable(out, schema, table.Name, table.Unlogged, declared, localChecks(table.CheckConstraints), table.ExcludeConstraints, notNull, ownNotNullsOfInheritedColumns(table, declared, tables, false)); err != nil {
 		return err
 	}
@@ -4892,6 +4893,19 @@ func writePartitionPrimaryKey(out io.Writer, parentSchema string, partition *met
 			}
 		}
 	}
+	// A leaf partition's key column can hold a NO INHERIT NOT NULL constraint
+	// of its own, which writePartitionTable wrote inheritable, as
+	// writeNoInheritKeyNotNulls does a table's.
+	keys := keyColumns(partition.Indexes)
+	for _, nn := range partition.NotNullConstraints {
+		if !keys[nn.Column] || !nn.NoInherit || nn.NotValidated {
+			continue
+		}
+		if _, err := fmt.Fprintf(out, "ALTER TABLE \"%s\".\"%s\" ALTER CONSTRAINT \"%s\" NO INHERIT;\n\n",
+			escapeIdentifier(schema), escapeIdentifier(partition.Name), escapeIdentifier(nn.Name)); err != nil {
+			return err
+		}
+	}
 
 	for _, subpartition := range partition.Subpartitions {
 		if err := writePartitionPrimaryKey(out, schema, subpartition); err != nil {
@@ -5189,7 +5203,7 @@ func writePartitionTable(out io.Writer, parentSchema string, columns []*metadata
 	held := partitionNotNulls(parent, partition)
 	declared, notNull := columns, notNullStyle{legacy: true}
 	if len(partition.NotNullConstraints) > 0 {
-		declared, notNull = partitionColumns(columns, held), notNullStyle{table: partition.Name}
+		declared, notNull = partitionColumns(columns, held), notNullStyle{table: partition.Name, keys: keyColumns(partition.Indexes)}
 	}
 	if err := writeCreateTable(out, schema, partition.Name, false, declared, partition.CheckConstraints, partition.ExcludeConstraints, notNull, nil); err != nil {
 		return err
@@ -5237,6 +5251,9 @@ func writePartitionTable(out io.Writer, parentSchema string, columns []*metadata
 				return err
 			}
 			if err := writeForeignPartitionComments(out, subpartitionSchema, subpartition); err != nil {
+				return err
+			}
+			if err := writeNotNullComments(out, subpartitionSchema, externalTable.Name, externalTable.Columns, nil); err != nil {
 				return err
 			}
 			continue
