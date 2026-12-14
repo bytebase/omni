@@ -6,7 +6,11 @@
 # other roles serve the review walk, which holds itself to the servers
 # Bytebase meets: lctn1 is the same release started with
 # lower_case_table_names=1, which is fixed when the server initializes, and
-# mysql84 is the 8.4 LTS release.
+# mysql84 is the 8.4 LTS release. mysql57 is the oldest release Bytebase
+# supports, held to the SQL omni writes for a server (TestMySQL57Outputs):
+# 5.7.16 is the oldest 5.7 image Docker 29 still pulls, as 5.7.9 to 5.7.12
+# are schema-1 manifests it refuses and 5.7.13 to 5.7.15 name layers Docker
+# Hub no longer serves.
 #
 # parser judge revision 2 samples a real system variable (autocommit) for
 # lvalue_variable so SET near-misses parse past the 1193 variable lookup, and
@@ -17,3 +21,4 @@ default	mysql:8.0.46	sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196d
 parser	mysql:8.0.46	sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b	mysql-8.0.46	2
 lctn1	mysql:8.0.46	sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b	mysql-8.0.46
 mysql84	mysql:8.4.13	sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902	mysql-8.4.13
+mysql57	mysql:5.7.16	sha256:89cc6ff6a7ac9916c3384e864fb04b8ee9415b572f872a2a4cf5b909dbbca81b	mysql-5.7.16
