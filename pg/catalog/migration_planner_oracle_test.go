@@ -369,6 +369,13 @@ var migrationPlannerCases = []struct {
 		"CREATE TABLE p (a int, b int NOT NULL); CREATE TABLE c () INHERITS (p); CREATE TABLE g () INHERITS (c); ALTER TABLE ONLY c ALTER b SET NOT NULL", true},
 	{"kept_child_own_not_null_with_parent", "CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p)",
 		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; ALTER TABLE p ALTER b SET NOT NULL", true},
+	// SET NOT NULL numbers the default name another constraint of the
+	// schema holds, which ADD CONSTRAINT keeps.
+	{"child_not_null_restored_name_taken",
+		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))", false},
+	{"new_child_not_null_name_taken", "CREATE TABLE p (a int, b int); CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))",
+		"CREATE TABLE p (a int, b int); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER b SET NOT NULL; CREATE TABLE q (x int CONSTRAINT c_b_not_null CHECK (x > 0))", false},
 }
 
 // migrationPlannerData are the queries whose rows a case's migration keeps:

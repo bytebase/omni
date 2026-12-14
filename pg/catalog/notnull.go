@@ -598,6 +598,78 @@ func notNullSetMakes(con *Constraint, name string) bool {
 	return con != nil && con.Validated && !con.ConNoInherit && con.Name == name
 }
 
+// notNullSetNameFree reports whether SET NOT NULL on rel's column colName,
+// run during a migration from from to to, can take name: PostgreSQL 18
+// chooses a name no constraint of the schema holds, of rel's or of a
+// descendant the constraint reaches, and numbers the default otherwise
+// (ChooseConstraintName). A constraint of either catalog holding name there
+// makes it false, but for the not-null constraints on the column the
+// statement makes, rel's and its descendants' in to, and rel's in from,
+// which the migration replaces.
+//
+// pg: src/backend/catalog/pg_constraint.c — ChooseConstraintName
+func notNullSetNameFree(from, to *Catalog, rel *Relation, colName, name string) bool {
+	if rel == nil || rel.Schema == nil {
+		return false
+	}
+	for _, c := range []*Catalog{from, to} {
+		if c == nil {
+			continue
+		}
+		namespaces := make(map[uint32]bool)
+		if s := c.GetSchema(rel.Schema.Name); s != nil {
+			namespaces[s.OID] = true
+		}
+		// The not-null constraints on the column the statement makes.
+		made := make(map[uint32]bool)
+		if r := c.GetRelation(rel.Schema.Name, rel.Name); r != nil {
+			tree := []*Relation{r}
+			seen := map[uint32]bool{r.OID: true}
+			for i := 0; i < len(tree); i++ {
+				t := tree[i]
+				if t.Schema != nil {
+					namespaces[t.Schema.OID] = true
+				}
+				if idx, ok := t.colByName[colName]; ok && (c == to || t == r) {
+					if nn := c.findNotNullConstraint(t, t.Columns[idx].AttNum); nn != nil {
+						made[nn.OID] = true
+					}
+				}
+				for _, oid := range c.findChildRelations(t.OID) {
+					if child := c.relationByOID[oid]; child != nil && !seen[oid] {
+						seen[oid] = true
+						tree = append(tree, child)
+					}
+				}
+			}
+		}
+		for _, con := range c.constraints {
+			if con.Name != name || made[con.OID] {
+				continue
+			}
+			ns := con.Namespace
+			if ns == 0 {
+				if owner := c.relationByOID[con.RelOID]; owner != nil && owner.Schema != nil {
+					ns = owner.Schema.OID
+				}
+			}
+			if namespaces[ns] {
+				return false
+			}
+		}
+		for typeOID, dt := range c.domainTypes {
+			if bt := c.typeByOID[typeOID]; bt != nil && namespaces[bt.Namespace] {
+				for _, dc := range dt.Constraints {
+					if dc.Name == name {
+						return false
+					}
+				}
+			}
+		}
+	}
+	return true
+}
+
 // notNullAddedAfter returns the column's NOT VALID not-null constraint the
 // table declares, which no column clause writes, so the migration adds it
 // once the column exists.

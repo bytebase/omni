@@ -207,14 +207,14 @@ func hasInheritanceChildren(c *Catalog, rel *Relation) bool {
 // inheritedColumnOverrideOps sets what a new table changed on the columns it
 // only inherits, which CREATE TABLE ... INHERITS gives their parents' default
 // and NOT NULL.
-func inheritedColumnOverrideOps(c *Catalog, schemaName string, rel *Relation) []MigrationOp {
+func inheritedColumnOverrideOps(from, c *Catalog, schemaName string, rel *Relation) []MigrationOp {
 	if len(inheritsFrom(c, rel)) == 0 {
 		return nil
 	}
 	var ops []MigrationOp
 	for _, col := range rel.Columns {
 		if inheritedOnlyColumn(col) && !parentDefaultsDiffer(c, rel, col.Name) {
-			ops = append(ops, inheritedColumnOverride(c, schemaName, rel, col, inheritsFrom(c, rel))...)
+			ops = append(ops, inheritedColumnOverride(from, c, schemaName, rel, col, inheritsFrom(c, rel))...)
 		}
 	}
 	return ops
@@ -222,7 +222,7 @@ func inheritedColumnOverrideOps(c *Catalog, schemaName string, rel *Relation) []
 
 // inheritedColumnOverride sets the default and NOT NULL of a column rel
 // inherits where they are not what it takes from sources.
-func inheritedColumnOverride(c *Catalog, schemaName string, rel *Relation, col *Column, sources []*Relation) []MigrationOp {
+func inheritedColumnOverride(from, c *Catalog, schemaName string, rel *Relation, col *Column, sources []*Relation) []MigrationOp {
 	if col.InhCount == 0 || col.Identity != 0 {
 		return nil
 	}
@@ -265,10 +265,10 @@ func inheritedColumnOverride(c *Catalog, schemaName string, rel *Relation, col *
 	pg18Own := c.Version() >= PG18 && nn != nil && nn.ConIsLocal
 	switch {
 	case !col.NotNull:
-	case !parentNotNull && pg18Own && !notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")):
+	case !parentNotNull && pg18Own && (!notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")) || !notNullSetNameFree(from, c, rel, col.Name, nn.Name)):
 		// In PostgreSQL 18, SET NOT NULL makes a valid inheritable
-		// constraint under the default name; any other the table holds is
-		// added as it is.
+		// constraint under the default name, where no other constraint of
+		// the schema holds it; any other the table holds is added as it is.
 		sqls = append(sqls, notNullAddConstraintSQL("ALTER TABLE", formatRelationTargetName(schemaName, rel), nn, col.Name))
 	case !parentNotNull && pg18Own && hasInheritanceChildren(c, rel):
 		// Under ONLY it would be NO INHERIT where the table has children.
@@ -383,7 +383,7 @@ func deferredRootNotNull(to *Catalog, rel *Relation, col *Column, restores []inh
 // it only after (deferredRootNotNull). A copy the table only
 // inherits and validated on its own is validated again, after the parent's
 // constraint is back.
-func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGives bool) (other, notNull, validate []MigrationOp) {
+func inheritedColumnRestoreOps(from, to *Catalog, r inheritedColumnRestore, parentGives bool) (other, notNull, validate []MigrationOp) {
 	rel, col, parent, parentCol := r.rel, r.col, r.parent, r.parentColumn
 	tableName := migrationTableName(rel)
 	colRef := fmt.Sprintf("ALTER TABLE ONLY %s ALTER COLUMN %s", tableName, quoteIdentifier(col.Name))
@@ -415,7 +415,7 @@ func inheritedColumnRestoreOps(to *Catalog, r inheritedColumnRestore, parentGive
 				if nn.Validated && pnn != nil && !pnn.Validated {
 					validate = append(validate, op(fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", tableName, quoteIdentifier(nn.Name))))
 				}
-			case given, notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")):
+			case given, notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")) && notNullSetNameFree(from, to, rel, col.Name, nn.Name):
 				notNull = append(notNull, op(fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(col.Name))))
 			default:
 				notNull = append(notNull, op(notNullAddConstraintSQL("ALTER TABLE", tableName, nn, col.Name)))

@@ -83,7 +83,7 @@ func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			if ownerOp, ok := buildTableOwnerOp(entry.SchemaName, entry.Name, entry.To); ok {
 				ops = append(ops, ownerOp)
 			}
-			ops = append(ops, inheritedColumnOverrideOps(to, entry.SchemaName, entry.To)...)
+			ops = append(ops, inheritedColumnOverrideOps(from, to, entry.SchemaName, entry.To)...)
 			ops = append(ops, serialSequenceOptionOps(to, entry.SchemaName, entry.To)...)
 
 		case DiffModify:

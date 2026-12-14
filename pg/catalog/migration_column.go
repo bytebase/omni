@@ -66,7 +66,7 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				case DiffAdd:
 					// The parent's ADD COLUMN gives the column its own default
 					// and NOT NULL, which the table may change.
-					ops = append(ops, inheritedColumnOverride(to, rel.SchemaName, rel.To, col.To, columnOrigins(to, rel.To, col.Name))...)
+					ops = append(ops, inheritedColumnOverride(from, to, rel.SchemaName, rel.To, col.To, columnOrigins(to, rel.To, col.Name))...)
 				case DiffDrop:
 					// A column the table declares too outlives the parent's
 					// drop, so it is dropped after it, when it still exists.
@@ -1032,7 +1032,7 @@ func descendantNotNullAddOps(from, to *Catalog, nnTracker *nnMigrationNameTracke
 		// and states one under the name it chooses in the syntax PostgreSQL
 		// 12 to 17 take.
 		sql := notNullAddConstraintSQL("ALTER TABLE", tableName, a.nn, colName)
-		if notNullSetMakes(a.nn, nnTracker.chooseName(a.child, a.child.Name, colName)) {
+		if notNullSetMakes(a.nn, nnTracker.chooseName(a.child, a.child.Name, colName)) && notNullSetNameFree(from, to, a.child, colName, a.nn.Name) {
 			sql = fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", tableName, quoteIdentifier(colName))
 		}
 		before = append(before, MigrationOp{
@@ -1066,7 +1066,7 @@ func notNullSetPassesDown(from, to *Catalog, diff *SchemaDiff, nnTracker *nnMigr
 	if nnTracker != nil {
 		name = nnTracker.chooseName(fromRel, fromRel.Name, col.Name)
 	}
-	if !notNullSetMakes(nn, name) {
+	if !notNullSetMakes(nn, name) || !notNullSetNameFree(from, to, fromRel, col.Name, name) {
 		return ""
 	}
 	return name
