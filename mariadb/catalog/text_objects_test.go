@@ -97,22 +97,6 @@ func TestLoadSDLHoldsPackagesAndOracleRoutinesAsText(t *testing.T) {
 	if plan := GenerateMigration(synced, fromSDL, Diff(synced, fromSDL)).SQL(); plan != "" {
 		t.Errorf("the snapshot plans against its SDL:\n%s", plan)
 	}
-	files, err := MultiFileDefinition(meta)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var contents []string
-	for _, f := range files {
-		contents = append(contents, f.Content)
-	}
-	fromFiles, err := LoadSDL(dbDDL + strings.Join(contents, "\n"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if plan := GenerateMigration(synced, fromFiles, Diff(synced, fromFiles)).SQL(); plan != "" {
-		t.Errorf("the snapshot plans against its SDL files:\n%s", plan)
-	}
-
 	// Under another sql_mode the routine is another routine.
 	changed, err := LoadSDL(strings.Replace(sdl, "SET sql_mode = '"+oracleMode+"'", "SET sql_mode = 'ORACLE'", 1))
 	if err != nil {

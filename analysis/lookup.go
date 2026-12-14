@@ -268,18 +268,6 @@ func (s *SchemaLookup) ListViewNames() []string {
 	return sortedNames(s.views, (*metadata.ViewMetadata).GetName)
 }
 
-// ListMaterializedViewNames returns the names of the schema's materialized
-// views, sorted.
-func (s *SchemaLookup) ListMaterializedViewNames() []string {
-	return sortedNames(s.materializedViews, (*metadata.MaterializedViewMetadata).GetName)
-}
-
-// ListExternalTableNames returns the names of the schema's external tables,
-// sorted.
-func (s *SchemaLookup) ListExternalTableNames() []string {
-	return sortedNames(s.externalTables, (*metadata.ExternalTableMetadata).GetName)
-}
-
 func sortedNames[T any](items map[string]T, nameOf func(T) string) []string {
 	names := make([]string, 0, len(items))
 	for _, item := range items {

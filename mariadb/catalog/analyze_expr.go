@@ -337,8 +337,7 @@ func qualifiedBuiltin(fc *nodes.FuncCallExpr, lower string) bool {
 
 // analyzePositionExpr resolves POSITION(substr IN str). The node has to be
 // analyzed and not skipped: an unanalyzed expression fails the whole view
-// body, createView then stores a nil AnalyzedQuery, and ExpandMergeViews can
-// neither expand the view nor carry its column lineage.
+// body, createView then stores a nil AnalyzedQuery, and the view's columns get no type.
 //
 // mariadb:11.8.8 resolves POSITION(a IN b) to locate(a, b) and stores it that
 // way, so that is the call this records. Its result type is the one LOCATE

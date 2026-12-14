@@ -120,26 +120,24 @@ type SubPartitionDefInfo struct {
 }
 
 type Column struct {
-	Position          int
-	Name              string
-	DataType          string // normalized (int, varchar, etc.)
-	ColumnType        string // full type string (varchar(100), int unsigned)
-	Nullable          bool
-	Default           *string
-	DefaultKind       ColumnDefaultKind
-	DefaultDropped    bool // true when ALTER COLUMN DROP DEFAULT was used
-	AutoIncrement     bool
-	Charset           string
-	Collation         string
-	Comment           string
-	OnUpdate          string
-	OnUpdateKind      ColumnDefaultKind
-	Generated         *GeneratedColumnInfo
-	Invisible         bool
-	Hidden            ColumnHiddenKind
-	SRID              int          // Spatial Reference ID (0 = not set)
-	DefaultAnalyzed   AnalyzedExpr // Phase 3: analyzed DEFAULT expression
-	GeneratedAnalyzed AnalyzedExpr // Phase 3: analyzed GENERATED ALWAYS AS expression
+	Position       int
+	Name           string
+	DataType       string // normalized (int, varchar, etc.)
+	ColumnType     string // full type string (varchar(100), int unsigned)
+	Nullable       bool
+	Default        *string
+	DefaultKind    ColumnDefaultKind
+	DefaultDropped bool // true when ALTER COLUMN DROP DEFAULT was used
+	AutoIncrement  bool
+	Charset        string
+	Collation      string
+	Comment        string
+	OnUpdate       string
+	OnUpdateKind   ColumnDefaultKind
+	Generated      *GeneratedColumnInfo
+	Invisible      bool
+	Hidden         ColumnHiddenKind
+	SRID           int // Spatial Reference ID (0 = not set)
 	// SystemVersioning is "WITH" / "WITHOUT" for a column-level
 	// WITH/WITHOUT SYSTEM VERSIONING attribute, else "".
 	SystemVersioning string

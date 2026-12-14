@@ -142,22 +142,6 @@ func TestTableSampleAnalyzedView(t *testing.T) {
 	if got := view.AnalyzedQuery.RangeTable[0].Sample; got != want {
 		t.Errorf("analyzed body's sample = %q, want %q", got, want)
 	}
-
-	list, err := parser.Parse("SELECT a FROM v")
-	if err != nil {
-		t.Fatal(err)
-	}
-	q, err := c.AnalyzeSelectStmt(list.Items[0].(*ast.SelectStmt))
-	if err != nil {
-		t.Fatal(err)
-	}
-	expanded := q.ExpandMergeViews(c).RangeTable[0].Subquery
-	if expanded == nil {
-		t.Fatal("the view did not expand")
-	}
-	if got := expanded.RangeTable[0].Sample; got != want {
-		t.Errorf("expanded body's sample = %q, want %q", got, want)
-	}
 }
 
 // TestTableSampleNotResolvedTiDB records why the analyzed query keeps the clause as

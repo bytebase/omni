@@ -1,52 +1,8 @@
 package analysis
 
 import (
-	"errors"
-
-	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/databricks/parser"
 )
-
-// classify parses a single Databricks SQL statement and returns its QueryType.
-// Empty, whitespace-only, comment-only, or semicolon-only input returns
-// QueryTypeUnknown with a nil error; multi-statement input or lexical/syntax
-// errors return an error with statement-relative byte offsets.
-func classify(statement string) (analysis.QueryType, error) {
-	if err := firstLexError(statement); err != nil {
-		return analysis.QueryTypeUnknown, err
-	}
-	var nonEmpty []parser.Segment
-	for _, seg := range parser.Split(statement) {
-		if !seg.Empty() {
-			nonEmpty = append(nonEmpty, seg)
-		}
-	}
-	if len(nonEmpty) == 0 {
-		return analysis.QueryTypeUnknown, nil
-	}
-	if len(nonEmpty) > 1 {
-		return analysis.QueryTypeUnknown, errors.New("expected a single Databricks SQL statement")
-	}
-	seg := nonEmpty[0]
-	if body, off, ok := explainAnalyzeBody(seg.Text); ok {
-		res, err := parser.ParseDatabricks(body)
-		if err != nil {
-			return analysis.QueryTypeUnknown, offsetParseError(err, seg.ByteStart+off)
-		}
-		if res == nil || len(res.Statements) != 1 {
-			return analysis.QueryTypeUnknown, errors.New("expected a single Databricks SQL statement")
-		}
-		return analysis.Explain, nil
-	}
-	res, err := parser.ParseDatabricks(seg.Text)
-	if err != nil {
-		return analysis.QueryTypeUnknown, offsetParseError(err, seg.ByteStart)
-	}
-	if res == nil || len(res.Statements) != 1 {
-		return analysis.QueryTypeUnknown, errors.New("expected a single Databricks SQL statement")
-	}
-	return classifyParsedStatement(res.Statements[0]), nil
-}
 
 // statementReadsRows reports whether the server answers statement with rows.
 // SELECT, WITH (when its main statement is a query), FROM-first queries,
@@ -114,35 +70,5 @@ func astReadsRows(stmt parser.Statement) bool {
 		return true
 	default:
 		return false
-	}
-}
-
-func classifyParsedStatement(stmt parser.Statement) analysis.QueryType {
-	ps, ok := stmt.(*parser.ParsedStmt)
-	if !ok || ps == nil {
-		return analysis.QueryTypeUnknown
-	}
-	switch ps.Kind {
-	case parser.StmtQuery:
-		return analysis.Select
-	case parser.StmtExplain:
-		return analysis.Explain
-	case parser.StmtShow, parser.StmtDescribe:
-		return analysis.SelectInfoSchema
-	case parser.StmtInsert, parser.StmtMultiInsert, parser.StmtUpdate,
-		parser.StmtDelete, parser.StmtMerge, parser.StmtLoadData:
-		return analysis.DML
-	case parser.StmtCreateNamespace, parser.StmtAlterNamespace, parser.StmtDropNamespace,
-		parser.StmtCreateTable, parser.StmtCreateTableLike, parser.StmtReplaceTable,
-		parser.StmtAlterTable, parser.StmtDropTable,
-		parser.StmtCreateView, parser.StmtAlterView, parser.StmtDropView,
-		parser.StmtCreateFunction, parser.StmtDropFunction,
-		parser.StmtCreateIndex, parser.StmtDropIndex,
-		parser.StmtTruncate, parser.StmtRepair, parser.StmtComment,
-		parser.StmtAnalyze, parser.StmtRefresh,
-		parser.StmtCache, parser.StmtUncache, parser.StmtClearCache:
-		return analysis.DDL
-	default:
-		return analysis.QueryTypeUnknown
 	}
 }

@@ -1,15 +1,10 @@
 package parser
 
-// This file ships the GoogleSQL statement splitters:
+// This file holds the GoogleSQL statement splitter. It is block-aware: it keeps
+// procedural BEGIN/END (and IF/CASE/LOOP/WHILE/REPEAT/FOR) blocks whole, so a ';'
+// inside a script block or a CREATE PROCEDURE body does not split it.
 //
-//   - Split      — block-aware: keeps procedural BEGIN/END (and
-//                  IF/CASE/LOOP/WHILE/REPEAT/FOR) blocks whole, so a ';'
-//                  inside a script block or a CREATE PROCEDURE body does not
-//                  split it. The parser, bigquery/analysis and the driver use it.
-//   - SplitFlat  — pure lexer split on every top-level ';' (the legacy
-//                  BigQuery lexer split).
-//
-// Both reuse the hand-written Lexer, which already hides string / bytes /
+// It reuses the hand-written Lexer, which already hides string / bytes /
 // backtick-identifier / comment content, so a ';' inside a literal, a quoted
 // identifier, or a comment is never mistaken for a delimiter.
 
@@ -29,7 +24,7 @@ type Segment struct {
 
 // Empty reports whether the segment contains no meaningful SQL content — only
 // whitespace and comments. It re-lexes Text and checks whether the first token
-// is tokEOF. Both splitters return empty segments; a caller that parses or
+// is tokEOF. Split returns empty segments; a caller that parses or
 // executes statements skips them.
 func (s Segment) Empty() bool {
 	return NewLexer(s.Text).NextToken().Type == tokEOF
@@ -43,53 +38,14 @@ const (
 	stateInBlock                   // inside a procedural BEGIN/IF/CASE/LOOP/WHILE/REPEAT/FOR block body
 )
 
-// SplitFlat splits input on every top-level ';'. It mirrors the legacy
-// bigquery.SplitSQL (base.SplitSQLByLexer over the GoogleSQL lexer):
-// control-flow keywords are NOT treated specially, so a ';' inside a
-// procedural body WOULD split.
-//
-// The returned slice contains one Segment per delimiter-separated chunk,
-// including the chunks that hold no statement — a lone semicolon, whitespace, a
-// comment, or comment-only text after the last ';' — which Segment.Empty
-// reports. A caller that accounts for every delimiter needs them; a caller that
-// parses or executes statements skips them. SplitFlat is infallible — lexing errors are suppressed here; callers who need them use
-// NewLexer(input).Errors() or Parse, which promotes lex errors to diagnostics.
-func SplitFlat(input string) []Segment {
-	if len(input) == 0 {
-		return nil
-	}
-	l := NewLexer(input)
-	var segments []Segment
-	stmtStart := 0
-
-	emit := func(end int) {
-		segments = append(segments, Segment{Text: input[stmtStart:end], ByteStart: stmtStart, ByteEnd: end})
-	}
-
-	for {
-		tok := l.NextToken()
-		if tok.Type == tokEOF {
-			break
-		}
-		if tok.Type == int(';') {
-			emit(tok.Loc.Start)
-			stmtStart = tok.Loc.End
-		}
-	}
-	if stmtStart < len(input) {
-		emit(len(input))
-	}
-	return segments
-}
-
 // Split extracts top-level SQL statements from input, keeping procedural
 // BEGIN/END (and IF/CASE/LOOP/WHILE/REPEAT/FOR) blocks whole. A ';' that
 // separates control statements inside a script block or a stored-procedure
 // body does not split the enclosing statement.
 //
 // The returned slice contains one Segment per delimiter-separated chunk,
-// including the chunks that hold no statement, which Segment.Empty reports (see
-// SplitFlat). Split is infallible (lexing errors are suppressed here, as in SplitFlat).
+// including the chunks that hold no statement, which Segment.Empty reports. Split is
+// infallible: callers who need lexing errors use NewLexer(input).Errors() or Parse.
 //
 // Block model (GoogleSQLParser.g4 procedural statements):
 //   - Openers: BEGIN, IF, CASE, LOOP, WHILE, REPEAT, FOR.

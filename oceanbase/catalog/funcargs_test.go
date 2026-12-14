@@ -158,8 +158,8 @@ func TestFunctionArgumentFunctionalIndexValidation(t *testing.T) {
 
 // A view over POSITION has to be analyzed, not skipped. An expression the
 // analyzer does not know fails the whole view body, createView stores a nil
-// AnalyzedQuery, and ExpandMergeViews can then neither expand the view nor
-// carry its column lineage — all without an error anywhere.
+// AnalyzedQuery, and the view's columns get no type — all without an error
+// anywhere.
 func TestFunctionArgumentViewAnalysis(t *testing.T) {
 	c := New()
 	results, err := c.Exec("CREATE DATABASE d; USE d; "+

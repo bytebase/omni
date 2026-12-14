@@ -205,10 +205,8 @@ const (
 	// RTERelation is a base table or view referenced from FROM.
 	//
 	// For views: the analyzer sets IsView=true and ViewAlgorithm. The view's
-	// underlying body is NOT substituted into Subquery here. Consumers that
-	// want lineage transparency through MERGE views call the (Phase 2)
-	// helper `(*Query).ExpandMergeViews()` to perform substitution at consume
-	// time, so each consumer decides whether to expand.
+	// underlying body is NOT substituted into Subquery; View.AnalyzedQuery
+	// holds it.
 	RTERelation RTEKind = iota
 
 	// RTESubquery is a subquery in FROM (`FROM (SELECT ...) AS x`).
@@ -303,8 +301,7 @@ type RangeTableEntryQ struct {
 	// RTECTE (for convenience when walking).
 	//
 	// IMPORTANT: For RTERelation referring to a view, Subquery is NOT
-	// populated by the analyzer. View body expansion happens at consume time
-	// via (*Query).ExpandMergeViews() — see RTERelation doc.
+	// populated; see the RTERelation doc.
 	Subquery *Query
 
 	// JoinType / JoinUsing — populated for RTEJoin only. Mirrors the
@@ -357,11 +354,9 @@ const (
 	ViewAlgUndefined
 
 	// ViewAlgMerge — view body is rewritten into the referencing query.
-	// Lineage-transparent: callers of ExpandMergeViews() will see through it.
 	ViewAlgMerge
 
 	// ViewAlgTemptable — view is materialized into a temporary table.
-	// Lineage-opaque: ExpandMergeViews() does not expand TEMPTABLE views.
 	ViewAlgTemptable
 )
 
@@ -600,9 +595,6 @@ var BoolType = &ResolvedType{
 //   - RTECTE:      recurse into the CTE body's TargetList[AttNum-1].Expr
 //   - RTEJoin:     dispatch to the underlying Left/Right RTE based on which
 //     side the column was coalesced from
-//
-// For RTERelation that is a view (IsView=true), the walker may call
-// (*Query).ExpandMergeViews() first to make MERGE views transparent.
 type VarExprQ struct {
 	// RangeIdx is the 0-based index into Query.RangeTable.
 	RangeIdx int

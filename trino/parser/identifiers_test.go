@@ -151,52 +151,6 @@ func TestParseQualifiedName_NonReservedAfterDot(t *testing.T) {
 	}
 }
 
-// TestNormalizeTrinoIdentifier verifies the exported normalizer is a faithful
-// port of the legacy bytebase helper: unquoted (and backtick) spellings fold to
-// lower case, only surrounding double-quotes are stripped (case preserved), and
-// a doubled-quote escape is NOT collapsed (legacy slices the inter-quote bytes
-// verbatim).
-func TestNormalizeTrinoIdentifier(t *testing.T) {
-	cases := []struct {
-		in   string
-		want string
-	}{
-		{"MyCol", "mycol"},
-		{`"MyCol"`, "MyCol"},
-		{"UPPER", "upper"},
-		{`"keep THIS"`, "keep THIS"},
-		// Legacy parity: backticks are NOT stripped (not valid Trino quoting);
-		// the whole spelling is lower-cased.
-		{"`MyCol`", "`mycol`"},
-		// Legacy parity: the "" escape is left as-is, not collapsed to ".
-		{`"a""b"`, `a""b`},
-	}
-	for _, c := range cases {
-		if got := NormalizeTrinoIdentifier(c.in); got != c.want {
-			t.Errorf("NormalizeTrinoIdentifier(%q) = %q, want %q", c.in, got, c.want)
-		}
-	}
-}
-
-// TestExtractQualifiedNameParts verifies the exported helper splits a dotted
-// name into normalized parts, handling quoting per Trino rules. Mirrors the
-// legacy bytebase ExtractQualifiedNameParts helper.
-func TestExtractQualifiedNameParts(t *testing.T) {
-	parts, err := ExtractQualifiedNameParts(`Cat."My Schema".TBL`)
-	if err != nil {
-		t.Fatalf("ExtractQualifiedNameParts: %v", err)
-	}
-	want := []string{"cat", "My Schema", "tbl"}
-	if len(parts) != len(want) {
-		t.Fatalf("got %v, want %v", parts, want)
-	}
-	for i := range want {
-		if parts[i] != want[i] {
-			t.Errorf("part %d = %q, want %q", i, parts[i], want[i])
-		}
-	}
-}
-
 // TestParseQualifiedNameString verifies the standalone ParseQualifiedName entry
 // returns a node whose String() is source-faithful (re-quoting preserved).
 func TestParseQualifiedNameString(t *testing.T) {

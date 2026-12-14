@@ -160,9 +160,7 @@ type Column struct {
 	// CREATE echoes `/*!80003 SRID 0 */`; ST_GEOMETRY_COLUMNS.SRS_ID is 0 vs NULL), so
 	// presence cannot be derived from SRID != 0. Emit and diff gate on HasSRID; a
 	// non-spatial column leaves it false.
-	HasSRID           bool
-	DefaultAnalyzed   AnalyzedExpr // Phase 3: analyzed DEFAULT expression
-	GeneratedAnalyzed AnalyzedExpr // Phase 3: analyzed GENERATED ALWAYS AS expression
+	HasSRID bool
 }
 
 type ColumnDefaultKind int

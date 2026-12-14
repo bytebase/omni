@@ -140,16 +140,6 @@ func (c *Catalog) Schemas(database string) []*metadata.SchemaMetadata {
 	return target.schemas
 }
 
-// ListDatabaseSchemaNames returns the schema names in the named database in
-// load order.
-func (c *Catalog) ListDatabaseSchemaNames(database string) []string {
-	target := c.DatabaseCatalog(database)
-	if target == nil {
-		return nil
-	}
-	return target.ListSchemaNames()
-}
-
 // GetDatabaseSchema returns the named schema in the named database, or nil.
 func (c *Catalog) GetDatabaseSchema(database, schemaName string) *metadata.SchemaMetadata {
 	target := c.DatabaseCatalog(database)

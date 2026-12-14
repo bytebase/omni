@@ -584,18 +584,6 @@ func TestRequalifySequences(t *testing.T) {
 	}
 }
 
-func TestMultiFileDefinitionWritesSequences(t *testing.T) {
-	meta := &metadata.DatabaseSchemaMetadata{Name: "app", Schemas: []*metadata.SchemaMetadata{{
-		Sequences: []*metadata.SequenceMetadata{{Name: "s", Start: "1", MinValue: "1", MaxValue: "9223372036854775806", Increment: "1", CacheSize: "1000"}},
-		Tables:    []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "a", Type: "int", Default: "'nextval(`app`.`s`)'"}}}},
-	}}}
-	files, err := MultiFileDefinition(meta)
-	require.NoError(t, err)
-	require.Len(t, files, 2)
-	require.Equal(t, "CREATE SEQUENCE `s` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle;\n\n", files[0].Content)
-	require.Contains(t, files[1].Content, "DEFAULT nextval(`s`)")
-}
-
 func TestFunctionDefinitionRestoresEmptySQLMode(t *testing.T) {
 	got, err := FunctionDefinition(&metadata.FunctionMetadata{
 		Name:                "f",

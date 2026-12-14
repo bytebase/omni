@@ -198,14 +198,14 @@ func TestGrantPrivileges_Structure(t *testing.T) {
 
 	t.Run("grant_delete_on_schema", func(t *testing.T) {
 		stmt := dclParseOne(t, "GRANT DELETE ON SCHEMA finance TO bob").(*GrantPrivStmt)
-		if !stmt.On.IsSchema() || stmt.On.Object.Normalize() != "finance" {
+		if stmt.On.Qualifier == nil || stmt.On.Qualifier.Normalize() != "schema" || stmt.On.Object.Normalize() != "finance" {
 			t.Errorf("On = %+v, want SCHEMA finance", stmt.On)
 		}
 	})
 
 	t.Run("grant_select_on_table_kw_with_grant_option", func(t *testing.T) {
 		stmt := dclParseOne(t, "GRANT SELECT ON TABLE orders TO alice WITH GRANT OPTION").(*GrantPrivStmt)
-		if !stmt.On.IsTable() {
+		if stmt.On.Qualifier == nil || stmt.On.Qualifier.Normalize() != "table" {
 			t.Errorf("On.Qualifier = %v, want TABLE", stmt.On.Qualifier)
 		}
 		if !stmt.GrantOption {
@@ -326,7 +326,7 @@ func TestGrantPrivileges_Structure(t *testing.T) {
 		if stmt.On.Branch == nil || stmt.On.Branch.Normalize() != "audit" {
 			t.Errorf("Branch = %v, want audit", stmt.On.Branch)
 		}
-		if !stmt.On.IsTable() || stmt.On.Object.Normalize() != "orders" {
+		if stmt.On.Qualifier == nil || stmt.On.Qualifier.Normalize() != "table" || stmt.On.Object.Normalize() != "orders" {
 			t.Errorf("IN target = qualifier %v object %v, want TABLE orders", stmt.On.Qualifier, stmt.On.Object)
 		}
 	})

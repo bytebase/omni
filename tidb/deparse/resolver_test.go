@@ -65,9 +65,6 @@ func resolveAndDeparse(t *testing.T, cat *catalog.Catalog, sql string) string {
 		t.Fatalf("expected SelectStmt, got %T", list.Items[0])
 	}
 
-	// Apply rewrites first (NOT folding, boolean context), then resolve
-	deparse.RewriteSelectStmt(sel)
-
 	// Get the database default charset for the resolver
 	defaultCharset := ""
 	db := cat.GetDatabase(cat.CurrentDatabase())
@@ -364,7 +361,6 @@ func TestResolver_Section_6_4_JoinNormalization(t *testing.T) {
 			TargetList: []ast.ExprNode{&ast.StarExpr{}},
 			From:       []ast.TableExpr{join},
 		}
-		deparse.RewriteSelectStmt(sel)
 		resolver := &deparse.Resolver{Lookup: catalogLookup(cat)}
 		resolved := resolver.Resolve(sel)
 		got := deparse.DeparseSelect(resolved)

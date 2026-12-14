@@ -96,10 +96,6 @@ func TestQueryTypeClassification(t *testing.T) {
 			queryType, isAnalyze := queryTypeOf(node)
 			assert.Equal(t, tt.wantQueryType, queryType, "Query type mismatch")
 			assert.Equal(t, tt.wantIsAnalyze, isAnalyze, "isAnalyze mismatch")
-
-			assert.Equal(t, tt.wantQueryType == omnianalysis.Select || tt.wantQueryType == omnianalysis.Explain || tt.wantQueryType == omnianalysis.SelectInfoSchema, isReadOnlyStatement(node), "IsReadOnlyStatement mismatch")
-			assert.Equal(t, tt.wantQueryType == omnianalysis.DML, isDataChangingStatement(node), "IsDataChangingStatement mismatch")
-			assert.Equal(t, tt.wantQueryType == omnianalysis.DDL, isSchemaChangingStatement(node), "IsSchemaChangingStatement mismatch")
 		})
 	}
 }
@@ -189,28 +185,4 @@ func TestQueryTypeOfEXPLAINANALYZEWrite(t *testing.T) {
 	queryType, isAnalyze := queryTypeOfText(t, "EXPLAIN ANALYZE UPDATE users SET name = 'John'")
 	require.Equal(t, omnianalysis.DML, queryType)
 	require.True(t, isAnalyze)
-}
-
-// TestQueryTypeFromText pins the statement-text system-schema promotion that
-// only a text entry point can apply.
-func TestQueryTypeFromText(t *testing.T) {
-	tests := []struct {
-		statement string
-		want      omnianalysis.QueryType
-	}{
-		{"SELECT * FROM users", omnianalysis.Select},
-		{"SELECT * FROM system.runtime.nodes", omnianalysis.SelectInfoSchema},
-		{"SELECT * FROM information_schema.tables", omnianalysis.SelectInfoSchema},
-		{"SELECT * FROM catalog.schemas", omnianalysis.SelectInfoSchema},
-		{"SELECT * FROM metadata.schemas", omnianalysis.SelectInfoSchema},
-		{"EXPLAIN SELECT * FROM system.runtime.nodes", omnianalysis.SelectInfoSchema},
-		{"INSERT INTO users VALUES (1)", omnianalysis.DML},
-		{"", omnianalysis.QueryTypeUnknown},
-		{"SELECT * FROM", omnianalysis.QueryTypeUnknown},
-	}
-	for _, tt := range tests {
-		t.Run(tt.statement, func(t *testing.T) {
-			require.Equal(t, tt.want, queryTypeFromText(tt.statement))
-		})
-	}
 }

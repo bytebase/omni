@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/tidb/ast"
-	"github.com/bytebase/omni/tidb/parser"
 	gomysql "github.com/go-sql-driver/mysql"
 )
 
@@ -92,22 +90,6 @@ func TestAsOfAnalyzedView(t *testing.T) {
 	const want = "as of timestamp (now() - interval 1 second)"
 	if got := view.AnalyzedQuery.RangeTable[0].AsOf; got != want {
 		t.Errorf("AnalyzedQuery AsOf = %q, want %q", got, want)
-	}
-
-	list, err := parser.Parse("SELECT a FROM v")
-	if err != nil {
-		t.Fatal(err)
-	}
-	q, err := c.AnalyzeSelectStmt(list.Items[0].(*ast.SelectStmt))
-	if err != nil {
-		t.Fatal(err)
-	}
-	expanded := q.ExpandMergeViews(c).RangeTable[0].Subquery
-	if expanded == nil {
-		t.Fatal("the view did not expand")
-	}
-	if got := expanded.RangeTable[0].AsOf; got != want {
-		t.Errorf("expanded body AsOf = %q, want %q", got, want)
 	}
 }
 
