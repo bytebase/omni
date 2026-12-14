@@ -136,10 +136,6 @@ func loaderCompatAcceptCases() []loaderCompatCase {
 			sql:  `CREATE TEMPORARY TABLE zc ();`,
 		},
 		{
-			name: "unlogged_zero_column_table",
-			sql:  `CREATE UNLOGGED TABLE zc ();`,
-		},
-		{
 			name: "create_table_as_zero_output_columns",
 			sql:  `CREATE TABLE zc AS SELECT;`,
 		},

@@ -19,9 +19,6 @@ func TestExtractTableRefs(t *testing.T) {
 		{"ALTER VIEW IF EXISTS s.v RENAME ", 32, []string{"v"}},
 		{"ALTER MATERIALIZED VIEW mv RENAME COLUMN ", 41, []string{"mv"}},
 		{"ALTER MATERIALIZED VIEW mv RENAME ", 34, []string{"mv"}},
-		// DDL: CREATE INDEX
-		{"CREATE INDEX idx ON orders (", 27, []string{"orders"}},
-		{"CREATE UNIQUE INDEX idx ON orders (", 34, []string{"orders"}},
 		// DDL: COMMENT ON COLUMN
 		{"COMMENT ON COLUMN users.name IS ", 31, []string{"users"}},
 		{"COMMENT ON COLUMN public.users.name IS ", 39, []string{"users"}},

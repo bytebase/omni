@@ -204,14 +204,14 @@ func (p *Parser) parseOptReloptions() (*nodes.List, error) {
 	return nil, nil
 }
 
-// parseCreateMatViewStmt parses a CREATE [UNLOGGED] MATERIALIZED VIEW statement.
+// parseCreateMatViewStmt parses a CREATE MATERIALIZED VIEW statement.
 // The CREATE keyword has already been consumed by the caller.
 // The MATERIALIZED keyword has NOT been consumed yet.
 //
 //	CreateMatViewStmt:
 //	    CREATE OptNoLog MATERIALIZED VIEW create_mv_target AS SelectStmt opt_with_data
 //	    | CREATE OptNoLog MATERIALIZED VIEW IF NOT EXISTS create_mv_target AS SelectStmt opt_with_data
-func (p *Parser) parseCreateMatViewStmt(relpersistence byte) (*nodes.CreateTableAsStmt, error) {
+func (p *Parser) parseCreateMatViewStmt() (*nodes.CreateTableAsStmt, error) {
 	// MATERIALIZED has already been consumed by the caller.
 	// VIEW
 	if _, err := p.expect(VIEW); err != nil {
@@ -236,7 +236,7 @@ func (p *Parser) parseCreateMatViewStmt(relpersistence byte) (*nodes.CreateTable
 	if err != nil {
 		return nil, err
 	}
-	into.Rel.Relpersistence = relpersistence
+	into.Rel.Relpersistence = byte(nodes.RELPERSISTENCE_PERMANENT)
 
 	// AS
 	if _, err := p.expect(AS); err != nil {

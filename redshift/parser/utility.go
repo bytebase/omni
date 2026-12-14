@@ -119,86 +119,9 @@ func (p *Parser) parseExplainableStmt() (nodes.Node, error) {
 	}
 }
 
-// parseDoStmt parses a DO statement. The DO keyword has already been consumed.
-//
-//	DoStmt: DO dostmt_opt_list
-//	dostmt_opt_list: dostmt_opt_item | dostmt_opt_list dostmt_opt_item
-func (p *Parser) parseDoStmt() (nodes.Node, error) {
-	loc := p.prev.Loc // DO already consumed
-	var items []nodes.Node
-	for {
-		item, err := p.parseDostmtOptItem()
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, item)
-		if p.cur.Type != SCONST && p.cur.Type != LANGUAGE {
-			break
-		}
-	}
-	return &nodes.DoStmt{Args: &nodes.List{Items: items}, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
-}
-
-// parseDostmtOptItem parses dostmt_opt_item.
-//
-//	dostmt_opt_item: Sconst | LANGUAGE NonReservedWord_or_Sconst
-func (p *Parser) parseDostmtOptItem() (*nodes.DefElem, error) {
-	loc := p.pos()
-	if p.cur.Type == LANGUAGE {
-		p.advance()
-		var lang string
-		if p.cur.Type == SCONST {
-			lang = p.cur.Str
-			p.advance()
-		} else {
-			var err error
-			if lang, err = p.parseNonReservedWord(); err != nil {
-				return nil, err
-			}
-		}
-		return &nodes.DefElem{Defname: "language", Arg: &nodes.String{Str: lang}, Loc: nodes.Loc{Start: loc, End: p.pos()}}, nil
-	}
-	s := p.cur.Str
-	if _, err := p.expect(SCONST); err != nil {
-		return nil, err
-	}
-	return &nodes.DefElem{Defname: "as", Arg: &nodes.String{Str: s}, Loc: nodes.Loc{Start: loc, End: p.pos()}}, nil
-}
-
 // parseCheckPointStmt parses a CHECKPOINT statement.
 func (p *Parser) parseCheckPointStmt() (nodes.Node, error) {
 	return &nodes.CheckPointStmt{Loc: nodes.Loc{Start: p.prev.Loc, End: p.prev.End}}, nil
-}
-
-// parseDiscardStmt parses a DISCARD statement.
-func (p *Parser) parseDiscardStmt() (nodes.Node, error) {
-	loc := p.prev.Loc // DISCARD already consumed
-	switch p.cur.Type {
-	case ALL:
-		p.advance()
-		return &nodes.DiscardStmt{Target: nodes.DISCARD_ALL, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
-	case TEMP:
-		p.advance()
-		return &nodes.DiscardStmt{Target: nodes.DISCARD_TEMP, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
-	case TEMPORARY:
-		p.advance()
-		return &nodes.DiscardStmt{Target: nodes.DISCARD_TEMP, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
-	case PLANS:
-		p.advance()
-		return &nodes.DiscardStmt{Target: nodes.DISCARD_PLANS, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
-	case SEQUENCES:
-		p.advance()
-		return &nodes.DiscardStmt{Target: nodes.DISCARD_SEQUENCES, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
-	// exhaustive: gram.y DiscardStmt names one of these targets.
-	default:
-		if p.collectMode() {
-			for _, t := range []int{ALL, TEMP, TEMPORARY, PLANS, SEQUENCES} {
-				p.addTokenCandidate(t)
-			}
-			return nil, errCollecting
-		}
-		return nil, p.syntaxErrorAtCur()
-	}
 }
 
 // parseListenStmt parses a LISTEN statement.
@@ -209,20 +132,6 @@ func (p *Parser) parseListenStmt() (nodes.Node, error) {
 		return nil, err
 	}
 	return &nodes.ListenStmt{Conditionname: name, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
-}
-
-// parseUnlistenStmt parses an UNLISTEN statement.
-func (p *Parser) parseUnlistenStmt() (nodes.Node, error) {
-	loc := p.prev.Loc // UNLISTEN already consumed
-	if p.cur.Type == '*' {
-		p.advance()
-		return &nodes.UnlistenStmt{Conditionname: "", Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
-	}
-	name, err := p.parseColId()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.UnlistenStmt{Conditionname: name, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
 }
 
 // parseNotifyStmt parses a NOTIFY statement.
@@ -283,27 +192,4 @@ func (p *Parser) parseCallStmt() (nodes.Node, error) {
 		Funccall: fc.(*nodes.FuncCall),
 		Loc:      nodes.Loc{Start: stmtLoc, End: p.prev.End},
 	}, nil
-}
-
-// parseReassignOwnedStmt parses a REASSIGN OWNED BY statement.
-func (p *Parser) parseReassignOwnedStmt() (nodes.Node, error) {
-	loc := p.prev.Loc // REASSIGN already consumed
-	if _, err := p.expect(OWNED); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(BY); err != nil {
-		return nil, err
-	}
-	roles, err := p.parseRoleList()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(TO); err != nil {
-		return nil, err
-	}
-	newrole, err := p.parseRoleSpec()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.ReassignOwnedStmt{Roles: roles, Newrole: newrole, Loc: nodes.Loc{Start: loc, End: p.prev.End}}, nil
 }

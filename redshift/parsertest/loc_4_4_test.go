@@ -41,23 +41,6 @@ func TestLocCallStmt(t *testing.T) {
 	}
 }
 
-func TestLocDoStmt(t *testing.T) {
-	sql := "DO $$ BEGIN RAISE NOTICE 'hi'; END $$"
-	list, err := parser.Parse(sql)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw := list.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.DoStmt)
-	if stmt.Loc.Start == -1 || stmt.Loc.End == -1 {
-		t.Fatalf("DoStmt Loc not set: %+v", stmt.Loc)
-	}
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	if got != sql {
-		t.Errorf("DoStmt text = %q, want %q", got, sql)
-	}
-}
-
 func TestLocCheckPointStmt(t *testing.T) {
 	sql := "CHECKPOINT"
 	list, err := parser.Parse(sql)
@@ -72,23 +55,6 @@ func TestLocCheckPointStmt(t *testing.T) {
 	got := sql[stmt.Loc.Start:stmt.Loc.End]
 	if got != sql {
 		t.Errorf("CheckPointStmt text = %q, want %q", got, sql)
-	}
-}
-
-func TestLocDiscardStmt(t *testing.T) {
-	sql := "DISCARD ALL"
-	list, err := parser.Parse(sql)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw := list.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.DiscardStmt)
-	if stmt.Loc.Start == -1 || stmt.Loc.End == -1 {
-		t.Fatalf("DiscardStmt Loc not set: %+v", stmt.Loc)
-	}
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	if got != sql {
-		t.Errorf("DiscardStmt text = %q, want %q", got, sql)
 	}
 }
 
@@ -126,23 +92,6 @@ func TestLocNotifyStmt(t *testing.T) {
 	}
 }
 
-func TestLocUnlistenStmt(t *testing.T) {
-	sql := "UNLISTEN mychannel"
-	list, err := parser.Parse(sql)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw := list.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.UnlistenStmt)
-	if stmt.Loc.Start == -1 || stmt.Loc.End == -1 {
-		t.Fatalf("UnlistenStmt Loc not set: %+v", stmt.Loc)
-	}
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	if got != sql {
-		t.Errorf("UnlistenStmt text = %q, want %q", got, sql)
-	}
-}
-
 func TestLocLoadStmt(t *testing.T) {
 	sql := "LOAD 'mylib'"
 	list, err := parser.Parse(sql)
@@ -157,22 +106,5 @@ func TestLocLoadStmt(t *testing.T) {
 	got := sql[stmt.Loc.Start:stmt.Loc.End]
 	if got != sql {
 		t.Errorf("LoadStmt text = %q, want %q", got, sql)
-	}
-}
-
-func TestLocReassignOwnedStmt(t *testing.T) {
-	sql := "REASSIGN OWNED BY oldrole TO newrole"
-	list, err := parser.Parse(sql)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw := list.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.ReassignOwnedStmt)
-	if stmt.Loc.Start == -1 || stmt.Loc.End == -1 {
-		t.Fatalf("ReassignOwnedStmt Loc not set: %+v", stmt.Loc)
-	}
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	if got != sql {
-		t.Errorf("ReassignOwnedStmt text = %q, want %q", got, sql)
 	}
 }

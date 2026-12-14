@@ -5,7 +5,7 @@ import (
 )
 
 // ---------------------------------------------------------------------------
-// DefineStmt: CREATE AGGREGATE / OPERATOR / TYPE / TEXT SEARCH / COLLATION
+// DefineStmt: CREATE AGGREGATE / OPERATOR
 // ---------------------------------------------------------------------------
 
 // parseDefineStmtAggregate parses CREATE [OR REPLACE] AGGREGATE ...
@@ -79,9 +79,6 @@ func (p *Parser) parseDefineStmtOperator(stmtLoc int) (nodes.Node, error) {
 	if p.cur.Type == CLASS {
 		return p.parseCreateOpClassStmt(stmtLoc)
 	}
-	if p.cur.Type == FAMILY {
-		return p.parseCreateOpFamilyStmt(stmtLoc)
-	}
 	opname, err := p.parseAnyOperator()
 	if err != nil {
 		return nil, err
@@ -95,154 +92,6 @@ func (p *Parser) parseDefineStmtOperator(stmtLoc int) (nodes.Node, error) {
 		Defnames:   opname,
 		Definition: def,
 		Loc:        nodes.Loc{Start: stmtLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseDefineStmtType parses CREATE TYPE ...
-// CREATE has already been consumed. Current token is TYPE.
-// stmtLoc is the byte offset of CREATE.
-func (p *Parser) parseDefineStmtType(stmtLoc int) (nodes.Node, error) {
-	p.advance() // consume TYPE
-	typeStart := p.pos()
-	typeName, err := p.parseAnyName()
-	if err != nil {
-		return nil, err
-	}
-	typeLoc := nodes.Loc{Start: typeStart, End: p.prev.End}
-
-	switch p.cur.Type {
-	case AS:
-		p.advance()
-		switch p.cur.Type {
-		case ENUM_P:
-			p.advance()
-			if _, err := p.expect('('); err != nil {
-				return nil, err
-			}
-			vals, err := p.parseOptEnumValList()
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
-			return &nodes.CreateEnumStmt{TypeName: typeName, Vals: vals, Loc: nodes.Loc{Start: stmtLoc, End: p.prev.End}}, nil
-		case RANGE:
-			p.advance()
-			params, err := p.parseDefinition()
-			if err != nil {
-				return nil, err
-			}
-			return &nodes.CreateRangeStmt{TypeName: typeName, Params: params, Loc: nodes.Loc{Start: stmtLoc, End: p.prev.End}}, nil
-		default:
-			// CompositeTypeStmt
-			if _, err := p.expect('('); err != nil {
-				return nil, err
-			}
-			var coldeflist *nodes.List
-			if p.cur.Type != ')' {
-				coldeflist, err = p.parseTableFuncElementList()
-				if err != nil {
-					return nil, err
-				}
-			}
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
-			return &nodes.CompositeTypeStmt{
-				Typevar:    makeRangeVarFromAnyName(typeName, typeLoc),
-				Coldeflist: coldeflist,
-				Loc:        nodes.Loc{Start: stmtLoc, End: p.prev.End},
-			}, nil
-		}
-	case '(':
-		def, err := p.parseDefinition()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.DefineStmt{Kind: nodes.OBJECT_TYPE, Defnames: typeName, Definition: def, Loc: nodes.Loc{Start: stmtLoc, End: p.prev.End}}, nil
-	default:
-		return &nodes.DefineStmt{Kind: nodes.OBJECT_TYPE, Defnames: typeName, Loc: nodes.Loc{Start: stmtLoc, End: p.prev.End}}, nil
-	}
-}
-
-// parseDefineStmtTextSearch parses CREATE TEXT SEARCH ...
-// CREATE has already been consumed. Current token is TEXT.
-// stmtLoc is the byte offset of CREATE.
-func (p *Parser) parseDefineStmtTextSearch(stmtLoc int) (nodes.Node, error) {
-	p.advance() // consume TEXT
-	if _, err := p.expect(SEARCH); err != nil {
-		return nil, err
-	}
-	var kind nodes.ObjectType
-	switch p.cur.Type {
-	case PARSER:
-		kind = nodes.OBJECT_TSPARSER
-	case DICTIONARY:
-		kind = nodes.OBJECT_TSDICTIONARY
-	case TEMPLATE:
-		kind = nodes.OBJECT_TSTEMPLATE
-	case CONFIGURATION:
-		kind = nodes.OBJECT_TSCONFIGURATION
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-	p.advance()
-	defnames, err := p.parseAnyName()
-	if err != nil {
-		return nil, err
-	}
-	def, err := p.parseDefinition()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.DefineStmt{Kind: kind, Defnames: defnames, Definition: def, Loc: nodes.Loc{Start: stmtLoc, End: p.prev.End}}, nil
-}
-
-// parseDefineStmtCollation parses CREATE COLLATION ...
-// CREATE has already been consumed. Current token is COLLATION.
-// stmtLoc is the byte offset of CREATE.
-func (p *Parser) parseDefineStmtCollation(stmtLoc int) (nodes.Node, error) {
-	p.advance() // consume COLLATION
-	ifNotExists := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(NOT); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		ifNotExists = true
-	}
-	defnames, err := p.parseAnyName()
-	if err != nil {
-		return nil, err
-	}
-	if p.cur.Type == FROM {
-		p.advance()
-		fromName, err := p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.DefineStmt{
-			Kind:        nodes.OBJECT_COLLATION,
-			Defnames:    defnames,
-			Definition:  &nodes.List{Items: []nodes.Node{makeDefElem("from", fromName)}},
-			IfNotExists: ifNotExists,
-			Loc:         nodes.Loc{Start: stmtLoc, End: p.prev.End},
-		}, nil
-	}
-	def, err := p.parseDefinition()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.DefineStmt{
-		Kind:        nodes.OBJECT_COLLATION,
-		Defnames:    defnames,
-		Definition:  def,
-		IfNotExists: ifNotExists,
-		Loc:         nodes.Loc{Start: stmtLoc, End: p.prev.End},
 	}, nil
 }
 
@@ -465,11 +314,6 @@ func makeOrderedSetArgs(directArgs *nodes.List, orderedArgs *nodes.List) *nodes.
 	}}
 }
 
-// ---------------------------------------------------------------------------
-// TableFuncElementList (for CompositeTypeStmt)
-// parseTableFuncElement is in alter_misc.go
-// ---------------------------------------------------------------------------
-
 func (p *Parser) parseTableFuncElementList() (*nodes.List, error) {
 	elem, err := p.parseTableFuncElement()
 	if err != nil {
@@ -671,272 +515,6 @@ func (p *Parser) parseOpclassPurpose() (*nodes.List, error) {
 		return nil, err
 	}
 	return name, nil
-}
-
-// ---------------------------------------------------------------------------
-// CreateOpFamilyStmt
-// ---------------------------------------------------------------------------
-
-func (p *Parser) parseCreateOpFamilyStmt(stmtLoc int) (nodes.Node, error) {
-	p.advance() // consume FAMILY
-	opfamilyname, err := p.parseAnyName()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(USING); err != nil {
-		return nil, err
-	}
-	amname, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.CreateOpFamilyStmt{Opfamilyname: opfamilyname, Amname: amname, Loc: nodes.Loc{Start: stmtLoc, End: p.prev.End}}, nil
-}
-
-// ---------------------------------------------------------------------------
-// AlterOpFamilyStmt (ADD/DROP items)
-// This handles ALTER OPERATOR FAMILY name USING name ADD/DROP ...
-// which is distinct from the ALTER ... SET SCHEMA / OWNER / RENAME
-// handled by alter_misc.go's parseAlterOperatorClassOrFamily.
-// ---------------------------------------------------------------------------
-
-func (p *Parser) parseAlterOpFamilyAddDrop(names *nodes.List, amname string, stmtLoc int) (nodes.Node, error) {
-	if p.cur.Type == ADD_P {
-		p.advance()
-		items, err := p.parseOpclassItemList()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterOpFamilyStmt{
-			Opfamilyname: names,
-			Amname:       amname,
-			IsDrop:       false,
-			Items:        items,
-			Loc:          nodes.Loc{Start: stmtLoc, End: p.prev.End},
-		}, nil
-	}
-	if _, err := p.expect(DROP); err != nil {
-		return nil, err
-	}
-	items, err := p.parseOpclassDropList()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.AlterOpFamilyStmt{
-		Opfamilyname: names,
-		Amname:       amname,
-		IsDrop:       true,
-		Items:        items,
-		Loc:          nodes.Loc{Start: stmtLoc, End: p.prev.End},
-	}, nil
-}
-
-func (p *Parser) parseOpclassDropList() (*nodes.List, error) {
-	item, err := p.parseOpclassDrop()
-	if err != nil {
-		return nil, err
-	}
-	items := []nodes.Node{item}
-	for p.cur.Type == ',' {
-		p.advance()
-		item, err := p.parseOpclassDrop()
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, item)
-	}
-	return &nodes.List{Items: items}, nil
-}
-
-func (p *Parser) parseOpclassDrop() (nodes.Node, error) {
-	itemLoc := p.pos()
-	var itemtype int
-	switch p.cur.Type {
-	case OPERATOR:
-		itemtype = nodes.OPCLASS_ITEM_OPERATOR
-	case FUNCTION:
-		itemtype = nodes.OPCLASS_ITEM_FUNCTION
-	// exhaustive: gram.y:6703 — opclass_drop enumerates OPERATOR and
-	// FUNCTION only. Unknown item kind in ALTER OPERATOR FAMILY ... DROP
-	// must raise so callers don't append nil into the drop-item list.
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-	p.advance()
-	numTok, err := p.expect(ICONST)
-	if err != nil {
-		return nil, err
-	}
-	number := int(numTok.Ival)
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	classArgs, err := p.parseTypeList()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return &nodes.CreateOpClassItem{
-		Itemtype:  itemtype,
-		Number:    number,
-		ClassArgs: classArgs,
-		Loc:       nodes.Loc{Start: itemLoc, End: p.prev.End},
-	}, nil
-}
-
-// ---------------------------------------------------------------------------
-// CreateStatsStmt
-// ---------------------------------------------------------------------------
-
-func (p *Parser) parseCreateStatsStmt(stmtLoc int) (nodes.Node, error) {
-	p.advance() // consume STATISTICS
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(NOT); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		defnames, err := p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-		statTypes, err := p.parseOptStatNameList()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(ON); err != nil {
-			return nil, err
-		}
-		exprs, err := p.parseStatsParams()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(FROM); err != nil {
-			return nil, err
-		}
-		relations, err := p.parseStatsFromList()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.CreateStatsStmt{
-			Defnames: defnames, StatTypes: statTypes,
-			Exprs: exprs, Relations: relations, IfNotExists: true,
-			Loc: nodes.Loc{Start: stmtLoc, End: p.prev.End},
-		}, nil
-	}
-	var defnames *nodes.List
-	if p.cur.Type != ON && p.cur.Type != '(' {
-		var err error
-		defnames, err = p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-	}
-	statTypes, err := p.parseOptStatNameList()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(ON); err != nil {
-		return nil, err
-	}
-	exprs, err := p.parseStatsParams()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(FROM); err != nil {
-		return nil, err
-	}
-	relations, err := p.parseStatsFromList()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.CreateStatsStmt{
-		Defnames: defnames, StatTypes: statTypes,
-		Exprs: exprs, Relations: relations, IfNotExists: false,
-		Loc: nodes.Loc{Start: stmtLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseStatsFromList parses CreateStatsStmt's from_list, which needs at
-// least one table_ref.
-func (p *Parser) parseStatsFromList() (*nodes.List, error) {
-	relations, err := p.parseFromList()
-	if err != nil {
-		return nil, err
-	}
-	if relations == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return relations, nil
-}
-
-func (p *Parser) parseOptStatNameList() (*nodes.List, error) {
-	if p.cur.Type != '(' {
-		return nil, nil
-	}
-	p.advance()
-	names, err := p.parseNameList()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return names, nil
-}
-
-func (p *Parser) parseStatsParams() (*nodes.List, error) {
-	param, err := p.parseStatsParam()
-	if err != nil {
-		return nil, err
-	}
-	items := []nodes.Node{param}
-	for p.cur.Type == ',' {
-		p.advance()
-		param, err := p.parseStatsParam()
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, param)
-	}
-	return &nodes.List{Items: items}, nil
-}
-
-func (p *Parser) parseStatsParam() (nodes.Node, error) {
-	elemLoc := p.pos()
-	if p.cur.Type == '(' {
-		p.advance()
-		expr, err := p.parseAExpr(0)
-		if err != nil {
-			return nil, err
-		}
-		if expr == nil {
-			return nil, p.syntaxErrorAtCur()
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		return &nodes.StatsElem{Expr: expr, Loc: nodes.Loc{Start: elemLoc, End: p.prev.End}}, nil
-	}
-	if p.isColIdElemStart() {
-		name, err := p.parseColId()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.StatsElem{Name: name, Loc: nodes.Loc{Start: elemLoc, End: p.prev.End}}, nil
-	}
-	expr, err := p.parseFuncExprWindowless()
-	if err != nil {
-		return nil, err
-	}
-	if expr == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return &nodes.StatsElem{Expr: expr, Loc: nodes.Loc{Start: elemLoc, End: p.prev.End}}, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -1291,12 +869,10 @@ func (p *Parser) parseDefACLRevokeAction() (*nodes.GrantStmt, error) {
 func (p *Parser) parseDefACLPrivilegeTarget() (int, error) {
 	targets := map[int]nodes.ObjectType{
 		TABLES: nodes.OBJECT_TABLE, FUNCTIONS: nodes.OBJECT_FUNCTION,
-		PROCEDURES: nodes.OBJECT_PROCEDURE, ROUTINES: nodes.OBJECT_FUNCTION,
-		SEQUENCES: nodes.OBJECT_SEQUENCE, TYPES_P: nodes.OBJECT_TYPE,
-		SCHEMAS: nodes.OBJECT_SCHEMA,
+		PROCEDURES: nodes.OBJECT_PROCEDURE,
 	}
 	if p.collectMode() {
-		for _, t := range []int{TABLES, FUNCTIONS, PROCEDURES, ROUTINES, SEQUENCES, TYPES_P, SCHEMAS} {
+		for _, t := range []int{TABLES, FUNCTIONS, PROCEDURES} {
 			p.addTokenCandidate(t)
 		}
 		return 0, errCollecting
@@ -1309,116 +885,12 @@ func (p *Parser) parseDefACLPrivilegeTarget() (int, error) {
 	return int(objtype), nil
 }
 
-// parseAlterStatisticsStmt parses ALTER STATISTICS ...
-// ALTER has already been consumed. Current token is STATISTICS.
-//
-// Ref: https://www.postgresql.org/docs/17/sql-alterstatistics.html
-//
-//	ALTER STATISTICS name RENAME TO new_name
-//	ALTER STATISTICS name OWNER TO { new_owner | CURRENT_ROLE | CURRENT_USER | SESSION_USER }
-//	ALTER STATISTICS name SET SCHEMA new_schema
-//	ALTER STATISTICS name SET STATISTICS target
-//	ALTER STATISTICS IF EXISTS name SET STATISTICS target
-func (p *Parser) parseAlterStatisticsStmt(stmtLoc int) (nodes.Node, error) {
-	p.advance() // consume STATISTICS
-
-	// IF EXISTS only applies to SET STATISTICS variant
-	missingOk := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		missingOk = true
-	}
-
-	defnames, err := p.parseAnyName()
-	if err != nil {
-		return nil, err
-	}
-
-	switch p.cur.Type {
-	case RENAME:
-		p.advance()
-		if _, err := p.expect(TO); err != nil {
-			return nil, err
-		}
-		newname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.RenameStmt{
-			RenameType: nodes.OBJECT_STATISTIC_EXT,
-			Object:     defnames,
-			Newname:    newname,
-		}, nil
-	case OWNER:
-		p.advance()
-		if _, err := p.expect(TO); err != nil {
-			return nil, err
-		}
-		roleSpec, err := p.parseRoleSpec()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterOwnerStmt{
-			ObjectType: nodes.OBJECT_STATISTIC_EXT,
-			Object:     defnames,
-			Newowner:   roleSpec,
-		}, nil
-	}
-
-	if _, err := p.expect(SET); err != nil {
-		return nil, err
-	}
-
-	// SET SCHEMA vs SET STATISTICS
-	if p.cur.Type == SCHEMA {
-		p.advance()
-		newschema, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterObjectSchemaStmt{
-			ObjectType: nodes.OBJECT_STATISTIC_EXT,
-			Object:     defnames,
-			Newschema:  newschema,
-		}, nil
-	}
-
-	if _, err := p.expect(STATISTICS); err != nil {
-		return nil, err
-	}
-	stmt := &nodes.AlterStatsStmt{Defnames: defnames, MissingOk: missingOk}
-	// set_statistics_value: SignedIconst | DEFAULT
-	if p.cur.Type == DEFAULT {
-		p.advance()
-	} else {
-		neg := false
-		if p.cur.Type == '+' || p.cur.Type == '-' {
-			neg = p.cur.Type == '-'
-			p.advance()
-		}
-		tok, err := p.expect(ICONST)
-		if err != nil {
-			return nil, err
-		}
-		stmt.Stxstattarget = int(tok.Ival)
-		if neg {
-			stmt.Stxstattarget = -stmt.Stxstattarget
-		}
-	}
-	stmt.Loc = nodes.Loc{Start: stmtLoc, End: p.prev.End}
-	return stmt, nil
-}
-
 // parseAlterOperatorStmt parses ALTER OPERATOR ...
 // ALTER has already been consumed. Current token is OPERATOR.
 func (p *Parser) parseAlterOperatorStmt(stmtLoc int) (nodes.Node, error) {
 	p.advance() // consume OPERATOR
-	if p.cur.Type == CLASS || p.cur.Type == FAMILY {
-		// ALTER OPERATOR CLASS/FAMILY ... (SET SCHEMA, OWNER, RENAME, or ADD/DROP)
-		isClass := p.cur.Type == CLASS
+	if p.cur.Type == CLASS {
+		// ALTER OPERATOR CLASS ... (SET SCHEMA, OWNER or RENAME)
 		p.advance()
 		names, err := p.parseAnyName()
 		if err != nil {
@@ -1431,17 +903,7 @@ func (p *Parser) parseAlterOperatorStmt(stmtLoc int) (nodes.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		// Check for ADD/DROP (AlterOpFamilyStmt) vs SET/OWNER/RENAME
-		if !isClass && (p.cur.Type == ADD_P || p.cur.Type == DROP) {
-			return p.parseAlterOpFamilyAddDrop(names, amName, stmtLoc)
-		}
-		// Handle SET SCHEMA, OWNER TO, RENAME TO
-		var objtype nodes.ObjectType
-		if isClass {
-			objtype = nodes.OBJECT_OPCLASS
-		} else {
-			objtype = nodes.OBJECT_OPFAMILY
-		}
+		objtype := nodes.OBJECT_OPCLASS
 		object := &nodes.List{Items: append([]nodes.Node{&nodes.String{Str: amName}}, names.Items...)}
 		if p.cur.Type == SET {
 			// SET leads only SET SCHEMA here.

@@ -14,7 +14,6 @@ func setupCatalog(t *testing.T) *catalog.Catalog {
 		CREATE TABLE users (id integer PRIMARY KEY, name text NOT NULL, email text);
 		CREATE TABLE orders (id integer PRIMARY KEY, user_id int REFERENCES users(id), amount numeric);
 		CREATE VIEW active_users AS SELECT * FROM users WHERE name IS NOT NULL;
-		CREATE SEQUENCE order_seq;
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -97,9 +96,14 @@ func TestE2E_AfterWherePredicate(t *testing.T) {
 
 func TestE2E_CreateDispatch(t *testing.T) {
 	candidates := complete("CREATE ", 7, nil)
-	for _, kw := range []string{"TABLE", "VIEW", "INDEX", "FUNCTION", "SCHEMA", "DATABASE"} {
+	for _, kw := range []string{"TABLE", "VIEW", "FUNCTION", "SCHEMA", "DATABASE"} {
 		if !hasCandidate(candidates, kw, analysis.CandidateKeyword) {
 			t.Errorf("missing %q after CREATE", kw)
+		}
+	}
+	for _, kw := range []string{"INDEX", "SEQUENCE", "TRIGGER", "EXTENSION"} {
+		if hasCandidate(candidates, kw, analysis.CandidateKeyword) {
+			t.Errorf("%q after CREATE, which Redshift does not have", kw)
 		}
 	}
 }
@@ -115,7 +119,7 @@ func TestE2E_AlterDispatch(t *testing.T) {
 
 func TestE2E_DropDispatch(t *testing.T) {
 	candidates := complete("DROP ", 5, nil)
-	for _, kw := range []string{"TABLE", "VIEW", "INDEX", "FUNCTION"} {
+	for _, kw := range []string{"TABLE", "VIEW", "FUNCTION"} {
 		if !hasCandidate(candidates, kw, analysis.CandidateKeyword) {
 			t.Errorf("missing %q after DROP", kw)
 		}
@@ -149,14 +153,6 @@ func TestE2E_MultipleFromTables(t *testing.T) {
 	}
 	if !hasCandidate(candidates, "amount", analysis.CandidateColumn) {
 		t.Error("missing column 'amount' from orders")
-	}
-}
-
-func TestE2E_SequenceInRelations(t *testing.T) {
-	cat := setupCatalog(t)
-	candidates := complete("SELECT 1 FROM ", 14, cat)
-	if !hasCandidate(candidates, "order_seq", analysis.CandidateSequence) {
-		t.Error("missing sequence 'order_seq' after FROM")
 	}
 }
 

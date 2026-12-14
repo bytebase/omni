@@ -42,7 +42,7 @@ func (p *Parser) finishCreateStmtTail(stmt *nodes.CreateStmt) (*nodes.CreateStmt
 
 // parseOptTemp parses OptTemp production.
 //
-//	OptTemp: TEMPORARY | TEMP | LOCAL TEMPORARY | LOCAL TEMP | UNLOGGED | /* EMPTY */
+//	OptTemp: TEMPORARY | TEMP | LOCAL TEMPORARY | LOCAL TEMP | /* EMPTY */
 func (p *Parser) parseOptTemp() (byte, error) {
 	switch p.cur.Type {
 	case TEMPORARY, TEMP:
@@ -56,9 +56,6 @@ func (p *Parser) parseOptTemp() (byte, error) {
 		}
 		p.advance()
 		return 't', nil
-	case UNLOGGED:
-		p.advance()
-		return 'u', nil
 	default:
 		return 'p', nil
 	}
@@ -296,6 +293,45 @@ func (p *Parser) parseOptColumnConstraints() (*nodes.List, error) {
 		return nil, nil
 	}
 	return &nodes.List{Items: items}, nil
+}
+
+// parseCreateGenericOptions parses create_generic_options.
+//
+//	create_generic_options: OPTIONS '(' generic_option_list ')' | /* EMPTY */
+func (p *Parser) parseCreateGenericOptions() (*nodes.List, error) {
+	if p.cur.Type != OPTIONS {
+		return nil, nil
+	}
+	p.advance()
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	list, err := p.parseGenericOptionList()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := p.expect(')'); err != nil {
+		return nil, err
+	}
+	return list, nil
+}
+
+// parseGenericOptionList parses generic_option_list.
+//
+//	generic_option_list: generic_option_elem | generic_option_list ',' generic_option_elem
+func (p *Parser) parseGenericOptionList() (*nodes.List, error) {
+	var items []nodes.Node
+	for {
+		elem, err := p.parseGenericOptionElem()
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, elem)
+		if p.cur.Type != ',' {
+			return &nodes.List{Items: items}, nil
+		}
+		p.advance()
+	}
 }
 
 // parseColConstraint parses a single ColConstraint.
@@ -1705,35 +1741,6 @@ func (p *Parser) parseKindAttributes(constrType string, deferrable, notValid, no
 	return attrs, nil
 }
 
-// parseCreateAssertionStmt reads CREATE ASSERTION, which the grammar takes
-// and its action then refuses, with no position, as not implemented. It
-// returns that refusal, or the syntax error the grammar finds first.
-// CREATE has been consumed; the current token is ASSERTION.
-//
-//	CreateAssertionStmt:
-//	    CREATE ASSERTION any_name CHECK '(' a_expr ')' ConstraintAttributeSpec
-//
-// pg: src/backend/parser/gram.y — CreateAssertionStmt
-func (p *Parser) parseCreateAssertionStmt() error {
-	p.advance() // consume ASSERTION
-	if _, err := p.parseAnyName(); err != nil {
-		return err
-	}
-	if _, err := p.expect(CHECK); err != nil {
-		return err
-	}
-	if _, err := p.parseParenRequiredAExpr(); err != nil {
-		return err
-	}
-	if _, err := p.parseConstraintAttributeSpec(); err != nil {
-		return err
-	}
-	if p.collectMode() {
-		return errCollecting
-	}
-	return &ParseError{Code: "0A000", Message: "CREATE ASSERTION is not yet implemented", Position: -1}
-}
-
 // applyConstraintAttrs applies constraint attribute flags to a Constraint node.
 func applyConstraintAttrs(n *nodes.Constraint, attrs int64) {
 	if attrs&int64(nodes.CAS_DEFERRABLE) != 0 {
@@ -1801,11 +1808,6 @@ func (p *Parser) parseOptDefinition() (*nodes.List, error) {
 	p.advance() // WITH
 	return p.parseDefinition()
 }
-
-// parseDefList parses def_list.
-//
-//	def_list: def_elem | def_list ',' def_elem
-// parseDefList, parseDefElem, parseDefArg are in define.go
 
 // parseOptConsTableSpace parses OptConsTableSpace.
 //

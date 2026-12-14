@@ -223,3 +223,17 @@ func TestUserFunctionResolvableInInfer(t *testing.T) {
 		t.Errorf("type: got %d, want %d", rel.Columns[0].TypeOID, INT4OID)
 	}
 }
+
+func assertCode(t *testing.T, err error, code string) {
+	t.Helper()
+	if err == nil {
+		t.Fatalf("expected error with code %s, got nil", code)
+	}
+	pgErr, ok := err.(*Error)
+	if !ok {
+		t.Fatalf("expected *Error, got %T: %v", err, err)
+	}
+	if pgErr.Code != code {
+		t.Errorf("code: got %s, want %s (msg: %s)", pgErr.Code, code, pgErr.Message)
+	}
+}

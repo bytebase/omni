@@ -77,11 +77,6 @@ func TestParseQualifiedTypeMultiComponent(t *testing.T) {
 		// findFirstTypeName walker stops on the FUNCTION value
 		// before reaching LEFTARG.
 		{
-			name:      "3-component CREATE SEQUENCE AS",
-			sql:       `CREATE SEQUENCE s AS db.schema.mytype`,
-			wantNames: []string{"db", "schema", "mytype"},
-		},
-		{
 			name:      "3-component XMLSERIALIZE",
 			sql:       `SELECT XMLSERIALIZE(CONTENT '<a/>' AS db.schema.mytype)`,
 			wantNames: []string{"db", "schema", "mytype"},
@@ -274,10 +269,6 @@ func findFirstTypeName(t *testing.T, stmts *nodes.List) *nodes.TypeName {
 		case *nodes.DefElem:
 			if v.Arg != nil {
 				walk(v.Arg)
-			}
-		case *nodes.CreateSeqStmt:
-			if v.Options != nil {
-				walk(v.Options)
 			}
 		case *nodes.XmlSerialize:
 			if v.TypeName != nil {

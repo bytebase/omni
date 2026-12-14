@@ -110,9 +110,6 @@ func relationCandidatesForSchema(s *catalog.Schema) []analysis.Candidate {
 		}
 		result = append(result, analysis.Candidate{Text: name, Type: ct})
 	}
-	for name := range s.Sequences {
-		result = append(result, analysis.Candidate{Text: name, Type: analysis.CandidateSequence})
-	}
 	return result
 }
 

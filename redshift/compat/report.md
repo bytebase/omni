@@ -25,8 +25,8 @@ Source: https://docs.aws.amazon.com/redshift/latest/dg/c_SQL_commands.html
 
 | Metric | Count |
 |---|---:|
-| total statements | 5075 |
-| both accept | 5067 |
+| total statements | 5074 |
+| both accept | 5066 |
 | both reject | 0 |
 | legacy accepts, omni rejects | 8 |
 | legacy rejects, omni accepts | 0 |

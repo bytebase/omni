@@ -9,18 +9,11 @@ import (
 //	DropStmt:
 //	    DROP object_type_any_name IF_P EXISTS any_name_list opt_drop_behavior
 //	    | DROP object_type_any_name any_name_list opt_drop_behavior
-//	    | DROP TYPE_P [IF EXISTS] any_name_list opt_drop_behavior
 //	    | DROP DOMAIN_P [IF EXISTS] any_name_list opt_drop_behavior
-//	    | DROP SCHEMA|EXTENSION [IF EXISTS] name_list opt_drop_behavior
-//	    | DROP FUNCTION|PROCEDURE|ROUTINE|AGGREGATE [IF EXISTS] any_name_list opt_drop_behavior
-//	    | DROP TRIGGER|POLICY|RULE [IF EXISTS] name ON any_name opt_drop_behavior
-//	    | DROP EVENT TRIGGER [IF EXISTS] name opt_drop_behavior
+//	    | DROP SCHEMA [IF EXISTS] name_list opt_drop_behavior
+//	    | DROP FUNCTION|PROCEDURE|AGGREGATE [IF EXISTS] any_name_list opt_drop_behavior
+//	    | DROP RULE [IF EXISTS] name ON any_name opt_drop_behavior
 //	    | DROP LANGUAGE [IF EXISTS] name opt_drop_behavior
-//	    | DROP PUBLICATION|SUBSCRIPTION [IF EXISTS] name_list opt_drop_behavior
-//	    | DROP INDEX CONCURRENTLY [IF EXISTS] any_name_list opt_drop_behavior
-//	    | DROP FOREIGN DATA WRAPPER [IF EXISTS] name_list opt_drop_behavior
-//	    | DROP SERVER [IF EXISTS] name_list opt_drop_behavior
-//	    | DROP OWNED BY name_list opt_drop_behavior
 func (p *Parser) parseDropStmt(stmtLoc int) (nodes.Node, error) {
 	result, err := p.parseDropStmtInner()
 	if err != nil {
@@ -29,17 +22,8 @@ func (p *Parser) parseDropStmt(stmtLoc int) (nodes.Node, error) {
 	if result == nil {
 		return nil, nil
 	}
-	endPos := p.prev.End
-	// Set Loc on whichever type was returned
-	switch n := result.(type) {
-	case *nodes.DropStmt:
-		n.Loc = nodes.Loc{Start: stmtLoc, End: endPos}
-	case *nodes.DropOwnedStmt:
-		n.Loc = nodes.Loc{Start: stmtLoc, End: endPos}
-	case *nodes.DropSubscriptionStmt:
-		n.Loc = nodes.Loc{Start: stmtLoc, End: endPos}
-	case *nodes.DropTableSpaceStmt:
-		n.Loc = nodes.Loc{Start: stmtLoc, End: endPos}
+	if n, ok := result.(*nodes.DropStmt); ok {
+		n.Loc = nodes.Loc{Start: stmtLoc, End: p.prev.End}
 	}
 	return result, nil
 }
@@ -52,78 +36,35 @@ func (p *Parser) parseDropStmtInner() (nodes.Node, error) {
 		return p.parseRedshiftObjectStmt("drop", objectType, p.stmtStart)
 	}
 	switch p.cur.Type {
-	case TABLE, SEQUENCE, VIEW, INDEX, COLLATION, CONVERSION_P, STATISTICS:
+	case TABLE, VIEW, CONVERSION_P:
 		return p.parseDropObjectTypeAnyName()
 	case MATERIALIZED:
 		// MATERIALIZED VIEW
 		return p.parseDropObjectTypeAnyName()
-	case FOREIGN:
-		// Could be FOREIGN TABLE or FOREIGN DATA WRAPPER
-		next := p.peekNext()
-		if next.Type == TABLE {
-			return p.parseDropObjectTypeAnyName()
-		}
-		// FOREIGN DATA WRAPPER
-		return p.parseDropForeignDataWrapper()
-	case TEXT_P:
-		// TEXT SEARCH PARSER|DICTIONARY|TEMPLATE|CONFIGURATION
-		return p.parseDropObjectTypeAnyName()
-	case ACCESS:
-		// ACCESS METHOD
-		return p.parseDropObjectTypeAnyName()
-	case TYPE_P:
-		return p.parseDropTypeOrDomain(nodes.OBJECT_TYPE)
 	case DOMAIN_P:
-		return p.parseDropTypeOrDomain(nodes.OBJECT_DOMAIN)
+		return p.parseDropDomain()
 	case SCHEMA:
-		return p.parseDropNameList(nodes.OBJECT_SCHEMA)
-	case EXTENSION:
-		return p.parseDropNameList(nodes.OBJECT_EXTENSION)
+		return p.parseDropSchema()
 	case FUNCTION:
 		return p.parseDropFuncStmt(nodes.OBJECT_FUNCTION)
 	case PROCEDURE:
 		return p.parseDropFuncStmt(nodes.OBJECT_PROCEDURE)
-	case ROUTINE:
-		return p.parseDropFuncStmt(nodes.OBJECT_ROUTINE)
 	case AGGREGATE:
 		return p.parseDropAggrStmt()
-	case TRIGGER:
-		return p.parseDropOnObject(nodes.OBJECT_TRIGGER)
-	case POLICY:
-		return p.parseDropOnObject(nodes.OBJECT_POLICY)
 	case RULE:
-		return p.parseDropOnObject(nodes.OBJECT_RULE)
-	case EVENT:
-		return p.parseDropEventTrigger()
+		return p.parseDropRule()
 	case LANGUAGE:
 		return p.parseDropLanguage()
-	case PUBLICATION:
-		return p.parseDropNameList(nodes.OBJECT_PUBLICATION)
-	case SUBSCRIPTION:
-		return p.parseDropSubscription()
-	case SERVER:
-		return p.parseDropNameList(nodes.OBJECT_FOREIGN_SERVER)
-	case OWNED:
-		return p.parseDropOwned()
 	case DATABASE:
 		return p.parseDropdbStmt(p.stmtStart)
 	case ROLE, GROUP_P:
 		return p.parseDropRoleStmt()
 	case USER:
-		// DROP USER MAPPING or DROP USER (role)
-		next := p.peekNext()
-		if next.Type == MAPPING {
-			return p.parseDropUserMappingStmt()
-		}
 		return p.parseDropRoleStmt()
 	case CAST:
 		return p.parseDropCastStmt()
-	case TRANSFORM:
-		return p.parseDropTransformStmt()
 	case OPERATOR:
-		return p.parseDropOperatorClassOrFamily()
-	case TABLESPACE:
-		return p.parseDropTableSpaceStmt()
+		return p.parseDropOperatorOrClass()
 	default:
 		return nil, p.syntaxErrorAtCur()
 	}
@@ -132,22 +73,11 @@ func (p *Parser) parseDropStmtInner() (nodes.Node, error) {
 // parseDropObjectTypeAnyName parses DROP of object_type_any_name objects.
 //
 //	object_type_any_name:
-//	    TABLE | SEQUENCE | VIEW | MATERIALIZED VIEW | INDEX | FOREIGN TABLE
-//	    | COLLATION | CONVERSION_P | STATISTICS
-//	    | TEXT_P SEARCH PARSER | TEXT_P SEARCH DICTIONARY
-//	    | TEXT_P SEARCH TEMPLATE | TEXT_P SEARCH CONFIGURATION
-//	    | ACCESS METHOD
+//	    TABLE | VIEW | MATERIALIZED VIEW | CONVERSION_P
 func (p *Parser) parseDropObjectTypeAnyName() (nodes.Node, error) {
 	objType, err := p.parseObjectTypeAnyName()
 	if err != nil {
 		return nil, err
-	}
-
-	// Special case: DROP INDEX CONCURRENTLY
-	concurrent := false
-	if objType == nodes.OBJECT_INDEX && p.cur.Type == CONCURRENTLY {
-		p.advance()
-		concurrent = true
 	}
 
 	missingOk := p.parseOptIfExists()
@@ -164,7 +94,6 @@ func (p *Parser) parseDropObjectTypeAnyName() (nodes.Node, error) {
 		RemoveType: int(objType),
 		Behavior:   behavior,
 		Missing_ok: missingOk,
-		Concurrent: concurrent,
 	}, nil
 }
 
@@ -172,11 +101,7 @@ func (p *Parser) parseDropObjectTypeAnyName() (nodes.Node, error) {
 // It consumes the relevant tokens.
 //
 //	object_type_any_name:
-//	    TABLE | SEQUENCE | VIEW | MATERIALIZED VIEW | INDEX | FOREIGN TABLE
-//	    | COLLATION | CONVERSION_P | STATISTICS
-//	    | TEXT_P SEARCH PARSER | TEXT_P SEARCH DICTIONARY
-//	    | TEXT_P SEARCH TEMPLATE | TEXT_P SEARCH CONFIGURATION
-//	    | ACCESS METHOD
+//	    TABLE | VIEW | MATERIALIZED VIEW | CONVERSION_P
 func (p *Parser) parseObjectTypeAnyName() (nodes.ObjectType, error) {
 	expectAfter := func(tok int, t nodes.ObjectType) (nodes.ObjectType, error) {
 		p.advance()
@@ -189,60 +114,23 @@ func (p *Parser) parseObjectTypeAnyName() (nodes.ObjectType, error) {
 	case TABLE:
 		p.advance()
 		return nodes.OBJECT_TABLE, nil
-	case SEQUENCE:
-		p.advance()
-		return nodes.OBJECT_SEQUENCE, nil
 	case VIEW:
 		p.advance()
 		return nodes.OBJECT_VIEW, nil
 	case MATERIALIZED:
 		return expectAfter(VIEW, nodes.OBJECT_MATVIEW)
-	case INDEX:
-		p.advance()
-		return nodes.OBJECT_INDEX, nil
-	case FOREIGN:
-		return expectAfter(TABLE, nodes.OBJECT_FOREIGN_TABLE)
-	case COLLATION:
-		p.advance()
-		return nodes.OBJECT_COLLATION, nil
 	case CONVERSION_P:
 		p.advance()
 		return nodes.OBJECT_CONVERSION, nil
-	case STATISTICS:
-		p.advance()
-		return nodes.OBJECT_STATISTIC_EXT, nil
-	case TEXT_P:
-		p.advance() // consume TEXT
-		if _, err := p.expect(SEARCH); err != nil {
-			return 0, err
-		}
-		switch p.cur.Type {
-		case PARSER:
-			p.advance()
-			return nodes.OBJECT_TSPARSER, nil
-		case DICTIONARY:
-			p.advance()
-			return nodes.OBJECT_TSDICTIONARY, nil
-		case TEMPLATE:
-			p.advance()
-			return nodes.OBJECT_TSTEMPLATE, nil
-		case CONFIGURATION:
-			p.advance()
-			return nodes.OBJECT_TSCONFIGURATION, nil
-		}
-		return 0, p.syntaxErrorAtCur()
-	case ACCESS:
-		return expectAfter(METHOD, nodes.OBJECT_ACCESS_METHOD)
 	}
 	return 0, p.syntaxErrorAtCur()
 }
 
-// parseDropTypeOrDomain parses DROP TYPE or DROP DOMAIN statements.
+// parseDropDomain parses DROP DOMAIN statements.
 //
-//	DROP TYPE_P [IF EXISTS] any_name_list opt_drop_behavior
 //	DROP DOMAIN_P [IF EXISTS] any_name_list opt_drop_behavior
-func (p *Parser) parseDropTypeOrDomain(objType nodes.ObjectType) (nodes.Node, error) {
-	p.advance() // consume TYPE or DOMAIN
+func (p *Parser) parseDropDomain() (nodes.Node, error) {
+	p.advance() // consume DOMAIN
 
 	missingOk := p.parseOptIfExists()
 
@@ -255,13 +143,13 @@ func (p *Parser) parseDropTypeOrDomain(objType nodes.ObjectType) (nodes.Node, er
 
 	return &nodes.DropStmt{
 		Objects:    objects,
-		RemoveType: int(objType),
+		RemoveType: int(nodes.OBJECT_DOMAIN),
 		Behavior:   behavior,
 		Missing_ok: missingOk,
 	}, nil
 }
 
-// parseDropTypeNameList parses the types of DROP TYPE and DROP DOMAIN.
+// parseDropTypeNameList parses the types of DROP DOMAIN.
 //
 //	type_name_list: Typename | type_name_list ',' Typename
 //
@@ -290,12 +178,11 @@ func (p *Parser) parseDropTypeNameList() (*nodes.List, error) {
 	return &nodes.List{Items: items}, nil
 }
 
-// parseDropNameList parses DROP statements that use name_list (simple names, not qualified).
-// Used for SCHEMA, EXTENSION, PUBLICATION, SUBSCRIPTION, SERVER.
+// parseDropSchema parses DROP SCHEMA, whose names are simple, not qualified.
 //
-//	DROP SCHEMA|EXTENSION|PUBLICATION|SUBSCRIPTION|SERVER [IF EXISTS] name_list opt_drop_behavior
-func (p *Parser) parseDropNameList(objType nodes.ObjectType) (nodes.Node, error) {
-	p.advance() // consume the keyword
+//	DROP SCHEMA [IF EXISTS] name_list [DROP EXTERNAL DATABASE] opt_drop_behavior
+func (p *Parser) parseDropSchema() (nodes.Node, error) {
+	p.advance() // consume SCHEMA
 
 	missingOk := p.parseOptIfExists()
 
@@ -304,7 +191,7 @@ func (p *Parser) parseDropNameList(objType nodes.ObjectType) (nodes.Node, error)
 		return nil, err
 	}
 
-	options, err := p.parseRedshiftDropSchemaOptions(objType)
+	options, err := p.parseRedshiftDropSchemaOptions()
 	if err != nil {
 		return nil, err
 	}
@@ -313,15 +200,15 @@ func (p *Parser) parseDropNameList(objType nodes.ObjectType) (nodes.Node, error)
 
 	return &nodes.DropStmt{
 		Objects:    makeNameListAsAnyNameList(nameList),
-		RemoveType: int(objType),
+		RemoveType: int(nodes.OBJECT_SCHEMA),
 		Behavior:   behavior,
 		Missing_ok: missingOk,
 		Options:    options,
 	}, nil
 }
 
-func (p *Parser) parseRedshiftDropSchemaOptions(objType nodes.ObjectType) (*nodes.List, error) {
-	if objType != nodes.OBJECT_SCHEMA || p.cur.Type != DROP {
+func (p *Parser) parseRedshiftDropSchemaOptions() (*nodes.List, error) {
+	if p.cur.Type != DROP {
 		return nil, nil
 	}
 	p.advance() // consume DROP
@@ -336,17 +223,15 @@ func (p *Parser) parseRedshiftDropSchemaOptions(objType nodes.ObjectType) (*node
 	}}, nil
 }
 
-// parseDropOnObject parses DROP TRIGGER|POLICY|RULE name ON any_name statements.
+// parseDropRule parses DROP RULE name ON any_name.
 //
-//	DROP TRIGGER [IF EXISTS] name ON any_name opt_drop_behavior
-//	DROP POLICY [IF EXISTS] name ON any_name opt_drop_behavior
 //	DROP RULE [IF EXISTS] name ON any_name opt_drop_behavior
-func (p *Parser) parseDropOnObject(objType nodes.ObjectType) (nodes.Node, error) {
-	p.advance() // consume TRIGGER/POLICY/RULE
+func (p *Parser) parseDropRule() (nodes.Node, error) {
+	p.advance() // consume RULE
 
 	missingOk := p.parseOptIfExists()
 
-	// parse name (the trigger/policy/rule name)
+	// parse name (the rule name)
 	objName, err := p.parseName()
 	if err != nil {
 		return nil, err
@@ -372,34 +257,7 @@ func (p *Parser) parseDropOnObject(objType nodes.ObjectType) (nodes.Node, error)
 
 	return &nodes.DropStmt{
 		Objects:    &nodes.List{Items: []nodes.Node{&nodes.List{Items: combined}}},
-		RemoveType: int(objType),
-		Behavior:   behavior,
-		Missing_ok: missingOk,
-	}, nil
-}
-
-// parseDropEventTrigger parses DROP EVENT TRIGGER statements.
-//
-//	DROP EVENT TRIGGER [IF EXISTS] name opt_drop_behavior
-func (p *Parser) parseDropEventTrigger() (nodes.Node, error) {
-	p.advance() // consume EVENT
-	if _, err := p.expect(TRIGGER); err != nil {
-		return nil, err
-	}
-
-	missingOk := p.parseOptIfExists()
-
-	name, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-
-	behavior := p.parseOptDropBehavior()
-
-	nameList := &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}}}
-	return &nodes.DropStmt{
-		Objects:    makeNameListAsAnyNameList(nameList),
-		RemoveType: int(nodes.OBJECT_EVENT_TRIGGER),
+		RemoveType: int(nodes.OBJECT_RULE),
 		Behavior:   behavior,
 		Missing_ok: missingOk,
 	}, nil
@@ -426,84 +284,6 @@ func (p *Parser) parseDropLanguage() (nodes.Node, error) {
 		RemoveType: int(nodes.OBJECT_LANGUAGE),
 		Behavior:   behavior,
 		Missing_ok: missingOk,
-	}, nil
-}
-
-// parseDropForeignDataWrapper parses DROP FOREIGN DATA WRAPPER statements.
-//
-//	DROP FOREIGN DATA WRAPPER [IF EXISTS] name_list opt_drop_behavior
-func (p *Parser) parseDropForeignDataWrapper() (nodes.Node, error) {
-	p.advance() // consume FOREIGN
-	if _, err := p.expect(DATA_P); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(WRAPPER); err != nil {
-		return nil, err
-	}
-
-	missingOk := p.parseOptIfExists()
-
-	nameList, err := p.parseNameList()
-	if err != nil {
-		return nil, err
-	}
-
-	behavior := p.parseOptDropBehavior()
-
-	return &nodes.DropStmt{
-		Objects:    makeNameListAsAnyNameList(nameList),
-		RemoveType: int(nodes.OBJECT_FDW),
-		Behavior:   behavior,
-		Missing_ok: missingOk,
-	}, nil
-}
-
-// parseDropOwned parses DROP OWNED BY statements.
-//
-//	DropOwnedStmt:
-//	    DROP OWNED BY role_list opt_drop_behavior
-func (p *Parser) parseDropOwned() (nodes.Node, error) {
-	p.advance() // consume OWNED
-	if _, err := p.expect(BY); err != nil {
-		return nil, err
-	}
-
-	roles, err := p.parseRoleList()
-
-	if err != nil {
-
-		return nil, err
-
-	}
-
-	behavior := p.parseOptDropBehavior()
-
-	return &nodes.DropOwnedStmt{
-		Roles:    roles,
-		Behavior: nodes.DropBehavior(behavior),
-	}, nil
-}
-
-// parseDropSubscription parses DROP SUBSCRIPTION statements.
-//
-//	DropSubscriptionStmt:
-//	    DROP SUBSCRIPTION [IF EXISTS] name opt_drop_behavior
-func (p *Parser) parseDropSubscription() (nodes.Node, error) {
-	p.advance() // consume SUBSCRIPTION
-
-	missingOk := p.parseOptIfExists()
-
-	name, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-
-	behavior := p.parseOptDropBehavior()
-
-	return &nodes.DropSubscriptionStmt{
-		Subname:   name,
-		MissingOk: missingOk,
-		Behavior:  nodes.DropBehavior(behavior),
 	}, nil
 }
 
@@ -646,23 +426,15 @@ func (p *Parser) parseOptRestartSeqs() (bool, error) {
 	return restart, nil
 }
 
-// parseDropOperatorClassOrFamily parses DROP OPERATOR CLASS/FAMILY.
+// parseDropOperatorOrClass parses DROP OPERATOR and DROP OPERATOR CLASS.
 // Current token is OPERATOR (DROP already consumed).
-func (p *Parser) parseDropOperatorClassOrFamily() (nodes.Node, error) {
+func (p *Parser) parseDropOperatorOrClass() (nodes.Node, error) {
 	p.advance() // consume OPERATOR
 
-	var removeType nodes.ObjectType
-	switch p.cur.Type {
-	case CLASS:
-		p.advance()
-		removeType = nodes.OBJECT_OPCLASS
-	case FAMILY:
-		p.advance()
-		removeType = nodes.OBJECT_OPFAMILY
-	default:
-		// DROP OPERATOR (not CLASS/FAMILY) - this is RemoveOperStmt
+	if p.cur.Type != CLASS {
 		return p.parseDropOperator()
 	}
+	p.advance() // consume CLASS
 
 	missingOk := false
 	if p.cur.Type == IF_P {
@@ -694,7 +466,7 @@ func (p *Parser) parseDropOperatorClassOrFamily() (nodes.Node, error) {
 
 	return &nodes.DropStmt{
 		Objects:    &nodes.List{Items: []nodes.Node{&nodes.List{Items: items}}},
-		RemoveType: int(removeType),
+		RemoveType: int(nodes.OBJECT_OPCLASS),
 		Behavior:   int(behavior),
 		Missing_ok: missingOk,
 	}, nil
@@ -856,32 +628,4 @@ func (p *Parser) parseAggregateWithArgtypesList() (*nodes.List, error) {
 		items = append(items, a)
 	}
 	return &nodes.List{Items: items}, nil
-}
-
-// parseDropTableSpaceStmt parses a DROP TABLESPACE statement.
-// The DROP keyword has already been consumed. Current token is TABLESPACE.
-//
-// Ref: https://www.postgresql.org/docs/17/sql-droptablespace.html
-//
-//	DROP TABLESPACE [ IF EXISTS ] name
-func (p *Parser) parseDropTableSpaceStmt() (nodes.Node, error) {
-	p.advance() // consume TABLESPACE
-
-	missingOk := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		missingOk = true
-	}
-
-	name, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-	return &nodes.DropTableSpaceStmt{
-		Tablespacename: name,
-		MissingOk:      missingOk,
-	}, nil
 }

@@ -46,21 +46,6 @@ func TestAlterViewSetSchema(t *testing.T) {
 	}
 }
 
-func TestAlterSequenceSetSchema(t *testing.T) {
-	input := "ALTER SEQUENCE s SET SCHEMA new_schema"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt := result.Items[0].(*nodes.AlterObjectSchemaStmt)
-	if stmt.ObjectType != nodes.OBJECT_SEQUENCE {
-		t.Errorf("expected OBJECT_SEQUENCE, got %d", stmt.ObjectType)
-	}
-	if stmt.Newschema != "new_schema" {
-		t.Errorf("expected newschema 'new_schema', got %q", stmt.Newschema)
-	}
-}
-
 func TestAlterFunctionSetSchema(t *testing.T) {
 	input := "ALTER FUNCTION f(int) SET SCHEMA new_schema"
 	result, err := parse(input)
@@ -70,21 +55,6 @@ func TestAlterFunctionSetSchema(t *testing.T) {
 	stmt := result.Items[0].(*nodes.AlterObjectSchemaStmt)
 	if stmt.ObjectType != nodes.OBJECT_FUNCTION {
 		t.Errorf("expected OBJECT_FUNCTION, got %d", stmt.ObjectType)
-	}
-	if stmt.Newschema != "new_schema" {
-		t.Errorf("expected newschema 'new_schema', got %q", stmt.Newschema)
-	}
-}
-
-func TestAlterTypeSetSchema(t *testing.T) {
-	input := "ALTER TYPE mytype SET SCHEMA new_schema"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt := result.Items[0].(*nodes.AlterObjectSchemaStmt)
-	if stmt.ObjectType != nodes.OBJECT_TYPE {
-		t.Errorf("expected OBJECT_TYPE, got %d", stmt.ObjectType)
 	}
 	if stmt.Newschema != "new_schema" {
 		t.Errorf("expected newschema 'new_schema', got %q", stmt.Newschema)
@@ -208,40 +178,6 @@ func TestAlterSchemaOwnerTo(t *testing.T) {
 // ALTER ... DEPENDS ON EXTENSION tests
 // =============================================================================
 
-func TestAlterFunctionDependsOnExtension(t *testing.T) {
-	input := "ALTER FUNCTION f(int) DEPENDS ON EXTENSION ext"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt, ok := result.Items[0].(*nodes.AlterObjectDependsStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterObjectDependsStmt, got %T", result.Items[0])
-	}
-	if stmt.ObjectType != nodes.OBJECT_FUNCTION {
-		t.Errorf("expected OBJECT_FUNCTION, got %d", stmt.ObjectType)
-	}
-	if stmt.Remove {
-		t.Error("expected Remove to be false")
-	}
-	extStr, ok := stmt.Extname.(*nodes.String)
-	if !ok || extStr.Str != "ext" {
-		t.Error("expected extname 'ext'")
-	}
-}
-
-func TestAlterFunctionNoDependsOnExtension(t *testing.T) {
-	input := "ALTER FUNCTION f(int) NO DEPENDS ON EXTENSION ext"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt := result.Items[0].(*nodes.AlterObjectDependsStmt)
-	if !stmt.Remove {
-		t.Error("expected Remove to be true")
-	}
-}
-
 // =============================================================================
 // ALTER OPERATOR SET (...) tests
 // =============================================================================
@@ -267,21 +203,6 @@ func TestAlterOperatorSet(t *testing.T) {
 // =============================================================================
 // ALTER TYPE ... SET (...) tests
 // =============================================================================
-
-func TestAlterTypeSet(t *testing.T) {
-	input := "ALTER TYPE mytype SET (RECEIVE = func)"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt, ok := result.Items[0].(*nodes.AlterTypeStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterTypeStmt, got %T", result.Items[0])
-	}
-	if stmt.TypeName == nil {
-		t.Fatal("expected non-nil TypeName")
-	}
-}
 
 // =============================================================================
 // ALTER DEFAULT PRIVILEGES tests
@@ -329,54 +250,6 @@ func TestAlterDefaultPrivilegesRevokeOnFunctions(t *testing.T) {
 // =============================================================================
 // ALTER TEXT SEARCH tests
 // =============================================================================
-
-func TestAlterTSDictionary(t *testing.T) {
-	input := "ALTER TEXT SEARCH DICTIONARY mydict (STOPWORDS = 'english')"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt, ok := result.Items[0].(*nodes.AlterTSDictionaryStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterTSDictionaryStmt, got %T", result.Items[0])
-	}
-	if stmt.Dictname == nil {
-		t.Fatal("expected non-nil Dictname")
-	}
-	if stmt.Options == nil {
-		t.Fatal("expected non-nil Options")
-	}
-}
-
-func TestAlterTSConfigAddMapping(t *testing.T) {
-	input := "ALTER TEXT SEARCH CONFIGURATION myconfig ADD MAPPING FOR word WITH simple"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt, ok := result.Items[0].(*nodes.AlterTSConfigurationStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterTSConfigurationStmt, got %T", result.Items[0])
-	}
-	if stmt.Kind != nodes.ALTER_TSCONFIG_ADD_MAPPING {
-		t.Errorf("expected ALTER_TSCONFIG_ADD_MAPPING, got %d", stmt.Kind)
-	}
-	if stmt.Cfgname == nil {
-		t.Fatal("expected non-nil Cfgname")
-	}
-}
-
-func TestAlterTSConfigDropMapping(t *testing.T) {
-	input := "ALTER TEXT SEARCH CONFIGURATION myconfig DROP MAPPING FOR word"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt := result.Items[0].(*nodes.AlterTSConfigurationStmt)
-	if stmt.Kind != nodes.ALTER_TSCONFIG_DROP_MAPPING {
-		t.Errorf("expected ALTER_TSCONFIG_DROP_MAPPING, got %d", stmt.Kind)
-	}
-}
 
 // =============================================================================
 // ALTER [MATERIALIZED] VIEW ... RENAME tests

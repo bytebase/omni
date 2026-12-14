@@ -157,34 +157,6 @@ func TestDropView(t *testing.T) {
 	}
 }
 
-// TestDropIndex tests: DROP INDEX myindex
-func TestDropIndex(t *testing.T) {
-	stmt := parseDropStmt(t, "DROP INDEX myindex")
-
-	if stmt.RemoveType != int(nodes.OBJECT_INDEX) {
-		t.Errorf("expected RemoveType OBJECT_INDEX (%d), got %d", nodes.OBJECT_INDEX, stmt.RemoveType)
-	}
-
-	parts := getObjectName(t, stmt, 0)
-	if len(parts) != 1 || parts[0] != "myindex" {
-		t.Errorf("expected object name [myindex], got %v", parts)
-	}
-}
-
-// TestDropSequence tests: DROP SEQUENCE myseq
-func TestDropSequence(t *testing.T) {
-	stmt := parseDropStmt(t, "DROP SEQUENCE myseq")
-
-	if stmt.RemoveType != int(nodes.OBJECT_SEQUENCE) {
-		t.Errorf("expected RemoveType OBJECT_SEQUENCE (%d), got %d", nodes.OBJECT_SEQUENCE, stmt.RemoveType)
-	}
-
-	parts := getObjectName(t, stmt, 0)
-	if len(parts) != 1 || parts[0] != "myseq" {
-		t.Errorf("expected object name [myseq], got %v", parts)
-	}
-}
-
 // TestDropMaterializedView tests: DROP MATERIALIZED VIEW mymatview
 func TestDropMaterializedView(t *testing.T) {
 	stmt := parseDropStmt(t, "DROP MATERIALIZED VIEW mymatview")
@@ -216,20 +188,6 @@ func TestDropTableIfExistsCascade(t *testing.T) {
 	parts := getObjectName(t, stmt, 0)
 	if len(parts) != 1 || parts[0] != "foo" {
 		t.Errorf("expected object name [foo], got %v", parts)
-	}
-}
-
-// TestDropForeignTable tests: DROP FOREIGN TABLE ft
-func TestDropForeignTable(t *testing.T) {
-	stmt := parseDropStmt(t, "DROP FOREIGN TABLE ft")
-
-	if stmt.RemoveType != int(nodes.OBJECT_FOREIGN_TABLE) {
-		t.Errorf("expected RemoveType OBJECT_FOREIGN_TABLE (%d), got %d", nodes.OBJECT_FOREIGN_TABLE, stmt.RemoveType)
-	}
-
-	parts := getObjectName(t, stmt, 0)
-	if len(parts) != 1 || parts[0] != "ft" {
-		t.Errorf("expected object name [ft], got %v", parts)
 	}
 }
 
@@ -266,25 +224,5 @@ func TestDropViewIfExists(t *testing.T) {
 	parts := getObjectName(t, stmt, 0)
 	if len(parts) != 1 || parts[0] != "v1" {
 		t.Errorf("expected object name [v1], got %v", parts)
-	}
-}
-
-// TestDropIndexIfExistsCascade tests: DROP INDEX IF EXISTS idx1 CASCADE
-func TestDropIndexIfExistsCascade(t *testing.T) {
-	stmt := parseDropStmt(t, "DROP INDEX IF EXISTS idx1 CASCADE")
-
-	if stmt.RemoveType != int(nodes.OBJECT_INDEX) {
-		t.Errorf("expected RemoveType OBJECT_INDEX (%d), got %d", nodes.OBJECT_INDEX, stmt.RemoveType)
-	}
-	if !stmt.Missing_ok {
-		t.Error("expected Missing_ok to be true")
-	}
-	if stmt.Behavior != int(nodes.DROP_CASCADE) {
-		t.Errorf("expected Behavior DROP_CASCADE (%d), got %d", nodes.DROP_CASCADE, stmt.Behavior)
-	}
-
-	parts := getObjectName(t, stmt, 0)
-	if len(parts) != 1 || parts[0] != "idx1" {
-		t.Errorf("expected object name [idx1], got %v", parts)
 	}
 }

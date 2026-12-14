@@ -192,32 +192,6 @@ func TestCollectReferencesInTableConstraint(t *testing.T) {
 	}
 }
 
-func TestCollectCreateIndexColumnList(t *testing.T) {
-	sql := "CREATE INDEX idx ON t ("
-	cs := parser.Collect(sql, len(sql))
-	if cs == nil || !cs.HasRule("columnref") {
-		t.Error("expected columnref rule inside CREATE INDEX ()")
-	}
-}
-
-func TestCompleteCreateIndexColumn(t *testing.T) {
-	cat := catalog.New()
-	cat.Exec("CREATE TABLE orders (id int, amount numeric);")
-
-	sql := "CREATE INDEX idx ON orders ("
-	candidates := complete(sql, len(sql), cat)
-	found := false
-	for _, c := range candidates {
-		if c.Type == analysis.CandidateColumn {
-			found = true
-			break
-		}
-	}
-	if !found {
-		t.Error("expected column candidates inside CREATE INDEX ()")
-	}
-}
-
 // ---------------------------------------------------------------------------
 // Batch 2: DDL/Utility statement completion
 // ---------------------------------------------------------------------------
@@ -456,17 +430,6 @@ func TestCollectAlterConstraint(t *testing.T) {
 	cs := parser.Collect(sql, len(sql))
 	if cs == nil || !cs.HasRule("qualified_name") {
 		t.Error("expected qualified_name rule after ALTER TABLE ALTER CONSTRAINT")
-	}
-}
-
-func TestCollectSecurityLabelOnColumn(t *testing.T) {
-	sql := "SECURITY LABEL ON COLUMN "
-	cs := parser.Collect(sql, len(sql))
-	if cs == nil {
-		t.Fatal("expected non-nil candidate set")
-	}
-	if !cs.HasRule("columnref") && !cs.HasRule("qualified_name") {
-		t.Error("expected columnref or qualified_name rule after SECURITY LABEL ON COLUMN")
 	}
 }
 

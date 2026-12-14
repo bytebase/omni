@@ -105,7 +105,6 @@ func TestTableDropNaming(t *testing.T) {
 		},
 		{name: "drop view not judged", sql: "DROP VIEW foo;", config: pattern},
 		{name: "drop materialized view not judged", sql: "DROP MATERIALIZED VIEW foo;", config: pattern},
-		{name: "drop foreign table not judged", sql: "DROP FOREIGN TABLE foo;", config: pattern},
 		{name: "drop schema not judged", sql: "DROP SCHEMA foo;", config: pattern},
 		{name: "truncate not judged", sql: "TRUNCATE TABLE foo;", config: pattern},
 		{name: "alter table drop column not judged", sql: "ALTER TABLE foo DROP COLUMN c;", config: pattern},

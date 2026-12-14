@@ -1299,7 +1299,6 @@ func (p *Parser) parseIntoClause() (*nodes.IntoClause, error) {
 //	    | LOCAL TEMP opt_table qualified_name
 //	    | GLOBAL TEMPORARY opt_table qualified_name
 //	    | GLOBAL TEMP opt_table qualified_name
-//	    | UNLOGGED opt_table qualified_name
 //	    | TABLE qualified_name
 //	    | qualified_name
 func (p *Parser) parseOptTempTableName() (*nodes.RangeVar, error) {
@@ -1318,10 +1317,6 @@ func (p *Parser) parseOptTempTableName() (*nodes.RangeVar, error) {
 			p.advance()
 		}
 		persistence = 't'
-		p.parseOptTable()
-	case p.cur.Type == UNLOGGED && p.keywordLeads(isOptTableQualifiedNameStart):
-		p.advance()
-		persistence = 'u'
 		p.parseOptTable()
 	case p.cur.Type == TABLE:
 		p.advance()

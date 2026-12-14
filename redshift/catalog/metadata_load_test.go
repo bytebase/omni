@@ -43,7 +43,6 @@ func redshiftSnapshot() *metadata.DatabaseSchemaMetadata {
 				{Name: "stale_mv", Definition: "SELECT id FROM nowhere"},
 				{Name: "undefined_mv"},
 			},
-			Sequences: []*metadata.SequenceMetadata{{Name: "order_ids"}},
 			Functions: []*metadata.FunctionMetadata{{
 				Name:       "double_it",
 				Definition: "CREATE FUNCTION sales.double_it(integer) RETURNS integer STABLE AS $$ SELECT $1 * 2 $$ LANGUAGE sql;",
@@ -80,9 +79,6 @@ func TestLoadMetadataInstallsSnapshot(t *testing.T) {
 		if mv := c.GetRelation("sales", name); mv.RelKind != 'm' || len(mv.Columns) != 1 || mv.Columns[0].Name != metadataPlaceholderColumn {
 			t.Errorf("%s = kind %c, columns %v; want a materialized view stand-in", name, mv.RelKind, mv.Columns)
 		}
-	}
-	if !c.GetSchema("sales").Sequences["order_ids"] {
-		t.Error("sequence sales.order_ids not installed")
 	}
 	if !slices.Equal(c.searchPath, []string{"public"}) {
 		t.Errorf("search path = %v, want it restored to public", c.searchPath)
@@ -197,9 +193,6 @@ func TestMetadataResolverResolvesSpecs(t *testing.T) {
 		if spec := resolve("", name, "sales"); spec == nil || spec.Kind != RelationKindTable || !slices.Equal(spec.Columns, []RelationColumnSpec{{"x", "integer"}}) {
 			t.Errorf("%s = %+v, want a table of its columns", name, spec)
 		}
-	}
-	if got := columns(resolve("", "order_ids", "sales")); len(got) != 3 || got[0].Name != "last_value" {
-		t.Errorf("order_ids columns = %v, want the sequence's", got)
 	}
 	if got := columns(resolve("", "clicks", "public", "sales")); !slices.Equal(got, []RelationColumnSpec{{"at", "timestamp"}}) {
 		t.Errorf("clicks columns = %v, want the external table's", got)

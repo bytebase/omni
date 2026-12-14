@@ -47,54 +47,9 @@ func TestCreateOpClassNonDefault(t *testing.T) {
 // CREATE OPERATOR FAMILY tests
 // =============================================================================
 
-func TestCreateOpFamily(t *testing.T) {
-	input := "CREATE OPERATOR FAMILY myfam USING btree"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt, ok := result.Items[0].(*nodes.CreateOpFamilyStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CreateOpFamilyStmt, got %T", result.Items[0])
-	}
-	if stmt.Amname != "btree" {
-		t.Errorf("expected amname 'btree', got %q", stmt.Amname)
-	}
-}
-
 // =============================================================================
 // ALTER OPERATOR FAMILY tests
 // =============================================================================
-
-func TestAlterOpFamilyAdd(t *testing.T) {
-	input := "ALTER OPERATOR FAMILY myfam USING btree ADD OPERATOR 1 <(int4, int4)"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt, ok := result.Items[0].(*nodes.AlterOpFamilyStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterOpFamilyStmt, got %T", result.Items[0])
-	}
-	if stmt.IsDrop {
-		t.Error("expected IsDrop to be false")
-	}
-	if stmt.Amname != "btree" {
-		t.Errorf("expected amname 'btree', got %q", stmt.Amname)
-	}
-}
-
-func TestAlterOpFamilyDrop(t *testing.T) {
-	input := "ALTER OPERATOR FAMILY myfam USING btree DROP OPERATOR 1 (int4, int4)"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt := result.Items[0].(*nodes.AlterOpFamilyStmt)
-	if !stmt.IsDrop {
-		t.Error("expected IsDrop to be true")
-	}
-}
 
 // =============================================================================
 // DROP OPERATOR CLASS/FAMILY tests
@@ -127,17 +82,5 @@ func TestDropOpClassIfExists(t *testing.T) {
 	}
 	if stmt.Behavior != int(nodes.DROP_CASCADE) {
 		t.Errorf("expected DROP_CASCADE, got %d", stmt.Behavior)
-	}
-}
-
-func TestDropOpFamily(t *testing.T) {
-	input := "DROP OPERATOR FAMILY myfam USING btree"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt := result.Items[0].(*nodes.DropStmt)
-	if stmt.RemoveType != int(nodes.OBJECT_OPFAMILY) {
-		t.Errorf("expected OBJECT_OPFAMILY, got %d", stmt.RemoveType)
 	}
 }

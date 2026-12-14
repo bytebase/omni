@@ -13,8 +13,8 @@ import (
 
 // --- Loading a snapshot ---
 
-// LoadMetadata installs the schemas, tables, views, materialized views, and
-// sequences of a Bytebase schema snapshot into c, as completion needs them.
+// LoadMetadata installs the schemas, tables, views and materialized views of a
+// Bytebase schema snapshot into c, as completion needs them.
 // Columns take a coarse type and a view selects NULL under its column names,
 // so no object depends on another. A materialized view installs from its
 // definition once the relations and functions it names are in, and like a view
@@ -32,7 +32,7 @@ type metadataMatView struct {
 	mv     *metadata.MaterializedViewMetadata
 }
 
-// installMetadataRelations installs the schemas, tables, views, and sequences a
+// installMetadataRelations installs the schemas, tables and views a
 // materialized view's definition may name, and returns the materialized views.
 func (c *Catalog) installMetadataRelations(meta *metadata.DatabaseSchemaMetadata) []metadataMatView {
 	var matViews []metadataMatView
@@ -47,9 +47,6 @@ func (c *Catalog) installMetadataRelations(meta *metadata.DatabaseSchemaMetadata
 		}
 		for _, v := range s.GetViews() {
 			c.execMetadataDDL(metadataViewDDL("VIEW", schema, v.GetName(), v.GetColumns()))
-		}
-		for _, seq := range s.GetSequences() {
-			c.execMetadataDDL(fmt.Sprintf("CREATE SEQUENCE %s.%s;", metadataQuoteIdent(schema), metadataQuoteIdent(seq.GetName())))
 		}
 		for _, mv := range s.GetMaterializedViews() {
 			matViews = append(matViews, metadataMatView{schema, mv})
@@ -197,7 +194,7 @@ func metadataQuoteIdent(name string) string {
 // metadataResolver resolves relations from a snapshot, matching names exactly
 // as Redshift sync reports them.
 type metadataResolver struct {
-	// schemas maps a schema name to its relations and sequences by name.
+	// schemas maps a schema name to its relations by name.
 	schemas map[string]map[string]metadataRelation
 }
 
@@ -205,7 +202,6 @@ type metadataRelation struct {
 	kind       byte
 	columns    []*metadata.ColumnMetadata
 	definition string
-	sequence   bool
 }
 
 func newMetadataResolver(meta *metadata.DatabaseSchemaMetadata) *metadataResolver {
@@ -214,9 +210,6 @@ func newMetadataResolver(meta *metadata.DatabaseSchemaMetadata) *metadataResolve
 		// Relations share one namespace; on a clash, the kind added last wins,
 		// tables first.
 		relations := make(map[string]metadataRelation)
-		for _, seq := range s.GetSequences() {
-			relations[seq.GetName()] = metadataRelation{kind: RelationKindTable, sequence: true}
-		}
 		for _, mv := range s.GetMaterializedViews() {
 			relations[mv.GetName()] = metadataRelation{kind: RelationKindMaterializedView, definition: mv.GetDefinition()}
 		}
@@ -247,23 +240,20 @@ func (r *metadataResolver) ResolveRelation(schemaName, relationName string, sear
 	if rel.kind != RelationKindTable {
 		definition, parsed = r.qualify(rel.definition, schemaName)
 	}
-	switch {
-	case rel.sequence:
-		spec.Columns = []RelationColumnSpec{{Name: "last_value", Type: "bigint"}, {Name: "log_cnt", Type: "bigint"}, {Name: "is_called", Type: "boolean"}}
-	case parsed:
-		// The columns stand in where the definition does not install.
-		spec.Definition, spec.Columns = definition, metadataColumnSpecs(rel.columns)
-	default:
+	// The columns stand in where the definition does not install.
+	spec.Columns = metadataColumnSpecs(rel.columns)
+	if parsed {
+		spec.Definition = definition
+	} else {
 		// A view whose definition is empty or does not parse resolves as a
 		// table of its columns.
 		spec.Kind = RelationKindTable
-		spec.Columns = metadataColumnSpecs(rel.columns)
 	}
 	return spec, nil
 }
 
-// search returns the first schema on searchPath with a relation or sequence
-// named name.
+// search returns the first schema on searchPath with a relation named
+// name.
 func (r *metadataResolver) search(searchPath []string, name string) string {
 	for _, schema := range searchPath {
 		if _, ok := r.schemas[schema][name]; ok {

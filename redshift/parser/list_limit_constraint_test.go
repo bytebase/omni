@@ -54,7 +54,6 @@ func TestListElements(t *testing.T) {
 		{"SELECT * FROM t, WHERE true", `syntax error at or near "WHERE"`, 17},
 		{"CREATE TABLE t (a int, UNIQUE (a, ))", `syntax error at or near ")"`, 34},
 		{"CREATE TABLE t (a int) SORTKEY (a, )", `syntax error at or near ")"`, 35},
-		{"CREATE INDEX i ON t (a, )", `syntax error at or near ")"`, 24},
 		{"TRUNCATE a,", "syntax error at end of input", 11},
 		{"GRANT SELECT ON t, TO a", `syntax error at or near "TO"`, 19},
 		{"SELECT a, b FROM t ORDER BY a, b", "", 0},

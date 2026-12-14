@@ -5,13 +5,12 @@ import (
 	"testing"
 )
 
-// KB-2d bug 2: DROP FUNCTION / PROCEDURE / ROUTINE / AGGREGATE / OPERATOR
+// KB-2d bug 2: DROP FUNCTION / PROCEDURE / AGGREGATE / OPERATOR
 // previously silently discarded the syntax error raised by parseFuncName /
 // parseAnyOperator when the name was missing. As a result, inputs like
 //
 //	drop function ()
 //	drop aggregate ()
-//	drop routine ()
 //	drop operator (int4, int4)
 //
 // parsed as DropStmt + orphan `()` — the `(`/`)` were left as residual tokens
@@ -31,7 +30,6 @@ func TestDropEmptyNameRejects(t *testing.T) {
 	}{
 		{"drop function ()", "drop function ()", `"("`},
 		{"drop procedure ()", "drop procedure ()", `"("`},
-		{"drop routine ()", "drop routine ()", `"("`},
 		{"drop aggregate ()", "drop aggregate ()", `"("`},
 		{"drop operator ()", "drop operator ()", `"("`},
 		{"drop operator (int4, int4)", "drop operator (int4, int4)", `"("`},
@@ -59,7 +57,6 @@ func TestDropWithNameStillParses(t *testing.T) {
 		"drop function foo()",
 		"drop function foo(int, text)",
 		"drop procedure foo()",
-		"drop routine foo()",
 		"drop aggregate foo(int)",
 		"drop aggregate foo(*)",
 		"drop operator === (int4, int4)",

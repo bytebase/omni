@@ -223,443 +223,21 @@ func TestCreateOperatorSchemaQualified(t *testing.T) {
 // CREATE TYPE tests
 // =============================================================================
 
-// TestCreateTypeShell tests: CREATE TYPE mytype (shell type, no definition)
-func TestCreateTypeShell(t *testing.T) {
-	input := "CREATE TYPE mytype"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_TYPE {
-		t.Errorf("expected OBJECT_TYPE, got %d", stmt.Kind)
-	}
-	if stmt.Defnames == nil || len(stmt.Defnames.Items) != 1 {
-		t.Fatal("expected 1 name component")
-	}
-	if stmt.Defnames.Items[0].(*nodes.String).Str != "mytype" {
-		t.Errorf("expected 'mytype', got %q", stmt.Defnames.Items[0].(*nodes.String).Str)
-	}
-	if stmt.Definition != nil {
-		t.Error("shell type should have nil definition")
-	}
-}
-
-// TestCreateTypeBase tests: CREATE TYPE mytype (INPUT = mytype_in, OUTPUT = mytype_out)
-func TestCreateTypeBase(t *testing.T) {
-	input := "CREATE TYPE mytype (INPUT = mytype_in, OUTPUT = mytype_out)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_TYPE {
-		t.Errorf("expected OBJECT_TYPE, got %d", stmt.Kind)
-	}
-	if stmt.Definition == nil || len(stmt.Definition.Items) != 2 {
-		t.Fatal("expected 2 definition elements")
-	}
-}
-
-// TestCreateTypeComposite tests: CREATE TYPE complex AS (r float8, i float8)
-func TestCreateTypeComposite(t *testing.T) {
-	input := "CREATE TYPE complex AS (r float8, i float8)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.CompositeTypeStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CompositeTypeStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Typevar == nil {
-		t.Fatal("expected Typevar to be set")
-	}
-	if stmt.Typevar.Relname != "complex" {
-		t.Errorf("expected 'complex', got %q", stmt.Typevar.Relname)
-	}
-	if stmt.Coldeflist == nil || len(stmt.Coldeflist.Items) != 2 {
-		t.Fatal("expected 2 columns")
-	}
-
-	col1 := stmt.Coldeflist.Items[0].(*nodes.ColumnDef)
-	if col1.Colname != "r" {
-		t.Errorf("expected column 'r', got %q", col1.Colname)
-	}
-
-	col2 := stmt.Coldeflist.Items[1].(*nodes.ColumnDef)
-	if col2.Colname != "i" {
-		t.Errorf("expected column 'i', got %q", col2.Colname)
-	}
-}
-
-// TestCreateTypeEnum tests: CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')
-func TestCreateTypeEnum(t *testing.T) {
-	input := "CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.CreateEnumStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CreateEnumStmt, got %T", result.Items[0])
-	}
-
-	if stmt.TypeName == nil || len(stmt.TypeName.Items) != 1 {
-		t.Fatal("expected 1 name component")
-	}
-	if stmt.TypeName.Items[0].(*nodes.String).Str != "mood" {
-		t.Errorf("expected 'mood', got %q", stmt.TypeName.Items[0].(*nodes.String).Str)
-	}
-	if stmt.Vals == nil || len(stmt.Vals.Items) != 3 {
-		t.Fatalf("expected 3 enum values, got %d", stmt.Vals.Len())
-	}
-	vals := []string{"sad", "ok", "happy"}
-	for i, v := range vals {
-		got := stmt.Vals.Items[i].(*nodes.String).Str
-		if got != v {
-			t.Errorf("expected val[%d]=%q, got %q", i, v, got)
-		}
-	}
-}
-
-// TestCreateTypeEnumEmpty tests: CREATE TYPE mood AS ENUM ()
-func TestCreateTypeEnumEmpty(t *testing.T) {
-	input := "CREATE TYPE mood AS ENUM ()"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.CreateEnumStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CreateEnumStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Vals != nil && len(stmt.Vals.Items) != 0 {
-		t.Errorf("expected empty vals for empty enum, got %d", len(stmt.Vals.Items))
-	}
-}
-
-// TestCreateTypeRange tests: CREATE TYPE float8_range AS RANGE (SUBTYPE = float8)
-func TestCreateTypeRange(t *testing.T) {
-	input := "CREATE TYPE float8_range AS RANGE (SUBTYPE = float8)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.CreateRangeStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CreateRangeStmt, got %T", result.Items[0])
-	}
-
-	if stmt.TypeName == nil || len(stmt.TypeName.Items) != 1 {
-		t.Fatal("expected 1 name component")
-	}
-	if stmt.TypeName.Items[0].(*nodes.String).Str != "float8_range" {
-		t.Errorf("expected 'float8_range', got %q", stmt.TypeName.Items[0].(*nodes.String).Str)
-	}
-	if stmt.Params == nil || len(stmt.Params.Items) < 1 {
-		t.Fatal("expected at least 1 range parameter")
-	}
-}
-
 // =============================================================================
 // CREATE TEXT SEARCH tests
 // =============================================================================
-
-// TestCreateTextSearchParser tests: CREATE TEXT SEARCH PARSER myparser (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
-func TestCreateTextSearchParser(t *testing.T) {
-	input := "CREATE TEXT SEARCH PARSER myparser (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_TSPARSER {
-		t.Errorf("expected OBJECT_TSPARSER, got %d", stmt.Kind)
-	}
-	if stmt.Defnames == nil || len(stmt.Defnames.Items) != 1 {
-		t.Fatal("expected 1 name component")
-	}
-	if stmt.Defnames.Items[0].(*nodes.String).Str != "myparser" {
-		t.Errorf("expected 'myparser', got %q", stmt.Defnames.Items[0].(*nodes.String).Str)
-	}
-	if stmt.Definition == nil || len(stmt.Definition.Items) != 4 {
-		t.Fatalf("expected 4 definition elements, got %d", stmt.Definition.Len())
-	}
-}
-
-// TestCreateTextSearchDictionary tests: CREATE TEXT SEARCH DICTIONARY mydict (TEMPLATE = simple, STOPWORDS = english)
-func TestCreateTextSearchDictionary(t *testing.T) {
-	input := "CREATE TEXT SEARCH DICTIONARY mydict (TEMPLATE = simple, STOPWORDS = english)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_TSDICTIONARY {
-		t.Errorf("expected OBJECT_TSDICTIONARY, got %d", stmt.Kind)
-	}
-	if stmt.Defnames.Items[0].(*nodes.String).Str != "mydict" {
-		t.Errorf("expected 'mydict', got %q", stmt.Defnames.Items[0].(*nodes.String).Str)
-	}
-	if stmt.Definition == nil || len(stmt.Definition.Items) != 2 {
-		t.Fatalf("expected 2 definition elements, got %d", stmt.Definition.Len())
-	}
-}
-
-// TestCreateTextSearchTemplate tests: CREATE TEXT SEARCH TEMPLATE mytempl (INIT = dsimple_init, LEXIZE = dsimple_lexize)
-func TestCreateTextSearchTemplate(t *testing.T) {
-	input := "CREATE TEXT SEARCH TEMPLATE mytempl (INIT = dsimple_init, LEXIZE = dsimple_lexize)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_TSTEMPLATE {
-		t.Errorf("expected OBJECT_TSTEMPLATE, got %d", stmt.Kind)
-	}
-	if stmt.Defnames.Items[0].(*nodes.String).Str != "mytempl" {
-		t.Errorf("expected 'mytempl', got %q", stmt.Defnames.Items[0].(*nodes.String).Str)
-	}
-}
-
-// TestCreateTextSearchConfiguration tests: CREATE TEXT SEARCH CONFIGURATION myconfig (PARSER = default)
-func TestCreateTextSearchConfiguration(t *testing.T) {
-	input := "CREATE TEXT SEARCH CONFIGURATION myconfig (PARSER = default)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_TSCONFIGURATION {
-		t.Errorf("expected OBJECT_TSCONFIGURATION, got %d", stmt.Kind)
-	}
-	if stmt.Defnames.Items[0].(*nodes.String).Str != "myconfig" {
-		t.Errorf("expected 'myconfig', got %q", stmt.Defnames.Items[0].(*nodes.String).Str)
-	}
-}
 
 // =============================================================================
 // CREATE COLLATION tests
 // =============================================================================
 
-// TestCreateCollationDefinition tests: CREATE COLLATION mycoll (LOCALE = 'en_US.utf8')
-func TestCreateCollationDefinition(t *testing.T) {
-	input := "CREATE COLLATION mycoll (LOCALE = 'en_US.utf8')"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_COLLATION {
-		t.Errorf("expected OBJECT_COLLATION, got %d", stmt.Kind)
-	}
-	if stmt.Defnames == nil || len(stmt.Defnames.Items) != 1 {
-		t.Fatal("expected 1 name component")
-	}
-	if stmt.Defnames.Items[0].(*nodes.String).Str != "mycoll" {
-		t.Errorf("expected 'mycoll', got %q", stmt.Defnames.Items[0].(*nodes.String).Str)
-	}
-	if stmt.Definition == nil || len(stmt.Definition.Items) != 1 {
-		t.Fatal("expected 1 definition element")
-	}
-	if stmt.IfNotExists {
-		t.Error("expected IfNotExists=false")
-	}
-}
-
-// TestCreateCollationIfNotExists tests: CREATE COLLATION IF NOT EXISTS mycoll (LOCALE = 'en_US.utf8')
-func TestCreateCollationIfNotExists(t *testing.T) {
-	input := "CREATE COLLATION IF NOT EXISTS mycoll (LOCALE = 'en_US.utf8')"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_COLLATION {
-		t.Errorf("expected OBJECT_COLLATION, got %d", stmt.Kind)
-	}
-	if !stmt.IfNotExists {
-		t.Error("expected IfNotExists=true")
-	}
-}
-
-// TestCreateCollationFrom tests: CREATE COLLATION mycoll FROM "C"
-func TestCreateCollationFrom(t *testing.T) {
-	input := `CREATE COLLATION mycoll FROM "C"`
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_COLLATION {
-		t.Errorf("expected OBJECT_COLLATION, got %d", stmt.Kind)
-	}
-	if stmt.Defnames.Items[0].(*nodes.String).Str != "mycoll" {
-		t.Errorf("expected 'mycoll', got %q", stmt.Defnames.Items[0].(*nodes.String).Str)
-	}
-	// Definition should have "from" element
-	if stmt.Definition == nil || len(stmt.Definition.Items) != 1 {
-		t.Fatal("expected 1 definition element for FROM clause")
-	}
-	defElem := stmt.Definition.Items[0].(*nodes.DefElem)
-	if defElem.Defname != "from" {
-		t.Errorf("expected defname 'from', got %q", defElem.Defname)
-	}
-}
-
-// TestCreateCollationIfNotExistsFrom tests: CREATE COLLATION IF NOT EXISTS mycoll FROM "C"
-func TestCreateCollationIfNotExistsFrom(t *testing.T) {
-	input := `CREATE COLLATION IF NOT EXISTS mycoll FROM "C"`
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_COLLATION {
-		t.Errorf("expected OBJECT_COLLATION, got %d", stmt.Kind)
-	}
-	if !stmt.IfNotExists {
-		t.Error("expected IfNotExists=true")
-	}
-	if stmt.Defnames.Items[0].(*nodes.String).Str != "mycoll" {
-		t.Errorf("expected 'mycoll', got %q", stmt.Defnames.Items[0].(*nodes.String).Str)
-	}
-	// Definition should have "from" element
-	if stmt.Definition == nil || len(stmt.Definition.Items) != 1 {
-		t.Fatal("expected 1 definition element for FROM clause")
-	}
-	defElem := stmt.Definition.Items[0].(*nodes.DefElem)
-	if defElem.Defname != "from" {
-		t.Errorf("expected defname 'from', got %q", defElem.Defname)
-	}
-}
-
 // =============================================================================
 // Additional edge case tests
 // =============================================================================
 
-// TestCreateTypeCompositeEmpty tests: CREATE TYPE empty_type AS ()
-func TestCreateTypeCompositeEmpty(t *testing.T) {
-	input := "CREATE TYPE empty_type AS ()"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.CompositeTypeStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CompositeTypeStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Typevar.Relname != "empty_type" {
-		t.Errorf("expected 'empty_type', got %q", stmt.Typevar.Relname)
-	}
-	// Empty column list is valid
-}
-
-// TestCreateTypeSchemaQualified tests: CREATE TYPE myschema.mytype (INPUT = mytype_in, OUTPUT = mytype_out)
-func TestCreateTypeSchemaQualified(t *testing.T) {
-	input := "CREATE TYPE myschema.mytype (INPUT = mytype_in, OUTPUT = mytype_out)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.DefineStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DefineStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Kind != nodes.OBJECT_TYPE {
-		t.Errorf("expected OBJECT_TYPE, got %d", stmt.Kind)
-	}
-	if stmt.Defnames == nil || len(stmt.Defnames.Items) != 2 {
-		t.Fatalf("expected 2 name components, got %d", stmt.Defnames.Len())
-	}
-	if stmt.Defnames.Items[0].(*nodes.String).Str != "myschema" {
-		t.Errorf("expected 'myschema', got %q", stmt.Defnames.Items[0].(*nodes.String).Str)
-	}
-	if stmt.Defnames.Items[1].(*nodes.String).Str != "mytype" {
-		t.Errorf("expected 'mytype', got %q", stmt.Defnames.Items[1].(*nodes.String).Str)
-	}
-}
-
 // TestDefElemNoValue tests that def_elem without '=' works: CREATE TYPE t (PASSEDBYVALUE)
 func TestDefElemNoValue(t *testing.T) {
-	input := "CREATE TYPE mytype (PASSEDBYVALUE)"
+	input := "CREATE AGGREGATE myagg (int) (PASSEDBYVALUE)"
 
 	result, err := parse(input)
 	if err != nil {
@@ -683,9 +261,9 @@ func TestDefElemNoValue(t *testing.T) {
 	}
 }
 
-// TestDefElemNumericValue tests: CREATE TYPE mytype (INTERNALLENGTH = 16)
+// TestDefElemNumericValue tests: CREATE AGGREGATE myagg (int) (INTERNALLENGTH = 16)
 func TestDefElemNumericValue(t *testing.T) {
-	input := "CREATE TYPE mytype (INTERNALLENGTH = 16)"
+	input := "CREATE AGGREGATE myagg (int) (INTERNALLENGTH = 16)"
 
 	result, err := parse(input)
 	if err != nil {
@@ -706,9 +284,9 @@ func TestDefElemNumericValue(t *testing.T) {
 	}
 }
 
-// TestDefElemStringValue tests: CREATE TEXT SEARCH DICTIONARY d (TEMPLATE = simple, STOPWORDS = 'english')
+// TestDefElemStringValue tests: CREATE AGGREGATE myagg (int) (SFUNC = simple, INITCOND = 'english')
 func TestDefElemStringValue(t *testing.T) {
-	input := "CREATE TEXT SEARCH DICTIONARY d (TEMPLATE = simple, STOPWORDS = 'english')"
+	input := "CREATE AGGREGATE myagg (int) (SFUNC = simple, INITCOND = 'english')"
 
 	result, err := parse(input)
 	if err != nil {
@@ -725,8 +303,8 @@ func TestDefElemStringValue(t *testing.T) {
 	}
 	// Check second elem has string value
 	defElem := stmt.Definition.Items[1].(*nodes.DefElem)
-	if defElem.Defname != "stopwords" {
-		t.Errorf("expected 'stopwords', got %q", defElem.Defname)
+	if defElem.Defname != "initcond" {
+		t.Errorf("expected 'initcond', got %q", defElem.Defname)
 	}
 	str, ok := defElem.Arg.(*nodes.String)
 	if !ok {
@@ -734,46 +312,5 @@ func TestDefElemStringValue(t *testing.T) {
 	}
 	if str.Str != "english" {
 		t.Errorf("expected 'english', got %q", str.Str)
-	}
-}
-
-// TestCreateTypeRangeMultipleParams tests: CREATE TYPE r AS RANGE (SUBTYPE = float8, SUBTYPE_OPCLASS = float8_ops)
-func TestCreateTypeRangeMultipleParams(t *testing.T) {
-	input := "CREATE TYPE r AS RANGE (SUBTYPE = float8, SUBTYPE_OPCLASS = float8_ops)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.CreateRangeStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CreateRangeStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Params == nil || len(stmt.Params.Items) != 2 {
-		t.Fatalf("expected 2 range params, got %d", stmt.Params.Len())
-	}
-}
-
-// TestCreateCompositeTypeSchemaQualified tests: CREATE TYPE myschema.complex AS (r float8, i float8)
-func TestCreateCompositeTypeSchemaQualified(t *testing.T) {
-	input := "CREATE TYPE myschema.complex AS (r float8, i float8)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.CompositeTypeStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CompositeTypeStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Typevar.Schemaname != "myschema" {
-		t.Errorf("expected schema 'myschema', got %q", stmt.Typevar.Schemaname)
-	}
-	if stmt.Typevar.Relname != "complex" {
-		t.Errorf("expected 'complex', got %q", stmt.Typevar.Relname)
 	}
 }

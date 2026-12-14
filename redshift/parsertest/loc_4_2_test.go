@@ -11,37 +11,6 @@ import (
 // Section 4.2: Sequence, Function & Domain Nodes
 // ---------------------------------------------------------------------------
 
-func TestLocCreateSeqStmt(t *testing.T) {
-	sql := "CREATE SEQUENCE myseq START 1"
-	list, err := parser.Parse(sql)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw := list.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.CreateSeqStmt)
-	if stmt.Loc.Start == -1 || stmt.Loc.End == -1 {
-		t.Fatalf("CreateSeqStmt Loc not set: %+v", stmt.Loc)
-	}
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	if got != sql {
-		t.Errorf("CreateSeqStmt text = %q, want %q", got, sql)
-	}
-}
-
-func TestLocCreateSeqStmtIfNotExists(t *testing.T) {
-	sql := "CREATE SEQUENCE IF NOT EXISTS myseq"
-	list, err := parser.Parse(sql)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw := list.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.CreateSeqStmt)
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	if got != sql {
-		t.Errorf("CreateSeqStmt text = %q, want %q", got, sql)
-	}
-}
-
 func TestLocCreateDomainStmt(t *testing.T) {
 	sql := "CREATE DOMAIN posint AS int CHECK (VALUE > 0)"
 	list, err := parser.Parse(sql)

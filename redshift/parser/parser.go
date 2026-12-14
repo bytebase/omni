@@ -55,8 +55,6 @@ type Parser struct {
 }
 
 // Parse parses a SQL string into an AST list.
-// Currently supports basic SELECT statements for expression testing.
-// Full statement dispatch will be implemented in batch 34.
 func Parse(sql string) (*nodes.List, error) {
 	return ParseRange(sql, 0, len(sql))
 }
@@ -142,22 +140,22 @@ func ParseRange(source string, start, end int) (*nodes.List, error) {
 }
 
 // parseStmt dispatches to statement-specific parsers.
-// Minimal implementation — SELECT/VALUES/TABLE/WITH/INSERT/UPDATE/DELETE/MERGE/CREATE TABLE/ALTER TABLE are supported.
-// Full dispatch will be implemented in batch 34.
+//
+// It reads AWS's SQL commands, and PostgreSQL 8.0's that AWS does not list as
+// unsupported. A PostgreSQL statement Redshift lacks (CREATE INDEX, DO) is a
+// syntax error.
 func (p *Parser) parseStmt() (nodes.Node, error) {
 	if p.collectMode() {
 		p.cachedCollect("parseStmt", func() {
 			// In collection mode, add all statement-starting keywords as candidates.
 			stmtTokens := []int{
 				SELECT, VALUES, TABLE, WITH, INSERT, UPDATE, DELETE_P, MERGE,
-				CREATE, COMMENT, SECURITY, ALTER, REFRESH,
-				BEGIN_P, START, COMMIT, END_P, ABORT_P, SAVEPOINT, RELEASE,
-				ROLLBACK, PREPARE, EXECUTE, DEALLOCATE,
-				SET, SHOW, RESET, GRANT, REVOKE, DROP, TRUNCATE,
-				LOCK_P, DECLARE, FETCH, MOVE, CLOSE,
-				VACUUM, ANALYZE, ANALYSE, CLUSTER, REINDEX,
-				COPY, IMPORT_P, EXPLAIN, DO, CHECKPOINT,
-				DISCARD, LISTEN, UNLISTEN, NOTIFY, LOAD, CALL, REASSIGN,
+				CREATE, COMMENT, ALTER, REFRESH, BEGIN_P, START, COMMIT, END_P,
+				ABORT_P, SAVEPOINT, RELEASE, ROLLBACK, PREPARE, EXECUTE,
+				DEALLOCATE, SET, SHOW, RESET, GRANT, REVOKE, DROP, TRUNCATE,
+				LOCK_P, DECLARE, FETCH, MOVE, CLOSE, VACUUM, ANALYZE, ANALYSE,
+				CLUSTER, REINDEX, COPY, EXPLAIN, CHECKPOINT, LISTEN,
+				NOTIFY, LOAD, CALL,
 			}
 			for _, t := range stmtTokens {
 				p.addTokenCandidate(t)
@@ -191,25 +189,14 @@ func (p *Parser) parseStmt() (nodes.Node, error) {
 			cs.Loc = nodes.Loc{Start: commentLoc, End: p.prev.End}
 		}
 		return n, err
-	case SECURITY:
-		secLoc := p.pos()
-		p.advance() // consume SECURITY
-		n, err := p.parseSecLabelStmt()
-		if sl, ok := n.(*nodes.SecLabelStmt); ok && err == nil {
-			sl.Loc = nodes.Loc{Start: secLoc, End: p.prev.End}
-		}
-		return n, err
 	case ALTER:
 		alterLoc := p.pos() // capture ALTER position before consuming
 		p.advance()         // consume ALTER
 		if p.collectMode() {
 			alterTokens := []int{
-				DATABASE, ROLE, USER, SERVER, GROUP_P, POLICY,
-				PUBLICATION, SUBSCRIPTION, STATISTICS, OPERATOR,
-				SCHEMA, DEFAULT, FUNCTION, PROCEDURE, ROUTINE,
-				TYPE_P, DOMAIN_P, COLLATION, CONVERSION_P, EXTENSION,
-				AGGREGATE, TEXT_P, LANGUAGE, PROCEDURAL, LARGE_P,
-				EVENT, SYSTEM_P, TABLESPACE, TRIGGER, RULE, TABLE, TEMPLATE,
+				DATABASE, ROLE, USER, GROUP_P, OPERATOR, SCHEMA, DEFAULT,
+				FUNCTION, PROCEDURE, DOMAIN_P, CONVERSION_P, AGGREGATE, LANGUAGE,
+				PROCEDURAL, SYSTEM_P, RULE, TABLE, TEMPLATE,
 			}
 			for _, t := range alterTokens {
 				p.addTokenCandidate(t)
@@ -228,59 +215,29 @@ func (p *Parser) parseStmt() (nodes.Node, error) {
 		case ROLE:
 			return p.parseAlterRoleStmt()
 		case USER:
-			// ALTER USER MAPPING or ALTER USER (role)
-			if p.peekNext().Type == MAPPING {
-				return p.parseAlterUserMappingStmt()
-			}
 			return p.parseAlterRoleStmt()
-		case SERVER:
-			return p.parseAlterForeignServerStmt()
 		case GROUP_P:
 			return p.parseAlterGroupStmt()
-		case POLICY:
-			return p.parseAlterPolicyStmt()
-		case PUBLICATION:
-			return p.parseAlterPublicationStmt()
-		case SUBSCRIPTION:
-			return p.parseAlterSubscriptionStmt()
-		case STATISTICS:
-			return p.parseAlterStatisticsStmt(alterLoc)
 		case OPERATOR:
 			return p.parseAlterOperatorStmt(alterLoc)
 		case SCHEMA:
 			return p.parseAlterSchemaOwner()
 		case DEFAULT:
 			return p.parseAlterDefaultPrivilegesStmt(alterLoc)
-		case FUNCTION, PROCEDURE, ROUTINE:
+		case FUNCTION, PROCEDURE:
 			return p.parseAlterFunctionStmt()
-		case TYPE_P:
-			return p.parseAlterTypeStmt()
 		case DOMAIN_P:
 			return p.parseAlterDomainOwnerOrOther()
-		case COLLATION:
-			return p.parseAlterCollationStmt()
 		case CONVERSION_P:
 			return p.parseAlterConversionStmt()
-		case EXTENSION:
-			return p.parseAlterExtensionStmt()
 		case AGGREGATE:
 			return p.parseAlterAggregateStmt()
-		case TEXT_P:
-			return p.parseAlterTextSearchStmt()
 		case LANGUAGE:
 			return p.parseAlterLanguageStmt()
 		case PROCEDURAL:
 			return p.parseAlterLanguageStmt()
-		case LARGE_P:
-			return p.parseAlterLargeObjectStmt()
-		case EVENT:
-			return p.parseAlterEventTriggerOwner()
 		case SYSTEM_P:
 			return p.parseAlterSystemStmt()
-		case TABLESPACE:
-			return p.parseAlterTablespaceOwner()
-		case TRIGGER:
-			return p.parseAlterTriggerDependsOnExtension()
 		case RULE:
 			return p.parseAlterRuleStmt()
 		default:
@@ -299,10 +256,6 @@ func (p *Parser) parseStmt() (nodes.Node, error) {
 	case ROLLBACK:
 		return p.parseTransactionStmt()
 	case PREPARE:
-		// PREPARE TRANSACTION is a transaction stmt; plain PREPARE is a prepared stmt.
-		if p.peekNext().Type == TRANSACTION {
-			return p.parseTransactionStmt()
-		}
 		return p.parsePrepareStmt()
 	case EXECUTE:
 		return p.parseExecuteStmt()
@@ -336,14 +289,9 @@ func (p *Parser) parseStmt() (nodes.Node, error) {
 		p.advance() // consume DROP
 		if p.collectMode() {
 			dropTokens := []int{
-				TABLE, VIEW, MATERIALIZED, INDEX, SEQUENCE,
-				FUNCTION, PROCEDURE, ROUTINE, AGGREGATE,
-				OPERATOR, TYPE_P, DOMAIN_P, COLLATION, CONVERSION_P,
-				SCHEMA, DATABASE, ROLE, USER, GROUP_P,
-				POLICY, TRIGGER, RULE, EXTENSION, EVENT,
-				FOREIGN, SERVER, PUBLICATION, SUBSCRIPTION,
-				TABLESPACE, TEXT_P, ACCESS, CAST, TRANSFORM,
-				LANGUAGE, TRUSTED, PROCEDURAL, OWNED,
+				TABLE, VIEW, MATERIALIZED, FUNCTION, PROCEDURE, AGGREGATE,
+				OPERATOR, DOMAIN_P, CONVERSION_P, SCHEMA, DATABASE, ROLE, USER,
+				GROUP_P, RULE, CAST, LANGUAGE, TRUSTED, PROCEDURAL,
 			}
 			for _, t := range dropTokens {
 				p.addTokenCandidate(t)
@@ -373,27 +321,15 @@ func (p *Parser) parseStmt() (nodes.Node, error) {
 	case COPY:
 		p.advance() // consume COPY
 		return p.parseCopyStmt()
-	case IMPORT_P:
-		p.advance() // consume IMPORT
-		return p.parseImportForeignSchemaStmt()
 	case EXPLAIN:
 		p.advance() // consume EXPLAIN
 		return p.parseExplainStmt()
-	case DO:
-		p.advance() // consume DO
-		return p.parseDoStmt()
 	case CHECKPOINT:
 		p.advance() // consume CHECKPOINT
 		return p.parseCheckPointStmt()
-	case DISCARD:
-		p.advance() // consume DISCARD
-		return p.parseDiscardStmt()
 	case LISTEN:
 		p.advance() // consume LISTEN
 		return p.parseListenStmt()
-	case UNLISTEN:
-		p.advance() // consume UNLISTEN
-		return p.parseUnlistenStmt()
 	case NOTIFY:
 		p.advance() // consume NOTIFY
 		return p.parseNotifyStmt()
@@ -403,9 +339,6 @@ func (p *Parser) parseStmt() (nodes.Node, error) {
 	case CALL:
 		p.advance() // consume CALL
 		return p.parseCallStmt()
-	case REASSIGN:
-		p.advance() // consume REASSIGN
-		return p.parseReassignOwnedStmt()
 	// exhaustive: gram.y:11370 stmt — Parse raises syntaxErrorAtCur for unknown stmt keyword
 	default:
 		if p.cur.Type == ATTACH {
@@ -462,15 +395,10 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 	}
 	if p.collectMode() {
 		createTokens := []int{
-			OR, VIEW, RECURSIVE, MATERIALIZED, TABLE,
-			TEMPORARY, TEMP, LOCAL, UNLOGGED,
-			UNIQUE, INDEX, SEQUENCE, DOMAIN_P, TYPE_P,
-			AGGREGATE, OPERATOR, TEXT_P, COLLATION, STATISTICS,
-			FUNCTION, PROCEDURE, DATABASE, ROLE, USER, GROUP_P,
-			POLICY, TRIGGER, CONSTRAINT, EVENT, FOREIGN, SERVER,
-			LANGUAGE, TRUSTED, PROCEDURAL, GLOBAL,
-			PUBLICATION, SUBSCRIPTION, RULE, EXTENSION, ACCESS,
-			CAST, TRANSFORM, CONVERSION_P, DEFAULT, TABLESPACE, SCHEMA, TEMPLATE,
+			OR, VIEW, RECURSIVE, MATERIALIZED, TABLE, TEMPORARY, TEMP, LOCAL,
+			DOMAIN_P, AGGREGATE, OPERATOR, FUNCTION, PROCEDURE, DATABASE,
+			ROLE, USER, GROUP_P, LANGUAGE, TRUSTED, PROCEDURAL, GLOBAL, RULE,
+			CAST, CONVERSION_P, DEFAULT, SCHEMA, TEMPLATE,
 		}
 		for _, t := range createTokens {
 			p.addTokenCandidate(t)
@@ -491,7 +419,7 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 	}
 	switch next.Type {
 	case OR:
-		// CREATE OR REPLACE VIEW/FUNCTION/PROCEDURE/TRIGGER ...
+		// CREATE OR REPLACE VIEW/FUNCTION/PROCEDURE ...
 		createLoc := p.pos() // position of CREATE
 		p.advance()          // consume CREATE
 		p.advance()          // consume OR
@@ -508,20 +436,12 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 		switch p.cur.Type {
 		case FUNCTION, PROCEDURE:
 			return p.parseCreateFunctionStmt(createLoc, true)
-		case TRIGGER, CONSTRAINT:
-			stmt, err := p.parseCreateTrigStmt(true)
-			if stmt != nil {
-				stmt.Loc = nodes.Loc{Start: createLoc, End: p.prev.End}
-			}
-			return stmt, err
 		case TRUSTED, PROCEDURAL, LANGUAGE:
 			return p.parseCreatePLangStmt(true)
 		case RULE:
 			return p.parseCreateRuleStmt(true, createLoc)
 		case AGGREGATE:
 			return p.parseDefineStmtAggregate(true, createLoc)
-		case TRANSFORM:
-			return p.parseCreateTransformStmt(true, createLoc)
 		default:
 			stmt, err := p.parseViewStmt(true)
 			if stmt != nil {
@@ -551,9 +471,8 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 		// CREATE MATERIALIZED VIEW ...
 		loc := p.pos()
 		p.advance() // consume CREATE
-		relpersistence := byte(nodes.RELPERSISTENCE_PERMANENT)
 		p.advance() // consume MATERIALIZED
-		stmt, err := p.parseCreateMatViewStmt(relpersistence)
+		stmt, err := p.parseCreateMatViewStmt()
 		if stmt != nil {
 			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 		}
@@ -567,61 +486,19 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 	case LOCAL:
 		// CREATE LOCAL TEMP/TEMPORARY TABLE|VIEW ...
 		return p.parseCreateTempDispatch()
-	case UNLOGGED:
-		// CREATE UNLOGGED TABLE|MATERIALIZED VIEW ...
-		return p.parseCreateUnloggedDispatch()
-	case UNIQUE:
-		// CREATE UNIQUE INDEX ...
-		loc := p.pos()
-		p.advance() // consume CREATE
-		stmt, err := p.parseIndexStmt()
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
-	case INDEX:
-		// CREATE INDEX ...
-		loc := p.pos()
-		p.advance() // consume CREATE
-		stmt, err := p.parseIndexStmt()
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
-	case SEQUENCE:
-		// CREATE SEQUENCE ...
-		loc := p.pos()
-		p.advance() // consume CREATE
-		return p.parseCreateSeqStmt(loc, byte(nodes.RELPERSISTENCE_PERMANENT))
 	case DOMAIN_P:
 		// CREATE DOMAIN ...
 		loc := p.pos()
 		p.advance() // consume CREATE
 		return p.parseCreateDomainStmt(loc)
-	case TYPE_P:
-		// CREATE TYPE ... (base, composite, enum, range, shell)
-		p.advance() // consume CREATE
-		return p.parseDefineStmtType(createLoc)
 	case AGGREGATE:
 		// CREATE AGGREGATE ...
 		p.advance() // consume CREATE
 		return p.parseDefineStmtAggregate(false, createLoc)
 	case OPERATOR:
-		// CREATE OPERATOR ... / CREATE OPERATOR CLASS ... / CREATE OPERATOR FAMILY ...
+		// CREATE OPERATOR ... / CREATE OPERATOR CLASS ...
 		p.advance() // consume CREATE
 		return p.parseDefineStmtOperator(createLoc)
-	case TEXT_P:
-		// CREATE TEXT SEARCH ...
-		p.advance() // consume CREATE
-		return p.parseDefineStmtTextSearch(createLoc)
-	case COLLATION:
-		// CREATE COLLATION ...
-		p.advance() // consume CREATE
-		return p.parseDefineStmtCollation(createLoc)
-	case STATISTICS:
-		// CREATE STATISTICS ...
-		p.advance() // consume CREATE
-		return p.parseCreateStatsStmt(createLoc)
 	case FUNCTION:
 		// CREATE FUNCTION ...
 		p.advance() // consume CREATE
@@ -639,63 +516,13 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 		p.advance() // consume CREATE
 		return p.parseCreateRoleStmt()
 	case USER:
-		// CREATE USER ... or CREATE USER MAPPING ...
+		// CREATE USER ...
 		p.advance() // consume CREATE
-		// Peek: if next after USER is MAPPING, it's CREATE USER MAPPING
-		if p.peekNext().Type == MAPPING {
-			return p.parseCreateUserMappingIfNotExistsStmt()
-		}
 		return p.parseCreateUserStmt()
 	case GROUP_P:
 		// CREATE GROUP ...
 		p.advance() // consume CREATE
 		return p.parseCreateGroupStmt()
-	case POLICY:
-		// CREATE POLICY ...
-		p.advance() // consume CREATE
-		return p.parseCreatePolicyStmt()
-	case TRIGGER:
-		// CREATE TRIGGER ...
-		loc := p.pos()
-		p.advance() // consume CREATE
-		stmt, err := p.parseCreateTrigStmt(false)
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
-	case CONSTRAINT:
-		// CREATE CONSTRAINT TRIGGER ...
-		loc := p.pos()
-		p.advance() // consume CREATE
-		stmt, err := p.parseCreateTrigStmt(false)
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
-	case EVENT:
-		// CREATE EVENT TRIGGER ...
-		loc := p.pos()
-		p.advance() // consume CREATE
-		p.advance() // consume EVENT
-		stmt, err := p.parseCreateEventTrigStmt()
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
-	case FOREIGN:
-		// CREATE FOREIGN DATA WRAPPER or CREATE FOREIGN TABLE
-		p.advance() // consume CREATE
-		p.advance() // consume FOREIGN
-		if p.cur.Type == DATA_P {
-			// CREATE FOREIGN DATA WRAPPER
-			return p.parseCreateFdwStmt()
-		}
-		// CREATE FOREIGN TABLE
-		return p.parseCreateForeignTableStmt()
-	case SERVER:
-		// CREATE SERVER ...
-		p.advance() // consume CREATE
-		return p.parseCreateForeignServerStmt()
 	case LANGUAGE:
 		// CREATE LANGUAGE ...
 		p.advance() // consume CREATE
@@ -711,35 +538,14 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 	case GLOBAL:
 		// CREATE GLOBAL TEMP TABLE ... (same as CREATE TEMP)
 		return p.parseCreateTempDispatch()
-	case PUBLICATION:
-		// CREATE PUBLICATION ...
-		p.advance() // consume CREATE
-		return p.parseCreatePublicationStmt()
-	case SUBSCRIPTION:
-		// CREATE SUBSCRIPTION ...
-		p.advance() // consume CREATE
-		return p.parseCreateSubscriptionStmt()
 	case RULE:
 		// CREATE RULE ...
 		p.advance() // consume CREATE
 		return p.parseCreateRuleStmt(false, createLoc)
-	case EXTENSION:
-		// CREATE EXTENSION ...
-		p.advance() // consume CREATE
-		return p.parseCreateExtensionStmt()
-	case ACCESS:
-		// CREATE ACCESS METHOD ...
-		p.advance() // consume CREATE
-		return p.parseCreateAmStmt()
 	case CAST:
 		// CREATE CAST ...
 		p.advance() // consume CREATE
 		return p.parseCreateCastStmt()
-	case TRANSFORM:
-		// CREATE TRANSFORM ...
-		createLoc := p.pos() // position of CREATE
-		p.advance()          // consume CREATE
-		return p.parseCreateTransformStmt(false, createLoc)
 	case CONVERSION_P:
 		// CREATE CONVERSION ...
 		p.advance() // consume CREATE
@@ -749,17 +555,10 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 		p.advance() // consume CREATE
 		p.advance() // consume DEFAULT
 		return p.parseCreateConversionStmt(true, createLoc)
-	case TABLESPACE:
-		// CREATE TABLESPACE ...
-		p.advance() // consume CREATE
-		return p.parseCreateTableSpaceStmt(createLoc)
 	case SCHEMA:
 		// CREATE SCHEMA ...
 		p.advance() // consume CREATE
 		return p.parseCreateSchemaStmt(createLoc)
-	case ASSERTION:
-		p.advance() // consume CREATE
-		return nil, p.parseCreateAssertionStmt()
 	// exhaustive: gram.y:6780 CreateStmt-family — no CREATE statement goes
 	// on with this token, so the syntax error is at it.
 	default:
@@ -790,11 +589,6 @@ func (p *Parser) parseCreateTempDispatch() (nodes.Node, error) {
 			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 		}
 		return stmt, nil
-	}
-
-	if p.cur.Type == SEQUENCE {
-		// CREATE TEMP SEQUENCE ...
-		return p.parseCreateSeqStmt(loc, relpersistence)
 	}
 
 	// CREATE TEMP TABLE ...
@@ -851,99 +645,6 @@ func (p *Parser) parseCreateTempDispatch() (nodes.Node, error) {
 	}
 
 	// Must be PARTITION OF, OF, or error
-	stmt, err := p.finishCreateStmt(names, nameLoc, relpersistence, ifNotExists)
-	if stmt != nil {
-		stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-	}
-	return stmt, err
-}
-
-// parseCreateUnloggedDispatch dispatches CREATE UNLOGGED ... statements.
-// The CREATE keyword has NOT been consumed yet.
-func (p *Parser) parseCreateUnloggedDispatch() (nodes.Node, error) {
-	loc := p.pos()
-	p.advance() // consume CREATE
-	p.advance() // consume UNLOGGED
-	relpersistence := byte(nodes.RELPERSISTENCE_UNLOGGED)
-
-	if p.cur.Type == MATERIALIZED {
-		p.advance() // consume MATERIALIZED
-		stmt, err := p.parseCreateMatViewStmt(relpersistence)
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
-	}
-
-	if p.cur.Type == VIEW || p.cur.Type == RECURSIVE {
-		// CREATE UNLOGGED VIEW ... or CREATE UNLOGGED RECURSIVE VIEW ...
-		stmt, err := p.parseViewStmt(false)
-		if err != nil {
-			return nil, err
-		}
-		if stmt != nil {
-			stmt.View.Relpersistence = relpersistence
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, nil
-	}
-
-	if p.cur.Type == SEQUENCE {
-		// CREATE UNLOGGED SEQUENCE ...
-		return p.parseCreateSeqStmt(loc, relpersistence)
-	}
-
-	// CREATE UNLOGGED TABLE ...
-	if _, err := p.expect(TABLE); err != nil {
-		return nil, err
-	}
-
-	ifNotExists := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(NOT); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		ifNotExists = true
-	}
-
-	nameStart := p.pos()
-	names, hashTemp, err := p.parseRedshiftCreateTableName()
-	if err != nil {
-		return nil, err
-	}
-	nameLoc := nodes.Loc{Start: nameStart, End: p.prev.End}
-	if hashTemp {
-		relpersistence = byte(nodes.RELPERSISTENCE_TEMP)
-	}
-
-	if p.cur.Type == '(' {
-		node, err := p.parseCreateTableOrCTASAfterParen(names, nameLoc, relpersistence, ifNotExists)
-		if err != nil {
-			return node, err
-		}
-		if node != nil {
-			switch n := node.(type) {
-			case *nodes.CreateStmt:
-				n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-			case *nodes.CreateTableAsStmt:
-				n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-			}
-		}
-		return node, nil
-	}
-
-	if p.startsCreateAsTail() {
-		stmt, err := p.finishCTAS(names, nameLoc, nil, relpersistence, ifNotExists)
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
-	}
-
 	stmt, err := p.finishCreateStmt(names, nameLoc, relpersistence, ifNotExists)
 	if stmt != nil {
 		stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
@@ -1498,21 +1199,6 @@ func (p *Parser) skipOptWith() {
 	if p.isAnyWithStart() {
 		p.advance()
 	}
-}
-
-// expectAnyWith reads an any_with: WITH or WITH_LA, which the lexer makes
-// of a WITH before TIME or ORDINALITY (gram.y:11799), so that a TIME or an
-// ORDINALITY after it is a name.
-func (p *Parser) expectAnyWith() error {
-	if p.collectMode() {
-		p.addTokenCandidate(WITH)
-		return errCollecting
-	}
-	if !p.isAnyWithStart() {
-		return p.syntaxErrorAtCur()
-	}
-	p.advance()
-	return nil
 }
 
 // pos returns the byte position of the current token.

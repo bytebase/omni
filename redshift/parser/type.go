@@ -226,7 +226,7 @@ func (p *Parser) parseSimpleTypename() (*nodes.TypeName, error) {
 // dot and produced a 2-element Names list at most. That caused
 // every type position (CAST, TYPECAST, CREATE TABLE column, ALTER
 // TABLE, CREATE FUNCTION param/return, RETURNS TABLE, CREATE
-// OPERATOR LEFTARG/RIGHTARG, CREATE SEQUENCE AS, XMLSERIALIZE,
+// OPERATOR LEFTARG/RIGHTARG, XMLSERIALIZE,
 // JSON_SERIALIZE RETURNING) to reject 3-or-more component qualified
 // type names. The catalog's typeNameParts already handles
 // 3-component as (schema, name) — see commit 433a1eb. See

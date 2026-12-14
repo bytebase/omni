@@ -40,66 +40,6 @@ func TestCheckpoint(t *testing.T) {
  *
  *****************************************************************************/
 
-// TestDiscardAll tests: DISCARD ALL
-func TestDiscardAll(t *testing.T) {
-	stmt := parseStmt(t, "DISCARD ALL")
-	ds, ok := stmt.(*nodes.DiscardStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DiscardStmt, got %T", stmt)
-	}
-	if ds.Target != nodes.DISCARD_ALL {
-		t.Errorf("expected Target DISCARD_ALL (%d), got %d", nodes.DISCARD_ALL, ds.Target)
-	}
-}
-
-// TestDiscardPlans tests: DISCARD PLANS
-func TestDiscardPlans(t *testing.T) {
-	stmt := parseStmt(t, "DISCARD PLANS")
-	ds, ok := stmt.(*nodes.DiscardStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DiscardStmt, got %T", stmt)
-	}
-	if ds.Target != nodes.DISCARD_PLANS {
-		t.Errorf("expected Target DISCARD_PLANS (%d), got %d", nodes.DISCARD_PLANS, ds.Target)
-	}
-}
-
-// TestDiscardSequences tests: DISCARD SEQUENCES
-func TestDiscardSequences(t *testing.T) {
-	stmt := parseStmt(t, "DISCARD SEQUENCES")
-	ds, ok := stmt.(*nodes.DiscardStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DiscardStmt, got %T", stmt)
-	}
-	if ds.Target != nodes.DISCARD_SEQUENCES {
-		t.Errorf("expected Target DISCARD_SEQUENCES (%d), got %d", nodes.DISCARD_SEQUENCES, ds.Target)
-	}
-}
-
-// TestDiscardTemp tests: DISCARD TEMP
-func TestDiscardTemp(t *testing.T) {
-	stmt := parseStmt(t, "DISCARD TEMP")
-	ds, ok := stmt.(*nodes.DiscardStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DiscardStmt, got %T", stmt)
-	}
-	if ds.Target != nodes.DISCARD_TEMP {
-		t.Errorf("expected Target DISCARD_TEMP (%d), got %d", nodes.DISCARD_TEMP, ds.Target)
-	}
-}
-
-// TestDiscardTemporary tests: DISCARD TEMPORARY
-func TestDiscardTemporary(t *testing.T) {
-	stmt := parseStmt(t, "DISCARD TEMPORARY")
-	ds, ok := stmt.(*nodes.DiscardStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.DiscardStmt, got %T", stmt)
-	}
-	if ds.Target != nodes.DISCARD_TEMP {
-		t.Errorf("expected Target DISCARD_TEMP (%d), got %d", nodes.DISCARD_TEMP, ds.Target)
-	}
-}
-
 /*****************************************************************************
  *
  *      LISTEN tests
@@ -123,30 +63,6 @@ func TestListen(t *testing.T) {
  *      UNLISTEN tests
  *
  *****************************************************************************/
-
-// TestUnlisten tests: UNLISTEN mychannel
-func TestUnlisten(t *testing.T) {
-	stmt := parseStmt(t, "UNLISTEN mychannel")
-	us, ok := stmt.(*nodes.UnlistenStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.UnlistenStmt, got %T", stmt)
-	}
-	if us.Conditionname != "mychannel" {
-		t.Errorf("expected Conditionname 'mychannel', got %q", us.Conditionname)
-	}
-}
-
-// TestUnlistenAll tests: UNLISTEN *
-func TestUnlistenAll(t *testing.T) {
-	stmt := parseStmt(t, "UNLISTEN *")
-	us, ok := stmt.(*nodes.UnlistenStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.UnlistenStmt, got %T", stmt)
-	}
-	if us.Conditionname != "" {
-		t.Errorf("expected Conditionname '' (empty for UNLISTEN *), got %q", us.Conditionname)
-	}
-}
 
 /*****************************************************************************
  *

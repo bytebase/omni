@@ -2142,38 +2142,19 @@ func querySpanType(node ast.Node, allSystems bool) analysis.QueryType {
 		return analysis.DML
 	case *ast.TransactionStmt, *ast.PrepareStmt, *ast.ExecuteStmt, *ast.DeallocateStmt,
 		*ast.DeclareCursorStmt, *ast.ClosePortalStmt,
-		*ast.ListenStmt, *ast.UnlistenStmt, *ast.NotifyStmt:
+		*ast.ListenStmt, *ast.NotifyStmt:
 		// Session state, or for EXECUTE whatever its prepared statement holds.
 		return analysis.DML
-	case *ast.CreateStmt, *ast.CreateTableAsStmt, *ast.ViewStmt, *ast.IndexStmt, *ast.CreateSeqStmt,
-		*ast.CreateSchemaStmt, *ast.CreateFunctionStmt, *ast.CreatedbStmt, *ast.CreateTrigStmt,
-		*ast.CreateEnumStmt, *ast.CreateDomainStmt, *ast.CreateEventTrigStmt, *ast.CreatePLangStmt,
-		*ast.CreateFdwStmt, *ast.CreateForeignServerStmt, *ast.CreateForeignTableStmt,
-		*ast.CreateUserMappingStmt, *ast.CreateExtensionStmt, *ast.CreateTableSpaceStmt,
-		*ast.CreateAmStmt, *ast.CreatePolicyStmt, *ast.CreatePublicationStmt,
-		*ast.CreateSubscriptionStmt, *ast.CreateStatsStmt, *ast.CreateOpClassStmt,
-		*ast.CreateOpFamilyStmt, *ast.CreateCastStmt, *ast.CreateTransformStmt,
-		*ast.CreateConversionStmt, *ast.CreateRangeStmt, *ast.CreateRoleStmt,
-		*ast.DefineStmt, *ast.CompositeTypeStmt,
-		*ast.DropStmt, *ast.DropdbStmt, *ast.DropRoleStmt, *ast.DropUserMappingStmt,
-		*ast.DropSubscriptionStmt, *ast.DropTableSpaceStmt, *ast.DropOwnedStmt,
-		*ast.AlterTableStmt, *ast.AlterTableMoveAllStmt, *ast.AlterSeqStmt,
-		*ast.AlterEnumStmt, *ast.AlterDomainStmt, *ast.AlterObjectSchemaStmt,
+	case *ast.CreateStmt, *ast.CreateTableAsStmt, *ast.ViewStmt, *ast.CreateSchemaStmt, *ast.CreateFunctionStmt, *ast.CreatedbStmt, *ast.CreateDomainStmt, *ast.CreatePLangStmt,
+		*ast.CreateOpClassStmt,
+		*ast.CreateCastStmt, *ast.CreateConversionStmt, *ast.CreateRoleStmt,
+		*ast.DefineStmt, *ast.DropStmt, *ast.DropdbStmt, *ast.DropRoleStmt, *ast.AlterTableStmt, *ast.AlterDomainStmt, *ast.AlterObjectSchemaStmt,
 		*ast.AlterOwnerStmt, *ast.AlterDatabaseStmt, *ast.AlterDatabaseSetStmt,
-		*ast.AlterDatabaseRefreshCollStmt, *ast.AlterSystemStmt, *ast.AlterCollationStmt,
-		*ast.AlterFunctionStmt, *ast.AlterEventTrigStmt, *ast.AlterFdwStmt,
-		*ast.AlterForeignServerStmt, *ast.AlterUserMappingStmt, *ast.AlterExtensionStmt,
-		*ast.AlterExtensionContentsStmt, *ast.AlterTableSpaceOptionsStmt, *ast.AlterPolicyStmt,
-		*ast.AlterPublicationStmt, *ast.AlterSubscriptionStmt, *ast.AlterObjectDependsStmt,
-		*ast.AlterOperatorStmt, *ast.AlterTypeStmt, *ast.AlterDefaultPrivilegesStmt,
-		*ast.AlterTSDictionaryStmt, *ast.AlterTSConfigurationStmt, *ast.AlterStatsStmt,
-		*ast.AlterOpFamilyStmt, *ast.AlterRoleStmt, *ast.AlterRoleSetStmt,
+		*ast.AlterDatabaseRefreshCollStmt, *ast.AlterSystemStmt, *ast.AlterFunctionStmt, *ast.AlterOperatorStmt, *ast.AlterDefaultPrivilegesStmt,
+		*ast.AlterRoleStmt, *ast.AlterRoleSetStmt,
 		*ast.RenameStmt, *ast.TruncateStmt, *ast.VacuumStmt, *ast.GrantStmt,
 		*ast.GrantRoleStmt, *ast.CommentStmt, *ast.LockStmt, *ast.ClusterStmt,
-		*ast.ReindexStmt, *ast.RuleStmt, *ast.CheckPointStmt, *ast.DiscardStmt,
-		*ast.LoadStmt, *ast.ConstraintsSetStmt, *ast.SecLabelStmt,
-		*ast.DoStmt, *ast.ImportForeignSchemaStmt, *ast.ReassignOwnedStmt,
-		*ast.RedshiftObjectStmt:
+		*ast.ReindexStmt, *ast.RuleStmt, *ast.CheckPointStmt, *ast.LoadStmt, *ast.ConstraintsSetStmt, *ast.RedshiftObjectStmt:
 		return analysis.DDL
 	default:
 		return analysis.QueryTypeUnknown

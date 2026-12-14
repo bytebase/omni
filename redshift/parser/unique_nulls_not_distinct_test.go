@@ -91,25 +91,6 @@ func TestUniqueNullsNotDistinct(t *testing.T) {
 		}
 	})
 
-	t.Run("CREATE UNIQUE INDEX NULLS NOT DISTINCT", func(t *testing.T) {
-		stmt := singleStmt(t, "CREATE UNIQUE INDEX i ON t (c) NULLS NOT DISTINCT")
-		idx, ok := stmt.(*nodes.IndexStmt)
-		if !ok {
-			t.Fatalf("expected IndexStmt, got %T", stmt)
-		}
-		if !idx.Nulls_not_distinct {
-			t.Fatalf("expected idx.Nulls_not_distinct=true")
-		}
-	})
-
-	t.Run("CREATE UNIQUE INDEX NULLS DISTINCT", func(t *testing.T) {
-		stmt := singleStmt(t, "CREATE UNIQUE INDEX i ON t (c) NULLS DISTINCT")
-		idx := stmt.(*nodes.IndexStmt)
-		if idx.Nulls_not_distinct {
-			t.Fatalf("expected idx.Nulls_not_distinct=false")
-		}
-	})
-
 	// Regression-sanity: NULLS FIRST/LAST in ORDER BY must still work
 	// (exercises the unchanged NULLS_LA reclassification path).
 	t.Run("ORDER BY x NULLS FIRST (baseline)", func(t *testing.T) {

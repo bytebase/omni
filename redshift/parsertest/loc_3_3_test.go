@@ -59,26 +59,6 @@ func TestLocAlterRoleSetStmt(t *testing.T) {
 	assert.Equal(t, sql, got)
 }
 
-func TestLocAlterPolicyStmt(t *testing.T) {
-	sql := "ALTER POLICY mypol ON t USING (true)"
-	tree, err := parser.Parse(sql)
-	require.NoError(t, err)
-	raw := tree.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.AlterPolicyStmt)
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	assert.Equal(t, sql, got)
-}
-
-func TestLocCreatePolicyStmt(t *testing.T) {
-	sql := "CREATE POLICY mypol ON t USING (true)"
-	tree, err := parser.Parse(sql)
-	require.NoError(t, err)
-	raw := tree.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.CreatePolicyStmt)
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	assert.Equal(t, sql, got)
-}
-
 func TestLocDropRoleStmt(t *testing.T) {
 	sql := "DROP ROLE myrole"
 	tree, err := parser.Parse(sql)

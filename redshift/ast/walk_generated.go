@@ -33,10 +33,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Colnames != nil {
 			Walk(v, n.Colnames)
 		}
-	case *AlterCollationStmt:
-		if n.Collname != nil {
-			Walk(v, n.Collname)
-		}
 	case *AlterDatabaseSetStmt:
 		if n.Setstmt != nil {
 			Walk(v, n.Setstmt)
@@ -57,27 +53,6 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Typname)
 		}
 		Walk(v, n.Def)
-	case *AlterEnumStmt:
-		if n.Typname != nil {
-			Walk(v, n.Typname)
-		}
-	case *AlterExtensionContentsStmt:
-		Walk(v, n.Object)
-	case *AlterExtensionStmt:
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-	case *AlterFdwStmt:
-		if n.FuncOptions != nil {
-			Walk(v, n.FuncOptions)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-	case *AlterForeignServerStmt:
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
 	case *AlterFunctionStmt:
 		if n.Func != nil {
 			Walk(v, n.Func)
@@ -85,24 +60,11 @@ func walkChildren(v Visitor, node Node) {
 		if n.Actions != nil {
 			Walk(v, n.Actions)
 		}
-	case *AlterObjectDependsStmt:
-		if n.Relation != nil {
-			Walk(v, n.Relation)
-		}
-		Walk(v, n.Object)
-		Walk(v, n.Extname)
 	case *AlterObjectSchemaStmt:
 		if n.Relation != nil {
 			Walk(v, n.Relation)
 		}
 		Walk(v, n.Object)
-	case *AlterOpFamilyStmt:
-		if n.Opfamilyname != nil {
-			Walk(v, n.Opfamilyname)
-		}
-		if n.Items != nil {
-			Walk(v, n.Items)
-		}
 	case *AlterOperatorStmt:
 		if n.Opername != nil {
 			Walk(v, n.Opername)
@@ -118,22 +80,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Newowner != nil {
 			Walk(v, n.Newowner)
 		}
-	case *AlterPolicyStmt:
-		if n.Table != nil {
-			Walk(v, n.Table)
-		}
-		if n.Roles != nil {
-			Walk(v, n.Roles)
-		}
-		Walk(v, n.Qual)
-		Walk(v, n.WithCheck)
-	case *AlterPublicationStmt:
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-		if n.Pubobjects != nil {
-			Walk(v, n.Pubobjects)
-		}
 	case *AlterRoleSetStmt:
 		if n.Role != nil {
 			Walk(v, n.Role)
@@ -148,78 +94,21 @@ func walkChildren(v Visitor, node Node) {
 		if n.Options != nil {
 			Walk(v, n.Options)
 		}
-	case *AlterSeqStmt:
-		if n.Sequence != nil {
-			Walk(v, n.Sequence)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-	case *AlterStatsStmt:
-		if n.Defnames != nil {
-			Walk(v, n.Defnames)
-		}
-	case *AlterSubscriptionStmt:
-		if n.Publication != nil {
-			Walk(v, n.Publication)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
 	case *AlterSystemStmt:
 		if n.Setstmt != nil {
 			Walk(v, n.Setstmt)
-		}
-	case *AlterTSConfigurationStmt:
-		if n.Cfgname != nil {
-			Walk(v, n.Cfgname)
-		}
-		if n.Tokentype != nil {
-			Walk(v, n.Tokentype)
-		}
-		if n.Dicts != nil {
-			Walk(v, n.Dicts)
-		}
-	case *AlterTSDictionaryStmt:
-		if n.Dictname != nil {
-			Walk(v, n.Dictname)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
 		}
 	case *AlterTableCmd:
 		if n.Newowner != nil {
 			Walk(v, n.Newowner)
 		}
 		Walk(v, n.Def)
-	case *AlterTableMoveAllStmt:
-		if n.Roles != nil {
-			Walk(v, n.Roles)
-		}
-	case *AlterTableSpaceOptionsStmt:
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
 	case *AlterTableStmt:
 		if n.Relation != nil {
 			Walk(v, n.Relation)
 		}
 		if n.Cmds != nil {
 			Walk(v, n.Cmds)
-		}
-	case *AlterTypeStmt:
-		if n.TypeName != nil {
-			Walk(v, n.TypeName)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-	case *AlterUserMappingStmt:
-		if n.User != nil {
-			Walk(v, n.User)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
 		}
 	case *BoolExpr:
 		if n.Args != nil {
@@ -309,13 +198,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Ctecolcollations != nil {
 			Walk(v, n.Ctecolcollations)
 		}
-	case *CompositeTypeStmt:
-		if n.Typevar != nil {
-			Walk(v, n.Typevar)
-		}
-		if n.Coldeflist != nil {
-			Walk(v, n.Coldeflist)
-		}
 	case *Constraint:
 		Walk(v, n.RawExpr)
 		if n.Keys != nil {
@@ -362,10 +244,6 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Options)
 		}
 		Walk(v, n.WhereClause)
-	case *CreateAmStmt:
-		if n.HandlerName != nil {
-			Walk(v, n.HandlerName)
-		}
 	case *CreateCastStmt:
 		if n.Sourcetype != nil {
 			Walk(v, n.Sourcetype)
@@ -395,40 +273,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.Constraints != nil {
 			Walk(v, n.Constraints)
-		}
-	case *CreateEnumStmt:
-		if n.TypeName != nil {
-			Walk(v, n.TypeName)
-		}
-		if n.Vals != nil {
-			Walk(v, n.Vals)
-		}
-	case *CreateEventTrigStmt:
-		if n.Whenclause != nil {
-			Walk(v, n.Whenclause)
-		}
-		if n.Funcname != nil {
-			Walk(v, n.Funcname)
-		}
-	case *CreateExtensionStmt:
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-	case *CreateFdwStmt:
-		if n.FuncOptions != nil {
-			Walk(v, n.FuncOptions)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-	case *CreateForeignServerStmt:
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-	case *CreateForeignTableStmt:
-		Walk(v, &n.Base)
-		if n.Options != nil {
-			Walk(v, n.Options)
 		}
 	case *CreateFunctionStmt:
 		if n.Funcname != nil {
@@ -470,10 +314,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Items != nil {
 			Walk(v, n.Items)
 		}
-	case *CreateOpFamilyStmt:
-		if n.Opfamilyname != nil {
-			Walk(v, n.Opfamilyname)
-		}
 	case *CreatePLangStmt:
 		if n.Plhandler != nil {
 			Walk(v, n.Plhandler)
@@ -483,29 +323,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.Plvalidator != nil {
 			Walk(v, n.Plvalidator)
-		}
-	case *CreatePolicyStmt:
-		if n.Table != nil {
-			Walk(v, n.Table)
-		}
-		if n.Roles != nil {
-			Walk(v, n.Roles)
-		}
-		Walk(v, n.Qual)
-		Walk(v, n.WithCheck)
-	case *CreatePublicationStmt:
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-		if n.Pubobjects != nil {
-			Walk(v, n.Pubobjects)
-		}
-	case *CreateRangeStmt:
-		if n.TypeName != nil {
-			Walk(v, n.TypeName)
-		}
-		if n.Params != nil {
-			Walk(v, n.Params)
 		}
 	case *CreateRoleStmt:
 		if n.Options != nil {
@@ -520,26 +337,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.Options != nil {
 			Walk(v, n.Options)
-		}
-	case *CreateSeqStmt:
-		if n.Sequence != nil {
-			Walk(v, n.Sequence)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-	case *CreateStatsStmt:
-		if n.Defnames != nil {
-			Walk(v, n.Defnames)
-		}
-		if n.StatTypes != nil {
-			Walk(v, n.StatTypes)
-		}
-		if n.Exprs != nil {
-			Walk(v, n.Exprs)
-		}
-		if n.Relations != nil {
-			Walk(v, n.Relations)
 		}
 	case *CreateStmt:
 		if n.Relation != nil {
@@ -564,61 +361,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Options != nil {
 			Walk(v, n.Options)
 		}
-	case *CreateSubscriptionStmt:
-		if n.Publication != nil {
-			Walk(v, n.Publication)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
 	case *CreateTableAsStmt:
 		Walk(v, n.Query)
 		if n.Into != nil {
 			Walk(v, n.Into)
-		}
-	case *CreateTableSpaceStmt:
-		if n.Owner != nil {
-			Walk(v, n.Owner)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-	case *CreateTransformStmt:
-		if n.TypeName != nil {
-			Walk(v, n.TypeName)
-		}
-		if n.Fromsql != nil {
-			Walk(v, n.Fromsql)
-		}
-		if n.Tosql != nil {
-			Walk(v, n.Tosql)
-		}
-	case *CreateTrigStmt:
-		if n.Relation != nil {
-			Walk(v, n.Relation)
-		}
-		if n.Funcname != nil {
-			Walk(v, n.Funcname)
-		}
-		if n.Args != nil {
-			Walk(v, n.Args)
-		}
-		if n.Columns != nil {
-			Walk(v, n.Columns)
-		}
-		Walk(v, n.WhenClause)
-		if n.TransitionRels != nil {
-			Walk(v, n.TransitionRels)
-		}
-		if n.Constrrel != nil {
-			Walk(v, n.Constrrel)
-		}
-	case *CreateUserMappingStmt:
-		if n.User != nil {
-			Walk(v, n.User)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
 		}
 	case *CreatedbStmt:
 		if n.Options != nil {
@@ -652,14 +398,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
 		}
-	case *DoStmt:
-		if n.Args != nil {
-			Walk(v, n.Args)
-		}
-	case *DropOwnedStmt:
-		if n.Roles != nil {
-			Walk(v, n.Roles)
-		}
 	case *DropRoleStmt:
 		if n.Roles != nil {
 			Walk(v, n.Roles)
@@ -673,10 +411,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.Options != nil {
 			Walk(v, n.Options)
-		}
-	case *DropUserMappingStmt:
-		if n.User != nil {
-			Walk(v, n.User)
 		}
 	case *DropdbStmt:
 		if n.Options != nil {
@@ -745,13 +479,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Content != nil {
 			Walk(v, n.Content)
 		}
-	case *ImportForeignSchemaStmt:
-		if n.TableList != nil {
-			Walk(v, n.TableList)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
 	case *IndexElem:
 		Walk(v, n.Expr)
 		if n.Collation != nil {
@@ -762,23 +489,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.Opclassopts != nil {
 			Walk(v, n.Opclassopts)
-		}
-	case *IndexStmt:
-		if n.Relation != nil {
-			Walk(v, n.Relation)
-		}
-		if n.IndexParams != nil {
-			Walk(v, n.IndexParams)
-		}
-		if n.IndexIncludingParams != nil {
-			Walk(v, n.IndexIncludingParams)
-		}
-		if n.Options != nil {
-			Walk(v, n.Options)
-		}
-		Walk(v, n.WhereClause)
-		if n.ExcludeOpNames != nil {
-			Walk(v, n.ExcludeOpNames)
 		}
 	case *InferClause:
 		if n.IndexElems != nil {
@@ -1070,18 +780,6 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Argtypes)
 		}
 		Walk(v, n.Query)
-	case *PublicationObjSpec:
-		if n.Pubtable != nil {
-			Walk(v, n.Pubtable)
-		}
-	case *PublicationTable:
-		if n.Relation != nil {
-			Walk(v, n.Relation)
-		}
-		Walk(v, n.WhereClause)
-		if n.Columns != nil {
-			Walk(v, n.Columns)
-		}
 	case *RangeFunction:
 		if n.Functions != nil {
 			Walk(v, n.Functions)
@@ -1130,13 +828,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 	case *RawStmt:
 		Walk(v, n.Stmt)
-	case *ReassignOwnedStmt:
-		if n.Roles != nil {
-			Walk(v, n.Roles)
-		}
-		if n.Newrole != nil {
-			Walk(v, n.Newrole)
-		}
 	case *RedshiftDescStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -1193,8 +884,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Actions != nil {
 			Walk(v, n.Actions)
 		}
-	case *SecLabelStmt:
-		Walk(v, n.Object)
 	case *SelectStmt:
 		if n.DistinctClause != nil {
 			Walk(v, n.DistinctClause)
@@ -1247,8 +936,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.UseOp != nil {
 			Walk(v, n.UseOp)
 		}
-	case *StatsElem:
-		Walk(v, n.Expr)
 	case *SubLink:
 		Walk(v, n.Testexpr)
 		if n.OperName != nil {

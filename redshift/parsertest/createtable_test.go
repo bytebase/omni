@@ -536,7 +536,6 @@ func TestCreateTableTableDriven(t *testing.T) {
 		{"schema-qualified", "CREATE TABLE myschema.t (id integer)"},
 		{"TEMP TABLE", "CREATE TEMP TABLE t (id integer)"},
 		{"TEMPORARY TABLE", "CREATE TEMPORARY TABLE t (id integer)"},
-		{"UNLOGGED TABLE", "CREATE UNLOGGED TABLE t (id integer)"},
 		{"LOCAL TEMP TABLE", "CREATE LOCAL TEMP TABLE t (id integer)"},
 		{"LOCAL TEMPORARY TABLE", "CREATE LOCAL TEMPORARY TABLE t (id integer)"},
 		{"empty table", "CREATE TABLE t ()"},

@@ -104,36 +104,6 @@ func TestLocDropStmt(t *testing.T) {
 	assert.Equal(t, sql, got)
 }
 
-func TestLocDropOwnedStmt(t *testing.T) {
-	sql := "DROP OWNED BY myrole"
-	tree, err := parser.Parse(sql)
-	require.NoError(t, err)
-	raw := tree.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.DropOwnedStmt)
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	assert.Equal(t, sql, got)
-}
-
-func TestLocDropSubscriptionStmt(t *testing.T) {
-	sql := "DROP SUBSCRIPTION mysub"
-	tree, err := parser.Parse(sql)
-	require.NoError(t, err)
-	raw := tree.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.DropSubscriptionStmt)
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	assert.Equal(t, sql, got)
-}
-
-func TestLocDropTableSpaceStmt(t *testing.T) {
-	sql := "DROP TABLESPACE mytbs"
-	tree, err := parser.Parse(sql)
-	require.NoError(t, err)
-	raw := tree.Items[0].(*nodes.RawStmt)
-	stmt := raw.Stmt.(*nodes.DropTableSpaceStmt)
-	got := sql[stmt.Loc.Start:stmt.Loc.End]
-	assert.Equal(t, sql, got)
-}
-
 func TestLocTruncateStmt(t *testing.T) {
 	sql := "TRUNCATE t"
 	tree, err := parser.Parse(sql)

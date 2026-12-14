@@ -24,7 +24,6 @@ func TestConstraintAttributes(t *testing.T) {
 		{"CREATE TABLE n (id int, FOREIGN KEY (id) REFERENCES t NO INHERIT)", "FOREIGN KEY constraints cannot be marked NO INHERIT"},
 		{"ALTER TABLE t ADD CONSTRAINT x PRIMARY KEY (x) NOT VALID", "PRIMARY KEY constraints cannot be marked NOT VALID"},
 		{"ALTER TABLE t ALTER CONSTRAINT c NOT VALID", "FOREIGN KEY constraints cannot be marked NOT VALID"},
-		{"CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t NO INHERIT FOR EACH ROW EXECUTE FUNCTION f()", "TRIGGER constraints cannot be marked NO INHERIT"},
 		{"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NOT VALID", "NOT NULL constraints cannot be marked NOT VALID"},
 		{"CREATE TABLE n (id int, PRIMARY KEY (id) NOT DEFERRABLE INITIALLY DEFERRED)", "constraint declared INITIALLY DEFERRED must be DEFERRABLE"},
 		{"CREATE TABLE n (id int, PRIMARY KEY (id) DEFERRABLE NOT DEFERRABLE)", "conflicting constraint properties"},

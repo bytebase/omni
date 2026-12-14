@@ -646,17 +646,6 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db"}}), span.SourceColumns)
 	})
 
-	t.Run("sequence read uses default sequence columns", func(t *testing.T) {
-		span, err := q.getQuerySpan("SELECT last_value, log_cnt, is_called FROM order_id_seq")
-		require.NoError(t, err)
-		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq"}}), span.SourceColumns)
-		require.Equal(t, []analysis.QuerySpanResult{
-			{Name: "last_value", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq", Column: "last_value"}}), IsPlainField: true},
-			{Name: "log_cnt", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq", Column: "log_cnt"}}), IsPlainField: true},
-			{Name: "is_called", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "order_id_seq", Column: "is_called"}}), IsPlainField: true},
-		}, span.Results)
-	})
-
 	t.Run("view fallback uses declared columns when definition is missing", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT id, amount FROM fallback_view")
 		require.NoError(t, err)
@@ -679,7 +668,6 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 		_, err := q.getQuerySpan("SELECT orders.id FROM orders, pg_class")
 		require.ErrorIs(t, err, errMixUserSystemTables)
 	})
-
 }
 
 func redshiftQuerySpanContext(t *testing.T) func(string) (*metadata.DatabaseSchemaMetadata, error) {
@@ -793,11 +781,6 @@ func redshiftQuerySpanMetadata() *metadata.DatabaseSchemaMetadata {
 						Name:       "unsupported_reporting_fn",
 						Definition: "CREATE FUNCTION public.unsupported_reporting_fn() RETURNS int STABLE AS $$ BEGIN RETURN 1; END; $$ LANGUAGE plpgsql;",
 						Signature:  "unsupported_reporting_fn()",
-					},
-				},
-				Sequences: []*metadata.SequenceMetadata{
-					{
-						Name: "order_id_seq",
 					},
 				},
 			},
@@ -1012,10 +995,8 @@ func TestQuerySpanType(t *testing.T) {
 		{"DECLARE c CURSOR FOR SELECT * FROM t", analysis.DML},
 		{"CLOSE c", analysis.DML},
 		{"LISTEN ch", analysis.DML},
-		{"UNLISTEN ch", analysis.DML},
 		{"NOTIFY ch", analysis.DML},
 		{"CREATE AGGREGATE a (int) (SFUNC = f, STYPE = int)", analysis.DDL},
-		{"CREATE TYPE ty AS (a int)", analysis.DDL},
 		// ValidateQuery runs FETCH and MOVE read-only, and UntracedRows
 		// withholds FETCH's rows under masking.
 		{"FETCH NEXT FROM c", analysis.Select},

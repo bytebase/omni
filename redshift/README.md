@@ -24,6 +24,6 @@ stmts, err := analysis.Engine.Parse(sql)
 | `redshift/driver` | The driver contract: connect, sync, query, execute, row estimates. **Unverified against a cluster**; see `redshift/driver/VERIFY.md` |
 | `redshift/compat` | Compatibility report against the AWS command manifest |
 | `redshift/parsertest` | Parser test cases organized by SQL feature |
-| `redshift/pgregress` | PostgreSQL regression test compatibility |
+| `redshift/pgregress` | The files of PostgreSQL's regression suite that hold few statements Redshift lacks |
 
 Parser maintenance conventions are shared with `pg/parser`; see `redshift/parser/CLAUDE.md`.

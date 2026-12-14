@@ -4,63 +4,6 @@ import (
 	nodes "github.com/bytebase/omni/redshift/ast"
 )
 
-// parseCreateSeqStmt parses a CREATE SEQUENCE statement.
-// The CREATE keyword has already been consumed by the caller.
-// The current token is SEQUENCE (or the position after OptTemp has been parsed).
-//
-//	CreateSeqStmt:
-//	    CREATE OptTemp SEQUENCE qualified_name OptSeqOptList
-//	    | CREATE OptTemp SEQUENCE IF NOT EXISTS qualified_name OptSeqOptList
-func (p *Parser) parseCreateSeqStmt(startLoc int, relpersistence byte) (nodes.Node, error) {
-	if _, err := p.expect(SEQUENCE); err != nil {
-		return nil, err
-	}
-
-	ifNotExists := false
-	if p.cur.Type == IF_P {
-		p.advance()
-		if _, err := p.expect(NOT); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(EXISTS); err != nil {
-			return nil, err
-		}
-		ifNotExists = true
-	}
-
-	nameStart := p.pos()
-	names, err := p.parseQualifiedName()
-	if err != nil {
-		return nil, err
-	}
-	rv := makeRangeVarFromNames(names, nodes.Loc{Start: nameStart, End: p.prev.End})
-	rv.Relpersistence = relpersistence
-
-	options, err := p.parseOptSeqOptList()
-	if err != nil {
-		return nil, err
-	}
-
-	return &nodes.CreateSeqStmt{
-		Sequence:    rv,
-		Options:     options,
-		IfNotExists: ifNotExists,
-		Loc:         nodes.Loc{Start: startLoc, End: p.prev.End},
-	}, nil
-}
-
-// parseOptSeqOptList parses an optional sequence option list.
-//
-//	OptSeqOptList:
-//	    SeqOptList
-//	    | /* EMPTY */
-func (p *Parser) parseOptSeqOptList() (*nodes.List, error) {
-	if p.collectMode() || p.isSeqOptElemLead() {
-		return p.parseSeqOptList()
-	}
-	return nil, nil
-}
-
 // parseCreateDomainStmt parses a CREATE DOMAIN statement.
 // The CREATE keyword has already been consumed. The current token is DOMAIN.
 //
@@ -269,37 +212,4 @@ func (p *Parser) parseNumericOnlyRequired() (nodes.Node, error) {
 		return &nodes.Float{Fval: str}, nil
 	}
 	return nil, p.syntaxErrorAtCur()
-}
-
-// parseOptEnumValList parses an optional enum value list.
-//
-//	opt_enum_val_list:
-//	    enum_val_list
-//	    | /* EMPTY */
-func (p *Parser) parseOptEnumValList() (*nodes.List, error) {
-	if p.cur.Type == SCONST {
-		return p.parseEnumValList()
-	}
-	return nil, nil
-}
-
-// parseEnumValList parses a comma-separated list of string constants for enum values.
-//
-//	enum_val_list:
-//	    Sconst
-//	    | enum_val_list ',' Sconst
-func (p *Parser) parseEnumValList() (*nodes.List, error) {
-	tok := p.advance() // consume first Sconst
-	items := []nodes.Node{&nodes.String{Str: tok.Str}}
-
-	for p.cur.Type == ',' {
-		p.advance()
-		tok, err := p.expect(SCONST)
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, &nodes.String{Str: tok.Str})
-	}
-
-	return &nodes.List{Items: items}, nil
 }

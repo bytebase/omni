@@ -10,8 +10,6 @@
 #
 copy.go	parseCopyStmt
 create_function.go	parseFuncArgsWithDefaults
-create_index.go	parseIndexElem
-create_index.go	parseIndexElemOpclass
 create_table.go	parseCreateStmtOf
 create_table.go	parseCreateStmtPartitionOf
 create_table.go	parseOptTableElementList
@@ -21,15 +19,13 @@ define.go	parseDefineStmtAggregate
 define.go	parseFunctionWithArgtypes
 define.go	parseOpclassItem
 define.go	parseOperArgtypes
-define.go	parseStatsParam
 expr.go	lookaheadInIsSubquery
 expr.go	parseOverClause
 expr.go	parsePositionExpr
 expr.go	parseSubstringExpr
-extension.go	parseExtFuncWithArgtypes
-extension.go	parseExtOperArgtypes
-fdw.go	parseCreateForeignTableStmt
 grant.go	parseGrantFunctionWithArgtypes
+index_elem.go	parseIndexElem
+index_elem.go	parseIndexElemOpclass
 insert.go	parseSelectStmt
 insert.go	parseSetClause
 json.go	parseJsonArrayExpr
@@ -40,9 +36,8 @@ maintenance.go	parseVacuumStmt
 parser.go	parseCreateOrCTAS
 parser.go	parseCreateTableOrCTASAfterParen
 parser.go	parseCreateTempDispatch
-parser.go	parseCreateUnloggedDispatch
-publication.go	parseRuleActionList
-publication.go	parseRuleActionMulti
+rule.go	parseRuleActionList
+rule.go	parseRuleActionMulti
 schema.go	parseAggregateWithArgtypesForComment
 schema.go	parseFunctionWithArgtypesForComment
 schema.go	parseOperatorWithArgtypesForComment
@@ -50,5 +45,4 @@ schema.go	parseSchemaStmtCreateOptTemp
 select.go	parseFuncAliasClause
 select.go	parseOptAliasClause
 select.go	parseRelationOrFuncTable
-trigger.go	parseTriggerFuncArgs
 utility.go	parseExplainStmt

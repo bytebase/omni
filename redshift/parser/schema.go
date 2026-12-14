@@ -144,11 +144,10 @@ func (p *Parser) parseOptSchemaEltList() (*nodes.List, error) {
 //
 // Ref: gram.y schema_stmt:
 //
-//	CreateStmt | CreateSeqStmt | CreateTrigStmt | GrantStmt | ViewStmt | CreateIndexStmt
+//	CreateStmt | GrantStmt | ViewStmt
 //
-// Each of CreateStmt / CreateSeqStmt / ViewStmt accepts OptTemp before its
-// lead keyword (TABLE / SEQUENCE / VIEW), and ViewStmt / CreateTrigStmt accept
-// CREATE OR REPLACE.
+// CreateStmt and ViewStmt accept OptTemp before their lead keyword (TABLE /
+// VIEW), and ViewStmt accepts CREATE OR REPLACE.
 //
 // PG's schema_element list is whitespace-separated — each element is a complete
 // sub-statement and the list terminates when the next token is not a valid
@@ -160,18 +159,6 @@ func (p *Parser) parseSchemaStmt() (nodes.Node, error) {
 		switch next.Type {
 		case TABLE:
 			return p.parseCreateOrCTAS()
-		case INDEX, UNIQUE:
-			loc := p.pos()
-			p.advance() // consume CREATE
-			stmt, err := p.parseIndexStmt()
-			if stmt != nil {
-				stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-			}
-			return stmt, err
-		case SEQUENCE:
-			loc := p.pos()
-			p.advance() // consume CREATE
-			return p.parseCreateSeqStmt(loc, byte(nodes.RELPERSISTENCE_PERMANENT))
 		case VIEW:
 			loc := p.pos()
 			p.advance() // consume CREATE
@@ -189,18 +176,10 @@ func (p *Parser) parseSchemaStmt() (nodes.Node, error) {
 				stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 			}
 			return stmt, err
-		case TEMP, TEMPORARY, LOCAL, GLOBAL, UNLOGGED:
-			// OptTemp variants: applies to CreateStmt (TABLE), CreateSeqStmt
-			// (SEQUENCE), ViewStmt (VIEW / RECURSIVE VIEW).
+		case TEMP, TEMPORARY, LOCAL, GLOBAL:
+			// OptTemp variants: applies to CreateStmt (TABLE) and
+			// ViewStmt (VIEW / RECURSIVE VIEW).
 			return p.parseSchemaStmtCreateOptTemp(false)
-		case TRIGGER, CONSTRAINT:
-			loc := p.pos()
-			p.advance() // consume CREATE
-			stmt, err := p.parseCreateTrigStmt(false)
-			if stmt != nil {
-				stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-			}
-			return stmt, err
 		case OR:
 			loc := p.pos()
 			p.advance() // consume CREATE
@@ -211,13 +190,7 @@ func (p *Parser) parseSchemaStmt() (nodes.Node, error) {
 			// CREATE OR REPLACE inside a schema_element covers ViewStmt and
 			// CreateTrigStmt (the two schema_stmts that allow OR REPLACE).
 			switch p.cur.Type {
-			case TRIGGER, CONSTRAINT:
-				stmt, err := p.parseCreateTrigStmt(true)
-				if stmt != nil {
-					stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-				}
-				return stmt, err
-			case TEMP, TEMPORARY, LOCAL, GLOBAL, UNLOGGED:
+			case TEMP, TEMPORARY, LOCAL, GLOBAL:
 				// CREATE OR REPLACE OptTemp [RECURSIVE] VIEW ...
 				stmt, err := p.parseViewStmtWithOptTemp(true)
 				if stmt != nil {
@@ -248,8 +221,7 @@ func (p *Parser) parseSchemaStmt() (nodes.Node, error) {
 }
 
 // parseSchemaStmtCreateOptTemp handles the CREATE OptTemp ... arm of a
-// schema_stmt: CreateStmt (TABLE), CreateSeqStmt (SEQUENCE), ViewStmt
-// ([RECURSIVE] VIEW). The CREATE token has NOT been consumed yet and the
+// schema_stmt: CreateStmt (TABLE) and ViewStmt ([RECURSIVE] VIEW). The CREATE token has NOT been consumed yet and the
 // peek at the next token has already matched an OptTemp lead keyword.
 //
 // If orReplaceConsumed is true the caller has already consumed CREATE OR
@@ -276,8 +248,6 @@ func (p *Parser) parseSchemaStmtCreateOptTemp(orReplaceConsumed bool) (nodes.Nod
 			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 		}
 		return stmt, nil
-	case SEQUENCE:
-		return p.parseCreateSeqStmt(loc, relpersistence)
 	case TABLE:
 		// CREATE OptTemp TABLE ... / CREATE OptTemp TABLE IF NOT EXISTS ...
 		p.advance() // consume TABLE
@@ -348,57 +318,6 @@ func (p *Parser) parseViewStmtWithOptTemp(replace bool) (*nodes.ViewStmt, error)
 	return stmt, nil
 }
 
-// parseCreateTableSpaceStmt parses a CREATE TABLESPACE statement.
-// The CREATE keyword has already been consumed. Current token is TABLESPACE.
-//
-// Ref: https://www.postgresql.org/docs/17/sql-createtablespace.html
-//
-//	CREATE TABLESPACE tablespace_name
-//	    [ OWNER { new_owner | CURRENT_ROLE | CURRENT_USER | SESSION_USER } ]
-//	    LOCATION 'directory'
-//	    [ WITH ( tablespace_option = value [, ... ] ) ]
-func (p *Parser) parseCreateTableSpaceStmt(stmtLoc int) (nodes.Node, error) {
-	p.advance() // consume TABLESPACE
-	name, err := p.parseName()
-	if err != nil {
-		return nil, err
-	}
-
-	var owner *nodes.RoleSpec
-	if p.cur.Type == OWNER {
-		p.advance()
-		rs, err := p.parseRoleSpec()
-		if err != nil {
-			return nil, err
-		}
-		owner = rs
-	}
-
-	if _, err := p.expect(LOCATION); err != nil {
-		return nil, err
-	}
-	loc := p.cur.Str
-	if _, err := p.expect(SCONST); err != nil {
-		return nil, err
-	}
-
-	var options *nodes.List
-	if p.cur.Type == WITH {
-		p.advance()
-		if options, err = p.parseReloptions(); err != nil {
-			return nil, err
-		}
-	}
-
-	return &nodes.CreateTableSpaceStmt{
-		Tablespacename: name,
-		Owner:          owner,
-		Location:       loc,
-		Options:        options,
-		Loc:            nodes.Loc{Start: stmtLoc, End: p.prev.End},
-	}, nil
-}
-
 // parseCommentStmt parses a COMMENT ON statement.
 // COMMENT has already been consumed. Current token is ON.
 func (p *Parser) parseCommentStmt() (nodes.Node, error) {
@@ -410,7 +329,7 @@ func (p *Parser) parseCommentStmt() (nodes.Node, error) {
 
 	if p.collectMode() {
 		p.cachedCollect("parseCommentStmt", func() {
-			for _, t := range []int{COLUMN, TYPE_P, TABLE, SCHEMA, INDEX, SEQUENCE, FUNCTION, PROCEDURE, TRIGGER, VIEW, MATERIALIZED, EXTENSION, POLICY, DOMAIN_P} {
+			for _, t := range []int{COLUMN, TABLE, SCHEMA, FUNCTION, PROCEDURE, VIEW, MATERIALIZED, DOMAIN_P} {
 				p.addTokenCandidate(t)
 			}
 		})
@@ -426,24 +345,6 @@ func (p *Parser) parseCommentStmt() (nodes.Node, error) {
 			return nil, nil
 		}
 		stmt.Objtype = nodes.OBJECT_COLUMN
-		name, err := p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = name
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		text, err := p.parseCommentText()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Comment = text
-		return stmt, nil
-
-	case TYPE_P:
-		p.advance()
-		stmt.Objtype = nodes.OBJECT_TYPE
 		name, err := p.parseAnyName()
 		if err != nil {
 			return nil, err
@@ -521,27 +422,6 @@ func (p *Parser) parseCommentStmt() (nodes.Node, error) {
 		stmt.Comment = text
 		return stmt, nil
 
-	case LARGE_P:
-		p.advance()
-		if _, err := p.expect(OBJECT_P); err != nil {
-			return nil, err
-		}
-		stmt.Objtype = nodes.OBJECT_LARGEOBJECT
-		obj, err := p.parseNumericOnlyRequired()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = obj
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		text, err := p.parseCommentText()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Comment = text
-		return stmt, nil
-
 	case CAST:
 		p.advance()
 		if _, err := p.expect('('); err != nil {
@@ -573,85 +453,11 @@ func (p *Parser) parseCommentStmt() (nodes.Node, error) {
 		stmt.Comment = text
 		return stmt, nil
 
-	case EVENT:
-		p.advance()
-		if _, err := p.expect(TRIGGER); err != nil {
-			return nil, err
-		}
-		stmt.Objtype = nodes.OBJECT_EVENT_TRIGGER
-		name, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = &nodes.String{Str: name}
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		text, err := p.parseCommentText()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Comment = text
-		return stmt, nil
-
-	case TRANSFORM:
-		p.advance()
-		if _, err := p.expect(FOR); err != nil {
-			return nil, err
-		}
-		typeName, err := p.parseTypename()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(LANGUAGE); err != nil {
-			return nil, err
-		}
-		lang, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Objtype = nodes.OBJECT_TRANSFORM
-		stmt.Object = &nodes.List{Items: []nodes.Node{typeName, &nodes.String{Str: lang}}}
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		text, err := p.parseCommentText()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Comment = text
-		return stmt, nil
-
 	case OPERATOR:
 		p.advance()
 		if p.cur.Type == CLASS {
 			p.advance()
 			stmt.Objtype = nodes.OBJECT_OPCLASS
-			name, err := p.parseAnyName()
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(USING); err != nil {
-				return nil, err
-			}
-			accessMethod, err := p.parseName()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Object = prependNodeToList(&nodes.String{Str: accessMethod}, name)
-			if _, err := p.expect(IS); err != nil {
-				return nil, err
-			}
-			text, err := p.parseCommentText()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Comment = text
-			return stmt, nil
-		}
-		if p.cur.Type == FAMILY {
-			p.advance()
-			stmt.Objtype = nodes.OBJECT_OPFAMILY
 			name, err := p.parseAnyName()
 			if err != nil {
 				return nil, err
@@ -744,66 +550,6 @@ func (p *Parser) parseCommentStmt() (nodes.Node, error) {
 		stmt.Comment = text
 		return stmt, nil
 
-	case ROUTINE:
-		p.advance()
-		stmt.Objtype = nodes.OBJECT_ROUTINE
-		obj, err := p.parseFunctionWithArgtypes()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = obj
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		text, err := p.parseCommentText()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Comment = text
-		return stmt, nil
-
-	case FOREIGN:
-		p.advance()
-		if p.cur.Type == DATA_P {
-			p.advance()
-			if _, err := p.expect(WRAPPER); err != nil {
-				return nil, err
-			}
-			stmt.Objtype = nodes.OBJECT_FDW
-			name, err := p.parseName()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Object = &nodes.String{Str: name}
-			if _, err := p.expect(IS); err != nil {
-				return nil, err
-			}
-			text, err := p.parseCommentText()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Comment = text
-			return stmt, nil
-		}
-		if _, err := p.expect(TABLE); err != nil {
-			return nil, err
-		}
-		stmt.Objtype = nodes.OBJECT_FOREIGN_TABLE
-		name, err := p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = name
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		text, err := p.parseCommentText()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Comment = text
-		return stmt, nil
-
 	case MATERIALIZED:
 		p.advance()
 		if _, err := p.expect(VIEW); err != nil {
@@ -826,9 +572,9 @@ func (p *Parser) parseCommentStmt() (nodes.Node, error) {
 		return stmt, nil
 
 	default:
-		// Try object_type_name_on_any_name: POLICY | RULE | TRIGGER
-		if objType, ok := p.tryParseObjectTypeNameOnAnyName(); ok {
-			stmt.Objtype = nodes.ObjectType(objType)
+		if p.cur.Type == RULE {
+			p.advance()
+			stmt.Objtype = nodes.OBJECT_RULE
 			objName, err := p.parseName()
 			if err != nil {
 				return nil, err
@@ -852,7 +598,7 @@ func (p *Parser) parseCommentStmt() (nodes.Node, error) {
 			return stmt, nil
 		}
 
-		// Try object_type_name: SCHEMA | DATABASE | ROLE | TABLESPACE | ...
+		// Try object_type_name: SCHEMA | DATABASE | ROLE
 		if objType, ok := p.tryParseObjectTypeName(); ok {
 			stmt.Objtype = nodes.ObjectType(objType)
 			name, err := p.parseName()
@@ -907,11 +653,6 @@ func (p *Parser) parseCommentText() (string, error) {
 }
 
 // tryParseObjectTypeName tries to parse object_type_name.
-//
-// Mirrors upstream gram.y `object_type_name` (= `drop_type_name` + DATABASE,
-// ROLE, SUBSCRIPTION, TABLESPACE). The non-EXTENSION drop_type_name entries
-// that omni does not yet handle here ([PROCEDURAL] LANGUAGE) are tracked
-// separately.
 func (p *Parser) tryParseObjectTypeName() (int64, bool) {
 	switch p.cur.Type {
 	case SCHEMA:
@@ -923,37 +664,6 @@ func (p *Parser) tryParseObjectTypeName() (int64, bool) {
 	case ROLE:
 		p.advance()
 		return int64(nodes.OBJECT_ROLE), true
-	case TABLESPACE:
-		p.advance()
-		return int64(nodes.OBJECT_TABLESPACE), true
-	case SUBSCRIPTION:
-		p.advance()
-		return int64(nodes.OBJECT_SUBSCRIPTION), true
-	case PUBLICATION:
-		p.advance()
-		return int64(nodes.OBJECT_PUBLICATION), true
-	case SERVER:
-		p.advance()
-		return int64(nodes.OBJECT_FOREIGN_SERVER), true
-	case EXTENSION:
-		p.advance()
-		return int64(nodes.OBJECT_EXTENSION), true
-	}
-	return 0, false
-}
-
-// tryParseObjectTypeNameOnAnyName tries to parse object_type_name_on_any_name.
-func (p *Parser) tryParseObjectTypeNameOnAnyName() (int64, bool) {
-	switch p.cur.Type {
-	case POLICY:
-		p.advance()
-		return int64(nodes.OBJECT_POLICY), true
-	case RULE:
-		p.advance()
-		return int64(nodes.OBJECT_RULE), true
-	case TRIGGER:
-		p.advance()
-		return int64(nodes.OBJECT_TRIGGER), true
 	}
 	return 0, false
 }
@@ -976,232 +686,4 @@ func appendNodeToList(list *nodes.List, n nodes.Node) *nodes.List {
 	}
 	list.Items = append(list.Items, n)
 	return list
-}
-
-// parseSecLabelStmt parses a SECURITY LABEL statement.
-// SECURITY has already been consumed. Current token is LABEL.
-func (p *Parser) parseSecLabelStmt() (nodes.Node, error) {
-	if _, err := p.expect(LABEL); err != nil {
-		return nil, err
-	}
-
-	provider := ""
-	if p.cur.Type == FOR {
-		p.advance()
-		var err error
-		if provider, err = p.parseNonReservedWordOrSconstStrict(); err != nil {
-			return nil, err
-		}
-	}
-
-	if _, err := p.expect(ON); err != nil {
-		return nil, err
-	}
-
-	stmt := &nodes.SecLabelStmt{Provider: provider}
-
-	switch p.cur.Type {
-	case COLUMN:
-		p.advance()
-		if p.collectMode() {
-			p.addRuleCandidate("columnref")
-			p.addRuleCandidate("qualified_name")
-			return nil, nil
-		}
-		stmt.Objtype = nodes.OBJECT_COLUMN
-		name, err := p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = name
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		label, err := p.parseSecurityLabel()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Label = label
-		return stmt, nil
-
-	case LARGE_P:
-		p.advance()
-		if _, err := p.expect(OBJECT_P); err != nil {
-			return nil, err
-		}
-		stmt.Objtype = nodes.OBJECT_LARGEOBJECT
-		obj, err := p.parseNumericOnlyRequired()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = obj
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		label, err := p.parseSecurityLabel()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Label = label
-		return stmt, nil
-
-	case TYPE_P:
-		p.advance()
-		stmt.Objtype = nodes.OBJECT_TYPE
-		name, err := p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = name
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		label, err := p.parseSecurityLabel()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Label = label
-		return stmt, nil
-
-	case DOMAIN_P:
-		p.advance()
-		stmt.Objtype = nodes.OBJECT_DOMAIN
-		name, err := p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = name
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		label, err := p.parseSecurityLabel()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Label = label
-		return stmt, nil
-
-	case AGGREGATE:
-		p.advance()
-		stmt.Objtype = nodes.OBJECT_AGGREGATE
-		obj, err := p.parseAggregateWithArgtypesLocal()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = obj
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		label, err := p.parseSecurityLabel()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Label = label
-		return stmt, nil
-
-	case FUNCTION:
-		p.advance()
-		stmt.Objtype = nodes.OBJECT_FUNCTION
-		obj, err := p.parseFunctionWithArgtypes()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = obj
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		label, err := p.parseSecurityLabel()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Label = label
-		return stmt, nil
-
-	case PROCEDURE:
-		p.advance()
-		stmt.Objtype = nodes.OBJECT_PROCEDURE
-		obj, err := p.parseFunctionWithArgtypes()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = obj
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		label, err := p.parseSecurityLabel()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Label = label
-		return stmt, nil
-
-	case ROUTINE:
-		p.advance()
-		stmt.Objtype = nodes.OBJECT_ROUTINE
-		obj, err := p.parseFunctionWithArgtypes()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = obj
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		label, err := p.parseSecurityLabel()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Label = label
-		return stmt, nil
-
-	default:
-		if objType, ok := p.tryParseObjectTypeName(); ok {
-			stmt.Objtype = nodes.ObjectType(objType)
-			name, err := p.parseName()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Object = &nodes.String{Str: name}
-			if _, err := p.expect(IS); err != nil {
-				return nil, err
-			}
-			label, err := p.parseSecurityLabel()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Label = label
-			return stmt, nil
-		}
-
-		objtype, err := p.parseObjectTypeAnyName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Objtype = objtype
-		name, err := p.parseAnyName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Object = name
-		if _, err := p.expect(IS); err != nil {
-			return nil, err
-		}
-		label, err := p.parseSecurityLabel()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Label = label
-		return stmt, nil
-	}
-}
-
-// parseSecurityLabel parses security_label: Sconst | NULL_P
-func (p *Parser) parseSecurityLabel() (string, error) {
-	switch p.cur.Type {
-	case NULL_P:
-		p.advance()
-		return "", nil
-	case SCONST:
-		return p.advance().Str, nil
-	}
-	return "", p.syntaxErrorAtCur()
 }
