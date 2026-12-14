@@ -70,7 +70,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/elasticsearch"
+	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 var (
@@ -298,7 +298,7 @@ func (*session) Close() error { return nil }
 // Only text the REST console parser cannot read at all is an error for the
 // call, since then there is no request to send.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
-	parseResult, err := elasticsearch.ParseElasticsearchREST(script)
+	parseResult, err := esanalysis.ParseElasticsearchREST(script)
 	if err != nil {
 		return nil, err
 	}
@@ -348,7 +348,7 @@ func (e *ResponseError) Error() string {
 }
 
 // run sends one request and reads its answer.
-func (s *session) run(ctx context.Context, request *elasticsearch.Request, opts driver.QueryOptions) (*driver.Result, error) {
+func (s *session) run(ctx context.Context, request *esanalysis.Request, opts driver.QueryOptions) (*driver.Result, error) {
 	// For NDJSON endpoints (_msearch, _bulk, etc.), each JSON object must be
 	// on a single line. Embedded newlines leave each data item before they are
 	// joined with newline separators.
@@ -519,7 +519,7 @@ func bulkFailures(answer map[string]any) (failed, total int, reason string) {
 
 // requestText is the statement a Result carries: the request as the server will
 // read it.
-func requestText(request *elasticsearch.Request, data ...[]byte) string {
+func requestText(request *esanalysis.Request, data ...[]byte) string {
 	var body string
 	if len(data) > 0 {
 		body = string(data[0])

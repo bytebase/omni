@@ -6,7 +6,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/internal/copyscan"
 	"github.com/bytebase/omni/pg/internal/metacmd"
@@ -24,11 +23,11 @@ type statement struct {
 }
 
 // statementRanges lists every non-empty statement's byte range, from the
-// lexical splitter, the same pg.Split Bytebase splits with. The ranges
+// lexical splitter, the same parser.Split Bytebase splits with. The ranges
 // are the units parse works on.
 func statementRanges(sql string) []review.Range {
 	var ranges []review.Range
-	for _, seg := range pg.Split(sql) {
+	for _, seg := range parser.Split(sql) {
 		if seg.Empty() {
 			continue
 		}
@@ -47,7 +46,7 @@ func statementBodies(sql string, ranges []review.Range) []review.Range {
 	return bodies
 }
 
-// statementBody is statementBodies for one statement. pg.Split ends a
+// statementBody is statementBodies for one statement. parser.Split ends a
 // segment at every top-level semicolon but one: a COPY ... FROM STDIN keeps
 // the inline data that follows on the next lines, as the parser does. The
 // data is not SQL, so the body runs through it, to its "\." line, rather
@@ -79,7 +78,7 @@ func statementBody(sql string, r review.Range) review.Range {
 	return body
 }
 
-// parse splits the text with pg.Split and parses each non-empty segment
+// parse splits the text with parser.Split and parses each non-empty segment
 // in place with parser.ParseRange, so every location and error position
 // is an offset into the text. The first segment that fails ends the
 // review with its one Syntax finding: nothing after a syntax error can

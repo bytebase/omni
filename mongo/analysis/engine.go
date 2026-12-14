@@ -6,7 +6,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/document"
-	"github.com/bytebase/omni/mongo"
 	"github.com/bytebase/omni/mongo/ast"
 	"github.com/bytebase/omni/mongo/parser"
 )
@@ -27,25 +26,23 @@ var (
 )
 
 // Split fails the whole script on a statement it cannot parse, so no
-// statement is silently dropped (BYT-9950). The error is mongo.Parse's.
+// statement is silently dropped (BYT-9950). The error is parser.Parse's.
 func (engine) Split(script string) ([]analysis.Statement, error) {
-	statements, err := mongo.Parse(script)
+	nodes, err := parser.Parse(script)
 	if err != nil {
 		return nil, err
 	}
 	var segments []analysis.Statement
-	for _, statement := range statements {
-		if !statement.Empty() {
-			segments = append(segments, segment(statement))
-		}
+	for _, node := range nodes {
+		segments = append(segments, segment(script, node))
 	}
 	return segments, nil
 }
 
-// Parse is strict like Split. Its *SyntaxError reads as mongo.Parse's
+// Parse is strict like Split. Its *SyntaxError reads as parser.Parse's
 // error does.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
-	statements, err := mongo.Parse(script)
+	nodes, err := parser.Parse(script)
 	if err != nil {
 		var parseErr *parser.ParseError
 		if errors.As(err, &parseErr) {
@@ -58,41 +55,25 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		return nil, err
 	}
 	var parsed []analysis.ParsedStatement
-	for _, statement := range statements {
-		if !statement.Empty() {
-			parsed = append(parsed, analysis.ParsedStatement{Statement: segment(statement), Node: statement.AST})
-		}
+	for _, node := range nodes {
+		parsed = append(parsed, analysis.ParsedStatement{Statement: segment(script, node), Node: node})
 	}
 	return parsed, nil
 }
 
-func segment(statement mongo.Statement) analysis.Statement {
-	return analysis.Statement{Text: statement.Text, Start: statement.ByteStart, End: statement.ByteEnd}
+func segment(script string, node ast.Node) analysis.Statement {
+	start, end := node.GetLoc().Start, parser.StatementEnd(script, node)
+	return analysis.Statement{Text: script[start:end], Start: start, End: end}
 }
 
 // StatementRanges parses best effort, so the statements before and after one
 // the user is still typing keep their ranges.
 func (engine) StatementRanges(script string) []analysis.LSPRange {
 	var ranges []analysis.ByteRange
-	for _, statement := range mongo.ParseBestEffort(script).Statements {
-		if !statement.Empty() {
-			ranges = append(ranges, analysis.ByteRange{Start: statement.ByteStart, End: statement.ByteEnd})
-		}
+	for _, node := range parser.ParseBestEffort(script).Nodes {
+		ranges = append(ranges, analysis.ByteRange{Start: node.GetLoc().Start, End: parser.StatementEnd(script, node)})
 	}
 	return analysis.LSPRanges(script, ranges)
-}
-
-// Diagnose reports every syntax error a best-effort parse recovers from, not
-// only the first.
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	var diagnostics []analysis.Diagnostic
-	for _, parseErr := range mongo.ParseBestEffort(script).Errors {
-		diagnostics = append(diagnostics, analysis.Diagnostic{
-			Start:   analysis.Position{Line: parseErr.Line, Column: parseErr.Column},
-			Message: parseErr.Message,
-		})
-	}
-	return diagnostics
 }
 
 // QuerySpans classifies each statement as classifyStatement does, and a
@@ -100,21 +81,15 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	var spans []*analysis.ResolvedSpan
 	for _, statement := range statements {
-		parsed, err := mongo.Parse(statement.Text)
+		nodes, err := parser.Parse(statement.Text)
 		if err != nil {
 			return nil, err
-		}
-		var nodes []ast.Node
-		for i := range parsed {
-			if !parsed[i].Empty() {
-				nodes = append(nodes, parsed[i].AST)
-			}
 		}
 		span := &analysis.ResolvedSpan{Type: analysis.DML}
 		if len(nodes) == 1 {
 			a := Analyze(nodes[0])
 			span.Type = queryTypeOf(a)
-			if len(parsed) == 1 && a != nil && a.Operation.IsRead() {
+			if a != nil && a.Operation.IsRead() {
 				span.Document = a
 			}
 		}

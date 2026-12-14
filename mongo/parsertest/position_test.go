@@ -1,116 +1,40 @@
 package parsertest
 
 import (
+	"slices"
 	"testing"
 
-	"github.com/bytebase/omni/mongo"
 	"github.com/bytebase/omni/mongo/ast"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
-func TestPositionTracking(t *testing.T) {
-	input := `db.users.find({name: "alice"})`
-	stmts, err := mongo.Parse(input)
-	if err != nil {
-		t.Fatalf("parse error: %v", err)
-	}
-	if len(stmts) != 1 {
-		t.Fatalf("expected 1 statement, got %d", len(stmts))
-	}
-
-	s := stmts[0]
-	if s.ByteStart != 0 {
-		t.Errorf("expected ByteStart=0, got %d", s.ByteStart)
-	}
-	if s.ByteEnd != len(input) {
-		t.Errorf("expected ByteEnd=%d, got %d", len(input), s.ByteEnd)
-	}
-	if s.Start.Line != 1 {
-		t.Errorf("expected Start.Line=1, got %d", s.Start.Line)
-	}
-	if s.Start.Column != 1 {
-		t.Errorf("expected Start.Column=1, got %d", s.Start.Column)
-	}
-	if s.End.Line != 1 {
-		t.Errorf("expected End.Line=1, got %d", s.End.Line)
-	}
-}
-
-func TestPositionMultipleStatements(t *testing.T) {
-	input := "show dbs\nshow collections"
-	stmts, err := mongo.Parse(input)
-	if err != nil {
-		t.Fatalf("parse error: %v", err)
-	}
-	if len(stmts) != 2 {
-		t.Fatalf("expected 2 statements, got %d", len(stmts))
-	}
-
-	// First statement: "show dbs" on line 1
-	s1 := stmts[0]
-	if s1.Start.Line != 1 {
-		t.Errorf("stmt1: expected Start.Line=1, got %d", s1.Start.Line)
-	}
-	if s1.Start.Column != 1 {
-		t.Errorf("stmt1: expected Start.Column=1, got %d", s1.Start.Column)
-	}
-	if s1.ByteStart != 0 {
-		t.Errorf("stmt1: expected ByteStart=0, got %d", s1.ByteStart)
-	}
-	if s1.ByteEnd != 8 { // "show dbs" = 8 bytes
-		t.Errorf("stmt1: expected ByteEnd=8, got %d", s1.ByteEnd)
-	}
-
-	// Second statement: "show collections" on line 2
-	s2 := stmts[1]
-	if s2.Start.Line != 2 {
-		t.Errorf("stmt2: expected Start.Line=2, got %d", s2.Start.Line)
-	}
-	if s2.Start.Column != 1 {
-		t.Errorf("stmt2: expected Start.Column=1, got %d", s2.Start.Column)
-	}
-	if s2.ByteStart != 9 { // after "show dbs\n"
-		t.Errorf("stmt2: expected ByteStart=9, got %d", s2.ByteStart)
-	}
-}
-
-func TestPositionWithSemicolons(t *testing.T) {
-	input := "show dbs; show collections"
-	stmts, err := mongo.Parse(input)
-	if err != nil {
-		t.Fatalf("parse error: %v", err)
-	}
-	if len(stmts) != 2 {
-		t.Fatalf("expected 2 statements, got %d", len(stmts))
-	}
-
-	// First statement should include the trailing semicolon in text
-	s1 := stmts[0]
-	if s1.Text != "show dbs;" {
-		t.Errorf("stmt1: expected text %q, got %q", "show dbs;", s1.Text)
-	}
-
-	// Second statement
-	s2 := stmts[1]
-	if s2.Text != "show collections" {
-		t.Errorf("stmt2: expected text %q, got %q", "show collections", s2.Text)
+func TestStatementEnd(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  []string
+	}{
+		{`db.users.find({name: "alice"})`, []string{`db.users.find({name: "alice"})`}},
+		{"show dbs\nshow collections", []string{"show dbs", "show collections"}},
+		{"show dbs; show collections", []string{"show dbs;", "show collections"}},
+		{"db.c.find() \n ; show dbs", []string{"db.c.find() \n ;", "show dbs"}},
+	} {
+		nodes, err := parser.Parse(tc.input)
+		if err != nil {
+			t.Fatalf("Parse(%q): %v", tc.input, err)
+		}
+		var got []string
+		for _, node := range nodes {
+			got = append(got, tc.input[node.GetLoc().Start:parser.StatementEnd(tc.input, node)])
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("statements of %q = %q, want %q", tc.input, got, tc.want)
+		}
 	}
 }
 
 func TestPositionDocumentNodes(t *testing.T) {
 	input := `db.c.find({k: "v"})`
-	stmts, err := mongo.Parse(input)
-	if err != nil {
-		t.Fatalf("parse error: %v", err)
-	}
-	if len(stmts) != 1 {
-		t.Fatalf("expected 1 statement, got %d", len(stmts))
-	}
-
-	s := stmts[0]
-	cs, ok := s.AST.(*ast.CollectionStatement)
-	if !ok {
-		t.Fatalf("expected *ast.CollectionStatement, got %T", s.AST)
-	}
+	cs := mustParse(t, input).(*ast.CollectionStatement)
 	if len(cs.Args) != 1 {
 		t.Fatalf("expected 1 arg, got %d", len(cs.Args))
 	}
@@ -135,15 +59,7 @@ func TestPositionDocumentNodes(t *testing.T) {
 
 func TestPositionArrayNodes(t *testing.T) {
 	input := `db.c.insert([1, 2, 3])`
-	stmts, err := mongo.Parse(input)
-	if err != nil {
-		t.Fatalf("parse error: %v", err)
-	}
-	if len(stmts) != 1 {
-		t.Fatalf("expected 1 statement, got %d", len(stmts))
-	}
-
-	cs := stmts[0].AST.(*ast.CollectionStatement)
+	cs := mustParse(t, input).(*ast.CollectionStatement)
 	if len(cs.Args) != 1 {
 		t.Fatalf("expected 1 arg, got %d", len(cs.Args))
 	}

@@ -5,15 +5,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/bytebase/omni/elasticsearch"
-	"github.com/bytebase/omni/elasticsearch/analysis"
+	"github.com/bytebase/omni/analysis"
+	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 func TestQuerySpans(t *testing.T) {
 	type testCase struct {
-		Description string                  `yaml:"description"`
-		Statement   string                  `yaml:"statement"`
-		QueryType   elasticsearch.QueryType `yaml:"queryType"`
+		Description string             `yaml:"description"`
+		Statement   string             `yaml:"statement"`
+		QueryType   analysis.QueryType `yaml:"queryType"`
 	}
 
 	cases := loadYAML[testCase](t, "query_span.yaml")
@@ -56,7 +56,7 @@ func TestQuerySpansPredicateFields(t *testing.T) {
 		t.Run(tc.description, func(t *testing.T) {
 			span, err := querySpan(tc.statement)
 			require.NoError(t, err, tc.description)
-			require.ElementsMatch(t, tc.want, span.Document.(*analysis.RequestAnalysis).PredicateFields, tc.description)
+			require.ElementsMatch(t, tc.want, span.Document.(*esanalysis.RequestAnalysis).PredicateFields, tc.description)
 		})
 	}
 }

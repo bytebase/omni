@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/redshift"
 )
 
 func TestGetStatementTypes(t *testing.T) {
@@ -169,14 +168,11 @@ func TestGetStatementTypes(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stmts, err := redshift.Parse(tt.statement)
+			nodes, err := parseNodes(tt.statement)
 			require.NoError(t, err)
 			var got []analysis.StatementType
-			for _, stmt := range stmts {
-				if stmt.Empty() {
-					continue
-				}
-				statementType := statementTypeOf(stmt.AST)
+			for _, node := range nodes {
+				statementType := statementTypeOf(node)
 				if statementType == analysis.StatementTypeUnspecified {
 					continue
 				}
@@ -191,20 +187,20 @@ func TestStatementTypeOfEveryStatement(t *testing.T) {
 	statement := `CREATE TABLE t1 (id INT);
 DROP TABLE t2;
 INSERT INTO t1 VALUES (1);`
-	stmts, err := redshift.Parse(statement)
+	nodes, err := parseNodes(statement)
 	require.NoError(t, err)
-	require.Len(t, stmts, 3)
-	require.Equal(t, analysis.CreateTable, statementTypeOf(stmts[0].AST))
-	require.Equal(t, analysis.DropTable, statementTypeOf(stmts[1].AST))
-	require.Equal(t, analysis.Insert, statementTypeOf(stmts[2].AST))
+	require.Len(t, nodes, 3)
+	require.Equal(t, analysis.CreateTable, statementTypeOf(nodes[0]))
+	require.Equal(t, analysis.DropTable, statementTypeOf(nodes[1]))
+	require.Equal(t, analysis.Insert, statementTypeOf(nodes[2]))
 }
 
 func TestEngineStatementTypes(t *testing.T) {
-	parsed, err := redshift.Parse("CREATE TABLE t (a INT); SELECT 1;")
+	nodes, err := parseNodes("CREATE TABLE t (a INT); SELECT 1;")
 	require.NoError(t, err)
 	var got [][]analysis.StatementType
-	for _, statement := range parsed {
-		got = append(got, Engine.StatementTypes(analysis.ParsedStatement{Node: statement.AST}))
+	for _, node := range nodes {
+		got = append(got, Engine.StatementTypes(analysis.ParsedStatement{Node: node}))
 	}
 	require.Equal(t, [][]analysis.StatementType{{analysis.CreateTable}, nil}, got)
 	require.Nil(t, Engine.StatementTypes(analysis.ParsedStatement{}))

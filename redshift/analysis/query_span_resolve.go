@@ -7,7 +7,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/ast"
 	"github.com/bytebase/omni/redshift/catalog"
 )
@@ -61,18 +60,18 @@ func (q *querySpanResolver) getQuerySpan(statement string) (*analysis.ResolvedSp
 }
 
 func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, functionStack map[string]bool) (*analysis.ResolvedSpan, error) {
-	stmts, err := parseRedshiftSpan(statement)
+	nodes, err := parseRedshiftSpan(statement)
 	if err != nil {
 		return nil, err
 	}
-	if len(stmts) == 0 || stmts[0].Empty() {
+	if len(nodes) == 0 {
 		return emptyQuerySpan(analysis.Select), nil
 	}
-	if len(stmts) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
+	if len(nodes) != 1 {
+		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(nodes))
 	}
 
-	node := stmts[0].AST
+	node := nodes[0]
 	queryType := querySpanType(node, false /* allSystems */)
 	// A plain EXPLAIN runs nothing, so it calls nothing.
 	if explain, ok := node.(*ast.ExplainStmt); (!ok || hasExplainAnalyze(explain)) && callsSearchPathSetConfig(node) {
@@ -934,13 +933,13 @@ func (q *querySpanResolver) functionBaseTableProjection(n *ast.RangeVar) (functi
 // functionDefinitionCatalogNames analyzes a view definition against the span
 // catalog to recover output names a star definition hides from the AST.
 func (q *querySpanResolver) functionDefinitionCatalogNames(definition, schemaName string) ([]string, bool) {
-	stmts, err := parseRedshiftSpan(definition)
-	if err != nil || len(stmts) != 1 {
+	nodes, err := parseRedshiftSpan(definition)
+	if err != nil || len(nodes) != 1 {
 		return nil, false
 	}
 	var selectStmt *ast.SelectStmt
 	var aliases []string
-	switch n := stmts[0].AST.(type) {
+	switch n := nodes[0].(type) {
 	case *ast.SelectStmt:
 		selectStmt = n
 	case *ast.ViewStmt:
@@ -986,13 +985,13 @@ func findFunctionMaterializedView(schema *metadata.SchemaMetadata, name string) 
 // functionDefinitionOutputNames reads a view definition's output names. It is
 // the width fallback for a materialized view whose metadata has no column list.
 func functionDefinitionOutputNames(definition string) ([]string, bool) {
-	stmts, err := parseRedshiftSpan(definition)
-	if err != nil || len(stmts) != 1 {
+	nodes, err := parseRedshiftSpan(definition)
+	if err != nil || len(nodes) != 1 {
 		return nil, false
 	}
 	var selectStmt *ast.SelectStmt
 	var aliases []string
-	switch n := stmts[0].AST.(type) {
+	switch n := nodes[0].(type) {
 	case *ast.SelectStmt:
 		selectStmt = n
 	case *ast.ViewStmt:
@@ -1707,11 +1706,11 @@ func functionCallName(list *ast.List) (string, string) {
 }
 
 func functionParameterCount(definition string) (int, bool) {
-	stmts, err := redshift.Parse(definition)
-	if err != nil || len(stmts) != 1 {
+	nodes, err := parseNodes(definition)
+	if err != nil || len(nodes) != 1 {
 		return 0, false
 	}
-	stmt, ok := stmts[0].AST.(*ast.CreateFunctionStmt)
+	stmt, ok := nodes[0].(*ast.CreateFunctionStmt)
 	if !ok || stmt.Parameters == nil {
 		return 0, ok
 	}
@@ -1719,14 +1718,14 @@ func functionParameterCount(definition string) (int, bool) {
 }
 
 func extractSQLFunctionBody(definition string) (string, bool, error) {
-	stmts, err := redshift.Parse(definition)
+	nodes, err := parseNodes(definition)
 	if err != nil {
 		return "", false, fmt.Errorf("failed to parse function definition: %w", err)
 	}
-	if len(stmts) != 1 {
+	if len(nodes) != 1 {
 		return "", false, nil
 	}
-	stmt, ok := stmts[0].AST.(*ast.CreateFunctionStmt)
+	stmt, ok := nodes[0].(*ast.CreateFunctionStmt)
 	if !ok {
 		return "", false, nil
 	}

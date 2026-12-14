@@ -2,7 +2,7 @@ package analysis
 
 import (
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/redshift"
+	"github.com/bytebase/omni/redshift/parser"
 )
 
 // StatementRanges returns each statement's range through its trailing ";",
@@ -12,9 +12,9 @@ import (
 // comments and whitespace before it are not in the range. A script the parser
 // rejects falls back to the splitter's own boundaries, which keep them.
 func (engine) StatementRanges(script string) []analysis.LSPRange {
-	_, parseErr := redshift.Parse(script)
+	_, parseErr := parser.Parse(script)
 	var ranges []analysis.ByteRange
-	for _, segment := range redshift.Split(script) {
+	for _, segment := range parser.Split(script) {
 		if segment.Empty() {
 			continue
 		}

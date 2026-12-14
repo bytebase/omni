@@ -7,7 +7,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/elasticsearch"
+	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 // Execute runs every request of script in order and returns the rows they
@@ -24,14 +24,14 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 	// The splitter keeps a request whose body fails to parse, and drops a
 	// script's syntax errors; a script the console parser cannot read is an
 	// error before any request runs, as it is through Session.Query.
-	parsed, err := elasticsearch.ParseElasticsearchREST(script)
+	parsed, err := esanalysis.ParseElasticsearchREST(script)
 	if err != nil {
 		return 0, err
 	}
 	if len(parsed.Errors) > 0 {
 		return 0, errors.New(parsed.Errors[0].Message)
 	}
-	statements, err := elasticsearch.Engine.Split(script)
+	statements, err := esanalysis.Engine.Split(script)
 	if err != nil {
 		return 0, err
 	}

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
-	es "github.com/bytebase/omni/elasticsearch"
+	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 func TestSplit(t *testing.T) {
@@ -27,7 +27,7 @@ func TestSplit(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.Description, func(t *testing.T) {
-			got, err := es.Engine.Split(tc.Statement)
+			got, err := esanalysis.Engine.Split(tc.Statement)
 			require.NoErrorf(t, err, "description: %s", tc.Description)
 			require.Lenf(t, got, tc.ExpectedCount, "description: %s", tc.Description)
 

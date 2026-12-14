@@ -10,9 +10,11 @@ import (
 
 	gomssqldb "github.com/microsoft/go-mssqldb"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
-	omnimssql "github.com/bytebase/omni/mssql"
 	mssqlanalysis "github.com/bytebase/omni/mssql/analysis"
+	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 // Execute runs the script's batches under opts.Transaction, reporting each step
@@ -169,24 +171,22 @@ func failingStatement(batch string, err error) (string, bool) {
 	if line == 0 {
 		return "", false
 	}
-	statements, parseErr := omnimssql.Parse(batch)
+	list, parseErr := parser.Parse(batch)
 	if parseErr != nil {
 		return "", false
 	}
 	failing := ""
 	covering := 0
-	for _, statement := range statements {
-		if statement.Empty() {
-			continue
-		}
-		if statement.Start.Line > line {
+	positions := analysis.NewPositions(batch)
+	for i, segment := range parser.StatementSegments(batch, list) {
+		if positions.At(ast.NodeLoc(list.Items[i]).Start).Line > line {
 			break
 		}
-		if statement.End.Line < line {
+		if positions.At(segment.ByteEnd).Line < line {
 			continue
 		}
 		covering++
-		failing = strings.TrimSpace(statement.Text)
+		failing = strings.TrimSpace(segment.Text)
 	}
 	if covering != 1 {
 		return "", false

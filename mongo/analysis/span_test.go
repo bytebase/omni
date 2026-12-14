@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/enginetest/span"
-	"github.com/bytebase/omni/mongo"
 	"github.com/bytebase/omni/mongo/internal/testcontainer"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
 // TestQuerySpanFidelity holds the collections a statement reads to the pinned
@@ -53,11 +53,11 @@ func TestQuerySpanFidelity(t *testing.T) {
 // session, with each view followed to what it reads, as Bytebase would
 // expand them from the views its sync stores.
 func omniSpan(views []testcontainer.SpanView, session, statement string) span.Answer {
-	statements, err := mongo.Parse(statement)
-	if err != nil || len(statements) != 1 {
+	nodes, err := parser.Parse(statement)
+	if err != nil || len(nodes) != 1 {
 		return span.Answer{Error: "omni"}
 	}
-	a := Analyze(statements[0].AST)
+	a := Analyze(nodes[0])
 	if a == nil {
 		return span.Answer{Error: "omni"}
 	}

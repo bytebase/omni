@@ -16,9 +16,9 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
 	mssqlparser "github.com/bytebase/omni/mssql/parser"
+	"github.com/bytebase/omni/review"
 )
 
 const (
@@ -360,7 +360,7 @@ type ExecResult struct {
 // exactly as Bytebase's extraction skips them, so loading a desired-state
 // script yields the same snapshot on both sides.
 func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
-	stmts, err := mssql.Parse(sql)
+	list, err := mssqlparser.Parse(sql)
 	if err != nil {
 		return nil, err
 	}
@@ -368,23 +368,21 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 	if opts != nil {
 		continueOnError = opts.ContinueOnError
 	}
+	stmts := list.Items
+	segments := mssqlparser.StatementSegments(sql, list)
+	lines := review.Index(sql)
 	results := make([]ExecResult, 0, len(stmts))
 	for _, i := range c.execOrder(stmts) {
-		stmt := &stmts[i]
-		result := ExecResult{Index: i, SQL: stmt.Text, Line: stmt.Start.Line}
-		if stmt.Empty() {
+		line, _ := lines.Position(ast.NodeLoc(stmts[i]).Start)
+		result := ExecResult{Index: i, SQL: segments[i].Text, Line: line}
+		if _, ok := stmts[i].(*ast.GoStmt); ok {
 			result.Skipped = true
 			results = append(results, result)
 			continue
 		}
-		if _, ok := stmt.AST.(*ast.GoStmt); ok {
-			result.Skipped = true
-			results = append(results, result)
-			continue
-		}
-		err := c.viewBatchError(stmts, i)
+		err := c.viewBatchError(stmts, segments, i)
 		if err == nil {
-			err = c.execStatement(stmt.AST, sql)
+			err = c.execStatement(stmts[i], sql)
 		}
 		if err != nil {
 			result.Error = err
@@ -410,7 +408,7 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 // execOrder runs a desired-state script's schemas and types first, alias
 // types before table types, since the script may name a type before it
 // creates it.
-func (c *Catalog) execOrder(stmts []mssql.Statement) []int {
+func (c *Catalog) execOrder(stmts []ast.Node) []int {
 	order := make([]int, len(stmts))
 	for i := range order {
 		order[i] = i
@@ -430,32 +428,30 @@ func (c *Catalog) execOrder(stmts []mssql.Statement) []int {
 		}
 		return 3
 	}
-	slices.SortStableFunc(order, func(a, b int) int { return rank(stmts[a].AST) - rank(stmts[b].AST) })
+	slices.SortStableFunc(order, func(a, b int) int { return rank(stmts[a]) - rank(stmts[b]) })
 	return order
 }
 
-func (c *Catalog) viewBatchError(stmts []mssql.Statement, i int) error {
-	if _, ok := stmts[i].AST.(*ast.CreateViewStmt); !ok || c.loadingScript {
+func (c *Catalog) viewBatchError(stmts []ast.Node, segments []mssqlparser.Segment, i int) error {
+	if _, ok := stmts[i].(*ast.CreateViewStmt); !ok || c.loadingScript {
 		return nil
 	}
-	for _, next := range stmts[i+1:] {
-		if next.Empty() {
-			continue
-		}
-		if _, ok := next.AST.(*ast.GoStmt); ok {
-			return nil
-		}
-		toks := mssqlparser.Tokenize(next.Text)
-		if len(toks) == 0 {
-			return nil
-		}
-		word := next.Text[toks[0].Loc:toks[0].End]
-		if mssqlparser.IsReservedKeyword(word) {
-			return mssqlErr(156, "Incorrect syntax near the keyword '%s'.", strings.ToUpper(word))
-		}
-		return mssqlErr(102, "Incorrect syntax near '%s'.", word)
+	if i+1 == len(stmts) {
+		return nil
 	}
-	return nil
+	if _, ok := stmts[i+1].(*ast.GoStmt); ok {
+		return nil
+	}
+	text := segments[i+1].Text
+	toks := mssqlparser.Tokenize(text)
+	if len(toks) == 0 {
+		return nil
+	}
+	word := text[toks[0].Loc:toks[0].End]
+	if mssqlparser.IsReservedKeyword(word) {
+		return mssqlErr(156, "Incorrect syntax near the keyword '%s'.", strings.ToUpper(word))
+	}
+	return mssqlErr(102, "Incorrect syntax near '%s'.", word)
 }
 
 func loadSQLWithOptions(sql string, lenient, omitUnnamedDefaultConstraintNames bool) (*Catalog, error) {

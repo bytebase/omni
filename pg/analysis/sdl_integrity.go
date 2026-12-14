@@ -4,7 +4,6 @@ import (
 	"maps"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
 
@@ -88,7 +87,7 @@ func CheckSDLIntegrity(files []analysis.SDLFile) map[string][]SDLFinding {
 	for _, file := range files {
 		texts[file.Path] = file.Text
 	}
-	parsed := make([][]omnipg.Statement, 0, len(files))
+	parsed := make([][]analysis.ParsedStatement, 0, len(files))
 	for _, file := range files {
 		stmts, syntaxError := parseSDL(file.Text)
 		if syntaxError != nil {
@@ -101,7 +100,7 @@ func CheckSDLIntegrity(files []analysis.SDLFile) map[string][]SDLFinding {
 }
 
 // checkSDLIntegrity is CheckSDLIntegrity on the statements of each file.
-func checkSDLIntegrity(files []analysis.SDLFile, parsed [][]omnipg.Statement) map[string][]SDLFinding {
+func checkSDLIntegrity(files []analysis.SDLFile, parsed [][]analysis.ParsedStatement) map[string][]SDLFinding {
 	texts := make(map[string]string, len(files))
 	symbols := make([]*sdlSymbols, 0, len(files))
 	for i, file := range files {
@@ -205,7 +204,7 @@ func sdlSchemaOrPublic(schema string) string {
 	return schema
 }
 
-func buildSDLSymbols(file analysis.SDLFile, stmts []omnipg.Statement) *sdlSymbols {
+func buildSDLSymbols(file analysis.SDLFile, stmts []analysis.ParsedStatement) *sdlSymbols {
 	st := &sdlSymbols{
 		path:              file.Path,
 		tables:            make(map[string]*sdlTable),
@@ -216,7 +215,7 @@ func buildSDLSymbols(file analysis.SDLFile, stmts []omnipg.Statement) *sdlSymbol
 		tableConstraints:  make(map[string]map[string]*sdlConstraint),
 	}
 	for _, stmt := range stmts {
-		switch n := stmt.AST.(type) {
+		switch n := stmt.Node.(type) {
 		case *ast.CreateStmt:
 			st.addCreateStmt(n)
 		case *ast.IndexStmt:

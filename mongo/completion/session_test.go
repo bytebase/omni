@@ -8,7 +8,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mongo"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
 func testRequest(collections ...string) analysis.CompletionRequest {
@@ -54,7 +54,7 @@ func TestCompleteDotAccess(t *testing.T) {
 		if c.Type != analysis.CandidateCollection {
 			continue
 		}
-		if _, err := mongo.Parse("db." + c.Text + ".find()"); err != nil {
+		if _, err := parser.Parse("db." + c.Text + ".find()"); err != nil {
 			t.Errorf("inserting dot-access candidate %q produced unparseable statement: %v", c.Text, err)
 		}
 	}

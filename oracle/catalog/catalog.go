@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"math/big"
+	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/oracle"
 	"github.com/bytebase/omni/oracle/ast"
+	"github.com/bytebase/omni/oracle/parser"
+	"github.com/bytebase/omni/review"
 )
 
 // ServerConfig models Oracle database instance and container settings that
@@ -219,15 +221,17 @@ type ExecResult struct {
 // Exec parses and applies one or more DDL statements. DML and transaction
 // statements are skipped.
 func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
-	stmts, err := oracle.Parse(sql)
+	stmts, err := parser.ParseScript(sql)
 	if err != nil {
 		return nil, err
 	}
 	continueOnError := opts != nil && opts.ContinueOnError
+	lines := review.Index(sql)
 	results := make([]ExecResult, 0, len(stmts))
 	for i, stmt := range stmts {
-		result := ExecResult{Index: i, SQL: stmt.Text, Line: stmt.Start.Line}
-		node, ok := stmt.AST.(ast.StmtNode)
+		line, _ := lines.Position(stmt.ByteEnd - len(strings.TrimLeft(stmt.Text, " \t\n\r\f")))
+		result := ExecResult{Index: i, SQL: stmt.Text, Line: line}
+		node, ok := stmt.Node.(ast.StmtNode)
 		if !ok || node == nil {
 			result.Skipped = true
 			results = append(results, result)

@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/oracle"
 	"github.com/bytebase/omni/oracle/analysis"
 	"github.com/bytebase/omni/oracle/ast"
 	oracleparser "github.com/bytebase/omni/oracle/parser"
@@ -50,7 +49,7 @@ func GetDatabaseMetadata(schemaText string) (*metadatapb.DatabaseSchemaMetadata,
 
 // metadataFromSQL parses Oracle DDL and returns the schema it defines.
 func metadataFromSQL(schemaText string) (*metadatapb.DatabaseSchemaMetadata, error) {
-	stmts, err := oracle.Parse(schemaText)
+	stmts, err := oracleparser.ParseScript(schemaText)
 	if err != nil {
 		return nil, fmt.Errorf("parse Oracle schema: %w", err)
 	}
@@ -60,7 +59,7 @@ func metadataFromSQL(schemaText string) (*metadatapb.DatabaseSchemaMetadata, err
 
 	extractor := newMetadataExtractor(schemaText)
 	for _, stmt := range stmts {
-		node, ok := stmt.AST.(ast.StmtNode)
+		node, ok := stmt.Node.(ast.StmtNode)
 		if !ok || node == nil {
 			continue
 		}

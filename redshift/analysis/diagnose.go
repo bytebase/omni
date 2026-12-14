@@ -4,7 +4,6 @@ import (
 	"errors"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/redshift"
 	"github.com/bytebase/omni/redshift/parser"
 )
 
@@ -12,7 +11,7 @@ import (
 // whole, as the editor shows it.
 func (engine) Diagnose(script string) []analysis.Diagnostic {
 	diagnostics := []analysis.Diagnostic{}
-	_, err := redshift.Parse(script)
+	_, err := parser.Parse(script)
 	if err == nil {
 		return diagnostics
 	}

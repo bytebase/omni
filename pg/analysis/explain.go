@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
 
@@ -119,22 +118,16 @@ func cockroachExplainStatement(statement string, json bool) (string, error) {
 // statement at a time: both the drivers and the API gate split a multi-statement
 // request first.
 func singleStatement(text string) (ast.Node, error) {
-	stmts, err := omnipg.Parse(text)
+	nodes, err := parseNodes(text)
 	if err != nil {
 		return nil, err
 	}
-	var node ast.Node
-	for _, stmt := range stmts {
-		if stmt.AST == nil {
-			continue
-		}
-		if node != nil {
-			return nil, errors.New("EXPLAIN plans a single statement")
-		}
-		node = stmt.AST
-	}
-	if node == nil {
+	switch len(nodes) {
+	case 0:
 		return nil, errors.New("EXPLAIN needs a statement to plan")
+	case 1:
+		return nodes[0], nil
+	default:
+		return nil, errors.New("EXPLAIN plans a single statement")
 	}
-	return node, nil
 }

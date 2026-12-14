@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 	"github.com/bytebase/omni/review/walk"
 )
 
@@ -295,11 +295,11 @@ type snapFunc struct {
 // syncedFunc reads a synced function's definition. It reads a definition
 // the server accepted, so one that does not parse is only left unread.
 func syncedFunc(definition string) *snapFunc {
-	stmts, err := mssql.Parse(definition)
-	if err != nil || len(stmts) != 1 {
+	list, err := parser.Parse(definition)
+	if err != nil || len(list.Items) != 1 {
 		return nil
 	}
-	v, ok := stmts[0].AST.(*ast.CreateFunctionStmt)
+	v, ok := list.Items[0].(*ast.CreateFunctionStmt)
 	if !ok || v.ExternalName != "" {
 		return nil
 	}
@@ -349,11 +349,11 @@ func syncedViewCols(v *metadata.ViewMetadata) []string {
 		}
 		return names
 	}
-	stmts, err := mssql.Parse(v.GetDefinition())
-	if err != nil || len(stmts) != 1 {
+	list, err := parser.Parse(v.GetDefinition())
+	if err != nil || len(list.Items) != 1 {
 		return nil
 	}
-	cv, ok := stmts[0].AST.(*ast.CreateViewStmt)
+	cv, ok := list.Items[0].(*ast.CreateViewStmt)
 	if !ok {
 		return nil
 	}
@@ -373,11 +373,11 @@ func syncedViewCols(v *metadata.ViewMetadata) []string {
 // without SCHEMABINDING. It reads a definition the server accepted, so a
 // definition that does not parse is only left unjudged.
 func viewUnbound(definition string) bool {
-	stmts, err := mssql.Parse(definition)
-	if err != nil || len(stmts) != 1 {
+	list, err := parser.Parse(definition)
+	if err != nil || len(list.Items) != 1 {
 		return false
 	}
-	v, ok := stmts[0].AST.(*ast.CreateViewStmt)
+	v, ok := list.Items[0].(*ast.CreateViewStmt)
 	return ok && !v.SchemaBinding && !hasOption(v.Options, "SCHEMABINDING")
 }
 

@@ -39,16 +39,6 @@ func TestEngineParseKeepsAStatementItRejects(t *testing.T) {
 	}
 }
 
-func TestEngineDiagnoseDropsNotYetSupportedStubs(t *testing.T) {
-	if diagnostics := Engine.Diagnose("DEFINE MACRO m 1"); diagnostics == nil || len(diagnostics) != 0 {
-		t.Fatalf("Diagnose of a stub = %#v", diagnostics)
-	}
-	diagnostics := Engine.Diagnose("SELECT 1;\nSELECT FROM")
-	if len(diagnostics) == 0 || diagnostics[0].Start.Line != 2 {
-		t.Fatalf("Diagnose = %+v", diagnostics)
-	}
-}
-
 func TestEngineValidateAndLimit(t *testing.T) {
 	if readOnly, returnsData, err := Engine.ValidateQuery("SELECT 1; SELECT 2"); err != nil || !readOnly || !returnsData {
 		t.Fatalf("ValidateQuery = %v %v %v", readOnly, returnsData, err)

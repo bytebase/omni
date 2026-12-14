@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 // objectKind names a schema-scoped object kind as SQL Server identifies it in
@@ -653,13 +653,13 @@ func definitionReferencesTableColumn(c *Catalog, definition, defaultSchemaName, 
 	if targetSchema == "" {
 		targetSchema = defaultSchema
 	}
-	stmts, err := mssql.Parse(creationDefinition(definition))
-	if err != nil || len(stmts) == 0 {
+	list, err := parser.Parse(creationDefinition(definition))
+	if err != nil || len(list.Items) == 0 {
 		return false
 	}
 	var root ast.Node
-	for i := range stmts {
-		switch n := stmts[i].AST.(type) {
+	for i := range list.Items {
+		switch n := list.Items[i].(type) {
 		case *ast.CreateViewStmt:
 			root = n.Query
 		case *ast.CreateFunctionStmt:
@@ -2170,11 +2170,11 @@ func functionCategory(n *ast.CreateFunctionStmt) string {
 }
 
 func definitionFunctionCategory(def string) string {
-	stmts, err := mssql.Parse(creationDefinition(def))
-	if err != nil || len(stmts) == 0 {
+	list, err := parser.Parse(creationDefinition(def))
+	if err != nil || len(list.Items) == 0 {
 		return ""
 	}
-	if fn, ok := stmts[0].AST.(*ast.CreateFunctionStmt); ok {
+	if fn, ok := list.Items[0].(*ast.CreateFunctionStmt); ok {
 		return functionCategory(fn)
 	}
 	return ""
@@ -3670,12 +3670,12 @@ func qualifyModuleDefinition(definition, schemaName string, forceQualify bool) s
 	if schemaName == "" || strings.TrimSpace(definition) == "" {
 		return definition
 	}
-	stmts, err := mssql.Parse(definition)
-	if err != nil || len(stmts) == 0 {
+	list, err := parser.Parse(definition)
+	if err != nil || len(list.Items) == 0 {
 		return definition
 	}
 	var nameRef *ast.TableRef
-	switch n := stmts[0].AST.(type) {
+	switch n := list.Items[0].(type) {
 	case *ast.CreateViewStmt:
 		nameRef = n.Name
 	case *ast.CreateProcedureStmt:
@@ -3703,11 +3703,11 @@ func qualifyTriggerDefinition(definition, schemaName, parentName string, forceQu
 	if schemaName == "" || strings.TrimSpace(definition) == "" {
 		return definition
 	}
-	stmts, err := mssql.Parse(definition)
-	if err != nil || len(stmts) == 0 {
+	list, err := parser.Parse(definition)
+	if err != nil || len(list.Items) == 0 {
 		return definition
 	}
-	trig, ok := stmts[0].AST.(*ast.CreateTriggerStmt)
+	trig, ok := list.Items[0].(*ast.CreateTriggerStmt)
 	if !ok {
 		return definition
 	}
@@ -4050,11 +4050,11 @@ func checkExprReferencesColumn(expr, tableName, colName string) bool {
 	if strings.TrimSpace(expr) == "" {
 		return false
 	}
-	stmts, err := mssql.Parse("SELECT 1 WHERE (" + expr + ")")
-	if err != nil || len(stmts) == 0 {
+	list, err := parser.Parse("SELECT 1 WHERE (" + expr + ")")
+	if err != nil || len(list.Items) == 0 {
 		return false
 	}
-	sel, ok := stmts[0].AST.(*ast.SelectStmt)
+	sel, ok := list.Items[0].(*ast.SelectStmt)
 	if !ok || sel.WhereClause == nil {
 		return false
 	}
@@ -4067,11 +4067,11 @@ func computedExprReferencesColumn(colType, tableName, colName string) bool {
 	}
 	// SQL Server's parser refuses a table of computed columns alone, so the
 	// wrapper gives the table a typed column after this one.
-	stmts, err := mssql.Parse("CREATE TABLE _ (_ " + colType + ", __ INT)")
-	if err != nil || len(stmts) == 0 {
+	list, err := parser.Parse("CREATE TABLE _ (_ " + colType + ", __ INT)")
+	if err != nil || len(list.Items) == 0 {
 		return false
 	}
-	ct, ok := stmts[0].AST.(*ast.CreateTableStmt)
+	ct, ok := list.Items[0].(*ast.CreateTableStmt)
 	if !ok || ct.Columns == nil || len(ct.Columns.Items) == 0 {
 		return false
 	}

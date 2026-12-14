@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/parser"
 	"github.com/bytebase/omni/review"
@@ -308,7 +307,7 @@ func backupTruth(t *testing.T, conn *sql.Conn, change string, schema *metadata.D
 	var order []string
 	var unresolved []backupGroup
 	index := 0
-	for _, seg := range pg.Split(change) {
+	for _, seg := range parser.Split(change) {
 		if seg.Empty() {
 			continue
 		}

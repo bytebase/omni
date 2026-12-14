@@ -7,18 +7,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
 
-func parseNodes(t *testing.T, sql string) []ast.Node {
+func mustParseNodes(t *testing.T, sql string) []ast.Node {
 	t.Helper()
-	stmts, err := omnipg.Parse(sql)
+	nodes, err := parseNodes(sql)
 	require.NoError(t, err)
-	var nodes []ast.Node
-	for _, stmt := range stmts {
-		nodes = append(nodes, stmt.AST)
-	}
 	return nodes
 }
 
@@ -92,7 +87,7 @@ func TestValidateQuery(t *testing.T) {
 		{`EXPLAIN SELECT * FROM t1; SELECT * FROM t2;`, true, true},
 	}
 	for _, tc := range tests {
-		readOnly, returnsData := ValidateQuery(parseNodes(t, tc.sql))
+		readOnly, returnsData := ValidateQuery(mustParseNodes(t, tc.sql))
 		require.Equal(t, tc.readOnly, readOnly, tc.sql)
 		require.Equal(t, tc.returnsData, returnsData, tc.sql)
 	}
@@ -174,7 +169,7 @@ func TestStatementTypes(t *testing.T) {
 	}
 	for _, tc := range tests {
 		var got []analysis.StatementType
-		for _, node := range parseNodes(t, tc.sql) {
+		for _, node := range mustParseNodes(t, tc.sql) {
 			got = append(got, statementTypes(node)...)
 		}
 		require.Equal(t, tc.want, got, tc.sql)
@@ -195,7 +190,7 @@ func TestUnwrapExplainAnalyze(t *testing.T) {
 		{"DELETE FROM t", "DELETE FROM t", "*ast.DeleteStmt"},
 	}
 	for _, tc := range tests {
-		nodes := parseNodes(t, tc.sql)
+		nodes := mustParseNodes(t, tc.sql)
 		require.Len(t, nodes, 1)
 		node, text := UnwrapExplainAnalyze(nodes[0], tc.sql)
 		require.Equal(t, tc.wantText, text, tc.sql)
@@ -203,7 +198,7 @@ func TestUnwrapExplainAnalyze(t *testing.T) {
 	}
 
 	// Text that does not hold the statement keeps the EXPLAIN's text.
-	nodes := parseNodes(t, "EXPLAIN ANALYZE DELETE FROM t")
+	nodes := mustParseNodes(t, "EXPLAIN ANALYZE DELETE FROM t")
 	node, text := UnwrapExplainAnalyze(nodes[0], "")
 	require.Equal(t, "", text)
 	require.IsType(t, &ast.DeleteStmt{}, node)

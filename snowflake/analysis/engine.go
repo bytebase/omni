@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/snowflake/diagnostics"
 	"github.com/bytebase/omni/snowflake/parser"
 )
 
@@ -61,19 +60,6 @@ func syntaxError(text string, err error, base analysis.Position) error {
 		Message:    fmt.Sprintf("Syntax error at line %d:%d \n%s", position.Line, position.Column, parseErr.Message),
 		RawMessage: parseErr.Message,
 	}
-}
-
-func (engine) Diagnose(script string) []analysis.Diagnostic {
-	positions := analysis.NewPositions(script)
-	found := diagnostics.Analyze(script)
-	result := make([]analysis.Diagnostic, 0, len(found))
-	for _, d := range found {
-		result = append(result, analysis.Diagnostic{
-			Start:   positions.At(d.Range.Start.Offset),
-			Message: d.Message,
-		})
-	}
-	return result
 }
 
 // QuerySpans resolves each statement in the default database, or the one an

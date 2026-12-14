@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
 
@@ -14,15 +13,15 @@ import (
 // not have, such as a CTE or a pseudo table, is left out; system relations
 // are kept as written.
 func (e *querySpanExtractor) extractAccessTables(statement string) ([]analysis.ColumnResource, error) {
-	stmts, err := omnipg.Parse(statement)
+	nodes, err := parseNodes(statement)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse PostgreSQL statement: %w", err)
 	}
 
-	if len(stmts) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
+	if len(nodes) != 1 {
+		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(nodes))
 	}
-	return e.accessTablesOfNode(stmts[0].AST)
+	return e.accessTablesOfNode(nodes[0])
 }
 
 // accessTablesOfNode is extractAccessTables for a statement already parsed.

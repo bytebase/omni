@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	pg "github.com/bytebase/omni/redshift"
 	nodes "github.com/bytebase/omni/redshift/ast"
+	"github.com/bytebase/omni/redshift/parser"
 )
 
 // columnLineage represents a source column reference, matching QuerySpan's ColumnResource.
@@ -242,16 +242,17 @@ func walkJoinNodeExprs(c *Catalog, q *Query, node JoinNode, seen map[columnLinea
 // parseAndAnalyze is a helper that parses SQL and analyzes the first SELECT.
 func parseAndAnalyze(t *testing.T, c *Catalog, sql string) *Query {
 	t.Helper()
-	stmts, err := pg.Parse(sql)
+	list, err := parser.Parse(sql)
 	if err != nil {
 		t.Fatalf("parse %q: %v", sql, err)
 	}
-	if len(stmts) == 0 {
+	if len(list.Items) == 0 {
 		t.Fatalf("no statements in %q", sql)
 	}
-	selStmt, ok := stmts[0].AST.(*nodes.SelectStmt)
+	stmt := list.Items[0].(*nodes.RawStmt).Stmt
+	selStmt, ok := stmt.(*nodes.SelectStmt)
 	if !ok {
-		t.Fatalf("expected SelectStmt, got %T", stmts[0].AST)
+		t.Fatalf("expected SelectStmt, got %T", stmt)
 	}
 	q, err := c.AnalyzeSelectStmt(selStmt)
 	if err != nil {

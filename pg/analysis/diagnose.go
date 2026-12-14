@@ -6,7 +6,6 @@ import (
 	"unicode"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/parser"
 )
 
@@ -18,7 +17,7 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	if trimmed := strings.TrimRightFunc(script, unicode.IsSpace); trimmed != "" && !strings.HasSuffix(trimmed, ";") {
 		script += ";"
 	}
-	_, err := omnipg.Parse(script)
+	_, err := parser.Parse(script)
 	if err == nil {
 		return diagnostics
 	}

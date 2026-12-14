@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/cosmosdb"
 	"github.com/bytebase/omni/cosmosdb/analysis"
 	"github.com/bytebase/omni/cosmosdb/ast"
 	"github.com/bytebase/omni/cosmosdb/parser"
@@ -14,18 +13,11 @@ import (
 
 func parseSelect(t *testing.T, sql string) *ast.SelectStmt {
 	t.Helper()
-	stmts, err := cosmosdb.Parse(sql)
+	list, err := parser.Parse(sql)
 	if err != nil {
 		t.Fatalf("Parse(%q): %v", sql, err)
 	}
-	if len(stmts) != 1 {
-		t.Fatalf("Parse(%q): got %d statements, want 1", sql, len(stmts))
-	}
-	sel, ok := stmts[0].AST.(*ast.SelectStmt)
-	if !ok {
-		t.Fatalf("Parse(%q): AST is %T, want *ast.SelectStmt", sql, stmts[0].AST)
-	}
-	return sel
+	return list.Items[0].(*ast.RawStmt).Stmt.(*ast.SelectStmt)
 }
 
 func pathStr(fp analysis.FieldPath) string {

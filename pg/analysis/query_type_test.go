@@ -12,7 +12,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/compat"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
 
@@ -30,21 +29,22 @@ func TestQueryTypeCoversCompatCorpus(t *testing.T) {
 		if row.Omni != compat.Accept || row.Expected != compat.Accept {
 			continue
 		}
-		stmts, err := omnipg.Parse(row.Statement)
+		stmts, err := parseStatements(row.Statement)
 		if err != nil {
 			t.Fatalf("%s: %q: compat.tsv says omni accepts it, but Parse fails: %v", row.Rule, row.Statement, err)
 		}
 		for _, stmt := range stmts {
-			if stmt.Empty() {
+			node, ok := stmt.Node.(ast.Node)
+			if !ok {
 				continue
 			}
-			got, _ := classifyQueryType(stmt.AST, false)
+			got, _ := classifyQueryType(node, false)
 			spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: spanEngineCatalog()}, []analysis.QuerySpanStatement{{Text: stmt.Text}})
 			if err == nil {
 				got = spans[0].Type
 			}
 			if got == analysis.QueryTypeUnknown {
-				t.Errorf("%s: %q (%T) is QueryTypeUnknown", row.Rule, stmt.Text, stmt.AST)
+				t.Errorf("%s: %q (%T) is QueryTypeUnknown", row.Rule, stmt.Text, node)
 			}
 		}
 	}
@@ -53,7 +53,7 @@ func TestQueryTypeCoversCompatCorpus(t *testing.T) {
 // notTopLevelStmts are the statement nodes of pg/ast that the parser never
 // returns as a statement of its own.
 var notTopLevelStmts = []string{
-	"RawStmt",             // the wrapper pg.Parse unwraps
+	"RawStmt",             // the wrapper parseNodes unwraps
 	"ReplicaIdentityStmt", // a subcommand of ALTER TABLE
 	"ReturnStmt",          // the body of a SQL-standard function
 	"SetOperationStmt",    // a node of the planner's tree; the parser builds SelectStmt
@@ -173,14 +173,14 @@ func TestClassifyQueryType(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.statement, func(t *testing.T) {
-			stmts, err := omnipg.Parse(tc.statement)
+			nodes, err := parseNodes(tc.statement)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(stmts) != 1 {
-				t.Fatalf("got %d statements", len(stmts))
+			if len(nodes) != 1 {
+				t.Fatalf("got %d statements", len(nodes))
 			}
-			if got, _ := classifyQueryType(stmts[0].AST, false); got != tc.want {
+			if got, _ := classifyQueryType(nodes[0], false); got != tc.want {
 				t.Errorf("classifyQueryType = %v, want %v", got, tc.want)
 			}
 		})
@@ -200,16 +200,17 @@ func TestClassifyQueryTypeAgreesWithValidateQuery(t *testing.T) {
 		if row.Omni != compat.Accept {
 			continue
 		}
-		stmts, err := omnipg.Parse(row.Statement)
+		stmts, err := parseStatements(row.Statement)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, stmt := range stmts {
-			if stmt.Empty() {
+			node, ok := stmt.Node.(ast.Node)
+			if !ok {
 				continue
 			}
-			readOnly, _ := ValidateQuery([]ast.Node{stmt.AST})
-			got, _ := classifyQueryType(stmt.AST, false)
+			readOnly, _ := ValidateQuery([]ast.Node{node})
+			got, _ := classifyQueryType(node, false)
 			if readOnly && !slices.Contains(reads, got) {
 				t.Errorf("%q: ValidateQuery allows it read-only, but classifyQueryType = %v", stmt.Text, got)
 			}

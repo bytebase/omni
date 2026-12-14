@@ -8,8 +8,8 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 type testDatabase struct {
@@ -511,11 +511,11 @@ func TestClassifyQueryTypeSelectInto(t *testing.T) {
 		{"SELECT a FROM dbo.src", analysis.Select},
 	}
 	for _, tc := range tests {
-		stmts, err := mssql.Parse(tc.statement)
-		if err != nil || len(stmts) != 1 {
+		list, err := parser.Parse(tc.statement)
+		if err != nil || len(list.Items) != 1 {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		if got := classifyQueryType(stmts[0].AST, false); got != tc.want {
+		if got := classifyQueryType(list.Items[0], false); got != tc.want {
 			t.Errorf("%q: got %v, want %v", tc.statement, got, tc.want)
 		}
 	}

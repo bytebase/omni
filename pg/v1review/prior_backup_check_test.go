@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/parser"
 	"github.com/bytebase/omni/v1review"
 )
 
@@ -29,16 +29,13 @@ func priorBackupFacts() v1review.PriorBackupFacts {
 // over the statements.
 func judgePriorBackup(t *testing.T, sql string, facts v1review.PriorBackupFacts) []priorBackupFinding {
 	t.Helper()
-	stmts, err := pg.Parse(sql)
+	list, err := parser.Parse(sql)
 	if err != nil {
 		t.Fatalf("Parse %q: %v", sql, err)
 	}
-	nodes := make([]ast.Node, 0, len(stmts))
-	for _, stmt := range stmts {
-		if stmt.AST == nil {
-			continue
-		}
-		nodes = append(nodes, stmt.AST)
+	nodes := make([]ast.Node, 0, len(list.Items))
+	for _, item := range list.Items {
+		nodes = append(nodes, item.(*ast.RawStmt).Stmt)
 	}
 	var findings []priorBackupFinding
 	for _, f := range PriorBackupCheck(nodes, facts) {

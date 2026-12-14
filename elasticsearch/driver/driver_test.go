@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/elasticsearch"
+	"github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 func TestEndpoint(t *testing.T) {
@@ -106,17 +106,17 @@ func TestParseDocCount(t *testing.T) {
 func TestSearchable(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
-		request elasticsearch.Request
+		request analysis.Request
 		wantErr string
 	}{
-		{name: "search", request: elasticsearch.Request{Method: "POST", URL: "/index/_search"}},
-		{name: "uri search", request: elasticsearch.Request{Method: "GET", URL: "/index/_search?q=name"}},
-		{name: "root search", request: elasticsearch.Request{Method: "GET", URL: "_search"}},
-		{name: "put search", request: elasticsearch.Request{Method: "PUT", URL: "/index/_search"}, wantErr: "PUT is not a search to explain"},
-		{name: "other endpoint", request: elasticsearch.Request{Method: "POST", URL: "/index/_doc/1"}, wantErr: "/index/_doc/1 is not a search to explain"},
+		{name: "search", request: analysis.Request{Method: "POST", URL: "/index/_search"}},
+		{name: "uri search", request: analysis.Request{Method: "GET", URL: "/index/_search?q=name"}},
+		{name: "root search", request: analysis.Request{Method: "GET", URL: "_search"}},
+		{name: "put search", request: analysis.Request{Method: "PUT", URL: "/index/_search"}, wantErr: "PUT is not a search to explain"},
+		{name: "other endpoint", request: analysis.Request{Method: "POST", URL: "/index/_doc/1"}, wantErr: "/index/_doc/1 is not a search to explain"},
 		// A document whose id is _search is a write, not a search.
-		{name: "document named _search", request: elasticsearch.Request{Method: "POST", URL: "/index/_doc/_search"}, wantErr: "/index/_doc/_search is not a search to explain"},
-		{name: "ndjson", request: elasticsearch.Request{Method: "POST", URL: "/_msearch", Data: []string{"{}", "{}"}}, wantErr: "/_msearch is not a search to explain"},
+		{name: "document named _search", request: analysis.Request{Method: "POST", URL: "/index/_doc/_search"}, wantErr: "/index/_doc/_search is not a search to explain"},
+		{name: "ndjson", request: analysis.Request{Method: "POST", URL: "/_msearch", Data: []string{"{}", "{}"}}, wantErr: "/_msearch is not a search to explain"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := searchable(&tc.request)
@@ -133,7 +133,7 @@ func TestSearchable(t *testing.T) {
 // TestProfiledSearch holds the profile flag to the caller's body, with every
 // other value left as written.
 func TestProfiledSearch(t *testing.T) {
-	request := &elasticsearch.Request{
+	request := &analysis.Request{
 		Method: "POST",
 		URL:    "/index/_search",
 		Data:   []string{`{"query": {"term": {"n": 123456789012345678901}}}`},
@@ -148,7 +148,7 @@ func TestProfiledSearch(t *testing.T) {
 	// The caller's request is untouched.
 	require.Equal(t, `{"query": {"term": {"n": 123456789012345678901}}}`, request.Data[0])
 
-	_, err = profiledSearch(&elasticsearch.Request{Method: "GET", URL: "/_search", Data: []string{"[]"}})
+	_, err = profiledSearch(&analysis.Request{Method: "GET", URL: "/_search", Data: []string{"[]"}})
 	require.ErrorContains(t, err, "the search body is not a JSON object to profile")
 }
 

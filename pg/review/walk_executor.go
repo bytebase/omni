@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // Bytebase's PostgreSQL executor does not always run a change in the order
@@ -68,7 +68,7 @@ type step struct {
 func planRun(sql string, stmts []statement) *run {
 	autocommit, text := bytebaseScript(sql)
 	var segs []string
-	for _, seg := range pg.Split(text) {
+	for _, seg := range parser.Split(text) {
 		if !seg.Empty() {
 			segs = append(segs, seg.Text)
 		}

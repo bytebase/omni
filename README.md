@@ -22,10 +22,10 @@ Every engine lives in its own top-level directory and follows the same shape: `a
 | TiDB | `tidb/` | `catalog`, `completion`, `deparse`, `scope`, `quality` |
 | SQL Server (T-SQL) | `mssql/` | `completion` |
 | Oracle | `oracle/` | `quality` |
-| Snowflake | `snowflake/` | `analysis`, `diagnostics` |
+| Snowflake | `snowflake/` | `analysis` |
 | Trino | `trino/` | `catalog`, `completion`, `analysis`, `deparse` |
-| Spanner (GoogleSQL) | `spanner/` | `analysis`, `diagnostics` |
-| BigQuery (GoogleSQL) | `bigquery/` | `analysis`, `diagnostics` |
+| Spanner (GoogleSQL) | `spanner/` | `analysis` |
+| BigQuery (GoogleSQL) | `bigquery/` | `analysis` |
 | Apache Doris | `doris/` | `analysis` |
 | StarRocks | `starrocks/` | `analysis` |
 | DynamoDB (PartiQL) | `dynamodb/` | `catalog`, `completion`, `analysis` |
@@ -58,31 +58,23 @@ package main
 
 import (
     "fmt"
-    "github.com/bytebase/omni/pg"
-    "github.com/bytebase/omni/pg/ast"
+    "github.com/bytebase/omni/pg/analysis"
 )
 
 func main() {
-    stmts, err := pg.Parse("SELECT 1; CREATE TABLE t (id int);")
+    stmts, err := analysis.Engine.Parse("SELECT 1; CREATE TABLE t (id int);")
     if err != nil {
         panic(err)
     }
     for _, s := range stmts {
-        fmt.Printf("%-20T  %s\n", s.AST, s.Text)
+        fmt.Printf("%-20T  %s\n", s.Node, s.Text)
     }
     // *ast.SelectStmt       SELECT 1;
     // *ast.CreateStmt        CREATE TABLE t (id int);
 }
 ```
 
-Root-package entry points differ per engine:
-
-| Engine | Root package exports |
-|--------|----------------------|
-| `pg`, `redshift`, `mssql`, `oracle`, `mongo`, `cassandra`, `cosmosdb` | `Parse` (plus `Split`, `CollectCompletion`, and engine-specific helpers where present) |
-| `dynamodb` | `Split` only; parsing is in `dynamodb/parser` |
-| `elasticsearch` | `ParseElasticsearchREST`, `ClassifyRequest`, `Engine` |
-| all others | no root package; import `<engine>/parser` |
+Every engine has the same entry points: `<engine>/analysis.Engine` splits, parses and analyzes a script, and `<engine>/parser` parses text into the engine's own tree. An engine's root directory holds no package.
 
 ## Repository Layout
 

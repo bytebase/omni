@@ -18,14 +18,13 @@ import (
 	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/document"
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/elasticsearch"
 	"github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 // requestAnalysis is the masking analysis Engine.QuerySpans gives one request.
 func requestAnalysis(t *testing.T, statement string) *analysis.RequestAnalysis {
 	t.Helper()
-	spans, err := elasticsearch.Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{}, []omnianalysis.QuerySpanStatement{{Text: statement}})
+	spans, err := analysis.Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{}, []omnianalysis.QuerySpanStatement{{Text: statement}})
 	require.NoError(t, err)
 	return spans[0].Document.(*analysis.RequestAnalysis)
 }

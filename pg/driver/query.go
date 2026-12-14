@@ -15,9 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/bytebase/omni/driver"
-	omnipg "github.com/bytebase/omni/pg"
 	pganalysis "github.com/bytebase/omni/pg/analysis"
 	"github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // Session opens one server connection held until Close, so session state such
@@ -79,7 +79,7 @@ func (s *session) takeMessages() []driver.Message {
 // *pgconn.PgError. A script the parser cannot read is the call's error and no
 // statement of it runs: every statement is parsed before the first is sent.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
-	segments := omnipg.Split(script)
+	segments := parser.Split(script)
 	var statements []string
 	for _, seg := range segments {
 		if !seg.Empty() {
@@ -110,13 +110,13 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			}
 		}
 
-		parsed, err := omnipg.Parse(statement)
+		list, err := parser.Parse(statement)
 		if err != nil {
 			return nil, err
 		}
-		nodes := make([]ast.Node, 0, len(parsed))
-		for _, stmt := range parsed {
-			nodes = append(nodes, stmt.AST)
+		nodes := make([]ast.Node, 0, len(list.Items))
+		for _, item := range list.Items {
+			nodes = append(nodes, item.(*ast.RawStmt).Stmt)
 		}
 		_, returnsData := pganalysis.ValidateQuery(nodes)
 		prepared = append(prepared, preparedStmt{text: statement, returnsData: returnsData})

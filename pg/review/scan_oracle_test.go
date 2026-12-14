@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/parser"
 	"github.com/bytebase/omni/review"
@@ -767,7 +766,7 @@ func walkTruth(t *testing.T, conn *sql.Conn, change string) ([]string, int) {
 	created := make(map[string]string)
 	unkeyed := make(map[string]string)
 	index := 0
-	for _, seg := range pg.Split(change) {
+	for _, seg := range parser.Split(change) {
 		if seg.Empty() {
 			continue
 		}

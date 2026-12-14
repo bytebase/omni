@@ -15,8 +15,8 @@ import (
 	"github.com/bytebase/gomongo"
 
 	"github.com/bytebase/omni/enginetest/tape"
-	omnimongo "github.com/bytebase/omni/mongo"
 	"github.com/bytebase/omni/mongo/ast"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
 // Spans asks the pinned MongoDB what a query reads, for mongo/analysis's
@@ -265,26 +265,26 @@ func liveSpan(ctx context.Context, client *mongo.Client, database, statement str
 // that plans it. gomongo, as Bytebase runs it, takes a database rather than
 // db.getSiblingDB, and does not plan findOne, which MongoDB plans as a find.
 func explainable(database, statement string) (string, string, error) {
-	statements, err := omnimongo.Parse(statement)
+	nodes, err := parser.Parse(statement)
 	if err != nil {
 		return "", "", err
 	}
-	if len(statements) != 1 {
-		return "", "", fmt.Errorf("want one statement, got %d", len(statements))
+	if len(nodes) != 1 {
+		return "", "", fmt.Errorf("want one statement, got %d", len(nodes))
 	}
 	text := statement
-	if s, ok := statements[0].AST.(*ast.DatabaseStatement); ok && s.Method == "getSiblingDB" && len(s.Args) == 1 && len(s.ChainedMethods) > 0 {
+	if s, ok := nodes[0].(*ast.DatabaseStatement); ok && s.Method == "getSiblingDB" && len(s.Args) == 1 && len(s.ChainedMethods) > 0 {
 		name, ok := s.Args[0].(*ast.StringLiteral)
 		if !ok {
 			return "", "", fmt.Errorf("getSiblingDB of a non-string: %s", statement)
 		}
 		database = name.Value
 		text = "db." + statement[s.ChainedMethods[0].Loc.Start:s.Loc.End]
-		if statements, err = omnimongo.Parse(text); err != nil {
+		if nodes, err = parser.Parse(text); err != nil {
 			return "", "", err
 		}
 	}
-	s, ok := statements[0].AST.(*ast.CollectionStatement)
+	s, ok := nodes[0].(*ast.CollectionStatement)
 	if !ok {
 		return "", "", fmt.Errorf("not a collection statement: %s", statement)
 	}

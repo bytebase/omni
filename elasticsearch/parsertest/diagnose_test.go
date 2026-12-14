@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
-	es "github.com/bytebase/omni/elasticsearch"
+	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 func TestDiagnose(t *testing.T) {
@@ -71,7 +71,7 @@ func TestDiagnose(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			diags := es.Engine.Diagnose(tc.statement)
+			diags := esanalysis.Engine.Diagnose(tc.statement)
 			if len(diags) != tc.wantCount {
 				t.Fatalf("diagnostic count: got %d, want %d\ndiags: %+v", len(diags), tc.wantCount, diags)
 			}

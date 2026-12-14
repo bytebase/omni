@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/bytebase/omni/cosmosdb"
+	"github.com/bytebase/omni/cosmosdb/parser"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -26,7 +26,7 @@ func (*session) Close() error { return nil }
 // names and returns one Result per statement run. A statement that fails ends
 // the script: its Result carries the error and nothing after it runs.
 //
-// The script is split at its top-level semicolons by cosmosdb.Split, so a
+// The script is split at its top-level semicolons by parser.Split, so a
 // statement's boundaries are the query language's punctuation. Each statement
 // goes to the container on its own: the query language has no statement
 // terminator, and the gateway rejects text holding two.
@@ -39,8 +39,8 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		return nil, errors.New("container argument is required for CosmosDB")
 	}
 
-	var statements []cosmosdb.Segment
-	for _, segment := range cosmosdb.Split(script) {
+	var statements []parser.Segment
+	for _, segment := range parser.Split(script) {
 		if segment.Empty() {
 			continue
 		}
@@ -72,7 +72,7 @@ func (s *session) queryStatement(ctx context.Context, statement string, opts dri
 	defer func() { result.Latency = time.Since(startTime) }()
 
 	// Allow `SELECT * FROM {container} [alias]` only.
-	if _, err := cosmosdb.Parse(statement); err != nil {
+	if _, err := parser.Parse(statement); err != nil {
 		result.Err = fmt.Errorf("support simple SELECT statement for Cosmos DB engine only, err: %s", err.Error())
 		return result
 	}

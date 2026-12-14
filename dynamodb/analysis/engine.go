@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/dynamodb"
 	"github.com/bytebase/omni/dynamodb/parser"
 )
 
@@ -30,7 +29,7 @@ func (engine) Split(script string) ([]analysis.Statement, error) {
 }
 
 func splitScript(script string) []analysis.Statement {
-	segments := dynamodb.Split(script)
+	segments := parser.Split(script)
 	if len(segments) == 0 {
 		return nil
 	}

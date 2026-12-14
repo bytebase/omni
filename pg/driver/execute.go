@@ -13,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/bytebase/omni/driver"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // Execute runs script under opts.Transaction, reporting each step to opts.Log
@@ -38,7 +38,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 		}
 	}
 
-	segments := omnipg.Split(script)
+	segments := parser.Split(script)
 	var allCommands []driver.Command
 	var txCommands []driver.Command
 	var postTxCommands []driver.Command
@@ -410,7 +410,7 @@ func (d *Driver) executeInAutoCommitMode(
 
 func (d *Driver) createDatabaseExecute(ctx context.Context, script string) error {
 	var statements []string
-	for _, seg := range omnipg.Split(script) {
+	for _, seg := range parser.Split(script) {
 		if !seg.Empty() {
 			statements = append(statements, seg.Text)
 		}
@@ -424,7 +424,7 @@ func (d *Driver) createDatabaseExecute(ctx context.Context, script string) error
 		return err
 	}
 	for _, stmt := range statements[1:] {
-		if _, err := omnipg.Parse(stmt); err != nil {
+		if _, err := parser.Parse(stmt); err != nil {
 			return err
 		}
 	}
@@ -446,14 +446,14 @@ func (d *Driver) createDatabaseExecute(ctx context.Context, script string) error
 }
 
 func getDatabaseInCreateDatabaseStatement(createDatabaseStatement string) (string, error) {
-	stmts, err := omnipg.Parse(createDatabaseStatement)
+	list, err := parser.Parse(createDatabaseStatement)
 	if err != nil {
 		return "", err
 	}
-	if len(stmts) != 1 {
+	if len(list.Items) != 1 {
 		return "", errors.New("database name not found")
 	}
-	createDB, ok := stmts[0].AST.(*ast.CreatedbStmt)
+	createDB, ok := list.Items[0].(*ast.RawStmt).Stmt.(*ast.CreatedbStmt)
 	if !ok || createDB.Dbname == "" {
 		return "", errors.New("database name not found")
 	}
@@ -468,14 +468,14 @@ type stmtExecClass struct {
 }
 
 func classifyExecStmt(stmt string) (stmtExecClass, error) {
-	stmts, err := omnipg.Parse(stmt)
+	list, err := parser.Parse(stmt)
 	if err != nil {
 		return stmtExecClass{}, err
 	}
-	if len(stmts) != 1 {
+	if len(list.Items) != 1 {
 		return stmtExecClass{}, nil
 	}
-	switch n := stmts[0].AST.(type) {
+	switch n := list.Items[0].(*ast.RawStmt).Stmt.(type) {
 	case *ast.DoStmt:
 		return stmtExecClass{plpgsqlDo: true}, nil
 	case *ast.DropdbStmt:

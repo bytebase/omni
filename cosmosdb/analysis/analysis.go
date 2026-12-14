@@ -1,10 +1,8 @@
 package analysis
 
 import (
-	"fmt"
 	"strconv"
 
-	"github.com/bytebase/omni/cosmosdb"
 	"github.com/bytebase/omni/cosmosdb/ast"
 )
 
@@ -73,21 +71,14 @@ func Analyze(stmt *ast.SelectStmt) *QueryAnalysis {
 }
 
 // AnalyzeQuery parses statement, which must hold one SELECT, and analyzes it.
-// A blank statement has no analysis. A statement cosmosdb.Parse rejects
+// A blank statement has no analysis. A statement parser.Parse rejects
 // returns its error.
 func AnalyzeQuery(statement string) (*QueryAnalysis, error) {
-	statements, err := cosmosdb.Parse(statement)
-	if err != nil || len(statements) == 0 {
+	query, err := parseQuery(statement)
+	if err != nil || query == nil {
 		return nil, err
 	}
-	if len(statements) != 1 {
-		return nil, fmt.Errorf("expecting only one statement to get query span, but got %d", len(statements))
-	}
-	selectStmt, ok := statements[0].AST.(*ast.SelectStmt)
-	if !ok {
-		return nil, fmt.Errorf("expected SelectStmt, got %T", statements[0].AST)
-	}
-	return Analyze(selectStmt), nil
+	return Analyze(query.Stmt.(*ast.SelectStmt)), nil
 }
 
 // analyzer resolves one statement, collecting the predicates of every SELECT

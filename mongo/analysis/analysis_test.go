@@ -10,20 +10,20 @@ import (
 	"testing"
 
 	omnianalysis "github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/mongo"
 	"github.com/bytebase/omni/mongo/analysis"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
 func mustAnalyze(t *testing.T, input string) *analysis.StatementAnalysis {
 	t.Helper()
-	stmts, err := mongo.Parse(input)
+	nodes, err := parser.Parse(input)
 	if err != nil {
 		t.Fatalf("Parse(%q): %v", input, err)
 	}
-	if len(stmts) != 1 {
-		t.Fatalf("Parse(%q): got %d statements, want 1", input, len(stmts))
+	if len(nodes) != 1 {
+		t.Fatalf("Parse(%q): got %d statements, want 1", input, len(nodes))
 	}
-	return analysis.Analyze(stmts[0].AST)
+	return analysis.Analyze(nodes[0])
 }
 
 // assertPredicateFields checks the paths of a statement's predicates, none of

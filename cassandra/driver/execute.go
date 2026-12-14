@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/bytebase/omni/cassandra"
+	"github.com/bytebase/omni/cassandra/parser"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -24,7 +24,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 	if err != nil {
 		return 0, err
 	}
-	for _, segment := range cassandra.Split(script) {
+	for _, segment := range parser.Split(script) {
 		// An empty segment, only whitespace and comments, is no statement:
 		// sending a trailing "-- done" would fail a script whose earlier
 		// statements already ran.

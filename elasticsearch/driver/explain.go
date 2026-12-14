@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/elasticsearch"
+	"github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 // Elasticsearch states no plan for a search it has not run. Its Profile API is
@@ -29,7 +29,7 @@ const (
 
 // profiledSearch returns the request with Elasticsearch's profiling turned on,
 // or an error where there is no search to profile.
-func profiledSearch(request *elasticsearch.Request) (*elasticsearch.Request, error) {
+func profiledSearch(request *analysis.Request) (*analysis.Request, error) {
 	if err := searchable(request); err != nil {
 		return nil, err
 	}
@@ -59,7 +59,7 @@ func profiledSearch(request *elasticsearch.Request) (*elasticsearch.Request, err
 // searchable reports whether the request is one Elasticsearch profiles: a
 // search, read with GET or POST. A URI search carrying no body is one too — the
 // profile goes in a body of its own.
-func searchable(request *elasticsearch.Request) error {
+func searchable(request *analysis.Request) error {
 	method := strings.ToUpper(strings.TrimSpace(request.Method))
 	if method != "GET" && method != "POST" {
 		return fmt.Errorf("%s is not a search to explain: Elasticsearch profiles a search read with GET or POST", request.Method)

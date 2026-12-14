@@ -5,15 +5,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	es "github.com/bytebase/omni/elasticsearch"
+	"github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/elasticsearch/parser"
 )
 
 func TestParseElasticsearchREST(t *testing.T) {
 	type testCase struct {
-		Description string          `yaml:"description,omitempty"`
-		Statement   string          `yaml:"statement,omitempty"`
-		Result      *es.ParseResult `yaml:"result,omitempty"`
+		Description string                `yaml:"description,omitempty"`
+		Statement   string                `yaml:"statement,omitempty"`
+		Result      *analysis.ParseResult `yaml:"result,omitempty"`
 	}
 
 	var (
@@ -25,7 +25,7 @@ func TestParseElasticsearchREST(t *testing.T) {
 
 	for i, tc := range cases {
 		t.Run(tc.Description, func(t *testing.T) {
-			got, err := es.ParseElasticsearchREST(tc.Statement)
+			got, err := analysis.ParseElasticsearchREST(tc.Statement)
 			require.NoErrorf(t, err, "description: %s", tc.Description)
 			if record {
 				cases[i].Result = got
@@ -226,7 +226,7 @@ func TestParseNULIsAnOrdinaryCharacter(t *testing.T) {
 			require.Equal(t, tc.want, result.Requests)
 			require.Empty(t, result.Errors)
 
-			stmts, err := es.Engine.Split(tc.input)
+			stmts, err := analysis.Engine.Split(tc.input)
 			require.NoError(t, err)
 			require.Len(t, stmts, len(tc.want))
 			for i, r := range tc.want {

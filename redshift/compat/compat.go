@@ -7,15 +7,18 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	"github.com/bytebase/omni/redshift"
+	"github.com/bytebase/omni/analysis"
 	redshiftanalysis "github.com/bytebase/omni/redshift/analysis"
+	"github.com/bytebase/omni/redshift/parser"
 )
 
 type CommandStatus string
@@ -97,7 +100,7 @@ func EvaluateAWSCommandManifest(manifest *AWSCommandManifest) AWSCommandManifest
 			Notes:     command.Notes,
 		}
 		if strings.TrimSpace(command.SampleSQL) != "" {
-			_, err := redshift.Parse(command.SampleSQL)
+			_, err := parser.Parse(command.SampleSQL)
 			entry.ParseOK = err == nil
 			if err != nil {
 				entry.ParseError = err.Error()
@@ -177,7 +180,7 @@ func EvaluateLegacyCorpus(fixturesDir, expectedFailuresPath string) (LegacyCorpu
 		if err != nil {
 			return LegacyCorpusStats{}, err
 		}
-		_, parseErr := redshift.Parse(string(sql))
+		_, parseErr := parser.Parse(string(sql))
 		_, expectedFailure := expectedFailures[entry.Name()]
 		switch {
 		case expectedFailure && parseErr != nil:
@@ -212,12 +215,12 @@ func EvaluateLegacyStatementParity(fixturesDir string) (LegacyStatementParitySta
 		if err != nil {
 			return LegacyStatementParityStats{}, err
 		}
-		for index, segment := range redshift.Split(string(sql)) {
+		for index, segment := range parser.Split(string(sql)) {
 			if segment.Empty() {
 				continue
 			}
 			stats.TotalStatements++
-			_, omniErr := redshift.Parse(segment.Text)
+			_, omniErr := parser.Parse(segment.Text)
 			omniOK := omniErr == nil
 
 			key := fmt.Sprintf("%s[%d]", entry.Name(), index)
@@ -318,7 +321,7 @@ func EvaluateRuntimeSemantics() RuntimeSemanticStats {
 		{
 			name: "parse create table diststyle sortkey encode",
 			run: func() error {
-				_, err := redshift.Parse("CREATE TABLE public.orders (id INT ENCODE az64, name VARCHAR(64) ENCODE lzo) DISTSTYLE KEY DISTKEY(id) SORTKEY(id);")
+				_, err := parser.Parse("CREATE TABLE public.orders (id INT ENCODE az64, name VARCHAR(64) ENCODE lzo) DISTSTYLE KEY DISTKEY(id) SORTKEY(id);")
 				return err
 			},
 		},
@@ -347,7 +350,7 @@ func EvaluateRuntimeSemantics() RuntimeSemanticStats {
 		{
 			name: "statement types for redshift commands",
 			run: func() error {
-				types, err := redshift.GetStatementTypes(`
+				statements, err := redshiftanalysis.Engine.Parse(`
 COPY orders FROM 's3://bucket/orders' IAM_ROLE DEFAULT;
 UNLOAD ('SELECT * FROM orders') TO 's3://bucket/out' IAM_ROLE DEFAULT;
 MERGE INTO orders USING staging_orders s ON orders.id = s.id WHEN MATCHED THEN UPDATE SET id = s.id;
@@ -356,19 +359,13 @@ SHOW DATABASES;
 				if err != nil {
 					return err
 				}
-				want := []redshift.StatementType{
-					redshift.StatementTypeCopy,
-					redshift.StatementTypeUnload,
-					redshift.StatementTypeDML,
-					redshift.StatementTypeShow,
+				var types [][]analysis.StatementType
+				for _, statement := range statements {
+					types = append(types, redshiftanalysis.Engine.StatementTypes(statement))
 				}
-				if len(types) != len(want) {
-					return fmt.Errorf("got %d statement types, want %d: %v", len(types), len(want), types)
-				}
-				for i := range want {
-					if types[i] != want[i] {
-						return fmt.Errorf("statement type %d = %s, want %s", i, types[i], want[i])
-					}
+				// COPY, UNLOAD and SHOW have no analysis.StatementType.
+				if want := [][]analysis.StatementType{nil, nil, {analysis.Merge}, nil}; !reflect.DeepEqual(types, want) {
+					return fmt.Errorf("got statement types %v, want %v", types, want)
 				}
 				return nil
 			},
@@ -376,12 +373,12 @@ SHOW DATABASES;
 		{
 			name: "editor accepts readonly explain",
 			run: func() error {
-				query, plan, err := redshift.ValidateSQLForEditor("EXPLAIN SELECT * FROM orders;")
+				readOnly, returnsData, err := redshiftanalysis.Engine.ValidateQuery("EXPLAIN SELECT * FROM orders;")
 				if err != nil {
 					return err
 				}
-				if !query || !plan {
-					return fmt.Errorf("query=%v plan=%v, want true true", query, plan)
+				if !readOnly || !returnsData {
+					return fmt.Errorf("readOnly=%v returnsData=%v, want true true", readOnly, returnsData)
 				}
 				return nil
 			},
@@ -389,12 +386,12 @@ SHOW DATABASES;
 		{
 			name: "editor rejects dml",
 			run: func() error {
-				query, plan, err := redshift.ValidateSQLForEditor("INSERT INTO orders SELECT 1;")
+				readOnly, _, err := redshiftanalysis.Engine.ValidateQuery("INSERT INTO orders SELECT 1;")
 				if err != nil {
 					return err
 				}
-				if query || plan {
-					return fmt.Errorf("query=%v plan=%v, want false false", query, plan)
+				if readOnly {
+					return fmt.Errorf("readOnly=true, want false")
 				}
 				return nil
 			},
@@ -402,21 +399,22 @@ SHOW DATABASES;
 		{
 			name: "changed resources include ddl and dml",
 			run: func() error {
-				summary, err := redshift.ExtractChangedResources(`
+				changes, err := redshiftanalysis.Engine.ExtractChanges(analysis.ChangeRequest{DefaultDatabase: "dev", Script: `
 CREATE TABLE public.created_orders (id INT) DISTSTYLE EVEN;
 INSERT INTO public.changed_orders SELECT 1;
-`, "dev", "public")
+`}, nil)
 				if err != nil {
 					return err
 				}
-				if summary.DMLCount != 1 || summary.InsertCount != 1 {
-					return fmt.Errorf("DMLCount=%d InsertCount=%d, want 1 1", summary.DMLCount, summary.InsertCount)
+				if changes.DMLCount != 1 {
+					return fmt.Errorf("DMLCount=%d, want 1", changes.DMLCount)
 				}
-				if !hasChangedTable(summary, "dev", "public", "created_orders", redshift.ChangeKindCreate, false) {
-					return fmt.Errorf("missing created_orders create resource: %#v", summary.Tables)
+				want := []analysis.ChangedResource{
+					{Database: "dev", Schema: "public", Table: "changed_orders"},
+					{Database: "dev", Schema: "public", Table: "created_orders"},
 				}
-				if !hasChangedTable(summary, "dev", "public", "changed_orders", redshift.ChangeKindDML, true) {
-					return fmt.Errorf("missing changed_orders dml resource: %#v", summary.Tables)
+				if !slices.Equal(changes.Resources, want) {
+					return fmt.Errorf("got changed resources %+v, want %+v", changes.Resources, want)
 				}
 				return nil
 			},
@@ -425,7 +423,7 @@ INSERT INTO public.changed_orders SELECT 1;
 			name: "completion scope includes from relation",
 			run: func() error {
 				sql := "SELECT * FROM sales WHERE "
-				ctx := redshift.CollectCompletion(sql, len(sql))
+				ctx := parser.CollectCompletion(sql, len(sql))
 				if ctx == nil || ctx.Scope == nil {
 					return fmt.Errorf("missing completion scope")
 				}
@@ -449,18 +447,6 @@ INSERT INTO public.changed_orders SELECT 1;
 		stats.PassedChecks++
 	}
 	return stats
-}
-
-func hasChangedTable(summary *redshift.ChangeSummary, database, schema, name string, kind redshift.ChangeKind, affected bool) bool {
-	if summary == nil {
-		return false
-	}
-	for _, table := range summary.Tables {
-		if table.Database == database && table.Schema == schema && table.Name == name && table.Kind == kind && table.Affected == affected {
-			return true
-		}
-	}
-	return false
 }
 
 func loadLegacyExpectedFailures(path string) (map[string]string, error) {

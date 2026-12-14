@@ -8,8 +8,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 // userDefinedTypeByName finds a schema's user-defined type, by exact name
@@ -293,7 +293,7 @@ func (c *Catalog) userDefinedTypeUser(schemaName, typeName string) string {
 // moduleSignatureTypeRefs lists the data types a routine's parameters and
 // return type state, which SQL Server binds the routine to.
 func moduleSignatureTypeRefs(definition string) []typeRef {
-	stmts, err := mssql.Parse(creationDefinition(definition))
+	list, err := parser.Parse(creationDefinition(definition))
 	if err != nil {
 		return nil
 	}
@@ -306,8 +306,8 @@ func moduleSignatureTypeRefs(definition string) []typeRef {
 			return true
 		})
 	}
-	for _, stmt := range stmts {
-		switch n := stmt.AST.(type) {
+	for _, stmt := range list.Items {
+		switch n := stmt.(type) {
 		case *ast.CreateProcedureStmt:
 			if n.Params != nil {
 				collect(n.Params)
@@ -470,13 +470,13 @@ func (r typeRef) systemType() bool {
 // parameters, return type and declarations. ok is false when it does not
 // parse.
 func moduleTypeRefs(definition string) ([]typeRef, bool) {
-	stmts, err := mssql.Parse(creationDefinition(definition))
+	list, err := parser.Parse(creationDefinition(definition))
 	if err != nil {
 		return nil, false
 	}
 	var refs []typeRef
-	for _, stmt := range stmts {
-		ast.Inspect(stmt.AST, func(node ast.Node) bool {
+	for _, stmt := range list.Items {
+		ast.Inspect(stmt, func(node ast.Node) bool {
 			if dt, ok := node.(*ast.DataType); ok {
 				refs = append(refs, typeRef{schema: dt.Schema, name: dt.Name})
 			}

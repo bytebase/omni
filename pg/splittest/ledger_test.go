@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/pg"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // TestLedgerEntries executes every SPLIT_COVERAGE.json entry: exact
@@ -116,7 +116,7 @@ func TestLedgerCoversKnownBetter(t *testing.T) {
 		if !ledgerSQL[sql] {
 			t.Errorf("known-better[%d] is not registered in SPLIT_COVERAGE.json — add a ledger entry: %q", i, sql)
 		}
-		segs := pg.Split(sql)
+		segs := parser.Split(sql)
 		nonEmpty := 0
 		for _, s := range segs {
 			if !s.Empty() {

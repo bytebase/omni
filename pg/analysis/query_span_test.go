@@ -16,7 +16,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
-	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/parser"
@@ -393,9 +392,9 @@ func TestQuerySpanColumnAliases(t *testing.T) {
 		{statement: "SELECT * FROM t AS v(x) CROSS JOIN unknown_rows() u", fallback: true, results: []result{{"x", []string{"db.public.t.id"}}, {"email", []string{"db.public.t.email"}}, {"ssn", []string{"db.public.t.ssn"}}, {"unknown_rows", []string{}}}},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			stmts, err := omnipg.Parse(tc.statement)
+			nodes, err := parseNodes(tc.statement)
 			require.NoError(t, err)
-			_, err = newFallbackTestExtractor(t).analyzeSelect(stmts[0].AST.(*ast.SelectStmt))
+			_, err = newFallbackTestExtractor(t).analyzeSelect(nodes[0].(*ast.SelectStmt))
 			require.Equal(t, tc.fallback, err != nil, "analysis error: %v", err)
 
 			span := spanFor(t, tc.statement, healthySchema())
@@ -531,11 +530,11 @@ func TestClassifyQueryTypeExplain(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.statement, func(t *testing.T) {
-			stmts, err := omnipg.Parse(tc.statement)
+			nodes, err := parseNodes(tc.statement)
 			require.NoError(t, err)
-			require.Len(t, stmts, 1)
+			require.Len(t, nodes, 1)
 
-			gotType, gotAnalyze := classifyQueryType(stmts[0].AST, false /* allSystems */)
+			gotType, gotAnalyze := classifyQueryType(nodes[0], false /* allSystems */)
 			require.Equal(t, tc.wantType, gotType)
 			require.Equal(t, tc.wantAlyze, gotAnalyze)
 		})
@@ -758,9 +757,9 @@ func TestFallbackExpandsStarsInPlace(t *testing.T) {
 		{"SELECT *, ssn FROM t, ROWS FROM (unknown_rows() AS (x int, y text), unknown_one()) AS r", []string{"id", "email", "ssn", "x", "y", "unknown_one", "ssn"}},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			stmts, err := omnipg.Parse(tc.statement)
+			nodes, err := parseNodes(tc.statement)
 			require.NoError(t, err)
-			_, err = newFallbackTestExtractor(t).analyzeSelect(stmts[0].AST.(*ast.SelectStmt))
+			_, err = newFallbackTestExtractor(t).analyzeSelect(nodes[0].(*ast.SelectStmt))
 			require.Error(t, err, "the statement must fail analysis to reach the fallback")
 			var got []string
 			for _, r := range spanFor(t, tc.statement, healthySchema()).Results {

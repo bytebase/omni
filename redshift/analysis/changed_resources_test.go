@@ -253,8 +253,8 @@ func TestExtractChangedResourcesScalesLinearlyForManyDMLStatements(t *testing.T)
 	// one load disturbed least.
 	small, large := time.Duration(math.MaxInt64), time.Duration(math.MaxInt64)
 	for range 5 {
-		small = min(small, timeExtractChangedResources(t, 2000))
-		large = min(large, timeExtractChangedResources(t, 32000))
+		small = min(small, timeExtractChangedResources(t, 8000))
+		large = min(large, timeExtractChangedResources(t, 128000))
 	}
 
 	// 16x the statements costs about 16x when linear, and over 50x with a scan of
@@ -272,4 +272,66 @@ func timeExtractChangedResources(t *testing.T, count int) time.Duration {
 	require.NoError(t, err)
 	require.Len(t, changes.DMLStatements, count)
 	return elapsed
+}
+
+func TestChangedTables(t *testing.T) {
+	stmts, err := parseStatements(`
+CREATE TABLE public.created(id INT);
+ALTER TABLE public.changed ADD COLUMN name TEXT;
+DROP TABLE public.removed;
+INSERT INTO public.rows SELECT 1;
+UPDATE public.rows SET id = 2;
+DELETE FROM public.rows WHERE id = 2;
+SET search_path TO analytics;
+CREATE TABLE unqualified(id INT);
+SELECT * INTO copied_rows FROM public.rows;
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := changedTables(stmts, "dev", "public")
+
+	assertChangedTable(t, tables, "dev", "public", "created", false)
+	assertChangedTable(t, tables, "dev", "public", "changed", true)
+	assertChangedTable(t, tables, "dev", "public", "removed", true)
+	assertChangedTable(t, tables, "dev", "public", "rows", true)
+	assertChangedTable(t, tables, "dev", "analytics", "unqualified", false)
+	assertChangedTable(t, tables, "dev", "analytics", "copied_rows", false)
+}
+
+func TestChangedTablesScopeSetToItsTransaction(t *testing.T) {
+	stmts, err := parseStatements(`
+BEGIN;
+SET search_path TO analytics;
+CREATE TABLE rolled_back(id INT);
+ROLLBACK;
+CREATE TABLE after_rollback(id INT);
+BEGIN;
+SET LOCAL search_path TO analytics;
+CREATE TABLE local(id INT);
+COMMIT;
+CREATE TABLE after_commit(id INT);
+BEGIN;
+SET search_path TO staging;
+TRUNCATE kept;
+ROLLBACK;
+CREATE TABLE after_truncate(id INT);
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := changedTables(stmts, "dev", "public")
+	assertChangedTable(t, tables, "dev", "analytics", "rolled_back", false)
+	assertChangedTable(t, tables, "dev", "public", "after_rollback", false)
+	assertChangedTable(t, tables, "dev", "analytics", "local", false)
+	assertChangedTable(t, tables, "dev", "public", "after_commit", false)
+	assertChangedTable(t, tables, "dev", "staging", "after_truncate", false)
+}
+
+func assertChangedTable(t *testing.T, tables []changedTable, database, schema, name string, affected bool) {
+	t.Helper()
+	want := changedTable{tableKey{database, schema, name}, affected}
+	if !slices.Contains(tables, want) {
+		t.Errorf("changed tables %+v, want %+v in them", tables, want)
+	}
 }

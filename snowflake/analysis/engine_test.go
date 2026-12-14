@@ -59,16 +59,6 @@ func TestEngineParseErrorShiftsTheColumnOnTheSegmentsFirstLine(t *testing.T) {
 	}
 }
 
-func TestEngineDiagnose(t *testing.T) {
-	if diagnostics := Engine.Diagnose("SELECT 1;"); diagnostics == nil || len(diagnostics) != 0 {
-		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)
-	}
-	diagnostics := Engine.Diagnose("SELECT 1;\nSELECT FROM t")
-	if len(diagnostics) == 0 || diagnostics[0].Start.Line != 2 {
-		t.Fatalf("Diagnose = %+v", diagnostics)
-	}
-}
-
 func TestEngineStatementRangesCountUTF16Units(t *testing.T) {
 	got := Engine.StatementRanges("/*🙂*/ SELECT 1;")
 	want := []analysis.LSPRange{{End: analysis.LSPPosition{Line: 0, Character: 16}}}

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
-	omnipg "github.com/bytebase/omni/pg"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // fakeChangeMetadata has schemas public and app; public holds table t with
@@ -36,14 +36,14 @@ func (fakeChangeMetadata) IndexTable(searchPath []string, name string) (string, 
 func changesOf(t *testing.T, script string, searchPath []string) analysis.Changes {
 	t.Helper()
 	var changeStmts []changeStatement
-	for _, segment := range omnipg.Split(script) {
+	for _, segment := range parser.Split(script) {
 		if segment.Empty() {
 			continue
 		}
-		stmts, err := omnipg.Parse(segment.Text)
+		nodes, err := parseNodes(segment.Text)
 		require.NoError(t, err)
-		for _, stmt := range stmts {
-			changeStmts = append(changeStmts, changeStatement{Node: stmt.AST, Text: segment.Text})
+		for _, node := range nodes {
+			changeStmts = append(changeStmts, changeStatement{Node: node, Text: segment.Text})
 		}
 	}
 	return extractChangedResources(changeStmts, "db", searchPath, fakeChangeMetadata{})

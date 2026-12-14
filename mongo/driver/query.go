@@ -11,8 +11,9 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/mongo"
 	mongoanalysis "github.com/bytebase/omni/mongo/analysis"
+	"github.com/bytebase/omni/mongo/ast"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
 // Session opens one session. MongoDB has no per-session state this driver
@@ -35,19 +36,19 @@ func (*session) Close() error { return nil }
 // Only text the mongo parser cannot split at all is an error for the call,
 // since then there is no statement to run.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
-	statements, err := mongo.Parse(script)
+	nodes, err := parser.Parse(script)
 	if err != nil {
 		return []*driver.Result{{Statement: trimStatement(script), Err: err}}, nil
 	}
 	var results []*driver.Result
-	for _, statement := range statements {
-		text := trimStatement(statement.Text)
+	for _, node := range nodes {
+		text := trimStatement(script[node.GetLoc().Start:parser.StatementEnd(script, node)])
 		startTime := time.Now()
 		var result *driver.Result
 		if opts.Explain {
 			result, err = s.explain(ctx, text)
 		} else {
-			result, err = s.run(ctx, text, rowLimit(statement, opts), opts.MaxResultBytes)
+			result, err = s.run(ctx, text, rowLimit(node, opts), opts.MaxResultBytes)
 			if err == nil {
 				result.Plan = describePlan(text)
 			}
@@ -67,11 +68,11 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 // rowLimit is the rows QueryOptions.Limit caps a statement to. A count gets
 // none: the client applies the cap to the count itself, so a limit meant for
 // the rows an editor shows would change what the count counted.
-func rowLimit(statement mongo.Statement, opts driver.QueryOptions) int {
+func rowLimit(node ast.Node, opts driver.QueryOptions) int {
 	if opts.Limit <= 0 {
 		return 0
 	}
-	if analyzed := mongoanalysis.Analyze(statement.AST); analyzed != nil && analyzed.Operation == mongoanalysis.OpCount {
+	if analyzed := mongoanalysis.Analyze(node); analyzed != nil && analyzed.Operation == mongoanalysis.OpCount {
 		return 0
 	}
 	return opts.Limit

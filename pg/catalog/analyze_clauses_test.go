@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	pg "github.com/bytebase/omni/pg"
 	nodes "github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 const analyzeClausesSchema = `
@@ -27,14 +27,14 @@ func newAnalyzeClausesCatalog(t *testing.T) *Catalog {
 
 func analyzeWithOptions(t *testing.T, c *Catalog, sql string, opts AnalyzeOptions) (*Query, error) {
 	t.Helper()
-	stmts, err := pg.Parse(sql)
+	list, err := parser.Parse(sql)
 	if err != nil {
 		t.Fatalf("parse %q: %v", sql, err)
 	}
-	if len(stmts) != 1 {
-		t.Fatalf("want one statement in %q, got %d", sql, len(stmts))
+	if len(list.Items) != 1 {
+		t.Fatalf("want one statement in %q, got %d", sql, len(list.Items))
 	}
-	sel, ok := stmts[0].AST.(*nodes.SelectStmt)
+	sel, ok := list.Items[0].(*nodes.RawStmt).Stmt.(*nodes.SelectStmt)
 	if !ok {
 		t.Fatalf("%q is not a SELECT", sql)
 	}

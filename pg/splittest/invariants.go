@@ -3,7 +3,7 @@ package splittest
 import (
 	"fmt"
 
-	"github.com/bytebase/omni/pg"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // CheckInvariants runs the truth-free properties against one input.
@@ -18,7 +18,7 @@ import (
 //
 // It returns a descriptive error for the first violated property.
 func CheckInvariants(sql string) error {
-	segs := pg.Split(sql)
+	segs := parser.Split(sql)
 
 	// I1 + I2.
 	pos := 0
@@ -45,7 +45,7 @@ func CheckInvariants(sql string) error {
 
 	// I3: re-splitting one segment must not find new boundaries.
 	for i, s := range segs {
-		re := pg.Split(s.Text)
+		re := parser.Split(s.Text)
 		if len(re) != 1 {
 			return fmt.Errorf("I3: segment %d re-splits into %d segments: %q", i, len(re), s.Text)
 		}
@@ -62,7 +62,7 @@ func CheckScript(s Script) error {
 	if err := CheckInvariants(s.SQL); err != nil {
 		return err
 	}
-	segs := pg.Split(s.SQL)
+	segs := parser.Split(s.SQL)
 	if len(segs) != len(s.Want) {
 		return fmt.Errorf("constructive: got %d segments, want %d\ninput: %q", len(segs), len(s.Want), s.SQL)
 	}

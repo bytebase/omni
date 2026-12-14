@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/mssql"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 func TestExtractChangedResources(t *testing.T) {
@@ -62,11 +62,11 @@ func TestExtractChangedResources(t *testing.T) {
 		{statement: "CREATE VIEW dbo.v AS SELECT 1 AS a"},
 	}
 	for _, tc := range tests {
-		stmts, err := mssql.Parse(tc.statement)
-		if err != nil || len(stmts) != 1 {
+		list, err := parser.Parse(tc.statement)
+		if err != nil || len(list.Items) != 1 {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		got := extractChangedResources(stmts[0].AST, "db", "dbo", tc.statement)
+		got := extractChangedResources(list.Items[0], "db", "dbo", tc.statement)
 		if !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%q:\ngot  %+v\nwant %+v", tc.statement, got, tc.want)
 		}
@@ -106,11 +106,11 @@ func TestExtractChangedResourcesDMLWriteTarget(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			stmts, err := mssql.Parse(tc.statement)
-			if err != nil || len(stmts) != 1 {
+			list, err := parser.Parse(tc.statement)
+			if err != nil || len(list.Items) != 1 {
 				t.Fatalf("%q: %v", tc.statement, err)
 			}
-			got := extractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
+			got := extractChangedResources(list.Items[0], "DB", "dbo", tc.statement)
 			want := []analysis.ChangedResource{{Database: tc.database, Schema: tc.schema, Table: tc.table}}
 			if !reflect.DeepEqual(got.Resources, want) {
 				t.Errorf("%q:\ngot  %+v\nwant %+v", tc.statement, got.Resources, want)
@@ -162,11 +162,11 @@ func TestExtractChangedResourcesAdditionalDDLAndDML(t *testing.T) {
 		},
 	}
 	for _, tc := range tests {
-		stmts, err := mssql.Parse(tc.statement)
-		if err != nil || len(stmts) != 1 {
+		list, err := parser.Parse(tc.statement)
+		if err != nil || len(list.Items) != 1 {
 			t.Fatalf("%q: %v", tc.statement, err)
 		}
-		got := extractChangedResources(stmts[0].AST, "DB", "dbo", tc.statement)
+		got := extractChangedResources(list.Items[0], "DB", "dbo", tc.statement)
 		if !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%q:\ngot  %+v\nwant %+v", tc.statement, got, tc.want)
 		}

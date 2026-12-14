@@ -23,7 +23,7 @@ import (
 	doriscompletion "github.com/bytebase/omni/doris/completion"
 	dynamodbanalysis "github.com/bytebase/omni/dynamodb/analysis"
 	dynamodbcompletion "github.com/bytebase/omni/dynamodb/completion"
-	"github.com/bytebase/omni/elasticsearch"
+	elasticsearchanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/engine"
 	hiveanalysis "github.com/bytebase/omni/hive/analysis"
 	mariadbanalysis "github.com/bytebase/omni/mariadb/analysis"
@@ -83,7 +83,7 @@ var values = map[engine.Kind][]any{
 	engine.Databricks:    {databricksanalysis.Engine},
 	engine.Doris:         {dorisanalysis.Engine, doriscompletion.Engine},
 	engine.DynamoDB:      {dynamodbanalysis.Engine, dynamodbcompletion.Engine},
-	engine.Elasticsearch: {elasticsearch.Engine},
+	engine.Elasticsearch: {elasticsearchanalysis.Engine},
 	engine.Hive:          {hiveanalysis.Engine},
 	engine.MariaDB:       {mariadbanalysis.Engine, mariadbcompletion.Engine, mariadbreview.Engine, mariadbv1review.Engine},
 	engine.MongoDB:       {mongoanalysis.Engine, mongocompletion.Engine},

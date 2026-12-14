@@ -16,7 +16,6 @@ import (
 	"testing"
 
 	omnianalysis "github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/elasticsearch"
 	"github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/elasticsearch/internal/testcontainer"
 	"github.com/bytebase/omni/enginetest/span"
@@ -266,7 +265,7 @@ func do(c *testcontainer.Client, method, route, body string) (int, []byte, error
 // indices, and the fields each one's mapping defines filtered by the
 // request's _source filtering.
 func omniSpan(s syncedIndices, _, statement string) span.Answer {
-	spans, err := elasticsearch.Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{}, []omnianalysis.QuerySpanStatement{{Text: consoleText(statement)}})
+	spans, err := analysis.Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{}, []omnianalysis.QuerySpanStatement{{Text: consoleText(statement)}})
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}

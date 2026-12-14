@@ -20,8 +20,8 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/cassandra"
 	"github.com/bytebase/omni/cassandra/ast"
+	"github.com/bytebase/omni/cassandra/parser"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -41,31 +41,32 @@ type resolveOptions struct {
 // A statement text with no statement yields an empty span; more than one is an
 // error, matching the one-statement contract every engine's query span keeps.
 func resolveQuerySpan(statement string, opts resolveOptions) (*analysis.ResolvedSpan, error) {
-	stmts, err := cassandra.Parse(statement)
+	list, err := parser.Parse(statement)
 	if err != nil {
 		return nil, err
 	}
-	if len(stmts) == 0 {
+	if len(list.Items) == 0 {
 		return &analysis.ResolvedSpan{
 			SourceColumns: analysis.ColumnSet{},
 			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	}
-	if len(stmts) != 1 {
-		return nil, fmt.Errorf("expecting only one statement to get query span, but got %d", len(stmts))
+	if len(list.Items) != 1 {
+		return nil, fmt.Errorf("expecting only one statement to get query span, but got %d", len(list.Items))
 	}
 
+	stmt := list.Items[0].(*ast.RawStmt).Stmt
 	e := &querySpanExtractor{
 		opts: opts,
 		querySpan: &analysis.ResolvedSpan{
-			Type:              queryType(stmts[0].AST),
+			Type:              queryType(stmt),
 			Results:           []analysis.QuerySpanResult{},
 			SourceColumns:     analysis.ColumnSet{},
 			TablesBehindViews: analysis.ColumnSet{},
 			PredicateColumns:  analysis.ColumnSet{},
 		},
 	}
-	return e.extract(stmts[0].AST)
+	return e.extract(stmt)
 }
 
 type querySpanExtractor struct {

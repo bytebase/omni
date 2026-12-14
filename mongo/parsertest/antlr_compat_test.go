@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	mongo "github.com/bytebase/omni/mongo"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
 // TestANTLRExampleFiles reads every .js file from the ANTLR example directory,
-// parses it through mongo.Parse(), and validates that:
+// parses it through parser.Parse(), and validates that:
 //  1. No error is returned.
 //  2. At least one statement is produced.
 //  3. Every statement has valid position tracking.
@@ -47,27 +47,18 @@ func TestANTLRExampleFiles(t *testing.T) {
 			}
 			content := string(data)
 
-			stmts, err := mongo.Parse(content)
+			nodes, err := parser.Parse(content)
 			if err != nil {
 				t.Fatalf("parse error: %v", err)
 			}
 
-			if len(stmts) == 0 {
+			if len(nodes) == 0 {
 				t.Fatal("expected at least one statement, got 0")
 			}
 
-			for i, s := range stmts {
-				if s.ByteStart < 0 {
-					t.Errorf("stmt[%d] ByteStart = %d, want >= 0", i, s.ByteStart)
-				}
-				if s.ByteEnd <= s.ByteStart {
-					t.Errorf("stmt[%d] ByteEnd = %d <= ByteStart = %d", i, s.ByteEnd, s.ByteStart)
-				}
-				if s.Start.Line < 1 {
-					t.Errorf("stmt[%d] Start.Line = %d, want >= 1", i, s.Start.Line)
-				}
-				if s.Start.Column < 1 {
-					t.Errorf("stmt[%d] Start.Column = %d, want >= 1", i, s.Start.Column)
+			for i, node := range nodes {
+				if loc := node.GetLoc(); loc.Start < 0 || loc.End <= loc.Start {
+					t.Errorf("stmt[%d] has the range %+v", i, loc)
 				}
 			}
 		})

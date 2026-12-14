@@ -3,7 +3,8 @@ package analysis
 import (
 	"testing"
 
-	"github.com/bytebase/omni/mssql"
+	"github.com/bytebase/omni/mssql/parser"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -28,7 +29,7 @@ OUTPUT $action, INSERTED.k, INSERTED.v;`,
 	}
 	for _, sql := range accept {
 		t.Run(sql, func(t *testing.T) {
-			_, err := mssql.Parse(sql)
+			_, err := parser.Parse(sql)
 			require.NoError(t, err)
 		})
 	}
@@ -38,7 +39,7 @@ OUTPUT $action, INSERTED.k, INSERTED.v;`,
 		"SELECT $CUID FROM t;",
 	} {
 		t.Run(sql, func(t *testing.T) {
-			_, err := mssql.Parse(sql)
+			_, err := parser.Parse(sql)
 			require.Error(t, err)
 		})
 	}

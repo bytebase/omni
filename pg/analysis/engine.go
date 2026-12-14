@@ -9,7 +9,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/parser"
 )
@@ -37,7 +36,7 @@ func (engine) Split(script string) ([]analysis.Statement, error) {
 }
 
 func splitScript(script string) []analysis.Statement {
-	segments := pg.Split(script)
+	segments := parser.Split(script)
 	if len(segments) == 0 {
 		return nil
 	}
@@ -62,12 +61,12 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		if segment.Empty {
 			continue
 		}
-		statements, err := pg.Parse(segment.Text)
+		nodes, err := parseNodes(segment.Text)
 		if err != nil {
 			return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
 		}
-		for _, statement := range statements {
-			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: statement.AST})
+		for _, node := range nodes {
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: node})
 		}
 	}
 	return parsed, nil
@@ -243,7 +242,7 @@ var _ analysis.BackupGenerator = Engine
 // script's first SET role or SET search_path before it. A backup starts at a
 // 0-based column and ends at a 1-based one.
 func (engine) Backups(ctx context.Context, request analysis.BackupRequest, script string) ([]analysis.Backup, error) {
-	stmts, err := pg.Parse(script)
+	stmts, err := parseStatements(script)
 	if err != nil {
 		return nil, fmt.Errorf("failed to prepare transformation: failed to parse statement: %w", err)
 	}
@@ -313,7 +312,7 @@ const restoreCommentLimit = 1000
 // backup's range changed, writing them back into the source table, which an
 // unqualified name finds in public.
 func (engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest) (string, error) {
-	stmts, err := pg.Parse(request.Script)
+	stmts, err := parseStatements(request.Script)
 	if err != nil {
 		return "", fmt.Errorf("failed to extract single SQL: failed to parse statement: %v", err)
 	}
