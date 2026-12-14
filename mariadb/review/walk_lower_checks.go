@@ -603,7 +603,7 @@ func selectBareColumnNoFrom(sel *ast.SelectStmt) *ast.ColumnRef {
 		}
 		return selectBareColumnNoFrom(sel.Right)
 	}
-	if sel.ValuesSource != nil || sel.TableSource != nil || len(sel.From) > 0 {
+	if sel.ValuesSource != nil || len(sel.From) > 0 {
 		return nil
 	}
 	for _, target := range sel.TargetList {

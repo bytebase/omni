@@ -112,7 +112,6 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 			Name:              f.Name,
 			Definition:        c.ShowCreateFunction(dbName, f.Name),
 			DatabaseCollation: db.Collation,
-			Comment:           f.Characteristics["COMMENT"],
 			SkipDump:          f.SkipDump,
 		}
 		if f.HasSessionContext {
@@ -129,7 +128,6 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 			Name:              p.Name,
 			Definition:        c.ShowCreateProcedure(dbName, p.Name),
 			DatabaseCollation: db.Collation,
-			Comment:           p.Characteristics["COMMENT"],
 			SkipDump:          p.SkipDump,
 		}
 		if p.HasSessionContext {
@@ -138,22 +136,6 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 			procMeta.CollationConnection = p.CollationConnection
 		}
 		schemaMeta.Procedures = append(schemaMeta.Procedures, procMeta)
-	}
-
-	for _, eName := range sortedMapKeys(db.Events) {
-		e := db.Events[eName]
-		evMeta := &metadata.EventMetadata{
-			Name:       e.Name,
-			Definition: c.ShowCreateEvent(dbName, e.Name),
-			Comment:    e.Comment,
-		}
-		if e.HasSessionContext {
-			evMeta.SqlMode = e.SQLMode
-			evMeta.CharacterSetClient = e.CharacterSetClient
-			evMeta.CollationConnection = e.CollationConnection
-			evMeta.TimeZone = e.TimeZone
-		}
-		schemaMeta.Events = append(schemaMeta.Events, evMeta)
 	}
 
 	dbMeta.Schemas = append(dbMeta.Schemas, schemaMeta)

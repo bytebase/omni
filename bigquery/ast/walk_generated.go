@@ -147,13 +147,6 @@ func walkChildren(v Visitor, node Node) {
 	case *BinaryExpr:
 		Walk(v, n.Left)
 		Walk(v, n.Right)
-	case *BracedConstructor:
-		if n.Type != nil {
-			Walk(v, n.Type)
-		}
-		for _, item := range n.Fields {
-			Walk(v, item)
-		}
 	case *CTE:
 		Walk(v, n.Query)
 		if n.Depth != nil {
@@ -341,15 +334,6 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-	case *CreateLocalityGroupStmt:
-		if n.Name != nil {
-			Walk(v, n.Name)
-		}
-		for _, item := range n.Options {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
 	case *CreateMaterializedViewStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -507,9 +491,6 @@ func walkChildren(v Visitor, node Node) {
 			if item != nil {
 				Walk(v, item)
 			}
-		}
-		if n.Interleave != nil {
-			Walk(v, n.Interleave)
 		}
 		Walk(v, n.RowDeletion)
 		if n.Like != nil {
@@ -999,10 +980,6 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Func)
 		}
 		Walk(v, n.Where)
-	case *InterleaveClause:
-		if n.Parent != nil {
-			Walk(v, n.Parent)
-		}
 	case *IntervalExpr:
 		Walk(v, n.Value)
 	case *IsExpr:
@@ -1158,9 +1135,6 @@ func walkChildren(v Visitor, node Node) {
 			if item != nil {
 				Walk(v, item)
 			}
-		}
-		if n.Braced != nil {
-			Walk(v, n.Braced)
 		}
 	case *OnConflict:
 		for _, item := range n.SetItems {

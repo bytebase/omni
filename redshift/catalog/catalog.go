@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"sort"
-	"strings"
 )
 
 // typeKey identifies a type by namespace and name.
@@ -49,80 +48,13 @@ type Catalog struct {
 	// Relation index.
 	relationByOID map[uint32]*Relation
 
-	// Constraint indexes.
-	constraints map[uint32]*Constraint   // OID → Constraint
-	consByRel   map[uint32][]*Constraint // relOID → constraints
-
-	// Index indexes.
-	indexes      map[uint32]*Index   // OID → Index
-	indexesByRel map[uint32][]*Index // relOID → indexes
-
-	// Sequence index.
-	sequenceByOID map[uint32]*Sequence
-
-	// Enum metadata.
-	enumTypes map[uint32]*EnumType
-
-	// Domain metadata.
-	domainTypes map[uint32]*DomainType
-
-	// Range type metadata.
-	rangeTypes map[uint32]*RangeType
-
 	// User-defined functions/procedures.
-	userProcs map[uint32]*UserProc
-
-	// Triggers.
-	triggers      map[uint32]*Trigger
-	triggersByRel map[uint32][]*Trigger
-
-	// Event triggers.
-	eventTriggers      map[uint32]*EventTrigger
-	eventTriggerByName map[string]*EventTrigger
-
-	// Comments.
-	comments map[commentKey]string
-
-	// Grants (privilege tracking).
-	grants []Grant
-
-	// Row-level security policies.
-	policies      map[uint32]*Policy
-	policiesByRel map[uint32][]*Policy
-
-	// Extensions.
-	extensions map[uint32]*Extension
-	extByName  map[string]*Extension
-
-	// Access methods, operator families, and operator classes.
-	accessMethods      map[uint32]*AccessMethod
-	accessMethodByName map[string]*AccessMethod
-	opFamilies         map[uint32]*OpFamily
-	opClasses          map[uint32]*OpClass
-	opClassByKey       map[opClassKey]*OpClass // (amOID, typeOID) → default OpClass
-
-	// Inheritance entries (pg_inherits).
-	inhEntries []InhEntry
-
-	// Dependencies.
-	deps []DepEntry
-
-	// Session and current user names.
-	// pg: src/backend/utils/init/miscinit.c — SessionUserId, CurrentUserId
-	//
-	// sessionUser is the user that authenticated the session (SET SESSION AUTHORIZATION).
-	// currentUser is the effective user (changed by SET ROLE).
-	// When SET ROLE is not active, currentUser equals sessionUser.
-	sessionUser string
-	currentUser string
+	userProcs map[uint32]*userProc
 
 	// Search path (schema names). pg_catalog is always searched implicitly.
 	// Names are stored without validation — non-existent schemas are skipped
 	// at lookup time, matching PostgreSQL's behavior.
 	searchPath []string
-
-	// Warnings collected during the most recent statement execution.
-	warnings []Warning
 
 	// Temporary CTE list for recursive CTE analysis. Set during analysis of
 	// the recursive term so that nested analyzeSelectStmt calls can see the
@@ -148,29 +80,7 @@ func New() *Catalog {
 		procByOID:               make(map[uint32]*BuiltinProc, len(BuiltinProcs)),
 		procByName:              make(map[string][]*BuiltinProc),
 		relationByOID:           make(map[uint32]*Relation),
-		constraints:             make(map[uint32]*Constraint),
-		consByRel:               make(map[uint32][]*Constraint),
-		indexes:                 make(map[uint32]*Index),
-		indexesByRel:            make(map[uint32][]*Index),
-		sequenceByOID:           make(map[uint32]*Sequence),
-		enumTypes:               make(map[uint32]*EnumType),
-		domainTypes:             make(map[uint32]*DomainType),
-		rangeTypes:              make(map[uint32]*RangeType),
-		userProcs:               make(map[uint32]*UserProc),
-		triggers:                make(map[uint32]*Trigger),
-		triggersByRel:           make(map[uint32][]*Trigger),
-		eventTriggers:           make(map[uint32]*EventTrigger),
-		eventTriggerByName:      make(map[string]*EventTrigger),
-		comments:                make(map[commentKey]string),
-		policies:                make(map[uint32]*Policy),
-		policiesByRel:           make(map[uint32][]*Policy),
-		extensions:              make(map[uint32]*Extension),
-		extByName:               make(map[string]*Extension),
-		accessMethods:           make(map[uint32]*AccessMethod),
-		accessMethodByName:      make(map[string]*AccessMethod),
-		opFamilies:              make(map[uint32]*OpFamily),
-		opClasses:               make(map[uint32]*OpClass),
-		opClassByKey:            make(map[opClassKey]*OpClass),
+		userProcs:               make(map[uint32]*userProc),
 		relationResolutionStack: make(map[string]bool),
 	}
 
@@ -203,24 +113,9 @@ func New() *Catalog {
 	}
 
 	// Create built-in schemas.
-	c.addBuiltinSchema(PGCatalogNamespace, "pg_catalog")
-	c.addBuiltinSchema(PGToastNamespace, "pg_toast")
-	c.addBuiltinSchema(PublicNamespace, "public")
-
-	// Register built-in access methods using PG's real OIDs.
-	// pg: src/include/catalog/pg_am.dat
-	for _, am := range []AccessMethod{
-		{OID: 403, Name: "btree", Type: 'i'},
-		{OID: 405, Name: "hash", Type: 'i'},
-		{OID: 783, Name: "gist", Type: 'i'},
-		{OID: 2742, Name: "gin", Type: 'i'},
-		{OID: 4000, Name: "spgist", Type: 'i'},
-		{OID: 3580, Name: "brin", Type: 'i'},
-	} {
-		a := am // copy for pointer stability
-		c.accessMethods[a.OID] = &a
-		c.accessMethodByName[a.Name] = &a
-	}
+	c.addSchema(PGCatalogNamespace, "pg_catalog")
+	c.addSchema(PGToastNamespace, "pg_toast")
+	c.addSchema(PublicNamespace, "public")
 
 	// Default search path: public, pg_catalog (implicit).
 	c.searchPath = []string{"public"}
@@ -234,26 +129,15 @@ func (c *Catalog) SetRelationResolver(resolver RelationResolver) {
 	c.relationResolver = resolver
 }
 
-func (c *Catalog) addBuiltinSchema(oid uint32, name string) {
+func (c *Catalog) addSchema(oid uint32, name string) {
 	s := &Schema{
 		OID:       oid,
 		Name:      name,
 		Relations: make(map[string]*Relation),
-		Indexes:   make(map[string]*Index),
-		Sequences: make(map[string]*Sequence),
+		Sequences: make(map[string]bool),
 	}
 	c.schemas[oid] = s
 	c.schemaByName[name] = s
-}
-
-// ConstraintsOf returns all constraints on the given relation.
-func (c *Catalog) ConstraintsOf(relOID uint32) []*Constraint {
-	return c.consByRel[relOID]
-}
-
-// IndexesOf returns all indexes on the given relation.
-func (c *Catalog) IndexesOf(relOID uint32) []*Index {
-	return c.indexesByRel[relOID]
 }
 
 // TypeByOID returns the type with the given OID, or nil.
@@ -264,16 +148,6 @@ func (c *Catalog) TypeByOID(oid uint32) *BuiltinType {
 // LookupCast returns the cast from source to target, or nil.
 func (c *Catalog) LookupCast(source, target uint32) *BuiltinCast {
 	return c.castIndex[castKey{source: source, target: target}]
-}
-
-// LookupOperatorExact returns the operators matching the exact signature.
-func (c *Catalog) LookupOperatorExact(name string, left, right uint32) []*BuiltinOperator {
-	return c.operByKey[operKey{name: name, left: left, right: right}]
-}
-
-// LookupProcByName returns all procs with the given name.
-func (c *Catalog) LookupProcByName(name string) []*BuiltinProc {
-	return c.procByName[name]
 }
 
 // LookupProcByOID returns the proc with the given OID, or nil.
@@ -313,32 +187,6 @@ func (c *Catalog) GetRelation(schema, name string) *Relation {
 	return nil
 }
 
-// SetSessionUser sets the session user (the user that authenticated).
-// This also resets the current user to match, equivalent to RESET ROLE.
-//
-// pg: src/backend/utils/init/miscinit.c — SetSessionAuthorization
-func (c *Catalog) SetSessionUser(name string) {
-	c.sessionUser = name
-	c.currentUser = name
-}
-
-// SetRole changes the current user to the given role name.
-// In PostgreSQL this triggers search path recomputation when $user is present.
-//
-// pg: src/backend/commands/variable.c — assign_role
-// pg: src/backend/utils/init/miscinit.c — SetCurrentRoleId
-func (c *Catalog) SetRole(name string) {
-	c.currentUser = name
-}
-
-// ResetRole reverts the current user to the session user.
-// Equivalent to SET ROLE NONE or RESET ROLE.
-//
-// pg: src/backend/utils/init/miscinit.c — SetCurrentRoleId (InvalidOid case)
-func (c *Catalog) ResetRole() {
-	c.currentUser = c.sessionUser
-}
-
 // SetSearchPath sets the schema search path by name.
 // Non-existent schemas are accepted and silently skipped at lookup time,
 // matching PostgreSQL's behavior.
@@ -349,21 +197,16 @@ func (c *Catalog) SetSearchPath(schemas []string) {
 }
 
 // searchPathWithCatalog resolves the search path to namespace OIDs,
-// expanding $user to the current user name and appending pg_catalog
-// if not explicitly listed. Non-existent schemas are silently skipped.
+// appending pg_catalog if not explicitly listed. Non-existent schemas are silently skipped.
 //
 // pg: src/backend/catalog/namespace.c — preprocessNamespacePath, finalNamespacePath
 func (c *Catalog) searchPathWithCatalog() []uint32 {
 	hasPGCatalog := false
 
-	// Expand $user and collect schema names.
+	// The catalog has no session user, so $user names no schema.
 	expanded := make([]string, 0, len(c.searchPath)+1)
 	for _, name := range c.searchPath {
 		if name == "$user" {
-			// pg: preprocessNamespacePath — "$user" substitution using GetUserId()
-			if c.currentUser != "" {
-				expanded = append(expanded, c.currentUser)
-			}
 			continue
 		}
 		if name == "pg_catalog" {
@@ -403,25 +246,12 @@ func (c *Catalog) resolveTargetSchema(schemaName string) (*Schema, error) {
 		}
 		return s, nil
 	}
-	// First existing entry in search path, with $user expansion.
 	for _, name := range c.searchPath {
-		if name == "$user" {
-			if c.currentUser != "" {
-				name = c.currentUser
-			} else {
-				continue
-			}
-		}
 		if s := c.schemaByName[name]; s != nil {
 			return s, nil
 		}
 	}
 	return nil, errUndefinedSchema("(none)")
-}
-
-// addWarning appends a warning to the internal buffer.
-func (c *Catalog) addWarning(code, message string) {
-	c.warnings = append(c.warnings, Warning{Code: code, Message: message})
 }
 
 // UserSchemas returns all user-created schemas (excludes pg_catalog, pg_toast).
@@ -454,40 +284,6 @@ func (c *Catalog) AllProcNames() []string {
 // FormatType formats a type OID and typmod into a human-readable type name.
 func (c *Catalog) FormatType(typeOID uint32, typmod int32) string {
 	return c.formatType(typeOID, typmod)
-}
-
-// DrainWarnings returns all accumulated warnings and clears the buffer.
-func (c *Catalog) DrainWarnings() []Warning {
-	w := c.warnings
-	c.warnings = nil
-	return w
-}
-
-// regclassout formats a regclass value (relation name) for output,
-// stripping schema qualification when the relation is visible via search_path.
-//
-// pg: src/backend/utils/adt/regproc.c — regclassout
-func (c *Catalog) regclassout(name string) string {
-	// Parse schema.name from the stored value.
-	var schemaName, relName string
-	if idx := strings.LastIndex(name, "."); idx >= 0 {
-		schemaName = name[:idx]
-		relName = name[idx+1:]
-	} else {
-		return name // no schema prefix, already unqualified
-	}
-
-	// Look up the relation by schema and name.
-	rel := c.GetRelation(schemaName, relName)
-	if rel == nil {
-		return name // can't find it, keep as-is
-	}
-
-	// pg: regclassout — use RelationIsVisible to decide qualification
-	if c.RelationIsVisible(rel.OID) {
-		return relName
-	}
-	return name
 }
 
 // TypeIsVisible checks whether a type is visible in the current search path.
@@ -539,81 +335,9 @@ func (c *Catalog) TypeIsVisible(typOID uint32) bool {
 	return false
 }
 
-// LoadSQL parses SQL and executes all statements into a new Catalog.
-// Returns the catalog and the first error encountered (if any).
-// On error, the catalog reflects all statements that succeeded before the failure.
+// LoadSQL runs sql on a new catalog. On an error it also returns the catalog,
+// holding what the statements before the failing one created.
 func LoadSQL(sql string) (*Catalog, error) {
 	c := New()
-	results, err := c.Exec(sql, nil)
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range results {
-		if r.Error != nil {
-			return c, r.Error
-		}
-	}
-	return c, nil
-}
-
-// RelationIsVisible checks whether a relation is visible in the current search
-// path. A relation is visible if its schema is in the search path and no
-// relation with the same name appears in an earlier search path entry.
-//
-// pg: src/backend/catalog/namespace.c — RelationIsVisibleExt
-func (c *Catalog) RelationIsVisible(relOID uint32) bool {
-	rel := c.relationByOID[relOID]
-	if rel == nil {
-		return false
-	}
-	if rel.Schema == nil {
-		return false
-	}
-
-	relNamespace := rel.Schema.OID
-
-	// Quick check: pg_catalog relations are always visible.
-	if relNamespace == PGCatalogNamespace {
-		return true
-	}
-
-	// Check if the relation's namespace is in the active search path.
-	searchOIDs := c.searchPathWithCatalog()
-	inPath := false
-	for _, nsOID := range searchOIDs {
-		if nsOID == relNamespace {
-			inPath = true
-			break
-		}
-	}
-	if !inPath {
-		return false
-	}
-
-	// Slow check for shadowing.
-	// pg: RelationIsVisibleExt — check for conflicting relations
-	relName := rel.Name
-	for _, nsOID := range searchOIDs {
-		if nsOID == relNamespace {
-			return true
-		}
-		// Check if a relation with the same name exists in this namespace.
-		schema := c.schemas[nsOID]
-		if schema == nil {
-			continue
-		}
-		for _, r := range schema.Relations {
-			if r.Name == relName {
-				return false
-			}
-		}
-		// Also check sequences (they appear in pg_class too).
-		for _, s := range schema.Sequences {
-			if s.Name == relName {
-				return false
-			}
-		}
-	}
-
-	return false
+	return c, c.Exec(sql)
 }

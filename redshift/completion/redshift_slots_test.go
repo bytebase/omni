@@ -59,7 +59,7 @@ func TestRedshiftShowSubcommandCompletion(t *testing.T) {
 
 func TestRedshiftCompletionVirtualColumns(t *testing.T) {
 	cat := catalog.New()
-	if _, err := cat.Exec(`CREATE TABLE users (id int, name text);`, nil); err != nil {
+	if err := cat.Exec(`CREATE TABLE users (id int, name text);`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -85,11 +85,11 @@ func TestRedshiftCompletionVirtualColumns(t *testing.T) {
 
 func TestRedshiftCompletionMetadataSchemasAndRelations(t *testing.T) {
 	cat := catalog.New()
-	if _, err := cat.Exec(`
+	if err := cat.Exec(`
 		CREATE TABLE users (id int);
 		CREATE SCHEMA analytics;
 		CREATE TABLE analytics.events (id int);
-	`, nil); err != nil {
+	`); err != nil {
 		t.Fatal(err)
 	}
 

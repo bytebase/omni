@@ -36,19 +36,6 @@ func (c *Catalog) FindCoercionPathway(source, target uint32, context byte) (Coer
 		}
 	}
 
-	// Domain unwrapping: if source or target is a domain, try the base type.
-	// pg: src/backend/parser/parse_coerce.c — find_coercion_pathway (domain handling)
-	if cast == nil {
-		baseSource := c.getBaseType(source)
-		baseTarget := c.getBaseType(target)
-		if baseSource != source || baseTarget != target {
-			p, f := c.FindCoercionPathway(baseSource, baseTarget, context)
-			if p != CoercionNone {
-				return p, f
-			}
-		}
-	}
-
 	// Array coercion: if both source and target are array types, check element coercion.
 	// pg: src/backend/parser/parse_coerce.c — find_coercion_pathway (array coercion)
 	if cast == nil {
@@ -84,19 +71,6 @@ func (c *Catalog) FindCoercionPathway(source, target uint32, context byte) (Coer
 	return CoercionNone, 0
 }
 
-// getBaseType unwraps domain chains to find the underlying base type.
-// pg: src/backend/utils/cache/lsyscache.c — getBaseType
-func (c *Catalog) getBaseType(typeOID uint32) uint32 {
-	for i := 0; i < 32; i++ { // safety limit to prevent infinite loops
-		dom := c.domainTypes[typeOID]
-		if dom == nil {
-			return typeOID
-		}
-		typeOID = dom.BaseTypeOID
-	}
-	return typeOID
-}
-
 // CanCoerce returns true if source can be coerced to target in the given context.
 func (c *Catalog) CanCoerce(source, target uint32, context byte) bool {
 	p, _ := c.FindCoercionPathway(source, target, context)
@@ -114,15 +88,6 @@ func (c *Catalog) IsBinaryCoercible(source, target uint32) bool {
 	// Anything is coercible to ANY or ANYELEMENT or ANYCOMPATIBLE.
 	if target == ANYOID || target == ANYELEMENTOID || target == ANYCOMPATIBLEOID {
 		return true
-	}
-
-	// Domain unwrap: reduce source to its base type.
-	// pg: IsBinaryCoercibleWithCast — getBaseType(srctype)
-	if bt := c.typeByOID[source]; bt != nil && bt.Type == 'd' && bt.BaseType != 0 {
-		source = c.getBaseType(source)
-		if source == target {
-			return true
-		}
 	}
 
 	// Array type coercible to ANY[COMPATIBLE]ARRAY.
@@ -192,28 +157,16 @@ func (c *Catalog) typeIsArray(typeOID uint32) bool {
 //
 // pg: src/backend/utils/cache/lsyscache.c — type_is_range
 func (c *Catalog) typeIsRange(typeOID uint32) bool {
-	if _, ok := c.rangeTypes[typeOID]; ok {
-		return true
-	}
-	if typ := c.typeByOID[typeOID]; typ != nil && typ.Type == 'r' {
-		return true
-	}
-	return false
+	typ := c.typeByOID[typeOID]
+	return typ != nil && typ.Type == 'r'
 }
 
 // typeIsMultirange returns true if the given OID is a multirange type.
 //
 // pg: src/backend/utils/cache/lsyscache.c — type_is_multirange
 func (c *Catalog) typeIsMultirange(typeOID uint32) bool {
-	for _, rt := range c.rangeTypes {
-		if rt.MultirangeOID == typeOID {
-			return true
-		}
-	}
-	if typ := c.typeByOID[typeOID]; typ != nil && typ.Type == 'm' {
-		return true
-	}
-	return false
+	typ := c.typeByOID[typeOID]
+	return typ != nil && typ.Type == 'm'
 }
 
 // selectCommonTypeCore is the shared algorithm for common type selection.
@@ -230,8 +183,6 @@ func (c *Catalog) selectCommonTypeCore(typeOIDs []uint32, context string) (uint3
 	startIdx := 1
 
 	// If all input types are valid and exactly the same, just pick that type.
-	// This is the only way that we will resolve the result as being a domain
-	// type; otherwise domains are smashed to their base types for comparison.
 	if ptype != UNKNOWNOID {
 		allSame := true
 		for i := 1; i < len(typeOIDs); i++ {
@@ -246,8 +197,7 @@ func (c *Catalog) selectCommonTypeCore(typeOIDs []uint32, context string) (uint3
 		}
 	}
 
-	// Set up for the full algorithm. Unwrap domains.
-	ptype = c.getBaseType(ptype)
+	// Set up for the full algorithm.
 	pt := c.typeByOID[ptype]
 	if pt == nil {
 		return 0, fmt.Errorf("type OID %d not found", ptype)
@@ -256,7 +206,7 @@ func (c *Catalog) selectCommonTypeCore(typeOIDs []uint32, context string) (uint3
 	pispreferred := pt.IsPreferred
 
 	for i := startIdx; i < len(typeOIDs); i++ {
-		ntype := c.getBaseType(typeOIDs[i])
+		ntype := typeOIDs[i]
 
 		// Move on if no new information.
 		if ntype == UNKNOWNOID || ntype == ptype {
@@ -315,19 +265,6 @@ func (c *Catalog) selectCommonType(exprs []AnalyzedExpr, context string) (uint32
 	return c.selectCommonTypeCore(typeOIDs, context)
 }
 
-// selectCommonTypeFromOIDs picks a common type from a set of type OIDs.
-// If noerror is true, category mismatches return (0, nil) silently.
-// If noerror is false, an error is returned with context "argument".
-//
-// pg: src/backend/parser/parse_coerce.c — select_common_type_from_oids
-func (c *Catalog) selectCommonTypeFromOIDs(typeOIDs []uint32, noerror bool) (uint32, error) {
-	context := "argument"
-	if noerror {
-		context = ""
-	}
-	return c.selectCommonTypeCore(typeOIDs, context)
-}
-
 // contextPermits checks whether a cast with context castCtx is allowed
 // in the requested context reqCtx.
 // Cast contexts: 'i'=implicit, 'a'=assignment, 'e'=explicit only.
@@ -345,13 +282,12 @@ func contextPermits(castCtx, reqCtx byte) bool {
 	}
 }
 
-// getBaseElementType returns the element type OID for an array type,
-// unwrapping domains first. Returns 0 if the type is not an array.
+// getBaseElementType returns the element type OID for an array type.
+// Returns 0 if the type is not an array.
 //
 // pg: src/backend/utils/cache/lsyscache.c — get_base_element_type
 func (c *Catalog) getBaseElementType(typeOID uint32) uint32 {
-	base := c.getBaseType(typeOID)
-	bt := c.typeByOID[base]
+	bt := c.typeByOID[typeOID]
 	if bt != nil && bt.Elem != 0 && bt.Category == 'A' {
 		return bt.Elem
 	}

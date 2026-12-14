@@ -34,22 +34,6 @@ const (
 	JoinKindOuter // bare OUTER JOIN (PartiQL natural-outer form)
 )
 
-// TableRef represents a bare identifier in FROM position. Schema is
-// populated only when the reference uses dotted form `schema.table`.
-// CaseSensitive is true for double-quoted identifiers.
-//
-// Grammar: tableBaseReference#TableBaseRefSymbol, tableBaseReference#TableBaseRefClauses
-type TableRef struct {
-	Name          string
-	Schema        string
-	CaseSensitive bool
-	Loc           Loc
-}
-
-func (*TableRef) nodeTag()      {}
-func (n *TableRef) GetLoc() Loc { return n.Loc }
-func (*TableRef) tableExpr()    {}
-
 // AliasedSource wraps a TableExpr with PartiQL's `AS alias AT positional
 // BY key` aliasing form. PartiQL-unique because of the AT/BY positional
 // and key aliases.

@@ -81,7 +81,7 @@ func TestLoadMetadataInstallsSnapshot(t *testing.T) {
 			t.Errorf("%s = kind %c, columns %v; want a materialized view stand-in", name, mv.RelKind, mv.Columns)
 		}
 	}
-	if c.GetSchema("sales").Sequences["order_ids"] == nil {
+	if !c.GetSchema("sales").Sequences["order_ids"] {
 		t.Error("sequence sales.order_ids not installed")
 	}
 	if !slices.Equal(c.searchPath, []string{"public"}) {
@@ -122,7 +122,7 @@ func TestUseMetadataDegradesAViewThatDoesNotInstall(t *testing.T) {
 	c := New()
 	c.SetSearchPath([]string{"sales", "public"})
 	c.UseMetadata(redshiftSnapshot())
-	if _, err := c.Exec("CREATE VIEW public.u AS SELECT x FROM unanalyzable;", nil); err != nil {
+	if err := c.Exec("CREATE VIEW public.u AS SELECT x FROM unanalyzable;"); err != nil {
 		t.Fatalf("Exec: %v", err)
 	}
 	if c.GetRelation("public", "u") == nil {
@@ -132,14 +132,13 @@ func TestUseMetadataDegradesAViewThatDoesNotInstall(t *testing.T) {
 
 func TestUseMetadataResolvesRelationsWhenNamed(t *testing.T) {
 	c := New()
-	// $user expands to the session user.
-	c.SetSessionUser("sales")
-	c.SetSearchPath([]string{"$user", "public"})
+	// The catalog has no session user, so $user names no schema.
+	c.SetSearchPath([]string{"$user", "sales", "public"})
 	c.UseMetadata(redshiftSnapshot())
 	if c.GetRelation("sales", "orders") != nil {
 		t.Fatal("a relation must resolve only when a statement names it")
 	}
-	if _, err := c.Exec("CREATE VIEW public.report AS SELECT r.id, t.n FROM recent r, totals t;", nil); err != nil {
+	if err := c.Exec("CREATE VIEW public.report AS SELECT r.id, t.n FROM recent r, totals t;"); err != nil {
 		t.Fatalf("CREATE VIEW over resolved relations: %v", err)
 	}
 	for _, name := range []string{"recent", "totals", "orders"} {
@@ -147,7 +146,7 @@ func TestUseMetadataResolvesRelationsWhenNamed(t *testing.T) {
 			t.Errorf("sales.%s not resolved", name)
 		}
 	}
-	if procs := c.LookupProcByName("double_it"); len(procs) != 1 {
+	if procs := c.procByName["double_it"]; len(procs) != 1 {
 		t.Errorf("double_it installed %d times, want once", len(procs))
 	}
 }
@@ -160,7 +159,7 @@ func TestUseMetadataResolvesEarlierSchemasFirst(t *testing.T) {
 		{Name: "public", Tables: []*metadata.TableMetadata{{Name: "accounts", Columns: []*metadata.ColumnMetadata{{Name: "legacy_id", Type: "integer"}}}}},
 	}})
 	// public.accounts is in the catalog before the unqualified name resolves.
-	if _, err := c.Exec("CREATE VIEW public.a AS SELECT legacy_id FROM public.accounts; CREATE VIEW public.b AS SELECT tenant_id FROM accounts;", nil); err != nil {
+	if err := c.Exec("CREATE VIEW public.a AS SELECT legacy_id FROM public.accounts; CREATE VIEW public.b AS SELECT tenant_id FROM accounts;"); err != nil {
 		t.Fatalf("Exec: %v", err)
 	}
 	if c.GetRelation("public", "a") == nil {

@@ -114,7 +114,7 @@ func TestFindCoercionPathway(t *testing.T) {
 
 func TestSelectCommonTypeIdentical(t *testing.T) {
 	c := New()
-	oid, err := c.selectCommonTypeFromOIDs([]uint32{INT4OID, INT4OID}, false)
+	oid, err := c.selectCommonTypeCore([]uint32{INT4OID, INT4OID}, "argument")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestSelectCommonTypeIdentical(t *testing.T) {
 
 func TestSelectCommonTypeAllUnknown(t *testing.T) {
 	c := New()
-	oid, err := c.selectCommonTypeFromOIDs([]uint32{UNKNOWNOID, UNKNOWNOID}, false)
+	oid, err := c.selectCommonTypeCore([]uint32{UNKNOWNOID, UNKNOWNOID}, "argument")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestSelectCommonTypeAllUnknown(t *testing.T) {
 func TestSelectCommonTypeMixedCategories(t *testing.T) {
 	c := New()
 	// bool (category B) + int4 (category N) → error.
-	_, err := c.selectCommonTypeFromOIDs([]uint32{BOOLOID, INT4OID}, false)
+	_, err := c.selectCommonTypeCore([]uint32{BOOLOID, INT4OID}, "argument")
 	if err == nil {
 		t.Error("expected error for mixed categories")
 	}
@@ -146,7 +146,7 @@ func TestSelectCommonTypeMixedCategories(t *testing.T) {
 func TestSelectCommonTypeNumericPromotion(t *testing.T) {
 	c := New()
 	// int4 + int8 → both numeric category. int8 can accept int4 implicitly.
-	oid, err := c.selectCommonTypeFromOIDs([]uint32{INT4OID, INT8OID}, false)
+	oid, err := c.selectCommonTypeCore([]uint32{INT4OID, INT8OID}, "argument")
 	if err != nil {
 		t.Fatal(err)
 	}

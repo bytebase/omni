@@ -488,7 +488,7 @@ func (c *IndexColumn) nodeTag() {}
 type IndexOption struct {
 	Loc   Loc
 	Name  string
-	Value Node // heterogeneous: may be *String, *Integer, or other literal nodes
+	Value Node // heterogeneous: a *String or another literal node
 }
 
 func (o *IndexOption) nodeTag() {}
@@ -2091,19 +2091,18 @@ func (s *RevokeRoleStmt) stmtNode() {}
 
 // CreateFunctionStmt represents a CREATE FUNCTION or CREATE PROCEDURE.
 type CreateFunctionStmt struct {
-	Loc             Loc
-	OrReplace       bool
-	IfNotExists     bool
-	IsProcedure     bool
-	IsAggregate     bool // CREATE AGGREGATE FUNCTION (loadable UDF)
-	Definer         string
-	Name            *TableRef
-	Params          []*FuncParam
-	Returns         *DataType
-	Soname          string // SONAME 'shared_library' (loadable UDF)
-	Body            Node   // parsed sp_proc_stmt (compound or simple); nil for loadable UDFs.
-	BodyText        string // body text as tokenized (the lexer expands conditional comments).
-	Characteristics []*RoutineCharacteristic
+	Loc         Loc
+	OrReplace   bool
+	IfNotExists bool
+	IsProcedure bool
+	IsAggregate bool // CREATE AGGREGATE FUNCTION (loadable UDF)
+	Definer     string
+	Name        *TableRef
+	Params      []*FuncParam
+	Returns     *DataType
+	Soname      string // SONAME 'shared_library' (loadable UDF)
+	Body        Node   // parsed sp_proc_stmt (compound or simple); nil for loadable UDFs.
+	BodyText    string // body text as tokenized (the lexer expands conditional comments).
 }
 
 func (s *CreateFunctionStmt) nodeTag()  {}
@@ -2119,15 +2118,6 @@ type FuncParam struct {
 
 func (p *FuncParam) nodeTag() {}
 
-// RoutineCharacteristic represents a routine characteristic (DETERMINISTIC, etc.).
-type RoutineCharacteristic struct {
-	Loc   Loc
-	Name  string
-	Value string
-}
-
-func (c *RoutineCharacteristic) nodeTag() {}
-
 // CreateTriggerStmt represents a CREATE TRIGGER statement.
 type CreateTriggerStmt struct {
 	Loc         Loc
@@ -2137,51 +2127,12 @@ type CreateTriggerStmt struct {
 	Timing      string // BEFORE, AFTER
 	Event       string // INSERT, UPDATE, DELETE
 	Table       *TableRef
-	Order       *TriggerOrder
 	Body        Node   // parsed sp_proc_stmt (compound or simple).
 	BodyText    string // body text as tokenized (the lexer expands conditional comments).
 }
 
 func (s *CreateTriggerStmt) nodeTag()  {}
 func (s *CreateTriggerStmt) stmtNode() {}
-
-// TriggerOrder represents FOLLOWS/PRECEDES in trigger definition.
-type TriggerOrder struct {
-	Loc         Loc
-	Follows     bool
-	TriggerName string
-}
-
-func (o *TriggerOrder) nodeTag() {}
-
-// CreateEventStmt represents a CREATE EVENT statement.
-type CreateEventStmt struct {
-	Loc          Loc
-	IfNotExists  bool
-	Definer      string
-	Name         string
-	Schedule     *EventSchedule
-	OnCompletion string
-	Enable       string // ENABLE, DISABLE, DISABLE ON SLAVE
-	Comment      string
-	Body         Node   // parsed sp_proc_stmt (compound or simple); nil when no DO body.
-	BodyText     string // body text as tokenized (the lexer expands conditional comments).
-}
-
-func (s *CreateEventStmt) nodeTag()  {}
-func (s *CreateEventStmt) stmtNode() {}
-
-// EventSchedule represents an event schedule.
-type EventSchedule struct {
-	Loc     Loc
-	At      ExprNode
-	Every   ExprNode
-	Starts  ExprNode
-	Ends    ExprNode
-	RawText string // raw schedule text from input (e.g., "EVERY 1 HOUR" or "AT CURRENT_TIMESTAMP + INTERVAL 1 HOUR")
-}
-
-func (s *EventSchedule) nodeTag() {}
 
 // LoadDataStmt represents a LOAD DATA statement.
 //
@@ -2483,16 +2434,6 @@ type OptimizeTableStmt struct {
 func (s *OptimizeTableStmt) nodeTag()  {}
 func (s *OptimizeTableStmt) stmtNode() {}
 
-// CheckTableStmt represents a CHECK TABLE statement.
-type CheckTableStmt struct {
-	Loc     Loc
-	Tables  []*TableRef
-	Options []string
-}
-
-func (s *CheckTableStmt) nodeTag()  {}
-func (s *CheckTableStmt) stmtNode() {}
-
 // RepairTableStmt represents a REPAIR TABLE statement.
 type RepairTableStmt struct {
 	Loc             Loc
@@ -2549,17 +2490,6 @@ type DoStmt struct {
 
 func (s *DoStmt) nodeTag()  {}
 func (s *DoStmt) stmtNode() {}
-
-// ChecksumTableStmt represents a CHECKSUM TABLE statement.
-type ChecksumTableStmt struct {
-	Loc      Loc
-	Tables   []*TableRef
-	Quick    bool
-	Extended bool
-}
-
-func (s *ChecksumTableStmt) nodeTag()  {}
-func (s *ChecksumTableStmt) stmtNode() {}
 
 // ShutdownStmt represents a SHUTDOWN statement.
 type ShutdownStmt struct {
@@ -3062,35 +2992,6 @@ type HandlerCloseStmt struct {
 func (s *HandlerCloseStmt) nodeTag()  {}
 func (s *HandlerCloseStmt) stmtNode() {}
 
-// SignalStmt represents a SIGNAL statement.
-type SignalStmt struct {
-	Loc            Loc
-	ConditionValue string            // SQLSTATE value or condition name
-	SetItems       []*SignalInfoItem // SET clause items
-}
-
-func (s *SignalStmt) nodeTag()  {}
-func (s *SignalStmt) stmtNode() {}
-
-// ResignalStmt represents a RESIGNAL statement.
-type ResignalStmt struct {
-	Loc            Loc
-	ConditionValue string            // SQLSTATE value or condition name (may be empty)
-	SetItems       []*SignalInfoItem // SET clause items
-}
-
-func (s *ResignalStmt) nodeTag()  {}
-func (s *ResignalStmt) stmtNode() {}
-
-// SignalInfoItem represents a signal information item (condition_info_name = value).
-type SignalInfoItem struct {
-	Loc   Loc
-	Name  string   // e.g. MESSAGE_TEXT, MYSQL_ERRNO, CLASS_ORIGIN, etc.
-	Value ExprNode // simple_value_specification
-}
-
-func (s *SignalInfoItem) nodeTag() {}
-
 // GetDiagnosticsStmt represents a GET DIAGNOSTICS statement.
 type GetDiagnosticsStmt struct {
 	Loc             Loc
@@ -3133,16 +3034,6 @@ type DeclareVarStmt struct {
 
 func (s *DeclareVarStmt) nodeTag()  {}
 func (s *DeclareVarStmt) stmtNode() {}
-
-// DeclareConditionStmt represents a DECLARE ... CONDITION FOR statement.
-type DeclareConditionStmt struct {
-	Loc            Loc
-	Name           string // condition name
-	ConditionValue string // SQLSTATE value or mysql_error_code
-}
-
-func (s *DeclareConditionStmt) nodeTag()  {}
-func (s *DeclareConditionStmt) stmtNode() {}
 
 // DeclareHandlerStmt represents a DECLARE ... HANDLER FOR statement.
 type DeclareHandlerStmt struct {
@@ -3270,17 +3161,6 @@ type RepeatStmt struct {
 func (s *RepeatStmt) nodeTag()  {}
 func (s *RepeatStmt) stmtNode() {}
 
-// LoopStmt represents a LOOP compound statement.
-type LoopStmt struct {
-	Loc      Loc
-	Label    string // optional begin label
-	EndLabel string // optional end label
-	Stmts    []Node // statement list
-}
-
-func (s *LoopStmt) nodeTag()  {}
-func (s *LoopStmt) stmtNode() {}
-
 // LeaveStmt represents a LEAVE statement.
 type LeaveStmt struct {
 	Loc   Loc
@@ -3388,35 +3268,6 @@ type UninstallComponentStmt struct {
 
 func (s *UninstallComponentStmt) nodeTag()  {}
 func (s *UninstallComponentStmt) stmtNode() {}
-
-// CreateSpatialRefSysStmt represents a CREATE SPATIAL REFERENCE SYSTEM statement.
-// The parser never builds one: TiDB has no spatial reference systems and answers
-// 1064 for the statement. The type stays because callers build against it.
-type CreateSpatialRefSysStmt struct {
-	Loc          Loc
-	OrReplace    bool   // OR REPLACE
-	IfNotExists  bool   // IF NOT EXISTS
-	SRID         int64  // spatial reference system ID
-	Name         string // NAME 'srs_name'
-	Definition   string // DEFINITION 'definition'
-	Organization string // ORGANIZATION 'org_name'
-	OrgSRID      int64  // IDENTIFIED BY srid (under ORGANIZATION)
-	Description  string // DESCRIPTION 'description'
-}
-
-func (s *CreateSpatialRefSysStmt) nodeTag()  {}
-func (s *CreateSpatialRefSysStmt) stmtNode() {}
-
-// DropSpatialRefSysStmt represents a DROP SPATIAL REFERENCE SYSTEM statement.
-// The parser never builds one, for the reason CreateSpatialRefSysStmt gives.
-type DropSpatialRefSysStmt struct {
-	Loc      Loc
-	IfExists bool
-	SRID     int64
-}
-
-func (s *DropSpatialRefSysStmt) nodeTag()  {}
-func (s *DropSpatialRefSysStmt) stmtNode() {}
 
 // ResourceGroupOption is one option of CREATE or ALTER RESOURCE GROUP
 // (DirectResourceGroupOption, TiDB v8.5.5 parser.y:1946). The options are
@@ -3633,52 +3484,6 @@ type DropQueryWatchStmt struct {
 func (s *DropQueryWatchStmt) nodeTag()  {}
 func (s *DropQueryWatchStmt) stmtNode() {}
 
-// AlterViewStmt represents an ALTER VIEW statement. The parser never builds it:
-// TiDB has no ALTER VIEW, and a view is redefined with CREATE OR REPLACE VIEW.
-// It stays because Bytebase's adapters for the MySQL family switch on it.
-type AlterViewStmt struct {
-	Loc         Loc
-	Algorithm   string // UNDEFINED, MERGE, TEMPTABLE
-	Definer     string
-	SqlSecurity string // DEFINER, INVOKER
-	Name        *TableRef
-	Columns     []string
-	Select      *SelectStmt
-	SelectText  string // raw SQL text of the AS select_statement portion
-	CheckOption string // CASCADED, LOCAL
-}
-
-func (s *AlterViewStmt) nodeTag()  {}
-func (s *AlterViewStmt) stmtNode() {}
-
-// AlterEventStmt represents an ALTER EVENT statement.
-type AlterEventStmt struct {
-	Loc          Loc
-	Definer      string
-	Name         string
-	Schedule     *EventSchedule
-	OnCompletion string // PRESERVE, NOT PRESERVE
-	RenameTo     string
-	Enable       string // ENABLE, DISABLE, DISABLE ON SLAVE
-	Comment      string
-	Body         Node   // parsed sp_proc_stmt (compound or simple); nil when no DO body.
-	BodyText     string // body text as tokenized (the lexer expands conditional comments).
-}
-
-func (s *AlterEventStmt) nodeTag()  {}
-func (s *AlterEventStmt) stmtNode() {}
-
-// AlterRoutineStmt represents an ALTER FUNCTION or ALTER PROCEDURE statement.
-type AlterRoutineStmt struct {
-	Loc             Loc
-	IsProcedure     bool
-	Name            *TableRef
-	Characteristics []*RoutineCharacteristic
-}
-
-func (s *AlterRoutineStmt) nodeTag()  {}
-func (s *AlterRoutineStmt) stmtNode() {}
-
 // DropRoutineStmt represents a DROP FUNCTION or DROP PROCEDURE statement.
 type DropRoutineStmt struct {
 	Loc         Loc
@@ -3689,26 +3494,6 @@ type DropRoutineStmt struct {
 
 func (s *DropRoutineStmt) nodeTag()  {}
 func (s *DropRoutineStmt) stmtNode() {}
-
-// DropTriggerStmt represents a DROP TRIGGER statement.
-type DropTriggerStmt struct {
-	Loc      Loc
-	IfExists bool
-	Name     *TableRef
-}
-
-func (s *DropTriggerStmt) nodeTag()  {}
-func (s *DropTriggerStmt) stmtNode() {}
-
-// DropEventStmt represents a DROP EVENT statement.
-type DropEventStmt struct {
-	Loc      Loc
-	IfExists bool
-	Name     string
-}
-
-func (s *DropEventStmt) nodeTag()  {}
-func (s *DropEventStmt) stmtNode() {}
 
 // ChangeReplicationSourceStmt represents a CHANGE REPLICATION SOURCE TO statement.
 //
@@ -3808,20 +3593,6 @@ type ResetReplicaStmt struct {
 
 func (s *ResetReplicaStmt) nodeTag()  {}
 func (s *ResetReplicaStmt) stmtNode() {}
-
-// PurgeBinaryLogsStmt represents a PURGE BINARY LOGS statement.
-//
-// Ref: https://dev.mysql.com/doc/refman/8.0/en/purge-binary-logs.html
-//
-//	PURGE { BINARY | MASTER } LOGS { TO 'log_name' | BEFORE datetime_expr }
-type PurgeBinaryLogsStmt struct {
-	Loc        Loc
-	To         string   // TO 'log_name'
-	BeforeExpr ExprNode // BEFORE datetime_expr
-}
-
-func (s *PurgeBinaryLogsStmt) nodeTag()  {}
-func (s *PurgeBinaryLogsStmt) stmtNode() {}
 
 // ResetMasterStmt represents a RESET MASTER statement.
 //
@@ -4070,16 +3841,6 @@ type DistributeTableStmt struct {
 
 func (s *DistributeTableStmt) nodeTag()  {}
 func (s *DistributeTableStmt) stmtNode() {}
-
-// RawStmt wraps a statement node with its location span.
-type RawStmt struct {
-	Loc     Loc
-	StmtLen int
-	Stmt    StmtNode
-}
-
-func (s *RawStmt) nodeTag()  {}
-func (s *RawStmt) stmtNode() {}
 
 // AdminKind names the subcommand an AdminStmt carries. TiDB gives each ADMIN
 // subcommand its own production and its own operands rather than one

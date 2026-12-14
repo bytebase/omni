@@ -36,9 +36,9 @@ func TestNodeLocKnownTypes(t *testing.T) {
 }
 
 func TestNodeLocUnknownType(t *testing.T) {
-	got := NodeLoc(&FromExpr{})
+	got := NodeLoc(&String{})
 	if got != NoLoc() {
-		t.Errorf("NodeLoc(FromExpr) = %+v, want NoLoc", got)
+		t.Errorf("NodeLoc(String) = %+v, want NoLoc", got)
 	}
 }
 

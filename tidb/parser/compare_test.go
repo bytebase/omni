@@ -108,11 +108,6 @@ func checkLocations(t *testing.T, sql string, idx int, node ast.Node) {
 		if n.Loc.Start < 0 {
 			t.Errorf("Parse(%q) stmt[%d] CaseExpr.Loc.Start = %d, want >= 0", sql, idx, n.Loc.Start)
 		}
-	case *ast.RawStmt:
-		if n.Loc.Start < 0 {
-			t.Errorf("Parse(%q) stmt[%d] RawStmt.Loc.Start = %d, want >= 0", sql, idx, n.Loc.Start)
-		}
-		checkLocations(t, sql, idx, n.Stmt)
 	}
 }
 

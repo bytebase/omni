@@ -334,7 +334,7 @@ func (w *walker) lower(i int, l *walk.Ledger) *walk.Step {
 // CHECK constraints, so the synced checkColumns still hold after it.
 func keepsTables(n ast.Node) bool {
 	switch n.(type) {
-	case *ast.SelectStmt, *ast.DoStmt, *ast.ValuesStmt, *ast.TableStmt, *ast.ExplainStmt,
+	case *ast.SelectStmt, *ast.DoStmt, *ast.ValuesStmt, *ast.ExplainStmt,
 		*ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.LoadDataStmt,
 		*ast.SetStmt, *ast.UseStmt, *ast.BeginStmt, *ast.CommitStmt, *ast.SavepointStmt, *ast.SetTransactionStmt,
 		*ast.CreateIndexStmt, *ast.DropIndexStmt, *ast.CreateViewStmt, *ast.AlterViewStmt, *ast.DropViewStmt,

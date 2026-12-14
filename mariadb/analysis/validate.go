@@ -48,7 +48,7 @@ func ValidateQuery(nodes []ast.Node) (readOnly bool, returnsData bool) {
 			}
 		case *ast.ShowStmt:
 			// SHOW is always allowed.
-		case *ast.SetStmt, *ast.SetRoleStmt, *ast.SetResourceGroupStmt, *ast.SetTransactionStmt:
+		case *ast.SetStmt, *ast.SetRoleStmt, *ast.SetTransactionStmt:
 			if setsBeyondSession(stmt) {
 				return false, false
 			}
@@ -122,8 +122,6 @@ func setsBeyondSession(node ast.Node) bool {
 		}
 	case *ast.SetTransactionStmt:
 		return isServerScope(n.Scope)
-	case *ast.SetResourceGroupStmt:
-		return len(n.ThreadIDs) > 0
 	}
 	return false
 }

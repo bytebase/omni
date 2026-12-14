@@ -1273,8 +1273,6 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 				case opt == nil:
 				case strings.EqualFold(opt.Name, "KEY_BLOCK_SIZE"):
 					switch n := opt.Value.(type) {
-					case *mysqlast.Integer:
-						idx.KeyBlockSize = n.Ival
 					case *mysqlast.IntLit:
 						idx.KeyBlockSize = n.Value
 					}

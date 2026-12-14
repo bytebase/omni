@@ -1418,19 +1418,18 @@ func (n *SetOperation) Tag() NodeTag { return T_SetOperation }
 // pivot/unpivot operator's own trailing alias is carried on the operator node;
 // Alias is the alias preceding the operator (the table's own `[AS] name`).
 type TableExpr struct {
-	Path            *PathExpr             // table / array-field path; nil for subquery / TVF
-	Subquery        Node                  // ( query ) subquery; nil otherwise (*QueryStmt)
-	Func            *FuncCall             // table-valued function call; nil otherwise
-	GraphTable      *GraphTableQuery      // GRAPH_TABLE(path ...); nil otherwise
-	Lateral         bool                  // LATERAL prefix on subquery or TVF
-	Alias           string                // [AS] alias; "" if absent
-	WithOffset      bool                  // trailing WITH OFFSET
-	WithOffsetAlias string                // alias for WITH OFFSET; "" if absent or unaliased
-	SystemTime      Node                  // FOR SYSTEM_TIME AS OF expr; nil if absent
-	Pivot           *PivotClause          // PIVOT(...); nil if absent
-	Unpivot         *UnpivotClause        // UNPIVOT(...); nil if absent
-	MatchRecognize  *MatchRecognizeClause // MATCH_RECOGNIZE(...); nil if absent
-	Sample          *SampleClause         // TABLESAMPLE …; nil if absent
+	Path            *PathExpr        // table / array-field path; nil for subquery / TVF
+	Subquery        Node             // ( query ) subquery; nil otherwise (*QueryStmt)
+	Func            *FuncCall        // table-valued function call; nil otherwise
+	GraphTable      *GraphTableQuery // GRAPH_TABLE(path ...); nil otherwise
+	Lateral         bool             // LATERAL prefix on subquery or TVF
+	Alias           string           // [AS] alias; "" if absent
+	WithOffset      bool             // trailing WITH OFFSET
+	WithOffsetAlias string           // alias for WITH OFFSET; "" if absent or unaliased
+	SystemTime      Node             // FOR SYSTEM_TIME AS OF expr; nil if absent
+	Pivot           *PivotClause     // PIVOT(...); nil if absent
+	Unpivot         *UnpivotClause   // UNPIVOT(...); nil if absent
+	Sample          *SampleClause    // TABLESAMPLE …; nil if absent
 	Loc             Loc
 }
 
@@ -1450,14 +1449,13 @@ func (n *TableExpr) Tag() NodeTag { return T_TableExpr }
 // scans"), but the union grammar PARSES them, so they are retained for parse
 // parity. At most one of {Pivot, Unpivot, Sample} is set.
 type UnnestExpr struct {
-	Array           Node                  // the UNNEST(...) call (*FuncCall); the array argument(s)
-	Alias           string                // [AS] alias; "" if absent
-	WithOffset      bool                  // trailing WITH OFFSET
-	WithOffsetAlias string                // alias for WITH OFFSET; "" if absent or unaliased
-	Pivot           *PivotClause          // PIVOT(...); nil if absent
-	Unpivot         *UnpivotClause        // UNPIVOT(...); nil if absent
-	MatchRecognize  *MatchRecognizeClause // MATCH_RECOGNIZE(...); nil if absent
-	Sample          *SampleClause         // TABLESAMPLE …; nil if absent
+	Array           Node           // the UNNEST(...) call (*FuncCall); the array argument(s)
+	Alias           string         // [AS] alias; "" if absent
+	WithOffset      bool           // trailing WITH OFFSET
+	WithOffsetAlias string         // alias for WITH OFFSET; "" if absent or unaliased
+	Pivot           *PivotClause   // PIVOT(...); nil if absent
+	Unpivot         *UnpivotClause // UNPIVOT(...); nil if absent
+	Sample          *SampleClause  // TABLESAMPLE …; nil if absent
 	Loc             Loc
 }
 
@@ -1503,15 +1501,14 @@ func (t JoinType) String() string {
 // none). On is the ON condition (nil if USING/NATURAL/CROSS/comma). Using is the
 // USING column list (nil if ON/NATURAL/CROSS/comma).
 type JoinExpr struct {
-	Type           JoinType
-	Natural        bool
-	JoinHint       string // "HASH" | "LOOKUP"; "" if none
-	Left           Node
-	Right          Node
-	On             Node                  // ON expr; nil otherwise
-	Using          []string              // USING (col, …); nil otherwise
-	MatchRecognize *MatchRecognizeClause // MATCH_RECOGNIZE(...) on parenthesized join; nil if absent
-	Loc            Loc
+	Type     JoinType
+	Natural  bool
+	JoinHint string // "HASH" | "LOOKUP"; "" if none
+	Left     Node
+	Right    Node
+	On       Node     // ON expr; nil otherwise
+	Using    []string // USING (col, …); nil otherwise
+	Loc      Loc
 }
 
 // Tag implements Node.
@@ -1815,7 +1812,7 @@ func (n *PipeStatement) Tag() NodeTag { return T_PipeStatement }
 // written with parentheses (subpipeline_with_parens, where `()` is allowed and
 // Parens is true).
 type Subpipeline struct {
-	Ops    []Node // *PipeWhere … *PipeMatchRecognize
+	Ops    []Node // the pipe operators, *PipeWhere and the rest
 	Parens bool   // true for `( … )`
 	Loc    Loc
 }
@@ -2161,16 +2158,6 @@ type PipeInsert struct {
 // Tag implements Node.
 func (n *PipeInsert) Tag() NodeTag { return T_PipeInsert }
 
-// PipeMatchRecognize is `|> MATCH_RECOGNIZE ( … ) [[AS] alias]`
-// (pipe_match_recognize).
-type PipeMatchRecognize struct {
-	Clause *MatchRecognizeClause
-	Loc    Loc
-}
-
-// Tag implements Node.
-func (n *PipeMatchRecognize) Tag() NodeTag { return T_PipeMatchRecognize }
-
 // TableClause is a `TABLE <table> [WHERE expr]` operand (table_clause),
 // as a pipe set operation takes it.
 type TableClause struct {
@@ -2181,97 +2168,6 @@ type TableClause struct {
 
 // Tag implements Node.
 func (n *TableClause) Tag() NodeTag { return T_TableClause }
-
-// MatchRecognizeClause is a MATCH_RECOGNIZE clause (match_recognize_clause).
-//
-//	MATCH_RECOGNIZE ( [PARTITION BY …] ORDER BY … MEASURES …
-//	  [AFTER MATCH SKIP …] PATTERN ( … ) DEFINE name AS expr, …
-//	  [OPTIONS(…)] ) [[AS] alias]
-//
-// AfterMatchSkip is "PAST LAST ROW", "TO NEXT ROW", or "". Definitions holds
-// the DEFINE list; Pattern the row pattern; Alias the trailing alias ("" if
-// absent).
-type MatchRecognizeClause struct {
-	PartitionBy    []Node
-	OrderBy        []*OrderItem
-	Measures       []*SelectItem
-	AfterMatchSkip string
-	Pattern        *RowPattern
-	Definitions    []*MatchRecognizeDefine
-	Options        []*OptionsEntry
-	Alias          string
-	Loc            Loc
-}
-
-// Tag implements Node.
-func (n *MatchRecognizeClause) Tag() NodeTag { return T_MatchRecognizeClause }
-
-// MatchRecognizeDefine is one `name AS expr` entry of a MATCH_RECOGNIZE
-// DEFINE list (with_expression_variable).
-type MatchRecognizeDefine struct {
-	Name string
-	Expr Node
-	Loc  Loc
-}
-
-// Tag implements Node.
-func (n *MatchRecognizeDefine) Tag() NodeTag { return T_MatchRecognizeDefine }
-
-// RowPatternKind enumerates a row pattern shape (row_pattern_expr and below).
-type RowPatternKind int
-
-const (
-	// RowPatternEmpty is the empty pattern (an empty alternative, or `()`).
-	RowPatternEmpty RowPatternKind = iota
-	// RowPatternVariable is a pattern variable (an identifier).
-	RowPatternVariable
-	// RowPatternAnchorStart is `^`.
-	RowPatternAnchorStart
-	// RowPatternAnchorEnd is `$`.
-	RowPatternAnchorEnd
-	// RowPatternConcat is two patterns in sequence, left then right.
-	RowPatternConcat
-	// RowPatternAlternate is `left | right`.
-	RowPatternAlternate
-	// RowPatternQuantified is a pattern with a quantifier.
-	RowPatternQuantified
-)
-
-// RowPattern is one node of a MATCH_RECOGNIZE row pattern. Name holds the
-// variable for RowPatternVariable; Left/Right the operands of
-// RowPatternConcat/RowPatternAlternate; Quantifier the quantifier of
-// RowPatternQuantified. Parens records parentheses around the pattern without
-// changing its kind.
-type RowPattern struct {
-	Kind       RowPatternKind
-	Name       string
-	Left       *RowPattern
-	Right      *RowPattern
-	Quantifier *RowPatternQuantifier
-	Parens     bool
-	Loc        Loc
-}
-
-// Tag implements Node.
-func (n *RowPattern) Tag() NodeTag { return T_RowPattern }
-
-// RowPatternQuantifier is a row pattern quantifier: `?`, `*`, `+`, `{n}`, or a
-// bounded `{n,m}` / `{n,}` / `{,m}`, optionally reluctant (a trailing `?`).
-// Symbol is "?", "*", "+", or "" for a braced form; Count holds the fixed `{n}`
-// count; a bounded form sets Bounded and carries Lower / Upper (nil for an open
-// bound).
-type RowPatternQuantifier struct {
-	Symbol    string
-	Reluctant bool
-	Count     Node
-	Bounded   bool
-	Lower     Node
-	Upper     Node
-	Loc       Loc
-}
-
-// Tag implements Node.
-func (n *RowPatternQuantifier) Tag() NodeTag { return T_RowPatternQuantifier }
 
 // Compile-time assertions that the pipe node types satisfy Node.
 var (
@@ -2311,12 +2207,7 @@ var (
 	_ Node = (*PipeExportData)(nil)
 	_ Node = (*PipeCreateTable)(nil)
 	_ Node = (*PipeInsert)(nil)
-	_ Node = (*PipeMatchRecognize)(nil)
 	_ Node = (*TableClause)(nil)
-	_ Node = (*MatchRecognizeClause)(nil)
-	_ Node = (*MatchRecognizeDefine)(nil)
-	_ Node = (*RowPattern)(nil)
-	_ Node = (*RowPatternQuantifier)(nil)
 )
 
 // ===========================================================================
@@ -2561,17 +2452,6 @@ func (n *CreateTableStmt) Tag() NodeTag { return T_CreateTableStmt }
 // CREATE VIEW
 // ---------------------------------------------------------------------------
 
-// ViewColumn is one entry of a view's column_with_options_list (BigQuery view
-// column list): a column name with optional per-column OPTIONS.
-type ViewColumn struct {
-	Name    string
-	Options []*OptionsEntry
-	Loc     Loc
-}
-
-// Tag implements Node.
-func (n *ViewColumn) Tag() NodeTag { return T_ViewColumn }
-
 // CreateViewStmt is a CREATE VIEW statement (the plain-view alternative of
 // create_view_statement). MATERIALIZED / APPROX views are owned by
 // parser-ddl-bigquery; this node covers the standard view both dialects share,
@@ -2582,8 +2462,7 @@ type CreateViewStmt struct {
 	Recursive   bool   // RECURSIVE
 	IfNotExists bool
 	Name        *PathExpr
-	Columns     []*ViewColumn // column_with_options_list; nil if absent
-	SQLSecurity string        // "INVOKER" | "DEFINER" | "" — opt_sql_security_clause
+	SQLSecurity string // "INVOKER" | "DEFINER" | "" — opt_sql_security_clause
 	Options     []*OptionsEntry
 	AsQuery     Node // AS query (required); *QueryStmt
 	Loc         Loc
@@ -2849,7 +2728,6 @@ var (
 	_ Node = (*TableConstraint)(nil)
 	_ Node = (*InterleaveClause)(nil)
 	_ Node = (*CreateTableStmt)(nil)
-	_ Node = (*ViewColumn)(nil)
 	_ Node = (*CreateViewStmt)(nil)
 	_ Node = (*CreateIndexStmt)(nil)
 	_ Node = (*CreateSchemaStmt)(nil)
@@ -2975,98 +2853,6 @@ type CreateFunctionStmt struct {
 // Tag implements Node.
 func (n *CreateFunctionStmt) Tag() NodeTag { return T_CreateFunctionStmt }
 
-// CreateProcedureStmt is a CREATE PROCEDURE statement (create_procedure_statement):
-// a parameter list, optional EXTERNAL SECURITY / WITH CONNECTION / OPTIONS, then
-// either a BEGIN…END block body or a LANGUAGE <id> [AS code] body.
-type CreateProcedureStmt struct {
-	OrReplace        bool
-	Scope            string // opt_create_scope
-	IfNotExists      bool
-	Name             *PathExpr
-	Params           []*FunctionParam // procedure_parameters
-	ExternalSecurity string           // EXTERNAL SECURITY {INVOKER|DEFINER}; "" if absent
-	HasConnection    bool             // WITH CONNECTION present
-	ConnectionName   string           // connection path text, if any
-	Options          []*OptionsEntry
-	// Body: a BEGIN…END block is captured as raw text (the procedural script
-	// statement_list is owned by the parser-scripting node; this node records the
-	// block text so the procedure round-trips and the consumer sees a body). For a
-	// LANGUAGE body, Language is set and BodyString holds the AS code.
-	BodyText      string // BEGIN…END block text (verbatim, incl. the BEGIN/END keywords); "" for a LANGUAGE body
-	Language      string // LANGUAGE <id>; "" for a BEGIN…END body
-	BodyString    string // LANGUAGE … AS <code>; "" if absent
-	HasBodyString bool
-	Loc           Loc
-}
-
-// Tag implements Node.
-func (n *CreateProcedureStmt) Tag() NodeTag { return T_CreateProcedureStmt }
-
-// ViewKind discriminates a CREATE VIEW variant: a plain view (owned by the core
-// parser-ddl node, not produced here) vs the BigQuery MATERIALIZED / APPROX
-// variants this node owns.
-type ViewKind int
-
-const (
-	ViewPlain        ViewKind = iota // plain VIEW (core node)
-	ViewMaterialized                 // MATERIALIZED VIEW
-	ViewApprox                       // APPROX VIEW
-)
-
-// String returns the view-kind keyword phrase.
-func (k ViewKind) String() string {
-	switch k {
-	case ViewMaterialized:
-		return "MATERIALIZED VIEW"
-	case ViewApprox:
-		return "APPROX VIEW"
-	default:
-		return "VIEW"
-	}
-}
-
-// CreateMaterializedViewStmt is a CREATE MATERIALIZED|APPROX VIEW statement (the
-// materialized / approx alternatives of create_view_statement). It adds, over a
-// plain view, PARTITION BY / CLUSTER BY (materialized only) and the
-// `AS REPLICA OF <source>` body alternative (query_or_replica_source).
-type CreateMaterializedViewStmt struct {
-	Kind        ViewKind // ViewMaterialized | ViewApprox
-	OrReplace   bool
-	Recursive   bool // RECURSIVE
-	IfNotExists bool
-	Name        *PathExpr
-	Columns     []*ViewColumn // column_with_options_list; nil if absent
-	SQLSecurity string        // SQL SECURITY {INVOKER|DEFINER}; "" if absent
-	PartitionBy []Node        // PARTITION BY exprs (materialized only); nil if absent
-	ClusterBy   []Node        // CLUSTER BY exprs (materialized only); nil if absent
-	Options     []*OptionsEntry
-	AsQuery     Node      // AS query body; nil when ReplicaOf is set (*QueryStmt)
-	ReplicaOf   *PathExpr // AS REPLICA OF <source> (materialized); nil if a query body
-	Loc         Loc
-}
-
-// Tag implements Node.
-func (n *CreateMaterializedViewStmt) Tag() NodeTag { return T_CreateMaterializedViewStmt }
-
-// CreateSnapshotStmt is a CREATE SNAPSHOT TABLE|SCHEMA statement (create_snapshot_statement):
-//
-//	CREATE [OR REPLACE] SNAPSHOT {TABLE | SCHEMA} [IF NOT EXISTS] <name>
-//	  CLONE <source> [FOR SYSTEM_TIME AS OF expr] [OPTIONS(…)]
-type CreateSnapshotStmt struct {
-	OrReplace     bool
-	Schema        bool // SNAPSHOT SCHEMA; false for SNAPSHOT TABLE
-	IfNotExists   bool
-	Name          *PathExpr
-	CloneSource   *PathExpr // CLONE <source>
-	ForSystemTime Node      // FOR SYSTEM_TIME AS OF expr; nil if absent
-	Where         Node      // optional WHERE filter on the clone source; nil if absent
-	Options       []*OptionsEntry
-	Loc           Loc
-}
-
-// Tag implements Node.
-func (n *CreateSnapshotStmt) Tag() NodeTag { return T_CreateSnapshotStmt }
-
 // SearchVectorIndexStmt is a CREATE [SEARCH|VECTOR] INDEX statement (the
 // SEARCH/VECTOR index_type variants of create_index_statement). It carries the
 // index name, target table, the column list or ALL COLUMNS, STORING list,
@@ -3087,95 +2873,6 @@ type SearchVectorIndexStmt struct {
 
 // Tag implements Node.
 func (n *SearchVectorIndexStmt) Tag() NodeTag { return T_SearchVectorIndexStmt }
-
-// CreateRowAccessPolicyStmt is a CREATE ROW ACCESS POLICY statement
-// (create_row_access_policy_statement):
-//
-//	CREATE [OR REPLACE] ROW ACCESS POLICY [IF NOT EXISTS] [name]
-//	  ON <table> [GRANT TO (grantees) | TO grantees] [FILTER] USING (expr)
-type CreateRowAccessPolicyStmt struct {
-	OrReplace   bool
-	IfNotExists bool
-	Name        string     // policy name (identifier?); "" if absent
-	Table       *PathExpr  // ON <table>
-	Grantees    []*Grantee // GRANT TO (…) / TO …; nil if absent
-	HasGrantTo  bool       // a grant-to clause was present (distinguishes empty list)
-	Filter      Node       // [FILTER] USING (expr) — required; the filter expression
-	Loc         Loc
-}
-
-// Tag implements Node.
-func (n *CreateRowAccessPolicyStmt) Tag() NodeTag { return T_CreateRowAccessPolicyStmt }
-
-// CreateEntityStmt is a CREATE <generic-entity> statement (create_entity_statement):
-//
-//	CREATE [OR REPLACE] <entity_type> [IF NOT EXISTS] <name> [OPTIONS(…)] [AS <body>]
-//
-// The generic-entity mechanism is how the legacy grammar parses extensible
-// object kinds whose keyword is a bare identifier — including BigQuery
-// CAPACITY / RESERVATION / ASSIGNMENT (DDL-024/025/026: `CREATE CAPACITY
-// \`p.l.c\` OPTIONS(…)`). EntityType holds the entity keyword spelling.
-type CreateEntityStmt struct {
-	OrReplace   bool
-	EntityType  string // the generic_entity_type identifier (e.g. "CAPACITY", "RESERVATION", "ASSIGNMENT", "PROJECT")
-	IfNotExists bool
-	Name        *PathExpr
-	Options     []*OptionsEntry
-	// BodyText: the AS <generic_entity_body> tail, captured as raw text (the body
-	// is a free-form JSON/string in the grammar). "" if absent.
-	BodyText string
-	Loc      Loc
-}
-
-// Tag implements Node.
-func (n *CreateEntityStmt) Tag() NodeTag { return T_CreateEntityStmt }
-
-// BQAlterObjectKind discriminates the object kind of a BigQuery-only ALTER
-// statement this node owns (the kinds the core parser-ddl node routes away).
-type BQAlterObjectKind int
-
-const (
-	BQAlterMaterializedView BQAlterObjectKind = iota // ALTER MATERIALIZED VIEW
-	BQAlterApproxView                                // ALTER APPROX VIEW
-	BQAlterSearchIndex                               // ALTER SEARCH INDEX …
-	BQAlterVectorIndex                               // ALTER VECTOR INDEX … REBUILD
-	BQAlterEntity                                    // ALTER <generic-entity> (CAPACITY/RESERVATION/…)
-)
-
-// String returns the object keyword phrase.
-func (k BQAlterObjectKind) String() string {
-	switch k {
-	case BQAlterMaterializedView:
-		return "MATERIALIZED VIEW"
-	case BQAlterApproxView:
-		return "APPROX VIEW"
-	case BQAlterSearchIndex:
-		return "SEARCH INDEX"
-	case BQAlterVectorIndex:
-		return "VECTOR INDEX"
-	default:
-		return "ENTITY"
-	}
-}
-
-// BQAlterStmt is a BigQuery-only ALTER statement: ALTER MATERIALIZED|APPROX VIEW
-// SET OPTIONS, ALTER SEARCH|VECTOR INDEX … actions, or ALTER <generic-entity>
-// SET OPTIONS / SET AS <body>.
-type BQAlterStmt struct {
-	Object       BQAlterObjectKind
-	EntityType   string // generic_entity_type spelling when Object==BQAlterEntity
-	IfExists     bool
-	Name         *PathExpr
-	OnTable      *PathExpr           // ON <table> for ALTER SEARCH|VECTOR INDEX; nil otherwise
-	Rebuild      bool                // REBUILD (search/vector index)
-	IndexActions []*AlterIndexAction // alter_index_action_list for ALTER SEARCH|VECTOR INDEX
-	SetOptions   []*OptionsEntry     // SET OPTIONS(…); nil if absent
-	SetAsBody    string              // SET AS <generic_entity_body> text (entity); "" if absent
-	Loc          Loc
-}
-
-// Tag implements Node.
-func (n *BQAlterStmt) Tag() NodeTag { return T_BQAlterStmt }
 
 // BQDropObjectKind discriminates the object kind of a BigQuery-only DROP
 // statement this node owns.
@@ -3235,30 +2932,12 @@ type BQDropStmt struct {
 // Tag implements Node.
 func (n *BQDropStmt) Tag() NodeTag { return T_BQDropStmt }
 
-// DropAllRowAccessPoliciesStmt is a DROP ALL ROW ACCESS POLICIES statement
-// (drop_all_row_access_policies_statement): `DROP ALL ROW ACCESS POLICIES ON
-// <table>`.
-type DropAllRowAccessPoliciesStmt struct {
-	Table *PathExpr // ON <table>
-	Loc   Loc
-}
-
-// Tag implements Node.
-func (n *DropAllRowAccessPoliciesStmt) Tag() NodeTag { return T_DropAllRowAccessPoliciesStmt }
-
 // Compile-time assertions that the BigQuery DDL node types satisfy Node.
 var (
 	_ Node = (*FunctionParam)(nil)
 	_ Node = (*CreateFunctionStmt)(nil)
-	_ Node = (*CreateProcedureStmt)(nil)
-	_ Node = (*CreateMaterializedViewStmt)(nil)
-	_ Node = (*CreateSnapshotStmt)(nil)
 	_ Node = (*SearchVectorIndexStmt)(nil)
-	_ Node = (*CreateRowAccessPolicyStmt)(nil)
-	_ Node = (*CreateEntityStmt)(nil)
-	_ Node = (*BQAlterStmt)(nil)
 	_ Node = (*BQDropStmt)(nil)
-	_ Node = (*DropAllRowAccessPoliciesStmt)(nil)
 )
 
 // ---------------------------------------------------------------------------
@@ -3539,24 +3218,6 @@ type MergeAction struct {
 // Tag implements Node.
 func (n *MergeAction) Tag() NodeTag { return T_MergeAction }
 
-// TruncateStmt is a TRUNCATE TABLE statement (truncate_statement):
-//
-//	TRUNCATE TABLE <path> [WHERE expr]
-//
-// Target is the table path (maybe_dashed_path_expression). Where is the optional
-// filter (ZetaSQL accepts `TRUNCATE TABLE foo WHERE bar > 3`). TRUNCATE is a
-// BigQuery DML statement; Spanner has no TRUNCATE (its DDL path syntax-rejects
-// it — non-authoritative), so TRUNCATE forms are oracled against the ZetaSQL
-// corpus + the BigQuery docs.
-type TruncateStmt struct {
-	Target *PathExpr // table path
-	Where  Node      // WHERE expr; nil if absent
-	Loc    Loc
-}
-
-// Tag implements Node.
-func (n *TruncateStmt) Tag() NodeTag { return T_TruncateStmt }
-
 // Returning is a THEN RETURN clause on a DML statement (opt_returning_clause):
 //
 //	THEN RETURN [WITH ACTION [AS action_alias]] <select_list>
@@ -3588,7 +3249,6 @@ var (
 	_ Node = (*MergeStmt)(nil)
 	_ Node = (*MergeWhen)(nil)
 	_ Node = (*MergeAction)(nil)
-	_ Node = (*TruncateStmt)(nil)
 	_ Node = (*Returning)(nil)
 )
 
@@ -3783,19 +3443,6 @@ type AssertStmt struct {
 // Tag implements Node.
 func (n *AssertStmt) Tag() NodeTag { return T_AssertStmt }
 
-// TableAndColumnInfo is one target of an ANALYZE statement (grammar:
-// table_and_column_info: maybe_dashed_path_expression column_list?). Path is the
-// (possibly dashed) table path; Columns is the optional parenthesized column
-// list, nil when absent.
-type TableAndColumnInfo struct {
-	Path    *PathExpr // table path
-	Columns []string  // optional column_list; nil if no '(' ... ')'
-	Loc     Loc
-}
-
-// Tag implements Node.
-func (n *TableAndColumnInfo) Tag() NodeTag { return T_TableAndColumnInfo }
-
 // AnalyzeStmt is an ANALYZE statement (grammar: analyze_statement):
 //
 //	ANALYZE [OPTIONS (...)] [target [, target ...]]
@@ -3805,8 +3452,7 @@ func (n *TableAndColumnInfo) Tag() NodeTag { return T_TableAndColumnInfo }
 // the whole database — the only form the Spanner emulator accepts; targets are a
 // BigQuery-union form, see the node header).
 type AnalyzeStmt struct {
-	Options []*OptionsEntry       // OPTIONS(...); nil if absent
-	Targets []*TableAndColumnInfo // table_and_column_info_list; nil if absent
+	Options []*OptionsEntry // OPTIONS(...); nil if absent
 	Loc     Loc
 }
 
@@ -3993,7 +3639,6 @@ var (
 	_ Node = (*BatchStmt)(nil)
 	_ Node = (*AssertStmt)(nil)
 	_ Node = (*AnalyzeStmt)(nil)
-	_ Node = (*TableAndColumnInfo)(nil)
 	_ Node = (*DescribeStmt)(nil)
 	_ Node = (*RenameStmt)(nil)
 	_ Node = (*CallArg)(nil)
@@ -5180,26 +4825,6 @@ var (
 // queries (DECLARE … DEFAULT (subquery), FOR … IN (query), the SQL statements in
 // every body).
 
-// DeclareStmt is a DECLARE statement (variable_declaration):
-//
-//	DECLARE id [, id ...] type [DEFAULT expr]
-//	DECLARE id [, id ...] DEFAULT expr
-//
-// Names is the declared variable list (≥1). Type is the declared type
-// (variable_declaration's first alternative); it is nil for the DEFAULT-only
-// alternative (`DECLARE x DEFAULT 5`, where the type is inferred). Default is the
-// DEFAULT initializer expression (opt_default_expression / the DEFAULT
-// alternative); nil when absent.
-type DeclareStmt struct {
-	Names   []*Identifier // declared variable names (≥1)
-	Type    *TypeRef      // declared type; nil for the DEFAULT-only form
-	Default Node          // DEFAULT initializer expression; nil if absent
-	Loc     Loc
-}
-
-// Tag implements Node.
-func (n *DeclareStmt) Tag() NodeTag { return T_DeclareStmt }
-
 // SetStmtKind discriminates the set_statement alternatives.
 type SetStmtKind int
 
@@ -5239,192 +4864,6 @@ type SetStmt struct {
 // Tag implements Node.
 func (n *SetStmt) Tag() NodeTag { return T_SetStmt }
 
-// IfStmt is an IF statement (if_statement):
-//
-//	IF expr THEN [statement_list] [ELSEIF expr THEN ...]... [ELSE [statement_list]] END IF
-//
-// Cond is the leading condition; Then is its (possibly empty) statement_list.
-// ElseIf holds the ELSEIF clauses (nil if none). Else is the trailing ELSE
-// statement_list; HasElse distinguishes a present-but-empty ELSE (`ELSE END IF`)
-// from an absent ELSE (both leave Else nil).
-type IfStmt struct {
-	Cond    Node            // the IF condition
-	Then    []Node          // the THEN statement_list (may be empty)
-	ElseIf  []*ElseIfClause // ELSEIF clauses; nil if none
-	Else    []Node          // ELSE statement_list; nil if HasElse is false
-	HasElse bool            // an ELSE clause was present (even if its body is empty)
-	Loc     Loc
-}
-
-// Tag implements Node.
-func (n *IfStmt) Tag() NodeTag { return T_IfStmt }
-
-// ElseIfClause is one ELSEIF arm of an IF statement (elseif_clauses):
-// `ELSEIF expr THEN [statement_list]`.
-type ElseIfClause struct {
-	Cond Node   // the ELSEIF condition
-	Then []Node // the THEN statement_list (may be empty)
-	Loc  Loc
-}
-
-// Tag implements Node.
-func (n *ElseIfClause) Tag() NodeTag { return T_ElseIfClause }
-
-// CaseStmt is a CASE statement (case_statement) — the procedural form, distinct
-// from the CASE expression (CaseExpr):
-//
-//	CASE [operand] WHEN expr THEN [statement_list] [WHEN ...]... [ELSE [statement_list]] END CASE
-//
-// Operand is the optional search expression (`CASE x WHEN ...`); nil for the
-// searched form (`CASE WHEN cond ...`). Whens holds the WHEN/THEN clauses (≥1).
-// Else is the trailing ELSE statement_list; HasElse marks a present (possibly
-// empty) ELSE.
-type CaseStmt struct {
-	Operand Node              // optional CASE operand; nil for the searched form
-	Whens   []*WhenThenClause // WHEN expr THEN ... clauses (≥1)
-	Else    []Node            // ELSE statement_list; nil if HasElse is false
-	HasElse bool              // an ELSE clause was present
-	Loc     Loc
-}
-
-// Tag implements Node.
-func (n *CaseStmt) Tag() NodeTag { return T_CaseStmt }
-
-// WhenThenClause is one WHEN/THEN arm of a procedural CASE statement
-// (when_then_clauses): `WHEN expr THEN [statement_list]`.
-type WhenThenClause struct {
-	Cond Node   // the WHEN condition
-	Then []Node // the THEN statement_list (may be empty)
-	Loc  Loc
-}
-
-// Tag implements Node.
-func (n *WhenThenClause) Tag() NodeTag { return T_WhenThenClause }
-
-// WhileStmt is a WHILE statement (while_statement):
-//
-//	WHILE expr DO [statement_list] END WHILE
-//
-// Cond is the loop condition; Body is the loop statement_list (may be empty).
-type WhileStmt struct {
-	Cond Node   // the WHILE condition
-	Body []Node // the loop body statement_list (may be empty)
-	Loc  Loc
-}
-
-// Tag implements Node.
-func (n *WhileStmt) Tag() NodeTag { return T_WhileStmt }
-
-// LoopStmt is a LOOP statement (loop_statement):
-//
-//	LOOP [statement_list] END LOOP
-//
-// Body is the loop statement_list (may be empty). The loop is exited via BREAK /
-// LEAVE.
-type LoopStmt struct {
-	Body []Node // the loop body statement_list (may be empty)
-	Loc  Loc
-}
-
-// Tag implements Node.
-func (n *LoopStmt) Tag() NodeTag { return T_LoopStmt }
-
-// RepeatStmt is a REPEAT statement (repeat_statement):
-//
-//	REPEAT [statement_list] UNTIL expr END REPEAT
-//
-// Body is the loop statement_list (may be empty). Until is the until_clause
-// boolean condition evaluated after each iteration (required).
-type RepeatStmt struct {
-	Body  []Node // the loop body statement_list (may be empty)
-	Until Node   // the UNTIL condition (required)
-	Loc   Loc
-}
-
-// Tag implements Node.
-func (n *RepeatStmt) Tag() NodeTag { return T_RepeatStmt }
-
-// ForInStmt is a FOR…IN statement (for_in_statement):
-//
-//	FOR id IN (query) DO [statement_list] END FOR
-//
-// Var is the loop variable identifier; Query is the parenthesized source query;
-// Body is the loop statement_list (may be empty).
-type ForInStmt struct {
-	Var   *Identifier // loop variable
-	Query *QueryStmt  // the parenthesized source query
-	Body  []Node      // the loop body statement_list (may be empty)
-	Loc   Loc
-}
-
-// Tag implements Node.
-func (n *ForInStmt) Tag() NodeTag { return T_ForInStmt }
-
-// BeginEndBlock is a procedural BEGIN…END block (begin_end_block):
-//
-//	BEGIN [statement_list] [EXCEPTION WHEN ERROR THEN statement_list] END
-//
-// Body is the main statement_list (may be empty). Exception is the EXCEPTION
-// handler's statement_list (opt_exception_handler); HasException marks a present
-// handler (even with an empty body), distinct from an absent one (both leave
-// Exception nil). A BEGIN…END block is the one scripting form the Spanner
-// emulator parses as a top-level statement (oracle: accept, "BeginStmt").
-type BeginEndBlock struct {
-	Body         []Node // the block statement_list (may be empty)
-	Exception    []Node // the EXCEPTION WHEN ERROR THEN statement_list; nil if HasException is false
-	HasException bool   // an EXCEPTION handler was present
-	Loc          Loc
-}
-
-// Tag implements Node.
-func (n *BeginEndBlock) Tag() NodeTag { return T_BeginEndBlock }
-
-// BreakStmt is a BREAK / LEAVE statement (break_statement): `BREAK [id]` or
-// `LEAVE [id]`. LEAVE is a synonym for BREAK; IsLeave records which keyword was
-// used so the source verb round-trips. Label is the optional target loop/block
-// label; "" if absent.
-type BreakStmt struct {
-	IsLeave bool   // LEAVE (true) vs BREAK (false)
-	Label   string // optional target label; "" if absent
-	Loc     Loc
-}
-
-// Tag implements Node.
-func (n *BreakStmt) Tag() NodeTag { return T_BreakStmt }
-
-// ContinueStmt is a CONTINUE / ITERATE statement (continue_statement):
-// `CONTINUE [id]` or `ITERATE [id]`. ITERATE is a synonym for CONTINUE; IsIterate
-// records the keyword. Label is the optional target loop label; "" if absent.
-type ContinueStmt struct {
-	IsIterate bool   // ITERATE (true) vs CONTINUE (false)
-	Label     string // optional target label; "" if absent
-	Loc       Loc
-}
-
-// Tag implements Node.
-func (n *ContinueStmt) Tag() NodeTag { return T_ContinueStmt }
-
-// ReturnStmt is a RETURN statement (return_statement): a bare `RETURN` that stops
-// execution of the multi-statement script. GoogleSQL's RETURN carries no value.
-type ReturnStmt struct {
-	Loc Loc
-}
-
-// Tag implements Node.
-func (n *ReturnStmt) Tag() NodeTag { return T_ReturnStmt }
-
-// RaiseStmt is a RAISE statement (raise_statement): `RAISE` (re-raise the caught
-// exception, valid only inside an EXCEPTION handler) or
-// `RAISE USING MESSAGE = expr` (raise a custom error). Message is the
-// USING MESSAGE expression; nil for a bare RAISE.
-type RaiseStmt struct {
-	Message Node // USING MESSAGE = expr; nil for a bare RAISE
-	Loc     Loc
-}
-
-// Tag implements Node.
-func (n *RaiseStmt) Tag() NodeTag { return T_RaiseStmt }
-
 // ExecuteImmediateStmt is an EXECUTE IMMEDIATE statement (execute_immediate):
 //
 //	EXECUTE IMMEDIATE sql_expr [INTO id [, id ...]] [USING arg [, arg ...]]
@@ -5456,46 +4895,11 @@ type UsingArg struct {
 // Tag implements Node.
 func (n *UsingArg) Tag() NodeTag { return T_UsingArg }
 
-// LabeledStmt is a labeled procedural statement (the
-// `label ':' unterminated_unlabeled_script_statement identifier?` alternative of
-// unterminated_script_statement):
-//
-//	label: <block-or-loop> [end_label]
-//
-// Only the unlabeled block forms (BEGIN…END, WHILE, LOOP, REPEAT, FOR-IN) can be
-// labeled. Label is the leading label name; Stmt is the wrapped statement;
-// EndLabel is the optional trailing label after the END (must match Label per
-// BigQuery semantics, though the grammar does not enforce it here); "" if absent.
-type LabeledStmt struct {
-	Label    string // leading label name
-	Stmt     Node   // the labeled block/loop statement
-	EndLabel string // optional trailing label after END; "" if absent
-	Loc      Loc
-}
-
-// Tag implements Node.
-func (n *LabeledStmt) Tag() NodeTag { return T_LabeledStmt }
-
 // Compile-time assertions that the scripting node types satisfy Node.
 var (
-	_ Node = (*DeclareStmt)(nil)
 	_ Node = (*SetStmt)(nil)
-	_ Node = (*IfStmt)(nil)
-	_ Node = (*ElseIfClause)(nil)
-	_ Node = (*CaseStmt)(nil)
-	_ Node = (*WhenThenClause)(nil)
-	_ Node = (*WhileStmt)(nil)
-	_ Node = (*LoopStmt)(nil)
-	_ Node = (*RepeatStmt)(nil)
-	_ Node = (*ForInStmt)(nil)
-	_ Node = (*BeginEndBlock)(nil)
-	_ Node = (*BreakStmt)(nil)
-	_ Node = (*ContinueStmt)(nil)
-	_ Node = (*ReturnStmt)(nil)
-	_ Node = (*RaiseStmt)(nil)
 	_ Node = (*ExecuteImmediateStmt)(nil)
 	_ Node = (*UsingArg)(nil)
-	_ Node = (*LabeledStmt)(nil)
 )
 
 // ---------------------------------------------------------------------------
@@ -5561,102 +4965,9 @@ type AlterModelStmt struct {
 // Tag implements Node.
 func (n *AlterModelStmt) Tag() NodeTag { return T_AlterModelStmt }
 
-// CreateConnectionStmt is a `CREATE [OR REPLACE] CONNECTION [IF NOT EXISTS] <path> [OPTIONS(...)]` statement.
-type CreateConnectionStmt struct {
-	OrReplace   bool
-	IfNotExists bool
-	Name        *PathExpr
-	Options     []*OptionsEntry
-	Loc         Loc
-}
-
-func (n *CreateConnectionStmt) Tag() NodeTag { return T_CreateConnectionStmt }
-
-// CreateConstantStmt is a `CREATE [OR REPLACE] [scope] CONSTANT [IF NOT EXISTS] <path> = <expr>` statement.
-type CreateConstantStmt struct {
-	OrReplace   bool
-	Scope       string
-	IfNotExists bool
-	Name        *PathExpr
-	Value       Node
-	Loc         Loc
-}
-
-func (n *CreateConstantStmt) Tag() NodeTag { return T_CreateConstantStmt }
-
-// PrivilegeRestrictionAction is one action in `ALTER PRIVILEGE RESTRICTION`.
-type PrivilegeRestrictionAction struct {
-	Kind        string // "RESTRICT TO" | "ADD" | "REMOVE"
-	IfNotExists bool
-	IfExists    bool
-	Grantees    []*Grantee
-	Loc         Loc
-}
-
-func (n *PrivilegeRestrictionAction) Tag() NodeTag { return T_PrivilegeRestrictionAction }
-
-// PrivilegeRestrictionStmt is a CREATE / ALTER / DROP PRIVILEGE RESTRICTION statement.
-type PrivilegeRestrictionStmt struct {
-	Action      string // "CREATE" | "ALTER" | "DROP"
-	OrReplace   bool
-	IfNotExists bool
-	IfExists    bool
-	Privileges  []*Privilege
-	ObjectType  string
-	Path        *PathExpr
-	RestrictTo  []*Grantee
-	Actions     []*PrivilegeRestrictionAction
-	Loc         Loc
-}
-
-func (n *PrivilegeRestrictionStmt) Tag() NodeTag { return T_PrivilegeRestrictionStmt }
-
-// RowAccessPolicyAction is one action in `ALTER [ALL] ROW ACCESS POLICY/POLICIES`.
-type RowAccessPolicyAction struct {
-	Kind     string // "GRANT TO" | "FILTER USING" | "REVOKE FROM" | "REVOKE FROM ALL" | "RENAME TO"
-	Grantees []*Grantee
-	Filter   Node
-	RenameTo string
-	Loc      Loc
-}
-
-func (n *RowAccessPolicyAction) Tag() NodeTag { return T_RowAccessPolicyAction }
-
-// AlterRowAccessPolicyStmt is an `ALTER [ALL] ROW ACCESS POLICY/POLICIES ...` statement.
-type AlterRowAccessPolicyStmt struct {
-	All      bool
-	IfExists bool
-	Name     string
-	Table    *PathExpr
-	Actions  []*RowAccessPolicyAction
-	Loc      Loc
-}
-
-func (n *AlterRowAccessPolicyStmt) Tag() NodeTag { return T_AlterRowAccessPolicyStmt }
-
-// AlterIndexAction is one action in `ALTER SEARCH|VECTOR INDEX`.
-type AlterIndexAction struct {
-	Kind        string // "SET OPTIONS" | "ADD COLUMN" | "DROP COLUMN" | "ALTER COLUMN" | "REBUILD"
-	IfNotExists bool
-	IfExists    bool
-	Column      string
-	Type        *TypeRef
-	Options     []*OptionsEntry
-	Loc         Loc
-}
-
-func (n *AlterIndexAction) Tag() NodeTag { return T_AlterIndexAction }
-
 var (
 	_ Node = (*GraphTableQuery)(nil)
 	_ Node = (*ExplainStmt)(nil)
 	_ Node = (*DefineTableStmt)(nil)
 	_ Node = (*CreateModelStmt)(nil)
-	_ Node = (*CreateConnectionStmt)(nil)
-	_ Node = (*CreateConstantStmt)(nil)
-	_ Node = (*PrivilegeRestrictionAction)(nil)
-	_ Node = (*PrivilegeRestrictionStmt)(nil)
-	_ Node = (*RowAccessPolicyAction)(nil)
-	_ Node = (*AlterRowAccessPolicyStmt)(nil)
-	_ Node = (*AlterIndexAction)(nil)
 )

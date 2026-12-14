@@ -2011,9 +2011,6 @@ func (w *spanWalker) discoverTables(node ast.Node) {
 		w.walkSubqueriesOnly(n.CopySystemTime)
 		w.walkSubqueriesOnly(n.CopyWhere)
 		w.walkOptionsSubqueries(n.Options)
-		if n.Interleave != nil {
-			w.recordTable(n.Interleave.Parent, "")
-		}
 		w.recordConstraintRefs(n.Constraints)
 		for _, col := range n.Columns {
 			if col != nil && col.ForeignKey != nil {
@@ -2565,11 +2562,6 @@ func (ew *exprWalk) walk(node ast.Node) {
 				ew.walk(f.Value)
 			}
 		}
-		if e.Braced != nil {
-			ew.walkList(e.Braced.Fields)
-		}
-	case *ast.BracedConstructor:
-		ew.walkList(e.Fields)
 	case *ast.ReplaceFieldsExpr:
 		ew.walk(e.Expr)
 		for _, f := range e.Items {

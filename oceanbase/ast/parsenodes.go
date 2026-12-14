@@ -39,12 +39,10 @@ type SelectStmt struct {
 	SetAll            bool         // ALL modifier for set operations
 	Left              *SelectStmt  // left side of set operation
 	Right             *SelectStmt  // right side of set operation
-	// TableSource and ValuesSource are the TABLE or VALUES query primary this
-	// node stands for. The source holds only its table or rows; the ORDER BY,
-	// LIMIT, and INTO after it are this node's, except that an ORDER BY and
-	// LIMIT after the last operand of a set operation are the set operation's.
-	// OceanBase has no TABLE query, so the parser never sets TableSource.
-	TableSource  *TableStmt  // TABLE query primary; never set by the parser
+	// ValuesSource is the VALUES query primary this node stands for. It holds
+	// only the rows; the ORDER BY, LIMIT, and INTO after it are this node's,
+	// except that an ORDER BY and LIMIT after the last operand of a set
+	// operation are the set operation's.
 	ValuesSource *ValuesStmt // VALUES query primary
 	// ParenSource is the inner query of a parenthesized query expression
 	// ( SELECT ... ). When non-nil this node is a parentheses wrapper: its own
@@ -133,7 +131,6 @@ type InsertStmt struct {
 	Columns        []*ColumnRef  // explicit column list; nil without one, non-nil and empty for ()
 	Values         [][]ExprNode  // VALUES rows; a row of () has no elements
 	Select         *SelectStmt   // INSERT ... SELECT
-	TableSource    *TableStmt    // INSERT ... TABLE table_name (MySQL 8.0.19+); never set by the parser
 	SetList        []*Assignment // INSERT ... SET col=val (MySQL extension)
 	RowAlias       string        // AS row_alias (MySQL 8.0.19+)
 	ColAliases     []string      // (col_alias, ...) after row_alias
@@ -452,7 +449,7 @@ func (c *IndexColumn) nodeTag() {}
 type IndexOption struct {
 	Loc   Loc
 	Name  string
-	Value Node // heterogeneous: may be *String, *Integer, or other literal nodes
+	Value Node // heterogeneous: a *String or another literal node
 	// Properties holds a key = value list: PARSER_PROPERTIES on a fulltext index, the
 	// WITH (...) a vector index takes its parameters from, or STORAGE_CACHE_POLICY. nil
 	// for every other option.
@@ -3264,28 +3261,6 @@ type DeclareCursorStmt struct {
 func (s *DeclareCursorStmt) nodeTag()  {}
 func (s *DeclareCursorStmt) stmtNode() {}
 
-// TableStmt represents a TABLE statement (MySQL 8.0.19+).
-// TABLE t is equivalent to SELECT * FROM t.
-//
-// OceanBase has no TABLE query, so the parser never builds a TableStmt: "TABLE
-// t" is 1064 there as a statement and wherever a query goes. The type stays so
-// code written against the MySQL-shaped tree keeps compiling.
-//
-// A TableStmt that stands alone (a statement, an EXPLAIN target, the source
-// of INSERT ... TABLE) holds its own ORDER BY, LIMIT, and INTO. As the
-// TableSource of a SelectStmt (a subquery, a set-operation operand, a CTE or
-// view body) it holds only the table, and the SelectStmt holds the clauses.
-type TableStmt struct {
-	Loc     Loc
-	Table   *TableRef      // table name
-	OrderBy []*OrderByItem // optional ORDER BY
-	Limit   *Limit         // optional LIMIT/OFFSET
-	Into    *IntoClause    // optional INTO OUTFILE/DUMPFILE/var
-}
-
-func (s *TableStmt) nodeTag()  {}
-func (s *TableStmt) stmtNode() {}
-
 // ValuesStmt represents a VALUES query primary: VALUES ROW(1,2), ROW(3,4).
 //
 // The parser builds one only as the ValuesSource of a SelectStmt, which holds its
@@ -3644,50 +3619,6 @@ func (s *DropSpatialRefSysStmt) stmtNode() {}
 // answers 1064 for CREATE, ALTER and DROP RESOURCE GROUP and for SET RESOURCE
 // GROUP, so the parser reads none of them and produces none of these nodes.
 // The types stay because callers name them in type switches.
-
-// VCPUSpec represents a VCPU specification in a resource group (e.g., 0-3 or 5).
-type VCPUSpec struct {
-	Start int64
-	End   int64 // -1 means single CPU (no range)
-}
-
-func (v *VCPUSpec) nodeTag() {}
-
-// CreateResourceGroupStmt represents a CREATE RESOURCE GROUP statement.
-type CreateResourceGroupStmt struct {
-	Loc            Loc
-	Name           string     // group name
-	Type           string     // SYSTEM or USER
-	VCPUs          []VCPUSpec // VCPU specs
-	ThreadPriority *int64     // THREAD_PRIORITY value
-	Enable         *bool      // ENABLE or DISABLE (nil = not specified)
-}
-
-func (s *CreateResourceGroupStmt) nodeTag()  {}
-func (s *CreateResourceGroupStmt) stmtNode() {}
-
-// AlterResourceGroupStmt represents an ALTER RESOURCE GROUP statement.
-type AlterResourceGroupStmt struct {
-	Loc            Loc
-	Name           string     // group name
-	VCPUs          []VCPUSpec // VCPU specs
-	ThreadPriority *int64     // THREAD_PRIORITY value
-	Enable         *bool      // ENABLE or DISABLE (nil = not specified)
-	Force          bool       // FORCE
-}
-
-func (s *AlterResourceGroupStmt) nodeTag()  {}
-func (s *AlterResourceGroupStmt) stmtNode() {}
-
-// DropResourceGroupStmt represents a DROP RESOURCE GROUP statement.
-type DropResourceGroupStmt struct {
-	Loc   Loc
-	Name  string // group name
-	Force bool   // FORCE
-}
-
-func (s *DropResourceGroupStmt) nodeTag()  {}
-func (s *DropResourceGroupStmt) stmtNode() {}
 
 // AlterViewStmt represents an ALTER VIEW statement.
 type AlterViewStmt struct {
@@ -4133,18 +4064,6 @@ type RenameUserPair struct {
 
 func (p *RenameUserPair) nodeTag() {}
 
-// SetResourceGroupStmt represents a SET RESOURCE GROUP statement. This engine
-// has no such statement and the parser produces none of these; see the note on
-// VCPUSpec.
-type SetResourceGroupStmt struct {
-	Loc       Loc
-	Name      string  // group name
-	ThreadIDs []int64 // FOR thread_id [, thread_id] ...
-}
-
-func (s *SetResourceGroupStmt) nodeTag()  {}
-func (s *SetResourceGroupStmt) stmtNode() {}
-
 // HelpStmt represents a HELP 'topic' statement.
 type HelpStmt struct {
 	Loc   Loc
@@ -4153,13 +4072,3 @@ type HelpStmt struct {
 
 func (s *HelpStmt) nodeTag()  {}
 func (s *HelpStmt) stmtNode() {}
-
-// RawStmt wraps a statement node with its location span.
-type RawStmt struct {
-	Loc     Loc
-	StmtLen int
-	Stmt    StmtNode
-}
-
-func (s *RawStmt) nodeTag()  {}
-func (s *RawStmt) stmtNode() {}

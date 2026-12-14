@@ -695,8 +695,6 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Str)
 	case *PurgeBinaryLogsStmt:
 		Walk(v, n.BeforeExpr)
-	case *RawStmt:
-		Walk(v, n.Stmt)
 	case *RenameTablePair:
 		if n.Old != nil {
 			Walk(v, n.Old)

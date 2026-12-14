@@ -44,42 +44,6 @@ func intVal(n nodes.Node) int64 {
 	return 0
 }
 
-// deparseAConst converts an A_Const node to its string representation.
-func deparseAConst(n nodes.Node) string {
-	switch v := n.(type) {
-	case *nodes.A_Const:
-		if v.Isnull {
-			return "NULL"
-		}
-		return deparseAConst(v.Val)
-	case *nodes.Integer:
-		return fmt.Sprintf("%d", v.Ival)
-	case *nodes.Float:
-		return v.Fval
-	case *nodes.String:
-		return v.Str
-	case *nodes.Boolean:
-		if v.Boolval {
-			return "true"
-		}
-		return "false"
-	default:
-		return fmt.Sprintf("%v", n)
-	}
-}
-
-// deparseDatumList converts a list of datum nodes to strings.
-func deparseDatumList(list *nodes.List) []string {
-	if list == nil {
-		return nil
-	}
-	result := make([]string, 0, len(list.Items))
-	for _, item := range list.Items {
-		result = append(result, deparseAConst(item))
-	}
-	return result
-}
-
 // stringListItems extracts all string values from a List of String nodes.
 func stringListItems(list *nodes.List) []string {
 	if list == nil {
@@ -230,10 +194,7 @@ func (c *Catalog) resolveTypeName(tn *nodes.TypeName) (uint32, int32, error) {
 //
 // History: prior to this fix, typeNameParts treated len > 2 as
 // ("", lastItem) — silently dropping ALL qualification beyond the last
-// component. That broke 3-component names in three currently-reachable
-// flows: %TYPE references, parseAnyName-driven CREATE TABLE OF / ALTER
-// TABLE OF / COMMENT ON CONSTRAINT ON DOMAIN, and (after the paired
-// parseGenericType fix) every type position. See
+// component, which broke 3-component names in every type position. See
 // docs/plans/2026-04-14-pg-followups.md for the full audit.
 func typeNameParts(tn *nodes.TypeName) (schema, name string) {
 	if tn.Names == nil {
@@ -260,135 +221,6 @@ func typeNameParts(tn *nodes.TypeName) (schema, name string) {
 		// type — a silent success bug that codex caught during the
 		// implementation review of this commit's predecessor.
 		return "", ""
-	}
-}
-
-// nodeConstraintType converts a pgparser ConstrType to the catalog ConstraintType.
-func nodeConstraintType(ct nodes.ConstrType) (ConstraintType, bool) {
-	switch ct {
-	case nodes.CONSTR_PRIMARY:
-		return ConstraintPK, true
-	case nodes.CONSTR_UNIQUE:
-		return ConstraintUnique, true
-	case nodes.CONSTR_FOREIGN:
-		return ConstraintFK, true
-	case nodes.CONSTR_CHECK:
-		return ConstraintCheck, true
-	case nodes.CONSTR_EXCLUSION:
-		return ConstraintExclude, true
-	default:
-		return 0, false
-	}
-}
-
-// convertConstraintNode converts a pgparser Constraint node to a catalog ConstraintDef.
-func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
-	ct, ok := nodeConstraintType(con.Contype)
-	if !ok {
-		return ConstraintDef{}, false
-	}
-
-	def := ConstraintDef{
-		Name: con.Conname,
-		Type: ct,
-	}
-
-	// Extract deferrable flags (applies to PK, UNIQUE, FK).
-	def.Deferrable = con.Deferrable
-	def.Deferred = con.Initdeferred
-	def.SkipValidation = con.SkipValidation
-
-	switch ct {
-	case ConstraintPK, ConstraintUnique:
-		def.Columns = stringListItems(con.Keys)
-		def.IndexName = con.Indexname // user-specified USING INDEX name
-	case ConstraintFK:
-		def.Columns = stringListItems(con.FkAttrs)
-		def.RefColumns = stringListItems(con.PkAttrs)
-		if con.Pktable != nil {
-			def.RefSchema = con.Pktable.Schemaname
-			def.RefTable = con.Pktable.Relname
-		}
-		def.FKUpdAction = normalizeFKAction(con.FkUpdaction)
-		def.FKDelAction = normalizeFKAction(con.FkDelaction)
-		def.FKMatchType = normalizeFKMatch(con.FkMatchtype)
-	case ConstraintCheck:
-		def.RawCheckExpr = con.RawExpr
-		def.CheckExpr = con.CookedExpr
-		// Raw check expression text will be filled from AnalyzeStandaloneExpr + DeparseExpr
-		// in addCheckConstraint.
-	case ConstraintExclude:
-		def.AccessMethod = con.AccessMethod
-		if def.AccessMethod == "" {
-			def.AccessMethod = "gist"
-		}
-		// Extract exclusion columns and operators from con.Exclusions.
-		// pgparser output: list of pair-Lists, each [IndexElem, opList].
-		// Manual construction: flat alternating [IndexElem, opList, IndexElem, opList, ...].
-		if con.Exclusions != nil {
-			items := con.Exclusions.Items
-			// Detect format: if first item is a List (not IndexElem), use nested pair format.
-			if len(items) > 0 {
-				if _, isPair := items[0].(*nodes.List); isPair {
-					// Nested pair format (pgparser output).
-					for _, item := range items {
-						pair, ok := item.(*nodes.List)
-						if !ok || len(pair.Items) < 2 {
-							continue
-						}
-						if elem, ok := pair.Items[0].(*nodes.IndexElem); ok && elem.Name != "" {
-							def.Columns = append(def.Columns, elem.Name)
-						}
-						if opList, ok := pair.Items[1].(*nodes.List); ok {
-							opName := ""
-							for _, n := range opList.Items {
-								opName = stringVal(n)
-							}
-							def.ExclOps = append(def.ExclOps, opName)
-						}
-					}
-				} else {
-					// Flat alternating format (manual construction).
-					for i := 0; i < len(items)-1; i += 2 {
-						if elem, ok := items[i].(*nodes.IndexElem); ok && elem.Name != "" {
-							def.Columns = append(def.Columns, elem.Name)
-						}
-						if opList, ok := items[i+1].(*nodes.List); ok {
-							opName := ""
-							for _, n := range opList.Items {
-								opName = stringVal(n)
-							}
-							def.ExclOps = append(def.ExclOps, opName)
-						}
-					}
-				}
-			}
-		}
-	}
-
-	return def, true
-}
-
-// normalizeFKAction maps pgparser FK action bytes to PG pg_constraint format.
-// PG uses: 'a'=NO ACTION, 'r'=RESTRICT, 'c'=CASCADE, 'n'=SET NULL, 'd'=SET DEFAULT.
-// pgparser uses the same chars. Default (zero) maps to 'a' (NO ACTION).
-func normalizeFKAction(action byte) byte {
-	switch action {
-	case 'a', 'r', 'c', 'n', 'd':
-		return action
-	default:
-		return 'a' // NO ACTION
-	}
-}
-
-// normalizeFKMatch maps pgparser FK match type to PG format.
-// 's'=SIMPLE, 'f'=FULL, 'p'=PARTIAL. Default maps to 's'.
-func normalizeFKMatch(matchType byte) byte {
-	switch matchType {
-	case 's', 'f', 'p':
-		return matchType
-	default:
-		return 's' // SIMPLE
 	}
 }
 
@@ -484,24 +316,5 @@ func defElemBool(d *nodes.DefElem) bool {
 		return strings.ToLower(v.Str) == "true" || v.Str == "1"
 	default:
 		return false
-	}
-}
-
-// isSerialType checks if a type name represents a SERIAL type and returns
-// the serial width (2=smallserial, 4=serial, 8=bigserial), or 0 if not serial.
-func isSerialType(tn *nodes.TypeName) byte {
-	if tn == nil || tn.Names == nil {
-		return 0
-	}
-	_, name := typeNameParts(tn)
-	switch strings.ToLower(name) {
-	case "smallserial", "serial2":
-		return 2
-	case "serial", "serial4":
-		return 4
-	case "bigserial", "serial8":
-		return 8
-	default:
-		return 0
 	}
 }

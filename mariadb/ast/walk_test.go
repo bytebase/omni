@@ -138,20 +138,20 @@ func allKnownNodes() []Node {
 		&CreateTableStmt{}, &CreateIndexStmt{}, &CreateViewStmt{}, &CreateDatabaseStmt{},
 		&CreateFunctionStmt{}, &CreateTriggerStmt{}, &CreateEventStmt{},
 		&CreateUserStmt{}, &CreateRoleStmt{}, &CreateServerStmt{},
-		&CreateTablespaceStmt{}, &CreateResourceGroupStmt{}, &CreateSpatialRefSysStmt{},
-		&CreateLogfileGroupStmt{},
+		&CreateSpatialRefSysStmt{},
+
 		&AlterTableStmt{}, &AlterDatabaseStmt{}, &AlterViewStmt{}, &AlterEventStmt{},
 		&AlterRoutineStmt{}, &AlterUserStmt{}, &AlterServerStmt{},
-		&AlterTablespaceStmt{}, &AlterResourceGroupStmt{}, &AlterInstanceStmt{},
-		&AlterLogfileGroupStmt{},
+		&AlterInstanceStmt{},
+
 		&DropTableStmt{}, &DropIndexStmt{}, &DropViewStmt{}, &DropDatabaseStmt{},
 		&DropRoutineStmt{}, &DropTriggerStmt{}, &DropEventStmt{},
 		&DropUserStmt{}, &DropRoleStmt{}, &DropServerStmt{},
-		&DropTablespaceStmt{}, &DropResourceGroupStmt{}, &DropSpatialRefSysStmt{},
-		&DropLogfileGroupStmt{},
+		&DropSpatialRefSysStmt{},
+
 		&TruncateStmt{}, &RenameTableStmt{}, &RenameUserStmt{},
 		&SetStmt{}, &SetTransactionStmt{}, &SetPasswordStmt{},
-		&SetRoleStmt{}, &SetDefaultRoleStmt{}, &SetResourceGroupStmt{},
+		&SetRoleStmt{}, &SetDefaultRoleStmt{},
 		&ShowStmt{}, &UseStmt{}, &ExplainStmt{},
 		&BeginStmt{}, &CommitStmt{}, &RollbackStmt{}, &SavepointStmt{},
 		&LockTablesStmt{}, &UnlockTablesStmt{},
@@ -177,10 +177,10 @@ func allKnownNodes() []Node {
 		&InstallPluginStmt{}, &UninstallPluginStmt{},
 		&InstallComponentStmt{}, &UninstallComponentStmt{},
 		&LockInstanceStmt{}, &UnlockInstanceStmt{},
-		&TableStmt{}, &ValuesStmt{},
+		&ValuesStmt{},
 		&BinlogStmt{}, &CloneStmt{}, &ShutdownStmt{},
 		&HelpStmt{}, &PurgeBinaryLogsStmt{}, &ImportTableStmt{},
-		&RawStmt{},
+
 		// Sequence statements (BYT-9135)
 		&CreateSequenceStmt{}, &AlterSequenceStmt{}, &DropSequenceStmt{},
 
@@ -218,7 +218,7 @@ func allKnownNodes() []Node {
 
 		// User/grant components
 		&UserSpec{}, &RequireClause{}, &ResourceOption{},
-		&GrantTarget{}, &VCPUSpec{},
+		&GrantTarget{},
 
 		// Replication components
 		&ReplicationOption{}, &ReplicationFilter{},
@@ -236,16 +236,15 @@ func allKnownNodes() []Node {
 		&LoadIndexTable{},
 
 		// Value nodes
-		&List{}, &String{}, &Integer{},
+		&List{}, &String{},
 	}
 }
 
 // TestWalkNestedSlices pins that Walk reaches the nodes a statement holds in a
-// slice of slices or by value.
+// slice of slices.
 func TestWalkNestedSlices(t *testing.T) {
 	a, b, c := &IntLit{Value: 1}, &IntLit{Value: 2}, &IntLit{Value: 3}
 	rows := [][]ExprNode{{a, b}, {c}}
-	group := &CreateResourceGroupStmt{VCPUs: []VCPUSpec{{Start: 0, End: 1}, {Start: 3, End: 3}}}
 	for _, tc := range []struct {
 		name string
 		root Node
@@ -253,7 +252,6 @@ func TestWalkNestedSlices(t *testing.T) {
 	}{
 		{"INSERT ... VALUES", &InsertStmt{Values: rows}, []Node{a, b, c}},
 		{"VALUES", &ValuesStmt{Rows: rows}, []Node{a, b, c}},
-		{"VCPU", group, []Node{&group.VCPUs[0], &group.VCPUs[1]}},
 	} {
 		var got []Node
 		Inspect(tc.root, func(n Node) bool {

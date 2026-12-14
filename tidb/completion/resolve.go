@@ -133,7 +133,7 @@ func resolveRuleWithOptions(rule string, cat *catalog.Catalog, sql string, curso
 		case "trigger_ref":
 			return resolveTriggerRefWithOptions(cat, sql, cursorOffset, opts.caseSensitive)
 		case "event_ref":
-			return resolveEventRefWithOptions(cat, sql, cursorOffset, opts.caseSensitive)
+			return nil // TiDB has no events
 		}
 		return resolveTableRefWithOptions(cat, sql, cursorOffset, opts.caseSensitive)
 	case "columnref":
@@ -149,7 +149,7 @@ func resolveRuleWithOptions(rule string, cat *catalog.Catalog, sql string, curso
 	case "trigger_ref":
 		return resolveTriggerRefWithOptions(cat, sql, cursorOffset, opts.caseSensitive)
 	case "event_ref":
-		return resolveEventRefWithOptions(cat, sql, cursorOffset, opts.caseSensitive)
+		return nil // TiDB has no events
 	case "view_ref":
 		return resolveViewRefWithOptions(cat, sql, cursorOffset, opts.caseSensitive)
 	case "constraint_ref":
@@ -488,18 +488,6 @@ func resolveTriggerRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset
 	var result []analysis.Candidate
 	for _, tr := range db.Triggers {
 		result = append(result, analysis.Candidate{Text: tr.Name, Type: analysis.CandidateTrigger})
-	}
-	return result
-}
-
-func resolveEventRefWithOptions(cat *catalog.Catalog, sql string, cursorOffset int, caseSensitive bool) []analysis.Candidate {
-	db, _ := resolveTargetDBWithOptions(cat, sql, cursorOffset, caseSensitive)
-	if db == nil {
-		return nil
-	}
-	var result []analysis.Candidate
-	for _, ev := range db.Events {
-		result = append(result, analysis.Candidate{Text: ev.Name, Type: analysis.CandidateEvent})
 	}
 	return result
 }

@@ -355,8 +355,6 @@ func NodeLoc(n Node) Loc {
 		return v.Loc
 	case *ModelColumnClauses:
 		return v.Loc
-	case *ModelForLoop:
-		return v.Loc
 	case *ModelCellRefOptions:
 		return v.Loc
 	case *GroupingSetsClause:
@@ -380,8 +378,6 @@ func NodeLoc(n Node) Loc {
 	case *PartitionDef:
 		return v.Loc
 	case *PartitionExtClause:
-		return v.Loc
-	case *StorageClause:
 		return v.Loc
 	case *IndexColumn:
 		return v.Loc

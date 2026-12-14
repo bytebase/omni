@@ -143,8 +143,8 @@ func (p *Parser) parseCreateViewStmt(orAlter bool) (*nodes.CreateViewStmt, error
 // 'CREATE MATERIALIZED VIEW'").
 //
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-materialized-view-as-select-transact-sql
-func (p *Parser) parseCreateMaterializedViewStmt() (*nodes.CreateMaterializedViewStmt, error) {
-	return nil, p.newParseError(p.prev.Loc, "CREATE MATERIALIZED VIEW is Azure Synapse Analytics syntax, which SQL Server refuses")
+func (p *Parser) parseCreateMaterializedViewStmt() error {
+	return p.newParseError(p.prev.Loc, "CREATE MATERIALIZED VIEW is Azure Synapse Analytics syntax, which SQL Server refuses")
 }
 
 // isViewOption checks if a token is a valid CREATE VIEW option.
@@ -215,6 +215,6 @@ func (p *Parser) parseViewOption() *nodes.String {
 // Server 2022 refuses (Msg 102).
 //
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-materialized-view-transact-sql
-func (p *Parser) parseAlterMaterializedViewStmt() (*nodes.AlterMaterializedViewStmt, error) {
-	return nil, p.newParseError(p.prev.Loc, "ALTER MATERIALIZED VIEW is Azure Synapse Analytics syntax, which SQL Server refuses")
+func (p *Parser) parseAlterMaterializedViewStmt() error {
+	return p.newParseError(p.prev.Loc, "ALTER MATERIALIZED VIEW is Azure Synapse Analytics syntax, which SQL Server refuses")
 }

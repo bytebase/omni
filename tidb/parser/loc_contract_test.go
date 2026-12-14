@@ -417,27 +417,7 @@ func TestLocSpans(t *testing.T) {
 // locKindsNotBuilt lists the node kinds with a Loc that the parser never
 // builds, so TestLocSpans cannot pin them.
 var locKindsNotBuilt = map[string]string{
-	"AlterEventStmt":          "TiDB rejects ALTER EVENT",
-	"AlterRoutineStmt":        "TiDB rejects ALTER FUNCTION and ALTER PROCEDURE",
-	"AlterViewStmt":           "TiDB rejects ALTER VIEW",
-	"CheckTableStmt":          "TiDB has no bare CHECK TABLE; only ADMIN CHECK TABLE",
-	"ChecksumTableStmt":       "TiDB has no bare CHECKSUM TABLE; only ADMIN CHECKSUM TABLE",
-	"CreateEventStmt":         "TiDB rejects CREATE EVENT",
-	"CreateTriggerStmt":       "TiDB rejects CREATE TRIGGER",
-	"DeclareConditionStmt":    "TiDB rejects DECLARE ... CONDITION",
-	"DropEventStmt":           "TiDB rejects DROP EVENT",
-	"DropTriggerStmt":         "TiDB rejects DROP TRIGGER",
-	"EventSchedule":           "TiDB rejects CREATE EVENT and ALTER EVENT",
-	"LoopStmt":                "TiDB rejects LOOP in a procedure body",
-	"PurgeBinaryLogsStmt":     "TiDB rejects PURGE BINARY LOGS and PURGE MASTER LOGS",
-	"RawStmt":                 "Parse returns statement nodes unwrapped",
-	"CreateSpatialRefSysStmt": "TiDB rejects CREATE SPATIAL REFERENCE SYSTEM",
-	"DropSpatialRefSysStmt":   "TiDB rejects DROP SPATIAL REFERENCE SYSTEM",
-	"ResignalStmt":            "TiDB rejects RESIGNAL",
-	"RoutineCharacteristic":   "TiDB rejects routine characteristics",
-	"SignalInfoItem":          "TiDB rejects SIGNAL and RESIGNAL",
-	"SignalStmt":              "TiDB rejects SIGNAL",
-	"TriggerOrder":            "TiDB rejects CREATE TRIGGER",
+	"CreateTriggerStmt": "TiDB rejects CREATE TRIGGER",
 }
 
 // TestLocSpansCoverEveryNodeKind requires a TestLocSpans case for every

@@ -103,8 +103,7 @@ func (b *builder) statement(n ast.Node) bool {
 		// DELETE FROM t USING DELETE FROM t` deletes no row.
 		return true
 	case *ast.BeginStmt, *ast.CommitStmt, *ast.SavepointStmt, *ast.SetTransactionStmt, *ast.UnlockTablesStmt,
-		*ast.ShowStmt, *ast.HelpStmt, *ast.AnalyzeTableStmt, *ast.OptimizeTableStmt, *ast.CheckTableStmt,
-		*ast.ChecksumTableStmt, *ast.RepairTableStmt, *ast.FlushStmt,
+		*ast.ShowStmt, *ast.HelpStmt, *ast.AnalyzeTableStmt, *ast.OptimizeTableStmt, *ast.RepairTableStmt, *ast.FlushStmt,
 		*ast.SplitRegionStmt, *ast.DistributeTableStmt,
 		*ast.LoadStatsStmt, *ast.DropStatisticsStmt,
 		*ast.GrantStmt, *ast.RevokeStmt, *ast.GrantRoleStmt, *ast.RevokeRoleStmt, *ast.SetRoleStmt, *ast.SetDefaultRoleStmt,

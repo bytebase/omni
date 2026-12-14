@@ -74,8 +74,8 @@ func (ac *analyzeCtx) analyzeSetOp(stmt *nodes.SelectStmt) (*Query, error) {
 
 	// Determine common types for each column position.
 	// pg: src/backend/parser/analyze.c — transformSetOperationTree
-	// For non-UNKNOWN types: verify coercibility but don't modify the branch expr
-	// (the deparser shows branches as-is). For UNKNOWN Const: coerce by changing
+	// For non-UNKNOWN types: verify coercibility but don't modify the branch expr.
+	// For UNKNOWN Const: coerce by changing
 	// the Const's type, matching PG's coerce_type behavior.
 	tlist := make([]*TargetEntry, len(lOutput))
 	for i := range lOutput {
@@ -118,11 +118,10 @@ func (ac *analyzeCtx) analyzeSetOp(stmt *nodes.SelectStmt) (*Query, error) {
 		}
 
 		// Align right branch column names with left branch.
-		// PG does this via the resultDesc mechanism in the deparser.
 		rte.ResName = lte.ResName
 
 		// Top-level target entry with the common type, standing for column
-		// i+1 of both branches. Never shown by the deparser.
+		// i+1 of both branches.
 		var coll uint32
 		if ac.catalog.typeCollation(common) != 0 {
 			var conflict bool
@@ -393,7 +392,7 @@ func (c *Catalog) analyzeSimpleSelect(stmt *nodes.SelectStmt, opts AnalyzeOption
 	// pg: src/backend/parser/parse_clause.c — transformGroupClause
 	if stmt.GroupAll {
 		// GROUP BY ALL groups by every column no aggregate uses, so it carries
-		// no list of its own: the analyzed Query keeps the clause for deparse.
+		// no list of its own.
 		q.GroupAll = true
 	}
 	if stmt.GroupClause != nil {
@@ -411,7 +410,7 @@ func (c *Catalog) analyzeSimpleSelect(stmt *nodes.SelectStmt, opts AnalyzeOption
 					return nil, err
 				}
 				q.GroupingSets = append(q.GroupingSets, gs)
-				// Also add flat refs to GroupClause for deparse of simple columns.
+				// Also add flat refs to GroupClause.
 				ac.flattenGroupingSetRefs(gs, q)
 			}
 		} else {
@@ -618,18 +617,13 @@ func orderTargetList(q *Query) {
 
 // analyzeCtx holds state during query analysis.
 type analyzeCtx struct {
-	catalog             *Catalog
-	query               *Query
-	parent              *analyzeCtx // for correlated subqueries
-	disallowParentCols  bool        // true for non-LATERAL FROM subqueries that may see CTEs but not outer columns
-	exprKind            analyzeExprKind
-	domainConstraint    bool   // true when analyzing a domain CHECK constraint
-	domainBaseTypeOID   uint32 // base type OID for domain VALUE keyword
-	domainBaseTypMod    int32  // base type modifier for domain VALUE keyword
-	domainBaseCollation uint32 // base type collation for domain VALUE keyword
-	opts                AnalyzeOptions
-	onNamespace         []JoinNode   // while analyzing a JOIN's ON condition, the join's two inputs
-	onVisible           map[int]bool // the range table entries of onNamespace, built by visibleRTEs when first asked
+	catalog            *Catalog
+	query              *Query
+	parent             *analyzeCtx // for correlated subqueries
+	disallowParentCols bool        // true for non-LATERAL FROM subqueries that may see CTEs but not outer columns
+	opts               AnalyzeOptions
+	onNamespace        []JoinNode   // while analyzing a JOIN's ON condition, the join's two inputs
+	onVisible          map[int]bool // the range table entries of onNamespace, built by visibleRTEs when first asked
 
 	// The analyzer nests each arm of a left-deep UNION one level inside the
 	// next, and the level of a set operation has no range table, nor CTEs
@@ -674,13 +668,6 @@ func (ac *analyzeCtx) subContext(disallowParentCols bool) *analyzeCtx {
 	sub.outerCols, sub.outerColsUp = cols, up
 	return sub
 }
-
-type analyzeExprKind int
-
-const (
-	analyzeExprKindStandalone analyzeExprKind = iota
-	analyzeExprKindColumnDefault
-)
 
 // transformFromClauseItem processes a FROM clause item.
 //
@@ -1276,7 +1263,7 @@ func (ac *analyzeCtx) addRangeTableEntryForFunction(
 			if bt == nil || bt.RelID == 0 {
 				return nil, fmt.Errorf("composite type %d has no relation", retType)
 			}
-			rel := ac.catalog.findRelByOID(bt.RelID)
+			rel := ac.catalog.GetRelationByOID(bt.RelID)
 			if rel == nil {
 				return nil, fmt.Errorf("relation %d for composite type not found", bt.RelID)
 			}
@@ -1457,12 +1444,7 @@ func (ac *analyzeCtx) appendOutputParamColumns(
 	var names []string
 	var allArgTypes []uint32
 	var kind byte
-	if up := ac.catalog.userProcs[call.FuncOID]; up != nil {
-		kind = up.Kind
-		modes = up.ArgModes
-		names = up.ArgNames
-		allArgTypes = up.AllArgTypes
-	} else if proc := ac.catalog.procByOID[call.FuncOID]; proc != nil {
+	if proc := ac.catalog.procByOID[call.FuncOID]; proc != nil {
 		kind = proc.Kind
 		modes = proc.ArgModes
 		names = proc.ArgNames
@@ -1533,10 +1515,7 @@ func (ac *analyzeCtx) funcResultName(fexpr AnalyzedExpr) string {
 
 	var modes []byte
 	var names []string
-	if up := ac.catalog.userProcs[call.FuncOID]; up != nil {
-		modes = up.ArgModes
-		names = up.ArgNames
-	} else if proc := ac.catalog.procByOID[call.FuncOID]; proc != nil {
+	if proc := ac.catalog.procByOID[call.FuncOID]; proc != nil {
 		modes = proc.ArgModes
 		names = proc.ArgNames
 	}
@@ -1751,8 +1730,6 @@ func (ac *analyzeCtx) transformExpr(n nodes.Node) (AnalyzedExpr, error) {
 		return ac.transformBooleanTest(v)
 	case *nodes.SQLValueFunction:
 		return ac.transformSQLValueFunction(v)
-	case *nodes.ArrayExpr:
-		return ac.transformArrayExpr(v)
 	case *nodes.A_ArrayExpr:
 		return ac.transformAArrayExpr(v)
 	case *nodes.RowExpr:
@@ -1821,22 +1798,6 @@ func (ac *analyzeCtx) transformColumnRef(cr *nodes.ColumnRef) (AnalyzedExpr, err
 		// schema.table.column — take last two parts.
 		colName = stringVal(items[len(items)-1])
 		tableName = stringVal(items[len(items)-2])
-	}
-
-	// pg: src/backend/parser/parse_expr.c — transformColumnRef
-	// EXPR_KIND_COLUMN_DEFAULT rejects ColumnRef before attempting resolution.
-	if ac.exprKind == analyzeExprKindColumnDefault {
-		return nil, errColumnReferenceInDefault()
-	}
-
-	// pg: src/backend/commands/typecmds.c — replace_domain_constraint_value
-	// In domain CHECK constraints, "value" is replaced with CoerceToDomainValue.
-	if ac.domainConstraint && tableName == "" && strings.EqualFold(colName, "value") {
-		return &CoerceToDomainValueExpr{
-			TypeOID:   ac.domainBaseTypeOID,
-			TypeMod:   ac.domainBaseTypMod,
-			Collation: ac.domainBaseCollation,
-		}, nil
 	}
 
 	v, err := ac.resolveColumnRef(tableName, colName)
@@ -2413,9 +2374,6 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		countOID := ac.catalog.countStarOID()
 		// If OVER is present, it's a window function.
 		if fc.Over != nil {
-			if ac.exprKind == analyzeExprKindColumnDefault {
-				return nil, errWindowFunctionInDefault()
-			}
 			winRef, err := ac.resolveWindowDef(fc.Over)
 			if err != nil {
 				return nil, err
@@ -2429,9 +2387,6 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 				AggFilter:  aggFilter,
 				WinRef:     winRef,
 			}, nil
-		}
-		if ac.exprKind == analyzeExprKindColumnDefault {
-			return nil, errAggregateInDefault()
 		}
 		return &AggExpr{
 			AggFuncOID: countOID,
@@ -2460,7 +2415,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		return nil, err
 	}
 
-	if proc.Kind == 'a' && fc.AggWithinGroup && ac.catalog.aggKind(proc) == 'h' {
+	if proc.Kind == 'a' && fc.AggWithinGroup && aggKind(proc) == 'h' {
 		if err := ac.catalog.unifyHypotheticalArgs(args, argTypes, nDirect); err != nil {
 			return nil, err
 		}
@@ -2499,7 +2454,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 	}
 	retType := ac.catalog.resolveReturnType(proc, ac.catalog.withDefaultArgTypes(proc, retArgTypes))
 
-	if err := checkFuncCallClauses(fc, funcName, proc, ac.catalog.aggKind(proc), aggOrder, aggFilter); err != nil {
+	if err := checkFuncCallClauses(fc, funcName, proc, aggKind(proc), aggOrder, aggFilter); err != nil {
 		return nil, err
 	}
 	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (argnames)
@@ -2515,9 +2470,6 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 	// Window function: has OVER clause.
 	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (window function path)
 	if fc.Over != nil {
-		if ac.exprKind == analyzeExprKindColumnDefault {
-			return nil, errWindowFunctionInDefault()
-		}
 		winRef, err := ac.resolveWindowDef(fc.Over)
 		if err != nil {
 			return nil, err
@@ -2544,9 +2496,6 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 
 	// Determine if this is an aggregate.
 	if proc.Kind == 'a' {
-		if ac.exprKind == analyzeExprKindColumnDefault {
-			return nil, errAggregateInDefault()
-		}
 		var aggColl uint32
 		if ac.catalog.typeCollation(retType) != 0 {
 			aggColl = resolveCollation(args...)
@@ -2566,10 +2515,6 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 			return nil, err
 		}
 		return agg, nil
-	}
-
-	if proc.RetSet && ac.exprKind == analyzeExprKindColumnDefault {
-		return nil, errSetReturningFunctionInDefault()
 	}
 
 	// Determine result collation: if result type is collatable, derive from args.
@@ -2683,7 +2628,7 @@ func checkFuncCallClauses(fc *nodes.FuncCall, name string, proc *BuiltinProc, ag
 //
 // pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (AGGKIND_IS_ORDERED_SET)
 func (c *Catalog) checkOrderedSetArgs(proc *BuiltinProc, name string, argTypes []uint32, nDirect, nOrder int) error {
-	catDirect := c.aggNumDirectArgs(proc)
+	catDirect := aggNumDirectArgs(proc)
 	if catDirect < 0 {
 		return nil
 	}
@@ -2691,7 +2636,7 @@ func (c *Catalog) checkOrderedSetArgs(proc *BuiltinProc, name string, argTypes [
 	nvargs := nDirect + nOrder - pronargs + 1
 	ok := nDirect == catDirect
 	if proc.Variadic != 0 && catDirect >= pronargs {
-		if c.aggKind(proc) == 'h' {
+		if aggKind(proc) == 'h' {
 			ok = nvargs == 2*nOrder
 		} else {
 			ok = nvargs > nOrder
@@ -2832,11 +2777,6 @@ func stripImplicitCoercions(e AnalyzedExpr) AnalyzedExpr {
 				return e
 			}
 			e = v.Arg
-		case *ArrayCoerceExprQ:
-			if v.Format != 'i' {
-				return e
-			}
-			e = v.Arg
 		case *FuncCallExpr:
 			if v.CoerceFormat != 'i' || len(v.Args) == 0 {
 				return e
@@ -2969,8 +2909,7 @@ func (ac *analyzeCtx) transformAExpr(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 	}
 
 	// Redshift's CONNECT BY PRIOR marks the parent row's side of the condition.
-	// It is no operator the catalog holds: its value and type are the operand's,
-	// and the deparser writes the word back before them.
+	// It is no operator the catalog holds: its value and type are the operand's.
 	if ae.Lexpr == nil && strings.EqualFold(opName, "prior") {
 		right, err := ac.transformExpr(ae.Rexpr)
 		if err != nil {
@@ -3316,9 +3255,6 @@ func (ac *analyzeCtx) transformCoalesceExpr(ce *nodes.CoalesceExpr) (AnalyzedExp
 //
 // pg: src/backend/parser/parse_expr.c — transformSubLink
 func (ac *analyzeCtx) transformSubLink(sl *nodes.SubLink) (AnalyzedExpr, error) {
-	if ac.exprKind == analyzeExprKindColumnDefault {
-		return nil, &Error{Code: CodeFeatureNotSupported, Message: "cannot use subquery in DEFAULT expression"}
-	}
 
 	sub, ok := sl.Subselect.(*nodes.SelectStmt)
 	if !ok {
@@ -3488,8 +3424,7 @@ func (ac *analyzeCtx) analyzeSubSelectWithOptions(stmt *nodes.SelectStmt, disall
 
 	// GROUP BY.
 	if stmt.GroupAll {
-		// GROUP BY ALL carries no list of its own; the Query keeps the clause
-		// for deparse.
+		// GROUP BY ALL carries no list of its own.
 		q.GroupAll = true
 	}
 	if stmt.GroupClause != nil {
@@ -4151,56 +4086,6 @@ func (ac *analyzeCtx) transformAArrayExpr(ae *nodes.A_ArrayExpr) (AnalyzedExpr, 
 	}, nil
 }
 
-// transformArrayExpr transforms an ARRAY[...] constructor.
-//
-// pg: src/backend/parser/parse_expr.c — transformArrayExpr
-func (ac *analyzeCtx) transformArrayExpr(ae *nodes.ArrayExpr) (AnalyzedExpr, error) {
-	var elems []AnalyzedExpr
-
-	if ae.Elements != nil {
-		for _, item := range ae.Elements.Items {
-			expr, err := ac.transformExpr(item)
-			if err != nil {
-				return nil, err
-			}
-			elems = append(elems, expr)
-		}
-	}
-
-	// Determine common element type.
-	var elemType uint32
-	if len(elems) > 0 {
-		var err error
-		elemType, err = ac.catalog.selectCommonType(elems, "ARRAY")
-		if err != nil {
-			return nil, err
-		}
-	} else {
-		elemType = TEXTOID
-	}
-
-	// Coerce elements to common type.
-	for i, elem := range elems {
-		et := elem.exprType()
-		if et != elemType {
-			var err error
-			elems[i], err = ac.catalog.coerceToTargetType(elem, et, elemType, 'i')
-			if err != nil {
-				return nil, err
-			}
-		}
-	}
-
-	// Find array type for element type.
-	arrayType := ac.catalog.findArrayType(elemType)
-
-	return &ArrayExprQ{
-		ElementType: elemType,
-		ArrayType:   arrayType,
-		Elements:    elems,
-	}, nil
-}
-
 // transformRowExpr transforms a ROW(...) expression.
 //
 // pg: src/backend/parser/parse_expr.c — transformRowExpr
@@ -4704,26 +4589,6 @@ func opNameToRowCompareType(opName string) int {
 	}
 }
 
-// rowCompareOpName returns the operator name for a RowCompare type.
-func rowCompareOpName(rcType int) string {
-	switch rcType {
-	case RowCompareLT:
-		return "<"
-	case RowCompareLE:
-		return "<="
-	case RowCompareEQ:
-		return "="
-	case RowCompareGE:
-		return ">="
-	case RowCompareGT:
-		return ">"
-	case RowCompareNE:
-		return "<>"
-	default:
-		return "="
-	}
-}
-
 // getArrayElementType returns the element type OID for an array type, or 0 if not an array.
 func (c *Catalog) getArrayElementType(arrayType uint32) uint32 {
 	bt := c.typeByOID[arrayType]
@@ -4945,15 +4810,11 @@ func (c *Catalog) funcSelectCandidate(inputTypes []uint32, candidates []funcCand
 		return nil
 	}
 
-	// Phase 1: Domain unwrap + count unknowns.
+	// Phase 1: Count unknowns.
 	// pg: func_select_candidate lines 1051-1062
-	inputBase := make([]uint32, nargs)
 	nunknowns := 0
-	for i := 0; i < nargs; i++ {
-		if inputTypes[i] != UNKNOWNOID {
-			inputBase[i] = c.getBaseType(inputTypes[i])
-		} else {
-			inputBase[i] = UNKNOWNOID
+	for _, t := range inputTypes {
+		if t == UNKNOWNOID {
 			nunknowns++
 		}
 	}
@@ -4965,7 +4826,7 @@ func (c *Catalog) funcSelectCandidate(inputTypes []uint32, candidates []funcCand
 	for ci := range candidates {
 		nmatch := 0
 		for i := 0; i < nargs; i++ {
-			if inputBase[i] != UNKNOWNOID && candidates[ci].argTypes[i] == inputBase[i] {
+			if inputTypes[i] != UNKNOWNOID && candidates[ci].argTypes[i] == inputTypes[i] {
 				nmatch++
 			}
 		}
@@ -4985,7 +4846,7 @@ func (c *Catalog) funcSelectCandidate(inputTypes []uint32, candidates []funcCand
 	// pg: func_select_candidate lines 1115-1155
 	slotCategory := make([]byte, nargs)
 	for i := 0; i < nargs; i++ {
-		if bt := c.typeByOID[inputBase[i]]; bt != nil {
+		if bt := c.typeByOID[inputTypes[i]]; bt != nil {
 			slotCategory[i] = bt.Category
 		}
 	}
@@ -4995,8 +4856,8 @@ func (c *Catalog) funcSelectCandidate(inputTypes []uint32, candidates []funcCand
 	for ci := range candidates {
 		nmatch := 0
 		for i := 0; i < nargs; i++ {
-			if inputBase[i] != UNKNOWNOID {
-				if candidates[ci].argTypes[i] == inputBase[i] {
+			if inputTypes[i] != UNKNOWNOID {
+				if candidates[ci].argTypes[i] == inputTypes[i] {
 					nmatch++
 				} else if ct := c.typeByOID[candidates[ci].argTypes[i]]; ct != nil &&
 					ct.IsPreferred && ct.Category == slotCategory[i] {
@@ -5027,7 +4888,7 @@ func (c *Catalog) funcSelectCandidate(inputTypes []uint32, candidates []funcCand
 	slotHasPreferred := make([]bool, nargs)
 	resolvedUnknowns := false
 	for i := 0; i < nargs; i++ {
-		if inputBase[i] != UNKNOWNOID {
+		if inputTypes[i] != UNKNOWNOID {
 			continue
 		}
 		resolvedUnknowns = true
@@ -5071,7 +4932,7 @@ func (c *Catalog) funcSelectCandidate(inputTypes []uint32, candidates []funcCand
 		for ci := range candidates {
 			keepit := true
 			for i := 0; i < nargs; i++ {
-				if inputBase[i] != UNKNOWNOID {
+				if inputTypes[i] != UNKNOWNOID {
 					continue
 				}
 				ct := c.typeByOID[candidates[ci].argTypes[i]]
@@ -5106,12 +4967,12 @@ func (c *Catalog) funcSelectCandidate(inputTypes []uint32, candidates []funcCand
 	if nunknowns < nargs {
 		knownType := uint32(UNKNOWNOID)
 		for i := 0; i < nargs; i++ {
-			if inputBase[i] == UNKNOWNOID {
+			if inputTypes[i] == UNKNOWNOID {
 				continue
 			}
 			if knownType == UNKNOWNOID {
-				knownType = inputBase[i]
-			} else if knownType != inputBase[i] {
+				knownType = inputTypes[i]
+			} else if knownType != inputTypes[i] {
 				knownType = UNKNOWNOID
 				break
 			}
@@ -5340,15 +5201,15 @@ func candidateArgTypesForCall(proc *BuiltinProc, nargs int, explicitVariadic boo
 func (c *Catalog) withDefaultArgTypes(proc *BuiltinProc, argTypes []uint32) []uint32 {
 	n := int(proc.NArgs)
 	up := c.userProcs[proc.OID]
-	if up == nil || len(up.ArgDefaultTypes) == 0 || len(argTypes) > n {
+	if up == nil || len(up.argDefaultTypes) == 0 || len(argTypes) > n {
 		return argTypes
 	}
 	out := make([]uint32, n)
 	copy(out, argTypes)
-	first := n - len(up.ArgDefaultTypes)
+	first := n - len(up.argDefaultTypes)
 	for pos := max(first, 0); pos < n; pos++ {
 		if out[pos] == 0 {
-			out[pos] = up.ArgDefaultTypes[pos-first]
+			out[pos] = up.argDefaultTypes[pos-first]
 		}
 	}
 	return out
@@ -5504,8 +5365,6 @@ func figureColName(n nodes.Node) string {
 			return "greatest"
 		}
 		return "least"
-	case *nodes.NullIfExpr:
-		return "nullif"
 	case *nodes.SQLValueFunction:
 		switch v.Op {
 		case nodes.SVFOP_CURRENT_DATE:
@@ -5536,8 +5395,6 @@ func figureColName(n nodes.Node) string {
 		return figureColName(v.Arg)
 	case *nodes.A_Const:
 		return "?column?"
-	case *nodes.ArrayExpr:
-		return "array"
 	case *nodes.RowExpr:
 		return "row"
 	case *nodes.CollateClause:
@@ -5785,7 +5642,7 @@ func resolveCollation(args ...AnalyzedExpr) uint32 {
 
 // AnalyzeSelectStmt transforms a raw SelectStmt AST node into a semantically
 // analyzed Query. The catalog must already contain the schema (tables, types,
-// functions) referenced by the query — load it via Exec() beforehand.
+// functions) referenced by the query — load it beforehand.
 //
 // The returned Query contains resolved column references (VarExpr), type
 // information, and provenance tracking (TargetEntry.ResOrigTbl/ResOrigCol)
@@ -5833,155 +5690,6 @@ func (c *Catalog) AnalyzeExprNoContext(expr nodes.Node) (AnalyzedExpr, error) {
 		query:   &Query{},
 	}
 	return ac.transformExpr(expr)
-}
-
-// AnalyzeTriggerWhenExpr analyzes a trigger WHEN clause in the context of
-// OLD (varno=1) and NEW (varno=2) pseudo-relations.
-//
-// pg: src/backend/commands/trigger.c — CreateTrigger (WHEN clause setup)
-func (c *Catalog) AnalyzeTriggerWhenExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, error) {
-	if expr == nil {
-		return nil, nil
-	}
-	oldRTE := c.buildRelationRTE(rel)
-	oldRTE.ERef = "old"
-	newRTE := c.buildRelationRTE(rel)
-	newRTE.ERef = "new"
-	ac := &analyzeCtx{
-		catalog: c,
-		query:   &Query{RangeTable: []*RangeTableEntry{oldRTE, newRTE}},
-	}
-	return ac.transformExpr(expr)
-}
-
-// AnalyzeStandaloneExpr analyzes a raw expression node in the context of a
-// relation's columns. Used for CHECK constraints, column defaults, and policy
-// expressions.
-//
-// pg: src/backend/parser/parse_expr.c — transformExpr (standalone context)
-func (c *Catalog) AnalyzeStandaloneExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, error) {
-	if expr == nil {
-		return nil, nil
-	}
-	rte := c.buildRelationRTE(rel)
-	ac := &analyzeCtx{
-		catalog: c,
-		query:   &Query{RangeTable: []*RangeTableEntry{rte}},
-	}
-	return ac.transformExpr(expr)
-}
-
-// AnalyzeColumnDefaultExpr analyzes a column DEFAULT expression using
-// PostgreSQL's EXPR_KIND_COLUMN_DEFAULT semantics.
-//
-// pg: src/backend/catalog/heap.c — cookDefault
-// pg: src/backend/parser/parse_expr.c — transformColumnRef
-func (c *Catalog) AnalyzeColumnDefaultExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, error) {
-	if expr == nil {
-		return nil, nil
-	}
-	rte := c.buildRelationRTE(rel)
-	ac := &analyzeCtx{
-		catalog:  c,
-		query:    &Query{RangeTable: []*RangeTableEntry{rte}},
-		exprKind: analyzeExprKindColumnDefault,
-	}
-	analyzed, err := ac.transformExpr(expr)
-	if err != nil {
-		return nil, err
-	}
-	if exprContainsVarExpr(analyzed) {
-		return nil, errColumnReferenceInDefault()
-	}
-	return analyzed, nil
-}
-
-func errColumnReferenceInDefault() error {
-	return &Error{Code: CodeFeatureNotSupported, Message: "cannot use column reference in DEFAULT expression"}
-}
-
-func errAggregateInDefault() error {
-	return &Error{Code: CodeGroupingError, Message: "aggregate functions are not allowed in DEFAULT expressions"}
-}
-
-func errWindowFunctionInDefault() error {
-	return &Error{Code: CodeWindowingError, Message: "window functions are not allowed in DEFAULT expressions"}
-}
-
-func errSetReturningFunctionInDefault() error {
-	return &Error{Code: CodeFeatureNotSupported, Message: "set-returning functions are not allowed in DEFAULT expressions"}
-}
-
-func errGroupingOperationInDefault() error {
-	return &Error{Code: CodeGroupingError, Message: "grouping operations are not allowed in DEFAULT expressions"}
-}
-
-func exprContainsVarExpr(expr AnalyzedExpr) bool {
-	found := false
-	WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
-		switch v := e.(type) {
-		case *VarExpr:
-			found = true
-		case *SubLinkExpr:
-			if v.SubQuery != nil {
-				for _, te := range v.SubQuery.TargetList {
-					if te != nil && exprContainsVarExpr(te.Expr) {
-						found = true
-						break
-					}
-				}
-			}
-		}
-		return !found
-	})
-	return found
-}
-
-// AnalyzeDomainExpr analyzes a raw expression node in the context of a domain
-// type. The "VALUE" keyword is intercepted in transformColumnRef and replaced
-// with CoerceToDomainValueExpr.
-//
-// pg: src/backend/commands/typecmds.c — domainAddCheckConstraint
-func (c *Catalog) AnalyzeDomainExpr(expr nodes.Node, domainBaseTypeOID uint32, domainBaseTypMod int32) (AnalyzedExpr, error) {
-	if expr == nil {
-		return nil, nil
-	}
-	bt := c.typeByOID[domainBaseTypeOID]
-	var coll uint32
-	if bt != nil {
-		coll = bt.Collation
-	}
-	ac := &analyzeCtx{
-		catalog:             c,
-		query:               &Query{},
-		domainConstraint:    true,
-		domainBaseTypeOID:   domainBaseTypeOID,
-		domainBaseTypMod:    domainBaseTypMod,
-		domainBaseCollation: coll,
-	}
-	return ac.transformExpr(expr)
-}
-
-// buildRelationRTE builds a RangeTableEntry from a Relation's columns.
-//
-// (pgddl helper — PG uses addRangeTableEntryForRelation)
-func (c *Catalog) buildRelationRTE(rel *Relation) *RangeTableEntry {
-	rte := &RangeTableEntry{
-		Kind:    RTERelation,
-		RelOID:  rel.OID,
-		RelName: rel.Name,
-		ERef:    rel.Name,
-	}
-	if rel.Schema != nil {
-		rte.SchemaName = rel.Schema.Name
-	}
-	for _, col := range rel.Columns {
-		rte.ColNames = append(rte.ColNames, col.Name)
-		rte.ColTypes = append(rte.ColTypes, col.TypeOID)
-		rte.ColTypMods = append(rte.ColTypMods, col.TypeMod)
-		rte.ColCollations = append(rte.ColCollations, col.Collation)
-	}
-	return rte
 }
 
 // transformGroupingSet transforms a GroupingSet or plain column reference into a GroupingSetQ.
@@ -6101,9 +5809,6 @@ func (ac *analyzeCtx) transformGroupingFunc(gf *nodes.GroupingFunc) (AnalyzedExp
 				refs = append(refs, int(iv.Ival))
 			}
 		}
-	}
-	if ac.exprKind == analyzeExprKindColumnDefault {
-		return nil, errGroupingOperationInDefault()
 	}
 	return &GroupingFuncExpr{
 		Args: args,

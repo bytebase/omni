@@ -878,9 +878,6 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Constraints)
 		}
 		Walk(v, n.AsQuery)
-		if n.Storage != nil {
-			Walk(v, n.Storage)
-		}
 		if n.Partition != nil {
 			Walk(v, n.Partition)
 		}
@@ -1448,17 +1445,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Measures != nil {
 			Walk(v, n.Measures)
 		}
-	case *ModelForLoop:
-		if n.InList != nil {
-			Walk(v, n.InList)
-		}
-		if n.Subquery != nil {
-			Walk(v, n.Subquery)
-		}
-		Walk(v, n.LikePattern)
-		Walk(v, n.FromExpr)
-		Walk(v, n.ToExpr)
-		Walk(v, n.IncrExpr)
 	case *ModelMainModel:
 		if n.ColumnClauses != nil {
 			Walk(v, n.ColumnClauses)

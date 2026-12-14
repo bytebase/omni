@@ -375,7 +375,7 @@ func (c *IndexColumn) nodeTag() {}
 type IndexOption struct {
 	Loc   Loc
 	Name  string
-	Value Node // heterogeneous: may be *String, *Integer, or other literal nodes
+	Value Node // heterogeneous: a *String or another literal node
 }
 
 func (o *IndexOption) nodeTag() {}
@@ -3227,13 +3227,3 @@ type HelpStmt struct {
 
 func (s *HelpStmt) nodeTag()  {}
 func (s *HelpStmt) stmtNode() {}
-
-// RawStmt wraps a statement node with its location span.
-type RawStmt struct {
-	Loc     Loc
-	StmtLen int
-	Stmt    StmtNode
-}
-
-func (s *RawStmt) nodeTag()  {}
-func (s *RawStmt) stmtNode() {}
