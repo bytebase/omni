@@ -83,7 +83,7 @@ func TestIsConstTypenameStartRejectsNonTypeStarters(t *testing.T) {
 }
 
 // TestIsTableConstraintStartCoverage validates the FIRST set against
-// the canonical 6 tokens. There is no PG oracle test because the
+// the canonical 4 tokens. There is no PG oracle test because the
 // production is only reachable through CREATE/ALTER TABLE where
 // surrounding column-definition rules create grammar ambiguity.
 func TestIsTableConstraintStartCoverage(t *testing.T) {
@@ -92,11 +92,9 @@ func TestIsTableConstraintStartCoverage(t *testing.T) {
 		name string
 	}{
 		{CONSTRAINT, "constraint"},
-		{CHECK, "check"},
 		{UNIQUE, "unique"},
 		{PRIMARY, "primary"},
 		{FOREIGN, "foreign"},
-		{EXCLUDE, "exclude"},
 	}
 	for _, a := range accepts {
 		p := &Parser{cur: Token{Type: a.tok, Str: a.name}}
@@ -114,6 +112,7 @@ func TestIsTableConstraintStartCoverage(t *testing.T) {
 		{IDENT, "my_column"},
 		{INT_P, "int"},
 		{SELECT, "select"},
+		{CHECK, "check"},
 		{LIKE, "like"}, // LIKE is a CREATE TABLE element but NOT a constraint
 	}
 	for _, r := range rejects {

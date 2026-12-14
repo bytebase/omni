@@ -493,30 +493,6 @@ func TestAlterTableRenameColumnImplicit(t *testing.T) {
 	}
 }
 
-// TestAlterTableRenameConstraint tests: ALTER TABLE t RENAME CONSTRAINT old_con TO new_con
-func TestAlterTableRenameConstraint(t *testing.T) {
-	input := "ALTER TABLE t RENAME CONSTRAINT old_con TO new_con"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt := result.Items[0].(*nodes.RenameStmt)
-	if stmt.RenameType != nodes.OBJECT_TABCONSTRAINT {
-		t.Errorf("expected OBJECT_TABCONSTRAINT, got %d", stmt.RenameType)
-	}
-	if stmt.RelationType != nodes.OBJECT_TABLE {
-		t.Errorf("expected RelationType OBJECT_TABLE, got %d", stmt.RelationType)
-	}
-	if stmt.Subname != "old_con" {
-		t.Errorf("expected old name 'old_con', got %q", stmt.Subname)
-	}
-	if stmt.Newname != "new_con" {
-		t.Errorf("expected new name 'new_con', got %q", stmt.Newname)
-	}
-}
-
 // TestAlterTableSchemaQualified tests: ALTER TABLE myschema.t ADD COLUMN name text
 func TestAlterTableSchemaQualified(t *testing.T) {
 	input := "ALTER TABLE myschema.t ADD COLUMN name text"
@@ -593,7 +569,6 @@ func TestAlterTableTableDriven(t *testing.T) {
 		{"alter column type integer", "ALTER TABLE t ALTER COLUMN id TYPE bigint"},
 		{"add constraint primary key", "ALTER TABLE t ADD CONSTRAINT pk_id PRIMARY KEY (id)"},
 		{"add constraint unique", "ALTER TABLE t ADD UNIQUE (name)"},
-		{"add constraint check", "ALTER TABLE t ADD CHECK (age > 0)"},
 		{"add constraint foreign key", "ALTER TABLE t ADD FOREIGN KEY (user_id) REFERENCES users(id)"},
 		{"drop constraint", "ALTER TABLE t DROP CONSTRAINT pk_id"},
 		{"drop constraint cascade", "ALTER TABLE t DROP CONSTRAINT pk_id CASCADE"},
@@ -606,7 +581,6 @@ func TestAlterTableTableDriven(t *testing.T) {
 		{"rename table if exists", "ALTER TABLE IF EXISTS t RENAME TO t2"},
 		{"rename column explicit", "ALTER TABLE t RENAME COLUMN old_col TO new_col"},
 		{"rename column implicit", "ALTER TABLE t RENAME old_col TO new_col"},
-		{"rename constraint", "ALTER TABLE t RENAME CONSTRAINT old_con TO new_con"},
 	}
 
 	for _, tt := range tests {

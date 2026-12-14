@@ -10,10 +10,7 @@
 #
 copy.go	parseCopyStmt
 create_function.go	parseFuncArgsWithDefaults
-create_table.go	parseCreateStmtOf
-create_table.go	parseCreateStmtPartitionOf
 create_table.go	parseOptTableElementList
-create_table.go	parsePartElem
 database.go	parseDropdbStmt
 define.go	parseDefineStmtAggregate
 define.go	parseFunctionWithArgtypes
@@ -33,15 +30,14 @@ json.go	parseJsonObjectExpr
 maintenance.go	parseClusterStmt
 maintenance.go	parseReindexStmt
 maintenance.go	parseVacuumStmt
-parser.go	parseCreateOrCTAS
 parser.go	parseCreateTableOrCTASAfterParen
-parser.go	parseCreateTempDispatch
+parser.go	parseCreateTableTail
+redshift_create_table.go	parseRedshiftIdentityOptions
 rule.go	parseRuleActionList
 rule.go	parseRuleActionMulti
 schema.go	parseAggregateWithArgtypesForComment
 schema.go	parseFunctionWithArgtypesForComment
 schema.go	parseOperatorWithArgtypesForComment
-schema.go	parseSchemaStmtCreateOptTemp
 select.go	parseFuncAliasClause
 select.go	parseOptAliasClause
 select.go	parseRelationOrFuncTable

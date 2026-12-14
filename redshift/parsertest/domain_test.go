@@ -106,29 +106,6 @@ func TestCreateDomainDefault(t *testing.T) {
 	}
 }
 
-// TestCreateDomainCheck tests: CREATE DOMAIN d AS integer CHECK (VALUE > 0)
-func TestCreateDomainCheck(t *testing.T) {
-	input := "CREATE DOMAIN d AS integer CHECK (VALUE > 0)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.CreateDomainStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.CreateDomainStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Constraints == nil || len(stmt.Constraints.Items) != 1 {
-		t.Fatalf("expected 1 constraint, got %d", stmt.Constraints.Len())
-	}
-	c := stmt.Constraints.Items[0].(*nodes.Constraint)
-	if c.Contype != nodes.CONSTR_CHECK {
-		t.Errorf("expected CONSTR_CHECK, got %d", c.Contype)
-	}
-}
-
 // TestCreateDomainWithoutAs tests: CREATE DOMAIN d integer
 func TestCreateDomainWithoutAs(t *testing.T) {
 	input := "CREATE DOMAIN d integer"
@@ -227,99 +204,5 @@ func TestAlterDomainDropNotNull(t *testing.T) {
 
 	if stmt.Subtype != 'N' {
 		t.Errorf("expected subtype 'N', got %c", stmt.Subtype)
-	}
-}
-
-// TestAlterDomainAddConstraint tests: ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0)
-func TestAlterDomainAddConstraint(t *testing.T) {
-	input := "ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0)"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.AlterDomainStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterDomainStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Subtype != 'C' {
-		t.Errorf("expected subtype 'C', got %c", stmt.Subtype)
-	}
-	if stmt.Def == nil {
-		t.Fatal("expected Def to be set")
-	}
-}
-
-// TestAlterDomainDropConstraint tests: ALTER DOMAIN d DROP CONSTRAINT c
-func TestAlterDomainDropConstraint(t *testing.T) {
-	input := "ALTER DOMAIN d DROP CONSTRAINT c"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.AlterDomainStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterDomainStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Subtype != 'X' {
-		t.Errorf("expected subtype 'X', got %c", stmt.Subtype)
-	}
-	if stmt.Name != "c" {
-		t.Errorf("expected name 'c', got %q", stmt.Name)
-	}
-}
-
-// TestAlterDomainDropConstraintIfExistsCascade tests: ALTER DOMAIN d DROP CONSTRAINT IF EXISTS c CASCADE
-func TestAlterDomainDropConstraintIfExistsCascade(t *testing.T) {
-	input := "ALTER DOMAIN d DROP CONSTRAINT IF EXISTS c CASCADE"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.AlterDomainStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterDomainStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Subtype != 'X' {
-		t.Errorf("expected subtype 'X', got %c", stmt.Subtype)
-	}
-	if !stmt.MissingOk {
-		t.Error("expected MissingOk to be true")
-	}
-	if stmt.Name != "c" {
-		t.Errorf("expected name 'c', got %q", stmt.Name)
-	}
-	if stmt.Behavior != nodes.DROP_CASCADE {
-		t.Errorf("expected DROP_CASCADE, got %d", stmt.Behavior)
-	}
-}
-
-// TestAlterDomainValidateConstraint tests: ALTER DOMAIN d VALIDATE CONSTRAINT c
-func TestAlterDomainValidateConstraint(t *testing.T) {
-	input := "ALTER DOMAIN d VALIDATE CONSTRAINT c"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	stmt, ok := result.Items[0].(*nodes.AlterDomainStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterDomainStmt, got %T", result.Items[0])
-	}
-
-	if stmt.Subtype != 'V' {
-		t.Errorf("expected subtype 'V', got %c", stmt.Subtype)
-	}
-	if stmt.Name != "c" {
-		t.Errorf("expected name 'c', got %q", stmt.Name)
 	}
 }

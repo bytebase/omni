@@ -222,58 +222,7 @@ func (p *Parser) parseAlterDomainOwnerOrOther() (nodes.Node, error) {
 				Loc:     nodes.Loc{Start: loc, End: p.prev.End},
 			}, nil
 		}
-		if p.cur.Type == CONSTRAINT {
-			// DROP CONSTRAINT [IF EXISTS] name opt_drop_behavior
-			p.advance()
-			missingOk := false
-			if p.cur.Type == IF_P {
-				p.advance()
-				if _, err := p.expect(EXISTS); err != nil {
-					return nil, err
-				}
-				missingOk = true
-			}
-			cname, err := p.parseName()
-			if err != nil {
-				return nil, err
-			}
-			behavior := p.parseOptDropBehavior()
-			return &nodes.AlterDomainStmt{
-				Subtype:   'X',
-				Typname:   names,
-				Name:      cname,
-				Behavior:  nodes.DropBehavior(behavior),
-				MissingOk: missingOk,
-				Loc:       nodes.Loc{Start: loc, End: p.prev.End},
-			}, nil
-		}
 		return nil, p.syntaxErrorAtCur()
-	case ADD_P:
-		// ADD [CONSTRAINT name] CHECK (expr)
-		p.advance() // consume ADD
-		result, err := p.parseDomainConstraintForAlter(names)
-		if err != nil {
-			return nil, err
-		}
-		if result != nil {
-			result.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return result, nil
-	case VALIDATE:
-		p.advance() // consume VALIDATE
-		if _, err := p.expect(CONSTRAINT); err != nil {
-			return nil, err
-		}
-		cname, err := p.parseName()
-		if err != nil {
-			return nil, err
-		}
-		return &nodes.AlterDomainStmt{
-			Subtype: 'V',
-			Typname: names,
-			Name:    cname,
-			Loc:     nodes.Loc{Start: loc, End: p.prev.End},
-		}, nil
 	case OWNER:
 		p.advance()
 		if _, err := p.expect(TO); err != nil {
@@ -326,68 +275,6 @@ func (p *Parser) parseAlterDomainOwnerOrOther() (nodes.Node, error) {
 	default:
 		return nil, p.syntaxErrorAtCur()
 	}
-}
-
-// parseDomainConstraintForAlter parses DomainConstraint for ALTER DOMAIN ... ADD.
-func (p *Parser) parseDomainConstraintForAlter(typname *nodes.List) (*nodes.AlterDomainStmt, error) {
-	var conname string
-	if p.cur.Type == CONSTRAINT {
-		p.advance()
-		var err error
-		conname, err = p.parseName()
-		if err != nil {
-			return nil, err
-		}
-	}
-	var constraint *nodes.Constraint
-	switch p.cur.Type {
-	case CHECK:
-		// DomainConstraintElem: CHECK '(' a_expr ')' ConstraintAttributeSpec
-		p.advance()
-		expr, err := p.parseParenRequiredAExpr()
-		if err != nil {
-			return nil, err
-		}
-		constraint = &nodes.Constraint{
-			Contype: nodes.CONSTR_CHECK,
-			Conname: conname,
-			RawExpr: expr,
-			Loc:     nodes.NoLoc(),
-		}
-	case NOT:
-		// DomainConstraintElem: NOT NULL ConstraintAttributeSpec
-		p.advance()
-		if _, err := p.expect(NULL_P); err != nil {
-			return nil, err
-		}
-		constraint = &nodes.Constraint{
-			Contype: nodes.CONSTR_NOTNULL,
-			Conname: conname,
-			Keys:    &nodes.List{Items: []nodes.Node{&nodes.String{Str: "value"}}},
-			Loc:     nodes.NoLoc(),
-		}
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	// A domain's check takes NOT VALID and NO INHERIT, its NOT NULL only
-	// NO INHERIT.
-	var attrs int64
-	var err error
-	if constraint.Contype == nodes.CONSTR_CHECK {
-		attrs, err = p.parseKindAttributes("CHECK", false, true, true)
-	} else {
-		attrs, err = p.parseKindAttributes("NOT NULL", false, false, true)
-	}
-	if err != nil {
-		return nil, err
-	}
-	applyConstraintAttrs(constraint, attrs)
-	return &nodes.AlterDomainStmt{
-		Subtype: 'C',
-		Typname: typname,
-		Def:     constraint,
-	}, nil
 }
 
 // ---------------------------------------------------------------------------

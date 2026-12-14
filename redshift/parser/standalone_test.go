@@ -91,20 +91,6 @@ func TestAlterGroupRename(t *testing.T) {
 	}
 }
 
-// TestAlterColumnReset runs ALTER COLUMN ... RESET tests for batch 73.
-func TestAlterColumnReset(t *testing.T) {
-	tests := []string{
-		"ALTER TABLE t ALTER COLUMN c RESET (n_distinct)",
-		"ALTER TABLE t ALTER COLUMN c RESET (n_distinct, n_distinct_inherited)",
-	}
-	for _, sql := range tests {
-		t.Run(sql, func(t *testing.T) {
-			parseOK(t, sql)
-			CheckLocations(t, sql)
-		})
-	}
-}
-
 // TestReservedKeywordInFromClause tests that reserved keywords like USER,
 // CURRENT_USER, etc. are accepted in FROM context via the func_table path,
 // matching PostgreSQL behavior where they resolve to func_expr_common_subexpr.

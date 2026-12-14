@@ -61,9 +61,6 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Actions)
 		}
 	case *AlterObjectSchemaStmt:
-		if n.Relation != nil {
-			Walk(v, n.Relation)
-		}
 		Walk(v, n.Object)
 	case *AlterOperatorStmt:
 		if n.Opername != nil {
@@ -170,9 +167,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Constraints != nil {
 			Walk(v, n.Constraints)
 		}
-		if n.Fdwoptions != nil {
-			Walk(v, n.Fdwoptions)
-		}
 	case *ColumnRef:
 		if n.Fields != nil {
 			Walk(v, n.Fields)
@@ -203,16 +197,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.Keys != nil {
 			Walk(v, n.Keys)
 		}
-		if n.Including != nil {
-			Walk(v, n.Including)
-		}
-		if n.Exclusions != nil {
-			Walk(v, n.Exclusions)
-		}
 		if n.Options != nil {
 			Walk(v, n.Options)
 		}
-		Walk(v, n.WhereClause)
 		if n.Pktable != nil {
 			Walk(v, n.Pktable)
 		}
@@ -221,12 +208,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.PkAttrs != nil {
 			Walk(v, n.PkAttrs)
-		}
-		if n.FkDelsetcols != nil {
-			Walk(v, n.FkDelsetcols)
-		}
-		if n.OldConpfeqop != nil {
-			Walk(v, n.OldConpfeqop)
 		}
 	case *ConstraintsSetStmt:
 		if n.Constraints != nil {
@@ -344,19 +325,6 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.TableElts != nil {
 			Walk(v, n.TableElts)
-		}
-		if n.InhRelations != nil {
-			Walk(v, n.InhRelations)
-		}
-		Walk(v, n.Partbound)
-		if n.Partspec != nil {
-			Walk(v, n.Partspec)
-		}
-		if n.OfTypename != nil {
-			Walk(v, n.OfTypename)
-		}
-		if n.Constraints != nil {
-			Walk(v, n.Constraints)
 		}
 		if n.Options != nil {
 			Walk(v, n.Options)
@@ -746,35 +714,6 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.TargetList)
 		}
 		Walk(v, n.WhereClause)
-	case *PartitionBoundSpec:
-		if n.Listdatums != nil {
-			Walk(v, n.Listdatums)
-		}
-		if n.Lowerdatums != nil {
-			Walk(v, n.Lowerdatums)
-		}
-		if n.Upperdatums != nil {
-			Walk(v, n.Upperdatums)
-		}
-	case *PartitionCmd:
-		if n.Name != nil {
-			Walk(v, n.Name)
-		}
-		if n.Bound != nil {
-			Walk(v, n.Bound)
-		}
-	case *PartitionElem:
-		Walk(v, n.Expr)
-		if n.Collation != nil {
-			Walk(v, n.Collation)
-		}
-		if n.Opclass != nil {
-			Walk(v, n.Opclass)
-		}
-	case *PartitionSpec:
-		if n.PartParams != nil {
-			Walk(v, n.PartParams)
-		}
 	case *PrepareStmt:
 		if n.Argtypes != nil {
 			Walk(v, n.Argtypes)
@@ -945,12 +884,6 @@ func walkChildren(v Visitor, node Node) {
 	case *TableLikeClause:
 		if n.Relation != nil {
 			Walk(v, n.Relation)
-		}
-		if n.Columns != nil {
-			Walk(v, n.Columns)
-		}
-		if n.AncillaryData != nil {
-			Walk(v, n.AncillaryData)
 		}
 	case *TransactionStmt:
 		if n.Options != nil {

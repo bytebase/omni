@@ -256,9 +256,7 @@ func TestLocCreateTable(t *testing.T) {
 		"CREATE TABLE t (id serial PRIMARY KEY, name text UNIQUE)",
 		"CREATE TABLE IF NOT EXISTS t (id int)",
 		"CREATE TEMP TABLE t (id int)",
-		"CREATE TABLE t (id int) WITH (fillfactor=70)",
 		"CREATE TABLE t (a int, b int, PRIMARY KEY (a, b))",
-		"CREATE TABLE t (id int CHECK (id > 0))",
 	}
 	for _, sql := range tests {
 		t.Run(sql, func(t *testing.T) {
@@ -291,7 +289,6 @@ func TestLocAlterTable(t *testing.T) {
 		"ALTER TABLE t RENAME TO t2",
 		"ALTER TABLE t ADD CONSTRAINT c UNIQUE (a)",
 		"ALTER TABLE t DROP CONSTRAINT c",
-		"ALTER TABLE t SET SCHEMA s",
 		"ALTER TABLE t OWNER TO u",
 	}
 	for _, sql := range tests {
@@ -523,16 +520,12 @@ func TestLocColumnDefAndConstraint(t *testing.T) {
 		want []string
 	}{
 		{
-			sql:  `CREATE TABLE t (a int NOT NULL CONSTRAINT c CHECK (a > 0), "B" text COLLATE "C" DEFAULT 'x', CONSTRAINT k PRIMARY KEY (a), UNIQUE (a))`,
-			want: []string{`a int NOT NULL CONSTRAINT c CHECK (a > 0)`, `NOT NULL`, `CONSTRAINT c CHECK (a > 0)`, `"B" text COLLATE "C" DEFAULT 'x'`, `DEFAULT 'x'`, `CONSTRAINT k PRIMARY KEY (a)`, `UNIQUE (a)`},
+			sql:  `CREATE TABLE t (a int NOT NULL CONSTRAINT c UNIQUE, "B" text COLLATE "C" DEFAULT 'x', CONSTRAINT k PRIMARY KEY (a), UNIQUE (a))`,
+			want: []string{`a int NOT NULL CONSTRAINT c UNIQUE`, `NOT NULL`, `CONSTRAINT c UNIQUE`, `"B" text COLLATE "C" DEFAULT 'x'`, `DEFAULT 'x'`, `CONSTRAINT k PRIMARY KEY (a)`, `UNIQUE (a)`},
 		},
 		{
-			sql:  `ALTER TABLE t ADD COLUMN IF NOT EXISTS b int REFERENCES p (id) DEFERRABLE, ADD CONSTRAINT f FOREIGN KEY (b) REFERENCES p NOT VALID`,
-			want: []string{`b int REFERENCES p (id) DEFERRABLE`, `REFERENCES p (id) DEFERRABLE`, `CONSTRAINT f FOREIGN KEY (b) REFERENCES p NOT VALID`},
-		},
-		{
-			sql:  `CREATE TABLE c OF ty (a WITH OPTIONS NOT NULL)`,
-			want: []string{`a WITH OPTIONS NOT NULL`, `NOT NULL`},
+			sql:  `ALTER TABLE t ADD COLUMN IF NOT EXISTS b int REFERENCES p (id) DEFERRABLE, ADD CONSTRAINT f FOREIGN KEY (b) REFERENCES p DEFERRABLE`,
+			want: []string{`b int REFERENCES p (id) DEFERRABLE`, `REFERENCES p (id) DEFERRABLE`, `CONSTRAINT f FOREIGN KEY (b) REFERENCES p DEFERRABLE`},
 		},
 		{
 			sql:  `SELECT * FROM f() AS r (x int, y text COLLATE "C")`,

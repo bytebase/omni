@@ -79,18 +79,6 @@ func TestShapeIIAndIIIStrictRejections(t *testing.T) {
 			wantErrSub: "syntax error",
 		},
 
-		// alter_table.go:1827 — parseOneSeqOptElem fallback.
-		// Reached via ALTER TABLE t ALTER COLUMN c SET GENERATED … then
-		// RESTART would match but `SET <bad-seq-opt>` would not. We trigger
-		// it via ALTER TABLE t ALTER COLUMN c RESTART SET <junk> path —
-		// actually parseAlterIdentityColumnOption's SET branch calls
-		// parseOneSeqOptElem. Feed a SET with an unrecognized seq opt.
-		{
-			name:       "alter_table.go parseOneSeqOptElem unknown seq opt",
-			sql:        "ALTER TABLE t ALTER COLUMN c SET GENERATED ALWAYS SET FOOBAR",
-			wantErrSub: "syntax error",
-		},
-
 		// -------------------------------------------------------------------
 		// Shape III — partial-consume + success
 		// -------------------------------------------------------------------

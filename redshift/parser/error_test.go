@@ -124,12 +124,7 @@ func TestParseErrors(t *testing.T) {
 		{name: "COLLATE no collation name", sql: "CREATE TABLE t (a int COLLATE", wantContains: "syntax error", wantPos: -1},
 		{name: "REFERENCES no table name", sql: "CREATE TABLE t (a int REFERENCES", wantContains: "syntax error", wantPos: -1},
 		{name: "LIKE no source table name", sql: "CREATE TABLE t (LIKE", wantContains: "syntax error", wantPos: -1},
-		{name: "CHECK no check expr", sql: "CREATE TABLE t (a int CHECK (", wantContains: "syntax error", wantPos: -1},
-		{name: "COMPRESSION no method", sql: "CREATE TABLE t (a int COMPRESSION", wantContains: "syntax error", wantPos: -1},
-		{name: "STORAGE no mode", sql: "CREATE TABLE t (a int STORAGE", wantContains: "syntax error", wantPos: -1},
 		// Section 5.2: ALTER TABLE, GRANT, CREATE FUNCTION — soft-fail nil checks
-		{name: "ALTER TABLE OF no type name", sql: "ALTER TABLE t OF", wantContains: "syntax error", wantPos: -1},
-		{name: "ALTER TABLE INHERIT no parent", sql: "ALTER TABLE t INHERIT", wantContains: "syntax error", wantPos: -1},
 		{name: "ALTER TABLE SET DATA TYPE no type", sql: "ALTER TABLE t ALTER COLUMN a SET DATA TYPE", wantContains: "syntax error", wantPos: -1},
 		{name: "ALTER TABLE RENAME COLUMN no name", sql: "ALTER TABLE t RENAME COLUMN", wantContains: "syntax error", wantPos: -1},
 		{name: "GRANT SELECT( no column", sql: "GRANT SELECT(", wantContains: "syntax error", wantPos: -1},

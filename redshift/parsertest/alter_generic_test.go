@@ -10,42 +10,6 @@ import (
 // ALTER ... SET SCHEMA tests
 // =============================================================================
 
-func TestAlterTableSetSchema(t *testing.T) {
-	input := "ALTER TABLE t SET SCHEMA new_schema"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt, ok := result.Items[0].(*nodes.AlterObjectSchemaStmt)
-	if !ok {
-		t.Fatalf("expected *nodes.AlterObjectSchemaStmt, got %T", result.Items[0])
-	}
-	if stmt.ObjectType != nodes.OBJECT_TABLE {
-		t.Errorf("expected OBJECT_TABLE, got %d", stmt.ObjectType)
-	}
-	if stmt.Relation == nil || stmt.Relation.Relname != "t" {
-		t.Error("expected relation 't'")
-	}
-	if stmt.Newschema != "new_schema" {
-		t.Errorf("expected newschema 'new_schema', got %q", stmt.Newschema)
-	}
-}
-
-func TestAlterViewSetSchema(t *testing.T) {
-	input := "ALTER VIEW v SET SCHEMA new_schema"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt := result.Items[0].(*nodes.AlterObjectSchemaStmt)
-	if stmt.ObjectType != nodes.OBJECT_VIEW {
-		t.Errorf("expected OBJECT_VIEW, got %d", stmt.ObjectType)
-	}
-	if stmt.Newschema != "new_schema" {
-		t.Errorf("expected newschema 'new_schema', got %q", stmt.Newschema)
-	}
-}
-
 func TestAlterFunctionSetSchema(t *testing.T) {
 	input := "ALTER FUNCTION f(int) SET SCHEMA new_schema"
 	result, err := parse(input)
@@ -55,21 +19,6 @@ func TestAlterFunctionSetSchema(t *testing.T) {
 	stmt := result.Items[0].(*nodes.AlterObjectSchemaStmt)
 	if stmt.ObjectType != nodes.OBJECT_FUNCTION {
 		t.Errorf("expected OBJECT_FUNCTION, got %d", stmt.ObjectType)
-	}
-	if stmt.Newschema != "new_schema" {
-		t.Errorf("expected newschema 'new_schema', got %q", stmt.Newschema)
-	}
-}
-
-func TestAlterMatViewSetSchema(t *testing.T) {
-	input := "ALTER MATERIALIZED VIEW mv SET SCHEMA new_schema"
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	stmt := result.Items[0].(*nodes.AlterObjectSchemaStmt)
-	if stmt.ObjectType != nodes.OBJECT_MATVIEW {
-		t.Errorf("expected OBJECT_MATVIEW, got %d", stmt.ObjectType)
 	}
 	if stmt.Newschema != "new_schema" {
 		t.Errorf("expected newschema 'new_schema', got %q", stmt.Newschema)

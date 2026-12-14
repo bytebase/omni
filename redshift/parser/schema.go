@@ -249,52 +249,8 @@ func (p *Parser) parseSchemaStmtCreateOptTemp(orReplaceConsumed bool) (nodes.Nod
 		}
 		return stmt, nil
 	case TABLE:
-		// CREATE OptTemp TABLE ... / CREATE OptTemp TABLE IF NOT EXISTS ...
 		p.advance() // consume TABLE
-		ifNotExists := false
-		if p.cur.Type == IF_P {
-			p.advance()
-			if _, err := p.expect(NOT); err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(EXISTS); err != nil {
-				return nil, err
-			}
-			ifNotExists = true
-		}
-		nameStart := p.pos()
-		names, err := p.parseQualifiedName()
-		if err != nil {
-			return nil, err
-		}
-		nameLoc := nodes.Loc{Start: nameStart, End: p.prev.End}
-		if p.cur.Type == '(' {
-			node, err := p.parseCreateTableOrCTASAfterParen(names, nameLoc, relpersistence, ifNotExists)
-			if err != nil {
-				return node, err
-			}
-			if node != nil {
-				switch n := node.(type) {
-				case *nodes.CreateStmt:
-					n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-				case *nodes.CreateTableAsStmt:
-					n.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-				}
-			}
-			return node, nil
-		}
-		if p.cur.Type == AS || p.cur.Type == USING {
-			stmt, err := p.finishCTAS(names, nameLoc, nil, relpersistence, ifNotExists)
-			if stmt != nil {
-				stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-			}
-			return stmt, err
-		}
-		stmt, err := p.finishCreateStmt(names, nameLoc, relpersistence, ifNotExists)
-		if stmt != nil {
-			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
-		}
-		return stmt, err
+		return p.parseCreateTableTail(loc, relpersistence)
 	default:
 		return nil, p.syntaxErrorAtCur()
 	}

@@ -186,12 +186,12 @@ func (p *Parser) isAExprStart() bool {
 //
 //	TableConstraint:
 //	    CONSTRAINT name ConstraintElem
-//	    | ConstraintElem  // CHECK | UNIQUE | PRIMARY KEY | FOREIGN KEY | EXCLUDE
+//	    | ConstraintElem  // UNIQUE | PRIMARY KEY | FOREIGN KEY
 //
 // DO NOT extend this list without also extending parseTableConstraint's
 // dispatch in create_table.go, and vice versa.
 var tableConstraintLeadTokens = []int{
-	CONSTRAINT, CHECK, UNIQUE, PRIMARY, FOREIGN, EXCLUDE,
+	CONSTRAINT, UNIQUE, PRIMARY, FOREIGN,
 }
 
 var tableConstraintLeadSet = func() map[int]bool {
@@ -206,37 +206,17 @@ var tableConstraintLeadSet = func() map[int]bool {
 // TableConstraint clause inside CREATE TABLE / ALTER TABLE.
 //
 // Used at the disambiguation point where parseTableElement /
-// parseTypedTableElement / parseAlterTableAdd decide between a column
+// parseAlterTableAdd decide between a column
 // definition and a table-level constraint.
 //
 // No PG oracle test: TableConstraint is only reachable through
 // CREATE/ALTER TABLE, where the surrounding column-definition rules
 // admit overlapping leads (e.g. an IDENT could start a column name).
 // Negative coverage is provided by the existing parseTableElement /
-// parseTypedTableElement / parseAlterTableAdd tests in the corpus,
+// parseAlterTableAdd tests in the corpus,
 // plus the in-Go unit test TestIsTableConstraintStartCoverage.
 func (p *Parser) isTableConstraintStart() bool {
 	return tableConstraintLeadSet[p.cur.Type]
-}
-
-// startsTableConstraint reports whether a TableConstraint, rather than a
-// column definition, starts at the current token. Every lead token but
-// EXCLUDE is reserved; EXCLUDE is an unreserved keyword, so it is also a
-// column name. It starts a constraint only when what ConstraintElem puts
-// after it follows, access_method_clause (USING) or '(':
-//
-//	ConstraintElem: ... | EXCLUDE access_method_clause '(' ExclusionConstraintList ')' ...
-//
-// Before anything else it names a column, as in CREATE TABLE t (exclude int).
-func (p *Parser) startsTableConstraint() bool {
-	if !p.isTableConstraintStart() {
-		return false
-	}
-	if p.cur.Type == EXCLUDE {
-		next := p.peekNext().Type
-		return next == '(' || next == USING
-	}
-	return true
 }
 
 // startsColNameKeywordColumnRef reports whether the current token, a
@@ -407,63 +387,6 @@ func isDeallocateTargetStart(tok Token) bool {
 	return tok.Type == ALL || isColIdToken(tok)
 }
 
-// createStmtTailLeadTokens is the FIRST set of what follows CREATE TABLE's
-// name in CreateStmt: '(' OptTableElementList, OF any_name, PARTITION OF.
-// Any other token goes on with create_as_target, whose table_access_method_clause,
-// OptWith, OnCommitOption and OptTableSpace come before AS.
-//
-// Grammar reference: CreateStmt and create_as_target in
-// postgres/src/backend/parser/gram.y.
-//
-// DO NOT extend this list without also extending finishCreateStmt's
-// dispatch in parser.go, and vice versa.
-var createStmtTailLeadTokens = []int{'(', OF, PARTITION}
-
-var createStmtTailLeadSet = func() map[int]bool {
-	m := make(map[int]bool, len(createStmtTailLeadTokens))
-	for _, t := range createStmtTailLeadTokens {
-		m[t] = true
-	}
-	return m
-}()
-
-// isCreateStmtTailStart reports whether the token after CREATE TABLE's name
-// goes on with CreateStmt rather than create_as_target.
-//
-// No PG oracle test: '(' and the reserved OF and PARTITION start nothing
-// else there, so TestIsCreateStmtTailStartMatchesSlice checks the predicate
-// against the whole Keywords table instead.
-func (p *Parser) isCreateStmtTailStart() bool {
-	return createStmtTailLeadSet[p.cur.Type]
-}
-
-// seqOptElemLeadTokens is the FIRST set of SeqOptElem, the options of an
-// identity column.
-//
-// Grammar reference: SeqOptElem in postgres/src/backend/parser/gram.y.
-//
-// DO NOT extend this list without also extending parseSeqOptElem in
-// sequence.go, and vice versa.
-var seqOptElemLeadTokens = []int{AS, CACHE, CYCLE, NO, INCREMENT, LOGGED, MAXVALUE, MINVALUE, OWNED, SEQUENCE, START, RESTART, UNLOGGED}
-
-// isSeqOptElemLead reports whether the current token starts a SeqOptElem
-// where nothing else can start with it: after a SeqOptList's first element.
-// NO leads there whatever follows it, so NO INHERIT fails at INHERIT, as in
-// gram.y.
-//
-// Its set is seqOptElemLeadTokens, which pg/parser's TestSeqOptElemLeadTokensMatchPG
-// holds to PostgreSQL.
-func (p *Parser) isSeqOptElemLead() bool {
-	return isSeqOptElemLeadToken(p.cur)
-}
-
-// isSeqOptElemLeadToken reports whether tok is one of seqOptElemLeadTokens.
-// It is the form of isSeqOptElemLead a caller uses when the token it asks
-// about is not p.cur, as the one after IDENTITY's '(' is.
-func isSeqOptElemLeadToken(tok Token) bool {
-	return slices.Contains(seqOptElemLeadTokens, tok.Type)
-}
-
 // isFrameDirectionStart reports whether tok is PRECEDING or FOLLOWING, which
 // follow UNBOUNDED or the a_expr in a frame_bound.
 func isFrameDirectionStart(tok Token) bool {
@@ -512,20 +435,6 @@ func (p *Parser) isJsonNestedColumnStart() bool {
 // is a column name in the bound's a_expr (frame_bound: a_expr PRECEDING).
 func (p *Parser) isFrameCurrentRowStart() bool {
 	return p.cur.Type == CURRENT_P && p.keywordLeads(func(t Token) bool { return t.Type == ROW })
-}
-
-// isAlterIdentityOptionStart reports whether tok, the token after SET in
-// ALTER [COLUMN] name SET, starts alter_identity_column_option's SET
-// GENERATED or SET SeqOptElem. None of these tokens goes on with any other
-// SET of alter_table_cmd (DEFAULT, NOT NULL, DATA TYPE, STATISTICS, STORAGE,
-// COMPRESSION, EXPRESSION, reloptions). The grammar takes SET AS, SET
-// RESTART and SET OWNED BY too and refuses them in its action.
-//
-// Grammar reference: alter_identity_column_option in
-// postgres/src/backend/parser/gram.y. No PG oracle test:
-// TestKeywordLeadPredicates checks it against the whole Keywords table.
-func isAlterIdentityOptionStart(tok Token) bool {
-	return tok.Type == GENERATED || slices.Contains(seqOptElemLeadTokens, tok.Type)
 }
 
 // isFuncTypeStart reports whether the current token starts a func_type

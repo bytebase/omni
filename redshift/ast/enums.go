@@ -144,11 +144,8 @@ const (
 	CONSTR_NOTNULL
 	CONSTR_DEFAULT
 	CONSTR_IDENTITY
-	CONSTR_GENERATED
-	CONSTR_CHECK
 	CONSTR_PRIMARY
 	CONSTR_UNIQUE
-	CONSTR_EXCLUSION
 	CONSTR_FOREIGN
 	CONSTR_ATTR_DEFERRABLE
 	CONSTR_ATTR_NOT_DEFERRABLE
@@ -286,72 +283,18 @@ type AlterTableType int
 
 const (
 	AT_AddColumn AlterTableType = iota
-	AT_AddColumnToView
 	AT_ColumnDefault
-	AT_CookedColumnDefault
 	AT_DropNotNull
 	AT_SetNotNull
-	AT_SetExpression
-	AT_DropExpression
-	AT_CheckNotNull
 	AT_SetStatistics
-	AT_SetOptions
-	AT_ResetOptions
 	AT_SetStorage
 	AT_SetCompression
 	AT_DropColumn
-	AT_AddIndex
-	AT_ReAddIndex
 	AT_AddConstraint
-	AT_ReAddConstraint
-	AT_ReAddDomainConstraint
-	AT_AlterConstraint
-	AT_ValidateConstraint
-	AT_AddIndexConstraint
 	AT_DropConstraint
-	AT_ReAddComment
 	AT_AlterColumnType
-	AT_AlterColumnGenericOptions
 	AT_ChangeOwner
-	AT_ClusterOn
-	AT_DropCluster
-	AT_SetLogged
-	AT_SetUnLogged
 	AT_DropOids
-	AT_SetAccessMethod
-	AT_SetTableSpace
-	AT_SetRelOptions
-	AT_ResetRelOptions
-	AT_ReplaceRelOptions
-	AT_EnableTrig
-	AT_EnableAlwaysTrig
-	AT_EnableReplicaTrig
-	AT_DisableTrig
-	AT_EnableTrigAll
-	AT_DisableTrigAll
-	AT_EnableTrigUser
-	AT_DisableTrigUser
-	AT_EnableRule
-	AT_EnableAlwaysRule
-	AT_EnableReplicaRule
-	AT_DisableRule
-	AT_AddInherit
-	AT_DropInherit
-	AT_AddOf
-	AT_DropOf
-	AT_ReplicaIdentity
-	AT_EnableRowSecurity
-	AT_DisableRowSecurity
-	AT_ForceRowSecurity
-	AT_NoForceRowSecurity
-	AT_GenericOptions
-	AT_AttachPartition
-	AT_DetachPartition
-	AT_DetachPartitionFinalize
-	AT_AddIdentity
-	AT_SetIdentity
-	AT_DropIdentity
-	AT_ReAddStatistics
 	AT_RedshiftAppend
 	AT_RedshiftAlterOption
 )
@@ -457,18 +400,6 @@ const (
 	CAS_DEFERRABLE          = 1 << 1
 	CAS_INITIALLY_IMMEDIATE = 1 << 2
 	CAS_INITIALLY_DEFERRED  = 1 << 3
-	CAS_NOT_VALID           = 1 << 4
-	CAS_NO_INHERIT          = 1 << 5
-)
-
-// DefElemAction represents the action for ALTER ... OPTIONS.
-type DefElemAction int
-
-const (
-	DEFELEM_UNSPEC DefElemAction = iota
-	DEFELEM_SET
-	DEFELEM_ADD
-	DEFELEM_DROP
 )
 
 // CoercionContext represents cast context.

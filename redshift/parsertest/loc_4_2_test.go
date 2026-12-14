@@ -12,7 +12,7 @@ import (
 // ---------------------------------------------------------------------------
 
 func TestLocCreateDomainStmt(t *testing.T) {
-	sql := "CREATE DOMAIN posint AS int CHECK (VALUE > 0)"
+	sql := "CREATE DOMAIN posint AS int DEFAULT 1 NOT NULL"
 	list, err := parser.Parse(sql)
 	if err != nil {
 		t.Fatal(err)

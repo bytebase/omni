@@ -2726,18 +2726,3 @@ func (p *Parser) parseDropRoleOptions() *nodes.List {
 		return nil
 	}
 }
-
-// parseParenRequiredAExpr parses '(' a_expr ')'.
-func (p *Parser) parseParenRequiredAExpr() (nodes.Node, error) {
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	expr, err := p.parseRequiredAExpr(0)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return expr, nil
-}

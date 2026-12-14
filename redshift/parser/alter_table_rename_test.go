@@ -18,17 +18,14 @@ func TestAlterTableRenameRejectsMalformed(t *testing.T) {
 		{"ALTER TABLE IF EXISTS t RENAME TO u", true},
 		{"ALTER TABLE t RENAME COLUMN a TO b", true},
 		{"ALTER TABLE ONLY t RENAME a TO b", true},
-		{"ALTER TABLE t RENAME CONSTRAINT k TO l", true},
-		{"ALTER TABLE t SET SCHEMA s", true},
 
-		{"ALTER TABLE t RENAME CONSTRAINT k l", false},
+		{"ALTER TABLE t RENAME CONSTRAINT k TO l", false},
+		{"ALTER TABLE t SET SCHEMA s", false},
 		{"ALTER TABLE t RENAME a b", false},
 		{"ALTER TABLE t RENAME TO", false},
 		{"ALTER TABLE t RENAME COLUMN a TO", false},
-		{"ALTER TABLE t RENAME CONSTRAINT k TO", false},
 		{"ALTER TABLE t RENAME a TO", false},
 		{"ALTER TABLE t RENAME", false},
-		{"ALTER TABLE t SET SCHEMA", false},
 		{"ALTER TABLE RENAME TO u", false},
 	}
 	for _, tt := range tests {

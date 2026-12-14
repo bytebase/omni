@@ -48,23 +48,3 @@ func TestAlterColumnSetStorageExternal(t *testing.T) {
 		t.Errorf("expected storage mode 'external', got %q", str.Str)
 	}
 }
-
-func TestAlterColumnSetStorageDefault(t *testing.T) {
-	input := "ALTER TABLE t ALTER COLUMN c SET STORAGE DEFAULT"
-
-	result, err := parse(input)
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-
-	alt := result.Items[0].(*nodes.AlterTableStmt)
-	cmd := alt.Cmds.Items[0].(*nodes.AlterTableCmd)
-
-	if cmd.Def == nil {
-		t.Fatal("expected Def to be set")
-	}
-	str := cmd.Def.(*nodes.String)
-	if str.Str != "default" {
-		t.Errorf("expected storage mode 'default', got %q", str.Str)
-	}
-}

@@ -42,7 +42,7 @@ func TestLocAlterFunctionStmt(t *testing.T) {
 }
 
 func TestLocAlterObjectSchemaStmt(t *testing.T) {
-	sql := "ALTER TABLE t SET SCHEMA newschema"
+	sql := "ALTER DOMAIN t SET SCHEMA newschema"
 	list, err := parser.Parse(sql)
 	if err != nil {
 		t.Fatal(err)

@@ -155,21 +155,9 @@ func TestParenRouteIn(t *testing.T) {
 		expected: OmniOther,
 	})
 
-	// --- Scenarios 14-15: close §3.1 coverage debt.
-	// parseInExpr is caller-context agnostic; these two probes exist as
-	// pure parity confirmations so a future change that breaks IN in
-	// either a CHECK constraint or a nested scalar subquery's WHERE
-	// lights up here.
+	// --- Scenario 14: parseInExpr is caller-context agnostic; this probe
+	// confirms it still holds in a nested scalar subquery's WHERE.
 	cases = append(cases,
-		// CHECK constraint: the statement is a CREATE TABLE, not a
-		// SelectStmt, so classifyOmni's non-SELECT branch returns
-		// OmniOther. The probe value is oracle-accept parity on the IN
-		// shape inside a DDL context.
-		probe{
-			name:     "IN in CHECK constraint",
-			sql:      `CREATE TABLE t_check (x int CHECK (x IN (1, 2, 3)))`,
-			expected: OmniOther,
-		},
 		// IN inside a nested scalar subquery's WHERE: outer FROM is a
 		// bare RangeVar (U) → OmniOther. Value is "IN (SELECT ...) still
 		// parses when buried inside another subquery's WHERE". Columns
