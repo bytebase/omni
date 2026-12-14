@@ -3288,9 +3288,10 @@ func partitionNotNullConstraints(c *Catalog, rel *Relation) []*metadatapb.NotNul
 // PostgreSQL 18 or later, its columns whose NOT NULL constraint the script
 // added, renamed, made NO INHERIT or inheritable, validated, commented, or
 // took as its own; Diff compares only some of these. A table the script
-// attached as a partition, or detached, has every column listed, and a
-// partition each column the script renamed that holds one: the metadata
-// records a partition's constraints apart from its columns, by column name.
+// attached as a partition, or detached, has every column listed: the metadata
+// records a partition's constraints apart from its columns. A partition whose
+// list the script changed otherwise, by renaming or dropping a column it
+// names, is returned too, as the list names its constraints by column.
 func notNullFactsChangedColumns(catBefore, catAfter *Catalog) map[*Relation][]*Column {
 	if catBefore == nil || catAfter == nil || catAfter.Version() < PG18 {
 		return nil
@@ -3302,20 +3303,21 @@ func notNullFactsChangedColumns(catBefore, catAfter *Catalog) map[*Relation][]*C
 		}
 		before := catBefore.relationByOID[rel.OID]
 		moved := before != nil && (before.PartitionOf == 0) != (rel.PartitionOf == 0)
-		listed := rel.PartitionOf != 0 && rel.RelKind != 'f'
 		for _, col := range rel.Columns {
 			after := columnNotNullFacts(catAfter, rel, col)
 			var was notNullFacts
-			renamed := false
 			if before != nil {
 				if i := indexOfAttNum(before, col.AttNum); i >= 0 {
 					was = columnNotNullFacts(catBefore, before, before.Columns[i])
-					renamed = before.Columns[i].Name != col.Name
 				}
 			}
-			if after != was || (moved || listed && renamed) && after.name != "" {
+			if after != was || moved && after.name != "" {
 				changed[rel] = append(changed[rel], col)
 			}
+		}
+		if _, ok := changed[rel]; !ok && before != nil && rel.PartitionOf != 0 && rel.RelKind != 'f' &&
+			!slices.EqualFunc(partitionNotNullConstraints(catBefore, before), partitionNotNullConstraints(catAfter, rel), func(x, y *metadatapb.NotNullConstraintMetadata) bool { return proto.Equal(x, y) }) {
+			changed[rel] = nil
 		}
 	}
 	return changed

@@ -9,6 +9,8 @@ import (
 
 	"github.com/bytebase/omni/v1review/code"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
@@ -425,15 +427,32 @@ func TestPGWalkThroughWritesNotNullConstraints(t *testing.T) {
 		}},
 	} {
 		result := walkThroughPG(t, analysis.WalkThroughRequest{Database: parted, Script: tc.script, EngineVersion: pg18Version})
-		if result.Finding != nil || result.Database == nil {
-			t.Fatalf("%s: %+v", tc.script, result)
-		}
-		var got []string
-		for _, nn := range result.Database.Metadata.GetSchemas()[0].GetTables()[0].GetPartitions()[tc.partition].GetNotNullConstraints() {
-			got = append(got, fmt.Sprintf("%s: name=%q no_inherit=%t not_valid=%t comment=%q", nn.GetColumn(), nn.GetName(), nn.GetNoInherit(), nn.GetNotValidated(), nn.GetComment()))
-		}
-		if !slices.Equal(got, tc.want) {
-			t.Errorf("%s:\ngot  %q\nwant %q", tc.script, got, tc.want)
-		}
+		checkPartitionNotNulls(t, result, tc.script, tc.partition, tc.want)
+	}
+
+	// A dropped column leaves the list of a partition that held a constraint
+	// of its own on it, though no constraint left changes.
+	held := &analysis.Database{Metadata: proto.CloneOf(parted.Metadata)}
+	p1 := held.Metadata.Schemas[0].Tables[0].Partitions[0]
+	p1.NotNullConstraints = append(p1.NotNullConstraints, &metadata.NotNullConstraintMetadata{Column: "b", Name: "p1_b_own"})
+	script := "ALTER TABLE public.pt DROP COLUMN b;"
+	checkPartitionNotNulls(t, walkThroughPG(t, analysis.WalkThroughRequest{Database: held, Script: script, EngineVersion: pg18Version}), script, 0, []string{
+		`a: name="pt_a_not_null" no_inherit=false not_valid=false comment=""`,
+	})
+}
+
+// checkPartitionNotNulls checks the NOT NULL constraints a WALK_THROUGH
+// result records for the first table's partition'th partition.
+func checkPartitionNotNulls(t *testing.T, result analysis.WalkThroughResult, script string, partition int, want []string) {
+	t.Helper()
+	if result.Finding != nil || result.Database == nil {
+		t.Fatalf("%s: %+v", script, result)
+	}
+	var got []string
+	for _, nn := range result.Database.Metadata.GetSchemas()[0].GetTables()[0].GetPartitions()[partition].GetNotNullConstraints() {
+		got = append(got, fmt.Sprintf("%s: name=%q no_inherit=%t not_valid=%t comment=%q", nn.GetColumn(), nn.GetName(), nn.GetNoInherit(), nn.GetNotValidated(), nn.GetComment()))
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("%s:\ngot  %q\nwant %q", script, got, want)
 	}
 }
