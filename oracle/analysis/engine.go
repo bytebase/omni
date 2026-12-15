@@ -53,8 +53,9 @@ func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 // syntaxError positions a parse error of text, which starts at base in the
 // script. Any other error is returned as is.
 func syntaxError(text string, base analysis.Position, err error) error {
-	var parseErr *parser.ParseError
-	if !errors.As(err, &parseErr) {
+	// A wrapped parse error is in another text, such as a view's definition.
+	parseErr, ok := err.(*parser.ParseError)
+	if !ok {
 		return err
 	}
 	position := analysis.PositionAt(text, parseErr.Position).Shift(base)

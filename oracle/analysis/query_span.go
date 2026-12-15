@@ -479,7 +479,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 
 	list, err := Parse(statement)
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse statement: %s: %w", statement, err)
+		return nil, err
 	}
 	if list == nil || len(list.Items) == 0 {
 		return nil, nil

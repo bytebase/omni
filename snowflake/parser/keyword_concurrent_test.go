@@ -40,3 +40,17 @@ func TestTokenNameConcurrent(t *testing.T) {
 		}
 	}
 }
+
+// TestTokenNameOfSharedToken pins the documented spelling of a keyword whose
+// token has two.
+func TestTokenNameOfSharedToken(t *testing.T) {
+	for tok, want := range map[int]string{
+		kwTIMESTAMP_LTZ: "TIMESTAMP_LTZ",
+		kwTIMESTAMP_NTZ: "TIMESTAMP_NTZ",
+		kwTIMESTAMP_TZ:  "TIMESTAMP_TZ",
+	} {
+		if got := TokenName(tok); got != want {
+			t.Errorf("TokenName(%d) = %q, want %q", tok, got, want)
+		}
+	}
+}

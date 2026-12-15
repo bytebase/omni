@@ -271,6 +271,9 @@ func (q *querySpanExtractor) ignoresCase(database Database) bool {
 // schema matches any. It returns nil for a name the catalog does not have, and
 // an error for a database the catalog lists but has not synced.
 func (q *querySpanExtractor) findRelation(database, schema, name string) (*catalogRelation, error) {
+	if q.catalog.ListDatabaseNames == nil || q.catalog.GetDatabase == nil {
+		return nil, errors.New("the catalog cannot look databases up")
+	}
 	allDatabases, err := q.catalog.ListDatabaseNames()
 	if err != nil {
 		return nil, fmt.Errorf("failed to list databases: %v", err)

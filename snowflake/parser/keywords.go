@@ -1,6 +1,10 @@
 package parser
 
-import "strings"
+import (
+	"maps"
+	"slices"
+	"strings"
+)
 
 // KeywordToken returns the kw* constant for name (case-insensitive) and
 // true if name is a recognized keyword. Returns (0, false) otherwise.
@@ -27,8 +31,10 @@ var keywordNames = buildKeywordNames()
 
 func buildKeywordNames() map[int]string {
 	m := make(map[int]string, len(keywordMap))
-	for name, tok := range keywordMap {
-		m[tok] = strings.ToUpper(name)
+	// Where spellings share a token (timestamp_ntz and timestampntz), the
+	// first in order names it: the documented one, with the underscore.
+	for _, name := range slices.Backward(slices.Sorted(maps.Keys(keywordMap))) {
+		m[keywordMap[name]] = strings.ToUpper(name)
 	}
 	return m
 }

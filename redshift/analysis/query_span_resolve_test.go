@@ -646,6 +646,13 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db"}}), span.SourceColumns)
 	})
 
+	t.Run("sql udf body that does not parse returns function not supported span", func(t *testing.T) {
+		span, err := q.getQuerySpan("SELECT unreadable_reporting_fn()")
+		require.NoError(t, err)
+		require.ErrorContains(t, span.FunctionNotSupportedError, "public.unreadable_reporting_fn")
+		require.ErrorContains(t, span.FunctionNotSupportedError, "failed to parse function body")
+	})
+
 	t.Run("view fallback uses declared columns when definition is missing", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT id, amount FROM fallback_view")
 		require.NoError(t, err)
@@ -781,6 +788,11 @@ func redshiftQuerySpanMetadata() *metadata.DatabaseSchemaMetadata {
 						Name:       "unsupported_reporting_fn",
 						Definition: "CREATE FUNCTION public.unsupported_reporting_fn() RETURNS int STABLE AS $$ BEGIN RETURN 1; END; $$ LANGUAGE plpgsql;",
 						Signature:  "unsupported_reporting_fn()",
+					},
+					{
+						Name:       "unreadable_reporting_fn",
+						Definition: "CREATE FUNCTION public.unreadable_reporting_fn() RETURNS int STABLE AS $$ SELECT FROM WHERE $$ LANGUAGE sql;",
+						Signature:  "unreadable_reporting_fn()",
 					},
 				},
 			},

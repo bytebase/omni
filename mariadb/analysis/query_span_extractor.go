@@ -270,6 +270,9 @@ func (q *querySpanExtractor) findTableSchema(databaseName, tableName string) (ta
 		databaseName = q.defaultDatabase
 	}
 
+	if q.catalog.ListDatabaseNames == nil || q.catalog.GetDatabase == nil {
+		return nil, errors.New("the catalog cannot look databases up")
+	}
 	var dbMetadata Database
 	allDatabaseNames, err := q.catalog.ListDatabaseNames()
 	if err != nil {
