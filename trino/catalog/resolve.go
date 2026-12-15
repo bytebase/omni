@@ -1,7 +1,5 @@
 package catalog
 
-import "github.com/bytebase/omni/trino/ast"
-
 // ResolvedRelation is the outcome of resolving a qualified name to a relation.
 // Exactly one of Table or View is non-nil when Found is true; both are nil
 // when Found is false. The Catalog/Schema fields record the (normalized)
@@ -35,10 +33,9 @@ func (r ResolvedRelation) ColumnNames() []string {
 //   - 2 parts [schema, object]          -> currentCatalog.schema.object
 //   - 3 parts [catalog, schema, object] -> catalog.schema.object
 //
-// parts must already be normalized — pass ast.QualifiedName.NormalizedParts()
-// (or ResolveQualifiedName, which does that for you). Resolution prefers a
-// table over a view when both exist under the resolved name (the same
-// precedence as Schema.Relations). A name with zero or more than three parts,
+// parts must already be normalized — pass ast.QualifiedName.NormalizedParts().
+// Resolution prefers a table over a view when both exist under the resolved
+// name. A name with zero or more than three parts,
 // or one whose required session context is unset, yields Found == false.
 func (c *Catalog) ResolveRelation(parts []string) ResolvedRelation {
 	catalogName, schemaName, objectName, ok := c.resolveContainer(parts)
@@ -60,16 +57,6 @@ func (c *Catalog) ResolveRelation(parts []string) ResolvedRelation {
 		return ResolvedRelation{Catalog: db.Name, Schema: sch.Name, View: v, Found: true}
 	}
 	return ResolvedRelation{}
-}
-
-// ResolveQualifiedName resolves a parsed qualified name, normalizing each
-// component via the AST node's quote-aware rules before applying the same
-// resolution as ResolveRelation. A nil name yields Found == false.
-func (c *Catalog) ResolveQualifiedName(qn *ast.QualifiedName) ResolvedRelation {
-	if qn == nil {
-		return ResolvedRelation{}
-	}
-	return c.ResolveRelation(qn.NormalizedParts())
 }
 
 // resolveContainer maps the (normalized) dotted name parts to a fully-qualified

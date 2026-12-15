@@ -1,6 +1,5 @@
 // Package catalog provides in-memory metadata context for Trino
-// auto-completion and query-span/lineage analysis, and runs DDL on it
-// (Exec) as Trino does on its memory connector.
+// auto-completion and query-span/lineage analysis.
 //
 // Unlike the flat dynamodb (DynamoDB tables) and mongo (collections) catalogs,
 // Trino has a three-level object namespace — catalog -> schema -> table/view
@@ -19,20 +18,14 @@
 // like "MyView" (the case-preserved result of normalizing a quoted "MyView").
 //
 // Callers normalize once, at the boundary:
-//   - With a parsed ast.Identifier / ast.QualifiedName, use the *Ident methods
-//     or pass id.Normalize() / qn.NormalizedParts() — the AST node carries the
-//     quoting metadata.
+//   - With a parsed ast.Identifier / ast.QualifiedName, pass id.Normalize() /
+//     qn.NormalizedParts() — the AST node carries the quoting metadata.
 //   - With raw source text (e.g. names from a DatabaseMetadata snapshot or a
 //     test fixture), call the package Normalize function first.
-//
-// Exec stores every name in lower case, quoted or not, as Trino's metadata
-// does; it parses with trino/parser, which the read API does not need.
 package catalog
 
 import (
 	"sort"
-
-	"github.com/bytebase/omni/trino/ast"
 )
 
 // Catalog is the in-memory Trino catalog: the top of the
@@ -80,7 +73,7 @@ func (c *Catalog) CurrentSchema() string { return c.currentSchema }
 
 // EnsureCatalog returns the named catalog, creating and registering an empty
 // one if it does not already exist. name must already be normalized (see the
-// package doc); use EnsureCatalogIdent when you hold a parsed ast.Identifier.
+// package doc).
 func (c *Catalog) EnsureCatalog(name string) *Database {
 	if db, ok := c.databases[name]; ok {
 		return db
@@ -90,22 +83,10 @@ func (c *Catalog) EnsureCatalog(name string) *Database {
 	return db
 }
 
-// EnsureCatalogIdent is EnsureCatalog keyed by a parsed identifier, using the
-// AST node's quote-aware normalization.
-func (c *Catalog) EnsureCatalogIdent(id *ast.Identifier) *Database {
-	return c.EnsureCatalog(normalizeIdent(id))
-}
-
 // GetCatalog returns the named catalog, or nil if it is not registered. name
 // must already be normalized.
 func (c *Catalog) GetCatalog(name string) *Database {
 	return c.databases[name]
-}
-
-// HasCatalog reports whether the named (normalized) catalog is registered.
-func (c *Catalog) HasCatalog(name string) bool {
-	_, ok := c.databases[name]
-	return ok
 }
 
 // Catalogs returns the normalized names of all registered catalogs in sorted

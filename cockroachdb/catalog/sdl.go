@@ -700,7 +700,7 @@ func addColumnFamily(table *metadatapb.TableMetadata, column *tree.ColumnTableDe
 	case !column.HasColumnFamily():
 		i = 0
 	case column.Family.Create && i >= 0 && !column.Family.IfNotExists:
-		return refuse("XXUUU", "family %q already exists", column.Family.Name)
+		return fmt.Errorf("family %q already exists", column.Family.Name)
 	case column.Family.Create && i < 0:
 		if column.Family.Name == "" {
 			return fmt.Errorf("column %s: CREATE FAMILY needs a name", column.Name)
@@ -708,7 +708,7 @@ func addColumnFamily(table *metadatapb.TableMetadata, column *tree.ColumnTableDe
 		families = append(families, &metadatapb.ColumnFamilyMetadata{Name: string(column.Family.Name)})
 		i = len(families) - 1
 	case i < 0:
-		return refuse("XXUUU", "unknown family %q", column.Family.Name)
+		return fmt.Errorf("unknown family %q", column.Family.Name)
 	}
 	families[i].Columns = append(families[i].Columns, string(column.Name))
 	if len(families) > 1 || families[0].Name != "primary" {
@@ -811,7 +811,7 @@ func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, 
 	if err := applySequenceOptions(sequence, options, true); err != nil {
 		return err
 	}
-	if err := checkBounds(sequence, true); err != nil {
+	if err := checkBounds(sequence); err != nil {
 		return err
 	}
 	c.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
@@ -1368,4 +1368,87 @@ func bodyWithoutCatalogs(body string, options tree.RoutineOptions) string {
 		}
 	}
 	return body
+}
+
+// checkBounds refuses a sequence whose bounds are outside its type, or whose
+// start is outside its bounds, as CockroachDB does.
+func checkBounds(sequence *metadatapb.SequenceMetadata) error {
+	minimum, err1 := strconv.ParseInt(sequence.MinValue, 10, 64)
+	maximum, err2 := strconv.ParseInt(sequence.MaxValue, 10, 64)
+	start, err3 := strconv.ParseInt(sequence.Start, 10, 64)
+	if err1 != nil || err2 != nil || err3 != nil {
+		return nil
+	}
+	if cache, err := strconv.ParseInt(sequence.CacheSize, 10, 64); err == nil && cache <= 0 {
+		return fmt.Errorf("CACHE (%d) must be greater than zero", cache)
+	}
+	limit := sequenceLimit(sequence.DataType)
+	switch {
+	case sequence.Increment == "0":
+		return fmt.Errorf("INCREMENT must not be zero")
+	case maximum > limit:
+		return fmt.Errorf("MAXVALUE (%d) must be less than (%d) for type %s", maximum, limit, sequence.DataType)
+	case minimum < -limit-1:
+		return fmt.Errorf("MINVALUE (%d) must be greater than (%d) for type %s", minimum, -limit-1, sequence.DataType)
+	case minimum > maximum:
+		return fmt.Errorf("MINVALUE (%d) must be less than MAXVALUE (%d)", minimum, maximum)
+	case start > maximum:
+		return fmt.Errorf("START value (%d) cannot be greater than MAXVALUE (%d)", start, maximum)
+	case start < minimum:
+		return fmt.Errorf("START value (%d) cannot be less than MINVALUE (%d)", start, minimum)
+	}
+	return nil
+}
+
+// sequenceCalled returns the sequence a nextval, currval or setval call names,
+// or nil for any other expression. It looks at the expression alone.
+func sequenceCalled(e tree.Expr) *tree.TableName {
+	call, ok := e.(*tree.FuncExpr)
+	if !ok || len(call.Exprs) == 0 {
+		return nil
+	}
+	name, ok := call.Func.FunctionReference.(*tree.UnresolvedName)
+	if !ok || !slices.Contains([]string{"nextval", "currval", "setval"}, strings.ToLower(name.Parts[0])) {
+		return nil
+	}
+	arg := call.Exprs[0]
+	for {
+		arg = unparen(arg)
+		if cast, ok := arg.(*tree.CastExpr); ok {
+			arg = cast.Expr
+		} else if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
+			arg = annotation.Expr
+		} else {
+			break
+		}
+	}
+	if str, ok := arg.(*tree.StrVal); ok {
+		if tn, err := crparser.ParseQualifiedTableName(str.RawString()); err == nil {
+			return tn
+		}
+	}
+	return nil
+}
+
+// renameSequenceIn returns a default with the sequence its nextval, currval
+// or setval names renamed.
+func renameSequenceIn(def string, from, to [2]string) string {
+	expr, err := crparser.ParseExpr(def)
+	if err != nil {
+		return def
+	}
+	out, err := tree.SimpleVisit(expr, func(e tree.Expr) (bool, tree.Expr, error) {
+		if sequence := sequenceCalled(e); sequence != nil && schemaOf(sequence) == from[0] && string(sequence.ObjectName) == from[1] {
+			call := e.(*tree.FuncExpr)
+			renamed := *call
+			renamed.Exprs = append(tree.Exprs{tree.NewStrVal(tree.NameString(to[0]) + "." + tree.NameString(to[1]))}, call.Exprs[1:]...)
+			// Its other arguments may call the sequence too.
+			return true, &renamed, nil
+		}
+		return true, e, nil
+	})
+	if err != nil {
+		return def
+	}
+	return tree.AsString(out)
 }
