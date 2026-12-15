@@ -1161,14 +1161,8 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 	}
 	switch e := expr.(type) {
 	case *VarExprQ:
-		if e.Type != nil {
-			return e.Type
-		}
 		if q != nil && e.LevelsUp == 0 && e.RangeIdx >= 0 && e.RangeIdx < len(q.RangeTable) {
 			rte := q.RangeTable[e.RangeIdx]
-			if e.AttNum >= 1 && e.AttNum <= len(rte.ColTypes) && rte.ColTypes[e.AttNum-1] != nil {
-				return rte.ColTypes[e.AttNum-1]
-			}
 			if rte.Kind == RTERelation && c != nil && e.AttNum >= 1 && e.AttNum <= len(rte.ColNames) {
 				origDB := db
 				if rte.DBName != "" {
@@ -1272,17 +1266,17 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 			}
 			return &ResolvedType{BaseType: BaseTypeBigInt, Unsigned: (lt != nil && lt.Unsigned) || (rt != nil && rt.Unsigned)}
 		}
-		return e.ResultType
+		return nil
 	case *CaseExprQ, *CoalesceExprQ:
 		if ct := resolveAnalyzedExprColumnType(c, db, q, expr); ct != "" {
 			return parseColumnResolvedType(ct)
 		}
-		return expr.exprType()
+		return nil
 	case *SubLinkExprQ:
 		if ct := resolveSubLinkColumnType(c, db, e); ct != "" {
 			return parseColumnResolvedType(ct)
 		}
-		return e.ResultType
+		return nil
 	case *FuncCallExprQ:
 		switch strings.ToLower(e.Name) {
 		case "if", "nullif":

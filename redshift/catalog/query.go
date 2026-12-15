@@ -65,7 +65,6 @@ type Query struct {
 	RArg           *Query    // right side of set op
 	Distinct       bool      // SELECT DISTINCT
 	DistinctOn     []*SortGroupClause
-	HasAggs        bool
 	CTEList        []*CommonTableExprQ // WITH clause CTEs
 	WindowClause   []*WindowClauseQ    // WINDOW clause
 	IsRecursive    bool                // WITH RECURSIVE
@@ -239,13 +238,12 @@ func (r *RelabelExpr) exprCollation() uint32 { return r.Collation }
 type CoerceViaIOExpr struct {
 	Arg        AnalyzedExpr
 	ResultType uint32
-	Collation  uint32 // result collation
-	Format     byte   // 'e'=explicit, 'i'=implicit
+	Format     byte // 'e'=explicit, 'i'=implicit
 }
 
-func (c *CoerceViaIOExpr) exprType() uint32      { return c.ResultType }
-func (c *CoerceViaIOExpr) exprTypMod() int32     { return -1 }
-func (c *CoerceViaIOExpr) exprCollation() uint32 { return c.Collation }
+func (c *CoerceViaIOExpr) exprType() uint32    { return c.ResultType }
+func (c *CoerceViaIOExpr) exprTypMod() int32   { return -1 }
+func (*CoerceViaIOExpr) exprCollation() uint32 { return 0 }
 
 // CaseExprQ represents an analyzed CASE expression.
 // Named CaseExprQ to avoid collision with the raw CaseExpr in pgparser nodes.
@@ -922,9 +920,8 @@ func (p *ParamExpr) exprCollation() uint32 { return 0 }
 //
 // pg: src/include/nodes/primnodes.h — GroupingFunc
 type GroupingFuncExpr struct {
-	Args    []AnalyzedExpr // arguments (column references)
-	Refs    []int          // ressortgrouprefs of arguments
-	TypeOID uint32
+	Args []AnalyzedExpr // arguments (column references)
+	Refs []int          // ressortgrouprefs of arguments
 }
 
 func (g *GroupingFuncExpr) exprType() uint32      { return INT4OID }
@@ -987,12 +984,11 @@ type JsonConstructorExprQ struct {
 	ConstructorType JsonConstructorType
 	Args            []AnalyzedExpr
 	ResultType      uint32
-	Collation       uint32
 }
 
-func (j *JsonConstructorExprQ) exprType() uint32      { return j.ResultType }
-func (j *JsonConstructorExprQ) exprTypMod() int32     { return -1 }
-func (j *JsonConstructorExprQ) exprCollation() uint32 { return j.Collation }
+func (j *JsonConstructorExprQ) exprType() uint32    { return j.ResultType }
+func (j *JsonConstructorExprQ) exprTypMod() int32   { return -1 }
+func (*JsonConstructorExprQ) exprCollation() uint32 { return 0 }
 
 // JsonExprOp identifies the kind of JSON function expression.
 type JsonExprOpQ int
@@ -1011,12 +1007,11 @@ type JsonExprQ struct {
 	Expr       AnalyzedExpr // context item expression
 	Path       string       // JSON path string
 	ResultType uint32
-	Collation  uint32
 }
 
-func (j *JsonExprQ) exprType() uint32      { return j.ResultType }
-func (j *JsonExprQ) exprTypMod() int32     { return -1 }
-func (j *JsonExprQ) exprCollation() uint32 { return j.Collation }
+func (j *JsonExprQ) exprType() uint32    { return j.ResultType }
+func (j *JsonExprQ) exprTypMod() int32   { return -1 }
+func (*JsonExprQ) exprCollation() uint32 { return 0 }
 
 // JsonIsPredicateExpr represents expr IS [NOT] JSON [OBJECT|ARRAY|SCALAR].
 //

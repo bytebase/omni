@@ -249,13 +249,12 @@ func (r *RelabelExpr) exprCollation() uint32 { return r.Collation }
 type CoerceViaIOExpr struct {
 	Arg        AnalyzedExpr
 	ResultType uint32
-	Collation  uint32 // result collation
-	Format     byte   // 'e'=explicit, 'i'=implicit
+	Format     byte // 'e'=explicit, 'i'=implicit
 }
 
-func (c *CoerceViaIOExpr) exprType() uint32      { return c.ResultType }
-func (c *CoerceViaIOExpr) exprTypMod() int32     { return -1 }
-func (c *CoerceViaIOExpr) exprCollation() uint32 { return c.Collation }
+func (c *CoerceViaIOExpr) exprType() uint32    { return c.ResultType }
+func (c *CoerceViaIOExpr) exprTypMod() int32   { return -1 }
+func (*CoerceViaIOExpr) exprCollation() uint32 { return 0 }
 
 // CaseExprQ represents an analyzed CASE expression.
 // Named CaseExprQ to avoid collision with the raw CaseExpr in pgparser nodes.
@@ -1128,55 +1127,6 @@ func (n *NamedArgExprQ) exprType() uint32      { return n.Arg.exprType() }
 func (n *NamedArgExprQ) exprTypMod() int32     { return n.Arg.exprTypMod() }
 func (n *NamedArgExprQ) exprCollation() uint32 { return n.Arg.exprCollation() }
 
-// ArrayCoerceExprQ represents array element type coercion.
-//
-// pg: src/include/nodes/primnodes.h — ArrayCoerceExpr
-type ArrayCoerceExprQ struct {
-	Arg        AnalyzedExpr
-	ResultType uint32
-	ElemExpr   AnalyzedExpr // per-element coercion expression
-	Format     byte         // 'e'=explicit, 'i'=implicit
-}
-
-func (a *ArrayCoerceExprQ) exprType() uint32  { return a.ResultType }
-func (a *ArrayCoerceExprQ) exprTypMod() int32 { return -1 }
-func (a *ArrayCoerceExprQ) exprCollation() uint32 {
-	if a.Arg != nil {
-		return a.Arg.exprCollation()
-	}
-	return 0
-}
-
-// CaseTestExprQ represents the internal CASE test placeholder.
-//
-// pg: src/include/nodes/primnodes.h — CaseTestExpr
-type CaseTestExprQ struct {
-	TypeOID uint32
-	TypeMod int32
-}
-
-func (c *CaseTestExprQ) exprType() uint32      { return c.TypeOID }
-func (c *CaseTestExprQ) exprTypMod() int32     { return c.TypeMod }
-func (c *CaseTestExprQ) exprCollation() uint32 { return 0 }
-
-// CoerceToDomainExpr represents a coercion to a domain type.
-//
-// pg: src/include/nodes/primnodes.h — CoerceToDomain
-type CoerceToDomainExpr struct {
-	Arg        AnalyzedExpr
-	ResultType uint32
-	TypeMod    int32
-}
-
-func (c *CoerceToDomainExpr) exprType() uint32  { return c.ResultType }
-func (c *CoerceToDomainExpr) exprTypMod() int32 { return c.TypeMod }
-func (c *CoerceToDomainExpr) exprCollation() uint32 {
-	if c.Arg != nil {
-		return c.Arg.exprCollation()
-	}
-	return 0
-}
-
 // RowCompareExprQ represents a row comparison like (a,b) < (c,d).
 //
 // pg: src/include/nodes/primnodes.h — RowCompareExpr
@@ -1213,62 +1163,12 @@ func (p *ParamExpr) exprType() uint32      { return p.ParamType }
 func (p *ParamExpr) exprTypMod() int32     { return -1 }
 func (p *ParamExpr) exprCollation() uint32 { return 0 }
 
-// SetToDefaultExpr represents the DEFAULT keyword in expression context.
-//
-// pg: src/include/nodes/primnodes.h — SetToDefault
-type SetToDefaultExpr struct {
-	TypeOID uint32
-}
-
-func (s *SetToDefaultExpr) exprType() uint32      { return s.TypeOID }
-func (s *SetToDefaultExpr) exprTypMod() int32     { return -1 }
-func (s *SetToDefaultExpr) exprCollation() uint32 { return 0 }
-
-// NextValueExprQ represents nextval for IDENTITY columns.
-//
-// pg: src/include/nodes/primnodes.h — NextValueExpr
-type NextValueExprQ struct {
-	SeqOID  uint32
-	SeqName string // for deparse
-}
-
-func (n *NextValueExprQ) exprType() uint32      { return INT8OID }
-func (n *NextValueExprQ) exprTypMod() int32     { return -1 }
-func (n *NextValueExprQ) exprCollation() uint32 { return 0 }
-
-// ConvertRowtypeExprQ represents a row type conversion between compatible composite types.
-//
-// pg: src/include/nodes/primnodes.h — ConvertRowtypeExpr
-type ConvertRowtypeExprQ struct {
-	Arg        AnalyzedExpr
-	ResultType uint32
-}
-
-func (c *ConvertRowtypeExprQ) exprType() uint32      { return c.ResultType }
-func (c *ConvertRowtypeExprQ) exprTypMod() int32     { return -1 }
-func (c *ConvertRowtypeExprQ) exprCollation() uint32 { return 0 }
-
-// FieldStoreExprQ represents a composite field store (updating a field of a composite value).
-//
-// pg: src/include/nodes/primnodes.h — FieldStore
-type FieldStoreExprQ struct {
-	Arg        AnalyzedExpr
-	FieldNums  []int
-	NewVals    []AnalyzedExpr
-	ResultType uint32
-}
-
-func (f *FieldStoreExprQ) exprType() uint32      { return f.ResultType }
-func (f *FieldStoreExprQ) exprTypMod() int32     { return -1 }
-func (f *FieldStoreExprQ) exprCollation() uint32 { return 0 }
-
 // GroupingFuncExpr represents a GROUPING(col1, col2, ...) expression.
 //
 // pg: src/include/nodes/primnodes.h — GroupingFunc
 type GroupingFuncExpr struct {
-	Args    []AnalyzedExpr // arguments (column references)
-	Refs    []int          // ressortgrouprefs of arguments
-	TypeOID uint32
+	Args []AnalyzedExpr // arguments (column references)
+	Refs []int          // ressortgrouprefs of arguments
 }
 
 func (g *GroupingFuncExpr) exprType() uint32      { return INT4OID }
@@ -1345,12 +1245,11 @@ type JsonConstructorExprQ struct {
 	HasReturning    bool         // explicit RETURNING type clause
 	ResultType      uint32
 	ResultTypeMod   int32
-	Collation       uint32
 }
 
-func (j *JsonConstructorExprQ) exprType() uint32      { return j.ResultType }
-func (j *JsonConstructorExprQ) exprTypMod() int32     { return j.ResultTypeMod }
-func (j *JsonConstructorExprQ) exprCollation() uint32 { return j.Collation }
+func (j *JsonConstructorExprQ) exprType() uint32    { return j.ResultType }
+func (j *JsonConstructorExprQ) exprTypMod() int32   { return j.ResultTypeMod }
+func (*JsonConstructorExprQ) exprCollation() uint32 { return 0 }
 
 // JsonExprOp identifies the kind of JSON function expression.
 type JsonExprOpQ int
@@ -1373,7 +1272,6 @@ type JsonExprQ struct {
 	HasReturning bool
 	Wrapper      int // matches nodes.JsonWrapper (JSW_*)
 	Quotes       int // matches nodes.JsonQuotes (JS_QUOTES_*)
-	Collation    uint32
 }
 
 func (j *JsonExprQ) exprType() uint32 { return j.ResultType }
@@ -1383,7 +1281,7 @@ func (j *JsonExprQ) exprTypMod() int32 {
 	}
 	return -1
 }
-func (j *JsonExprQ) exprCollation() uint32 { return j.Collation }
+func (*JsonExprQ) exprCollation() uint32 { return 0 }
 
 // JsonIsPredicateExpr represents expr IS [NOT] JSON [OBJECT|ARRAY|SCALAR].
 //
@@ -1442,53 +1340,6 @@ type LockingClauseQ struct {
 	WaitPolicy LockWaitPolicy
 	Tables     []string // table names (empty = all tables)
 }
-
-// --- Plan-Internal Stubs ---
-
-// SubPlanExpr is a plan-internal stub (never in user DDL).
-type SubPlanExpr struct{}
-
-func (s *SubPlanExpr) exprType() uint32      { return UNKNOWNOID }
-func (s *SubPlanExpr) exprTypMod() int32     { return -1 }
-func (s *SubPlanExpr) exprCollation() uint32 { return 0 }
-
-// AlternativeSubPlanExpr is a plan-internal stub (never in user DDL).
-type AlternativeSubPlanExpr struct{}
-
-func (a *AlternativeSubPlanExpr) exprType() uint32      { return UNKNOWNOID }
-func (a *AlternativeSubPlanExpr) exprTypMod() int32     { return -1 }
-func (a *AlternativeSubPlanExpr) exprCollation() uint32 { return 0 }
-
-// MergeSupportFuncExpr is a plan-internal stub for MERGE actions.
-type MergeSupportFuncExpr struct {
-	ResultType uint32
-}
-
-func (m *MergeSupportFuncExpr) exprType() uint32      { return m.ResultType }
-func (m *MergeSupportFuncExpr) exprTypMod() int32     { return -1 }
-func (m *MergeSupportFuncExpr) exprCollation() uint32 { return 0 }
-
-// InferenceElemExpr is a plan-internal stub for ON CONFLICT inference.
-type InferenceElemExpr struct {
-	Expr       AnalyzedExpr
-	ResultType uint32
-}
-
-func (i *InferenceElemExpr) exprType() uint32      { return i.ResultType }
-func (i *InferenceElemExpr) exprTypMod() int32     { return -1 }
-func (i *InferenceElemExpr) exprCollation() uint32 { return 0 }
-
-// PartitionBoundSpecExpr is a plan-internal stub for partition bound specs.
-type PartitionBoundSpecExpr struct {
-	Strategy   byte // 'r' range, 'l' list, 'h' hash
-	LowerBound []AnalyzedExpr
-	UpperBound []AnalyzedExpr
-	ListValues []AnalyzedExpr
-}
-
-func (p *PartitionBoundSpecExpr) exprType() uint32      { return UNKNOWNOID }
-func (p *PartitionBoundSpecExpr) exprTypMod() int32     { return -1 }
-func (p *PartitionBoundSpecExpr) exprCollation() uint32 { return 0 }
 
 // isPolymorphic returns true if the given OID is a polymorphic pseudo-type.
 func isPolymorphic(oid uint32) bool {

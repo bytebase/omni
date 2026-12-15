@@ -14,18 +14,15 @@ import (
 
 // everyAnalyzedExpr holds one zero value of each AnalyzedExpr node.
 var everyAnalyzedExpr = []AnalyzedExpr{
-	&AggExpr{}, &AlternativeSubPlanExpr{}, &ArrayCoerceExprQ{}, &ArrayExprQ{},
-	&BoolExprQ{}, &BooleanTestExpr{}, &CaseExprQ{}, &CaseTestExprQ{},
-	&CoalesceExprQ{}, &CoerceToDomainExpr{}, &CoerceToDomainValueExpr{},
-	&CoerceViaIOExpr{}, &CollateExprQ{}, &ConstExpr{}, &ConvertRowtypeExprQ{},
-	&DistinctExprQ{}, &FieldSelectExprQ{}, &FieldStoreExprQ{}, &FuncCallExpr{},
-	&GroupingFuncExpr{}, &InferenceElemExpr{}, &JsonConstructorExprQ{},
+	&AggExpr{}, &ArrayExprQ{},
+	&BoolExprQ{}, &BooleanTestExpr{}, &CaseExprQ{}, &CoalesceExprQ{}, &CoerceToDomainValueExpr{},
+	&CoerceViaIOExpr{}, &CollateExprQ{}, &ConstExpr{}, &DistinctExprQ{}, &FieldSelectExprQ{}, &FuncCallExpr{},
+	&GroupingFuncExpr{}, &JsonConstructorExprQ{},
 	&JsonExprQ{}, &JsonIsPredicateExpr{}, &JsonValueExprQ{},
-	&MergeSupportFuncExpr{}, &MinMaxExprQ{}, &NamedArgExprQ{}, &NextValueExprQ{},
-	&NullIfExprQ{}, &NullTestExpr{}, &OpExpr{}, &ParamExpr{},
-	&PartitionBoundSpecExpr{}, &RelabelExpr{}, &RowCompareExprQ{}, &RowExprQ{},
+	&MinMaxExprQ{}, &NamedArgExprQ{}, &NullIfExprQ{}, &NullTestExpr{}, &OpExpr{}, &ParamExpr{},
+	&RelabelExpr{}, &RowCompareExprQ{}, &RowExprQ{},
 	&SQLValueFuncExpr{}, &ScalarArrayOpExpr{}, &SetOpColumnExpr{},
-	&SetToDefaultExpr{}, &SubLinkExpr{}, &SubPlanExpr{}, &SubscriptingRefExpr{},
+	&SubLinkExpr{}, &SubscriptingRefExpr{},
 	&VarExpr{}, &WindowFuncExpr{}, &XmlExprQ{},
 }
 

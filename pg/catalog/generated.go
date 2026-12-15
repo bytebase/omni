@@ -207,7 +207,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 		if c.typeIOMutable(inType, false) || c.typeIOMutable(v.ResultType, true) {
 			return true
 		}
-	case *SQLValueFuncExpr, *NextValueExprQ:
+	case *SQLValueFuncExpr:
 		return true
 	case *CaseExprQ:
 		if v.Arg != nil {
@@ -262,7 +262,7 @@ func (m *mutability) readsVariable(e AnalyzedExpr) bool {
 	}
 	got := false
 	switch e.(type) {
-	case *VarExpr, *CaseTestExprQ:
+	case *VarExpr:
 		got = true
 	default:
 		for _, child := range AnalyzedExprChildren(e) {

@@ -213,14 +213,6 @@ func shiftExprLevelsUp(expr AnalyzedExpr, delta, minDepth int) AnalyzedExpr {
 				cp.Args[i] = shiftExprLevelsUp(a, delta, minDepth)
 			}
 		}
-		if e.Over != nil && len(e.Over.PartitionBy) > 0 {
-			ov := *e.Over
-			ov.PartitionBy = make([]AnalyzedExpr, len(e.Over.PartitionBy))
-			for i, p := range e.Over.PartitionBy {
-				ov.PartitionBy[i] = shiftExprLevelsUp(p, delta, minDepth)
-			}
-			cp.Over = &ov
-		}
 		return &cp
 	case *OpExprQ:
 		cp := *e
@@ -293,15 +285,6 @@ func shiftExprLevelsUp(expr AnalyzedExpr, delta, minDepth int) AnalyzedExpr {
 	case *CollateExprQ:
 		cp := *e
 		cp.Arg = shiftExprLevelsUp(e.Arg, delta, minDepth)
-		return &cp
-	case *RowExprQ:
-		cp := *e
-		if len(e.Args) > 0 {
-			cp.Args = make([]AnalyzedExpr, len(e.Args))
-			for i, a := range e.Args {
-				cp.Args[i] = shiftExprLevelsUp(a, delta, minDepth)
-			}
-		}
 		return &cp
 	case *CastExprQ:
 		cp := *e

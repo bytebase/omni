@@ -502,9 +502,6 @@ func TestOdbcEscapeViewMetadata(t *testing.T) {
 		if rt == nil || rt.BaseType != want {
 			t.Errorf("target[%d] exprType = %+v, want BaseType %v", i, rt, want)
 		}
-		if coll := vt.AnalyzedQuery.TargetList[i].Expr.exprCollation(); coll != "" {
-			t.Errorf("target[%d] exprCollation = %q, want empty", i, coll)
-		}
 	}
 }
 
