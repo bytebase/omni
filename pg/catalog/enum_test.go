@@ -269,3 +269,124 @@ func TestEnumArrayType(t *testing.T) {
 		t.Errorf("array category: got %c, want 'A'", at.Category)
 	}
 }
+
+func TestAlterEnumRenameValue(t *testing.T) {
+	c := New()
+	c.DefineEnum(&nodes.CreateEnumStmt{
+		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
+	})
+
+	// Rename "red" → "blue".
+	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
+		Typname: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Oldval:  "red",
+		Newval:  "blue",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify "blue" exists and "red" doesn't.
+	et := c.enumTypes[c.typeByName[typeKey{ns: PublicNamespace, name: "color"}].OID]
+	if _, ok := et.labelMap["blue"]; !ok {
+		t.Error("expected 'blue' in enum labels")
+	}
+	if _, ok := et.labelMap["red"]; ok {
+		t.Error("expected 'red' to be removed from enum labels")
+	}
+}
+
+func TestAlterEnumRenameValueDuplicate(t *testing.T) {
+	c := New()
+	c.DefineEnum(&nodes.CreateEnumStmt{
+		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
+	})
+
+	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
+		Typname: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Oldval:  "red",
+		Newval:  "green", // already exists
+	})
+	assertErrorCode(t, err, CodeDuplicateObject)
+}
+
+func TestAlterEnumRenameValueNotFound(t *testing.T) {
+	c := New()
+	c.DefineEnum(&nodes.CreateEnumStmt{
+		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}}},
+	})
+
+	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
+		Typname: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Oldval:  "nosuch",
+		Newval:  "blue",
+	})
+	assertErrorCode(t, err, CodeInvalidParameterValue)
+}
+
+func TestEnumAddValueBeforeNonexistent(t *testing.T) {
+	c := New()
+	c.DefineEnum(&nodes.CreateEnumStmt{
+		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
+	})
+	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
+		Typname:        &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Newval:         "blue",
+		NewvalNeighbor: "yellow",
+		NewvalIsAfter:  false,
+	})
+	assertErrorCode(t, err, CodeInvalidParameterValue)
+}
+
+func TestEnumAddValueAfterNonexistent(t *testing.T) {
+	c := New()
+	c.DefineEnum(&nodes.CreateEnumStmt{
+		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
+	})
+	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
+		Typname:        &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Newval:         "blue",
+		NewvalNeighbor: "yellow",
+		NewvalIsAfter:  true,
+	})
+	assertErrorCode(t, err, CodeInvalidParameterValue)
+}
+
+func TestEnumAddValueBeforeExistingOK(t *testing.T) {
+	c := New()
+	c.DefineEnum(&nodes.CreateEnumStmt{
+		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
+	})
+	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
+		Typname:        &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Newval:         "blue",
+		NewvalNeighbor: "green",
+		NewvalIsAfter:  false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestEnumAddValueAfterExistingOK(t *testing.T) {
+	c := New()
+	c.DefineEnum(&nodes.CreateEnumStmt{
+		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}, &nodes.String{Str: "green"}}},
+	})
+	err := c.AlterEnumStmt(&nodes.AlterEnumStmt{
+		Typname:        &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Newval:         "blue",
+		NewvalNeighbor: "red",
+		NewvalIsAfter:  true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -1462,4 +1463,1521 @@ func TestRenameIndexAndItsConstraint(t *testing.T) {
 	assertErrorCode(t, execSQLErr(c, `DROP INDEX t_pkey`), CodeUndefinedObject)
 	execSQL(t, c, `ALTER INDEX t_pk RENAME TO t_pk2`)
 	execSQL(t, c, `ALTER TABLE t DROP CONSTRAINT t_pk2`)
+}
+
+func TestATAddColumnOverLimit(t *testing.T) {
+	c := New()
+
+	// Create table with exactly MaxHeapAttributeNumber columns.
+	cols := make([]ColumnDef, MaxHeapAttributeNumber)
+	for i := range cols {
+		cols[i] = ColumnDef{Name: colName(i), Type: TypeName{Name: "int4", TypeMod: -1}}
+	}
+	stmt := makeCreateTableStmt("", "big_t", cols, nil, false)
+	if err := c.DefineRelation(stmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// Try to add one more column — should fail.
+	err := c.AlterTableStmt(makeAlterTableStmt("", "big_t",
+		makeATAddColumn(ColumnDef{Name: "extra", Type: TypeName{Name: "int4", TypeMod: -1}}, false)))
+	assertErrorCode(t, err, CodeTooManyColumns)
+}
+
+func TestAlterTableOnForeignTable(t *testing.T) {
+	c := New()
+	// Create foreign table.
+	c.DefineRelation(makeCreateTableStmt("", "ft", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'f')
+
+	// ALTER TABLE with OBJECT_TABLE objtype should work on foreign tables.
+	stmt := makeAlterTableStmt("", "ft",
+		makeATSetNotNull("id"),
+	)
+	stmt.ObjType = int(nodes.OBJECT_TABLE)
+	err := c.AlterTableStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAlterViewOnViewOK(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	c.DefineView(makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil))
+
+	// ALTER VIEW on a view should work for view-supported actions (e.g. SET DEFAULT).
+	stmt := makeAlterTableStmt("", "v",
+		makeATSetDefault("id", "0"),
+	)
+	stmt.ObjType = int(nodes.OBJECT_VIEW)
+	err := c.AlterTableStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAlterTableObjTypeMismatch(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	// ALTER VIEW on a regular table should fail.
+	stmt := makeAlterTableStmt("", "t",
+		makeATSetNotNull("id"),
+	)
+	stmt.ObjType = int(nodes.OBJECT_VIEW)
+	err := c.AlterTableStmt(stmt)
+	assertErrorCode(t, err, CodeWrongObjectType)
+}
+
+func TestRenameForeignTable(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "ft", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'f')
+
+	err := c.ExecRenameStmt(&nodes.RenameStmt{
+		RenameType: nodes.OBJECT_FOREIGN_TABLE,
+		Relation:   &nodes.RangeVar{Relname: "ft"},
+		Newname:    "ft2",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r := c.GetRelation("", "ft2"); r == nil {
+		t.Error("expected foreign table ft2 to exist")
+	}
+}
+
+func TestAlterForeignTableSchema(t *testing.T) {
+	c := New()
+	c.CreateSchemaCommand(&nodes.CreateSchemaStmt{Schemaname: "s2"})
+	c.DefineRelation(makeCreateTableStmt("", "ft", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'f')
+
+	err := c.ExecAlterObjectSchemaStmt(&nodes.AlterObjectSchemaStmt{
+		ObjectType: nodes.OBJECT_FOREIGN_TABLE,
+		Relation:   &nodes.RangeVar{Relname: "ft"},
+		Newschema:  "s2",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r := c.GetRelation("s2", "ft"); r == nil {
+		t.Error("expected foreign table in s2")
+	}
+}
+
+func TestAlterTypeSameColumnTwiceError(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// ALTER TABLE t ALTER COLUMN a TYPE int8, ALTER COLUMN a TYPE text — same column twice.
+	stmt := makeAlterTableStmt("", "t",
+		makeATAlterColumnType("a", TypeName{Name: "int8", TypeMod: -1}),
+		makeATAlterColumnType("a", TypeName{Name: "text", TypeMod: -1}),
+	)
+	err := c.AlterTableStmt(stmt)
+	assertErrorCode(t, err, CodeInvalidObjectDefinition)
+	if !strings.Contains(err.Error(), "cannot alter type of column \"a\" twice") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestAlterTypeDifferentColumnsOK(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// ALTER TABLE t ALTER COLUMN a TYPE int8, ALTER COLUMN b TYPE int8 — different columns, OK.
+	stmt := makeAlterTableStmt("", "t",
+		makeATAlterColumnType("a", TypeName{Name: "int8", TypeMod: -1}),
+		makeATAlterColumnType("b", TypeName{Name: "int8", TypeMod: -1}),
+	)
+	err := c.AlterTableStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := c.GetRelation("", "t")
+	if r.Columns[0].TypeOID != INT8OID {
+		t.Errorf("column a type: got %d, want %d", r.Columns[0].TypeOID, INT8OID)
+	}
+	if r.Columns[1].TypeOID != INT8OID {
+		t.Errorf("column b type: got %d, want %d", r.Columns[1].TypeOID, INT8OID)
+	}
+}
+
+func TestAlterTypeWithExistingDefault(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}, Default: "42"},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// int4 -> int8 is a valid coercion, should succeed even with default.
+	stmt := makeAlterTableStmt("", "t",
+		makeATAlterColumnType("a", TypeName{Name: "int8", TypeMod: -1}),
+	)
+	err := c.AlterTableStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := c.GetRelation("", "t")
+	if r.Columns[0].TypeOID != INT8OID {
+		t.Errorf("column type: got %d, want %d", r.Columns[0].TypeOID, INT8OID)
+	}
+}
+
+func TestAlterTypeWithIncompatibleDefault(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "ts", Type: TypeName{Name: "timestamp", TypeMod: -1}, Default: "now()"},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// timestamp -> int4 is not a valid coercion.
+	stmt := makeAlterTableStmt("", "t",
+		makeATAlterColumnType("ts", TypeName{Name: "int4", TypeMod: -1}),
+	)
+	err := c.AlterTableStmt(stmt)
+	assertErrorCode(t, err, CodeDatatypeMismatch)
+}
+
+func TestRecursiveSetNotNull(t *testing.T) {
+	c := New()
+	// Create parent with nullable column.
+	if err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// Create child inheriting from parent.
+	childStmt := makeCreateTableStmt("", "child", nil, nil, false)
+	childStmt.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent"},
+	}}
+	if err := c.DefineRelation(childStmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// SET NOT NULL on parent should propagate to child.
+	err := c.AlterTableStmt(makeAlterTableStmt("", "parent",
+		makeATSetNotNull("a"),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	parentRel := c.GetRelation("", "parent")
+	if !parentRel.Columns[0].NotNull {
+		t.Error("parent column 'a' should be NOT NULL")
+	}
+	childRel := c.GetRelation("", "child")
+	if !childRel.Columns[0].NotNull {
+		t.Error("child column 'a' should be NOT NULL (propagated from parent)")
+	}
+}
+
+func TestRecursiveDropNotNull(t *testing.T) {
+	c := New()
+	// Create parent with NOT NULL column.
+	if err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}, NotNull: true},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// Create child inheriting from parent.
+	childStmt := makeCreateTableStmt("", "child", nil, nil, false)
+	childStmt.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent"},
+	}}
+	if err := c.DefineRelation(childStmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// DROP NOT NULL on parent should propagate to child.
+	err := c.AlterTableStmt(makeAlterTableStmt("", "parent",
+		makeATDropNotNull("a"),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	parentRel := c.GetRelation("", "parent")
+	if parentRel.Columns[0].NotNull {
+		t.Error("parent column 'a' should not be NOT NULL")
+	}
+	childRel := c.GetRelation("", "child")
+	if childRel.Columns[0].NotNull {
+		t.Error("child column 'a' should not be NOT NULL (propagated from parent)")
+	}
+}
+
+func TestRecursiveAddColumn(t *testing.T) {
+	c := New()
+	// Create parent.
+	if err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// Create child inheriting from parent.
+	childStmt := makeCreateTableStmt("", "child", nil, nil, false)
+	childStmt.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent"},
+	}}
+	if err := c.DefineRelation(childStmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// ADD COLUMN on parent should propagate to child.
+	err := c.AlterTableStmt(makeAlterTableStmt("", "parent",
+		makeATAddColumn(ColumnDef{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}}, false),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	parentRel := c.GetRelation("", "parent")
+	if len(parentRel.Columns) != 2 {
+		t.Fatalf("parent columns: got %d, want 2", len(parentRel.Columns))
+	}
+	childRel := c.GetRelation("", "child")
+	if len(childRel.Columns) != 2 {
+		t.Fatalf("child columns: got %d, want 2 (propagated from parent)", len(childRel.Columns))
+	}
+	if childRel.Columns[1].Name != "b" {
+		t.Errorf("child column name: got %q, want %q", childRel.Columns[1].Name, "b")
+	}
+}
+
+func TestRecursiveDropColumn(t *testing.T) {
+	c := New()
+	// Create parent with two columns.
+	if err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// Create child inheriting from parent.
+	childStmt := makeCreateTableStmt("", "child", nil, nil, false)
+	childStmt.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent"},
+	}}
+	if err := c.DefineRelation(childStmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify child has both inherited columns.
+	childRel := c.GetRelation("", "child")
+	if len(childRel.Columns) != 2 {
+		t.Fatalf("child columns before drop: got %d, want 2", len(childRel.Columns))
+	}
+
+	// DROP COLUMN b CASCADE on parent should propagate to child.
+	// CASCADE is needed because the child relation depends on the parent.
+	err := c.AlterTableStmt(makeAlterTableStmt("", "parent",
+		makeATDropColumn("b", true, false),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	parentRel := c.GetRelation("", "parent")
+	if len(parentRel.Columns) != 1 {
+		t.Fatalf("parent columns after drop: got %d, want 1", len(parentRel.Columns))
+	}
+}
+
+func TestExpandedPassOrdering(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// Issue commands in reverse order: ADD CONSTRAINT, ALTER TYPE, DROP.
+	// Expected execution order: DROP (pass 0), ALTER TYPE (pass 1), ADD CONSTRAINT (pass 5).
+	// The DROP removes column 'b', then ALTER TYPE changes 'a' to int8,
+	// then ADD CONSTRAINT adds a CHECK on column 'a'.
+	stmt := makeAlterTableStmt("", "t",
+		makeATAddConstraint(ConstraintDef{Type: ConstraintCheck, Name: "chk", CheckExpr: "a > 0"}),
+		makeATAlterColumnType("a", TypeName{Name: "int8", TypeMod: -1}),
+		makeATDropColumn("b", false, false),
+	)
+	err := c.AlterTableStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := c.GetRelation("", "t")
+	if len(r.Columns) != 1 {
+		t.Fatalf("columns: got %d, want 1", len(r.Columns))
+	}
+	if r.Columns[0].TypeOID != INT8OID {
+		t.Errorf("column type: got %d, want %d", r.Columns[0].TypeOID, INT8OID)
+	}
+	cons := c.ConstraintsOf(r.OID)
+	found := false
+	for _, con := range cons {
+		if con.Name == "chk" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("CHECK constraint 'chk' not found after pass-ordered execution")
+	}
+}
+
+func TestPassOrderDropBeforeAdd(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// ADD COLUMN 'c', then DROP COLUMN 'b' in statement order.
+	// Pass ordering: DROP (pass 0) before ADD (pass 3).
+	stmt := makeAlterTableStmt("", "t",
+		makeATAddColumn(ColumnDef{Name: "c", Type: TypeName{Name: "int8", TypeMod: -1}}, false),
+		makeATDropColumn("b", false, false),
+	)
+	err := c.AlterTableStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := c.GetRelation("", "t")
+	if len(r.Columns) != 2 {
+		t.Fatalf("columns: got %d, want 2", len(r.Columns))
+	}
+	if r.Columns[0].Name != "a" || r.Columns[1].Name != "c" {
+		t.Errorf("columns: got %q, %q — want a, c", r.Columns[0].Name, r.Columns[1].Name)
+	}
+}
+
+func TestPassOrderTypeBeforeConstraint(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// ADD CONSTRAINT first in statement, ALTER TYPE second.
+	// Pass ordering: ALTER TYPE (pass 1) before ADD CONSTRAINT (pass 5).
+	stmt := makeAlterTableStmt("", "t",
+		makeATAddConstraint(ConstraintDef{Type: ConstraintCheck, Name: "chk", CheckExpr: "a > 0"}),
+		makeATAlterColumnType("a", TypeName{Name: "int8", TypeMod: -1}),
+	)
+	err := c.AlterTableStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := c.GetRelation("", "t")
+	if r.Columns[0].TypeOID != INT8OID {
+		t.Errorf("column type: got %d, want %d", r.Columns[0].TypeOID, INT8OID)
+	}
+}
+
+func TestFindChildRelations(t *testing.T) {
+	c := New()
+	// Create parent.
+	if err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	parentRel := c.GetRelation("", "parent")
+
+	// Create two children inheriting from parent.
+	child1Stmt := makeCreateTableStmt("", "child1", nil, nil, false)
+	child1Stmt.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent"},
+	}}
+	if err := c.DefineRelation(child1Stmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+	child2Stmt := makeCreateTableStmt("", "child2", nil, nil, false)
+	child2Stmt.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent"},
+	}}
+	if err := c.DefineRelation(child2Stmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	children := c.findChildRelations(parentRel.OID)
+	if len(children) != 2 {
+		t.Fatalf("children: got %d, want 2", len(children))
+	}
+
+	child1 := c.GetRelation("", "child1")
+	child2 := c.GetRelation("", "child2")
+	childOIDs := map[uint32]bool{child1.OID: true, child2.OID: true}
+	for _, oid := range children {
+		if !childOIDs[oid] {
+			t.Errorf("unexpected child OID: %d", oid)
+		}
+	}
+}
+
+func TestAlterTablePartitionedRecurse(t *testing.T) {
+	c := New()
+	// Create partitioned table.
+	pt := &nodes.CreateStmt{
+		Relation: &nodes.RangeVar{Relname: "pt"},
+		TableElts: &nodes.List{Items: []nodes.Node{
+			makeColumnDefNode(ColumnDef{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}}),
+			makeColumnDefNode(ColumnDef{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}}),
+		}},
+		Partspec: &nodes.PartitionSpec{
+			Strategy: "range",
+			PartParams: &nodes.List{Items: []nodes.Node{
+				&nodes.PartitionElem{Name: "a"},
+			}},
+		},
+	}
+	if err := c.DefineRelation(pt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// Create partition child.
+	partChild := &nodes.CreateStmt{
+		Relation: &nodes.RangeVar{Relname: "pt_child"},
+		Partbound: &nodes.PartitionBoundSpec{
+			Strategy:    'r',
+			Lowerdatums: &nodes.List{Items: []nodes.Node{&nodes.Integer{Ival: 1}}},
+			Upperdatums: &nodes.List{Items: []nodes.Node{&nodes.Integer{Ival: 100}}},
+		},
+		InhRelations: &nodes.List{Items: []nodes.Node{
+			&nodes.RangeVar{Relname: "pt"},
+		}},
+	}
+	if err := c.DefineRelation(partChild, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// SET NOT NULL on partitioned table should propagate to partition child.
+	err := c.AlterTableStmt(makeAlterTableStmt("", "pt",
+		makeATSetNotNull("b"),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ptRel := c.GetRelation("", "pt")
+	if !ptRel.Columns[1].NotNull {
+		t.Error("partitioned table column 'b' should be NOT NULL")
+	}
+	childRel := c.GetRelation("", "pt_child")
+	if !childRel.Columns[1].NotNull {
+		t.Error("partition child column 'b' should be NOT NULL (propagated)")
+	}
+}
+
+func TestAlterTableNoRecurseForNonApplicable(t *testing.T) {
+	c := New()
+	// Create parent.
+	if err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// Create child inheriting from parent.
+	childStmt := makeCreateTableStmt("", "child", nil, nil, false)
+	childStmt.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent"},
+	}}
+	if err := c.DefineRelation(childStmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// SET STORAGE is a no-op and should not recurse.
+	// Just verify it doesn't error.
+	stmt := makeAlterTableStmt("", "parent",
+		&nodes.AlterTableCmd{Subtype: int(nodes.AT_SetStorage), Name: "a"},
+	)
+	err := c.AlterTableStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify shouldRecurse returns false for AT_SetStorage.
+	if shouldRecurse(nodes.AT_SetStorage) {
+		t.Error("AT_SetStorage should not recurse")
+	}
+}
+
+func TestAlterTableInheritedColumnNotNull(t *testing.T) {
+	c := New()
+	// Create parent with NOT NULL column.
+	if err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}, NotNull: true},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// Create child inheriting from parent.
+	childStmt := makeCreateTableStmt("", "child", nil, nil, false)
+	childStmt.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent"},
+	}}
+	if err := c.DefineRelation(childStmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// The inherited column should already have NOT NULL.
+	childRel := c.GetRelation("", "child")
+	if !childRel.Columns[0].NotNull {
+		t.Error("inherited column should be NOT NULL from parent")
+	}
+
+	// SET NOT NULL on already NOT NULL inherited column should be idempotent.
+	err := c.AlterTableStmt(makeAlterTableStmt("", "child",
+		makeATSetNotNull("id"),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !childRel.Columns[0].NotNull {
+		t.Error("column should still be NOT NULL")
+	}
+}
+
+// makeCompositeTypeStmt builds a CompositeTypeStmt for DefineCompositeType.
+func makeCompositeTypeStmt(schema, name string, cols []ColumnDef) *nodes.CompositeTypeStmt {
+	var elts []nodes.Node
+	for _, cd := range cols {
+		elts = append(elts, makeColumnDefNode(cd))
+	}
+	stmt := &nodes.CompositeTypeStmt{
+		Typevar: &nodes.RangeVar{Schemaname: schema, Relname: name},
+	}
+	if len(elts) > 0 {
+		stmt.Coldeflist = &nodes.List{Items: elts}
+	}
+	return stmt
+}
+
+// setupTriggerOnTable creates a trigger function and a trigger on a table.
+// The table must already exist. Returns the trigger name.
+func setupTriggerOnTable(t *testing.T, c *Catalog, tableName, trigName string) {
+	t.Helper()
+	err := c.CreateFunctionStmt(makeCreateFuncStmt("", "trig_fn",
+		nil, TypeName{Name: "trigger", TypeMod: -1},
+		"plpgsql", "BEGIN RETURN NEW; END;", false))
+	if err != nil {
+		t.Fatalf("create trigger function: %v", err)
+	}
+	err = c.CreateTriggerStmt(makeCreateTrigStmt("", tableName, trigName, TriggerBefore, TriggerEventInsert, true, "", "trig_fn"))
+	if err != nil {
+		t.Fatalf("create trigger: %v", err)
+	}
+}
+
+func TestATAddInherit(t *testing.T) {
+	c := New()
+
+	// Create parent with columns (a int4, b text).
+	err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A child with column (a int4) only lacks b: MergeAttributesIntoExisting
+	// refuses it (42804) and adds no column.
+	err = c.DefineRelation(makeCreateTableStmt("", "partial", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AddInherit),
+		Def:     &nodes.RangeVar{Relname: "parent"},
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "partial", cmd))
+	assertErrorCode(t, err, CodeDatatypeMismatch)
+	if partial := c.GetRelation("", "partial"); len(partial.Columns) != 1 || partial.InhCount != 0 {
+		t.Fatalf("refused INHERIT changed partial: %d columns, InhCount %d", len(partial.Columns), partial.InhCount)
+	}
+
+	// Create child with both of the parent's columns.
+	err = c.DefineRelation(makeCreateTableStmt("", "child", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// ALTER TABLE child INHERIT parent.
+	err = c.AlterTableStmt(makeAlterTableStmt("", "child", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	child := c.GetRelation("", "child")
+	if child == nil {
+		t.Fatal("child relation not found")
+	}
+
+	// Each column stays the child's own and is inherited once.
+	if len(child.Columns) != 2 {
+		t.Fatalf("child columns: got %d, want 2", len(child.Columns))
+	}
+	for i, name := range []string{"a", "b"} {
+		col := child.Columns[i]
+		if col.Name != name || col.InhCount != 1 || !col.IsLocal {
+			t.Errorf("child column %d: got %q InhCount %d IsLocal %t, want %q InhCount 1 IsLocal true", i, col.Name, col.InhCount, col.IsLocal, name)
+		}
+	}
+
+	// InhCount on the relation should be incremented.
+	if child.InhCount != 1 {
+		t.Errorf("child InhCount: got %d, want 1", child.InhCount)
+	}
+	if len(child.InhParents) != 1 {
+		t.Fatalf("child InhParents: got %d, want 1", len(child.InhParents))
+	}
+	parent := c.GetRelation("", "parent")
+	if child.InhParents[0] != parent.OID {
+		t.Errorf("child InhParents[0]: got %d, want %d", child.InhParents[0], parent.OID)
+	}
+}
+
+func TestATAddInheritTypeMismatch(t *testing.T) {
+	c := New()
+
+	err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = c.DefineRelation(makeCreateTableStmt("", "child", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AddInherit),
+		Def:     &nodes.RangeVar{Relname: "parent"},
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "child", cmd))
+	assertErrorCode(t, err, CodeDatatypeMismatch)
+}
+
+func TestATDropInherit(t *testing.T) {
+	c := New()
+
+	err := c.DefineRelation(makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = c.DefineRelation(makeCreateTableStmt("", "child", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// First, INHERIT.
+	addCmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AddInherit),
+		Def:     &nodes.RangeVar{Relname: "parent"},
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "child", addCmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	child := c.GetRelation("", "child")
+	if child.InhCount != 1 {
+		t.Fatalf("pre-condition: InhCount=%d, want 1", child.InhCount)
+	}
+
+	// Now, DROP INHERIT.
+	dropCmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_DropInherit),
+		Def:     &nodes.RangeVar{Relname: "parent"},
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "child", dropCmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if child.InhCount != 0 {
+		t.Errorf("child InhCount after drop: got %d, want 0", child.InhCount)
+	}
+	if len(child.InhParents) != 0 {
+		t.Errorf("child InhParents after drop: got %d, want 0", len(child.InhParents))
+	}
+
+	// Column "a" should have InhCount decremented and IsLocal set to true.
+	colA := child.Columns[0]
+	if colA.InhCount != 0 {
+		t.Errorf("column 'a' InhCount after drop: got %d, want 0", colA.InhCount)
+	}
+	if !colA.IsLocal {
+		t.Error("column 'a' should be IsLocal after dropping inheritance")
+	}
+
+	// Column "b" (was inherited) should also have InhCount=0 and IsLocal=true.
+	colB := child.Columns[1]
+	if colB.InhCount != 0 {
+		t.Errorf("column 'b' InhCount after drop: got %d, want 0", colB.InhCount)
+	}
+	if !colB.IsLocal {
+		t.Error("column 'b' should be IsLocal after dropping inheritance")
+	}
+}
+
+func TestATDropInheritNotAParent(t *testing.T) {
+	c := New()
+
+	err := c.DefineRelation(makeCreateTableStmt("", "t1", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = c.DefineRelation(makeCreateTableStmt("", "t2", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_DropInherit),
+		Def:     &nodes.RangeVar{Relname: "t1"},
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t2", cmd))
+	assertErrorCode(t, err, CodeUndefinedTable)
+}
+
+func TestATSetLoggedUnLogged(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	// Default persistence should be 'p' (permanent).
+	if rel.Persistence != 'p' {
+		t.Fatalf("initial persistence: got %c, want p", rel.Persistence)
+	}
+
+	// SET UNLOGGED.
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_SetUnLogged)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rel.Persistence != 'u' {
+		t.Errorf("after SET UNLOGGED: got %c, want u", rel.Persistence)
+	}
+
+	// SET LOGGED.
+	cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_SetLogged)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rel.Persistence != 'p' {
+		t.Errorf("after SET LOGGED: got %c, want p", rel.Persistence)
+	}
+}
+
+func TestATClusterOn(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = c.DefineIndex(makeIndexStmt("", "t", "myidx", []string{"a"}, false, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+
+	// CLUSTER ON myidx.
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_ClusterOn), Name: "myidx"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	indexes := c.IndexesOf(rel.OID)
+	if len(indexes) != 1 {
+		t.Fatalf("indexes: got %d, want 1", len(indexes))
+	}
+	if !indexes[0].IsClustered {
+		t.Error("index should be clustered after CLUSTER ON")
+	}
+}
+
+func TestATClusterOnNonexistentIndex(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_ClusterOn), Name: "nosuch"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	assertErrorCode(t, err, CodeUndefinedObject)
+}
+
+func TestATDropCluster(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = c.DefineIndex(makeIndexStmt("", "t", "myidx", []string{"a"}, false, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+
+	// CLUSTER ON first.
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_ClusterOn), Name: "myidx"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// DROP CLUSTER.
+	dropCmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_DropCluster)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", dropCmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	indexes := c.IndexesOf(rel.OID)
+	for _, idx := range indexes {
+		if idx.IsClustered {
+			t.Errorf("index %q should not be clustered after DROP CLUSTER", idx.Name)
+		}
+	}
+}
+
+func TestATClusterOnSwitchesIndex(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = c.DefineIndex(makeIndexStmt("", "t", "idx_a", []string{"a"}, false, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = c.DefineIndex(makeIndexStmt("", "t", "idx_b", []string{"b"}, false, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+
+	// Cluster on idx_a.
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_ClusterOn), Name: "idx_a"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Switch to idx_b.
+	cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_ClusterOn), Name: "idx_b"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// idx_a should no longer be clustered, idx_b should be.
+	indexes := c.IndexesOf(rel.OID)
+	for _, idx := range indexes {
+		if idx.Name == "idx_a" && idx.IsClustered {
+			t.Error("idx_a should not be clustered after switching to idx_b")
+		}
+		if idx.Name == "idx_b" && !idx.IsClustered {
+			t.Error("idx_b should be clustered")
+		}
+	}
+}
+
+func TestATSetCompression(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "col", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_SetCompression),
+		Name:    "col",
+		Def:     &nodes.String{Str: "pglz"},
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	if rel.Columns[0].Compression != 'p' {
+		t.Errorf("compression: got %c, want 'p'", rel.Columns[0].Compression)
+	}
+}
+
+func TestATSetCompressionLZ4(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "col", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_SetCompression),
+		Name:    "col",
+		Def:     &nodes.String{Str: "lz4"},
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	if rel.Columns[0].Compression != 'l' {
+		t.Errorf("compression: got %c, want 'l'", rel.Columns[0].Compression)
+	}
+}
+
+func TestATSetCompressionOnFixedLenColumn(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "col", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_SetCompression),
+		Name:    "col",
+		Def:     &nodes.String{Str: "pglz"},
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	assertErrorCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestATAddOf(t *testing.T) {
+	c := New()
+
+	// Create composite type with (x int4, y text).
+	err := c.DefineCompositeType(makeCompositeTypeStmt("", "mytype", []ColumnDef{
+		{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "y", Type: TypeName{Name: "text", TypeMod: -1}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Create table with same columns.
+	err = c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "y", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// ALTER TABLE t OF mytype.
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AddOf),
+		Def:     makeTypeNameNode(TypeName{Name: "mytype", TypeMod: -1}),
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	if rel.OfTypeOID == 0 {
+		t.Error("OfTypeOID should be set after OF type")
+	}
+}
+
+func TestATAddOfColumnMismatch(t *testing.T) {
+	c := New()
+
+	err := c.DefineCompositeType(makeCompositeTypeStmt("", "mytype", []ColumnDef{
+		{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "y", Type: TypeName{Name: "text", TypeMod: -1}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Create table with different columns.
+	err = c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AddOf),
+		Def:     makeTypeNameNode(TypeName{Name: "mytype", TypeMod: -1}),
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	assertErrorCode(t, err, CodeDatatypeMismatch)
+}
+
+func TestATDropOf(t *testing.T) {
+	c := New()
+
+	err := c.DefineCompositeType(makeCompositeTypeStmt("", "mytype", []ColumnDef{
+		{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "y", Type: TypeName{Name: "text", TypeMod: -1}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "y", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Add OF type.
+	addCmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AddOf),
+		Def:     makeTypeNameNode(TypeName{Name: "mytype", TypeMod: -1}),
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", addCmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	if rel.OfTypeOID == 0 {
+		t.Fatal("pre-condition: OfTypeOID should be set")
+	}
+
+	// NOT OF (drop of).
+	dropCmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_DropOf)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", dropCmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if rel.OfTypeOID != 0 {
+		t.Error("OfTypeOID should be 0 after NOT OF")
+	}
+}
+
+func TestATEnableAlwaysTrigger(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	setupTriggerOnTable(t, c, "t", "mytrig")
+
+	// ENABLE ALWAYS mytrig.
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_EnableAlwaysTrig),
+		Name:    "mytrig",
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	trigs := c.TriggersOf(rel.OID)
+	if len(trigs) != 1 {
+		t.Fatalf("triggers: got %d, want 1", len(trigs))
+	}
+	if trigs[0].Enabled != 'A' {
+		t.Errorf("trigger Enabled: got %c, want A", trigs[0].Enabled)
+	}
+}
+
+func TestATEnableReplicaTrigger(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	setupTriggerOnTable(t, c, "t", "mytrig")
+
+	// ENABLE REPLICA mytrig.
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_EnableReplicaTrig),
+		Name:    "mytrig",
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	trigs := c.TriggersOf(rel.OID)
+	if len(trigs) != 1 {
+		t.Fatalf("triggers: got %d, want 1", len(trigs))
+	}
+	if trigs[0].Enabled != 'R' {
+		t.Errorf("trigger Enabled: got %c, want R", trigs[0].Enabled)
+	}
+}
+
+func TestATEnableTriggerSequence(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	setupTriggerOnTable(t, c, "t", "mytrig")
+	rel := c.GetRelation("", "t")
+
+	// ENABLE ALWAYS.
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_EnableAlwaysTrig), Name: "mytrig"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	trigs := c.TriggersOf(rel.OID)
+	if trigs[0].Enabled != 'A' {
+		t.Fatalf("after ALWAYS: got %c, want A", trigs[0].Enabled)
+	}
+
+	// ENABLE REPLICA.
+	cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_EnableReplicaTrig), Name: "mytrig"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	trigs = c.TriggersOf(rel.OID)
+	if trigs[0].Enabled != 'R' {
+		t.Fatalf("after REPLICA: got %c, want R", trigs[0].Enabled)
+	}
+
+	// DISABLE.
+	cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_DisableTrig), Name: "mytrig"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	trigs = c.TriggersOf(rel.OID)
+	if trigs[0].Enabled != 'D' {
+		t.Fatalf("after DISABLE: got %c, want D", trigs[0].Enabled)
+	}
+
+	// ENABLE (back to origin).
+	cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_EnableTrig), Name: "mytrig"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	trigs = c.TriggersOf(rel.OID)
+	if trigs[0].Enabled != 'O' {
+		t.Fatalf("after ENABLE: got %c, want O", trigs[0].Enabled)
+	}
+}
+
+func TestATEnableTriggerNonexistent(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_EnableAlwaysTrig), Name: "nosuch"}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	assertErrorCode(t, err, CodeUndefinedObject)
+}
+
+func TestATDropExpression(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Manually set column "b" as a generated column.
+	rel := c.GetRelation("", "t")
+	colIdx := rel.colByName["b"]
+	col := rel.Columns[colIdx]
+	col.Generated = 's'
+	col.GenerationExpr = "a + 1"
+	col.HasDefault = true
+	col.Default = "a + 1"
+
+	// DROP EXPRESSION on column "b".
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_DropExpression),
+		Name:    "b",
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if col.Generated != 0 {
+		t.Errorf("Generated: got %c, want 0", col.Generated)
+	}
+	if col.GenerationExpr != "" {
+		t.Errorf("GenerationExpr: got %q, want empty", col.GenerationExpr)
+	}
+	if col.HasDefault {
+		t.Error("HasDefault should be false after DROP EXPRESSION")
+	}
+	if col.Default != "" {
+		t.Errorf("Default: got %q, want empty", col.Default)
+	}
+}
+
+func TestATDropExpressionNotGenerated(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Column "a" is not generated.
+	cmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_DropExpression),
+		Name:    "a",
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	assertErrorCode(t, err, CodeObjectNotInPrerequisiteState)
+}
+
+func TestATDropExpressionIfExists(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Column "a" is not generated, but IF EXISTS should not error.
+	cmd := &nodes.AlterTableCmd{
+		Subtype:    int(nodes.AT_DropExpression),
+		Name:       "a",
+		Missing_ok: true,
+	}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatalf("IF EXISTS should not error, got: %v", err)
+	}
+}
+
+func TestATEnableDisableAllTriggers(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Create trigger function.
+	err = c.CreateFunctionStmt(makeCreateFuncStmt("", "trig_fn",
+		nil, TypeName{Name: "trigger", TypeMod: -1},
+		"plpgsql", "BEGIN RETURN NEW; END;", false))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Create two triggers.
+	err = c.CreateTriggerStmt(makeCreateTrigStmt("", "t", "trig1", TriggerBefore, TriggerEventInsert, true, "", "trig_fn"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = c.CreateTriggerStmt(makeCreateTrigStmt("", "t", "trig2", TriggerAfter, TriggerEventUpdate, true, "", "trig_fn"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+
+	// DISABLE ALL.
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_DisableTrigAll)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	trigs := c.TriggersOf(rel.OID)
+	for _, trig := range trigs {
+		if trig.Enabled != 'D' {
+			t.Errorf("trigger %q: Enabled got %c, want D after DISABLE ALL", trig.Name, trig.Enabled)
+		}
+	}
+
+	// ENABLE ALL.
+	cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_EnableTrigAll)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	trigs = c.TriggersOf(rel.OID)
+	for _, trig := range trigs {
+		if trig.Enabled != 'O' {
+			t.Errorf("trigger %q: Enabled got %c, want O after ENABLE ALL", trig.Name, trig.Enabled)
+		}
+	}
+}
+
+func TestATRowSecurity(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	if rel.RowSecurity {
+		t.Fatal("row security should be disabled by default")
+	}
+
+	// ENABLE ROW LEVEL SECURITY.
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_EnableRowSecurity)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rel.RowSecurity {
+		t.Error("row security should be enabled")
+	}
+
+	// DISABLE ROW LEVEL SECURITY.
+	cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_DisableRowSecurity)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rel.RowSecurity {
+		t.Error("row security should be disabled")
+	}
+}
+
+func TestATForceRowSecurity(t *testing.T) {
+	c := New()
+	err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	if rel.ForceRowSecurity {
+		t.Fatal("force row security should be disabled by default")
+	}
+
+	// FORCE ROW LEVEL SECURITY.
+	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_ForceRowSecurity)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rel.ForceRowSecurity {
+		t.Error("force row security should be enabled")
+	}
+
+	// NO FORCE ROW LEVEL SECURITY.
+	cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_NoForceRowSecurity)}
+	err = c.AlterTableStmt(makeAlterTableStmt("", "t", cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rel.ForceRowSecurity {
+		t.Error("force row security should be disabled")
+	}
 }

@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -285,5 +286,397 @@ func TestIndexColumnsResolve(t *testing.T) {
 	// b is attnum 2, c is attnum 3.
 	if idxs[0].Columns[0] != 2 || idxs[0].Columns[1] != 3 {
 		t.Errorf("columns: got %v, want [2 3]", idxs[0].Columns)
+	}
+}
+
+func TestIndexOnViewBlocked(t *testing.T) {
+	c := New()
+
+	// Create a simple view.
+	c.DefineRelation(makeCreateTableStmt("", "src", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+	c.DefineView(makeViewStmt("", "v", &SelectStmt{
+		TargetList: []*ResTarget{{Name: "id", Val: &Expr{Kind: ExprColumnRef, ColumnName: "id"}}},
+		From:       []*FromItem{{Kind: FromTable, Table: "src"}},
+	}, nil))
+
+	// Try to create index on view — should fail.
+	err := c.DefineIndex(makeIndexStmt("", "v", "v_idx", []string{"id"}, false, false))
+	assertErrorCode(t, err, CodeWrongObjectType)
+}
+
+func TestIndexOnMatviewAllowed(t *testing.T) {
+	c := New()
+
+	// Create a matview via DefineRelation with relkind='m'.
+	stmt := makeCreateTableStmt("", "mv", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	if err := c.DefineRelation(stmt, 'm'); err != nil {
+		t.Fatal(err)
+	}
+
+	// Create index on matview — should succeed.
+	if err := c.DefineIndex(makeIndexStmt("", "mv", "mv_idx", []string{"id"}, false, false)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestATAddIndexConstraint(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "name", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	// AT_AddIndexConstraint with an IndexStmt for a PK.
+	idxStmt := &nodes.IndexStmt{
+		Idxname: "t_pkey",
+		Primary: true,
+		IndexParams: &nodes.List{Items: []nodes.Node{
+			&nodes.IndexElem{Name: "id"},
+		}},
+	}
+	atCmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AddIndexConstraint),
+		Def:     idxStmt,
+	}
+	err := c.AlterTableStmt(makeAlterTableStmt("", "t", atCmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	cons := c.ConstraintsOf(rel.OID)
+	if len(cons) != 1 {
+		t.Fatalf("expected 1 constraint, got %d", len(cons))
+	}
+	if cons[0].Type != ConstraintPK {
+		t.Errorf("expected PK, got %c", cons[0].Type)
+	}
+	if cons[0].Name != "t_pkey" {
+		t.Errorf("name: got %q, want %q", cons[0].Name, "t_pkey")
+	}
+}
+
+func TestIndexUniqueOnHashOK(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	stmt := makeIndexStmt("", "t", "idx1", []string{"a"}, true, false)
+	stmt.AccessMethod = "hash"
+	err := c.DefineIndex(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestIndexUniqueOnBtreeOK(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	stmt := makeIndexStmt("", "t", "idx1", []string{"a"}, true, false)
+	stmt.AccessMethod = "btree"
+	err := c.DefineIndex(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestIndexUniqueOnGistRejected(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	stmt := makeIndexStmt("", "t", "idx1", []string{"a"}, true, false)
+	stmt.AccessMethod = "gist"
+	err := c.DefineIndex(stmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestIndexUniqueOnGinRejected(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	stmt := makeIndexStmt("", "t", "idx1", []string{"a"}, true, false)
+	stmt.AccessMethod = "gin"
+	err := c.DefineIndex(stmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestIndexIncludeOnGinRejected(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	stmt := makeIndexStmt("", "t", "idx1", []string{"a"}, false, false)
+	stmt.AccessMethod = "gin"
+	stmt.IndexIncludingParams = &nodes.List{Items: []nodes.Node{
+		&nodes.IndexElem{Name: "b"},
+	}}
+	err := c.DefineIndex(stmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestIndexIncludeOnBtreeOK(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	stmt := makeIndexStmt("", "t", "idx1", []string{"a"}, false, false)
+	stmt.AccessMethod = "btree"
+	stmt.IndexIncludingParams = &nodes.List{Items: []nodes.Node{
+		&nodes.IndexElem{Name: "b"},
+	}}
+	err := c.DefineIndex(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestIndexIncludeOnGistOK(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	stmt := makeIndexStmt("", "t", "idx1", []string{"a"}, false, false)
+	stmt.AccessMethod = "gist"
+	stmt.IndexIncludingParams = &nodes.List{Items: []nodes.Node{
+		&nodes.IndexElem{Name: "b"},
+	}}
+	err := c.DefineIndex(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestIndexHashMultiColumnRejected(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	stmt := makeIndexStmt("", "t", "idx1", []string{"a", "b"}, false, false)
+	stmt.AccessMethod = "hash"
+	err := c.DefineIndex(stmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestIndexHashSingleColumnOK(t *testing.T) {
+	c := New()
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	stmt := makeIndexStmt("", "t", "idx1", []string{"a"}, false, false)
+	stmt.AccessMethod = "hash"
+	err := c.DefineIndex(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestIndexOnViewRejected(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	c.DefineView(makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil))
+
+	err := c.DefineIndex(makeIndexStmt("", "v", "vidx", []string{"id"}, false, false))
+	assertCode(t, err, CodeWrongObjectType)
+}
+
+func TestIndexOnMatviewOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+
+	// Create a matview.
+	c.ExecCreateTableAs(&nodes.CreateTableAsStmt{
+		Query: &nodes.SelectStmt{
+			TargetList: &nodes.List{Items: []nodes.Node{
+				&nodes.ResTarget{Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.A_Star{}}}}},
+			}},
+			FromClause: &nodes.List{Items: []nodes.Node{
+				&nodes.RangeVar{Relname: "t"},
+			}},
+		},
+		Into: &nodes.IntoClause{
+			Rel: &nodes.RangeVar{Relname: "mv"},
+		},
+		Objtype: nodes.OBJECT_MATVIEW,
+	})
+
+	err := c.DefineIndex(makeIndexStmt("", "mv", "mvidx", []string{"x"}, false, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestUniqueIndexPartitionedMissingKeyError(t *testing.T) {
+	c := New()
+	// Create partitioned table with partition key on 'b'.
+	pt := &nodes.CreateStmt{
+		Relation: &nodes.RangeVar{Relname: "pt"},
+		TableElts: &nodes.List{Items: []nodes.Node{
+			makeColumnDefNode(ColumnDef{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}}),
+			makeColumnDefNode(ColumnDef{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}}),
+		}},
+		Partspec: &nodes.PartitionSpec{
+			Strategy: "range",
+			PartParams: &nodes.List{Items: []nodes.Node{
+				&nodes.PartitionElem{Name: "b"},
+			}},
+		},
+	}
+	if err := c.DefineRelation(pt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// CREATE UNIQUE INDEX on only column 'a' — should fail because 'b' is partition key.
+	idxStmt := &nodes.IndexStmt{
+		Relation: &nodes.RangeVar{Relname: "pt"},
+		Idxname:  "pt_a_idx",
+		Unique:   true,
+		IndexParams: &nodes.List{Items: []nodes.Node{
+			&nodes.IndexElem{Name: "a"},
+		}},
+	}
+	err := c.DefineIndex(idxStmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+	if !strings.Contains(err.Error(), "partitioning columns") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestUniqueIndexPartitionedIncludesKeyOK(t *testing.T) {
+	c := New()
+	pt := &nodes.CreateStmt{
+		Relation: &nodes.RangeVar{Relname: "pt"},
+		TableElts: &nodes.List{Items: []nodes.Node{
+			makeColumnDefNode(ColumnDef{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}}),
+			makeColumnDefNode(ColumnDef{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}}),
+		}},
+		Partspec: &nodes.PartitionSpec{
+			Strategy: "range",
+			PartParams: &nodes.List{Items: []nodes.Node{
+				&nodes.PartitionElem{Name: "b"},
+			}},
+		},
+	}
+	if err := c.DefineRelation(pt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// CREATE UNIQUE INDEX on (a, b) — includes partition key 'b', should succeed.
+	idxStmt := &nodes.IndexStmt{
+		Relation: &nodes.RangeVar{Relname: "pt"},
+		Idxname:  "pt_ab_idx",
+		Unique:   true,
+		IndexParams: &nodes.List{Items: []nodes.Node{
+			&nodes.IndexElem{Name: "a"},
+			&nodes.IndexElem{Name: "b"},
+		}},
+	}
+	err := c.DefineIndex(idxStmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestIndexMaxKeys tests the INDEX_MAX_KEYS limit.
+func TestIndexMaxKeys(t *testing.T) {
+	c := New()
+	// Create table with 33 columns.
+	var cols []ColumnDef
+	var params []nodes.Node
+	for i := 0; i < 33; i++ {
+		name := string(rune('a'+i/26)) + string(rune('a'+i%26))
+		cols = append(cols, ColumnDef{Name: name, Type: TypeName{Name: "int4", TypeMod: -1}})
+		params = append(params, &nodes.IndexElem{Name: name})
+	}
+	stmt := makeCreateTableStmt("", "t", cols, nil, false)
+	if err := c.DefineRelation(stmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	idxStmt := &nodes.IndexStmt{
+		Relation:    &nodes.RangeVar{Relname: "t"},
+		IndexParams: &nodes.List{Items: params},
+	}
+	err := c.DefineIndex(idxStmt)
+	assertErrorCode(t, err, CodeProgramLimitExceeded)
+}
+
+// TestIndexMaxKeysOK tests that 32 columns is within the limit.
+func TestIndexMaxKeysOK(t *testing.T) {
+	c := New()
+	var cols []ColumnDef
+	var params []nodes.Node
+	for i := 0; i < 32; i++ {
+		name := string(rune('a'+i/26)) + string(rune('a'+i%26))
+		cols = append(cols, ColumnDef{Name: name, Type: TypeName{Name: "int4", TypeMod: -1}})
+		params = append(params, &nodes.IndexElem{Name: name})
+	}
+	stmt := makeCreateTableStmt("", "t", cols, nil, false)
+	if err := c.DefineRelation(stmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	idxStmt := &nodes.IndexStmt{
+		Idxname:     "t_idx",
+		Relation:    &nodes.RangeVar{Relname: "t"},
+		IndexParams: &nodes.List{Items: params},
+	}
+	err := c.DefineIndex(idxStmt)
+	if err != nil {
+		t.Fatalf("expected no error for 32 columns, got: %v", err)
+	}
+}
+
+// TestNullsNotDistinct tests that the NullsNotDistinct field is stored.
+func TestNullsNotDistinct(t *testing.T) {
+	c := New()
+	stmt := makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	if err := c.DefineRelation(stmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	idxStmt := &nodes.IndexStmt{
+		Idxname:            "t_idx",
+		Relation:           &nodes.RangeVar{Relname: "t"},
+		IndexParams:        &nodes.List{Items: []nodes.Node{&nodes.IndexElem{Name: "id"}}},
+		Unique:             true,
+		Nulls_not_distinct: true,
+	}
+	if err := c.DefineIndex(idxStmt); err != nil {
+		t.Fatal(err)
+	}
+
+	schema := c.schemaByName["public"]
+	idx := schema.Indexes["t_idx"]
+	if idx == nil {
+		t.Fatal("index not found")
+	}
+	if !idx.NullsNotDistinct {
+		t.Error("expected NullsNotDistinct to be true")
 	}
 }

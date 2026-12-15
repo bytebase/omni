@@ -503,3 +503,125 @@ func TestViewColumnCollationFromIntColumn(t *testing.T) {
 		t.Errorf("Collation: got %d, want 0", r.Columns[0].Collation)
 	}
 }
+
+func TestDefineViewNormalPersistence(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+
+	stmt := makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil)
+	err := c.DefineView(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestViewSelectIntoRejected(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+
+	stmt := makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil)
+
+	// Simulate SELECT INTO by setting IntoClause on the underlying SelectStmt.
+	selStmt := stmt.Query.(*nodes.SelectStmt)
+	selStmt.IntoClause = &nodes.IntoClause{
+		Rel: &nodes.RangeVar{Relname: "into_table"},
+	}
+	err := c.DefineView(stmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestViewNormalSelectOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+
+	err := c.DefineView(makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestViewNonModifyingCTEOK(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, false)); err != nil {
+		t.Fatal(err)
+	}
+	// Create a view with a non-modifying CTE. Since the catalog inference engine
+	// doesn't resolve CTEs as FROM sources, use the base table in FROM instead.
+	// The key check is that the CTE's SELECT query passes the modifying-CTE check.
+	// CREATE VIEW v AS WITH cte AS (SELECT id FROM t) SELECT id FROM t
+	viewStmt := &nodes.ViewStmt{
+		View: &nodes.RangeVar{Relname: "v"},
+		Query: &nodes.SelectStmt{
+			WithClause: &nodes.WithClause{
+				Ctes: &nodes.List{Items: []nodes.Node{
+					&nodes.CommonTableExpr{
+						Ctename: "cte",
+						Ctequery: &nodes.SelectStmt{
+							TargetList: &nodes.List{Items: []nodes.Node{
+								&nodes.ResTarget{
+									Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "id"}}}},
+								},
+							}},
+							FromClause: &nodes.List{Items: []nodes.Node{
+								&nodes.RangeVar{Relname: "t"},
+							}},
+						},
+					},
+				}},
+			},
+			TargetList: &nodes.List{Items: []nodes.Node{
+				&nodes.ResTarget{
+					Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "id"}}}},
+				},
+			}},
+			FromClause: &nodes.List{Items: []nodes.Node{
+				&nodes.RangeVar{Relname: "t"},
+			}},
+		},
+	}
+	err := c.DefineView(viewStmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestViewNoCTEOK(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, false)); err != nil {
+		t.Fatal(err)
+	}
+	// CREATE VIEW v AS SELECT id FROM t — no CTE at all
+	viewStmt := &nodes.ViewStmt{
+		View: &nodes.RangeVar{Relname: "v"},
+		Query: &nodes.SelectStmt{
+			TargetList: &nodes.List{Items: []nodes.Node{
+				&nodes.ResTarget{
+					Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "id"}}}},
+				},
+			}},
+			FromClause: &nodes.List{Items: []nodes.Node{
+				&nodes.RangeVar{Relname: "t"},
+			}},
+		},
+	}
+	err := c.DefineView(viewStmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}

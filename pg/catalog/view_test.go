@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -907,4 +908,393 @@ func TestCreateOrReplaceViewChangeCollationFails(t *testing.T) {
 	// OR REPLACE should fail because new column has collation 100 but old has 950.
 	err := c.DefineView(makeViewStmtReplace("", "v", query, nil))
 	assertErrorCode(t, err, CodeInvalidTableDefinition)
+}
+
+func TestViewCheckOptionLocal(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	vstmt := makeViewStmt("", "v", &SelectStmt{
+		TargetList: []*ResTarget{{Name: "id", Val: &Expr{Kind: ExprColumnRef, ColumnName: "id"}}},
+		From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+	}, nil)
+	vstmt.WithCheckOption = 1 // LOCAL
+	if err := c.DefineView(vstmt); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "v")
+	if rel.CheckOption != 'l' {
+		t.Errorf("CheckOption: got %c, want 'l'", rel.CheckOption)
+	}
+}
+
+func TestViewCheckOptionCascaded(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	vstmt := makeViewStmt("", "v", &SelectStmt{
+		TargetList: []*ResTarget{{Name: "id", Val: &Expr{Kind: ExprColumnRef, ColumnName: "id"}}},
+		From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+	}, nil)
+	vstmt.WithCheckOption = 2 // CASCADED
+	if err := c.DefineView(vstmt); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "v")
+	if rel.CheckOption != 'c' {
+		t.Errorf("CheckOption: got %c, want 'c'", rel.CheckOption)
+	}
+}
+
+func TestDefineViewUnlogged(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+
+	stmt := makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil)
+	stmt.View.Relpersistence = 'u'
+	err := c.DefineView(stmt)
+	assertErrorCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestDefineViewNormalPersistence(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+
+	stmt := makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil)
+	err := c.DefineView(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestViewSelectIntoRejected(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+
+	stmt := makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil)
+
+	// Simulate SELECT INTO by setting IntoClause on the underlying SelectStmt.
+	selStmt := stmt.Query.(*nodes.SelectStmt)
+	selStmt.IntoClause = &nodes.IntoClause{
+		Rel: &nodes.RangeVar{Relname: "into_table"},
+	}
+	err := c.DefineView(stmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestViewNormalSelectOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+
+	err := c.DefineView(makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestViewCheckOptionOnSetOpError(t *testing.T) {
+	c := New()
+	// Create base tables.
+	if err := c.DefineRelation(makeCreateTableStmt("", "t1", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.DefineRelation(makeCreateTableStmt("", "t2", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// CREATE VIEW v WITH CASCADED CHECK OPTION AS SELECT id FROM t1 UNION SELECT id FROM t2
+	viewStmt := &nodes.ViewStmt{
+		View: &nodes.RangeVar{Relname: "v"},
+		Query: &nodes.SelectStmt{
+			Op: nodes.SETOP_UNION,
+			Larg: &nodes.SelectStmt{
+				TargetList: &nodes.List{Items: []nodes.Node{
+					&nodes.ResTarget{Name: "id", Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "id"}}}}},
+				}},
+				FromClause: &nodes.List{Items: []nodes.Node{
+					&nodes.RangeVar{Relname: "t1"},
+				}},
+			},
+			Rarg: &nodes.SelectStmt{
+				TargetList: &nodes.List{Items: []nodes.Node{
+					&nodes.ResTarget{Name: "id", Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "id"}}}}},
+				}},
+				FromClause: &nodes.List{Items: []nodes.Node{
+					&nodes.RangeVar{Relname: "t2"},
+				}},
+			},
+		},
+		WithCheckOption: 2, // CASCADED
+	}
+	err := c.DefineView(viewStmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+	if !strings.Contains(err.Error(), "CHECK OPTION") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestViewModifyingCTEInsertError(t *testing.T) {
+	c := New()
+	// Create target table for the CTE.
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// CREATE VIEW v AS WITH ins AS (INSERT INTO t VALUES (1) RETURNING id) SELECT * FROM ins
+	viewStmt := &nodes.ViewStmt{
+		View: &nodes.RangeVar{Relname: "v"},
+		Query: &nodes.SelectStmt{
+			WithClause: &nodes.WithClause{
+				Ctes: &nodes.List{Items: []nodes.Node{
+					&nodes.CommonTableExpr{
+						Ctename: "ins",
+						Ctequery: &nodes.InsertStmt{
+							Relation: &nodes.RangeVar{Relname: "t"},
+						},
+					},
+				}},
+			},
+			TargetList: &nodes.List{Items: []nodes.Node{
+				&nodes.ResTarget{
+					Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.A_Star{}}}},
+				},
+			}},
+			FromClause: &nodes.List{Items: []nodes.Node{
+				&nodes.RangeVar{Relname: "ins"},
+			}},
+		},
+	}
+	err := c.DefineView(viewStmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+	if !strings.Contains(err.Error(), "data-modifying statements in WITH") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestViewModifyingCTEUpdateError(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	viewStmt := &nodes.ViewStmt{
+		View: &nodes.RangeVar{Relname: "v"},
+		Query: &nodes.SelectStmt{
+			WithClause: &nodes.WithClause{
+				Ctes: &nodes.List{Items: []nodes.Node{
+					&nodes.CommonTableExpr{
+						Ctename: "upd",
+						Ctequery: &nodes.UpdateStmt{
+							Relation: &nodes.RangeVar{Relname: "t"},
+						},
+					},
+				}},
+			},
+			TargetList: &nodes.List{Items: []nodes.Node{
+				&nodes.ResTarget{
+					Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.A_Star{}}}},
+				},
+			}},
+			FromClause: &nodes.List{Items: []nodes.Node{
+				&nodes.RangeVar{Relname: "upd"},
+			}},
+		},
+	}
+	err := c.DefineView(viewStmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+	if !strings.Contains(err.Error(), "data-modifying statements in WITH") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestViewModifyingCTEDeleteError(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	viewStmt := &nodes.ViewStmt{
+		View: &nodes.RangeVar{Relname: "v"},
+		Query: &nodes.SelectStmt{
+			WithClause: &nodes.WithClause{
+				Ctes: &nodes.List{Items: []nodes.Node{
+					&nodes.CommonTableExpr{
+						Ctename: "del",
+						Ctequery: &nodes.DeleteStmt{
+							Relation: &nodes.RangeVar{Relname: "t"},
+						},
+					},
+				}},
+			},
+			TargetList: &nodes.List{Items: []nodes.Node{
+				&nodes.ResTarget{
+					Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.A_Star{}}}},
+				},
+			}},
+			FromClause: &nodes.List{Items: []nodes.Node{
+				&nodes.RangeVar{Relname: "del"},
+			}},
+		},
+	}
+	err := c.DefineView(viewStmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+	if !strings.Contains(err.Error(), "data-modifying statements in WITH") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestViewNonModifyingCTEOK(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// Create a view with a non-modifying CTE. Since the catalog inference engine
+	// doesn't resolve CTEs as FROM sources, use the base table in FROM instead.
+	// The key check is that the CTE's SELECT query passes the modifying-CTE check.
+	// CREATE VIEW v AS WITH cte AS (SELECT id FROM t) SELECT id FROM t
+	viewStmt := &nodes.ViewStmt{
+		View: &nodes.RangeVar{Relname: "v"},
+		Query: &nodes.SelectStmt{
+			WithClause: &nodes.WithClause{
+				Ctes: &nodes.List{Items: []nodes.Node{
+					&nodes.CommonTableExpr{
+						Ctename: "cte",
+						Ctequery: &nodes.SelectStmt{
+							TargetList: &nodes.List{Items: []nodes.Node{
+								&nodes.ResTarget{
+									Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "id"}}}},
+								},
+							}},
+							FromClause: &nodes.List{Items: []nodes.Node{
+								&nodes.RangeVar{Relname: "t"},
+							}},
+						},
+					},
+				}},
+			},
+			TargetList: &nodes.List{Items: []nodes.Node{
+				&nodes.ResTarget{
+					Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "id"}}}},
+				},
+			}},
+			FromClause: &nodes.List{Items: []nodes.Node{
+				&nodes.RangeVar{Relname: "t"},
+			}},
+		},
+	}
+	err := c.DefineView(viewStmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestViewNoCTEOK(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// CREATE VIEW v AS SELECT id FROM t — no CTE at all
+	viewStmt := &nodes.ViewStmt{
+		View: &nodes.RangeVar{Relname: "v"},
+		Query: &nodes.SelectStmt{
+			TargetList: &nodes.List{Items: []nodes.Node{
+				&nodes.ResTarget{
+					Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "id"}}}},
+				},
+			}},
+			FromClause: &nodes.List{Items: []nodes.Node{
+				&nodes.RangeVar{Relname: "t"},
+			}},
+		},
+	}
+	err := c.DefineView(viewStmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestViewMultipleCTEsOneModifyingError(t *testing.T) {
+	c := New()
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+	// WITH cte1 AS (SELECT id FROM t), cte2 AS (INSERT INTO t VALUES (1) RETURNING id)
+	// SELECT * FROM cte1
+	viewStmt := &nodes.ViewStmt{
+		View: &nodes.RangeVar{Relname: "v"},
+		Query: &nodes.SelectStmt{
+			WithClause: &nodes.WithClause{
+				Ctes: &nodes.List{Items: []nodes.Node{
+					&nodes.CommonTableExpr{
+						Ctename: "cte1",
+						Ctequery: &nodes.SelectStmt{
+							TargetList: &nodes.List{Items: []nodes.Node{
+								&nodes.ResTarget{
+									Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "id"}}}},
+								},
+							}},
+							FromClause: &nodes.List{Items: []nodes.Node{
+								&nodes.RangeVar{Relname: "t"},
+							}},
+						},
+					},
+					&nodes.CommonTableExpr{
+						Ctename: "cte2",
+						Ctequery: &nodes.InsertStmt{
+							Relation: &nodes.RangeVar{Relname: "t"},
+						},
+					},
+				}},
+			},
+			TargetList: &nodes.List{Items: []nodes.Node{
+				&nodes.ResTarget{
+					Val: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.A_Star{}}}},
+				},
+			}},
+			FromClause: &nodes.List{Items: []nodes.Node{
+				&nodes.RangeVar{Relname: "cte1"},
+			}},
+		},
+	}
+	err := c.DefineView(viewStmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+	if !strings.Contains(err.Error(), "data-modifying statements in WITH") {
+		t.Errorf("unexpected message: %s", err)
+	}
 }

@@ -1855,7 +1855,7 @@ func tableToProto(dbName string, t *Table) *metadata.TableMetadata {
 	for _, con := range t.Constraints {
 		switch con.Type {
 		case ConForeignKey:
-			// Omitted actions default to NO ACTION in TiDB REFERENTIAL_CONSTRAINTS (scenarios_c21_test.go).
+			// Omitted actions default to NO ACTION in TiDB REFERENTIAL_CONSTRAINTS (implicit_parser_defaults_test.go).
 			onUpdate := con.OnUpdate
 			if onUpdate == "" {
 				onUpdate = "NO ACTION"

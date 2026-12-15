@@ -6,7 +6,7 @@ import (
 )
 
 func TestShowCreateTableBasic(t *testing.T) {
-	t.Skip("TiDB behavioral difference: default collation is utf8mb4_bin (not MySQL 8.0's utf8mb4_0900_ai_ci), which changes SHOW CREATE TABLE output format. Re-asserting against utf8mb4_bin would duplicate coverage of the MySQL path — a TiDB-specific SHOW CREATE TABLE test belongs in wt_tidb_*.go.")
+	t.Skip("TiDB behavioral difference: default collation is utf8mb4_bin (not MySQL 8.0's utf8mb4_0900_ai_ci), which changes SHOW CREATE TABLE output format. Re-asserting against utf8mb4_bin would duplicate coverage of the MySQL path — a TiDB-specific SHOW CREATE TABLE test belongs in tidb_options_test.go.")
 	c := setupWithDB(t)
 	mustExec(t, c, `CREATE TABLE t1 (
 		id INT NOT NULL AUTO_INCREMENT,

@@ -1,6 +1,11 @@
 package catalog
 
-import "testing"
+import (
+	"strings"
+	"testing"
+
+	nodes "github.com/bytebase/omni/pg/ast"
+)
 
 func TestCreateTableWithPK(t *testing.T) {
 	c := New()
@@ -398,4 +403,398 @@ func TestForeignKeyReferencesKeyInAnyOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertErrorCode(t, results[0].Error, CodeInvalidFK)
+}
+
+func TestExcludeConstraintBasic(t *testing.T) {
+	c := New()
+
+	// Create a table with an EXCLUDE constraint.
+	stmt := makeCreateTableStmt("", "reservations", []ColumnDef{
+		{Name: "room", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "during", Type: TypeName{Name: "tsrange", TypeMod: -1}},
+	}, nil, false)
+
+	// Add EXCLUDE constraint via Constraints list.
+	exclCon := &nodes.Constraint{
+		Contype:      nodes.CONSTR_EXCLUSION,
+		Conname:      "no_overlap",
+		AccessMethod: "gist",
+		Exclusions: &nodes.List{Items: []nodes.Node{
+			&nodes.IndexElem{Name: "room"},
+			&nodes.List{Items: []nodes.Node{&nodes.String{Str: "="}}},
+			&nodes.IndexElem{Name: "during"},
+			&nodes.List{Items: []nodes.Node{&nodes.String{Str: "&&"}}},
+		}},
+	}
+	stmt.Constraints = &nodes.List{Items: []nodes.Node{exclCon}}
+
+	err := c.DefineRelation(stmt, 'r')
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "reservations")
+	if rel == nil {
+		t.Fatal("table not found")
+	}
+
+	cons := c.ConstraintsOf(rel.OID)
+	if len(cons) != 1 {
+		t.Fatalf("expected 1 constraint, got %d", len(cons))
+	}
+	if cons[0].Type != ConstraintExclude {
+		t.Errorf("expected EXCLUDE constraint, got %c", cons[0].Type)
+	}
+	if cons[0].Name != "no_overlap" {
+		t.Errorf("constraint name: got %q, want %q", cons[0].Name, "no_overlap")
+	}
+	if len(cons[0].ExclOps) != 2 {
+		t.Errorf("expected 2 exclusion operators, got %d", len(cons[0].ExclOps))
+	} else {
+		if cons[0].ExclOps[0] != "=" {
+			t.Errorf("excl op 0: got %q, want %q", cons[0].ExclOps[0], "=")
+		}
+		if cons[0].ExclOps[1] != "&&" {
+			t.Errorf("excl op 1: got %q, want %q", cons[0].ExclOps[1], "&&")
+		}
+	}
+
+	// Backing index should exist with GiST access method.
+	idxs := c.IndexesOf(rel.OID)
+	if len(idxs) != 1 {
+		t.Fatalf("expected 1 index, got %d", len(idxs))
+	}
+	if idxs[0].AccessMethod != "gist" {
+		t.Errorf("access method: got %q, want %q", idxs[0].AccessMethod, "gist")
+	}
+	if idxs[0].IsUnique {
+		t.Error("EXCLUDE index should not be unique")
+	}
+}
+
+func TestExcludeConstraintAutoName(t *testing.T) {
+	c := New()
+
+	stmt := makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+
+	exclCon := &nodes.Constraint{
+		Contype:      nodes.CONSTR_EXCLUSION,
+		AccessMethod: "gist",
+		Exclusions: &nodes.List{Items: []nodes.Node{
+			&nodes.IndexElem{Name: "a"},
+			&nodes.List{Items: []nodes.Node{&nodes.String{Str: "="}}},
+		}},
+	}
+	stmt.Constraints = &nodes.List{Items: []nodes.Node{exclCon}}
+
+	if err := c.DefineRelation(stmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	cons := c.ConstraintsOf(rel.OID)
+	if len(cons) != 1 {
+		t.Fatalf("expected 1 constraint, got %d", len(cons))
+	}
+	if cons[0].Name != "t_a_excl" {
+		t.Errorf("auto name: got %q, want %q", cons[0].Name, "t_a_excl")
+	}
+}
+
+func TestExcludeConstraintWithAccessMethod(t *testing.T) {
+	c := New()
+
+	stmt := makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "val", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+
+	exclCon := &nodes.Constraint{
+		Contype:      nodes.CONSTR_EXCLUSION,
+		Conname:      "t_val_excl",
+		AccessMethod: "btree",
+		Exclusions: &nodes.List{Items: []nodes.Node{
+			&nodes.IndexElem{Name: "val"},
+			&nodes.List{Items: []nodes.Node{&nodes.String{Str: "="}}},
+		}},
+	}
+	stmt.Constraints = &nodes.List{Items: []nodes.Node{exclCon}}
+
+	if err := c.DefineRelation(stmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	idxs := c.IndexesOf(rel.OID)
+	if len(idxs) != 1 {
+		t.Fatalf("expected 1 index, got %d", len(idxs))
+	}
+	if idxs[0].AccessMethod != "btree" {
+		t.Errorf("access method: got %q, want %q", idxs[0].AccessMethod, "btree")
+	}
+}
+
+func TestAlterConstraintDeferrable(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, []ConstraintDef{
+		{Name: "t_pk", Type: ConstraintPK, Columns: []string{"id"}},
+	}, false), 'r')
+
+	// ALTER TABLE t ALTER CONSTRAINT t_pk DEFERRABLE INITIALLY DEFERRED.
+	atCmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AlterConstraint),
+		Def: &nodes.Constraint{
+			Conname:      "t_pk",
+			Deferrable:   true,
+			Initdeferred: true,
+		},
+	}
+	if err := c.AlterTableStmt(makeAlterTableStmt("", "t", atCmd)); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	cons := c.ConstraintsOf(rel.OID)
+	if !cons[0].Deferrable {
+		t.Error("expected Deferrable=true")
+	}
+	if !cons[0].Deferred {
+		t.Error("expected Deferred=true")
+	}
+}
+
+func TestAlterConstraintRevert(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, []ConstraintDef{
+		{Name: "t_pk", Type: ConstraintPK, Columns: []string{"id"}},
+	}, false), 'r')
+
+	// Set deferrable.
+	atCmd := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AlterConstraint),
+		Def: &nodes.Constraint{
+			Conname:    "t_pk",
+			Deferrable: true,
+		},
+	}
+	c.AlterTableStmt(makeAlterTableStmt("", "t", atCmd))
+
+	// Revert to not deferrable.
+	atCmd2 := &nodes.AlterTableCmd{
+		Subtype: int(nodes.AT_AlterConstraint),
+		Def: &nodes.Constraint{
+			Conname:    "t_pk",
+			Deferrable: false,
+		},
+	}
+	if err := c.AlterTableStmt(makeAlterTableStmt("", "t", atCmd2)); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	cons := c.ConstraintsOf(rel.OID)
+	if cons[0].Deferrable {
+		t.Error("expected Deferrable=false after revert")
+	}
+}
+
+func TestConstraintConIsLocal(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "cfl", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, []ConstraintDef{
+		{Name: "cfl_pk", Type: ConstraintPK, Columns: []string{"id"}},
+	}, false), 'r')
+
+	rel := c.GetRelation("", "cfl")
+	cons := c.ConstraintsOf(rel.OID)
+	if len(cons) != 1 {
+		t.Fatalf("expected 1 constraint, got %d", len(cons))
+	}
+	if !cons[0].ConIsLocal {
+		t.Error("ConIsLocal should be true for locally-defined constraint")
+	}
+}
+
+func TestFKOperatorArrays(t *testing.T) {
+	c := New()
+
+	// Create referenced table with PK.
+	c.DefineRelation(makeCreateTableStmt("", "fk_ref", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, []ConstraintDef{
+		{Name: "fk_ref_pk", Type: ConstraintPK, Columns: []string{"id"}},
+	}, false), 'r')
+
+	// Create table with FK.
+	c.DefineRelation(makeCreateTableStmt("", "fk_src", []ColumnDef{
+		{Name: "ref_id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, []ConstraintDef{
+		{Name: "fk_src_fkey", Type: ConstraintFK, Columns: []string{"ref_id"}, RefTable: "fk_ref"},
+	}, false), 'r')
+
+	rel := c.GetRelation("", "fk_src")
+	cons := c.ConstraintsOf(rel.OID)
+	var fk *Constraint
+	for _, cc := range cons {
+		if cc.Type == ConstraintFK {
+			fk = cc
+			break
+		}
+	}
+	if fk == nil {
+		t.Fatal("FK constraint not found")
+	}
+	if len(fk.PFEqOp) != 1 {
+		t.Fatalf("PFEqOp: expected 1 element, got %d", len(fk.PFEqOp))
+	}
+	if fk.PFEqOp[0] == 0 {
+		t.Error("PFEqOp[0] should not be 0")
+	}
+}
+
+func TestFKPermanentToTempError(t *testing.T) {
+	c := New()
+	// Create a permanent table.
+	c.DefineRelation(makeCreateTableStmt("", "perm", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, []ConstraintDef{
+		{Type: ConstraintPK, Columns: []string{"id"}},
+	}, false), 'r')
+
+	// Create a temp table.
+	tempStmt := makeCreateTableStmt("", "tmp", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "ref", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	tempStmt.Relation.Relpersistence = 't'
+	c.DefineRelation(tempStmt, 'r')
+
+	// Try to add FK from permanent → temp. Should fail.
+	stmt := makeAlterTableStmt("", "perm",
+		makeATAddConstraint(ConstraintDef{
+			Type:       ConstraintFK,
+			Columns:    []string{"id"},
+			RefTable:   "tmp",
+			RefColumns: []string{"id"},
+		}),
+	)
+	err := c.AlterTableStmt(stmt)
+	assertErrorCode(t, err, CodeInvalidFK)
+}
+
+func TestPrimaryKeyColumnsSetNotNull(t *testing.T) {
+	c := New()
+	// Create a table with a nullable column and add PK constraint.
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "name", Type: TypeName{Name: "text", TypeMod: -1}},
+	}, []ConstraintDef{
+		{Type: ConstraintPK, Columns: []string{"id"}},
+	}, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	if rel == nil {
+		t.Fatal("table not found")
+	}
+	// PK column "id" should be NOT NULL.
+	if !rel.Columns[0].NotNull {
+		t.Error("PK column 'id' should be NOT NULL")
+	}
+}
+
+func TestPrimaryKeyAlreadyNotNull(t *testing.T) {
+	c := New()
+	// Create a table where the PK column is already NOT NULL.
+	if err := c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}, NotNull: true},
+	}, []ConstraintDef{
+		{Type: ConstraintPK, Columns: []string{"id"}},
+	}, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	if rel == nil {
+		t.Fatal("table not found")
+	}
+	if !rel.Columns[0].NotNull {
+		t.Error("PK column 'id' should remain NOT NULL")
+	}
+}
+
+func TestExcludeConstraintAMGistOK(t *testing.T) {
+	c := New()
+	stmt := makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	// Add EXCLUDE constraint with gist AM directly.
+	exclCon := &nodes.Constraint{
+		Contype:      nodes.CONSTR_EXCLUSION,
+		Conname:      "excl_a",
+		AccessMethod: "gist",
+		Exclusions: &nodes.List{Items: []nodes.Node{
+			&nodes.IndexElem{Name: "a"},
+			&nodes.List{Items: []nodes.Node{&nodes.String{Str: "="}}},
+		}},
+	}
+	stmt.Constraints = &nodes.List{Items: []nodes.Node{exclCon}}
+
+	if err := c.DefineRelation(stmt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify the constraint exists.
+	rel := c.GetRelation("", "t")
+	if rel == nil {
+		t.Fatal("table not found")
+	}
+	cons := c.consByRel[rel.OID]
+	found := false
+	for _, con := range cons {
+		if con.Type == ConstraintExclude {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Error("expected EXCLUDE constraint to be created")
+	}
+}
+
+func TestExcludeConstraintAMGinRejected(t *testing.T) {
+	c := New()
+	stmt := makeCreateTableStmt("", "t", []ColumnDef{
+		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	// Add EXCLUDE constraint with gin AM — should be rejected.
+	exclCon := &nodes.Constraint{
+		Contype:      nodes.CONSTR_EXCLUSION,
+		Conname:      "excl_a",
+		AccessMethod: "gin",
+		Exclusions: &nodes.List{Items: []nodes.Node{
+			&nodes.IndexElem{Name: "a"},
+			&nodes.List{Items: []nodes.Node{&nodes.String{Str: "="}}},
+		}},
+	}
+	stmt.Constraints = &nodes.List{Items: []nodes.Node{exclCon}}
+
+	err := c.DefineRelation(stmt, 'r')
+	assertCode(t, err, CodeFeatureNotSupported)
+	if !strings.Contains(err.Error(), "gin") {
+		t.Errorf("expected 'gin' in error message, got: %s", err)
+	}
+	if !strings.Contains(err.Error(), "exclusion") {
+		t.Errorf("expected 'exclusion' in error message, got: %s", err)
+	}
 }

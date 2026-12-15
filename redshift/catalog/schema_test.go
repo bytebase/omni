@@ -103,3 +103,29 @@ func assertErrorCode(t *testing.T, err error, code string) {
 		t.Errorf("error code: got %s, want %s (msg: %s)", catErr.Code, code, catErr.Message)
 	}
 }
+
+func TestCreateSchemaReservedPrefix(t *testing.T) {
+	c := New()
+	err := c.CreateSchemaCommand(&nodes.CreateSchemaStmt{Schemaname: "pg_test"})
+	assertErrorCode(t, err, CodeReservedName)
+}
+
+func TestCreateSchemaPgCatalog(t *testing.T) {
+	c := New()
+	err := c.CreateSchemaCommand(&nodes.CreateSchemaStmt{Schemaname: "pg_catalog"})
+	assertErrorCode(t, err, CodeReservedName)
+}
+
+func TestCreateSchemaNormalName(t *testing.T) {
+	c := New()
+	err := c.CreateSchemaCommand(&nodes.CreateSchemaStmt{Schemaname: "my_schema"})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCreateSchemaPgPrefixLong(t *testing.T) {
+	c := New()
+	err := c.CreateSchemaCommand(&nodes.CreateSchemaStmt{Schemaname: "pg_temp_123"})
+	assertErrorCode(t, err, CodeReservedName)
+}

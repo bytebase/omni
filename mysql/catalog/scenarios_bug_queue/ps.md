@@ -3,7 +3,7 @@
 > **Archive status (2026-04-27):** Historical queue entries are preserved for context only. The reconciled source of truth is `mysql/catalog/SCENARIOS-mysql-implicit-behavior.md` plus the corresponding `TestScenario_*` tests. As of reconciliation, the tracker is 239/239 verified; entries below are not active bugs unless explicitly re-opened with a newer date.
 
 Bugs discovered while implementing `TestScenario_PS` in
-`mysql/catalog/scenarios_ps_test.go`.
+`mysql/catalog/implicit_create_vs_alter_test.go`.
 
 Status 2026-04-24: no active PS bugs remain in the scenario test suite.
 `TestScenario_PS` verifies PS.1-PS.8 against the MySQL oracle.

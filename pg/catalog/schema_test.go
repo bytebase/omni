@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -368,5 +369,170 @@ func assertErrorCode(t *testing.T, err error, code string) {
 	}
 	if catErr.Code != code {
 		t.Errorf("error code: got %s, want %s (msg: %s)", catErr.Code, code, catErr.Message)
+	}
+}
+
+func TestCreateSchemaWithElements(t *testing.T) {
+	c := New()
+
+	err := c.ProcessUtility(&nodes.CreateSchemaStmt{
+		Schemaname: "myschema",
+		SchemaElts: &nodes.List{Items: []nodes.Node{
+			makeCreateTableStmt("", "t1", []ColumnDef{
+				{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+			}, nil, false),
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify table exists in myschema.
+	r := c.GetRelation("myschema", "t1")
+	if r == nil {
+		t.Fatal("expected table myschema.t1 to exist")
+	}
+}
+
+func TestCreateSchemaReservedPrefix(t *testing.T) {
+	c := New()
+	err := c.CreateSchemaCommand(&nodes.CreateSchemaStmt{Schemaname: "pg_test"})
+	assertErrorCode(t, err, CodeReservedName)
+}
+
+func TestCreateSchemaPgCatalog(t *testing.T) {
+	c := New()
+	err := c.CreateSchemaCommand(&nodes.CreateSchemaStmt{Schemaname: "pg_catalog"})
+	assertErrorCode(t, err, CodeReservedName)
+}
+
+func TestCreateSchemaNormalName(t *testing.T) {
+	c := New()
+	err := c.CreateSchemaCommand(&nodes.CreateSchemaStmt{Schemaname: "my_schema"})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCreateSchemaPgPrefixLong(t *testing.T) {
+	c := New()
+	err := c.CreateSchemaCommand(&nodes.CreateSchemaStmt{Schemaname: "pg_temp_123"})
+	assertErrorCode(t, err, CodeReservedName)
+}
+
+func TestCreateSchemaAuthorizationNoName(t *testing.T) {
+	c := New()
+	// CREATE SCHEMA AUTHORIZATION alice -> schema name defaults to "alice"
+	stmt := &nodes.CreateSchemaStmt{
+		Authrole: &nodes.RoleSpec{
+			Roletype: int(nodes.ROLESPEC_CSTRING),
+			Rolename: "alice",
+		},
+	}
+	err := c.CreateSchemaCommand(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := c.GetSchema("alice")
+	if s == nil {
+		t.Fatal("expected schema 'alice' to exist")
+	}
+	if s.Owner != "alice" {
+		t.Errorf("expected owner 'alice', got %q", s.Owner)
+	}
+}
+
+func TestCreateSchemaAuthorizationWithName(t *testing.T) {
+	c := New()
+	// CREATE SCHEMA myschema AUTHORIZATION alice -> schema name is "myschema", owner is "alice"
+	stmt := &nodes.CreateSchemaStmt{
+		Schemaname: "myschema",
+		Authrole: &nodes.RoleSpec{
+			Roletype: int(nodes.ROLESPEC_CSTRING),
+			Rolename: "alice",
+		},
+	}
+	err := c.CreateSchemaCommand(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := c.GetSchema("myschema")
+	if s == nil {
+		t.Fatal("expected schema 'myschema' to exist")
+	}
+	if s.Owner != "alice" {
+		t.Errorf("expected owner 'alice', got %q", s.Owner)
+	}
+}
+
+func TestCreateSchemaAuthorizationPgPrefixError(t *testing.T) {
+	c := New()
+	// CREATE SCHEMA AUTHORIZATION pg_admin -> schema name would be "pg_admin" which is reserved
+	stmt := &nodes.CreateSchemaStmt{
+		Authrole: &nodes.RoleSpec{
+			Roletype: int(nodes.ROLESPEC_CSTRING),
+			Rolename: "pg_admin",
+		},
+	}
+	err := c.CreateSchemaCommand(stmt)
+	assertCode(t, err, CodeReservedName)
+	if !strings.Contains(err.Error(), "pg_") {
+		t.Errorf("expected error to mention pg_ prefix, got: %s", err)
+	}
+}
+
+func TestCreateSchemaNoAuthNoOwner(t *testing.T) {
+	c := New()
+	stmt := &nodes.CreateSchemaStmt{
+		Schemaname: "myschema",
+	}
+	err := c.CreateSchemaCommand(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := c.GetSchema("myschema")
+	if s == nil {
+		t.Fatal("expected schema 'myschema' to exist")
+	}
+	if s.Owner != "" {
+		t.Errorf("expected empty owner, got %q", s.Owner)
+	}
+}
+
+func TestRenameSchemaReservedPrefixError(t *testing.T) {
+	c := New()
+	c.CreateSchemaCommand(makeCreateSchemaStmt("myschema", false))
+
+	err := c.ExecRenameStmt(makeRenameSchemaStmt("myschema", "pg_badname"))
+	assertCode(t, err, CodeReservedName)
+	if !strings.Contains(err.Error(), "unacceptable schema name") {
+		t.Errorf("expected 'unacceptable schema name', got: %s", err)
+	}
+	if !strings.Contains(err.Error(), "pg_") {
+		t.Errorf("expected error to mention pg_ prefix, got: %s", err)
+	}
+}
+
+func TestRenameSchemaReservedPrefixPgTemp(t *testing.T) {
+	c := New()
+	c.CreateSchemaCommand(makeCreateSchemaStmt("myschema", false))
+
+	err := c.ExecRenameStmt(makeRenameSchemaStmt("myschema", "pg_temp_999"))
+	assertCode(t, err, CodeReservedName)
+}
+
+func TestRenameSchemaValidNameOK(t *testing.T) {
+	c := New()
+	c.CreateSchemaCommand(makeCreateSchemaStmt("old_schema", false))
+
+	err := c.ExecRenameStmt(makeRenameSchemaStmt("old_schema", "new_schema"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.GetSchema("old_schema") != nil {
+		t.Error("old schema name still resolves")
+	}
+	if c.GetSchema("new_schema") == nil {
+		t.Error("new schema name not found")
 	}
 }
