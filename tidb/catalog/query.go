@@ -12,22 +12,19 @@ package catalog
 // Section 1 — Top-level Query
 // =============================================================================
 
-// Query is the analyzed form of a SELECT (and, in later phases, of an
-// INSERT / UPDATE / DELETE).
+// Query is the analyzed form of a SELECT.
 //
 // pg: src/include/nodes/parsenodes.h — Query
 //
 // Field ordering parallels pg/catalog/query.go::Query for ease of review;
 // MySQL-specific fields (SQLMode, LockClause) are appended last.
 type Query struct {
-	// CommandType discriminates SELECT / INSERT / UPDATE / DELETE.
-	// Phase 1 only emits CmdSelect; the field exists so the IR shape is stable
-	// when DML analysis is added in Phase 8+.
+	// CommandType is always CmdSelect: the analyzer handles only SELECT.
 	CommandType CmdType
 
 	// TargetList is the analyzed SELECT list, in output order. ResNo on each
 	// entry is 1-based. ResJunk entries (helper columns synthesized for
-	// ORDER BY references) appear after non-junk entries.
+	// GROUP BY and ORDER BY items) appear after non-junk entries.
 	TargetList []*TargetEntryQ
 
 	// RangeTable is the flattened set of input relations referenced by this
@@ -48,8 +45,7 @@ type Query struct {
 	JoinTree *JoinTreeQ
 
 	// GroupClause is the GROUP BY list. Each entry references a TargetEntryQ
-	// by index (1-based) into TargetList. Plain GROUP BY only — Phase 1 does
-	// not model ROLLUP / CUBE / GROUPING SETS (deferred).
+	// by index (1-based) into TargetList. WITH ROLLUP is not recorded.
 	GroupClause []*SortGroupClauseQ
 
 	// HavingQual is the HAVING expression, nil if absent.
@@ -87,12 +83,8 @@ type Query struct {
 	CTEList     []*CommonTableExprQ
 	IsRecursive bool // WITH RECURSIVE
 
-	// WindowClause holds named window declarations from the WINDOW clause:
-	//   SELECT ... OVER w FROM t WINDOW w AS (PARTITION BY ...)
-	// References to named windows from FuncCallExprQ.Over carry only the Name
-	// field; the analyzer resolves the reference against this slice.
-	// Inline window definitions (`OVER (PARTITION BY ...)`) are stored
-	// directly on FuncCallExprQ.Over and not added here.
+	// WindowClause is for named window declarations from the WINDOW clause.
+	// The analyzer never fills it; see WindowDefQ.
 	WindowClause []*WindowDefQ
 
 	// HasAggs is true if the analyzer found at least one aggregate call in
@@ -100,14 +92,12 @@ type Query struct {
 	// (Computed via FuncCallExprQ.IsAggregate, not by string-matching names.)
 	HasAggs bool
 
-	// LockClause holds FOR UPDATE / FOR SHARE / LOCK IN SHARE MODE if present.
-	// MySQL-specific: nil for SELECTs without locking clauses.
+	// LockClause is for FOR UPDATE / FOR SHARE / LOCK IN SHARE MODE. The
+	// analyzer never sets it, so it is nil even when the SELECT locks.
 	LockClause *LockingClauseQ
 
-	// SQLMode captures the session sql_mode at analyze time. The same SELECT
-	// can have different semantics under different sql_mode values
-	// (ANSI_QUOTES affects identifier quoting, ONLY_FULL_GROUP_BY affects
-	// validation, PIPES_AS_CONCAT affects `||`, etc.).
+	// SQLMode is for the session sql_mode the SELECT was analyzed under. The
+	// analyzer never sets it, so it is always zero.
 	SQLMode SQLMode
 }
 
@@ -149,16 +139,14 @@ type TargetEntryQ struct {
 	// (`SELECT a+1` → `a+1`).
 	ResName string
 
-	// ResJunk marks helper columns synthesized for ORDER BY references that
-	// don't appear in the user-visible select list. They are no
-	// part of the output but referenced by SortClause.
+	// ResJunk marks helper columns synthesized for GROUP BY and ORDER BY
+	// items that don't appear in the user-visible select list. They are no
+	// part of the output but referenced by GroupClause or SortClause.
 	ResJunk bool
 
-	// Provenance — populated when Expr is a single VarExprQ that resolves to
-	// a physical table column (or a chain of VarExprQs through views/CTEs
-	// that bottoms out at one). Used by:
-	//   - SDL view column derivation (Phase 2)
-	//   - lineage shortcut path (Phase 2 in-test walker)
+	// Provenance — set when Expr is a VarExprQ, from its RangeTable entry's
+	// DBName and TableName (empty unless it is an RTERelation) and the column
+	// name. database_metadata.go reads it to type view columns.
 	//
 	// Empty when the column is computed (`a+1`, `COUNT(*)`, `CASE ...`).
 	// Multi-source provenance (e.g. COALESCE over two columns) is the
@@ -227,11 +215,8 @@ const (
 	// in that case the body is reachable only via Subquery.
 	RTECTE
 
-	// RTEFunction is a function-in-FROM clause. In MySQL the only such
-	// construct is `JSON_TABLE(...)` (8.0.19+). FuncExprs holds the analyzed
-	// function call expression(s). Phase 1 analyzer rejects this kind with
-	// an "unsupported" error; full implementation is deferred to Phase 8+.
-	// The kind exists in the IR now so callers can dispatch on it.
+	// RTEFunction is a function in FROM. TiDB's grammar has none, so the
+	// analyzer never produces it.
 	RTEFunction
 )
 
@@ -242,7 +227,7 @@ const (
 // # Identification
 //
 // MySQL has no schema namespace, so we identify base relations by the
-// (DBName, TableName) pair instead of by an OID. See plan doc decision D1.
+// (DBName, TableName) pair instead of by an OID.
 //
 // # Per-Kind Field Applicability
 //
@@ -253,8 +238,6 @@ const (
 //	Alias               ✓            ✓          -         ✓          ✓
 //	ERef                ✓            ✓          ✓         ✓          ✓
 //	ColNames            ✓            ✓          ✓         ✓          ✓
-//	ColTypes            ✓            ✓          ✓         ✓          ✓
-//	ColCollations       ✓            ✓          ✓         ✓          ✓
 //	Subquery            -            ✓          -         ✓ (mirror) -
 //	JoinType            -            -          ✓         -          -
 //	JoinUsing           -            -          ✓         -          -
@@ -263,10 +246,10 @@ const (
 //	Lateral             -            ✓          -         -          ✓
 //	IsView              ✓            -          -         -          -
 //	ViewAlgorithm       ✓            -          -         -          -
-//	FuncExprs           -            -          -         -          ✓
 //
 // Fields not applicable to a kind are zero-valued. The analyzer must enforce
-// this; consumers may assume it.
+// this; consumers may assume it. ColTypes, ColCollations and FuncExprs are
+// never set for any kind.
 type RangeTableEntryQ struct {
 	Kind RTEKind
 
@@ -290,14 +273,11 @@ type RangeTableEntryQ struct {
 	//   - RTESubquery: from Subquery.TargetList (non-junk columns)
 	//   - RTECTE:      from the CTE body's TargetList
 	//   - RTEJoin:     from the join's coalesced column list
-	//   - RTEFunction: from the function's declared output schema (JSON_TABLE)
 	//
-	// Contract: the three slices are parallel and equal-length to ColNames.
-	// In Phase 1, ColTypes and ColCollations entries are nil/empty —
-	// populated in Phase 3. Consumers must tolerate nil entries until then.
+	// The analyzer never sets ColTypes or ColCollations; both are nil.
 	ColNames      []string
-	ColTypes      []*ResolvedType // parallel to ColNames; entries may be nil in Phase 1
-	ColCollations []string        // parallel to ColNames; entries may be empty in Phase 1
+	ColTypes      []*ResolvedType
+	ColCollations []string
 
 	// Subquery is populated for RTESubquery, and mirrors the CTE body for
 	// RTECTE (for convenience when walking).
@@ -349,9 +329,7 @@ type RangeTableEntryQ struct {
 	// would refuse statements the server takes.
 	Sample string
 
-	// FuncExprs — populated for RTEFunction only (JSON_TABLE in MySQL 8.0.19+).
-	// Holds the analyzed function call expression(s). Phase 1 analyzer
-	// rejects RTEFunction; this field exists for forward compatibility.
+	// FuncExprs is never set: the analyzer produces no RTEFunction entry.
 	FuncExprs []AnalyzedExpr
 }
 
@@ -509,14 +487,14 @@ type LockingClauseQ struct {
 	// Tables is the OF list, if specified. Empty means "all tables in FROM".
 	//
 	// Constraint: Tables MUST be empty when Strength == LockInShareMode
-	// (the legacy syntax does not support OF). Analyzer enforces.
+	// (the legacy syntax does not support OF).
 	Tables []string
 
 	// WaitPolicy controls behavior on lock contention.
 	//
 	// Constraint: WaitPolicy MUST be LockWaitDefault when
 	// Strength == LockInShareMode (the legacy syntax does not support
-	// NOWAIT or SKIP LOCKED). Analyzer enforces.
+	// NOWAIT or SKIP LOCKED).
 	WaitPolicy LockWaitPolicy
 }
 
@@ -562,20 +540,16 @@ const (
 // category labels rather than IR nodes themselves. PG also uses
 // `AnalyzedExpr`.
 //
-// In Phase 1, exprType() returns nil for most node kinds because the
-// analyzer does not yet do type inference. Phase 3 fills these in.
-// Consumers must tolerate nil return values until Phase 3.
-//
-// Two exceptions where exprType() is non-nil even in Phase 1:
-//   - BoolExprQ.exprType() returns BoolType (the package-level singleton)
-//   - NullTestExprQ.exprType() returns BoolType
+// exprType is nil wherever the analyzer has no type for the expression, so
+// consumers must handle nil. BoolExprQ, NullTestExprQ, InListExprQ,
+// BetweenExprQ and LikeExprQ always return BoolType.
 type AnalyzedExpr interface {
-	// exprType returns the resolved result type. May be nil in Phase 1/2 for
-	// most node kinds; always BoolType for boolean-result nodes.
+	// exprType returns the resolved result type, or nil when unknown.
 	exprType() *ResolvedType
 
-	// exprCollation returns the resolved result collation name (e.g.
-	// "utf8mb4_0900_ai_ci"). Empty string in Phase 1/2.
+	// exprCollation returns the result collation name (e.g.
+	// "utf8mb4_0900_ai_ci"). The analyzer sets no collation, so it is always
+	// empty.
 	exprCollation() string
 
 	// analyzedExprTag closes the interface to this package's types.
@@ -584,8 +558,7 @@ type AnalyzedExpr interface {
 
 // BoolType is the package-level singleton for boolean-result expressions.
 // MySQL has no native BOOLEAN type; TINYINT(1) is the conventional encoding.
-// Defined here so BoolExprQ and NullTestExprQ can return a non-nil exprType
-// even in Phase 1, eliminating a class of nil-checks in consumers.
+// Boolean-result nodes return it from exprType, so their type is never nil.
 //
 // Note that this uses BaseTypeTinyIntBool, not BaseTypeTinyInt — see
 // MySQLBaseType § 10 for the rationale.
@@ -602,9 +575,8 @@ var BoolType = &ResolvedType{
 //
 // pg: src/include/nodes/primnodes.h — Var
 //
-// Lineage extraction (Phase 2 in-test walker, bytebase adapter) traverses
-// the TargetList collecting VarExprQs and resolves each one through the
-// RangeTable:
+// Lineage extraction traverses the TargetList collecting VarExprQs and
+// resolves each one through the RangeTable:
 //
 //   - RTERelation: terminal — emit (DBName, TableName, ColNames[AttNum-1])
 //   - RTESubquery: recurse into Subquery.TargetList[AttNum-1].Expr
@@ -626,9 +598,8 @@ type VarExprQ struct {
 	//   ...
 	LevelsUp int
 
-	// Type and Collation — populated in Phase 3+. Phase 1 leaves them nil/empty.
-	// The field is named Type rather than ResolvedType for brevity at use sites
-	// (`v.Type` reads naturally; `v.ResolvedType` is verbose).
+	// The analyzer leaves Type and Collation unset; database_metadata.go finds
+	// a column's type by following RangeIdx and AttNum.
 	Type      *ResolvedType
 	Collation string
 }
@@ -697,15 +668,12 @@ type FuncCallExprQ struct {
 	// aggregate here.
 	SpacedParen bool
 
-	// Over is the analyzed OVER clause for window functions; nil for plain
-	// scalar / aggregate calls. The analyzer sets Over for any call followed
-	// by an OVER clause in the source. Window functions are detected by
-	// `Over != nil`, not by IsAggregate (window funcs are NOT aggregates
-	// even though some aggregates can be used as window funcs).
+	// Over is the OVER clause of a window function call. The analyzer never
+	// sets it; see WindowDefQ.
 	Over *WindowDefQ
 
-	// ResultType — populated in Phase 3 from the function return type table.
-	// Phase 1 leaves nil.
+	// ResultType comes from the builtin return-type table; nil when it has no
+	// type for the call. The analyzer never sets Collation.
 	ResultType *ResolvedType
 	Collation  string
 }
@@ -723,8 +691,8 @@ func (f *FuncCallExprQ) exprCollation() string   { return f.Collation }
 // an OID — MySQL has no operator OID space, and PG-style operator
 // overloading is absent.
 //
-// Note: `LIKE x ESCAPE y` is NOT modeled here (the ESCAPE adds a third
-// operand). It is deferred — see "deferred expression nodes" below.
+// LIKE is a LikeExprQ, not an OpExprQ. The JSON operators `->` and `->>` are
+// OpExprQs with those Op texts.
 //
 // pg: src/include/nodes/primnodes.h — OpExpr
 type OpExprQ struct {
@@ -861,13 +829,10 @@ type SubLinkExprQ struct {
 	// Subquery is the analyzed inner SELECT.
 	Subquery *Query
 
-	// ResultType is BoolType for EXISTS / IN / ALL / ANY; the inner column's
-	// type for scalar. Phase 3 fills it in.
+	// The analyzer leaves ResultType and Collation unset, so exprType is nil;
+	// database_metadata.go types a subquery column from Subquery instead.
 	ResultType *ResolvedType
-
-	// Collation applies to scalar subqueries returning string types. Empty
-	// for boolean-result kinds. Phase 3 fills it in.
-	Collation string
+	Collation  string
 }
 
 // SubLinkKind discriminates the subquery flavor.
@@ -962,7 +927,7 @@ func (*RowExprQ) exprCollation() string     { return "" }
 // `CONVERT(x, CHAR)`.
 //
 // Implicit casts inserted by MySQL during expression evaluation are NOT
-// materialized as CastExprQ nodes — see decision D6 in the plan doc.
+// materialized as CastExprQ nodes.
 //
 // pg: src/include/nodes/parsenodes.h — TypeCast (raw form),
 //
@@ -991,26 +956,12 @@ func (*IntervalExprQ) exprType() *ResolvedType { return nil }
 func (*IntervalExprQ) exprCollation() string   { return "" }
 
 // ----------------------------------------------------------------------------
-// Deferred expression nodes
+// Unmodeled expressions
 // ----------------------------------------------------------------------------
 //
-// The following expression node kinds are intentionally NOT in the IR yet.
-// Each has a known consumer or scenario but is deferred to keep Phase 0/1
-// scope manageable. Listed here so reviewers can challenge the omissions
-// explicitly:
-//
-//   - MatchAgainstExprQ: `MATCH (col) AGAINST ('text' IN NATURAL LANGUAGE MODE)`.
-//                       MySQL fulltext predicate. Not modeled.
-//   - JsonExtractExprQ: `col->'$.x'` and `col->>'$.x'` operator forms (vs the
-//                       JSON_EXTRACT function form). Deferred to Phase 3 once
-//                       we decide whether the analyzer normalizes one form to
-//                       the other or preserves both.
-//   - AssignmentExprQ:  `SET col = expr` for UPDATE statements. Deferred to
-//                       Phase 8+ when DML analysis lands.
-//
-// If a Phase 1/2 corpus query hits one of these, the analyzer should return
-// a clear "unsupported expression kind" error rather than silently dropping
-// the node.
+// An expression with no node here, such as `MATCH (col) AGAINST (...)`, fails
+// analysis with an "unsupported expression type in analyzer" error rather
+// than being dropped.
 
 // =============================================================================
 // Section 9 — Window definition
@@ -1030,8 +981,8 @@ func (*IntervalExprQ) exprCollation() string   { return "" }
 //  3. Named declaration (`WINDOW w AS (PARTITION BY ...)`):
 //     Stored in `Query.WindowClause`. Both `Name` and the body fields are set.
 //
-// In Phase 1 the FrameClause is preserved as raw text — frame parsing is
-// nontrivial and not required for lineage / SDL view bodies.
+// The analyzer builds no WindowDefQ: FuncCallExprQ.Over is always nil and
+// Query.WindowClause is always empty.
 //
 // pg: src/include/nodes/parsenodes.h — WindowDef
 type WindowDefQ struct {
@@ -1061,16 +1012,14 @@ type WindowDefQ struct {
 //
 // # Naming
 //
-// This type was called `ColumnType` in plan doc § 4.1, but the existing
-// `Column.ColumnType` (string) field on `mysql/catalog/table.go:63` shadowing
-// forced a rename. The semantic role is "the resolved type of an expression
-// or column at analyzer output", hence ResolvedType.
+// Not ColumnType, which would collide with the string field
+// Column.ColumnType: this is the resolved type of an expression or column at
+// analyzer output.
 //
 // # Status
 //
-// In Phase 1, instances of this type are not produced — the analyzer leaves
-// VarExprQ.Type / RangeTableEntryQ.ColTypes nil. Phase 3 begins populating
-// it from the function return type table and view column derivation.
+// The analyzer produces it for constants, function results and cast targets,
+// and leaves VarExprQ.Type and RangeTableEntryQ.ColTypes nil.
 //
 // # Design principle
 //
@@ -1220,10 +1169,9 @@ const (
 
 // SQLMode is a bitmap of MySQL `sql_mode` flags relevant to analyzer behavior.
 //
-// Captured on Query.SQLMode at analyze time. Includes both flags that affect parsing/analysis
-// directly and flags that affect later evaluation (the latter are needed
-// for SDL diff: changing sql_mode at the session level can alter how a
-// view body is interpreted).
+// It is the type of Query.SQLMode, which the analyzer never sets. It includes
+// both flags that affect parsing/analysis directly and flags that affect
+// later evaluation.
 //
 // MySQL doc: https://dev.mysql.com/doc/refman/8.0/en/sql-mode.html
 type SQLMode uint64
@@ -1271,11 +1219,5 @@ const (
 	// SQLModeRealAsFloat — `REAL` is `FLOAT` instead of `DOUBLE`.
 	SQLModeRealAsFloat
 
-	// Add more as the analyzer encounters them. Composite modes (ANSI,
-	// TRADITIONAL) are intentionally NOT modeled here — the analyzer
-	// expands them at session-capture time.
+	// Composite modes (ANSI, TRADITIONAL) are not flags here.
 )
-
-// =============================================================================
-// End of Phase 0 IR.
-// =============================================================================

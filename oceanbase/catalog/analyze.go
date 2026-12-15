@@ -944,8 +944,8 @@ func findMatchingTarget(tl []*TargetEntryQ, v *VarExprQ) int {
 	return 0
 }
 
-// exprEqual compares two AnalyzedExpr values for structural equality.
-// Phase 1a: only VarExprQ is compared; other types return false.
+// exprEqual reports whether a and b are VarExprQs with the same RangeIdx and
+// AttNum; any other pair compares unequal.
 func exprEqual(a, b AnalyzedExpr) bool {
 	va, okA := a.(*VarExprQ)
 	vb, okB := b.(*VarExprQ)
