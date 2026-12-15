@@ -454,7 +454,6 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 		NullTreatment:       fc.NullTreatment,
 		NullTreatmentInArgs: fc.NullTreatmentInArgs,
 	}
-	// Phase 3: populate return type from function type table.
 	result.ResultType = functionReturnType(result.Name, result.Args)
 	if fc.JSONValueArm {
 		result.JSONValueClauses = deparse.JSONValueClauses(fc.JSONValue)

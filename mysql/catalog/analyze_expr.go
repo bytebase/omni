@@ -407,8 +407,8 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 		Distinct:    fc.Quantifier.RemovesDuplicates(),
 		SpacedParen: fc.SpacedParen,
 	}
-	// Phase 3: populate return type from function type table for builtin calls,
-	// or from the registered stored function for qualified / non-builtin calls.
+	// A builtin call's return type comes from the function type table; a
+	// qualified, spaced or non-builtin call's from the stored function.
 	if fc.Schema != "" || fc.SpacedParen {
 		result.ResultType = c.storedFuncReturnType(fc.Schema, lower)
 	} else {
