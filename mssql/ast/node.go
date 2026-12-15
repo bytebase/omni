@@ -4,7 +4,9 @@ package ast
 
 // Node is the interface implemented by all parse tree nodes.
 type Node interface {
-	nodeTag()
+	// GetLoc returns the node's source range. A node type implements it by
+	// embedding Loc.
+	GetLoc() Loc
 }
 
 // ExprNode is the interface for expression nodes.
@@ -31,6 +33,9 @@ type Loc struct {
 	Start int // inclusive start byte offset (-1 if unknown)
 	End   int // exclusive end byte offset (-1 if unknown)
 }
+
+// GetLoc makes every type that embeds Loc a Node.
+func (l Loc) GetLoc() Loc { return l }
 
 // NoLoc returns a Loc with both Start and End set to -1 (unknown).
 func NoLoc() Loc {
@@ -67,7 +72,8 @@ type List struct {
 	Items []Node
 }
 
-func (l *List) nodeTag() {}
+// GetLoc returns the range that covers the items.
+func (l *List) GetLoc() Loc { return SpanNodes(l.Items...) }
 
 // Len returns the number of items in the list.
 func (l *List) Len() int {
@@ -82,11 +88,11 @@ type String struct {
 	Str string
 }
 
-func (s *String) nodeTag() {}
+func (*String) GetLoc() Loc { return NoLoc() }
 
 // Integer represents an integer value node.
 type Integer struct {
 	Ival int64
 }
 
-func (i *Integer) nodeTag() {}
+func (*Integer) GetLoc() Loc { return NoLoc() }

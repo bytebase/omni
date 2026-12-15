@@ -63,11 +63,10 @@ type JSONTableRelation struct {
 	Plan        *JSONTableSpecificPlan
 	DefaultPlan *JSONTableDefaultPlan
 	OnError     string // "", "ERROR", or "EMPTY"
-	Loc         ast.Loc
+	ast.Loc
 }
 
-func (n *JSONTableRelation) Span() ast.Loc { return n.Loc }
-func (*JSONTableRelation) relationNode()   {}
+func (*JSONTableRelation) relationNode() {}
 
 // JSONTableColumnKind classifies one jsonTableColumn alternative.
 type JSONTableColumnKind int

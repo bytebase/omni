@@ -14,9 +14,8 @@ import (
 // IMMEDIATE, DESCRIBE INPUT, and DESCRIBE OUTPUT — as hand-written
 // recursive-descent parsers over the token stream.
 //
-// The statement nodes are returned from parseStmt as ast.Node and carry an
-// ast.NodeTag (trino/ast/nodetags.go); their concrete fields live here in
-// package parser (Trino convention for parser-built node types).
+// The statement nodes live here in package parser, the Trino convention for
+// parser-built node types.
 //
 // Legacy ANTLR grammar (TrinoParser.g4) the implementation tracks:
 //
@@ -54,20 +53,14 @@ import (
 type PrepareStmt struct {
 	Name *ast.Identifier
 	Body string
-	Loc  ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *PrepareStmt) Tag() ast.NodeTag { return ast.T_PrepareStmt }
 
 // DeallocateStmt is a DEALLOCATE PREPARE <name>.
 type DeallocateStmt struct {
 	Name *ast.Identifier
-	Loc  ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *DeallocateStmt) Tag() ast.NodeTag { return ast.T_DeallocateStmt }
 
 // ExecuteStmt is an EXECUTE <name> [USING <expr> [, <expr> ...]]. Using holds
 // the positional parameter expressions (nil/empty when the USING clause is
@@ -75,11 +68,8 @@ func (n *DeallocateStmt) Tag() ast.NodeTag { return ast.T_DeallocateStmt }
 type ExecuteStmt struct {
 	Name  *ast.Identifier
 	Using []Expr
-	Loc   ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *ExecuteStmt) Tag() ast.NodeTag { return ast.T_ExecuteStmt }
 
 // ExecuteImmediateStmt is an EXECUTE IMMEDIATE '<sql>' [USING <expr> [, ...]].
 // SQL is the decoded statement-string literal; Using holds the positional
@@ -87,30 +77,21 @@ func (n *ExecuteStmt) Tag() ast.NodeTag { return ast.T_ExecuteStmt }
 type ExecuteImmediateStmt struct {
 	SQL   string
 	Using []Expr
-	Loc   ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *ExecuteImmediateStmt) Tag() ast.NodeTag { return ast.T_ExecuteImmediateStmt }
 
 // DescribeInputStmt is a DESCRIBE INPUT <name>.
 type DescribeInputStmt struct {
 	Name *ast.Identifier
-	Loc  ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *DescribeInputStmt) Tag() ast.NodeTag { return ast.T_DescribeInputStmt }
 
 // DescribeOutputStmt is a DESCRIBE OUTPUT <name>.
 type DescribeOutputStmt struct {
 	Name  *ast.Identifier // DESCRIBE OUTPUT <name>, nil for the query form
 	Query *Query          // DESCRIBE OUTPUT (query), nil for the name form
-	Loc   ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *DescribeOutputStmt) Tag() ast.NodeTag { return ast.T_DescribeOutputStmt }
 
 // Compile-time assertions that the statement types satisfy ast.Node.
 var (

@@ -9,10 +9,11 @@ import (
 
 const nodeTypes = `package ast
 
-type Node interface{ Tag() int }
+type Loc struct{ Start, End int }
+func (l Loc) GetLoc() Loc { return l }
+type Node interface{ GetLoc() Loc }
 type Expr interface{ Node; expr() }
-type Leaf struct{ Name string }
-func (*Leaf) Tag() int { return 0 }
+type Leaf struct{ Loc; Name string }
 type helper struct{ X Expr; Next *helper; Count int }
 `
 
@@ -37,7 +38,9 @@ func generateSource(t *testing.T, src string) (string, error) {
 func TestGenerate(t *testing.T) {
 	got, err := generateSource(t, nodeTypes+`
 type Root struct {
+	Loc
 	Name    string
+	NameLoc Loc
 	Iface   Expr
 	Ptr     *Leaf
 	Value   Leaf
@@ -47,7 +50,6 @@ type Root struct {
 	Helper  *helper
 	Helpers []helper
 }
-func (*Root) Tag() int { return 1 }
 `)
 	if err != nil {
 		t.Fatal(err)
@@ -103,7 +105,7 @@ func walkhelper(v Visitor, n *helper) {
 // through fails generation instead of being left out.
 func TestGenerateRefuses(t *testing.T) {
 	for _, field := range []string{"map[string]Node", "[2]Node", "map[string]helper", "any", "[]struct{ X Node }"} {
-		_, err := generateSource(t, nodeTypes+"type Root struct{ F "+field+" }\nfunc (*Root) Tag() int { return 1 }\n")
+		_, err := generateSource(t, nodeTypes+"type Root struct{ Loc; F "+field+" }\n")
 		if err == nil || !strings.Contains(err.Error(), "Root.F: cannot walk") {
 			t.Errorf("%s: got error %v, want Root.F refused", field, err)
 		}

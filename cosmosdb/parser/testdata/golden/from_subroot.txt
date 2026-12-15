@@ -1,1 +1,1 @@
-{List :Items ({RawStmt :Stmt {SelectStmt 0-36 :Value true :Targets ({TargetEntry 13-14 :Expr {ColumnRef 13-14 :Name "s"}}) :From {AliasedTableExpr 20-36 :Source {DotAccessExpr 20-34 :Expr {ColumnRef 20-28 :Name "products"} :Property "sizes"} :Alias "s"}} :StmtLen 36})}
+{List :Items ({RawStmt 0-36 :Stmt {SelectStmt 0-36 :Value true :Targets ({TargetEntry 13-14 :Expr {ColumnRef 13-14 :Name "s"}}) :From {AliasedTableExpr 20-36 :Source {DotAccessExpr 20-34 :Expr {ColumnRef 20-28 :Name "products"} :Property "sizes"} :Alias "s"}}})}

@@ -11,11 +11,8 @@ type TaskSchedule struct {
 	Start    string // optional START('...') value; empty if absent
 	Interval string // INTERVAL value, as written (an integer literal)
 	Unit     string // DAY, HOUR, MINUTE or SECOND, upper-cased
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TaskSchedule) Tag() NodeTag { return T_TaskSchedule }
 
 var _ Node = (*TaskSchedule)(nil)
 
@@ -30,11 +27,8 @@ type SubmitTaskStmt struct {
 	Properties []*Property   // PROPERTIES(...) clauses, in source order
 	Schedule   *TaskSchedule // optional SCHEDULE clause; nil if absent
 	Statement  Node          // the submitted statement: CTAS, INSERT or CACHE SELECT
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SubmitTaskStmt) Tag() NodeTag { return T_SubmitTaskStmt }
 
 var _ Node = (*SubmitTaskStmt)(nil)
 
@@ -44,10 +38,7 @@ var _ Node = (*SubmitTaskStmt)(nil)
 type DropTaskStmt struct {
 	Name  *ObjectName
 	Force bool
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropTaskStmt) Tag() NodeTag { return T_DropTaskStmt }
 
 var _ Node = (*DropTaskStmt)(nil)

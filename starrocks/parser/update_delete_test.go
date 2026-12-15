@@ -295,21 +295,5 @@ func TestDeleteLegacyCorpus(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// NodeTag tests
+// Node type tests
 // ---------------------------------------------------------------------------
-
-func TestUpdateDeleteNodeTags(t *testing.T) {
-	updateStmt := mustParseUpdate(t, "UPDATE t SET c = 1")
-	if updateStmt.Tag() != ast.T_UpdateStmt {
-		t.Errorf("UpdateStmt.Tag() = %v, want T_UpdateStmt", updateStmt.Tag())
-	}
-
-	deleteStmt := mustParseDelete(t, "DELETE FROM t")
-	if deleteStmt.Tag() != ast.T_DeleteStmt {
-		t.Errorf("DeleteStmt.Tag() = %v, want T_DeleteStmt", deleteStmt.Tag())
-	}
-
-	if updateStmt.Assignments[0].Tag() != ast.T_Assignment {
-		t.Errorf("Assignment.Tag() = %v, want T_Assignment", updateStmt.Assignments[0].Tag())
-	}
-}

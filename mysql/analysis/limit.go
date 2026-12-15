@@ -3,7 +3,6 @@ package analysis
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"strings"
 	"unicode"
 
@@ -139,7 +138,7 @@ func rewriteMySQLSelectLimit(sql string, stmt *ast.SelectStmt, limitCount int) (
 		if existingLimit >= 0 && existingLimit <= limitCount {
 			return sql, nil
 		}
-		loc := nodeLocOf(stmt.Limit.Count)
+		loc := stmt.Limit.Count.GetLoc()
 		loc = trimMySQLLocSpace(sql, loc)
 		if loc.Start >= 0 && loc.End > loc.Start && loc.End <= len(sql) {
 			if existingLimit < 0 && stmt.Into == nil {
@@ -208,10 +207,6 @@ func extractMySQLLimit(node ast.Node) int {
 	return int(limit.Value)
 }
 
-func nodeLocOf(node ast.Node) ast.Loc {
-	return mysqlNodeLoc(node)
-}
-
 func trimMySQLLocSpace(sql string, loc ast.Loc) ast.Loc {
 	for loc.Start < loc.End && loc.Start < len(sql) && (sql[loc.Start] == ' ' || sql[loc.Start] == '\t' || sql[loc.Start] == '\n' || sql[loc.Start] == '\r') {
 		loc.Start++
@@ -242,35 +237,12 @@ func maxMySQLLocEndBeforeTailClauses(node ast.Node) int {
 		if _, ok := n.(*ast.SelectStmt); ok {
 			return true
 		}
-		if loc := mysqlNodeLoc(n); loc.End > maxEnd {
+		if loc := n.GetLoc(); loc.End > maxEnd {
 			maxEnd = loc.End
 		}
 		return true
 	})
 	return maxEnd
-}
-
-func mysqlNodeLoc(node ast.Node) ast.Loc {
-	if node == nil {
-		return ast.Loc{Start: -1, End: -1}
-	}
-	value := reflect.ValueOf(node)
-	if value.Kind() != reflect.Pointer || value.IsNil() {
-		return ast.Loc{Start: -1, End: -1}
-	}
-	elem := value.Elem()
-	if elem.Kind() != reflect.Struct {
-		return ast.Loc{Start: -1, End: -1}
-	}
-	field := elem.FieldByName("Loc")
-	if !field.IsValid() || !field.CanInterface() {
-		return ast.Loc{Start: -1, End: -1}
-	}
-	loc, ok := field.Interface().(ast.Loc)
-	if !ok {
-		return ast.Loc{Start: -1, End: -1}
-	}
-	return loc
 }
 
 func findMySQLKeywordBefore(sql string, offset int, keyword string) int {

@@ -582,9 +582,6 @@ func (p *Parser) parseExplainStmt() (ast.Node, error) {
 		return nil, err
 	}
 	stmt.Stmt = inner
-	// Use the last consumed token's end rather than NodeLoc(inner): the inner
-	// statement may be a node type not enumerated in ast.NodeLoc (which is a
-	// partial switch), and p.prev always carries a valid end offset.
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }

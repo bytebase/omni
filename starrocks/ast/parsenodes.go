@@ -18,11 +18,8 @@ type CreateDatabaseStmt struct {
 	Charset     string      // charsetDesc: the character set's name; empty when the statement names none
 	Collate     string      // collateDesc: the collation's name; empty when the statement names none
 	Properties  []*Property // optional PROPERTIES clause
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateDatabaseStmt) Tag() NodeTag { return T_CreateDatabaseStmt }
 
 // Compile-time assertion that *CreateDatabaseStmt satisfies Node.
 var _ Node = (*CreateDatabaseStmt)(nil)
@@ -32,11 +29,8 @@ type AlterDatabaseStmt struct {
 	Name       *ObjectName
 	NewName    *ObjectName // for RENAME
 	Properties []*Property // for SET PROPERTIES
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterDatabaseStmt) Tag() NodeTag { return T_AlterDatabaseStmt }
 
 // Compile-time assertion that *AlterDatabaseStmt satisfies Node.
 var _ Node = (*AlterDatabaseStmt)(nil)
@@ -47,11 +41,8 @@ type DropDatabaseStmt struct {
 	Name     *ObjectName
 	IfExists bool
 	Force    bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropDatabaseStmt) Tag() NodeTag { return T_DropDatabaseStmt }
 
 // Compile-time assertion that *DropDatabaseStmt satisfies Node.
 var _ Node = (*DropDatabaseStmt)(nil)
@@ -62,11 +53,8 @@ type DropTableStmt struct {
 	IfExists  bool
 	Force     bool
 	Temporary bool
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropTableStmt) Tag() NodeTag { return T_DropTableStmt }
 
 // Compile-time assertion that *DropTableStmt satisfies Node.
 var _ Node = (*DropTableStmt)(nil)
@@ -89,11 +77,8 @@ type CreateFunctionStmt struct {
 	Returns      *TypeName
 	Properties   []*Property // PROPERTIES (...) or the inline key = 'value' list
 	RawSignature string
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateFunctionStmt) Tag() NodeTag { return T_CreateFunctionStmt }
 
 // Compile-time assertion that *CreateFunctionStmt satisfies Node.
 var _ Node = (*CreateFunctionStmt)(nil)
@@ -106,11 +91,8 @@ type DropFunctionStmt struct {
 	Args         []*TypeName // argument types; a trailing "..." sets Variadic
 	Variadic     bool
 	RawSignature string // function name + argument-type list (verbatim)
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropFunctionStmt) Tag() NodeTag { return T_DropFunctionStmt }
 
 // Compile-time assertion that *DropFunctionStmt satisfies Node.
 var _ Node = (*DropFunctionStmt)(nil)
@@ -120,11 +102,8 @@ type Property struct {
 	Key   string
 	Value string
 	Expr  Node // optional parsed value expression (e.g. keyPartition literal)
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *Property) Tag() NodeTag { return T_Property }
 
 // Compile-time assertion that *Property satisfies Node.
 var _ Node = (*Property)(nil)
@@ -133,11 +112,8 @@ var _ Node = (*Property)(nil)
 // top-level statement list and the byte range covering the entire file.
 type File struct {
 	Stmts []Node
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *File) Tag() NodeTag { return T_File }
 
 // Compile-time assertion that *File satisfies Node.
 var _ Node = (*File)(nil)
@@ -161,11 +137,8 @@ var _ Node = (*File)(nil)
 // children to descend into.
 type ObjectName struct {
 	Parts []string
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ObjectName) Tag() NodeTag { return T_ObjectName }
 
 // Compile-time assertion that *ObjectName satisfies Node.
 var _ Node = (*ObjectName)(nil)
@@ -195,11 +168,8 @@ type TypeName struct {
 	ElementType *TypeName      // for ARRAY<T>: element type; for MAP<K,V>: key type
 	ValueType   *TypeName      // for MAP<K,V>: value type
 	Fields      []*StructField // for STRUCT<name type, ...>: field list
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TypeName) Tag() NodeTag { return T_TypeName }
 
 // Compile-time assertion that *TypeName satisfies Node.
 var _ Node = (*TypeName)(nil)
@@ -231,11 +201,8 @@ type CreateIndexStmt struct {
 	IndexType   string      // BITMAP, NGRAM_BF, INVERTED, ANN, or ""
 	Properties  []*Property // optional PROPERTIES(...)
 	Comment     string      // optional COMMENT 'text'
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateIndexStmt) Tag() NodeTag { return T_CreateIndexStmt }
 
 // Compile-time assertion that *CreateIndexStmt satisfies Node.
 var _ Node = (*CreateIndexStmt)(nil)
@@ -247,11 +214,8 @@ type DropIndexStmt struct {
 	Name     *ObjectName
 	Table    *ObjectName
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropIndexStmt) Tag() NodeTag { return T_DropIndexStmt }
 
 // Compile-time assertion that *DropIndexStmt satisfies Node.
 var _ Node = (*DropIndexStmt)(nil)

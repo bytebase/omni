@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/trino/ast"
@@ -382,38 +383,34 @@ func TestUtility_StructureExplainCall(t *testing.T) {
 }
 
 // TestUtility_NodeTagsAndLoc verifies every node type returns its declared
-// NodeTag and a valid Loc spanning the statement.
-func TestUtility_NodeTagsAndLoc(t *testing.T) {
+// node type and a valid Loc spanning the statement.
+func TestUtility_NodeTypeAndLoc(t *testing.T) {
 	cases := []struct {
 		sql string
-		tag ast.NodeTag
+		typ reflect.Type
 	}{
-		{"SHOW TABLES", ast.T_ShowStmt},
-		{"DESCRIBE t", ast.T_ShowStmt},
-		{"USE s", ast.T_UseStmt},
-		{"SET SESSION a = 1", ast.T_SetSessionStmt},
-		{"RESET SESSION a", ast.T_ResetSessionStmt},
-		{"SET SESSION AUTHORIZATION u", ast.T_SetSessionAuthorizationStmt},
-		{"RESET SESSION AUTHORIZATION", ast.T_ResetSessionAuthorizationStmt},
-		{"SET ROLE ALL", ast.T_SetRoleStmt},
-		{"SET PATH a", ast.T_SetPathStmt},
-		{"SET TIME ZONE LOCAL", ast.T_SetTimeZoneStmt},
-		{"EXPLAIN SHOW TABLES", ast.T_ExplainStmt},
-		{"CALL p()", ast.T_CallStmt},
+		{"SHOW TABLES", reflect.TypeFor[*ShowStmt]()},
+		{"DESCRIBE t", reflect.TypeFor[*ShowStmt]()},
+		{"USE s", reflect.TypeFor[*UseStmt]()},
+		{"SET SESSION a = 1", reflect.TypeFor[*SetSessionStmt]()},
+		{"RESET SESSION a", reflect.TypeFor[*ResetSessionStmt]()},
+		{"SET SESSION AUTHORIZATION u", reflect.TypeFor[*SetSessionAuthorizationStmt]()},
+		{"RESET SESSION AUTHORIZATION", reflect.TypeFor[*ResetSessionAuthorizationStmt]()},
+		{"SET ROLE ALL", reflect.TypeFor[*SetRoleStmt]()},
+		{"SET PATH a", reflect.TypeFor[*SetPathStmt]()},
+		{"SET TIME ZONE LOCAL", reflect.TypeFor[*SetTimeZoneStmt]()},
+		{"EXPLAIN SHOW TABLES", reflect.TypeFor[*ExplainStmt]()},
+		{"CALL p()", reflect.TypeFor[*CallStmt]()},
 	}
 	for _, tc := range cases {
 		t.Run(truncateName(tc.sql), func(t *testing.T) {
 			stmt := parseOneStmt(t, tc.sql)
-			if stmt.Tag() != tc.tag {
-				t.Errorf("Tag() = %v, want %v", stmt.Tag(), tc.tag)
+			if reflect.TypeOf(stmt) != tc.typ {
+				t.Errorf("node type = %T, want %v", stmt, tc.typ)
 			}
-			sp, ok := stmt.(interface{ Span() ast.Loc })
-			if !ok {
-				t.Fatal("statement does not expose Span()")
-			}
-			loc := sp.Span()
+			loc := stmt.GetLoc()
 			if !loc.IsValid() || loc.Start != 0 || loc.End != len(tc.sql) {
-				t.Errorf("Span() = %+v, want [0,%d)", loc, len(tc.sql))
+				t.Errorf("GetLoc() = %+v, want [0,%d)", loc, len(tc.sql))
 			}
 		})
 	}

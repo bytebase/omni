@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/doris/ast"
@@ -419,22 +420,22 @@ func TestHelpLocValid(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// NodeTag checks
+// Node type checks
 // ---------------------------------------------------------------------------
 
-func TestUtilityNodeTags(t *testing.T) {
+func TestUtilityNodeType(t *testing.T) {
 	tests := []struct {
-		input   string
-		wantTag ast.NodeTag
+		input string
+		want  reflect.Type
 	}{
-		{"SHOW TABLES", ast.T_ShowStmt},
-		{"DESC t", ast.T_DescribeStmt},
-		{"DESCRIBE t", ast.T_DescribeStmt},
-		{"EXPLAIN SELECT 1", ast.T_ExplainStmt},
-		{"USE db", ast.T_UseStmt},
-		{"SET x = 1", ast.T_SetStmt},
-		{"UNSET VARIABLE x", ast.T_UnsetStmt},
-		{"HELP 'x'", ast.T_HelpStmt},
+		{"SHOW TABLES", reflect.TypeFor[*ast.ShowStmt]()},
+		{"DESC t", reflect.TypeFor[*ast.DescribeStmt]()},
+		{"DESCRIBE t", reflect.TypeFor[*ast.DescribeStmt]()},
+		{"EXPLAIN SELECT 1", reflect.TypeFor[*ast.ExplainStmt]()},
+		{"USE db", reflect.TypeFor[*ast.UseStmt]()},
+		{"SET x = 1", reflect.TypeFor[*ast.SetStmt]()},
+		{"UNSET VARIABLE x", reflect.TypeFor[*ast.UnsetStmt]()},
+		{"HELP 'x'", reflect.TypeFor[*ast.HelpStmt]()},
 	}
 	for _, tt := range tests {
 		file, errs := parseForTest(tt.input)
@@ -446,8 +447,8 @@ func TestUtilityNodeTags(t *testing.T) {
 			t.Errorf("parseForTest(%q): no stmts", tt.input)
 			continue
 		}
-		if got := file.Stmts[0].Tag(); got != tt.wantTag {
-			t.Errorf("parseForTest(%q): Tag() = %v, want %v", tt.input, got, tt.wantTag)
+		if got := reflect.TypeOf(file.Stmts[0]); got != tt.want {
+			t.Errorf("parseForTest(%q): node type = %v, want %v", tt.input, got, tt.want)
 		}
 	}
 }

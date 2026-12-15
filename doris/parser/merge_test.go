@@ -254,22 +254,12 @@ func TestMergeUpdateMultipleAssignments(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// NodeTag
-// ---------------------------------------------------------------------------
-
-func TestMergeNodeTags(t *testing.T) {
+func TestMergeNodeType(t *testing.T) {
 	stmt := mustParseMerge(t,
 		"MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN DELETE",
 	)
-	if stmt.Tag() != ast.T_MergeStmt {
-		t.Errorf("stmt.Tag() = %v, want T_MergeStmt", stmt.Tag())
-	}
 	if len(stmt.Clauses) != 1 {
 		t.Fatalf("Clauses count = %d, want 1", len(stmt.Clauses))
-	}
-	if stmt.Clauses[0].Tag() != ast.T_MergeClause {
-		t.Errorf("clause.Tag() = %v, want T_MergeClause", stmt.Clauses[0].Tag())
 	}
 }
 

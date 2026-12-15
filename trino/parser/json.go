@@ -129,11 +129,10 @@ type JSONArgument struct {
 type JSONExistsExpr struct {
 	Path    *JSONPathInvocation
 	OnError string // jsonExistsErrorBehavior, "" when absent
-	Loc     ast.Loc
+	ast.Loc
 }
 
-func (n *JSONExistsExpr) Span() ast.Loc { return n.Loc }
-func (*JSONExistsExpr) exprNode()       {}
+func (*JSONExistsExpr) exprNode() {}
 
 // JSONValueFunc is `JSON_VALUE(jsonPathInvocation [RETURNING type]
 // [behavior ON EMPTY] [behavior ON ERROR])` (jsonValue). Returning is the
@@ -144,11 +143,10 @@ type JSONValueFunc struct {
 	Returning *DataType // nil when absent
 	OnEmpty   *JSONValueBehavior
 	OnError   *JSONValueBehavior
-	Loc       ast.Loc
+	ast.Loc
 }
 
-func (n *JSONValueFunc) Span() ast.Loc { return n.Loc }
-func (*JSONValueFunc) exprNode()       {}
+func (*JSONValueFunc) exprNode() {}
 
 // JSONValueBehavior is one `ERROR | NULL | DEFAULT expression` clause of
 // JSON_VALUE's ON EMPTY / ON ERROR (jsonValueBehavior). Kind is "ERROR",
@@ -173,11 +171,10 @@ type JSONQueryFunc struct {
 	QuotesOnScalar  bool        // the ON SCALAR STRING suffix was present on the QUOTES clause
 	OnEmpty         *JSONQueryBehavior
 	OnError         *JSONQueryBehavior
-	Loc             ast.Loc
+	ast.Loc
 }
 
-func (n *JSONQueryFunc) Span() ast.Loc { return n.Loc }
-func (*JSONQueryFunc) exprNode()       {}
+func (*JSONQueryFunc) exprNode() {}
 
 // JSONQueryBehavior is one `ERROR | NULL | EMPTY (ARRAY|OBJECT)` clause of
 // JSON_QUERY's ON EMPTY / ON ERROR (jsonQueryBehavior). Kind is "ERROR",
@@ -199,11 +196,10 @@ type JSONObjectExpr struct {
 	UniqueKeys      bool   // the trailing KEYS keyword was present
 	Returning       *DataType
 	ReturningFormat *JSONFormat
-	Loc             ast.Loc
+	ast.Loc
 }
 
-func (n *JSONObjectExpr) Span() ast.Loc { return n.Loc }
-func (*JSONObjectExpr) exprNode()       {}
+func (*JSONObjectExpr) exprNode() {}
 
 // JSONObjectMember is one key/value pair of JSON_OBJECT (jsonObjectMember).
 // Key is the key expression; Value is the value (jsonValueExpression). KeyKeyword
@@ -225,11 +221,10 @@ type JSONArrayExpr struct {
 	NullHandling    string // "", "NULL ON NULL", or "ABSENT ON NULL"
 	Returning       *DataType
 	ReturningFormat *JSONFormat
-	Loc             ast.Loc
+	ast.Loc
 }
 
-func (n *JSONArrayExpr) Span() ast.Loc { return n.Loc }
-func (*JSONArrayExpr) exprNode()       {}
+func (*JSONArrayExpr) exprNode() {}
 
 // ---------------------------------------------------------------------------
 // Dispatch
@@ -403,7 +398,7 @@ func (p *Parser) parseJSONValueBehaviorClause() (*JSONValueBehavior, TokenKind, 
 		if err != nil {
 			return nil, 0, err
 		}
-		b = &JSONValueBehavior{Kind: "DEFAULT", Default: def, Loc: ast.Loc{Start: startTok.Loc.Start, End: def.Span().End}}
+		b = &JSONValueBehavior{Kind: "DEFAULT", Default: def, Loc: ast.Loc{Start: startTok.Loc.Start, End: def.GetLoc().End}}
 	default:
 		return nil, 0, p.exprErrorAt("expected ERROR, NULL, or DEFAULT")
 	}
@@ -964,7 +959,7 @@ func (p *Parser) parseJSONValueExpr() (*JSONValueExpr, error) {
 	if err != nil {
 		return nil, err
 	}
-	jve := &JSONValueExpr{Expr: expr, Loc: ast.Loc{Start: expr.Span().Start, End: expr.Span().End}}
+	jve := &JSONValueExpr{Expr: expr, Loc: ast.Loc{Start: expr.GetLoc().Start, End: expr.GetLoc().End}}
 	if p.cur.Kind == kwFORMAT {
 		format, err := p.parseJSONFormat()
 		if err != nil {

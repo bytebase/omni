@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/doris/ast"
@@ -218,17 +219,6 @@ func TestMixedPrecedenceUnionIntersect(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// AST tag and NodeLoc
-// ---------------------------------------------------------------------------
-
-func TestSetOpStmtTag(t *testing.T) {
-	stmt := mustParseSetOp(t, "SELECT 1 UNION SELECT 2")
-	if stmt.Tag() != ast.T_SetOpStmt {
-		t.Errorf("Tag() = %v, want T_SetOpStmt", stmt.Tag())
-	}
-}
-
 func TestSetOpStmtNodeLoc(t *testing.T) {
 	stmt := mustParseSetOp(t, "SELECT 1 UNION SELECT 2")
 	loc := ast.NodeLoc(stmt)
@@ -244,20 +234,20 @@ func TestSetOpStmtNodeLoc(t *testing.T) {
 func TestSetOpStmtWalk(t *testing.T) {
 	stmt := mustParseSetOp(t, "SELECT 1 UNION SELECT 2")
 
-	count := make(map[ast.NodeTag]int)
+	count := make(map[reflect.Type]int)
 	ast.Inspect(stmt, func(n ast.Node) bool {
 		if n != nil {
-			count[n.Tag()]++
+			count[reflect.TypeOf(n)]++
 		}
 		return true
 	})
 
 	// We expect at minimum: SetOpStmt, SelectStmt (left), SelectStmt (right)
-	if count[ast.T_SetOpStmt] != 1 {
-		t.Errorf("T_SetOpStmt visited %d times, want 1", count[ast.T_SetOpStmt])
+	if count[reflect.TypeFor[*ast.SetOpStmt]()] != 1 {
+		t.Errorf("*SetOpStmt visited %d times, want 1", count[reflect.TypeFor[*ast.SetOpStmt]()])
 	}
-	if count[ast.T_SelectStmt] != 2 {
-		t.Errorf("T_SelectStmt visited %d times, want 2", count[ast.T_SelectStmt])
+	if count[reflect.TypeFor[*ast.SelectStmt]()] != 2 {
+		t.Errorf("*SelectStmt visited %d times, want 2", count[reflect.TypeFor[*ast.SelectStmt]()])
 	}
 }
 
@@ -268,18 +258,18 @@ func TestSetOpStmtWalkTrailingClauses(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("errors: %v", errs)
 	}
-	count := make(map[ast.NodeTag]int)
+	count := make(map[reflect.Type]int)
 	ast.Inspect(file.Stmts[0], func(n ast.Node) bool {
 		if n != nil {
-			count[n.Tag()]++
+			count[reflect.TypeOf(n)]++
 		}
 		return true
 	})
-	if count[ast.T_OrderByItem] != 1 {
-		t.Errorf("T_OrderByItem visited %d times, want 1", count[ast.T_OrderByItem])
+	if count[reflect.TypeFor[*ast.OrderByItem]()] != 1 {
+		t.Errorf("*OrderByItem visited %d times, want 1", count[reflect.TypeFor[*ast.OrderByItem]()])
 	}
-	if count[ast.T_ColumnRef] != 1 {
-		t.Errorf("T_ColumnRef visited %d times, want 1", count[ast.T_ColumnRef])
+	if count[reflect.TypeFor[*ast.ColumnRef]()] != 1 {
+		t.Errorf("*ColumnRef visited %d times, want 1", count[reflect.TypeFor[*ast.ColumnRef]()])
 	}
 }
 

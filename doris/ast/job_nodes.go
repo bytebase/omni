@@ -24,11 +24,8 @@ type JobSchedule struct {
 	AtCurrentTimestamp bool   // AT CURRENT_TIMESTAMP rather than a string literal
 	Starts             string // optional STARTS timestamp string literal value
 	Ends               string // optional ENDS timestamp string literal value
-	Loc                Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *JobSchedule) Tag() NodeTag { return T_JobSchedule }
 
 var _ Node = (*JobSchedule)(nil)
 
@@ -55,11 +52,8 @@ type CreateJobStmt struct {
 	Schedule    *JobSchedule // non-nil for SCHEDULE type
 	Comment     string
 	DoStmt      Node // the DO statement (nested parsed statement)
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateJobStmt) Tag() NodeTag { return T_CreateJobStmt }
 
 var _ Node = (*CreateJobStmt)(nil)
 
@@ -74,11 +68,8 @@ type AlterJobStmt struct {
 	Name       *ObjectName
 	Properties []*Property
 	NewStmt    Node // optional new DO statement
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterJobStmt) Tag() NodeTag { return T_AlterJobStmt }
 
 var _ Node = (*AlterJobStmt)(nil)
 
@@ -93,11 +84,8 @@ type DropJobStmt struct {
 	IfExists bool
 	Like     string // LIKE pattern; "" when absent
 	Where    Node   // non-nil when dropping via WHERE clause
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropJobStmt) Tag() NodeTag { return T_DropJobStmt }
 
 var _ Node = (*DropJobStmt)(nil)
 
@@ -111,11 +99,8 @@ var _ Node = (*DropJobStmt)(nil)
 type PauseJobStmt struct {
 	Like  string // LIKE pattern; "" when absent
 	Where Node   // non-nil when pausing via WHERE clause
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PauseJobStmt) Tag() NodeTag { return T_PauseJobStmt }
 
 var _ Node = (*PauseJobStmt)(nil)
 
@@ -129,11 +114,8 @@ var _ Node = (*PauseJobStmt)(nil)
 type ResumeJobStmt struct {
 	Like  string // LIKE pattern; "" when absent
 	Where Node   // non-nil when resuming via WHERE clause
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ResumeJobStmt) Tag() NodeTag { return T_ResumeJobStmt }
 
 var _ Node = (*ResumeJobStmt)(nil)
 
@@ -150,11 +132,8 @@ type CancelTaskStmt struct {
 	Like    string      // optional wildWhere LIKE
 	HasLike bool        // the LIKE clause was stated, even with an empty pattern
 	Where   Node        // optional wildWhere WHERE
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CancelTaskStmt) Tag() NodeTag { return T_CancelTaskStmt }
 
 var _ Node = (*CancelTaskStmt)(nil)
 
@@ -168,11 +147,8 @@ var _ Node = (*CancelTaskStmt)(nil)
 type ShowJobStmt struct {
 	Like  string // LIKE pattern, empty if not specified
 	Where Node   // WHERE expr, nil if not specified
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowJobStmt) Tag() NodeTag { return T_ShowJobStmt }
 
 var _ Node = (*ShowJobStmt)(nil)
 
@@ -181,10 +157,7 @@ var _ Node = (*ShowJobStmt)(nil)
 //	SHOW JOB TASK FOR job_name
 type ShowJobTaskStmt struct {
 	For *ObjectName // FOR job_name
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowJobTaskStmt) Tag() NodeTag { return T_ShowJobTaskStmt }
 
 var _ Node = (*ShowJobTaskStmt)(nil)

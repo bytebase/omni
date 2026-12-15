@@ -1,1 +1,1 @@
-{List :Items ({RawStmt :Stmt {SelectStmt 0-38 :Targets ({TargetEntry 7-31 :Expr {FuncCall 7-15 :Name "COUNT" :Args ({NumberLit 13-14 :Val "1"})} :Alias "totalRecords"}) :From {ContainerRef 37-38 :Name "c"}} :StmtLen 38})}
+{List :Items ({RawStmt 0-38 :Stmt {SelectStmt 0-38 :Targets ({TargetEntry 7-31 :Expr {FuncCall 7-15 :Name "COUNT" :Args ({NumberLit 13-14 :Val "1"})} :Alias "totalRecords"}) :From {ContainerRef 37-38 :Name "c"}}})}

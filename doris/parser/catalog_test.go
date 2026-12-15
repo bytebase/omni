@@ -165,8 +165,8 @@ func TestCreateCatalog_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateCatalogStmt {
-		t.Errorf("Tag() = %v, want T_CreateCatalogStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateCatalogStmt); !ok {
+		t.Errorf("node type = %T, want *CreateCatalogStmt", file.Stmts[0])
 	}
 }
 
@@ -265,8 +265,8 @@ func TestAlterCatalog_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterCatalogStmt {
-		t.Errorf("Tag() = %v, want T_AlterCatalogStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterCatalogStmt); !ok {
+		t.Errorf("node type = %T, want *AlterCatalogStmt", file.Stmts[0])
 	}
 }
 
@@ -316,8 +316,8 @@ func TestDropCatalog_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropCatalogStmt {
-		t.Errorf("Tag() = %v, want T_DropCatalogStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropCatalogStmt); !ok {
+		t.Errorf("node type = %T, want *DropCatalogStmt", file.Stmts[0])
 	}
 }
 
@@ -367,8 +367,8 @@ func TestRefreshCatalog_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_RefreshCatalogStmt {
-		t.Errorf("Tag() = %v, want T_RefreshCatalogStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.RefreshCatalogStmt); !ok {
+		t.Errorf("node type = %T, want *RefreshCatalogStmt", file.Stmts[0])
 	}
 }
 

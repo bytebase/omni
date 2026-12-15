@@ -571,55 +571,8 @@ func TestCancelMTMVTask(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Node tags
-// ---------------------------------------------------------------------------
-
-func TestMTMVNodeTags(t *testing.T) {
-	tests := []struct {
-		node ast.Node
-		want ast.NodeTag
-		name string
-	}{
-		{&ast.CreateMTMVStmt{}, ast.T_CreateMTMVStmt, "CreateMTMVStmt"},
-		{&ast.AlterMTMVStmt{}, ast.T_AlterMTMVStmt, "AlterMTMVStmt"},
-		{&ast.DropMTMVStmt{}, ast.T_DropMTMVStmt, "DropMTMVStmt"},
-		{&ast.RefreshMTMVStmt{}, ast.T_RefreshMTMVStmt, "RefreshMTMVStmt"},
-		{&ast.MTMVRefreshTrigger{}, ast.T_MTMVRefreshTrigger, "MTMVRefreshTrigger"},
-		{&ast.PauseMTMVJobStmt{}, ast.T_PauseMTMVJobStmt, "PauseMTMVJobStmt"},
-		{&ast.ResumeMTMVJobStmt{}, ast.T_ResumeMTMVJobStmt, "ResumeMTMVJobStmt"},
-		{&ast.CancelMTMVTaskStmt{}, ast.T_CancelMTMVTaskStmt, "CancelMTMVTaskStmt"},
-	}
-	for _, tt := range tests {
-		if tt.node.Tag() != tt.want {
-			t.Errorf("%s.Tag() = %v, want %v", tt.name, tt.node.Tag(), tt.want)
-		}
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Tag string representation
 // ---------------------------------------------------------------------------
-
-func TestMTMVNodeTagStrings(t *testing.T) {
-	tests := []struct {
-		tag  ast.NodeTag
-		want string
-	}{
-		{ast.T_CreateMTMVStmt, "CreateMTMVStmt"},
-		{ast.T_AlterMTMVStmt, "AlterMTMVStmt"},
-		{ast.T_DropMTMVStmt, "DropMTMVStmt"},
-		{ast.T_RefreshMTMVStmt, "RefreshMTMVStmt"},
-		{ast.T_MTMVRefreshTrigger, "MTMVRefreshTrigger"},
-		{ast.T_PauseMTMVJobStmt, "PauseMTMVJobStmt"},
-		{ast.T_ResumeMTMVJobStmt, "ResumeMTMVJobStmt"},
-		{ast.T_CancelMTMVTaskStmt, "CancelMTMVTaskStmt"},
-	}
-	for _, tt := range tests {
-		if tt.tag.String() != tt.want {
-			t.Errorf("NodeTag(%d).String() = %q, want %q", int(tt.tag), tt.tag.String(), tt.want)
-		}
-	}
-}
 
 // TestCreateMTMV_WalkReachesPartitionExpr: the walker visits PARTITION BY's
 // function call, so the parser's tree-height check reaches it.

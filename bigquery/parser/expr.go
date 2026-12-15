@@ -262,7 +262,7 @@ func (p *Parser) parseCompareRHS(left ast.Node, op ast.CompareOp) (ast.Node, err
 	case kwANY, kwSOME, kwALL:
 		quant := strings.ToUpper(TokenName(p.cur.Type))
 		p.advance()
-		rhs, err := p.parseQuantifiedRHS(nodeLoc(left).Start)
+		rhs, err := p.parseQuantifiedRHS(ast.NodeLoc(left).Start)
 		if err != nil {
 			return nil, err
 		}
@@ -273,7 +273,7 @@ func (p *Parser) parseCompareRHS(left ast.Node, op ast.CompareOp) (ast.Node, err
 			QuantValues:   rhs.values,
 			QuantUnnest:   rhs.unnest,
 			QuantSubquery: rhs.subquery,
-			Loc:           ast.Loc{Start: nodeLoc(left).Start, End: rhs.end},
+			Loc:           ast.Loc{Start: ast.NodeLoc(left).Start, End: rhs.end},
 		}, nil
 	}
 
@@ -313,7 +313,7 @@ func (p *Parser) parseQuantifiedRHS(lhsStart int) (quantifiedRHS, error) {
 			return out, err
 		}
 		out.unnest = unnest
-		out.end = nodeLoc(unnest).End
+		out.end = ast.NodeLoc(unnest).End
 		return out, nil
 	}
 	if _, err := p.expect(int('(')); err != nil {
@@ -516,7 +516,7 @@ func (p *Parser) parseIn(left ast.Node, not bool) (ast.Node, error) {
 			return nil, err
 		}
 		out.GraphSubquery = sub
-		out.Loc = ast.Loc{Start: nodeLoc(left).Start, End: sub.Loc.End}
+		out.Loc = ast.Loc{Start: ast.NodeLoc(left).Start, End: sub.Loc.End}
 		return out, nil
 	}
 
@@ -530,7 +530,7 @@ func (p *Parser) parseIn(left ast.Node, not bool) (ast.Node, error) {
 			return nil, err
 		}
 		out.Subquery = sub
-		out.Loc = ast.Loc{Start: nodeLoc(left).Start, End: end}
+		out.Loc = ast.Loc{Start: ast.NodeLoc(left).Start, End: end}
 		return out, nil
 	}
 	// Expression list.
@@ -539,7 +539,7 @@ func (p *Parser) parseIn(left ast.Node, not bool) (ast.Node, error) {
 		return nil, err
 	}
 	out.Values = values
-	out.Loc = ast.Loc{Start: nodeLoc(left).Start, End: endLoc.End}
+	out.Loc = ast.Loc{Start: ast.NodeLoc(left).Start, End: endLoc.End}
 	return out, nil
 }
 
@@ -557,14 +557,14 @@ func (p *Parser) parseLike(left ast.Node, not bool) (ast.Node, error) {
 	case kwANY, kwSOME, kwALL:
 		out.Quantifier = strings.ToUpper(TokenName(p.cur.Type))
 		p.advance()
-		rhs, err := p.parseQuantifiedRHS(nodeLoc(left).Start)
+		rhs, err := p.parseQuantifiedRHS(ast.NodeLoc(left).Start)
 		if err != nil {
 			return nil, err
 		}
 		out.QuantValues = rhs.values
 		out.QuantUnnest = rhs.unnest
 		out.QuantSubquery = rhs.subquery
-		out.Loc = ast.Loc{Start: nodeLoc(left).Start, End: rhs.end}
+		out.Loc = ast.Loc{Start: ast.NodeLoc(left).Start, End: rhs.end}
 		return out, nil
 	}
 
@@ -661,7 +661,7 @@ func (p *Parser) parseDotAccess(base ast.Node) (ast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &ast.ExtensionAccess{Expr: base, Path: path, Loc: ast.Loc{Start: nodeLoc(base).Start, End: closeTok.Loc.End}}, nil
+		return &ast.ExtensionAccess{Expr: base, Path: path, Loc: ast.Loc{Start: ast.NodeLoc(base).Start, End: closeTok.Loc.End}}, nil
 	}
 	// Field access: . identifier_or_function_name_from_keyword.
 	if (!isIdentifierStart(p.cur.Type) && !isFunctionNameFromKeyword(p.cur.Type) && !p.atTmNonReservedWord()) || isExtraReservedIdent(p.cur) {
@@ -689,7 +689,7 @@ func (p *Parser) parseIndexAccess(base ast.Node) (ast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ast.IndexAccess{Expr: base, Index: idx, Loc: ast.Loc{Start: nodeLoc(base).Start, End: closeTok.Loc.End}}, nil
+	return &ast.IndexAccess{Expr: base, Index: idx, Loc: ast.Loc{Start: ast.NodeLoc(base).Start, End: closeTok.Loc.End}}, nil
 }
 
 // parsePrimaryExpr parses a primary (atomic) expression — everything in the
@@ -1038,7 +1038,7 @@ func (p *Parser) parseFuncArg() (ast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &ast.NamedArg{Name: name, Value: val, Loc: ast.Loc{Start: nameTok.Loc.Start, End: nodeLoc(val).End}}, nil
+		return &ast.NamedArg{Name: name, Value: val, Loc: ast.Loc{Start: nameTok.Loc.Start, End: ast.NodeLoc(val).End}}, nil
 	}
 
 	// Lambda with a parenthesized parameter list: '(' id (',' id)* ')' '->' …
@@ -1063,7 +1063,7 @@ func (p *Parser) parseFuncArg() (ast.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			return &ast.LambdaExpr{Params: []string{id.Name}, Body: body, Loc: ast.Loc{Start: id.Loc.Start, End: nodeLoc(body).End}}, nil
+			return &ast.LambdaExpr{Params: []string{id.Name}, Body: body, Loc: ast.Loc{Start: id.Loc.Start, End: ast.NodeLoc(body).End}}, nil
 		}
 	}
 	// Optional `AS alias` (TVF / struct-style aliased argument).
@@ -1077,7 +1077,7 @@ func (p *Parser) parseFuncArg() (ast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &ast.StructFieldExpr{Value: expr, Alias: alias, Loc: ast.Loc{Start: nodeLoc(expr).Start, End: aliasTok.Loc.End}}, nil
+		return &ast.StructFieldExpr{Value: expr, Alias: alias, Loc: ast.Loc{Start: ast.NodeLoc(expr).Start, End: aliasTok.Loc.End}}, nil
 	}
 	return expr, nil
 }
@@ -1102,7 +1102,7 @@ func (p *Parser) parseArgValueMaybeLambda() (ast.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			return &ast.LambdaExpr{Params: []string{id.Name}, Body: body, Loc: ast.Loc{Start: id.Loc.Start, End: nodeLoc(body).End}}, nil
+			return &ast.LambdaExpr{Params: []string{id.Name}, Body: body, Loc: ast.Loc{Start: id.Loc.Start, End: ast.NodeLoc(body).End}}, nil
 		}
 	}
 	return expr, nil
@@ -1138,7 +1138,7 @@ func (p *Parser) parseFuncModifiers(fc *ast.FuncCall) error {
 		if err != nil {
 			return err
 		}
-		fc.Having = &ast.HavingModifier{IsMax: isMax, Expr: hexpr, Loc: ast.Loc{Start: havTok.Loc.Start, End: nodeLoc(hexpr).End}}
+		fc.Having = &ast.HavingModifier{IsMax: isMax, Expr: hexpr, Loc: ast.Loc{Start: havTok.Loc.Start, End: ast.NodeLoc(hexpr).End}}
 		// The MIN form carries a trailing group-by; consume it best-effort
 		// (GROUP [hint] [AND ORDER] BY grouping_item, …). Only relevant for
 		// parse parity; the items are not retained.
@@ -1162,7 +1162,7 @@ func (p *Parser) parseFuncModifiers(fc *ast.FuncCall) error {
 		if err != nil {
 			return err
 		}
-		fc.Clamped = &ast.ClampedModifier{Low: low, High: high, Loc: ast.Loc{Start: clTok.Loc.Start, End: nodeLoc(high).End}}
+		fc.Clamped = &ast.ClampedModifier{Low: low, High: high, Loc: ast.Loc{Start: clTok.Loc.Start, End: ast.NodeLoc(high).End}}
 	}
 	// WITH REPORT options_list.
 	if p.cur.Type == kwWITH && p.peekNext().Type == kwREPORT {
@@ -1372,7 +1372,7 @@ func (p *Parser) parseOrderItem() (*ast.OrderItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	item := &ast.OrderItem{Expr: expr, Loc: nodeLoc(expr)}
+	item := &ast.OrderItem{Expr: expr, Loc: ast.NodeLoc(expr)}
 	if p.cur.Type == kwCOLLATE {
 		p.advance()
 		coll, err := p.parseCollateOperand()
@@ -1380,7 +1380,7 @@ func (p *Parser) parseOrderItem() (*ast.OrderItem, error) {
 			return nil, err
 		}
 		item.Collate = coll
-		item.Loc.End = nodeLoc(coll).End
+		item.Loc.End = ast.NodeLoc(coll).End
 	}
 	if p.cur.Type == kwASC || p.cur.Type == kwDESC {
 		item.HasDir = true
@@ -1693,7 +1693,7 @@ func (p *Parser) parseCaseExpr() (ast.Node, error) {
 		}
 		ce.Whens = append(ce.Whens, &ast.WhenClause{
 			Cond: cond, Result: result,
-			Loc: ast.Loc{Start: whenTok.Loc.Start, End: nodeLoc(result).End},
+			Loc: ast.Loc{Start: whenTok.Loc.Start, End: ast.NodeLoc(result).End},
 		})
 	}
 	if len(ce.Whens) == 0 {
@@ -2033,7 +2033,7 @@ func (p *Parser) parseStructArg() (*ast.StructFieldExpr, error) {
 	if err != nil {
 		return nil, err
 	}
-	field := &ast.StructFieldExpr{Value: expr, Loc: nodeLoc(expr)}
+	field := &ast.StructFieldExpr{Value: expr, Loc: ast.NodeLoc(expr)}
 	if p.cur.Type == kwAS {
 		p.advance()
 		aliasTok, err := p.expectIdentifier()
@@ -2097,7 +2097,7 @@ func (p *Parser) parseNewArg() (*ast.StructFieldExpr, error) {
 	if err != nil {
 		return nil, err
 	}
-	field := &ast.StructFieldExpr{Value: expr, Loc: nodeLoc(expr)}
+	field := &ast.StructFieldExpr{Value: expr, Loc: ast.NodeLoc(expr)}
 	if p.cur.Type == kwAS {
 		p.advance()
 		if p.cur.Type == int('(') {
@@ -2166,7 +2166,7 @@ func (p *Parser) parseReplaceFields() (ast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		rf.Items = append(rf.Items, &ast.StructFieldExpr{Value: val, Alias: path, Loc: nodeLoc(val)})
+		rf.Items = append(rf.Items, &ast.StructFieldExpr{Value: val, Alias: path, Loc: ast.NodeLoc(val)})
 	}
 	if len(rf.Items) == 0 {
 		// REPLACE_FIELDS requires at least one replacement arg.
@@ -2255,7 +2255,7 @@ func (p *Parser) parseWithExpr() (ast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		we.Vars = append(we.Vars, &ast.StructFieldExpr{Alias: name, Value: bound, Loc: ast.Loc{Start: nameTok.Loc.Start, End: nodeLoc(bound).End}})
+		we.Vars = append(we.Vars, &ast.StructFieldExpr{Alias: name, Value: bound, Loc: ast.Loc{Start: nameTok.Loc.Start, End: ast.NodeLoc(bound).End}})
 		if _, err := p.expect(int(',')); err != nil {
 			return nil, err
 		}
@@ -2309,14 +2309,14 @@ func (p *Parser) parseParenOrSubquery() (ast.Node, error) {
 	// Bare struct tuple: two or more comma-separated expressions (no AS alias).
 	if p.cur.Type == int(',') {
 		se := &ast.StructExpr{HasStruct: false, Loc: openTok.Loc}
-		se.Fields = append(se.Fields, &ast.StructFieldExpr{Value: first, Loc: nodeLoc(first)})
+		se.Fields = append(se.Fields, &ast.StructFieldExpr{Value: first, Loc: ast.NodeLoc(first)})
 		for p.cur.Type == int(',') {
 			p.advance()
 			elem, err := p.parseExpr()
 			if err != nil {
 				return nil, err
 			}
-			se.Fields = append(se.Fields, &ast.StructFieldExpr{Value: elem, Loc: nodeLoc(elem)})
+			se.Fields = append(se.Fields, &ast.StructFieldExpr{Value: elem, Loc: ast.NodeLoc(elem)})
 		}
 		closeTok, err := p.expect(int(')'))
 		if err != nil {
@@ -2639,7 +2639,7 @@ func (p *Parser) tryParseParenLambda() (ast.Node, bool, error) {
 	if err != nil {
 		return nil, false, err
 	}
-	return &ast.LambdaExpr{Params: params, Body: body, Loc: ast.Loc{Start: openTok.Loc.Start, End: nodeLoc(body).End}}, true, nil
+	return &ast.LambdaExpr{Params: params, Body: body, Loc: ast.Loc{Start: openTok.Loc.Start, End: ast.NodeLoc(body).End}}, true, nil
 }
 
 // parenRunFollowedByArrow reports whether the balanced parenthesized run
@@ -2936,106 +2936,15 @@ func (p *Parser) skipGroupByTail() error {
 // spanNodes returns the Loc spanning from a's start to b's end (both expression
 // nodes built by this package).
 func spanNodes(a, b ast.Node) ast.Loc {
-	return ast.Loc{Start: nodeLoc(a).Start, End: nodeLoc(b).End}
+	return ast.Loc{Start: ast.NodeLoc(a).Start, End: ast.NodeLoc(b).End}
 }
 
 // locFromTo returns the Loc spanning from node a's start to token b's end.
 func locFromTo(a ast.Node, b Token) ast.Loc {
-	return ast.Loc{Start: nodeLoc(a).Start, End: b.Loc.End}
+	return ast.Loc{Start: ast.NodeLoc(a).Start, End: b.Loc.End}
 }
 
 // locFromTo2 returns the Loc spanning from loc a's start to node b's end.
 func locFromTo2(a ast.Loc, b ast.Node) ast.Loc {
-	return ast.Loc{Start: a.Start, End: nodeLoc(b).End}
-}
-
-// nodeLoc reads the Loc off any expression node this package constructs. It is a
-// local type switch (not ast.NodeLoc) so the expressions node owns its own span
-// extraction independent of ast-core's NodeLoc enumeration. An unknown node
-// yields NoLoc (defensive; every node this package builds is enumerated).
-func nodeLoc(n ast.Node) ast.Loc {
-	switch v := n.(type) {
-	case *ast.Identifier:
-		return v.Loc
-	case *ast.PathExpr:
-		return v.Loc
-	case *ast.TypeRef:
-		return v.Loc
-	case *ast.StarExpr:
-		return v.Loc
-	case *ast.Literal:
-		return v.Loc
-	case *ast.TypedLiteral:
-		return v.Loc
-	case *ast.IntervalExpr:
-		return v.Loc
-	case *ast.Parameter:
-		return v.Loc
-	case *ast.SystemVariable:
-		return v.Loc
-	case *ast.ParenExpr:
-		return v.Loc
-	case *ast.UnaryExpr:
-		return v.Loc
-	case *ast.BinaryExpr:
-		return v.Loc
-	case *ast.CompareExpr:
-		return v.Loc
-	case *ast.IsExpr:
-		return v.Loc
-	case *ast.InExpr:
-		return v.Loc
-	case *ast.GraphSubqueryExpr:
-		return v.Loc
-	case *ast.GraphExistsExpr:
-		return v.Loc
-	case *ast.GraphCallOp:
-		return v.Loc
-	case *ast.GraphPredicate:
-		return v.Loc
-	case *ast.BetweenExpr:
-		return v.Loc
-	case *ast.LikeExpr:
-		return v.Loc
-	case *ast.CaseExpr:
-		return v.Loc
-	case *ast.CastExpr:
-		return v.Loc
-	case *ast.ExtractExpr:
-		return v.Loc
-	case *ast.FuncCall:
-		return v.Loc
-	case *ast.NamedArg:
-		return v.Loc
-	case *ast.LambdaExpr:
-		return v.Loc
-	case *ast.SequenceArg:
-		return v.Loc
-	case *ast.ArrayExpr:
-		return v.Loc
-	case *ast.StructExpr:
-		return v.Loc
-	case *ast.StructFieldExpr:
-		return v.Loc
-	case *ast.NewConstructor:
-		return v.Loc
-	case *ast.ReplaceFieldsExpr:
-		return v.Loc
-	case *ast.WithExpr:
-		return v.Loc
-	case *ast.FieldAccess:
-		return v.Loc
-	case *ast.IndexAccess:
-		return v.Loc
-	case *ast.ExtensionAccess:
-		return v.Loc
-	case *ast.SubqueryExpr:
-		return v.Loc
-	case *ast.ExistsExpr:
-		return v.Loc
-	case *ast.ArraySubqueryExpr:
-		return v.Loc
-	default:
-		return ast.NoLoc()
-	}
+	return ast.Loc{Start: a.Start, End: ast.NodeLoc(b).End}
 }

@@ -378,30 +378,3 @@ func TestCreateProcedure_NeedsParentheses(t *testing.T) {
 		}
 	}
 }
-
-// ---------------------------------------------------------------------------
-// Node tags
-// ---------------------------------------------------------------------------
-
-func TestProcedureNodeTags(t *testing.T) {
-	cp := &ast.CreateProcedureStmt{}
-	if cp.Tag() != ast.T_CreateProcedureStmt {
-		t.Errorf("CreateProcedureStmt.Tag() = %v, want T_CreateProcedureStmt", cp.Tag())
-	}
-	call := &ast.CallProcedureStmt{}
-	if call.Tag() != ast.T_CallProcedureStmt {
-		t.Errorf("CallProcedureStmt.Tag() = %v, want T_CallProcedureStmt", call.Tag())
-	}
-	dp := &ast.DropProcedureStmt{}
-	if dp.Tag() != ast.T_DropProcedureStmt {
-		t.Errorf("DropProcedureStmt.Tag() = %v, want T_DropProcedureStmt", dp.Tag())
-	}
-	ap := &ast.AlterProcedureStmt{}
-	if ap.Tag() != ast.T_AlterProcedureStmt {
-		t.Errorf("AlterProcedureStmt.Tag() = %v, want T_AlterProcedureStmt", ap.Tag())
-	}
-	pp := &ast.ProcedureParam{}
-	if pp.Tag() != ast.T_ProcedureParam {
-		t.Errorf("ProcedureParam.Tag() = %v, want T_ProcedureParam", pp.Tag())
-	}
-}

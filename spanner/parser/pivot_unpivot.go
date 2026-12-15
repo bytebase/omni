@@ -157,7 +157,7 @@ func (p *Parser) parsePivotExprList() ([]*ast.PivotExpr, error) {
 		if err != nil {
 			return nil, err
 		}
-		pe := &ast.PivotExpr{Expr: expr, Loc: nodeLoc(expr)}
+		pe := &ast.PivotExpr{Expr: expr, Loc: ast.NodeLoc(expr)}
 		// Optional `[AS] alias` (as_alias).
 		if alias, ok, err := p.tryParsePivotAlias(); err != nil {
 			return nil, err

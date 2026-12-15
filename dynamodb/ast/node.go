@@ -22,13 +22,13 @@ type Loc struct {
 	End   int // exclusive byte offset
 }
 
+// GetLoc makes every type that embeds Loc a Node.
+func (l Loc) GetLoc() Loc { return l }
+
 // Node is the root interface for all PartiQL parse-tree nodes.
-//
-// Implementations carry a Loc field and expose it via GetLoc. The
-// unexported nodeTag method seals the interface so only types in this
-// package can implement it.
 type Node interface {
-	nodeTag()
+	// GetLoc returns the node's source range. A node type implements it by
+	// embedding Loc.
 	GetLoc() Loc
 }
 
@@ -85,11 +85,8 @@ type PatternNode interface {
 // use a typed slice (e.g. []ExprNode, []*TargetEntry) instead.
 type List struct {
 	Items []Node
-	Loc   Loc
+	Loc
 }
-
-func (*List) nodeTag()      {}
-func (l *List) GetLoc() Loc { return l.Loc }
 
 // Len returns the number of items in the list, treating a nil receiver as 0.
 func (l *List) Len() int {

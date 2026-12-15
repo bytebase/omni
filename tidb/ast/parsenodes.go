@@ -8,7 +8,7 @@ import "strconv"
 
 // SelectStmt represents a SELECT statement.
 type SelectStmt struct {
-	Loc               Loc
+	Loc
 	CTEs              []*CommonTableExpr // WITH clause (CTEs)
 	DistinctKind      DistinctKind       // DISTINCT, ALL, or none
 	CalcFoundRows     bool               // SQL_CALC_FOUND_ROWS
@@ -51,16 +51,13 @@ type SelectStmt struct {
 
 // CommonTableExpr represents a single CTE in a WITH clause.
 type CommonTableExpr struct {
-	Loc       Loc
+	Loc
 	Name      string
 	Columns   []string
 	Select    *SelectStmt
 	Recursive bool
 }
 
-func (c *CommonTableExpr) nodeTag() {}
-
-func (s *SelectStmt) nodeTag()  {}
 func (s *SelectStmt) stmtNode() {}
 
 // UnwrapParenSource unwraps parenthesized-query wrappers (ParenSource) and
@@ -116,7 +113,7 @@ const (
 
 // InsertStmt represents an INSERT or REPLACE statement.
 type InsertStmt struct {
-	Loc            Loc
+	Loc
 	CTEs           []*CommonTableExpr // WITH clause (CTEs)
 	IsReplace      bool               // REPLACE instead of INSERT
 	Priority       Priority
@@ -133,7 +130,6 @@ type InsertStmt struct {
 	Returning      []Node        // not standard MySQL but included for completeness
 }
 
-func (s *InsertStmt) nodeTag()  {}
 func (s *InsertStmt) stmtNode() {}
 
 // Priority is the LOW_PRIORITY, HIGH_PRIORITY or DELAYED a SELECT, INSERT,
@@ -150,7 +146,7 @@ const (
 
 // UpdateStmt represents an UPDATE statement.
 type UpdateStmt struct {
-	Loc      Loc
+	Loc
 	CTEs     []*CommonTableExpr // WITH clause (CTEs)
 	Priority Priority
 	Ignore   bool
@@ -161,12 +157,11 @@ type UpdateStmt struct {
 	Limit    *Limit         // LIMIT
 }
 
-func (s *UpdateStmt) nodeTag()  {}
 func (s *UpdateStmt) stmtNode() {}
 
 // DeleteStmt represents a DELETE statement.
 type DeleteStmt struct {
-	Loc      Loc
+	Loc
 	CTEs     []*CommonTableExpr // WITH clause (CTEs)
 	Priority Priority
 	Quick    bool
@@ -178,7 +173,6 @@ type DeleteStmt struct {
 	Limit    *Limit         // LIMIT
 }
 
-func (s *DeleteStmt) nodeTag()  {}
 func (s *DeleteStmt) stmtNode() {}
 
 // BatchDryRunMode enumerates TiDB BATCH non-transactional DML dry-run modes.
@@ -200,19 +194,18 @@ const (
 // OptionalShardColumn "LIMIT" NUM DryRunOptions ShardableStmt). REPLACE is
 // surfaced as *InsertStmt with IsReplace=true (omni unifies INSERT/REPLACE).
 type BatchStmt struct {
-	Loc         Loc
+	Loc
 	ShardColumn *ColumnRef // ON <col>; nil → TiDB auto-selects the handle column
 	Limit       uint64     // LIMIT <n>; grammar is NUM (integer literal), not an expression
 	DryRun      BatchDryRunMode
 	DML         StmtNode // *DeleteStmt | *UpdateStmt | *InsertStmt
 }
 
-func (s *BatchStmt) nodeTag()  {}
 func (s *BatchStmt) stmtNode() {}
 
 // CreateTableStmt represents a CREATE TABLE statement.
 type CreateTableStmt struct {
-	Loc         Loc
+	Loc
 	IfNotExists bool
 	Temporary   bool
 	// Global marks CREATE GLOBAL TEMPORARY TABLE, TiDB's own kind of temporary
@@ -237,17 +230,15 @@ type CreateTableStmt struct {
 	Replace     bool        // REPLACE before SELECT in CTAS
 }
 
-func (s *CreateTableStmt) nodeTag()  {}
 func (s *CreateTableStmt) stmtNode() {}
 
 // AlterTableStmt represents an ALTER TABLE statement.
 type AlterTableStmt struct {
-	Loc      Loc
+	Loc
 	Table    *TableRef
 	Commands []*AlterTableCmd
 }
 
-func (s *AlterTableStmt) nodeTag()  {}
 func (s *AlterTableStmt) stmtNode() {}
 
 // AlterTableCmdType enumerates ALTER TABLE operations.
@@ -333,22 +324,22 @@ const (
 type AlterTableCmd struct {
 	OldColumnSchema string // CHANGE: the schema written before the old name
 	OldColumnTable  string // CHANGE: the table written before the old name
-	Loc             Loc
-	Type            AlterTableCmdType
-	Name            string       // column/constraint/index name
-	NewName         string       // for RENAME operations
-	Column          *ColumnDef   // for ADD/MODIFY/CHANGE COLUMN
-	Columns         []*ColumnDef // for ADD (col1, col2, ...) multi-column form
-	Constraint      *Constraint  // for ADD CONSTRAINT
-	Option          *TableOption // for table options
-	DefaultExpr     ExprNode     // for ALTER COLUMN SET DEFAULT expr
-	IfExists        bool
-	First           bool            // FIRST positioning
-	After           string          // AFTER column positioning
-	PartitionNames  []string        // for partition operations (DROP/TRUNCATE/ANALYZE/CHECK/OPTIMIZE/REBUILD/REPAIR/REORGANIZE/DISCARD/IMPORT)
-	AllPartitions   bool            // for partition operations using ALL
-	PartitionDefs   []*PartitionDef // for ADD PARTITION / REORGANIZE PARTITION ... INTO
-	Number          int             // for COALESCE PARTITION number / ADD PARTITION PARTITIONS number
+	Loc
+	Type           AlterTableCmdType
+	Name           string       // column/constraint/index name
+	NewName        string       // for RENAME operations
+	Column         *ColumnDef   // for ADD/MODIFY/CHANGE COLUMN
+	Columns        []*ColumnDef // for ADD (col1, col2, ...) multi-column form
+	Constraint     *Constraint  // for ADD CONSTRAINT
+	Option         *TableOption // for table options
+	DefaultExpr    ExprNode     // for ALTER COLUMN SET DEFAULT expr
+	IfExists       bool
+	First          bool            // FIRST positioning
+	After          string          // AFTER column positioning
+	PartitionNames []string        // for partition operations (DROP/TRUNCATE/ANALYZE/CHECK/OPTIMIZE/REBUILD/REPAIR/REORGANIZE/DISCARD/IMPORT)
+	AllPartitions  bool            // for partition operations using ALL
+	PartitionDefs  []*PartitionDef // for ADD PARTITION / REORGANIZE PARTITION ... INTO
+	Number         int             // for COALESCE PARTITION number / ADD PARTITION PARTITIONS number
 	// NoWriteToBinlog records MySQL's opt_no_write_to_binlog, the
 	// NO_WRITE_TO_BINLOG or LOCAL modifier a partition-maintenance action
 	// takes after the PARTITION keyword. The grammar folds both spellings to
@@ -425,18 +416,14 @@ type AlterTableCmd struct {
 //
 // Ref: AttributesOpt and StatsOptionsOpt in TiDB v8.5.5 pkg/parser/parser.y.
 type AttributesSpec struct {
-	Loc     Loc
+	Loc
 	Default bool   // the clause was written as DEFAULT
 	Value   string // the string literal, when Default is false
 }
 
-func (s *AttributesSpec) nodeTag() {}
-
-func (c *AlterTableCmd) nodeTag() {}
-
 // DropTableStmt represents a DROP TABLE statement.
 type DropTableStmt struct {
-	Loc       Loc
+	Loc
 	IfExists  bool
 	Tables    []*TableRef
 	Temporary bool
@@ -449,12 +436,11 @@ type DropTableStmt struct {
 	Restrict bool
 }
 
-func (s *DropTableStmt) nodeTag()  {}
 func (s *DropTableStmt) stmtNode() {}
 
 // CreateIndexStmt represents a CREATE INDEX statement.
 type CreateIndexStmt struct {
-	Loc         Loc
+	Loc
 	Unique      bool
 	Fulltext    bool
 	Spatial     bool
@@ -469,12 +455,11 @@ type CreateIndexStmt struct {
 	Lock        string
 }
 
-func (s *CreateIndexStmt) nodeTag()  {}
 func (s *CreateIndexStmt) stmtNode() {}
 
 // IndexColumn represents a column in an index definition.
 type IndexColumn struct {
-	Loc        Loc
+	Loc
 	Expr       ExprNode // column name or expression
 	Length     int      // prefix length
 	HasPrefix  bool     // a (length) clause was written, even (0)
@@ -482,20 +467,16 @@ type IndexColumn struct {
 	Functional bool     // true when parsed from functional key-part syntax: (expr)
 }
 
-func (c *IndexColumn) nodeTag() {}
-
 // IndexOption represents an index option.
 type IndexOption struct {
-	Loc   Loc
+	Loc
 	Name  string
 	Value Node // heterogeneous: a *String or another literal node
 }
 
-func (o *IndexOption) nodeTag() {}
-
 // CreateViewStmt represents a CREATE VIEW statement.
 type CreateViewStmt struct {
-	Loc         Loc
+	Loc
 	OrReplace   bool
 	Algorithm   string // UNDEFINED, MERGE, TEMPTABLE
 	Definer     string
@@ -507,23 +488,21 @@ type CreateViewStmt struct {
 	CheckOption string // CASCADED, LOCAL
 }
 
-func (s *CreateViewStmt) nodeTag()  {}
 func (s *CreateViewStmt) stmtNode() {}
 
 // CreateDatabaseStmt represents a CREATE DATABASE statement.
 type CreateDatabaseStmt struct {
-	Loc         Loc
+	Loc
 	IfNotExists bool
 	Name        string
 	Options     []*DatabaseOption
 }
 
-func (s *CreateDatabaseStmt) nodeTag()  {}
 func (s *CreateDatabaseStmt) stmtNode() {}
 
 // DatabaseOption represents a database option (CHARACTER SET, COLLATE, etc.).
 type DatabaseOption struct {
-	Loc   Loc
+	Loc
 	Name  string
 	Value string
 
@@ -534,34 +513,28 @@ type DatabaseOption struct {
 	TiFlashLocationLabels []string
 }
 
-func (o *DatabaseOption) nodeTag() {}
-
 // TruncateStmt represents a TRUNCATE TABLE statement.
 type TruncateStmt struct {
-	Loc    Loc
+	Loc
 	Tables []*TableRef
 }
 
-func (s *TruncateStmt) nodeTag()  {}
 func (s *TruncateStmt) stmtNode() {}
 
 // RenameTableStmt represents a RENAME TABLE statement.
 type RenameTableStmt struct {
-	Loc   Loc
+	Loc
 	Pairs []*RenameTablePair
 }
 
-func (s *RenameTableStmt) nodeTag()  {}
 func (s *RenameTableStmt) stmtNode() {}
 
 // RenameTablePair is a single rename pair (old -> new).
 type RenameTablePair struct {
-	Loc Loc
+	Loc
 	Old *TableRef
 	New *TableRef
 }
-
-func (p *RenameTablePair) nodeTag() {}
 
 // -----------------------------------------------------------------------
 // Table components
@@ -569,7 +542,7 @@ func (p *RenameTablePair) nodeTag() {}
 
 // ColumnDef represents a column definition in CREATE TABLE.
 type ColumnDef struct {
-	Loc                      Loc
+	Loc
 	Schema                   string // the schema written before the name, in `d.t.a INT`
 	Table                    string // the table written before the name, in `t.a INT`
 	Name                     string
@@ -589,16 +562,12 @@ type ColumnDef struct {
 	SecondaryEngineAttribute string // SECONDARY_ENGINE_ATTRIBUTE [=] 'string'
 }
 
-func (d *ColumnDef) nodeTag() {}
-
 // GeneratedColumn represents a generated column specification.
 type GeneratedColumn struct {
-	Loc    Loc
+	Loc
 	Expr   ExprNode
 	Stored bool // STORED vs VIRTUAL
 }
-
-func (g *GeneratedColumn) nodeTag() {}
 
 // ColumnConstraintType enumerates column constraint types.
 type ColumnConstraintType int
@@ -622,7 +591,7 @@ const (
 
 // ColumnConstraint represents a column-level constraint.
 type ColumnConstraint struct {
-	Loc        Loc
+	Loc
 	Type       ColumnConstraintType
 	Name       string   // constraint name
 	Expr       ExprNode // for CHECK, DEFAULT, etc.
@@ -636,8 +605,6 @@ type ColumnConstraint struct {
 	NotEnforced bool  // for CHECK ... NOT ENFORCED
 	Clustered   *bool // TiDB: for PRIMARY KEY column constraint
 }
-
-func (c *ColumnConstraint) nodeTag() {}
 
 // ConstraintType enumerates table-level constraint types.
 type ConstraintType int
@@ -666,7 +633,7 @@ const (
 // take the symbol when one is written, and this name only when none is
 // (verified on v8.5.5).
 type Constraint struct {
-	Loc          Loc
+	Loc
 	Type         ConstraintType
 	Name         string
 	IndexName    string         // for FOREIGN KEY: the name after FOREIGN KEY [KEY]
@@ -694,8 +661,6 @@ type Constraint struct {
 	IfNotExists bool
 }
 
-func (c *Constraint) nodeTag() {}
-
 // ReferenceAction enumerates foreign key actions.
 type ReferenceAction int
 
@@ -710,7 +675,7 @@ const (
 
 // TableOption represents a table option (ENGINE, CHARSET, etc.).
 type TableOption struct {
-	Loc     Loc
+	Loc
 	Name    string
 	Value   string
 	Storage string // TABLESPACE ... STORAGE {DISK|MEMORY}
@@ -721,11 +686,9 @@ type TableOption struct {
 	Force bool
 }
 
-func (o *TableOption) nodeTag() {}
-
 // PartitionClause represents a PARTITION BY clause.
 type PartitionClause struct {
-	Loc            Loc
+	Loc
 	Type           PartitionType
 	Linear         bool // LINEAR HASH or LINEAR KEY
 	Expr           ExprNode
@@ -759,7 +722,7 @@ type PartitionClause struct {
 //
 // Ref: PartitionIntervalOpt in TiDB v8.5.5 pkg/parser/parser.y.
 type PartitionInterval struct {
-	Loc        Loc
+	Loc
 	Expr       ExprNode
 	Unit       string   // normalized time unit, "" when not written
 	First      ExprNode // FIRST PARTITION LESS THAN, nil when not written
@@ -768,22 +731,16 @@ type PartitionInterval struct {
 	MaxValPart bool     // MAXVALUE PARTITION
 }
 
-func (n *PartitionInterval) nodeTag() {}
-
 // UpdateIndexSpec is one entry of a TiDB UPDATE INDEXES clause. Global is true
 // for GLOBAL and false for LOCAL; one of the two is required, so there is no
 // unset state: TiDB v8.5.5 answers 1064 for `UPDATE INDEXES (i)`.
 //
 // Ref: UpdateIndexesList in TiDB v8.5.5 pkg/parser/parser.y.
 type UpdateIndexSpec struct {
-	Loc    Loc
+	Loc
 	Name   string
 	Global bool
 }
-
-func (s *UpdateIndexSpec) nodeTag() {}
-
-func (p *PartitionClause) nodeTag() {}
 
 // PartitionType enumerates partition types.
 type PartitionType int
@@ -808,7 +765,7 @@ const (
 
 // PartitionDef represents a single partition definition.
 type PartitionDef struct {
-	Loc           Loc
+	Loc
 	Name          string
 	BoundKind     PartitionBoundKind
 	Values        Node // VALUES LESS THAN (expr) or IN (list) — kept as Node to support heterogeneous partition value types
@@ -818,18 +775,14 @@ type PartitionDef struct {
 
 // SubPartitionDef represents a subpartition definition.
 type SubPartitionDef struct {
-	Loc     Loc
+	Loc
 	Name    string
 	Options []*TableOption
 }
 
-func (d *SubPartitionDef) nodeTag() {}
-
-func (d *PartitionDef) nodeTag() {}
-
 // DataType represents a MySQL data type.
 type DataType struct {
-	Loc    Loc
+	Loc
 	Name   string // INT, VARCHAR, DECIMAL, etc.
 	Length int    // type length (e.g., VARCHAR(255))
 	Scale  int    // decimal scale (e.g., DECIMAL(10,2))
@@ -844,8 +797,6 @@ type DataType struct {
 	ArrayDim   int      // not used in MySQL, but here for consistency
 	SRID       int      // Spatial Reference ID for spatial types (0 = not set)
 }
-
-func (t *DataType) nodeTag() {}
 
 // -----------------------------------------------------------------------
 // Expression nodes
@@ -885,14 +836,13 @@ const (
 
 // BinaryExpr represents a binary expression (a op b).
 type BinaryExpr struct {
-	Loc        Loc
+	Loc
 	Op         BinaryOp
 	Left       ExprNode
 	Right      ExprNode
 	OriginalOp string // Original operator text (e.g., "MOD", "!=") when different from canonical form; used for auto-alias generation
 }
 
-func (e *BinaryExpr) nodeTag()  {}
 func (e *BinaryExpr) exprNode() {}
 
 // UnaryOp enumerates unary operator types.
@@ -908,18 +858,17 @@ const (
 
 // UnaryExpr represents a unary expression (op expr).
 type UnaryExpr struct {
-	Loc        Loc
+	Loc
 	Op         UnaryOp
 	Operand    ExprNode
 	OriginalOp string // Original operator text (e.g., "!" vs "NOT") for alias generation.
 }
 
-func (e *UnaryExpr) nodeTag()  {}
 func (e *UnaryExpr) exprNode() {}
 
 // FuncCallExpr represents a function call.
 type FuncCallExpr struct {
-	Loc        Loc
+	Loc
 	Name       string
 	Schema     string // schema-qualified name
 	Args       []ExprNode
@@ -992,12 +941,11 @@ func (q AggQuantifier) RemovesDuplicates() bool {
 	return false
 }
 
-func (e *FuncCallExpr) nodeTag()  {}
 func (e *FuncCallExpr) exprNode() {}
 
 // SubqueryExpr represents a subquery expression.
 type SubqueryExpr struct {
-	Loc        Loc
+	Loc
 	Select     *SelectStmt
 	Exists     bool     // EXISTS (SELECT ...)
 	Lateral    bool     // never set: TiDB has no LATERAL derived table
@@ -1006,57 +954,51 @@ type SubqueryExpr struct {
 	Quantifier string   // "ANY" / "SOME" / "ALL" for `expr op {ANY|SOME|ALL} (subquery)`; empty for scalar subquery
 }
 
-func (e *SubqueryExpr) nodeTag()   {}
 func (e *SubqueryExpr) exprNode()  {}
 func (e *SubqueryExpr) tableExpr() {}
 
 // CaseExpr represents a CASE expression.
 type CaseExpr struct {
-	Loc     Loc
+	Loc
 	Operand ExprNode // simple CASE operand (nil for searched CASE)
 	Whens   []*CaseWhen
 	Default ExprNode // ELSE clause
 }
 
-func (e *CaseExpr) nodeTag()  {}
 func (e *CaseExpr) exprNode() {}
 
 // CaseWhen represents a WHEN clause in a CASE expression.
 type CaseWhen struct {
-	Loc    Loc
+	Loc
 	Cond   ExprNode
 	Result ExprNode
 }
 
-func (w *CaseWhen) nodeTag() {}
-
 // BetweenExpr represents a BETWEEN expression.
 type BetweenExpr struct {
-	Loc  Loc
+	Loc
 	Not  bool
 	Expr ExprNode
 	Low  ExprNode
 	High ExprNode
 }
 
-func (e *BetweenExpr) nodeTag()  {}
 func (e *BetweenExpr) exprNode() {}
 
 // InExpr represents an IN expression.
 type InExpr struct {
-	Loc    Loc
+	Loc
 	Not    bool
 	Expr   ExprNode
 	List   []ExprNode  // value list
 	Select *SelectStmt // subquery
 }
 
-func (e *InExpr) nodeTag()  {}
 func (e *InExpr) exprNode() {}
 
 // LikeExpr represents a LIKE expression.
 type LikeExpr struct {
-	Loc     Loc
+	Loc
 	Not     bool
 	ILike   bool // ILIKE, TiDB's case-insensitive LIKE
 	Expr    ExprNode
@@ -1064,18 +1006,16 @@ type LikeExpr struct {
 	Escape  ExprNode // ESCAPE clause
 }
 
-func (e *LikeExpr) nodeTag()  {}
 func (e *LikeExpr) exprNode() {}
 
 // IsExpr represents an IS expression (IS NULL, IS TRUE, etc.).
 type IsExpr struct {
-	Loc  Loc
+	Loc
 	Not  bool
 	Expr ExprNode
 	Test IsTestType
 }
 
-func (e *IsExpr) nodeTag()  {}
 func (e *IsExpr) exprNode() {}
 
 // IsTestType enumerates IS test types.
@@ -1090,16 +1030,15 @@ const (
 
 // ExistsExpr represents an EXISTS expression.
 type ExistsExpr struct {
-	Loc    Loc
+	Loc
 	Select *SelectStmt
 }
 
-func (e *ExistsExpr) nodeTag()  {}
 func (e *ExistsExpr) exprNode() {}
 
 // CastExpr represents a CAST expression.
 type CastExpr struct {
-	Loc      Loc
+	Loc
 	Expr     ExprNode
 	TypeName *DataType
 	// Array is CAST(expr AS type ARRAY), the multi-valued index form. It
@@ -1108,29 +1047,26 @@ type CastExpr struct {
 	Array bool
 }
 
-func (e *CastExpr) nodeTag()  {}
 func (e *CastExpr) exprNode() {}
 
 // ExtractExpr represents EXTRACT(unit FROM expr).
 type ExtractExpr struct {
-	Loc  Loc
+	Loc
 	Unit string // DAY, HOUR, MINUTE, SECOND, MONTH, YEAR, etc.
 	Expr ExprNode
 }
 
-func (e *ExtractExpr) nodeTag()  {}
 func (e *ExtractExpr) exprNode() {}
 
 // PositionExpr represents POSITION(substr IN str). The keyword separates the
 // arguments and the comma form is a syntax error, so the call cannot be a
 // FuncCallExpr: deparse would write POSITION(a, b), which no engine parses.
 type PositionExpr struct {
-	Loc    Loc
+	Loc
 	Substr ExprNode
 	Str    ExprNode
 }
 
-func (e *PositionExpr) nodeTag()  {}
 func (e *PositionExpr) exprNode() {}
 
 // -----------------------------------------------------------------------
@@ -1139,19 +1075,18 @@ func (e *PositionExpr) exprNode() {}
 
 // ColumnRef represents a column reference (possibly qualified).
 type ColumnRef struct {
-	Loc    Loc
+	Loc
 	Table  string // table name or alias (may be empty)
 	Schema string // schema/database name (may be empty)
 	Column string // column name
 	Star   bool   // table.*
 }
 
-func (r *ColumnRef) nodeTag()  {}
 func (r *ColumnRef) exprNode() {}
 
 // TableRef represents a table reference (possibly qualified, with alias).
 type TableRef struct {
-	Loc        Loc
+	Loc
 	Schema     string      // database name
 	Name       string      // table name
 	Alias      string      // AS alias
@@ -1161,7 +1096,6 @@ type TableRef struct {
 	Sample     *TableSample // TABLESAMPLE clause; nil when there is none
 }
 
-func (r *TableRef) nodeTag()   {}
 func (r *TableRef) tableExpr() {}
 
 // AsOfClause is the stale-read clause of a table reference:
@@ -1171,11 +1105,9 @@ func (r *TableRef) tableExpr() {}
 // Loc runs from AS to the last token of the expression, and the TableRef's Loc
 // includes it. Timestamp is never nil.
 type AsOfClause struct {
-	Loc       Loc
+	Loc
 	Timestamp ExprNode
 }
-
-func (c *AsOfClause) nodeTag() {}
 
 // TableSample is the TABLESAMPLE clause of a table reference:
 //
@@ -1184,14 +1116,12 @@ func (c *AsOfClause) nodeTag() {}
 // Loc runs from TABLESAMPLE to the closing parenthesis of the last group, and
 // the TableRef's Loc includes it.
 type TableSample struct {
-	Loc        Loc
+	Loc
 	Method     TableSampleMethod
 	Size       ExprNode        // nil for empty parentheses, which is not the same as a size of 0
 	Unit       TableSampleUnit // SampleUnitDefault when the size names no unit, or there is no size
 	Repeatable ExprNode        // the REPEATABLE seed; nil when the clause has none
 }
-
-func (s *TableSample) nodeTag() {}
 
 // TableSampleMethod enumerates the sampling methods TABLESAMPLE names.
 type TableSampleMethod int
@@ -1214,13 +1144,11 @@ const (
 
 // IndexHint represents an index hint (USE/FORCE/IGNORE INDEX).
 type IndexHint struct {
-	Loc     Loc
+	Loc
 	Type    IndexHintType
 	Scope   IndexHintScope
 	Indexes []string
 }
-
-func (h *IndexHint) nodeTag() {}
 
 // IndexHintType enumerates index hint types.
 type IndexHintType int
@@ -1243,28 +1171,26 @@ const (
 
 // IntLit represents an integer literal.
 type IntLit struct {
-	Loc   Loc
+	Loc
 	Value int64
 	// Uint holds a literal above math.MaxInt64, which TiDB reads as BIGINT
 	// UNSIGNED; Value is then math.MaxInt64. It is 0 for any other literal.
 	Uint uint64
 }
 
-func (l *IntLit) nodeTag()  {}
 func (l *IntLit) exprNode() {}
 
 // FloatLit represents a floating-point literal.
 type FloatLit struct {
-	Loc   Loc
+	Loc
 	Value string // stored as string to preserve precision
 }
 
-func (l *FloatLit) nodeTag()  {}
 func (l *FloatLit) exprNode() {}
 
 // StringLit represents a string literal.
 type StringLit struct {
-	Loc     Loc
+	Loc
 	Value   string
 	Charset string // optional charset introducer (_utf8, etc.)
 	// Concatenated marks a literal folded from adjacent quoted strings ('a' 'b'
@@ -1276,50 +1202,45 @@ type StringLit struct {
 	FirstSegment string
 }
 
-func (l *StringLit) nodeTag()  {}
 func (l *StringLit) exprNode() {}
 
 // BoolLit represents a boolean literal (TRUE/FALSE).
 type BoolLit struct {
-	Loc   Loc
+	Loc
 	Value bool
 }
 
-func (l *BoolLit) nodeTag()  {}
 func (l *BoolLit) exprNode() {}
 
 // NullLit represents a NULL literal.
 type NullLit struct {
-	Loc Loc
+	Loc
 }
 
-func (l *NullLit) nodeTag()  {}
 func (l *NullLit) exprNode() {}
 
 // HexLit represents a hexadecimal literal (0xFF or X'FF').
 type HexLit struct {
-	Loc     Loc
+	Loc
 	Value   string
 	Charset string // optional charset introducer, as in _utf8 0x61 ("" = none)
 }
 
-func (l *HexLit) nodeTag()  {}
 func (l *HexLit) exprNode() {}
 
 // BitLit represents a bit literal (0b101 or b'101').
 type BitLit struct {
-	Loc     Loc
+	Loc
 	Value   string
 	Charset string // optional charset introducer, as in _utf8 0b1 ("" = none)
 }
 
-func (l *BitLit) nodeTag()  {}
 func (l *BitLit) exprNode() {}
 
 // TemporalLit represents a temporal literal: DATE '...', TIME '...', TIMESTAMP
 // '...', or the ODBC escape {d ...}, {t ...} or {ts ...} that means the same.
 type TemporalLit struct {
-	Loc   Loc
+	Loc
 	Type  string // "DATE", "TIME", "TIMESTAMP"
 	Value string
 	// Expr is the argument of an ODBC escape that is not a string, as in
@@ -1328,7 +1249,6 @@ type TemporalLit struct {
 	Expr ExprNode
 }
 
-func (l *TemporalLit) nodeTag()  {}
 func (l *TemporalLit) exprNode() {}
 
 // -----------------------------------------------------------------------
@@ -1337,28 +1257,24 @@ func (l *TemporalLit) exprNode() {}
 
 // Assignment represents a SET assignment (col = value).
 type Assignment struct {
-	Loc    Loc
+	Loc
 	Scope  string // SET only: the GLOBAL, SESSION or LOCAL written on this assignment
 	Column *ColumnRef
 	Value  ExprNode
 }
 
-func (a *Assignment) nodeTag() {}
-
 // OrderByItem represents an ORDER BY item.
 type OrderByItem struct {
-	Loc         Loc
+	Loc
 	Expr        ExprNode
 	Desc        bool
 	ExplicitAsc bool  // true when ASC was written explicitly (distinguishes GROUP BY a ASC from GROUP BY a)
 	NullsFirst  *bool // nil means default
 }
 
-func (o *OrderByItem) nodeTag() {}
-
 // Limit represents LIMIT and OFFSET.
 type Limit struct {
-	Loc    Loc
+	Loc
 	Count  ExprNode // LIMIT value
 	Offset ExprNode // OFFSET value
 	// OffsetKeyword is true when the offset was written as
@@ -1368,8 +1284,6 @@ type Limit struct {
 	// the positional binding order. False when there is no offset.
 	OffsetKeyword bool
 }
-
-func (l *Limit) nodeTag() {}
 
 // JoinType enumerates join types.
 type JoinType int
@@ -1387,45 +1301,39 @@ const (
 
 // JoinClause represents a JOIN clause.
 type JoinClause struct {
-	Loc       Loc
+	Loc
 	Type      JoinType
 	Left      TableExpr // table or join
 	Right     TableExpr // table or join
 	Condition Node      // ON (*OnCondition) or USING (*UsingCondition) — kept as Node because these are structurally different types
 }
 
-func (j *JoinClause) nodeTag()   {}
 func (j *JoinClause) tableExpr() {}
 
 // OnCondition represents an ON condition in a JOIN.
 type OnCondition struct {
-	Loc  Loc
+	Loc
 	Expr ExprNode
 }
 
-func (c *OnCondition) nodeTag() {}
-
 // UsingCondition represents a USING condition in a JOIN.
 type UsingCondition struct {
-	Loc     Loc
+	Loc
 	Columns []string
 }
 
-func (c *UsingCondition) nodeTag() {}
-
 // ResTarget represents a result target in a SELECT list.
 type ResTarget struct {
-	Loc  Loc
+	Loc
 	Name string   // AS alias
 	Val  ExprNode // expression
 }
 
-func (r *ResTarget) nodeTag()  {}
 func (r *ResTarget) exprNode() {}
 
 // WindowDef represents a window definition.
 type WindowDef struct {
-	Loc         Loc
+	Loc
 	Name        string
 	RefName     string // reference to existing window
 	PartitionBy []ExprNode
@@ -1433,17 +1341,13 @@ type WindowDef struct {
 	Frame       *WindowFrame
 }
 
-func (w *WindowDef) nodeTag() {}
-
 // WindowFrame represents a window frame specification.
 type WindowFrame struct {
-	Loc   Loc
+	Loc
 	Type  WindowFrameType
 	Start *WindowFrameBound
 	End   *WindowFrameBound
 }
-
-func (f *WindowFrame) nodeTag() {}
 
 // WindowFrameType enumerates window frame types.
 type WindowFrameType int
@@ -1456,12 +1360,10 @@ const (
 
 // WindowFrameBound represents a window frame bound.
 type WindowFrameBound struct {
-	Loc    Loc
+	Loc
 	Type   WindowBoundType
 	Offset ExprNode
 }
-
-func (b *WindowFrameBound) nodeTag() {}
 
 // WindowBoundType enumerates window frame bound types.
 type WindowBoundType int
@@ -1476,7 +1378,7 @@ const (
 
 // IntoClause represents a SELECT ... INTO clause.
 type IntoClause struct {
-	Loc                Loc
+	Loc
 	Outfile            string
 	Dumpfile           string
 	Vars               []*VariableRef
@@ -1497,8 +1399,6 @@ type IntoClause struct {
 	HasLinesClause         bool   // true if LINES clause present
 }
 
-func (c *IntoClause) nodeTag() {}
-
 // ForUpdate represents FOR UPDATE / FOR SHARE.
 //
 // NoWait, HasWait and SkipLocked are the three wait modifiers, of which a
@@ -1508,7 +1408,7 @@ func (c *IntoClause) nodeTag() {}
 // engine accepts there differs (TiDB takes an integer that fits a uint64;
 // MariaDB and OceanBase take any numeric literal).
 type ForUpdate struct {
-	Loc             Loc
+	Loc
 	Share           bool // FOR SHARE instead of FOR UPDATE
 	LockInShareMode bool // LOCK IN SHARE MODE (legacy syntax)
 	Tables          []*TableRef
@@ -1518,17 +1418,14 @@ type ForUpdate struct {
 	SkipLocked      bool
 }
 
-func (f *ForUpdate) nodeTag() {}
-
 // VariableRef represents a variable reference (@var or @@var).
 type VariableRef struct {
-	Loc    Loc
+	Loc
 	Name   string
 	System bool   // @@ (system variable) vs @ (user variable)
 	Scope  string // GLOBAL, SESSION, LOCAL for system variables
 }
 
-func (v *VariableRef) nodeTag()  {}
 func (v *VariableRef) exprNode() {}
 
 // -----------------------------------------------------------------------
@@ -1537,7 +1434,7 @@ func (v *VariableRef) exprNode() {}
 
 // SetStmt represents a SET statement.
 type SetStmt struct {
-	Loc         Loc
+	Loc
 	Scope       string // the first assignment's scope; each one holds its own, and none carries to the next
 	Assignments []*Assignment
 	// SessionStates holds the string of SET SESSION_STATES '...', a standalone
@@ -1546,7 +1443,6 @@ type SetStmt struct {
 	HasSessionStates bool
 }
 
-func (s *SetStmt) nodeTag()  {}
 func (s *SetStmt) stmtNode() {}
 
 // SetPasswordStmt represents a SET PASSWORD statement.
@@ -1555,7 +1451,7 @@ func (s *SetStmt) stmtNode() {}
 //
 //	SET PASSWORD [FOR user] = 'auth_string'
 type SetPasswordStmt struct {
-	Loc                   Loc
+	Loc
 	User                  *UserSpec // optional FOR user@host
 	Password              string    // the password string
 	ToRandom              bool      // SET PASSWORD ... TO RANDOM
@@ -1563,12 +1459,11 @@ type SetPasswordStmt struct {
 	RetainCurrentPassword bool      // [RETAIN CURRENT PASSWORD]
 }
 
-func (s *SetPasswordStmt) nodeTag()  {}
 func (s *SetPasswordStmt) stmtNode() {}
 
 // ShowStmt represents a SHOW statement.
 type ShowStmt struct {
-	Loc          Loc
+	Loc
 	Type         string // DATABASES, TABLES, COLUMNS, etc.
 	From         *TableRef
 	Like         ExprNode
@@ -1596,16 +1491,14 @@ type ShowStmt struct {
 	JobID             ExprNode // job id of SHOW DISTRIBUTION JOB n
 }
 
-func (s *ShowStmt) nodeTag()  {}
 func (s *ShowStmt) stmtNode() {}
 
 // UseStmt represents a USE statement.
 type UseStmt struct {
-	Loc      Loc
+	Loc
 	Database string
 }
 
-func (s *UseStmt) nodeTag()  {}
 func (s *UseStmt) stmtNode() {}
 
 // ExplainStmt represents an EXPLAIN/DESCRIBE statement.
@@ -1616,7 +1509,7 @@ func (s *UseStmt) stmtNode() {}
 // the FOR CONNECTION form, which is how a consumer tells it from a connection
 // id that happens to be 0.
 type ExplainStmt struct {
-	Loc           Loc
+	Loc
 	Format        string // TRADITIONAL, JSON, ROW, DOT, BRIEF, VERBOSE, TRUE_CARD_COST, TIDB_JSON, or any quoted name
 	Analyze       bool   // EXPLAIN ANALYZE, which runs the statement it carries
 	Extended      bool   // EXPLAIN EXTENDED: no TiDB syntax sets this
@@ -1625,7 +1518,6 @@ type ExplainStmt struct {
 	Stmt          StmtNode
 }
 
-func (s *ExplainStmt) nodeTag()  {}
 func (s *ExplainStmt) stmtNode() {}
 
 // TraceStmt represents TRACE, TiDB's execution and optimizer tracer.
@@ -1647,7 +1539,7 @@ func (s *ExplainStmt) stmtNode() {}
 // engine's own node defaults it to "row" instead; this one keeps ExplainStmt's
 // convention, so a consumer can tell TRACE from TRACE FORMAT = 'row'.
 type TraceStmt struct {
-	Loc Loc
+	Loc
 	// Format is FORMAT = 'name'. It is a string literal in the grammar and
 	// nothing else: TRACE FORMAT = row SELECT 1 is a 1064, where EXPLAIN
 	// takes the bare name.
@@ -1662,7 +1554,6 @@ type TraceStmt struct {
 	Stmt   StmtNode
 }
 
-func (s *TraceStmt) nodeTag()  {}
 func (s *TraceStmt) stmtNode() {}
 
 // PlanReplayerStmt represents PLAN REPLAYER, TiDB's plan-reproduction dump.
@@ -1682,7 +1573,7 @@ func (s *TraceStmt) stmtNode() {}
 // tidb/parser/plan_replayer_forms_test.go and applied by
 // tidb/catalog/exec.go).
 type PlanReplayerStmt struct {
-	Loc Loc
+	Loc
 	// Analyze is the ANALYZE after EXPLAIN, which runs the statement.
 	Analyze bool
 	// SlowQuery is the SLOW QUERY form, which dumps the slow-query log
@@ -1713,12 +1604,11 @@ type PlanReplayerStmt struct {
 	Limit   *Limit
 }
 
-func (s *PlanReplayerStmt) nodeTag()  {}
 func (s *PlanReplayerStmt) stmtNode() {}
 
 // BeginStmt represents BEGIN / START TRANSACTION.
 type BeginStmt struct {
-	Loc Loc
+	Loc
 	// Mode is the transaction mode BEGIN names: "PESSIMISTIC", "OPTIMISTIC",
 	// or "" for none.
 	Mode                   string
@@ -1732,64 +1622,56 @@ type BeginStmt struct {
 	AsOf ExprNode
 }
 
-func (s *BeginStmt) nodeTag()  {}
 func (s *BeginStmt) stmtNode() {}
 
 // CommitStmt represents a COMMIT statement.
 type CommitStmt struct {
-	Loc     Loc
+	Loc
 	Chain   bool
 	Release bool
 }
 
-func (s *CommitStmt) nodeTag()  {}
 func (s *CommitStmt) stmtNode() {}
 
 // RollbackStmt represents a ROLLBACK statement.
 type RollbackStmt struct {
-	Loc       Loc
+	Loc
 	Savepoint string
 	Chain     bool
 	Release   bool
 }
 
-func (s *RollbackStmt) nodeTag()  {}
 func (s *RollbackStmt) stmtNode() {}
 
 // SavepointStmt represents a SAVEPOINT or RELEASE SAVEPOINT statement.
 type SavepointStmt struct {
-	Loc     Loc
+	Loc
 	Name    string
 	Release bool // true for RELEASE SAVEPOINT
 }
 
-func (s *SavepointStmt) nodeTag()  {}
 func (s *SavepointStmt) stmtNode() {}
 
 // LockTablesStmt represents a LOCK TABLES statement.
 type LockTablesStmt struct {
-	Loc    Loc
+	Loc
 	Tables []*LockTable
 }
 
-func (s *LockTablesStmt) nodeTag()  {}
 func (s *LockTablesStmt) stmtNode() {}
 
 // LockTable represents a table lock specification.
 type LockTable struct {
-	Loc      Loc
+	Loc
 	Table    *TableRef
 	LockType string // READ, WRITE, READ LOCAL, LOW_PRIORITY WRITE
 }
 
-func (l *LockTable) nodeTag() {}
-
 // UnlockTablesStmt represents an UNLOCK TABLES statement.
 type UnlockTablesStmt struct {
-	Loc Loc
+	Loc
 }
 
-func (s *UnlockTablesStmt) nodeTag()  {}
 func (s *UnlockTablesStmt) stmtNode() {}
 
 // LockStatsStmt represents a LOCK STATS statement, which freezes the
@@ -1799,28 +1681,26 @@ func (s *UnlockTablesStmt) stmtNode() {}
 // Partitions is set only by the arm that names one table and its partitions;
 // the arm that names a list of tables leaves it empty.
 type LockStatsStmt struct {
-	Loc        Loc
+	Loc
 	Tables     []*TableRef
 	Partitions []string
 }
 
-func (s *LockStatsStmt) nodeTag()  {}
 func (s *LockStatsStmt) stmtNode() {}
 
 // UnlockStatsStmt represents an UNLOCK STATS statement, the other half of
 // LockStatsStmt, which takes the same targets.
 type UnlockStatsStmt struct {
-	Loc        Loc
+	Loc
 	Tables     []*TableRef
 	Partitions []string
 }
 
-func (s *UnlockStatsStmt) nodeTag()  {}
 func (s *UnlockStatsStmt) stmtNode() {}
 
 // RequireClause represents a REQUIRE clause for TLS options.
 type RequireClause struct {
-	Loc     Loc
+	Loc
 	None    bool   // REQUIRE NONE
 	SSL     bool   // REQUIRE SSL
 	X509    bool   // REQUIRE X509
@@ -1833,11 +1713,9 @@ type RequireClause struct {
 	TokenIssuer string // REQUIRE TOKEN_ISSUER 'issuer'
 }
 
-func (r *RequireClause) nodeTag() {}
-
 // ResourceOption represents a WITH resource limit option.
 type ResourceOption struct {
-	Loc                   Loc
+	Loc
 	MaxQueriesPerHour     int
 	MaxUpdatesPerHour     int
 	MaxConnectionsPerHour int
@@ -1848,11 +1726,9 @@ type ResourceOption struct {
 	HasMaxUserConn        bool
 }
 
-func (r *ResourceOption) nodeTag() {}
-
 // GrantStmt represents a GRANT statement.
 type GrantStmt struct {
-	Loc          Loc
+	Loc
 	Privileges   []string
 	AllPriv      bool
 	ProxyUser    string // GRANT PROXY ON user
@@ -1866,12 +1742,11 @@ type GrantStmt struct {
 	Resource     *ResourceOption // WITH resource_option
 }
 
-func (s *GrantStmt) nodeTag()  {}
 func (s *GrantStmt) stmtNode() {}
 
 // RevokeStmt represents a REVOKE statement.
 type RevokeStmt struct {
-	Loc               Loc
+	Loc
 	IfExists          bool
 	Privileges        []string
 	AllPriv           bool
@@ -1881,21 +1756,18 @@ type RevokeStmt struct {
 	IgnoreUnknownUser bool // [IGNORE UNKNOWN USER]
 }
 
-func (s *RevokeStmt) nodeTag()  {}
 func (s *RevokeStmt) stmtNode() {}
 
 // GrantTarget represents the target of a GRANT/REVOKE.
 type GrantTarget struct {
-	Loc  Loc
+	Loc
 	Type string // TABLE, DATABASE, PROCEDURE, FUNCTION, etc.
 	Name *TableRef
 }
 
-func (t *GrantTarget) nodeTag() {}
-
 // CreateUserStmt represents a CREATE USER statement.
 type CreateUserStmt struct {
-	Loc          Loc
+	Loc
 	IfNotExists  bool
 	Users        []*UserSpec
 	DefaultRoles []string        // DEFAULT ROLE role [, role] ...
@@ -1920,22 +1792,20 @@ type CreateUserStmt struct {
 	ResourceGroup string
 }
 
-func (s *CreateUserStmt) nodeTag()  {}
 func (s *CreateUserStmt) stmtNode() {}
 
 // DropUserStmt represents a DROP USER statement.
 type DropUserStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Users    []string
 }
 
-func (s *DropUserStmt) nodeTag()  {}
 func (s *DropUserStmt) stmtNode() {}
 
 // AlterUserStmt represents an ALTER USER statement.
 type AlterUserStmt struct {
-	Loc             Loc
+	Loc
 	IfExists        bool
 	IsUserFunc      bool // ALTER USER USER() ...
 	Users           []*UserSpec
@@ -1973,7 +1843,7 @@ type AlterUserStmt struct {
 //	MODIFY factor factor_auth_option
 //	DROP factor
 type FactorOp struct {
-	Loc            Loc
+	Loc
 	Action         string // "ADD", "MODIFY", "DROP"
 	Factor         int    // 2 or 3
 	AuthPlugin     string // IDENTIFIED WITH auth_plugin
@@ -1982,28 +1852,23 @@ type FactorOp struct {
 	PasswordRandom bool   // IDENTIFIED BY RANDOM PASSWORD
 }
 
-func (f *FactorOp) nodeTag() {}
-
 // RegistrationOp represents a registration_option in ALTER USER.
 //
 //	factor INITIATE REGISTRATION
 //	factor FINISH REGISTRATION SET CHALLENGE_RESPONSE AS 'auth_string'
 //	factor UNREGISTER
 type RegistrationOp struct {
-	Loc               Loc
+	Loc
 	Factor            int    // 2 or 3
 	Action            string // "INITIATE", "FINISH", "UNREGISTER"
 	ChallengeResponse string // for FINISH REGISTRATION
 }
 
-func (r *RegistrationOp) nodeTag() {}
-
-func (s *AlterUserStmt) nodeTag()  {}
 func (s *AlterUserStmt) stmtNode() {}
 
 // UserSpec represents a user specification.
 type UserSpec struct {
-	Loc                   Loc
+	Loc
 	Name                  string
 	Host                  string
 	AuthPlugin            string
@@ -2019,43 +1884,38 @@ type UserSpec struct {
 	InitialAuthRandom     bool        // INITIAL AUTHENTICATION IDENTIFIED BY RANDOM PASSWORD
 }
 
-func (u *UserSpec) nodeTag() {}
-
 // CreateRoleStmt represents a CREATE ROLE statement.
 type CreateRoleStmt struct {
-	Loc         Loc
+	Loc
 	IfNotExists bool
 	Roles       []string
 }
 
-func (s *CreateRoleStmt) nodeTag()  {}
 func (s *CreateRoleStmt) stmtNode() {}
 
 // DropRoleStmt represents a DROP ROLE statement.
 type DropRoleStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Roles    []string
 }
 
-func (s *DropRoleStmt) nodeTag()  {}
 func (s *DropRoleStmt) stmtNode() {}
 
 // SetDefaultRoleStmt represents a SET DEFAULT ROLE statement.
 type SetDefaultRoleStmt struct {
-	Loc   Loc
+	Loc
 	None  bool     // NONE
 	All   bool     // ALL
 	Roles []string // specific roles
 	To    []string // target users
 }
 
-func (s *SetDefaultRoleStmt) nodeTag()  {}
 func (s *SetDefaultRoleStmt) stmtNode() {}
 
 // SetRoleStmt represents a SET ROLE statement.
 type SetRoleStmt struct {
-	Loc       Loc
+	Loc
 	Default   bool     // DEFAULT
 	None      bool     // NONE
 	All       bool     // ALL
@@ -2063,35 +1923,32 @@ type SetRoleStmt struct {
 	Roles     []string // specific roles
 }
 
-func (s *SetRoleStmt) nodeTag()  {}
 func (s *SetRoleStmt) stmtNode() {}
 
 // GrantRoleStmt represents a GRANT role TO user statement.
 type GrantRoleStmt struct {
-	Loc       Loc
+	Loc
 	Roles     []string
 	To        []string
 	WithAdmin bool // WITH ADMIN OPTION, MySQL 8.0's; never set, TiDB has no such clause
 }
 
-func (s *GrantRoleStmt) nodeTag()  {}
 func (s *GrantRoleStmt) stmtNode() {}
 
 // RevokeRoleStmt represents a REVOKE role FROM user statement.
 type RevokeRoleStmt struct {
-	Loc               Loc
+	Loc
 	IfExists          bool
 	Roles             []string
 	From              []string
 	IgnoreUnknownUser bool
 }
 
-func (s *RevokeRoleStmt) nodeTag()  {}
 func (s *RevokeRoleStmt) stmtNode() {}
 
 // CreateFunctionStmt represents a CREATE FUNCTION or CREATE PROCEDURE.
 type CreateFunctionStmt struct {
-	Loc         Loc
+	Loc
 	OrReplace   bool
 	IfNotExists bool
 	IsProcedure bool
@@ -2105,22 +1962,19 @@ type CreateFunctionStmt struct {
 	BodyText    string // body text as tokenized (the lexer expands conditional comments).
 }
 
-func (s *CreateFunctionStmt) nodeTag()  {}
 func (s *CreateFunctionStmt) stmtNode() {}
 
 // FuncParam represents a function/procedure parameter.
 type FuncParam struct {
-	Loc       Loc
+	Loc
 	Direction string // IN, OUT, INOUT
 	Name      string
 	TypeName  *DataType
 }
 
-func (p *FuncParam) nodeTag() {}
-
 // CreateTriggerStmt represents a CREATE TRIGGER statement.
 type CreateTriggerStmt struct {
-	Loc         Loc
+	Loc
 	Definer     string
 	IfNotExists bool
 	Name        string
@@ -2131,7 +1985,6 @@ type CreateTriggerStmt struct {
 	BodyText    string // body text as tokenized (the lexer expands conditional comments).
 }
 
-func (s *CreateTriggerStmt) nodeTag()  {}
 func (s *CreateTriggerStmt) stmtNode() {}
 
 // LoadDataStmt represents a LOAD DATA statement.
@@ -2141,7 +1994,7 @@ func (s *CreateTriggerStmt) stmtNode() {}
 // `(a, @v)` names a column and a variable rather than two columns, one of
 // them called "@v".
 type LoadDataStmt struct {
-	Loc                Loc
+	Loc
 	IsXML              bool // true for LOAD XML, false for LOAD DATA
 	LowPriority        bool // LOW_PRIORITY modifier
 	Concurrent         bool // CONCURRENT modifier
@@ -2172,18 +2025,15 @@ type LoadDataStmt struct {
 	Options                []*LoadDataOption // TiDB: WITH detached, threads=10
 }
 
-func (s *LoadDataStmt) nodeTag()  {}
 func (s *LoadDataStmt) stmtNode() {}
 
 // LoadDataOption is one entry of TiDB's WITH list on LOAD DATA and IMPORT
 // INTO. Value is nil for a bare name such as `detached`.
 type LoadDataOption struct {
-	Loc   Loc
+	Loc
 	Name  string
 	Value ExprNode
 }
-
-func (o *LoadDataOption) nodeTag() {}
 
 // ImportIntoStmt represents TiDB's IMPORT INTO statement. Exactly one of
 // Path, Select and TableSource carries the source the rows come from: a file
@@ -2192,7 +2042,7 @@ func (o *LoadDataOption) nodeTag() {}
 //
 // Ref: https://docs.pingcap.com/tidb/stable/sql-statement-import-into/
 type ImportIntoStmt struct {
-	Loc     Loc
+	Loc
 	Table   *TableRef
 	Columns []ExprNode
 	SetList []*Assignment
@@ -2206,36 +2056,32 @@ type ImportIntoStmt struct {
 	Options   []*LoadDataOption
 }
 
-func (s *ImportIntoStmt) nodeTag()  {}
 func (s *ImportIntoStmt) stmtNode() {}
 
 // PrepareStmt represents a PREPARE statement.
 type PrepareStmt struct {
-	Loc  Loc
+	Loc
 	Name string
 	Stmt string // SQL text
 }
 
-func (s *PrepareStmt) nodeTag()  {}
 func (s *PrepareStmt) stmtNode() {}
 
 // ExecuteStmt represents an EXECUTE statement.
 type ExecuteStmt struct {
-	Loc    Loc
+	Loc
 	Name   string
 	Params []ExprNode
 }
 
-func (s *ExecuteStmt) nodeTag()  {}
 func (s *ExecuteStmt) stmtNode() {}
 
 // DeallocateStmt represents a DEALLOCATE PREPARE statement.
 type DeallocateStmt struct {
-	Loc  Loc
+	Loc
 	Name string
 }
 
-func (s *DeallocateStmt) nodeTag()  {}
 func (s *DeallocateStmt) stmtNode() {}
 
 // AnalyzeColumnChoice names which columns an ANALYZE TABLE statement collects
@@ -2307,12 +2153,10 @@ func (t AnalyzeOptionType) String() string {
 // unsigned number, and 4, 1.0, .5 and 1e3 all reach here as written, for
 // strconv.ParseFloat.
 type AnalyzeOption struct {
-	Loc   Loc
+	Loc
 	Type  AnalyzeOptionType
 	Value string
 }
-
-func (o *AnalyzeOption) nodeTag() {}
 
 // AnalyzeTableStmt represents an ANALYZE TABLE statement.
 //
@@ -2329,7 +2173,7 @@ func (o *AnalyzeOption) nodeTag() {}
 //	Incremental  INCREMENTAL, which TiDB takes only with the INDEX arm
 //	Options      the WITH list, in the order written
 type AnalyzeTableStmt struct {
-	Loc              Loc
+	Loc
 	NoWriteToBinlog  bool
 	Incremental      bool
 	Tables           []*TableRef
@@ -2343,7 +2187,6 @@ type AnalyzeTableStmt struct {
 	Options          []*AnalyzeOption
 }
 
-func (s *AnalyzeTableStmt) nodeTag()  {}
 func (s *AnalyzeTableStmt) stmtNode() {}
 
 // DropStatsStmt represents TiDB's DROP STATS, which discards the statistics
@@ -2353,23 +2196,21 @@ func (s *AnalyzeTableStmt) stmtNode() {}
 // partitions, and one table with GLOBAL; Partitions and Global are set only
 // by their own arm, and v8.5.5 answers 1064 for either beside a table list.
 type DropStatsStmt struct {
-	Loc        Loc
+	Loc
 	Tables     []*TableRef
 	Partitions []string
 	Global     bool
 }
 
-func (s *DropStatsStmt) nodeTag()  {}
 func (s *DropStatsStmt) stmtNode() {}
 
 // LoadStatsStmt represents TiDB's LOAD STATS, which reads a statistics dump
 // back from the file it names.
 type LoadStatsStmt struct {
-	Loc  Loc
+	Loc
 	Path string
 }
 
-func (s *LoadStatsStmt) nodeTag()  {}
 func (s *LoadStatsStmt) stmtNode() {}
 
 // StatisticsType names the kind of extended statistics CREATE STATISTICS
@@ -2403,7 +2244,7 @@ func (t StatisticsType) String() string {
 //
 //	CREATE STATISTICS [IF NOT EXISTS] name (type) ON tbl (col, ...)
 type CreateStatisticsStmt struct {
-	Loc         Loc
+	Loc
 	IfNotExists bool
 	Name        string
 	Type        StatisticsType
@@ -2411,32 +2252,29 @@ type CreateStatisticsStmt struct {
 	Columns     []*ColumnRef
 }
 
-func (s *CreateStatisticsStmt) nodeTag()  {}
 func (s *CreateStatisticsStmt) stmtNode() {}
 
 // DropStatisticsStmt represents TiDB's DROP STATISTICS, which drops one
 // extended statistic by name. It takes one name and no IF EXISTS.
 type DropStatisticsStmt struct {
-	Loc  Loc
+	Loc
 	Name string
 }
 
-func (s *DropStatisticsStmt) nodeTag()  {}
 func (s *DropStatisticsStmt) stmtNode() {}
 
 // OptimizeTableStmt represents an OPTIMIZE TABLE statement.
 type OptimizeTableStmt struct {
-	Loc             Loc
+	Loc
 	NoWriteToBinlog bool
 	Tables          []*TableRef
 }
 
-func (s *OptimizeTableStmt) nodeTag()  {}
 func (s *OptimizeTableStmt) stmtNode() {}
 
 // RepairTableStmt represents a REPAIR TABLE statement.
 type RepairTableStmt struct {
-	Loc             Loc
+	Loc
 	NoWriteToBinlog bool
 	Tables          []*TableRef
 	Quick           bool
@@ -2444,12 +2282,11 @@ type RepairTableStmt struct {
 	UseFrm          bool
 }
 
-func (s *RepairTableStmt) nodeTag()  {}
 func (s *RepairTableStmt) stmtNode() {}
 
 // FlushStmt represents a FLUSH statement.
 type FlushStmt struct {
-	Loc             Loc
+	Loc
 	NoWriteToBinlog bool
 	Options         []string
 	Tables          []*TableRef // FLUSH TABLES tbl_list
@@ -2459,12 +2296,11 @@ type FlushStmt struct {
 	Plugins         []string    // FLUSH TIDB PLUGINS name, ...
 }
 
-func (s *FlushStmt) nodeTag()  {}
 func (s *FlushStmt) stmtNode() {}
 
 // KillStmt represents a KILL statement.
 type KillStmt struct {
-	Loc Loc
+	Loc
 	// ConnectionID is what the statement names: an *IntLit for a number, or
 	// a *FuncCallExpr for KILL CONNECTION_ID(), the one other form the
 	// grammar has. An IntLit holds an int64 and saturates there, so the
@@ -2479,91 +2315,82 @@ type KillStmt struct {
 	TiDB bool
 }
 
-func (s *KillStmt) nodeTag()  {}
 func (s *KillStmt) stmtNode() {}
 
 // DoStmt represents a DO statement.
 type DoStmt struct {
-	Loc   Loc
+	Loc
 	Exprs []ExprNode
 }
 
-func (s *DoStmt) nodeTag()  {}
 func (s *DoStmt) stmtNode() {}
 
 // ShutdownStmt represents a SHUTDOWN statement.
 type ShutdownStmt struct {
-	Loc Loc
+	Loc
 }
 
-func (s *ShutdownStmt) nodeTag()  {}
 func (s *ShutdownStmt) stmtNode() {}
 
 // RestartStmt represents a RESTART statement.
 type RestartStmt struct {
-	Loc Loc
+	Loc
 }
 
-func (s *RestartStmt) nodeTag()  {}
 func (s *RestartStmt) stmtNode() {}
 
 // AlterDatabaseStmt represents an ALTER DATABASE statement.
 type AlterDatabaseStmt struct {
-	Loc     Loc
+	Loc
 	Name    string
 	Options []*DatabaseOption
 }
 
-func (s *AlterDatabaseStmt) nodeTag()  {}
 func (s *AlterDatabaseStmt) stmtNode() {}
 
 // DropDatabaseStmt represents a DROP DATABASE statement.
 type DropDatabaseStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Name     string
 }
 
-func (s *DropDatabaseStmt) nodeTag()  {}
 func (s *DropDatabaseStmt) stmtNode() {}
 
 // CreatePlacementPolicyStmt represents a TiDB CREATE [OR REPLACE]
 // PLACEMENT POLICY [IF NOT EXISTS] name option_list statement.
 // Ref: TiDB v8.5.5 parser.y:15427-15436.
 type CreatePlacementPolicyStmt struct {
-	Loc         Loc
+	Loc
 	OrReplace   bool
 	IfNotExists bool
 	Name        string
 	Options     []*PlacementPolicyOption
 }
 
-func (s *CreatePlacementPolicyStmt) nodeTag()  {}
 func (s *CreatePlacementPolicyStmt) stmtNode() {}
 
 // AlterPlacementPolicyStmt represents a TiDB ALTER PLACEMENT POLICY
 // [IF EXISTS] name option_list statement.
 // Ref: TiDB v8.5.5 parser.y:15438-15446.
 type AlterPlacementPolicyStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Name     string
 	Options  []*PlacementPolicyOption
 }
 
-func (s *AlterPlacementPolicyStmt) nodeTag()  {}
 func (s *AlterPlacementPolicyStmt) stmtNode() {}
 
 // DropPlacementPolicyStmt represents a TiDB DROP PLACEMENT POLICY
 // [IF EXISTS] name statement. Policies cannot be comma-listed.
 // Ref: TiDB v8.5.5 parser.y:15389-15396.
 type DropPlacementPolicyStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Name     string
 }
 
-func (s *DropPlacementPolicyStmt) nodeTag()  {}
 func (s *DropPlacementPolicyStmt) stmtNode() {}
 
 // BindingScope is the scope word a SQL plan binding statement carries.
@@ -2602,14 +2429,13 @@ const (
 // https://docs.pingcap.com/tidb/v8.5/sql-plan-management/ (every form
 // measured against v8.5.5 in tidb/parser/binding_oracle_test.go).
 type CreateBindingStmt struct {
-	Loc         Loc
+	Loc
 	Scope       BindingScope
 	OriginStmt  StmtNode
 	HintedStmt  StmtNode
 	PlanDigests []ExprNode
 }
 
-func (s *CreateBindingStmt) nodeTag()  {}
 func (s *CreateBindingStmt) stmtNode() {}
 
 // DropBindingStmt represents TiDB's DROP BINDING:
@@ -2626,14 +2452,13 @@ func (s *CreateBindingStmt) stmtNode() {}
 // Ref: TiDB's SQL Plan Management,
 // https://docs.pingcap.com/tidb/v8.5/sql-plan-management/.
 type DropBindingStmt struct {
-	Loc        Loc
+	Loc
 	Scope      BindingScope
 	OriginStmt StmtNode
 	HintedStmt StmtNode
 	SQLDigests []ExprNode
 }
 
-func (s *DropBindingStmt) nodeTag()  {}
 func (s *DropBindingStmt) stmtNode() {}
 
 // SetBindingStmt represents TiDB's SET BINDING:
@@ -2651,14 +2476,13 @@ func (s *DropBindingStmt) stmtNode() {}
 // Ref: TiDB's SQL Plan Management,
 // https://docs.pingcap.com/tidb/v8.5/sql-plan-management/.
 type SetBindingStmt struct {
-	Loc        Loc
+	Loc
 	Enabled    bool
 	OriginStmt StmtNode
 	HintedStmt StmtNode
 	SQLDigest  ExprNode
 }
 
-func (s *SetBindingStmt) nodeTag()  {}
 func (s *SetBindingStmt) stmtNode() {}
 
 // PlacementPolicyOption is one entry in a CREATE/ALTER PLACEMENT POLICY
@@ -2675,14 +2499,12 @@ func (s *SetBindingStmt) stmtNode() {}
 //
 // Name is the uppercased option keyword (e.g. "PRIMARY_REGION").
 type PlacementPolicyOption struct {
-	Loc      Loc
+	Loc
 	Name     string
 	Value    string // string-shaped options OR raw numeric text
 	IntValue uint64 // numeric-shaped options (FOLLOWERS/VOTERS/LEARNERS)
 	IsInt    bool   // true when option was a numeric literal
 }
-
-func (o *PlacementPolicyOption) nodeTag() {}
 
 // CreateSequenceStmt represents a TiDB CREATE SEQUENCE statement:
 //
@@ -2694,14 +2516,13 @@ func (o *PlacementPolicyOption) nodeTag() {}
 // buildSequenceInfo), which is not a syntax error.
 // Ref: TiDB v8.5.5 parser.y:15462-15471.
 type CreateSequenceStmt struct {
-	Loc          Loc
+	Loc
 	IfNotExists  bool
 	Name         *TableRef
 	Options      []*SequenceOption
 	TableOptions []*TableOption
 }
 
-func (s *CreateSequenceStmt) nodeTag()  {}
 func (s *CreateSequenceStmt) stmtNode() {}
 
 // AlterSequenceStmt represents a TiDB ALTER SEQUENCE statement:
@@ -2712,25 +2533,23 @@ func (s *CreateSequenceStmt) stmtNode() {}
 // no table options.
 // Ref: TiDB v8.5.5 parser.y:15598-15632.
 type AlterSequenceStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Name     *TableRef
 	Options  []*SequenceOption
 }
 
-func (s *AlterSequenceStmt) nodeTag()  {}
 func (s *AlterSequenceStmt) stmtNode() {}
 
 // DropSequenceStmt represents a TiDB DROP SEQUENCE [IF EXISTS] name
 // [, name] ... statement.
 // Ref: TiDB v8.5.5 parser.y:15575-15582.
 type DropSequenceStmt struct {
-	Loc       Loc
+	Loc
 	IfExists  bool
 	Sequences []*TableRef
 }
 
-func (s *DropSequenceStmt) nodeTag()  {}
 func (s *DropSequenceStmt) stmtNode() {}
 
 // SequenceOptionType enumerates the options of SequenceOption and
@@ -2757,18 +2576,16 @@ const (
 // later option overrides an earlier one (pkg/ddl/sequence.go
 // handleSequenceOptions, alterSequenceOptions).
 type SequenceOption struct {
-	Loc  Loc
+	Loc
 	Type SequenceOptionType
 	// Value is the signed integer of INCREMENT, START, MINVALUE, MAXVALUE,
 	// CACHE, and RESTART WITH; it is 0 for the other options.
 	Value int64
 }
 
-func (o *SequenceOption) nodeTag() {}
-
 // DropIndexStmt represents a DROP INDEX statement.
 type DropIndexStmt struct {
-	Loc       Loc
+	Loc
 	IfExists  bool
 	Name      string
 	Table     *TableRef
@@ -2779,56 +2596,50 @@ type DropIndexStmt struct {
 	IsHypo bool
 }
 
-func (s *DropIndexStmt) nodeTag()  {}
 func (s *DropIndexStmt) stmtNode() {}
 
 // DropViewStmt represents a DROP VIEW statement.
 type DropViewStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Views    []*TableRef
 	Cascade  bool
 	Restrict bool
 }
 
-func (s *DropViewStmt) nodeTag()  {}
 func (s *DropViewStmt) stmtNode() {}
 
 // ParenExpr represents a parenthesized expression.
 type ParenExpr struct {
-	Loc  Loc
+	Loc
 	Expr ExprNode
 }
 
-func (e *ParenExpr) nodeTag()  {}
 func (e *ParenExpr) exprNode() {}
 
 // StarExpr represents a * (all columns) expression.
 type StarExpr struct {
-	Loc Loc
+	Loc
 }
 
-func (e *StarExpr) nodeTag()  {}
 func (e *StarExpr) exprNode() {}
 
 // ParamMarkerExpr represents a `?` parameter marker (paramMarker in parser.y),
 // the placeholder a prepared statement binds a value to. It is a leaf with no
 // value of its own.
 type ParamMarkerExpr struct {
-	Loc Loc
+	Loc
 }
 
-func (e *ParamMarkerExpr) nodeTag()  {}
 func (e *ParamMarkerExpr) exprNode() {}
 
 // IntervalExpr represents an INTERVAL expression.
 type IntervalExpr struct {
-	Loc   Loc
+	Loc
 	Value ExprNode
 	Unit  string
 }
 
-func (e *IntervalExpr) nodeTag()  {}
 func (e *IntervalExpr) exprNode() {}
 
 // KeywordArg represents a bare keyword in a function argument position: the
@@ -2839,78 +2650,71 @@ func (e *IntervalExpr) exprNode() {}
 // Keyword is stored normalized: uppercase, SQL_TSI_ prefix stripped, and
 // GET_FORMAT's TIMESTAMP folded to DATETIME, matching SHOW CREATE VIEW.
 type KeywordArg struct {
-	Loc     Loc
+	Loc
 	Keyword string
 }
 
-func (e *KeywordArg) nodeTag()  {}
 func (e *KeywordArg) exprNode() {}
 
 // CollateExpr represents a COLLATE expression.
 type CollateExpr struct {
-	Loc       Loc
+	Loc
 	Expr      ExprNode
 	Collation string
 }
 
-func (e *CollateExpr) nodeTag()  {}
 func (e *CollateExpr) exprNode() {}
 
 // MatchExpr represents a MATCH ... AGAINST expression (fulltext search).
 type MatchExpr struct {
-	Loc      Loc
+	Loc
 	Columns  []*ColumnRef
 	Against  ExprNode
 	Modifier string // IN NATURAL LANGUAGE MODE, IN BOOLEAN MODE, etc.
 }
 
-func (e *MatchExpr) nodeTag()  {}
 func (e *MatchExpr) exprNode() {}
 
 // ConvertExpr represents a CONVERT expression.
 type ConvertExpr struct {
-	Loc      Loc
+	Loc
 	Expr     ExprNode
 	TypeName *DataType
 	Charset  string // CONVERT(expr USING charset)
 }
 
-func (e *ConvertExpr) nodeTag()  {}
 func (e *ConvertExpr) exprNode() {}
 
 // DefaultExpr represents the DEFAULT keyword or DEFAULT(col_name) function used as an expression.
 type DefaultExpr struct {
-	Loc    Loc
+	Loc
 	Schema string // optional qualifier for DEFAULT(schema.table.col)
 	Table  string // optional qualifier for DEFAULT(table.col)
 	Column string // column name for DEFAULT(col_name) form; empty for bare DEFAULT
 }
 
-func (e *DefaultExpr) nodeTag()  {}
 func (e *DefaultExpr) exprNode() {}
 
 // RowExpr represents a ROW(expr, expr, ...) constructor expression.
 type RowExpr struct {
-	Loc   Loc
+	Loc
 	Items []ExprNode
 }
 
-func (e *RowExpr) nodeTag()  {}
 func (e *RowExpr) exprNode() {}
 
 // MemberOfExpr represents a value MEMBER OF(json_array) expression.
 type MemberOfExpr struct {
-	Loc   Loc
+	Loc
 	Value ExprNode
 	Array ExprNode
 }
 
-func (e *MemberOfExpr) nodeTag()  {}
 func (e *MemberOfExpr) exprNode() {}
 
 // SetTransactionStmt represents a SET TRANSACTION statement.
 type SetTransactionStmt struct {
-	Loc            Loc
+	Loc
 	Scope          string // GLOBAL, SESSION, or ""
 	IsolationLevel string // READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, SERIALIZABLE
 	AccessMode     string // READ ONLY, READ WRITE
@@ -2919,7 +2723,6 @@ type SetTransactionStmt struct {
 	AsOf ExprNode
 }
 
-func (s *SetTransactionStmt) nodeTag()  {}
 func (s *SetTransactionStmt) stmtNode() {}
 
 // XAStmtType enumerates XA statement types.
@@ -2936,7 +2739,7 @@ const (
 
 // XAStmt represents an XA distributed transaction statement.
 type XAStmt struct {
-	Loc      Loc
+	Loc
 	Type     XAStmtType
 	Xid      []ExprNode // gtrid [, bqual [, formatID]]
 	Join     bool       // JOIN option for XA START
@@ -2947,32 +2750,29 @@ type XAStmt struct {
 	Convert  bool       // CONVERT XID option for XA RECOVER
 }
 
-func (s *XAStmt) nodeTag()  {}
 func (s *XAStmt) stmtNode() {}
 
 // CallStmt represents a CALL procedure_name([arg[,arg]...]) statement.
 type CallStmt struct {
-	Loc  Loc
+	Loc
 	Name *TableRef
 	Args []ExprNode
 }
 
-func (s *CallStmt) nodeTag()  {}
 func (s *CallStmt) stmtNode() {}
 
 // HandlerOpenStmt represents a HANDLER tbl_name OPEN [AS alias] statement.
 type HandlerOpenStmt struct {
-	Loc   Loc
+	Loc
 	Table *TableRef
 	Alias string
 }
 
-func (s *HandlerOpenStmt) nodeTag()  {}
 func (s *HandlerOpenStmt) stmtNode() {}
 
 // HandlerReadStmt represents a HANDLER tbl_name READ ... statement.
 type HandlerReadStmt struct {
-	Loc       Loc
+	Loc
 	Table     *TableRef
 	Direction string   // FIRST, NEXT, PREV, LAST
 	Index     string   // index name for index-based reads
@@ -2980,80 +2780,71 @@ type HandlerReadStmt struct {
 	Limit     *Limit   // LIMIT clause
 }
 
-func (s *HandlerReadStmt) nodeTag()  {}
 func (s *HandlerReadStmt) stmtNode() {}
 
 // HandlerCloseStmt represents a HANDLER tbl_name CLOSE statement.
 type HandlerCloseStmt struct {
-	Loc   Loc
+	Loc
 	Table *TableRef
 }
 
-func (s *HandlerCloseStmt) nodeTag()  {}
 func (s *HandlerCloseStmt) stmtNode() {}
 
 // GetDiagnosticsStmt represents a GET DIAGNOSTICS statement.
 type GetDiagnosticsStmt struct {
-	Loc             Loc
+	Loc
 	Stacked         bool               // STACKED (vs CURRENT, which is default)
 	StatementInfo   bool               // true = statement info items, false = condition info items
 	ConditionNumber ExprNode           // condition number (only when StatementInfo is false)
 	Items           []*DiagnosticsItem // target = item_name pairs
 }
 
-func (s *GetDiagnosticsStmt) nodeTag()  {}
 func (s *GetDiagnosticsStmt) stmtNode() {}
 
 // DiagnosticsItem represents a diagnostics item (target = item_name).
 type DiagnosticsItem struct {
-	Loc    Loc
+	Loc
 	Target Node   // target: *VariableRef or *ColumnRef (local variable)
 	Name   string // item name (e.g. NUMBER, ROW_COUNT, MESSAGE_TEXT, etc.)
 }
 
-func (d *DiagnosticsItem) nodeTag() {}
-
 // BeginEndBlock represents a BEGIN...END compound statement block.
 type BeginEndBlock struct {
-	Loc      Loc
+	Loc
 	Label    string // optional begin label name
 	EndLabel string // optional end label name
 	Stmts    []Node // statements inside the block
 }
 
-func (s *BeginEndBlock) nodeTag()  {}
 func (s *BeginEndBlock) stmtNode() {}
 
 // DeclareVarStmt represents a DECLARE variable statement inside a compound block.
 type DeclareVarStmt struct {
-	Loc      Loc
+	Loc
 	Names    []string  // variable names
 	TypeName *DataType // data type
 	Default  ExprNode  // DEFAULT value (may be nil)
 }
 
-func (s *DeclareVarStmt) nodeTag()  {}
 func (s *DeclareVarStmt) stmtNode() {}
 
 // DeclareHandlerStmt represents a DECLARE ... HANDLER FOR statement.
 type DeclareHandlerStmt struct {
-	Loc        Loc
+	Loc
 	Action     string   // CONTINUE, EXIT, or UNDO
 	Conditions []string // condition values
 	Stmt       Node     // handler statement body
 }
 
-func (s *DeclareHandlerStmt) nodeTag()  {}
 func (s *DeclareHandlerStmt) stmtNode() {}
 
 // DeclareCursorStmt represents a DECLARE ... CURSOR FOR statement.
 type DeclareCursorStmt struct {
-	Loc    Loc
+	Loc
 	Name   string      // cursor name
 	Select *SelectStmt // select statement
 }
 
-func (s *DeclareCursorStmt) nodeTag()  {}
 func (s *DeclareCursorStmt) stmtNode() {}
 
 // TableStmt represents a TABLE query primary (MySQL 8.0.19+).
@@ -3063,11 +2854,10 @@ func (s *DeclareCursorStmt) stmtNode() {}
 // the clauses after it. A TABLE statement, and a TABLE in any other position,
 // is a SelectStmt over a TableStmt.
 type TableStmt struct {
-	Loc   Loc
+	Loc
 	Table *TableRef // table name
 }
 
-func (s *TableStmt) nodeTag()  {}
 func (s *TableStmt) stmtNode() {}
 
 // ValuesStmt represents a VALUES query primary (MySQL 8.0.19+).
@@ -3077,11 +2867,10 @@ func (s *TableStmt) stmtNode() {}
 // the clauses after it. A VALUES statement, and a VALUES in any other
 // position, is a SelectStmt over a ValuesStmt.
 type ValuesStmt struct {
-	Loc  Loc
+	Loc
 	Rows [][]ExprNode // list of ROW(...) value lists
 }
 
-func (s *ValuesStmt) nodeTag()  {}
 func (s *ValuesStmt) stmtNode() {}
 
 // ValuesColumnName returns the name of the i'th (0-based) output column of a
@@ -3098,127 +2887,113 @@ func ValuesColumnName(i int) string {
 
 // IfStmt represents an IF/ELSEIF/ELSE compound statement.
 type IfStmt struct {
-	Loc      Loc
+	Loc
 	Cond     ExprNode  // IF condition
 	ThenList []Node    // THEN statement list
 	ElseIfs  []*ElseIf // ELSEIF clauses
 	ElseList []Node    // ELSE statement list (may be nil)
 }
 
-func (s *IfStmt) nodeTag()  {}
 func (s *IfStmt) stmtNode() {}
 
 // ElseIf represents an ELSEIF clause within an IF statement.
 type ElseIf struct {
-	Loc      Loc
+	Loc
 	Cond     ExprNode // ELSEIF condition
 	ThenList []Node   // THEN statement list
 }
 
-func (e *ElseIf) nodeTag() {}
-
 // CaseStmtNode represents a CASE statement (not expression) in stored programs.
 type CaseStmtNode struct {
-	Loc      Loc
+	Loc
 	Operand  ExprNode        // simple CASE operand (nil for searched CASE)
 	Whens    []*CaseStmtWhen // WHEN clauses
 	ElseList []Node          // ELSE statement list (may be nil)
 }
 
-func (s *CaseStmtNode) nodeTag()  {}
 func (s *CaseStmtNode) stmtNode() {}
 
 // CaseStmtWhen represents a WHEN clause in a CASE statement.
 type CaseStmtWhen struct {
-	Loc      Loc
+	Loc
 	Cond     ExprNode // WHEN condition/value
 	ThenList []Node   // THEN statement list
 }
 
-func (w *CaseStmtWhen) nodeTag() {}
-
 // WhileStmt represents a WHILE loop compound statement.
 type WhileStmt struct {
-	Loc      Loc
+	Loc
 	Label    string   // optional begin label
 	EndLabel string   // optional end label
 	Cond     ExprNode // loop condition
 	Stmts    []Node   // statement list
 }
 
-func (s *WhileStmt) nodeTag()  {}
 func (s *WhileStmt) stmtNode() {}
 
 // RepeatStmt represents a REPEAT loop compound statement.
 type RepeatStmt struct {
-	Loc      Loc
+	Loc
 	Label    string   // optional begin label
 	EndLabel string   // optional end label
 	Stmts    []Node   // statement list
 	Cond     ExprNode // UNTIL condition
 }
 
-func (s *RepeatStmt) nodeTag()  {}
 func (s *RepeatStmt) stmtNode() {}
 
 // LeaveStmt represents a LEAVE statement.
 type LeaveStmt struct {
-	Loc   Loc
+	Loc
 	Label string
 }
 
-func (s *LeaveStmt) nodeTag()  {}
 func (s *LeaveStmt) stmtNode() {}
 
 // IterateStmt represents an ITERATE statement.
 type IterateStmt struct {
-	Loc   Loc
+	Loc
 	Label string
 }
 
-func (s *IterateStmt) nodeTag()  {}
 func (s *IterateStmt) stmtNode() {}
 
 // ReturnStmt represents a RETURN statement in stored functions.
 type ReturnStmt struct {
-	Loc  Loc
+	Loc
 	Expr ExprNode
 }
 
-func (s *ReturnStmt) nodeTag()  {}
 func (s *ReturnStmt) stmtNode() {}
 
 // OpenCursorStmt represents an OPEN cursor_name statement.
 type OpenCursorStmt struct {
-	Loc  Loc
+	Loc
 	Name string
 }
 
-func (s *OpenCursorStmt) nodeTag()  {}
 func (s *OpenCursorStmt) stmtNode() {}
 
 // FetchCursorStmt represents a FETCH cursor_name INTO var_name [, var_name] ... statement.
 type FetchCursorStmt struct {
-	Loc  Loc
+	Loc
 	Name string   // cursor name
 	Into []string // variable names
 }
 
-func (s *FetchCursorStmt) nodeTag()  {}
 func (s *FetchCursorStmt) stmtNode() {}
 
 // CloseCursorStmt represents a CLOSE cursor_name statement.
 type CloseCursorStmt struct {
-	Loc  Loc
+	Loc
 	Name string
 }
 
-func (s *CloseCursorStmt) nodeTag()  {}
 func (s *CloseCursorStmt) stmtNode() {}
 
 // CloneStmt represents a CLONE statement (MySQL 8.0.17+).
 type CloneStmt struct {
-	Loc        Loc
+	Loc
 	Local      bool   // true = CLONE LOCAL, false = CLONE INSTANCE FROM
 	Directory  string // DATA DIRECTORY path
 	User       string // remote user (CLONE INSTANCE only)
@@ -3228,45 +3003,40 @@ type CloneStmt struct {
 	RequireSSL *bool  // nil = not specified, true = REQUIRE SSL, false = REQUIRE NO SSL
 }
 
-func (s *CloneStmt) nodeTag()  {}
 func (s *CloneStmt) stmtNode() {}
 
 // InstallPluginStmt represents an INSTALL PLUGIN statement.
 type InstallPluginStmt struct {
-	Loc        Loc
+	Loc
 	PluginName string // plugin name
 	Soname     string // shared library name
 }
 
-func (s *InstallPluginStmt) nodeTag()  {}
 func (s *InstallPluginStmt) stmtNode() {}
 
 // UninstallPluginStmt represents an UNINSTALL PLUGIN statement.
 type UninstallPluginStmt struct {
-	Loc        Loc
+	Loc
 	PluginName string // plugin name
 }
 
-func (s *UninstallPluginStmt) nodeTag()  {}
 func (s *UninstallPluginStmt) stmtNode() {}
 
 // InstallComponentStmt represents an INSTALL COMPONENT statement.
 type InstallComponentStmt struct {
-	Loc        Loc
+	Loc
 	Components []string      // component names (string literals)
 	SetVars    []*Assignment // optional SET variable = expr list
 }
 
-func (s *InstallComponentStmt) nodeTag()  {}
 func (s *InstallComponentStmt) stmtNode() {}
 
 // UninstallComponentStmt represents an UNINSTALL COMPONENT statement.
 type UninstallComponentStmt struct {
-	Loc        Loc
+	Loc
 	Components []string // component names (string literals)
 }
 
-func (s *UninstallComponentStmt) nodeTag()  {}
 func (s *UninstallComponentStmt) stmtNode() {}
 
 // ResourceGroupOption is one option of CREATE or ALTER RESOURCE GROUP
@@ -3291,7 +3061,7 @@ func (s *UninstallComponentStmt) stmtNode() {}
 // information_schema.resource_groups as burstable, but that is the server's
 // rule about an unlimited rate, not something the option list carries.
 type ResourceGroupOption struct {
-	Loc        Loc
+	Loc
 	Name       string
 	Value      string
 	IntValue   uint64
@@ -3300,8 +3070,6 @@ type ResourceGroupOption struct {
 	Runaway    []*ResourceGroupRunawayOption
 	Background []*ResourceGroupBackgroundOption
 }
-
-func (o *ResourceGroupOption) nodeTag() {}
 
 // ResourceGroupRunawayOption is one rule inside QUERY_LIMIT
 // (DirectResourceGroupRunawayOption, TiDB v8.5.5 parser.y:1877).
@@ -3318,7 +3086,7 @@ func (o *ResourceGroupOption) nodeTag() {}
 // A repeated ACTION or WATCH is a syntax error; a repeated EXEC_ELAPSED,
 // PROCESSED_KEYS or RU is not, and v8.5.5 keeps the last of them.
 type ResourceGroupRunawayOption struct {
-	Loc               Loc
+	Loc
 	Name              string
 	Value             string
 	IntValue          uint64
@@ -3329,21 +3097,17 @@ type ResourceGroupRunawayOption struct {
 	DurationUnlimited bool
 }
 
-func (o *ResourceGroupRunawayOption) nodeTag() {}
-
 // ResourceGroupBackgroundOption is one option inside BACKGROUND
 // (DirectResourceGroupBackgroundOption, TiDB v8.5.5 parser.y:2019).
 //
 //	TASK_TYPES         Value, a comma-separated list inside one string
 //	UTILIZATION_LIMIT  IntValue
 type ResourceGroupBackgroundOption struct {
-	Loc      Loc
+	Loc
 	Name     string
 	Value    string
 	IntValue uint64
 }
-
-func (o *ResourceGroupBackgroundOption) nodeTag() {}
 
 // CreateResourceGroupStmt represents a CREATE RESOURCE GROUP statement.
 //
@@ -3353,13 +3117,12 @@ func (o *ResourceGroupBackgroundOption) nodeTag() {}
 //
 // At least one option is required: TiDB answers 1064 for a group with none.
 type CreateResourceGroupStmt struct {
-	Loc         Loc
+	Loc
 	IfNotExists bool
 	Name        string
 	Options     []*ResourceGroupOption
 }
 
-func (s *CreateResourceGroupStmt) nodeTag()  {}
 func (s *CreateResourceGroupStmt) stmtNode() {}
 
 // AlterResourceGroupStmt represents an ALTER RESOURCE GROUP statement.
@@ -3368,13 +3131,12 @@ func (s *CreateResourceGroupStmt) stmtNode() {}
 //
 //	ALTER RESOURCE GROUP [IF EXISTS] group_name option [[,] option] ...
 type AlterResourceGroupStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Name     string
 	Options  []*ResourceGroupOption
 }
 
-func (s *AlterResourceGroupStmt) nodeTag()  {}
 func (s *AlterResourceGroupStmt) stmtNode() {}
 
 // DropResourceGroupStmt represents a DROP RESOURCE GROUP statement.
@@ -3385,12 +3147,11 @@ func (s *AlterResourceGroupStmt) stmtNode() {}
 //
 // One group per statement: TiDB has no list here.
 type DropResourceGroupStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Name     string
 }
 
-func (s *DropResourceGroupStmt) nodeTag()  {}
 func (s *DropResourceGroupStmt) stmtNode() {}
 
 // CalibrateResourceOption is one option of CALIBRATE RESOURCE's dynamic form
@@ -3401,14 +3162,12 @@ func (s *DropResourceGroupStmt) stmtNode() {}
 //	DURATION    Value, a duration TiDB's own parser reads (so '20d' counts),
 //	            or, for DURATION INTERVAL expr unit, Ts and Unit
 type CalibrateResourceOption struct {
-	Loc   Loc
+	Loc
 	Name  string
 	Ts    ExprNode
 	Value string
 	Unit  string
 }
-
-func (o *CalibrateResourceOption) nodeTag() {}
 
 // CalibrateResourceStmt represents a CALIBRATE RESOURCE statement.
 //
@@ -3419,12 +3178,11 @@ func (o *CalibrateResourceOption) nodeTag() {}
 // The two forms do not mix: a statement carries a workload or dynamic
 // options, never both, and may carry neither.
 type CalibrateResourceStmt struct {
-	Loc      Loc
+	Loc
 	Workload string // TPCC, OLTP_READ_WRITE, OLTP_READ_ONLY, OLTP_WRITE_ONLY, TPCH_10
 	Options  []*CalibrateResourceOption
 }
 
-func (s *CalibrateResourceStmt) nodeTag()  {}
 func (s *CalibrateResourceStmt) stmtNode() {}
 
 // QueryWatchOption is one option of QUERY WATCH ADD (QueryWatchOption,
@@ -3439,7 +3197,7 @@ func (s *CalibrateResourceStmt) stmtNode() {}
 // One of each kind at most, and the three text kinds share one slot: a
 // statement carries a single SQL_DIGEST, PLAN_DIGEST or SQL_TEXT.
 type QueryWatchOption struct {
-	Loc               Loc
+	Loc
 	Name              string
 	ResourceGroup     string
 	ResourceGroupExpr ExprNode
@@ -3449,19 +3207,16 @@ type QueryWatchOption struct {
 	Pattern           ExprNode
 }
 
-func (o *QueryWatchOption) nodeTag() {}
-
 // AddQueryWatchStmt represents a QUERY WATCH ADD statement.
 //
 // Ref: TiDB v8.5.5 parser.y:16543
 //
 //	QUERY WATCH ADD option [[,] option] ...
 type AddQueryWatchStmt struct {
-	Loc     Loc
+	Loc
 	Options []*QueryWatchOption
 }
 
-func (s *AddQueryWatchStmt) nodeTag()  {}
 func (s *AddQueryWatchStmt) stmtNode() {}
 
 // DropQueryWatchStmt represents a QUERY WATCH REMOVE statement.
@@ -3477,22 +3232,20 @@ func (s *AddQueryWatchStmt) stmtNode() {}
 // The id is unsigned because the grammar's NUM is: the lexer scans it with
 // no sign and up to 2^64-1, which an int64 cannot hold without wrapping.
 type DropQueryWatchStmt struct {
-	Loc Loc
-	ID  uint64
+	Loc
+	ID uint64
 }
 
-func (s *DropQueryWatchStmt) nodeTag()  {}
 func (s *DropQueryWatchStmt) stmtNode() {}
 
 // DropRoutineStmt represents a DROP FUNCTION or DROP PROCEDURE statement.
 type DropRoutineStmt struct {
-	Loc         Loc
+	Loc
 	IsProcedure bool
 	IfExists    bool
 	Name        *TableRef
 }
 
-func (s *DropRoutineStmt) nodeTag()  {}
 func (s *DropRoutineStmt) stmtNode() {}
 
 // ChangeReplicationSourceStmt represents a CHANGE REPLICATION SOURCE TO statement.
@@ -3501,24 +3254,21 @@ func (s *DropRoutineStmt) stmtNode() {}
 //
 //	CHANGE REPLICATION SOURCE TO option [, option] ... [ channel_option ]
 type ChangeReplicationSourceStmt struct {
-	Loc     Loc
+	Loc
 	Options []*ReplicationOption // SOURCE_HOST = '...', etc.
 	Channel string               // FOR CHANNEL channel
 	Legacy  bool                 // true for CHANGE MASTER TO (legacy alias)
 }
 
-func (s *ChangeReplicationSourceStmt) nodeTag()  {}
 func (s *ChangeReplicationSourceStmt) stmtNode() {}
 
 // ReplicationOption represents a single key = value option in CHANGE REPLICATION SOURCE TO.
 type ReplicationOption struct {
-	Loc   Loc
+	Loc
 	Name  string  // e.g. SOURCE_HOST, SOURCE_PORT, SOURCE_LOG_FILE, etc.
 	Value string  // the value as string (number, string literal, or identifier)
 	IDs   []int64 // for IGNORE_SERVER_IDS = (id, id, ...)
 }
-
-func (o *ReplicationOption) nodeTag() {}
 
 // ChangeReplicationFilterStmt represents a CHANGE REPLICATION FILTER statement.
 //
@@ -3526,22 +3276,19 @@ func (o *ReplicationOption) nodeTag() {}
 //
 //	CHANGE REPLICATION FILTER filter[, filter] [FOR CHANNEL channel]
 type ChangeReplicationFilterStmt struct {
-	Loc     Loc
+	Loc
 	Filters []*ReplicationFilter
 	Channel string // FOR CHANNEL channel
 }
 
-func (s *ChangeReplicationFilterStmt) nodeTag()  {}
 func (s *ChangeReplicationFilterStmt) stmtNode() {}
 
 // ReplicationFilter represents a single filter in CHANGE REPLICATION FILTER.
 type ReplicationFilter struct {
-	Loc    Loc
+	Loc
 	Type   string   // REPLICATE_DO_DB, REPLICATE_IGNORE_DB, etc.
 	Values []string // database or table names, or patterns
 }
-
-func (f *ReplicationFilter) nodeTag() {}
 
 // StartReplicaStmt represents a START REPLICA or START SLAVE statement.
 //
@@ -3549,7 +3296,7 @@ func (f *ReplicationFilter) nodeTag() {}
 //
 //	START REPLICA [thread_types] [until_option] [connection_options] [channel_option]
 type StartReplicaStmt struct {
-	Loc         Loc
+	Loc
 	IOThread    bool   // IO_THREAD specified
 	SQLThread   bool   // SQL_THREAD specified
 	UntilType   string // SQL_BEFORE_GTIDS, SQL_AFTER_GTIDS, SOURCE_LOG_FILE, RELAY_LOG_FILE, SQL_AFTER_MTS_GAPS
@@ -3562,7 +3309,6 @@ type StartReplicaStmt struct {
 	Channel     string // FOR CHANNEL channel
 }
 
-func (s *StartReplicaStmt) nodeTag()  {}
 func (s *StartReplicaStmt) stmtNode() {}
 
 // StopReplicaStmt represents a STOP REPLICA or STOP SLAVE statement.
@@ -3571,13 +3317,12 @@ func (s *StartReplicaStmt) stmtNode() {}
 //
 //	STOP REPLICA [thread_types] [channel_option]
 type StopReplicaStmt struct {
-	Loc       Loc
+	Loc
 	IOThread  bool   // IO_THREAD specified
 	SQLThread bool   // SQL_THREAD specified
 	Channel   string // FOR CHANNEL channel
 }
 
-func (s *StopReplicaStmt) nodeTag()  {}
 func (s *StopReplicaStmt) stmtNode() {}
 
 // ResetReplicaStmt represents a RESET REPLICA or RESET SLAVE statement.
@@ -3586,12 +3331,11 @@ func (s *StopReplicaStmt) stmtNode() {}
 //
 //	RESET REPLICA [ALL] [channel_option]
 type ResetReplicaStmt struct {
-	Loc     Loc
+	Loc
 	All     bool   // ALL modifier
 	Channel string // FOR CHANNEL channel
 }
 
-func (s *ResetReplicaStmt) nodeTag()  {}
 func (s *ResetReplicaStmt) stmtNode() {}
 
 // ResetMasterStmt represents a RESET MASTER statement.
@@ -3600,129 +3344,114 @@ func (s *ResetReplicaStmt) stmtNode() {}
 //
 //	RESET MASTER [TO binary_log_file_index_number]
 type ResetMasterStmt struct {
-	Loc Loc
-	To  int64 // TO index number; 0 = not specified
+	Loc
+	To int64 // TO index number; 0 = not specified
 }
 
-func (s *ResetMasterStmt) nodeTag()  {}
 func (s *ResetMasterStmt) stmtNode() {}
 
 // StartGroupReplicationStmt represents a START GROUP_REPLICATION statement.
 type StartGroupReplicationStmt struct {
-	Loc         Loc
+	Loc
 	User        string // USER = 'user'
 	Password    string // PASSWORD = 'pass'
 	DefaultAuth string // DEFAULT_AUTH = 'plugin'
 }
 
-func (s *StartGroupReplicationStmt) nodeTag()  {}
 func (s *StartGroupReplicationStmt) stmtNode() {}
 
 // StopGroupReplicationStmt represents a STOP GROUP_REPLICATION statement.
 type StopGroupReplicationStmt struct {
-	Loc Loc
+	Loc
 }
 
-func (s *StopGroupReplicationStmt) nodeTag()  {}
 func (s *StopGroupReplicationStmt) stmtNode() {}
 
 // AlterInstanceStmt represents an ALTER INSTANCE statement.
 type AlterInstanceStmt struct {
-	Loc               Loc
+	Loc
 	Action            string // ROTATE INNODB MASTER KEY, ROTATE BINLOG MASTER KEY, ENABLE INNODB REDO_LOG, etc.
 	Channel           string // FOR CHANNEL value (RELOAD TLS)
 	NoRollbackOnError bool
 }
 
-func (s *AlterInstanceStmt) nodeTag()  {}
 func (s *AlterInstanceStmt) stmtNode() {}
 
 // LockInstanceStmt represents a LOCK INSTANCE FOR BACKUP statement.
 type LockInstanceStmt struct {
-	Loc Loc
+	Loc
 }
 
-func (s *LockInstanceStmt) nodeTag()  {}
 func (s *LockInstanceStmt) stmtNode() {}
 
 // UnlockInstanceStmt represents an UNLOCK INSTANCE statement.
 type UnlockInstanceStmt struct {
-	Loc Loc
+	Loc
 }
 
-func (s *UnlockInstanceStmt) nodeTag()  {}
 func (s *UnlockInstanceStmt) stmtNode() {}
 
 // BinlogStmt represents a BINLOG 'str' statement.
 type BinlogStmt struct {
-	Loc Loc
+	Loc
 	Str string // base64-encoded string
 }
 
-func (s *BinlogStmt) nodeTag()  {}
 func (s *BinlogStmt) stmtNode() {}
 
 // CacheIndexStmt represents a CACHE INDEX statement.
 type CacheIndexStmt struct {
-	Loc        Loc
+	Loc
 	Tables     []*TableRef
 	Partitions []string // PARTITION (p1, p2, ...) or PARTITION ALL
 	Indexes    []string // INDEX (idx1, idx2, ...)
 	CacheName  string   // IN cache_name
 }
 
-func (s *CacheIndexStmt) nodeTag()  {}
 func (s *CacheIndexStmt) stmtNode() {}
 
 // LoadIndexIntoCacheStmt represents a LOAD INDEX INTO CACHE statement.
 type LoadIndexIntoCacheStmt struct {
-	Loc    Loc
+	Loc
 	Tables []*LoadIndexTable
 }
 
 // LoadIndexTable represents a table entry in LOAD INDEX INTO CACHE.
 type LoadIndexTable struct {
-	Loc          Loc
+	Loc
 	Table        *TableRef
 	Partitions   []string // PARTITION (p0, p1, ...) or ALL
 	Indexes      []string // INDEX|KEY (idx1, idx2, ...)
 	IgnoreLeaves bool     // IGNORE LEAVES
 }
 
-func (n *LoadIndexTable) nodeTag() {}
-
-func (s *LoadIndexIntoCacheStmt) nodeTag()  {}
 func (s *LoadIndexIntoCacheStmt) stmtNode() {}
 
 // ResetPersistStmt represents a RESET PERSIST statement.
 type ResetPersistStmt struct {
-	Loc      Loc
+	Loc
 	IfExists bool
 	Variable string // variable name, or "" for all
 }
 
-func (s *ResetPersistStmt) nodeTag()  {}
 func (s *ResetPersistStmt) stmtNode() {}
 
 // RenameUserStmt represents a RENAME USER statement.
 type RenameUserStmt struct {
-	Loc   Loc
+	Loc
 	Pairs []*RenameUserPair
 }
 
-func (s *RenameUserStmt) nodeTag()  {}
 func (s *RenameUserStmt) stmtNode() {}
 
 // RenameUserPair represents a single old TO new pair in RENAME USER.
 type RenameUserPair struct {
-	Loc     Loc
+	Loc
 	OldUser string
 	OldHost string
 	NewUser string
 	NewHost string
 }
-
-func (p *RenameUserPair) nodeTag() {}
 
 // SetResourceGroupStmt represents a SET RESOURCE GROUP statement.
 //
@@ -3732,20 +3461,18 @@ func (p *RenameUserPair) nodeTag() {}
 //
 // MySQL's FOR thread_id list is not TiDB's: v8.5.5 answers 1064 for it.
 type SetResourceGroupStmt struct {
-	Loc  Loc
+	Loc
 	Name string // group name
 }
 
-func (s *SetResourceGroupStmt) nodeTag()  {}
 func (s *SetResourceGroupStmt) stmtNode() {}
 
 // HelpStmt represents a HELP 'topic' statement.
 type HelpStmt struct {
-	Loc   Loc
+	Loc
 	Topic string
 }
 
-func (s *HelpStmt) nodeTag()  {}
 func (s *HelpStmt) stmtNode() {}
 
 // SplitRegionStmt represents a TiDB SPLIT ... TABLE statement, which
@@ -3760,7 +3487,7 @@ func (s *HelpStmt) stmtNode() {}
 // Ref: TiDB v8.5.5 parser.y:3239-3258 (SplitRegionStmt) and
 // parser.y:3276-3299 (SplitSyntaxOption).
 type SplitRegionStmt struct {
-	Loc Loc
+	Loc
 	// RegionFor is whether the statement spelled REGION FOR.
 	RegionFor bool
 	// Partition is whether the statement spelled the PARTITION keyword
@@ -3779,7 +3506,6 @@ type SplitRegionStmt struct {
 	Opt *SplitOption
 }
 
-func (s *SplitRegionStmt) nodeTag()  {}
 func (s *SplitRegionStmt) stmtNode() {}
 
 // SplitOption is a SPLIT statement's one split specification, in either the
@@ -3793,7 +3519,7 @@ func (s *SplitRegionStmt) stmtNode() {}
 //
 // Ref: TiDB v8.5.5 parser.y:3260-3274 (SplitOption).
 type SplitOption struct {
-	Loc Loc
+	Loc
 	// Ranged is whether this is the BETWEEN form.
 	Ranged bool
 	// ValueLists holds the BY form's rows, one slice per parenthesized
@@ -3811,8 +3537,6 @@ type SplitOption struct {
 	Regions int64
 }
 
-func (o *SplitOption) nodeTag() {}
-
 // DistributeTableStmt represents a TiDB DISTRIBUTE TABLE statement, which
 // schedules a table's or partition's replicas across an engine's stores.
 //
@@ -3826,7 +3550,7 @@ func (o *SplitOption) nodeTag() {}
 //
 // Ref: TiDB v8.5.5 parser.y:3202-3221 (DistributeTableStmt).
 type DistributeTableStmt struct {
-	Loc Loc
+	Loc
 	// Table is the one table being distributed, with its
 	// PARTITION (p, ...) list in Table.Partitions.
 	Table *TableRef
@@ -3839,7 +3563,6 @@ type DistributeTableStmt struct {
 	Timeout string
 }
 
-func (s *DistributeTableStmt) nodeTag()  {}
 func (s *DistributeTableStmt) stmtNode() {}
 
 // AdminKind names the subcommand an AdminStmt carries. TiDB gives each ADMIN
@@ -3912,13 +3635,11 @@ const (
 //
 // Ref: TiDB v8.5.5 parser.y:11460-11487 (AdminShowSlow).
 type AdminSlowSpec struct {
-	Loc    Loc
+	Loc
 	Recent bool
 	Kind   AdminSlowKind
 	Count  uint64
 }
-
-func (s *AdminSlowSpec) nodeTag() {}
 
 // AdminHandleRange is one (begin, end) pair of ADMIN CHECK INDEX's handle
 // range list. Both bounds are unsigned integer literals in the grammar, so
@@ -3926,24 +3647,20 @@ func (s *AdminSlowSpec) nodeTag() {}
 //
 // Ref: TiDB v8.5.5 parser.y:11489-11501 (HandleRangeList, HandleRange).
 type AdminHandleRange struct {
-	Loc   Loc
+	Loc
 	Begin int64
 	End   int64
 }
-
-func (r *AdminHandleRange) nodeTag() {}
 
 // AdminLimit is the LIMIT tail of ADMIN SHOW DDL JOB QUERIES: LIMIT count,
 // LIMIT offset, count, or LIMIT count OFFSET offset.
 //
 // Ref: TiDB v8.5.5 parser.y:11427-11440 (AdminStmtLimitOpt).
 type AdminLimit struct {
-	Loc    Loc
+	Loc
 	Count  uint64
 	Offset uint64
 }
-
-func (l *AdminLimit) nodeTag() {}
 
 // AdminJobOption is one `name = value` of ADMIN ALTER DDL JOBS. The grammar
 // takes any identifier for the name and any signed literal for the value;
@@ -3952,12 +3669,10 @@ func (l *AdminLimit) nodeTag() {}
 //
 // Ref: TiDB v8.5.5 parser.y:11442-11456 (AlterJobOptionList, AlterJobOption).
 type AdminJobOption struct {
-	Loc   Loc
+	Loc
 	Name  string
 	Value ExprNode
 }
-
-func (o *AdminJobOption) nodeTag() {}
 
 // AdminStmt represents a TiDB ADMIN statement. Kind says which subcommand it
 // is, and each subcommand fills only its own operands: a field a kind does not
@@ -3980,7 +3695,7 @@ func (o *AdminJobOption) nodeTag() {}
 //
 // Ref: TiDB v8.5.5 parser.y:11204-11425 (AdminStmt).
 type AdminStmt struct {
-	Loc  Loc
+	Loc
 	Kind AdminKind
 
 	Tables []*TableRef
@@ -4007,7 +3722,6 @@ type AdminStmt struct {
 	CreateTable *CreateTableStmt
 }
 
-func (s *AdminStmt) nodeTag()  {}
 func (s *AdminStmt) stmtNode() {}
 
 // BRIEKind says which of TiDB's backup and restore statements a BRIEStmt is.
@@ -4093,7 +3807,7 @@ const (
 // DBNameList).
 // Ref: https://docs.pingcap.com/tidb/stable/sql-statement-backup/
 type BRIEStmt struct {
-	Loc  Loc
+	Loc
 	Kind BRIEKind
 	// Target says which of Schemas and Tables is filled, and separates
 	// DATABASE * from both.
@@ -4118,7 +3832,6 @@ type BRIEStmt struct {
 	JobID int64
 }
 
-func (s *BRIEStmt) nodeTag()  {}
 func (s *BRIEStmt) stmtNode() {}
 
 // BRIEOptionValue says which of a BRIEOption's value fields carries its
@@ -4165,7 +3878,7 @@ const (
 // Ref: TiDB v8.5.5 parser.y:5759-5869 (the option name rules),
 // 5871-6039 (BRIEOption).
 type BRIEOption struct {
-	Loc   Loc
+	Loc
 	Name  string
 	Value BRIEOptionValue
 	// StrValue carries the value of BRIEValueString, BRIEValueLevel and
@@ -4179,8 +3892,6 @@ type BRIEOption struct {
 	// grammar's TimestampUnit words.
 	Unit string
 }
-
-func (o *BRIEOption) nodeTag() {}
 
 // RecoverTableStmt represents TiDB's RECOVER TABLE, which brings back a
 // table dropped within the GC lifetime.
@@ -4200,7 +3911,7 @@ func (o *BRIEOption) nodeTag() {}
 // Ref: TiDB v8.5.5 parser.y:3039-3059 (RecoverTableStmt).
 // Ref: https://docs.pingcap.com/tidb/stable/sql-statement-recover-table/
 type RecoverTableStmt struct {
-	Loc Loc
+	Loc
 	// ByJob is whether the statement named a DDL job rather than a table.
 	ByJob bool
 	// JobID is the job id of the BY JOB form.
@@ -4213,7 +3924,6 @@ type RecoverTableStmt struct {
 	HasJobNum bool
 }
 
-func (s *RecoverTableStmt) nodeTag()  {}
 func (s *RecoverTableStmt) stmtNode() {}
 
 // FlashbackTableStmt represents FLASHBACK TABLE, which brings back a table
@@ -4236,7 +3946,7 @@ func (s *RecoverTableStmt) stmtNode() {}
 // FlashbackToNewName), lexer.go:272-280 (the toTimestamp token).
 // Ref: https://docs.pingcap.com/tidb/stable/sql-statement-flashback-table/
 type FlashbackTableStmt struct {
-	Loc Loc
+	Loc
 	// Table is the table being brought back, bare or qualified.
 	Table *TableRef
 	// NewName is the TO name, empty when the statement gave none. It is a
@@ -4246,7 +3956,6 @@ type FlashbackTableStmt struct {
 	NewNameLoc Loc
 }
 
-func (s *FlashbackTableStmt) nodeTag()  {}
 func (s *FlashbackTableStmt) stmtNode() {}
 
 // FlashbackDatabaseStmt represents FLASHBACK DATABASE, which brings back a
@@ -4262,7 +3971,7 @@ func (s *FlashbackTableStmt) stmtNode() {}
 // Ref: TiDB v8.5.5 parser.y:3160-3166 (FlashbackDatabaseStmt).
 // Ref: https://docs.pingcap.com/tidb/stable/sql-statement-flashback-database/
 type FlashbackDatabaseStmt struct {
-	Loc Loc
+	Loc
 	// Name is the database being brought back, a bare identifier:
 	// `FLASHBACK DATABASE a.b` is a syntax error.
 	Name string
@@ -4274,7 +3983,6 @@ type FlashbackDatabaseStmt struct {
 	NewNameLoc Loc
 }
 
-func (s *FlashbackDatabaseStmt) nodeTag()  {}
 func (s *FlashbackDatabaseStmt) stmtNode() {}
 
 // FlashbackScope says what a FLASHBACK ... TO TIMESTAMP or TO TSO rolls
@@ -4308,7 +4016,7 @@ const (
 // Ref: TiDB v8.5.5 parser.y:3067-3124 (FlashbackToTimestampStmt).
 // Ref: https://docs.pingcap.com/tidb/stable/sql-statement-flashback-cluster/
 type FlashbackToTimestampStmt struct {
-	Loc Loc
+	Loc
 	// Scope says which of Tables and Database is filled, and separates the
 	// cluster form, which fills neither.
 	Scope FlashbackScope
@@ -4327,7 +4035,6 @@ type FlashbackToTimestampStmt struct {
 	TSO uint64
 }
 
-func (s *FlashbackToTimestampStmt) nodeTag()  {}
 func (s *FlashbackToTimestampStmt) stmtNode() {}
 
 // RecommendIndexAction says which RECOMMEND INDEX statement a node is.
@@ -4352,7 +4059,7 @@ const (
 // Ref: TiDB v8.5.5 parser.y:14346-14426 (RecommendIndexStmt).
 // Ref: https://docs.pingcap.com/tidb/stable/index-advisor/
 type RecommendIndexStmt struct {
-	Loc    Loc
+	Loc
 	Action RecommendIndexAction
 	// HasSQL says FOR was written, and SQL is its one string literal, which
 	// the parser does not read: `RECOMMEND INDEX RUN FOR 'x'` parses and fails
@@ -4365,18 +4072,15 @@ type RecommendIndexStmt struct {
 	Options []*RecommendIndexOption
 }
 
-func (s *RecommendIndexStmt) nodeTag()  {}
 func (s *RecommendIndexStmt) stmtNode() {}
 
 // RecommendIndexOption is one name = literal of a RECOMMEND INDEX statement.
 // The grammar takes a Literal, not an expression: -1, (1) and 1 + 1 are 1064s.
 type RecommendIndexOption struct {
-	Loc   Loc
+	Loc
 	Name  string
 	Value ExprNode
 }
-
-func (o *RecommendIndexOption) nodeTag() {}
 
 // SetConfigStmt represents SET CONFIG, which changes a cluster component's
 // configuration while it runs. The statement names either a component type or
@@ -4385,7 +4089,7 @@ func (o *RecommendIndexOption) nodeTag() {}
 // Ref: TiDB v8.5.5 parser.y:10781-10788 (SetStmt), 10931-10940 (ConfigItemName).
 // Ref: https://docs.pingcap.com/tidb/stable/dynamic-config/
 type SetConfigStmt struct {
-	Loc Loc
+	Loc
 	// Type is the component word, lowercased as upstream records it. The
 	// parser takes any name: v8.5.5 answers 1105 "unknown type" for the ones
 	// it does not know when the statement runs.
@@ -4401,7 +4105,6 @@ type SetConfigStmt struct {
 	Value ExprNode
 }
 
-func (s *SetConfigStmt) nodeTag()  {}
 func (s *SetConfigStmt) stmtNode() {}
 
 // AlterRangeStmt represents ALTER RANGE name PLACEMENT POLICY ..., which sets
@@ -4414,7 +4117,7 @@ func (s *SetConfigStmt) stmtNode() {}
 // Ref: TiDB v8.5.5 parser.y:13764-13769 (AlterRangeStmt), 2068-2084
 // (PlacementPolicyOption).
 type AlterRangeStmt struct {
-	Loc  Loc
+	Loc
 	Name string
 	// Policy is the policy as written, by name or as a string, and "DEFAULT" for
 	// the keyword forms. v8.5.5 clears the policy for every spelling of default,
@@ -4423,7 +4126,6 @@ type AlterRangeStmt struct {
 	Policy string
 }
 
-func (s *AlterRangeStmt) nodeTag()  {}
 func (s *AlterRangeStmt) stmtNode() {}
 
 // CancelDistributionJobStmt represents CANCEL DISTRIBUTION JOB job_id, which
@@ -4431,11 +4133,10 @@ func (s *AlterRangeStmt) stmtNode() {}
 //
 // Ref: TiDB v8.5.5 parser.y:3198-3204 (CancelDistributionJobStmt).
 type CancelDistributionJobStmt struct {
-	Loc   Loc
+	Loc
 	JobID int64
 }
 
-func (s *CancelDistributionJobStmt) nodeTag()  {}
 func (s *CancelDistributionJobStmt) stmtNode() {}
 
 // CancelImportJobStmt represents CANCEL IMPORT JOB job_id, which cancels an
@@ -4443,9 +4144,8 @@ func (s *CancelDistributionJobStmt) stmtNode() {}
 //
 // Ref: TiDB v8.5.5 parser.y:6089-6096 (CancelImportStmt).
 type CancelImportJobStmt struct {
-	Loc   Loc
+	Loc
 	JobID int64
 }
 
-func (s *CancelImportJobStmt) nodeTag()  {}
 func (s *CancelImportJobStmt) stmtNode() {}

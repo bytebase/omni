@@ -71,3 +71,18 @@ func TestExecResultLineWithDelimiter(t *testing.T) {
 		}
 	}
 }
+
+// TestExecResultLineSkippedStatement pins the line of a statement the catalog
+// does not run.
+func TestExecResultLineSkippedStatement(t *testing.T) {
+	c := New()
+	c.Exec("CREATE DATABASE test; USE test;", nil) //nolint:errcheck
+
+	results, err := c.Exec("CREATE TABLE t (id INT);\nANALYZE TABLE t;", nil)
+	if err != nil {
+		t.Fatalf("Exec error: %v", err)
+	}
+	if len(results) != 2 || results[1].Line != 2 {
+		t.Fatalf("got %+v, want the second statement on line 2", results)
+	}
+}

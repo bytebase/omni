@@ -761,37 +761,14 @@ func dmlNodeLoc(node ast.Node) ast.Loc {
 	if isNil(node) {
 		return ast.NoLoc()
 	}
-	switch n := node.(type) {
-	case *ast.UpdateStmt:
-		return n.Loc
-	case *ast.DeleteStmt:
-		return n.Loc
-	case *ast.TopClause:
-		return n.Loc
-	case *ast.TableRef:
-		return n.Loc
-	case *ast.TableVarRef:
-		return n.Loc
-	case *ast.TableVarMethodCallRef:
-		return n.Loc
-	case *ast.AliasedTableRef:
-		return n.Loc
-	case *ast.JoinClause:
-		loc := n.Loc
-		leftLoc := dmlNodeLoc(n.Left)
+	loc := node.GetLoc()
+	if join, ok := node.(*ast.JoinClause); ok {
+		leftLoc := dmlNodeLoc(join.Left)
 		if leftLoc.Start >= 0 && (loc.Start < 0 || leftLoc.Start < loc.Start) {
 			loc.Start = leftLoc.Start
 		}
-		return loc
-	case *ast.SetExpr:
-		return n.Loc
-	default:
-		loc := nodeLoc(node)
-		if loc.Start >= 0 {
-			return loc
-		}
-		return ast.NoLoc()
 	}
+	return loc
 }
 
 func isNil(val any) bool {

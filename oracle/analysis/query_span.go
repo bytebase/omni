@@ -3,7 +3,6 @@ package analysis
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 	"unicode"
@@ -2499,68 +2498,51 @@ func expressionName(text string) string {
 	}, text)
 }
 
-func getNodeLoc(node oracleast.Node) oracleast.Loc {
-	value := reflect.ValueOf(node)
-	if value.Kind() != reflect.Pointer || value.IsNil() {
-		return oracleast.NoLoc()
-	}
-	elem := value.Elem()
-	field := elem.FieldByName("Loc")
-	if !field.IsValid() || !field.CanInterface() {
-		return oracleast.NoLoc()
-	}
-	loc, ok := field.Interface().(oracleast.Loc)
-	if !ok {
-		return oracleast.NoLoc()
-	}
-	return loc
-}
-
 func getExprFullLoc(expr oracleast.ExprNode) oracleast.Loc {
 	switch expr := expr.(type) {
 	case *oracleast.BinaryExpr:
-		return mergeLoc(getExprFullLoc(expr.Left), getExprFullLoc(expr.Right), getNodeLoc(expr))
+		return mergeLoc(getExprFullLoc(expr.Left), getExprFullLoc(expr.Right), oracleast.NodeLoc(expr))
 	case *oracleast.UnaryExpr:
-		return mergeLoc(getNodeLoc(expr), getExprFullLoc(expr.Operand))
+		return mergeLoc(oracleast.NodeLoc(expr), getExprFullLoc(expr.Operand))
 	case *oracleast.BoolExpr:
-		return mergeListLoc(expr.Args, getNodeLoc(expr))
+		return mergeListLoc(expr.Args, oracleast.NodeLoc(expr))
 	case *oracleast.FuncCallExpr:
-		return getNodeLoc(expr)
+		return oracleast.NodeLoc(expr)
 	case *oracleast.CaseExpr:
-		return mergeLoc(getNodeLoc(expr), getListLastLoc(expr.Whens), getExprFullLoc(expr.Default))
+		return mergeLoc(oracleast.NodeLoc(expr), getListLastLoc(expr.Whens), getExprFullLoc(expr.Default))
 	case *oracleast.CaseWhen:
-		return mergeLoc(getNodeLoc(expr), getExprFullLoc(expr.Condition), getExprFullLoc(expr.Result))
+		return mergeLoc(oracleast.NodeLoc(expr), getExprFullLoc(expr.Condition), getExprFullLoc(expr.Result))
 	case *oracleast.DecodeExpr:
-		return mergeLoc(getNodeLoc(expr), getListLastLoc(expr.Pairs), getExprFullLoc(expr.Default))
+		return mergeLoc(oracleast.NodeLoc(expr), getListLastLoc(expr.Pairs), getExprFullLoc(expr.Default))
 	case *oracleast.DecodePair:
-		return mergeLoc(getExprFullLoc(expr.Search), getExprFullLoc(expr.Result), getNodeLoc(expr))
+		return mergeLoc(getExprFullLoc(expr.Search), getExprFullLoc(expr.Result), oracleast.NodeLoc(expr))
 	case *oracleast.BetweenExpr:
-		return mergeLoc(getExprFullLoc(expr.Expr), getExprFullLoc(expr.Low), getExprFullLoc(expr.High), getNodeLoc(expr))
+		return mergeLoc(getExprFullLoc(expr.Expr), getExprFullLoc(expr.Low), getExprFullLoc(expr.High), oracleast.NodeLoc(expr))
 	case *oracleast.InExpr:
-		return mergeLoc(getExprFullLoc(expr.Expr), getNodeLoc(expr))
+		return mergeLoc(getExprFullLoc(expr.Expr), oracleast.NodeLoc(expr))
 	case *oracleast.LikeExpr:
-		return mergeLoc(getExprFullLoc(expr.Expr), getExprFullLoc(expr.Pattern), getExprFullLoc(expr.Escape), getNodeLoc(expr))
+		return mergeLoc(getExprFullLoc(expr.Expr), getExprFullLoc(expr.Pattern), getExprFullLoc(expr.Escape), oracleast.NodeLoc(expr))
 	case *oracleast.IsExpr:
-		return mergeLoc(getExprFullLoc(expr.Expr), getNodeLoc(expr))
+		return mergeLoc(getExprFullLoc(expr.Expr), oracleast.NodeLoc(expr))
 	case *oracleast.CastExpr:
-		return mergeLoc(getNodeLoc(expr), getExprFullLoc(expr.Arg))
+		return mergeLoc(oracleast.NodeLoc(expr), getExprFullLoc(expr.Arg))
 	case *oracleast.MultisetExpr:
-		return mergeLoc(getExprFullLoc(expr.Left), getExprFullLoc(expr.Right), getNodeLoc(expr))
+		return mergeLoc(getExprFullLoc(expr.Left), getExprFullLoc(expr.Right), oracleast.NodeLoc(expr))
 	case *oracleast.CursorExpr:
-		return getNodeLoc(expr)
+		return oracleast.NodeLoc(expr)
 	case *oracleast.TreatExpr:
-		return mergeLoc(getNodeLoc(expr), getExprFullLoc(expr.Expr))
+		return mergeLoc(oracleast.NodeLoc(expr), getExprFullLoc(expr.Expr))
 	case *oracleast.ParenExpr:
-		return mergeLoc(getNodeLoc(expr), getExprFullLoc(expr.Expr))
+		return mergeLoc(oracleast.NodeLoc(expr), getExprFullLoc(expr.Expr))
 	default:
-		return getNodeLoc(expr)
+		return oracleast.NodeLoc(expr)
 	}
 }
 
 func mergeListLoc(list *oracleast.List, fallback oracleast.Loc) oracleast.Loc {
 	loc := fallback
 	for _, node := range listItems(list) {
-		loc = mergeLoc(loc, getNodeLoc(node))
+		loc = mergeLoc(loc, oracleast.NodeLoc(node))
 	}
 	return loc
 }
@@ -2568,7 +2550,7 @@ func mergeListLoc(list *oracleast.List, fallback oracleast.Loc) oracleast.Loc {
 func getListLastLoc(list *oracleast.List) oracleast.Loc {
 	var loc oracleast.Loc
 	for _, node := range listItems(list) {
-		loc = mergeLoc(loc, getNodeLoc(node))
+		loc = mergeLoc(loc, oracleast.NodeLoc(node))
 	}
 	return loc
 }

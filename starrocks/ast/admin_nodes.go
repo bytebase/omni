@@ -28,11 +28,8 @@ type AdminStmt struct {
 	// structured (best-effort capture).
 	Args string
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AdminStmt) Tag() NodeTag { return T_AdminStmt }
 
 // Compile-time assertion that *AdminStmt satisfies Node.
 var _ Node = (*AdminStmt)(nil)
@@ -86,11 +83,8 @@ type SystemAlterStmt struct {
 	// alterClause); Verb is then empty.
 	Clause *AlterTableAction
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SystemAlterStmt) Tag() NodeTag { return T_SystemAlterStmt }
 
 // Compile-time assertion that *SystemAlterStmt satisfies Node.
 var _ Node = (*SystemAlterStmt)(nil)
@@ -107,11 +101,8 @@ type CancelDecommissionStmt struct {
 	// Hosts is the list of host:port strings.
 	Hosts []string
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CancelDecommissionStmt) Tag() NodeTag { return T_CancelDecommissionStmt }
 
 // Compile-time assertion that *CancelDecommissionStmt satisfies Node.
 var _ Node = (*CancelDecommissionStmt)(nil)

@@ -1183,13 +1183,20 @@ func astNodeTypes(t *testing.T) []string {
 	t.Helper()
 	file := parseGoFile(t, filepath.Join("..", "ast", "nodes.go"))
 	var nodes []string
-	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || fn.Recv == nil || fn.Name.Name != "GetLoc" {
-			continue
+	ast.Inspect(file, func(n ast.Node) bool {
+		spec, ok := n.(*ast.TypeSpec)
+		if !ok {
+			return true
 		}
-		nodes = append(nodes, fn.Recv.List[0].Type.(*ast.StarExpr).X.(*ast.Ident).Name)
-	}
+		if st, ok := spec.Type.(*ast.StructType); ok {
+			for _, field := range st.Fields.List {
+				if id, ok := field.Type.(*ast.Ident); ok && id.Name == "Loc" && len(field.Names) == 0 {
+					nodes = append(nodes, spec.Name.Name)
+				}
+			}
+		}
+		return true
+	})
 	slices.Sort(nodes)
 	return nodes
 }

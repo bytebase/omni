@@ -11,10 +11,8 @@ import (
 // both roles and privileges, and DENY — as hand-written recursive-descent
 // parsers over the token stream.
 //
-// The statement nodes are returned from parseStmt as ast.Node and carry an
-// ast.NodeTag (trino/ast/nodetags.go); their concrete fields live here in
-// package parser (Trino convention for parser-built node types — see expr.go,
-// datatypes.go).
+// The statement nodes live here in package parser, the Trino convention for
+// parser-built node types (see expr.go, datatypes.go).
 //
 // Legacy ANTLR grammar (TrinoParser.g4) the implementation tracks:
 //
@@ -158,11 +156,8 @@ type CreateRoleStmt struct {
 	Name    *ast.Identifier
 	Admin   *Grantor        // nil unless WITH ADMIN <grantor>
 	Catalog *ast.Identifier // nil unless IN <catalog>
-	Loc     ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *CreateRoleStmt) Tag() ast.NodeTag { return ast.T_CreateRoleStmt }
 
 // DropRoleStmt is DROP ROLE [IF EXISTS] <name> [IN <catalog>].
 //
@@ -172,11 +167,8 @@ type DropRoleStmt struct {
 	IfExists bool
 	Name     *ast.Identifier
 	Catalog  *ast.Identifier // nil unless IN <catalog>
-	Loc      ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *DropRoleStmt) Tag() ast.NodeTag { return ast.T_DropRoleStmt }
 
 // GrantRolesStmt is
 //
@@ -188,11 +180,8 @@ type GrantRolesStmt struct {
 	AdminOption bool
 	GrantedBy   *Grantor        // nil unless GRANTED BY <grantor>
 	Catalog     *ast.Identifier // nil unless IN <catalog>
-	Loc         ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *GrantRolesStmt) Tag() ast.NodeTag { return ast.T_GrantRolesStmt }
 
 // RevokeRolesStmt is
 //
@@ -204,11 +193,8 @@ type RevokeRolesStmt struct {
 	Grantees       []*Principal
 	GrantedBy      *Grantor        // nil unless GRANTED BY <grantor>
 	Catalog        *ast.Identifier // nil unless IN <catalog>
-	Loc            ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *RevokeRolesStmt) Tag() ast.NodeTag { return ast.T_RevokeRolesStmt }
 
 // GrantPrivStmt is
 //
@@ -222,11 +208,8 @@ type GrantPrivStmt struct {
 	On            *GrantTarget
 	Grantee       *Principal
 	GrantOption   bool
-	Loc           ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *GrantPrivStmt) Tag() ast.NodeTag { return ast.T_GrantPrivStmt }
 
 // RevokePrivStmt is
 //
@@ -238,11 +221,8 @@ type RevokePrivStmt struct {
 	Privileges     []*ast.Identifier
 	On             *GrantTarget
 	Grantee        *Principal
-	Loc            ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *RevokePrivStmt) Tag() ast.NodeTag { return ast.T_RevokePrivStmt }
 
 // DenyStmt is
 //
@@ -252,11 +232,8 @@ type DenyStmt struct {
 	Privileges    []*ast.Identifier
 	On            *GrantTarget
 	Grantee       *Principal
-	Loc           ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *DenyStmt) Tag() ast.NodeTag { return ast.T_DenyStmt }
 
 // Compile-time assertions that the statement types satisfy ast.Node.
 var (

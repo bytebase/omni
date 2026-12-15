@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/starrocks/ast"
@@ -82,8 +83,8 @@ func TestCreateView_Basic(t *testing.T) {
 	if stmt.Query == nil {
 		t.Fatal("Query is nil")
 	}
-	if stmt.Query.Tag() != ast.T_SelectStmt {
-		t.Errorf("Query.Tag() = %v, want T_SelectStmt", stmt.Query.Tag())
+	if _, ok := stmt.Query.(*ast.SelectStmt); !ok {
+		t.Errorf("reflect.TypeOf(Query) = %T, want *SelectStmt", stmt.Query)
 	}
 }
 
@@ -94,11 +95,11 @@ func TestCreateView_QueryForms(t *testing.T) {
 	tests := []struct {
 		name string
 		sql  string
-		want ast.NodeTag
+		want reflect.Type
 	}{
-		{"set operation", "CREATE VIEW v AS SELECT 1 AS k UNION ALL SELECT 2 AS k", ast.T_SetOpStmt},
-		{"with clause", "CREATE VIEW v AS WITH c AS (SELECT 1 AS k) SELECT k FROM c", ast.T_SelectStmt},
-		{"parenthesized", "CREATE VIEW v AS (SELECT 1 AS k)", ast.T_ParenSelect},
+		{"set operation", "CREATE VIEW v AS SELECT 1 AS k UNION ALL SELECT 2 AS k", reflect.TypeFor[*ast.SetOpStmt]()},
+		{"with clause", "CREATE VIEW v AS WITH c AS (SELECT 1 AS k) SELECT k FROM c", reflect.TypeFor[*ast.SelectStmt]()},
+		{"parenthesized", "CREATE VIEW v AS (SELECT 1 AS k)", reflect.TypeFor[*ast.ParenSelect]()},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -106,8 +107,8 @@ func TestCreateView_QueryForms(t *testing.T) {
 			if stmt.Query == nil {
 				t.Fatal("Query is nil")
 			}
-			if stmt.Query.Tag() != test.want {
-				t.Errorf("Query.Tag() = %v, want %v", stmt.Query.Tag(), test.want)
+			if reflect.TypeOf(stmt.Query) != test.want {
+				t.Errorf("reflect.TypeOf(Query) = %T, want %v", stmt.Query, test.want)
 			}
 		})
 	}
@@ -269,8 +270,8 @@ func TestAlterView_Basic(t *testing.T) {
 	if stmt.Query == nil {
 		t.Fatal("Query is nil")
 	}
-	if stmt.Query.Tag() != ast.T_SelectStmt {
-		t.Errorf("Query.Tag() = %v, want T_SelectStmt", stmt.Query.Tag())
+	if _, ok := stmt.Query.(*ast.SelectStmt); !ok {
+		t.Errorf("reflect.TypeOf(Query) = %T, want *SelectStmt", stmt.Query)
 	}
 }
 
@@ -279,10 +280,10 @@ func TestAlterView_QueryForms(t *testing.T) {
 	tests := []struct {
 		name string
 		sql  string
-		want ast.NodeTag
+		want reflect.Type
 	}{
-		{"set operation", "ALTER VIEW v AS SELECT 1 AS k UNION ALL SELECT 2 AS k", ast.T_SetOpStmt},
-		{"with clause", "ALTER VIEW v AS WITH c AS (SELECT 1 AS k) SELECT k FROM c", ast.T_SelectStmt},
+		{"set operation", "ALTER VIEW v AS SELECT 1 AS k UNION ALL SELECT 2 AS k", reflect.TypeFor[*ast.SetOpStmt]()},
+		{"with clause", "ALTER VIEW v AS WITH c AS (SELECT 1 AS k) SELECT k FROM c", reflect.TypeFor[*ast.SelectStmt]()},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -290,8 +291,8 @@ func TestAlterView_QueryForms(t *testing.T) {
 			if stmt.Query == nil {
 				t.Fatal("Query is nil")
 			}
-			if stmt.Query.Tag() != test.want {
-				t.Errorf("Query.Tag() = %v, want %v", stmt.Query.Tag(), test.want)
+			if reflect.TypeOf(stmt.Query) != test.want {
+				t.Errorf("reflect.TypeOf(Query) = %T, want %v", stmt.Query, test.want)
 			}
 		})
 	}
@@ -350,22 +351,3 @@ func TestDropView_QualifiedName(t *testing.T) {
 // ---------------------------------------------------------------------------
 // Node tags
 // ---------------------------------------------------------------------------
-
-func TestViewNodeTags(t *testing.T) {
-	cv := &ast.CreateViewStmt{}
-	if cv.Tag() != ast.T_CreateViewStmt {
-		t.Errorf("CreateViewStmt.Tag() = %v, want T_CreateViewStmt", cv.Tag())
-	}
-	av := &ast.AlterViewStmt{}
-	if av.Tag() != ast.T_AlterViewStmt {
-		t.Errorf("AlterViewStmt.Tag() = %v, want T_AlterViewStmt", av.Tag())
-	}
-	dv := &ast.DropViewStmt{}
-	if dv.Tag() != ast.T_DropViewStmt {
-		t.Errorf("DropViewStmt.Tag() = %v, want T_DropViewStmt", dv.Tag())
-	}
-	vc := &ast.ViewColumn{}
-	if vc.Tag() != ast.T_ViewColumn {
-		t.Errorf("ViewColumn.Tag() = %v, want T_ViewColumn", vc.Tag())
-	}
-}

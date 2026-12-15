@@ -8,10 +8,9 @@ import (
 // transaction-control (TCL) statements — START TRANSACTION, COMMIT, and
 // ROLLBACK — as hand-written recursive-descent parsers over the token stream.
 //
-// The statement nodes are returned from parseStmt as ast.Node and so carry an
-// ast.NodeTag (declared in trino/ast/nodetags.go); their concrete fields live
-// here in package parser, matching the Trino convention for parser-built node
-// types (Expr in expr.go, DataType in datatypes.go).
+// The statement nodes live here in package parser, matching the Trino
+// convention for parser-built node types (Expr in expr.go, DataType in
+// datatypes.go).
 //
 // Legacy ANTLR grammar (TrinoParser.g4) the implementation tracks:
 //
@@ -99,31 +98,22 @@ type TransactionMode struct {
 // comma-separated transaction modes.
 type StartTransactionStmt struct {
 	Modes []*TransactionMode
-	Loc   ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *StartTransactionStmt) Tag() ast.NodeTag { return ast.T_StartTransactionStmt }
 
 // CommitStmt is a COMMIT [WORK] statement. Work records whether the optional,
 // no-op WORK keyword was present (preserved for source-faithful deparse).
 type CommitStmt struct {
 	Work bool
-	Loc  ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *CommitStmt) Tag() ast.NodeTag { return ast.T_CommitStmt }
 
 // RollbackStmt is a ROLLBACK [WORK] statement. Work records whether the
 // optional, no-op WORK keyword was present.
 type RollbackStmt struct {
 	Work bool
-	Loc  ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *RollbackStmt) Tag() ast.NodeTag { return ast.T_RollbackStmt }
 
 // Compile-time assertions that the statement types satisfy ast.Node.
 var (

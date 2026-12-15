@@ -58,16 +58,15 @@ import "github.com/bytebase/omni/trino/ast"
 //	   reject (INVALID_LABEL), which is NOT a syntax error.
 
 // ---------------------------------------------------------------------------
-// Row-pattern node hierarchy (parser-package types; not ast.Node — matching the
+// Row-pattern node hierarchy (parser-package types, matching the
 // Relation / Expr / DataType convention, see relation.go / expr.go headers)
 // ---------------------------------------------------------------------------
 
 // RowPattern is the interface implemented by every node of a MATCH_RECOGNIZE
-// row pattern (the rowPattern / patternPrimary rules). Span returns the source
-// byte range; concrete fields are reached by a Go type switch.
+// row pattern (the rowPattern / patternPrimary rules). Concrete fields are reached
+// by a Go type switch.
 type RowPattern interface {
-	// Span returns the source byte range covered by the pattern.
-	Span() ast.Loc
+	ast.Node
 	// rowPatternNode is a marker preventing unrelated types from satisfying it.
 	rowPatternNode()
 }
@@ -78,10 +77,9 @@ type RowPattern interface {
 type PatternConcat struct {
 	Left  RowPattern
 	Right RowPattern
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *PatternConcat) Span() ast.Loc { return n.Loc }
 func (*PatternConcat) rowPatternNode() {}
 
 // PatternAlternation is an alternation `left | right` (the patternAlternation
@@ -91,10 +89,9 @@ func (*PatternConcat) rowPatternNode() {}
 type PatternAlternation struct {
 	Left  RowPattern
 	Right RowPattern
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *PatternAlternation) Span() ast.Loc { return n.Loc }
 func (*PatternAlternation) rowPatternNode() {}
 
 // QuantifiedPattern is a patternPrimary with an optional trailing quantifier
@@ -102,10 +99,9 @@ func (*PatternAlternation) rowPatternNode() {}
 type QuantifiedPattern struct {
 	Primary    RowPattern
 	Quantifier *PatternQuantifier // nil when the primary is unquantified
-	Loc        ast.Loc
+	ast.Loc
 }
 
-func (n *QuantifiedPattern) Span() ast.Loc { return n.Loc }
 func (*QuantifiedPattern) rowPatternNode() {}
 
 // PatternVariable is a primary pattern variable `identifier` (the patternVariable
@@ -113,19 +109,17 @@ func (*QuantifiedPattern) rowPatternNode() {}
 // DEFINE (or the implicit always-true variable).
 type PatternVariable struct {
 	Name *ast.Identifier
-	Loc  ast.Loc
+	ast.Loc
 }
 
-func (n *PatternVariable) Span() ast.Loc { return n.Loc }
 func (*PatternVariable) rowPatternNode() {}
 
 // EmptyPattern is the empty pattern `()` (the emptyPattern alternative): matches
 // an empty sequence of rows.
 type EmptyPattern struct {
-	Loc ast.Loc
+	ast.Loc
 }
 
-func (n *EmptyPattern) Span() ast.Loc { return n.Loc }
 func (*EmptyPattern) rowPatternNode() {}
 
 // PatternPermutation is `PERMUTE ( rowPattern (, rowPattern)* )` (the
@@ -133,20 +127,18 @@ func (*EmptyPattern) rowPatternNode() {}
 // patterns. Patterns holds the operands (at least one).
 type PatternPermutation struct {
 	Patterns []RowPattern
-	Loc      ast.Loc
+	ast.Loc
 }
 
-func (n *PatternPermutation) Span() ast.Loc { return n.Loc }
 func (*PatternPermutation) rowPatternNode() {}
 
 // GroupedPattern is a parenthesized pattern `( rowPattern )` (the groupedPattern
 // alternative): groups a sub-pattern, e.g. so a quantifier applies to the whole.
 type GroupedPattern struct {
 	Inner RowPattern
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *GroupedPattern) Span() ast.Loc { return n.Loc }
 func (*GroupedPattern) rowPatternNode() {}
 
 // AnchorPattern is a partition-boundary anchor — `^` (start) or `$` (end) (the
@@ -154,20 +146,18 @@ func (*GroupedPattern) rowPatternNode() {}
 // otherwise it is `$`.
 type AnchorPattern struct {
 	Start bool // true for `^` (partition start), false for `$` (partition end)
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *AnchorPattern) Span() ast.Loc { return n.Loc }
 func (*AnchorPattern) rowPatternNode() {}
 
 // ExcludedPattern is an exclusion `{- rowPattern -}` (the excludedPattern
 // alternative): the matched rows of Inner are excluded from the output.
 type ExcludedPattern struct {
 	Inner RowPattern
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *ExcludedPattern) Span() ast.Loc { return n.Loc }
 func (*ExcludedPattern) rowPatternNode() {}
 
 // PatternQuantifierKind enumerates the patternQuantifier shapes.
@@ -226,7 +216,7 @@ func (p *Parser) parseRowPattern() (RowPattern, error) {
 		left = &PatternAlternation{
 			Left:  left,
 			Right: right,
-			Loc:   ast.Loc{Start: left.Span().Start, End: right.Span().End},
+			Loc:   ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 		}
 	}
 	return left, nil
@@ -248,7 +238,7 @@ func (p *Parser) parsePatternConcat() (RowPattern, error) {
 		left = &PatternConcat{
 			Left:  left,
 			Right: right,
-			Loc:   ast.Loc{Start: left.Span().Start, End: right.Span().End},
+			Loc:   ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 		}
 	}
 	return left, nil
@@ -289,7 +279,7 @@ func (p *Parser) parsePatternFactor() (RowPattern, error) {
 	return &QuantifiedPattern{
 		Primary:    primary,
 		Quantifier: q,
-		Loc:        ast.Loc{Start: primary.Span().Start, End: q.Loc.End},
+		Loc:        ast.Loc{Start: primary.GetLoc().Start, End: q.Loc.End},
 	}, nil
 }
 

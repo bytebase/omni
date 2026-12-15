@@ -1,9 +1,8 @@
 // Package ast defines Trino parse-tree node types.
 //
 // The package mirrors omni's doris/ast, snowflake/ast and mysql/ast
-// conventions: every concrete node implements Node by exposing a
-// Tag() NodeTag method, and every node carries a Loc field for
-// source-position tracking.
+// conventions: every node type embeds Loc, its source range, which makes it a
+// Node.
 //
 // Trino's grammar (derived from the official SqlBase.g4) is large — 81
 // statement forms with deep query/expression layers. This file ships only
@@ -13,23 +12,20 @@
 package ast
 
 // Node is the interface implemented by every Trino parse-tree node.
-//
-// Tag returns a unique NodeTag identifying the concrete type. Use Tag for
-// fast switch dispatch in hot paths; use a Go type assertion when you need
-// to access the concrete fields.
 type Node interface {
-	Tag() NodeTag
+	// GetLoc returns the node's source range. A node type implements it by
+	// embedding Loc.
+	GetLoc() Loc
 }
 
 // Loc represents a source byte range. -1 means "unknown" for either field.
-//
-// Loc is a value type embedded as a plain field on every concrete node;
-// it is NOT part of the Node interface (mirroring doris/ast and
-// snowflake/ast). Helpers in loc.go extract Loc from any Node.
 type Loc struct {
 	Start int // inclusive start byte offset (-1 if unknown)
 	End   int // exclusive end byte offset   (-1 if unknown)
 }
+
+// GetLoc makes every type that embeds Loc a Node.
+func (l Loc) GetLoc() Loc { return l }
 
 // NoLoc returns a Loc with both Start and End set to -1 (unknown).
 func NoLoc() Loc {

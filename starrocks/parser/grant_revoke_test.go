@@ -118,11 +118,11 @@ func TestGrantRevokeGrammar(t *testing.T) {
 	}
 }
 
-func TestGrantRevokeNodeTags(t *testing.T) {
-	if n := parseOne(t, "GRANT SELECT ON *.* TO 'user'@'%'"); n.Tag() != ast.T_GrantStmt {
-		t.Errorf("grant tag = %v, want T_GrantStmt", n.Tag())
+func TestGrantRevokeNodeType(t *testing.T) {
+	if n := parseOne(t, "GRANT SELECT ON *.* TO 'user'@'%'"); reflect.TypeOf(n) != reflect.TypeFor[*ast.GrantStmt]() {
+		t.Errorf("grant type = %T, want *GrantStmt", n)
 	}
-	if n := parseOne(t, "REVOKE SELECT ON db.* FROM 'user'@'%'"); n.Tag() != ast.T_RevokeStmt {
-		t.Errorf("revoke tag = %v, want T_RevokeStmt", n.Tag())
+	if n := parseOne(t, "REVOKE SELECT ON db.* FROM 'user'@'%'"); reflect.TypeOf(n) != reflect.TypeFor[*ast.RevokeStmt]() {
+		t.Errorf("revoke type = %T, want *RevokeStmt", n)
 	}
 }

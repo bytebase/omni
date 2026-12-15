@@ -14,10 +14,8 @@ import (
 // their helpers — as a hand-written recursive-descent parser over the token
 // stream, producing an Expr value tree.
 //
-// Like datatypes.go's DataType, the expression nodes are PARSER-PACKAGE types
-// (Expr, not ast.Node): the Trino ast tag set is closed to the ast-core node
-// (only File/Identifier/QualifiedName), so — matching the types-node precedent —
-// expression nodes live in package parser and carry their own Loc. Later DAG
+// Like datatypes.go's DataType, the expression nodes are PARSER-PACKAGE types.
+// Later DAG
 // nodes (expr-json for the SQL/JSON functions, parser-select for the statement
 // layer, deparse, analysis) embed these Expr values.
 //
@@ -70,16 +68,14 @@ import (
 //	   and leaves the pattern-frame to that node. See function.go.
 
 // ---------------------------------------------------------------------------
-// Expr node hierarchy (parser-package; not ast.Node — see file header)
+// Expr node hierarchy (parser-package — see file header)
 // ---------------------------------------------------------------------------
 
 // Expr is the interface implemented by every Trino expression node produced by
-// this parser. Span returns the source byte range; concrete fields are reached
-// by a Go type switch (mirroring the way DataType is consumed). Expr values are
+// this parser. Concrete fields are reached by a Go type switch (mirroring the way DataType is consumed). Expr values are
 // embedded by later DAG nodes (parser-select, deparse, analysis).
 type Expr interface {
-	// Span returns the source byte range covered by the expression.
-	Span() ast.Loc
+	ast.Node
 	// exprNode is a marker preventing unrelated types from satisfying Expr.
 	exprNode()
 }
@@ -113,31 +109,28 @@ type Literal struct {
 	Value   string
 	Unicode bool   // true for a U&'…' string literal
 	UEscape string // optional UESCAPE character for a U&'…' literal ("" for default '\')
-	Loc     ast.Loc
+	ast.Loc
 }
 
-func (n *Literal) Span() ast.Loc { return n.Loc }
-func (*Literal) exprNode()       {}
+func (*Literal) exprNode() {}
 
 // Parameter is the `?` positional parameter placeholder (the `parameter`
 // primaryExpression alternative).
 type Parameter struct {
-	Loc ast.Loc
+	ast.Loc
 }
 
-func (n *Parameter) Span() ast.Loc { return n.Loc }
-func (*Parameter) exprNode()       {}
+func (*Parameter) exprNode() {}
 
 // ColumnRef is a bare `identifier` used as a value (the columnReference
 // alternative). A dotted reference (a.b.c) is a chain of Dereference around a
 // leading ColumnRef.
 type ColumnRef struct {
 	Name *ast.Identifier
-	Loc  ast.Loc
+	ast.Loc
 }
 
-func (n *ColumnRef) Span() ast.Loc { return n.Loc }
-func (*ColumnRef) exprNode()       {}
+func (*ColumnRef) exprNode() {}
 
 // Dereference is `base . fieldName` (the dereference alternative): field access
 // on a row value, or one step of a dotted name. FieldName is the trailing
@@ -145,32 +138,29 @@ func (*ColumnRef) exprNode()       {}
 type Dereference struct {
 	Base      Expr
 	FieldName *ast.Identifier
-	Loc       ast.Loc
+	ast.Loc
 }
 
-func (n *Dereference) Span() ast.Loc { return n.Loc }
-func (*Dereference) exprNode()       {}
+func (*Dereference) exprNode() {}
 
 // Subscript is `value [ index ]` (the subscript alternative): array/map element
 // access.
 type Subscript struct {
 	Value Expr
 	Index Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *Subscript) Span() ast.Loc { return n.Loc }
-func (*Subscript) exprNode()       {}
+func (*Subscript) exprNode() {}
 
 // UnaryExpr is a prefix `+`/`-` arithmetic operation (arithmeticUnary).
 type UnaryExpr struct {
 	Op      string // "+" or "-"
 	Operand Expr
-	Loc     ast.Loc
+	ast.Loc
 }
 
-func (n *UnaryExpr) Span() ast.Loc { return n.Loc }
-func (*UnaryExpr) exprNode()       {}
+func (*UnaryExpr) exprNode() {}
 
 // BinaryExpr is a binary arithmetic or concatenation operation: `*` `/` `%`
 // `+` `-` `||`.
@@ -178,52 +168,47 @@ type BinaryExpr struct {
 	Op    string
 	Left  Expr
 	Right Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *BinaryExpr) Span() ast.Loc { return n.Loc }
-func (*BinaryExpr) exprNode()       {}
+func (*BinaryExpr) exprNode() {}
 
 // LogicalExpr is a binary AND/OR (the and/or booleanExpression alternatives).
 type LogicalExpr struct {
 	Op    string // "AND" or "OR"
 	Left  Expr
 	Right Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *LogicalExpr) Span() ast.Loc { return n.Loc }
-func (*LogicalExpr) exprNode()       {}
+func (*LogicalExpr) exprNode() {}
 
 // NotExpr is `NOT booleanExpression` (logicalNot).
 type NotExpr struct {
 	Operand Expr
-	Loc     ast.Loc
+	ast.Loc
 }
 
-func (n *NotExpr) Span() ast.Loc { return n.Loc }
-func (*NotExpr) exprNode()       {}
+func (*NotExpr) exprNode() {}
 
 // AtTimeZoneExpr is `value AT TIME ZONE specifier` (atTimeZone). Zone is a
 // string Literal or an IntervalLiteral (timeZoneSpecifier).
 type AtTimeZoneExpr struct {
 	Value Expr
 	Zone  Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *AtTimeZoneExpr) Span() ast.Loc { return n.Loc }
-func (*AtTimeZoneExpr) exprNode()       {}
+func (*AtTimeZoneExpr) exprNode() {}
 
 // ParenExpr is a parenthesized single expression `( expression )`
 // (parenthesizedExpression).
 type ParenExpr struct {
 	Expr Expr
-	Loc  ast.Loc
+	ast.Loc
 }
 
-func (n *ParenExpr) Span() ast.Loc { return n.Loc }
-func (*ParenExpr) exprNode()       {}
+func (*ParenExpr) exprNode() {}
 
 // RowConstructor is `( e , e (, e)* )` (the parenthesized rowConstructor) or
 // `ROW ( e (, e)* )` (the keyword form). Explicit records the ROW keyword form.
@@ -233,22 +218,20 @@ type RowConstructor struct {
 	// of the explicit ROW(...) form; entries are nil when the field has none.
 	Aliases  []*ast.Identifier
 	Explicit bool // true for the ROW(...) spelling
-	Loc      ast.Loc
+	ast.Loc
 }
 
-func (n *RowConstructor) Span() ast.Loc { return n.Loc }
-func (*RowConstructor) exprNode()       {}
+func (*RowConstructor) exprNode() {}
 
 // MethodCall is `value.method(args)` (the methodCall primaryExpression).
 type MethodCall struct {
 	Value  Expr
 	Method *ast.Identifier
 	Args   []Expr
-	Loc    ast.Loc
+	ast.Loc
 }
 
-func (n *MethodCall) Span() ast.Loc { return n.Loc }
-func (*MethodCall) exprNode()       {}
+func (*MethodCall) exprNode() {}
 
 // StaticMethodCall is `qualifiedName::method(args)` (the staticMethodCall
 // primaryExpression).
@@ -256,31 +239,28 @@ type StaticMethodCall struct {
 	Name   *ast.QualifiedName
 	Method *ast.Identifier
 	Args   []Expr
-	Loc    ast.Loc
+	ast.Loc
 }
 
-func (n *StaticMethodCall) Span() ast.Loc { return n.Loc }
-func (*StaticMethodCall) exprNode()       {}
+func (*StaticMethodCall) exprNode() {}
 
 // NamedArgument is `identifier => expression` (the namedArgument argument
 // alternative), used inside a function or method call's argument list.
 type NamedArgument struct {
 	Name  *ast.Identifier
 	Value Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *NamedArgument) Span() ast.Loc { return n.Loc }
-func (*NamedArgument) exprNode()       {}
+func (*NamedArgument) exprNode() {}
 
 // UniqueExpr is `UNIQUE ( query )` (the unique primaryExpression).
 type UniqueExpr struct {
 	Subquery *SubqueryExpr
-	Loc      ast.Loc
+	ast.Loc
 }
 
-func (n *UniqueExpr) Span() ast.Loc { return n.Loc }
-func (*UniqueExpr) exprNode()       {}
+func (*UniqueExpr) exprNode() {}
 
 // OverlayExpr is `OVERLAY(source PLACING replacement FROM start [FOR length])`
 // (the overlay primaryExpression).
@@ -289,29 +269,26 @@ type OverlayExpr struct {
 	Replacing Expr
 	From      Expr
 	For       Expr // nil when no FOR clause
-	Loc       ast.Loc
+	ast.Loc
 }
 
-func (n *OverlayExpr) Span() ast.Loc { return n.Loc }
-func (*OverlayExpr) exprNode()       {}
+func (*OverlayExpr) exprNode() {}
 
 // AtLocalExpr is `value AT LOCAL` (the atLocal valueExpression).
 type AtLocalExpr struct {
 	Value Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *AtLocalExpr) Span() ast.Loc { return n.Loc }
-func (*AtLocalExpr) exprNode()       {}
+func (*AtLocalExpr) exprNode() {}
 
 // ArrayConstructor is `ARRAY [ e , … ]` (arrayConstructor).
 type ArrayConstructor struct {
 	Elements []Expr
-	Loc      ast.Loc
+	ast.Loc
 }
 
-func (n *ArrayConstructor) Span() ast.Loc { return n.Loc }
-func (*ArrayConstructor) exprNode()       {}
+func (*ArrayConstructor) exprNode() {}
 
 // IntervalLiteral is `INTERVAL [+|-] 'string' field [TO field]`
 // (intervalLiteral / the `interval` rule). Unlike the INTERVAL *type*
@@ -321,11 +298,10 @@ type IntervalLiteral struct {
 	Value string // the decoded string body
 	From  IntervalField
 	To    *IntervalField // nil for the single-field form
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *IntervalLiteral) Span() ast.Loc { return n.Loc }
-func (*IntervalLiteral) exprNode()       {}
+func (*IntervalLiteral) exprNode() {}
 
 // TypeConstructor is `name 'string'` (typeConstructor): a typed literal such as
 // `DATE '2020-01-01'`, `JSON '[1]'`, `BIGINT '7'`, or `DOUBLE PRECISION '1.5'`.
@@ -333,11 +309,10 @@ func (*IntervalLiteral) exprNode()       {}
 type TypeConstructor struct {
 	Name  string
 	Value string // decoded string body
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *TypeConstructor) Span() ast.Loc { return n.Loc }
-func (*TypeConstructor) exprNode()       {}
+func (*TypeConstructor) exprNode() {}
 
 // SubqueryExpr is a placeholder for a subquery appearing inside an expression
 // (B1 in the file header). RawText is the subquery source between the
@@ -356,11 +331,10 @@ type SubqueryExpr struct {
 	// parse scanned raw instead. Use it rather than parsing RawText again:
 	// reparsing the body at every level of n nested subqueries costs O(n²).
 	Query *Query
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *SubqueryExpr) Span() ast.Loc { return n.Loc }
-func (*SubqueryExpr) exprNode()       {}
+func (*SubqueryExpr) exprNode() {}
 
 // SubqueryKind records the syntactic position a subquery placeholder occupies.
 type SubqueryKind int
@@ -398,7 +372,7 @@ func ParseExpression(input string) (Expr, []ParseError) {
 	if p.nestingErr != nil {
 		err = p.nestingErr // see parseSingle
 	} else if err == nil && p.treeTooHigh(expr, len(input)) {
-		err = &ParseError{Position: expr.Span().Start, End: expr.Span().Start, Message: nestingTooDeep}
+		err = &ParseError{Position: expr.GetLoc().Start, End: expr.GetLoc().Start, Message: nestingTooDeep}
 	}
 	if err != nil {
 		if pe, ok := err.(*ParseError); ok {
@@ -456,7 +430,7 @@ func (p *Parser) parseOr() (Expr, error) {
 			Op:    "OR",
 			Left:  left,
 			Right: right,
-			Loc:   ast.Loc{Start: left.Span().Start, End: right.Span().End},
+			Loc:   ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 		}
 	}
 	return left, nil
@@ -478,7 +452,7 @@ func (p *Parser) parseAnd() (Expr, error) {
 			Op:    "AND",
 			Left:  left,
 			Right: right,
-			Loc:   ast.Loc{Start: left.Span().Start, End: right.Span().End},
+			Loc:   ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 		}
 	}
 	return left, nil
@@ -500,7 +474,7 @@ func (p *Parser) parseNot() (Expr, error) {
 		}
 		return &NotExpr{
 			Operand: operand,
-			Loc:     ast.Loc{Start: notTok.Loc.Start, End: operand.Span().End},
+			Loc:     ast.Loc{Start: notTok.Loc.Start, End: operand.GetLoc().End},
 		}, nil
 	}
 	return p.parsePredicated()
@@ -553,7 +527,7 @@ func (p *Parser) parseConcat() (Expr, error) {
 			Op:    "||",
 			Left:  left,
 			Right: right,
-			Loc:   ast.Loc{Start: left.Span().Start, End: right.Span().End},
+			Loc:   ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 		}
 	}
 	return left, nil
@@ -576,7 +550,7 @@ func (p *Parser) parseAdditive() (Expr, error) {
 			Op:    op,
 			Left:  left,
 			Right: right,
-			Loc:   ast.Loc{Start: left.Span().Start, End: right.Span().End},
+			Loc:   ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 		}
 	}
 	return left, nil
@@ -599,7 +573,7 @@ func (p *Parser) parseMultiplicative() (Expr, error) {
 			Op:    op,
 			Left:  left,
 			Right: right,
-			Loc:   ast.Loc{Start: left.Span().Start, End: right.Span().End},
+			Loc:   ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 		}
 	}
 	return left, nil
@@ -621,7 +595,7 @@ func (p *Parser) parseUnary() (Expr, error) {
 		return &UnaryExpr{
 			Op:      string(rune(opTok.Kind)),
 			Operand: operand,
-			Loc:     ast.Loc{Start: opTok.Loc.Start, End: operand.Span().End},
+			Loc:     ast.Loc{Start: opTok.Loc.Start, End: operand.GetLoc().End},
 		}, nil
 	}
 	return p.parseAtTimeZonePostfix()
@@ -647,7 +621,7 @@ func (p *Parser) parseAtTimeZonePostfix() (Expr, error) {
 			localTok := p.advance()
 			expr = &AtLocalExpr{
 				Value: expr,
-				Loc:   ast.Loc{Start: expr.Span().Start, End: localTok.Loc.End},
+				Loc:   ast.Loc{Start: expr.GetLoc().Start, End: localTok.Loc.End},
 			}
 			continue
 		}
@@ -670,7 +644,7 @@ func (p *Parser) parseAtTimeZonePostfix() (Expr, error) {
 		expr = &AtTimeZoneExpr{
 			Value: expr,
 			Zone:  zone,
-			Loc:   ast.Loc{Start: expr.Span().Start, End: zone.Span().End},
+			Loc:   ast.Loc{Start: expr.GetLoc().Start, End: zone.GetLoc().End},
 		}
 	}
 	return expr, nil
@@ -770,7 +744,7 @@ func (p *Parser) parsePostfix(expr Expr) (Expr, error) {
 			expr = &Subscript{
 				Value: expr,
 				Index: index,
-				Loc:   ast.Loc{Start: expr.Span().Start, End: closeTok.Loc.End},
+				Loc:   ast.Loc{Start: expr.GetLoc().Start, End: closeTok.Loc.End},
 			}
 		case int('.'):
 			// `.*` is selectAll, not a primary expression; leave it to the caller.
@@ -804,7 +778,7 @@ func (p *Parser) parsePostfix(expr Expr) (Expr, error) {
 					Value:  expr,
 					Method: method,
 					Args:   args,
-					Loc:    ast.Loc{Start: expr.Span().Start, End: closeTok.Loc.End},
+					Loc:    ast.Loc{Start: expr.GetLoc().Start, End: closeTok.Loc.End},
 				}
 				continue
 			}
@@ -815,7 +789,7 @@ func (p *Parser) parsePostfix(expr Expr) (Expr, error) {
 			expr = &Dereference{
 				Base:      expr,
 				FieldName: method,
-				Loc:       ast.Loc{Start: expr.Span().Start, End: method.Loc.End},
+				Loc:       ast.Loc{Start: expr.GetLoc().Start, End: method.Loc.End},
 			}
 		default:
 			return expr, nil
@@ -1092,7 +1066,7 @@ func (p *Parser) parseLiteral() (Expr, error) {
 			if err != nil {
 				return nil, err
 			}
-			return &UnaryExpr{Op: "-", Operand: num, Loc: ast.Loc{Start: minus.Loc.Start, End: num.Span().End}}, nil
+			return &UnaryExpr{Op: "-", Operand: num, Loc: ast.Loc{Start: minus.Loc.Start, End: num.GetLoc().End}}, nil
 		}
 		return nil, p.syntaxErrorAtCur()
 	}
@@ -1422,7 +1396,7 @@ func (p *Parser) tryParenLambda(startOffset int) (Expr, bool, error) {
 	return &LambdaExpr{
 		Params: params,
 		Body:   body,
-		Loc:    ast.Loc{Start: startOffset, End: body.Span().End},
+		Loc:    ast.Loc{Start: startOffset, End: body.GetLoc().End},
 	}, true, nil
 }
 

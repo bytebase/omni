@@ -10,11 +10,8 @@ type ProcedureParam struct {
 	Direction string // "IN", "OUT", "INOUT", or "" (defaults to IN)
 	Name      string
 	Type      *TypeName
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ProcedureParam) Tag() NodeTag { return T_ProcedureParam }
 
 // CreateProcedureStmt represents:
 //
@@ -30,11 +27,8 @@ type CreateProcedureStmt struct {
 	Parameters  []*ProcedureParam
 	Body        string // raw BEGIN...END body text
 	Comment     string
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateProcedureStmt) Tag() NodeTag { return T_CreateProcedureStmt }
 
 // DropProcedureStmt represents:
 //
@@ -42,8 +36,5 @@ func (n *CreateProcedureStmt) Tag() NodeTag { return T_CreateProcedureStmt }
 type DropProcedureStmt struct {
 	Name     *ObjectName
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropProcedureStmt) Tag() NodeTag { return T_DropProcedureStmt }

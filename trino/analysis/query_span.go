@@ -237,7 +237,7 @@ type cteScope struct {
 // ---------------------------------------------------------------------------
 
 // spanWalker walks the query tree the trino/parser produces (parser-package
-// node types — Query / QueryNode / Relation / Expr — not ast.Node). It
+// node types — Query / QueryNode / Relation / Expr). It
 // maintains:
 //   - a CTE scope stack so bare table references that name a CTE are filtered
 //     out of AccessTables;

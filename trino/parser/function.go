@@ -73,11 +73,10 @@ type FuncCall struct {
 	NullTreatment  string          // "", "IGNORE NULLS", or "RESPECT NULLS"
 	Over           *WindowSpec     // OVER clause, nil when absent
 	OverName       *ast.Identifier // OVER windowName form, nil otherwise
-	Loc            ast.Loc
+	ast.Loc
 }
 
-func (n *FuncCall) Span() ast.Loc { return n.Loc }
-func (*FuncCall) exprNode()       {}
+func (*FuncCall) exprNode() {}
 
 // SortItem is one `expression [ASC|DESC] [NULLS FIRST|LAST]` of an ORDER BY
 // (the sortItem rule), reused by in-aggregate ORDER BY and OVER's ORDER BY.
@@ -93,11 +92,10 @@ type SortItem struct {
 type LambdaExpr struct {
 	Params []*ast.Identifier
 	Body   Expr
-	Loc    ast.Loc
+	ast.Loc
 }
 
-func (n *LambdaExpr) Span() ast.Loc { return n.Loc }
-func (*LambdaExpr) exprNode()       {}
+func (*LambdaExpr) exprNode() {}
 
 // CaseExpr is a simple or searched CASE (simpleCase / searchedCase). Operand is
 // nil for searched CASE. Else is nil when no ELSE branch.
@@ -105,11 +103,10 @@ type CaseExpr struct {
 	Operand Expr // nil for searched CASE
 	Whens   []WhenClause
 	Else    Expr // nil when absent
-	Loc     ast.Loc
+	ast.Loc
 }
 
-func (n *CaseExpr) Span() ast.Loc { return n.Loc }
-func (*CaseExpr) exprNode()       {}
+func (*CaseExpr) exprNode() {}
 
 // WhenClause is one `WHEN condition THEN result` of a CASE expression.
 type WhenClause struct {
@@ -124,22 +121,20 @@ type CastExpr struct {
 	Try  bool
 	Expr Expr
 	Type *DataType
-	Loc  ast.Loc
+	ast.Loc
 }
 
-func (n *CastExpr) Span() ast.Loc { return n.Loc }
-func (*CastExpr) exprNode()       {}
+func (*CastExpr) exprNode() {}
 
 // ExtractExpr is `EXTRACT(field FROM source)` (extract). Field is the unit
 // identifier (YEAR, MONTH, …) kept as source text.
 type ExtractExpr struct {
 	Field  string
 	Source Expr
-	Loc    ast.Loc
+	ast.Loc
 }
 
-func (n *ExtractExpr) Span() ast.Loc { return n.Loc }
-func (*ExtractExpr) exprNode()       {}
+func (*ExtractExpr) exprNode() {}
 
 // SubstringExpr is `SUBSTRING(source FROM start [FOR length])` (the SQL-standard
 // substring spelling). Length is nil when no FOR clause.
@@ -147,11 +142,10 @@ type SubstringExpr struct {
 	Source Expr
 	From   Expr
 	For    Expr // nil when absent
-	Loc    ast.Loc
+	ast.Loc
 }
 
-func (n *SubstringExpr) Span() ast.Loc { return n.Loc }
-func (*SubstringExpr) exprNode()       {}
+func (*SubstringExpr) exprNode() {}
 
 // TrimExpr is `TRIM([spec] [char] FROM source)` or `TRIM(source, char)` (the two
 // trim spellings). Spec is "", "LEADING", "TRAILING", or "BOTH"; Char is the
@@ -160,42 +154,38 @@ type TrimExpr struct {
 	Spec   string
 	Char   Expr // nil when absent
 	Source Expr
-	Loc    ast.Loc
+	ast.Loc
 }
 
-func (n *TrimExpr) Span() ast.Loc { return n.Loc }
-func (*TrimExpr) exprNode()       {}
+func (*TrimExpr) exprNode() {}
 
 // NormalizeExpr is `NORMALIZE(source [, form])` (normalize). Form is "" or one
 // of NFD/NFC/NFKD/NFKC.
 type NormalizeExpr struct {
 	Source Expr
 	Form   string
-	Loc    ast.Loc
+	ast.Loc
 }
 
-func (n *NormalizeExpr) Span() ast.Loc { return n.Loc }
-func (*NormalizeExpr) exprNode()       {}
+func (*NormalizeExpr) exprNode() {}
 
 // PositionExpr is `POSITION(needle IN haystack)` (position).
 type PositionExpr struct {
 	Needle   Expr
 	Haystack Expr
-	Loc      ast.Loc
+	ast.Loc
 }
 
-func (n *PositionExpr) Span() ast.Loc { return n.Loc }
-func (*PositionExpr) exprNode()       {}
+func (*PositionExpr) exprNode() {}
 
 // GroupingExpr is `GROUPING( qualifiedName , … )` (groupingOperation). The
 // argument list may be empty.
 type GroupingExpr struct {
 	Args []*ast.QualifiedName
-	Loc  ast.Loc
+	ast.Loc
 }
 
-func (n *GroupingExpr) Span() ast.Loc { return n.Loc }
-func (*GroupingExpr) exprNode()       {}
+func (*GroupingExpr) exprNode() {}
 
 // ListaggExpr is `LISTAGG([DISTINCT] arg [, sep] [ON OVERFLOW …]) WITHIN GROUP
 // (ORDER BY …) [FILTER (WHERE …)] [OVER …]` (listagg). Only the syntactic shape
@@ -209,11 +199,10 @@ type ListaggExpr struct {
 	Filter        Expr            // FILTER (WHERE …), nil when absent
 	Over          *WindowSpec     // OVER ( windowSpecification ), nil when absent
 	OverName      *ast.Identifier // OVER windowName, nil otherwise
-	Loc           ast.Loc
+	ast.Loc
 }
 
-func (n *ListaggExpr) Span() ast.Loc { return n.Loc }
-func (*ListaggExpr) exprNode()       {}
+func (*ListaggExpr) exprNode() {}
 
 // SpecialFuncExpr is one of the no-argument-or-precision special functions:
 // CURRENT_DATE / CURRENT_TIME[(p)] / CURRENT_TIMESTAMP[(p)] / LOCALTIME[(p)] /
@@ -224,11 +213,10 @@ func (*ListaggExpr) exprNode()       {}
 type SpecialFuncExpr struct {
 	Name      string
 	Precision int // -1 when absent
-	Loc       ast.Loc
+	ast.Loc
 }
 
-func (n *SpecialFuncExpr) Span() ast.Loc { return n.Loc }
-func (*SpecialFuncExpr) exprNode()       {}
+func (*SpecialFuncExpr) exprNode() {}
 
 // TypeConstructorExpr alias note: the `identifier string_` typeConstructor is
 // modelled by TypeConstructor in expr.go (parseDoublePrecisionConstructor and
@@ -318,7 +306,7 @@ func (p *Parser) parseIdentifierOrFunction() (Expr, error) {
 		return &LambdaExpr{
 			Params: []*ast.Identifier{param},
 			Body:   body,
-			Loc:    ast.Loc{Start: param.Loc.Start, End: body.Span().End},
+			Loc:    ast.Loc{Start: param.Loc.Start, End: body.GetLoc().End},
 		}, nil
 	}
 
@@ -507,7 +495,7 @@ func (p *Parser) parseArgument() (Expr, error) {
 		return &NamedArgument{
 			Name:  name,
 			Value: value,
-			Loc:   ast.Loc{Start: name.Loc.Start, End: value.Span().End},
+			Loc:   ast.Loc{Start: name.Loc.Start, End: value.GetLoc().End},
 		}, nil
 	}
 	return p.parseExpr()
@@ -524,7 +512,7 @@ func (p *Parser) columnRefFromName(name *ast.QualifiedName) Expr {
 		expr = &Dereference{
 			Base:      expr,
 			FieldName: part,
-			Loc:       ast.Loc{Start: expr.Span().Start, End: part.Loc.End},
+			Loc:       ast.Loc{Start: expr.GetLoc().Start, End: part.Loc.End},
 		}
 	}
 	return expr
@@ -755,7 +743,7 @@ func (p *Parser) parseSortItem() (SortItem, error) {
 	if err != nil {
 		return SortItem{}, err
 	}
-	item := SortItem{Expr: expr, Loc: ast.Loc{Start: expr.Span().Start, End: expr.Span().End}}
+	item := SortItem{Expr: expr, Loc: ast.Loc{Start: expr.GetLoc().Start, End: expr.GetLoc().End}}
 	if p.cur.Kind == kwASC || p.cur.Kind == kwDESC {
 		tok := p.advance()
 		if tok.Kind == kwASC {
@@ -983,10 +971,10 @@ func (p *Parser) parseFrameBound() (WindowBound, error) {
 		switch p.cur.Kind {
 		case kwPRECEDING:
 			tok := p.advance()
-			return WindowBound{Kind: BoundPreceding, Value: expr, Loc: ast.Loc{Start: expr.Span().Start, End: tok.Loc.End}}, nil
+			return WindowBound{Kind: BoundPreceding, Value: expr, Loc: ast.Loc{Start: expr.GetLoc().Start, End: tok.Loc.End}}, nil
 		case kwFOLLOWING:
 			tok := p.advance()
-			return WindowBound{Kind: BoundFollowing, Value: expr, Loc: ast.Loc{Start: expr.Span().Start, End: tok.Loc.End}}, nil
+			return WindowBound{Kind: BoundFollowing, Value: expr, Loc: ast.Loc{Start: expr.GetLoc().Start, End: tok.Loc.End}}, nil
 		default:
 			return WindowBound{}, p.exprErrorAt("expected PRECEDING or FOLLOWING in frame bound")
 		}
@@ -1034,7 +1022,7 @@ func (p *Parser) parseCaseExpr() (Expr, error) {
 		ce.Whens = append(ce.Whens, WhenClause{
 			Cond:   cond,
 			Result: result,
-			Loc:    ast.Loc{Start: whenTok.Loc.Start, End: result.Span().End},
+			Loc:    ast.Loc{Start: whenTok.Loc.Start, End: result.GetLoc().End},
 		})
 	}
 	if len(ce.Whens) == 0 {

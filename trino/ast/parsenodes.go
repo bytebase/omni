@@ -12,11 +12,8 @@ import "strings"
 // top-level statement list and the byte range covering the entire file.
 type File struct {
 	Stmts []Node
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *File) Tag() NodeTag { return T_File }
 
 // Compile-time assertion that *File satisfies Node.
 var _ Node = (*File)(nil)
@@ -48,11 +45,8 @@ type Identifier struct {
 	// standard double-quoted identifier or '`' for a backtick-quoted one.
 	// It is 0 when Quoted is false.
 	QuoteRune rune
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *Identifier) Tag() NodeTag { return T_Identifier }
 
 // Compile-time assertion that *Identifier satisfies Node.
 var _ Node = (*Identifier)(nil)
@@ -108,11 +102,8 @@ func (n *Identifier) String() string {
 // and schema may be quoted independently of the object name).
 type QualifiedName struct {
 	Parts []*Identifier
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *QualifiedName) Tag() NodeTag { return T_QualifiedName }
 
 // Compile-time assertion that *QualifiedName satisfies Node.
 var _ Node = (*QualifiedName)(nil)

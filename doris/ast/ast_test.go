@@ -1,50 +1,9 @@
 package ast
 
-import "testing"
-
-// stubNode is a test-only Node implementation used to verify that NodeLoc
-// returns NoLoc() for unrecognized types.
-type stubNode struct{}
-
-func (stubNode) Tag() NodeTag { return T_Invalid }
-
-func TestNodeLocUnknownType(t *testing.T) {
-	if got := NodeLoc(stubNode{}); got != NoLoc() {
-		t.Errorf("NodeLoc(stubNode) = %v, want NoLoc", got)
-	}
-}
-
-func TestNodeTags(t *testing.T) {
-	tests := []struct {
-		node Node
-		want NodeTag
-	}{
-		{&File{}, T_File},
-		{&ObjectName{Parts: []string{"t"}}, T_ObjectName},
-	}
-	for _, tt := range tests {
-		if got := tt.node.Tag(); got != tt.want {
-			t.Errorf("Tag() = %v, want %v", got, tt.want)
-		}
-	}
-}
-
-func TestNodeTagString(t *testing.T) {
-	tests := []struct {
-		tag  NodeTag
-		want string
-	}{
-		{T_Invalid, "Invalid"},
-		{T_File, "File"},
-		{T_ObjectName, "ObjectName"},
-		{NodeTag(9999), "Unknown"},
-	}
-	for _, tt := range tests {
-		if got := tt.tag.String(); got != tt.want {
-			t.Errorf("NodeTag(%d).String() = %q, want %q", tt.tag, got, tt.want)
-		}
-	}
-}
+import (
+	"reflect"
+	"testing"
+)
 
 func TestLocIsValid(t *testing.T) {
 	tests := []struct {
@@ -122,15 +81,15 @@ func TestWalkFile(t *testing.T) {
 	child2 := &ObjectName{Parts: []string{"b"}, Loc: Loc{2, 3}}
 	file := &File{Stmts: []Node{child1, child2}, Loc: Loc{0, 3}}
 
-	var visited []NodeTag
+	var visited []reflect.Type
 	Inspect(file, func(n Node) bool {
 		if n != nil {
-			visited = append(visited, n.Tag())
+			visited = append(visited, reflect.TypeOf(n))
 		}
 		return true
 	})
 
-	want := []NodeTag{T_File, T_ObjectName, T_ObjectName}
+	want := []reflect.Type{reflect.TypeFor[*File](), reflect.TypeFor[*ObjectName](), reflect.TypeFor[*ObjectName]()}
 	if len(visited) != len(want) {
 		t.Fatalf("visited %d nodes, want %d", len(visited), len(want))
 	}
@@ -156,7 +115,7 @@ func (r recorder) Visit(node Node) Visitor {
 		*r.events = append(*r.events, "post")
 		return nil
 	}
-	*r.events = append(*r.events, node.Tag().String())
+	*r.events = append(*r.events, reflect.TypeOf(node).String())
 	return r
 }
 
@@ -168,7 +127,7 @@ func TestWalkPostOrder(t *testing.T) {
 	Walk(recorder{&events}, file)
 
 	// Expect: File (pre), ObjectName (pre), ObjectName (post), File (post)
-	want := []string{"File", "ObjectName", "post", "post"}
+	want := []string{"*ast.File", "*ast.ObjectName", "post", "post"}
 	if len(events) != len(want) {
 		t.Fatalf("events = %v, want %v", events, want)
 	}
@@ -187,18 +146,18 @@ func TestWalkAbort(t *testing.T) {
 	var visited []string
 	Inspect(file, func(n Node) bool {
 		if n != nil {
-			visited = append(visited, n.Tag().String())
+			visited = append(visited, reflect.TypeOf(n).String())
 		}
 		// Return false for File -> should not visit children.
 		return false
 	})
 
-	want := []string{"File"}
+	want := []string{"*ast.File"}
 	if len(visited) != len(want) {
 		t.Fatalf("visited = %v, want %v", visited, want)
 	}
-	if visited[0] != "File" {
-		t.Errorf("visited[0] = %q, want %q", visited[0], "File")
+	if visited[0] != want[0] {
+		t.Errorf("visited[0] = %q, want %q", visited[0], want[0])
 	}
 }
 

@@ -872,7 +872,7 @@ func isCTERef(cteNames map[string]bool, ref *tableReference) bool {
 // writeCTEPrefix writes the statement's WITH (CTE) clause before the backup
 // SELECT, so a SELECT whose FROM references a CTE stays valid.
 func writeCTEPrefix(buf *strings.Builder, node ast.Node, fullSQL string) {
-	cte := extractCTE(fullSQL, nodeStmtLoc(node))
+	cte := extractCTE(fullSQL, node.GetLoc())
 	if cte == "" {
 		return
 	}
@@ -918,17 +918,6 @@ func withClause(sql string, loc ast.Loc) string {
 		}
 	}
 	return ""
-}
-
-// nodeStmtLoc returns the source Loc of a DML statement node.
-func nodeStmtLoc(node ast.Node) ast.Loc {
-	switch n := node.(type) {
-	case *ast.UpdateStmt:
-		return n.Loc
-	case *ast.DeleteStmt:
-		return n.Loc
-	}
-	return ast.Loc{}
 }
 
 // parseCTEs returns the CTEs of a WITH clause, or nil when it does not parse.
@@ -1165,7 +1154,7 @@ func generateSQLForSingleTable(statementInfoList []statementInfo, opts BackupOpt
 		// (CTE) prefix can't be emitted per union arm (TiDB rejects WITH after
 		// UNION), so reject CTE statements here. CTEs are still supported on
 		// the per-statement mixed-DML path (<= maxMixedDMLCount).
-		if extractCTE(item.fullSQL, nodeStmtLoc(item.node)) != "" {
+		if extractCTE(item.fullSQL, item.node.GetLoc()) != "" {
 			return nil, fmt.Errorf("prior backup does not support WITH (CTE) statements when more than %d DML statements target the same table", maxMixedDMLCount)
 		}
 	}
@@ -1384,23 +1373,17 @@ func quoteColumnList(columns []string, prefix, sep string) string {
 // target is on no outer join's nullable side.
 func outerJoinFilter(node ast.Node, tableNameOrAlias string, columns TableColumns) (string, error) {
 	var tables []ast.TableExpr
-	var where ast.ExprNode
 	switch n := node.(type) {
 	case *ast.UpdateStmt:
-		tables, where = n.Tables, n.Where
+		tables = n.Tables
 	case *ast.DeleteStmt:
-		tables, where = n.Tables, n.Where
+		tables = n.Tables
 		if len(n.Using) > 0 {
 			tables = n.Using
 		}
 	}
 	if !onNullableSide(tables, tableNameOrAlias, false) {
 		return "", nil
-	}
-	if where != nil {
-		if _, ok := exprLoc(where); !ok {
-			return "", fmt.Errorf("prior backup cannot place the filter for %s's outer join", tableNameOrAlias)
-		}
 	}
 	if len(columns.RowKeyColumns) == 0 {
 		return "", fmt.Errorf("prior backup cannot tell %s's rows from the rows its outer join makes up", tableNameOrAlias)
@@ -1604,15 +1587,15 @@ func withFilter(sql string, start, end int, where ast.ExprNode, filter string) s
 	if where == nil {
 		return strings.TrimSpace(sql[start:end]) + " WHERE " + filter
 	}
-	loc, _ := exprLoc(where)
+	loc := where.GetLoc()
 	return sql[start:loc.Start] + "(" + sql[loc.Start:loc.End] + ") AND " + filter + sql[loc.End:end]
 }
 
 func writeUpdateSuffix(buf *strings.Builder, n *ast.UpdateStmt, sql string, filter string) {
 	// "table_refs": from the first table ref to the last table ref's end.
 	if len(n.Tables) > 0 {
-		start := nodeLocStart(n.Tables[0])
-		end := nodeLocEnd(n.Tables[len(n.Tables)-1])
+		start := n.Tables[0].GetLoc().Start
+		end := n.Tables[len(n.Tables)-1].GetLoc().End
 		if start >= 0 && end > start && end <= len(sql) {
 			// omni excludes parentheses wrapping the table-ref list, so a
 			// parenthesized join operand can leave the slice unbalanced.
@@ -1645,9 +1628,9 @@ func writeDeleteSuffix(buf *strings.Builder, n *ast.DeleteStmt, sql string, filt
 	var start int
 	switch {
 	case len(n.Using) > 0:
-		start = nodeLocStart(n.Using[0])
+		start = n.Using[0].GetLoc().Start
 	case len(n.Tables) > 0:
-		start = nodeLocStart(n.Tables[0])
+		start = n.Tables[0].GetLoc().Start
 	default:
 		return
 	}
@@ -1751,30 +1734,6 @@ func skipLineComment(s string, i int) int {
 
 func isASCIISpace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
-}
-
-func nodeLocStart(expr ast.TableExpr) int {
-	switch e := expr.(type) {
-	case *ast.TableRef:
-		return e.Loc.Start
-	case *ast.JoinClause:
-		return e.Loc.Start
-	case *ast.SubqueryExpr:
-		return e.Loc.Start
-	}
-	return -1
-}
-
-func nodeLocEnd(expr ast.TableExpr) int {
-	switch e := expr.(type) {
-	case *ast.TableRef:
-		return e.Loc.End
-	case *ast.JoinClause:
-		return e.Loc.End
-	case *ast.SubqueryExpr:
-		return e.Loc.End
-	}
-	return -1
 }
 
 func (opts BackupOptions) classifyColumns(database, table string) (TableColumns, error) {

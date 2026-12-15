@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/doris/ast"
@@ -193,21 +194,6 @@ func TestCTEComplex(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Node tag verification
-// ---------------------------------------------------------------------------
-
-func TestCTENodeTags(t *testing.T) {
-	stmt := mustParseWithSelect(t, "WITH c AS (SELECT 1) SELECT * FROM c")
-
-	if stmt.With.Tag() != ast.T_WithClause {
-		t.Errorf("WithClause.Tag() = %v, want T_WithClause", stmt.With.Tag())
-	}
-	if stmt.With.CTEs[0].Tag() != ast.T_CTE {
-		t.Errorf("CTE.Tag() = %v, want T_CTE", stmt.With.CTEs[0].Tag())
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Loc verification
 // ---------------------------------------------------------------------------
 
@@ -236,31 +222,31 @@ func TestCTELoc(t *testing.T) {
 func TestCTEWalk(t *testing.T) {
 	stmt := mustParseWithSelect(t, "WITH c AS (SELECT 1) SELECT * FROM c")
 
-	var visited []ast.NodeTag
+	var visited []reflect.Type
 	ast.Inspect(stmt, func(n ast.Node) bool {
 		if n != nil {
-			visited = append(visited, n.Tag())
+			visited = append(visited, reflect.TypeOf(n))
 		}
 		return true
 	})
 
-	found := func(tag ast.NodeTag) bool {
+	found := func(typ reflect.Type) bool {
 		for _, v := range visited {
-			if v == tag {
+			if v == typ {
 				return true
 			}
 		}
 		return false
 	}
 
-	if !found(ast.T_WithClause) {
-		t.Error("Walk did not visit T_WithClause")
+	if !found(reflect.TypeFor[*ast.WithClause]()) {
+		t.Error("Walk did not visit *WithClause")
 	}
-	if !found(ast.T_CTE) {
-		t.Error("Walk did not visit T_CTE")
+	if !found(reflect.TypeFor[*ast.CTE]()) {
+		t.Error("Walk did not visit *CTE")
 	}
-	if !found(ast.T_SelectStmt) {
-		t.Error("Walk did not visit T_SelectStmt")
+	if !found(reflect.TypeFor[*ast.SelectStmt]()) {
+		t.Error("Walk did not visit *SelectStmt")
 	}
 }
 

@@ -66,8 +66,8 @@ func TestAlterSystemAddBackend_ComputeGroup(t *testing.T) {
 
 func TestAlterSystemAddBackend_Tag(t *testing.T) {
 	node := parseOne(t, `ALTER SYSTEM ADD BACKEND "192.168.0.1:9050,192.168.0.2:9050"`)
-	if node.Tag() != ast.T_SystemAlterStmt {
-		t.Errorf("Tag=%v, want T_SystemAlterStmt", node.Tag())
+	if _, ok := node.(*ast.SystemAlterStmt); !ok {
+		t.Errorf("node type = %T, want *SystemAlterStmt", node)
 	}
 }
 
@@ -282,8 +282,8 @@ func TestCancelDecommissionBackend_Multiple(t *testing.T) {
 
 func TestCancelDecommissionBackend_Tag(t *testing.T) {
 	node := parseOne(t, `CANCEL DECOMMISSION BACKEND "192.168.0.1:9050"`)
-	if node.Tag() != ast.T_CancelDecommissionStmt {
-		t.Errorf("Tag=%v, want T_CancelDecommissionStmt", node.Tag())
+	if _, ok := node.(*ast.CancelDecommissionStmt); !ok {
+		t.Errorf("node type = %T, want *CancelDecommissionStmt", node)
 	}
 }
 
@@ -456,15 +456,15 @@ func TestAdminDorisOnlyForms(t *testing.T) {
 
 func TestAdminStmt_Tag(t *testing.T) {
 	node := parseOne(t, `ADMIN SHOW FRONTEND CONFIG`)
-	if node.Tag() != ast.T_AdminStmt {
-		t.Errorf("Tag=%v, want T_AdminStmt", node.Tag())
+	if _, ok := node.(*ast.AdminStmt); !ok {
+		t.Errorf("node type = %T, want *AdminStmt", node)
 	}
 }
 
 func TestSystemAlterStmt_Tag(t *testing.T) {
 	node := parseOne(t, `ALTER SYSTEM ADD BACKEND "192.168.0.1:9050"`)
-	if node.Tag() != ast.T_SystemAlterStmt {
-		t.Errorf("Tag=%v, want T_SystemAlterStmt", node.Tag())
+	if _, ok := node.(*ast.SystemAlterStmt); !ok {
+		t.Errorf("node type = %T, want *SystemAlterStmt", node)
 	}
 }
 

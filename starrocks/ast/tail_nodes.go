@@ -16,11 +16,8 @@ package ast
 type RefreshExternalTableStmt struct {
 	Name       *ObjectName
 	Partitions []string
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RefreshExternalTableStmt) Tag() NodeTag { return T_RefreshExternalTableStmt }
 
 var _ Node = (*RefreshExternalTableStmt)(nil)
 
@@ -30,11 +27,8 @@ var _ Node = (*RefreshExternalTableStmt)(nil)
 type ExternalCatalogRef struct {
 	Name  string
 	Alias string
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExternalCatalogRef) Tag() NodeTag { return T_ExternalCatalogRef }
 
 var _ Node = (*ExternalCatalogRef)(nil)
 
@@ -55,11 +49,8 @@ type CreateResourceGroupStmt struct {
 	OrReplace   bool
 	Classifiers [][]Node
 	Properties  []*Property
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateResourceGroupStmt) Tag() NodeTag { return T_CreateResourceGroupStmt }
 
 var _ Node = (*CreateResourceGroupStmt)(nil)
 
@@ -68,11 +59,8 @@ var _ Node = (*CreateResourceGroupStmt)(nil)
 //	DROP RESOURCE GROUP identifier
 type DropResourceGroupStmt struct {
 	Name *ObjectName
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropResourceGroupStmt) Tag() NodeTag { return T_DropResourceGroupStmt }
 
 var _ Node = (*DropResourceGroupStmt)(nil)
 
@@ -89,11 +77,8 @@ type AlterResourceGroupStmt struct {
 	Classifiers [][]Node
 	ClassIDs    []string
 	Properties  []*Property
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterResourceGroupStmt) Tag() NodeTag { return T_AlterResourceGroupStmt }
 
 var _ Node = (*AlterResourceGroupStmt)(nil)
 
@@ -116,11 +101,8 @@ type CreateDataCacheRuleStmt struct {
 	Priority   string // the integer as written
 	Negative   bool
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateDataCacheRuleStmt) Tag() NodeTag { return T_CreateDataCacheRuleStmt }
 
 var _ Node = (*CreateDataCacheRuleStmt)(nil)
 
@@ -128,23 +110,17 @@ var _ Node = (*CreateDataCacheRuleStmt)(nil)
 //
 //	DROP DATACACHE RULE INTEGER_VALUE
 type DropDataCacheRuleStmt struct {
-	ID  string
-	Loc Loc
+	ID string
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropDataCacheRuleStmt) Tag() NodeTag { return T_DropDataCacheRuleStmt }
 
 var _ Node = (*DropDataCacheRuleStmt)(nil)
 
 // ClearDataCacheRulesStmt represents clearDataCacheRulesStatement
 // (StarRocks.g4:1863): CLEAR DATACACHE RULES.
 type ClearDataCacheRulesStmt struct {
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ClearDataCacheRulesStmt) Tag() NodeTag { return T_ClearDataCacheRulesStmt }
 
 var _ Node = (*ClearDataCacheRulesStmt)(nil)
 
@@ -162,11 +138,8 @@ type CreatePipeStmt struct {
 	IfNotExists bool
 	Properties  []*Property
 	Insert      Node // the insertStatement body
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreatePipeStmt) Tag() NodeTag { return T_CreatePipeStmt }
 
 var _ Node = (*CreatePipeStmt)(nil)
 
@@ -176,11 +149,8 @@ var _ Node = (*CreatePipeStmt)(nil)
 type DropPipeStmt struct {
 	Name     *ObjectName
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropPipeStmt) Tag() NodeTag { return T_DropPipeStmt }
 
 var _ Node = (*DropPipeStmt)(nil)
 
@@ -195,11 +165,8 @@ type AlterPipeStmt struct {
 	Action     string // "SUSPEND" | "RESUME" | "RETRY ALL" | "RETRY FILE" | "SET"
 	File       string // RETRY FILE 'name'
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterPipeStmt) Tag() NodeTag { return T_AlterPipeStmt }
 
 var _ Node = (*AlterPipeStmt)(nil)
 
@@ -208,11 +175,8 @@ var _ Node = (*AlterPipeStmt)(nil)
 //	(DESC | DESCRIBE) PIPE qualifiedName
 type DescPipeStmt struct {
 	Name *ObjectName
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DescPipeStmt) Tag() NodeTag { return T_DescPipeStmt }
 
 var _ Node = (*DescPipeStmt)(nil)
 
@@ -229,22 +193,16 @@ type AlterPlanAdvisorStmt struct {
 	Action string // "ADD" | "DROP"
 	Query  Node   // ADD
 	ID     string // DROP's baseline id
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterPlanAdvisorStmt) Tag() NodeTag { return T_AlterPlanAdvisorStmt }
 
 var _ Node = (*AlterPlanAdvisorStmt)(nil)
 
 // TruncatePlanAdvisorStmt represents truncatePlanAdvisorStatement
 // (StarRocks.g4:2027): TRUNCATE PLAN ADVISOR.
 type TruncatePlanAdvisorStmt struct {
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TruncatePlanAdvisorStmt) Tag() NodeTag { return T_TruncatePlanAdvisorStmt }
 
 var _ Node = (*TruncatePlanAdvisorStmt)(nil)
 
@@ -261,11 +219,8 @@ var _ Node = (*TruncatePlanAdvisorStmt)(nil)
 type TranslateStmt struct {
 	Dialect string
 	SQL     string
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TranslateStmt) Tag() NodeTag { return T_TranslateStmt }
 
 var _ Node = (*TranslateStmt)(nil)
 
@@ -285,11 +240,8 @@ type PrepareStmt struct {
 	Name  *ObjectName
 	Query Node
 	SQL   string
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PrepareStmt) Tag() NodeTag { return T_PrepareStmt }
 
 var _ Node = (*PrepareStmt)(nil)
 
@@ -301,11 +253,8 @@ var _ Node = (*PrepareStmt)(nil)
 type ExecuteStmt struct {
 	Name  *ObjectName
 	Using []string
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExecuteStmt) Tag() NodeTag { return T_ExecuteStmt }
 
 var _ Node = (*ExecuteStmt)(nil)
 
@@ -314,11 +263,8 @@ var _ Node = (*ExecuteStmt)(nil)
 //	(DEALLOCATE | DROP) PREPARE identifier
 type DeallocateStmt struct {
 	Name *ObjectName
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DeallocateStmt) Tag() NodeTag { return T_DeallocateStmt }
 
 var _ Node = (*DeallocateStmt)(nil)
 
@@ -328,11 +274,8 @@ var _ Node = (*DeallocateStmt)(nil)
 type ExecuteAsStmt struct {
 	User         *UserIdentity
 	WithNoRevert bool
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExecuteAsStmt) Tag() NodeTag { return T_ExecuteAsStmt }
 
 var _ Node = (*ExecuteAsStmt)(nil)
 
@@ -352,10 +295,7 @@ type BlacklistStmt struct {
 	Backend bool
 	SQL     string
 	IDs     []string
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *BlacklistStmt) Tag() NodeTag { return T_BlacklistStmt }
 
 var _ Node = (*BlacklistStmt)(nil)

@@ -787,7 +787,7 @@ func withFilter(sql string, start, end int, where ast.ExprNode, filter string) s
 	if where == nil {
 		return strings.TrimSpace(sql[start:end]) + " WHERE " + filter
 	}
-	loc, _ := nodeLoc(where)
+	loc := where.GetLoc()
 	return sql[start:loc.Start] + "(" + sql[loc.Start:loc.End] + ") AND " + filter + sql[loc.End:end]
 }
 
@@ -796,8 +796,8 @@ func writeUpdateSuffix(buf *strings.Builder, n *ast.UpdateStmt, sql string, filt
 	// Use the last table's Loc.End as the boundary — everything from first table
 	// to last table's end is the table reference list.
 	if len(n.Tables) > 0 {
-		start := nodeLocStart(n.Tables[0])
-		end := nodeLocEnd(n.Tables[len(n.Tables)-1])
+		start := n.Tables[0].GetLoc().Start
+		end := n.Tables[len(n.Tables)-1].GetLoc().End
 		if start >= 0 && end > start && end <= len(sql) {
 			// A table location leaves out the parentheses that group it, so
 			// the slice can hold only one of a pair.
@@ -824,7 +824,7 @@ func writeDeleteSuffix(buf *strings.Builder, n *ast.DeleteStmt, sql string, filt
 	// For single-table DELETE: everything from the table ref to statement end.
 	// For multi-table DELETE: everything from the USING/reference table list to end.
 	if len(n.Using) > 0 {
-		start := nodeLocStart(n.Using[0])
+		start := n.Using[0].GetLoc().Start
 		end := n.Loc.End
 		if end <= 0 || end > len(sql) {
 			end = len(sql)
@@ -833,7 +833,7 @@ func writeDeleteSuffix(buf *strings.Builder, n *ast.DeleteStmt, sql string, filt
 			buf.WriteString(balancedTableRefs(withFilter(sql, start, end, n.Where, filter)))
 		}
 	} else if len(n.Tables) > 0 {
-		start := nodeLocStart(n.Tables[0])
+		start := n.Tables[0].GetLoc().Start
 		end := n.Loc.End
 		if end <= 0 || end > len(sql) {
 			end = len(sql)
@@ -955,26 +955,6 @@ func unclosedComment(s string) bool {
 
 func isASCIISpace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
-}
-
-func nodeLocStart(expr ast.TableExpr) int {
-	switch e := expr.(type) {
-	case *ast.TableRef:
-		return e.Loc.Start
-	case *ast.JoinClause:
-		return e.Loc.Start
-	}
-	return -1
-}
-
-func nodeLocEnd(expr ast.TableExpr) int {
-	switch e := expr.(type) {
-	case *ast.TableRef:
-		return e.Loc.End
-	case *ast.JoinClause:
-		return e.Loc.End
-	}
-	return -1
 }
 
 // resolveUnqualifiedColumns resolves unqualified column names to owning tables
@@ -1163,7 +1143,7 @@ func generateSQLForTable(targets []dmlTarget, opts BackupOptions) (*BackupStatem
 			buf.WriteByte('(')
 		}
 
-		stmtLoc := nodeStmtLoc(item.Node)
+		stmtLoc := item.Node.GetLoc()
 		cteString := extractCTE(item.FullSQL, stmtLoc)
 		if len(cteString) > 0 {
 			fmt.Fprintf(&buf, "%s ", cteString)
@@ -1218,23 +1198,17 @@ func hasLimit(node ast.Node) bool {
 // target is on no outer join's nullable side.
 func outerJoinFilter(item dmlTarget, tableNameOrAlias string, columns TableColumns) (string, error) {
 	var tables []ast.TableExpr
-	var where ast.ExprNode
 	switch n := item.Node.(type) {
 	case *ast.UpdateStmt:
-		tables, where = n.Tables, n.Where
+		tables = n.Tables
 	case *ast.DeleteStmt:
-		tables, where = n.Tables, n.Where
+		tables = n.Tables
 		if len(n.Using) > 0 {
 			tables = n.Using
 		}
 	}
 	if !onNullableSide(tables, tableNameOrAlias, false) {
 		return "", nil
-	}
-	if where != nil {
-		if _, ok := nodeLoc(where); !ok {
-			return "", fmt.Errorf("prior backup cannot place the filter for %s's outer join", tableNameOrAlias)
-		}
 	}
 	if len(columns.RowKeyColumns) == 0 {
 		return "", fmt.Errorf("prior backup cannot tell %s's rows from the rows its outer join makes up", tableNameOrAlias)
@@ -1460,16 +1434,6 @@ func quoteColumnList(columns []string, prefix, sep string) string {
 		quoted = append(quoted, prefix+quoteIdentifier(column))
 	}
 	return strings.Join(quoted, sep)
-}
-
-func nodeStmtLoc(node ast.Node) ast.Loc {
-	switch n := node.(type) {
-	case *ast.UpdateStmt:
-		return n.Loc
-	case *ast.DeleteStmt:
-		return n.Loc
-	}
-	return ast.Loc{}
 }
 
 func (opts BackupOptions) classifyColumns(database, table string) (TableColumns, error) {

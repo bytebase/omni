@@ -47,7 +47,7 @@ func (p *Parser) parseAssertStmt() (ast.Node, error) {
 		return nil, err
 	}
 	stmt.Expr = expr
-	stmt.Loc.End = nodeLoc(expr).End
+	stmt.Loc.End = ast.NodeLoc(expr).End
 
 	// opt_description: AS string_literal. The .g4 requires a STRING literal here
 	// (the emulator's shallow recognizer accepts a non-string, but that is the
@@ -62,7 +62,7 @@ func (p *Parser) parseAssertStmt() (ast.Node, error) {
 			return nil, err
 		}
 		stmt.Description = desc
-		stmt.Loc.End = nodeLoc(desc).End
+		stmt.Loc.End = ast.NodeLoc(desc).End
 	}
 	return stmt, nil
 }
@@ -388,7 +388,7 @@ func (p *Parser) parseNamedTVFArg() (ast.Node, error) {
 			return nil, err
 		}
 		val = v
-		end = nodeLoc(v).End
+		end = ast.NodeLoc(v).End
 	}
 	return &ast.NamedArg{Name: name, Value: val, Loc: ast.Loc{Start: nameTok.Loc.Start, End: end}}, nil
 }
@@ -532,7 +532,7 @@ func (p *Parser) parseShowStmt() (ast.Node, error) {
 			return nil, err
 		}
 		stmt.Like = lit
-		stmt.Loc.End = nodeLoc(lit).End
+		stmt.Loc.End = ast.NodeLoc(lit).End
 	}
 	return stmt, nil
 }

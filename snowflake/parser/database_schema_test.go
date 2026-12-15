@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/snowflake/ast"
@@ -837,16 +838,6 @@ func TestUndropDatabase_Basic(t *testing.T) {
 	}
 }
 
-func TestUndropDatabase_Tag(t *testing.T) {
-	stmt, ok := ParseBestEffort("UNDROP DATABASE mydb").File.Stmts[0].(*ast.UndropDatabaseStmt)
-	if !ok {
-		t.Fatal("wrong node type")
-	}
-	if stmt.Tag() != ast.T_UndropDatabaseStmt {
-		t.Errorf("tag = %v, want T_UndropDatabaseStmt", stmt.Tag())
-	}
-}
-
 // ---------------------------------------------------------------------------
 // UNDROP SCHEMA tests
 // ---------------------------------------------------------------------------
@@ -883,22 +874,22 @@ func TestUndropSchema_QualifiedName(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// NodeTag tests
+// Node type tests
 // ---------------------------------------------------------------------------
 
-func TestNodeTags_DatabaseSchema(t *testing.T) {
+func TestNodeType_DatabaseSchema(t *testing.T) {
 	checks := []struct {
 		sql  string
-		want ast.NodeTag
+		want reflect.Type
 	}{
-		{"CREATE DATABASE d", ast.T_CreateDatabaseStmt},
-		{"CREATE SCHEMA s", ast.T_CreateSchemaStmt},
-		{"ALTER DATABASE d RENAME TO d2", ast.T_AlterDatabaseStmt},
-		{"ALTER SCHEMA s RENAME TO s2", ast.T_AlterSchemaStmt},
-		{"DROP DATABASE d", ast.T_DropDatabaseStmt},
-		{"DROP SCHEMA s", ast.T_DropSchemaStmt},
-		{"UNDROP DATABASE d", ast.T_UndropDatabaseStmt},
-		{"UNDROP SCHEMA s", ast.T_UndropSchemaStmt},
+		{"CREATE DATABASE d", reflect.TypeFor[*ast.CreateDatabaseStmt]()},
+		{"CREATE SCHEMA s", reflect.TypeFor[*ast.CreateSchemaStmt]()},
+		{"ALTER DATABASE d RENAME TO d2", reflect.TypeFor[*ast.AlterDatabaseStmt]()},
+		{"ALTER SCHEMA s RENAME TO s2", reflect.TypeFor[*ast.AlterSchemaStmt]()},
+		{"DROP DATABASE d", reflect.TypeFor[*ast.DropDatabaseStmt]()},
+		{"DROP SCHEMA s", reflect.TypeFor[*ast.DropSchemaStmt]()},
+		{"UNDROP DATABASE d", reflect.TypeFor[*ast.UndropDatabaseStmt]()},
+		{"UNDROP SCHEMA s", reflect.TypeFor[*ast.UndropSchemaStmt]()},
 	}
 
 	for _, c := range checks {
@@ -911,9 +902,9 @@ func TestNodeTags_DatabaseSchema(t *testing.T) {
 			t.Errorf("sql=%q: no statements", c.sql)
 			continue
 		}
-		got := result.File.Stmts[0].Tag()
+		got := reflect.TypeOf(result.File.Stmts[0])
 		if got != c.want {
-			t.Errorf("sql=%q: tag=%v, want %v", c.sql, got, c.want)
+			t.Errorf("sql=%q: type=%v, want %v", c.sql, got, c.want)
 		}
 	}
 }

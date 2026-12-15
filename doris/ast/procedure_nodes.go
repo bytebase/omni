@@ -10,11 +10,8 @@ type ProcedureParam struct {
 	Direction string // "IN", "OUT", "INOUT", or "" (defaults to IN)
 	Name      string
 	Type      *TypeName
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ProcedureParam) Tag() NodeTag { return T_ProcedureParam }
 
 // CreateProcedureStmt represents the CREATE and REPLACE forms of the
 // grammar's createProcedure alternative (DorisParser.g4:43):
@@ -39,11 +36,8 @@ type CreateProcedureStmt struct {
 	Body       string // raw BEGIN...END body text
 	RawText    string // the free text when it is not a parameter list and body
 	Comment    string
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateProcedureStmt) Tag() NodeTag { return T_CreateProcedureStmt }
 
 // AlterProcedureStmt represents ALTER PROCEDURE, the third verb of the
 // grammar's createProcedure alternative (DorisParser.g4:43), which reads
@@ -53,11 +47,8 @@ func (n *CreateProcedureStmt) Tag() NodeTag { return T_CreateProcedureStmt }
 type AlterProcedureStmt struct {
 	Name    *ObjectName
 	RawText string // the text after the name, as written
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterProcedureStmt) Tag() NodeTag { return T_AlterProcedureStmt }
 
 // CallProcedureStmt represents:
 //
@@ -65,11 +56,8 @@ func (n *AlterProcedureStmt) Tag() NodeTag { return T_AlterProcedureStmt }
 type CallProcedureStmt struct {
 	Name *ObjectName
 	Args []Node // expression arguments
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CallProcedureStmt) Tag() NodeTag { return T_CallProcedureStmt }
 
 // DropProcedureStmt represents:
 //
@@ -77,8 +65,5 @@ func (n *CallProcedureStmt) Tag() NodeTag { return T_CallProcedureStmt }
 type DropProcedureStmt struct {
 	Name     *ObjectName
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropProcedureStmt) Tag() NodeTag { return T_DropProcedureStmt }

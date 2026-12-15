@@ -3,7 +3,6 @@ package analysis
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -482,26 +481,8 @@ func oracleWhereSuffix(sql string, start int, where ast.ExprNode) string {
 }
 
 func oracleNodeLoc(node ast.Node) (ast.Loc, bool) {
-	if node == nil {
-		return ast.Loc{}, false
-	}
-	value := reflect.ValueOf(node)
-	if value.Kind() != reflect.Pointer || value.IsNil() {
-		return ast.Loc{}, false
-	}
-	elem := value.Elem()
-	if elem.Kind() != reflect.Struct {
-		return ast.Loc{}, false
-	}
-	field := elem.FieldByName("Loc")
-	if !field.IsValid() || field.Type() != reflect.TypeOf(ast.Loc{}) {
-		return ast.Loc{}, false
-	}
-	loc, ok := field.Interface().(ast.Loc)
-	if !ok || loc.End <= loc.Start {
-		return ast.Loc{}, false
-	}
-	return loc, true
+	loc := ast.NodeLoc(node)
+	return loc, loc.End > loc.Start
 }
 
 func oracleLocText(sql string, start, end int) string {

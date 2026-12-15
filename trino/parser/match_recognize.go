@@ -76,8 +76,7 @@ import "github.com/bytebase/omni/trino/ast"
 //	   parseWindowFrame delegates these additions here (the B2 boundary).
 
 // ---------------------------------------------------------------------------
-// patternRecognition node types (parser-package types; not ast.Node — matching
-// the Relation / Expr convention, see relation.go / expr.go headers)
+// patternRecognition node types (parser-package types, matching the Relation / Expr convention, see relation.go / expr.go headers)
 // ---------------------------------------------------------------------------
 
 // PatternRecognition is the relation produced by an aliasedRelation followed by
@@ -103,11 +102,10 @@ type PatternRecognition struct {
 	Definitions    []VariableDefinition // DEFINE … — required, non-empty (M1)
 	Alias          *ast.Identifier      // trailing AS? identifier, nil when absent
 	ColumnAliases  []*ast.Identifier    // trailing columnAliases, nil when absent
-	Loc            ast.Loc
+	ast.Loc
 }
 
-func (n *PatternRecognition) Span() ast.Loc { return n.Loc }
-func (*PatternRecognition) relationNode()   {}
+func (*PatternRecognition) relationNode() {}
 
 // MeasureDefinition is one `expression AS identifier` of a MEASURES clause (the
 // measureDefinition rule): a named row-pattern measure. The RUNNING/FINAL
@@ -205,10 +203,10 @@ func (p *Parser) parsePatternRecognitionSuffix(input Relation) (Relation, error)
 	} else {
 		// The span starts at the wrapped relation (input), which already covers the
 		// table/subquery and its inner alias; the MATCH_RECOGNIZE keyword always
-		// follows it, so input.Span().Start is the node start.
+		// follows it, so input.GetLoc().Start is the node start.
 		pr := &PatternRecognition{
 			Input: input,
-			Loc:   ast.Loc{Start: input.Span().Start},
+			Loc:   ast.Loc{Start: input.GetLoc().Start},
 		}
 		if err := p.parseMatchRecognizeBody(pr); err != nil {
 			prErr = err
@@ -545,7 +543,7 @@ func (p *Parser) parseMeasureDefinition() (MeasureDefinition, error) {
 	return MeasureDefinition{
 		Expr: expr,
 		Name: name,
-		Loc:  ast.Loc{Start: expr.Span().Start, End: name.Loc.End},
+		Loc:  ast.Loc{Start: expr.GetLoc().Start, End: name.Loc.End},
 	}, nil
 }
 
@@ -894,6 +892,6 @@ func (p *Parser) parseVariableDefinition() (VariableDefinition, error) {
 	return VariableDefinition{
 		Name:      name,
 		Condition: cond,
-		Loc:       ast.Loc{Start: name.Loc.Start, End: cond.Span().End},
+		Loc:       ast.Loc{Start: name.Loc.Start, End: cond.GetLoc().End},
 	}, nil
 }

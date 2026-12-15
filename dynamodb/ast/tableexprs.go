@@ -46,12 +46,10 @@ type AliasedSource struct {
 	As     *string // optional row alias
 	At     *string // optional positional alias
 	By     *string // optional key alias
-	Loc    Loc
+	Loc
 }
 
-func (*AliasedSource) nodeTag()      {}
-func (n *AliasedSource) GetLoc() Loc { return n.Loc }
-func (*AliasedSource) tableExpr()    {}
+func (*AliasedSource) tableExpr() {}
 
 // ExprSource is a FROM source written as an expression that is not a table
 // expression itself: a function call, a literal, a collection, an operator.
@@ -64,12 +62,10 @@ func (*AliasedSource) tableExpr()    {}
 // (source=exprSelect, PartiQLParser.g4 lines 403-404)
 type ExprSource struct {
 	Expr ExprNode
-	Loc  Loc
+	Loc
 }
 
-func (*ExprSource) nodeTag()      {}
-func (n *ExprSource) GetLoc() Loc { return n.Loc }
-func (*ExprSource) tableExpr()    {}
+func (*ExprSource) tableExpr() {}
 
 // JoinExpr represents a JOIN clause: left JOIN right ON condition.
 // Kind selects the JOIN flavor; On is nil for CROSS JOIN.
@@ -82,12 +78,10 @@ type JoinExpr struct {
 	Left  TableExpr
 	Right TableExpr
 	On    ExprNode // nil for CROSS JOIN
-	Loc   Loc
+	Loc
 }
 
-func (*JoinExpr) nodeTag()      {}
-func (n *JoinExpr) GetLoc() Loc { return n.Loc }
-func (*JoinExpr) tableExpr()    {}
+func (*JoinExpr) tableExpr() {}
 
 // UnpivotExpr represents `UNPIVOT expr [AS alias] [AT pos] [BY key]`.
 // PartiQL-unique. The Source is an expression (not a TableExpr) because
@@ -99,9 +93,7 @@ type UnpivotExpr struct {
 	As     *string
 	At     *string
 	By     *string
-	Loc    Loc
+	Loc
 }
 
-func (*UnpivotExpr) nodeTag()      {}
-func (n *UnpivotExpr) GetLoc() Loc { return n.Loc }
-func (*UnpivotExpr) tableExpr()    {}
+func (*UnpivotExpr) tableExpr() {}

@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -58,7 +59,7 @@ func TestPipe_StatementForms(t *testing.T) {
 		if !ok {
 			t.Fatalf("statement is not an *ast.SubpipelineStmt")
 		}
-		if len(stmt.Pipeline.Ops) != 1 || stmt.Pipeline.Ops[0].Tag() != ast.T_PipeAggregate {
+		if len(stmt.Pipeline.Ops) != 1 || reflect.TypeOf(stmt.Pipeline.Ops[0]) != reflect.TypeFor[*ast.PipeAggregate]() {
 			t.Fatalf("operators = %v, want one PipeAggregate", opTags(stmt.Pipeline))
 		}
 		if stmt.Loc.Start != 0 || stmt.Loc.End != len("|> AGGREGATE") {
@@ -74,7 +75,7 @@ func TestPipe_StatementForms(t *testing.T) {
 		if q.Pipe == nil {
 			t.Fatalf("query has no pipe suffix")
 		}
-		want := []ast.NodeTag{ast.T_PipeWhere, ast.T_PipeOrderBy}
+		want := []reflect.Type{reflect.TypeFor[*ast.PipeWhere](), reflect.TypeFor[*ast.PipeOrderBy]()}
 		if got := opTags(q.Pipe); len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 			t.Errorf("operators = %v, want %v", got, want)
 		}
@@ -85,8 +86,8 @@ func TestPipe_StatementForms(t *testing.T) {
 		if !ok {
 			t.Fatalf("statement is not an *ast.PipeStatement")
 		}
-		if stmt.Head.Tag() != ast.T_ShowStmt {
-			t.Errorf("head is %v, want ShowStmt", stmt.Head.Tag())
+		if _, ok := stmt.Head.(*ast.ShowStmt); !ok {
+			t.Errorf("head is %T, want ShowStmt", stmt.Head)
 		}
 		if stmt.Loc.Start != 0 || stmt.Loc.End != len("SHOW TABLES |> AGGREGATE COUNT(*)") {
 			t.Errorf("statement Loc = %+v, want [0,%d)", stmt.Loc, len("SHOW TABLES |> AGGREGATE COUNT(*)"))
@@ -99,10 +100,10 @@ func TestPipe_StatementForms(t *testing.T) {
 }
 
 // opTags lists the tags of a subpipeline's operators.
-func opTags(p *ast.Subpipeline) []ast.NodeTag {
-	tags := make([]ast.NodeTag, len(p.Ops))
+func opTags(p *ast.Subpipeline) []reflect.Type {
+	tags := make([]reflect.Type, len(p.Ops))
 	for i, op := range p.Ops {
-		tags[i] = op.Tag()
+		tags[i] = reflect.TypeOf(op)
 	}
 	return tags
 }
@@ -112,41 +113,41 @@ func opTags(p *ast.Subpipeline) []ast.NodeTag {
 func TestPipe_Operators(t *testing.T) {
 	cases := []struct {
 		sql  string
-		want ast.NodeTag
+		want reflect.Type
 	}{
-		{"|> WHERE x > 1", ast.T_PipeWhere},
-		{"|> SELECT x, y", ast.T_PipeSelect},
-		{"|> EXTEND x AS y", ast.T_PipeExtend},
-		{"|> RENAME a AS b", ast.T_PipeRename},
-		{"|> AGGREGATE COUNT(*) AS n GROUP BY x", ast.T_PipeAggregate},
-		{"|> LIMIT 10 OFFSET 2", ast.T_PipeLimitOffset},
-		{"|> ORDER BY x DESC", ast.T_PipeOrderBy},
-		{"|> UNION ALL (SELECT 1)", ast.T_PipeSetOperation},
-		{"|> RECURSIVE UNION ALL (|> AGGREGATE)", ast.T_PipeRecursiveUnion},
-		{"|> JOIN a ON true", ast.T_PipeJoin},
-		{"|> CALL f() AS g", ast.T_PipeCall},
-		{"|> CALL f(TABLE t)", ast.T_PipeCall},
-		{"|> CALL f(MODEL m)", ast.T_PipeCall},
-		{"|> INNER UNION ALL (SELECT 1)", ast.T_PipeSetOperation},
-		{"|> WINDOW x AS y", ast.T_PipeWindow},
-		{"|> DISTINCT", ast.T_PipeDistinct},
-		{"|> TABLESAMPLE SYSTEM (10 PERCENT)", ast.T_PipeTablesample},
-		{"|> AS t", ast.T_PipeAs},
-		{"|> DESCRIBE", ast.T_PipeDescribe},
-		{"|> STATIC_DESCRIBE", ast.T_PipeStaticDescribe},
-		{"|> ASSERT x > 0", ast.T_PipeAssert},
-		{"|> LOG(|> AGGREGATE)", ast.T_PipeLog},
-		{"|> DROP a, b", ast.T_PipeDrop},
-		{"|> SET a = 1", ast.T_PipeSet},
-		{"|> PIVOT(SUM(x) FOR y IN (1))", ast.T_PipePivot},
-		{"|> UNPIVOT(a FOR b IN (a))", ast.T_PipeUnpivot},
-		{"|> IF true THEN (|> AGGREGATE) ELSE (|> DISTINCT)", ast.T_PipeIf},
-		{"|> FORK (|> AGGREGATE), (|> DISTINCT)", ast.T_PipeFork},
-		{"|> TEE (|> AGGREGATE)", ast.T_PipeTee},
-		{"|> WITH c AS (SELECT 1)", ast.T_PipeWith},
-		{"|> EXPORT DATA OPTIONS(uri = 'x')", ast.T_PipeExportData},
-		{"|> CREATE TABLE t (x INT64)", ast.T_PipeCreateTable},
-		{"|> INSERT INTO t (x) ON CONFLICT DO NOTHING", ast.T_PipeInsert},
+		{"|> WHERE x > 1", reflect.TypeFor[*ast.PipeWhere]()},
+		{"|> SELECT x, y", reflect.TypeFor[*ast.PipeSelect]()},
+		{"|> EXTEND x AS y", reflect.TypeFor[*ast.PipeExtend]()},
+		{"|> RENAME a AS b", reflect.TypeFor[*ast.PipeRename]()},
+		{"|> AGGREGATE COUNT(*) AS n GROUP BY x", reflect.TypeFor[*ast.PipeAggregate]()},
+		{"|> LIMIT 10 OFFSET 2", reflect.TypeFor[*ast.PipeLimitOffset]()},
+		{"|> ORDER BY x DESC", reflect.TypeFor[*ast.PipeOrderBy]()},
+		{"|> UNION ALL (SELECT 1)", reflect.TypeFor[*ast.PipeSetOperation]()},
+		{"|> RECURSIVE UNION ALL (|> AGGREGATE)", reflect.TypeFor[*ast.PipeRecursiveUnion]()},
+		{"|> JOIN a ON true", reflect.TypeFor[*ast.PipeJoin]()},
+		{"|> CALL f() AS g", reflect.TypeFor[*ast.PipeCall]()},
+		{"|> CALL f(TABLE t)", reflect.TypeFor[*ast.PipeCall]()},
+		{"|> CALL f(MODEL m)", reflect.TypeFor[*ast.PipeCall]()},
+		{"|> INNER UNION ALL (SELECT 1)", reflect.TypeFor[*ast.PipeSetOperation]()},
+		{"|> WINDOW x AS y", reflect.TypeFor[*ast.PipeWindow]()},
+		{"|> DISTINCT", reflect.TypeFor[*ast.PipeDistinct]()},
+		{"|> TABLESAMPLE SYSTEM (10 PERCENT)", reflect.TypeFor[*ast.PipeTablesample]()},
+		{"|> AS t", reflect.TypeFor[*ast.PipeAs]()},
+		{"|> DESCRIBE", reflect.TypeFor[*ast.PipeDescribe]()},
+		{"|> STATIC_DESCRIBE", reflect.TypeFor[*ast.PipeStaticDescribe]()},
+		{"|> ASSERT x > 0", reflect.TypeFor[*ast.PipeAssert]()},
+		{"|> LOG(|> AGGREGATE)", reflect.TypeFor[*ast.PipeLog]()},
+		{"|> DROP a, b", reflect.TypeFor[*ast.PipeDrop]()},
+		{"|> SET a = 1", reflect.TypeFor[*ast.PipeSet]()},
+		{"|> PIVOT(SUM(x) FOR y IN (1))", reflect.TypeFor[*ast.PipePivot]()},
+		{"|> UNPIVOT(a FOR b IN (a))", reflect.TypeFor[*ast.PipeUnpivot]()},
+		{"|> IF true THEN (|> AGGREGATE) ELSE (|> DISTINCT)", reflect.TypeFor[*ast.PipeIf]()},
+		{"|> FORK (|> AGGREGATE), (|> DISTINCT)", reflect.TypeFor[*ast.PipeFork]()},
+		{"|> TEE (|> AGGREGATE)", reflect.TypeFor[*ast.PipeTee]()},
+		{"|> WITH c AS (SELECT 1)", reflect.TypeFor[*ast.PipeWith]()},
+		{"|> EXPORT DATA OPTIONS(uri = 'x')", reflect.TypeFor[*ast.PipeExportData]()},
+		{"|> CREATE TABLE t (x INT64)", reflect.TypeFor[*ast.PipeCreateTable]()},
+		{"|> INSERT INTO t (x) ON CONFLICT DO NOTHING", reflect.TypeFor[*ast.PipeInsert]()},
 	}
 	for _, tc := range cases {
 		t.Run(tc.sql, func(t *testing.T) {
@@ -154,7 +155,7 @@ func TestPipe_Operators(t *testing.T) {
 			if len(pipe.Ops) != 1 {
 				t.Fatalf("got %d operators, want 1", len(pipe.Ops))
 			}
-			if got := pipe.Ops[0].Tag(); got != tc.want {
+			if got := reflect.TypeOf(pipe.Ops[0]); got != tc.want {
 				t.Fatalf("operator is %v, want %v", got, tc.want)
 			}
 		})
@@ -219,8 +220,8 @@ func TestPipe_OperatorShapes(t *testing.T) {
 		if len(set.Right) != 2 {
 			t.Fatalf("got %d operands, want 2", len(set.Right))
 		}
-		if set.Right[0].Tag() != ast.T_TableClause || set.Right[1].Tag() != ast.T_QueryStmt {
-			t.Errorf("operands = %v, %v; want TableClause then QueryStmt", set.Right[0].Tag(), set.Right[1].Tag())
+		if reflect.TypeOf(set.Right[0]) != reflect.TypeFor[*ast.TableClause]() || reflect.TypeOf(set.Right[1]) != reflect.TypeFor[*ast.QueryStmt]() {
+			t.Errorf("operands = %T, %T; want TableClause then QueryStmt", set.Right[0], set.Right[1])
 		}
 	})
 

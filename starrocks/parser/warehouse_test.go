@@ -23,9 +23,6 @@ func TestCreateWarehouse(t *testing.T) {
 	if len(stmt.Properties) != 1 || stmt.Properties[0].Key != "k" || stmt.Properties[0].Value != "v" {
 		t.Errorf("Properties = %+v, want k=v", stmt.Properties)
 	}
-	if stmt.Tag() != ast.T_CreateWarehouseStmt {
-		t.Errorf("Tag() = %v, want T_CreateWarehouseStmt", stmt.Tag())
-	}
 
 	// The shortest form is a bare name; it ends at that name.
 	short := parseOne(t, `CREATE WAREHOUSE wh`).(*ast.CreateWarehouseStmt)
@@ -59,17 +56,6 @@ func TestDropSuspendResumeWarehouse(t *testing.T) {
 	resume := parseOne(t, `RESUME WAREHOUSE wh`).(*ast.ResumeWarehouseStmt)
 	if resume.Name != "wh" || resume.IfExists {
 		t.Errorf("RESUME: Name = %q IfExists = %v, want wh and false", resume.Name, resume.IfExists)
-	}
-
-	tags := map[ast.NodeTag]ast.Node{
-		ast.T_DropWarehouseStmt:    drop,
-		ast.T_SuspendWarehouseStmt: suspend,
-		ast.T_ResumeWarehouseStmt:  resume,
-	}
-	for want, n := range tags {
-		if got := n.Tag(); got != want {
-			t.Errorf("%T.Tag() = %v, want %v", n, got, want)
-		}
 	}
 }
 

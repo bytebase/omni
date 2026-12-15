@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/starrocks/ast"
@@ -847,45 +848,6 @@ func TestCreateTable_AutoPartition(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// NodeTag
-// ---------------------------------------------------------------------------
-
-func TestCreateTableStmt_Tag(t *testing.T) {
-	stmt := &ast.CreateTableStmt{}
-	if stmt.Tag() != ast.T_CreateTableStmt {
-		t.Errorf("Tag() = %v, want T_CreateTableStmt", stmt.Tag())
-	}
-}
-
-func TestColumnDef_Tag(t *testing.T) {
-	col := &ast.ColumnDef{}
-	if col.Tag() != ast.T_ColumnDef {
-		t.Errorf("Tag() = %v, want T_ColumnDef", col.Tag())
-	}
-}
-
-func TestKeyDesc_Tag(t *testing.T) {
-	kd := &ast.KeyDesc{}
-	if kd.Tag() != ast.T_KeyDesc {
-		t.Errorf("Tag() = %v, want T_KeyDesc", kd.Tag())
-	}
-}
-
-func TestDistributionDesc_Tag(t *testing.T) {
-	dd := &ast.DistributionDesc{}
-	if dd.Tag() != ast.T_DistributionDesc {
-		t.Errorf("Tag() = %v, want T_DistributionDesc", dd.Tag())
-	}
-}
-
-func TestPartitionDesc_Tag(t *testing.T) {
-	pd := &ast.PartitionDesc{}
-	if pd.Tag() != ast.T_PartitionDesc {
-		t.Errorf("Tag() = %v, want T_PartitionDesc", pd.Tag())
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Loc tracking
 // ---------------------------------------------------------------------------
 
@@ -909,10 +871,10 @@ func TestCreateTable_Walk(t *testing.T) {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
 
-	var visited []ast.NodeTag
+	var visited []reflect.Type
 	ast.Inspect(file, func(n ast.Node) bool {
 		if n != nil {
-			visited = append(visited, n.Tag())
+			visited = append(visited, reflect.TypeOf(n))
 		}
 		return true
 	})
@@ -924,11 +886,11 @@ func TestCreateTable_Walk(t *testing.T) {
 	}
 
 	// First should be File
-	if visited[0] != ast.T_File {
+	if visited[0] != reflect.TypeFor[*ast.File]() {
 		t.Errorf("visited[0] = %v, want File", visited[0])
 	}
 	// Second should be CreateTableStmt
-	if visited[1] != ast.T_CreateTableStmt {
+	if visited[1] != reflect.TypeFor[*ast.CreateTableStmt]() {
 		t.Errorf("visited[1] = %v, want CreateTableStmt", visited[1])
 	}
 }

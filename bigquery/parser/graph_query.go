@@ -71,7 +71,7 @@ func (p *Parser) parseGraphOperationBlock() ([]ast.Node, int, error) {
 			return nil, 0, err
 		}
 		blocks = append(blocks, block)
-		end = nodeLoc(block).End
+		end = ast.NodeLoc(block).End
 		if p.cur.Type != kwNEXT {
 			break
 		}
@@ -212,7 +212,7 @@ func (p *Parser) finishGraphLinearQuery(ops []ast.Node) (*ast.GraphLinearQuery, 
 	lq.Return = ret
 	lq.Loc.End = ret.Loc.End
 	if len(lq.Operators) > 0 {
-		lq.Loc.Start = nodeLoc(lq.Operators[0]).Start
+		lq.Loc.Start = ast.NodeLoc(lq.Operators[0]).Start
 	} else {
 		lq.Loc.Start = ret.Loc.Start
 	}
@@ -346,7 +346,7 @@ func (p *Parser) parseGraphLetVar() (*ast.GraphLetVar, error) {
 	return &ast.GraphLetVar{
 		Name: name,
 		Expr: expr,
-		Loc:  ast.Loc{Start: tok.Loc.Start, End: nodeLoc(expr).End},
+		Loc:  ast.Loc{Start: tok.Loc.Start, End: ast.NodeLoc(expr).End},
 	}, nil
 }
 
@@ -365,7 +365,7 @@ func (p *Parser) parseGraphFilterOp() (ast.Node, error) {
 		return nil, err
 	}
 	op.Expr = expr
-	op.Loc.End = nodeLoc(expr).End
+	op.Loc.End = ast.NodeLoc(expr).End
 	return op, nil
 }
 
@@ -425,7 +425,7 @@ func (p *Parser) parseGraphOrderingExpr() (*ast.OrderItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	item := &ast.OrderItem{Expr: expr, Loc: ast.Loc{Start: nodeLoc(expr).Start, End: nodeLoc(expr).End}}
+	item := &ast.OrderItem{Expr: expr, Loc: ast.Loc{Start: ast.NodeLoc(expr).Start, End: ast.NodeLoc(expr).End}}
 	if p.cur.Type == kwCOLLATE {
 		p.advance() // COLLATE
 		// collate_clause: COLLATE string_literal_or_parameter. Parse it as a Node
@@ -436,7 +436,7 @@ func (p *Parser) parseGraphOrderingExpr() (*ast.OrderItem, error) {
 			return nil, err
 		}
 		item.Collate = coll
-		item.Loc.End = nodeLoc(coll).End
+		item.Loc.End = ast.NodeLoc(coll).End
 	}
 	if dir, ok := p.matchGraphAscDesc(); ok {
 		item.HasDir = true
@@ -492,7 +492,7 @@ func (p *Parser) parseGraphPageClause() (*ast.GraphPageOp, error) {
 			return nil, err
 		}
 		op.Skip = skip
-		op.Loc.End = nodeLoc(skip).End
+		op.Loc.End = ast.NodeLoc(skip).End
 		if p.cur.Type == kwLIMIT {
 			p.advance() // LIMIT
 			lim, err := p.parseIntLiteralOrParameterOrCast()
@@ -500,7 +500,7 @@ func (p *Parser) parseGraphPageClause() (*ast.GraphPageOp, error) {
 				return nil, err
 			}
 			op.Limit = lim
-			op.Loc.End = nodeLoc(lim).End
+			op.Loc.End = ast.NodeLoc(lim).End
 		}
 	case kwLIMIT:
 		p.advance() // LIMIT
@@ -509,7 +509,7 @@ func (p *Parser) parseGraphPageClause() (*ast.GraphPageOp, error) {
 			return nil, err
 		}
 		op.Limit = lim
-		op.Loc.End = nodeLoc(lim).End
+		op.Loc.End = ast.NodeLoc(lim).End
 	default:
 		return nil, p.syntaxErrorAtCur()
 	}
@@ -568,7 +568,7 @@ func (p *Parser) parseGraphForOp() (ast.Node, error) {
 		return nil, err
 	}
 	op.Expr = expr
-	op.Loc.End = nodeLoc(expr).End
+	op.Loc.End = ast.NodeLoc(expr).End
 	// opt_with_offset_and_alias_with_required_as: WITH OFFSET [AS alias].
 	if p.cur.Type == kwWITH && p.peekNext().Type == kwOFFSET {
 		p.advance()           // WITH
@@ -879,7 +879,7 @@ func (p *Parser) parseGraphReturnItem() (*ast.GraphReturnItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	item := &ast.GraphReturnItem{Expr: expr, Loc: ast.Loc{Start: nodeLoc(expr).Start, End: nodeLoc(expr).End}}
+	item := &ast.GraphReturnItem{Expr: expr, Loc: ast.Loc{Start: ast.NodeLoc(expr).Start, End: ast.NodeLoc(expr).End}}
 	if p.cur.Type == kwAS {
 		p.advance() // AS
 		tok, err := p.expectIdentifier()
@@ -930,7 +930,7 @@ func (p *Parser) parseGraphPattern() (*ast.GraphPattern, error) {
 			return nil, err
 		}
 		gp.Where = where
-		gp.Loc.End = nodeLoc(where).End
+		gp.Loc.End = ast.NodeLoc(where).End
 	}
 	gp.Loc.Start = gp.Paths[0].Loc.Start
 	return gp, nil
@@ -998,7 +998,7 @@ func (p *Parser) parseGraphPathPattern() (*ast.GraphPathPattern, error) {
 		return nil, err
 	}
 	pp.Factors = append(pp.Factors, factor)
-	pp.Loc.End = nodeLoc(factor).End
+	pp.Loc.End = ast.NodeLoc(factor).End
 	for {
 		// A '@' here opens a `hint? graph_path_factor` continuation. Consume the
 		// hint, then REQUIRE a following factor (F5).
@@ -1034,7 +1034,7 @@ func (p *Parser) parseGraphPathPattern() (*ast.GraphPathPattern, error) {
 			}
 		}
 		pp.Factors = append(pp.Factors, next)
-		pp.Loc.End = nodeLoc(next).End
+		pp.Loc.End = ast.NodeLoc(next).End
 	}
 	pp.Loc.Start = start
 	return pp, nil
@@ -1413,7 +1413,7 @@ func (p *Parser) parseGraphParenthesizedPathBody(open Token) (ast.Node, error) {
 			return nil, err
 		}
 		path.Where = where
-		path.Loc.End = nodeLoc(where).End
+		path.Loc.End = ast.NodeLoc(where).End
 	}
 	closeTok, err := p.expect(int(')'))
 	if err != nil {
@@ -1649,7 +1649,7 @@ func (p *Parser) parseGraphPatternFiller(hintAlreadyConsumed bool) (*ast.GraphPa
 			return nil, err
 		}
 		filler.Where = where
-		end = nodeLoc(where).End
+		end = ast.NodeLoc(where).End
 	}
 
 	filler.Loc = ast.Loc{Start: start, End: end}
@@ -1702,7 +1702,7 @@ func (p *Parser) parseGraphPropertyNameValue() (*ast.GraphPropertyNameValue, err
 	return &ast.GraphPropertyNameValue{
 		Name: name,
 		Expr: expr,
-		Loc:  ast.Loc{Start: tok.Loc.Start, End: nodeLoc(expr).End},
+		Loc:  ast.Loc{Start: tok.Loc.Start, End: ast.NodeLoc(expr).End},
 	}, nil
 }
 
@@ -2154,7 +2154,7 @@ func (p *Parser) parseGraphIsPredicate(left ast.Node, not bool) (ast.Node, bool,
 			Not:   not,
 			Left:  left,
 			Right: label,
-			Loc:   ast.Loc{Start: nodeLoc(left).Start, End: p.prev.Loc.End},
+			Loc:   ast.Loc{Start: ast.NodeLoc(left).Start, End: p.prev.Loc.End},
 		}, true, nil
 	default:
 		return nil, false, nil

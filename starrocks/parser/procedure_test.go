@@ -167,22 +167,3 @@ func TestCreateProcedure_IfNotExists(t *testing.T) {
 		t.Errorf("Name = %q, want %q", stmt.Name.String(), "my_proc")
 	}
 }
-
-// ---------------------------------------------------------------------------
-// Node tags
-// ---------------------------------------------------------------------------
-
-func TestProcedureNodeTags(t *testing.T) {
-	cp := &ast.CreateProcedureStmt{}
-	if cp.Tag() != ast.T_CreateProcedureStmt {
-		t.Errorf("CreateProcedureStmt.Tag() = %v, want T_CreateProcedureStmt", cp.Tag())
-	}
-	dp := &ast.DropProcedureStmt{}
-	if dp.Tag() != ast.T_DropProcedureStmt {
-		t.Errorf("DropProcedureStmt.Tag() = %v, want T_DropProcedureStmt", dp.Tag())
-	}
-	pp := &ast.ProcedureParam{}
-	if pp.Tag() != ast.T_ProcedureParam {
-		t.Errorf("ProcedureParam.Tag() = %v, want T_ProcedureParam", pp.Tag())
-	}
-}

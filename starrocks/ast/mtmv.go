@@ -21,11 +21,8 @@ type MTMVRefreshTrigger struct {
 	OnSchedule bool
 	Interval   string // raw interval text, e.g., "1 DAY"
 	StartsAt   string // optional STARTS timestamp string literal value
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *MTMVRefreshTrigger) Tag() NodeTag { return T_MTMVRefreshTrigger }
 
 var _ Node = (*MTMVRefreshTrigger)(nil)
 
@@ -55,11 +52,8 @@ type CreateMTMVStmt struct {
 	OrderBy        []string // ORDER BY (cols)
 	Properties     []*Property
 	Query          Node // *SelectStmt or *SetOpStmt
-	Loc            Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateMTMVStmt) Tag() NodeTag { return T_CreateMTMVStmt }
 
 var _ Node = (*CreateMTMVStmt)(nil)
 
@@ -86,11 +80,8 @@ type AlterMTMVStmt struct {
 	Properties     []*Property // for SET PROPERTIES
 	SwapWith       *ObjectName // for SWAP WITH other_mv
 	Status         string      // ACTIVE or INACTIVE
-	Loc            Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterMTMVStmt) Tag() NodeTag { return T_AlterMTMVStmt }
 
 var _ Node = (*AlterMTMVStmt)(nil)
 
@@ -105,11 +96,8 @@ type DropMTMVStmt struct {
 	Name     *ObjectName
 	IfExists bool
 	OnBase   *ObjectName // for sync MV: ON base_table
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropMTMVStmt) Tag() NodeTag { return T_DropMTMVStmt }
 
 var _ Node = (*DropMTMVStmt)(nil)
 
@@ -126,11 +114,8 @@ type RefreshMTMVStmt struct {
 	Partitions []string // PARTITION START('s') END('e') or the values, as written
 	Force      bool     // FORCE
 	Priority   int64    // WITH PRIORITY n
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RefreshMTMVStmt) Tag() NodeTag { return T_RefreshMTMVStmt }
 
 var _ Node = (*RefreshMTMVStmt)(nil)
 

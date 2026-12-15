@@ -4,8 +4,9 @@ package ast
 
 // Node is the interface implemented by all parse tree nodes.
 type Node interface {
-	// Tag returns the NodeTag for this node type.
-	Tag() NodeTag
+	// GetLoc returns the node's source range. A node type implements it by
+	// embedding Loc.
+	GetLoc() Loc
 }
 
 // ParseLoc represents a location in the source text (byte offset).
@@ -19,6 +20,9 @@ type Loc struct {
 	Start int // inclusive start byte offset (-1 if unknown)
 	End   int // exclusive end byte offset (-1 if unknown)
 }
+
+// GetLoc makes every type that embeds Loc a Node.
+func (l Loc) GetLoc() Loc { return l }
 
 // NoLoc returns a Loc with both Start and End set to -1 (unknown).
 func NoLoc() Loc {
@@ -41,7 +45,7 @@ type List struct {
 	Items []Node
 }
 
-func (l *List) Tag() NodeTag { return T_List }
+func (*List) GetLoc() Loc { return NoLoc() }
 
 // Len returns the number of items in the list.
 func (l *List) Len() int {
@@ -56,14 +60,14 @@ type String struct {
 	Str string
 }
 
-func (s *String) Tag() NodeTag { return T_String }
+func (*String) GetLoc() Loc { return NoLoc() }
 
 // Integer represents a PostgreSQL Integer value node.
 type Integer struct {
 	Ival int64
 }
 
-func (i *Integer) Tag() NodeTag { return T_Integer }
+func (*Integer) GetLoc() Loc { return NoLoc() }
 
 // Float represents a PostgreSQL Float value node.
 // Note: PostgreSQL stores floats as strings to preserve precision.
@@ -71,18 +75,18 @@ type Float struct {
 	Fval string
 }
 
-func (f *Float) Tag() NodeTag { return T_Float }
+func (*Float) GetLoc() Loc { return NoLoc() }
 
 // Boolean represents a PostgreSQL Boolean value node.
 type Boolean struct {
 	Boolval bool
 }
 
-func (b *Boolean) Tag() NodeTag { return T_Boolean }
+func (*Boolean) GetLoc() Loc { return NoLoc() }
 
 // BitString represents a PostgreSQL bit string value node.
 type BitString struct {
 	Bsval string
 }
 
-func (b *BitString) Tag() NodeTag { return T_BitString }
+func (*BitString) GetLoc() Loc { return NoLoc() }

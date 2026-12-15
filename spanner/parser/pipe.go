@@ -170,7 +170,7 @@ func (p *Parser) parsePipeOperatorBody(start int) (ast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &ast.PipeWhere{Expr: expr, Loc: loc(nodeLoc(expr).End)}, nil
+		return &ast.PipeWhere{Expr: expr, Loc: loc(ast.NodeLoc(expr).End)}, nil
 
 	case kwSELECT:
 		sel, err := p.parseSelectClause()
@@ -616,7 +616,7 @@ func (p *Parser) parsePipeGroupingItem() (*ast.GroupingItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	gi := &ast.GroupingItem{Kind: ast.GroupingExpr, Expr: expr, Loc: nodeLoc(expr)}
+	gi := &ast.GroupingItem{Kind: ast.GroupingExpr, Expr: expr, Loc: ast.NodeLoc(expr)}
 	if p.cur.Type == kwAS {
 		p.advance()
 		aliasTok, err := p.expectIdentifier()
@@ -770,7 +770,7 @@ func (p *Parser) parsePipeSetItems() ([]*ast.PipeSetItem, error) {
 		items = append(items, &ast.PipeSetItem{
 			Column: name,
 			Value:  value,
-			Loc:    ast.Loc{Start: nameTok.Loc.Start, End: nodeLoc(value).End},
+			Loc:    ast.Loc{Start: nameTok.Loc.Start, End: ast.NodeLoc(value).End},
 		})
 		if p.cur.Type != int(',') {
 			break
@@ -864,7 +864,7 @@ func (p *Parser) parseTableClauseOperand() (*ast.TableClause, error) {
 		if err != nil {
 			return nil, err
 		}
-		te = &ast.TableExpr{Func: f, Loc: nodeLoc(f)}
+		te = &ast.TableExpr{Func: f, Loc: ast.NodeLoc(f)}
 	} else {
 		path, err := p.parsePathExpr()
 		if err != nil {
@@ -876,7 +876,7 @@ func (p *Parser) parseTableClauseOperand() (*ast.TableClause, error) {
 			if err != nil {
 				return nil, err
 			}
-			te = &ast.TableExpr{Func: f, Loc: nodeLoc(f)}
+			te = &ast.TableExpr{Func: f, Loc: ast.NodeLoc(f)}
 		}
 	}
 	if te.Func != nil {
@@ -898,7 +898,7 @@ func (p *Parser) parseTableClauseOperand() (*ast.TableClause, error) {
 			return nil, err
 		}
 		tc.Where = where
-		tc.Loc.End = nodeLoc(where).End
+		tc.Loc.End = ast.NodeLoc(where).End
 	}
 	return tc, nil
 }
@@ -1004,7 +1004,7 @@ func (p *Parser) parsePipeTablePrimary() (ast.Node, error) {
 		cp := p.checkpoint()
 		f, err := p.parseTVF()
 		if err == nil {
-			te := &ast.TableExpr{Func: f, Loc: nodeLoc(f)}
+			te := &ast.TableExpr{Func: f, Loc: ast.NodeLoc(f)}
 			if alias, ok, err := p.tryParseTableAlias(); err != nil {
 				return nil, err
 			} else if ok {
@@ -1099,9 +1099,9 @@ func (p *Parser) parsePipeJoin(start int) (ast.Node, error) {
 			return nil, err
 		}
 	}
-	je.Loc.End = qLoc(right).End
+	je.Loc.End = ast.NodeLoc(right).End
 	if je.On != nil {
-		je.Loc.End = nodeLoc(je.On).End
+		je.Loc.End = ast.NodeLoc(je.On).End
 	} else if len(je.Using) > 0 {
 		je.Loc.End = p.prev.Loc.End
 	}
@@ -1136,7 +1136,7 @@ func (p *Parser) parsePipeCall(start int) (ast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	te := &ast.TableExpr{Func: f, Loc: nodeLoc(f)}
+	te := &ast.TableExpr{Func: f, Loc: ast.NodeLoc(f)}
 	if alias, ok, err := p.tryParseTableAlias(); err != nil {
 		return nil, err
 	} else if ok {

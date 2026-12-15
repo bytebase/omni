@@ -271,21 +271,6 @@ func TestCreateIndexUsingGin(t *testing.T) {
 	}
 }
 
-// TestCreateIndexNodeTag verifies Tag() returns the correct value.
-func TestCreateIndexNodeTag(t *testing.T) {
-	stmt := &ast.CreateIndexStmt{}
-	if stmt.Tag() != ast.T_CreateIndexStmt {
-		t.Errorf("Tag() = %v, want T_CreateIndexStmt", stmt.Tag())
-	}
-}
-
-func TestDropIndexNodeTag(t *testing.T) {
-	stmt := &ast.DropIndexStmt{}
-	if stmt.Tag() != ast.T_DropIndexStmt {
-		t.Errorf("Tag() = %v, want T_DropIndexStmt", stmt.Tag())
-	}
-}
-
 // TestCreateIndexCreateTableNowSupported verifies that CREATE TABLE
 // no longer returns an unsupported error.
 func TestCreateIndexCreateTableNowSupported(t *testing.T) {

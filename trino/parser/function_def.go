@@ -30,11 +30,9 @@ import (
 //	    | COMMENT string                   # commentCharacteristic
 //
 // As with the other statement nodes (show.go / session.go / grant_revoke.go),
-// the three top-level statement structs are PARSER-PACKAGE types that satisfy
-// ast.Node via tags declared in trino/ast/nodetags.go (T_CreateFunctionStmt,
-// T_DropFunctionStmt, T_WithFunctionStmt). The functionSpecification and its
-// child clauses are parser-local helper structs (no ast.NodeTag) because they
-// are only ever embedded inside one of those three shells. The control-flow body
+// the three top-level statement structs are PARSER-PACKAGE types. The
+// functionSpecification and its child clauses are helper structs, only ever
+// embedded inside one of those three shells. The control-flow body
 // (RoutineStatement) lives in routine_body.go.
 //
 // Adjudicated against the live Trino 481 oracle. Oracle-confirmed facts baked in
@@ -169,14 +167,8 @@ type FunctionSpecification struct {
 type CreateFunctionStmt struct {
 	OrReplace bool
 	Spec      FunctionSpecification
-	Loc       ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *CreateFunctionStmt) Tag() ast.NodeTag { return ast.T_CreateFunctionStmt }
-
-// Span returns the source byte range.
-func (s *CreateFunctionStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*CreateFunctionStmt)(nil)
 
@@ -233,14 +225,8 @@ func (p *Parser) parseCreateFunctionStmt(createStart int) (ast.Node, error) {
 type DropFunctionStmt struct {
 	IfExists    bool
 	Declaration FunctionDeclaration
-	Loc         ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *DropFunctionStmt) Tag() ast.NodeTag { return ast.T_DropFunctionStmt }
-
-// Span returns the source byte range.
-func (s *DropFunctionStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*DropFunctionStmt)(nil)
 
@@ -276,14 +262,8 @@ func (p *Parser) parseDropFunctionStmt(dropStart int) (ast.Node, error) {
 type WithFunctionStmt struct {
 	Functions []FunctionSpecification
 	Query     *Query
-	Loc       ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *WithFunctionStmt) Tag() ast.NodeTag { return ast.T_WithFunctionStmt }
-
-// Span returns the source byte range.
-func (s *WithFunctionStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*WithFunctionStmt)(nil)
 
@@ -422,7 +402,7 @@ func (p *Parser) parseFunctionSpecification() (FunctionSpecification, error) {
 		}
 	}
 	spec.Body = body
-	spec.Loc.End = body.Span().End
+	spec.Loc.End = body.GetLoc().End
 	return spec, nil
 }
 
@@ -446,8 +426,8 @@ func checkFunctionBody(body RoutineStatement) error {
 		return nil
 	default:
 		return &ParseError{
-			Position: body.Span().Start,
-			End:      body.Span().End,
+			Position: body.GetLoc().Start,
+			End:      body.GetLoc().End,
 			Message:  "function body must start with RETURN or BEGIN",
 		}
 	}
@@ -671,7 +651,7 @@ func (p *Parser) tryParseRoutineCharacteristic() (RoutineCharacteristic, bool, e
 		return RoutineCharacteristic{
 			Kind:    CharacteristicComment,
 			Comment: comment,
-			Loc:     ast.Loc{Start: start, End: comment.Span().End},
+			Loc:     ast.Loc{Start: start, End: comment.GetLoc().End},
 		}, true, nil
 
 	case kwWITH:
@@ -746,6 +726,6 @@ func (p *Parser) parseRoutineProperty() (RoutineProperty, error) {
 	return RoutineProperty{
 		Name:  name,
 		Value: val,
-		Loc:   ast.Loc{Start: name.Loc.Start, End: val.Span().End},
+		Loc:   ast.Loc{Start: name.Loc.Start, End: val.GetLoc().End},
 	}, nil
 }

@@ -11,11 +11,8 @@ import "strings"
 // F4 (parser-entry) returns *File from Parse.
 type File struct {
 	Stmts []Node
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (f *File) Tag() NodeTag { return T_File }
 
 // Compile-time assertion that *File satisfies Node.
 var _ Node = (*File)(nil)
@@ -88,11 +85,8 @@ type ObjectName struct {
 	Database Ident // may be zero (IsEmpty)
 	Schema   Ident // may be zero (IsEmpty)
 	Name     Ident // always present for a valid ObjectName
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ObjectName) Tag() NodeTag { return T_ObjectName }
 
 // Compile-time assertion that *ObjectName satisfies Node.
 var _ Node = (*ObjectName)(nil)
@@ -263,11 +257,8 @@ type TypeName struct {
 	Params      []int     // numeric type parameters; nil if absent
 	ElementType *TypeName // element type for ARRAY and VECTOR; nil otherwise
 	VectorDim   int       // dimension for VECTOR(type, dim); -1 if not VECTOR
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TypeName) Tag() NodeTag { return T_TypeName }
 
 // Compile-time assertion that *TypeName satisfies Node.
 var _ Node = (*TypeName)(nil)
@@ -429,26 +420,20 @@ type Literal struct {
 	Value string // raw source text for all kinds
 	Ival  int64  // for LitInt
 	Bval  bool   // for LitBool
-	Loc   Loc
+	Loc
 }
-
-func (n *Literal) Tag() NodeTag { return T_Literal }
 
 // ColumnRef represents a 1-4 part column reference (col, t.col, s.t.col, db.s.t.col).
 type ColumnRef struct {
 	Parts []Ident
-	Loc   Loc
+	Loc
 }
-
-func (n *ColumnRef) Tag() NodeTag { return T_ColumnRef }
 
 // StarExpr represents * or qualifier.* in SELECT lists and COUNT(*).
 type StarExpr struct {
 	Qualifier *ObjectName // optional table qualifier; nil for bare *
-	Loc       Loc
+	Loc
 }
-
-func (n *StarExpr) Tag() NodeTag { return T_StarExpr }
 
 // DollarRef represents a Snowflake '$'-reference used as a primary expression:
 //
@@ -466,10 +451,8 @@ type DollarRef struct {
 	Qualifier  *ObjectName // optional leading qualifier (e.g. d in d.$1); nil when bare
 	Name       string      // text after '$': digits for positional, identifier otherwise
 	Positional bool        // true when Name is all decimal digits ($1, $2, ...)
-	Loc        Loc
+	Loc
 }
-
-func (n *DollarRef) Tag() NodeTag { return T_DollarRef }
 
 // BindVariable is a Snowflake Scripting variable read in a SQL statement as
 // :<name>, as a template value of EXECUTE IMMEDIATE FROM ... USING
@@ -481,37 +464,29 @@ func (n *DollarRef) Tag() NodeTag { return T_DollarRef }
 type BindVariable struct {
 	Name        Ident // the variable, after the colon
 	Placeholder bool  // a ? placeholder
-	Loc         Loc   // from the colon to the name's end, or the ?
+	Loc               // from the colon to the name's end, or the ?
 }
-
-func (n *BindVariable) Tag() NodeTag { return T_BindVariable }
 
 // BinaryExpr represents a binary operation: left op right.
 type BinaryExpr struct {
 	Op    BinaryOp
 	Left  Node
 	Right Node
-	Loc   Loc
+	Loc
 }
-
-func (n *BinaryExpr) Tag() NodeTag { return T_BinaryExpr }
 
 // UnaryExpr represents a prefix unary operation: op expr.
 type UnaryExpr struct {
 	Op   UnaryOp
 	Expr Node
-	Loc  Loc
+	Loc
 }
-
-func (n *UnaryExpr) Tag() NodeTag { return T_UnaryExpr }
 
 // ParenExpr represents a parenthesized expression: ( expr ).
 type ParenExpr struct {
 	Expr Node
-	Loc  Loc
+	Loc
 }
-
-func (n *ParenExpr) Tag() NodeTag { return T_ParenExpr }
 
 // CastExpr represents CAST(expr AS type), TRY_CAST(expr AS type), or expr::type.
 type CastExpr struct {
@@ -519,10 +494,8 @@ type CastExpr struct {
 	TypeName   *TypeName
 	TryCast    bool // true for TRY_CAST
 	ColonColon bool // true for expr::type syntax
-	Loc        Loc
+	Loc
 }
-
-func (n *CastExpr) Tag() NodeTag { return T_CastExpr }
 
 // CaseExpr represents a CASE expression (simple or searched).
 type CaseExpr struct {
@@ -530,10 +503,8 @@ type CaseExpr struct {
 	Operand Node          // non-nil for CaseSimple; nil for CaseSearched
 	Whens   []*WhenClause // one or more WHEN clauses
 	Else    Node          // optional ELSE; nil if absent
-	Loc     Loc
+	Loc
 }
-
-func (n *CaseExpr) Tag() NodeTag { return T_CaseExpr }
 
 // WhenClause is a single WHEN...THEN branch inside a CaseExpr.
 // Not a top-level Node — embedded in CaseExpr.
@@ -555,20 +526,16 @@ type FuncCallExpr struct {
 	Distinct bool         // DISTINCT keyword in aggregate
 	OrderBy  []*OrderItem // for WITHIN GROUP (ORDER BY ...)
 	Over     *WindowSpec  // non-nil for window functions
-	Loc      Loc
+	Loc
 }
-
-func (n *FuncCallExpr) Tag() NodeTag { return T_FuncCallExpr }
 
 // IffExpr represents Snowflake's IFF(condition, then_expr, else_expr).
 type IffExpr struct {
 	Cond Node
 	Then Node
 	Else Node
-	Loc  Loc
+	Loc
 }
-
-func (n *IffExpr) Tag() NodeTag { return T_IffExpr }
 
 // IntervalExpr represents an interval literal: INTERVAL <value>, where <value>
 // is normally a string literal describing the span (e.g. INTERVAL '1 day',
@@ -578,19 +545,15 @@ func (n *IffExpr) Tag() NodeTag { return T_IffExpr }
 // every documented spelling is accepted without enumerating the date-time parts.
 type IntervalExpr struct {
 	Value Node // the interval value expression (typically a string literal)
-	Loc   Loc
+	Loc
 }
-
-func (n *IntervalExpr) Tag() NodeTag { return T_IntervalExpr }
 
 // CollateExpr represents expr COLLATE collation_name.
 type CollateExpr struct {
 	Expr      Node
 	Collation string
-	Loc       Loc
+	Loc
 }
-
-func (n *CollateExpr) Tag() NodeTag { return T_CollateExpr }
 
 // OuterJoinExpr represents the legacy Oracle-style outer-join marker that
 // Snowflake supports in a WHERE join predicate: a postfix `(+)` applied to a
@@ -599,10 +562,8 @@ func (n *CollateExpr) Tag() NodeTag { return T_CollateExpr }
 // marked operand (typically a *ColumnRef).
 type OuterJoinExpr struct {
 	Operand Node
-	Loc     Loc
+	Loc
 }
-
-func (n *OuterJoinExpr) Tag() NodeTag { return T_OuterJoinExpr }
 
 // IsExpr represents expr IS [NOT] NULL or expr IS [NOT] DISTINCT FROM expr.
 type IsExpr struct {
@@ -610,10 +571,8 @@ type IsExpr struct {
 	Not          bool // IS NOT NULL / IS NOT DISTINCT FROM
 	Null         bool // true for IS [NOT] NULL; false for IS [NOT] DISTINCT FROM
 	DistinctFrom Node // non-nil for IS [NOT] DISTINCT FROM expr
-	Loc          Loc
+	Loc
 }
-
-func (n *IsExpr) Tag() NodeTag { return T_IsExpr }
 
 // BetweenExpr represents expr [NOT] BETWEEN low AND high.
 type BetweenExpr struct {
@@ -621,10 +580,8 @@ type BetweenExpr struct {
 	Low  Node
 	High Node
 	Not  bool
-	Loc  Loc
+	Loc
 }
-
-func (n *BetweenExpr) Tag() NodeTag { return T_BetweenExpr }
 
 // InExpr represents expr [NOT] IN (value_list).
 // Subquery form (expr IN (SELECT ...)) is handled by T1.4.
@@ -632,10 +589,8 @@ type InExpr struct {
 	Expr   Node
 	Values []Node
 	Not    bool
-	Loc    Loc
+	Loc
 }
-
-func (n *InExpr) Tag() NodeTag { return T_InExpr }
 
 // LikeExpr represents expr [NOT] LIKE/ILIKE/RLIKE/REGEXP pattern [ESCAPE esc].
 // Also handles LIKE ANY (...) via the Any + AnyValues fields.
@@ -647,10 +602,8 @@ type LikeExpr struct {
 	Not       bool
 	Any       bool   // true for LIKE ANY (...)
 	AnyValues []Node // values for LIKE ANY; nil unless Any is true
-	Loc       Loc
+	Loc
 }
-
-func (n *LikeExpr) Tag() NodeTag { return T_LikeExpr }
 
 // AccessExpr represents semi-structured data access:
 //   - AccessColon:   expr:field (JSON path)
@@ -661,26 +614,20 @@ type AccessExpr struct {
 	Kind  AccessKind
 	Field Ident // for Colon and Dot access
 	Index Node  // for Bracket access
-	Loc   Loc
+	Loc
 }
-
-func (n *AccessExpr) Tag() NodeTag { return T_AccessExpr }
 
 // ArrayLiteralExpr represents an array literal: [elem1, elem2, ...].
 type ArrayLiteralExpr struct {
 	Elements []Node
-	Loc      Loc
+	Loc
 }
-
-func (n *ArrayLiteralExpr) Tag() NodeTag { return T_ArrayLiteralExpr }
 
 // JsonLiteralExpr represents a JSON object literal: {key: value, ...}.
 type JsonLiteralExpr struct {
 	Pairs []KeyValuePair
-	Loc   Loc
+	Loc
 }
-
-func (n *JsonLiteralExpr) Tag() NodeTag { return T_JsonLiteralExpr }
 
 // KeyValuePair is a single key-value pair in a JsonLiteralExpr.
 type KeyValuePair struct {
@@ -693,26 +640,20 @@ type KeyValuePair struct {
 type LambdaExpr struct {
 	Params []Ident
 	Body   Node
-	Loc    Loc
+	Loc
 }
-
-func (n *LambdaExpr) Tag() NodeTag { return T_LambdaExpr }
 
 // SubqueryExpr represents a parenthesized subquery expression (SELECT ...).
 type SubqueryExpr struct {
 	Query Node // the SELECT statement
-	Loc   Loc
+	Loc
 }
-
-func (n *SubqueryExpr) Tag() NodeTag { return T_SubqueryExpr }
 
 // ExistsExpr represents EXISTS (SELECT ...).
 type ExistsExpr struct {
 	Query Node
-	Loc   Loc
+	Loc
 }
-
-func (n *ExistsExpr) Tag() NodeTag { return T_ExistsExpr }
 
 // WindowSpec describes a window specification for OVER (...).
 // Not a top-level Node — embedded in FuncCallExpr.
@@ -803,10 +744,8 @@ type SelectStmt struct {
 	Limit     Node         // LIMIT n; nil if absent
 	Offset    Node         // OFFSET n; nil if absent
 	Fetch     *FetchClause // FETCH FIRST/NEXT; nil if absent
-	Loc       Loc
+	Loc
 }
-
-func (n *SelectStmt) Tag() NodeTag { return T_SelectStmt }
 
 var _ Node = (*SelectStmt)(nil)
 
@@ -878,10 +817,8 @@ type TableRef struct {
 	Pivot          *PivotClause          // PIVOT(...); nil if absent
 	Unpivot        *UnpivotClause        // UNPIVOT(...); nil if absent
 	Sample         *SampleClause         // SAMPLE/TABLESAMPLE(...); nil if absent
-	Loc            Loc
+	Loc
 }
-
-func (n *TableRef) Tag() NodeTag { return T_TableRef }
 
 var _ Node = (*TableRef)(nil)
 
@@ -895,10 +832,8 @@ type JoinExpr struct {
 	Natural        bool
 	Directed       bool // Snowflake DIRECTED hint
 	MatchCondition Node // ASOF MATCH_CONDITION(expr); nil for non-ASOF
-	Loc            Loc
+	Loc
 }
-
-func (n *JoinExpr) Tag() NodeTag { return T_JoinExpr }
 
 var _ Node = (*JoinExpr)(nil)
 
@@ -934,10 +869,8 @@ type CTE struct {
 // arity (Snowflake accepts ragged rows and resolves widths downstream).
 type ValuesClause struct {
 	Rows [][]Node // one slice of value expressions per row; len(Rows) >= 1
-	Loc  Loc
+	Loc
 }
-
-func (n *ValuesClause) Tag() NodeTag { return T_ValuesClause }
 
 var _ Node = (*ValuesClause)(nil)
 
@@ -953,10 +886,8 @@ var _ Node = (*ValuesClause)(nil)
 type ResultScanStmt struct {
 	Source Node // the left statement whose result set feeds the pipe
 	Query  Node // the right query expression consuming $1
-	Loc    Loc
+	Loc
 }
-
-func (n *ResultScanStmt) Tag() NodeTag { return T_ResultScanStmt }
 
 var _ Node = (*ResultScanStmt)(nil)
 
@@ -1011,10 +942,8 @@ type SetOperationStmt struct {
 	ByName bool  // true for UNION [ALL] BY NAME (Snowflake-specific)
 	Left   Node  // *SelectStmt or nested *SetOperationStmt
 	Right  Node  // *SelectStmt or nested *SetOperationStmt
-	Loc    Loc
+	Loc
 }
-
-func (n *SetOperationStmt) Tag() NodeTag { return T_SetOperationStmt }
 
 var _ Node = (*SetOperationStmt)(nil)
 
@@ -1034,10 +963,8 @@ type PivotClause struct {
 	In         *PivotInClause
 	DefaultVal Node  // DEFAULT ON NULL (<expr>); nil if absent
 	Alias      Ident // trailing [AS] alias for the pivot result; zero if absent
-	Loc        Loc
+	Loc
 }
-
-func (n *PivotClause) Tag() NodeTag { return T_PivotClause }
 
 // PivotInKind distinguishes the three forms of the PIVOT … IN (…) list.
 type PivotInKind int
@@ -1054,19 +981,15 @@ type PivotInClause struct {
 	Values   []*PivotValue // for PivotInValues
 	OrderBy  []*OrderItem  // for PivotInAny: ANY ORDER BY …; nil otherwise
 	Subquery Node          // for PivotInSubquery
-	Loc      Loc
+	Loc
 }
-
-func (n *PivotInClause) Tag() NodeTag { return T_PivotInClause }
 
 // PivotValue is one value in a PIVOT … IN ( v [AS alias], … ) list.
 type PivotValue struct {
 	Value Node  // the value expression (typically a literal)
 	Alias Ident // AS alias; zero if absent
-	Loc   Loc
+	Loc
 }
-
-func (n *PivotValue) Tag() NodeTag { return T_PivotValue }
 
 // UnpivotClause represents an UNPIVOT applied to a table source:
 //
@@ -1078,10 +1001,8 @@ type UnpivotClause struct {
 	NameColumn  Ident            // the new name column name (FOR <name_col>)
 	Columns     []*UnpivotColumn // the IN (...) source columns
 	Alias       Ident            // trailing alias; zero if absent
-	Loc         Loc
+	Loc
 }
-
-func (n *UnpivotClause) Tag() NodeTag { return T_UnpivotClause }
 
 // UnpivotNullsMode encodes the optional {INCLUDE|EXCLUDE} NULLS modifier.
 type UnpivotNullsMode int
@@ -1096,10 +1017,8 @@ const (
 type UnpivotColumn struct {
 	Column Ident // the source column
 	Alias  Ident // AS alias; zero if absent
-	Loc    Loc
+	Loc
 }
-
-func (n *UnpivotColumn) Tag() NodeTag { return T_UnpivotColumn }
 
 // ---------------------------------------------------------------------------
 // MATCH_RECOGNIZE
@@ -1120,20 +1039,16 @@ type MatchRecognizeClause struct {
 	Pattern      *RowPattern     // PATTERN ( … ); nil only on malformed input
 	Define       []*MatchDefine  // DEFINE list; nil if absent
 	Alias        Ident           // trailing [AS] alias; zero if absent
-	Loc          Loc
+	Loc
 }
-
-func (n *MatchRecognizeClause) Tag() NodeTag { return T_MatchRecognizeClause }
 
 // MatchMeasure is one item in a MEASURES list: [FINAL|RUNNING] <expr> [AS] <alias>.
 type MatchMeasure struct {
 	Semantics MatchSemantics // FINAL / RUNNING / unspecified
 	Expr      Node           // the measure expression
 	Alias     Ident          // the column alias
-	Loc       Loc
+	Loc
 }
-
-func (n *MatchMeasure) Tag() NodeTag { return T_MatchMeasure }
 
 // MatchSemantics encodes the optional FINAL / RUNNING prefix on a measure.
 type MatchSemantics int
@@ -1166,10 +1081,8 @@ const (
 type RowsPerMatch struct {
 	Kind RowsPerMatchKind
 	Opt  RowsPerMatchOpt // only meaningful for ALL ROWS PER MATCH
-	Loc  Loc
+	Loc
 }
-
-func (n *RowsPerMatch) Tag() NodeTag { return T_RowsPerMatch }
 
 // AfterMatchKind selects the AFTER MATCH SKIP target.
 type AfterMatchKind int
@@ -1186,19 +1099,15 @@ const (
 type AfterMatchSkip struct {
 	Kind   AfterMatchKind
 	Symbol Ident // the target pattern variable for the TO … forms; zero otherwise
-	Loc    Loc
+	Loc
 }
-
-func (n *AfterMatchSkip) Tag() NodeTag { return T_AfterMatchSkip }
 
 // MatchDefine is one DEFINE entry: <var> AS <condition>.
 type MatchDefine struct {
 	Symbol Ident // the pattern variable being defined
 	Cond   Node  // the boolean condition expression
-	Loc    Loc
+	Loc
 }
-
-func (n *MatchDefine) Tag() NodeTag { return T_MatchDefine }
 
 // RowPattern holds the PATTERN ( … ) body. The body is kept as raw text
 // (Raw, with surrounding parentheses stripped) because the full row-pattern
@@ -1208,10 +1117,8 @@ func (n *MatchDefine) Tag() NodeTag { return T_MatchDefine }
 type RowPattern struct {
 	Raw    string // the verbatim pattern text between the outer parentheses
 	RawLoc Loc    // location of the inner pattern text
-	Loc    Loc    // location spanning PATTERN ( … )
+	Loc           // location spanning PATTERN ( … )
 }
-
-func (n *RowPattern) Tag() NodeTag { return T_RowPattern }
 
 // ---------------------------------------------------------------------------
 // SAMPLE / TABLESAMPLE
@@ -1247,10 +1154,8 @@ type SampleClause struct {
 	// Seed holds the {SEED|REPEATABLE} (<n>) value; nil if absent.
 	Seed     Node
 	SeedKind SampleSeedKind // which keyword introduced Seed
-	Loc      Loc
+	Loc
 }
-
-func (n *SampleClause) Tag() NodeTag { return T_SampleClause }
 
 // SampleSeedKind records whether the seed used SEED or REPEATABLE.
 type SampleSeedKind int
@@ -1288,10 +1193,8 @@ type TimeTravelClause struct {
 	Kind   TimeTravelKind
 	Anchor TimeTravelAnchor
 	Expr   Node // the anchor value expression
-	Loc    Loc
+	Loc
 }
-
-func (n *TimeTravelClause) Tag() NodeTag { return T_TimeTravelClause }
 
 // ChangesInfo selects DEFAULT vs APPEND_ONLY for CHANGES(INFORMATION => …).
 type ChangesInfo int
@@ -1308,10 +1211,8 @@ type ChangesClause struct {
 	Info  ChangesInfo
 	Start *TimeTravelClause // the required AT/BEFORE anchor
 	End   *TimeTravelClause // optional END (…); nil if absent
-	Loc   Loc
+	Loc
 }
-
-func (n *ChangesClause) Tag() NodeTag { return T_ChangesClause }
 
 // Compile-time assertions for the T5.3 clause node types.
 var (
@@ -1469,7 +1370,7 @@ type CreateTableStmt struct {
 	Purge             bool          // PURGE
 	AggregationPolicy *ObjectName   // [WITH] AGGREGATION POLICY name; nil if absent
 	Contacts          []*CopyOption // WITH CONTACT ( purpose = contact [, ...] ); nil if absent
-	Loc               Loc
+	Loc
 }
 
 // ArchiveSource is the FROM ARCHIVE OF clause of CREATE TABLE, which restores
@@ -1487,8 +1388,6 @@ type BackupSource struct {
 	ID        string // IDENTIFIER '<backup_id>'
 }
 
-func (n *CreateTableStmt) Tag() NodeTag { return T_CreateTableStmt }
-
 // ColumnDef represents a column definition in CREATE TABLE.
 type ColumnDef struct {
 	Name             Ident
@@ -1504,10 +1403,8 @@ type ColumnDef struct {
 	Comment          *string           // COMMENT 'text'; nil if absent
 	Tags             []*TagAssignment  // WITH TAG (...); nil if absent
 	VirtualExpr      Node              // AS (expr); nil if absent
-	Loc              Loc
+	Loc
 }
-
-func (n *ColumnDef) Tag() NodeTag { return T_ColumnDef }
 
 // TableConstraint represents a table-level constraint (out-of-line).
 type TableConstraint struct {
@@ -1517,10 +1414,8 @@ type TableConstraint struct {
 	References *ForeignKeyRef // FK only; nil otherwise
 	Check      Node           // CHECK ( expr ); nil otherwise
 	Comment    *string        // inline COMMENT 'text'; nil if absent
-	Loc        Loc
+	Loc
 }
-
-func (n *TableConstraint) Tag() NodeTag { return T_TableConstraint }
 
 // TableIndex represents an inline secondary-index element in a CREATE HYBRID
 // TABLE column list: INDEX <name> ( <col> [, <col>...] ). This construct is
@@ -1529,10 +1424,8 @@ type TableIndex struct {
 	Name    Ident   // index name
 	Columns []Ident // indexed column names (one or more)
 	Include []Ident // INCLUDE ( <col> [, <col>...] ); nil if absent
-	Loc     Loc
+	Loc
 }
-
-func (n *TableIndex) Tag() NodeTag { return T_TableIndex }
 
 // Compile-time assertions.
 var (
@@ -1635,10 +1528,8 @@ type CreateDatabaseStmt struct {
 	ReplicaOf                   *ObjectName  // AS REPLICA OF <account>.<db>; nil if absent
 	Props                       DBSchemaProps
 	Tags                        []*TagAssignment // [WITH] TAG (...); nil if absent
-	Loc                         Loc
+	Loc
 }
-
-func (n *CreateDatabaseStmt) Tag() NodeTag { return T_CreateDatabaseStmt }
 
 var _ Node = (*CreateDatabaseStmt)(nil)
 
@@ -1656,10 +1547,8 @@ type AlterDatabaseStmt struct {
 	FeaturePolicy *ObjectName
 	Force         bool
 	LinkedCatalog *LinkedCatalogUpdate // UPDATE LINKED_CATALOG body; non-nil for AlterDBUpdateLinkedCatalog
-	Loc           Loc
+	Loc
 }
-
-func (n *AlterDatabaseStmt) Tag() NodeTag { return T_AlterDatabaseStmt }
 
 var _ Node = (*AlterDatabaseStmt)(nil)
 
@@ -1669,20 +1558,16 @@ type DropDatabaseStmt struct {
 	Name     *ObjectName
 	Cascade  bool
 	Restrict bool
-	Loc      Loc
+	Loc
 }
-
-func (n *DropDatabaseStmt) Tag() NodeTag { return T_DropDatabaseStmt }
 
 var _ Node = (*DropDatabaseStmt)(nil)
 
 // UndropDatabaseStmt represents UNDROP DATABASE name.
 type UndropDatabaseStmt struct {
 	Name *ObjectName
-	Loc  Loc
+	Loc
 }
-
-func (n *UndropDatabaseStmt) Tag() NodeTag { return T_UndropDatabaseStmt }
 
 var _ Node = (*UndropDatabaseStmt)(nil)
 
@@ -1706,10 +1591,8 @@ type CreateSchemaStmt struct {
 	ManagedAccess               bool             // WITH MANAGED ACCESS
 	Props                       DBSchemaProps    // optional properties
 	Tags                        []*TagAssignment // WITH TAG (...); nil if absent
-	Loc                         Loc
+	Loc
 }
-
-func (n *CreateSchemaStmt) Tag() NodeTag { return T_CreateSchemaStmt }
 
 var _ Node = (*CreateSchemaStmt)(nil)
 
@@ -1723,10 +1606,8 @@ type AlterSchemaStmt struct {
 	UnsetProps []string         // UNSET property names ("CONTACT <PURPOSE>" for UNSET CONTACT <purpose>)
 	Tags       []*TagAssignment // SET TAG assignments
 	UnsetTags  []*ObjectName    // UNSET TAG names
-	Loc        Loc
+	Loc
 }
-
-func (n *AlterSchemaStmt) Tag() NodeTag { return T_AlterSchemaStmt }
 
 var _ Node = (*AlterSchemaStmt)(nil)
 
@@ -1736,20 +1617,16 @@ type DropSchemaStmt struct {
 	Name     *ObjectName
 	Cascade  bool
 	Restrict bool
-	Loc      Loc
+	Loc
 }
-
-func (n *DropSchemaStmt) Tag() NodeTag { return T_DropSchemaStmt }
 
 var _ Node = (*DropSchemaStmt)(nil)
 
 // UndropSchemaStmt represents UNDROP SCHEMA name.
 type UndropSchemaStmt struct {
 	Name *ObjectName
-	Loc  Loc
+	Loc
 }
-
-func (n *UndropSchemaStmt) Tag() NodeTag { return T_UndropSchemaStmt }
 
 var _ Node = (*UndropSchemaStmt)(nil)
 
@@ -1893,11 +1770,8 @@ type DropStmt struct {
 	// GracePeriodInDays is DROP ACCOUNT's GRACE_PERIOD_IN_DAYS = <integer>;
 	// nil for every other DROP.
 	GracePeriodInDays *Literal
-	Loc               Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropStmt) Tag() NodeTag { return T_DropStmt }
 
 // ObjectType returns the SQL keywords of the dropped object's type: Object
 // for a DropObject, Kind.String() otherwise.
@@ -1943,11 +1817,8 @@ type UndropStmt struct {
 	Iceberg bool   // UNDROP ICEBERG TABLE (Kind is UndropTable)
 	Name    *ObjectName
 	NewName *ObjectName // RENAME TO <new_name> (UNDROP SNAPSHOT); nil if absent
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UndropStmt) Tag() NodeTag { return T_UndropStmt }
 
 // ObjectType returns the keywords naming the undropped object's type:
 // Object for an UndropObject, the kind's keywords otherwise.
@@ -2016,31 +1887,22 @@ func (k BeginKind) String() string {
 type BeginStmt struct {
 	Kind BeginKind
 	Name Ident // optional; zero Ident (IsEmpty) when no NAME clause
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *BeginStmt) Tag() NodeTag { return T_BeginStmt }
 
 // CommitStmt represents `COMMIT [ WORK ]`. Work records whether the optional
 // WORK keyword (a cross-database-compatibility no-op) was present.
 type CommitStmt struct {
 	Work bool
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CommitStmt) Tag() NodeTag { return T_CommitStmt }
 
 // RollbackStmt represents `ROLLBACK [ WORK ]`. Work records whether the
 // optional WORK keyword (a cross-database-compatibility no-op) was present.
 type RollbackStmt struct {
 	Work bool
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RollbackStmt) Tag() NodeTag { return T_RollbackStmt }
 
 // Compile-time assertions.
 var (
@@ -2062,11 +1924,8 @@ type InsertStmt struct {
 	Columns   []Ident  // optional column list; nil if not specified
 	Values    [][]Node // VALUES rows; nil if SELECT form used
 	Select    Node     // SELECT body; nil if VALUES form used
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *InsertStmt) Tag() NodeTag { return T_InsertStmt }
 
 // InsertMultiStmt represents INSERT ALL / INSERT FIRST (multi-table insert):
 //
@@ -2076,11 +1935,8 @@ type InsertMultiStmt struct {
 	First     bool                 // true = INSERT FIRST, false = INSERT ALL
 	Branches  []*InsertMultiBranch // INTO targets with optional WHEN guards
 	Select    Node                 // driving SELECT query
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *InsertMultiStmt) Tag() NodeTag { return T_InsertMultiStmt }
 
 // InsertMultiBranch is one INTO target inside an INSERT ALL/FIRST statement.
 // When is nil for unconditional branches; non-nil for WHEN cond THEN branches.
@@ -2109,11 +1965,8 @@ type UpdateStmt struct {
 	Sets   []*UpdateSet
 	From   []Node // FROM clause items (Snowflake extension for joins); nil if absent
 	Where  Node   // WHERE condition; nil if absent
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UpdateStmt) Tag() NodeTag { return T_UpdateStmt }
 
 // DeleteStmt represents a DELETE statement:
 //
@@ -2123,11 +1976,8 @@ type DeleteStmt struct {
 	Alias  Ident  // table alias; zero Ident if absent
 	Using  []Node // USING clause items; nil if absent
 	Where  Node   // WHERE condition; nil if absent
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DeleteStmt) Tag() NodeTag { return T_DeleteStmt }
 
 // MergeAction identifies the action in a WHEN clause of a MERGE statement.
 type MergeAction int
@@ -2167,11 +2017,8 @@ type MergeStmt struct {
 	SourceAlias Ident // alias for source; zero Ident if absent
 	On          Node
 	Whens       []*MergeWhen
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *MergeStmt) Tag() NodeTag { return T_MergeStmt }
 
 // Compile-time assertions for DML nodes.
 var (
@@ -2227,11 +2074,8 @@ type CreateViewStmt struct {
 	Tags        []*TagAssignment // WITH TAG (...); nil if absent
 	RowPolicy   *RowAccessPolicy // WITH ROW ACCESS POLICY ...; nil if absent
 	Query       Node             // the AS query body
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateViewStmt) Tag() NodeTag { return T_CreateViewStmt }
 
 var _ Node = (*CreateViewStmt)(nil)
 
@@ -2256,11 +2100,8 @@ type CreateMaterializedViewStmt struct {
 	Tags        []*TagAssignment // WITH TAG (...); nil if absent
 	RowPolicy   *RowAccessPolicy // WITH ROW ACCESS POLICY ...; nil if absent
 	Query       Node             // the AS query body
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateMaterializedViewStmt) Tag() NodeTag { return T_CreateMaterializedViewStmt }
 
 var _ Node = (*CreateMaterializedViewStmt)(nil)
 
@@ -2341,7 +2182,7 @@ type AlterViewStmt struct {
 	IfNotExists      bool
 	ColumnType       *TypeName
 	ProjectionPolicy *ObjectName
-	Loc              Loc
+	Loc
 }
 
 // AlterViewColumnAction is one element of an ALTER VIEW column action list:
@@ -2366,9 +2207,6 @@ type AlterViewColumnAction struct {
 	UnsetTags        []*ObjectName    // UNSET TAG (...)
 	Loc              Loc
 }
-
-// Tag implements Node.
-func (n *AlterViewStmt) Tag() NodeTag { return T_AlterViewStmt }
 
 var _ Node = (*AlterViewStmt)(nil)
 
@@ -2410,11 +2248,8 @@ type AlterMaterializedViewStmt struct {
 	// CONTACT, or the purpose of UNSET CONTACT.
 	Contact    string
 	DataMetric *DataMetricAction // AlterMVDataMetric
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterMaterializedViewStmt) Tag() NodeTag { return T_AlterMaterializedViewStmt }
 
 var _ Node = (*AlterMaterializedViewStmt)(nil)
 
@@ -2686,11 +2521,8 @@ type AlterTableStmt struct {
 	IfExists bool
 	Name     *ObjectName
 	Actions  []*AlterTableAction
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterTableStmt) Tag() NodeTag { return T_AlterTableStmt }
 
 // Compile-time assertion.
 var _ Node = (*AlterTableStmt)(nil)
@@ -2853,11 +2685,8 @@ type Grantee struct {
 	Name         *ObjectName
 	Class        *ObjectName // class name for GranteeClassRole; nil otherwise
 	InstanceRole Ident       // `!<role>` suffix for GranteeClassRole; zero otherwise
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *Grantee) Tag() NodeTag { return T_Grantee }
 
 // GrantTargetKind discriminates the shape of the ON clause in a privilege or
 // ownership GRANT/REVOKE.
@@ -2930,11 +2759,8 @@ type GrantTarget struct {
 	Container        GrantContainerKind // DATABASE, SCHEMA, or (INHERITED CALLER) ACCOUNT / APPLICATION / APPLICATION PACKAGE
 	ContainerName    *ObjectName        // the container's name; nil for IN ACCOUNT
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *GrantTarget) Tag() NodeTag { return T_GrantTarget }
 
 // CurrentGrantsAction is the trailing { REVOKE | COPY } CURRENT GRANTS option
 // on GRANT OWNERSHIP.
@@ -2993,11 +2819,8 @@ type GrantStmt struct {
 	// --- all kinds ---
 	Grantee *Grantee // the TO recipient
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *GrantStmt) Tag() NodeTag { return T_GrantStmt }
 
 // RevokeStmt represents a REVOKE statement in either of its shapes
 // (privileges, role). See RevokeKind.
@@ -3028,11 +2851,8 @@ type RevokeStmt struct {
 	// --- all kinds ---
 	Grantee *Grantee // the FROM subject
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RevokeStmt) Tag() NodeTag { return T_RevokeStmt }
 
 // Compile-time assertions for DCL nodes.
 var (
@@ -3166,11 +2986,8 @@ type ShowStmt struct {
 	// Result pipe: SHOW ... ->> <query>.
 	Pipe Node // the piped statement (e.g. a SELECT), or nil if no ->> present
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowStmt) Tag() NodeTag { return T_ShowStmt }
 
 // DescribeStmt represents a DESCRIBE | DESC statement:
 //
@@ -3198,11 +3015,8 @@ type DescribeStmt struct {
 	TableArgs  []*RoutineTableArgType
 	TypeOption string // trailing TYPE = <kw>, uppercased; "" if absent
 	Revision   string // DESC LISTING's REVISION = { DRAFT | PUBLISHED }, uppercased; "" if absent
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DescribeStmt) Tag() NodeTag { return T_DescribeStmt }
 
 // UseTargetKind discriminates the object kind in a USE statement.
 type UseTargetKind int
@@ -3259,11 +3073,8 @@ type UseStmt struct {
 	Kind           UseTargetKind
 	Name           *ObjectName // the target name; nil for SecondaryRoles
 	SecondaryRoles string      // USE SECONDARY ROLES <this>; "" otherwise
-	Loc            Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UseStmt) Tag() NodeTag { return T_UseStmt }
 
 // SetVar pairs a session-variable name with its assigned value expression in a
 // SET statement. SetVar is NOT a Node; it is owned by SetStmt.
@@ -3285,11 +3096,8 @@ type SetVar struct {
 type SetStmt struct {
 	Vars  []*SetVar
 	Paren bool // true for the SET (...) = (...) parenthesized form
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SetStmt) Tag() NodeTag { return T_SetStmt }
 
 // UnsetStmt represents UNSET of one or more session variables:
 //
@@ -3300,11 +3108,8 @@ func (n *SetStmt) Tag() NodeTag { return T_SetStmt }
 type UnsetStmt struct {
 	Names []Ident
 	Paren bool // true for the UNSET (...) parenthesized form
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UnsetStmt) Tag() NodeTag { return T_UnsetStmt }
 
 // CommentStmt represents a COMMENT statement attaching a comment string to an
 // object or a column:
@@ -3330,11 +3135,8 @@ type CommentStmt struct {
 	Column     *ColumnRef  // column form: the 1- to 4-part column reference; nil for the object form
 	Signature  []*TypeName // FUNCTION/PROCEDURE arg-type list; nil if no ( ... )
 	Comment    string      // IS '<string>' raw source text incl. quotes
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CommentStmt) Tag() NodeTag { return T_CommentStmt }
 
 // TruncateStmt represents a TRUNCATE statement:
 //
@@ -3354,11 +3156,8 @@ type TruncateStmt struct {
 	ErrorTable       bool        // TRUNCATE [TABLE] [IF EXISTS] ERROR_TABLE(<name>)
 	IfExists         bool        // TRUNCATE [TABLE] IF EXISTS <name>
 	Name             *ObjectName // the target name (or ERROR_TABLE base table name)
-	Loc              Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TruncateStmt) Tag() NodeTag { return T_TruncateStmt }
 
 // Compile-time assertions for utility nodes.
 var (
@@ -3401,11 +3200,8 @@ var (
 type StageLocation struct {
 	Kind StageLocationKind
 	Raw  string // verbatim source text of the location
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *StageLocation) Tag() NodeTag { return T_StageLocation }
 
 // StageLocationKind classifies a StageLocation.
 type StageLocationKind int
@@ -3442,11 +3238,8 @@ type CopyOption struct {
 	// PROJECT's IMPORTS = ( '<source>' AS '<alias>' )); nil when absent.
 	Alias *Literal
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CopyOption) Tag() NodeTag { return T_CopyOption }
 
 // CopyIntoTableStmt represents COPY INTO <table> (a data load):
 //
@@ -3465,11 +3258,8 @@ type CopyIntoTableStmt struct {
 	From      *StageLocation // stage/location source; nil when Transform is set
 	Transform *SelectStmt    // FROM ( SELECT ... ) transformation; nil for the plain form
 	Options   []*CopyOption  // FILES / PATTERN / FILE_FORMAT / copyOptions / VALIDATION_MODE
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CopyIntoTableStmt) Tag() NodeTag { return T_CopyIntoTableStmt }
 
 // CopyIntoLocationStmt represents COPY INTO <location> (a data unload):
 //
@@ -3491,11 +3281,8 @@ type CopyIntoLocationStmt struct {
 	FromQuery   Node          // FROM ( query ); nil when FromTable is set
 	Partition   Node          // PARTITION BY <expr>; nil if absent
 	Options     []*CopyOption // FILE_FORMAT / copyOptions / VALIDATION_MODE / HEADER
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CopyIntoLocationStmt) Tag() NodeTag { return T_CopyIntoLocationStmt }
 
 // CopyFilesStmt represents COPY FILES (copy files from one stage to another):
 //
@@ -3513,11 +3300,8 @@ type CopyFilesStmt struct {
 	From      *StageLocation // FROM @<stage>; nil when FromQuery is set
 	FromQuery Node           // FROM ( SELECT ... ); nil when From is set
 	Options   []*CopyOption  // FILES / PATTERN / DETAILED_OUTPUT
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CopyFilesStmt) Tag() NodeTag { return T_CopyFilesStmt }
 
 // PutStmt represents a PUT statement (upload a local file to an internal stage):
 //
@@ -3527,11 +3311,8 @@ type PutStmt struct {
 	File    *StageLocation // the file:// (or bare local) source
 	Stage   *StageLocation // the internal-stage destination
 	Options []*CopyOption  // PARALLEL / AUTO_COMPRESS / SOURCE_COMPRESSION / OVERWRITE
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PutStmt) Tag() NodeTag { return T_PutStmt }
 
 // GetStmt represents a GET statement (download files from an internal stage):
 //
@@ -3542,11 +3323,8 @@ type GetStmt struct {
 	Stage   *StageLocation // the internal-stage source
 	Target  *StageLocation // the local destination directory
 	Options []*CopyOption  // PARALLEL / PATTERN
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *GetStmt) Tag() NodeTag { return T_GetStmt }
 
 // ListStmt represents LIST / LS (enumerate the files in a stage):
 //
@@ -3557,11 +3335,8 @@ type ListStmt struct {
 	Short   bool
 	Stage   *StageLocation
 	Pattern *Literal // PATTERN = '<regex>'; nil if absent
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ListStmt) Tag() NodeTag { return T_ListStmt }
 
 // RemoveStmt represents REMOVE / RM (delete files from a stage):
 //
@@ -3572,11 +3347,8 @@ type RemoveStmt struct {
 	Short   bool
 	Stage   *StageLocation
 	Pattern *Literal // PATTERN = '<regex>'; nil if absent
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RemoveStmt) Tag() NodeTag { return T_RemoveStmt }
 
 // Compile-time assertions for bulk data-movement nodes.
 var (
@@ -3634,10 +3406,8 @@ type CreateStageStmt struct {
 	Name        *ObjectName
 	Options     []*CopyOption    // URL / STORAGE_INTEGRATION / CREDENTIALS / ENCRYPTION / DIRECTORY / FILE_FORMAT / COPY_OPTIONS / COMMENT / ...
 	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
-	Loc         Loc
+	Loc
 }
-
-func (n *CreateStageStmt) Tag() NodeTag { return T_CreateStageStmt }
 
 // AlterStageAction discriminates the action variants of ALTER STAGE.
 type AlterStageAction int
@@ -3669,10 +3439,8 @@ type AlterStageStmt struct {
 	UnsetTags  []*ObjectName    // UNSET TAG (...) names; for AlterStageUnsetTag
 	UnsetProps []string         // UNSET <property> names; for AlterStageUnset
 	Subpath    *string          // REFRESH SUBPATH = '...'; nil when absent
-	Loc        Loc
+	Loc
 }
-
-func (n *AlterStageStmt) Tag() NodeTag { return T_AlterStageStmt }
 
 // Compile-time assertions for stage DDL nodes.
 var (
@@ -3722,11 +3490,8 @@ type CreateFileFormatStmt struct {
 	Type        string        // uppercased TYPE word (CSV/JSON/AVRO/ORC/PARQUET/XML); "" if omitted
 	TypeLoc     Loc           // Loc of the TYPE value word; zero when Type is ""
 	Options     []*CopyOption // formatTypeOptions + COMMENT, preserving source order
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateFileFormatStmt) Tag() NodeTag { return T_CreateFileFormatStmt }
 
 // AlterFileFormatAction discriminates the action variants of ALTER FILE FORMAT.
 type AlterFileFormatAction int
@@ -3750,11 +3515,8 @@ type AlterFileFormatStmt struct {
 	Action   AlterFileFormatAction
 	NewName  *ObjectName   // RENAME TO target; non-nil for AlterFileFormatRename
 	Options  []*CopyOption // SET <formatTypeOptions> [COMMENT=...]; for AlterFileFormatSet
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterFileFormatStmt) Tag() NodeTag { return T_AlterFileFormatStmt }
 
 // Compile-time assertions for file-format DDL nodes.
 var (
@@ -3844,11 +3606,8 @@ func (k IntegrationObjectKind) String() string {
 type ResourceMonitorTrigger struct {
 	Threshold int64  // the ON <threshold> PERCENT value
 	Action    string // "SUSPEND" | "SUSPEND_IMMEDIATE" | "NOTIFY"
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ResourceMonitorTrigger) Tag() NodeTag { return T_ResourceMonitorTrigger }
 
 // ConnectionReplica holds a CREATE CONNECTION ... AS REPLICA OF
 // <organization>.<account>.<connection> clause. The three parts are captured as
@@ -3856,11 +3615,8 @@ func (n *ResourceMonitorTrigger) Tag() NodeTag { return T_ResourceMonitorTrigger
 // name in the AST).
 type ConnectionReplica struct {
 	Source *ObjectName // organization_name.account_name.connection_name
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ConnectionReplica) Tag() NodeTag { return T_ConnectionReplica }
 
 // CreateIntegrationStmt represents the CREATE form of every T4.7 object:
 //
@@ -3893,11 +3649,8 @@ type CreateIntegrationStmt struct {
 	Tags        []*TagAssignment          // GIT REPOSITORY [WITH] TAG (...); nil if absent
 	Triggers    []*ResourceMonitorTrigger // RESOURCE MONITOR TRIGGERS ...; nil if absent
 	Replica     *ConnectionReplica        // CONNECTION AS REPLICA OF a.b.c; nil if absent
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateIntegrationStmt) Tag() NodeTag { return T_CreateIntegrationStmt }
 
 // AlterIntegrationAction discriminates the action variants of the T4.7 ALTER
 // parsers. Most objects share the SET / UNSET / SET TAG / UNSET TAG quartet;
@@ -3956,11 +3709,8 @@ type AlterIntegrationStmt struct {
 	Location   string                    // EXTERNAL VOLUME REMOVE/UPDATE STORAGE_LOCATION '<name>'; "" otherwise
 	Accounts   []*ObjectName             // CONNECTION {ENABLE|DISABLE} FAILOVER TO ACCOUNTS <a.b> [,...]; nil if absent
 	Refresh    []string                  // REFRESH's uppercased words (OAUTH_CLIENT_SECRET, METADATA_URL, ...); for AlterIntegrationRefresh
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterIntegrationStmt) Tag() NodeTag { return T_AlterIntegrationStmt }
 
 // Compile-time assertions for integration-object DDL nodes.
 var (
@@ -4019,11 +3769,8 @@ type GroupOption struct {
 	// List is a parenthesized ( '<s>' [ , ... ] ) value (ALTER ACCOUNT's
 	// DOMAIN_NAMES).
 	List []*Literal
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *GroupOption) Tag() NodeTag { return T_GroupOption }
 
 // ReplicationGroupKind discriminates a FAILOVER GROUP from a REPLICATION GROUP.
 // The two objects share a near-identical CREATE/ALTER grammar (the docs differ
@@ -4077,11 +3824,8 @@ type CreateReplicationGroupStmt struct {
 	IgnoreEditionCheck bool             // bare IGNORE EDITION CHECK flag
 	Tags               []*TagAssignment // [WITH] TAG (...); nil if absent
 	Replica            *ObjectName      // AS REPLICA OF <org>.<account>.<name>; nil for primary form
-	Loc                Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateReplicationGroupStmt) Tag() NodeTag { return T_CreateReplicationGroupStmt }
 
 // AlterGroupAction discriminates the action variants of ALTER FAILOVER GROUP /
 // REPLICATION GROUP.
@@ -4130,11 +3874,8 @@ type AlterReplicationGroupStmt struct {
 	MoveTo             *ObjectName      // MOVE ... TO { FAILOVER | REPLICATION } GROUP <name>; for AlterGroupMove
 	IgnoreEditionCheck bool             // ADD ... TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK
 	Immediate          bool             // SUSPEND IMMEDIATE
-	Loc                Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterReplicationGroupStmt) Tag() NodeTag { return T_AlterReplicationGroupStmt }
 
 // CreateAccountStmt represents
 //
@@ -4156,11 +3897,8 @@ type CreateAccountStmt struct {
 	OrAlter   bool // CREATE OR ALTER (mutually exclusive with OrReplace)
 	Name      *ObjectName
 	Options   []*GroupOption // ADMIN_NAME / ADMIN_PASSWORD / EMAIL / EDITION / TYPE / COMMENT / ...
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateAccountStmt) Tag() NodeTag { return T_CreateAccountStmt }
 
 // AlterAccountAction discriminates the action variants of ALTER ACCOUNT.
 type AlterAccountAction int
@@ -4211,11 +3949,8 @@ type AlterAccountStmt struct {
 	Organization bool             // DROP OLD ORGANIZATION URL (vs DROP OLD URL); for AlterAccountDropURL
 	UserGroup    *ObjectName      // the organization user group; for Add/RemoveOrganizationUserGroup
 	Contacts     []*GroupOption   // SET CONTACT pairs, Name the purpose and Values the contact; for AlterAccountSetContact
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterAccountStmt) Tag() NodeTag { return T_AlterAccountStmt }
 
 // CreateShareStmt represents
 //
@@ -4228,11 +3963,8 @@ type CreateShareStmt struct {
 	IfNotExists bool
 	Name        *ObjectName
 	Options     []*GroupOption // COMMENT = '...'; nil if absent
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateShareStmt) Tag() NodeTag { return T_CreateShareStmt }
 
 // AlterShareAction discriminates the action variants of ALTER SHARE.
 type AlterShareAction int
@@ -4267,11 +3999,8 @@ type AlterShareStmt struct {
 	Tags              []*TagAssignment // SET TAG assignments; for AlterShareSetTag
 	UnsetTags         []*ObjectName    // UNSET TAG names; for AlterShareUnsetTag
 	UnsetProps        []string         // UNSET <property> names (e.g. COMMENT); for AlterShareUnset
-	Loc               Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterShareStmt) Tag() NodeTag { return T_AlterShareStmt }
 
 // Compile-time assertions for replication & sharing DDL nodes.
 var (
@@ -4331,11 +4060,8 @@ type CreateTagStmt struct {
 	Name          *ObjectName
 	AllowedValues []string      // ALLOWED_VALUES 'v1', 'v2', ...; nil if absent
 	Options       []*CopyOption // PROPAGATE / ON_CONFLICT / COMMENT; source order
-	Loc           Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateTagStmt) Tag() NodeTag { return T_CreateTagStmt }
 
 // AlterTagAction discriminates the action variants of ALTER TAG.
 type AlterTagAction int
@@ -4368,11 +4094,8 @@ type AlterTagStmt struct {
 	UnsetProps      []string      // UNSET <property> names (ALLOWED_VALUES / PROPAGATE / ON_CONFLICT / COMMENT / DCM PROJECT)
 	MaskingPolicies []*ObjectName // SET/UNSET MASKING POLICY names
 	Force           bool          // SET MASKING POLICY ... FORCE
-	Loc             Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterTagStmt) Tag() NodeTag { return T_AlterTagStmt }
 
 // SemanticViewSection is one section of a CREATE SEMANTIC VIEW body — a keyword
 // (TABLES / RELATIONSHIPS / FACTS / DIMENSIONS / METRICS / AI_VERIFIED_QUERIES)
@@ -4383,11 +4106,8 @@ func (n *AlterTagStmt) Tag() NodeTag { return T_AlterTagStmt }
 type SemanticViewSection struct {
 	Keyword string // uppercased section keyword: TABLES, RELATIONSHIPS, FACTS, DIMENSIONS, METRICS, AI_VERIFIED_QUERIES
 	Body    string // verbatim source text inside the section's ( ... ); excludes the parens
-	Loc     Loc    // spans the keyword through the closing ')'
+	Loc            // spans the keyword through the closing ')'
 }
-
-// Tag implements Node.
-func (n *SemanticViewSection) Tag() NodeTag { return T_SemanticViewSection }
 
 // CreateSemanticViewStmt represents
 //
@@ -4418,11 +4138,8 @@ type CreateSemanticViewStmt struct {
 	Options     []*CopyOption          // COMMENT / AI_SQL_GENERATION / AI_QUESTION_CATEGORIZATION; source order
 	Tags        []*TagAssignment       // [WITH] TAG (...); nil if absent
 	CopyGrants  bool
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateSemanticViewStmt) Tag() NodeTag { return T_CreateSemanticViewStmt }
 
 // AlterSemanticViewAction discriminates the action variants of ALTER SEMANTIC
 // VIEW.
@@ -4471,11 +4188,8 @@ type AlterSemanticViewStmt struct {
 	Metrics         []*ObjectName // ADD's METRICS list
 	Where           Node          // ADD's trailing WHERE ( <condition> ); nil if absent
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterSemanticViewStmt) Tag() NodeTag { return T_AlterSemanticViewStmt }
 
 // CreateDatasetStmt represents CREATE [ OR REPLACE ] DATASET [ IF NOT EXISTS ]
 // <name>. DATASET is a newer ML object whose CREATE carries no options in either
@@ -4488,11 +4202,8 @@ type CreateDatasetStmt struct {
 	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
 	IfNotExists bool
 	Name        *ObjectName
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateDatasetStmt) Tag() NodeTag { return T_CreateDatasetStmt }
 
 // AlterDatasetStmt represents
 //
@@ -4511,11 +4222,8 @@ type AlterDatasetStmt struct {
 	Query       Node          // ADD VERSION's FROM <select_statement>
 	PartitionBy Node          // ADD VERSION's PARTITION BY expression, or nil
 	Options     []*CopyOption // ADD VERSION's COMMENT and METADATA, in order
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterDatasetStmt) Tag() NodeTag { return T_AlterDatasetStmt }
 
 // Compile-time assertions for tag / semantic-view / dataset DDL nodes.
 var (
@@ -4588,11 +4296,8 @@ type CreatePipeStmt struct {
 	Name        *ObjectName
 	Options     []*CopyOption // AUTO_INGEST / ERROR_INTEGRATION / AWS_SNS_TOPIC / INTEGRATION / COMMENT / ...
 	Copy        Node          // the AS <copy_into_table> body (parseCopyStmt result)
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreatePipeStmt) Tag() NodeTag { return T_CreatePipeStmt }
 
 // AlterPipeAction discriminates the action variants of ALTER PIPE.
 type AlterPipeAction int
@@ -4620,11 +4325,8 @@ type AlterPipeStmt struct {
 	Tags       []*TagAssignment // SET TAG assignments; for AlterPipeSetTag
 	UnsetTags  []*ObjectName    // UNSET TAG names; for AlterPipeUnsetTag
 	UnsetProps []string         // UNSET <property> names; for AlterPipeUnset
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterPipeStmt) Tag() NodeTag { return T_AlterPipeStmt }
 
 // StreamSourceKind classifies the object a stream is created ON.
 type StreamSourceKind int
@@ -4684,11 +4386,8 @@ type CreateStreamStmt struct {
 	TimeTravel  *StreamTimeTravel // { AT | BEFORE } (...); nil if absent
 	Options     []*CopyOption     // APPEND_ONLY / INSERT_ONLY / SHOW_INITIAL_ROWS / COMMENT / ...; a CLONE's COPY = ( GRANTS )
 	Clone       *ObjectName       // CLONE <source>; non-nil only for the CLONE form
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateStreamStmt) Tag() NodeTag { return T_CreateStreamStmt }
 
 // AlterStreamAction discriminates the action variants of ALTER STREAM.
 type AlterStreamAction int
@@ -4714,11 +4413,8 @@ type AlterStreamStmt struct {
 	Tags       []*TagAssignment // SET TAG assignments; for AlterStreamSetTag
 	UnsetTags  []*ObjectName    // UNSET TAG names; for AlterStreamUnsetTag
 	UnsetProps []string         // UNSET <property> names; for AlterStreamUnset
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterStreamStmt) Tag() NodeTag { return T_AlterStreamStmt }
 
 // CreateTaskStmt represents
 //
@@ -4759,11 +4455,8 @@ type CreateTaskStmt struct {
 	Body        Node             // AS <sql> parsed statement; nil for an unsupported/scripting body
 	BodyRaw     string           // verbatim AS body source text (always set)
 	Clone       *ObjectName      // CLONE <source_task>; non-nil only for the CLONE form
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateTaskStmt) Tag() NodeTag { return T_CreateTaskStmt }
 
 // AlterTaskAction discriminates the action variants of ALTER TASK.
 type AlterTaskAction int
@@ -4809,11 +4502,8 @@ type AlterTaskStmt struct {
 	When       Node             // MODIFY WHEN <expr>; for AlterTaskModifyWhen
 	Body       Node             // MODIFY AS <sql> parsed statement; nil for an unsupported/scripting body
 	BodyRaw    string           // verbatim MODIFY AS body source text; set for AlterTaskModifyAs
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterTaskStmt) Tag() NodeTag { return T_AlterTaskStmt }
 
 // CreateAlertStmt represents
 //
@@ -4853,11 +4543,8 @@ type CreateAlertStmt struct {
 	ConditionRaw string           // verbatim condition source text (set unless Clone or Template)
 	Action       Node             // THEN <action> parsed statement; nil for an unsupported body
 	ActionRaw    string           // verbatim THEN action source text (set unless Clone or Template)
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateAlertStmt) Tag() NodeTag { return T_CreateAlertStmt }
 
 // AlterAlertAction discriminates the action variants of ALTER ALERT.
 type AlterAlertAction int
@@ -4896,11 +4583,8 @@ type AlterAlertStmt struct {
 	ConditionRaw string           // verbatim condition source text; set for AlterAlertModifyCondition
 	ActionBody   Node             // MODIFY ACTION <action> parsed statement; nil for an unsupported body
 	ActionRaw    string           // verbatim MODIFY ACTION source text; set for AlterAlertModifyAction
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterAlertStmt) Tag() NodeTag { return T_AlterAlertStmt }
 
 // Compile-time assertions for data-pipeline DDL nodes.
 var (
@@ -4995,11 +4679,8 @@ func (k PolicyKind) String() string {
 type PolicyArg struct {
 	Name     Ident
 	DataType *TypeName
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PolicyArg) Tag() NodeTag { return T_PolicyArg }
 
 // CreateRoleStmt represents
 //
@@ -5019,11 +4700,8 @@ type CreateRoleStmt struct {
 	Clone       *ObjectName      // CLONE <source_role> (DATABASE ROLE only); nil if absent
 	Comment     *string          // COMMENT = '...'; nil if absent
 	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateRoleStmt) Tag() NodeTag { return T_CreateRoleStmt }
 
 // CreateUserStmt represents
 //
@@ -5042,11 +4720,8 @@ type CreateUserStmt struct {
 	Name        *ObjectName
 	Options     []*CopyOption    // open-ended objectProperties / objectParams / sessionParams
 	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateUserStmt) Tag() NodeTag { return T_CreateUserStmt }
 
 // CreatePolicyStmt represents the CREATE form of the six access-control policy
 // objects (one node, discriminated by Kind):
@@ -5100,11 +4775,8 @@ type CreatePolicyStmt struct {
 	Options     []*CopyOption // option bag + trailing COMMENT / EXEMPT_OTHER_POLICIES
 	Language    string        // LANGUAGE <language>, uppercased (PACKAGES); "" if absent
 	Definition  *string       // AS '<definition>' (FEATURE / INGRESS); nil if absent
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreatePolicyStmt) Tag() NodeTag { return T_CreatePolicyStmt }
 
 // AlterRoleAction discriminates the action variants of ALTER ROLE.
 type AlterRoleAction int
@@ -5135,11 +4807,8 @@ type AlterRoleStmt struct {
 	Comment   *string          // SET COMMENT = '...'; for AlterRoleSetComment
 	Tags      []*TagAssignment // SET TAG (...) assignments; for AlterRoleSetTag
 	UnsetTags []*ObjectName    // UNSET TAG names; for AlterRoleUnsetTag
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterRoleStmt) Tag() NodeTag { return T_AlterRoleStmt }
 
 // AlterUserAction discriminates the action variants of ALTER USER.
 type AlterUserAction int
@@ -5223,11 +4892,8 @@ type AlterUserStmt struct {
 	CredentialName        *ObjectName        // the sub-object's name; for the *Credential actions
 	CredentialIfExists    bool               // MODIFY / REMOVE / ROTATE PAT IF EXISTS
 	CredentialIfNotExists bool               // ADD PAT IF NOT EXISTS
-	Loc                   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterUserStmt) Tag() NodeTag { return T_AlterUserStmt }
 
 // AlterPolicyAction discriminates the action variants of ALTER <...> POLICY.
 type AlterPolicyAction int
@@ -5268,11 +4934,8 @@ type AlterPolicyStmt struct {
 	// Definition is the AS '<definition>' of FEATURE and INGRESS policies:
 	// for AlterPolicyAs, or after an AlterPolicySet's options. nil if absent.
 	Definition *string
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterPolicyStmt) Tag() NodeTag { return T_AlterPolicyStmt }
 
 // Compile-time assertions for access-control DDL nodes.
 var (
@@ -5415,11 +5078,8 @@ type CreateRoutineStmt struct {
 	ExecuteAs     ExecuteAs             // procedure EXECUTE AS {CALLER|OWNER}; ExecuteAsUnset otherwise
 	Body          string                // verbatim body incl. delimiters ('...' or $$...$$); "" if no body
 	BodyDollar    bool                  // true when the $$...$$ form was used
-	Loc           Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateRoutineStmt) Tag() NodeTag { return T_CreateRoutineStmt }
 
 // CreateAiFunctionStmt represents
 //
@@ -5442,11 +5102,8 @@ type CreateAiFunctionStmt struct {
 	BodyDollar  bool          // true when the $$...$$ form was used
 	Experiment  *ObjectName   // FROM EXPERIMENT <experiment_name>
 	Run         Ident         // ... RUN <run_name>
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateAiFunctionStmt) Tag() NodeTag { return T_CreateAiFunctionStmt }
 
 // AlterRoutineAction discriminates the action variants of ALTER FUNCTION /
 // PROCEDURE.
@@ -5490,11 +5147,8 @@ type AlterRoutineStmt struct {
 	ExecuteAs  ExecuteAs        // EXECUTE AS {CALLER|OWNER}; for AlterRoutineExecuteAs
 	Tags       []*TagAssignment // SET TAG assignments; for AlterRoutineSetTag
 	UnsetTags  []*ObjectName    // UNSET TAG names; for AlterRoutineUnsetTag
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterRoutineStmt) Tag() NodeTag { return T_AlterRoutineStmt }
 
 // Compile-time assertions for routine DDL nodes.
 var (
@@ -5584,11 +5238,8 @@ type CreateDynamicTableStmt struct {
 	SecondaryRolesKeyword string
 	SecondaryRoles        []Ident
 	FromBackup            *BackupSource // FROM BACKUP SET <set> IDENTIFIER '<id>'; nil if absent
-	Loc                   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateDynamicTableStmt) Tag() NodeTag { return T_CreateDynamicTableStmt }
 
 // AlterDynamicTableAction discriminates the action variants of ALTER DYNAMIC TABLE.
 type AlterDynamicTableAction int
@@ -5665,11 +5316,8 @@ type AlterDynamicTableStmt struct {
 	FrozenWhere    Node     // FROZEN WHERE ( expr )
 	ExecuteAsUser  *Ident   // EXECUTE AS USER u
 	SecondaryRoles []string // USE SECONDARY ROLES { ALL | NONE | r [, ...] }
-	Loc            Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterDynamicTableStmt) Tag() NodeTag { return T_AlterDynamicTableStmt }
 
 // ExternalColumnDef represents one column of a CREATE EXTERNAL TABLE column list:
 //
@@ -5684,11 +5332,8 @@ type ExternalColumnDef struct {
 	Expr       Node              // AS ( <expr> ) | AS <id>; the partition/derivation expression
 	NotNull    bool              // inline NOT NULL
 	Constraint *InlineConstraint // inline PRIMARY KEY / UNIQUE / FOREIGN KEY; nil if absent
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExternalColumnDef) Tag() NodeTag { return T_ExternalColumnDef }
 
 // CreateExternalTableStmt represents
 //
@@ -5726,11 +5371,8 @@ type CreateExternalTableStmt struct {
 	Options       []*CopyOption        // REFRESH_ON_CREATE / AUTO_REFRESH / PATTERN / FILE_FORMAT / ...
 	CopyGrants    bool                 // COPY GRANTS
 	Tags          []*TagAssignment     // [WITH] TAG (...); nil if absent
-	Loc           Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateExternalTableStmt) Tag() NodeTag { return T_CreateExternalTableStmt }
 
 // ExternalTablePartition is one `<col> = '<value>'` pair in an ALTER EXTERNAL
 // TABLE ADD PARTITION (...) clause.
@@ -5777,11 +5419,8 @@ type AlterExternalTableStmt struct {
 	Partitions   []*ExternalTablePartition // ADD PARTITION pairs; for AlterExternalTableAddPartition
 	Location     *string                   // ADD PARTITION ... LOCATION '<path>'
 	DropLocation *string                   // DROP PARTITION LOCATION '<path>'
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterExternalTableStmt) Tag() NodeTag { return T_AlterExternalTableStmt }
 
 // CreateEventTableStmt represents
 //
@@ -5809,11 +5448,8 @@ type CreateEventTableStmt struct {
 	CopyGrants  bool             // COPY GRANTS
 	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
 	Clone       *CloneSource     // CLONE <source> [ { AT | BEFORE } ( ... ) ]; nil if absent
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateEventTableStmt) Tag() NodeTag { return T_CreateEventTableStmt }
 
 // CreateSequenceStmt represents
 //
@@ -5836,11 +5472,8 @@ type CreateSequenceStmt struct {
 	Increment   *int64  // INCREMENT [BY] [=] <n>; nil if absent
 	Order       *bool   // true=ORDER, false=NOORDER, nil=unspecified
 	Comment     *string // COMMENT = '<text>'; nil if absent
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateSequenceStmt) Tag() NodeTag { return T_CreateSequenceStmt }
 
 // AlterSequenceAction discriminates the action variants of ALTER SEQUENCE.
 type AlterSequenceAction int
@@ -5870,11 +5503,8 @@ type AlterSequenceStmt struct {
 	Increment *int64      // SET INCREMENT value; for AlterSequenceSetIncrement
 	Order     *bool       // SET ORDER|NOORDER; for AlterSequenceSet
 	Comment   *string     // SET COMMENT value; for AlterSequenceSet
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterSequenceStmt) Tag() NodeTag { return T_AlterSequenceStmt }
 
 // Compile-time assertions for table-variant + sequence DDL nodes.
 var (
@@ -5928,11 +5558,8 @@ type CreateWarehouseStmt struct {
 	Tables      []*ObjectName    // INTERACTIVE ... TABLES ( ... ); nil if absent
 	Options     []*CopyOption    // open-ended warehouse properties / object+session params
 	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateWarehouseStmt) Tag() NodeTag { return T_CreateWarehouseStmt }
 
 // AlterWarehouseAction discriminates the action variants of ALTER WAREHOUSE.
 type AlterWarehouseAction int
@@ -5982,11 +5609,8 @@ type AlterWarehouseStmt struct {
 	UnsetTags         []*ObjectName    // UNSET TAG (...) names; for AlterWarehouseUnsetTag
 	Tables            []*ObjectName    // ADD/REMOVE TABLES (...) ids; for the table actions
 	ResumeIfSuspended bool             // RESUME IF SUSPENDED; for AlterWarehouseResume
-	Loc               Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterWarehouseStmt) Tag() NodeTag { return T_AlterWarehouseStmt }
 
 // Compile-time assertions for warehouse DDL nodes.
 var (
@@ -6019,11 +5643,8 @@ type CreateNetworkRuleStmt struct {
 	IfNotExists bool
 	Name        *ObjectName
 	Options     []*CopyOption // open-ended network-rule properties (TYPE / VALUE_LIST / MODE / COMMENT / ...)
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateNetworkRuleStmt) Tag() NodeTag { return T_CreateNetworkRuleStmt }
 
 // AlterNetworkRuleAction discriminates the action variants of ALTER NETWORK
 // RULE.
@@ -6047,11 +5668,8 @@ type AlterNetworkRuleStmt struct {
 	Action    AlterNetworkRuleAction
 	Options   []*CopyOption // SET <props>; for AlterNetworkRuleSet
 	UnsetKeys []string      // UNSET <key> [ , ... ]; for AlterNetworkRuleUnset
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterNetworkRuleStmt) Tag() NodeTag { return T_AlterNetworkRuleStmt }
 
 // Compile-time assertions for network-rule DDL nodes.
 var (
@@ -6080,11 +5698,8 @@ type AlterSessionStmt struct {
 	Action    AlterSessionAction
 	Options   []*CopyOption // SET <param> = <value> [ , ... ]; for AlterSessionSet
 	UnsetKeys []string      // UNSET <param> [ , ... ]; for AlterSessionUnset
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterSessionStmt) Tag() NodeTag { return T_AlterSessionStmt }
 
 // Compile-time assertion for the session DDL node.
 var _ Node = (*AlterSessionStmt)(nil)
@@ -6102,11 +5717,8 @@ var _ Node = (*AlterSessionStmt)(nil)
 type CallArg struct {
 	Name  Ident // optional parameter name for `name => value`; zero Ident when positional
 	Value Node  // the argument expression
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CallArg) Tag() NodeTag { return T_CallArg }
 
 // CallStmt represents `CALL <proc_name> ( [ <arg> [ , ... ] ] )`.
 //
@@ -6122,11 +5734,8 @@ type CallStmt struct {
 	// Into is the Snowflake Scripting variable of INTO :<variable>; empty if
 	// absent.
 	Into Ident
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CallStmt) Tag() NodeTag { return T_CallStmt }
 
 // ExecImmSource classifies the input form of an EXECUTE IMMEDIATE statement.
 //
@@ -6205,11 +5814,8 @@ type ExecuteImmediateStmt struct {
 	File   string     // the file, verbatim: an @stage path or a quoted relative path
 	Vars   []*CallArg // USING ( <key> => <value> [ , ... ] ) template variables; nil if absent
 	DryRun string     // "TRUE" or "FALSE" when DRY_RUN = is written; "" otherwise
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExecuteImmediateStmt) Tag() NodeTag { return T_ExecuteImmediateStmt }
 
 // ExecuteTaskStmt represents an EXECUTE TASK statement.
 //
@@ -6234,22 +5840,16 @@ type ExecuteTaskStmt struct {
 	RetryGroup  string // RETRY GRAPH RUN GROUP '<group_id>': the group id; "" when absent
 	UsingConfig string // verbatim USING CONFIG = value (incl. quotes); "" when absent
 	Await       bool
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExecuteTaskStmt) Tag() NodeTag { return T_ExecuteTaskStmt }
 
 // ExecuteAlertStmt represents EXECUTE ALERT <name>.
 //
 // https://docs.snowflake.com/en/sql-reference/sql/execute-alert
 type ExecuteAlertStmt struct {
 	Name *ObjectName
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExecuteAlertStmt) Tag() NodeTag { return T_ExecuteAlertStmt }
 
 // ExplainFormat enumerates the EXPLAIN output format selected by the optional
 // USING clause. ExplainDefault is the bare `EXPLAIN <statement>` form (no USING).
@@ -6293,11 +5893,8 @@ func (f ExplainFormat) String() string {
 type ExplainStmt struct {
 	Format ExplainFormat
 	Stmt   Node
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExplainStmt) Tag() NodeTag { return T_ExplainStmt }
 
 // Compile-time assertions for CALL / EXECUTE / EXPLAIN nodes (T5.4).
 var (
@@ -6365,11 +5962,8 @@ type ScriptDeclaration struct {
 	Query   Node      // ScriptDeclCursor query; ScriptDeclResultset query; nil otherwise
 	Async   bool      // ScriptDeclResultset: the ASYNC modifier was present
 	ExcArgs []Node    // ScriptDeclException ( number, 'message' ) args; nil if none
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptDeclaration) Tag() NodeTag { return T_ScriptDeclaration }
 
 // ScriptBlockStmt represents a Snowflake Scripting block:
 //
@@ -6384,11 +5978,8 @@ type ScriptBlockStmt struct {
 	Body     []Node // BEGIN ... statements
 	Handlers []Node // *ScriptExceptionHandler entries
 	Label    Ident  // optional label after END; zero Ident when absent
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptBlockStmt) Tag() NodeTag { return T_ScriptBlockStmt }
 
 // ScriptExceptionHandler is one WHEN clause in an EXCEPTION section:
 //
@@ -6400,11 +5991,8 @@ type ScriptExceptionHandler struct {
 	Names []Ident // exception names (OR-separated); nil when Other is true
 	Other bool    // WHEN OTHER catch-all
 	Body  []Node  // statements after THEN
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptExceptionHandler) Tag() NodeTag { return T_ScriptExceptionHandler }
 
 // ScriptAssignStmt represents a scripting assignment `<var> := <expr>`. The
 // target may be a qualified name (e.g. a RESULTSET) but is captured as a plain
@@ -6412,11 +6000,8 @@ func (n *ScriptExceptionHandler) Tag() NodeTag { return T_ScriptExceptionHandler
 type ScriptAssignStmt struct {
 	Target Ident
 	Value  Node
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptAssignStmt) Tag() NodeTag { return T_ScriptAssignStmt }
 
 // ScriptLetStmt represents a LET declaration-statement inside a block:
 //
@@ -6433,21 +6018,15 @@ type ScriptLetStmt struct {
 	Default Node      // Var value; nil if none (a LET var always has a value, but kept Node-typed)
 	Query   Node      // Cursor / Resultset query
 	Async   bool      // Resultset ASYNC
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptLetStmt) Tag() NodeTag { return T_ScriptLetStmt }
 
 // ScriptIfBranch is one IF / ELSEIF arm: a condition plus its THEN body.
 type ScriptIfBranch struct {
 	Cond Node
 	Body []Node
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptIfBranch) Tag() NodeTag { return T_ScriptIfBranch }
 
 // ScriptIfStmt represents an IF statement:
 //
@@ -6462,22 +6041,16 @@ func (n *ScriptIfBranch) Tag() NodeTag { return T_ScriptIfBranch }
 type ScriptIfStmt struct {
 	Branches []Node // *ScriptIfBranch entries
 	Else     []Node
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptIfStmt) Tag() NodeTag { return T_ScriptIfStmt }
 
 // ScriptCaseWhen is one WHEN arm of a CASE statement: a match/condition
 // expression plus its THEN body.
 type ScriptCaseWhen struct {
 	Match Node // simple form: value to compare; searched form: boolean condition
 	Body  []Node
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptCaseWhen) Tag() NodeTag { return T_ScriptCaseWhen }
 
 // ScriptCaseStmt represents a CASE statement (simple or searched):
 //
@@ -6490,11 +6063,8 @@ type ScriptCaseStmt struct {
 	Operand Node   // nil for searched form
 	Whens   []Node // *ScriptCaseWhen entries
 	Else    []Node
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptCaseStmt) Tag() NodeTag { return T_ScriptCaseStmt }
 
 // ScriptForKind distinguishes the counter and cursor/resultset FOR forms.
 type ScriptForKind int
@@ -6519,112 +6089,79 @@ type ScriptForStmt struct {
 	Source  Ident // cursor form: the cursor / resultset name
 	Body    []Node
 	Label   Ident // optional label after END; zero Ident when absent
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptForStmt) Tag() NodeTag { return T_ScriptForStmt }
 
 // ScriptWhileStmt represents `WHILE ( <cond> ) { DO | LOOP } ... END { WHILE | LOOP } [ <label> ]`.
 type ScriptWhileStmt struct {
 	Cond  Node
 	Body  []Node
 	Label Ident // optional label after END; zero Ident when absent
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptWhileStmt) Tag() NodeTag { return T_ScriptWhileStmt }
 
 // ScriptRepeatStmt represents `REPEAT ... UNTIL ( <cond> ) END REPEAT [ <label> ]`.
 type ScriptRepeatStmt struct {
 	Body  []Node
 	Cond  Node  // the UNTIL condition
 	Label Ident // optional label after END; zero Ident when absent
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptRepeatStmt) Tag() NodeTag { return T_ScriptRepeatStmt }
 
 // ScriptLoopStmt represents `LOOP ... END LOOP [ <label> ]`.
 type ScriptLoopStmt struct {
 	Body  []Node
 	Label Ident // optional label after END; zero Ident when absent
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptLoopStmt) Tag() NodeTag { return T_ScriptLoopStmt }
 
 // ScriptBreakStmt represents `BREAK [ <label> ]` (alias EXIT). Label is the
 // zero Ident when no label follows.
 type ScriptBreakStmt struct {
 	Label Ident
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptBreakStmt) Tag() NodeTag { return T_ScriptBreakStmt }
 
 // ScriptContinueStmt represents `CONTINUE [ <label> ]` (alias ITERATE). Label
 // is the zero Ident when no label follows.
 type ScriptContinueStmt struct {
 	Label Ident
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptContinueStmt) Tag() NodeTag { return T_ScriptContinueStmt }
 
 // ScriptReturnStmt represents `RETURN [ <expr> ]`. Value is nil for a bare
 // RETURN.
 type ScriptReturnStmt struct {
 	Value Node
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptReturnStmt) Tag() NodeTag { return T_ScriptReturnStmt }
 
 // ScriptOpenStmt represents `OPEN <cursor> [ USING ( <bind> [ , ... ] ) ]`.
 type ScriptOpenStmt struct {
 	Cursor Ident
 	Using  []Node // optional USING ( ... ) bind expressions; nil when absent
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptOpenStmt) Tag() NodeTag { return T_ScriptOpenStmt }
 
 // ScriptFetchStmt represents `FETCH <cursor> INTO <var> [ , ... ]`.
 type ScriptFetchStmt struct {
 	Cursor Ident
 	Into   []Ident // target variables
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptFetchStmt) Tag() NodeTag { return T_ScriptFetchStmt }
 
 // ScriptCloseStmt represents `CLOSE <cursor>`.
 type ScriptCloseStmt struct {
 	Cursor Ident
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptCloseStmt) Tag() NodeTag { return T_ScriptCloseStmt }
 
 // ScriptRaiseStmt represents `RAISE [ <exc_name> ]`. Name is the zero Ident for
 // a bare `RAISE` (re-raise the current exception inside a handler).
 type ScriptRaiseStmt struct {
 	Name Ident
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ScriptRaiseStmt) Tag() NodeTag { return T_ScriptRaiseStmt }
 
 // Compile-time assertions for Snowflake Scripting nodes (T7.1).
 var (
@@ -6682,11 +6219,8 @@ type ObjectStmt struct {
 	IfExists    bool            // ALTER ... IF EXISTS
 	Name        *ObjectName     // the object's name
 	Clauses     []*ObjectClause // the clauses after the name, in source order
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ObjectStmt) Tag() NodeTag { return T_ObjectStmt }
 
 // ObjectClause is one clause of an ObjectStmt. Keywords names it, uppercased
 // and space-joined: "SET", "UNSET", "SET TAG", "UNSET TAG", "RENAME TO",
@@ -6715,11 +6249,8 @@ type ObjectClause struct {
 	// TimeTravel is the point in time an AT or BEFORE clause names, as a
 	// POSTGRES INSTANCE's FORK writes it.
 	TimeTravel *TimeTravelClause
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ObjectClause) Tag() NodeTag { return T_ObjectClause }
 
 var (
 	_ Node = (*ObjectStmt)(nil)

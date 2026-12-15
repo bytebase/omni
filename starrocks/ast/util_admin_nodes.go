@@ -4,7 +4,6 @@ package ast
 //   BACKUP, RESTORE, KILL, LOCK/UNLOCK TABLES, INSTALL/UNINSTALL PLUGIN,
 //   WARM UP, CLEAN, CANCEL (generic), and RECOVER.
 //
-// All nodes carry a Loc field and implement Node via Tag().
 
 // ---------------------------------------------------------------------------
 // BACKUP / RESTORE SNAPSHOT
@@ -26,11 +25,8 @@ type BackupStmt struct {
 	Database            string                // DATABASE name
 	Tables              []*ObjectName         // optional ON clause table list
 	Properties          []*Property
-	Loc                 Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *BackupStmt) Tag() NodeTag { return T_BackupStmt }
 
 var _ Node = (*BackupStmt)(nil)
 
@@ -51,11 +47,8 @@ type RestoreStmt struct {
 	DatabaseAlias       string
 	Tables              []*ObjectName
 	Properties          []*Property
-	Loc                 Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RestoreStmt) Tag() NodeTag { return T_RestoreStmt }
 
 var _ Node = (*RestoreStmt)(nil)
 
@@ -69,11 +62,8 @@ var _ Node = (*RestoreStmt)(nil)
 type KillStmt struct {
 	Kind   string // "" | "CONNECTION" | "QUERY"
 	Target string // connection id (numeric string) or query id (string literal)
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *KillStmt) Tag() NodeTag { return T_KillStmt }
 
 var _ Node = (*KillStmt)(nil)
 
@@ -86,11 +76,8 @@ var _ Node = (*KillStmt)(nil)
 //	LOCK TABLES tbl [AS alias] {READ [LOCAL] | [LOW_PRIORITY] WRITE} [, ...]
 type LockTablesStmt struct {
 	Items []*LockItem
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *LockTablesStmt) Tag() NodeTag { return T_LockTablesStmt }
 
 var _ Node = (*LockTablesStmt)(nil)
 
@@ -99,21 +86,15 @@ type LockItem struct {
 	Table *ObjectName
 	Alias string // optional AS alias
 	Mode  string // READ | READ LOCAL | WRITE | LOW_PRIORITY WRITE
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *LockItem) Tag() NodeTag { return T_LockItem }
 
 var _ Node = (*LockItem)(nil)
 
 // UnlockTablesStmt represents UNLOCK TABLES.
 type UnlockTablesStmt struct {
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UnlockTablesStmt) Tag() NodeTag { return T_UnlockTablesStmt }
 
 var _ Node = (*UnlockTablesStmt)(nil)
 
@@ -128,11 +109,8 @@ var _ Node = (*UnlockTablesStmt)(nil)
 type InstallPluginStmt struct {
 	Source     string // path/URL or library name
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *InstallPluginStmt) Tag() NodeTag { return T_InstallPluginStmt }
 
 var _ Node = (*InstallPluginStmt)(nil)
 
@@ -141,11 +119,8 @@ var _ Node = (*InstallPluginStmt)(nil)
 //	UNINSTALL PLUGIN name
 type UninstallPluginStmt struct {
 	Name string
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UninstallPluginStmt) Tag() NodeTag { return T_UninstallPluginStmt }
 
 var _ Node = (*UninstallPluginStmt)(nil)
 
@@ -165,11 +140,8 @@ var _ Node = (*UninstallPluginStmt)(nil)
 type CleanStmt struct {
 	Verb   string // ALL PROFILE | LABEL | QUERY STATS | etc.
 	Target string // raw remaining text
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CleanStmt) Tag() NodeTag { return T_CleanStmt }
 
 var _ Node = (*CleanStmt)(nil)
 
@@ -191,11 +163,8 @@ var _ Node = (*CleanStmt)(nil)
 type CancelStmt struct {
 	Verb   string // LOAD | EXPORT | ALTER TABLE | BACKUP | RESTORE | BUILD INDEX
 	Target string // raw remaining text
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CancelStmt) Tag() NodeTag { return T_CancelStmt }
 
 var _ Node = (*CancelStmt)(nil)
 
@@ -214,10 +183,7 @@ type RecoverStmt struct {
 	ID        string      // optional numeric id (dbid/tblid/pid value)
 	FromTable *ObjectName // for PARTITION: the FROM table name
 	NewName   string      // optional AS new_name
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RecoverStmt) Tag() NodeTag { return T_RecoverStmt }
 
 var _ Node = (*RecoverStmt)(nil)

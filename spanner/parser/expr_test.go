@@ -2,6 +2,7 @@ package parser
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -178,7 +179,7 @@ func sexpr(n ast.Node) string {
 	case nil:
 		return "<nil>"
 	default:
-		return "<" + n.Tag().String() + ">"
+		return "<" + reflect.TypeOf(n).String() + ">"
 	}
 }
 
@@ -738,7 +739,7 @@ func TestExpr_Loc(t *testing.T) {
 	}
 	for _, in := range cases {
 		n := mustParse(t, in)
-		loc := nodeLoc(n)
+		loc := ast.NodeLoc(n)
 		if loc.Start != 0 || loc.End != len(in) {
 			t.Errorf("%q: Loc = {%d,%d}, want {0,%d}", in, loc.Start, loc.End, len(in))
 		}

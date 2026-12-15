@@ -1,6 +1,8 @@
 package ast
 
-import "testing"
+import (
+	"testing"
+)
 
 // ---------------------------------------------------------------------------
 // Ident tests
@@ -208,12 +210,5 @@ func TestObjectName_Matches(t *testing.T) {
 				t.Errorf("Matches() = %v, want %v\n  a=%+v\n  b=%+v", got, c.want, c.a, c.b)
 			}
 		})
-	}
-}
-
-func TestObjectName_Tag(t *testing.T) {
-	var n ObjectName
-	if (&n).Tag() != T_ObjectName {
-		t.Errorf("Tag() = %v, want T_ObjectName", (&n).Tag())
 	}
 }

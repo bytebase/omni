@@ -20,11 +20,8 @@ type CreateCatalogStmt struct {
 	IfNotExists bool
 	Comment     string
 	Properties  []*Property
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateCatalogStmt) Tag() NodeTag { return T_CreateCatalogStmt }
 
 var _ Node = (*CreateCatalogStmt)(nil)
 
@@ -38,11 +35,8 @@ var _ Node = (*CreateCatalogStmt)(nil)
 type AlterCatalogStmt struct {
 	Name       string
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterCatalogStmt) Tag() NodeTag { return T_AlterCatalogStmt }
 
 var _ Node = (*AlterCatalogStmt)(nil)
 
@@ -52,11 +46,8 @@ var _ Node = (*AlterCatalogStmt)(nil)
 type DropCatalogStmt struct {
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropCatalogStmt) Tag() NodeTag { return T_DropCatalogStmt }
 
 var _ Node = (*DropCatalogStmt)(nil)
 
@@ -66,10 +57,7 @@ var _ Node = (*DropCatalogStmt)(nil)
 type RefreshCatalogStmt struct {
 	Name       string
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RefreshCatalogStmt) Tag() NodeTag { return T_RefreshCatalogStmt }
 
 var _ Node = (*RefreshCatalogStmt)(nil)

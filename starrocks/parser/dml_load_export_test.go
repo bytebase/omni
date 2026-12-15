@@ -479,29 +479,3 @@ func TestExportQualifiedTable(t *testing.T) {
 		t.Errorf("target = %v, want [db my_table]", stmt.Target.Parts)
 	}
 }
-
-// ---------------------------------------------------------------------------
-// NodeTag tests
-// ---------------------------------------------------------------------------
-
-func TestT6NodeTags(t *testing.T) {
-	truncate := &ast.TruncateTableStmt{}
-	if truncate.Tag() != ast.T_TruncateTableStmt {
-		t.Errorf("TruncateTableStmt tag = %v", truncate.Tag())
-	}
-
-	loadDesc := &ast.LoadDataDesc{}
-	if loadDesc.Tag() != ast.T_LoadDataDesc {
-		t.Errorf("LoadDataDesc tag = %v", loadDesc.Tag())
-	}
-
-	load := &ast.LoadDataStmt{}
-	if load.Tag() != ast.T_LoadDataStmt {
-		t.Errorf("LoadDataStmt tag = %v", load.Tag())
-	}
-
-	export := &ast.ExportStmt{}
-	if export.Tag() != ast.T_ExportStmt {
-		t.Errorf("ExportStmt tag = %v", export.Tag())
-	}
-}

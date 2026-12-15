@@ -1454,17 +1454,13 @@ func (q *querySpanExtractor) exprName(expr ast.ExprNode) string {
 		return strings.Join(parts, ".")
 	case *ast.BinaryExpr:
 		// MySQL names an expression by its text as written.
-		if loc, ok := nodeLoc(e); ok {
-			if name := q.slice(loc); name != "" {
-				return name
-			}
+		if name := q.slice(e.Loc); name != "" {
+			return name
 		}
 		return q.exprName(e.Left) + binaryOpName(e) + q.exprName(e.Right)
 	case *ast.InExpr:
-		if loc, ok := nodeLoc(e); ok {
-			if name := q.slice(loc); name != "" {
-				return name
-			}
+		if name := q.slice(e.Loc); name != "" {
+			return name
 		}
 		var list []string
 		for _, expr := range e.List {
@@ -1515,10 +1511,7 @@ func (q *querySpanExtractor) exprName(expr ast.ExprNode) string {
 		}
 		return e.Value
 	default:
-		if loc, ok := nodeLoc(e); ok {
-			return q.slice(loc)
-		}
-		return ""
+		return q.slice(e.GetLoc())
 	}
 }
 
@@ -1567,91 +1560,6 @@ func (q *querySpanExtractor) slice(loc ast.Loc) string {
 		return ""
 	}
 	return strings.TrimSpace(q.source[loc.Start:loc.End])
-}
-
-func nodeLoc(node ast.Node) (ast.Loc, bool) {
-	if loc, ok := exprNodeLoc(node); ok {
-		return loc, true
-	}
-	return literalNodeLoc(node)
-}
-
-func exprNodeLoc(node ast.Node) (ast.Loc, bool) {
-	switch n := node.(type) {
-	case *ast.ResTarget:
-		return n.Loc, true
-	case *ast.ColumnRef:
-		return n.Loc, true
-	case *ast.BinaryExpr:
-		return n.Loc, true
-	case *ast.UnaryExpr:
-		return n.Loc, true
-	case *ast.FuncCallExpr:
-		return n.Loc, true
-	case *ast.SubqueryExpr:
-		return n.Loc, true
-	case *ast.CaseExpr:
-		return n.Loc, true
-	case *ast.BetweenExpr:
-		return n.Loc, true
-	case *ast.InExpr:
-		return n.Loc, true
-	case *ast.LikeExpr:
-		return n.Loc, true
-	case *ast.IsExpr:
-		return n.Loc, true
-	case *ast.ExistsExpr:
-		return n.Loc, true
-	case *ast.CastExpr:
-		return n.Loc, true
-	case *ast.ExtractExpr:
-		return n.Loc, true
-	case *ast.IntervalExpr:
-		return n.Loc, true
-	case *ast.CollateExpr:
-		return n.Loc, true
-	case *ast.MatchExpr:
-		return n.Loc, true
-	case *ast.ConvertExpr:
-		return n.Loc, true
-	case *ast.DefaultExpr:
-		return n.Loc, true
-	case *ast.RowExpr:
-		return n.Loc, true
-	case *ast.MemberOfExpr:
-		return n.Loc, true
-	case *ast.ParenExpr:
-		return n.Loc, true
-	case *ast.StarExpr:
-		return n.Loc, true
-	default:
-		return ast.Loc{}, false
-	}
-}
-
-func literalNodeLoc(node ast.Node) (ast.Loc, bool) {
-	switch n := node.(type) {
-	case *ast.IntLit:
-		return n.Loc, true
-	case *ast.FloatLit:
-		return n.Loc, true
-	case *ast.StringLit:
-		return n.Loc, true
-	case *ast.BoolLit:
-		return n.Loc, true
-	case *ast.NullLit:
-		return n.Loc, true
-	case *ast.HexLit:
-		return n.Loc, true
-	case *ast.BitLit:
-		return n.Loc, true
-	case *ast.TemporalLit:
-		return n.Loc, true
-	case *ast.VariableRef:
-		return n.Loc, true
-	default:
-		return ast.Loc{}, false
-	}
 }
 
 func classifyQueryType(node ast.Node, allSystems bool, source string) analysis.QueryType {

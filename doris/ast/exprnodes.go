@@ -151,10 +151,8 @@ type BinaryExpr struct {
 	Op    BinaryOp
 	Left  Node
 	Right Node
-	Loc   Loc
+	Loc
 }
-
-func (n *BinaryExpr) Tag() NodeTag { return T_BinaryExpr }
 
 var _ Node = (*BinaryExpr)(nil)
 
@@ -163,10 +161,8 @@ var _ Node = (*BinaryExpr)(nil)
 type DereferenceExpr struct {
 	Expr  Node
 	Field string
-	Loc   Loc
+	Loc
 }
-
-func (n *DereferenceExpr) Tag() NodeTag { return T_DereferenceExpr }
 
 var _ Node = (*DereferenceExpr)(nil)
 
@@ -177,10 +173,8 @@ type MatchExpr struct {
 	Op      string
 	Pattern Node
 	Not     bool
-	Loc     Loc
+	Loc
 }
-
-func (n *MatchExpr) Tag() NodeTag { return T_MatchExpr }
 
 var _ Node = (*MatchExpr)(nil)
 
@@ -188,10 +182,8 @@ var _ Node = (*MatchExpr)(nil)
 type CollateExpr struct {
 	Expr      Node
 	Collation string
-	Loc       Loc
+	Loc
 }
-
-func (n *CollateExpr) Tag() NodeTag { return T_CollateExpr }
 
 var _ Node = (*CollateExpr)(nil)
 
@@ -199,10 +191,8 @@ var _ Node = (*CollateExpr)(nil)
 type UnaryExpr struct {
 	Op   UnaryOp
 	Expr Node
-	Loc  Loc
+	Loc
 }
-
-func (n *UnaryExpr) Tag() NodeTag { return T_UnaryExpr }
 
 var _ Node = (*UnaryExpr)(nil)
 
@@ -211,10 +201,8 @@ type IsExpr struct {
 	Expr   Node
 	Not    bool
 	IsWhat string // "NULL", "TRUE", "FALSE"
-	Loc    Loc
+	Loc
 }
-
-func (n *IsExpr) Tag() NodeTag { return T_IsExpr }
 
 var _ Node = (*IsExpr)(nil)
 
@@ -224,10 +212,8 @@ type BetweenExpr struct {
 	Low  Node
 	High Node
 	Not  bool
-	Loc  Loc
+	Loc
 }
-
-func (n *BetweenExpr) Tag() NodeTag { return T_BetweenExpr }
 
 var _ Node = (*BetweenExpr)(nil)
 
@@ -236,10 +222,8 @@ type InExpr struct {
 	Expr   Node
 	Values []Node // list of values; for subquery, contains one SubqueryExpr
 	Not    bool
-	Loc    Loc
+	Loc
 }
-
-func (n *InExpr) Tag() NodeTag { return T_InExpr }
 
 var _ Node = (*InExpr)(nil)
 
@@ -249,10 +233,8 @@ type LikeExpr struct {
 	Pattern Node
 	Escape  Node // nil if no ESCAPE clause
 	Not     bool
-	Loc     Loc
+	Loc
 }
-
-func (n *LikeExpr) Tag() NodeTag { return T_LikeExpr }
 
 var _ Node = (*LikeExpr)(nil)
 
@@ -261,10 +243,8 @@ type RegexpExpr struct {
 	Expr    Node
 	Pattern Node
 	Not     bool
-	Loc     Loc
+	Loc
 }
-
-func (n *RegexpExpr) Tag() NodeTag { return T_RegexpExpr }
 
 var _ Node = (*RegexpExpr)(nil)
 
@@ -278,10 +258,8 @@ type FuncCallExpr struct {
 	Separator string         // optional SEPARATOR value for GROUP_CONCAT
 	Using     string         // optional USING charset, as in CONVERT(x USING utf8)
 	Over      *WindowSpec    // optional OVER (...) window specification
-	Loc       Loc
+	Loc
 }
-
-func (n *FuncCallExpr) Tag() NodeTag { return T_FuncCallExpr }
 
 var _ Node = (*FuncCallExpr)(nil)
 
@@ -321,10 +299,8 @@ type CastExpr struct {
 	Expr     Node
 	TypeName *TypeName
 	TryCast  bool // true for TRY_CAST
-	Loc      Loc
+	Loc
 }
-
-func (n *CastExpr) Tag() NodeTag { return T_CastExpr }
 
 var _ Node = (*CastExpr)(nil)
 
@@ -336,10 +312,8 @@ var _ Node = (*CastExpr)(nil)
 type ExtractExpr struct {
 	Expr Node
 	Unit string // e.g., "YEAR", "MONTH", "DAY_HOUR"
-	Loc  Loc
+	Loc
 }
-
-func (n *ExtractExpr) Tag() NodeTag { return T_ExtractExpr }
 
 var _ Node = (*ExtractExpr)(nil)
 
@@ -350,10 +324,8 @@ type VariableRef struct {
 	Name   string // variable name, without the @/@@ prefix and scope qualifier
 	Scope  string // "SESSION" or "GLOBAL"; empty when unqualified
 	System bool   // true for @@ (system) variables, false for @ (user) variables
-	Loc    Loc
+	Loc
 }
-
-func (n *VariableRef) Tag() NodeTag { return T_VariableRef }
 
 var _ Node = (*VariableRef)(nil)
 
@@ -362,10 +334,8 @@ var _ Node = (*VariableRef)(nil)
 type LambdaExpr struct {
 	Params []string
 	Body   Node
-	Loc    Loc
+	Loc
 }
-
-func (n *LambdaExpr) Tag() NodeTag { return T_LambdaExpr }
 
 var _ Node = (*LambdaExpr)(nil)
 
@@ -373,20 +343,16 @@ var _ Node = (*LambdaExpr)(nil)
 type ArrayLiteral struct {
 	ElemType *TypeName // array<t> element type for the typed form; nil for [...]
 	Elements []Node
-	Loc      Loc
+	Loc
 }
-
-func (n *ArrayLiteral) Tag() NodeTag { return T_ArrayLiteral }
 
 var _ Node = (*ArrayLiteral)(nil)
 
 // MapLiteral represents a map constructor: {k: v, ...}.
 type MapLiteral struct {
 	Entries []*MapEntry
-	Loc     Loc
+	Loc
 }
-
-func (n *MapLiteral) Tag() NodeTag { return T_MapLiteral }
 
 var _ Node = (*MapLiteral)(nil)
 
@@ -394,10 +360,8 @@ var _ Node = (*MapLiteral)(nil)
 type MapEntry struct {
 	Key   Node
 	Value Node
-	Loc   Loc
+	Loc
 }
-
-func (n *MapEntry) Tag() NodeTag { return T_MapEntry }
 
 var _ Node = (*MapEntry)(nil)
 
@@ -406,10 +370,8 @@ var _ Node = (*MapEntry)(nil)
 // are a MapLiteral). Elements are constants, like every collection literal.
 type StructLiteral struct {
 	Elements []Node
-	Loc      Loc
+	Loc
 }
-
-func (n *StructLiteral) Tag() NodeTag { return T_StructLiteral }
 
 var _ Node = (*StructLiteral)(nil)
 
@@ -418,10 +380,8 @@ var _ Node = (*StructLiteral)(nil)
 type ElementAtExpr struct {
 	Value Node
 	Index Node
-	Loc   Loc
+	Loc
 }
-
-func (n *ElementAtExpr) Tag() NodeTag { return T_ElementAtExpr }
 
 var _ Node = (*ElementAtExpr)(nil)
 
@@ -431,10 +391,8 @@ type ArraySliceExpr struct {
 	Value Node
 	Begin Node
 	End   Node // nil when omitted: value[begin:]
-	Loc   Loc
+	Loc
 }
-
-func (n *ArraySliceExpr) Tag() NodeTag { return T_ArraySliceExpr }
 
 var _ Node = (*ArraySliceExpr)(nil)
 
@@ -443,10 +401,8 @@ var _ Node = (*ArraySliceExpr)(nil)
 // entry. Like CUBE, GROUPING SETS is the entire grouping specification.
 type GroupingSetsExpr struct {
 	Sets [][]Node
-	Loc  Loc
+	Loc
 }
-
-func (n *GroupingSetsExpr) Tag() NodeTag { return T_GroupingSetsExpr }
 
 var _ Node = (*GroupingSetsExpr)(nil)
 
@@ -456,10 +412,8 @@ type CaseExpr struct {
 	Operand Node // nil for searched CASE
 	Whens   []*WhenClause
 	Else    Node // nil if no ELSE
-	Loc     Loc
+	Loc
 }
-
-func (n *CaseExpr) Tag() NodeTag { return T_CaseExpr }
 
 var _ Node = (*CaseExpr)(nil)
 
@@ -467,10 +421,8 @@ var _ Node = (*CaseExpr)(nil)
 type WhenClause struct {
 	Cond   Node
 	Result Node
-	Loc    Loc
+	Loc
 }
-
-func (n *WhenClause) Tag() NodeTag { return T_WhenClause }
 
 var _ Node = (*WhenClause)(nil)
 
@@ -493,10 +445,8 @@ type SubqueryExpr struct {
 	// reparsing the body at every level of n nested subqueries costs O(n²).
 	Query Node
 
-	Loc Loc
+	Loc
 }
-
-func (n *SubqueryExpr) Tag() NodeTag { return T_SubqueryExpr }
 
 var _ Node = (*SubqueryExpr)(nil)
 
@@ -504,10 +454,8 @@ var _ Node = (*SubqueryExpr)(nil)
 // It reuses ObjectName for the multipart identifier.
 type ColumnRef struct {
 	Name *ObjectName
-	Loc  Loc
+	Loc
 }
-
-func (n *ColumnRef) Tag() NodeTag { return T_ColumnRef }
 
 var _ Node = (*ColumnRef)(nil)
 
@@ -515,30 +463,24 @@ var _ Node = (*ColumnRef)(nil)
 type Literal struct {
 	Kind  LitKind
 	Value string // original source text
-	Loc   Loc
+	Loc
 }
-
-func (n *Literal) Tag() NodeTag { return T_Literal }
 
 var _ Node = (*Literal)(nil)
 
 // ParenExpr represents a parenthesized expression: (expr).
 type ParenExpr struct {
 	Expr Node
-	Loc  Loc
+	Loc
 }
-
-func (n *ParenExpr) Tag() NodeTag { return T_ParenExpr }
 
 var _ Node = (*ParenExpr)(nil)
 
 // ExistsExpr represents EXISTS (subquery).
 type ExistsExpr struct {
 	Subquery *SubqueryExpr
-	Loc      Loc
+	Loc
 }
-
-func (n *ExistsExpr) Tag() NodeTag { return T_ExistsExpr }
 
 var _ Node = (*ExistsExpr)(nil)
 
@@ -546,10 +488,8 @@ var _ Node = (*ExistsExpr)(nil)
 type IntervalExpr struct {
 	Value Node
 	Unit  string // e.g., "DAY", "HOUR", "MINUTE", "SECOND", "MONTH", "YEAR"
-	Loc   Loc
+	Loc
 }
-
-func (n *IntervalExpr) Tag() NodeTag { return T_IntervalExpr }
 
 var _ Node = (*IntervalExpr)(nil)
 
@@ -558,9 +498,7 @@ type OrderByItem struct {
 	Expr       Node
 	Desc       bool  // true for DESC, false for ASC (default)
 	NullsFirst *bool // nil if not specified; true for NULLS FIRST, false for NULLS LAST
-	Loc        Loc
+	Loc
 }
-
-func (n *OrderByItem) Tag() NodeTag { return T_OrderByItem }
 
 var _ Node = (*OrderByItem)(nil)

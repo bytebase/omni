@@ -299,10 +299,8 @@ const (
 // RawStmt wraps a raw (unparsed) statement with position info.
 type RawStmt struct {
 	Stmt StmtNode // raw statement
-	Loc  Loc      // source location range (Start = start offset, End = start + length)
+	Loc           // source location range (Start = start offset, End = start + length)
 }
-
-func (n *RawStmt) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Name / reference nodes
@@ -314,10 +312,8 @@ type ObjectName struct {
 	Schema string // optional schema
 	Name   string // object name
 	DBLink string // optional @dblink
-	Loc    Loc
+	Loc
 }
-
-func (n *ObjectName) nodeTag() {}
 
 // ColumnRef represents a column reference (possibly qualified).
 type ColumnRef struct {
@@ -325,47 +321,40 @@ type ColumnRef struct {
 	Column    string // column name, or "*"
 	Schema    string // optional schema prefix
 	OuterJoin bool   // true if followed by (+) — Oracle legacy outer join syntax
-	Loc       Loc
+	Loc
 }
 
-func (n *ColumnRef) nodeTag()  {}
 func (n *ColumnRef) exprNode() {}
 
 // Alias represents an alias (AS clause).
 type Alias struct {
 	Name string // alias name
 	Cols *List  // optional column aliases (list of *String)
-	Loc  Loc
+	Loc
 }
-
-func (n *Alias) nodeTag() {}
 
 // BindVariable represents a bind variable (:name or :1).
 type BindVariable struct {
 	Name   string // variable name (without colon)
 	Member string // optional member access (e.g., :NEW.created_date → Member="created_date")
-	Loc    Loc
+	Loc
 }
 
-func (n *BindVariable) nodeTag()  {}
 func (n *BindVariable) exprNode() {}
 
 // PseudoColumn represents an Oracle pseudo-column.
 type PseudoColumn struct {
 	Type PseudoColumnType
-	Loc  Loc
+	Loc
 }
 
-func (n *PseudoColumn) nodeTag()  {}
 func (n *PseudoColumn) exprNode() {}
 
 // Hint represents an Oracle optimizer hint (/*+ ... */).
 type Hint struct {
 	Text string // raw hint text
-	Loc  Loc
+	Loc
 }
-
-func (n *Hint) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Type nodes
@@ -381,10 +370,8 @@ type TypeName struct {
 	ArrayBounds   *List  // array bounds if any
 	CharacterSet  string // PL/SQL CHARACTER SET name, or the item named by item%CHARSET
 	IsPercCharset bool   // CHARACTER SET item%CHARSET
-	Loc           Loc    // start location
+	Loc                  // start location
 }
-
-func (n *TypeName) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Expression nodes
@@ -395,30 +382,27 @@ type BinaryExpr struct {
 	Op    string   // operator: +, -, *, /, ||, =, !=, <, >, <=, >=, **, etc.
 	Left  ExprNode // left operand
 	Right ExprNode // right operand
-	Loc   Loc
+	Loc
 }
 
-func (n *BinaryExpr) nodeTag()  {}
 func (n *BinaryExpr) exprNode() {}
 
 // UnaryExpr represents a unary expression (e.g., -a, NOT a).
 type UnaryExpr struct {
 	Op      string   // operator: -, +, NOT, PRIOR, CONNECT_BY_ROOT
 	Operand ExprNode // operand
-	Loc     Loc
+	Loc
 }
 
-func (n *UnaryExpr) nodeTag()  {}
 func (n *UnaryExpr) exprNode() {}
 
 // BoolExpr represents a boolean expression (AND, OR, NOT).
 type BoolExpr struct {
 	Boolop BoolExprType
 	Args   *List // list of arguments
-	Loc    Loc
+	Loc
 }
 
-func (n *BoolExpr) nodeTag()  {}
 func (n *BoolExpr) exprNode() {}
 
 // FuncCallExpr represents a function call.
@@ -431,20 +415,18 @@ type FuncCallExpr struct {
 	KeepClause *KeepClause // KEEP (DENSE_RANK ...)
 	Over       *WindowSpec // OVER clause (analytic function)
 	Returning  *TypeName   // RETURNING datatype of a SQL/JSON function
-	Loc        Loc         // start location
+	Loc                    // start location
 }
 
-func (n *FuncCallExpr) nodeTag()  {}
 func (n *FuncCallExpr) exprNode() {}
 
 // NamedArgExpr represents a named argument association in a function call.
 type NamedArgExpr struct {
 	Name string
 	Expr ExprNode
-	Loc  Loc
+	Loc
 }
 
-func (n *NamedArgExpr) nodeTag()  {}
 func (n *NamedArgExpr) exprNode() {}
 
 // ChoiceAssocExpr is an explicit choice of a PL/SQL qualified expression,
@@ -458,10 +440,9 @@ type ChoiceAssocExpr struct {
 	Index    ExprNode       // INDEX expr of an index iterator choice
 	Sequence bool           // SEQUENCE iterator choice
 	Value    ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (n *ChoiceAssocExpr) nodeTag()  {}
 func (n *ChoiceAssocExpr) exprNode() {}
 
 // ChoiceRange is a range of indexes, lower .. upper, in a qualified
@@ -469,20 +450,18 @@ func (n *ChoiceAssocExpr) exprNode() {}
 type ChoiceRange struct {
 	Lower ExprNode
 	Upper ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (n *ChoiceRange) nodeTag()  {}
 func (n *ChoiceRange) exprNode() {}
 
 // FieldAccessExpr represents field access on an expression (e.g., collection(i).field).
 type FieldAccessExpr struct {
 	Expr  ExprNode
 	Field string
-	Loc   Loc
+	Loc
 }
 
-func (n *FieldAccessExpr) nodeTag()  {}
 func (n *FieldAccessExpr) exprNode() {}
 
 // CursorAttributeExpr represents PL/SQL cursor attributes (e.g., c%ROWCOUNT).
@@ -490,20 +469,18 @@ type CursorAttributeExpr struct {
 	Cursor    ExprNode
 	Attribute string
 	Index     ExprNode // the element of SQL%BULK_ROWCOUNT(i) or SQL%BULK_EXCEPTIONS(i)
-	Loc       Loc
+	Loc
 }
 
-func (n *CursorAttributeExpr) nodeTag()  {}
 func (n *CursorAttributeExpr) exprNode() {}
 
 // ExtractExpr represents EXTRACT(datetime_field FROM expr).
 type ExtractExpr struct {
 	Field string   // YEAR, MONTH, DAY, HOUR, MINUTE, SECOND
 	Expr  ExprNode // source datetime or interval expression
-	Loc   Loc
+	Loc
 }
 
-func (n *ExtractExpr) nodeTag()  {}
 func (n *ExtractExpr) exprNode() {}
 
 // CaseExpr represents a CASE expression.
@@ -511,20 +488,18 @@ type CaseExpr struct {
 	Arg     ExprNode // test expression for simple CASE (nil for searched CASE)
 	Whens   *List    // list of *CaseWhen
 	Default ExprNode // ELSE expression (nil if absent)
-	Loc     Loc
+	Loc
 }
 
-func (n *CaseExpr) nodeTag()  {}
 func (n *CaseExpr) exprNode() {}
 
 // CaseWhen represents a WHEN clause in a CASE expression.
 type CaseWhen struct {
 	Condition ExprNode // WHEN condition
 	Result    ExprNode // THEN result
-	Loc       Loc      // start location
+	Loc                // start location
 }
 
-func (n *CaseWhen) nodeTag()  {}
 func (n *CaseWhen) exprNode() {}
 
 // DecodeExpr represents Oracle's DECODE function (treated as expression).
@@ -532,20 +507,18 @@ type DecodeExpr struct {
 	Arg     ExprNode // expression to decode
 	Pairs   *List    // list of *DecodePair (search, result pairs)
 	Default ExprNode // default expression (nil if absent)
-	Loc     Loc
+	Loc
 }
 
-func (n *DecodeExpr) nodeTag()  {}
 func (n *DecodeExpr) exprNode() {}
 
 // DecodePair represents a search-result pair in DECODE.
 type DecodePair struct {
 	Search ExprNode // search value
 	Result ExprNode // result value
-	Loc    Loc
+	Loc
 }
 
-func (n *DecodePair) nodeTag()  {}
 func (n *DecodePair) exprNode() {}
 
 // BetweenExpr represents a BETWEEN expression.
@@ -554,10 +527,9 @@ type BetweenExpr struct {
 	Low  ExprNode // lower bound
 	High ExprNode // upper bound
 	Not  bool     // NOT BETWEEN
-	Loc  Loc
+	Loc
 }
 
-func (n *BetweenExpr) nodeTag()  {}
 func (n *BetweenExpr) exprNode() {}
 
 // InExpr represents an IN expression.
@@ -565,10 +537,9 @@ type InExpr struct {
 	Expr ExprNode // expression being tested
 	List *List    // list of values or subquery
 	Not  bool     // NOT IN
-	Loc  Loc
+	Loc
 }
 
-func (n *InExpr) nodeTag()  {}
 func (n *InExpr) exprNode() {}
 
 // LikeExpr represents a LIKE / LIKEC / LIKE2 / LIKE4 expression.
@@ -578,10 +549,9 @@ type LikeExpr struct {
 	Escape  ExprNode // ESCAPE expression (nil if absent)
 	Not     bool     // NOT LIKE
 	Type    LikeType // LIKE variant
-	Loc     Loc
+	Loc
 }
 
-func (n *LikeExpr) nodeTag()  {}
 func (n *LikeExpr) exprNode() {}
 
 // IsExpr represents IS [NOT] {NULL|NAN|INFINITE|EMPTY|OF|A SET} expression.
@@ -590,29 +560,26 @@ type IsExpr struct {
 	Test     string   // "NULL", "NAN", "INFINITE", "EMPTY", "A SET", "OF", "JSON"
 	Not      bool     // IS NOT
 	TypeList *List    // for IS OF (type list)
-	Loc      Loc
+	Loc
 }
 
-func (n *IsExpr) nodeTag()  {}
 func (n *IsExpr) exprNode() {}
 
 // ExistsExpr represents an EXISTS subquery expression.
 type ExistsExpr struct {
 	Subquery StmtNode // the subquery
-	Loc      Loc
+	Loc
 }
 
-func (n *ExistsExpr) nodeTag()  {}
 func (n *ExistsExpr) exprNode() {}
 
 // CastExpr represents a CAST expression.
 type CastExpr struct {
 	Arg      ExprNode  // expression to cast
 	TypeName *TypeName // target type
-	Loc      Loc       // start location
+	Loc                // start location
 }
 
-func (n *CastExpr) nodeTag()  {}
 func (n *CastExpr) exprNode() {}
 
 // MultisetExpr represents a MULTISET expression.
@@ -621,76 +588,68 @@ type MultisetExpr struct {
 	Left  ExprNode // left operand
 	Right ExprNode // right operand
 	All   bool     // ALL or DISTINCT
-	Loc   Loc
+	Loc
 }
 
-func (n *MultisetExpr) nodeTag()  {}
 func (n *MultisetExpr) exprNode() {}
 
 // CursorExpr represents a CURSOR(subquery) expression.
 type CursorExpr struct {
 	Subquery StmtNode // the subquery
-	Loc      Loc
+	Loc
 }
 
-func (n *CursorExpr) nodeTag()  {}
 func (n *CursorExpr) exprNode() {}
 
 // TreatExpr represents a TREAT(expr AS type) expression.
 type TreatExpr struct {
 	Expr     ExprNode  // expression to treat
 	TypeName *TypeName // target type
-	Loc      Loc
+	Loc
 }
 
-func (n *TreatExpr) nodeTag()  {}
 func (n *TreatExpr) exprNode() {}
 
 // SubqueryExpr represents a scalar subquery expression.
 type SubqueryExpr struct {
 	Subquery StmtNode // the subquery (a *SelectStmt)
-	Loc      Loc
+	Loc
 }
 
-func (n *SubqueryExpr) nodeTag()   {}
 func (n *SubqueryExpr) exprNode()  {}
 func (n *SubqueryExpr) tableExpr() {}
 
 // ParenExpr represents a parenthesized expression.
 type ParenExpr struct {
 	Expr ExprNode // inner expression
-	Loc  Loc
+	Loc
 }
 
-func (n *ParenExpr) nodeTag()  {}
 func (n *ParenExpr) exprNode() {}
 
 // NullLiteral represents a NULL literal.
 type NullLiteral struct {
-	Loc Loc
+	Loc
 }
 
-func (n *NullLiteral) nodeTag()  {}
 func (n *NullLiteral) exprNode() {}
 
 // StringLiteral represents a string literal.
 type StringLiteral struct {
 	Val     string // string value
 	IsNChar bool   // N'...' national character literal
-	Loc     Loc
+	Loc
 }
 
-func (n *StringLiteral) nodeTag()  {}
 func (n *StringLiteral) exprNode() {}
 
 // DateTimeLiteral represents ANSI datetime literals such as DATE '2020-01-01'.
 type DateTimeLiteral struct {
 	TypeName string // DATE, TIMESTAMP
 	Val      string // literal value without quotes
-	Loc      Loc
+	Loc
 }
 
-func (n *DateTimeLiteral) nodeTag()  {}
 func (n *DateTimeLiteral) exprNode() {}
 
 // NumberLiteral represents a numeric literal.
@@ -698,10 +657,9 @@ type NumberLiteral struct {
 	Val     string // raw numeric text
 	Ival    int64  // parsed integer value (if integer)
 	IsFloat bool   // true if floating point
-	Loc     Loc
+	Loc
 }
 
-func (n *NumberLiteral) nodeTag()  {}
 func (n *NumberLiteral) exprNode() {}
 
 // IntervalExpr represents an INTERVAL expression.
@@ -711,10 +669,9 @@ type IntervalExpr struct {
 	FromPrecision int      // the starting field's precision, -1 when absent
 	To            string   // ending field (optional)
 	ToPrecision   int      // the ending field's precision, -1 when absent
-	Loc           Loc
+	Loc
 }
 
-func (n *IntervalExpr) nodeTag()  {}
 func (n *IntervalExpr) exprNode() {}
 
 // ---------------------------------------------------------------------------
@@ -727,48 +684,38 @@ type WindowSpec struct {
 	OrderBy     *List        // ORDER BY clause (list of *SortBy)
 	Frame       *WindowFrame // window frame specification
 	WindowName  string       // reference to named window (optional)
-	Loc         Loc          // start location
+	Loc                      // start location
 }
-
-func (n *WindowSpec) nodeTag() {}
 
 // WindowFrame represents the frame specification of a window.
 type WindowFrame struct {
 	Type  WindowFrameType // ROWS, RANGE, GROUPS
 	Start *WindowBound    // start bound
 	End   *WindowBound    // end bound (nil for single bound)
-	Loc   Loc             // start location
+	Loc                   // start location
 }
-
-func (n *WindowFrame) nodeTag() {}
 
 // WindowBound represents a window frame boundary.
 type WindowBound struct {
 	Type  WindowBoundType // bound type
 	Value ExprNode        // offset value (for VALUE_PRECEDING / VALUE_FOLLOWING)
-	Loc   Loc             // start location
+	Loc                   // start location
 }
-
-func (n *WindowBound) nodeTag() {}
 
 // KeepClause represents the KEEP (DENSE_RANK FIRST/LAST ORDER BY ...) clause.
 type KeepClause struct {
 	IsFirst bool  // FIRST or LAST
 	OrderBy *List // ORDER BY clause
-	Loc     Loc
+	Loc
 }
-
-func (n *KeepClause) nodeTag() {}
 
 // SortBy represents an ORDER BY element.
 type SortBy struct {
 	Expr      ExprNode    // sort key expression
 	Dir       SortByDir   // ASC/DESC
 	NullOrder SortByNulls // NULLS FIRST/LAST
-	Loc       Loc         // start location
+	Loc                   // start location
 }
-
-func (n *SortBy) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Hierarchical query nodes
@@ -779,10 +726,8 @@ type HierarchicalClause struct {
 	ConnectBy ExprNode // CONNECT BY condition
 	StartWith ExprNode // START WITH condition (nil if absent)
 	IsNocycle bool     // NOCYCLE specified
-	Loc       Loc      // start location
+	Loc                // start location
 }
-
-func (n *HierarchicalClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Join nodes
@@ -798,10 +743,9 @@ type JoinClause struct {
 	On               ExprNode  // ON condition (nil for CROSS JOIN, USING)
 	Using            *List     // USING columns (list of *String)
 	OracleJoin       bool      // Oracle (+) outer join syntax detected
-	Loc              Loc       // start location
+	Loc                        // start location
 }
 
-func (n *JoinClause) nodeTag()   {}
 func (n *JoinClause) tableExpr() {}
 
 // TableRef represents a table reference in a FROM clause.
@@ -812,10 +756,9 @@ type TableRef struct {
 	Flashback    *FlashbackClause    // AS OF / VERSIONS BETWEEN
 	PartitionExt *PartitionExtClause // PARTITION/SUBPARTITION clause
 	Dblink       string              // @dblink name
-	Loc          Loc                 // start location
+	Loc                              // start location
 }
 
-func (n *TableRef) nodeTag()   {}
 func (n *TableRef) tableExpr() {}
 
 // SubqueryRef represents a subquery in a FROM clause.
@@ -823,10 +766,9 @@ type SubqueryRef struct {
 	Subquery    StmtNode                   // the subquery
 	Restriction *SubqueryRestrictionClause // WITH READ ONLY / WITH CHECK OPTION
 	Alias       *Alias                     // alias
-	Loc         Loc
+	Loc
 }
 
-func (n *SubqueryRef) nodeTag()   {}
 func (n *SubqueryRef) tableExpr() {}
 
 // SubqueryRestrictionClause represents a DML inline-view subquery restriction.
@@ -836,10 +778,8 @@ type SubqueryRestrictionClause struct {
 	ReadOnly       bool        // WITH READ ONLY
 	CheckOption    bool        // WITH CHECK OPTION
 	ConstraintName *ObjectName // optional CONSTRAINT name
-	Loc            Loc
+	Loc
 }
-
-func (n *SubqueryRestrictionClause) nodeTag() {}
 
 // LateralRef represents a LATERAL inline view in FROM.
 //
@@ -847,10 +787,9 @@ func (n *SubqueryRestrictionClause) nodeTag() {}
 type LateralRef struct {
 	Subquery StmtNode // the subquery
 	Alias    *Alias   // alias
-	Loc      Loc
+	Loc
 }
 
-func (n *LateralRef) nodeTag()   {}
 func (n *LateralRef) tableExpr() {}
 
 // XmlTableRef represents an XMLTABLE expression in FROM.
@@ -861,10 +800,9 @@ type XmlTableRef struct {
 	Passing ExprNode // PASSING xml expression
 	Columns *List    // list of *XmlTableColumn
 	Alias   *Alias   // alias
-	Loc     Loc
+	Loc
 }
 
-func (n *XmlTableRef) nodeTag()   {}
 func (n *XmlTableRef) tableExpr() {}
 
 // XmlTableColumn represents a column definition in XMLTABLE.
@@ -874,10 +812,8 @@ type XmlTableColumn struct {
 	Path          ExprNode  // PATH string (nil if default)
 	Default       ExprNode  // DEFAULT value
 	ForOrdinality bool      // FOR ORDINALITY
-	Loc           Loc
+	Loc
 }
-
-func (n *XmlTableColumn) nodeTag() {}
 
 // JsonTableRef represents a JSON_TABLE expression in FROM.
 //
@@ -887,10 +823,9 @@ type JsonTableRef struct {
 	Path    ExprNode // JSON path string
 	Columns *List    // list of *JsonTableColumn
 	Alias   *Alias   // alias
-	Loc     Loc
+	Loc
 }
 
-func (n *JsonTableRef) nodeTag()   {}
 func (n *JsonTableRef) tableExpr() {}
 
 // JsonTableColumn represents a column definition in JSON_TABLE.
@@ -901,20 +836,16 @@ type JsonTableColumn struct {
 	ForOrdinality bool          // FOR ORDINALITY
 	Exists        bool          // EXISTS
 	Nested        *JsonTableRef // NESTED [PATH] for nested columns
-	Loc           Loc
+	Loc
 }
-
-func (n *JsonTableColumn) nodeTag() {}
 
 // SampleClause represents a SAMPLE clause.
 type SampleClause struct {
 	Percent ExprNode // sample percentage
 	Seed    ExprNode // SEED value (nil if absent)
 	Block   bool     // BLOCK keyword
-	Loc     Loc
+	Loc
 }
-
-func (n *SampleClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Pivot / Unpivot
@@ -935,29 +866,24 @@ type PivotClause struct {
 	Aggregates *List // list of *PivotAggregate
 	ForColumns *List // list of ExprNode
 	InItems    *List // list of *PivotInItem
-	Loc        Loc
+	Loc
 }
 
-func (n *PivotClause) nodeTag()   {}
 func (n *PivotClause) tableExpr() {}
 
 // PivotAggregate represents one aggregate item in a PIVOT clause.
 type PivotAggregate struct {
 	Expr  ExprNode
 	Alias string
-	Loc   Loc
+	Loc
 }
-
-func (n *PivotAggregate) nodeTag() {}
 
 // PivotInItem represents one item in a PIVOT IN list.
 type PivotInItem struct {
 	Values *List // list of ExprNode
 	Alias  string
-	Loc    Loc
+	Loc
 }
-
-func (n *PivotInItem) nodeTag() {}
 
 // UnpivotClause represents an UNPIVOT clause.
 type UnpivotClause struct {
@@ -972,10 +898,9 @@ type UnpivotClause struct {
 	ValueColumns  *List    // list of ExprNode
 	PivotColumn   ExprNode // FOR label column
 	InputMappings *List    // list of *UnpivotInItem
-	Loc           Loc      // start location
+	Loc                    // start location
 }
 
-func (n *UnpivotClause) nodeTag()   {}
 func (n *UnpivotClause) tableExpr() {}
 
 // UnpivotInItem represents one source-column to label mapping in UNPIVOT.
@@ -983,10 +908,8 @@ type UnpivotInItem struct {
 	InputColumns *List // list of ExprNode
 	Label        ExprNode
 	Alias        string
-	Loc          Loc
+	Loc
 }
-
-func (n *UnpivotInItem) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // WITH clause (subquery factoring)
@@ -997,10 +920,8 @@ type WithClause struct {
 	PLSQLDeclarations *List // WITH FUNCTION / PROCEDURE definitions (*CreateFunctionStmt, *CreateProcedureStmt)
 	CTEs              *List // list of *CTE
 	Recursive         bool  // WITH RECURSIVE
-	Loc               Loc   // start location
+	Loc                     // start location
 }
-
-func (n *WithClause) nodeTag() {}
 
 // CTE represents a common table expression.
 type CTE struct {
@@ -1010,10 +931,8 @@ type CTE struct {
 	SubAV   *SubAVClause     // subav_factoring_clause: ANALYTIC VIEW AS ( sub_av_clause ); Query is nil
 	Search  *CTESearchClause // SEARCH clause
 	Cycle   *CTECycleClause  // CYCLE clause
-	Loc     Loc
+	Loc
 }
-
-func (n *CTE) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // SELECT statement
@@ -1050,10 +969,9 @@ type SelectStmt struct {
 	Larg   *SelectStmt  // left child
 	Rarg   *SelectStmt  // right child
 
-	Loc Loc
+	Loc
 }
 
-func (n *SelectStmt) nodeTag()  {}
 func (n *SelectStmt) stmtNode() {}
 
 // ResTarget represents a target in the select list.
@@ -1061,10 +979,8 @@ type ResTarget struct {
 	Name      string   // column alias (AS name)
 	AliasBind bool     // the alias was a bind variable
 	Expr      ExprNode // expression
-	Loc       Loc
+	Loc
 }
-
-func (n *ResTarget) nodeTag() {}
 
 // ForUpdateClause represents a FOR UPDATE clause.
 type ForUpdateClause struct {
@@ -1072,10 +988,8 @@ type ForUpdateClause struct {
 	NoWait     bool     // NOWAIT
 	Wait       ExprNode // WAIT seconds expression
 	SkipLocked bool     // SKIP LOCKED
-	Loc        Loc      // start location
+	Loc                 // start location
 }
-
-func (n *ForUpdateClause) nodeTag() {}
 
 // FetchFirstClause represents FETCH FIRST / OFFSET / ROWNUM limiting.
 type FetchFirstClause struct {
@@ -1083,10 +997,8 @@ type FetchFirstClause struct {
 	Count    ExprNode // FETCH FIRST count expression
 	Percent  bool     // PERCENT specified
 	WithTies bool     // WITH TIES
-	Loc      Loc
+	Loc
 }
-
-func (n *FetchFirstClause) nodeTag() {}
 
 // ModelClause represents an Oracle MODEL clause.
 //
@@ -1103,10 +1015,8 @@ type ModelClause struct {
 	ReturnRows     string               // "" (default), "UPDATED", "ALL"
 	RefModels      []*ModelRefModel     // REFERENCE models
 	MainModel      *ModelMainModel      // MAIN model
-	Loc            Loc
+	Loc
 }
-
-func (n *ModelClause) nodeTag() {}
 
 // ModelCellRefOptions represents cell_reference_options.
 //
@@ -1118,10 +1028,8 @@ type ModelCellRefOptions struct {
 	KeepNav         bool // KEEP NAV
 	UniqueDimension bool // UNIQUE DIMENSION
 	UniqueSingleRef bool // UNIQUE SINGLE REFERENCE
-	Loc             Loc
+	Loc
 }
-
-func (n *ModelCellRefOptions) nodeTag() {}
 
 // ModelRefModel represents a REFERENCE model.
 //
@@ -1134,10 +1042,8 @@ type ModelRefModel struct {
 	Subquery       *SelectStmt          // ON ( subquery )
 	ColumnClauses  *ModelColumnClauses  // PARTITION BY, DIMENSION BY, MEASURES
 	CellRefOptions *ModelCellRefOptions // optional cell ref options
-	Loc            Loc
+	Loc
 }
-
-func (n *ModelRefModel) nodeTag() {}
 
 // ModelMainModel represents the main_model.
 //
@@ -1151,10 +1057,8 @@ type ModelMainModel struct {
 	ColumnClauses  *ModelColumnClauses  // PARTITION BY, DIMENSION BY, MEASURES
 	CellRefOptions *ModelCellRefOptions // optional cell ref options
 	RulesClause    *ModelRulesClause    // RULES clause
-	Loc            Loc
+	Loc
 }
-
-func (n *ModelMainModel) nodeTag() {}
 
 // ModelColumnClauses represents model_column_clauses.
 //
@@ -1166,10 +1070,8 @@ type ModelColumnClauses struct {
 	PartitionBy *List // list of *ResTarget (may be nil)
 	DimensionBy *List // list of *ResTarget
 	Measures    *List // list of *ResTarget
-	Loc         Loc
+	Loc
 }
-
-func (n *ModelColumnClauses) nodeTag() {}
 
 // ModelRulesClause represents model_rules_clause.
 //
@@ -1185,10 +1087,8 @@ type ModelRulesClause struct {
 	Iterate    ExprNode // iteration count expression
 	Until      ExprNode // UNTIL condition
 	Rules      *List    // list of *ModelRule
-	Loc        Loc
+	Loc
 }
-
-func (n *ModelRulesClause) nodeTag() {}
 
 // ModelRule represents a single cell_assignment rule.
 //
@@ -1198,19 +1098,15 @@ type ModelRule struct {
 	CellRef ExprNode // left side (cell reference with dimension subscripts)
 	Cell    *ModelCellReference
 	Expr    ExprNode // right side value expression
-	Loc     Loc
+	Loc
 }
-
-func (n *ModelRule) nodeTag() {}
 
 // ModelCellReference represents a typed MODEL cell reference.
 type ModelCellReference struct {
 	Measure    string
 	Dimensions *List // list of ExprNode
-	Loc        Loc
+	Loc
 }
-
-func (n *ModelCellReference) nodeTag() {}
 
 // FlashbackClause represents a flashback query (AS OF / VERSIONS BETWEEN).
 //
@@ -1228,10 +1124,8 @@ type FlashbackClause struct {
 	PeriodColumn string   // valid_time_column for PERIOD FOR
 	VersionsLow  ExprNode // VERSIONS BETWEEN low expr
 	VersionsHigh ExprNode // VERSIONS BETWEEN high expr (AND expr)
-	Loc          Loc
+	Loc
 }
-
-func (n *FlashbackClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Window clause
@@ -1243,10 +1137,8 @@ func (n *FlashbackClause) nodeTag() {}
 type WindowDef struct {
 	Name string      // window name
 	Spec *WindowSpec // window specification
-	Loc  Loc
+	Loc
 }
-
-func (n *WindowDef) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // CTE SEARCH / CYCLE clauses
@@ -1259,10 +1151,8 @@ type CTESearchClause struct {
 	BreadthFirst bool   // true = BREADTH FIRST, false = DEPTH FIRST
 	Columns      *List  // list of *SortBy
 	SetColumn    string // SET ordering_column
-	Loc          Loc
+	Loc
 }
-
-func (n *CTESearchClause) nodeTag() {}
 
 // CTECycleClause represents a CYCLE clause on a CTE.
 //
@@ -1272,10 +1162,8 @@ type CTECycleClause struct {
 	SetColumn    string   // SET cycle_mark_c_alias
 	CycleValue   ExprNode // TO cycle_value
 	NoCycleValue ExprNode // DEFAULT no_cycle_value
-	Loc          Loc
+	Loc
 }
-
-func (n *CTECycleClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Partition extension clause
@@ -1289,10 +1177,8 @@ type PartitionExtClause struct {
 	IsFor          bool   // FOR (key values) vs (name)
 	Name           string // partition/subpartition name (when IsFor is false)
 	Keys           *List  // key values (when IsFor is true)
-	Loc            Loc
+	Loc
 }
-
-func (n *PartitionExtClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Table collection expression
@@ -1307,10 +1193,9 @@ type TableCollectionExpr struct {
 	ReturnType     *ObjectName // optional externally-populated return type
 	OuterJoin      bool        // (+) specified
 	Alias          *Alias      // optional alias
-	Loc            Loc
+	Loc
 }
 
-func (n *TableCollectionExpr) nodeTag()   {}
 func (n *TableCollectionExpr) tableExpr() {}
 
 // ---------------------------------------------------------------------------
@@ -1329,10 +1214,9 @@ type MatchRecognizeClause struct {
 	Subsets      *List  // SUBSET items (list of *ResTarget)
 	Definitions  *List  // DEFINE items (list of *ResTarget)
 	Alias        *Alias // optional alias
-	Loc          Loc
+	Loc
 }
 
-func (n *MatchRecognizeClause) nodeTag()   {}
 func (n *MatchRecognizeClause) tableExpr() {}
 
 // ---------------------------------------------------------------------------
@@ -1344,10 +1228,9 @@ type ContainersExpr struct {
 	IsShards bool        // true = SHARDS, false = CONTAINERS
 	Name     *ObjectName // table/view name
 	Alias    *Alias      // optional alias
-	Loc      Loc
+	Loc
 }
 
-func (n *ContainersExpr) nodeTag()   {}
 func (n *ContainersExpr) tableExpr() {}
 
 // ---------------------------------------------------------------------------
@@ -1363,10 +1246,9 @@ type InlineExternalTable struct {
 	Location     string   // LOCATION
 	RejectLimit  ExprNode // REJECT LIMIT
 	Alias        *Alias   // optional alias
-	Loc          Loc
+	Loc
 }
 
-func (n *InlineExternalTable) nodeTag()   {}
 func (n *InlineExternalTable) tableExpr() {}
 
 // ---------------------------------------------------------------------------
@@ -1393,10 +1275,8 @@ type SubAVClause struct {
 	// OVER (HIERARCHY time_hier OFFSET 1): the tree then holds no call the
 	// expression makes, and a consumer that judges calls reads this flag.
 	OpaqueMeasure bool
-	Loc           Loc
+	Loc
 }
-
-func (n *SubAVClause) nodeTag() {}
 
 // InlineAnalyticView represents ANALYTIC VIEW ( sub_av_clause )
 // [ inline_av_alias ] in a FROM clause, and the clause's suffixes, which
@@ -1406,10 +1286,9 @@ type InlineAnalyticView struct {
 	Flashback *FlashbackClause // optional flashback_query_clause
 	Sample    *SampleClause    // optional sample_clause
 	Alias     *Alias           // optional inline_av_alias
-	Loc       Loc
+	Loc
 }
 
-func (n *InlineAnalyticView) nodeTag()   {}
 func (n *InlineAnalyticView) tableExpr() {}
 
 // GroupingSetsClause represents a GROUPING SETS clause in GROUP BY.
@@ -1417,10 +1296,9 @@ func (n *InlineAnalyticView) tableExpr() {}
 //	GROUPING SETS ( grouping_set [, ...] )
 type GroupingSetsClause struct {
 	Sets *List // list of ExprNode or *List (composite grouping sets)
-	Loc  Loc
+	Loc
 }
 
-func (n *GroupingSetsClause) nodeTag()  {}
 func (n *GroupingSetsClause) exprNode() {}
 
 // CubeClause represents a CUBE clause in GROUP BY.
@@ -1428,10 +1306,9 @@ func (n *GroupingSetsClause) exprNode() {}
 //	CUBE ( expr [, ...] )
 type CubeClause struct {
 	Args *List // list of ExprNode
-	Loc  Loc
+	Loc
 }
 
-func (n *CubeClause) nodeTag()  {}
 func (n *CubeClause) exprNode() {}
 
 // RollupClause represents a ROLLUP clause in GROUP BY.
@@ -1439,10 +1316,9 @@ func (n *CubeClause) exprNode() {}
 //	ROLLUP ( expr [, ...] )
 type RollupClause struct {
 	Args *List // list of ExprNode
-	Loc  Loc
+	Loc
 }
 
-func (n *RollupClause) nodeTag()  {}
 func (n *RollupClause) exprNode() {}
 
 // ---------------------------------------------------------------------------
@@ -1470,10 +1346,9 @@ type InsertStmt struct {
 	ReturningBulk bool                // RETURNING ... BULK COLLECT INTO
 	ErrorLog      *ErrorLogClause     // LOG ERRORS
 	Hints         *List               // optimizer hints
-	Loc           Loc                 // start location
+	Loc                               // start location
 }
 
-func (n *InsertStmt) nodeTag()  {}
 func (n *InsertStmt) stmtNode() {}
 
 // InsertIntoClause represents a single INTO clause in multi-table INSERT.
@@ -1482,20 +1357,16 @@ type InsertIntoClause struct {
 	Columns *List       // column list
 	Values  *List       // VALUES list
 	When    ExprNode    // WHEN condition (for conditional insert)
-	Loc     Loc         // start location
+	Loc                 // start location
 }
-
-func (n *InsertIntoClause) nodeTag() {}
 
 // ErrorLogClause represents a LOG ERRORS clause.
 type ErrorLogClause struct {
 	Into   *ObjectName // error log table
 	Tag    ExprNode    // simple expression tag
 	Reject ExprNode    // REJECT LIMIT
-	Loc    Loc         // start location
+	Loc                // start location
 }
-
-func (n *ErrorLogClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // UPDATE statement
@@ -1516,10 +1387,9 @@ type UpdateStmt struct {
 	ReturningBulk bool                // RETURNING ... BULK COLLECT INTO
 	ErrorLog      *ErrorLogClause     // LOG ERRORS
 	Hints         *List               // optimizer hints
-	Loc           Loc                 // start location
+	Loc                               // start location
 }
 
-func (n *UpdateStmt) nodeTag()  {}
 func (n *UpdateStmt) stmtNode() {}
 
 // SetClause represents a SET clause in UPDATE.
@@ -1528,10 +1398,8 @@ type SetClause struct {
 	Columns *List      // multi-column set: (col1, col2) = (subquery)
 	ValueOf string     // SET VALUE (t_alias) = ...: the alias whose row is set
 	Value   ExprNode   // value expression or subquery
-	Loc     Loc        // start location
+	Loc                // start location
 }
-
-func (n *SetClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // DELETE statement
@@ -1551,10 +1419,9 @@ type DeleteStmt struct {
 	ReturningBulk bool                // RETURNING ... BULK COLLECT INTO
 	ErrorLog      *ErrorLogClause     // LOG ERRORS
 	Hints         *List               // optimizer hints
-	Loc           Loc                 // start location
+	Loc                               // start location
 }
 
-func (n *DeleteStmt) nodeTag()  {}
 func (n *DeleteStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -1572,10 +1439,9 @@ type MergeStmt struct {
 	Clauses     *List           // list of *MergeClause (WHEN MATCHED / NOT MATCHED)
 	ErrorLog    *ErrorLogClause // LOG ERRORS
 	Hints       *List           // optimizer hints
-	Loc         Loc             // start location
+	Loc                         // start location
 }
 
-func (n *MergeStmt) nodeTag()  {}
 func (n *MergeStmt) stmtNode() {}
 
 // MergeClause represents a WHEN MATCHED / WHEN NOT MATCHED clause.
@@ -1589,10 +1455,8 @@ type MergeClause struct {
 	InsertVals  *List    // INSERT values
 	InsertWhere ExprNode // WHERE condition after INSERT VALUES
 	IsDelete    bool     // DELETE (no SET)
-	Loc         Loc      // start location
+	Loc                  // start location
 }
-
-func (n *MergeClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // CREATE TABLE statement
@@ -1640,10 +1504,9 @@ type CreateTableStmt struct {
 	MemoptimizeWrite bool             // MEMOPTIMIZE FOR WRITE
 	Parent           *ObjectName      // PARENT table
 	Options          *List            // generic parser-visible option payload for complex clauses
-	Loc              Loc              // start location
+	Loc                               // start location
 }
 
-func (n *CreateTableStmt) nodeTag()  {}
 func (n *CreateTableStmt) stmtNode() {}
 
 // ColumnDef represents a column definition.
@@ -1666,19 +1529,15 @@ type ColumnDef struct {
 	Constraints             *List           // column constraints (list of *ColumnConstraint)
 	Collation               string          // COLLATE
 	Annotations             *List           // column annotations, one *DDLOption each
-	Loc                     Loc             // start location
+	Loc                                     // start location
 }
-
-func (n *ColumnDef) nodeTag() {}
 
 // IdentityClause represents a GENERATED ... AS IDENTITY clause.
 type IdentityClause struct {
 	Always  bool  // GENERATED ALWAYS vs BY DEFAULT
 	Options *List // sequence options
-	Loc     Loc
+	Loc
 }
-
-func (n *IdentityClause) nodeTag() {}
 
 // ColumnConstraint represents a column-level constraint.
 type ColumnConstraint struct {
@@ -1693,10 +1552,8 @@ type ColumnConstraint struct {
 	Tablespace      string         // USING INDEX TABLESPACE
 	UsingIndex      string         // USING INDEX [schema.]index, or the nested CREATE INDEX's name
 	UsingIndexLocal bool           // USING INDEX LOCAL
-	Loc             Loc            // start location
+	Loc                            // start location
 }
-
-func (n *ColumnConstraint) nodeTag() {}
 
 // TableConstraint represents a table-level constraint.
 type TableConstraint struct {
@@ -1712,10 +1569,8 @@ type TableConstraint struct {
 	Tablespace      string         // USING INDEX TABLESPACE
 	UsingIndex      string         // USING INDEX [schema.]index, or the nested CREATE INDEX's name
 	UsingIndexLocal bool           // USING INDEX LOCAL
-	Loc             Loc            // start location
+	Loc                            // start location
 }
-
-func (n *TableConstraint) nodeTag() {}
 
 // PartitionClause represents a partitioning specification.
 type PartitionClause struct {
@@ -1724,10 +1579,8 @@ type PartitionClause struct {
 	Interval     ExprNode         // INTERVAL (expr), for range interval partitioning
 	Partitions   *List            // list of *PartitionDef
 	Subpartition *PartitionClause // subpartition template
-	Loc          Loc              // start location
+	Loc                           // start location
 }
-
-func (n *PartitionClause) nodeTag() {}
 
 // PartitionDef represents a single partition definition.
 type PartitionDef struct {
@@ -1735,10 +1588,8 @@ type PartitionDef struct {
 	Values        *List  // VALUES LESS THAN / VALUES (for list)
 	Tablespace    string // TABLESPACE
 	Subpartitions *List  // list of *PartitionDef for composite subpartitions
-	Loc           Loc    // start location
+	Loc                  // start location
 }
-
-func (n *PartitionDef) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // ALTER TABLE statement
@@ -1749,10 +1600,9 @@ func (n *PartitionDef) nodeTag() {}
 type AlterTableStmt struct {
 	Name    *ObjectName // table name
 	Actions *List       // list of *AlterTableCmd
-	Loc     Loc         // start location
+	Loc                 // start location
 }
 
-func (n *AlterTableStmt) nodeTag()  {}
 func (n *AlterTableStmt) stmtNode() {}
 
 // AlterTableCmd represents a single ALTER TABLE action.
@@ -1765,10 +1615,8 @@ type AlterTableCmd struct {
 	Constraint *TableConstraint // for ADD/DROP CONSTRAINT
 	Subtype    string           // sub-action qualifier (e.g. "ENABLE"/"DISABLE", "PARTITION"/"SUBPARTITION", property name)
 	Options    *List            // generic parser-visible option payload for complex clauses
-	Loc        Loc              // start location
+	Loc                         // start location
 }
-
-func (n *AlterTableCmd) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // DROP statement
@@ -1788,10 +1636,9 @@ type DropStmt struct {
 	Invalidation  string     // "DEFERRED" or "IMMEDIATE" (for DROP INDEX)
 	PreserveTable bool       // PRESERVE TABLE (for DROP MATERIALIZED VIEW)
 	ForPDB        string     // FOR PLUGGABLE DATABASE pdb_name (for DROP RESTORE POINT)
-	Loc           Loc        // start location
+	Loc                      // start location
 }
 
-func (n *DropStmt) nodeTag()  {}
 func (n *DropStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -1849,10 +1696,9 @@ type CreateIndexStmt struct {
 	StorageSpec     string
 	AnnotationsSpec string
 	Options         *List
-	Loc             Loc // start location
+	Loc             // start location
 }
 
-func (n *CreateIndexStmt) nodeTag()  {}
 func (n *CreateIndexStmt) stmtNode() {}
 
 // IndexColumn represents a column in a CREATE INDEX.
@@ -1860,10 +1706,8 @@ type IndexColumn struct {
 	Expr      ExprNode    // column reference or expression
 	Dir       SortByDir   // ASC/DESC
 	NullOrder SortByNulls // NULLS FIRST/LAST
-	Loc       Loc         // start location
+	Loc                   // start location
 }
-
-func (n *IndexColumn) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // CREATE VIEW / MATERIALIZED VIEW
@@ -1911,10 +1755,9 @@ type CreateViewStmt struct {
 	ParallelMode              string // "PARALLEL" or "NOPARALLEL"
 	ParallelDegree            string // degree number
 	Options                   *List  // remaining generic options
-	Loc                       Loc    // start location
+	Loc                              // start location
 }
 
-func (n *CreateViewStmt) nodeTag()  {}
 func (n *CreateViewStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -1951,10 +1794,9 @@ type CreateSequenceStmt struct {
 	Global        bool        // GLOBAL
 	Sharing       string      // SHARING = METADATA | DATA | NONE
 	IfNotExists   bool        // IF NOT EXISTS
-	Loc           Loc         // start location
+	Loc                       // start location
 }
 
-func (n *CreateSequenceStmt) nodeTag()  {}
 func (n *CreateSequenceStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -1971,10 +1813,9 @@ type CreateSynonymStmt struct {
 	Target      *ObjectName // target object
 	Edition     string      // EDITIONABLE or NONEDITIONABLE
 	Sharing     string      // SHARING = { METADATA | NONE }
-	Loc         Loc         // start location
+	Loc                     // start location
 }
 
-func (n *CreateSynonymStmt) nodeTag()  {}
 func (n *CreateSynonymStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -1994,10 +1835,9 @@ type CreateDatabaseLinkStmt struct {
 	AuthenticatedPass string      // IDENTIFIED BY password (for AUTHENTICATED)
 	ConnectWith       *ObjectName // CONNECT WITH credential
 	Using             string      // USING connect string
-	Loc               Loc         // start location
+	Loc                           // start location
 }
 
-func (n *CreateDatabaseLinkStmt) nodeTag()  {}
 func (n *CreateDatabaseLinkStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -2028,10 +1868,9 @@ type CreateTypeStmt struct {
 	ElementNotNull   bool        // TABLE OF or VARRAY OF datatype NOT NULL
 	IsBody           bool        // CREATE TYPE BODY
 	Body             *List       // type body members (list of *TypeBodyMember)
-	Loc              Loc         // start location
+	Loc                          // start location
 }
 
-func (n *CreateTypeStmt) nodeTag()  {}
 func (n *CreateTypeStmt) stmtNode() {}
 
 // TypeBodyMemberKind represents the kind of a type body member.
@@ -2051,10 +1890,8 @@ type TypeBodyMember struct {
 	Kind      TypeBodyMemberKind // MEMBER, STATIC, MAP, ORDER, CONSTRUCTOR
 	Modifiers []string           // [NOT] OVERRIDING | FINAL | INSTANTIABLE | PERSISTABLE (type spec)
 	Subprog   Node               // *CreateProcedureStmt or *CreateFunctionStmt
-	Loc       Loc
+	Loc
 }
-
-func (n *TypeBodyMember) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // CREATE PACKAGE / PACKAGE BODY
@@ -2075,10 +1912,9 @@ type CreatePackageStmt struct {
 	Body             *List       // package body declarations
 	InitBlock        *PLSQLBlock // initialization section of a body: BEGIN statements [EXCEPTION handlers]
 	EndName          string      // the name after END, if any
-	Loc              Loc         // start location
+	Loc                          // start location
 }
 
-func (n *CreatePackageStmt) nodeTag()  {}
 func (n *CreatePackageStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -2101,10 +1937,9 @@ type CreateProcedureStmt struct {
 	WrappedSource    string      // raw text from WRAPPED through the wrapped payload
 	Body             StmtNode    // procedure body (PL/SQL block); nil for a call spec
 	CallSpec         *CallSpec   // call spec implementing the procedure in Java or C
-	Loc              Loc         // start location
+	Loc                          // start location
 }
 
-func (n *CreateProcedureStmt) nodeTag()  {}
 func (n *CreateProcedureStmt) stmtNode() {}
 
 // CallSpec represents a call specification: a subprogram whose
@@ -2132,10 +1967,8 @@ type CallSpec struct {
 	Env             *ObjectName // MLE MODULE ... ENV environment
 	Pure            bool        // MLE LANGUAGE ... PURE
 	Code            string      // inline MLE code with its delimiters
-	Loc             Loc
+	Loc
 }
-
-func (n *CallSpec) nodeTag() {}
 
 // CreateFunctionStmt represents a CREATE FUNCTION statement.
 type CreateFunctionStmt struct {
@@ -2164,10 +1997,9 @@ type CreateFunctionStmt struct {
 	DefaultCollation string                // DEFAULT COLLATION option
 	Body             StmtNode              // function body (PL/SQL block); nil for a call spec
 	CallSpec         *CallSpec             // call spec implementing the function in Java or C
-	Loc              Loc                   // start location
+	Loc                                    // start location
 }
 
-func (n *CreateFunctionStmt) nodeTag()  {}
 func (n *CreateFunctionStmt) stmtNode() {}
 
 // Accessor is one entry of an ACCESSIBLE BY clause.
@@ -2176,10 +2008,8 @@ func (n *CreateFunctionStmt) stmtNode() {}
 type Accessor struct {
 	UnitKind string      // FUNCTION, PROCEDURE, PACKAGE, TRIGGER, TYPE, or "" when omitted
 	Name     *ObjectName // [schema.]unit_name
-	Loc      Loc
+	Loc
 }
-
-func (n *Accessor) nodeTag() {}
 
 // ParallelEnableClause is the partitioning of a PARALLEL_ENABLE function.
 //
@@ -2188,10 +2018,8 @@ type ParallelEnableClause struct {
 	Argument    string // the partitioned cursor parameter
 	PartitionBy string // ANY, HASH, RANGE, or VALUE
 	Columns     *List  // HASH, RANGE, or VALUE expressions
-	Loc         Loc
+	Loc
 }
-
-func (n *ParallelEnableClause) nodeTag() {}
 
 // StreamingClause orders or clusters the rows a table function receives.
 //
@@ -2200,10 +2028,8 @@ type StreamingClause struct {
 	Kind     string // ORDER or CLUSTER
 	Argument string // the cursor parameter
 	Columns  *List  // the ordering or clustering expressions
-	Loc      Loc
+	Loc
 }
-
-func (n *StreamingClause) nodeTag() {}
 
 // Parameter represents a procedure/function parameter.
 type Parameter struct {
@@ -2211,10 +2037,8 @@ type Parameter struct {
 	Mode     string    // IN, OUT, IN OUT, NOCOPY
 	TypeName *TypeName // parameter type
 	Default  ExprNode  // default value
-	Loc      Loc       // start location
+	Loc                // start location
 }
-
-func (n *Parameter) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // CREATE TRIGGER
@@ -2238,10 +2062,9 @@ type CreateTriggerStmt struct {
 	Body           StmtNode // trigger body
 	Compound       bool     // COMPOUND TRIGGER
 	Enable         bool     // ENABLE (default true)
-	Loc            Loc      // start location
+	Loc                     // start location
 }
 
-func (n *CreateTriggerStmt) nodeTag()  {}
 func (n *CreateTriggerStmt) stmtNode() {}
 
 // TriggerReferencingClause represents REFERENCING OLD/NEW/PARENT aliases.
@@ -2249,10 +2072,8 @@ type TriggerReferencingClause struct {
 	OldAlias    string
 	NewAlias    string
 	ParentAlias string
-	Loc         Loc
+	Loc
 }
-
-func (n *TriggerReferencingClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // TRUNCATE statement
@@ -2265,10 +2086,9 @@ type TruncateStmt struct {
 	Cluster    bool        // TRUNCATE CLUSTER
 	PurgeMVLog bool        // PURGE MATERIALIZED VIEW LOG
 	Cascade    bool        // CASCADE
-	Loc        Loc         // start location
+	Loc                    // start location
 }
 
-func (n *TruncateStmt) nodeTag()  {}
 func (n *TruncateStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -2285,10 +2105,9 @@ type GrantStmt struct {
 	Grantees   *List       // list of *String (grantee names)
 	WithAdmin  bool        // WITH ADMIN OPTION
 	WithGrant  bool        // WITH GRANT OPTION
-	Loc        Loc         // start location
+	Loc                    // start location
 }
 
-func (n *GrantStmt) nodeTag()  {}
 func (n *GrantStmt) stmtNode() {}
 
 // RevokeStmt represents a REVOKE statement.
@@ -2299,10 +2118,9 @@ type RevokeStmt struct {
 	OnObject   *ObjectName // ON object (nil for system privileges)
 	OnType     ObjectType  // object type
 	Grantees   *List       // list of *String (grantee names)
-	Loc        Loc         // start location
+	Loc                    // start location
 }
 
-func (n *RevokeStmt) nodeTag()  {}
 func (n *RevokeStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -2316,10 +2134,9 @@ type CommentStmt struct {
 	Object     *ObjectName // object name
 	Column     string      // column name (for COMMENT ON COLUMN)
 	Comment    string      // comment text
-	Loc        Loc         // start location
+	Loc                    // start location
 }
 
-func (n *CommentStmt) nodeTag()  {}
 func (n *CommentStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -2336,10 +2153,9 @@ type AlterSessionStmt struct {
 	ParallelDegree int    // PARALLEL integer (for FORCE PARALLEL)
 	Timeout        int    // TIMEOUT integer (for RESUMABLE)
 	ResumableName  string // NAME 'string' (for RESUMABLE)
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterSessionStmt) nodeTag()  {}
 func (n *AlterSessionStmt) stmtNode() {}
 
 // AlterSystemStmt represents an ALTER SYSTEM statement.
@@ -2377,20 +2193,17 @@ type AlterSystemStmt struct {
 	SID              string // SID = 'sid' | '*' (for SET/RESET)
 	Container        string // "ALL", "CURRENT" (for SET)
 	SqlID            string // SQL_ID 'sql_id' (for CANCEL SQL)
-	Loc              Loc
+	Loc
 }
 
-func (n *AlterSystemStmt) nodeTag()  {}
 func (n *AlterSystemStmt) stmtNode() {}
 
 // SetParam represents a parameter setting (name = value).
 type SetParam struct {
 	Name  string   // parameter name
 	Value ExprNode // parameter value
-	Loc   Loc
+	Loc
 }
-
-func (n *SetParam) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // Transaction statements
@@ -2405,10 +2218,9 @@ type CommitStmt struct {
 	Force        string // FORCE 'text'
 	ForceInteger int    // optional integer after FORCE string
 	HasForceInt  bool   // whether ForceInteger was specified
-	Loc          Loc
+	Loc
 }
 
-func (n *CommitStmt) nodeTag()  {}
 func (n *CommitStmt) stmtNode() {}
 
 // RollbackStmt represents a ROLLBACK statement.
@@ -2416,19 +2228,17 @@ type RollbackStmt struct {
 	Work        bool   // WORK keyword
 	ToSavepoint string // TO SAVEPOINT name
 	Force       string // FORCE 'text'
-	Loc         Loc    // start location
+	Loc                // start location
 }
 
-func (n *RollbackStmt) nodeTag()  {}
 func (n *RollbackStmt) stmtNode() {}
 
 // SavepointStmt represents a SAVEPOINT statement.
 type SavepointStmt struct {
 	Name string // savepoint name
-	Loc  Loc
+	Loc
 }
 
-func (n *SavepointStmt) nodeTag()  {}
 func (n *SavepointStmt) stmtNode() {}
 
 // SetTransactionStmt represents a SET TRANSACTION statement.
@@ -2438,10 +2248,9 @@ type SetTransactionStmt struct {
 	IsolLevel          string // ISOLATION LEVEL
 	UseRollbackSegment string // USE ROLLBACK SEGMENT segment_name
 	Name               string // NAME 'text'
-	Loc                Loc    // start location
+	Loc                       // start location
 }
 
-func (n *SetTransactionStmt) nodeTag()  {}
 func (n *SetTransactionStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -2454,10 +2263,9 @@ type PLSQLBlock struct {
 	Statements   *List  // BEGIN ... END statements
 	Exceptions   *List  // EXCEPTION section (list of *ExceptionHandler)
 	Label        string // block label
-	Loc          Loc    // start location
+	Loc                 // start location
 }
 
-func (n *PLSQLBlock) nodeTag()  {}
 func (n *PLSQLBlock) stmtNode() {}
 
 // PLSQLLabeledStatement carries one or more <<label>> prefixes attached to
@@ -2467,20 +2275,17 @@ func (n *PLSQLBlock) stmtNode() {}
 type PLSQLLabeledStatement struct {
 	Labels    []string // label names, in source order
 	Statement StmtNode // the labeled statement
-	Loc       Loc      // start location (first label)
+	Loc                // start location (first label)
 }
 
-func (n *PLSQLLabeledStatement) nodeTag()  {}
 func (n *PLSQLLabeledStatement) stmtNode() {}
 
 // ExceptionHandler represents an exception handler in a PL/SQL block.
 type ExceptionHandler struct {
 	Exceptions *List // exception names (list of *String)
 	Statements *List // handler statements
-	Loc        Loc   // start location
+	Loc              // start location
 }
-
-func (n *ExceptionHandler) nodeTag() {}
 
 // PLSQLIf represents an IF/ELSIF/ELSE statement.
 type PLSQLIf struct {
@@ -2488,20 +2293,17 @@ type PLSQLIf struct {
 	Then      *List    // THEN statements
 	ElsIfs    *List    // list of *PLSQLElsIf
 	Else      *List    // ELSE statements
-	Loc       Loc      // start location
+	Loc                // start location
 }
 
-func (n *PLSQLIf) nodeTag()  {}
 func (n *PLSQLIf) stmtNode() {}
 
 // PLSQLElsIf represents an ELSIF clause.
 type PLSQLElsIf struct {
 	Condition ExprNode // ELSIF condition
 	Then      *List    // THEN statements
-	Loc       Loc      // start location
+	Loc                // start location
 }
-
-func (n *PLSQLElsIf) nodeTag() {}
 
 // PLSQLLoop represents a LOOP/WHILE/FOR statement.
 type PLSQLLoop struct {
@@ -2517,10 +2319,9 @@ type PLSQLLoop struct {
 	CursorQuery StmtNode       // query source for cursor FOR loop
 	Iteration   *PLSQLIterator // FOR iterator the fields above cannot hold (Oracle 21c)
 	Statements  *List          // loop body
-	Loc         Loc            // start location
+	Loc                        // start location
 }
 
-func (n *PLSQLLoop) nodeTag()  {}
 func (n *PLSQLLoop) stmtNode() {}
 
 // PLSQLIterator is the iterator of a FOR loop or of an iterator choice:
@@ -2528,20 +2329,16 @@ func (n *PLSQLLoop) stmtNode() {}
 type PLSQLIterator struct {
 	Iterands *List // *PLSQLIterand
 	Controls *List // *PLSQLIterationControl
-	Loc      Loc
+	Loc
 }
-
-func (n *PLSQLIterator) nodeTag() {}
 
 // PLSQLIterand declares a FOR iterand: name [ MUTABLE | IMMUTABLE ] [ datatype ].
 type PLSQLIterand struct {
 	Name       string
 	Mutability string    // MUTABLE, IMMUTABLE, or empty
 	DataType   *TypeName // nil when not declared
-	Loc        Loc
+	Loc
 }
-
-func (n *PLSQLIterand) nodeTag() {}
 
 // PLSQLIterationControl is one qualified iteration control of a FOR
 // iterator: [ REVERSE ] control [ WHILE condition ] [ WHEN condition ].
@@ -2554,10 +2351,8 @@ type PLSQLIterationControl struct {
 	Expr    ExprNode // the expression, cursor, or collection of the other kinds
 	While   ExprNode // WHILE condition
 	When    ExprNode // WHEN condition
-	Loc     Loc
+	Loc
 }
-
-func (n *PLSQLIterationControl) nodeTag() {}
 
 // DynamicSQLExpr is the dynamic SQL an iteration control iterates over:
 // ( EXECUTE IMMEDIATE dynamic_sql_stmt [ USING bind_argument [, ...] ] ).
@@ -2565,55 +2360,49 @@ type DynamicSQLExpr struct {
 	SQL        ExprNode // the statement text
 	Using      *List    // USING bind arguments
 	UsingModes []string // IN, OUT, IN OUT, or empty, parallel to Using
-	Loc        Loc
+	Loc
 }
 
-func (n *DynamicSQLExpr) nodeTag()  {}
 func (n *DynamicSQLExpr) exprNode() {}
 
 // PLSQLReturn represents a RETURN statement.
 type PLSQLReturn struct {
 	Expr ExprNode // return expression (nil for procedures)
-	Loc  Loc
+	Loc
 }
 
-func (n *PLSQLReturn) nodeTag()  {}
 func (n *PLSQLReturn) stmtNode() {}
 
 // PLSQLGoto represents a GOTO statement.
 type PLSQLGoto struct {
 	Label string // target label
-	Loc   Loc
+	Loc
 }
 
-func (n *PLSQLGoto) nodeTag()  {}
 func (n *PLSQLGoto) stmtNode() {}
 
 // PLSQLAssign represents a PL/SQL assignment statement.
 type PLSQLAssign struct {
 	Target ExprNode // assignment target
 	Value  ExprNode // assignment value
-	Loc    Loc
+	Loc
 }
 
-func (n *PLSQLAssign) nodeTag()  {}
 func (n *PLSQLAssign) stmtNode() {}
 
 // PLSQLRaise represents a RAISE statement.
 type PLSQLRaise struct {
 	Exception string // exception name (empty for re-raise)
-	Loc       Loc    // start location
+	Loc              // start location
 }
 
-func (n *PLSQLRaise) nodeTag()  {}
 func (n *PLSQLRaise) stmtNode() {}
 
 // PLSQLNull represents a NULL statement (no-op).
 type PLSQLNull struct {
-	Loc Loc
+	Loc
 }
 
-func (n *PLSQLNull) nodeTag()  {}
 func (n *PLSQLNull) stmtNode() {}
 
 // PLSQLVarDecl represents a variable declaration.
@@ -2623,10 +2412,8 @@ type PLSQLVarDecl struct {
 	Constant bool      // CONSTANT
 	NotNull  bool      // NOT NULL
 	Default  ExprNode  // DEFAULT / := value
-	Loc      Loc       // start location
+	Loc                // start location
 }
-
-func (n *PLSQLVarDecl) nodeTag() {}
 
 // PLSQLCursorDecl represents a cursor declaration.
 type PLSQLCursorDecl struct {
@@ -2634,10 +2421,8 @@ type PLSQLCursorDecl struct {
 	Parameters *List     // parameter list
 	ReturnType *TypeName // RETURN rowtype, nil without one
 	Query      StmtNode  // SELECT statement
-	Loc        Loc       // start location
+	Loc                  // start location
 }
-
-func (n *PLSQLCursorDecl) nodeTag() {}
 
 // PLSQLExecImmediate represents an EXECUTE IMMEDIATE statement.
 type PLSQLExecImmediate struct {
@@ -2648,10 +2433,9 @@ type PLSQLExecImmediate struct {
 	UsingModes    []string // bind argument modes parallel to Using: "", "IN", "OUT", or "IN OUT"
 	ReturningInto *List    // RETURNING INTO variable list (dynamic_returning_clause)
 	ReturningBulk bool     // RETURNING BULK COLLECT INTO
-	Loc           Loc
+	Loc
 }
 
-func (n *PLSQLExecImmediate) nodeTag()  {}
 func (n *PLSQLExecImmediate) stmtNode() {}
 
 // PLSQLOpen represents an OPEN cursor statement.
@@ -2661,10 +2445,9 @@ type PLSQLOpen struct {
 	ForQuery  StmtNode // FOR select statement (ref cursor)
 	ForExpr   ExprNode // FOR dynamic SQL expression (ref cursor)
 	UsingArgs *List    // USING bind argument list
-	Loc       Loc
+	Loc
 }
 
-func (n *PLSQLOpen) nodeTag()  {}
 func (n *PLSQLOpen) stmtNode() {}
 
 // PLSQLFetch represents a FETCH cursor statement.
@@ -2673,19 +2456,17 @@ type PLSQLFetch struct {
 	Into   *List    // INTO variable list
 	Bulk   bool     // BULK COLLECT
 	Limit  ExprNode // LIMIT expression
-	Loc    Loc
+	Loc
 }
 
-func (n *PLSQLFetch) nodeTag()  {}
 func (n *PLSQLFetch) stmtNode() {}
 
 // PLSQLClose represents a CLOSE cursor statement.
 type PLSQLClose struct {
 	Cursor string // cursor name
-	Loc    Loc
+	Loc
 }
 
-func (n *PLSQLClose) nodeTag()  {}
 func (n *PLSQLClose) stmtNode() {}
 
 // PLSQLForall represents a FORALL statement.
@@ -2696,49 +2477,44 @@ type PLSQLForall struct {
 	Lower ExprNode // lower bound
 	Upper ExprNode // upper bound
 	Body  StmtNode // DML statement
-	Loc   Loc
+	Loc
 }
 
-func (n *PLSQLForall) nodeTag()  {}
 func (n *PLSQLForall) stmtNode() {}
 
 // PLSQLExit represents an EXIT [label] [WHEN condition] statement.
 type PLSQLExit struct {
 	Label     string   // optional label
 	Condition ExprNode // WHEN condition
-	Loc       Loc
+	Loc
 }
 
-func (n *PLSQLExit) nodeTag()  {}
 func (n *PLSQLExit) stmtNode() {}
 
 // PLSQLContinue represents a CONTINUE [label] [WHEN condition] statement.
 type PLSQLContinue struct {
 	Label     string   // optional label
 	Condition ExprNode // WHEN condition
-	Loc       Loc
+	Loc
 }
 
-func (n *PLSQLContinue) nodeTag()  {}
 func (n *PLSQLContinue) stmtNode() {}
 
 // PLSQLPipeRow represents a PIPE ROW statement for pipelined functions.
 type PLSQLPipeRow struct {
 	Row ExprNode // the row expression
-	Loc Loc
+	Loc
 }
 
-func (n *PLSQLPipeRow) nodeTag()  {}
 func (n *PLSQLPipeRow) stmtNode() {}
 
 // PLSQLPragma represents a PRAGMA directive.
 type PLSQLPragma struct {
 	Name string // AUTONOMOUS_TRANSACTION, EXCEPTION_INIT, etc.
 	Args *List  // optional arguments
-	Loc  Loc
+	Loc
 }
 
-func (n *PLSQLPragma) nodeTag()  {}
 func (n *PLSQLPragma) stmtNode() {} // INLINE and COVERAGE also stand as statements
 
 // PLSQLCase represents a PL/SQL CASE statement (distinct from CASE expression).
@@ -2746,20 +2522,17 @@ type PLSQLCase struct {
 	Expr  ExprNode     // search expression (nil for searched CASE)
 	Whens []*PLSQLWhen // WHEN clauses
 	Else  []StmtNode   // ELSE statements
-	Loc   Loc
+	Loc
 }
 
-func (n *PLSQLCase) nodeTag()  {}
 func (n *PLSQLCase) stmtNode() {}
 
 // PLSQLWhen represents a WHEN clause in a PL/SQL CASE statement.
 type PLSQLWhen struct {
 	Expr  ExprNode   // WHEN expression
 	Stmts []StmtNode // THEN statements
-	Loc   Loc
+	Loc
 }
-
-func (n *PLSQLWhen) nodeTag() {}
 
 // PLSQLTypeDecl represents a PL/SQL TYPE declaration.
 //
@@ -2776,10 +2549,8 @@ type PLSQLTypeDecl struct {
 	Limit          ExprNode  // VARRAY limit
 	Fields         *List     // RECORD fields
 	ReturnType     *TypeName // REF CURSOR RETURN type
-	Loc            Loc
+	Loc
 }
-
-func (n *PLSQLTypeDecl) nodeTag() {}
 
 // PLSQLSubtypeDecl represents a PL/SQL SUBTYPE declaration.
 //
@@ -2790,18 +2561,15 @@ type PLSQLSubtypeDecl struct {
 	RangeLow  ExprNode  // RANGE lower bound, nil without RANGE
 	RangeHigh ExprNode  // RANGE upper bound, nil without RANGE
 	NotNull   bool      // NOT NULL
-	Loc       Loc
+	Loc
 }
-
-func (n *PLSQLSubtypeDecl) nodeTag() {}
 
 // PLSQLCall represents a PL/SQL standalone procedure call statement.
 type PLSQLCall struct {
 	Name ExprNode // procedure/function reference (could be dotted name)
-	Loc  Loc
+	Loc
 }
 
-func (n *PLSQLCall) nodeTag()  {}
 func (n *PLSQLCall) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -2821,10 +2589,9 @@ type AnalyzeStmt struct {
 	SetDanglingNull bool        // VALIDATE REF UPDATE SET DANGLING TO NULL
 	Online          bool        // VALIDATE STRUCTURE ONLINE
 	Offline         bool        // VALIDATE STRUCTURE OFFLINE
-	Loc             Loc         // start location
+	Loc                         // start location
 }
 
-func (n *AnalyzeStmt) nodeTag()  {}
 func (n *AnalyzeStmt) stmtNode() {}
 
 // ExplainPlanStmt represents an EXPLAIN PLAN statement.
@@ -2832,10 +2599,9 @@ type ExplainPlanStmt struct {
 	StatementID string      // SET STATEMENT_ID
 	Into        *ObjectName // INTO table
 	Statement   StmtNode    // the statement to explain
-	Loc         Loc         // start location
+	Loc                     // start location
 }
 
-func (n *ExplainPlanStmt) nodeTag()  {}
 func (n *ExplainPlanStmt) stmtNode() {}
 
 // FlashbackTableStmt represents a FLASHBACK TABLE statement.
@@ -2849,10 +2615,9 @@ type FlashbackTableStmt struct {
 	ToBeforeDrop   bool          // TO BEFORE DROP
 	Rename         string        // RENAME TO name
 	EnableTriggers *bool         // nil = not specified, true = ENABLE, false = DISABLE
-	Loc            Loc           // start location
+	Loc                          // start location
 }
 
-func (n *FlashbackTableStmt) nodeTag()  {}
 func (n *FlashbackTableStmt) stmtNode() {}
 
 // FlashbackDatabaseStmt represents a FLASHBACK DATABASE statement.
@@ -2875,10 +2640,9 @@ type FlashbackDatabaseStmt struct {
 	ToTimestamp    ExprNode    // TIMESTAMP expression
 	ToRestorePoint string      // RESTORE POINT name
 	ToResetlogs    bool        // TO BEFORE RESETLOGS
-	Loc            Loc
+	Loc
 }
 
-func (n *FlashbackDatabaseStmt) nodeTag()  {}
 func (n *FlashbackDatabaseStmt) stmtNode() {}
 
 // PurgeStmt represents a PURGE statement.
@@ -2886,10 +2650,9 @@ type PurgeStmt struct {
 	ObjectType ObjectType  // TABLE, INDEX, RECYCLEBIN, DBA_RECYCLEBIN
 	Name       *ObjectName // object name
 	User       string      // USER user: the schema whose objects in the tablespace are purged
-	Loc        Loc         // start location
+	Loc                    // start location
 }
 
-func (n *PurgeStmt) nodeTag()  {}
 func (n *PurgeStmt) stmtNode() {}
 
 // LockTableItem represents a single table entry in a LOCK TABLE statement,
@@ -2899,10 +2662,8 @@ type LockTableItem struct {
 	PartitionType string      // "PARTITION" or "SUBPARTITION" (empty if none)
 	PartitionFor  bool        // true if PARTITION FOR / SUBPARTITION FOR
 	PartitionName string      // partition or subpartition name / key value
-	Loc           Loc
+	Loc
 }
-
-func (n *LockTableItem) nodeTag() {}
 
 // LockTableStmt represents a LOCK TABLE statement.
 //
@@ -2914,10 +2675,9 @@ type LockTableStmt struct {
 	LockMode string           // ROW SHARE, ROW EXCLUSIVE, SHARE, etc.
 	Nowait   bool             // NOWAIT
 	Wait     ExprNode         // WAIT n
-	Loc      Loc
+	Loc
 }
 
-func (n *LockTableStmt) nodeTag()  {}
 func (n *LockTableStmt) stmtNode() {}
 
 // CallStmt represents a CALL statement.
@@ -2930,10 +2690,9 @@ type CallStmt struct {
 	Args      *List       // argument list
 	Into      ExprNode    // INTO bind variable
 	Indicator ExprNode    // INDICATOR bind variable after INTO
-	Loc       Loc
+	Loc
 }
 
-func (n *CallStmt) nodeTag()  {}
 func (n *CallStmt) stmtNode() {}
 
 // RenameStmt represents a RENAME statement.
@@ -2942,10 +2701,9 @@ func (n *CallStmt) stmtNode() {}
 type RenameStmt struct {
 	OldName *ObjectName // old name
 	NewName *ObjectName // new name
-	Loc     Loc
+	Loc
 }
 
-func (n *RenameStmt) nodeTag()  {}
 func (n *RenameStmt) stmtNode() {}
 
 // IdentifiedClauseType represents the type of IDENTIFIED clause.
@@ -2964,19 +2722,15 @@ type IdentifiedClause struct {
 	Password   string // password for IDENTIFIED BY
 	OldPass    string // REPLACE old_password (ALTER USER only)
 	ExternalAs string // AS 'certificate_DN' etc. for EXTERNALLY/GLOBALLY
-	Loc        Loc
+	Loc
 }
-
-func (n *IdentifiedClause) nodeTag() {}
 
 // UserQuotaClause represents a QUOTA clause for a user.
 type UserQuotaClause struct {
 	Size       string      // size value (e.g. "10M") or "UNLIMITED"
 	Tablespace *ObjectName // ON tablespace
-	Loc        Loc
+	Loc
 }
-
-func (n *UserQuotaClause) nodeTag() {}
 
 // DefaultRoleClause represents a DEFAULT ROLE clause for ALTER USER.
 type DefaultRoleClause struct {
@@ -2984,10 +2738,8 @@ type DefaultRoleClause struct {
 	NoneRole  bool          // NONE
 	Roles     []*ObjectName // specific role list
 	ExceptAll bool          // ALL EXCEPT ...
-	Loc       Loc
+	Loc
 }
-
-func (n *DefaultRoleClause) nodeTag() {}
 
 // CreateUserStmt represents a CREATE USER statement.
 //
@@ -3016,10 +2768,9 @@ type CreateUserStmt struct {
 	EnableEditions    bool               // ENABLE EDITIONS
 	DefaultCollation  string             // DEFAULT COLLATION
 	ContainerAll      *bool              // CONTAINER = ALL (true) / CURRENT (false) / nil (not specified)
-	Loc               Loc
+	Loc
 }
 
-func (n *CreateUserStmt) nodeTag()  {}
 func (n *CreateUserStmt) stmtNode() {}
 
 // AlterUserStmt represents an ALTER USER statement.
@@ -3051,10 +2802,9 @@ type AlterUserStmt struct {
 	EnableEditions    bool               // ENABLE EDITIONS
 	DefaultCollation  string             // DEFAULT COLLATION
 	ContainerAll      *bool              // CONTAINER = ALL (true) / CURRENT (false) / nil (not specified)
-	Loc               Loc
+	Loc
 }
 
-func (n *AlterUserStmt) nodeTag()  {}
 func (n *AlterUserStmt) stmtNode() {}
 
 // RoleIdentifiedType represents the type of role identification.
@@ -3086,10 +2836,9 @@ type CreateRoleStmt struct {
 	IdentifySchema string             // schema for USING clause
 	HasIdentified  bool               // true if any IDENTIFIED/NOT IDENTIFIED clause present
 	ContainerAll   *bool              // CONTAINER = ALL (true) / CURRENT (false) / nil (not specified)
-	Loc            Loc
+	Loc
 }
 
-func (n *CreateRoleStmt) nodeTag()  {}
 func (n *CreateRoleStmt) stmtNode() {}
 
 // AlterRoleStmt represents an ALTER ROLE statement.
@@ -3108,10 +2857,9 @@ type AlterRoleStmt struct {
 	IdentifyBy     string             // password, package name, or global AS value
 	IdentifySchema string             // schema for USING clause
 	ContainerAll   *bool              // CONTAINER = ALL (true) / CURRENT (false) / nil (not specified)
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterRoleStmt) nodeTag()  {}
 func (n *AlterRoleStmt) stmtNode() {}
 
 // ProfileLimitType represents the type of profile limit.
@@ -3126,10 +2874,8 @@ const (
 type ProfileLimit struct {
 	Name  string // parameter name (e.g. "SESSIONS_PER_USER", "FAILED_LOGIN_ATTEMPTS")
 	Value string // value: integer, size clause, "UNLIMITED", "DEFAULT", "NULL", or function name
-	Loc   Loc
+	Loc
 }
-
-func (n *ProfileLimit) nodeTag() {}
 
 // CreateProfileStmt represents a CREATE PROFILE statement.
 //
@@ -3141,10 +2887,9 @@ type CreateProfileStmt struct {
 	Mandatory    bool            // MANDATORY keyword
 	Limits       []*ProfileLimit // parsed limit entries
 	ContainerAll *bool           // CONTAINER = ALL (true) / CURRENT (false) / nil (not specified)
-	Loc          Loc
+	Loc
 }
 
-func (n *CreateProfileStmt) nodeTag()  {}
 func (n *CreateProfileStmt) stmtNode() {}
 
 // AlterProfileStmt represents an ALTER PROFILE statement.
@@ -3156,20 +2901,17 @@ type AlterProfileStmt struct {
 	Name         *ObjectName     // profile name
 	Limits       []*ProfileLimit // parsed limit entries
 	ContainerAll *bool           // CONTAINER = ALL (true) / CURRENT (false) / nil (not specified)
-	Loc          Loc
+	Loc
 }
 
-func (n *AlterProfileStmt) nodeTag()  {}
 func (n *AlterProfileStmt) stmtNode() {}
 
 // ResourceCostEntry represents a single resource cost entry in ALTER RESOURCE COST.
 type ResourceCostEntry struct {
 	Name  string // CPU_PER_SESSION, CONNECT_TIME, LOGICAL_READS_PER_SESSION, PRIVATE_SGA
 	Value string // integer value
-	Loc   Loc
+	Loc
 }
-
-func (n *ResourceCostEntry) nodeTag() {}
 
 // AlterResourceCostStmt represents an ALTER RESOURCE COST statement.
 //
@@ -3181,10 +2923,9 @@ func (n *ResourceCostEntry) nodeTag() {}
 //	    } ...
 type AlterResourceCostStmt struct {
 	Costs []*ResourceCostEntry
-	Loc   Loc
+	Loc
 }
 
-func (n *AlterResourceCostStmt) nodeTag()  {}
 func (n *AlterResourceCostStmt) stmtNode() {}
 
 // AdminDDLStmt is a generic statement node for administrative DDL statements
@@ -3199,10 +2940,9 @@ type AdminDDLStmt struct {
 	IfExists    bool        // IF EXISTS (for DROP)
 	IfNotExists bool        // IF NOT EXISTS (for CREATE)
 	Options     *List       // parsed DDL options (list of *DDLOption)
-	Loc         Loc
+	Loc
 }
 
-func (n *AdminDDLStmt) nodeTag()  {}
 func (n *AdminDDLStmt) stmtNode() {}
 
 // DDLOption represents a parsed key-value option in a DDL statement.
@@ -3210,10 +2950,8 @@ type DDLOption struct {
 	Key   string // option name (e.g. "MAXLOGFILES", "CHARACTER_SET", "USER_SYS")
 	Value string // option value (e.g. "16", "AL32UTF8", "password")
 	Items *List  // sub-items (e.g. list of DatafileClause for LOGFILE)
-	Loc   Loc
+	Loc
 }
-
-func (n *DDLOption) nodeTag() {}
 
 // CreateSchemaStmt represents a CREATE SCHEMA statement.
 //
@@ -3227,10 +2965,9 @@ func (n *DDLOption) nodeTag() {}
 type CreateSchemaStmt struct {
 	SchemaName string // AUTHORIZATION schema_name
 	Stmts      *List  // nested CREATE TABLE / CREATE VIEW / GRANT statements
-	Loc        Loc
+	Loc
 }
 
-func (n *CreateSchemaStmt) nodeTag()  {}
 func (n *CreateSchemaStmt) stmtNode() {}
 
 // AlterDatabaseLinkStmt represents an ALTER DATABASE LINK statement.
@@ -3250,10 +2987,9 @@ type AlterDatabaseLinkStmt struct {
 	AuthenticatedPass string      // IDENTIFIED BY password (optional, for AUTHENTICATED)
 	ConnectWith       *ObjectName // CONNECT WITH credential
 	Using             string      // USING connect string
-	Loc               Loc
+	Loc
 }
 
-func (n *AlterDatabaseLinkStmt) nodeTag()  {}
 func (n *AlterDatabaseLinkStmt) stmtNode() {}
 
 // AlterSynonymStmt represents an ALTER SYNONYM statement.
@@ -3267,10 +3003,9 @@ type AlterSynonymStmt struct {
 	Public   bool        // PUBLIC keyword present
 	IfExists bool        // IF EXISTS
 	Action   string      // "COMPILE", "EDITIONABLE", "NONEDITIONABLE"
-	Loc      Loc
+	Loc
 }
 
-func (n *AlterSynonymStmt) nodeTag()  {}
 func (n *AlterSynonymStmt) stmtNode() {}
 
 // AlterMaterializedViewStmt represents an ALTER MATERIALIZED VIEW statement.
@@ -3358,10 +3093,9 @@ type AlterMaterializedViewStmt struct {
 	// Options (generic list for clauses parsed as options)
 	Options *List
 
-	Loc Loc
+	Loc
 }
 
-func (n *AlterMaterializedViewStmt) nodeTag()  {}
 func (n *AlterMaterializedViewStmt) stmtNode() {}
 
 // SetRoleStmt represents a SET ROLE statement.
@@ -3372,10 +3106,9 @@ type SetRoleStmt struct {
 	All    bool          // ALL
 	Except []*ObjectName // EXCEPT role list (when ALL EXCEPT)
 	None   bool          // NONE
-	Loc    Loc
+	Loc
 }
 
-func (n *SetRoleStmt) nodeTag()  {}
 func (n *SetRoleStmt) stmtNode() {}
 
 // SetConstraintsStmt represents a SET CONSTRAINT(S) statement.
@@ -3385,10 +3118,9 @@ type SetConstraintsStmt struct {
 	All         bool          // ALL constraints
 	Constraints []*ObjectName // specific constraint names
 	Deferred    bool          // DEFERRED (false = IMMEDIATE)
-	Loc         Loc
+	Loc
 }
 
-func (n *SetConstraintsStmt) nodeTag()  {}
 func (n *SetConstraintsStmt) stmtNode() {}
 
 // CreateAuditPolicyStmt represents a CREATE AUDIT POLICY statement (Unified Auditing).
@@ -3402,10 +3134,9 @@ type CreateAuditPolicyStmt struct {
 	EvaluatePer      string                  // EVALUATE PER { STATEMENT | SESSION | INSTANCE }
 	OnlyToplevel     bool                    // ONLY TOPLEVEL
 	ContainerAll     *bool                   // CONTAINER = { ALL | CURRENT }
-	Loc              Loc
+	Loc
 }
 
-func (n *CreateAuditPolicyStmt) nodeTag()  {}
 func (n *CreateAuditPolicyStmt) stmtNode() {}
 
 // AuditActionEntry represents a single action entry in audit policy ACTIONS clause.
@@ -3415,20 +3146,16 @@ type AuditActionEntry struct {
 	Object      *ObjectName // ON [schema.]object
 	Directory   string      // ON DIRECTORY dir_name
 	MiningModel bool        // ON MINING MODEL
-	Loc         Loc
+	Loc
 }
-
-func (n *AuditActionEntry) nodeTag() {}
 
 // AuditComponentAction represents a COMPONENT = ... action in audit policy.
 type AuditComponentAction struct {
 	Component string   // DATAPUMP, DIRECT_LOAD, OLS, XS, DV, SQL_FIREWALL, PROTOCOL
 	Actions   []string // component actions or ALL
 	Object    string   // optional ON object_name (DV only)
-	Loc       Loc
+	Loc
 }
-
-func (n *AuditComponentAction) nodeTag() {}
 
 // AlterAuditPolicyStmt represents an ALTER AUDIT POLICY statement (Unified Auditing).
 type AlterAuditPolicyStmt struct {
@@ -3443,19 +3170,17 @@ type AlterAuditPolicyStmt struct {
 	EvaluatePer      string                  // EVALUATE PER { STATEMENT | SESSION | INSTANCE }
 	AddToplevel      bool                    // ADD ONLY TOPLEVEL
 	DropToplevel     bool                    // DROP ONLY TOPLEVEL
-	Loc              Loc
+	Loc
 }
 
-func (n *AlterAuditPolicyStmt) nodeTag()  {}
 func (n *AlterAuditPolicyStmt) stmtNode() {}
 
 // DropAuditPolicyStmt represents a DROP AUDIT POLICY statement (Unified Auditing).
 type DropAuditPolicyStmt struct {
 	Name string // policy name
-	Loc  Loc
+	Loc
 }
 
-func (n *DropAuditPolicyStmt) nodeTag()  {}
 func (n *DropAuditPolicyStmt) stmtNode() {}
 
 // AuditStmt represents an AUDIT statement (Traditional + Unified Auditing).
@@ -3496,10 +3221,9 @@ type AuditStmt struct {
 	// Shared
 	When         string // WHENEVER clause text
 	ContainerAll *bool  // CONTAINER = { ALL | CURRENT }
-	Loc          Loc
+	Loc
 }
 
-func (n *AuditStmt) nodeTag()  {}
 func (n *AuditStmt) stmtNode() {}
 
 // NoauditStmt represents a NOAUDIT statement (Traditional + Unified Auditing).
@@ -3533,10 +3257,9 @@ type NoauditStmt struct {
 	// Shared
 	When         string // WHENEVER clause text
 	ContainerAll *bool  // CONTAINER = { CURRENT | ALL }
-	Loc          Loc
+	Loc
 }
 
-func (n *NoauditStmt) nodeTag()  {}
 func (n *NoauditStmt) stmtNode() {}
 
 // AssociateStatisticsStmt represents an ASSOCIATE STATISTICS statement.
@@ -3547,10 +3270,9 @@ type AssociateStatisticsStmt struct {
 	ObjectType string        // COLUMNS, FUNCTIONS, etc.
 	Objects    []*ObjectName // objects to associate
 	Using      *ObjectName   // statistics type
-	Loc        Loc
+	Loc
 }
 
-func (n *AssociateStatisticsStmt) nodeTag()  {}
 func (n *AssociateStatisticsStmt) stmtNode() {}
 
 // DisassociateStatisticsStmt represents a DISASSOCIATE STATISTICS statement.
@@ -3561,10 +3283,9 @@ type DisassociateStatisticsStmt struct {
 	ObjectType string        // COLUMNS, FUNCTIONS, etc.
 	Objects    []*ObjectName // objects to disassociate
 	Force      bool          // FORCE
-	Loc        Loc
+	Loc
 }
 
-func (n *DisassociateStatisticsStmt) nodeTag()  {}
 func (n *DisassociateStatisticsStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -3606,10 +3327,9 @@ type CreateTablespaceStmt struct {
 	DefaultParams       string            // DEFAULT tablespace params (summary)
 	ForLeaf             string            // FOR ALL / FOR LEAF (temporary tablespace)
 	Options             []string          // remaining unparsed option tokens
-	Loc                 Loc
+	Loc
 }
 
-func (n *CreateTablespaceStmt) nodeTag()  {}
 func (n *CreateTablespaceStmt) stmtNode() {}
 
 // AlterTablespaceStmt represents an ALTER TABLESPACE or ALTER TABLESPACE SET statement.
@@ -3656,10 +3376,9 @@ type AlterTablespaceStmt struct {
 	Encryption          string            // ENCRYPTION clause summary
 	LostWriteProtection string            // ENABLE/DISABLE/SUSPEND/REMOVE LOST WRITE PROTECTION
 	TablespaceGroup     string            // TABLESPACE GROUP name
-	Loc                 Loc
+	Loc
 }
 
-func (n *AlterTablespaceStmt) nodeTag()  {}
 func (n *AlterTablespaceStmt) stmtNode() {}
 
 // CreateTablespaceSetStmt represents a CREATE TABLESPACE SET statement.
@@ -3674,10 +3393,9 @@ type CreateTablespaceSetStmt struct {
 	Extent        string            // EXTENT MANAGEMENT
 	Segment       string            // SEGMENT SPACE MANAGEMENT
 	Flashback     string            // FLASHBACK ON / OFF
-	Loc           Loc
+	Loc
 }
 
-func (n *CreateTablespaceSetStmt) nodeTag()  {}
 func (n *CreateTablespaceSetStmt) stmtNode() {}
 
 // DropTablespaceStmt represents a DROP TABLESPACE or DROP TABLESPACE SET statement.
@@ -3691,10 +3409,9 @@ type DropTablespaceStmt struct {
 	AndDatafiles       bool        // AND DATAFILES
 	KeepDatafiles      bool        // KEEP DATAFILES
 	CascadeConstraints bool        // CASCADE CONSTRAINTS
-	Loc                Loc
+	Loc
 }
 
-func (n *DropTablespaceStmt) nodeTag()  {}
 func (n *DropTablespaceStmt) stmtNode() {}
 
 // DatafileClause represents a DATAFILE or TEMPFILE specification.
@@ -3703,20 +3420,16 @@ type DatafileClause struct {
 	Size       string // SIZE value
 	Reuse      bool   // REUSE
 	Autoextend *AutoextendClause
-	Loc        Loc
+	Loc
 }
-
-func (n *DatafileClause) nodeTag() {}
 
 // AutoextendClause represents AUTOEXTEND ON/OFF.
 type AutoextendClause struct {
 	On      bool   // ON vs OFF
 	Next    string // NEXT size
 	MaxSize string // MAXSIZE value or UNLIMITED
-	Loc     Loc
+	Loc
 }
-
-func (n *AutoextendClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // CREATE CLUSTER
@@ -3752,10 +3465,9 @@ type CreateClusterStmt struct {
 	RowDep      bool             // ROWDEPENDENCIES
 	NoRowDep    bool             // NOROWDEPENDENCIES
 	Storage     []string         // STORAGE clause tokens
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateClusterStmt) nodeTag()  {}
 func (n *CreateClusterStmt) stmtNode() {}
 
 // ClusterColumn represents a column in a cluster key.
@@ -3763,10 +3475,8 @@ type ClusterColumn struct {
 	Name     string    // column name
 	DataType *TypeName // column data type
 	Sort     bool      // SORT keyword
-	Loc      Loc
+	Loc
 }
-
-func (n *ClusterColumn) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // CREATE DIMENSION
@@ -3782,10 +3492,9 @@ type CreateDimensionStmt struct {
 	Levels      []*DimensionLevel     // LEVEL clauses
 	Hierarchies []*DimensionHierarchy // HIERARCHY clauses
 	Attributes  []*DimensionAttribute // ATTRIBUTE clauses
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateDimensionStmt) nodeTag()  {}
 func (n *CreateDimensionStmt) stmtNode() {}
 
 // DimensionLevel represents a LEVEL clause in CREATE DIMENSION.
@@ -3795,10 +3504,8 @@ type DimensionLevel struct {
 	Name         string        // level name
 	Columns      []*ObjectName // table.column references
 	SkipWhenNull bool          // SKIP WHEN NULL
-	Loc          Loc
+	Loc
 }
-
-func (n *DimensionLevel) nodeTag() {}
 
 // DimensionHierarchy represents a HIERARCHY clause in CREATE DIMENSION.
 //
@@ -3808,10 +3515,8 @@ type DimensionHierarchy struct {
 	Name     string              // hierarchy name
 	Levels   []string            // level names from child to top parent
 	JoinKeys []*DimensionJoinKey // JOIN KEY clauses
-	Loc      Loc
+	Loc
 }
-
-func (n *DimensionHierarchy) nodeTag() {}
 
 // DimensionJoinKey represents a JOIN KEY clause in a dimension hierarchy.
 //
@@ -3819,10 +3524,8 @@ func (n *DimensionHierarchy) nodeTag() {}
 type DimensionJoinKey struct {
 	ChildKeys   []*ObjectName // child key columns
 	ParentLevel string        // parent level name
-	Loc         Loc
+	Loc
 }
-
-func (n *DimensionJoinKey) nodeTag() {}
 
 // DimensionAttribute represents an ATTRIBUTE clause in CREATE DIMENSION.
 //
@@ -3833,10 +3536,8 @@ type DimensionAttribute struct {
 	AttrName  string        // attribute name (may be same as level)
 	LevelName string        // level name (for extended form)
 	Columns   []*ObjectName // dependent columns
-	Loc       Loc
+	Loc
 }
-
-func (n *DimensionAttribute) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // ALTER CLUSTER
@@ -3868,10 +3569,9 @@ type AlterClusterStmt struct {
 	ModifyPartition string
 	// Parallel
 	Parallel string
-	Loc      Loc
+	Loc
 }
 
-func (n *AlterClusterStmt) nodeTag()  {}
 func (n *AlterClusterStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -3903,10 +3603,9 @@ type AlterDimensionStmt struct {
 	DropLevels      []string // level names to drop
 	DropHierarchies []string // hierarchy names to drop
 	DropAttributes  []string // attribute names to drop
-	Loc             Loc
+	Loc
 }
 
-func (n *AlterDimensionStmt) nodeTag()  {}
 func (n *AlterDimensionStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -3945,10 +3644,9 @@ type CreateMaterializedZonemapStmt struct {
 	// AS subquery
 	ColumnAliases []string
 	AsQuery       *SelectStmt
-	Loc           Loc
+	Loc
 }
 
-func (n *CreateMaterializedZonemapStmt) nodeTag()  {}
 func (n *CreateMaterializedZonemapStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -3979,10 +3677,9 @@ type AlterMaterializedZonemapStmt struct {
 	// refresh
 	RefreshMethod string
 	RefreshOn     string
-	Loc           Loc
+	Loc
 }
 
-func (n *AlterMaterializedZonemapStmt) nodeTag()  {}
 func (n *AlterMaterializedZonemapStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4000,10 +3697,9 @@ type CreateInmemoryJoinGroupStmt struct {
 	IfNotExists bool        // IF NOT EXISTS
 	Name        *ObjectName // join group name
 	Members     []*JoinGroupMember
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateInmemoryJoinGroupStmt) nodeTag()  {}
 func (n *CreateInmemoryJoinGroupStmt) stmtNode() {}
 
 // JoinGroupMember represents a table(column [, column]...) in an INMEMORY
@@ -4011,10 +3707,8 @@ func (n *CreateInmemoryJoinGroupStmt) stmtNode() {}
 type JoinGroupMember struct {
 	Table   *ObjectName
 	Columns []string
-	Loc     Loc
+	Loc
 }
-
-func (n *JoinGroupMember) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // ALTER INMEMORY JOIN GROUP
@@ -4031,10 +3725,9 @@ type AlterInmemoryJoinGroupStmt struct {
 	Name     *ObjectName // join group name
 	Action   string      // "ADD" or "REMOVE"
 	Members  []*JoinGroupMember
-	Loc      Loc
+	Loc
 }
 
-func (n *AlterInmemoryJoinGroupStmt) nodeTag()  {}
 func (n *AlterInmemoryJoinGroupStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4121,10 +3814,9 @@ type AlterIndexStmt struct {
 	// SPLIT PARTITION
 	SplitPartition string // old partition name
 	SplitValues    *List  // AT (literal, ...)
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterIndexStmt) nodeTag()  {}
 func (n *AlterIndexStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4151,10 +3843,9 @@ type AlterViewStmt struct {
 	Rely           bool             // MODIFY CONSTRAINT ... RELY
 	NoRely         bool             // MODIFY CONSTRAINT ... NORELY
 	Annotations    *List            // for ANNOTATIONS action
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterViewStmt) nodeTag()  {}
 func (n *AlterViewStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4204,10 +3895,9 @@ type AlterSequenceStmt struct {
 	ShardNoExtend bool        // SHARD NOEXTEND
 	Global        bool        // GLOBAL
 	Session       bool        // SESSION
-	Loc           Loc
+	Loc
 }
 
-func (n *AlterSequenceStmt) nodeTag()  {}
 func (n *AlterSequenceStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4228,10 +3918,9 @@ type AlterProcedureStmt struct {
 	CompilerParams []*SetParam // compiler_parameters_clause (name=value pairs)
 	Editionable    bool        // EDITIONABLE
 	NonEditionable bool        // NONEDITIONABLE
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterProcedureStmt) nodeTag()  {}
 func (n *AlterProcedureStmt) stmtNode() {}
 
 // AlterFunctionStmt represents an ALTER FUNCTION statement.
@@ -4248,10 +3937,9 @@ type AlterFunctionStmt struct {
 	CompilerParams []*SetParam // compiler_parameters_clause (name=value pairs)
 	Editionable    bool        // EDITIONABLE
 	NonEditionable bool        // NONEDITIONABLE
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterFunctionStmt) nodeTag()  {}
 func (n *AlterFunctionStmt) stmtNode() {}
 
 // AlterPackageStmt represents an ALTER PACKAGE statement.
@@ -4270,10 +3958,9 @@ type AlterPackageStmt struct {
 	CompilerParams []*SetParam // compiler_parameters_clause (name=value pairs)
 	Editionable    bool        // EDITIONABLE
 	NonEditionable bool        // NONEDITIONABLE
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterPackageStmt) nodeTag()  {}
 func (n *AlterPackageStmt) stmtNode() {}
 
 // AlterTriggerStmt represents an ALTER TRIGGER statement.
@@ -4294,10 +3981,9 @@ type AlterTriggerStmt struct {
 	ReuseSettings  bool        // REUSE SETTINGS
 	CompilerParams []*SetParam // compiler_parameters_clause (name=value pairs)
 	NewName        string      // RENAME TO new_name
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterTriggerStmt) nodeTag()  {}
 func (n *AlterTriggerStmt) stmtNode() {}
 
 // AlterTypeStmt represents an ALTER TYPE statement.
@@ -4351,7 +4037,7 @@ type AlterTypeStmt struct {
 	Force          bool               // FORCE (exceptions_clause)
 	Editionable    bool               // EDITIONABLE
 	NonEditionable bool               // NONEDITIONABLE
-	Loc            Loc
+	Loc
 }
 
 // TypeAttribute represents an attribute name with optional datatype in ALTER TYPE.
@@ -4359,10 +4045,8 @@ type TypeAttribute struct {
 	Action   string    // "ADD", "MODIFY", or "DROP"
 	Name     string    // attribute name
 	DataType *TypeName // datatype (nil for DROP ATTRIBUTE)
-	Loc      Loc
+	Loc
 }
-
-func (n *TypeAttribute) nodeTag() {}
 
 // AlterTypeMethod is one method specification of ALTER TYPE ADD or DROP.
 type AlterTypeMethod struct {
@@ -4387,12 +4071,9 @@ type AlterTypeMethod struct {
 	SqlMacro       bool                  // SQL_MACRO
 	SqlMacroType   string                // SQL_MACRO ( SCALAR | TABLE ), "" without the parenthesized type
 	CallSpec       *CallSpec             // IS | AS call specification
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterTypeMethod) nodeTag() {}
-
-func (n *AlterTypeStmt) nodeTag()  {}
 func (n *AlterTypeStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4426,10 +4107,9 @@ type CreateIndextypeStmt struct {
 	ArrayDML        bool                // WITH ARRAY DML
 	ArrayDMLTypes   []*ArrayDMLTypePair // ARRAY DML type pairs
 	WithoutArrayDML bool                // WITHOUT ARRAY DML
-	Loc             Loc
+	Loc
 }
 
-func (n *CreateIndextypeStmt) nodeTag()  {}
 func (n *CreateIndextypeStmt) stmtNode() {}
 
 // IndextypeOp represents an operator binding in CREATE/ALTER INDEXTYPE.
@@ -4438,19 +4118,15 @@ func (n *CreateIndextypeStmt) stmtNode() {}
 type IndextypeOp struct {
 	Name       *ObjectName // operator name
 	ParamTypes []string    // parameter types
-	Loc        Loc
+	Loc
 }
-
-func (n *IndextypeOp) nodeTag() {}
 
 // ArrayDMLTypePair is one ( type , varray_type ) pair of an ARRAY DML clause.
 type ArrayDMLTypePair struct {
 	Type       *ObjectName // array type
 	VarrayType *ObjectName // varray type
-	Loc        Loc
+	Loc
 }
-
-func (n *ArrayDMLTypePair) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // ALTER INDEXTYPE statement
@@ -4480,10 +4156,9 @@ type AlterIndextypeStmt struct {
 	WithLocal       bool                // WITH LOCAL PARTITION
 	WithoutLocal    bool                // WITHOUT LOCAL PARTITION
 	StorageTable    string              // "SYSTEM" or "USER"
-	Loc             Loc
+	Loc
 }
 
-func (n *AlterIndextypeStmt) nodeTag()  {}
 func (n *AlterIndextypeStmt) stmtNode() {}
 
 // IndextypeModOp represents an ADD/DROP operator in ALTER INDEXTYPE.
@@ -4491,10 +4166,8 @@ type IndextypeModOp struct {
 	Add        bool        // true=ADD, false=DROP
 	Name       *ObjectName // operator name
 	ParamTypes []string    // parameter types
-	Loc        Loc
+	Loc
 }
-
-func (n *IndextypeModOp) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // CREATE OPERATOR statement
@@ -4514,10 +4187,9 @@ type CreateOperatorStmt struct {
 	Name        *ObjectName        // operator name
 	Bindings    []*OperatorBinding // BINDING clauses
 	Sharing     string             // METADATA or NONE
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateOperatorStmt) nodeTag()  {}
 func (n *CreateOperatorStmt) stmtNode() {}
 
 // OperatorBinding represents a BINDING clause in CREATE/ALTER OPERATOR.
@@ -4536,10 +4208,8 @@ type OperatorBinding struct {
 	ScanCtxType     string      // SCAN CONTEXT implementation_type
 	ComputeAnc      bool        // COMPUTE ANCILLARY DATA
 	WithColumnCtx   bool        // WITH COLUMN CONTEXT
-	Loc             Loc
+	Loc
 }
-
-func (n *OperatorBinding) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // ALTER OPERATOR statement
@@ -4561,10 +4231,9 @@ type AlterOperatorStmt struct {
 	Binding   *OperatorBinding // for ADD BINDING
 	DropTypes []string         // DROP BINDING parameter types
 	DropForce bool             // DROP BINDING ... FORCE
-	Loc       Loc
+	Loc
 }
 
-func (n *AlterOperatorStmt) nodeTag()  {}
 func (n *AlterOperatorStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4590,10 +4259,9 @@ type CreateMviewLogStmt struct {
 	ForRefresh  string   // "FAST", "SYNCHRONOUS"
 	StagingLog  string   // staging log name for SYNCHRONOUS REFRESH
 	Options     *List    // generic options (physical attrs, TABLESPACE, etc.)
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateMviewLogStmt) nodeTag()  {}
 func (n *CreateMviewLogStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4608,10 +4276,9 @@ type AlterMviewLogStmt struct {
 	Action   string // the first clause: an attribute's keyword ("PCTFREE", "LOGGING", "PARALLEL", ...), "ALLOCATE_EXTENT", "DEALLOCATE_UNUSED", "SHRINK", "ADD", "ADD_PRIMARY_KEY", "ADD_ROWID", "ADD_OBJECT_ID", "ADD_SEQUENCE", "PURGE", "FOR_REFRESH", "MOVE", "MOVE_PARTITION", "MOVE_SUBPARTITION", "MODIFY_COLUMN", "MODIFY_DEFAULT_ATTRIBUTES", "MODIFY_PARTITION", "MODIFY_SUBPARTITION", "RENAME_PARTITION", "RENAME_SUBPARTITION", "SET_PARTITIONING", "SET_STORE_IN", "SET_INTERVAL", "SET_SUBPARTITION_TEMPLATE", "SPLIT_PARTITION", "SPLIT_SUBPARTITION", "MERGE_PARTITIONS", "MERGE_SUBPARTITIONS"
 	Columns  *List  // columns for ADD
 	Options  *List  // generic options
-	Loc      Loc
+	Loc
 }
 
-func (n *AlterMviewLogStmt) nodeTag()  {}
 func (n *AlterMviewLogStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4633,10 +4300,9 @@ type CreateAnalyticViewStmt struct {
 	DefaultMeasure   string // DEFAULT MEASURE name
 	DefaultAggregate string // DEFAULT AGGREGATE BY function
 	Options          *List  // remaining options (cache, fact columns, etc.)
-	Loc              Loc
+	Loc
 }
 
-func (n *CreateAnalyticViewStmt) nodeTag()  {}
 func (n *CreateAnalyticViewStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4650,10 +4316,9 @@ type AlterAnalyticViewStmt struct {
 	Action   string      // "RENAME", "COMPILE", "ADD_CACHE", "DROP_CACHE"
 	NewName  *ObjectName // for RENAME
 	Options  *List       // for cache clauses
-	Loc      Loc
+	Loc
 }
 
-func (n *AlterAnalyticViewStmt) nodeTag()  {}
 func (n *AlterAnalyticViewStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4669,10 +4334,9 @@ type CreateJsonDualityViewStmt struct {
 	DisableLogicalReplication bool
 	Query                     StmtNode // AS subquery
 	Options                   *List    // remaining options
-	Loc                       Loc
+	Loc
 }
 
-func (n *CreateJsonDualityViewStmt) nodeTag()  {}
 func (n *CreateJsonDualityViewStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4683,10 +4347,9 @@ func (n *CreateJsonDualityViewStmt) stmtNode() {}
 type AlterJsonDualityViewStmt struct {
 	Name   *ObjectName
 	Action string // "ENABLE_LOGICAL_REPLICATION", "DISABLE_LOGICAL_REPLICATION"
-	Loc    Loc
+	Loc
 }
 
-func (n *AlterJsonDualityViewStmt) nodeTag()  {}
 func (n *AlterJsonDualityViewStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4707,10 +4370,9 @@ type CreateAttributeDimensionStmt struct {
 	Attributes      *List  // attributes_clause: attr_dim_attribute_clause list
 	Levels          *List  // attr_dim_level_clause list
 	AllClause       *AttrDimAllClause
-	Loc             Loc
+	Loc
 }
 
-func (n *CreateAttributeDimensionStmt) nodeTag()  {}
 func (n *CreateAttributeDimensionStmt) stmtNode() {}
 
 // AttrDimSourceClause represents a source clause in USING.
@@ -4721,10 +4383,8 @@ type AttrDimSourceClause struct {
 	IsJoinPath    bool
 	JoinPathName  string
 	JoinCondition *List // list of *AttrDimJoinCondElem
-	Loc           Loc
+	Loc
 }
-
-func (n *AttrDimSourceClause) nodeTag() {}
 
 // AttrDimJoinCondElem represents a join condition element: col = col.
 type AttrDimJoinCondElem struct {
@@ -4732,20 +4392,16 @@ type AttrDimJoinCondElem struct {
 	LeftCol    string
 	RightTable string
 	RightCol   string
-	Loc        Loc
+	Loc
 }
-
-func (n *AttrDimJoinCondElem) nodeTag() {}
 
 // AttrDimAttribute represents an attribute in the ATTRIBUTES clause.
 type AttrDimAttribute struct {
 	Column          string
 	Alias           string
 	Classifications *List
-	Loc             Loc
+	Loc
 }
-
-func (n *AttrDimAttribute) nodeTag() {}
 
 // AttrDimLevel represents a LEVEL clause in CREATE ATTRIBUTE DIMENSION.
 type AttrDimLevel struct {
@@ -4761,29 +4417,23 @@ type AttrDimLevel struct {
 	MemberDesc      ExprNode
 	OrderByAttrs    *List // list of *AttrDimOrderByItem
 	Determines      *List // list of *String
-	Loc             Loc
+	Loc
 }
-
-func (n *AttrDimLevel) nodeTag() {}
 
 // AttrDimOrderByItem represents an ORDER BY item in an attribute dimension level.
 type AttrDimOrderByItem struct {
 	Attribute string
 	Direction string // ASC, DESC
-	Loc       Loc
+	Loc
 }
-
-func (n *AttrDimOrderByItem) nodeTag() {}
 
 // AttrDimAllClause represents the ALL clause at the end of CREATE ATTRIBUTE DIMENSION.
 type AttrDimAllClause struct {
 	MemberName    ExprNode
 	MemberCaption ExprNode
 	MemberDesc    ExprNode
-	Loc           Loc
+	Loc
 }
-
-func (n *AttrDimAllClause) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // ALTER ATTRIBUTE DIMENSION
@@ -4795,10 +4445,9 @@ type AlterAttributeDimensionStmt struct {
 	IfExists bool
 	Action   string      // RENAME, COMPILE
 	NewName  *ObjectName // for RENAME TO
-	Loc      Loc
+	Loc
 }
 
-func (n *AlterAttributeDimensionStmt) nodeTag()  {}
 func (n *AlterAttributeDimensionStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4817,10 +4466,9 @@ type CreateHierarchyStmt struct {
 	UsingAttrDim    *ObjectName // USING attr_dimension
 	LevelHier       *HierLevelClause
 	HierAttrs       *List // HIERARCHICAL ATTRIBUTES list
-	Loc             Loc
+	Loc
 }
 
-func (n *CreateHierarchyStmt) nodeTag()  {}
 func (n *CreateHierarchyStmt) stmtNode() {}
 
 // HierLevelClause represents a level in a hierarchy definition.
@@ -4828,19 +4476,15 @@ type HierLevelClause struct {
 	Name            string
 	Classifications *List
 	ChildOf         *HierLevelClause // recursive
-	Loc             Loc
+	Loc
 }
-
-func (n *HierLevelClause) nodeTag() {}
 
 // HierAttr represents a hierarchical attribute.
 type HierAttr struct {
 	Name            string // HIER_ORDER, DEPTH, IS_LEAF, etc.
 	Classifications *List
-	Loc             Loc
+	Loc
 }
-
-func (n *HierAttr) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // ALTER HIERARCHY
@@ -4852,10 +4496,9 @@ type AlterHierarchyStmt struct {
 	IfExists bool
 	Action   string      // RENAME, COMPILE
 	NewName  *ObjectName // for RENAME TO
-	Loc      Loc
+	Loc
 }
 
-func (n *AlterHierarchyStmt) nodeTag()  {}
 func (n *AlterHierarchyStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4888,10 +4531,9 @@ type CreateDomainStmt struct {
 	FlexColumns    *List    // column names
 	ChooseUsing    *List    // discriminant columns (list of *DomainColumn)
 	ChooseExpr     ExprNode // DECODE or CASE expression
-	Loc            Loc
+	Loc
 }
 
-func (n *CreateDomainStmt) nodeTag()  {}
 func (n *CreateDomainStmt) stmtNode() {}
 
 // DomainColumn represents a column in a multi-column domain.
@@ -4899,20 +4541,16 @@ type DomainColumn struct {
 	Name        string
 	DataType    *TypeName
 	Annotations *List
-	Loc         Loc
+	Loc
 }
-
-func (n *DomainColumn) nodeTag() {}
 
 // DomainEnumItem represents an item in an ENUM domain.
 type DomainEnumItem struct {
 	Name    string
 	Aliases []string
 	Value   ExprNode
-	Loc     Loc
+	Loc
 }
-
-func (n *DomainEnumItem) nodeTag() {}
 
 // DomainConstraint represents a constraint in a domain definition.
 type DomainConstraint struct {
@@ -4920,10 +4558,8 @@ type DomainConstraint struct {
 	Type      string // NOT_NULL, NULL, CHECK
 	CheckExpr ExprNode
 	State     *List // constraint state options
-	Loc       Loc
+	Loc
 }
-
-func (n *DomainConstraint) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // ALTER DOMAIN
@@ -4938,10 +4574,9 @@ type AlterDomainStmt struct {
 	Display     ExprNode // for ADD/MODIFY DISPLAY
 	Order       ExprNode // for ADD/MODIFY ORDER
 	Annotations *List    // for annotations_clause
-	Loc         Loc
+	Loc
 }
 
-func (n *AlterDomainStmt) nodeTag()  {}
 func (n *AlterDomainStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -4956,10 +4591,9 @@ type CreatePropertyGraphStmt struct {
 	VertexTables []*GraphTableDef // VERTEX TABLES (...)
 	EdgeTables   []*GraphEdgeDef  // EDGE TABLES (...)
 	Options      *GraphOptions    // OPTIONS (...)
-	Loc          Loc
+	Loc
 }
 
-func (n *CreatePropertyGraphStmt) nodeTag()  {}
 func (n *CreatePropertyGraphStmt) stmtNode() {}
 
 // GraphTableDef represents a vertex table definition in CREATE PROPERTY GRAPH.
@@ -4972,10 +4606,8 @@ type GraphTableDef struct {
 	PropColumns  []string    // column names for PROPERTIES (...)
 	PropAliases  []string    // AS property_name aliases
 	DefaultLabel bool        // DEFAULT LABEL
-	Loc          Loc
+	Loc
 }
-
-func (n *GraphTableDef) nodeTag() {}
 
 // GraphEdgeDef represents an edge table definition in CREATE PROPERTY GRAPH.
 type GraphEdgeDef struct {
@@ -4993,19 +4625,15 @@ type GraphEdgeDef struct {
 	PropColumns      []string    // column names for PROPERTIES (...)
 	PropAliases      []string    // AS property_name aliases
 	DefaultLabel     bool        // DEFAULT LABEL
-	Loc              Loc
+	Loc
 }
-
-func (n *GraphEdgeDef) nodeTag() {}
 
 // GraphOptions represents OPTIONS clause in CREATE PROPERTY GRAPH.
 type GraphOptions struct {
 	Mode           string // ENFORCED, TRUSTED
 	MixedPropTypes string // ALLOW, DISALLOW
-	Loc            Loc
+	Loc
 }
-
-func (n *GraphOptions) nodeTag() {}
 
 // ---------------------------------------------------------------------------
 // CREATE VECTOR INDEX
@@ -5033,10 +4661,9 @@ type CreateVectorIndexStmt struct {
 	Replication    string      // DUPLICATE_ALL, DISTRIBUTE, DISTRIBUTE_AUTO, etc.
 	Online         bool
 	Parallel       int
-	Loc            Loc
+	Loc
 }
 
-func (n *CreateVectorIndexStmt) nodeTag()  {}
 func (n *CreateVectorIndexStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -5048,10 +4675,9 @@ type CreateLockdownProfileStmt struct {
 	Name      string // profile_name
 	Using     string // USING base_profile_name (static)
 	Including string // INCLUDING base_profile_name (dynamic)
-	Loc       Loc
+	Loc
 }
 
-func (n *CreateLockdownProfileStmt) nodeTag()  {}
 func (n *CreateLockdownProfileStmt) stmtNode() {}
 
 // AlterLockdownProfileStmt represents an ALTER LOCKDOWN PROFILE statement.
@@ -5070,10 +4696,9 @@ type AlterLockdownProfileStmt struct {
 	MinValue          string   // MINVALUE =
 	MaxValue          string   // MAXVALUE =
 	Users             string   // ALL, COMMON, LOCAL
-	Loc               Loc
+	Loc
 }
 
-func (n *AlterLockdownProfileStmt) nodeTag()  {}
 func (n *AlterLockdownProfileStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -5089,10 +4714,9 @@ type CreateOutlineStmt struct {
 	Category    string // FOR CATEGORY category
 	FromSource  string // FROM [PRIVATE] source_outline
 	FromPrivate bool   // FROM PRIVATE
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateOutlineStmt) nodeTag()  {}
 func (n *CreateOutlineStmt) stmtNode() {}
 
 // AlterOutlineStmt represents an ALTER OUTLINE statement.
@@ -5103,10 +4727,9 @@ type AlterOutlineStmt struct {
 	Action   string // REBUILD, RENAME, CHANGE_CATEGORY, ENABLE, DISABLE
 	NewName  string // RENAME TO new_name
 	Category string // CHANGE CATEGORY TO new_category
-	Loc      Loc
+	Loc
 }
 
-func (n *AlterOutlineStmt) nodeTag()  {}
 func (n *AlterOutlineStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
@@ -5115,8 +4738,7 @@ func (n *AlterOutlineStmt) stmtNode() {}
 
 // Star represents a * in a select list.
 type Star struct {
-	Loc Loc
+	Loc
 }
 
-func (n *Star) nodeTag()  {}
 func (n *Star) exprNode() {}

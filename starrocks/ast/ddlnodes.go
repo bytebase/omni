@@ -49,11 +49,8 @@ type CreateTableStmt struct {
 	AsSelect         *RawQuery   // CREATE TABLE ... AS SELECT ...
 	CTASColumns      []string    // CTAS column-name list: CREATE TABLE t (a, b) AS SELECT ...
 	OrderBy          []string    // ORDER BY (cols)
-	Loc              Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateTableStmt) Tag() NodeTag { return T_CreateTableStmt }
 
 var _ Node = (*CreateTableStmt)(nil)
 
@@ -77,11 +74,8 @@ type ColumnDef struct {
 	AutoInc   bool   // AUTO_INCREMENT
 	Generated Node   // GENERATED ALWAYS AS (expr) -- the expression
 	OnUpdate  string // ON UPDATE CURRENT_TIMESTAMP
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ColumnDef) Tag() NodeTag { return T_ColumnDef }
 
 var _ Node = (*ColumnDef)(nil)
 
@@ -95,11 +89,8 @@ type IndexDef struct {
 	IndexType   string      // BITMAP, INVERTED, NGRAM_BF, ANN, or ""
 	Properties  []*Property // inline PROPERTIES(...)
 	Comment     string
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *IndexDef) Tag() NodeTag { return T_IndexDef }
 
 var _ Node = (*IndexDef)(nil)
 
@@ -108,11 +99,8 @@ type TableConstraint struct {
 	Type    ConstraintType
 	Name    string // constraint name (may be empty)
 	Columns []string
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TableConstraint) Tag() NodeTag { return T_TableConstraint }
 
 var _ Node = (*TableConstraint)(nil)
 
@@ -122,11 +110,8 @@ var _ Node = (*TableConstraint)(nil)
 type KeyDesc struct {
 	Type    string // "AGGREGATE", "UNIQUE", "DUPLICATE"
 	Columns []string
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *KeyDesc) Tag() NodeTag { return T_KeyDesc }
 
 var _ Node = (*KeyDesc)(nil)
 
@@ -142,11 +127,8 @@ type PartitionDesc struct {
 	HasDefinitions bool             // a second parenthesized definition list was present
 	RangeExplicit  bool             // RANGE was written, not inferred from a keywordless form
 	RangeScalar    bool             // explicit RANGE takes a single scalar identifier
-	Loc            Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PartitionDesc) Tag() NodeTag { return T_PartitionDesc }
 
 var _ Node = (*PartitionDesc)(nil)
 
@@ -171,11 +153,8 @@ type PartitionItem struct {
 	Interval     string      // interval amount
 	IntervalUnit string      // interval unit (e.g., "DAY")
 	Properties   []*Property // optional inline (key = value, ...) list after the values
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PartitionItem) Tag() NodeTag { return T_PartitionItem }
 
 var _ Node = (*PartitionItem)(nil)
 
@@ -187,11 +166,8 @@ type DistributionDesc struct {
 	Type    string   // "HASH" or "RANDOM"
 	Columns []string // for HASH; empty for RANDOM
 	Buckets int      // bucket count; 0 if not specified
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DistributionDesc) Tag() NodeTag { return T_DistributionDesc }
 
 var _ Node = (*DistributionDesc)(nil)
 
@@ -204,11 +180,8 @@ type RollupDef struct {
 	DupKeys    []string    // optional DUPLICATE KEY columns
 	FromRollup string      // optional FROM <base_rollup> (StarRocks)
 	Properties []*Property // optional PROPERTIES
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RollupDef) Tag() NodeTag { return T_RollupDef }
 
 var _ Node = (*RollupDef)(nil)
 
@@ -228,11 +201,8 @@ type RawQuery struct {
 	// matching SubqueryExpr.Query.
 	Query Node
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RawQuery) Tag() NodeTag { return T_RawQuery }
 
 var _ Node = (*RawQuery)(nil)
 
@@ -356,11 +326,8 @@ type AlterTableAction struct {
 	// TabletIDs lists DROP PERSISTENT INDEX ON TABLETS (ids).
 	TabletIDs []int64
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterTableAction) Tag() NodeTag { return T_AlterTableAction }
 
 var _ Node = (*AlterTableAction)(nil)
 
@@ -370,11 +337,8 @@ var _ Node = (*AlterTableAction)(nil)
 type AlterTableStmt struct {
 	Name    *ObjectName
 	Actions []*AlterTableAction
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterTableStmt) Tag() NodeTag { return T_AlterTableStmt }
 
 var _ Node = (*AlterTableStmt)(nil)
 
@@ -388,11 +352,8 @@ var _ Node = (*AlterTableStmt)(nil)
 type ViewColumn struct {
 	Name    string
 	Comment string
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ViewColumn) Tag() NodeTag { return T_ViewColumn }
 
 var _ Node = (*ViewColumn)(nil)
 
@@ -410,11 +371,8 @@ type CreateViewStmt struct {
 	Comment     string        // view-level COMMENT
 	Security    string        // "NONE" or "INVOKER"; empty when the statement names neither
 	Query       Node          // SELECT statement (*SelectStmt)
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateViewStmt) Tag() NodeTag { return T_CreateViewStmt }
 
 var _ Node = (*CreateViewStmt)(nil)
 
@@ -427,11 +385,8 @@ type AlterViewStmt struct {
 	Columns  []*ViewColumn
 	Query    Node
 	Security string // NONE or INVOKER for SET SECURITY; Query is nil then
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterViewStmt) Tag() NodeTag { return T_AlterViewStmt }
 
 var _ Node = (*AlterViewStmt)(nil)
 
@@ -441,11 +396,8 @@ var _ Node = (*AlterViewStmt)(nil)
 type DropViewStmt struct {
 	Name     *ObjectName
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropViewStmt) Tag() NodeTag { return T_DropViewStmt }
 
 var _ Node = (*DropViewStmt)(nil)
 
@@ -467,11 +419,8 @@ type CreateStorageVolumeStmt struct {
 	Locations   []string // locationsDesc: LOCATIONS = stringList
 	Comment     string   // optional COMMENT 'text'
 	Properties  []*Property
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateStorageVolumeStmt) Tag() NodeTag { return T_CreateStorageVolumeStmt }
 
 var _ Node = (*CreateStorageVolumeStmt)(nil)
 
@@ -493,11 +442,8 @@ type AlterStorageVolumeClause struct {
 	Type       AlterStorageVolumeClauseType
 	Comment    string      // StorageVolumeComment
 	Properties []*Property // StorageVolumeProperties
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterStorageVolumeClause) Tag() NodeTag { return T_AlterStorageVolumeClause }
 
 var _ Node = (*AlterStorageVolumeClause)(nil)
 
@@ -510,11 +456,8 @@ var _ Node = (*AlterStorageVolumeClause)(nil)
 type AlterStorageVolumeStmt struct {
 	Name    string
 	Clauses []*AlterStorageVolumeClause
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterStorageVolumeStmt) Tag() NodeTag { return T_AlterStorageVolumeStmt }
 
 var _ Node = (*AlterStorageVolumeStmt)(nil)
 
@@ -524,11 +467,8 @@ var _ Node = (*AlterStorageVolumeStmt)(nil)
 type DropStorageVolumeStmt struct {
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropStorageVolumeStmt) Tag() NodeTag { return T_DropStorageVolumeStmt }
 
 var _ Node = (*DropStorageVolumeStmt)(nil)
 
@@ -537,11 +477,8 @@ var _ Node = (*DropStorageVolumeStmt)(nil)
 //	(DESC | DESCRIBE) STORAGE VOLUME name
 type DescStorageVolumeStmt struct {
 	Name string
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DescStorageVolumeStmt) Tag() NodeTag { return T_DescStorageVolumeStmt }
 
 var _ Node = (*DescStorageVolumeStmt)(nil)
 
@@ -557,11 +494,8 @@ type CreateWarehouseStmt struct {
 	IfNotExists bool
 	Comment     string
 	Properties  []*Property
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateWarehouseStmt) Tag() NodeTag { return T_CreateWarehouseStmt }
 
 var _ Node = (*CreateWarehouseStmt)(nil)
 
@@ -571,11 +505,8 @@ var _ Node = (*CreateWarehouseStmt)(nil)
 type DropWarehouseStmt struct {
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropWarehouseStmt) Tag() NodeTag { return T_DropWarehouseStmt }
 
 var _ Node = (*DropWarehouseStmt)(nil)
 
@@ -585,11 +516,8 @@ var _ Node = (*DropWarehouseStmt)(nil)
 type SuspendWarehouseStmt struct {
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SuspendWarehouseStmt) Tag() NodeTag { return T_SuspendWarehouseStmt }
 
 var _ Node = (*SuspendWarehouseStmt)(nil)
 
@@ -599,11 +527,8 @@ var _ Node = (*SuspendWarehouseStmt)(nil)
 type ResumeWarehouseStmt struct {
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ResumeWarehouseStmt) Tag() NodeTag { return T_ResumeWarehouseStmt }
 
 var _ Node = (*ResumeWarehouseStmt)(nil)
 
@@ -618,11 +543,8 @@ type CreateStoragePolicyStmt struct {
 	Name        string
 	IfNotExists bool
 	Properties  []*Property
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateStoragePolicyStmt) Tag() NodeTag { return T_CreateStoragePolicyStmt }
 
 var _ Node = (*CreateStoragePolicyStmt)(nil)
 
@@ -632,11 +554,8 @@ var _ Node = (*CreateStoragePolicyStmt)(nil)
 type AlterStoragePolicyStmt struct {
 	Name       string
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterStoragePolicyStmt) Tag() NodeTag { return T_AlterStoragePolicyStmt }
 
 var _ Node = (*AlterStoragePolicyStmt)(nil)
 
@@ -646,11 +565,8 @@ var _ Node = (*AlterStoragePolicyStmt)(nil)
 type DropStoragePolicyStmt struct {
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropStoragePolicyStmt) Tag() NodeTag { return T_DropStoragePolicyStmt }
 
 var _ Node = (*DropStoragePolicyStmt)(nil)
 
@@ -670,11 +586,8 @@ type CreateRepositoryStmt struct {
 	Type       string // "S3", "HDFS", or "BROKER"
 	BrokerName string // for BROKER form only
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateRepositoryStmt) Tag() NodeTag { return T_CreateRepositoryStmt }
 
 var _ Node = (*CreateRepositoryStmt)(nil)
 
@@ -684,11 +597,8 @@ var _ Node = (*CreateRepositoryStmt)(nil)
 type AlterRepositoryStmt struct {
 	Name       string
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterRepositoryStmt) Tag() NodeTag { return T_AlterRepositoryStmt }
 
 var _ Node = (*AlterRepositoryStmt)(nil)
 
@@ -697,11 +607,8 @@ var _ Node = (*AlterRepositoryStmt)(nil)
 //	DROP REPOSITORY name
 type DropRepositoryStmt struct {
 	Name string
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropRepositoryStmt) Tag() NodeTag { return T_DropRepositoryStmt }
 
 var _ Node = (*DropRepositoryStmt)(nil)
 
@@ -716,11 +623,8 @@ type CreateFileStmt struct {
 	Name       string
 	Catalog    *ObjectName // optional {FROM | IN} catalog=qualifiedName
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateFileStmt) Tag() NodeTag { return T_CreateFileStmt }
 
 var _ Node = (*CreateFileStmt)(nil)
 
@@ -731,11 +635,8 @@ type DropFileStmt struct {
 	Name       string
 	Catalog    *ObjectName // optional {FROM | IN} catalog=qualifiedName
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropFileStmt) Tag() NodeTag { return T_DropFileStmt }
 
 var _ Node = (*DropFileStmt)(nil)
 
@@ -751,11 +652,8 @@ type CreateResourceStmt struct {
 	IfNotExists bool
 	External    bool
 	Properties  []*Property
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateResourceStmt) Tag() NodeTag { return T_CreateResourceStmt }
 
 var _ Node = (*CreateResourceStmt)(nil)
 
@@ -765,11 +663,8 @@ var _ Node = (*CreateResourceStmt)(nil)
 type AlterResourceStmt struct {
 	Name       string
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterResourceStmt) Tag() NodeTag { return T_AlterResourceStmt }
 
 var _ Node = (*AlterResourceStmt)(nil)
 
@@ -779,11 +674,8 @@ var _ Node = (*AlterResourceStmt)(nil)
 type DropResourceStmt struct {
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropResourceStmt) Tag() NodeTag { return T_DropResourceStmt }
 
 var _ Node = (*DropResourceStmt)(nil)
 

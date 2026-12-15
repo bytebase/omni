@@ -8,13 +8,6 @@ import (
 // Compile-time assertion: *File satisfies Node.
 var _ Node = (*File)(nil)
 
-// stubNode is a private test-only Node implementation that the production
-// NodeLoc switch deliberately does not handle. It exists solely to verify
-// that NodeLoc returns NoLoc() for unrecognized concrete types.
-type stubNode struct{}
-
-func (stubNode) Tag() NodeTag { return T_Invalid }
-
 // -----------------------------------------------------------------------
 // Loc tests
 // -----------------------------------------------------------------------
@@ -118,12 +111,6 @@ func TestNodeLocFile(t *testing.T) {
 	}
 }
 
-func TestNodeLocUnknown(t *testing.T) {
-	if got := NodeLoc(stubNode{}); got != NoLoc() {
-		t.Errorf("NodeLoc(stubNode) = %+v, want NoLoc()", got)
-	}
-}
-
 func TestSpanNodes(t *testing.T) {
 	a := &File{Loc: Loc{Start: 0, End: 5}}
 	b := &File{Loc: Loc{Start: 10, End: 20}}
@@ -165,10 +152,10 @@ func TestSpanNodes(t *testing.T) {
 // Walker tests
 // -----------------------------------------------------------------------
 
-// recordEvent captures one Visit call: tag is the visited node's tag,
+// recordEvent captures one Visit call: typ is the visited node's type,
 // post is true when the call is the post-order Visit(nil).
 type recordEvent struct {
-	tag  NodeTag
+	typ  reflect.Type
 	post bool
 }
 
@@ -183,7 +170,7 @@ func (r *recorder) Visit(node Node) Visitor {
 		*r.events = append(*r.events, recordEvent{post: true})
 		return nil
 	}
-	*r.events = append(*r.events, recordEvent{tag: node.Tag()})
+	*r.events = append(*r.events, recordEvent{typ: reflect.TypeOf(node)})
 	return r
 }
 
@@ -217,12 +204,12 @@ func TestWalkVisitOrder(t *testing.T) {
 	Walk(&recorder{events: &events}, outer)
 
 	want := []recordEvent{
-		{tag: T_File}, // pre-order outer
-		{tag: T_File}, // pre-order inner
-		{tag: T_File}, // pre-order leaf
-		{post: true},  // post-order leaf
-		{post: true},  // post-order inner
-		{post: true},  // post-order outer
+		{typ: reflect.TypeFor[*File]()}, // pre-order outer
+		{typ: reflect.TypeFor[*File]()}, // pre-order inner
+		{typ: reflect.TypeFor[*File]()}, // pre-order leaf
+		{post: true},                    // post-order leaf
+		{post: true},                    // post-order inner
+		{post: true},                    // post-order outer
 	}
 	if !reflect.DeepEqual(events, want) {
 		t.Errorf("visit order mismatch:\n got: %+v\nwant: %+v", events, want)
@@ -241,7 +228,7 @@ func (a *abortAtInner) Visit(node Node) Visitor {
 		*a.events = append(*a.events, recordEvent{post: true})
 		return nil
 	}
-	*a.events = append(*a.events, recordEvent{tag: node.Tag()})
+	*a.events = append(*a.events, recordEvent{typ: reflect.TypeOf(node)})
 	a.preCount++
 	if a.preCount == 2 {
 		return nil // prune children of the inner File
@@ -258,8 +245,8 @@ func TestWalkAbort(t *testing.T) {
 	// Expected: outer pre, inner pre (returned nil → no recursion, no post),
 	// outer post.
 	want := []recordEvent{
-		{tag: T_File},
-		{tag: T_File},
+		{typ: reflect.TypeFor[*File]()},
+		{typ: reflect.TypeFor[*File]()},
 		{post: true},
 	}
 	if !reflect.DeepEqual(events, want) {
@@ -303,47 +290,12 @@ func TestInspectShortCircuit(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// NodeTag tests
+// Node type tests
 // -----------------------------------------------------------------------
-
-func TestNodeTagString(t *testing.T) {
-	cases := []struct {
-		tag  NodeTag
-		want string
-	}{
-		{T_Invalid, "Invalid"},
-		{T_File, "File"},
-		{T_BeginStmt, "BeginStmt"},
-		{T_CommitStmt, "CommitStmt"},
-		{T_RollbackStmt, "RollbackStmt"},
-		{NodeTag(9999), "Unknown"},
-	}
-	for _, c := range cases {
-		if got := c.tag.String(); got != c.want {
-			t.Errorf("NodeTag(%d).String() = %q, want %q", c.tag, got, c.want)
-		}
-	}
-}
 
 // -----------------------------------------------------------------------
 // TCL (transaction control) node tests (T6.2)
 // -----------------------------------------------------------------------
-
-func TestTCLNodeTags(t *testing.T) {
-	cases := []struct {
-		node Node
-		want NodeTag
-	}{
-		{&BeginStmt{}, T_BeginStmt},
-		{&CommitStmt{}, T_CommitStmt},
-		{&RollbackStmt{}, T_RollbackStmt},
-	}
-	for _, c := range cases {
-		if got := c.node.Tag(); got != c.want {
-			t.Errorf("%T.Tag() = %v, want %v", c.node, got, c.want)
-		}
-	}
-}
 
 func TestBeginKindString(t *testing.T) {
 	cases := []struct {
@@ -369,29 +321,29 @@ func TestBeginKindString(t *testing.T) {
 func TestTCLNodesWalkNoChildren(t *testing.T) {
 	cases := []struct {
 		node Node
-		tag  NodeTag
+		typ  reflect.Type
 	}{
-		{&BeginStmt{Name: Ident{Name: "t1"}}, T_BeginStmt},
-		{&CommitStmt{Work: true}, T_CommitStmt},
-		{&RollbackStmt{Work: true}, T_RollbackStmt},
+		{&BeginStmt{Name: Ident{Name: "t1"}}, reflect.TypeFor[*BeginStmt]()},
+		{&CommitStmt{Work: true}, reflect.TypeFor[*CommitStmt]()},
+		{&RollbackStmt{Work: true}, reflect.TypeFor[*RollbackStmt]()},
 	}
 	for _, c := range cases {
 		var events []recordEvent
 		Walk(&recorder{events: &events}, c.node)
-		// A leaf node yields exactly two events: the pre-order visit (tag set)
+		// A leaf node yields exactly two events: the pre-order visit (typ set)
 		// and the post-order Visit(nil). No child pre-visits.
-		var preVisits []NodeTag
+		var preVisits []reflect.Type
 		for _, e := range events {
 			if !e.post {
-				preVisits = append(preVisits, e.tag)
+				preVisits = append(preVisits, e.typ)
 			}
 		}
 		if len(preVisits) != 1 {
 			t.Errorf("%T: walk pre-visited %d nodes, want 1 (self only): %+v", c.node, len(preVisits), preVisits)
 			continue
 		}
-		if preVisits[0] != c.tag {
-			t.Errorf("%T: pre-visit tag = %v, want %v", c.node, preVisits[0], c.tag)
+		if preVisits[0] != c.typ {
+			t.Errorf("%T: pre-visited type = %v, want %v", c.node, preVisits[0], c.typ)
 		}
 	}
 }

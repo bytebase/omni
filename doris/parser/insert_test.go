@@ -384,17 +384,6 @@ func TestInsertLocCoverage(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// NodeTag
-// ---------------------------------------------------------------------------
-
-func TestInsertNodeTag(t *testing.T) {
-	stmt := mustParseInsert(t, "INSERT INTO t VALUES (1)")
-	if stmt.Tag() != ast.T_InsertStmt {
-		t.Errorf("Tag() = %v, want T_InsertStmt", stmt.Tag())
-	}
-}
-
 // An INSERT's source is a query (DorisParser.g4:144), so a VALUES row list
 // takes the set-op and trailing clauses a query does; a bare list stays in
 // Values, which is what row counting reads.

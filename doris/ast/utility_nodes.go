@@ -29,11 +29,8 @@ type ShowStmt struct {
 	Args     string      // raw text for variant-specific args (ORDER BY, LIMIT, etc.)
 	Full     bool        // SHOW FULL TABLES / SHOW FULL COLUMNS
 	Extended bool        // SHOW EXTENDED ...
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowStmt) Tag() NodeTag { return T_ShowStmt }
 
 var _ Node = (*ShowStmt)(nil)
 
@@ -65,11 +62,8 @@ type DescribeStmt struct {
 	TableColumns  []string    // the identifier list a table alias may carry
 	Partition     []string    // opt_partition_names: the named partitions
 	TempPartition bool        // a TEMPORARY PARTITION clause was given
-	Loc           Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DescribeStmt) Tag() NodeTag { return T_DescribeStmt }
 
 var _ Node = (*DescribeStmt)(nil)
 
@@ -88,11 +82,8 @@ type ExplainStmt struct {
 	// Type is the optional explain modifier, e.g. "VERBOSE", "GRAPH", "PLAN", "".
 	Type  string
 	Query Node // the explained query (SelectStmt, InsertStmt, etc.)
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExplainStmt) Tag() NodeTag { return T_ExplainStmt }
 
 var _ Node = (*ExplainStmt)(nil)
 
@@ -109,11 +100,8 @@ type UseStmt struct {
 	Database string // database (right-hand of catalog, or sole name)
 	Catalog  string // catalog prefix before '.' (empty if absent)
 	Cluster  string // cluster suffix after '@' (empty if absent)
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UseStmt) Tag() NodeTag { return T_UseStmt }
 
 var _ Node = (*UseStmt)(nil)
 
@@ -140,11 +128,8 @@ type SetStmt struct {
 	// PropertyUser and Properties hold SET PROPERTY [FOR user] 'k' = 'v', ...
 	PropertyUser string
 	Properties   []*Property
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SetStmt) Tag() NodeTag { return T_SetStmt }
 
 var _ Node = (*SetStmt)(nil)
 
@@ -158,11 +143,8 @@ type SetItem struct {
 	UserVariable bool
 	Value        Node   // parsed expression value; may be nil when Raw is set
 	Raw          string // raw text for complex RHS
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SetItem) Tag() NodeTag { return T_SetItem }
 
 var _ Node = (*SetItem)(nil)
 
@@ -180,11 +162,8 @@ type UnsetStmt struct {
 	Scope string   // "GLOBAL", "SESSION", or ""
 	Names []string // variable names; empty when All is true
 	All   bool     // UNSET VARIABLE ALL (or UNSET VARIABLE *)
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UnsetStmt) Tag() NodeTag { return T_UnsetStmt }
 
 var _ Node = (*UnsetStmt)(nil)
 
@@ -195,10 +174,7 @@ var _ Node = (*UnsetStmt)(nil)
 // HelpStmt represents HELP 'mask'.
 type HelpStmt struct {
 	Mask string // the help topic / mask string
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *HelpStmt) Tag() NodeTag { return T_HelpStmt }
 
 var _ Node = (*HelpStmt)(nil)

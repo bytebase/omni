@@ -11,10 +11,8 @@ import "github.com/bytebase/omni/trino/ast"
 // stream, producing a Query node tree.
 //
 // Like datatypes.go's DataType and expr.go's Expr, the query nodes are
-// PARSER-PACKAGE types (not ast.Node): the Trino ast tag set is closed to the
-// ast-core nodes (File/Identifier/QualifiedName), so — matching the
-// types/expressions precedent — query nodes live in package parser and carry
-// their own Loc. They embed the Expr values produced by the expressions node;
+// PARSER-PACKAGE types. They embed the Expr values produced by the expressions
+// node;
 // later DAG nodes (parser-ddl's CREATE-TABLE-AS / CREATE-VIEW, parser-dml's
 // INSERT-from-query, analysis, deparse) embed these Query values.
 //
@@ -74,16 +72,15 @@ import "github.com/bytebase/omni/trino/ast"
 //	   relation.go.
 
 // ---------------------------------------------------------------------------
-// Query node hierarchy (parser-package; not ast.Node — see file header)
+// Query node hierarchy (parser-package — see file header)
 // ---------------------------------------------------------------------------
 
 // QueryNode is the interface implemented by every Trino query-layer node
-// produced by this node's parsers. Span returns the source byte range; concrete
-// fields are reached by a Go type switch (mirroring Expr / DataType). It is the
+// produced by this node's parsers. Concrete fields are reached by a Go type
+// switch (mirroring Expr / DataType). It is the
 // `query` / `queryTerm` / `queryPrimary` result type.
 type QueryNode interface {
-	// Span returns the source byte range covered by the query node.
-	Span() ast.Loc
+	ast.Node
 	// queryNode is a marker preventing unrelated types from satisfying QueryNode.
 	queryNode()
 }
@@ -107,11 +104,10 @@ type Query struct {
 	Offset    *OffsetClause
 	Limit     *LimitClause
 	Fetch     *FetchClause
-	Loc       ast.Loc
+	ast.Loc
 }
 
-func (n *Query) Span() ast.Loc { return n.Loc }
-func (*Query) queryNode()      {}
+func (*Query) queryNode() {}
 
 // OffsetClause is `OFFSET count [ROW|ROWS]` (the OFFSET part of queryNoWith).
 // Count is an INTEGER_VALUE_ or a `?` parameter (the rowCount rule). RowKeyword
@@ -154,43 +150,39 @@ type QuerySpec struct {
 	GroupBy       *GroupBy   // nil when absent
 	Having        Expr       // nil when absent
 	Windows       []WindowDefinition
-	Loc           ast.Loc
+	ast.Loc
 }
 
-func (n *QuerySpec) Span() ast.Loc { return n.Loc }
-func (*QuerySpec) queryNode()      {}
+func (*QuerySpec) queryNode() {}
 
 // TableQuery is the `TABLE qualifiedName` query primary (the `table` rule): a
 // shorthand for `SELECT * FROM qualifiedName`.
 type TableQuery struct {
 	Name *ast.QualifiedName
-	Loc  ast.Loc
+	ast.Loc
 }
 
-func (n *TableQuery) Span() ast.Loc { return n.Loc }
-func (*TableQuery) queryNode()      {}
+func (*TableQuery) queryNode() {}
 
 // ValuesQuery is the `VALUES expression (, expression)*` query primary (the
 // `inlineTable` rule): an inline row set. Each row is an expression (commonly a
 // rowConstructor for multi-column rows, e.g. `VALUES (1, 'a'), (2, 'b')`).
 type ValuesQuery struct {
 	Rows []Expr
-	Loc  ast.Loc
+	ast.Loc
 }
 
-func (n *ValuesQuery) Span() ast.Loc { return n.Loc }
-func (*ValuesQuery) queryNode()      {}
+func (*ValuesQuery) queryNode() {}
 
 // ParenQuery is the `( queryNoWith )` query primary (the `subquery` rule): a
 // parenthesized query expression. Inner is the wrapped queryNoWith (a Query
 // without a WITH clause but possibly with its own ORDER BY / LIMIT etc.).
 type ParenQuery struct {
 	Inner *Query
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *ParenQuery) Span() ast.Loc { return n.Loc }
-func (*ParenQuery) queryNode()      {}
+func (*ParenQuery) queryNode() {}
 
 // SelectItem is one entry of a SELECT list. Kind distinguishes the three
 // selectItem alternatives. For SelectSingle, Expr is the projected expression
@@ -286,11 +278,8 @@ type QueryStmt struct {
 	// Session holds the `WITH SESSION name = value …` properties of the
 	// rootQueryWithSession statement form; nil otherwise.
 	Session []SessionProperty
-	Loc     ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *QueryStmt) Tag() ast.NodeTag { return ast.T_Invalid }
 
 // Compile-time assertion that *QueryStmt satisfies ast.Node.
 var _ ast.Node = (*QueryStmt)(nil)
@@ -346,7 +335,7 @@ func (p *Parser) parseQueryNoWithAfter(first QueryNode) (*Query, error) {
 	if err != nil {
 		return nil, err
 	}
-	return p.finishQueryNoWith(nil, first.Span().Start, body)
+	return p.finishQueryNoWith(nil, first.GetLoc().Start, body)
 }
 
 // finishQueryNoWith parses the ORDER BY / OFFSET / LIMIT / FETCH tail of a
@@ -355,7 +344,7 @@ func (p *Parser) finishQueryNoWith(with *WithClause, start int, body QueryNode) 
 	q := &Query{
 		With: with,
 		Body: body,
-		Loc:  ast.Loc{Start: start, End: body.Span().End},
+		Loc:  ast.Loc{Start: start, End: body.GetLoc().End},
 	}
 
 	if p.cur.Kind == kwORDER {
@@ -406,7 +395,7 @@ func (p *Parser) parseOffset() (*OffsetClause, error) {
 	if err != nil {
 		return nil, err
 	}
-	oc := &OffsetClause{Count: count, Loc: ast.Loc{Start: offTok.Loc.Start, End: count.Span().End}}
+	oc := &OffsetClause{Count: count, Loc: ast.Loc{Start: offTok.Loc.Start, End: count.GetLoc().End}}
 	if tok, ok := p.match(kwROW, kwROWS); ok {
 		oc.RowKeyword = tok.Str
 		oc.Loc.End = tok.Loc.End
@@ -425,7 +414,7 @@ func (p *Parser) parseLimit() (*LimitClause, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &LimitClause{Count: count, Loc: ast.Loc{Start: limTok.Loc.Start, End: count.Span().End}}, nil
+	return &LimitClause{Count: count, Loc: ast.Loc{Start: limTok.Loc.Start, End: count.GetLoc().End}}, nil
 }
 
 // parseFetch parses `FETCH (FIRST|NEXT) rowCount? (ROW|ROWS) (ONLY | WITH TIES)`
@@ -523,7 +512,7 @@ func (p *Parser) parseQuerySpecification() (*QuerySpec, error) {
 			return nil, err
 		}
 		spec.From = rels
-		spec.Loc.End = rels[len(rels)-1].Span().End
+		spec.Loc.End = rels[len(rels)-1].GetLoc().End
 	}
 
 	if p.cur.Kind == kwWHERE {
@@ -533,7 +522,7 @@ func (p *Parser) parseQuerySpecification() (*QuerySpec, error) {
 			return nil, err
 		}
 		spec.Where = where
-		spec.Loc.End = where.Span().End
+		spec.Loc.End = where.GetLoc().End
 	}
 
 	if p.cur.Kind == kwGROUP {
@@ -552,7 +541,7 @@ func (p *Parser) parseQuerySpecification() (*QuerySpec, error) {
 			return nil, err
 		}
 		spec.Having = having
-		spec.Loc.End = having.Span().End
+		spec.Loc.End = having.GetLoc().End
 	}
 
 	if p.cur.Kind == kwWINDOW {
@@ -635,7 +624,7 @@ func (p *Parser) parseSelectItem() (SelectItem, error) {
 		item := SelectItem{
 			Kind: SelectAllFrom,
 			Expr: expr,
-			Loc:  ast.Loc{Start: expr.Span().Start, End: starTok.Loc.End},
+			Loc:  ast.Loc{Start: expr.GetLoc().Start, End: starTok.Loc.End},
 		}
 		if err := p.parseSelectAllAliases(&item); err != nil {
 			return SelectItem{}, err
@@ -645,7 +634,7 @@ func (p *Parser) parseSelectItem() (SelectItem, error) {
 
 	// `expression [[AS] column_alias]` — a projected expression with an optional
 	// alias.
-	item := SelectItem{Kind: SelectSingle, Expr: expr, Loc: expr.Span()}
+	item := SelectItem{Kind: SelectSingle, Expr: expr, Loc: expr.GetLoc()}
 	if alias, ok, err := p.parseOptionalColumnAlias(); err != nil {
 		return SelectItem{}, err
 	} else if ok {
@@ -1023,7 +1012,7 @@ func (p *Parser) parseGroupingSetOrExpr() (GroupingElement, error) {
 	return GroupingElement{
 		Kind:  GroupingExprKind,
 		Exprs: []Expr{e},
-		Loc:   e.Span(),
+		Loc:   e.GetLoc(),
 	}, nil
 }
 

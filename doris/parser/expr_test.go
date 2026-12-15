@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -1067,10 +1068,10 @@ func TestExprLoc(t *testing.T) {
 
 func TestExprWalk(t *testing.T) {
 	node := mustParseExpr(t, "a + b")
-	var tags []ast.NodeTag
+	var tags []reflect.Type
 	ast.Inspect(node, func(n ast.Node) bool {
 		if n != nil {
-			tags = append(tags, n.Tag())
+			tags = append(tags, reflect.TypeOf(n))
 		}
 		return true
 	})
@@ -1078,8 +1079,8 @@ func TestExprWalk(t *testing.T) {
 	if len(tags) < 3 {
 		t.Errorf("expected at least 3 visited nodes, got %d: %v", len(tags), tags)
 	}
-	if tags[0] != ast.T_BinaryExpr {
-		t.Errorf("first tag = %v, want BinaryExpr", tags[0])
+	if tags[0] != reflect.TypeFor[*ast.BinaryExpr]() {
+		t.Errorf("first type = %v, want BinaryExpr", tags[0])
 	}
 }
 

@@ -6,10 +6,8 @@ package ast
 // RawStmt wraps a raw (unparsed) statement.
 type RawStmt struct {
 	Stmt Node // raw statement
-	Loc  Loc  // source location range (Start = start offset, End = start + length)
+	Loc       // source location range (Start = start offset, End = start + length)
 }
-
-func (n *RawStmt) Tag() NodeTag { return T_RawStmt }
 
 // SelectStmt represents a SELECT statement.
 // This is output by the parser for SELECT, VALUES, and table references.
@@ -42,10 +40,8 @@ type SelectStmt struct {
 	Larg *SelectStmt  // left child
 	Rarg *SelectStmt  // right child
 
-	Loc Loc // source location range
+	Loc // source location range
 }
-
-func (n *SelectStmt) Tag() NodeTag { return T_SelectStmt }
 
 // InsertStmt represents an INSERT statement.
 type InsertStmt struct {
@@ -57,10 +53,8 @@ type InsertStmt struct {
 	WithClause       *WithClause       // WITH clause
 	Override         OverridingKind    // OVERRIDING clause
 
-	Loc Loc // source location range
+	Loc // source location range
 }
-
-func (n *InsertStmt) Tag() NodeTag { return T_InsertStmt }
 
 // UpdateStmt represents an UPDATE statement.
 type UpdateStmt struct {
@@ -71,10 +65,8 @@ type UpdateStmt struct {
 	ReturningClause *ReturningClause // RETURNING clause
 	WithClause      *WithClause      // WITH clause
 
-	Loc Loc // source location range
+	Loc // source location range
 }
-
-func (n *UpdateStmt) Tag() NodeTag { return T_UpdateStmt }
 
 // DeleteStmt represents a DELETE statement.
 type DeleteStmt struct {
@@ -84,10 +76,8 @@ type DeleteStmt struct {
 	ReturningClause *ReturningClause // RETURNING clause
 	WithClause      *WithClause      // WITH clause
 
-	Loc Loc // source location range
+	Loc // source location range
 }
-
-func (n *DeleteStmt) Tag() NodeTag { return T_DeleteStmt }
 
 // CreateStmt represents a CREATE TABLE statement.
 type CreateStmt struct {
@@ -103,10 +93,8 @@ type CreateStmt struct {
 	Tablespacename string         // table space to use, or NULL
 	AccessMethod   string         // table access method
 	IfNotExists    bool           // just do nothing if it already exists?
-	Loc            Loc            // token location
+	Loc                           // token location
 }
-
-func (n *CreateStmt) Tag() NodeTag { return T_CreateStmt }
 
 // ViewStmt represents a CREATE VIEW statement.
 type ViewStmt struct {
@@ -116,10 +104,8 @@ type ViewStmt struct {
 	Replace         bool      // replace an existing view?
 	Options         *List     // options from WITH clause
 	WithCheckOption int       // WITH CHECK OPTION
-	Loc             Loc       // token location
+	Loc                       // token location
 }
-
-func (n *ViewStmt) Tag() NodeTag { return T_ViewStmt }
 
 // IndexStmt represents a CREATE INDEX statement.
 type IndexStmt struct {
@@ -147,10 +133,8 @@ type IndexStmt struct {
 	Concurrent                  bool      // should this be a concurrent index build?
 	IfNotExists                 bool      // just do nothing if index already exists?
 	ResetDefaultTblspc          bool      // reset default_tablespace prior to executing
-	Loc                         Loc       // token location
+	Loc                                   // token location
 }
-
-func (n *IndexStmt) Tag() NodeTag { return T_IndexStmt }
 
 // DropStmt represents a DROP statement.
 type DropStmt struct {
@@ -159,10 +143,8 @@ type DropStmt struct {
 	Behavior   int   // RESTRICT or CASCADE behavior (DropBehavior)
 	Missing_ok bool  // skip error if object is missing?
 	Concurrent bool  // drop index concurrently?
-	Loc        Loc   // token location
+	Loc              // token location
 }
-
-func (n *DropStmt) Tag() NodeTag { return T_DropStmt }
 
 // AlterTableStmt represents an ALTER TABLE statement.
 type AlterTableStmt struct {
@@ -170,10 +152,8 @@ type AlterTableStmt struct {
 	Cmds       *List     // list of subcommands (AlterTableCmd)
 	ObjType    int       // type of object (ObjectType)
 	Missing_ok bool      // skip error if table missing
-	Loc        Loc       // token location
+	Loc                  // token location
 }
-
-func (n *AlterTableStmt) Tag() NodeTag { return T_AlterTableStmt }
 
 // AlterTableCmd represents a subcommand of ALTER TABLE.
 type AlterTableCmd struct {
@@ -184,10 +164,8 @@ type AlterTableCmd struct {
 	Def        Node // definition of new column, index, constraint, etc.
 	Behavior   int  // RESTRICT or CASCADE for DROP cases
 	Missing_ok bool
-	Loc        Loc // token location
+	Loc        // token location
 }
-
-func (n *AlterTableCmd) Tag() NodeTag { return T_AlterTableCmd }
 
 // ATAlterConstraint is the definition of ALTER TABLE ... ALTER CONSTRAINT:
 // which of the constraint's properties the statement changes, and to what.
@@ -204,20 +182,16 @@ type ATAlterConstraint struct {
 	Initdeferred        bool   // INITIALLY DEFERRED?
 	AlterInheritability bool   // changing inheritability properties?
 	Noinherit           bool   // NO INHERIT?
-	Loc                 Loc    // the constraint's name through its last attribute
+	Loc                        // the constraint's name through its last attribute
 }
-
-func (n *ATAlterConstraint) Tag() NodeTag { return T_ATAlterConstraint }
 
 // ReplicaIdentityStmt represents the target of ALTER TABLE ... REPLICA IDENTITY.
 // Leaf AST node (no child Node fields), so genwalker omits it from walk_generated.go.
 type ReplicaIdentityStmt struct {
 	IdentityType byte   // 'd'=DEFAULT, 'f'=FULL, 'n'=NOTHING, 'i'=USING INDEX
 	Name         string // index name for 'i'
-	Loc          Loc    // token location
+	Loc                 // token location
 }
-
-func (n *ReplicaIdentityStmt) Tag() NodeTag { return T_ReplicaIdentityStmt }
 
 // AlterTableMoveAllStmt represents ALTER TABLE/INDEX/MATERIALIZED VIEW ALL IN TABLESPACE.
 type AlterTableMoveAllStmt struct {
@@ -226,10 +200,8 @@ type AlterTableMoveAllStmt struct {
 	Roles              *List  // List of roles to move objects of
 	NewTablespacename  string // target tablespace
 	Nowait             bool
-	Loc                Loc // token location
+	Loc                // token location
 }
-
-func (n *AlterTableMoveAllStmt) Tag() NodeTag { return T_AlterTableMoveAllStmt }
 
 // CreateSchemaStmt represents a CREATE SCHEMA statement.
 type CreateSchemaStmt struct {
@@ -237,10 +209,8 @@ type CreateSchemaStmt struct {
 	Authrole    *RoleSpec // the owner of the created schema
 	SchemaElts  *List     // schema components (list of parsetrees)
 	IfNotExists bool      // just do nothing if schema already exists?
-	Loc         Loc       // token location
+	Loc                   // token location
 }
-
-func (n *CreateSchemaStmt) Tag() NodeTag { return T_CreateSchemaStmt }
 
 // RangeVar represents a range variable (table/view reference).
 type RangeVar struct {
@@ -250,19 +220,15 @@ type RangeVar struct {
 	Inh            bool   // expand rel by inheritance? recursively act on children?
 	Relpersistence byte   // see RELPERSISTENCE_* in pg_class.h
 	Alias          *Alias // table alias & optional column aliases
-	Loc            Loc    // token location, or -1 if unknown
+	Loc                   // token location, or -1 if unknown
 }
-
-func (n *RangeVar) Tag() NodeTag { return T_RangeVar }
 
 // Alias represents an alias (AS clause).
 type Alias struct {
 	Aliasname string // aliased rel name
 	Colnames  *List  // optional list of column aliases
-	Loc       Loc    // token location covering the alias text (including column list if present)
+	Loc              // token location covering the alias text (including column list if present)
 }
-
-func (n *Alias) Tag() NodeTag { return T_Alias }
 
 // IntoClause represents SELECT INTO clause.
 type IntoClause struct {
@@ -274,18 +240,14 @@ type IntoClause struct {
 	TableSpaceName string         // table space to use, or NULL
 	ViewQuery      Node           // materialized view's SELECT query
 	SkipData       bool           // true for WITH NO DATA
-	Loc            Loc            // token location
+	Loc                           // token location
 }
-
-func (n *IntoClause) Tag() NodeTag { return T_IntoClause }
 
 // ColumnRef represents a column reference (foo.bar.baz).
 type ColumnRef struct {
 	Fields *List // field names (String nodes) or A_Star
-	Loc    Loc   // token location, or -1 if unknown
+	Loc          // token location, or -1 if unknown
 }
-
-func (n *ColumnRef) Tag() NodeTag { return T_ColumnRef }
 
 // ResTarget represents a result target in SELECT's target list, or
 // a column name in INSERT/UPDATE.
@@ -293,20 +255,16 @@ type ResTarget struct {
 	Name        string // column name or NULL
 	Indirection *List  // subscripts, field names, and '*'
 	Val         Node   // the value expression to compute or assign
-	Loc         Loc    // token location, or -1 if unknown
+	Loc                // token location, or -1 if unknown
 }
-
-func (n *ResTarget) Tag() NodeTag { return T_ResTarget }
 
 // MultiAssignRef is an element of a row source expression for UPDATE SET (a,b) = expr.
 type MultiAssignRef struct {
 	Source   Node // the row-valued expression
 	Colno    int  // column number for this target (1..n)
 	Ncolumns int  // number of targets in the construct
-	Loc      Loc  // token location
+	Loc           // token location
 }
-
-func (n *MultiAssignRef) Tag() NodeTag { return T_MultiAssignRef }
 
 // A_Expr represents an expression with an operator.
 type A_Expr struct {
@@ -314,28 +272,22 @@ type A_Expr struct {
 	Name  *List       // possibly-qualified name of operator
 	Lexpr Node        // left argument, or NULL if none
 	Rexpr Node        // right argument, or NULL if none
-	Loc   Loc         // token location, or -1 if unknown
+	Loc               // token location, or -1 if unknown
 }
-
-func (n *A_Expr) Tag() NodeTag { return T_A_Expr }
 
 // A_Const represents a constant value.
 type A_Const struct {
 	Isnull bool // if true, value is NULL
 	Val    Node // value (Integer, Float, Boolean, String, or BitString node; or NULL if isnull)
-	Loc    Loc  // token location, or -1 if unknown
+	Loc         // token location, or -1 if unknown
 }
-
-func (n *A_Const) Tag() NodeTag { return T_A_Const }
 
 // TypeCast represents a CAST expression.
 type TypeCast struct {
 	Arg      Node      // the expression being casted
 	TypeName *TypeName // the target type
-	Loc      Loc       // token location, or -1 if unknown
+	Loc                // token location, or -1 if unknown
 }
-
-func (n *TypeCast) Tag() NodeTag { return T_TypeCast }
 
 // FuncCall represents a function call.
 type FuncCall struct {
@@ -349,20 +301,16 @@ type FuncCall struct {
 	AggDistinct    bool  // arguments were labeled DISTINCT
 	FuncVariadic   bool  // last argument was labeled VARIADIC
 	FuncFormat     int   // how to display function call (CoercionForm)
-	Loc            Loc   // token location, or -1 if unknown
+	Loc                  // token location, or -1 if unknown
 }
-
-func (n *FuncCall) Tag() NodeTag { return T_FuncCall }
 
 // NamedArgExpr represents a named argument in a function call.
 type NamedArgExpr struct {
 	Arg       Node   // the argument expression
 	Name      string // the name
 	Argnumber int    // argument's number in positional notation
-	Loc       Loc    // argument name location, or -1 if unknown
+	Loc              // argument name location, or -1 if unknown
 }
-
-func (n *NamedArgExpr) Tag() NodeTag { return T_NamedArgExpr }
 
 // TypeName represents a data type name.
 type TypeName struct {
@@ -373,10 +321,8 @@ type TypeName struct {
 	Typmods     *List // type modifier expression(s)
 	Typemod     int32 // prespecified type modifier
 	ArrayBounds *List // array bounds
-	Loc         Loc   // token location, or -1 if unknown
+	Loc               // token location, or -1 if unknown
 }
-
-func (n *TypeName) Tag() NodeTag { return T_TypeName }
 
 // ColumnDef represents a column definition in CREATE TABLE.
 type ColumnDef struct {
@@ -398,10 +344,8 @@ type ColumnDef struct {
 	CollOid          Oid            // collation OID
 	Constraints      *List          // other constraints on column
 	Fdwoptions       *List          // per-column FDW options
-	Loc              Loc            // parse location, or -1 if none/unknown
+	Loc                             // parse location, or -1 if none/unknown
 }
-
-func (n *ColumnDef) Tag() NodeTag { return T_ColumnDef }
 
 // Constraint represents a constraint definition in CREATE TABLE.
 //
@@ -416,7 +360,7 @@ type Constraint struct {
 	Initdeferred       bool       // INITIALLY DEFERRED?
 	IsEnforced         bool       // enforced constraint?
 	EnforcedSpecified  bool       // ENFORCED or NOT ENFORCED written?
-	Loc                Loc        // token location, or -1 if unknown
+	Loc                           // token location, or -1 if unknown
 	IsNoInherit        bool       // NO INHERIT?
 	RawExpr            Node       // CHECK expression (raw parse tree)
 	CookedExpr         string     // CHECK expression (cooked)
@@ -448,27 +392,21 @@ type Constraint struct {
 	InitiallyValid     bool       // mark the new constraint as valid?
 }
 
-func (n *Constraint) Tag() NodeTag { return T_Constraint }
-
 // SortBy represents ORDER BY clause item.
 type SortBy struct {
 	Node        Node        // expression to sort on
 	SortbyDir   SortByDir   // ASC/DESC/USING/default
 	SortbyNulls SortByNulls // NULLS FIRST/LAST
 	UseOp       *List       // name of op to use, if SORTBY_USING
-	Loc         Loc         // operator location, or -1 if none/unknown
+	Loc                     // operator location, or -1 if none/unknown
 }
-
-func (n *SortBy) Tag() NodeTag { return T_SortBy }
 
 // WithClause represents WITH clause (common table expressions).
 type WithClause struct {
 	Ctes      *List // list of CommonTableExprs
 	Recursive bool  // true = WITH RECURSIVE
-	Loc       Loc
+	Loc
 }
-
-func (n *WithClause) Tag() NodeTag { return T_WithClause }
 
 // CommonTableExpr represents a single CTE in a WITH clause.
 type CommonTableExpr struct {
@@ -478,7 +416,7 @@ type CommonTableExpr struct {
 	Ctequery         Node   // the CTE's subquery
 	SearchClause     Node   // SEARCH clause
 	CycleClause      Node   // CYCLE clause
-	Loc              Loc    // token location, or -1 if unknown
+	Loc                     // token location, or -1 if unknown
 	Cterecursive     bool   // is this CTE actually recursive?
 	Cterefcount      int    // number of RTEs referencing this CTE
 	Ctecolnames      *List  // list of output column names
@@ -487,17 +425,13 @@ type CommonTableExpr struct {
 	Ctecolcollations *List  // OID list of column collation OIDs
 }
 
-func (n *CommonTableExpr) Tag() NodeTag { return T_CommonTableExpr }
-
 // CTESearchClause represents the SEARCH clause in a recursive CTE.
 type CTESearchClause struct {
 	SearchColList      *List  // list of column names to search by
 	SearchBreadthFirst bool   // true = BREADTH FIRST, false = DEPTH FIRST
 	SearchSeqColumn    string // name of the output ordering column
-	Loc                Loc
+	Loc
 }
-
-func (n *CTESearchClause) Tag() NodeTag { return T_CTESearchClause }
 
 // CTECycleClause represents the CYCLE clause in a recursive CTE.
 type CTECycleClause struct {
@@ -510,37 +444,29 @@ type CTECycleClause struct {
 	CycleMarkTypmod    int32
 	CycleMarkCollation Oid
 	CycleMarkNeop      Oid
-	Loc                Loc
+	Loc
 }
-
-func (n *CTECycleClause) Tag() NodeTag { return T_CTECycleClause }
 
 // RoleSpec represents a role specification.
 type RoleSpec struct {
 	Roletype int    // type of role (RoleSpecType)
 	Rolename string // filled only for ROLESPEC_CSTRING
-	Loc      Loc    // token location, or -1 if unknown
+	Loc             // token location, or -1 if unknown
 }
-
-func (n *RoleSpec) Tag() NodeTag { return T_RoleSpec }
 
 // CollateClause represents COLLATE clause.
 type CollateClause struct {
 	Arg      Node  // input expression
 	Collname *List // possibly-qualified collation name
-	Loc      Loc   // token location, or -1 if unknown
+	Loc            // token location, or -1 if unknown
 }
-
-func (n *CollateClause) Tag() NodeTag { return T_CollateClause }
 
 // PartitionSpec represents PARTITION BY clause.
 type PartitionSpec struct {
 	Strategy   string // partitioning strategy (PARTITION_STRATEGY_*)
 	PartParams *List  // partition key list
-	Loc        Loc    // token location, or -1 if unknown
+	Loc               // token location, or -1 if unknown
 }
-
-func (n *PartitionSpec) Tag() NodeTag { return T_PartitionSpec }
 
 // PartitionElem represents a single partition key element.
 type PartitionElem struct {
@@ -548,10 +474,8 @@ type PartitionElem struct {
 	Expr      Node   // expression to partition on, or nil
 	Collation *List  // name of collation; nil = default
 	Opclass   *List  // name of desired opclass; nil = default
-	Loc       Loc    // token location, or -1 if unknown
+	Loc              // token location, or -1 if unknown
 }
-
-func (n *PartitionElem) Tag() NodeTag { return T_PartitionElem }
 
 // PartitionBoundSpec represents a partition bound specification.
 type PartitionBoundSpec struct {
@@ -562,20 +486,16 @@ type PartitionBoundSpec struct {
 	Listdatums  *List // list of Consts (or Exprs) for LIST
 	Lowerdatums *List // list of Consts (or Exprs) for RANGE lower
 	Upperdatums *List // list of Consts (or Exprs) for RANGE upper
-	Loc         Loc
+	Loc
 }
-
-func (n *PartitionBoundSpec) Tag() NodeTag { return T_PartitionBoundSpec }
 
 // PartitionCmd represents ALTER TABLE ATTACH/DETACH PARTITION.
 type PartitionCmd struct {
 	Name       *RangeVar           // partition to attach/detach
 	Bound      *PartitionBoundSpec // FOR VALUES, if attaching
 	Concurrent bool
-	Loc        Loc // token location
+	Loc        // token location
 }
-
-func (n *PartitionCmd) Tag() NodeTag { return T_PartitionCmd }
 
 // OnConflictClause represents ON CONFLICT clause.
 type OnConflictClause struct {
@@ -583,10 +503,8 @@ type OnConflictClause struct {
 	Infer       *InferClause
 	TargetList  *List // SET clause for DO UPDATE
 	WhereClause Node  // WHERE clause for DO UPDATE
-	Loc         Loc   // token location, or -1 if unknown
+	Loc               // token location, or -1 if unknown
 }
-
-func (n *OnConflictClause) Tag() NodeTag { return T_OnConflictClause }
 
 // ReturningOption is one option of a RETURNING WITH (...) list: the alias
 // OLD or NEW goes by in the RETURNING list. Loc runs from the OLD or NEW
@@ -596,10 +514,8 @@ func (n *OnConflictClause) Tag() NodeTag { return T_OnConflictClause }
 type ReturningOption struct {
 	Option ReturningOptionKind // OLD or NEW
 	Value  string              // the alias
-	Loc    Loc
+	Loc
 }
-
-func (n *ReturningOption) Tag() NodeTag { return T_ReturningOption }
 
 // ReturningClause is a RETURNING clause: its WITH (...) options and its
 // target list. Loc runs from RETURNING to the end of the target list.
@@ -608,20 +524,16 @@ func (n *ReturningOption) Tag() NodeTag { return T_ReturningOption }
 type ReturningClause struct {
 	Options *List // ReturningOption nodes, nil without WITH (...)
 	Exprs   *List // ResTarget nodes
-	Loc     Loc
+	Loc
 }
-
-func (n *ReturningClause) Tag() NodeTag { return T_ReturningClause }
 
 // InferClause represents ON CONFLICT index inference clause.
 type InferClause struct {
 	IndexElems  *List  // IndexElems to infer unique index
 	WhereClause Node   // qualification (partial-index predicate)
 	Conname     string // constraint name
-	Loc         Loc    // token location, or -1 if unknown
+	Loc                // token location, or -1 if unknown
 }
-
-func (n *InferClause) Tag() NodeTag { return T_InferClause }
 
 // DefElem represents a generic definition element.
 type DefElem struct {
@@ -629,46 +541,36 @@ type DefElem struct {
 	Defname      string // option name
 	Arg          Node   // option value (can be integer, string, TypeName, etc)
 	Defaction    int    // unspecified action, or SET/ADD/DROP (DefElemAction)
-	Loc          Loc    // token location, or -1 if unknown
+	Loc                 // token location, or -1 if unknown
 }
-
-func (n *DefElem) Tag() NodeTag { return T_DefElem }
 
 // LockingClause represents FOR UPDATE/SHARE clause.
 type LockingClause struct {
 	LockedRels *List // FOR UPDATE/SHARE relations
 	Strength   int   // LockClauseStrength
 	WaitPolicy int   // LockWaitPolicy
-	Loc        Loc   // token location
+	Loc              // token location
 }
-
-func (n *LockingClause) Tag() NodeTag { return T_LockingClause }
 
 // A_Star represents '*' appearing in expression.
 type A_Star struct {
-	Loc Loc // token location
+	Loc // token location
 }
-
-func (n *A_Star) Tag() NodeTag { return T_A_Star }
 
 // A_Indices represents array subscript or slice.
 type A_Indices struct {
 	IsSlice bool // true if slice (i.e., [ : ])
 	Lidx    Node // slice lower bound, if any
 	Uidx    Node // subscript, or slice upper bound if any
-	Loc     Loc  // token location
+	Loc          // token location
 }
-
-func (n *A_Indices) Tag() NodeTag { return T_A_Indices }
 
 // A_Indirection represents field selection or array subscripting.
 type A_Indirection struct {
 	Arg         Node  // the thing being selected from
 	Indirection *List // subscripts and/or field names and/or *
-	Loc         Loc   // token location
+	Loc               // token location
 }
-
-func (n *A_Indirection) Tag() NodeTag { return T_A_Indirection }
 
 // WindowDef represents WINDOW clause definition.
 type WindowDef struct {
@@ -679,10 +581,8 @@ type WindowDef struct {
 	FrameOptions    int    // frame_clause options, see WindowDef comments
 	StartOffset     Node   // expression for starting bound, if any
 	EndOffset       Node   // expression for ending bound, if any
-	Loc             Loc    // parse location, or -1 if none/unknown
+	Loc                    // parse location, or -1 if none/unknown
 }
-
-func (n *WindowDef) Tag() NodeTag { return T_WindowDef }
 
 // JoinExpr represents a JOIN expression.
 type JoinExpr struct {
@@ -695,10 +595,8 @@ type JoinExpr struct {
 	Quals       Node     // qualifications on join, if any
 	Alias       *Alias   // user-written alias clause, if any
 	Rtindex     int      // RT index assigned for join, or 0
-	Loc         Loc      // token location
+	Loc                  // token location
 }
-
-func (n *JoinExpr) Tag() NodeTag { return T_JoinExpr }
 
 // IndexElem represents a column reference in an index definition.
 type IndexElem struct {
@@ -710,28 +608,22 @@ type IndexElem struct {
 	Opclassopts   *List       // operator class parameters
 	Ordering      SortByDir   // ASC/DESC/default
 	NullsOrdering SortByNulls // FIRST/LAST/default
-	Loc           Loc         // token location
+	Loc                       // token location
 }
-
-func (n *IndexElem) Tag() NodeTag { return T_IndexElem }
 
 // ParamRef represents $n parameter reference.
 type ParamRef struct {
 	Number int // number of the parameter
-	Loc    Loc // token location, or -1 if unknown
+	Loc        // token location, or -1 if unknown
 }
-
-func (n *ParamRef) Tag() NodeTag { return T_ParamRef }
 
 // CurrentOfExpr represents WHERE CURRENT OF cursor_name.
 type CurrentOfExpr struct {
 	CvarNo      int    // RT index of target relation
 	CursorName  string // name of referenced cursor
 	CursorParam int    // refcursor parameter number
-	Loc         Loc    // token location
+	Loc                // token location
 }
-
-func (n *CurrentOfExpr) Tag() NodeTag { return T_CurrentOfExpr }
 
 // SubLink represents a subquery appearing in an expression.
 type SubLink struct {
@@ -740,19 +632,15 @@ type SubLink struct {
 	Testexpr    Node  // outer-query test for ANY/ALL/ROWCOMPARE
 	OperName    *List // originally specified operator name
 	Subselect   Node  // subselect as Query* or raw parsetree
-	Loc         Loc   // token location, or -1 if unknown
+	Loc               // token location, or -1 if unknown
 }
-
-func (n *SubLink) Tag() NodeTag { return T_SubLink }
 
 // BoolExpr represents AND/OR/NOT expression.
 type BoolExpr struct {
 	Boolop BoolExprType // AND/OR/NOT
 	Args   *List        // arguments to this expression
-	Loc    Loc          // token location, or -1 if unknown
+	Loc                 // token location, or -1 if unknown
 }
-
-func (n *BoolExpr) Tag() NodeTag { return T_BoolExpr }
 
 // NullTestType represents NULL test types.
 type NullTestType int
@@ -767,10 +655,8 @@ type NullTest struct {
 	Arg          Node         // input expression
 	Nulltesttype NullTestType // IS NULL, IS NOT NULL
 	Argisrow     bool         // T to perform field-by-field null checks
-	Loc          Loc          // token location, or -1 if unknown
+	Loc                       // token location, or -1 if unknown
 }
-
-func (n *NullTest) Tag() NodeTag { return T_NullTest }
 
 // BoolTestType represents boolean test types.
 type BoolTestType int
@@ -788,20 +674,16 @@ const (
 type BooleanTest struct {
 	Arg          Node         // input expression
 	Booltesttype BoolTestType // test type
-	Loc          Loc          // token location, or -1 if unknown
+	Loc                       // token location, or -1 if unknown
 }
-
-func (n *BooleanTest) Tag() NodeTag { return T_BooleanTest }
 
 // RangeSubselect represents a subquery appearing in a FROM clause.
 type RangeSubselect struct {
 	Lateral  bool   // does it have LATERAL prefix?
 	Subquery Node   // the untransformed sub-select clause
 	Alias    *Alias // table alias & optional column aliases
-	Loc      Loc    // token location
+	Loc             // token location
 }
-
-func (n *RangeSubselect) Tag() NodeTag { return T_RangeSubselect }
 
 // RangeFunction represents a function appearing in FROM clause.
 type RangeFunction struct {
@@ -811,10 +693,8 @@ type RangeFunction struct {
 	Functions  *List  // list of RangeFunction items
 	Alias      *Alias // table alias & optional column aliases
 	Coldeflist *List  // list of ColumnDef nodes for ROWS FROM()
-	Loc        Loc    // token location
+	Loc               // token location
 }
-
-func (n *RangeFunction) Tag() NodeTag { return T_RangeFunction }
 
 // RangeTableSample represents TABLESAMPLE appearing in FROM clause.
 type RangeTableSample struct {
@@ -822,10 +702,8 @@ type RangeTableSample struct {
 	Method     *List // sampling method name (possibly schema qualified)
 	Args       *List // argument(s) for sampling method
 	Repeatable Node  // REPEATABLE expression, or NULL if none
-	Loc        Loc   // method name location, or -1 if unknown
+	Loc              // method name location, or -1 if unknown
 }
-
-func (n *RangeTableSample) Tag() NodeTag { return T_RangeTableSample }
 
 // TableLikeClause represents LIKE clause in CREATE TABLE.
 type TableLikeClause struct {
@@ -834,10 +712,8 @@ type TableLikeClause struct {
 	RelationOid   Oid       // set during parse analysis to the OID of the relation
 	Columns       *List     // list of ColumnDef nodes
 	AncillaryData *List     // list of DefElem nodes for INDEX etc
-	Loc           Loc       // token location
+	Loc                     // token location
 }
-
-func (n *TableLikeClause) Tag() NodeTag { return T_TableLikeClause }
 
 // CaseExpr represents a CASE expression.
 type CaseExpr struct {
@@ -846,29 +722,23 @@ type CaseExpr struct {
 	Arg        Node  // implicit equality comparison argument
 	Args       *List // the arguments (list of CaseWhen)
 	Defresult  Node  // the default result (ELSE clause)
-	Loc        Loc   // token location, or -1 if unknown
+	Loc              // token location, or -1 if unknown
 }
-
-func (n *CaseExpr) Tag() NodeTag { return T_CaseExpr }
 
 // CaseWhen represents a WHEN clause in a CASE expression.
 type CaseWhen struct {
 	Expr   Node // condition expression
 	Result Node // substitution result
-	Loc    Loc  // token location, or -1 if unknown
+	Loc         // token location, or -1 if unknown
 }
-
-func (n *CaseWhen) Tag() NodeTag { return T_CaseWhen }
 
 // CoalesceExpr represents a COALESCE expression.
 type CoalesceExpr struct {
 	Coalescetype   Oid   // type of expression result
 	Coalescecollid Oid   // OID of collation, or InvalidOid if none
 	Args           *List // the arguments
-	Loc            Loc   // token location, or -1 if unknown
+	Loc                  // token location, or -1 if unknown
 }
-
-func (n *CoalesceExpr) Tag() NodeTag { return T_CoalesceExpr }
 
 // MinMaxExpr represents a GREATEST or LEAST expression.
 type MinMaxExpr struct {
@@ -876,7 +746,7 @@ type MinMaxExpr struct {
 	Minmaxcollid Oid      // OID of collation of result
 	Op           MinMaxOp // GREATEST or LEAST
 	Args         *List    // the arguments
-	Loc          Loc      // token location, or -1 if unknown
+	Loc                   // token location, or -1 if unknown
 }
 
 // MinMaxOp represents GREATEST vs LEAST.
@@ -887,42 +757,34 @@ const (
 	IS_LEAST
 )
 
-func (n *MinMaxExpr) Tag() NodeTag { return T_MinMaxExpr }
-
 // RowExpr represents a ROW() or (a, b, c) expression.
 type RowExpr struct {
 	Args      *List        // the fields
 	RowTypeid Oid          // RECORDOID or a composite type's ID
 	RowFormat CoercionForm // how to display this node
 	Colnames  *List        // list of String, or NIL
-	Loc       Loc          // token location, or -1 if unknown
+	Loc                    // token location, or -1 if unknown
 }
-
-func (n *RowExpr) Tag() NodeTag { return T_RowExpr }
 
 // A_ArrayExpr represents an ARRAY[] construct in raw parse tree.
 type A_ArrayExpr struct {
 	Elements *List // array element expressions
-	Loc      Loc   // token location, or -1 if unknown
+	Loc            // token location, or -1 if unknown
 }
-
-func (n *A_ArrayExpr) Tag() NodeTag { return T_A_ArrayExpr }
 
 // GroupingFunc represents a GROUPING(...) expression.
 type GroupingFunc struct {
 	Args        *List  // arguments, not evaluated but kept for benefit of EXPLAIN etc.
 	Refs        *List  // ressortgrouprefs of arguments
 	Agglevelsup uint32 // same as Aggref.agglevelsup
-	Loc         Loc    // token location, or -1 if unknown
+	Loc                // token location, or -1 if unknown
 }
-
-func (n *GroupingFunc) Tag() NodeTag { return T_GroupingFunc }
 
 // GroupingSet represents a CUBE, ROLLUP, or GROUPING SETS clause.
 type GroupingSet struct {
 	Kind    GroupingSetKind // GROUPING SETS, CUBE, ROLLUP
 	Content *List           // content of the set
-	Loc     Loc             // token location, or -1 if unknown
+	Loc                     // token location, or -1 if unknown
 }
 
 // GroupingSetKind represents the kind of grouping set.
@@ -936,8 +798,6 @@ const (
 	GROUPING_SET_SETS
 )
 
-func (n *GroupingSet) Tag() NodeTag { return T_GroupingSet }
-
 // MergeStmt represents a MERGE statement.
 type MergeStmt struct {
 	Relation         *RangeVar        // target relation to merge into
@@ -947,10 +807,8 @@ type MergeStmt struct {
 	ReturningClause  *ReturningClause // RETURNING clause
 	WithClause       *WithClause      // WITH clause
 
-	Loc Loc // source location range
+	Loc // source location range
 }
-
-func (n *MergeStmt) Tag() NodeTag { return T_MergeStmt }
 
 // MergeWhenClause represents a WHEN clause in MERGE statement.
 type MergeWhenClause struct {
@@ -960,7 +818,7 @@ type MergeWhenClause struct {
 	Values      *List          // VALUES for INSERT (NULL for UPDATE/DELETE)
 	Override    OverridingKind // OVERRIDING clause for INSERT
 	CommandType CmdType        // INSERT/UPDATE/DELETE
-	Loc         Loc            // token location
+	Loc                        // token location
 }
 
 // MergeMatchKind represents the match kind for MERGE.
@@ -972,27 +830,21 @@ const (
 	MERGE_WHEN_NOT_MATCHED_BY_TARGET
 )
 
-func (n *MergeWhenClause) Tag() NodeTag { return T_MergeWhenClause }
-
 // TruncateStmt represents a TRUNCATE statement.
 type TruncateStmt struct {
 	Relations   *List        // list of relation names to truncate
 	RestartSeqs bool         // restart owned sequences?
 	Behavior    DropBehavior // RESTRICT or CASCADE behavior
-	Loc         Loc          // token location
+	Loc                      // token location
 }
-
-func (n *TruncateStmt) Tag() NodeTag { return T_TruncateStmt }
 
 // CommentStmt represents a COMMENT statement.
 type CommentStmt struct {
 	Objtype ObjectType // object kind
 	Object  Node       // qualified name of object
 	Comment string     // comment to insert, or NULL to drop
-	Loc     Loc        // token location
+	Loc                // token location
 }
-
-func (n *CommentStmt) Tag() NodeTag { return T_CommentStmt }
 
 // CreateSeqStmt represents a CREATE SEQUENCE statement.
 type CreateSeqStmt struct {
@@ -1002,10 +854,8 @@ type CreateSeqStmt struct {
 	ForIdentity bool      // for GENERATED ... AS IDENTITY
 	IfNotExists bool      // just do nothing if it already exists?
 
-	Loc Loc // source location range
+	Loc // source location range
 }
-
-func (n *CreateSeqStmt) Tag() NodeTag { return T_CreateSeqStmt }
 
 // AlterSeqStmt represents an ALTER SEQUENCE statement.
 type AlterSeqStmt struct {
@@ -1013,10 +863,8 @@ type AlterSeqStmt struct {
 	Options     *List     // list of DefElem
 	ForIdentity bool      // for GENERATED ... AS IDENTITY
 	MissingOk   bool      // skip if sequence doesn't exist?
-	Loc         Loc       // token location
+	Loc                   // token location
 }
-
-func (n *AlterSeqStmt) Tag() NodeTag { return T_AlterSeqStmt }
 
 // CreateFunctionStmt represents a CREATE FUNCTION statement.
 type CreateFunctionStmt struct {
@@ -1027,19 +875,15 @@ type CreateFunctionStmt struct {
 	Options     *List     // list of DefElem
 	SqlBody     Node      // SQL body, or NULL
 
-	Loc Loc // source location range
+	Loc // source location range
 }
-
-func (n *CreateFunctionStmt) Tag() NodeTag { return T_CreateFunctionStmt }
 
 // ReturnStmt represents a RETURN statement in SQL-standard function bodies.
 type ReturnStmt struct {
 	Returnval Node // return value expression
 
-	Loc Loc // source location range
+	Loc // source location range
 }
-
-func (n *ReturnStmt) Tag() NodeTag { return T_ReturnStmt }
 
 // FunctionParameter represents a parameter in CREATE FUNCTION.
 type FunctionParameter struct {
@@ -1048,7 +892,7 @@ type FunctionParameter struct {
 	Mode    FunctionParameterMode // IN/OUT/etc
 	Defexpr Node                  // default value, or NULL
 
-	Loc Loc // source location range
+	Loc // source location range
 }
 
 // FunctionParameterMode represents the mode of a function parameter.
@@ -1063,24 +907,18 @@ const (
 	FUNC_PARAM_DEFAULT  FunctionParameterMode = 'd'
 )
 
-func (n *FunctionParameter) Tag() NodeTag { return T_FunctionParameter }
-
 // DoStmt represents a DO statement (anonymous code block).
 type DoStmt struct {
 	Args *List // list of DefElem
-	Loc  Loc   // token location
+	Loc        // token location
 }
-
-func (n *DoStmt) Tag() NodeTag { return T_DoStmt }
 
 // CreateEnumStmt represents a CREATE TYPE ... AS ENUM statement.
 type CreateEnumStmt struct {
 	TypeName *List // qualified name (list of String)
 	Vals     *List // enum values (list of String)
-	Loc      Loc   // token location
+	Loc            // token location
 }
-
-func (n *CreateEnumStmt) Tag() NodeTag { return T_CreateEnumStmt }
 
 // AlterEnumStmt represents an ALTER TYPE ... ENUM statement.
 type AlterEnumStmt struct {
@@ -1090,10 +928,8 @@ type AlterEnumStmt struct {
 	NewvalNeighbor     string // neighboring enum value for ADD
 	NewvalIsAfter      bool   // place new value after neighbor?
 	SkipIfNewvalExists bool   // no error if new val exists?
-	Loc                Loc    // token location
+	Loc                       // token location
 }
-
-func (n *AlterEnumStmt) Tag() NodeTag { return T_AlterEnumStmt }
 
 // CreateDomainStmt represents a CREATE DOMAIN statement.
 type CreateDomainStmt struct {
@@ -1102,10 +938,8 @@ type CreateDomainStmt struct {
 	CollClause  *CollateClause // collation clause
 	Constraints *List          // list of Constraint nodes
 
-	Loc Loc // source location range
+	Loc // source location range
 }
-
-func (n *CreateDomainStmt) Tag() NodeTag { return T_CreateDomainStmt }
 
 // AlterDomainStmt represents an ALTER DOMAIN statement.
 type AlterDomainStmt struct {
@@ -1115,10 +949,8 @@ type AlterDomainStmt struct {
 	Def       Node         // definition of default or constraint
 	Behavior  DropBehavior // cascade behavior
 	MissingOk bool         // skip if domain doesn't exist?
-	Loc       Loc          // token location
+	Loc                    // token location
 }
-
-func (n *AlterDomainStmt) Tag() NodeTag { return T_AlterDomainStmt }
 
 // CreateTrigStmt represents a CREATE TRIGGER statement.
 type CreateTrigStmt struct {
@@ -1137,10 +969,8 @@ type CreateTrigStmt struct {
 	Deferrable     bool      // constraint trigger is deferrable?
 	Initdeferred   bool      // constraint trigger is initially deferred?
 	Constrrel      *RangeVar // constraint's referenced rel, for FK
-	Loc            Loc       // token location
+	Loc                      // token location
 }
-
-func (n *CreateTrigStmt) Tag() NodeTag { return T_CreateTrigStmt }
 
 // GrantStmt represents GRANT and REVOKE statements.
 type GrantStmt struct {
@@ -1153,7 +983,7 @@ type GrantStmt struct {
 	GrantOption bool            // grant or revoke grant option
 	Grantor     *RoleSpec       // set grantor to other than current role
 	Behavior    DropBehavior    // drop behavior (RESTRICT/CASCADE)
-	Loc         Loc             // token location
+	Loc                         // token location
 }
 
 // GrantTargetType represents grant target type.
@@ -1165,16 +995,12 @@ const (
 	ACL_TARGET_DEFAULTS                             // ALTER DEFAULT PRIVILEGES
 )
 
-func (n *GrantStmt) Tag() NodeTag { return T_GrantStmt }
-
 // AccessPriv represents a single privilege in GRANT/REVOKE.
 type AccessPriv struct {
 	PrivName string // privilege name, NULL for ALL PRIVILEGES
 	Cols     *List  // list of String
-	Loc      Loc    // token location
+	Loc             // token location
 }
-
-func (n *AccessPriv) Tag() NodeTag { return T_AccessPriv }
 
 // CopyStmt represents a COPY statement.
 type CopyStmt struct {
@@ -1191,19 +1017,15 @@ type CopyStmt struct {
 	// after the statement's semicolon through the "\." terminator line
 	// inclusive. Empty when the script carries no inline data.
 	InlineData string
-	Loc        Loc // token location
+	Loc        // token location
 }
-
-func (n *CopyStmt) Tag() NodeTag { return T_CopyStmt }
 
 // ExplainStmt represents an EXPLAIN statement.
 type ExplainStmt struct {
 	Query   Node  // the query
 	Options *List // list of DefElem
-	Loc     Loc   // token location
+	Loc           // token location
 }
-
-func (n *ExplainStmt) Tag() NodeTag { return T_ExplainStmt }
 
 // CreateTableAsStmt represents a CREATE TABLE AS statement.
 type CreateTableAsStmt struct {
@@ -1212,30 +1034,24 @@ type CreateTableAsStmt struct {
 	Objtype      ObjectType  // OBJECT_TABLE or OBJECT_MATVIEW
 	IsSelectInto bool        // was SELECT INTO
 	IfNotExists  bool        // just do nothing if table exists?
-	Loc          Loc         // token location
+	Loc                      // token location
 }
-
-func (n *CreateTableAsStmt) Tag() NodeTag { return T_CreateTableAsStmt }
 
 // RefreshMatViewStmt represents a REFRESH MATERIALIZED VIEW statement.
 type RefreshMatViewStmt struct {
 	Concurrent bool      // allow concurrent access?
 	SkipData   bool      // don't run SELECT query
 	Relation   *RangeVar // relation to refresh
-	Loc        Loc       // token location
+	Loc                  // token location
 }
-
-func (n *RefreshMatViewStmt) Tag() NodeTag { return T_RefreshMatViewStmt }
 
 // VacuumStmt represents a VACUUM or ANALYZE statement.
 type VacuumStmt struct {
 	Options     *List // list of DefElem
 	Rels        *List // list of VacuumRelation, or NIL for all
 	IsVacuumCmd bool  // true for VACUUM, false for ANALYZE
-	Loc         Loc   // token location
+	Loc               // token location
 }
-
-func (n *VacuumStmt) Tag() NodeTag { return T_VacuumStmt }
 
 // VacuumRelation represents a single relation to vacuum/analyze.
 //
@@ -1250,10 +1066,8 @@ type VacuumRelation struct {
 	Oid      Oid       // OID of relation to process (filled in later)
 	VaCols   *List     // list of column names, or NIL for all
 	Extended bool      // written as name *, ONLY name or ONLY (name)?
-	Loc      Loc       // token location
+	Loc                // token location
 }
-
-func (n *VacuumRelation) Tag() NodeTag { return T_VacuumRelation }
 
 // TransactionStmt represents a transaction control statement.
 type TransactionStmt struct {
@@ -1262,7 +1076,7 @@ type TransactionStmt struct {
 	Savepoint string              // for SAVEPOINT, ROLLBACK TO, RELEASE
 	Gid       string              // for two-phase commit
 	Chain     bool                // AND CHAIN option
-	Loc       Loc                 // token location, or -1 if unknown
+	Loc                           // token location, or -1 if unknown
 }
 
 // TransactionStmtKind represents the kind of transaction statement.
@@ -1281,45 +1095,35 @@ const (
 	TRANS_STMT_ROLLBACK_PREPARED
 )
 
-func (n *TransactionStmt) Tag() NodeTag { return T_TransactionStmt }
-
 // PrepareStmt represents a PREPARE statement.
 type PrepareStmt struct {
 	Name     string // name of plan
 	Argtypes *List  // list of TypeName
 	Query    Node   // the query itself
-	Loc      Loc    // token location
+	Loc             // token location
 }
-
-func (n *PrepareStmt) Tag() NodeTag { return T_PrepareStmt }
 
 // ExecuteStmt represents an EXECUTE statement.
 type ExecuteStmt struct {
 	Name   string // name of plan
 	Params *List  // list of expressions for parameter values
-	Loc    Loc    // token location
+	Loc           // token location
 }
-
-func (n *ExecuteStmt) Tag() NodeTag { return T_ExecuteStmt }
 
 // DeallocateStmt represents a DEALLOCATE statement.
 type DeallocateStmt struct {
 	Name  string // name of plan to deallocate, or NULL for all
 	IsAll bool   // true if DEALLOCATE ALL
-	Loc   Loc    // token location
+	Loc          // token location
 }
-
-func (n *DeallocateStmt) Tag() NodeTag { return T_DeallocateStmt }
 
 // LockStmt represents a LOCK TABLE statement.
 type LockStmt struct {
 	Relations *List // list of RangeVar
 	Mode      int   // lock mode
 	Nowait    bool  // no wait option
-	Loc       Loc   // token location
+	Loc             // token location
 }
-
-func (n *LockStmt) Tag() NodeTag { return T_LockStmt }
 
 // RenameStmt represents ALTER ... RENAME statement.
 type RenameStmt struct {
@@ -1331,10 +1135,8 @@ type RenameStmt struct {
 	Newname      string       // new name
 	Behavior     DropBehavior // RESTRICT or CASCADE
 	MissingOk    bool         // skip error if missing?
-	Loc          Loc          // token location
+	Loc                       // token location
 }
-
-func (n *RenameStmt) Tag() NodeTag { return T_RenameStmt }
 
 // AlterObjectSchemaStmt represents ALTER ... SET SCHEMA statement.
 type AlterObjectSchemaStmt struct {
@@ -1343,10 +1145,8 @@ type AlterObjectSchemaStmt struct {
 	Object     Node       // qualified name of object
 	Newschema  string     // new schema name
 	MissingOk  bool       // skip error if missing?
-	Loc        Loc        // token location
+	Loc                   // token location
 }
-
-func (n *AlterObjectSchemaStmt) Tag() NodeTag { return T_AlterObjectSchemaStmt }
 
 // AlterOwnerStmt represents ALTER ... OWNER TO statement.
 type AlterOwnerStmt struct {
@@ -1354,20 +1154,16 @@ type AlterOwnerStmt struct {
 	Relation   *RangeVar  // for relation types
 	Object     Node       // qualified name of object
 	Newowner   *RoleSpec  // new owner
-	Loc        Loc        // token location
+	Loc                   // token location
 }
-
-func (n *AlterOwnerStmt) Tag() NodeTag { return T_AlterOwnerStmt }
 
 // ClusterStmt represents a CLUSTER statement.
 type ClusterStmt struct {
 	Relation  *RangeVar // table to cluster
 	Indexname string    // name of index to use, or NULL
 	Params    *List     // list of DefElem nodes (PG17+)
-	Loc       Loc       // token location
+	Loc                 // token location
 }
-
-func (n *ClusterStmt) Tag() NodeTag { return T_ClusterStmt }
 
 // ReindexStmt represents a REINDEX statement.
 type ReindexStmt struct {
@@ -1375,7 +1171,7 @@ type ReindexStmt struct {
 	Relation *RangeVar         // table or index to reindex
 	Name     string            // name of database/schema to reindex
 	Params   *List             // list of DefElem
-	Loc      Loc               // token location
+	Loc                        // token location
 }
 
 // ReindexObjectType represents the type of object to reindex.
@@ -1389,72 +1185,54 @@ const (
 	REINDEX_OBJECT_DATABASE
 )
 
-func (n *ReindexStmt) Tag() NodeTag { return T_ReindexStmt }
-
 // CheckPointStmt - CHECKPOINT
 type CheckPointStmt struct {
-	Loc Loc // token location
+	Loc // token location
 }
-
-func (n *CheckPointStmt) Tag() NodeTag { return T_CheckPointStmt }
 
 // DiscardStmt - DISCARD
 type DiscardStmt struct {
 	Target DiscardMode
-	Loc    Loc // token location
+	Loc    // token location
 }
-
-func (n *DiscardStmt) Tag() NodeTag { return T_DiscardStmt }
 
 // ListenStmt - LISTEN
 type ListenStmt struct {
 	Conditionname string
-	Loc           Loc // token location
+	Loc           // token location
 }
-
-func (n *ListenStmt) Tag() NodeTag { return T_ListenStmt }
 
 // UnlistenStmt - UNLISTEN
 type UnlistenStmt struct {
 	Conditionname string // empty string means UNLISTEN *
-	Loc           Loc    // token location
+	Loc                  // token location
 }
-
-func (n *UnlistenStmt) Tag() NodeTag { return T_UnlistenStmt }
 
 // NotifyStmt - NOTIFY
 type NotifyStmt struct {
 	Conditionname string
 	Payload       string
-	Loc           Loc // token location
+	Loc           // token location
 }
-
-func (n *NotifyStmt) Tag() NodeTag { return T_NotifyStmt }
 
 // LoadStmt - LOAD
 type LoadStmt struct {
 	Filename string
-	Loc      Loc // token location
+	Loc      // token location
 }
-
-func (n *LoadStmt) Tag() NodeTag { return T_LoadStmt }
 
 // ClosePortalStmt - CLOSE cursor
 type ClosePortalStmt struct {
 	Portalname string // empty string means CLOSE ALL
-	Loc        Loc    // token location
+	Loc               // token location
 }
-
-func (n *ClosePortalStmt) Tag() NodeTag { return T_ClosePortalStmt }
 
 // ConstraintsSetStmt - SET CONSTRAINTS
 type ConstraintsSetStmt struct {
 	Constraints *List
 	Deferred    bool
-	Loc         Loc // token location
+	Loc         // token location
 }
-
-func (n *ConstraintsSetStmt) Tag() NodeTag { return T_ConstraintsSetStmt }
 
 // VariableSetStmt - SET variable
 type VariableSetStmt struct {
@@ -1462,28 +1240,22 @@ type VariableSetStmt struct {
 	Name    string
 	Args    *List
 	IsLocal bool
-	Loc     Loc // token location
+	Loc     // token location
 }
-
-func (n *VariableSetStmt) Tag() NodeTag { return T_VariableSetStmt }
 
 // VariableShowStmt - SHOW variable
 type VariableShowStmt struct {
 	Name string
-	Loc  Loc // token location
+	Loc  // token location
 }
-
-func (n *VariableShowStmt) Tag() NodeTag { return T_VariableShowStmt }
 
 // DeclareCursorStmt represents a DECLARE cursor statement.
 type DeclareCursorStmt struct {
 	Portalname string // name of the portal (cursor)
 	Options    int    // bitmask of CURSOR_OPT_*
 	Query      Node   // the query (SelectStmt)
-	Loc        Loc    // token location
+	Loc               // token location
 }
-
-func (n *DeclareCursorStmt) Tag() NodeTag { return T_DeclareCursorStmt }
 
 // FetchStmt represents a FETCH or MOVE statement.
 type FetchStmt struct {
@@ -1491,18 +1263,14 @@ type FetchStmt struct {
 	HowMany    int64          // number of rows, or FETCH_ALL
 	Portalname string         // name of portal (cursor)
 	Ismove     bool           // true if MOVE
-	Loc        Loc            // token location
+	Loc                       // token location
 }
-
-func (n *FetchStmt) Tag() NodeTag { return T_FetchStmt }
 
 // CallStmt represents a CALL statement.
 type CallStmt struct {
 	Funccall *FuncCall // the function call
-	Loc      Loc       // token location
+	Loc                // token location
 }
-
-func (n *CallStmt) Tag() NodeTag { return T_CallStmt }
 
 // SecLabelStmt represents a SECURITY LABEL statement.
 type SecLabelStmt struct {
@@ -1510,49 +1278,39 @@ type SecLabelStmt struct {
 	Object   Node       // qualified name of object
 	Provider string     // security label provider
 	Label    string     // new security label, or empty to drop
-	Loc      Loc        // token location
+	Loc                 // token location
 }
-
-func (n *SecLabelStmt) Tag() NodeTag { return T_SecLabelStmt }
 
 // CreateRoleStmt represents CREATE ROLE/USER/GROUP statements.
 type CreateRoleStmt struct {
 	StmtType RoleStmtType // ROLESTMT_ROLE, ROLESTMT_USER, ROLESTMT_GROUP
 	Role     string       // role name
 	Options  *List        // list of DefElem
-	Loc      Loc          // token location
+	Loc                   // token location
 }
-
-func (n *CreateRoleStmt) Tag() NodeTag { return T_CreateRoleStmt }
 
 // AlterRoleStmt represents ALTER ROLE/USER/GROUP statements.
 type AlterRoleStmt struct {
 	Role    *RoleSpec // role specification
 	Options *List     // list of DefElem
 	Action  int       // +1 = add, -1 = drop
-	Loc     Loc       // token location
+	Loc               // token location
 }
-
-func (n *AlterRoleStmt) Tag() NodeTag { return T_AlterRoleStmt }
 
 // AlterRoleSetStmt represents ALTER ROLE SET/RESET statements.
 type AlterRoleSetStmt struct {
 	Role     *RoleSpec        // role, or NULL for ALL
 	Database string           // database name, or empty
 	Setstmt  *VariableSetStmt // SET/RESET statement
-	Loc      Loc              // token location
+	Loc                       // token location
 }
-
-func (n *AlterRoleSetStmt) Tag() NodeTag { return T_AlterRoleSetStmt }
 
 // DropRoleStmt represents DROP ROLE/USER/GROUP statements.
 type DropRoleStmt struct {
 	Roles     *List // list of RoleSpec nodes
 	MissingOk bool  // skip error if role is missing?
-	Loc       Loc   // token location
+	Loc             // token location
 }
-
-func (n *DropRoleStmt) Tag() NodeTag { return T_DropRoleStmt }
 
 // GrantRoleStmt represents GRANT role TO role / REVOKE role FROM role.
 type GrantRoleStmt struct {
@@ -1562,71 +1320,55 @@ type GrantRoleStmt struct {
 	Opt          *List        // grant options (list of DefElem), PG17+
 	Grantor      *RoleSpec    // set grantor to other than current role
 	Behavior     DropBehavior // drop behavior for REVOKE
-	Loc          Loc          // token location
+	Loc                       // token location
 }
-
-func (n *GrantRoleStmt) Tag() NodeTag { return T_GrantRoleStmt }
 
 // CreatedbStmt - CREATE DATABASE
 type CreatedbStmt struct {
 	Dbname  string
 	Options *List // list of DefElem
-	Loc     Loc   // token location
+	Loc           // token location
 }
-
-func (n *CreatedbStmt) Tag() NodeTag { return T_CreatedbStmt }
 
 // AlterDatabaseStmt - ALTER DATABASE
 type AlterDatabaseStmt struct {
 	Dbname  string
 	Options *List
-	Loc     Loc // token location
+	Loc     // token location
 }
-
-func (n *AlterDatabaseStmt) Tag() NodeTag { return T_AlterDatabaseStmt }
 
 // AlterDatabaseSetStmt - ALTER DATABASE SET/RESET
 type AlterDatabaseSetStmt struct {
 	Dbname  string
 	Setstmt *VariableSetStmt
-	Loc     Loc // token location
+	Loc     // token location
 }
-
-func (n *AlterDatabaseSetStmt) Tag() NodeTag { return T_AlterDatabaseSetStmt }
 
 // AlterDatabaseRefreshCollStmt - ALTER DATABASE name REFRESH COLLATION VERSION
 type AlterDatabaseRefreshCollStmt struct {
 	Dbname string
-	Loc    Loc // token location
+	Loc    // token location
 }
-
-func (n *AlterDatabaseRefreshCollStmt) Tag() NodeTag { return T_AlterDatabaseRefreshCollStmt }
 
 // DropdbStmt - DROP DATABASE
 type DropdbStmt struct {
 	Dbname    string
 	MissingOk bool
 	Options   *List
-	Loc       Loc // token location
+	Loc       // token location
 }
-
-func (n *DropdbStmt) Tag() NodeTag { return T_DropdbStmt }
 
 // AlterSystemStmt - ALTER SYSTEM SET/RESET
 type AlterSystemStmt struct {
 	Setstmt *VariableSetStmt
-	Loc     Loc // token location
+	Loc     // token location
 }
-
-func (n *AlterSystemStmt) Tag() NodeTag { return T_AlterSystemStmt }
 
 // AlterCollationStmt represents ALTER COLLATION ... REFRESH VERSION.
 type AlterCollationStmt struct {
 	Collname *List // qualified name (list of String)
-	Loc      Loc   // token location
+	Loc            // token location
 }
-
-func (n *AlterCollationStmt) Tag() NodeTag { return T_AlterCollationStmt }
 
 // DefineStmt represents CREATE AGGREGATE/OPERATOR/TYPE/TEXT SEARCH/COLLATION.
 type DefineStmt struct {
@@ -1637,28 +1379,22 @@ type DefineStmt struct {
 	Definition  *List      // definition (list of DefElem)
 	IfNotExists bool       // IF NOT EXISTS
 	Replace     bool       // OR REPLACE
-	Loc         Loc        // token location
+	Loc                    // token location
 }
-
-func (n *DefineStmt) Tag() NodeTag { return T_DefineStmt }
 
 // CompositeTypeStmt represents CREATE TYPE name AS (column_list).
 type CompositeTypeStmt struct {
 	Typevar    *RangeVar // type name as RangeVar
 	Coldeflist *List     // list of ColumnDef
-	Loc        Loc       // token location
+	Loc                  // token location
 }
-
-func (n *CompositeTypeStmt) Tag() NodeTag { return T_CompositeTypeStmt }
 
 // CreateRangeStmt represents CREATE TYPE name AS RANGE (params).
 type CreateRangeStmt struct {
 	TypeName *List // qualified name (list of String)
 	Params   *List // list of DefElem
-	Loc      Loc   // token location
+	Loc            // token location
 }
-
-func (n *CreateRangeStmt) Tag() NodeTag { return T_CreateRangeStmt }
 
 // ObjectWithArgs represents a function/operator name with argument types.
 // Used in ALTER FUNCTION, DROP FUNCTION/PROCEDURE/AGGREGATE/OPERATOR etc.
@@ -1668,17 +1404,15 @@ type ObjectWithArgs struct {
 	ArgsUnspecified bool  // true if no argument list was given
 }
 
-func (n *ObjectWithArgs) Tag() NodeTag { return T_ObjectWithArgs }
+func (*ObjectWithArgs) GetLoc() Loc { return NoLoc() }
 
 // AlterFunctionStmt represents an ALTER FUNCTION/PROCEDURE/ROUTINE statement.
 type AlterFunctionStmt struct {
 	Objtype ObjectType      // OBJECT_FUNCTION, OBJECT_PROCEDURE, OBJECT_ROUTINE
 	Func    *ObjectWithArgs // function with args
 	Actions *List           // list of DefElem
-	Loc     Loc             // token location
+	Loc                     // token location
 }
-
-func (n *AlterFunctionStmt) Tag() NodeTag { return T_AlterFunctionStmt }
 
 // CreateEventTrigStmt represents a CREATE EVENT TRIGGER statement.
 type CreateEventTrigStmt struct {
@@ -1686,19 +1420,15 @@ type CreateEventTrigStmt struct {
 	Eventname  string // event name (e.g., ddl_command_start)
 	Whenclause *List  // list of DefElem (tag filters)
 	Funcname   *List  // qualified function name
-	Loc        Loc    // token location
+	Loc               // token location
 }
-
-func (n *CreateEventTrigStmt) Tag() NodeTag { return T_CreateEventTrigStmt }
 
 // AlterEventTrigStmt represents an ALTER EVENT TRIGGER statement.
 type AlterEventTrigStmt struct {
 	Trigname  string // trigger name
 	Tgenabled byte   // 'O'=enable, 'D'=disable, 'R'=replica, 'A'=always
-	Loc       Loc    // token location
+	Loc              // token location
 }
-
-func (n *AlterEventTrigStmt) Tag() NodeTag { return T_AlterEventTrigStmt }
 
 // RuleStmt represents a CREATE RULE statement.
 type RuleStmt struct {
@@ -1709,10 +1439,8 @@ type RuleStmt struct {
 	Instead     bool      // is a DO INSTEAD rule?
 	Actions     *List     // the action statements
 	Replace     bool      // OR REPLACE
-	Loc         Loc       // token location
+	Loc                   // token location
 }
-
-func (n *RuleStmt) Tag() NodeTag { return T_RuleStmt }
 
 // CreatePLangStmt represents a CREATE LANGUAGE statement.
 type CreatePLangStmt struct {
@@ -1722,40 +1450,32 @@ type CreatePLangStmt struct {
 	Plinline    *List  // optional inline handler function (qual. name)
 	Plvalidator *List  // optional validator function (qual. name)
 	Pltrusted   bool   // PL is trusted
-	Loc         Loc    // token location
+	Loc                // token location
 }
-
-func (n *CreatePLangStmt) Tag() NodeTag { return T_CreatePLangStmt }
 
 // TriggerTransition represents a transition table specification in CREATE TRIGGER.
 type TriggerTransition struct {
 	Name    string // transition relation name
 	IsNew   bool   // is it NEW TABLE or OLD TABLE?
 	IsTable bool   // is it TABLE or ROW?
-	Loc     Loc    // token location
+	Loc            // token location
 }
-
-func (n *TriggerTransition) Tag() NodeTag { return T_TriggerTransition }
 
 // CreateFdwStmt represents a CREATE FOREIGN DATA WRAPPER statement.
 type CreateFdwStmt struct {
 	Fdwname     string // foreign-data wrapper name
 	FuncOptions *List  // HANDLER, VALIDATOR, etc.
 	Options     *List  // generic options to FDW
-	Loc         Loc    // token location
+	Loc                // token location
 }
-
-func (n *CreateFdwStmt) Tag() NodeTag { return T_CreateFdwStmt }
 
 // AlterFdwStmt represents an ALTER FOREIGN DATA WRAPPER statement.
 type AlterFdwStmt struct {
 	Fdwname     string // foreign-data wrapper name
 	FuncOptions *List  // HANDLER, VALIDATOR, etc.
 	Options     *List  // generic options to FDW
-	Loc         Loc    // token location
+	Loc                // token location
 }
-
-func (n *AlterFdwStmt) Tag() NodeTag { return T_AlterFdwStmt }
 
 // CreateForeignServerStmt represents a CREATE SERVER statement.
 type CreateForeignServerStmt struct {
@@ -1768,10 +1488,8 @@ type CreateForeignServerStmt struct {
 	Fdwname        string // FDW name
 	IfNotExists    bool   // just do nothing if it already exists?
 	Options        *List  // generic options to server
-	Loc            Loc    // token location
+	Loc                   // token location
 }
-
-func (n *CreateForeignServerStmt) Tag() NodeTag { return T_CreateForeignServerStmt }
 
 // AlterForeignServerStmt represents an ALTER SERVER statement.
 type AlterForeignServerStmt struct {
@@ -1780,20 +1498,16 @@ type AlterForeignServerStmt struct {
 	Options        *List  // generic options to server
 	HasVersion     bool   // version was specified
 	HasVersionNull bool   // VERSION NULL was specified
-	Loc            Loc    // token location
+	Loc                   // token location
 }
-
-func (n *AlterForeignServerStmt) Tag() NodeTag { return T_AlterForeignServerStmt }
 
 // CreateForeignTableStmt represents a CREATE FOREIGN TABLE statement.
 type CreateForeignTableStmt struct {
 	Base       CreateStmt // base CREATE TABLE fields
 	Servername string     // server name
 	Options    *List      // generic options to foreign table
-	Loc        Loc        // token location
+	Loc                   // token location
 }
-
-func (n *CreateForeignTableStmt) Tag() NodeTag { return T_CreateForeignTableStmt }
 
 // CreateUserMappingStmt represents a CREATE USER MAPPING statement.
 type CreateUserMappingStmt struct {
@@ -1801,30 +1515,24 @@ type CreateUserMappingStmt struct {
 	Servername  string    // server name
 	IfNotExists bool      // just do nothing if it already exists?
 	Options     *List     // generic options to user mapping
-	Loc         Loc       // token location
+	Loc                   // token location
 }
-
-func (n *CreateUserMappingStmt) Tag() NodeTag { return T_CreateUserMappingStmt }
 
 // AlterUserMappingStmt represents an ALTER USER MAPPING statement.
 type AlterUserMappingStmt struct {
 	User       *RoleSpec // user role
 	Servername string    // server name
 	Options    *List     // generic options to user mapping
-	Loc        Loc       // token location
+	Loc                  // token location
 }
-
-func (n *AlterUserMappingStmt) Tag() NodeTag { return T_AlterUserMappingStmt }
 
 // DropUserMappingStmt represents a DROP USER MAPPING statement.
 type DropUserMappingStmt struct {
 	User       *RoleSpec // user role
 	Servername string    // server name
 	MissingOk  bool      // skip error if missing?
-	Loc        Loc       // token location
+	Loc                  // token location
 }
-
-func (n *DropUserMappingStmt) Tag() NodeTag { return T_DropUserMappingStmt }
 
 // ImportForeignSchemaStmt represents an IMPORT FOREIGN SCHEMA statement.
 type ImportForeignSchemaStmt struct {
@@ -1834,29 +1542,23 @@ type ImportForeignSchemaStmt struct {
 	ListType     ImportForeignSchemaType // type of table list filter
 	TableList    *List                   // list of tables to import or exclude
 	Options      *List                   // generic options
-	Loc          Loc                     // token location
+	Loc                                  // token location
 }
-
-func (n *ImportForeignSchemaStmt) Tag() NodeTag { return T_ImportForeignSchemaStmt }
 
 // CreateExtensionStmt represents a CREATE EXTENSION statement.
 type CreateExtensionStmt struct {
 	Extname     string // name of the extension to create
 	IfNotExists bool   // just do nothing if it already exists?
 	Options     *List  // list of DefElem nodes
-	Loc         Loc    // token location
+	Loc                // token location
 }
-
-func (n *CreateExtensionStmt) Tag() NodeTag { return T_CreateExtensionStmt }
 
 // AlterExtensionStmt represents an ALTER EXTENSION UPDATE statement.
 type AlterExtensionStmt struct {
 	Extname string // name of the extension to alter
 	Options *List  // list of DefElem nodes
-	Loc     Loc    // token location
+	Loc            // token location
 }
-
-func (n *AlterExtensionStmt) Tag() NodeTag { return T_AlterExtensionStmt }
 
 // AlterExtensionContentsStmt represents ALTER EXTENSION ADD/DROP object.
 type AlterExtensionContentsStmt struct {
@@ -1864,10 +1566,8 @@ type AlterExtensionContentsStmt struct {
 	Action  int        // +1 = ADD, -1 = DROP
 	Objtype ObjectType // object type
 	Object  Node       // qualified name of the object
-	Loc     Loc        // token location
+	Loc                // token location
 }
-
-func (n *AlterExtensionContentsStmt) Tag() NodeTag { return T_AlterExtensionContentsStmt }
 
 // CreateTableSpaceStmt represents a CREATE TABLESPACE statement.
 type CreateTableSpaceStmt struct {
@@ -1875,39 +1575,31 @@ type CreateTableSpaceStmt struct {
 	Owner          *RoleSpec // owner of the tablespace
 	Location       string    // directory path for tablespace
 	Options        *List     // WITH clause options
-	Loc            Loc       // token location
+	Loc                      // token location
 }
-
-func (n *CreateTableSpaceStmt) Tag() NodeTag { return T_CreateTableSpaceStmt }
 
 // DropTableSpaceStmt represents a DROP TABLESPACE statement.
 type DropTableSpaceStmt struct {
 	Tablespacename string // name of the tablespace to drop
 	MissingOk      bool   // skip error if missing?
-	Loc            Loc    // token location
+	Loc                   // token location
 }
-
-func (n *DropTableSpaceStmt) Tag() NodeTag { return T_DropTableSpaceStmt }
 
 // AlterTableSpaceOptionsStmt represents ALTER TABLESPACE SET/RESET statement.
 type AlterTableSpaceOptionsStmt struct {
 	Tablespacename string // name of the tablespace
 	Options        *List  // list of DefElem
 	IsReset        bool   // true for RESET, false for SET
-	Loc            Loc    // token location
+	Loc                   // token location
 }
-
-func (n *AlterTableSpaceOptionsStmt) Tag() NodeTag { return T_AlterTableSpaceOptionsStmt }
 
 // CreateAmStmt represents a CREATE ACCESS METHOD statement.
 type CreateAmStmt struct {
 	Amname      string // access method name
 	HandlerName *List  // handler function name
 	Amtype      byte   // 'i' for INDEX, 't' for TABLE
-	Loc         Loc    // token location
+	Loc                // token location
 }
-
-func (n *CreateAmStmt) Tag() NodeTag { return T_CreateAmStmt }
 
 // CreatePolicyStmt represents a CREATE POLICY statement.
 type CreatePolicyStmt struct {
@@ -1918,10 +1610,8 @@ type CreatePolicyStmt struct {
 	Roles      *List     // list of roles (RoleSpec)
 	Qual       Node      // USING qualification
 	WithCheck  Node      // WITH CHECK qualification
-	Loc        Loc       // token location
+	Loc                  // token location
 }
-
-func (n *CreatePolicyStmt) Tag() NodeTag { return T_CreatePolicyStmt }
 
 // AlterPolicyStmt represents an ALTER POLICY statement.
 type AlterPolicyStmt struct {
@@ -1930,10 +1620,8 @@ type AlterPolicyStmt struct {
 	Roles      *List     // list of roles (RoleSpec)
 	Qual       Node      // USING qualification
 	WithCheck  Node      // WITH CHECK qualification
-	Loc        Loc       // token location
+	Loc                  // token location
 }
-
-func (n *AlterPolicyStmt) Tag() NodeTag { return T_AlterPolicyStmt }
 
 // CreatePublicationStmt represents a CREATE PUBLICATION statement.
 type CreatePublicationStmt struct {
@@ -1941,10 +1629,8 @@ type CreatePublicationStmt struct {
 	Options      *List  // list of DefElem nodes
 	Pubobjects   *List  // list of PublicationObjSpec
 	ForAllTables bool   // FOR ALL TABLES
-	Loc          Loc    // token location
+	Loc                 // token location
 }
-
-func (n *CreatePublicationStmt) Tag() NodeTag { return T_CreatePublicationStmt }
 
 // AlterPublicationStmt represents an ALTER PUBLICATION statement.
 type AlterPublicationStmt struct {
@@ -1953,30 +1639,24 @@ type AlterPublicationStmt struct {
 	Pubobjects   *List         // list of PublicationObjSpec
 	ForAllTables bool          // FOR ALL TABLES
 	Action       DefElemAction // SET, ADD, DROP
-	Loc          Loc           // token location
+	Loc                        // token location
 }
-
-func (n *AlterPublicationStmt) Tag() NodeTag { return T_AlterPublicationStmt }
 
 // PublicationObjSpec represents a publication object specification.
 type PublicationObjSpec struct {
 	Pubobjtype PublicationObjSpecType // object type
 	Name       string                 // schema name for TABLES IN SCHEMA
 	Pubtable   *PublicationTable      // table specification
-	Loc        Loc                    // token location
+	Loc                               // token location
 }
-
-func (n *PublicationObjSpec) Tag() NodeTag { return T_PublicationObjSpec }
 
 // PublicationTable represents a table in a publication.
 type PublicationTable struct {
 	Relation    *RangeVar // relation to publish
 	WhereClause Node      // WHERE clause for row filter
 	Columns     *List     // column list filter
-	Loc         Loc       // token location
+	Loc                   // token location
 }
-
-func (n *PublicationTable) Tag() NodeTag { return T_PublicationTable }
 
 // CreateSubscriptionStmt represents a CREATE SUBSCRIPTION statement.
 type CreateSubscriptionStmt struct {
@@ -1984,10 +1664,8 @@ type CreateSubscriptionStmt struct {
 	Conninfo    string // connection string
 	Publication *List  // list of publication names (String nodes)
 	Options     *List  // list of DefElem
-	Loc         Loc    // token location
+	Loc                // token location
 }
-
-func (n *CreateSubscriptionStmt) Tag() NodeTag { return T_CreateSubscriptionStmt }
 
 // AlterSubscriptionStmt represents an ALTER SUBSCRIPTION statement.
 type AlterSubscriptionStmt struct {
@@ -1996,20 +1674,16 @@ type AlterSubscriptionStmt struct {
 	Conninfo    string                // connection string
 	Publication *List                 // list of publication names
 	Options     *List                 // list of DefElem
-	Loc         Loc                   // token location
+	Loc                               // token location
 }
-
-func (n *AlterSubscriptionStmt) Tag() NodeTag { return T_AlterSubscriptionStmt }
 
 // DropSubscriptionStmt represents a DROP SUBSCRIPTION statement.
 type DropSubscriptionStmt struct {
 	Subname   string       // subscription name
 	MissingOk bool         // skip error if missing?
 	Behavior  DropBehavior // RESTRICT or CASCADE
-	Loc       Loc          // token location
+	Loc                    // token location
 }
-
-func (n *DropSubscriptionStmt) Tag() NodeTag { return T_DropSubscriptionStmt }
 
 // AlterObjectDependsStmt represents ALTER ... DEPENDS ON EXTENSION statement.
 type AlterObjectDependsStmt struct {
@@ -2018,46 +1692,36 @@ type AlterObjectDependsStmt struct {
 	Object     Node       // qualified name of object
 	Extname    Node       // extension name (String node)
 	Remove     bool       // true if NO DEPENDS
-	Loc        Loc        // token location
+	Loc                   // token location
 }
-
-func (n *AlterObjectDependsStmt) Tag() NodeTag { return T_AlterObjectDependsStmt }
 
 // AlterOperatorStmt represents ALTER OPERATOR ... SET (...) statement.
 type AlterOperatorStmt struct {
 	Opername *ObjectWithArgs // operator name and argument types
 	Options  *List           // list of DefElem
-	Loc      Loc             // token location
+	Loc                      // token location
 }
-
-func (n *AlterOperatorStmt) Tag() NodeTag { return T_AlterOperatorStmt }
 
 // AlterTypeStmt represents ALTER TYPE ... SET (...) statement.
 type AlterTypeStmt struct {
 	TypeName *List // qualified name (list of String)
 	Options  *List // list of DefElem
-	Loc      Loc   // token location
+	Loc            // token location
 }
-
-func (n *AlterTypeStmt) Tag() NodeTag { return T_AlterTypeStmt }
 
 // AlterDefaultPrivilegesStmt represents ALTER DEFAULT PRIVILEGES statement.
 type AlterDefaultPrivilegesStmt struct {
 	Options *List      // list of DefElem
 	Action  *GrantStmt // the GRANT/REVOKE action
-	Loc     Loc        // token location
+	Loc                // token location
 }
-
-func (n *AlterDefaultPrivilegesStmt) Tag() NodeTag { return T_AlterDefaultPrivilegesStmt }
 
 // AlterTSDictionaryStmt represents ALTER TEXT SEARCH DICTIONARY statement.
 type AlterTSDictionaryStmt struct {
 	Dictname *List // qualified name
 	Options  *List // definition list
-	Loc      Loc   // token location
+	Loc            // token location
 }
-
-func (n *AlterTSDictionaryStmt) Tag() NodeTag { return T_AlterTSDictionaryStmt }
 
 // AlterTSConfigurationStmt represents ALTER TEXT SEARCH CONFIGURATION statement.
 type AlterTSConfigurationStmt struct {
@@ -2068,10 +1732,8 @@ type AlterTSConfigurationStmt struct {
 	Override  bool              // if ALTER MAPPING
 	Replace   bool              // if replacing dicts
 	MissingOk bool              // for IF EXISTS
-	Loc       Loc               // token location
+	Loc                         // token location
 }
-
-func (n *AlterTSConfigurationStmt) Tag() NodeTag { return T_AlterTSConfigurationStmt }
 
 // CreateStatsStmt represents CREATE STATISTICS statement.
 type CreateStatsStmt struct {
@@ -2081,29 +1743,23 @@ type CreateStatsStmt struct {
 	Relations   *List  // FROM clause (list of RangeVar)
 	Stxcomment  string // comment
 	IfNotExists bool   // IF NOT EXISTS
-	Loc         Loc    // token location
+	Loc                // token location
 }
-
-func (n *CreateStatsStmt) Tag() NodeTag { return T_CreateStatsStmt }
 
 // StatsElem represents a statistics element.
 type StatsElem struct {
 	Name string // column name, or NULL
 	Expr Node   // expression, or NULL
-	Loc  Loc    // token location
+	Loc         // token location
 }
-
-func (n *StatsElem) Tag() NodeTag { return T_StatsElem }
 
 // AlterStatsStmt represents ALTER STATISTICS statement.
 type AlterStatsStmt struct {
 	Defnames      *List // qualified name
 	MissingOk     bool  // IF EXISTS
 	Stxstattarget int   // new statistics target
-	Loc           Loc   // token location
+	Loc                 // token location
 }
-
-func (n *AlterStatsStmt) Tag() NodeTag { return T_AlterStatsStmt }
 
 // CreateOpClassStmt represents CREATE OPERATOR CLASS statement.
 type CreateOpClassStmt struct {
@@ -2113,10 +1769,8 @@ type CreateOpClassStmt struct {
 	Datatype     *TypeName // datatype of indexed column
 	Items        *List     // list of CreateOpClassItem
 	IsDefault    bool      // DEFAULT
-	Loc          Loc       // token location
+	Loc                    // token location
 }
-
-func (n *CreateOpClassStmt) Tag() NodeTag { return T_CreateOpClassStmt }
 
 // CreateOpClassItem represents an item in CREATE OPERATOR CLASS.
 type CreateOpClassItem struct {
@@ -2126,19 +1780,15 @@ type CreateOpClassItem struct {
 	OrderFamily *List           // opfamily for ordering
 	ClassArgs   *List           // type arguments
 	Storedtype  *TypeName       // storage type
-	Loc         Loc             // token location
+	Loc                         // token location
 }
-
-func (n *CreateOpClassItem) Tag() NodeTag { return T_CreateOpClassItem }
 
 // CreateOpFamilyStmt represents CREATE OPERATOR FAMILY statement.
 type CreateOpFamilyStmt struct {
 	Opfamilyname *List  // qualified name
 	Amname       string // access method name
-	Loc          Loc    // token location
+	Loc                 // token location
 }
-
-func (n *CreateOpFamilyStmt) Tag() NodeTag { return T_CreateOpFamilyStmt }
 
 // AlterOpFamilyStmt represents ALTER OPERATOR FAMILY statement.
 type AlterOpFamilyStmt struct {
@@ -2146,10 +1796,8 @@ type AlterOpFamilyStmt struct {
 	Amname       string // access method name
 	IsDrop       bool   // true for DROP, false for ADD
 	Items        *List  // list of CreateOpClassItem
-	Loc          Loc    // token location
+	Loc                 // token location
 }
-
-func (n *AlterOpFamilyStmt) Tag() NodeTag { return T_AlterOpFamilyStmt }
 
 // CreateCastStmt represents CREATE CAST statement.
 type CreateCastStmt struct {
@@ -2158,10 +1806,8 @@ type CreateCastStmt struct {
 	Func       *ObjectWithArgs // cast function, or NULL
 	Context    CoercionContext // cast context
 	Inout      bool            // WITH INOUT
-	Loc        Loc             // token location
+	Loc                        // token location
 }
-
-func (n *CreateCastStmt) Tag() NodeTag { return T_CreateCastStmt }
 
 // CreateTransformStmt represents CREATE TRANSFORM statement.
 type CreateTransformStmt struct {
@@ -2170,10 +1816,8 @@ type CreateTransformStmt struct {
 	Lang     string          // language name
 	Fromsql  *ObjectWithArgs // FROM SQL function
 	Tosql    *ObjectWithArgs // TO SQL function
-	Loc      Loc             // token location
+	Loc                      // token location
 }
-
-func (n *CreateTransformStmt) Tag() NodeTag { return T_CreateTransformStmt }
 
 // CreateConversionStmt represents CREATE CONVERSION statement.
 type CreateConversionStmt struct {
@@ -2182,57 +1826,45 @@ type CreateConversionStmt struct {
 	ToEncodingName  string // target encoding
 	FuncName        *List  // function name
 	Def             bool   // DEFAULT?
-	Loc             Loc    // token location
+	Loc                    // token location
 }
-
-func (n *CreateConversionStmt) Tag() NodeTag { return T_CreateConversionStmt }
 
 // DropOwnedStmt represents DROP OWNED BY statement.
 type DropOwnedStmt struct {
 	Roles    *List        // list of RoleSpec
 	Behavior DropBehavior // RESTRICT or CASCADE
-	Loc      Loc          // token location
+	Loc                   // token location
 }
-
-func (n *DropOwnedStmt) Tag() NodeTag { return T_DropOwnedStmt }
 
 // ReassignOwnedStmt represents REASSIGN OWNED BY statement.
 type ReassignOwnedStmt struct {
 	Roles   *List     // list of RoleSpec
 	Newrole *RoleSpec // new owner
-	Loc     Loc       // token location
+	Loc               // token location
 }
-
-func (n *ReassignOwnedStmt) Tag() NodeTag { return T_ReassignOwnedStmt }
 
 // SQLValueFunction represents SQL-standard functions that don't require
 // a function call syntax, e.g. CURRENT_DATE, CURRENT_USER, etc.
 type SQLValueFunction struct {
 	Op     SVFOp // which function this is
 	Typmod int32 // typmod to apply, or -1
-	Loc    Loc   // token location, or -1
+	Loc          // token location, or -1
 }
-
-func (n *SQLValueFunction) Tag() NodeTag { return T_SQLValueFunction }
 
 // MergeSupportFunc represents MERGE_ACTION() in a MERGE RETURNING list.
 //
 // pg: src/include/nodes/primnodes.h — MergeSupportFunc (PG17+)
 type MergeSupportFunc struct {
-	Loc Loc // token location, or -1
+	Loc // token location, or -1
 }
-
-func (n *MergeSupportFunc) Tag() NodeTag { return T_MergeSupportFunc }
 
 // SetToDefault represents a DEFAULT marker in expressions.
 type SetToDefault struct {
 	TypeId    Oid   // type for substituted value
 	Typmod    int32 // typemod for substituted value
 	Collation Oid   // collation for the datatype
-	Loc       Loc   // token location, or -1
+	Loc             // token location, or -1
 }
-
-func (n *SetToDefault) Tag() NodeTag { return T_SetToDefault }
 
 // XmlExprOp represents the type of XML expression.
 type XmlExprOp int
@@ -2275,10 +1907,8 @@ type XmlExpr struct {
 	Indent    bool          // INDENT option for XMLSERIALIZE
 	Type      Oid           // target type for XMLSERIALIZE
 	Typmod    int32         // target typmod for XMLSERIALIZE
-	Loc       Loc           // token location, or -1
+	Loc                     // token location, or -1
 }
-
-func (n *XmlExpr) Tag() NodeTag { return T_XmlExpr }
 
 // XmlSerialize represents XMLSERIALIZE(DOCUMENT|CONTENT expr AS typename).
 type XmlSerialize struct {
@@ -2286,10 +1916,8 @@ type XmlSerialize struct {
 	Expr      Node          // the XML expression
 	TypeName  *TypeName     // target type name
 	Indent    bool          // INDENT option
-	Loc       Loc           // token location, or -1
+	Loc                     // token location, or -1
 }
-
-func (n *XmlSerialize) Tag() NodeTag { return T_XmlSerialize }
 
 // RangeTableFunc represents raw form of table functions such as XMLTABLE.
 type RangeTableFunc struct {
@@ -2299,10 +1927,8 @@ type RangeTableFunc struct {
 	Namespaces *List  // list of namespaces as ResTarget
 	Columns    *List  // list of RangeTableFuncCol
 	Alias      *Alias // table alias & optional column aliases
-	Loc        Loc    // token location, or -1
+	Loc               // token location, or -1
 }
-
-func (n *RangeTableFunc) Tag() NodeTag { return T_RangeTableFunc }
 
 // RangeTableFuncCol represents one column in a RangeTableFunc.
 type RangeTableFuncCol struct {
@@ -2312,10 +1938,8 @@ type RangeTableFuncCol struct {
 	IsNotNull     bool      // does it have NOT NULL?
 	Colexpr       Node      // column filter expression (PATH)
 	Coldefexpr    Node      // column default value expression
-	Loc           Loc       // token location, or -1
+	Loc                     // token location, or -1
 }
-
-func (n *RangeTableFuncCol) Tag() NodeTag { return T_RangeTableFuncCol }
 
 // ===== SQL/JSON node types =====
 
@@ -2342,37 +1966,29 @@ const (
 type JsonFormat struct {
 	FormatType JsonFormatType
 	Encoding   JsonEncoding
-	Loc        Loc
+	Loc
 }
-
-func (n *JsonFormat) Tag() NodeTag { return T_JsonFormat }
 
 // JsonValueExpr represents a JSON value expression.
 type JsonValueExpr struct {
 	RawExpr       Node
 	FormattedExpr Node
 	Format        *JsonFormat
-	Loc           Loc
+	Loc
 }
-
-func (n *JsonValueExpr) Tag() NodeTag { return T_JsonValueExpr }
 
 // JsonOutput represents the output clause of JSON constructors.
 type JsonOutput struct {
 	TypeName *TypeName
-	Loc      Loc
+	Loc
 }
-
-func (n *JsonOutput) Tag() NodeTag { return T_JsonOutput }
 
 // JsonArgument represents an argument in PASSING clause.
 type JsonArgument struct {
 	Val  *JsonValueExpr
 	Name string
-	Loc  Loc
+	Loc
 }
-
-func (n *JsonArgument) Tag() NodeTag { return T_JsonArgument }
 
 // JsonQuotes represents KEEP/OMIT QUOTES option.
 type JsonQuotes int
@@ -2413,10 +2029,8 @@ type JsonBehavior struct {
 	Btype  JsonBehaviorType
 	Expr   Node
 	Coerce Node
-	Loc    Loc
+	Loc
 }
-
-func (n *JsonBehavior) Tag() NodeTag { return T_JsonBehavior }
 
 // JsonExprOp represents JSON function operation type.
 type JsonExprOp int
@@ -2440,20 +2054,16 @@ type JsonFuncExpr struct {
 	OnError     *JsonBehavior
 	Wrapper     JsonWrapper
 	Quotes      JsonQuotes
-	Loc         Loc
+	Loc
 }
-
-func (n *JsonFuncExpr) Tag() NodeTag { return T_JsonFuncExpr }
 
 // JsonTablePathSpec represents a path specification in JSON_TABLE.
 type JsonTablePathSpec struct {
 	String  Node
 	Name    string
 	NameLoc Loc
-	Loc     Loc
+	Loc
 }
-
-func (n *JsonTablePathSpec) Tag() NodeTag { return T_JsonTablePathSpec }
 
 // JsonTableColumnType represents the type of a JSON_TABLE column.
 type JsonTableColumnType int
@@ -2478,10 +2088,8 @@ type JsonTableColumn struct {
 	Columns  *List
 	OnEmpty  *JsonBehavior
 	OnError  *JsonBehavior
-	Loc      Loc
+	Loc
 }
-
-func (n *JsonTableColumn) Tag() NodeTag { return T_JsonTableColumn }
 
 // JsonTable represents JSON_TABLE function.
 type JsonTable struct {
@@ -2492,47 +2100,37 @@ type JsonTable struct {
 	OnError     *JsonBehavior
 	Alias       *Alias
 	Lateral     bool
-	Loc         Loc
+	Loc
 }
-
-func (n *JsonTable) Tag() NodeTag { return T_JsonTable }
 
 // JsonKeyValue represents a key-value pair in JSON_OBJECT.
 type JsonKeyValue struct {
 	Key   Node
 	Value *JsonValueExpr
-	Loc   Loc
+	Loc
 }
-
-func (n *JsonKeyValue) Tag() NodeTag { return T_JsonKeyValue }
 
 // JsonParseExpr represents JSON() parse expression.
 type JsonParseExpr struct {
 	Expr       *JsonValueExpr
 	Output     *JsonOutput
 	UniqueKeys bool
-	Loc        Loc
+	Loc
 }
-
-func (n *JsonParseExpr) Tag() NodeTag { return T_JsonParseExpr }
 
 // JsonScalarExpr represents JSON_SCALAR() expression.
 type JsonScalarExpr struct {
 	Expr   Node
 	Output *JsonOutput
-	Loc    Loc
+	Loc
 }
-
-func (n *JsonScalarExpr) Tag() NodeTag { return T_JsonScalarExpr }
 
 // JsonSerializeExpr represents JSON_SERIALIZE() expression.
 type JsonSerializeExpr struct {
 	Expr   *JsonValueExpr
 	Output *JsonOutput
-	Loc    Loc
+	Loc
 }
-
-func (n *JsonSerializeExpr) Tag() NodeTag { return T_JsonSerializeExpr }
 
 // JsonObjectConstructor represents JSON_OBJECT() constructor.
 type JsonObjectConstructor struct {
@@ -2540,20 +2138,16 @@ type JsonObjectConstructor struct {
 	Output       *JsonOutput
 	AbsentOnNull bool
 	UniqueKeys   bool
-	Loc          Loc
+	Loc
 }
-
-func (n *JsonObjectConstructor) Tag() NodeTag { return T_JsonObjectConstructor }
 
 // JsonArrayConstructor represents JSON_ARRAY() with value list.
 type JsonArrayConstructor struct {
 	Exprs        *List // list of JsonValueExpr
 	Output       *JsonOutput
 	AbsentOnNull bool
-	Loc          Loc
+	Loc
 }
-
-func (n *JsonArrayConstructor) Tag() NodeTag { return T_JsonArrayConstructor }
 
 // JsonArrayQueryConstructor represents JSON_ARRAY() with subquery.
 type JsonArrayQueryConstructor struct {
@@ -2561,10 +2155,8 @@ type JsonArrayQueryConstructor struct {
 	Output       *JsonOutput
 	Format       *JsonFormat
 	AbsentOnNull bool
-	Loc          Loc
+	Loc
 }
-
-func (n *JsonArrayQueryConstructor) Tag() NodeTag { return T_JsonArrayQueryConstructor }
 
 // JsonAggConstructor represents common aggregate constructor fields.
 type JsonAggConstructor struct {
@@ -2572,10 +2164,8 @@ type JsonAggConstructor struct {
 	Agg_filter Node
 	Agg_order  *List
 	Over       *WindowDef
-	Loc        Loc
+	Loc
 }
-
-func (n *JsonAggConstructor) Tag() NodeTag { return T_JsonAggConstructor }
 
 // JsonObjectAgg represents JSON_OBJECTAGG() aggregate.
 type JsonObjectAgg struct {
@@ -2583,20 +2173,16 @@ type JsonObjectAgg struct {
 	Arg          *JsonKeyValue
 	AbsentOnNull bool
 	UniqueKeys   bool
-	Loc          Loc
+	Loc
 }
-
-func (n *JsonObjectAgg) Tag() NodeTag { return T_JsonObjectAgg }
 
 // JsonArrayAgg represents JSON_ARRAYAGG() aggregate.
 type JsonArrayAgg struct {
 	Constructor  *JsonAggConstructor
 	Arg          *JsonValueExpr
 	AbsentOnNull bool
-	Loc          Loc
+	Loc
 }
-
-func (n *JsonArrayAgg) Tag() NodeTag { return T_JsonArrayAgg }
 
 // JsonValueType for IS JSON predicate.
 type JsonValueType int
@@ -2614,7 +2200,5 @@ type JsonIsPredicate struct {
 	Format     *JsonFormat
 	ItemType   JsonValueType
 	UniqueKeys bool
-	Loc        Loc
+	Loc
 }
-
-func (n *JsonIsPredicate) Tag() NodeTag { return T_JsonIsPredicate }

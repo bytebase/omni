@@ -16,11 +16,8 @@ package ast
 // the definition that follows.
 type WithClause struct {
 	CTEs []*CTE // one or more CTE definitions
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *WithClause) Tag() NodeTag { return T_WithClause }
 
 // Compile-time assertion that *WithClause satisfies Node.
 var _ Node = (*WithClause)(nil)
@@ -32,11 +29,8 @@ type CTE struct {
 	Name    string   // the CTE alias name
 	Columns []string // optional column aliases; nil/empty if not specified
 	Query   Node     // the inner SELECT statement (*SelectStmt)
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CTE) Tag() NodeTag { return T_CTE }
 
 // Compile-time assertion that *CTE satisfies Node.
 var _ Node = (*CTE)(nil)
@@ -68,7 +62,7 @@ type SelectStmt struct {
 	Limit    Node               // LIMIT expression (nil if absent)
 	Offset   Node               // OFFSET expression (nil if absent)
 	Into     *IntoOutfileClause // INTO OUTFILE clause (nil if absent)
-	Loc      Loc
+	Loc
 }
 
 // PivotClause is the PIVOT that ends a FROM clause (StarRocks.g4:2202),
@@ -81,11 +75,8 @@ type PivotClause struct {
 	Aggregations []*PivotAggregation
 	Columns      []string // the FOR columns
 	Values       []*PivotValue
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PivotClause) Tag() NodeTag { return T_PivotClause }
 
 var _ Node = (*PivotClause)(nil)
 
@@ -94,11 +85,8 @@ var _ Node = (*PivotClause)(nil)
 type PivotAggregation struct {
 	Func  Node // a *FuncCallExpr or *ExtractExpr
 	Alias string
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PivotAggregation) Tag() NodeTag { return T_PivotAggregation }
 
 var _ Node = (*PivotAggregation)(nil)
 
@@ -107,11 +95,8 @@ var _ Node = (*PivotAggregation)(nil)
 type PivotValue struct {
 	Exprs []Node
 	Alias string
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PivotValue) Tag() NodeTag { return T_PivotValue }
 
 var _ Node = (*PivotValue)(nil)
 
@@ -125,17 +110,11 @@ type IntoOutfileClause struct {
 	Path       string      // file path (S3, HDFS, or local)
 	Format     string      // format type: CSV, PARQUET, ORC, etc. (empty if not specified)
 	Properties []*Property // PROPERTIES key-value pairs
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *IntoOutfileClause) Tag() NodeTag { return T_IntoOutfileClause }
 
 // Compile-time assertion that *IntoOutfileClause satisfies Node.
 var _ Node = (*IntoOutfileClause)(nil)
-
-// Tag implements Node.
-func (n *SelectStmt) Tag() NodeTag { return T_SelectStmt }
 
 // Compile-time assertion that *SelectStmt satisfies Node.
 var _ Node = (*SelectStmt)(nil)
@@ -161,11 +140,8 @@ type SelectItem struct {
 	TableName *ObjectName
 	// For SELECT * EXCEPT (col1, col2, ...) — list of column names to exclude.
 	ExceptColumns []string
-	Loc           Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SelectItem) Tag() NodeTag { return T_SelectItem }
 
 // Compile-time assertion that *SelectItem satisfies Node.
 var _ Node = (*SelectItem)(nil)
@@ -212,7 +188,7 @@ type TableRef struct {
 	// ColumnAliases holds a subquery alias's column list: (SELECT ...) t(c1, c2).
 	ColumnAliases []string
 
-	Loc Loc
+	Loc
 }
 
 // QueryPeriod is a table reference's queryPeriod (StarRocks.g4:2102):
@@ -225,9 +201,6 @@ type QueryPeriod struct {
 	Start Node   // the first expression, or nil for ALL
 	End   Node   // BETWEEN's and FROM's second expression
 }
-
-// Tag implements Node.
-func (n *TableRef) Tag() NodeTag { return T_TableRef }
 
 // Compile-time assertion that *TableRef satisfies Node.
 var _ Node = (*TableRef)(nil)
@@ -245,11 +218,8 @@ type InlineTable struct {
 	Rows          [][]Node // each row is a list of value expressions
 	Alias         string   // optional table alias; empty if absent
 	ColumnAliases []string // optional column-alias list; nil if absent
-	Loc           Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *InlineTable) Tag() NodeTag { return T_InlineTable }
 
 // Compile-time assertion that *InlineTable satisfies Node.
 var _ Node = (*InlineTable)(nil)
@@ -276,11 +246,8 @@ type TableFunctionRef struct {
 	// (StarRocks.g4:2197), the one table function whose arguments are named
 	// properties rather than expressions.
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TableFunctionRef) Tag() NodeTag { return T_TableFunctionRef }
 
 // Compile-time assertion that *TableFunctionRef satisfies Node.
 var _ Node = (*TableFunctionRef)(nil)
@@ -312,11 +279,8 @@ type JoinClause struct {
 	On    Node     // ON condition (nil if absent)
 	Using []string // USING (col1, col2, ...) column names
 	Hints []string // execution hints, e.g. [shuffle], [broadcast]
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *JoinClause) Tag() NodeTag { return T_JoinClause }
 
 // Compile-time assertion that *JoinClause satisfies Node.
 var _ Node = (*JoinClause)(nil)
@@ -357,7 +321,7 @@ type SetOpStmt struct {
 	Limit   Node               // outer LIMIT applying to the combined result
 	Offset  Node               // outer OFFSET applying to the combined result
 	Into    *IntoOutfileClause // outer INTO OUTFILE applying to the combined result
-	Loc     Loc
+	Loc
 }
 
 // ParenSelect wraps a parenthesized query expression: (SELECT ...) or
@@ -378,17 +342,11 @@ type ParenSelect struct {
 	Offset  Node
 	Into    *IntoOutfileClause
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ParenSelect) Tag() NodeTag { return T_ParenSelect }
 
 // Compile-time assertion that *ParenSelect satisfies Node.
 var _ Node = (*ParenSelect)(nil)
-
-// Tag implements Node.
-func (n *SetOpStmt) Tag() NodeTag { return T_SetOpStmt }
 
 // Compile-time assertion that *SetOpStmt satisfies Node.
 var _ Node = (*SetOpStmt)(nil)

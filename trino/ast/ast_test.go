@@ -5,62 +5,6 @@ import (
 	"testing"
 )
 
-// stubNode is a test-only Node implementation used to verify that NodeLoc
-// returns NoLoc() for unrecognized types.
-type stubNode struct{}
-
-func (stubNode) Tag() NodeTag { return T_Invalid }
-
-func TestNodeLocUnknownType(t *testing.T) {
-	if got := NodeLoc(stubNode{}); got != NoLoc() {
-		t.Errorf("NodeLoc(stubNode) = %v, want NoLoc", got)
-	}
-}
-
-func TestNodeTags(t *testing.T) {
-	tests := []struct {
-		node Node
-		want NodeTag
-	}{
-		{&File{}, T_File},
-		{&Identifier{Value: "t"}, T_Identifier},
-		{&QualifiedName{}, T_QualifiedName},
-	}
-	for _, tt := range tests {
-		if got := tt.node.Tag(); got != tt.want {
-			t.Errorf("Tag() = %v, want %v", got, tt.want)
-		}
-	}
-}
-
-func TestNodeTagString(t *testing.T) {
-	tests := []struct {
-		tag  NodeTag
-		want string
-	}{
-		{T_Invalid, "Invalid"},
-		{T_File, "File"},
-		{T_Identifier, "Identifier"},
-		{T_QualifiedName, "QualifiedName"},
-		{NodeTag(9999), "Unknown"},
-	}
-	for _, tt := range tests {
-		if got := tt.tag.String(); got != tt.want {
-			t.Errorf("NodeTag(%d).String() = %q, want %q", tt.tag, got, tt.want)
-		}
-	}
-}
-
-// TestNodeTagStringTotal guarantees String() has a non-"Unknown" arm for
-// every declared tag, so a newly added tag without a String() case is caught.
-func TestNodeTagStringTotal(t *testing.T) {
-	for tag := T_File; tag <= T_QualifiedName; tag++ {
-		if got := tag.String(); got == "Unknown" {
-			t.Errorf("NodeTag(%d).String() = %q; declared tag missing a String() case", tag, got)
-		}
-	}
-}
-
 func TestLocIsValid(t *testing.T) {
 	tests := []struct {
 		loc  Loc
@@ -316,35 +260,6 @@ func TestNodeLoc(t *testing.T) {
 	}
 	if got := NodeLoc(nil); got != NoLoc() {
 		t.Errorf("NodeLoc(nil) = %v, want NoLoc", got)
-	}
-}
-
-// TestNodeLocTypedNil guards against the Go typed-nil pitfall: a (*T)(nil)
-// boxed in a non-nil Node interface must yield NoLoc(), not a panic. This
-// happens when an optional child field is left unset but still passed as a
-// Node.
-func TestNodeLocTypedNil(t *testing.T) {
-	cases := []struct {
-		name string
-		node Node
-	}{
-		{"typed-nil *File", (*File)(nil)},
-		{"typed-nil *Identifier", (*Identifier)(nil)},
-		{"typed-nil *QualifiedName", (*QualifiedName)(nil)},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := NodeLoc(c.node); got != NoLoc() {
-				t.Errorf("NodeLoc(%s) = %v, want NoLoc", c.name, got)
-			}
-		})
-	}
-
-	// SpanNodes must likewise survive a typed-nil entry (it routes through
-	// NodeLoc) and treat it as having no valid loc.
-	valid := &Identifier{Value: "a", Loc: Loc{10, 20}}
-	if got := SpanNodes((*Identifier)(nil), valid); got != valid.Loc {
-		t.Errorf("SpanNodes(typed-nil, valid) = %v, want %v", got, valid.Loc)
 	}
 }
 

@@ -1,6 +1,7 @@
 package ast
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -23,10 +24,10 @@ func TestWalkSelectStmt(t *testing.T) {
 		},
 	}
 
-	var tags []NodeTag
+	var tags []reflect.Type
 	Inspect(tree, func(n Node) bool {
 		if n != nil {
-			tags = append(tags, n.Tag())
+			tags = append(tags, reflect.TypeOf(n))
 		}
 		return true
 	})
@@ -39,16 +40,16 @@ func TestWalkSelectStmt(t *testing.T) {
 	}
 
 	// Check first node is SelectStmt
-	if tags[0] != T_SelectStmt {
+	if tags[0] != reflect.TypeFor[*SelectStmt]() {
 		t.Errorf("first node should be SelectStmt, got %v", tags[0])
 	}
 
 	// Verify specific types are present
-	tagSet := map[NodeTag]bool{}
+	tagSet := map[reflect.Type]bool{}
 	for _, tag := range tags {
 		tagSet[tag] = true
 	}
-	for _, want := range []NodeTag{T_SelectStmt, T_List, T_ResTarget, T_ColumnRef, T_String, T_RangeVar, T_A_Expr, T_A_Const, T_Integer} {
+	for _, want := range []reflect.Type{reflect.TypeFor[*SelectStmt](), reflect.TypeFor[*List](), reflect.TypeFor[*ResTarget](), reflect.TypeFor[*ColumnRef](), reflect.TypeFor[*String](), reflect.TypeFor[*RangeVar](), reflect.TypeFor[*A_Expr](), reflect.TypeFor[*A_Const](), reflect.TypeFor[*Integer]()} {
 		if !tagSet[want] {
 			t.Errorf("expected %v to be visited", want)
 		}
@@ -75,12 +76,12 @@ func TestWalkNestedLists(t *testing.T) {
 func TestWalkBareList(t *testing.T) {
 	// A walk started on a List visits the List, then each of its items.
 	list := &List{Items: []Node{&String{Str: "a"}, nil, &Integer{Ival: 1}}}
-	var visited []NodeTag
+	var visited []reflect.Type
 	Inspect(list, func(n Node) bool {
-		visited = append(visited, n.Tag())
+		visited = append(visited, reflect.TypeOf(n))
 		return true
 	})
-	want := []NodeTag{T_List, T_String, T_Integer}
+	want := []reflect.Type{reflect.TypeFor[*List](), reflect.TypeFor[*String](), reflect.TypeFor[*Integer]()}
 	if !slices.Equal(visited, want) {
 		t.Errorf("visited %v, want %v", visited, want)
 	}
@@ -102,13 +103,13 @@ func TestInspectPruning(t *testing.T) {
 	}
 
 	// Stop at A_Expr — should not visit its children.
-	var visited []NodeTag
+	var visited []reflect.Type
 	Inspect(tree, func(n Node) bool {
 		if n == nil {
 			return false
 		}
-		visited = append(visited, n.Tag())
-		if n.Tag() == T_A_Expr {
+		visited = append(visited, reflect.TypeOf(n))
+		if reflect.TypeOf(n) == reflect.TypeFor[*A_Expr]() {
 			return false // prune
 		}
 		return true
@@ -116,14 +117,14 @@ func TestInspectPruning(t *testing.T) {
 
 	// A_Const and Integer should NOT be visited (pruned under A_Expr)
 	for _, tag := range visited {
-		if tag == T_A_Const || tag == T_Integer {
+		if tag == reflect.TypeFor[*A_Const]() || tag == reflect.TypeFor[*Integer]() {
 			t.Errorf("should not have visited %v (pruned)", tag)
 		}
 	}
 	// But A_Expr itself should be visited
 	found := false
 	for _, tag := range visited {
-		if tag == T_A_Expr {
+		if tag == reflect.TypeFor[*A_Expr]() {
 			found = true
 		}
 	}
@@ -136,7 +137,7 @@ func TestVisitorPostOrder(t *testing.T) {
 	tree := &RangeVar{Relname: "t"}
 
 	type event struct {
-		tag  NodeTag
+		typ  reflect.Type
 		post bool
 	}
 	var events []event
@@ -145,7 +146,7 @@ func TestVisitorPostOrder(t *testing.T) {
 		if n == nil {
 			events = append(events, event{post: true})
 		} else {
-			events = append(events, event{tag: n.Tag()})
+			events = append(events, event{typ: reflect.TypeOf(n)})
 		}
 	}}
 	Walk(v, tree)
@@ -153,7 +154,7 @@ func TestVisitorPostOrder(t *testing.T) {
 	if len(events) != 2 {
 		t.Fatalf("expected 2 events, got %d", len(events))
 	}
-	if events[0].tag != T_RangeVar || events[0].post {
+	if events[0].typ != reflect.TypeFor[*RangeVar]() || events[0].post {
 		t.Error("first event should be pre-order RangeVar")
 	}
 	if !events[1].post {
@@ -182,16 +183,16 @@ func TestWalkTypedNilListItem(t *testing.T) {
 		Objname: &List{Items: []Node{&String{Str: "agg"}}},
 		Objargs: &List{Items: []Node{nilType, &TypeName{Names: &List{Items: []Node{&String{Str: "text"}}}}}},
 	}
-	var visited []NodeTag
+	var visited []reflect.Type
 	Inspect(tree, func(n Node) bool {
 		if n != nil {
-			visited = append(visited, n.Tag())
+			visited = append(visited, reflect.TypeOf(n))
 		}
 		return true
 	})
 	typeNames := 0
 	for _, tag := range visited {
-		if tag == T_TypeName {
+		if tag == reflect.TypeFor[*TypeName]() {
 			typeNames++
 		}
 	}

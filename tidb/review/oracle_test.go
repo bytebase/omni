@@ -279,8 +279,8 @@ type backupQuery struct {
 // follows the SET list or the tables, as written.
 func backupQueries(sql string, n ast.Node) []backupQuery {
 	text := func(from, to int) string { return sql[from:to] }
-	exprStart := func(e ast.TableExpr) int { return nodeLoc(e).Start }
-	exprEnd := func(e ast.TableExpr) int { return nodeLoc(e).End }
+	exprStart := func(e ast.TableExpr) int { return e.GetLoc().Start }
+	exprEnd := func(e ast.TableExpr) int { return e.GetLoc().End }
 	var out []backupQuery
 	add := func(name, alias, from string) {
 		sel := name
@@ -309,7 +309,7 @@ func backupQueries(sql string, n ast.Node) []backupQuery {
 		}
 		last := v.SetList[len(v.SetList)-1]
 		from := strings.TrimSpace(text(exprStart(v.Tables[0]), exprEnd(v.Tables[len(v.Tables)-1])))
-		if suffix := strings.TrimSpace(text(nodeLoc(last).End, nodeLoc(v).End)); suffix != "" {
+		if suffix := strings.TrimSpace(text(last.GetLoc().End, v.GetLoc().End)); suffix != "" {
 			from += " " + suffix
 		}
 		targets := make(map[string]bool)
@@ -335,7 +335,7 @@ func backupQueries(sql string, n ast.Node) []backupQuery {
 		if len(list) == 0 {
 			return nil
 		}
-		from := strings.TrimSpace(text(exprStart(list[0]), nodeLoc(v).End))
+		from := strings.TrimSpace(text(exprStart(list[0]), v.GetLoc().End))
 		if len(v.Using) == 0 {
 			for _, r := range refs(v.Tables) {
 				add(r.Name, r.Alias, from)

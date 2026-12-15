@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -474,25 +475,25 @@ func TestJobDoBodyIsDML(t *testing.T) {
 	const alter = "ALTER JOB j DO "
 	accepted := []struct {
 		body string
-		want ast.NodeTag
+		want reflect.Type
 	}{
-		{"INSERT INTO t SELECT 1", ast.T_InsertStmt},
-		{"INSERT INTO t VALUES (1)", ast.T_InsertStmt},
-		{"INSERT OVERWRITE TABLE t SELECT 1", ast.T_InsertStmt},
-		{"INSERT INTO t SELECT 1 UNION SELECT 2", ast.T_InsertStmt},
-		{"UPDATE t SET a = 1 WHERE a = 2", ast.T_UpdateStmt},
-		{"DELETE FROM t WHERE a = 1", ast.T_DeleteStmt},
-		{"EXPLAIN INSERT INTO t SELECT 1", ast.T_ExplainStmt},
-		{"EXPLAIN VERBOSE INSERT INTO t SELECT 1", ast.T_ExplainStmt},
-		{"EXPLAIN UPDATE t SET a = 1", ast.T_ExplainStmt},
-		{`LOAD LABEL l (DATA INFILE("hdfs://h/p") INTO TABLE t)`, ast.T_LoadDataStmt},
-		{`EXPORT TABLE t TO "hdfs://h/p"`, ast.T_ExportStmt},
+		{"INSERT INTO t SELECT 1", reflect.TypeFor[*ast.InsertStmt]()},
+		{"INSERT INTO t VALUES (1)", reflect.TypeFor[*ast.InsertStmt]()},
+		{"INSERT OVERWRITE TABLE t SELECT 1", reflect.TypeFor[*ast.InsertStmt]()},
+		{"INSERT INTO t SELECT 1 UNION SELECT 2", reflect.TypeFor[*ast.InsertStmt]()},
+		{"UPDATE t SET a = 1 WHERE a = 2", reflect.TypeFor[*ast.UpdateStmt]()},
+		{"DELETE FROM t WHERE a = 1", reflect.TypeFor[*ast.DeleteStmt]()},
+		{"EXPLAIN INSERT INTO t SELECT 1", reflect.TypeFor[*ast.ExplainStmt]()},
+		{"EXPLAIN VERBOSE INSERT INTO t SELECT 1", reflect.TypeFor[*ast.ExplainStmt]()},
+		{"EXPLAIN UPDATE t SET a = 1", reflect.TypeFor[*ast.ExplainStmt]()},
+		{`LOAD LABEL l (DATA INFILE("hdfs://h/p") INTO TABLE t)`, reflect.TypeFor[*ast.LoadDataStmt]()},
+		{`EXPORT TABLE t TO "hdfs://h/p"`, reflect.TypeFor[*ast.ExportStmt]()},
 	}
 	for _, tc := range accepted {
-		if got := parseCreateJobStmt(t, create+tc.body).DoStmt.Tag(); got != tc.want {
+		if got := reflect.TypeOf(parseCreateJobStmt(t, create+tc.body).DoStmt); got != tc.want {
 			t.Errorf("CREATE JOB ... DO %s: body %v, want %v", tc.body, got, tc.want)
 		}
-		if got := parseAlterJobStmt(t, alter+tc.body).NewStmt.Tag(); got != tc.want {
+		if got := reflect.TypeOf(parseAlterJobStmt(t, alter+tc.body).NewStmt); got != tc.want {
 			t.Errorf("ALTER JOB ... DO %s: body %v, want %v", tc.body, got, tc.want)
 		}
 	}
