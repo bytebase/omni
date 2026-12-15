@@ -69,8 +69,8 @@ func TestCreateResource_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateResourceStmt {
-		t.Errorf("Tag() = %v, want T_CreateResourceStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateResourceStmt); !ok {
+		t.Errorf("node type = %T, want *CreateResourceStmt", file.Stmts[0])
 	}
 }
 
@@ -127,8 +127,8 @@ func TestCreateExternalResource_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateResourceStmt {
-		t.Errorf("Tag() = %v, want T_CreateResourceStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateResourceStmt); !ok {
+		t.Errorf("node type = %T, want *CreateResourceStmt", file.Stmts[0])
 	}
 }
 
@@ -161,8 +161,8 @@ func TestAlterResource_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterResourceStmt {
-		t.Errorf("Tag() = %v, want T_AlterResourceStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterResourceStmt); !ok {
+		t.Errorf("node type = %T, want *AlterResourceStmt", file.Stmts[0])
 	}
 }
 
@@ -206,8 +206,8 @@ func TestDropResource_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropResourceStmt {
-		t.Errorf("Tag() = %v, want T_DropResourceStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropResourceStmt); !ok {
+		t.Errorf("node type = %T, want *DropResourceStmt", file.Stmts[0])
 	}
 }
 

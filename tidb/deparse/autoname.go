@@ -2,7 +2,6 @@ package deparse
 
 import (
 	"fmt"
-	"reflect"
 	"strings"
 	"unicode"
 
@@ -116,8 +115,8 @@ func unwrapParenPlus(expr ast.ExprNode) ast.ExprNode {
 // Verified on TiDB v8.5: SELECT a*2 /* g */ , b names its first item
 // "a*2 /* g " (nameText then drops the comment's "*/").
 func itemText(source string, expr ast.ExprNode) (string, bool) {
-	loc, ok := nodeLoc(expr)
-	if !ok || loc.Start < 0 || loc.End > len(source) || loc.Start >= loc.End {
+	loc := expr.GetLoc()
+	if loc.Start < 0 || loc.End > len(source) || loc.Start >= loc.End {
 		return "", false
 	}
 	end := loc.End
@@ -146,30 +145,11 @@ func isSpace(c byte) bool {
 
 // nodeText returns the source text a node's Loc covers.
 func nodeText(source string, node ast.Node) (string, bool) {
-	loc, ok := nodeLoc(node)
-	if !ok || loc.Start < 0 || loc.End > len(source) || loc.Start >= loc.End {
+	loc := node.GetLoc()
+	if loc.Start < 0 || loc.End > len(source) || loc.Start >= loc.End {
 		return "", false
 	}
 	return source[loc.Start:loc.End], true
-}
-
-// nodeLoc reads a node's Loc field. The AST gives its nodes no common
-// accessor; every node struct carries one.
-func nodeLoc(node ast.Node) (ast.Loc, bool) {
-	v := reflect.ValueOf(node)
-	if v.Kind() != reflect.Pointer || v.IsNil() {
-		return ast.Loc{}, false
-	}
-	v = v.Elem()
-	if v.Kind() != reflect.Struct {
-		return ast.Loc{}, false
-	}
-	f := v.FieldByName("Loc")
-	if !f.IsValid() {
-		return ast.Loc{}, false
-	}
-	loc, ok := f.Interface().(ast.Loc)
-	return loc, ok
 }
 
 // nameText returns an item's text as TiDB names it. TiDB reads the text once,

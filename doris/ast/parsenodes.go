@@ -16,11 +16,8 @@ type CreateDatabaseStmt struct {
 	Name        *ObjectName
 	IfNotExists bool
 	Properties  []*Property // optional PROPERTIES clause
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateDatabaseStmt) Tag() NodeTag { return T_CreateDatabaseStmt }
 
 // Compile-time assertion that *CreateDatabaseStmt satisfies Node.
 var _ Node = (*CreateDatabaseStmt)(nil)
@@ -32,11 +29,8 @@ type AlterDatabaseStmt struct {
 	Properties []*Property // for SET PROPERTIES
 	QuotaType  string      // DATA, REPLICA or TRANSACTION for SET ... QUOTA
 	Quota      string      // the quota of SET ... QUOTA
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterDatabaseStmt) Tag() NodeTag { return T_AlterDatabaseStmt }
 
 // Compile-time assertion that *AlterDatabaseStmt satisfies Node.
 var _ Node = (*AlterDatabaseStmt)(nil)
@@ -47,11 +41,8 @@ type DropDatabaseStmt struct {
 	Name     *ObjectName
 	IfExists bool
 	Force    bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropDatabaseStmt) Tag() NodeTag { return T_DropDatabaseStmt }
 
 // Compile-time assertion that *DropDatabaseStmt satisfies Node.
 var _ Node = (*DropDatabaseStmt)(nil)
@@ -62,11 +53,8 @@ type DropTableStmt struct {
 	IfExists  bool
 	Force     bool
 	Temporary bool
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropTableStmt) Tag() NodeTag { return T_DropTableStmt }
 
 // Compile-time assertion that *DropTableStmt satisfies Node.
 var _ Node = (*DropTableStmt)(nil)
@@ -94,11 +82,8 @@ type CreateFunctionStmt struct {
 	Parameters   []string    // ALIAS: WITH PARAMETER (...)
 	Body         Node        // ALIAS: the expression after AS
 	RawSignature string
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateFunctionStmt) Tag() NodeTag { return T_CreateFunctionStmt }
 
 // Compile-time assertion that *CreateFunctionStmt satisfies Node.
 var _ Node = (*CreateFunctionStmt)(nil)
@@ -113,11 +98,8 @@ type DropFunctionStmt struct {
 	Args         []*TypeName // argument types; a trailing "..." sets Variadic
 	Variadic     bool
 	RawSignature string // function name + argument-type list (verbatim)
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropFunctionStmt) Tag() NodeTag { return T_DropFunctionStmt }
 
 // Compile-time assertion that *DropFunctionStmt satisfies Node.
 var _ Node = (*DropFunctionStmt)(nil)
@@ -126,11 +108,8 @@ var _ Node = (*DropFunctionStmt)(nil)
 type Property struct {
 	Key   string
 	Value string
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *Property) Tag() NodeTag { return T_Property }
 
 // Compile-time assertion that *Property satisfies Node.
 var _ Node = (*Property)(nil)
@@ -139,11 +118,8 @@ var _ Node = (*Property)(nil)
 // top-level statement list and the byte range covering the entire file.
 type File struct {
 	Stmts []Node
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *File) Tag() NodeTag { return T_File }
 
 // Compile-time assertion that *File satisfies Node.
 var _ Node = (*File)(nil)
@@ -167,11 +143,8 @@ var _ Node = (*File)(nil)
 // children to descend into.
 type ObjectName struct {
 	Parts []string
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ObjectName) Tag() NodeTag { return T_ObjectName }
 
 // Compile-time assertion that *ObjectName satisfies Node.
 var _ Node = (*ObjectName)(nil)
@@ -208,11 +181,8 @@ type TypeName struct {
 	Func        string         // for AGG_STATE<func(...)>: the function name
 	Args        []*TypeName    // for AGG_STATE<func(...)>: the argument types
 	Nullable    string         // an AGG_STATE argument's "NULL" or "NOT NULL", else ""
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TypeName) Tag() NodeTag { return T_TypeName }
 
 // Compile-time assertion that *TypeName satisfies Node.
 var _ Node = (*TypeName)(nil)
@@ -247,11 +217,8 @@ type CreateIndexStmt struct {
 	IndexType   string      // BITMAP, NGRAM_BF, INVERTED, ANN, or ""
 	Properties  []*Property // optional PROPERTIES(...)
 	Comment     string      // optional COMMENT 'text'
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateIndexStmt) Tag() NodeTag { return T_CreateIndexStmt }
 
 // Compile-time assertion that *CreateIndexStmt satisfies Node.
 var _ Node = (*CreateIndexStmt)(nil)
@@ -263,11 +230,8 @@ type DropIndexStmt struct {
 	Name     *ObjectName
 	Table    *ObjectName
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropIndexStmt) Tag() NodeTag { return T_DropIndexStmt }
 
 // Compile-time assertion that *DropIndexStmt satisfies Node.
 var _ Node = (*DropIndexStmt)(nil)
@@ -281,11 +245,8 @@ type CreateInvertedIndexStmt struct {
 	Name        string
 	IfNotExists bool
 	Properties  []*Property
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateInvertedIndexStmt) Tag() NodeTag { return T_CreateInvertedIndexStmt }
 
 var _ Node = (*CreateInvertedIndexStmt)(nil)
 
@@ -297,11 +258,8 @@ type DropInvertedIndexStmt struct {
 	Kind     string // ANALYZER, TOKENIZER, TOKEN_FILTER or CHAR_FILTER
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropInvertedIndexStmt) Tag() NodeTag { return T_DropInvertedIndexStmt }
 
 var _ Node = (*DropInvertedIndexStmt)(nil)
 
@@ -315,11 +273,8 @@ type BuildIndexStmt struct {
 	// TEMPORARY. ["*"] for PARTITION(*).
 	Partitions         []string
 	TemporaryPartition bool
-	Loc                Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *BuildIndexStmt) Tag() NodeTag { return T_BuildIndexStmt }
 
 // Compile-time assertion that *BuildIndexStmt satisfies Node.
 var _ Node = (*BuildIndexStmt)(nil)

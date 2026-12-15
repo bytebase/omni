@@ -55,7 +55,8 @@ func TestExplainStatementJSON(t *testing.T) {
 		{"EXPLAIN (FORMAT JSON) SELECT 1", "EXPLAIN (FORMAT JSON) SELECT 1"},
 		{"EXPLAIN (TYPE LOGICAL, FORMAT GRAPHVIZ) SELECT 1", "EXPLAIN (FORMAT JSON) SELECT 1"},
 		{"EXPLAIN WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(1)", "EXPLAIN (FORMAT JSON) WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(1)"},
-		{"EXPLAIN EXECUTE p", "EXPLAIN EXECUTE p"},
+		{"EXPLAIN EXECUTE p", "EXPLAIN (FORMAT JSON) EXECUTE p"},
+		{"EXPLAIN COMMIT", "EXPLAIN (FORMAT JSON) COMMIT"},
 	}
 	for _, tc := range tests {
 		got, err := Engine.Explain(tc.statement, analysis.ExplainFormatJSON)

@@ -48,16 +48,14 @@ import "github.com/bytebase/omni/trino/ast"
 // unlike expression-embedded subqueries which stay raw-text placeholders.
 
 // ---------------------------------------------------------------------------
-// Relation node hierarchy (parser-package; not ast.Node — see select.go header)
+// Relation node hierarchy (parser-package — see select.go header)
 // ---------------------------------------------------------------------------
 
 // Relation is the interface implemented by every FROM-clause relation node.
-// Span returns the source byte range; concrete fields are reached by a Go type
-// switch. It is the result type of the `relation` / `sampledRelation` /
+// Concrete fields are reached by a Go type switch. It is the result type of the `relation` / `sampledRelation` /
 // `relationPrimary` rules.
 type Relation interface {
-	// Span returns the source byte range covered by the relation.
-	Span() ast.Loc
+	ast.Node
 	// relationNode is a marker preventing unrelated types from satisfying Relation.
 	relationNode()
 }
@@ -107,11 +105,10 @@ type Join struct {
 	Right   Relation
 	On      Expr              // ON condition, nil when absent
 	Using   []*ast.Identifier // USING column list, nil when absent
-	Loc     ast.Loc
+	ast.Loc
 }
 
-func (n *Join) Span() ast.Loc { return n.Loc }
-func (*Join) relationNode()   {}
+func (*Join) relationNode() {}
 
 // AliasedRelation is a relation primary with an optional alias and column-alias
 // list (the aliasedRelation rule applied to a relationPrimary). It also carries
@@ -123,11 +120,10 @@ type AliasedRelation struct {
 	Alias         *ast.Identifier
 	ColumnAliases []*ast.Identifier
 	Sample        *TableSample // TABLESAMPLE, nil when absent
-	Loc           ast.Loc
+	ast.Loc
 }
 
-func (n *AliasedRelation) Span() ast.Loc { return n.Loc }
-func (*AliasedRelation) relationNode()   {}
+func (*AliasedRelation) relationNode() {}
 
 // TableSample is the `TABLESAMPLE (BERNOULLI|SYSTEM) ( percentage )` modifier
 // (the sampledRelation TABLESAMPLE clause). Method is "BERNOULLI" or "SYSTEM";
@@ -144,11 +140,10 @@ type TableSample struct {
 type TableRelation struct {
 	Name   *ast.QualifiedName
 	Period *QueryPeriod // FOR (TIMESTAMP|VERSION) AS OF …, nil when absent
-	Loc    ast.Loc
+	ast.Loc
 }
 
-func (n *TableRelation) Span() ast.Loc { return n.Loc }
-func (*TableRelation) relationNode()   {}
+func (*TableRelation) relationNode() {}
 
 // NearestRelation is `NEAREST(FROM relation [WHERE booleanExpression] MATCH
 // booleanExpression)` (the nearest relationPrimary).
@@ -156,11 +151,10 @@ type NearestRelation struct {
 	From  Relation
 	Where Expr // nil when absent
 	Match Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *NearestRelation) Span() ast.Loc { return n.Loc }
-func (*NearestRelation) relationNode()   {}
+func (*NearestRelation) relationNode() {}
 
 // QueryPeriod is the `FOR (TIMESTAMP|VERSION) AS OF valueExpression` time-travel
 // clause (the queryPeriod rule). RangeType is "TIMESTAMP" or "VERSION"; End is
@@ -176,11 +170,10 @@ type QueryPeriod struct {
 // apply — this node owns the query rule).
 type SubqueryRelation struct {
 	Query *Query
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *SubqueryRelation) Span() ast.Loc { return n.Loc }
-func (*SubqueryRelation) relationNode()   {}
+func (*SubqueryRelation) relationNode() {}
 
 // UnnestRelation is the `UNNEST ( expression (, …)* ) (WITH ORDINALITY)?`
 // relation primary (the unnest rule): expands array/map expressions into rows.
@@ -188,44 +181,40 @@ func (*SubqueryRelation) relationNode()   {}
 type UnnestRelation struct {
 	Exprs          []Expr
 	WithOrdinality bool
-	Loc            ast.Loc
+	ast.Loc
 }
 
-func (n *UnnestRelation) Span() ast.Loc { return n.Loc }
-func (*UnnestRelation) relationNode()   {}
+func (*UnnestRelation) relationNode() {}
 
 // LateralRelation is the `LATERAL ( query )` relation primary (the lateral
 // rule): a correlated subquery that may reference earlier FROM items. Query is
 // the parsed inner query.
 type LateralRelation struct {
 	Query *Query
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *LateralRelation) Span() ast.Loc { return n.Loc }
-func (*LateralRelation) relationNode()   {}
+func (*LateralRelation) relationNode() {}
 
 // ParenRelation is the `( relation )` relation primary (the parenthesizedRelation
 // rule): a parenthesized relation, used to group joins explicitly. Inner is the
 // wrapped relation.
 type ParenRelation struct {
 	Inner Relation
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *ParenRelation) Span() ast.Loc { return n.Loc }
-func (*ParenRelation) relationNode()   {}
+func (*ParenRelation) relationNode() {}
 
 // TableFunctionRelation is the `TABLE ( tableFunctionCall )` relation primary
 // (the tableFunctionInvocation rule): a polymorphic table function invocation.
 // Call is the parsed table-function call.
 type TableFunctionRelation struct {
 	Call *TableFunctionCall
-	Loc  ast.Loc
+	ast.Loc
 }
 
-func (n *TableFunctionRelation) Span() ast.Loc { return n.Loc }
-func (*TableFunctionRelation) relationNode()   {}
+func (*TableFunctionRelation) relationNode() {}
 
 // TableFunctionCall is `qualifiedName ( tableFunctionArgument (, …)* )
 // (COPARTITION …)?` (the tableFunctionCall rule). Name is the function name;
@@ -405,7 +394,7 @@ func (p *Parser) parseCrossJoin(left Relation) (Relation, bool, error) {
 		Type:  JoinCross,
 		Left:  left,
 		Right: right,
-		Loc:   ast.Loc{Start: left.Span().Start, End: right.Span().End},
+		Loc:   ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 	}, true, nil
 }
 
@@ -428,7 +417,7 @@ func (p *Parser) parseNaturalJoin(left Relation) (Relation, bool, error) {
 		Outer:   outer,
 		Left:    left,
 		Right:   right,
-		Loc:     ast.Loc{Start: left.Span().Start, End: right.Span().End},
+		Loc:     ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 	}, true, nil
 }
 
@@ -449,7 +438,7 @@ func (p *Parser) parseQualifiedJoin(left Relation) (Relation, error) {
 		Outer: outer,
 		Left:  left,
 		Right: right,
-		Loc:   ast.Loc{Start: left.Span().Start, End: right.Span().End},
+		Loc:   ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 	}
 	if err := p.parseJoinCriteria(join); err != nil {
 		return nil, err
@@ -500,7 +489,7 @@ func (p *Parser) parseJoinCriteria(join *Join) error {
 			return err
 		}
 		join.On = cond
-		join.Loc.End = cond.Span().End
+		join.Loc.End = cond.GetLoc().End
 		return nil
 	case kwUSING:
 		p.advance() // consume USING
@@ -578,7 +567,7 @@ func (p *Parser) finishSampledRelation(rel Relation) (Relation, error) {
 	return &AliasedRelation{
 		Inner:  rel,
 		Sample: sample,
-		Loc:    ast.Loc{Start: rel.Span().Start, End: sample.Loc.End},
+		Loc:    ast.Loc{Start: rel.GetLoc().Start, End: sample.Loc.End},
 	}, nil
 }
 
@@ -630,13 +619,13 @@ func (p *Parser) finishAliasedRelation(primary Relation) (Relation, error) {
 	if !ok {
 		// No alias: still wrap in AliasedRelation so a later TABLESAMPLE can attach
 		// uniformly, and so consumers see a single relation-primary node shape.
-		return &AliasedRelation{Inner: primary, Loc: primary.Span()}, nil
+		return &AliasedRelation{Inner: primary, Loc: primary.GetLoc()}, nil
 	}
 	return &AliasedRelation{
 		Inner:         primary,
 		Alias:         alias,
 		ColumnAliases: cols,
-		Loc:           ast.Loc{Start: primary.Span().Start, End: end},
+		Loc:           ast.Loc{Start: primary.GetLoc().Start, End: end},
 	}, nil
 }
 
@@ -860,7 +849,7 @@ func (p *Parser) parseQueryPeriod() (*QueryPeriod, error) {
 	return &QueryPeriod{
 		RangeType: rangeTok.Str,
 		End:       end,
-		Loc:       ast.Loc{Start: forTok.Loc.Start, End: end.Span().End},
+		Loc:       ast.Loc{Start: forTok.Loc.Start, End: end.GetLoc().End},
 	}, nil
 }
 
@@ -1257,7 +1246,7 @@ func (p *Parser) parseTableFunctionArgument() (TableFunctionArgument, error) {
 			}
 			arg.Kind = TFArgExpr
 			arg.Expr = e
-			arg.Loc = ast.Loc{Start: start, End: e.Span().End}
+			arg.Loc = ast.Loc{Start: start, End: e.GetLoc().End}
 		}
 	default:
 		e, err := p.parseExpr()
@@ -1266,7 +1255,7 @@ func (p *Parser) parseTableFunctionArgument() (TableFunctionArgument, error) {
 		}
 		arg.Kind = TFArgExpr
 		arg.Expr = e
-		arg.Loc = ast.Loc{Start: start, End: e.Span().End}
+		arg.Loc = ast.Loc{Start: start, End: e.GetLoc().End}
 	}
 	return arg, nil
 }
@@ -1395,7 +1384,7 @@ func (p *Parser) parseParenOrBareExprList() ([]Expr, int, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	return []Expr{e}, e.Span().End, nil
+	return []Expr{e}, e.GetLoc().End, nil
 }
 
 // parseParenOrBareSortItems parses `ORDER BY ( sortItem (, …)* )` or `ORDER BY

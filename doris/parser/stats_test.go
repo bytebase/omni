@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/doris/ast"
@@ -619,19 +620,19 @@ func TestDropStats_LocIsValid(t *testing.T) {
 	}
 }
 
-func TestNodeTagsForStatsNodes(t *testing.T) {
+func TestNodeTypeForStatsNodes(t *testing.T) {
 	tests := []struct {
 		input string
-		tag   ast.NodeTag
+		typ   reflect.Type
 	}{
-		{"ANALYZE TABLE t", ast.T_AnalyzeStmt},
-		{"SHOW ANALYZE", ast.T_ShowAnalyzeStmt},
-		{"SHOW TABLE STATS t", ast.T_ShowStatsStmt},
-		{"SHOW CONSTRAINTS FROM t", ast.T_ShowConstraintsStmt},
-		{"DROP STATS t", ast.T_DropStatsStmt},
-		{"KILL ANALYZE 1", ast.T_KillAnalyzeStmt},
-		{"ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (id)", ast.T_AddConstraintStmt},
-		{"ALTER TABLE t DROP CONSTRAINT c", ast.T_DropConstraintStmt},
+		{"ANALYZE TABLE t", reflect.TypeFor[*ast.AnalyzeStmt]()},
+		{"SHOW ANALYZE", reflect.TypeFor[*ast.ShowAnalyzeStmt]()},
+		{"SHOW TABLE STATS t", reflect.TypeFor[*ast.ShowStatsStmt]()},
+		{"SHOW CONSTRAINTS FROM t", reflect.TypeFor[*ast.ShowConstraintsStmt]()},
+		{"DROP STATS t", reflect.TypeFor[*ast.DropStatsStmt]()},
+		{"KILL ANALYZE 1", reflect.TypeFor[*ast.KillAnalyzeStmt]()},
+		{"ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (id)", reflect.TypeFor[*ast.AddConstraintStmt]()},
+		{"ALTER TABLE t DROP CONSTRAINT c", reflect.TypeFor[*ast.DropConstraintStmt]()},
 	}
 
 	for _, tt := range tests {
@@ -644,8 +645,8 @@ func TestNodeTagsForStatsNodes(t *testing.T) {
 			t.Errorf("%q: expected 1 stmt, got %d", tt.input, len(file.Stmts))
 			continue
 		}
-		if got := file.Stmts[0].Tag(); got != tt.tag {
-			t.Errorf("%q: Tag() = %v, want %v", tt.input, got, tt.tag)
+		if got := reflect.TypeOf(file.Stmts[0]); got != tt.typ {
+			t.Errorf("%q: node type = %v, want %v", tt.input, got, tt.typ)
 		}
 	}
 }

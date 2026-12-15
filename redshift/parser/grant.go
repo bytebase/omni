@@ -686,17 +686,6 @@ func (p *Parser) parseRedshiftGrantRoleNameList() (*nodes.List, error) {
 	return result, nil
 }
 
-// objLocOf is the source range of a parsed object, for a diagnosis.
-func objLocOf(n nodes.Node) int {
-	if loc, ok := n.(interface{ GetLoc() nodes.Loc }); ok {
-		return loc.GetLoc().Start
-	}
-	if rv, ok := n.(*nodes.RangeVar); ok {
-		return rv.Loc.Start
-	}
-	return -1
-}
-
 // parseRedshiftObjectGranteeList parses an object grant's grantees, each with the
 // WITH GRANT OPTION the page puts after a username:
 //
@@ -707,7 +696,7 @@ func objLocOf(n nodes.Node) int {
 func (p *Parser) parseRedshiftObjectGranteeList(kind redshiftGrantKind, objtype nodes.ObjectType, objects, privs *nodes.List) (*nodes.List, bool, bool, error) {
 	if kind == redshiftGrantExternalTable && redshiftPrivilegesNameColumns(privs) && len(objects.Items) != 1 {
 		// The column-level alternative names one external table.
-		return nil, false, false, &ParseError{Position: objLocOf(objects.Items[1]), Message: "syntax error: an external table's column grant names one table"}
+		return nil, false, false, &ParseError{Position: objects.Items[1].GetLoc().Start, Message: "syntax error: an external table's column grant names one table"}
 	}
 	grantees, procedureDatashare, err := p.parseRedshiftGranteeList(kind, objtype, objects, privs, true, true)
 	if err != nil || procedureDatashare {

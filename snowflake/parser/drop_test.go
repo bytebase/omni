@@ -777,27 +777,3 @@ func TestUndropTable_LocTracking(t *testing.T) {
 		t.Errorf("Loc.End = %d, want %d", stmt.Loc.End, len(input))
 	}
 }
-
-// ---------------------------------------------------------------------------
-// NodeTag
-// ---------------------------------------------------------------------------
-
-func TestDropStmt_Tag(t *testing.T) {
-	stmt, errs := testParseDropStmt("DROP TABLE t")
-	if len(errs) > 0 {
-		t.Fatalf("unexpected errors: %v", errs)
-	}
-	if stmt.Tag().String() != "DropStmt" {
-		t.Errorf("Tag = %q, want DropStmt", stmt.Tag().String())
-	}
-}
-
-func TestUndropStmt_Tag(t *testing.T) {
-	stmt, errs := testParseUndropStmt("UNDROP TABLE t")
-	if len(errs) > 0 {
-		t.Fatalf("unexpected errors: %v", errs)
-	}
-	if stmt.Tag().String() != "UndropStmt" {
-		t.Errorf("Tag = %q, want UndropStmt", stmt.Tag().String())
-	}
-}

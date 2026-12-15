@@ -116,8 +116,8 @@ func TestCreateRoutineLoad_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("Parse errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateRoutineLoadStmt {
-		t.Errorf("Tag() = %v, want T_CreateRoutineLoadStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateRoutineLoadStmt); !ok {
+		t.Errorf("node type = %T, want *CreateRoutineLoadStmt", file.Stmts[0])
 	}
 }
 
@@ -193,8 +193,8 @@ func TestAlterRoutineLoad_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("Parse errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterRoutineLoadStmt {
-		t.Errorf("Tag() = %v, want T_AlterRoutineLoadStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterRoutineLoadStmt); !ok {
+		t.Errorf("node type = %T, want *AlterRoutineLoadStmt", file.Stmts[0])
 	}
 }
 
@@ -262,8 +262,8 @@ func TestPauseRoutineLoad_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("Parse errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_PauseRoutineLoadStmt {
-		t.Errorf("Tag() = %v, want T_PauseRoutineLoadStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.PauseRoutineLoadStmt); !ok {
+		t.Errorf("node type = %T, want *PauseRoutineLoadStmt", file.Stmts[0])
 	}
 }
 
@@ -313,8 +313,8 @@ func TestResumeRoutineLoad_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("Parse errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_ResumeRoutineLoadStmt {
-		t.Errorf("Tag() = %v, want T_ResumeRoutineLoadStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.ResumeRoutineLoadStmt); !ok {
+		t.Errorf("node type = %T, want *ResumeRoutineLoadStmt", file.Stmts[0])
 	}
 }
 
@@ -358,8 +358,8 @@ func TestStopRoutineLoad_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("Parse errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_StopRoutineLoadStmt {
-		t.Errorf("Tag() = %v, want T_StopRoutineLoadStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.StopRoutineLoadStmt); !ok {
+		t.Errorf("node type = %T, want *StopRoutineLoadStmt", file.Stmts[0])
 	}
 }
 
@@ -436,8 +436,8 @@ func TestShowRoutineLoad_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("Parse errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_ShowRoutineLoadStmt {
-		t.Errorf("Tag() = %v, want T_ShowRoutineLoadStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.ShowRoutineLoadStmt); !ok {
+		t.Errorf("node type = %T, want *ShowRoutineLoadStmt", file.Stmts[0])
 	}
 }
 
@@ -469,8 +469,8 @@ func TestShowRoutineLoadTask_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("Parse errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_ShowRoutineLoadTaskStmt {
-		t.Errorf("Tag() = %v, want T_ShowRoutineLoadTaskStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.ShowRoutineLoadTaskStmt); !ok {
+		t.Errorf("node type = %T, want *ShowRoutineLoadTaskStmt", file.Stmts[0])
 	}
 }
 
@@ -499,8 +499,8 @@ func TestSync_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("Parse errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_SyncStmt {
-		t.Errorf("Tag() = %v, want T_SyncStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.SyncStmt); !ok {
+		t.Errorf("node type = %T, want *SyncStmt", file.Stmts[0])
 	}
 }
 

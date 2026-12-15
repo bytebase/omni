@@ -792,20 +792,3 @@ func (q *resolver) getDatabaseMetadata(database string) (*metadata.DatabaseSchem
 	q.metaCache[database] = meta
 	return meta, nil
 }
-
-// nodeText returns the source substring covered by node n within statement, or
-// "" when the node's location is unusable.
-// nodeSpan returns the source byte range of an omni statement node. Most omni
-// node types expose Span() ast.Loc; *parser.QueryStmt carries its range on a
-// plain Loc field. (ast.NodeLoc only knows ast-package nodes — File/Identifier/
-// QualifiedName — not the parser-package statement nodes, so it cannot be used
-// to unwrap an EXPLAIN's inner statement.)
-func nodeSpan(n ast.Node) (ast.Loc, bool) {
-	if qs, ok := n.(*parser.QueryStmt); ok {
-		return qs.Loc, true
-	}
-	if sp, ok := n.(interface{ Span() ast.Loc }); ok {
-		return sp.Span(), true
-	}
-	return ast.Loc{}, false
-}

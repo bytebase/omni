@@ -14,12 +14,10 @@ package ast
 // Grammar: literal#LiteralString (LITERAL_STRING)
 type StringLit struct {
 	Val string // SQL escapes already decoded ('' → ')
-	Loc Loc
+	Loc
 }
 
-func (*StringLit) nodeTag()      {}
-func (n *StringLit) GetLoc() Loc { return n.Loc }
-func (*StringLit) exprNode()     {}
+func (*StringLit) exprNode() {}
 
 // NumberLit represents a numeric literal. Val stores the raw text to
 // preserve the original representation (integer vs decimal vs scientific).
@@ -29,58 +27,48 @@ func (*StringLit) exprNode()     {}
 // Grammar: literal#LiteralInteger / literal#LiteralDecimal
 type NumberLit struct {
 	Val string // raw text as it appears in source
-	Loc Loc
+	Loc
 }
 
-func (*NumberLit) nodeTag()      {}
-func (n *NumberLit) GetLoc() Loc { return n.Loc }
-func (*NumberLit) exprNode()     {}
+func (*NumberLit) exprNode() {}
 
 // BoolLit represents TRUE or FALSE.
 //
 // Grammar: literal#LiteralTrue / literal#LiteralFalse
 type BoolLit struct {
 	Val bool
-	Loc Loc
+	Loc
 }
 
-func (*BoolLit) nodeTag()      {}
-func (n *BoolLit) GetLoc() Loc { return n.Loc }
-func (*BoolLit) exprNode()     {}
+func (*BoolLit) exprNode() {}
 
 // NullLit represents NULL.
 //
 // Grammar: literal#LiteralNull
 type NullLit struct {
-	Loc Loc
+	Loc
 }
 
-func (*NullLit) nodeTag()      {}
-func (n *NullLit) GetLoc() Loc { return n.Loc }
-func (*NullLit) exprNode()     {}
+func (*NullLit) exprNode() {}
 
 // MissingLit represents the PartiQL-distinct MISSING value.
 //
 // Grammar: literal#LiteralMissing
 type MissingLit struct {
-	Loc Loc
+	Loc
 }
 
-func (*MissingLit) nodeTag()      {}
-func (n *MissingLit) GetLoc() Loc { return n.Loc }
-func (*MissingLit) exprNode()     {}
+func (*MissingLit) exprNode() {}
 
 // DateLit represents `DATE 'YYYY-MM-DD'`.
 //
 // Grammar: literal#LiteralDate (DATE LITERAL_STRING)
 type DateLit struct {
 	Val string // YYYY-MM-DD body
-	Loc Loc
+	Loc
 }
 
-func (*DateLit) nodeTag()      {}
-func (n *DateLit) GetLoc() Loc { return n.Loc }
-func (*DateLit) exprNode()     {}
+func (*DateLit) exprNode() {}
 
 // TimeLit represents `TIME [(p)] [WITH TIME ZONE] 'HH:MM:SS[.frac]'`.
 //
@@ -91,12 +79,10 @@ type TimeLit struct {
 	Val          string // HH:MM:SS[.frac] body
 	Precision    *int   // optional fractional-seconds precision
 	WithTimeZone bool   // WITH TIME ZONE clause present
-	Loc          Loc
+	Loc
 }
 
-func (*TimeLit) nodeTag()      {}
-func (n *TimeLit) GetLoc() Loc { return n.Loc }
-func (*TimeLit) exprNode()     {}
+func (*TimeLit) exprNode() {}
 
 // TimestampLit represents
 // `TIMESTAMP [(p)] [WITH TIME ZONE] 'YYYY-MM-DD[ |T]HH:MM:SS[.frac][zone]'`.
@@ -108,12 +94,10 @@ type TimestampLit struct {
 	Val          string // the string body
 	Precision    *int   // optional fractional-seconds precision
 	WithTimeZone bool   // WITH TIME ZONE clause present
-	Loc          Loc
+	Loc
 }
 
-func (*TimestampLit) nodeTag()      {}
-func (n *TimestampLit) GetLoc() Loc { return n.Loc }
-func (*TimestampLit) exprNode()     {}
+func (*TimestampLit) exprNode() {}
 
 // IonLit represents a backtick-delimited inline Ion value: `…`.
 //
@@ -128,9 +112,7 @@ func (*TimestampLit) exprNode()     {}
 // Grammar: literal#LiteralIon (ION_CLOSURE)
 type IonLit struct {
 	Text string
-	Loc  Loc
+	Loc
 }
 
-func (*IonLit) nodeTag()      {}
-func (n *IonLit) GetLoc() Loc { return n.Loc }
-func (*IonLit) exprNode()     {}
+func (*IonLit) exprNode() {}

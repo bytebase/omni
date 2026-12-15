@@ -53,11 +53,10 @@ type ComparisonExpr struct {
 	Op    string
 	Left  Expr
 	Right Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *ComparisonExpr) Span() ast.Loc { return n.Loc }
-func (*ComparisonExpr) exprNode()       {}
+func (*ComparisonExpr) exprNode() {}
 
 // QuantifiedComparisonExpr is `left <op> (ALL|SOME|ANY) ( query )`
 // (quantifiedComparison). Subquery is the raw-text placeholder (B1 in expr.go).
@@ -66,11 +65,10 @@ type QuantifiedComparisonExpr struct {
 	Quantifier string // "ALL", "SOME", or "ANY"
 	Left       Expr
 	Subquery   *SubqueryExpr
-	Loc        ast.Loc
+	ast.Loc
 }
 
-func (n *QuantifiedComparisonExpr) Span() ast.Loc { return n.Loc }
-func (*QuantifiedComparisonExpr) exprNode()       {}
+func (*QuantifiedComparisonExpr) exprNode() {}
 
 // BetweenExpr is `value [NOT] BETWEEN lower AND upper` (the between predicate).
 type BetweenExpr struct {
@@ -80,11 +78,10 @@ type BetweenExpr struct {
 	Value      Expr
 	Lower      Expr
 	Upper      Expr
-	Loc        ast.Loc
+	ast.Loc
 }
 
-func (n *BetweenExpr) Span() ast.Loc { return n.Loc }
-func (*BetweenExpr) exprNode()       {}
+func (*BetweenExpr) exprNode() {}
 
 // InListExpr is `value [NOT] IN ( e , … )` (the inList predicate): membership
 // against an explicit value list.
@@ -92,11 +89,10 @@ type InListExpr struct {
 	Not   bool
 	Value Expr
 	List  []Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *InListExpr) Span() ast.Loc { return n.Loc }
-func (*InListExpr) exprNode()       {}
+func (*InListExpr) exprNode() {}
 
 // InSubqueryExpr is `value [NOT] IN ( query )` (the inSubquery predicate).
 // Subquery is the raw-text placeholder (B1 in expr.go).
@@ -104,11 +100,10 @@ type InSubqueryExpr struct {
 	Not      bool
 	Value    Expr
 	Subquery *SubqueryExpr
-	Loc      ast.Loc
+	ast.Loc
 }
 
-func (n *InSubqueryExpr) Span() ast.Loc { return n.Loc }
-func (*InSubqueryExpr) exprNode()       {}
+func (*InSubqueryExpr) exprNode() {}
 
 // LikeExpr is `value [NOT] LIKE pattern [ESCAPE escape]` (the like predicate).
 type LikeExpr struct {
@@ -116,21 +111,19 @@ type LikeExpr struct {
 	Value   Expr
 	Pattern Expr
 	Escape  Expr // nil when no ESCAPE clause
-	Loc     ast.Loc
+	ast.Loc
 }
 
-func (n *LikeExpr) Span() ast.Loc { return n.Loc }
-func (*LikeExpr) exprNode()       {}
+func (*LikeExpr) exprNode() {}
 
 // IsNullExpr is `value IS [NOT] NULL` (the nullPredicate).
 type IsNullExpr struct {
 	Not   bool
 	Value Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *IsNullExpr) Span() ast.Loc { return n.Loc }
-func (*IsNullExpr) exprNode()       {}
+func (*IsNullExpr) exprNode() {}
 
 // IsDistinctFromExpr is `value IS [NOT] DISTINCT FROM right` (the distinctFrom
 // predicate): null-safe (in)equality.
@@ -138,11 +131,10 @@ type IsDistinctFromExpr struct {
 	Not   bool
 	Value Expr
 	Right Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *IsDistinctFromExpr) Span() ast.Loc { return n.Loc }
-func (*IsDistinctFromExpr) exprNode()       {}
+func (*IsDistinctFromExpr) exprNode() {}
 
 // IsBooleanExpr is the boolean test `value IS [NOT] TRUE | FALSE | UNKNOWN`.
 // Test holds the uppercased test keyword ("TRUE", "FALSE", or "UNKNOWN").
@@ -150,11 +142,10 @@ type IsBooleanExpr struct {
 	Not   bool
 	Value Expr
 	Test  string
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (n *IsBooleanExpr) Span() ast.Loc { return n.Loc }
-func (*IsBooleanExpr) exprNode()       {}
+func (*IsBooleanExpr) exprNode() {}
 
 // MatchExpr is `value MATCH [UNIQUE] [SIMPLE|PARTIAL|FULL] ( query )` (the
 // match predicate). Type is "" for the default match type.
@@ -163,11 +154,10 @@ type MatchExpr struct {
 	Type     string // "", "SIMPLE", "PARTIAL", or "FULL"
 	Value    Expr
 	Subquery *SubqueryExpr
-	Loc      ast.Loc
+	ast.Loc
 }
 
-func (n *MatchExpr) Span() ast.Loc { return n.Loc }
-func (*MatchExpr) exprNode()       {}
+func (*MatchExpr) exprNode() {}
 
 // startsBarePredicate reports whether the current token begins a predicate
 // with no left value expression, the `predicate[null]` form of a simple CASE's
@@ -246,7 +236,7 @@ func (p *Parser) parseComparison(left Expr) (Expr, error) {
 	op := comparisonOpText(opTok)
 	start := opTok.Loc.Start
 	if left != nil {
-		start = left.Span().Start
+		start = left.GetLoc().Start
 	}
 
 	if q, ok := comparisonQuantifierText(p.cur.Kind); ok && p.peekNext().Kind == int('(') {
@@ -280,7 +270,7 @@ func (p *Parser) parseComparison(left Expr) (Expr, error) {
 		Op:    op,
 		Left:  left,
 		Right: right,
-		Loc:   ast.Loc{Start: start, End: right.Span().End},
+		Loc:   ast.Loc{Start: start, End: right.GetLoc().End},
 	}, nil
 }
 
@@ -291,7 +281,7 @@ func (p *Parser) parseComparison(left Expr) (Expr, error) {
 func (p *Parser) parseNegatablePredicate(left Expr, not bool, notLoc ast.Loc) (Expr, error) {
 	start := p.cur.Loc.Start
 	if left != nil {
-		start = left.Span().Start
+		start = left.GetLoc().Start
 	}
 	if not {
 		start = notLoc.Start
@@ -340,7 +330,7 @@ func (p *Parser) parseBetween(left Expr, not bool, start int) (Expr, error) {
 		Value:      left,
 		Lower:      lower,
 		Upper:      upper,
-		Loc:        ast.Loc{Start: start, End: upper.Span().End},
+		Loc:        ast.Loc{Start: start, End: upper.GetLoc().End},
 	}, nil
 }
 
@@ -350,7 +340,7 @@ func (p *Parser) parseMatchPredicate(left Expr) (Expr, error) {
 	matchTok := p.advance() // consume MATCH
 	start := matchTok.Loc.Start
 	if left != nil {
-		start = left.Span().Start
+		start = left.GetLoc().Start
 	}
 	unique := false
 	if p.cur.Kind == kwUNIQUE {
@@ -448,7 +438,7 @@ func (p *Parser) parseLike(left Expr, not bool, start int) (Expr, error) {
 		Not:     not,
 		Value:   left,
 		Pattern: pattern,
-		Loc:     ast.Loc{Start: start, End: pattern.Span().End},
+		Loc:     ast.Loc{Start: start, End: pattern.GetLoc().End},
 	}
 	if p.cur.Kind == kwESCAPE {
 		p.advance() // consume ESCAPE
@@ -457,7 +447,7 @@ func (p *Parser) parseLike(left Expr, not bool, start int) (Expr, error) {
 			return nil, err
 		}
 		like.Escape = escape
-		like.Loc.End = escape.Span().End
+		like.Loc.End = escape.GetLoc().End
 	}
 	return like, nil
 }
@@ -471,7 +461,7 @@ func (p *Parser) parseIsPredicate(left Expr) (Expr, error) {
 	isTok := p.advance() // consume IS
 	start := isTok.Loc.Start
 	if left != nil {
-		start = left.Span().Start
+		start = left.GetLoc().Start
 	}
 	not := false
 	if p.cur.Kind == kwNOT {
@@ -499,7 +489,7 @@ func (p *Parser) parseIsPredicate(left Expr) (Expr, error) {
 			Not:   not,
 			Value: left,
 			Right: right,
-			Loc:   ast.Loc{Start: start, End: right.Span().End},
+			Loc:   ast.Loc{Start: start, End: right.GetLoc().End},
 		}, nil
 	case kwTRUE, kwFALSE, kwUNKNOWN:
 		boolTok := p.advance()

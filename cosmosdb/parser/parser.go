@@ -61,11 +61,7 @@ func Parse(sql string) (*nodes.List, error) {
 		return nil, &ParseError{Message: nestingErrorMessage, Position: stmt.Loc.Start}
 	}
 
-	raw := &nodes.RawStmt{
-		Stmt:         stmt,
-		StmtLocation: stmt.Loc.Start,
-		StmtLen:      stmt.Loc.End - stmt.Loc.Start,
-	}
+	raw := &nodes.RawStmt{Stmt: stmt, Loc: stmt.Loc}
 
 	return &nodes.List{Items: []nodes.Node{raw}}, nil
 }

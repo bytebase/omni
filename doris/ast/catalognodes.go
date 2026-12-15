@@ -21,11 +21,8 @@ type CreateCatalogStmt struct {
 	Comment      string
 	Properties   []*Property
 	WithResource string // non-empty when WITH RESOURCE resource_name is present
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateCatalogStmt) Tag() NodeTag { return T_CreateCatalogStmt }
 
 var _ Node = (*CreateCatalogStmt)(nil)
 
@@ -33,10 +30,10 @@ var _ Node = (*CreateCatalogStmt)(nil)
 type AlterCatalogAction int
 
 const (
-	AlterCatalogRename         AlterCatalogAction = iota // RENAME new_name
-	AlterCatalogSetProperties                            // SET PROPERTIES (...)
-	AlterCatalogModifyComment                            // MODIFY COMMENT 'text'
-	AlterCatalogSetProperty                              // PROPERTY ("key"="value")
+	AlterCatalogRename        AlterCatalogAction = iota // RENAME new_name
+	AlterCatalogSetProperties                           // SET PROPERTIES (...)
+	AlterCatalogModifyComment                           // MODIFY COMMENT 'text'
+	AlterCatalogSetProperty                             // PROPERTY ("key"="value")
 )
 
 // AlterCatalogStmt represents:
@@ -52,11 +49,8 @@ type AlterCatalogStmt struct {
 	NewName    string      // for RENAME
 	Properties []*Property // for SET PROPERTIES / PROPERTY
 	Comment    string      // for MODIFY COMMENT
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterCatalogStmt) Tag() NodeTag { return T_AlterCatalogStmt }
 
 var _ Node = (*AlterCatalogStmt)(nil)
 
@@ -66,11 +60,8 @@ var _ Node = (*AlterCatalogStmt)(nil)
 type DropCatalogStmt struct {
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropCatalogStmt) Tag() NodeTag { return T_DropCatalogStmt }
 
 var _ Node = (*DropCatalogStmt)(nil)
 
@@ -80,10 +71,7 @@ var _ Node = (*DropCatalogStmt)(nil)
 type RefreshCatalogStmt struct {
 	Name       string
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RefreshCatalogStmt) Tag() NodeTag { return T_RefreshCatalogStmt }
 
 var _ Node = (*RefreshCatalogStmt)(nil)

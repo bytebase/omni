@@ -4,33 +4,6 @@ import (
 	"github.com/bytebase/omni/bigquery/ast"
 )
 
-// qLoc returns the Loc of any node this node (parser-select) builds, plus any
-// expression node (via the expressions node's nodeLoc). The expressions node's
-// nodeLoc enumerates only expression types and returns NoLoc for the query /
-// FROM node types defined here, so qLoc adds those cases and otherwise delegates.
-// Used wherever a span is computed from a query_primary / FROM-source / clause
-// node whose concrete type may be a query node rather than an expression.
-func qLoc(n ast.Node) ast.Loc {
-	switch v := n.(type) {
-	case *ast.QueryStmt:
-		return v.Loc
-	case *ast.SelectStmt:
-		return v.Loc
-	case *ast.SetOperation:
-		return v.Loc
-	case *ast.TableExpr:
-		return v.Loc
-	case *ast.TableClause:
-		return v.Loc
-	case *ast.UnnestExpr:
-		return v.Loc
-	case *ast.JoinExpr:
-		return v.Loc
-	default:
-		return nodeLoc(n)
-	}
-}
-
 // This file is part of the `parser-select` DAG node. It implements GoogleSQL's
 // query stack — the `query` / `query_without_pipe_operators` / `select` rules
 // (GoogleSQLParser.g4 §2.13, §2.16), a hand-port of Google's open-source ZetaSQL
@@ -121,7 +94,7 @@ func (p *Parser) parseQuery() (*ast.QueryStmt, error) {
 		return nil, err
 	}
 	q.Body = body
-	q.Loc.End = qLoc(body).End
+	q.Loc.End = ast.NodeLoc(body).End
 
 	// Trailing query-level ORDER BY / LIMIT-OFFSET / FOR UPDATE
 	// (query_without_pipe_operators). These bind to the whole query, not the
@@ -175,7 +148,7 @@ func (p *Parser) parseQueryLimitOffset(q *ast.QueryStmt) error {
 			return err
 		}
 		q.Limit = lim
-		q.Loc.End = nodeLoc(lim).End
+		q.Loc.End = ast.NodeLoc(lim).End
 	}
 	if p.cur.Type == kwOFFSET {
 		p.advance()
@@ -184,7 +157,7 @@ func (p *Parser) parseQueryLimitOffset(q *ast.QueryStmt) error {
 			return err
 		}
 		q.Offset = off
-		q.Loc.End = nodeLoc(off).End
+		q.Loc.End = ast.NodeLoc(off).End
 	}
 	return nil
 }
@@ -520,8 +493,8 @@ func (p *Parser) parseSelectItem() (*ast.SelectItem, error) {
 	if p.cur.Type == int('.') && p.peekNext().Type == int('*') && isHigherPrecThanAnd(expr) {
 		p.advance()            // '.'
 		starTok := p.advance() // '*'
-		item := &ast.SelectItem{Expr: expr, Star: true, Loc: ast.Loc{Start: nodeLoc(expr).Start, End: starTok.Loc.End}}
-		mods, end, err := p.tryParseStarModifiers(nodeLoc(expr).Start)
+		item := &ast.SelectItem{Expr: expr, Star: true, Loc: ast.Loc{Start: ast.NodeLoc(expr).Start, End: starTok.Loc.End}}
+		mods, end, err := p.tryParseStarModifiers(ast.NodeLoc(expr).Start)
 		if err != nil {
 			return nil, err
 		}
@@ -532,7 +505,7 @@ func (p *Parser) parseSelectItem() (*ast.SelectItem, error) {
 		return item, nil
 	}
 
-	item := &ast.SelectItem{Expr: expr, Loc: nodeLoc(expr)}
+	item := &ast.SelectItem{Expr: expr, Loc: ast.NodeLoc(expr)}
 	// Optional alias: `AS name` or a bare `name` (implicit alias). A bare alias
 	// is only an identifier-start that is NOT a clause keyword (so `SELECT a FROM`
 	// does not read FROM as an alias). Reserved keywords are not valid bare
@@ -684,7 +657,7 @@ func (p *Parser) tryParseStarModifiers(start int) (*ast.StarModifiers, int, erro
 			}
 			mods.Replace = append(mods.Replace, &ast.StructFieldExpr{
 				Value: valExpr, Alias: alias,
-				Loc: ast.Loc{Start: nodeLoc(valExpr).Start, End: aliasTok.Loc.End},
+				Loc: ast.Loc{Start: ast.NodeLoc(valExpr).Start, End: aliasTok.Loc.End},
 			})
 			if p.cur.Type != int(',') {
 				break
@@ -786,7 +759,7 @@ func (p *Parser) parseGroupingItem() (*ast.GroupingItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	gi := &ast.GroupingItem{Kind: ast.GroupingExpr, Expr: expr, Loc: nodeLoc(expr)}
+	gi := &ast.GroupingItem{Kind: ast.GroupingExpr, Expr: expr, Loc: ast.NodeLoc(expr)}
 	if p.cur.Type == kwAS {
 		p.advance()
 		aliasTok, err := p.expectIdentifier()

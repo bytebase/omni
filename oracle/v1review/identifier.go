@@ -160,12 +160,7 @@ func createdName(node ast.Node) (string, ast.Loc) {
 			return name.Name, name.Loc
 		}
 	case string:
-		if locField := elem.FieldByName("Loc"); locField.IsValid() {
-			if loc, ok := locField.Interface().(ast.Loc); ok {
-				return name, loc
-			}
-		}
-		return name, ast.Loc{}
+		return name, node.GetLoc()
 	}
 	return "", ast.Loc{}
 }

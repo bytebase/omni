@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/starrocks/ast"
@@ -14,59 +15,59 @@ func TestSubmitTask(t *testing.T) {
 		name     string
 		props    int
 		schedule *ast.TaskSchedule
-		stmt     ast.NodeTag
+		stmt     reflect.Type
 	}{
-		{"SUBMIT TASK AS INSERT INTO a SELECT CURRENT_USER", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK zzz AS INSERT INTO a SELECT CURRENT_USER", "zzz", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK db.job AS INSERT INTO a SELECT CURRENT_USER", "db.job", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK properties AS INSERT INTO a SELECT CURRENT_USER", "properties", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK schedule AS INSERT INTO a SELECT CURRENT_USER", "schedule", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK PROPERTIES('a' = 'a') AS INSERT INTO a SELECT 1", "", 1, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK PROPERTIES('warehouse' = 'w') AS INSERT INTO a SELECT 1", "", 1, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO a PROPERTIES('timeout' = '2') SELECT 1", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO BLACKHOLE(a) SELECT 1", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO t VERSION AS OF branch SELECT 1", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO t PARTITION p SELECT 1", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO t PARTITIONS 'p' SELECT 1", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO t PARTITIONS('2026-01-01') SELECT 1", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO t PARTITION(k=1) SELECT 1", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO t WITH a AS ((SELECT 1)) SELECT * FROM a", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO t WITH c AS (SELECT 1) (SELECT 1) INTO OUTFILE 'x'", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY RANGE c (PARTITION p VALUES LESS THAN ('1')) AS SELECT 1 AS c", "", 0, nil, ast.T_CreateTableStmt},
-		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY c AS SELECT 1 AS c", "", 0, nil, ast.T_CreateTableStmt},
-		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY date_trunc(c, 'day') AS SELECT 1 AS c", "", 0, nil, ast.T_CreateTableStmt},
-		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY RANGE date_trunc('day', c) (PARTITION p VALUES LESS THAN ('2027-01-01')) AS SELECT CURRENT_DATE AS c", "", 0, nil, ast.T_CreateTableStmt},
-		{"SUBMIT TASK AS INSERT INTO t(c) (SELECT 1)", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO t(c) TRACE ALL SELECT 1", "", 0, nil, ast.T_InsertStmt},
-		{"SUBMIT TASK AS INSERT INTO a SELECT 1 UNION (SELECT 2) INTO OUTFILE 'x'", "", 0, nil, ast.T_InsertStmt},
+		{"SUBMIT TASK AS INSERT INTO a SELECT CURRENT_USER", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK zzz AS INSERT INTO a SELECT CURRENT_USER", "zzz", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK db.job AS INSERT INTO a SELECT CURRENT_USER", "db.job", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK properties AS INSERT INTO a SELECT CURRENT_USER", "properties", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK schedule AS INSERT INTO a SELECT CURRENT_USER", "schedule", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK PROPERTIES('a' = 'a') AS INSERT INTO a SELECT 1", "", 1, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK PROPERTIES('warehouse' = 'w') AS INSERT INTO a SELECT 1", "", 1, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO a PROPERTIES('timeout' = '2') SELECT 1", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO BLACKHOLE(a) SELECT 1", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO t VERSION AS OF branch SELECT 1", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO t PARTITION p SELECT 1", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO t PARTITIONS 'p' SELECT 1", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO t PARTITIONS('2026-01-01') SELECT 1", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO t PARTITION(k=1) SELECT 1", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO t WITH a AS ((SELECT 1)) SELECT * FROM a", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO t WITH c AS (SELECT 1) (SELECT 1) INTO OUTFILE 'x'", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY RANGE c (PARTITION p VALUES LESS THAN ('1')) AS SELECT 1 AS c", "", 0, nil, reflect.TypeFor[*ast.CreateTableStmt]()},
+		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY c AS SELECT 1 AS c", "", 0, nil, reflect.TypeFor[*ast.CreateTableStmt]()},
+		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY date_trunc(c, 'day') AS SELECT 1 AS c", "", 0, nil, reflect.TypeFor[*ast.CreateTableStmt]()},
+		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY RANGE date_trunc('day', c) (PARTITION p VALUES LESS THAN ('2027-01-01')) AS SELECT CURRENT_DATE AS c", "", 0, nil, reflect.TypeFor[*ast.CreateTableStmt]()},
+		{"SUBMIT TASK AS INSERT INTO t(c) (SELECT 1)", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO t(c) TRACE ALL SELECT 1", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS INSERT INTO a SELECT 1 UNION (SELECT 2) INTO OUTFILE 'x'", "", 0, nil, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE START('20260101') EVERY(INTERVAL 10 SECOND) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Start: "20260101", Interval: "10", Unit: "SECOND"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Start: "20260101", Interval: "10", Unit: "SECOND"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE EVERY(INTERVAL ((1)) DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Interval: "1", Unit: "DAY"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Interval: "1", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE EVERY(INTERVAL 9223372036854775807 SECOND) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Interval: "9223372036854775807", Unit: "SECOND"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Interval: "9223372036854775807", Unit: "SECOND"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE EVERY(INTERVAL +1 DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Interval: "1", Unit: "DAY"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Interval: "1", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE START('2026-01-01 12:30') EVERY(INTERVAL 1 DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Start: "2026-01-01 12:30", Interval: "1", Unit: "DAY"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Start: "2026-01-01 12:30", Interval: "1", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE START('26-01-01 12:30') EVERY(INTERVAL 1 DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Start: "26-01-01 12:30", Interval: "1", Unit: "DAY"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Start: "26-01-01 12:30", Interval: "1", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE START('2026-01-01 12:30:00.1') EVERY(INTERVAL 1 DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Start: "2026-01-01 12:30:00.1", Interval: "1", Unit: "DAY"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Start: "2026-01-01 12:30:00.1", Interval: "1", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE START('26-01-01T12:30:00.123456') EVERY(INTERVAL 1 DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Start: "26-01-01T12:30:00.123456", Interval: "1", Unit: "DAY"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Start: "26-01-01T12:30:00.123456", Interval: "1", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE START('2026-01-01T12:30:00') EVERY(INTERVAL 1 DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Start: "2026-01-01T12:30:00", Interval: "1", Unit: "DAY"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Start: "2026-01-01T12:30:00", Interval: "1", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE EVERY(INTERVAL 9223372036854775807 DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Interval: "9223372036854775807", Unit: "DAY"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Interval: "9223372036854775807", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
 		{"SUBMIT TASK SCHEDULE EVERY(INTERVAL (+(1)) DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Interval: "1", Unit: "DAY"}, ast.T_InsertStmt},
-		{"SUBMIT TASK AS CREATE TABLE a AS SELECT CURRENT_USER", "", 0, nil, ast.T_CreateTableStmt},
-		{"SUBMIT TASK AS CREATE TEMPORARY TABLE t AS SELECT 1", "", 0, nil, ast.T_CreateTableStmt},
-		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY (c) AS SELECT 1 AS c", "", 0, nil, ast.T_CreateTableStmt},
-		{"SUBMIT TASK AS CACHE SELECT CURRENT_USER FROM a", "", 0, nil, ast.T_DataCacheSelectStmt},
+			&ast.TaskSchedule{Interval: "1", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
+		{"SUBMIT TASK AS CREATE TABLE a AS SELECT CURRENT_USER", "", 0, nil, reflect.TypeFor[*ast.CreateTableStmt]()},
+		{"SUBMIT TASK AS CREATE TEMPORARY TABLE t AS SELECT 1", "", 0, nil, reflect.TypeFor[*ast.CreateTableStmt]()},
+		{"SUBMIT TASK AS CREATE TABLE a PARTITION BY (c) AS SELECT 1 AS c", "", 0, nil, reflect.TypeFor[*ast.CreateTableStmt]()},
+		{"SUBMIT TASK AS CACHE SELECT CURRENT_USER FROM a", "", 0, nil, reflect.TypeFor[*ast.DataCacheSelectStmt]()},
 		{"SUBMIT TASK SCHEDULE START('2026-01-01') EVERY(INTERVAL 1 DAY) AS INSERT INTO a SELECT 1", "", 0,
-			&ast.TaskSchedule{Start: "2026-01-01", Interval: "1", Unit: "DAY"}, ast.T_InsertStmt},
+			&ast.TaskSchedule{Start: "2026-01-01", Interval: "1", Unit: "DAY"}, reflect.TypeFor[*ast.InsertStmt]()},
 	}
 	for _, tc := range tests {
 		t.Run(tc.sql, func(t *testing.T) {
@@ -98,7 +99,7 @@ func TestSubmitTask(t *testing.T) {
 				stmt.Schedule.Unit != tc.schedule.Unit {
 				t.Errorf("Schedule = %+v, want %+v", stmt.Schedule, tc.schedule)
 			}
-			if stmt.Statement == nil || stmt.Statement.Tag() != tc.stmt {
+			if stmt.Statement == nil || reflect.TypeOf(stmt.Statement) != tc.stmt {
 				t.Errorf("Statement = %v, want %v", stmt.Statement, tc.stmt)
 			}
 		})

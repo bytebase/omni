@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/bigquery/ast"
@@ -9,24 +10,24 @@ import (
 func TestSharedFixes(t *testing.T) {
 	valid := []struct {
 		sql string
-		tag ast.NodeTag
+		typ reflect.Type
 	}{
-		{"@1@{ a = NULL } BEGIN", ast.T_TransactionStmt},
-		{"SELECT NULL.*", ast.T_QueryStmt},
-		{"SELECT NULL.* EXCEPT(a)", ast.T_QueryStmt},
-		{"|> EXTEND NULL.*", ast.T_SubpipelineStmt},
-		{"|> AGGREGATE NULL.*", ast.T_SubpipelineStmt},
-		{"EXPLAIN BEGIN", ast.T_ExplainStmt},
-		{"EXPLAIN SELECT 1", ast.T_ExplainStmt},
-		{"DEFINE TABLE a()", ast.T_DefineTableStmt},
-		{"DEFINE TABLE ds.t(format = 'CSV')", ast.T_DefineTableStmt},
-		{"CREATE MODEL a", ast.T_CreateModelStmt},
-		{"CREATE OR REPLACE MODEL IF NOT EXISTS ds.m REMOTE", ast.T_CreateModelStmt},
-		{"CREATE MODEL ds.m INPUT(x INT64) OUTPUT(y FLOAT64) REMOTE", ast.T_CreateModelStmt},
-		{"DROP MODEL a", ast.T_DropStmt},
-		{"DROP MODEL IF EXISTS ds.m", ast.T_DropStmt},
-		{"CREATE PLACEMENT us_p OPTIONS(instance_partition = 'us')", ast.T_CreateEntityStmt},
-		{"DROP PLACEMENT us_p", ast.T_BQDropStmt},
+		{"@1@{ a = NULL } BEGIN", reflect.TypeFor[*ast.TransactionStmt]()},
+		{"SELECT NULL.*", reflect.TypeFor[*ast.QueryStmt]()},
+		{"SELECT NULL.* EXCEPT(a)", reflect.TypeFor[*ast.QueryStmt]()},
+		{"|> EXTEND NULL.*", reflect.TypeFor[*ast.SubpipelineStmt]()},
+		{"|> AGGREGATE NULL.*", reflect.TypeFor[*ast.SubpipelineStmt]()},
+		{"EXPLAIN BEGIN", reflect.TypeFor[*ast.ExplainStmt]()},
+		{"EXPLAIN SELECT 1", reflect.TypeFor[*ast.ExplainStmt]()},
+		{"DEFINE TABLE a()", reflect.TypeFor[*ast.DefineTableStmt]()},
+		{"DEFINE TABLE ds.t(format = 'CSV')", reflect.TypeFor[*ast.DefineTableStmt]()},
+		{"CREATE MODEL a", reflect.TypeFor[*ast.CreateModelStmt]()},
+		{"CREATE OR REPLACE MODEL IF NOT EXISTS ds.m REMOTE", reflect.TypeFor[*ast.CreateModelStmt]()},
+		{"CREATE MODEL ds.m INPUT(x INT64) OUTPUT(y FLOAT64) REMOTE", reflect.TypeFor[*ast.CreateModelStmt]()},
+		{"DROP MODEL a", reflect.TypeFor[*ast.DropStmt]()},
+		{"DROP MODEL IF EXISTS ds.m", reflect.TypeFor[*ast.DropStmt]()},
+		{"CREATE PLACEMENT us_p OPTIONS(instance_partition = 'us')", reflect.TypeFor[*ast.CreateEntityStmt]()},
+		{"DROP PLACEMENT us_p", reflect.TypeFor[*ast.BQDropStmt]()},
 	}
 	for _, tc := range valid {
 		file, err := Parse(tc.sql)
@@ -38,8 +39,8 @@ func TestSharedFixes(t *testing.T) {
 			t.Errorf("Parse(%q) got %d stmts, want 1", tc.sql, len(file.Stmts))
 			continue
 		}
-		if file.Stmts[0].Tag() != tc.tag {
-			t.Errorf("Parse(%q) tag = %v, want %v", tc.sql, file.Stmts[0].Tag(), tc.tag)
+		if reflect.TypeOf(file.Stmts[0]) != tc.typ {
+			t.Errorf("Parse(%q) type = %T, want %v", tc.sql, file.Stmts[0], tc.typ)
 		}
 	}
 

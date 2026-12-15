@@ -466,6 +466,9 @@ func TestLocSpansCoverEveryNodeKind(t *testing.T) {
 
 func hasLocField(st *goast.StructType) bool {
 	for _, f := range st.Fields.List {
+		if id, ok := f.Type.(*goast.Ident); ok && id.Name == "Loc" && len(f.Names) == 0 {
+			return true
+		}
 		for _, n := range f.Names {
 			if n.Name == "Loc" {
 				return true

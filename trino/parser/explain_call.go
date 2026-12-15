@@ -93,14 +93,8 @@ type ExplainStmt struct {
 	// Statement is the explained inner statement, parsed by recursing into the
 	// top-level dispatch. Nil only if the inner statement failed to parse.
 	Statement ast.Node
-	Loc       ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *ExplainStmt) Tag() ast.NodeTag { return ast.T_ExplainStmt }
-
-// Span returns the source byte range.
-func (s *ExplainStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*ExplainStmt)(nil)
 
@@ -153,8 +147,8 @@ func (p *Parser) parseExplainStmt() (ast.Node, error) {
 // error disappears and the same EXPLAIN parse becomes clean.
 func finishExplainStmt(s *ExplainStmt, p *Parser, stmt ast.Node, err error) (ast.Node, error) {
 	s.Statement = stmt
-	if sp, ok := stmt.(interface{ Span() ast.Loc }); ok && stmt != nil {
-		s.Loc.End = sp.Span().End
+	if stmt != nil {
+		s.Loc.End = stmt.GetLoc().End
 	} else if end := p.prev.Loc.End; end > s.Loc.End {
 		// Inner statement produced no measurable node (e.g. a still-stubbed form
 		// whose unsupported() helper consumed to the segment boundary). Extend
@@ -243,14 +237,8 @@ type CallArgument struct {
 type CallStmt struct {
 	Name      *ast.QualifiedName
 	Arguments []CallArgument
-	Loc       ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *CallStmt) Tag() ast.NodeTag { return ast.T_CallStmt }
-
-// Span returns the source byte range.
-func (s *CallStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*CallStmt)(nil)
 
@@ -310,12 +298,12 @@ func (p *Parser) parseCallArgument() (CallArgument, error) {
 		return CallArgument{
 			Name:  name,
 			Value: value,
-			Loc:   ast.Loc{Start: name.Loc.Start, End: value.Span().End},
+			Loc:   ast.Loc{Start: name.Loc.Start, End: value.GetLoc().End},
 		}, nil
 	}
 	value, err := p.parseExpr()
 	if err != nil {
 		return CallArgument{}, err
 	}
-	return CallArgument{Value: value, Loc: value.Span()}, nil
+	return CallArgument{Value: value, Loc: value.GetLoc()}, nil
 }

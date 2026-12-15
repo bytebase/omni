@@ -1227,7 +1227,7 @@ func injectFunctionComment(schemaName, fnName, definition, comment string) (stri
 func parseTrinoCreateFunction(definition string) (*trinoparser.CreateFunctionStmt, bool, int, bool) {
 	if file, err := trinoparser.Parse(definition); err == nil && file != nil && len(file.Stmts) == 1 {
 		if cfs, ok := file.Stmts[0].(*trinoparser.CreateFunctionStmt); ok && cfs.Spec.Body != nil {
-			return cfs, true, cfs.Spec.Body.Span().Start, true
+			return cfs, true, cfs.Spec.Body.GetLoc().Start, true
 		}
 	}
 	asOffset, ok := splitTrinoDollarFunctionBody(definition)

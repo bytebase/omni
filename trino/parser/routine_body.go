@@ -33,10 +33,7 @@ import (
 //	sqlStatementList        : (controlStatement ;)+
 //
 // As with expr.go / datatypes.go, the body-statement node types are
-// PARSER-PACKAGE types. They satisfy a parser-local RoutineStatement interface
-// (Span() marker) rather than ast.Node — exactly how Expr is a parser-local
-// interface — so no ast.NodeTag is minted for the inner control statements;
-// only the three top-level FUNCTION statement shells (function_def.go) get tags.
+// PARSER-PACKAGE types, under the RoutineStatement interface.
 //
 // Adjudicated against the live Trino 481 oracle. Oracle-confirmed facts baked
 // in (see oracle_routines_test.go for the differential corpus):
@@ -71,11 +68,9 @@ import (
 //	   is NOT semicolon-terminated; that ';' belongs to the statement splitter.
 
 // RoutineStatement is one statement of a SQL-routine body — a `controlStatement`
-// grammar alternative. Like Expr it is a parser-local interface (no ast.NodeTag)
-// because routine statements are only ever embedded inside a FUNCTION shell.
+// grammar alternative, only ever embedded inside a FUNCTION shell.
 type RoutineStatement interface {
-	// Span returns the source byte range covered by the statement.
-	Span() ast.Loc
+	ast.Node
 	// routineStmtNode is a marker preventing unrelated types from satisfying
 	// the interface.
 	routineStmtNode()
@@ -90,10 +85,9 @@ type RoutineStatement interface {
 // a SYNTAX_ERROR; see R1).
 type ReturnStatement struct {
 	Value Expr
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (s *ReturnStatement) Span() ast.Loc    { return s.Loc }
 func (s *ReturnStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*ReturnStatement)(nil)
@@ -108,10 +102,9 @@ var _ RoutineStatement = (*ReturnStatement)(nil)
 type AssignmentStatement struct {
 	Target *ast.Identifier
 	Value  Expr
-	Loc    ast.Loc
+	ast.Loc
 }
 
-func (s *AssignmentStatement) Span() ast.Loc    { return s.Loc }
 func (s *AssignmentStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*AssignmentStatement)(nil)
@@ -137,10 +130,9 @@ type CaseStatement struct {
 	Operand Expr // nil for the searched form
 	Whens   []CaseWhenClause
 	Else    []RoutineStatement // nil when no ELSE clause
-	Loc     ast.Loc
+	ast.Loc
 }
 
-func (s *CaseStatement) Span() ast.Loc    { return s.Loc }
 func (s *CaseStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*CaseStatement)(nil)
@@ -162,10 +154,9 @@ type IfStatement struct {
 	Then      []RoutineStatement
 	ElseIfs   []ElseIfClause
 	Else      []RoutineStatement // nil when no ELSE clause
-	Loc       ast.Loc
+	ast.Loc
 }
 
-func (s *IfStatement) Span() ast.Loc    { return s.Loc }
 func (s *IfStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*IfStatement)(nil)
@@ -177,10 +168,9 @@ var _ RoutineStatement = (*IfStatement)(nil)
 // IterateStatement is `ITERATE identifier` (R4 — the label is mandatory).
 type IterateStatement struct {
 	Label *ast.Identifier
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (s *IterateStatement) Span() ast.Loc    { return s.Loc }
 func (s *IterateStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*IterateStatement)(nil)
@@ -188,10 +178,9 @@ var _ RoutineStatement = (*IterateStatement)(nil)
 // LeaveStatement is `LEAVE identifier` (R4 — the label is mandatory).
 type LeaveStatement struct {
 	Label *ast.Identifier
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (s *LeaveStatement) Span() ast.Loc    { return s.Loc }
 func (s *LeaveStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*LeaveStatement)(nil)
@@ -216,10 +205,9 @@ type VariableDeclaration struct {
 type CompoundStatement struct {
 	Declarations []VariableDeclaration // nil when none
 	Body         []RoutineStatement    // nil when the body is empty
-	Loc          ast.Loc
+	ast.Loc
 }
 
-func (s *CompoundStatement) Span() ast.Loc    { return s.Loc }
 func (s *CompoundStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*CompoundStatement)(nil)
@@ -233,10 +221,9 @@ var _ RoutineStatement = (*CompoundStatement)(nil)
 type LoopStatement struct {
 	Label *ast.Identifier // nil when unlabeled
 	Body  []RoutineStatement
-	Loc   ast.Loc
+	ast.Loc
 }
 
-func (s *LoopStatement) Span() ast.Loc    { return s.Loc }
 func (s *LoopStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*LoopStatement)(nil)
@@ -246,10 +233,9 @@ type WhileStatement struct {
 	Label     *ast.Identifier // nil when unlabeled
 	Condition Expr
 	Body      []RoutineStatement
-	Loc       ast.Loc
+	ast.Loc
 }
 
-func (s *WhileStatement) Span() ast.Loc    { return s.Loc }
 func (s *WhileStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*WhileStatement)(nil)
@@ -260,10 +246,9 @@ type RepeatStatement struct {
 	Label     *ast.Identifier // nil when unlabeled
 	Body      []RoutineStatement
 	Condition Expr
-	Loc       ast.Loc
+	ast.Loc
 }
 
-func (s *RepeatStatement) Span() ast.Loc    { return s.Loc }
 func (s *RepeatStatement) routineStmtNode() {}
 
 var _ RoutineStatement = (*RepeatStatement)(nil)
@@ -364,7 +349,7 @@ func (p *Parser) parseReturnStatement() (RoutineStatement, error) {
 	}
 	return &ReturnStatement{
 		Value: val,
-		Loc:   ast.Loc{Start: retTok.Loc.Start, End: val.Span().End},
+		Loc:   ast.Loc{Start: retTok.Loc.Start, End: val.GetLoc().End},
 	}, nil
 }
 
@@ -390,7 +375,7 @@ func (p *Parser) parseAssignmentStatement() (RoutineStatement, error) {
 	return &AssignmentStatement{
 		Target: target,
 		Value:  val,
-		Loc:    ast.Loc{Start: setTok.Loc.Start, End: val.Span().End},
+		Loc:    ast.Loc{Start: setTok.Loc.Start, End: val.GetLoc().End},
 	}, nil
 }
 
@@ -459,7 +444,7 @@ func (p *Parser) parseCaseWhenClause() (CaseWhenClause, error) {
 	}
 	end := whenTok.Loc.End
 	if n := len(body); n > 0 {
-		end = body[n-1].Span().End
+		end = body[n-1].GetLoc().End
 	}
 	return CaseWhenClause{
 		Condition: cond,
@@ -512,7 +497,7 @@ func (p *Parser) parseIfStatement() (RoutineStatement, error) {
 		}
 		end := elseIfTok.Loc.End
 		if n := len(eiBody); n > 0 {
-			end = eiBody[n-1].Span().End
+			end = eiBody[n-1].GetLoc().End
 		}
 		s.ElseIfs = append(s.ElseIfs, ElseIfClause{
 			Condition: eiCond,
@@ -644,7 +629,7 @@ func (p *Parser) parseVariableDeclaration() (VariableDeclaration, error) {
 			return VariableDeclaration{}, err
 		}
 		decl.Default = def
-		decl.Loc.End = def.Span().End
+		decl.Loc.End = def.GetLoc().End
 	}
 
 	return decl, nil

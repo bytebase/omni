@@ -10,15 +10,8 @@ import (
 //
 // The statement structs live here in package parser (matching the Trino
 // convention for parser-built node types — Expr in expr.go, DataType in
-// datatypes.go, the SELECT layer in select.go). They satisfy ast.Node so
-// parseStmt can return them in the File statement list; like select.go's
-// QueryStmt they carry the placeholder tag ast.T_Invalid because the ast
-// node-tag set is closed to the ast-core node (File / Identifier /
-// QualifiedName) and is extended only by the utility/dcl-tcl statement nodes —
-// adding DML tags would collide with the concurrently-developed DDL node that
-// also extends trino/ast/nodetags.go. Downstream consumers (analysis,
-// completion) reach the concrete statement type by a Go type switch, not by
-// the tag, exactly as they do for QueryStmt.
+// datatypes.go, the SELECT layer in select.go). Downstream consumers (analysis,
+// completion) reach the concrete statement type by a Go type switch.
 //
 // Legacy ANTLR grammar (TrinoParser.g4) the implementation tracks:
 //
@@ -60,15 +53,8 @@ type InsertStmt struct {
 	Branch  *ast.Identifier   // optional `@ branch`, nil when absent
 	Columns []*ast.Identifier // explicit column list, nil when absent
 	Source  *Query
-	Loc     ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node. See the file header for why DML statements use the
-// placeholder T_Invalid rather than a dedicated tag.
-func (n *InsertStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-
-// Span returns the source byte range.
-func (n *InsertStmt) Span() ast.Loc { return n.Loc }
 
 // ---------------------------------------------------------------------------
 // TRUNCATE
@@ -80,14 +66,8 @@ func (n *InsertStmt) Span() ast.Loc { return n.Loc }
 // keywords plus a name.
 type TruncateStmt struct {
 	Target *ast.QualifiedName
-	Loc    ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *TruncateStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-
-// Span returns the source byte range.
-func (n *TruncateStmt) Span() ast.Loc { return n.Loc }
 
 // Compile-time assertions that the statement types satisfy ast.Node.
 var (

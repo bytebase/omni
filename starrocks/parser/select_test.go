@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/starrocks/ast"
@@ -456,17 +457,6 @@ func TestSelectMultipleStatements(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Node tag verification
-// ---------------------------------------------------------------------------
-
-func TestSelectStmtTag(t *testing.T) {
-	stmt := mustParseSelect(t, "SELECT 1")
-	if stmt.Tag() != ast.T_SelectStmt {
-		t.Errorf("Tag() = %v, want T_SelectStmt", stmt.Tag())
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Loc verification
 // ---------------------------------------------------------------------------
 
@@ -559,19 +549,19 @@ func TestSelectIntoOutfileWalkProperties(t *testing.T) {
 	sql := `SELECT * FROM orders INTO OUTFILE "s3://bucket/export/" FORMAT AS PARQUET PROPERTIES("s3.endpoint" = "s3.amazonaws.com", "s3.region" = "us-east-1")`
 	stmt := mustParseSelect(t, sql)
 
-	count := make(map[ast.NodeTag]int)
+	count := make(map[reflect.Type]int)
 	ast.Inspect(stmt, func(n ast.Node) bool {
 		if n != nil {
-			count[n.Tag()]++
+			count[reflect.TypeOf(n)]++
 		}
 		return true
 	})
 
-	if count[ast.T_IntoOutfileClause] != 1 {
-		t.Errorf("T_IntoOutfileClause visited %d times, want 1", count[ast.T_IntoOutfileClause])
+	if count[reflect.TypeFor[*ast.IntoOutfileClause]()] != 1 {
+		t.Errorf("*IntoOutfileClause visited %d times, want 1", count[reflect.TypeFor[*ast.IntoOutfileClause]()])
 	}
-	if count[ast.T_Property] != 2 {
-		t.Errorf("T_Property visited %d times, want 2", count[ast.T_Property])
+	if count[reflect.TypeFor[*ast.Property]()] != 2 {
+		t.Errorf("*Property visited %d times, want 2", count[reflect.TypeFor[*ast.Property]()])
 	}
 }
 

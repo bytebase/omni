@@ -48,7 +48,7 @@ func (p *Parser) parseTruncateStmt() (ast.Node, error) {
 			return nil, err
 		}
 		stmt.Where = where
-		stmt.Loc.End = nodeLoc(where).End
+		stmt.Loc.End = ast.NodeLoc(where).End
 	}
 
 	return stmt, nil

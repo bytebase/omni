@@ -35,8 +35,7 @@ func CheckLocations(t *testing.T, sql string) []LocViolation {
 	for i, item := range list.Items {
 		raw := item.(*ast.RawStmt)
 		path := fmt.Sprintf("stmts[%d]", i)
-		parentLoc := ast.Loc{Start: raw.StmtLocation, End: raw.StmtLocation + raw.StmtLen}
-		walkNodeLocs(reflect.ValueOf(raw.Stmt), path, parentLoc, ctx)
+		walkNodeLocs(reflect.ValueOf(raw.Stmt), path, raw.Loc, ctx)
 	}
 	return violations
 }

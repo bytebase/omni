@@ -314,7 +314,7 @@ func (p *Parser) parseInsertSource(stmt *ast.InsertStmt) (onConflictAllowed bool
 // uses the returned QueryStmt on the bare-query (alt-1) path; on the alt-3
 // `( query )` path it returns the inner QueryStmt directly and ignores this.
 func (p *Parser) wrapSetOpQueryTail(body ast.Node) (q *ast.QueryStmt, tailFollowed bool, err error) {
-	q = &ast.QueryStmt{Body: body, Loc: ast.Loc{Start: qLoc(body).Start, End: qLoc(body).End}}
+	q = &ast.QueryStmt{Body: body, Loc: ast.Loc{Start: ast.NodeLoc(body).Start, End: ast.NodeLoc(body).End}}
 	if p.cur.Type == kwORDER {
 		items, err := p.parseOrderByClause()
 		if err != nil {
@@ -413,7 +413,7 @@ func (p *Parser) parseInsertTableClause() (*ast.InsertTable, error) {
 			return nil, err
 		}
 		tc.Where = where
-		tc.Loc.End = nodeLoc(where).End
+		tc.Loc.End = ast.NodeLoc(where).End
 	}
 	return tc, nil
 }

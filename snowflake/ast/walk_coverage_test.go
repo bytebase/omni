@@ -13,6 +13,7 @@ package ast_test
 // They live in an external test package so they can use the parser.
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -22,7 +23,7 @@ import (
 
 // walkSummary records everything one ast.Inspect traversal visited.
 type walkSummary struct {
-	tags     map[ast.NodeTag]int
+	tags     map[reflect.Type]int
 	colRefs  map[string]bool // normalized dotted ColumnRef ("A", "S.MF")
 	objNames map[string]bool // normalized dotted ObjectName ("MYSCHEMA.MYFUNC")
 	literals map[string]bool // raw Literal source text ("10", "'JAN'")
@@ -36,7 +37,7 @@ func summarize(t *testing.T, sql string) *walkSummary {
 		t.Fatalf("parse %q: %v", sql, err)
 	}
 	s := &walkSummary{
-		tags:     map[ast.NodeTag]int{},
+		tags:     map[reflect.Type]int{},
 		colRefs:  map[string]bool{},
 		objNames: map[string]bool{},
 		literals: map[string]bool{},
@@ -45,7 +46,7 @@ func summarize(t *testing.T, sql string) *walkSummary {
 		if n == nil {
 			return false
 		}
-		s.tags[n.Tag()]++
+		s.tags[reflect.TypeOf(n)]++
 		switch x := n.(type) {
 		case *ast.ColumnRef:
 			parts := make([]string, len(x.Parts))
@@ -67,10 +68,10 @@ func summarize(t *testing.T, sql string) *walkSummary {
 type walkCoverageCase struct {
 	name string
 	sql  string
-	cols []string            // ColumnRefs that must be visited (normalized)
-	objs []string            // ObjectNames that must be visited (normalized)
-	lits []string            // Literals that must be visited (raw text)
-	tags map[ast.NodeTag]int // minimum visit count per tag
+	cols []string             // ColumnRefs that must be visited (normalized)
+	objs []string             // ObjectNames that must be visited (normalized)
+	lits []string             // Literals that must be visited (raw text)
+	tags map[reflect.Type]int // minimum visit count per type
 }
 
 func runWalkCoverage(t *testing.T, cases []walkCoverageCase) {
@@ -182,7 +183,7 @@ func TestWalkCoverage_SelectClauses(t *testing.T) {
 			name: "SelectStmt.With CTE body",
 			sql:  "WITH c AS (SELECT ca FROM t) SELECT * FROM c",
 			cols: []string{"CA"},
-			tags: map[ast.NodeTag]int{ast.T_SelectStmt: 2},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.SelectStmt](): 2},
 		},
 		{
 			name: "SelectStmt.GroupBy items",
@@ -203,7 +204,7 @@ func TestWalkCoverage_SelectClauses(t *testing.T) {
 			name: "scalar subquery in select list reaches inner select",
 			sql:  "SELECT (SELECT inner_col FROM u) FROM t",
 			cols: []string{"INNER_COL"},
-			tags: map[ast.NodeTag]int{ast.T_SelectStmt: 2},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.SelectStmt](): 2},
 		},
 	})
 }
@@ -219,7 +220,7 @@ func TestWalkCoverage_FromClauses(t *testing.T) {
 			name: "PivotInClause.Values",
 			sql:  "SELECT * FROM monthly_sales PIVOT (SUM(amount) FOR month IN ('JAN', 'FEB'))",
 			cols: []string{"AMOUNT", "MONTH"},
-			tags: map[ast.NodeTag]int{ast.T_PivotValue: 2},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.PivotValue](): 2},
 		},
 		{
 			name: "PivotInClause.OrderBy",
@@ -229,7 +230,7 @@ func TestWalkCoverage_FromClauses(t *testing.T) {
 		{
 			name: "UnpivotClause.Columns",
 			sql:  "SELECT * FROM monthly_sales UNPIVOT (sales FOR month IN (jan, feb))",
-			tags: map[ast.NodeTag]int{ast.T_UnpivotColumn: 2},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.UnpivotColumn](): 2},
 		},
 		{
 			name: "TableRef.Nested chained PIVOT reaches both clauses",
@@ -238,13 +239,13 @@ func TestWalkCoverage_FromClauses(t *testing.T) {
 				PIVOT (MAX(discount_percent) FOR quarter_discount IN ('2023_Q3'))`,
 			cols: []string{"AMOUNT", "QUARTER_AMOUNT", "DISCOUNT_PERCENT", "QUARTER_DISCOUNT"},
 			lits: []string{"2023_Q1", "2023_Q2", "2023_Q3"},
-			tags: map[ast.NodeTag]int{ast.T_PivotClause: 2, ast.T_PivotValue: 3},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.PivotClause](): 2, reflect.TypeFor[*ast.PivotValue](): 3},
 		},
 		{
 			name: "TableRef.Nested UNPIVOT then PIVOT",
 			sql:  "SELECT * FROM t UNPIVOT (v FOR n IN (ca, cb)) PIVOT (SUM(v) FOR n IN ('x'))",
 			cols: []string{"V", "N"},
-			tags: map[ast.NodeTag]int{ast.T_UnpivotClause: 1, ast.T_PivotClause: 1, ast.T_UnpivotColumn: 2},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.UnpivotClause](): 1, reflect.TypeFor[*ast.PivotClause](): 1, reflect.TypeFor[*ast.UnpivotColumn](): 2},
 		},
 		{
 			name: "MatchRecognizeClause OrderBy/Measures/Define",
@@ -309,7 +310,7 @@ func TestWalkCoverage_DDL(t *testing.T) {
 			sql:  "CREATE TABLE t (c1 INT DEFAULT 7, c2 INT, CONSTRAINT fk FOREIGN KEY (c2) REFERENCES p (py))",
 			lits: []string{"7"},
 			objs: []string{"P"},
-			tags: map[ast.NodeTag]int{ast.T_ColumnDef: 2, ast.T_TableConstraint: 1, ast.T_TypeName: 2},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.ColumnDef](): 2, reflect.TypeFor[*ast.TableConstraint](): 1, reflect.TypeFor[*ast.TypeName](): 2},
 		},
 		{
 			name: "ColumnDef.InlineConstraint references",
@@ -319,7 +320,7 @@ func TestWalkCoverage_DDL(t *testing.T) {
 		{
 			name: "CreateTableStmt.Indexes (hybrid table)",
 			sql:  "CREATE HYBRID TABLE t (id INT, full_name VARCHAR(255), INDEX index_full_name (full_name))",
-			tags: map[ast.NodeTag]int{ast.T_TableIndex: 1},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.TableIndex](): 1},
 		},
 		{
 			name: "CreateTableStmt.Clone source",
@@ -335,7 +336,7 @@ func TestWalkCoverage_DDL(t *testing.T) {
 			name: "AlterTableStmt.Actions add column with default",
 			sql:  "ALTER TABLE t ADD COLUMN nc INT DEFAULT 3",
 			lits: []string{"3"},
-			tags: map[ast.NodeTag]int{ast.T_ColumnDef: 1},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.ColumnDef](): 1},
 		},
 		{
 			name: "AlterTableAction.UnsetTags",
@@ -350,22 +351,22 @@ func TestWalkCoverage_DDL(t *testing.T) {
 		{
 			name: "CopyIntoTableStmt.Options nested file format group",
 			sql:  "COPY INTO t FROM @s FILE_FORMAT = (TYPE = CSV SKIP_HEADER = 1 FIELD_DELIMITER = ',')",
-			tags: map[ast.NodeTag]int{ast.T_CopyOption: 3},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.CopyOption](): 3},
 		},
 		{
 			name: "CreateRoutineStmt argument and return types",
 			sql:  "CREATE FUNCTION multiply(a NUMBER, b NUMBER) RETURNS NUMBER AS 'a * b'",
-			tags: map[ast.NodeTag]int{ast.T_TypeName: 3},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.TypeName](): 3},
 		},
 		{
 			name: "AlterRoutineStmt.ArgTypes signature",
 			sql:  "ALTER FUNCTION f(NUMBER) RENAME TO g",
-			tags: map[ast.NodeTag]int{ast.T_TypeName: 1},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.TypeName](): 1},
 		},
 		{
 			name: "CommentStmt.Signature types",
 			sql:  "COMMENT ON FUNCTION f(INT, STRING) IS 'fn'",
-			tags: map[ast.NodeTag]int{ast.T_TypeName: 2},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.TypeName](): 2},
 		},
 		{
 			name: "CreateStreamStmt.TimeTravel value",
@@ -376,22 +377,22 @@ func TestWalkCoverage_DDL(t *testing.T) {
 			name: "CreatePolicyStmt.Args",
 			sql:  "CREATE MASKING POLICY mp AS (val string) RETURNS string -> val",
 			cols: []string{"VAL"},
-			tags: map[ast.NodeTag]int{ast.T_PolicyArg: 1},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.PolicyArg](): 1},
 		},
 		{
 			name: "CreateSemanticViewStmt.Sections",
 			sql:  "CREATE SEMANTIC VIEW sv TABLES (orders) METRICS (orders.total AS SUM(amount))",
-			tags: map[ast.NodeTag]int{ast.T_SemanticViewSection: 2},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.SemanticViewSection](): 2},
 		},
 		{
 			name: "CreateIntegrationStmt.Triggers (resource monitor)",
 			sql:  "CREATE RESOURCE MONITOR rm WITH CREDIT_QUOTA = 100 TRIGGERS ON 75 PERCENT DO NOTIFY",
-			tags: map[ast.NodeTag]int{ast.T_ResourceMonitorTrigger: 1},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.ResourceMonitorTrigger](): 1},
 		},
 		{
 			name: "CreateReplicationGroupStmt.Options",
 			sql:  "CREATE REPLICATION GROUP rg OBJECT_TYPES = DATABASES ALLOWED_ACCOUNTS = org.acct",
-			tags: map[ast.NodeTag]int{ast.T_GroupOption: 1},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.GroupOption](): 1},
 		},
 		{
 			name: "AlterExternalTableStmt.Files literals",

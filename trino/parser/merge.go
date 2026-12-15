@@ -8,10 +8,7 @@ import (
 // update_delete.go): it implements Trino's MERGE statement and its WHEN clauses
 // as hand-written recursive-descent parsers over the token stream.
 //
-// The statement structs live here in package parser and satisfy ast.Node with
-// the placeholder tag ast.T_Invalid; see the insert.go file header for why DML
-// statement nodes use T_Invalid rather than a dedicated trino/ast/nodetags.go
-// tag.
+// The statement structs live here in package parser, as insert.go's do.
 //
 // Legacy ANTLR grammar (TrinoParser.g4) the implementation tracks:
 //
@@ -113,14 +110,8 @@ type MergeStmt struct {
 	Source Relation
 	On     Expr
 	Whens  []MergeWhenClause
-	Loc    ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *MergeStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-
-// Span returns the source byte range.
-func (n *MergeStmt) Span() ast.Loc { return n.Loc }
 
 // Compile-time assertion that *MergeStmt satisfies ast.Node.
 var _ ast.Node = (*MergeStmt)(nil)
@@ -184,7 +175,7 @@ func (p *Parser) parseMergeStmt() (ast.Node, error) {
 		return nil, err
 	}
 	stmt.Source = source
-	stmt.Loc.End = source.Span().End
+	stmt.Loc.End = source.GetLoc().End
 
 	if _, err := p.expect(kwON); err != nil {
 		return nil, err
@@ -194,7 +185,7 @@ func (p *Parser) parseMergeStmt() (ast.Node, error) {
 		return nil, err
 	}
 	stmt.On = on
-	stmt.Loc.End = on.Span().End
+	stmt.Loc.End = on.GetLoc().End
 
 	// D-MRG1: at least one WHEN clause (mergeCase+).
 	for p.cur.Kind == kwWHEN {
@@ -238,7 +229,7 @@ func (p *Parser) parseMergeWhenClause() (MergeWhenClause, error) {
 			return MergeWhenClause{}, err
 		}
 		clause.Condition = cond
-		clause.Loc.End = cond.Span().End
+		clause.Loc.End = cond.GetLoc().End
 	}
 
 	if _, err := p.expect(kwTHEN); err != nil {

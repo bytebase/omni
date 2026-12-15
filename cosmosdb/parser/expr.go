@@ -238,7 +238,7 @@ func (p *Parser) infixPrecedence() (int, bool) {
 
 // parseInfixExpr parses the infix portion of an expression.
 func (p *Parser) parseInfixExpr(left nodes.ExprNode, prec int) (nodes.ExprNode, error) {
-	startLoc := locStart(left)
+	startLoc := left.GetLoc().Start
 
 	switch p.cur.Type {
 	case tokQUESTION:
@@ -650,63 +650,4 @@ func (p *Parser) parseIdentExprOrFuncCall() (nodes.ExprNode, error) {
 		Name: name,
 		Loc:  nodes.Loc{Start: loc, End: loc + len(name)},
 	}, nil
-}
-
-// locStart extracts the start position from any ExprNode.
-// NOTE: When adding new ExprNode types, add a case here.
-func locStart(e nodes.ExprNode) int {
-	switch n := e.(type) {
-	case *nodes.ColumnRef:
-		return n.Loc.Start
-	case *nodes.DotAccessExpr:
-		return n.Loc.Start
-	case *nodes.BracketAccessExpr:
-		return n.Loc.Start
-	case *nodes.BinaryExpr:
-		return n.Loc.Start
-	case *nodes.UnaryExpr:
-		return n.Loc.Start
-	case *nodes.TernaryExpr:
-		return n.Loc.Start
-	case *nodes.InExpr:
-		return n.Loc.Start
-	case *nodes.BetweenExpr:
-		return n.Loc.Start
-	case *nodes.LikeExpr:
-		return n.Loc.Start
-	case *nodes.FuncCall:
-		return n.Loc.Start
-	case *nodes.UDFCall:
-		return n.Loc.Start
-	case *nodes.ExistsExpr:
-		return n.Loc.Start
-	case *nodes.ArrayExpr:
-		return n.Loc.Start
-	case *nodes.SubqueryFuncExpr:
-		return n.Loc.Start
-	case *nodes.CreateArrayExpr:
-		return n.Loc.Start
-	case *nodes.CreateObjectExpr:
-		return n.Loc.Start
-	case *nodes.ParamRef:
-		return n.Loc.Start
-	case *nodes.SubLink:
-		return n.Loc.Start
-	case *nodes.StringLit:
-		return n.Loc.Start
-	case *nodes.NumberLit:
-		return n.Loc.Start
-	case *nodes.BoolLit:
-		return n.Loc.Start
-	case *nodes.NullLit:
-		return n.Loc.Start
-	case *nodes.UndefinedLit:
-		return n.Loc.Start
-	case *nodes.InfinityLit:
-		return n.Loc.Start
-	case *nodes.NanLit:
-		return n.Loc.Start
-	default:
-		return -1
-	}
 }

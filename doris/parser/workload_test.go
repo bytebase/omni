@@ -64,8 +64,8 @@ func TestCreateWorkloadGroup_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateWorkloadGroupStmt {
-		t.Errorf("Tag() = %v, want T_CreateWorkloadGroupStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateWorkloadGroupStmt); !ok {
+		t.Errorf("node type = %T, want *CreateWorkloadGroupStmt", file.Stmts[0])
 	}
 }
 
@@ -101,8 +101,8 @@ func TestAlterWorkloadGroup_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterWorkloadGroupStmt {
-		t.Errorf("Tag() = %v, want T_AlterWorkloadGroupStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterWorkloadGroupStmt); !ok {
+		t.Errorf("node type = %T, want *AlterWorkloadGroupStmt", file.Stmts[0])
 	}
 }
 
@@ -149,8 +149,8 @@ func TestDropWorkloadGroup_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropWorkloadGroupStmt {
-		t.Errorf("Tag() = %v, want T_DropWorkloadGroupStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropWorkloadGroupStmt); !ok {
+		t.Errorf("node type = %T, want *DropWorkloadGroupStmt", file.Stmts[0])
 	}
 }
 
@@ -295,8 +295,8 @@ func TestCreateWorkloadPolicy_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateWorkloadPolicyStmt {
-		t.Errorf("Tag() = %v, want T_CreateWorkloadPolicyStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateWorkloadPolicyStmt); !ok {
+		t.Errorf("node type = %T, want *CreateWorkloadPolicyStmt", file.Stmts[0])
 	}
 }
 
@@ -332,8 +332,8 @@ func TestAlterWorkloadPolicy_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterWorkloadPolicyStmt {
-		t.Errorf("Tag() = %v, want T_AlterWorkloadPolicyStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterWorkloadPolicyStmt); !ok {
+		t.Errorf("node type = %T, want *AlterWorkloadPolicyStmt", file.Stmts[0])
 	}
 }
 
@@ -374,8 +374,8 @@ func TestDropWorkloadPolicy_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropWorkloadPolicyStmt {
-		t.Errorf("Tag() = %v, want T_DropWorkloadPolicyStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropWorkloadPolicyStmt); !ok {
+		t.Errorf("node type = %T, want *DropWorkloadPolicyStmt", file.Stmts[0])
 	}
 }
 
@@ -446,8 +446,8 @@ func TestCreateResource_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateResourceStmt {
-		t.Errorf("Tag() = %v, want T_CreateResourceStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateResourceStmt); !ok {
+		t.Errorf("node type = %T, want *CreateResourceStmt", file.Stmts[0])
 	}
 }
 
@@ -504,8 +504,8 @@ func TestCreateExternalResource_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateResourceStmt {
-		t.Errorf("Tag() = %v, want T_CreateResourceStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateResourceStmt); !ok {
+		t.Errorf("node type = %T, want *CreateResourceStmt", file.Stmts[0])
 	}
 }
 
@@ -538,8 +538,8 @@ func TestAlterResource_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterResourceStmt {
-		t.Errorf("Tag() = %v, want T_AlterResourceStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterResourceStmt); !ok {
+		t.Errorf("node type = %T, want *AlterResourceStmt", file.Stmts[0])
 	}
 }
 
@@ -583,8 +583,8 @@ func TestDropResource_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropResourceStmt {
-		t.Errorf("Tag() = %v, want T_DropResourceStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropResourceStmt); !ok {
+		t.Errorf("node type = %T, want *DropResourceStmt", file.Stmts[0])
 	}
 }
 
@@ -707,8 +707,8 @@ func TestCreateSQLBlockRule_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateSQLBlockRuleStmt {
-		t.Errorf("Tag() = %v, want T_CreateSQLBlockRuleStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateSQLBlockRuleStmt); !ok {
+		t.Errorf("node type = %T, want *CreateSQLBlockRuleStmt", file.Stmts[0])
 	}
 }
 
@@ -741,8 +741,8 @@ func TestAlterSQLBlockRule_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterSQLBlockRuleStmt {
-		t.Errorf("Tag() = %v, want T_AlterSQLBlockRuleStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterSQLBlockRuleStmt); !ok {
+		t.Errorf("node type = %T, want *AlterSQLBlockRuleStmt", file.Stmts[0])
 	}
 }
 
@@ -786,8 +786,8 @@ func TestDropSQLBlockRule_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropSQLBlockRuleStmt {
-		t.Errorf("Tag() = %v, want T_DropSQLBlockRuleStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropSQLBlockRuleStmt); !ok {
+		t.Errorf("node type = %T, want *DropSQLBlockRuleStmt", file.Stmts[0])
 	}
 }
 

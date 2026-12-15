@@ -1,1 +1,1 @@
-{List :Items ({RawStmt :Stmt {SelectStmt 0-44 :Distinct true :Value true :Targets ({TargetEntry 22-37 :Expr {DotAccessExpr 22-37 :Expr {ColumnRef 22-23 :Name "c"} :Property "countryRegion"}}) :From {ContainerRef 43-44 :Name "c"}} :StmtLen 44})}
+{List :Items ({RawStmt 0-44 :Stmt {SelectStmt 0-44 :Distinct true :Value true :Targets ({TargetEntry 22-37 :Expr {DotAccessExpr 22-37 :Expr {ColumnRef 22-23 :Name "c"} :Property "countryRegion"}}) :From {ContainerRef 43-44 :Name "c"}}})}

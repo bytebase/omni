@@ -87,7 +87,7 @@ func checkPriorBackupStatements(stmts []statement, r *reporter) {
 		if len(names) > 1 {
 			msg = "Prior backup can't back up a statement whose `WITH` queries " + review.Names(quoted...) + " change data.\n\nMove the data-modifying queries into other statements, or turn off **Prior backup**."
 		}
-		r.report(review.StatementNotBackupable, s.index, rangeOf(statementLoc(s.node)), msg)
+		r.report(review.StatementNotBackupable, s.index, rangeOf(s.node.GetLoc()), msg)
 	}
 }
 
@@ -173,7 +173,7 @@ func checkPriorBackupTarget(stmts []statement, schema *metadata.DatabaseSchemaMe
 				firsts[table] = first
 			}
 			if code, msg := selectionRefused(s.node, table, first, q, made); msg != "" {
-				r.report(code, s.index, rangeOf(statementLoc(s.node)), msg)
+				r.report(code, s.index, rangeOf(s.node.GetLoc()), msg)
 			}
 		}
 		first, seen := kinds[table]
@@ -183,7 +183,7 @@ func checkPriorBackupTarget(stmts []statement, schema *metadata.DatabaseSchemaMe
 		}
 		if first != kind && !mixed[table] {
 			mixed[table] = true
-			r.report(review.StatementsShareBackup, s.index, rangeOf(statementLoc(s.node)), "Prior backup can't back up "+review.Code(relation(rv))+": this change both updates and deletes its rows.\n\nMove the `UPDATE` and the `DELETE` into separate changes, or turn off **Prior backup**.")
+			r.report(review.StatementsShareBackup, s.index, rangeOf(s.node.GetLoc()), "Prior backup can't back up "+review.Code(relation(rv))+": this change both updates and deletes its rows.\n\nMove the `UPDATE` and the `DELETE` into separate changes, or turn off **Prior backup**.")
 		}
 	}
 	if backsUp && findSchema(schema, backupSchema) == nil {
@@ -260,7 +260,7 @@ func notYetCreated(rel string) string {
 }
 
 func reportNotYetCreated(s *statement, rv *ast.RangeVar, r *reporter) {
-	r.report(review.BackupReadsNewObject, s.index, rangeOf(statementLoc(s.node)), notYetCreated(relation(rv)))
+	r.report(review.BackupReadsNewObject, s.index, rangeOf(s.node.GetLoc()), notYetCreated(relation(rv)))
 }
 
 // made is what the change makes, which the backup, run before all of
@@ -970,16 +970,6 @@ func systemColumn(name string) bool {
 		return true
 	}
 	return false
-}
-
-func statementLoc(n ast.Node) ast.Loc {
-	switch v := n.(type) {
-	case *ast.UpdateStmt:
-		return v.Loc
-	case *ast.DeleteStmt:
-		return v.Loc
-	}
-	return ast.NoLoc()
 }
 
 // createdRelations returns the relations a statement creates, renames, or

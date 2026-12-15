@@ -507,6 +507,9 @@ func TestTransformDMLToSelectSkipsOuterJoinRows(t *testing.T) {
 	got, err = transform(t, "UPDATE t RIGHT JOIN t1 ON t.a = t1.a SET t.b = 1")
 	require.NoError(t, err)
 	require.True(t, strings.HasSuffix(got[0].Statement, "FROM t RIGHT JOIN t1 ON t.a = t1.a WHERE `t`.`a` IS NOT NULL;"), got[0].Statement)
+	got, err = transform(t, "DELETE t FROM t1 LEFT JOIN t ON t.a = t1.a WHERE POSITION('x' IN t1.b)")
+	require.NoError(t, err)
+	require.True(t, strings.HasSuffix(got[0].Statement, "WHERE (POSITION('x' IN t1.b)) AND `t`.`a` IS NOT NULL;"), got[0].Statement)
 	// The preserved side of an outer join is backed up as is.
 	got, err = transform(t, "DELETE t1 FROM t1 LEFT JOIN t ON t.a = t1.a")
 	require.NoError(t, err)

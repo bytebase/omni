@@ -85,12 +85,10 @@ type BinaryExpr struct {
 	Op    BinOp
 	Left  ExprNode
 	Right ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (*BinaryExpr) nodeTag()      {}
-func (n *BinaryExpr) GetLoc() Loc { return n.Loc }
-func (*BinaryExpr) exprNode()     {}
+func (*BinaryExpr) exprNode() {}
 
 // UnaryExpr represents a unary operator application.
 //
@@ -98,12 +96,10 @@ func (*BinaryExpr) exprNode()     {}
 type UnaryExpr struct {
 	Op      UnOp
 	Operand ExprNode
-	Loc     Loc
+	Loc
 }
 
-func (*UnaryExpr) nodeTag()      {}
-func (n *UnaryExpr) GetLoc() Loc { return n.Loc }
-func (*UnaryExpr) exprNode()     {}
+func (*UnaryExpr) exprNode() {}
 
 // ===========================================================================
 // Predicate nodes
@@ -119,12 +115,10 @@ type InExpr struct {
 	List     []ExprNode // the list items, or the RHS expression alone
 	Subquery StmtNode   // populated when the RHS is a parenthesized SELECT
 	Not      bool
-	Loc      Loc
+	Loc
 }
 
-func (*InExpr) nodeTag()      {}
-func (n *InExpr) GetLoc() Loc { return n.Loc }
-func (*InExpr) exprNode()     {}
+func (*InExpr) exprNode() {}
 
 // BetweenExpr represents `expr [NOT] BETWEEN low AND high`.
 //
@@ -134,12 +128,10 @@ type BetweenExpr struct {
 	Low  ExprNode
 	High ExprNode
 	Not  bool
-	Loc  Loc
+	Loc
 }
 
-func (*BetweenExpr) nodeTag()      {}
-func (n *BetweenExpr) GetLoc() Loc { return n.Loc }
-func (*BetweenExpr) exprNode()     {}
+func (*BetweenExpr) exprNode() {}
 
 // LikeExpr represents `expr [NOT] LIKE pattern [ESCAPE escape]`.
 //
@@ -149,12 +141,10 @@ type LikeExpr struct {
 	Pattern ExprNode
 	Escape  ExprNode // nil if no ESCAPE clause
 	Not     bool
-	Loc     Loc
+	Loc
 }
 
-func (*LikeExpr) nodeTag()      {}
-func (n *LikeExpr) GetLoc() Loc { return n.Loc }
-func (*LikeExpr) exprNode()     {}
+func (*LikeExpr) exprNode() {}
 
 // IsExpr represents `expr IS [NOT] <type>`.
 //
@@ -171,12 +161,10 @@ type IsExpr struct {
 	Expr ExprNode
 	Type TypeName
 	Not  bool
-	Loc  Loc
+	Loc
 }
 
-func (*IsExpr) nodeTag()      {}
-func (n *IsExpr) GetLoc() Loc { return n.Loc }
-func (*IsExpr) exprNode()     {}
+func (*IsExpr) exprNode() {}
 
 // ===========================================================================
 // Special-form expressions
@@ -241,12 +229,10 @@ type FuncCall struct {
 	Quantifier QuantifierKind // NONE/DISTINCT/ALL — populated for aggregates
 	Star       bool           // true for COUNT(*)
 	Over       *WindowSpec    // non-nil for window calls
-	Loc        Loc
+	Loc
 }
 
-func (*FuncCall) nodeTag()      {}
-func (n *FuncCall) GetLoc() Loc { return n.Loc }
-func (*FuncCall) exprNode()     {}
+func (*FuncCall) exprNode() {}
 
 // CaseExpr covers both `CASE WHEN … THEN …` (searched) and
 // `CASE expr WHEN … THEN …` (simple) forms. Operand is nil for the
@@ -257,23 +243,18 @@ type CaseExpr struct {
 	Operand ExprNode // nil for searched CASE
 	Whens   []*CaseWhen
 	Else    ExprNode // nil if no ELSE clause
-	Loc     Loc
+	Loc
 }
 
-func (*CaseExpr) nodeTag()      {}
-func (n *CaseExpr) GetLoc() Loc { return n.Loc }
-func (*CaseExpr) exprNode()     {}
+func (*CaseExpr) exprNode() {}
 
 // CaseWhen represents one `WHEN expr THEN expr` arm. Bare Node — does not
 // implement ExprNode because it cannot stand alone in scalar position.
 type CaseWhen struct {
 	When ExprNode
 	Then ExprNode
-	Loc  Loc
+	Loc
 }
-
-func (*CaseWhen) nodeTag()      {}
-func (n *CaseWhen) GetLoc() Loc { return n.Loc }
 
 // CastExpr covers CAST, CAN_CAST, and CAN_LOSSLESS_CAST.
 //
@@ -282,12 +263,10 @@ type CastExpr struct {
 	Kind   CastKind
 	Expr   ExprNode
 	AsType TypeName
-	Loc    Loc
+	Loc
 }
 
-func (*CastExpr) nodeTag()      {}
-func (n *CastExpr) GetLoc() Loc { return n.Loc }
-func (*CastExpr) exprNode()     {}
+func (*CastExpr) exprNode() {}
 
 // ExtractExpr represents `EXTRACT(<field> FROM <expr>)`. Field is the
 // keyword (YEAR, MONTH, DAY, HOUR, MINUTE, SECOND, ...) — stored as the
@@ -297,12 +276,10 @@ func (*CastExpr) exprNode()     {}
 type ExtractExpr struct {
 	Field string
 	From  ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (*ExtractExpr) nodeTag()      {}
-func (n *ExtractExpr) GetLoc() Loc { return n.Loc }
-func (*ExtractExpr) exprNode()     {}
+func (*ExtractExpr) exprNode() {}
 
 // TrimExpr represents `TRIM([LEADING|TRAILING|BOTH] [sub] FROM target)`.
 //
@@ -311,12 +288,10 @@ type TrimExpr struct {
 	Spec TrimSpec
 	Sub  ExprNode // optional substring to trim; nil for default whitespace
 	From ExprNode
-	Loc  Loc
+	Loc
 }
 
-func (*TrimExpr) nodeTag()      {}
-func (n *TrimExpr) GetLoc() Loc { return n.Loc }
-func (*TrimExpr) exprNode()     {}
+func (*TrimExpr) exprNode() {}
 
 // SubstringExpr represents `SUBSTRING(expr FROM start [FOR length])` and
 // the equivalent comma form `SUBSTRING(expr, start[, length])`.
@@ -326,24 +301,20 @@ type SubstringExpr struct {
 	Expr ExprNode
 	From ExprNode
 	For  ExprNode // optional length
-	Loc  Loc
+	Loc
 }
 
-func (*SubstringExpr) nodeTag()      {}
-func (n *SubstringExpr) GetLoc() Loc { return n.Loc }
-func (*SubstringExpr) exprNode()     {}
+func (*SubstringExpr) exprNode() {}
 
 // CoalesceExpr represents `COALESCE(expr, expr, …)`.
 //
 // Grammar: coalesce
 type CoalesceExpr struct {
 	Args []ExprNode
-	Loc  Loc
+	Loc
 }
 
-func (*CoalesceExpr) nodeTag()      {}
-func (n *CoalesceExpr) GetLoc() Loc { return n.Loc }
-func (*CoalesceExpr) exprNode()     {}
+func (*CoalesceExpr) exprNode() {}
 
 // NullIfExpr represents `NULLIF(expr, expr)`.
 //
@@ -351,12 +322,10 @@ func (*CoalesceExpr) exprNode()     {}
 type NullIfExpr struct {
 	Left  ExprNode
 	Right ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (*NullIfExpr) nodeTag()      {}
-func (n *NullIfExpr) GetLoc() Loc { return n.Loc }
-func (*NullIfExpr) exprNode()     {}
+func (*NullIfExpr) exprNode() {}
 
 // WindowSpec represents the body of an OVER (...) clause attached to
 // a window function call. Bare Node — appears only inside FuncCall.Over.
@@ -365,11 +334,8 @@ func (*NullIfExpr) exprNode()     {}
 type WindowSpec struct {
 	PartitionBy []ExprNode
 	OrderBy     []*OrderByItem // OrderByItem defined in stmts.go
-	Loc         Loc
+	Loc
 }
-
-func (*WindowSpec) nodeTag()      {}
-func (n *WindowSpec) GetLoc() Loc { return n.Loc }
 
 // ===========================================================================
 // Paths, variables, parameters, subqueries
@@ -386,13 +352,11 @@ func (n *WindowSpec) GetLoc() Loc { return n.Loc }
 type PathExpr struct {
 	Root  ExprNode
 	Steps []PathStep
-	Loc   Loc
+	Loc
 }
 
-func (*PathExpr) nodeTag()      {}
-func (n *PathExpr) GetLoc() Loc { return n.Loc }
-func (*PathExpr) exprNode()     {}
-func (*PathExpr) tableExpr()    {} // PartiQL FROM accepts path expressions
+func (*PathExpr) exprNode()  {}
+func (*PathExpr) tableExpr() {} // PartiQL FROM accepts path expressions
 
 // VarRef represents an identifier reference. AtPrefixed distinguishes
 // `@id` (true) from bare `id` (false). CaseSensitive distinguishes
@@ -403,24 +367,20 @@ type VarRef struct {
 	Name          string
 	AtPrefixed    bool
 	CaseSensitive bool
-	Loc           Loc
+	Loc
 }
 
-func (*VarRef) nodeTag()      {}
-func (n *VarRef) GetLoc() Loc { return n.Loc }
-func (*VarRef) exprNode()     {}
-func (*VarRef) tableExpr()    {} // a bare identifier in FROM is a VarRef
+func (*VarRef) exprNode()  {}
+func (*VarRef) tableExpr() {} // a bare identifier in FROM is a VarRef
 
 // ParamRef represents a positional `?` parameter.
 //
 // Grammar: parameter
 type ParamRef struct {
-	Loc Loc
+	Loc
 }
 
-func (*ParamRef) nodeTag()      {}
-func (n *ParamRef) GetLoc() Loc { return n.Loc }
-func (*ParamRef) exprNode()     {}
+func (*ParamRef) exprNode() {}
 
 // SessionAttribute represents CURRENT_USER or CURRENT_DATE, the session
 // attributes the grammar reads as expression terms. Name is the keyword,
@@ -429,12 +389,10 @@ func (*ParamRef) exprNode()     {}
 // Grammar: exprTerm#ExprTermCurrentUser, exprTerm#ExprTermCurrentDate
 type SessionAttribute struct {
 	Name string
-	Loc  Loc
+	Loc
 }
 
-func (*SessionAttribute) nodeTag()      {}
-func (n *SessionAttribute) GetLoc() Loc { return n.Loc }
-func (*SessionAttribute) exprNode()     {}
+func (*SessionAttribute) exprNode() {}
 
 // SubLink represents a parenthesized SELECT used as a value expression
 // or as a FROM source. Stmt is the inner statement (a SelectStmt or
@@ -443,13 +401,11 @@ func (*SessionAttribute) exprNode()     {}
 // Grammar: exprTerm#ExprTermWrappedQuery (PAREN_LEFT expr PAREN_RIGHT)
 type SubLink struct {
 	Stmt StmtNode
-	Loc  Loc
+	Loc
 }
 
-func (*SubLink) nodeTag()      {}
-func (n *SubLink) GetLoc() Loc { return n.Loc }
-func (*SubLink) exprNode()     {}
-func (*SubLink) tableExpr()    {}
+func (*SubLink) exprNode()  {}
+func (*SubLink) tableExpr() {}
 
 // ===========================================================================
 // Collection literals
@@ -462,60 +418,50 @@ func (*SubLink) tableExpr()    {}
 // Grammar: valueList, valueRow
 type ValueList struct {
 	Items []ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (*ValueList) nodeTag()      {}
-func (n *ValueList) GetLoc() Loc { return n.Loc }
-func (*ValueList) exprNode()     {}
+func (*ValueList) exprNode() {}
 
 // ValuesExpr represents `VALUES (a, b), (c, d)`, a bag of rows.
 //
 // Grammar: values
 type ValuesExpr struct {
 	Rows []*ValueList
-	Loc  Loc
+	Loc
 }
 
-func (*ValuesExpr) nodeTag()      {}
-func (n *ValuesExpr) GetLoc() Loc { return n.Loc }
-func (*ValuesExpr) exprNode()     {}
+func (*ValuesExpr) exprNode() {}
 
 // ListLit represents an ordered list literal: [expr, expr, …].
 //
 // Grammar: array
 type ListLit struct {
 	Items []ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (*ListLit) nodeTag()      {}
-func (n *ListLit) GetLoc() Loc { return n.Loc }
-func (*ListLit) exprNode()     {}
+func (*ListLit) exprNode() {}
 
 // BagLit represents an unordered bag literal: <<expr, expr, …>>. PartiQL-unique.
 //
 // Grammar: bag
 type BagLit struct {
 	Items []ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (*BagLit) nodeTag()      {}
-func (n *BagLit) GetLoc() Loc { return n.Loc }
-func (*BagLit) exprNode()     {}
+func (*BagLit) exprNode() {}
 
 // TupleLit represents a tuple/struct literal: {key: value, …}. PartiQL-unique.
 //
 // Grammar: tuple
 type TupleLit struct {
 	Pairs []*TuplePair
-	Loc   Loc
+	Loc
 }
 
-func (*TupleLit) nodeTag()      {}
-func (n *TupleLit) GetLoc() Loc { return n.Loc }
-func (*TupleLit) exprNode()     {}
+func (*TupleLit) exprNode() {}
 
 // TuplePair represents one `key: value` entry in a tuple literal.
 // Bare Node — appears only inside TupleLit.Pairs.
@@ -524,11 +470,8 @@ func (*TupleLit) exprNode()     {}
 type TuplePair struct {
 	Key   ExprNode
 	Value ExprNode
-	Loc   Loc
+	Loc
 }
-
-func (*TuplePair) nodeTag()      {}
-func (n *TuplePair) GetLoc() Loc { return n.Loc }
 
 // ===========================================================================
 // Path steps — implement PathStep
@@ -541,43 +484,35 @@ func (n *TuplePair) GetLoc() Loc { return n.Loc }
 type DotStep struct {
 	Field         string
 	CaseSensitive bool
-	Loc           Loc
+	Loc
 }
 
-func (*DotStep) nodeTag()      {}
-func (n *DotStep) GetLoc() Loc { return n.Loc }
-func (*DotStep) pathStep()     {}
+func (*DotStep) pathStep() {}
 
 // AllFieldsStep represents `.*` — the all-fields wildcard.
 //
 // Grammar: pathStep#PathStepDotAll
 type AllFieldsStep struct {
-	Loc Loc
+	Loc
 }
 
-func (*AllFieldsStep) nodeTag()      {}
-func (n *AllFieldsStep) GetLoc() Loc { return n.Loc }
-func (*AllFieldsStep) pathStep()     {}
+func (*AllFieldsStep) pathStep() {}
 
 // IndexStep represents `[expr]` — index/key by an expression.
 //
 // Grammar: pathStep#PathStepIndexExpr
 type IndexStep struct {
 	Index ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (*IndexStep) nodeTag()      {}
-func (n *IndexStep) GetLoc() Loc { return n.Loc }
-func (*IndexStep) pathStep()     {}
+func (*IndexStep) pathStep() {}
 
 // WildcardStep represents `[*]` — all-elements wildcard.
 //
 // Grammar: pathStep#PathStepIndexAll
 type WildcardStep struct {
-	Loc Loc
+	Loc
 }
 
-func (*WildcardStep) nodeTag()      {}
-func (n *WildcardStep) GetLoc() Loc { return n.Loc }
-func (*WildcardStep) pathStep()     {}
+func (*WildcardStep) pathStep() {}

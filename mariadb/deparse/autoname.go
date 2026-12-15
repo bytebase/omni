@@ -2,7 +2,6 @@ package deparse
 
 import (
 	"fmt"
-	"reflect"
 	"strings"
 	"unicode/utf8"
 
@@ -104,8 +103,8 @@ func selfName(source string, expr ast.ExprNode) (string, bool) {
 // it. Verified on MariaDB 11.8: in SELECT a+1, /* d */ b+1 the second item is
 // named "/* d */ b+1", while SELECT /* c */ a+1 names its first item "a+1".
 func itemText(source string, expr ast.ExprNode) (string, bool) {
-	loc, ok := nodeLoc(expr)
-	if !ok || loc.Start < 0 || loc.End > len(source) || loc.Start >= loc.End {
+	loc := expr.GetLoc()
+	if loc.Start < 0 || loc.End > len(source) || loc.Start >= loc.End {
 		return "", false
 	}
 	start := loc.Start
@@ -168,30 +167,11 @@ func skipSpacesAndComments(s string) string {
 
 // nodeText returns the source text a node's Loc covers.
 func nodeText(source string, node ast.Node) (string, bool) {
-	loc, ok := nodeLoc(node)
-	if !ok || loc.Start < 0 || loc.End > len(source) || loc.Start >= loc.End {
+	loc := node.GetLoc()
+	if loc.Start < 0 || loc.End > len(source) || loc.Start >= loc.End {
 		return "", false
 	}
 	return source[loc.Start:loc.End], true
-}
-
-// nodeLoc reads a node's Loc field. The AST gives its nodes no common
-// accessor; every node struct carries one.
-func nodeLoc(node ast.Node) (ast.Loc, bool) {
-	v := reflect.ValueOf(node)
-	if v.Kind() != reflect.Pointer || v.IsNil() {
-		return ast.Loc{}, false
-	}
-	v = v.Elem()
-	if v.Kind() != reflect.Struct {
-		return ast.Loc{}, false
-	}
-	f := v.FieldByName("Loc")
-	if !f.IsValid() {
-		return ast.Loc{}, false
-	}
-	loc, ok := f.Interface().(ast.Loc)
-	return loc, ok
 }
 
 // nameText returns an item's text as MariaDB's lexer copies it into the

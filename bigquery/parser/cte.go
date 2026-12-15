@@ -182,7 +182,7 @@ func (p *Parser) parseRecursionDepth() (*ast.RecursionDepth, error) {
 			return nil, err
 		}
 		rd.Upper = high
-		rd.Loc.End = nodeLoc(high).End
+		rd.Loc.End = ast.NodeLoc(high).End
 	case kwMAX:
 		p.advance()
 		max, err := p.parseDepthBound()
@@ -190,7 +190,7 @@ func (p *Parser) parseRecursionDepth() (*ast.RecursionDepth, error) {
 			return nil, err
 		}
 		rd.Max = max
-		rd.Loc.End = nodeLoc(max).End
+		rd.Loc.End = ast.NodeLoc(max).End
 	}
 	return rd, nil
 }

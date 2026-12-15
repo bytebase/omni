@@ -78,8 +78,8 @@ func TestCreateStoragePolicy_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateStoragePolicyStmt {
-		t.Errorf("Tag() = %v, want T_CreateStoragePolicyStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateStoragePolicyStmt); !ok {
+		t.Errorf("node type = %T, want *CreateStoragePolicyStmt", file.Stmts[0])
 	}
 }
 
@@ -110,8 +110,8 @@ func TestAlterStoragePolicy_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterStoragePolicyStmt {
-		t.Errorf("Tag() = %v, want T_AlterStoragePolicyStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterStoragePolicyStmt); !ok {
+		t.Errorf("node type = %T, want *AlterStoragePolicyStmt", file.Stmts[0])
 	}
 }
 
@@ -152,8 +152,8 @@ func TestDropStoragePolicy_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropStoragePolicyStmt {
-		t.Errorf("Tag() = %v, want T_DropStoragePolicyStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropStoragePolicyStmt); !ok {
+		t.Errorf("node type = %T, want *DropStoragePolicyStmt", file.Stmts[0])
 	}
 }
 
@@ -206,8 +206,8 @@ func TestCreateRepository_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateRepositoryStmt {
-		t.Errorf("Tag() = %v, want T_CreateRepositoryStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateRepositoryStmt); !ok {
+		t.Errorf("node type = %T, want *CreateRepositoryStmt", file.Stmts[0])
 	}
 }
 
@@ -238,8 +238,8 @@ func TestAlterRepository_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterRepositoryStmt {
-		t.Errorf("Tag() = %v, want T_AlterRepositoryStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterRepositoryStmt); !ok {
+		t.Errorf("node type = %T, want *AlterRepositoryStmt", file.Stmts[0])
 	}
 }
 
@@ -266,8 +266,8 @@ func TestDropRepository_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropRepositoryStmt {
-		t.Errorf("Tag() = %v, want T_DropRepositoryStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropRepositoryStmt); !ok {
+		t.Errorf("node type = %T, want *DropRepositoryStmt", file.Stmts[0])
 	}
 }
 
@@ -317,8 +317,8 @@ func TestCreateFile_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateFileStmt {
-		t.Errorf("Tag() = %v, want T_CreateFileStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateFileStmt); !ok {
+		t.Errorf("node type = %T, want *CreateFileStmt", file.Stmts[0])
 	}
 }
 
@@ -365,8 +365,8 @@ func TestDropFile_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropFileStmt {
-		t.Errorf("Tag() = %v, want T_DropFileStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropFileStmt); !ok {
+		t.Errorf("node type = %T, want *DropFileStmt", file.Stmts[0])
 	}
 }
 
@@ -456,9 +456,6 @@ func TestCreateStorageVolume(t *testing.T) {
 	if len(stmt.Properties) != 1 || stmt.Properties[0].Key != "aws.s3.use_aws_sdk_default_behavior" {
 		t.Errorf("Properties = %+v, want the stated one", stmt.Properties)
 	}
-	if stmt.Tag() != ast.T_CreateStorageVolumeStmt {
-		t.Errorf("Tag() = %v, want T_CreateStorageVolumeStmt", stmt.Tag())
-	}
 	if end, want := stmt.Loc.End, len(`CREATE STORAGE VOLUME IF NOT EXISTS vol_1 TYPE = S3
 		LOCATIONS = ('s3://bucket/path', 's3://bucket/other')
 		COMMENT 'shared'
@@ -515,9 +512,6 @@ func TestAlterStorageVolume(t *testing.T) {
 	}
 	if props := stmt.Clauses[1].Properties; len(props) != 1 || props[0].Key != "aws.s3.region" {
 		t.Errorf("Clauses[1].Properties = %+v, want the stated one", props)
-	}
-	if stmt.Tag() != ast.T_AlterStorageVolumeStmt {
-		t.Errorf("Tag() = %v, want T_AlterStorageVolumeStmt", stmt.Tag())
 	}
 }
 

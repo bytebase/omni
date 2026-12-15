@@ -436,17 +436,6 @@ func TestJoinOnConditionBinary(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Node tag and loc
-// ---------------------------------------------------------------------------
-
-func TestJoinClauseTag(t *testing.T) {
-	join := mustParseJoin(t, "SELECT * FROM a JOIN b ON a.id = b.id")
-	if join.Tag() != ast.T_JoinClause {
-		t.Errorf("Tag() = %v, want T_JoinClause", join.Tag())
-	}
-}
-
 func TestJoinClauseLoc(t *testing.T) {
 	input := "SELECT * FROM a JOIN b ON a.id = b.id"
 	join := mustParseJoin(t, input)

@@ -17,12 +17,9 @@ import (
 // legacy grammar folds into the showColumns label).
 //
 // Like expr.go's Expr and datatypes.go's DataType, the statement nodes are
-// PARSER-PACKAGE types carrying their own ast.Loc; they satisfy ast.Node by
-// returning a NodeTag declared in trino/ast/nodetags.go (the ast tag set is
-// closed to the ast-core node — File/Identifier/QualifiedName — so a statement
-// that embeds a parser-local child cannot itself live in package ast without
-// an import cycle). parseStmt (parser.go) dispatches SHOW / DESCRIBE / DESC
-// here.
+// PARSER-PACKAGE types: a statement that embeds a parser-local child cannot
+// live in package ast without an import cycle. parseStmt (parser.go)
+// dispatches SHOW / DESCRIBE / DESC here.
 //
 // The legacy SHOW/DESCRIBE alternatives (TrinoParser.g4), folded into ShowStmt:
 //
@@ -154,14 +151,8 @@ type ShowStmt struct {
 	// parser-select node — mirroring expr.go's SubqueryExpr (B1).
 	QueryText string
 
-	Loc ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *ShowStmt) Tag() ast.NodeTag { return ast.T_ShowStmt }
-
-// Span returns the source byte range covered by the statement.
-func (s *ShowStmt) Span() ast.Loc { return s.Loc }
 
 // Compile-time assertion that *ShowStmt satisfies ast.Node.
 var _ ast.Node = (*ShowStmt)(nil)

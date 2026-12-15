@@ -3,7 +3,6 @@ package review
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"sort"
 	"strings"
 
@@ -76,7 +75,7 @@ func parse(sql string, ranges []review.Range) ([]statement, *review.Finding) {
 	found := make([]bool, len(ranges))
 	if list != nil {
 		for _, node := range list.Items {
-			loc := nodeLoc(node)
+			loc := node.GetLoc()
 			index := statementAt(ranges, loc.Start)
 			if index < 0 {
 				index = 0
@@ -95,27 +94,6 @@ func parse(sql string, ranges []review.Range) ([]statement, *review.Finding) {
 	}
 	sort.SliceStable(stmts, func(i, j int) bool { return stmts[i].loc.Start < stmts[j].loc.Start })
 	return stmts, nil
-}
-
-// nodeLoc reads a statement node's Loc field. The MySQL AST gives its
-// nodes no common accessor; every statement struct carries one.
-func nodeLoc(n ast.Node) ast.Loc {
-	v := reflect.ValueOf(n)
-	if v.Kind() == reflect.Pointer {
-		if v.IsNil() {
-			return ast.Loc{}
-		}
-		v = v.Elem()
-	}
-	if v.Kind() != reflect.Struct {
-		return ast.Loc{}
-	}
-	f := v.FieldByName("Loc")
-	if !f.IsValid() {
-		return ast.Loc{}
-	}
-	loc, _ := f.Interface().(ast.Loc)
-	return loc
 }
 
 // startsWithWith reports whether a statement's text starts with the WITH

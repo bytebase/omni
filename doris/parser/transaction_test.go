@@ -25,9 +25,6 @@ func TestBegin_Basic(t *testing.T) {
 	if stmt.Label != "" {
 		t.Errorf("Label = %q, want empty", stmt.Label)
 	}
-	if stmt.Tag() != ast.T_BeginStmt {
-		t.Errorf("Tag() = %v, want T_BeginStmt", stmt.Tag())
-	}
 }
 
 func TestBegin_WithLabel(t *testing.T) {
@@ -83,9 +80,6 @@ func TestCommit_Basic(t *testing.T) {
 	}
 	if stmt.Release != "" {
 		t.Errorf("Release = %q, want empty", stmt.Release)
-	}
-	if stmt.Tag() != ast.T_CommitStmt {
-		t.Errorf("Tag() = %v, want T_CommitStmt", stmt.Tag())
 	}
 }
 
@@ -170,9 +164,6 @@ func TestRollback_Basic(t *testing.T) {
 	if stmt.Release != "" {
 		t.Errorf("Release = %q, want empty", stmt.Release)
 	}
-	if stmt.Tag() != ast.T_RollbackStmt {
-		t.Errorf("Tag() = %v, want T_RollbackStmt", stmt.Tag())
-	}
 }
 
 func TestRollback_WorkAndChainRelease(t *testing.T) {
@@ -203,17 +194,13 @@ func TestRollback_WorkAndNoChain(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// NodeTag
-// ---------------------------------------------------------------------------
-
 func TestBeginStmt_Tag(t *testing.T) {
 	file, errs := parseForTest("BEGIN")
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_BeginStmt {
-		t.Errorf("Tag() = %v, want T_BeginStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.BeginStmt); !ok {
+		t.Errorf("node type = %T, want *BeginStmt", file.Stmts[0])
 	}
 }
 
@@ -222,8 +209,8 @@ func TestCommitStmt_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CommitStmt {
-		t.Errorf("Tag() = %v, want T_CommitStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CommitStmt); !ok {
+		t.Errorf("node type = %T, want *CommitStmt", file.Stmts[0])
 	}
 }
 
@@ -232,8 +219,8 @@ func TestRollbackStmt_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_RollbackStmt {
-		t.Errorf("Tag() = %v, want T_RollbackStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.RollbackStmt); !ok {
+		t.Errorf("node type = %T, want *RollbackStmt", file.Stmts[0])
 	}
 }
 

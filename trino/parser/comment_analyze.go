@@ -49,11 +49,8 @@ type CommentStmt struct {
 	Name    *ast.QualifiedName
 	IsNull  bool
 	Comment string // decoded string value (empty and meaningless when IsNull)
-	Loc     ast.Loc
+	ast.Loc
 }
-
-func (n *CommentStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *CommentStmt) Span() ast.Loc    { return n.Loc }
 
 // parseCommentStmt parses COMMENT ON {TABLE|VIEW|COLUMN} name IS (string|NULL).
 // On entry cur is COMMENT.
@@ -115,11 +112,8 @@ func (p *Parser) parseCommentStmt(startOffset int) (ast.Node, error) {
 type AnalyzeStmt struct {
 	Name       *ast.QualifiedName
 	Properties []*Property
-	Loc        ast.Loc
+	ast.Loc
 }
-
-func (n *AnalyzeStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *AnalyzeStmt) Span() ast.Loc    { return n.Loc }
 
 // parseAnalyzeStmt parses ANALYZE name [WITH (props)]. On entry cur is ANALYZE.
 func (p *Parser) parseAnalyzeStmt(startOffset int) (ast.Node, error) {

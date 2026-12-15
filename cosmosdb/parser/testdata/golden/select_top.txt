@@ -1,1 +1,1 @@
-{List :Items ({RawStmt :Stmt {SelectStmt 0-22 :Top 10 :Star true :From {ContainerRef 21-22 :Name "c"}} :StmtLen 22})}
+{List :Items ({RawStmt 0-22 :Stmt {SelectStmt 0-22 :Top 10 :Star true :From {ContainerRef 21-22 :Name "c"}}})}

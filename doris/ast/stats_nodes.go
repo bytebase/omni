@@ -19,11 +19,8 @@ type AddConstraintStmt struct {
 	Columns    []string
 	RefTable   *ObjectName // for FOREIGN KEY
 	RefColumns []string    // for FOREIGN KEY
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AddConstraintStmt) Tag() NodeTag { return T_AddConstraintStmt }
 
 var _ Node = (*AddConstraintStmt)(nil)
 
@@ -33,11 +30,8 @@ var _ Node = (*AddConstraintStmt)(nil)
 type DropConstraintStmt struct {
 	Table *ObjectName
 	Name  string
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropConstraintStmt) Tag() NodeTag { return T_DropConstraintStmt }
 
 var _ Node = (*DropConstraintStmt)(nil)
 
@@ -46,11 +40,8 @@ var _ Node = (*DropConstraintStmt)(nil)
 //	SHOW CONSTRAINTS FROM table
 type ShowConstraintsStmt struct {
 	Table *ObjectName
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowConstraintsStmt) Tag() NodeTag { return T_ShowConstraintsStmt }
 
 var _ Node = (*ShowConstraintsStmt)(nil)
 
@@ -81,11 +72,8 @@ type AnalyzeStmt struct {
 	// marks TEMPORARY. ["*"] for PARTITION(*).
 	Partitions         []string
 	TemporaryPartition bool
-	Loc                Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AnalyzeStmt) Tag() NodeTag { return T_AnalyzeStmt }
 
 var _ Node = (*AnalyzeStmt)(nil)
 
@@ -105,11 +93,8 @@ type ShowAnalyzeStmt struct {
 	For    *ObjectName // FOR table
 	Like   string      // LIKE 'pat'
 	Where  Node        // WHERE expr
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowAnalyzeStmt) Tag() NodeTag { return T_ShowAnalyzeStmt }
 
 var _ Node = (*ShowAnalyzeStmt)(nil)
 
@@ -122,11 +107,8 @@ type ShowStatsStmt struct {
 	Index   string      // SHOW INDEX STATS's index name
 	TableID int64       // SHOW TABLE STATS table_id, when given by id
 	Where   Node        // optional WHERE clause
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowStatsStmt) Tag() NodeTag { return T_ShowStatsStmt }
 
 var _ Node = (*ShowStatsStmt)(nil)
 
@@ -149,11 +131,8 @@ type DropStatsStmt struct {
 	// marks TEMPORARY.
 	Partitions         []string
 	TemporaryPartition bool
-	Loc                Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropStatsStmt) Tag() NodeTag { return T_DropStatsStmt }
 
 var _ Node = (*DropStatsStmt)(nil)
 
@@ -166,10 +145,7 @@ var _ Node = (*DropStatsStmt)(nil)
 //	KILL ANALYZE job_id
 type KillAnalyzeStmt struct {
 	JobID int64
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *KillAnalyzeStmt) Tag() NodeTag { return T_KillAnalyzeStmt }
 
 var _ Node = (*KillAnalyzeStmt)(nil)

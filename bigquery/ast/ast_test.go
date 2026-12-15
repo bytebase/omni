@@ -8,13 +8,6 @@ import (
 // Compile-time assertion: *File satisfies Node.
 var _ Node = (*File)(nil)
 
-// stubNode is a private test-only Node implementation that the production
-// NodeLoc switch deliberately does not handle. It exists solely to verify
-// that NodeLoc returns NoLoc() for unrecognized concrete types.
-type stubNode struct{}
-
-func (stubNode) Tag() NodeTag { return T_Invalid }
-
 // -----------------------------------------------------------------------
 // Loc tests
 // -----------------------------------------------------------------------
@@ -120,12 +113,6 @@ func TestNodeLocFile(t *testing.T) {
 	}
 }
 
-func TestNodeLocUnknown(t *testing.T) {
-	if got := NodeLoc(stubNode{}); got != NoLoc() {
-		t.Errorf("NodeLoc(stubNode) = %+v, want NoLoc()", got)
-	}
-}
-
 func TestSpanNodes(t *testing.T) {
 	a := &File{Loc: Loc{Start: 0, End: 5}}
 	b := &File{Loc: Loc{Start: 10, End: 20}}
@@ -167,10 +154,10 @@ func TestSpanNodes(t *testing.T) {
 // Walker tests
 // -----------------------------------------------------------------------
 
-// recordEvent captures one Visit call: tag is the visited node's tag,
+// recordEvent captures one Visit call: typ is the visited node's type,
 // post is true when the call is the post-order Visit(nil).
 type recordEvent struct {
-	tag  NodeTag
+	typ  reflect.Type
 	post bool
 }
 
@@ -185,7 +172,7 @@ func (r *recorder) Visit(node Node) Visitor {
 		*r.events = append(*r.events, recordEvent{post: true})
 		return nil
 	}
-	*r.events = append(*r.events, recordEvent{tag: node.Tag()})
+	*r.events = append(*r.events, recordEvent{typ: reflect.TypeOf(node)})
 	return r
 }
 
@@ -219,12 +206,12 @@ func TestWalkVisitOrder(t *testing.T) {
 	Walk(&recorder{events: &events}, outer)
 
 	want := []recordEvent{
-		{tag: T_File}, // pre-order outer
-		{tag: T_File}, // pre-order inner
-		{tag: T_File}, // pre-order leaf
-		{post: true},  // post-order leaf
-		{post: true},  // post-order inner
-		{post: true},  // post-order outer
+		{typ: reflect.TypeFor[*File]()}, // pre-order outer
+		{typ: reflect.TypeFor[*File]()}, // pre-order inner
+		{typ: reflect.TypeFor[*File]()}, // pre-order leaf
+		{post: true},                    // post-order leaf
+		{post: true},                    // post-order inner
+		{post: true},                    // post-order outer
 	}
 	if !reflect.DeepEqual(events, want) {
 		t.Errorf("visit order mismatch:\n got: %+v\nwant: %+v", events, want)
@@ -243,7 +230,7 @@ func (a *abortAtInner) Visit(node Node) Visitor {
 		*a.events = append(*a.events, recordEvent{post: true})
 		return nil
 	}
-	*a.events = append(*a.events, recordEvent{tag: node.Tag()})
+	*a.events = append(*a.events, recordEvent{typ: reflect.TypeOf(node)})
 	a.preCount++
 	if a.preCount == 2 {
 		return nil // prune children of the inner File
@@ -260,8 +247,8 @@ func TestWalkAbort(t *testing.T) {
 	// Expected: outer pre, inner pre (returned nil → no recursion, no post),
 	// outer post.
 	want := []recordEvent{
-		{tag: T_File},
-		{tag: T_File},
+		{typ: reflect.TypeFor[*File]()},
+		{typ: reflect.TypeFor[*File]()},
 		{post: true},
 	}
 	if !reflect.DeepEqual(events, want) {
@@ -373,18 +360,18 @@ func TestWalkSliceOfPointerNodeFields(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			seen := map[NodeTag]int{}
+			seen := map[reflect.Type]int{}
 			Inspect(c.node, func(n Node) bool {
 				if n != nil {
-					seen[n.Tag()]++
+					seen[reflect.TypeOf(n)]++
 				}
 				return true
 			})
-			if seen[T_Privilege] != 2 {
-				t.Errorf("Inspect reached %d Privilege nodes, want 2 (slice-of-pointer field not walked)", seen[T_Privilege])
+			if seen[reflect.TypeFor[*Privilege]()] != 2 {
+				t.Errorf("Inspect reached %d Privilege nodes, want 2 (slice-of-pointer field not walked)", seen[reflect.TypeFor[*Privilege]()])
 			}
-			if seen[T_Grantee] != 2 {
-				t.Errorf("Inspect reached %d Grantee nodes, want 2 (slice-of-pointer field not walked)", seen[T_Grantee])
+			if seen[reflect.TypeFor[*Grantee]()] != 2 {
+				t.Errorf("Inspect reached %d Grantee nodes, want 2 (slice-of-pointer field not walked)", seen[reflect.TypeFor[*Grantee]()])
 			}
 		})
 	}
@@ -418,12 +405,12 @@ func TestWalkValueStructNodeFields(t *testing.T) {
 	var events []recordEvent
 	Walk(&recorder{events: &events}, frame)
 	want := []recordEvent{
-		{tag: T_WindowFrame}, // pre-order frame
-		{tag: T_Literal},     // pre-order Start.Offset
-		{post: true},         // post-order Start.Offset
-		{tag: T_Literal},     // pre-order End.Offset
-		{post: true},         // post-order End.Offset
-		{post: true},         // post-order frame
+		{typ: reflect.TypeFor[*WindowFrame]()}, // pre-order frame
+		{typ: reflect.TypeFor[*Literal]()},     // pre-order Start.Offset
+		{post: true},                           // post-order Start.Offset
+		{typ: reflect.TypeFor[*Literal]()},     // pre-order End.Offset
+		{post: true},                           // post-order End.Offset
+		{post: true},                           // post-order frame
 	}
 	if !reflect.DeepEqual(events, want) {
 		t.Errorf("Walk over WindowFrame visit order mismatch:\n got: %+v\nwant: %+v", events, want)
@@ -466,40 +453,24 @@ func TestWalkValueStructNilOffsets(t *testing.T) {
 		Start:   WindowBound{Kind: BoundUnboundedPreceding}, // Offset nil
 		End:     WindowBound{Kind: BoundCurrentRow},         // Offset nil
 	}
-	var visited []NodeTag
+	var visited []reflect.Type
 	Inspect(frame, func(n Node) bool {
-		visited = append(visited, n.Tag())
+		visited = append(visited, reflect.TypeOf(n))
 		return true
 	})
-	if len(visited) != 1 || visited[0] != T_WindowFrame {
-		t.Errorf("Inspect over nil-offset frame visited %v, want [T_WindowFrame] only", visited)
+	if len(visited) != 1 || visited[0] != reflect.TypeFor[*WindowFrame]() {
+		t.Errorf("Inspect over nil-offset frame visited %v, want [*WindowFrame] only", visited)
 	}
 }
 
 // -----------------------------------------------------------------------
-// NodeTag tests
+// Node type tests
 // -----------------------------------------------------------------------
-
-func TestNodeTagString(t *testing.T) {
-	cases := []struct {
-		tag  NodeTag
-		want string
-	}{
-		{T_Invalid, "Invalid"},
-		{T_File, "File"},
-		{NodeTag(9999), "Unknown"},
-	}
-	for _, c := range cases {
-		if got := c.tag.String(); got != c.want {
-			t.Errorf("NodeTag(%d).String() = %q, want %q", c.tag, got, c.want)
-		}
-	}
-}
 
 // TestFileTag verifies the File root container reports the correct tag.
 func TestFileTag(t *testing.T) {
 	f := &File{}
-	if got := f.Tag(); got != T_File {
-		t.Errorf("(*File).Tag() = %v, want T_File", got)
+	if got := reflect.TypeOf(f); got != reflect.TypeFor[*File]() {
+		t.Errorf("node type = %v, want *File", got)
 	}
 }

@@ -69,7 +69,7 @@ func (p *Parser) parseSetOpChain(left ast.Node) (ast.Node, error) {
 		}
 		meta.Left = left
 		meta.Right = right
-		meta.Loc = ast.Loc{Start: qLoc(left).Start, End: qLoc(right).End}
+		meta.Loc = ast.Loc{Start: ast.NodeLoc(left).Start, End: ast.NodeLoc(right).End}
 		left = meta
 	}
 	return left, nil

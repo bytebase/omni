@@ -7,9 +7,13 @@ type Loc struct {
 	End   int // exclusive byte offset, -1 = unknown
 }
 
+// GetLoc makes every type that embeds Loc a Node.
+func (l Loc) GetLoc() Loc { return l }
+
 // Node is the interface implemented by all parse-tree nodes.
 type Node interface {
-	nodeTag()
+	// GetLoc returns the node's source range. A node type implements it by
+	// embedding Loc.
 	GetLoc() Loc
 }
 
@@ -28,11 +32,9 @@ type ExprNode interface {
 // List is a generic ordered collection of nodes.
 type List struct {
 	Items []Node
-	Loc   Loc
+	Loc
 }
 
-func (*List) nodeTag()      {}
-func (l *List) GetLoc() Loc { return l.Loc }
 func (l *List) Len() int {
 	if l == nil {
 		return 0
@@ -42,13 +44,9 @@ func (l *List) Len() int {
 
 // RawStmt wraps a top-level statement with its location in the input.
 type RawStmt struct {
-	Stmt         Node
-	StmtLocation int
-	StmtLen      int
+	Stmt Node
+	Loc
 }
-
-func (*RawStmt) nodeTag()      {}
-func (r *RawStmt) GetLoc() Loc { return Loc{Start: r.StmtLocation, End: r.StmtLocation + r.StmtLen} }
 
 // ---------------------------------------------------------------------------
 // Identifier / Name nodes
@@ -58,22 +56,18 @@ func (r *RawStmt) GetLoc() Loc { return Loc{Start: r.StmtLocation, End: r.StmtLo
 type Identifier struct {
 	Name   string
 	Quoted bool
-	Loc    Loc
+	Loc
 }
 
-func (*Identifier) nodeTag()      {}
-func (n *Identifier) GetLoc() Loc { return n.Loc }
-func (*Identifier) exprNode()     {}
+func (*Identifier) exprNode() {}
 
 // QualifiedName represents a dotted name like keyspace.table.
 type QualifiedName struct {
 	Parts []*Identifier
-	Loc   Loc
+	Loc
 }
 
-func (*QualifiedName) nodeTag()      {}
-func (n *QualifiedName) GetLoc() Loc { return n.Loc }
-func (*QualifiedName) exprNode()     {}
+func (*QualifiedName) exprNode() {}
 
 // ---------------------------------------------------------------------------
 // Literal nodes
@@ -81,84 +75,66 @@ func (*QualifiedName) exprNode()     {}
 
 type StringLit struct {
 	Val string
-	Loc Loc
+	Loc
 }
 
-func (*StringLit) nodeTag()      {}
-func (n *StringLit) GetLoc() Loc { return n.Loc }
-func (*StringLit) exprNode()     {}
+func (*StringLit) exprNode() {}
 
 type IntegerLit struct {
 	Val string
-	Loc Loc
+	Loc
 }
 
-func (*IntegerLit) nodeTag()      {}
-func (n *IntegerLit) GetLoc() Loc { return n.Loc }
-func (*IntegerLit) exprNode()     {}
+func (*IntegerLit) exprNode() {}
 
 type FloatLit struct {
 	Val string
-	Loc Loc
+	Loc
 }
 
-func (*FloatLit) nodeTag()      {}
-func (n *FloatLit) GetLoc() Loc { return n.Loc }
-func (*FloatLit) exprNode()     {}
+func (*FloatLit) exprNode() {}
 
 type BoolLit struct {
 	Val bool
-	Loc Loc
+	Loc
 }
 
-func (*BoolLit) nodeTag()      {}
-func (n *BoolLit) GetLoc() Loc { return n.Loc }
-func (*BoolLit) exprNode()     {}
+func (*BoolLit) exprNode() {}
 
 type NullLit struct {
-	Loc Loc
+	Loc
 }
 
-func (*NullLit) nodeTag()      {}
-func (n *NullLit) GetLoc() Loc { return n.Loc }
-func (*NullLit) exprNode()     {}
+func (*NullLit) exprNode() {}
 
 type UUIDLit struct {
 	Val string
-	Loc Loc
+	Loc
 }
 
-func (*UUIDLit) nodeTag()      {}
-func (n *UUIDLit) GetLoc() Loc { return n.Loc }
-func (*UUIDLit) exprNode()     {}
+func (*UUIDLit) exprNode() {}
 
 type HexLit struct {
 	Val string
-	Loc Loc
+	Loc
 }
 
-func (*HexLit) nodeTag()      {}
-func (n *HexLit) GetLoc() Loc { return n.Loc }
-func (*HexLit) exprNode()     {}
+func (*HexLit) exprNode() {}
 
 type CodeBlock struct {
 	Val string
-	Loc Loc
+	Loc
 }
 
-func (*CodeBlock) nodeTag()      {}
-func (n *CodeBlock) GetLoc() Loc { return n.Loc }
-func (*CodeBlock) exprNode()     {}
+func (*CodeBlock) exprNode() {}
 
 // DurationLit is a duration constant such as 1h30m, or -1d after a minus.
 type DurationLit struct {
 	Val string
-	Loc Loc
+	Loc
 }
 
-func (*DurationLit) nodeTag()      {}
-func (n *DurationLit) GetLoc() Loc { return n.Loc }
-func (*DurationLit) exprNode()     {}
+func (*DurationLit) exprNode() {}
 
 // ---------------------------------------------------------------------------
 // Collection literals
@@ -167,48 +143,38 @@ func (*DurationLit) exprNode()     {}
 type MapLit struct {
 	Keys   []ExprNode
 	Values []ExprNode
-	Loc    Loc
+	Loc
 }
 
-func (*MapLit) nodeTag()      {}
-func (n *MapLit) GetLoc() Loc { return n.Loc }
-func (*MapLit) exprNode()     {}
+func (*MapLit) exprNode() {}
 
 type SetLit struct {
 	Elements []ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (*SetLit) nodeTag()      {}
-func (n *SetLit) GetLoc() Loc { return n.Loc }
-func (*SetLit) exprNode()     {}
+func (*SetLit) exprNode() {}
 
 type ListLit struct {
 	Elements []ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (*ListLit) nodeTag()      {}
-func (n *ListLit) GetLoc() Loc { return n.Loc }
-func (*ListLit) exprNode()     {}
+func (*ListLit) exprNode() {}
 
 type TupleLit struct {
 	Elements []ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (*TupleLit) nodeTag()      {}
-func (n *TupleLit) GetLoc() Loc { return n.Loc }
-func (*TupleLit) exprNode()     {}
+func (*TupleLit) exprNode() {}
 
 type VectorLit struct {
 	Elements []ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (*VectorLit) nodeTag()      {}
-func (n *VectorLit) GetLoc() Loc { return n.Loc }
-func (*VectorLit) exprNode()     {}
+func (*VectorLit) exprNode() {}
 
 // ---------------------------------------------------------------------------
 // Expression nodes
@@ -219,48 +185,40 @@ type FunctionCall struct {
 	Name *Identifier
 	Args []ExprNode
 	Star bool // e.g. count(*)
-	Loc  Loc
+	Loc
 }
 
-func (*FunctionCall) nodeTag()      {}
-func (n *FunctionCall) GetLoc() Loc { return n.Loc }
-func (*FunctionCall) exprNode()     {}
+func (*FunctionCall) exprNode() {}
 
 // BinaryExpr represents a binary operation (used in WHERE conditions).
 type BinaryExpr struct {
 	Left  ExprNode
 	Op    string // =, <, >, <=, >=, +, -
 	Right ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (*BinaryExpr) nodeTag()      {}
-func (n *BinaryExpr) GetLoc() Loc { return n.Loc }
-func (*BinaryExpr) exprNode()     {}
+func (*BinaryExpr) exprNode() {}
 
 // InExpr represents col IN (val1, val2, ...), or col IN ? with Marker set.
 type InExpr struct {
 	Column ExprNode
 	Values []ExprNode
 	Marker *BindMarker // IN ? or IN :name; Values is then empty
-	Loc    Loc
+	Loc
 }
 
-func (*InExpr) nodeTag()      {}
-func (n *InExpr) GetLoc() Loc { return n.Loc }
-func (*InExpr) exprNode()     {}
+func (*InExpr) exprNode() {}
 
 // ContainsExpr represents col CONTAINS value or col CONTAINS KEY value.
 type ContainsExpr struct {
 	Column ExprNode
 	Value  ExprNode
 	IsKey  bool
-	Loc    Loc
+	Loc
 }
 
-func (*ContainsExpr) nodeTag()      {}
-func (n *ContainsExpr) GetLoc() Loc { return n.Loc }
-func (*ContainsExpr) exprNode()     {}
+func (*ContainsExpr) exprNode() {}
 
 // TupleCompareExpr represents (col1, col2) op (val1, val2), or
 // (col1, col2) op ? with Marker set.
@@ -269,12 +227,10 @@ type TupleCompareExpr struct {
 	Op      string
 	Values  []ExprNode
 	Marker  *BindMarker // a marker for the whole tuple; Values is then empty
-	Loc     Loc
+	Loc
 }
 
-func (*TupleCompareExpr) nodeTag()      {}
-func (n *TupleCompareExpr) GetLoc() Loc { return n.Loc }
-func (*TupleCompareExpr) exprNode()     {}
+func (*TupleCompareExpr) exprNode() {}
 
 // TupleInExpr represents (col1, col2) IN ((v1, v2), (v3, v4)), or
 // (col1, col2) IN (?, ?) with Markers set, or (col1, col2) IN ? with Marker
@@ -284,23 +240,19 @@ type TupleInExpr struct {
 	Tuples  []*TupleLit
 	Marker  *BindMarker   // IN ? or IN :name
 	Markers []*BindMarker // IN (?, :name, ...): one marker per tuple
-	Loc     Loc
+	Loc
 }
 
-func (*TupleInExpr) nodeTag()      {}
-func (n *TupleInExpr) GetLoc() Loc { return n.Loc }
-func (*TupleInExpr) exprNode()     {}
+func (*TupleInExpr) exprNode() {}
 
 // IndexAccess represents col[index] (map/list element access).
 type IndexAccess struct {
 	Collection ExprNode
 	Index      ExprNode
-	Loc        Loc
+	Loc
 }
 
-func (*IndexAccess) nodeTag()      {}
-func (n *IndexAccess) GetLoc() Loc { return n.Loc }
-func (*IndexAccess) exprNode()     {}
+func (*IndexAccess) exprNode() {}
 
 // SliceAccess represents a slice of a collection in a selector:
 // col[from..to], col[from..] or col[..to]. From or To is nil when omitted.
@@ -308,99 +260,81 @@ type SliceAccess struct {
 	Collection ExprNode
 	From       ExprNode
 	To         ExprNode
-	Loc        Loc
+	Loc
 }
 
-func (*SliceAccess) nodeTag()      {}
-func (n *SliceAccess) GetLoc() Loc { return n.Loc }
-func (*SliceAccess) exprNode()     {}
+func (*SliceAccess) exprNode() {}
 
 // UnaryExpr represents a negation, - expr, of something other than a number
 // literal: a minus before a number is folded into the literal.
 type UnaryExpr struct {
 	Op      string // "-"
 	Operand ExprNode
-	Loc     Loc
+	Loc
 }
 
-func (*UnaryExpr) nodeTag()      {}
-func (n *UnaryExpr) GetLoc() Loc { return n.Loc }
-func (*UnaryExpr) exprNode()     {}
+func (*UnaryExpr) exprNode() {}
 
 // TypeHintExpr represents (type) expr, which tells Cassandra the type of a
 // term or selector, as in (int) ? or (text) 'a'.
 type TypeHintExpr struct {
 	Type *DataType
 	Expr ExprNode
-	Loc  Loc
+	Loc
 }
 
-func (*TypeHintExpr) nodeTag()      {}
-func (n *TypeHintExpr) GetLoc() Loc { return n.Loc }
-func (*TypeHintExpr) exprNode()     {}
+func (*TypeHintExpr) exprNode() {}
 
 // IsNotNullExpr represents the relation col IS NOT NULL.
 type IsNotNullExpr struct {
 	Column ExprNode
-	Loc    Loc
+	Loc
 }
 
-func (*IsNotNullExpr) nodeTag()      {}
-func (n *IsNotNullExpr) GetLoc() Loc { return n.Loc }
-func (*IsNotNullExpr) exprNode()     {}
+func (*IsNotNullExpr) exprNode() {}
 
 // CustomIndexExpr represents expr(index_name, term) in WHERE, a query on a
 // custom index.
 type CustomIndexExpr struct {
 	Index *Identifier
 	Value ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (*CustomIndexExpr) nodeTag()      {}
-func (n *CustomIndexExpr) GetLoc() Loc { return n.Loc }
-func (*CustomIndexExpr) exprNode()     {}
+func (*CustomIndexExpr) exprNode() {}
 
 // DotAccess represents keyspace.table or similar dotted access in FROM.
 type DotAccess struct {
 	Object ExprNode
 	Field  *Identifier
-	Loc    Loc
+	Loc
 }
 
-func (*DotAccess) nodeTag()      {}
-func (n *DotAccess) GetLoc() Loc { return n.Loc }
-func (*DotAccess) exprNode()     {}
+func (*DotAccess) exprNode() {}
 
 // StarExpr represents * in SELECT *.
 type StarExpr struct {
-	Loc Loc
+	Loc
 }
 
-func (*StarExpr) nodeTag()      {}
-func (n *StarExpr) GetLoc() Loc { return n.Loc }
-func (*StarExpr) exprNode()     {}
+func (*StarExpr) exprNode() {}
 
 // CastExpr represents CAST(expr AS type).
 type CastExpr struct {
 	Expr ExprNode
 	Type *DataType
-	Loc  Loc
+	Loc
 }
 
-func (*CastExpr) nodeTag()      {}
-func (n *CastExpr) GetLoc() Loc { return n.Loc }
-func (*CastExpr) exprNode()     {}
+func (*CastExpr) exprNode() {}
 
 // BindMarker represents ? (positional) or :name (named) bind markers.
 type BindMarker struct {
 	Name string // empty for positional ?
-	Loc  Loc
+	Loc
 }
 
-func (*BindMarker) nodeTag()      {}
-func (n *BindMarker) GetLoc() Loc { return n.Loc }
-func (*BindMarker) exprNode()     {}
+func (*BindMarker) exprNode() {}
 
 // ---------------------------------------------------------------------------
 // Type nodes
@@ -412,11 +346,8 @@ type DataType struct {
 	TypeParams []*DataType
 	Dimension  *IntegerLit // for VECTOR<type, dimension>
 	Keyspace   *Identifier // the keyspace of a qualified user-defined type, ks.name
-	Loc        Loc
+	Loc
 }
-
-func (*DataType) nodeTag()      {}
-func (n *DataType) GetLoc() Loc { return n.Loc }
 
 // ---------------------------------------------------------------------------
 // Clause / helper nodes
@@ -429,92 +360,66 @@ type ColumnDef struct {
 	PrimaryKey bool
 	Static     bool
 	Mask       *ColumnMask // MASKED WITH ..., nil when the column has none
-	Loc        Loc
+	Loc
 }
-
-func (*ColumnDef) nodeTag()      {}
-func (n *ColumnDef) GetLoc() Loc { return n.Loc }
 
 // ColumnMask is a column's MASKED WITH DEFAULT or MASKED WITH fn(args).
 type ColumnMask struct {
 	Default  bool           // MASKED WITH DEFAULT
 	Function *QualifiedName // the masking function, nil for DEFAULT
 	Args     []ExprNode
-	Loc      Loc
+	Loc
 }
-
-func (*ColumnMask) nodeTag()      {}
-func (n *ColumnMask) GetLoc() Loc { return n.Loc }
 
 // PrimaryKeyDef represents a PRIMARY KEY definition.
 type PrimaryKeyDef struct {
 	PartitionKeys  []*Identifier
 	ClusteringKeys []*Identifier
-	Loc            Loc
+	Loc
 }
-
-func (*PrimaryKeyDef) nodeTag()      {}
-func (n *PrimaryKeyDef) GetLoc() Loc { return n.Loc }
 
 // ClusteringOrder represents CLUSTERING ORDER BY (col ASC/DESC).
 type ClusteringOrder struct {
 	Column    *Identifier
 	Direction string // "ASC" or "DESC"
-	Loc       Loc
+	Loc
 }
-
-func (*ClusteringOrder) nodeTag()      {}
-func (n *ClusteringOrder) GetLoc() Loc { return n.Loc }
 
 // TableOption represents a table option like key = value.
 type TableOption struct {
 	Name  *Identifier
 	Value ExprNode // StringLit, FloatLit, or OptionHash
-	Loc   Loc
+	Loc
 }
-
-func (*TableOption) nodeTag()      {}
-func (n *TableOption) GetLoc() Loc { return n.Loc }
 
 // OptionHash represents { 'key': 'value', ... }.
 type OptionHash struct {
 	Items []*OptionHashItem
-	Loc   Loc
+	Loc
 }
 
-func (*OptionHash) nodeTag()      {}
-func (n *OptionHash) GetLoc() Loc { return n.Loc }
-func (*OptionHash) exprNode()     {}
+func (*OptionHash) exprNode() {}
 
 type OptionHashItem struct {
 	Key   ExprNode
 	Value ExprNode
-	Loc   Loc
+	Loc
 }
-
-func (*OptionHashItem) nodeTag()      {}
-func (n *OptionHashItem) GetLoc() Loc { return n.Loc }
 
 // SelectElement represents a single item in a SELECT clause.
 type SelectElement struct {
 	Expr  ExprNode
 	Alias *Identifier
-	Loc   Loc
+	Loc
 }
-
-func (*SelectElement) nodeTag()      {}
-func (n *SelectElement) GetLoc() Loc { return n.Loc }
 
 // AssignmentElement represents col = expr in UPDATE SET.
 type AssignmentElement struct {
 	Target   ExprNode
 	Value    ExprNode
 	Operator string // "=", or "+" / "-" for col = col + val, col = val + col, col += val and col -= val
-	Loc      Loc
+	Loc
 }
-
-func (*AssignmentElement) nodeTag()      {}
-func (n *AssignmentElement) GetLoc() Loc { return n.Loc }
 
 // IfCondition represents a LWT condition: col op value, col IN (...), col CONTAINS [KEY] value,
 // on a column, an element of one (col[elem]) or a field of one (col.field).
@@ -526,21 +431,15 @@ type IfCondition struct {
 	InMarker *BindMarker // for IN ? and IN :name
 	Element  ExprNode    // the element of col[elem] op value
 	Field    *Identifier // the field of col.field op value
-	Loc      Loc
+	Loc
 }
-
-func (*IfCondition) nodeTag()      {}
-func (n *IfCondition) GetLoc() Loc { return n.Loc }
 
 // UsingClause represents USING TTL n AND TIMESTAMP m.
 type UsingClause struct {
 	TTL       ExprNode
 	Timestamp ExprNode
-	Loc       Loc
+	Loc
 }
-
-func (*UsingClause) nodeTag()      {}
-func (n *UsingClause) GetLoc() Loc { return n.Loc }
 
 // OrderByElement represents a single ORDER BY column direction.
 type OrderByElement struct {
@@ -552,11 +451,8 @@ type OrderByElement struct {
 	// AnnLimit is never set: a LIMIT after ANN OF is the statement's LIMIT
 	// (Parser.g:466).
 	AnnLimit ExprNode
-	Loc      Loc
+	Loc
 }
-
-func (*OrderByElement) nodeTag()      {}
-func (n *OrderByElement) GetLoc() Loc { return n.Loc }
 
 // ---------------------------------------------------------------------------
 // DML statement nodes
@@ -573,12 +469,10 @@ type SelectStmt struct {
 	PerPartitionLimit ExprNode
 	Limit             ExprNode
 	AllowFiltering    bool
-	Loc               Loc
+	Loc
 }
 
-func (*SelectStmt) nodeTag()      {}
-func (n *SelectStmt) GetLoc() Loc { return n.Loc }
-func (*SelectStmt) stmtNode()     {}
+func (*SelectStmt) stmtNode() {}
 
 type InsertStmt struct {
 	Table        *QualifiedName
@@ -590,12 +484,10 @@ type InsertStmt struct {
 	DefaultNull  bool
 	IfNotExists  bool
 	Using        *UsingClause
-	Loc          Loc
+	Loc
 }
 
-func (*InsertStmt) nodeTag()      {}
-func (n *InsertStmt) GetLoc() Loc { return n.Loc }
-func (*InsertStmt) stmtNode()     {}
+func (*InsertStmt) stmtNode() {}
 
 type UpdateStmt struct {
 	Table        *QualifiedName
@@ -604,12 +496,10 @@ type UpdateStmt struct {
 	Where        []ExprNode
 	IfExists     bool
 	IfConditions []*IfCondition
-	Loc          Loc
+	Loc
 }
 
-func (*UpdateStmt) nodeTag()      {}
-func (n *UpdateStmt) GetLoc() Loc { return n.Loc }
-func (*UpdateStmt) stmtNode()     {}
+func (*UpdateStmt) stmtNode() {}
 
 type DeleteStmt struct {
 	Columns      []ExprNode
@@ -618,12 +508,10 @@ type DeleteStmt struct {
 	Where        []ExprNode
 	IfExists     bool
 	IfConditions []*IfCondition
-	Loc          Loc
+	Loc
 }
 
-func (*DeleteStmt) nodeTag()      {}
-func (n *DeleteStmt) GetLoc() Loc { return n.Loc }
-func (*DeleteStmt) stmtNode()     {}
+func (*DeleteStmt) stmtNode() {}
 
 // BatchType enumerates BATCH types.
 type BatchType int
@@ -639,30 +527,24 @@ type BatchStmt struct {
 	Type       BatchType
 	Using      *UsingClause
 	Statements []StmtNode
-	Loc        Loc
+	Loc
 }
 
-func (*BatchStmt) nodeTag()      {}
-func (n *BatchStmt) GetLoc() Loc { return n.Loc }
-func (*BatchStmt) stmtNode()     {}
+func (*BatchStmt) stmtNode() {}
 
 type TruncateStmt struct {
 	Table *QualifiedName
-	Loc   Loc
+	Loc
 }
 
-func (*TruncateStmt) nodeTag()      {}
-func (n *TruncateStmt) GetLoc() Loc { return n.Loc }
-func (*TruncateStmt) stmtNode()     {}
+func (*TruncateStmt) stmtNode() {}
 
 type UseStmt struct {
 	Keyspace *Identifier
-	Loc      Loc
+	Loc
 }
 
-func (*UseStmt) nodeTag()      {}
-func (n *UseStmt) GetLoc() Loc { return n.Loc }
-func (*UseStmt) stmtNode()     {}
+func (*UseStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
 // DDL statement nodes
@@ -674,12 +556,10 @@ type CreateKeyspaceStmt struct {
 	Replication   *OptionHash // the value of the replication property, when it is a map
 	DurableWrites *BoolLit    // the value of the durable_writes property, when it is a boolean
 	Options       []*TableOption
-	Loc           Loc
+	Loc
 }
 
-func (*CreateKeyspaceStmt) nodeTag()      {}
-func (n *CreateKeyspaceStmt) GetLoc() Loc { return n.Loc }
-func (*CreateKeyspaceStmt) stmtNode()     {}
+func (*CreateKeyspaceStmt) stmtNode() {}
 
 type AlterKeyspaceStmt struct {
 	IfExists      bool
@@ -687,22 +567,18 @@ type AlterKeyspaceStmt struct {
 	Replication   *OptionHash // the value of the replication property, when it is a map
 	DurableWrites *BoolLit    // the value of the durable_writes property, when it is a boolean
 	Options       []*TableOption
-	Loc           Loc
+	Loc
 }
 
-func (*AlterKeyspaceStmt) nodeTag()      {}
-func (n *AlterKeyspaceStmt) GetLoc() Loc { return n.Loc }
-func (*AlterKeyspaceStmt) stmtNode()     {}
+func (*AlterKeyspaceStmt) stmtNode() {}
 
 type DropKeyspaceStmt struct {
 	IfExists bool
 	Name     *Identifier
-	Loc      Loc
+	Loc
 }
 
-func (*DropKeyspaceStmt) nodeTag()      {}
-func (n *DropKeyspaceStmt) GetLoc() Loc { return n.Loc }
-func (*DropKeyspaceStmt) stmtNode()     {}
+func (*DropKeyspaceStmt) stmtNode() {}
 
 type CreateTableStmt struct {
 	IfNotExists      bool
@@ -712,12 +588,10 @@ type CreateTableStmt struct {
 	Options          []*TableOption
 	ClusteringOrders []*ClusteringOrder
 	CompactStorage   bool
-	Loc              Loc
+	Loc
 }
 
-func (*CreateTableStmt) nodeTag()      {}
-func (n *CreateTableStmt) GetLoc() Loc { return n.Loc }
-func (*CreateTableStmt) stmtNode()     {}
+func (*CreateTableStmt) stmtNode() {}
 
 // AlterTableOp enumerates ALTER TABLE operations.
 type AlterTableOp int
@@ -749,31 +623,24 @@ type AlterTableStmt struct {
 	Mask           *ColumnMask // nil for DROP MASKED
 	DropMask       bool
 	DropTimestamp  ExprNode // DROP ... USING TIMESTAMP n
-	Loc            Loc
+	Loc
 }
 
-func (*AlterTableStmt) nodeTag()      {}
-func (n *AlterTableStmt) GetLoc() Loc { return n.Loc }
-func (*AlterTableStmt) stmtNode()     {}
+func (*AlterTableStmt) stmtNode() {}
 
 type AlterTableRenameItem struct {
 	From *Identifier
 	To   *Identifier
-	Loc  Loc
+	Loc
 }
-
-func (*AlterTableRenameItem) nodeTag()      {}
-func (n *AlterTableRenameItem) GetLoc() Loc { return n.Loc }
 
 type DropTableStmt struct {
 	IfExists bool
 	Name     *QualifiedName
-	Loc      Loc
+	Loc
 }
 
-func (*DropTableStmt) nodeTag()      {}
-func (n *DropTableStmt) GetLoc() Loc { return n.Loc }
-func (*DropTableStmt) stmtNode()     {}
+func (*DropTableStmt) stmtNode() {}
 
 type CreateIndexStmt struct {
 	IsCustom    bool
@@ -785,33 +652,27 @@ type CreateIndexStmt struct {
 	UsingClass  ExprNode
 	Options     *OptionHash // the value of the options property, when it is a map
 	Properties  []*TableOption
-	Loc         Loc
+	Loc
 }
 
-func (*CreateIndexStmt) nodeTag()      {}
-func (n *CreateIndexStmt) GetLoc() Loc { return n.Loc }
-func (*CreateIndexStmt) stmtNode()     {}
+func (*CreateIndexStmt) stmtNode() {}
 
 type DropIndexStmt struct {
 	IfExists bool
 	Name     *QualifiedName
-	Loc      Loc
+	Loc
 }
 
-func (*DropIndexStmt) nodeTag()      {}
-func (n *DropIndexStmt) GetLoc() Loc { return n.Loc }
-func (*DropIndexStmt) stmtNode()     {}
+func (*DropIndexStmt) stmtNode() {}
 
 type CreateTypeStmt struct {
 	IfNotExists bool
 	Name        *QualifiedName
 	Fields      []*ColumnDef
-	Loc         Loc
+	Loc
 }
 
-func (*CreateTypeStmt) nodeTag()      {}
-func (n *CreateTypeStmt) GetLoc() Loc { return n.Loc }
-func (*CreateTypeStmt) stmtNode()     {}
+func (*CreateTypeStmt) stmtNode() {}
 
 // AlterTypeOp enumerates ALTER TYPE operations.
 type AlterTypeOp int
@@ -832,31 +693,24 @@ type AlterTypeStmt struct {
 	AddFields      []*ColumnDef
 	RenameIfExists bool
 	Renames        []*AlterTypeRenameItem
-	Loc            Loc
+	Loc
 }
 
-func (*AlterTypeStmt) nodeTag()      {}
-func (n *AlterTypeStmt) GetLoc() Loc { return n.Loc }
-func (*AlterTypeStmt) stmtNode()     {}
+func (*AlterTypeStmt) stmtNode() {}
 
 type AlterTypeRenameItem struct {
 	From *Identifier
 	To   *Identifier
-	Loc  Loc
+	Loc
 }
-
-func (*AlterTypeRenameItem) nodeTag()      {}
-func (n *AlterTypeRenameItem) GetLoc() Loc { return n.Loc }
 
 type DropTypeStmt struct {
 	IfExists bool
 	Name     *QualifiedName
-	Loc      Loc
+	Loc
 }
 
-func (*DropTypeStmt) nodeTag()      {}
-func (n *DropTypeStmt) GetLoc() Loc { return n.Loc }
-func (*DropTypeStmt) stmtNode()     {}
+func (*DropTypeStmt) stmtNode() {}
 
 type CreateMVStmt struct {
 	IfNotExists      bool
@@ -869,33 +723,27 @@ type CreateMVStmt struct {
 	PrimaryKey       *PrimaryKeyDef
 	Options          []*TableOption
 	ClusteringOrders []*ClusteringOrder
-	Loc              Loc
+	Loc
 }
 
-func (*CreateMVStmt) nodeTag()      {}
-func (n *CreateMVStmt) GetLoc() Loc { return n.Loc }
-func (*CreateMVStmt) stmtNode()     {}
+func (*CreateMVStmt) stmtNode() {}
 
 type AlterMVStmt struct {
 	IfExists bool
 	Name     *QualifiedName
 	Options  []*TableOption
-	Loc      Loc
+	Loc
 }
 
-func (*AlterMVStmt) nodeTag()      {}
-func (n *AlterMVStmt) GetLoc() Loc { return n.Loc }
-func (*AlterMVStmt) stmtNode()     {}
+func (*AlterMVStmt) stmtNode() {}
 
 type DropMVStmt struct {
 	IfExists bool
 	Name     *QualifiedName
-	Loc      Loc
+	Loc
 }
 
-func (*DropMVStmt) nodeTag()      {}
-func (n *DropMVStmt) GetLoc() Loc { return n.Loc }
-func (*DropMVStmt) stmtNode()     {}
+func (*DropMVStmt) stmtNode() {}
 
 // ReturnMode for CREATE FUNCTION.
 type ReturnMode int
@@ -914,32 +762,25 @@ type CreateFunctionStmt struct {
 	ReturnType  *DataType
 	Language    *Identifier
 	Body        ExprNode // CodeBlock or StringLit
-	Loc         Loc
+	Loc
 }
 
-func (*CreateFunctionStmt) nodeTag()      {}
-func (n *CreateFunctionStmt) GetLoc() Loc { return n.Loc }
-func (*CreateFunctionStmt) stmtNode()     {}
+func (*CreateFunctionStmt) stmtNode() {}
 
 type FunctionParam struct {
 	Name *Identifier
 	Type *DataType
-	Loc  Loc
+	Loc
 }
-
-func (*FunctionParam) nodeTag()      {}
-func (n *FunctionParam) GetLoc() Loc { return n.Loc }
 
 type DropFunctionStmt struct {
 	IfExists bool
 	Name     *QualifiedName
 	ArgTypes []*DataType
-	Loc      Loc
+	Loc
 }
 
-func (*DropFunctionStmt) nodeTag()      {}
-func (n *DropFunctionStmt) GetLoc() Loc { return n.Loc }
-func (*DropFunctionStmt) stmtNode()     {}
+func (*DropFunctionStmt) stmtNode() {}
 
 type CreateAggregateStmt struct {
 	OrReplace   bool
@@ -951,46 +792,38 @@ type CreateAggregateStmt struct {
 	SType       *DataType
 	FinalFunc   *Identifier
 	InitCond    ExprNode
-	Loc         Loc
+	Loc
 }
 
-func (*CreateAggregateStmt) nodeTag()      {}
-func (n *CreateAggregateStmt) GetLoc() Loc { return n.Loc }
-func (*CreateAggregateStmt) stmtNode()     {}
+func (*CreateAggregateStmt) stmtNode() {}
 
 type DropAggregateStmt struct {
 	IfExists bool
 	Name     *QualifiedName
 	ArgTypes []*DataType
-	Loc      Loc
+	Loc
 }
 
-func (*DropAggregateStmt) nodeTag()      {}
-func (n *DropAggregateStmt) GetLoc() Loc { return n.Loc }
-func (*DropAggregateStmt) stmtNode()     {}
+func (*DropAggregateStmt) stmtNode() {}
 
 type CreateTriggerStmt struct {
 	IfNotExists bool
 	Name        *Identifier
 	Table       *QualifiedName
 	UsingClass  ExprNode
-	Loc         Loc
+	Loc
 }
 
-func (*CreateTriggerStmt) nodeTag()      {}
-func (n *CreateTriggerStmt) GetLoc() Loc { return n.Loc }
-func (*CreateTriggerStmt) stmtNode()     {}
+func (*CreateTriggerStmt) stmtNode() {}
 
 type DropTriggerStmt struct {
 	IfExists bool
 	Name     *Identifier
 	Table    *QualifiedName
-	Loc      Loc
+	Loc
 }
 
-func (*DropTriggerStmt) nodeTag()      {}
-func (n *DropTriggerStmt) GetLoc() Loc { return n.Loc }
-func (*DropTriggerStmt) stmtNode()     {}
+func (*DropTriggerStmt) stmtNode() {}
 
 // ---------------------------------------------------------------------------
 // Auth / Role / User statement nodes
@@ -1000,42 +833,33 @@ type CreateRoleStmt struct {
 	IfNotExists bool
 	Name        *Identifier
 	Options     []*RoleOption
-	Loc         Loc
+	Loc
 }
 
-func (*CreateRoleStmt) nodeTag()      {}
-func (n *CreateRoleStmt) GetLoc() Loc { return n.Loc }
-func (*CreateRoleStmt) stmtNode()     {}
+func (*CreateRoleStmt) stmtNode() {}
 
 type RoleOption struct {
 	Key   string // "PASSWORD", "HASHED PASSWORD", "LOGIN", "SUPERUSER", "OPTIONS", "ACCESS"
 	Value ExprNode
-	Loc   Loc
+	Loc
 }
-
-func (*RoleOption) nodeTag()      {}
-func (n *RoleOption) GetLoc() Loc { return n.Loc }
 
 type AlterRoleStmt struct {
 	IfExists bool
 	Name     *Identifier
 	Options  []*RoleOption
-	Loc      Loc
+	Loc
 }
 
-func (*AlterRoleStmt) nodeTag()      {}
-func (n *AlterRoleStmt) GetLoc() Loc { return n.Loc }
-func (*AlterRoleStmt) stmtNode()     {}
+func (*AlterRoleStmt) stmtNode() {}
 
 type DropRoleStmt struct {
 	IfExists bool
 	Name     *Identifier
-	Loc      Loc
+	Loc
 }
 
-func (*DropRoleStmt) nodeTag()      {}
-func (n *DropRoleStmt) GetLoc() Loc { return n.Loc }
-func (*DropRoleStmt) stmtNode()     {}
+func (*DropRoleStmt) stmtNode() {}
 
 type CreateUserStmt struct {
 	IfNotExists bool
@@ -1043,12 +867,10 @@ type CreateUserStmt struct {
 	Password    ExprNode
 	Hashed      bool
 	Superuser   *bool
-	Loc         Loc
+	Loc
 }
 
-func (*CreateUserStmt) nodeTag()      {}
-func (n *CreateUserStmt) GetLoc() Loc { return n.Loc }
-func (*CreateUserStmt) stmtNode()     {}
+func (*CreateUserStmt) stmtNode() {}
 
 type AlterUserStmt struct {
 	IfExists  bool
@@ -1056,77 +878,62 @@ type AlterUserStmt struct {
 	Password  ExprNode
 	Hashed    bool
 	Superuser *bool
-	Loc       Loc
+	Loc
 }
 
-func (*AlterUserStmt) nodeTag()      {}
-func (n *AlterUserStmt) GetLoc() Loc { return n.Loc }
-func (*AlterUserStmt) stmtNode()     {}
+func (*AlterUserStmt) stmtNode() {}
 
 type DropUserStmt struct {
 	IfExists bool
 	Name     *Identifier
-	Loc      Loc
+	Loc
 }
 
-func (*DropUserStmt) nodeTag()      {}
-func (n *DropUserStmt) GetLoc() Loc { return n.Loc }
-func (*DropUserStmt) stmtNode()     {}
+func (*DropUserStmt) stmtNode() {}
 
 type GrantStmt struct {
 	Privilege  string   // the permissions as written, joined by ", "
 	Privileges []string // each permission, or "ALL"
 	Resource   *Resource
 	Role       *Identifier
-	Loc        Loc
+	Loc
 }
 
-func (*GrantStmt) nodeTag()      {}
-func (n *GrantStmt) GetLoc() Loc { return n.Loc }
-func (*GrantStmt) stmtNode()     {}
+func (*GrantStmt) stmtNode() {}
 
 type RevokeStmt struct {
 	Privilege  string   // the permissions as written, joined by ", "
 	Privileges []string // each permission, or "ALL"
 	Resource   *Resource
 	Role       *Identifier
-	Loc        Loc
+	Loc
 }
 
-func (*RevokeStmt) nodeTag()      {}
-func (n *RevokeStmt) GetLoc() Loc { return n.Loc }
-func (*RevokeStmt) stmtNode()     {}
+func (*RevokeStmt) stmtNode() {}
 
 type GrantRoleStmt struct {
 	RoleName *Identifier
 	Grantee  *Identifier
-	Loc      Loc
+	Loc
 }
 
-func (*GrantRoleStmt) nodeTag()      {}
-func (n *GrantRoleStmt) GetLoc() Loc { return n.Loc }
-func (*GrantRoleStmt) stmtNode()     {}
+func (*GrantRoleStmt) stmtNode() {}
 
 type RevokeRoleStmt struct {
 	RoleName *Identifier
 	Revokee  *Identifier
-	Loc      Loc
+	Loc
 }
 
-func (*RevokeRoleStmt) nodeTag()      {}
-func (n *RevokeRoleStmt) GetLoc() Loc { return n.Loc }
-func (*RevokeRoleStmt) stmtNode()     {}
+func (*RevokeRoleStmt) stmtNode() {}
 
 // Resource represents a CQL resource (ALL KEYSPACES, KEYSPACE ks, TABLE ks.t, etc.)
 type Resource struct {
 	Type     string // "ALL KEYSPACES", "KEYSPACE", "TABLE", "ALL TABLES IN KEYSPACE", "ALL FUNCTIONS", "ALL FUNCTIONS IN KEYSPACE", "FUNCTION", "ALL ROLES", "ROLE", "ALL MBEANS", "MBEAN", "MBEANS"
 	Name     *QualifiedName
 	ArgTypes []*DataType // for FUNCTION resource with type signature
-	Loc      Loc
+	Loc
 }
-
-func (*Resource) nodeTag()      {}
-func (n *Resource) GetLoc() Loc { return n.Loc }
 
 type ListPermissionsStmt struct {
 	Privilege   string   // the permissions as written, joined by ", "
@@ -1134,54 +941,44 @@ type ListPermissionsStmt struct {
 	Resource    *Resource
 	Role        *Identifier
 	NoRecursive bool
-	Loc         Loc
+	Loc
 }
 
-func (*ListPermissionsStmt) nodeTag()      {}
-func (n *ListPermissionsStmt) GetLoc() Loc { return n.Loc }
-func (*ListPermissionsStmt) stmtNode()     {}
+func (*ListPermissionsStmt) stmtNode() {}
 
 type ListRolesStmt struct {
 	Of          *Identifier
 	NoRecursive bool
-	Loc         Loc
+	Loc
 }
 
-func (*ListRolesStmt) nodeTag()      {}
-func (n *ListRolesStmt) GetLoc() Loc { return n.Loc }
-func (*ListRolesStmt) stmtNode()     {}
+func (*ListRolesStmt) stmtNode() {}
 
 // ListUsersStmt is LIST USERS.
 type ListUsersStmt struct {
-	Loc Loc
+	Loc
 }
 
-func (*ListUsersStmt) nodeTag()      {}
-func (n *ListUsersStmt) GetLoc() Loc { return n.Loc }
-func (*ListUsersStmt) stmtNode()     {}
+func (*ListUsersStmt) stmtNode() {}
 
 // AddIdentityStmt is ADD IDENTITY [IF NOT EXISTS] identity TO ROLE role.
 type AddIdentityStmt struct {
 	IfNotExists bool
 	Identity    *Identifier // an identifier or a string literal (Quoted)
 	Role        *Identifier
-	Loc         Loc
+	Loc
 }
 
-func (*AddIdentityStmt) nodeTag()      {}
-func (n *AddIdentityStmt) GetLoc() Loc { return n.Loc }
-func (*AddIdentityStmt) stmtNode()     {}
+func (*AddIdentityStmt) stmtNode() {}
 
 // DropIdentityStmt is DROP IDENTITY [IF EXISTS] identity.
 type DropIdentityStmt struct {
 	IfExists bool
 	Identity *Identifier
-	Loc      Loc
+	Loc
 }
 
-func (*DropIdentityStmt) nodeTag()      {}
-func (n *DropIdentityStmt) GetLoc() Loc { return n.Loc }
-func (*DropIdentityStmt) stmtNode()     {}
+func (*DropIdentityStmt) stmtNode() {}
 
 // DescribeKind says what a DESCRIBE statement describes.
 type DescribeKind int
@@ -1211,9 +1008,7 @@ type DescribeStmt struct {
 	Only          bool           // DESCRIBE ONLY KEYSPACE
 	Name          *QualifiedName // nil where the form takes no name, or DESCRIBE KEYSPACE has none
 	WithInternals bool
-	Loc           Loc
+	Loc
 }
 
-func (*DescribeStmt) nodeTag()      {}
-func (n *DescribeStmt) GetLoc() Loc { return n.Loc }
-func (*DescribeStmt) stmtNode()     {}
+func (*DescribeStmt) stmtNode() {}

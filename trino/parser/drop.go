@@ -62,11 +62,8 @@ type DropStmt struct {
 	IfExists bool
 	Name     *ast.QualifiedName
 	Behavior DropBehavior
-	Loc      ast.Loc
+	ast.Loc
 }
-
-func (n *DropStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *DropStmt) Span() ast.Loc    { return n.Loc }
 
 var _ ast.Node = (*DropStmt)(nil)
 

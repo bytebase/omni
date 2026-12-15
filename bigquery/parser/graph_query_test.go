@@ -44,6 +44,15 @@ func linearOf(t *testing.T, g *ast.GQLStmt) *ast.GraphLinearQuery {
 	return lq
 }
 
+// TestGQL_LocEnd pins the end of a graph query whose last part is not an
+// expression, such as an alias or an edge.
+func TestGQL_LocEnd(t *testing.T) {
+	sql := "GRAPH g RETURN NULL"
+	if got := gqlStmtOf(t, sql).Loc; got != (ast.Loc{Start: 0, End: len(sql)}) {
+		t.Errorf("Loc = %+v, want [0,%d)", got, len(sql))
+	}
+}
+
 func TestGQL_BasicMatchReturn(t *testing.T) {
 	g := gqlStmtOf(t, "GRAPH my_graph MATCH (n) RETURN n")
 	if g.Name.String() != "my_graph" {
@@ -1325,7 +1334,7 @@ func TestGraphQuantifier(t *testing.T) {
 		if _, ok := wrapped.Factors[0].(*ast.GraphEdgePattern); !ok {
 			t.Errorf("%q: quantified factor is %T, want *ast.GraphEdgePattern", pattern, wrapped.Factors[0])
 		}
-		if wrapped.Loc.End == nodeLoc(wrapped.Factors[0]).End {
+		if wrapped.Loc.End == ast.NodeLoc(wrapped.Factors[0]).End {
 			t.Errorf("%q: quantified path Loc does not span the quantifier", pattern)
 		}
 	}

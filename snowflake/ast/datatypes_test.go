@@ -1,6 +1,9 @@
 package ast
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestTypeKind_String(t *testing.T) {
 	cases := []struct {
@@ -40,22 +43,15 @@ func TestTypeKind_String(t *testing.T) {
 	}
 }
 
-func TestTypeName_Tag(t *testing.T) {
-	var n TypeName
-	if (&n).Tag() != T_TypeName {
-		t.Errorf("Tag() = %v, want T_TypeName", (&n).Tag())
-	}
-}
-
 func TestTypeName_WalkerVisitsElementType(t *testing.T) {
 	// Verify the walker descends into ElementType.
 	inner := &TypeName{Kind: TypeVarchar, Name: "VARCHAR"}
 	outer := &TypeName{Kind: TypeArray, Name: "ARRAY", ElementType: inner, VectorDim: -1}
 
-	var visited []NodeTag
+	var visited []reflect.Type
 	Inspect(outer, func(n Node) bool {
 		if n != nil {
-			visited = append(visited, n.Tag())
+			visited = append(visited, reflect.TypeOf(n))
 		}
 		return true
 	})
@@ -64,7 +60,7 @@ func TestTypeName_WalkerVisitsElementType(t *testing.T) {
 	if len(visited) != 2 {
 		t.Fatalf("visited %d nodes, want 2: %+v", len(visited), visited)
 	}
-	if visited[0] != T_TypeName || visited[1] != T_TypeName {
-		t.Errorf("visited = %+v, want [T_TypeName, T_TypeName]", visited)
+	if visited[0] != reflect.TypeFor[*TypeName]() || visited[1] != reflect.TypeFor[*TypeName]() {
+		t.Errorf("visited = %+v, want [*TypeName, *TypeName]", visited)
 	}
 }

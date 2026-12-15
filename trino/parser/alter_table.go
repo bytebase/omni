@@ -145,11 +145,8 @@ type AlterTableStmt struct {
 	ExecuteArgs  []CallArgument
 	ExecuteWhere Expr // optional WHERE expression
 
-	Loc ast.Loc
+	ast.Loc
 }
-
-func (n *AlterTableStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *AlterTableStmt) Span() ast.Loc    { return n.Loc }
 
 var _ ast.Node = (*AlterTableStmt)(nil)
 
@@ -340,7 +337,7 @@ func (p *Parser) finishAlterTableAlterColumn(stmt *AlterTableStmt) (ast.Node, er
 			}
 			stmt.ColumnAction = AlterColumnSetDefault
 			stmt.NewDefault = def
-			stmt.Loc.End = def.Span().End
+			stmt.Loc.End = def.GetLoc().End
 		default:
 			return nil, p.syntaxErrorAtCur()
 		}
@@ -456,7 +453,7 @@ func (p *Parser) finishAlterTableExecute(stmt *AlterTableStmt) (ast.Node, error)
 			return nil, err
 		}
 		stmt.ExecuteWhere = where
-		stmt.Loc.End = where.Span().End
+		stmt.Loc.End = where.GetLoc().End
 	}
 	return stmt, nil
 }

@@ -30,11 +30,8 @@ type InsertStmt struct {
 	// Source: exactly one of Values or Query is non-nil.
 	Values [][]Node // VALUES rows: each inner slice is one row's expressions
 	Query  Node     // SELECT or WITH…SELECT (*SelectStmt); nil if VALUES form
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *InsertStmt) Tag() NodeTag { return T_InsertStmt }
 
 // Compile-time assertion that *InsertStmt satisfies Node.
 var _ Node = (*InsertStmt)(nil)
@@ -50,11 +47,8 @@ var _ Node = (*InsertStmt)(nil)
 type Assignment struct {
 	Column *ObjectName // column name; may be qualified (t.col)
 	Value  Node        // right-hand expression
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *Assignment) Tag() NodeTag { return T_Assignment }
 
 // Compile-time assertion that *Assignment satisfies Node.
 var _ Node = (*Assignment)(nil)
@@ -76,11 +70,8 @@ type UpdateStmt struct {
 	Assignments []*Assignment // SET clause assignments
 	From        []Node        // optional FROM clause table references
 	Where       Node          // optional WHERE expression
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UpdateStmt) Tag() NodeTag { return T_UpdateStmt }
 
 // Compile-time assertion that *UpdateStmt satisfies Node.
 var _ Node = (*UpdateStmt)(nil)
@@ -104,11 +95,8 @@ type DeleteStmt struct {
 	TemporaryPartition bool
 	Using              []Node // optional USING clause table references
 	Where              Node   // optional WHERE expression
-	Loc                Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DeleteStmt) Tag() NodeTag { return T_DeleteStmt }
 
 // Compile-time assertion that *DeleteStmt satisfies Node.
 var _ Node = (*DeleteStmt)(nil)
@@ -125,11 +113,8 @@ type TruncateTableStmt struct {
 	Partition []string    // optional PARTITION(p1, p2, ...) names; nil if absent
 	// TemporaryPartition marks TEMPORARY before PARTITION.
 	TemporaryPartition bool
-	Loc                Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *TruncateTableStmt) Tag() NodeTag { return T_TruncateTableStmt }
 
 // Compile-time assertion that *TruncateTableStmt satisfies Node.
 var _ Node = (*TruncateTableStmt)(nil)
@@ -162,11 +147,8 @@ type LoadDataDesc struct {
 	ColumnsFromPath []string    // optional COLUMNS FROM PATH AS (...)
 	ColumnMappings  []Node      // optional SET (expr, ...)
 	Where           Node        // optional WHERE expr
-	Loc             Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *LoadDataDesc) Tag() NodeTag { return T_LoadDataDesc }
 
 // Compile-time assertion that *LoadDataDesc satisfies Node.
 var _ Node = (*LoadDataDesc)(nil)
@@ -185,11 +167,8 @@ type LoadDataStmt struct {
 	BrokerProperties []*Property     // the broker's or resource's (...) list
 	System           string          // BY system
 	Properties       []*Property     // optional PROPERTIES(...)
-	Loc              Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *LoadDataStmt) Tag() NodeTag { return T_LoadDataStmt }
 
 // Compile-time assertion that *LoadDataStmt satisfies Node.
 var _ Node = (*LoadDataStmt)(nil)
@@ -200,11 +179,8 @@ var _ Node = (*LoadDataStmt)(nil)
 type AlterLoadStmt struct {
 	Name       *ObjectName // the load's [db.]name
 	Properties []*Property // optional PROPERTIES(...)
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterLoadStmt) Tag() NodeTag { return T_AlterLoadStmt }
 
 var _ Node = (*AlterLoadStmt)(nil)
 
@@ -230,11 +206,8 @@ type ExportStmt struct {
 	Broker           bool        // WITH BROKER seen
 	BrokerName       string      // optional WITH BROKER name
 	BrokerProperties []*Property // optional WITH BROKER name (...) list
-	Loc              Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExportStmt) Tag() NodeTag { return T_ExportStmt }
 
 // Compile-time assertion that *ExportStmt satisfies Node.
 var _ Node = (*ExportStmt)(nil)
@@ -257,11 +230,8 @@ type CreateRoutineLoadStmt struct {
 	DataSourceType       string      // "KAFKA", "S3", "HDFS", etc.
 	DataSourceProperties []*Property // FROM ... (...) key=value pairs
 	Comment              string      // optional COMMENT 'text'
-	Loc                  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateRoutineLoadStmt) Tag() NodeTag { return T_CreateRoutineLoadStmt }
 
 // Compile-time assertion that *CreateRoutineLoadStmt satisfies Node.
 var _ Node = (*CreateRoutineLoadStmt)(nil)
@@ -277,11 +247,8 @@ type AlterRoutineLoadStmt struct {
 	Properties           []*Property
 	DataSourceType       string
 	DataSourceProperties []*Property
-	Loc                  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterRoutineLoadStmt) Tag() NodeTag { return T_AlterRoutineLoadStmt }
 
 // Compile-time assertion that *AlterRoutineLoadStmt satisfies Node.
 var _ Node = (*AlterRoutineLoadStmt)(nil)
@@ -294,11 +261,8 @@ type PauseRoutineLoadStmt struct {
 	Name *ObjectName // nil when All=true
 	All  bool        // true for PAUSE ALL ROUTINE LOAD
 	For  string      // optional FOR db (used with All=true)
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *PauseRoutineLoadStmt) Tag() NodeTag { return T_PauseRoutineLoadStmt }
 
 // Compile-time assertion that *PauseRoutineLoadStmt satisfies Node.
 var _ Node = (*PauseRoutineLoadStmt)(nil)
@@ -311,11 +275,8 @@ type ResumeRoutineLoadStmt struct {
 	Name *ObjectName // nil when All=true
 	All  bool        // true for RESUME ALL ROUTINE LOAD
 	For  string      // optional FOR db (used with All=true)
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ResumeRoutineLoadStmt) Tag() NodeTag { return T_ResumeRoutineLoadStmt }
 
 // Compile-time assertion that *ResumeRoutineLoadStmt satisfies Node.
 var _ Node = (*ResumeRoutineLoadStmt)(nil)
@@ -325,11 +286,8 @@ var _ Node = (*ResumeRoutineLoadStmt)(nil)
 //	STOP ROUTINE LOAD FOR [db.]job_name
 type StopRoutineLoadStmt struct {
 	Name *ObjectName
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *StopRoutineLoadStmt) Tag() NodeTag { return T_StopRoutineLoadStmt }
 
 // Compile-time assertion that *StopRoutineLoadStmt satisfies Node.
 var _ Node = (*StopRoutineLoadStmt)(nil)
@@ -348,11 +306,8 @@ type ShowRoutineLoadStmt struct {
 	Limit   Node           // optional LIMIT count
 	Offset  Node           // optional LIMIT offset
 	Create  bool           // SHOW CREATE ROUTINE LOAD name
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowRoutineLoadStmt) Tag() NodeTag { return T_ShowRoutineLoadStmt }
 
 // Compile-time assertion that *ShowRoutineLoadStmt satisfies Node.
 var _ Node = (*ShowRoutineLoadStmt)(nil)
@@ -364,22 +319,16 @@ type ShowRoutineLoadTaskStmt struct {
 	Name  *ObjectName // optional job name
 	From  string      // optional FROM db
 	Where Node        // optional WHERE condition
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowRoutineLoadTaskStmt) Tag() NodeTag { return T_ShowRoutineLoadTaskStmt }
 
 // Compile-time assertion that *ShowRoutineLoadTaskStmt satisfies Node.
 var _ Node = (*ShowRoutineLoadTaskStmt)(nil)
 
 // SyncStmt represents a SYNC statement.
 type SyncStmt struct {
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SyncStmt) Tag() NodeTag { return T_SyncStmt }
 
 // Compile-time assertion that *SyncStmt satisfies Node.
 var _ Node = (*SyncStmt)(nil)

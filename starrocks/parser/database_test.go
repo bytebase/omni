@@ -336,17 +336,13 @@ func TestAlterDatabase_SetQuota(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// NodeTag
-// ---------------------------------------------------------------------------
-
 func TestCreateDatabaseStmt_Tag(t *testing.T) {
 	file, errs := parseForTest("CREATE DATABASE mydb")
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateDatabaseStmt {
-		t.Errorf("Tag() = %v, want T_CreateDatabaseStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateDatabaseStmt); !ok {
+		t.Errorf("node type = %T, want *CreateDatabaseStmt", file.Stmts[0])
 	}
 }
 
@@ -355,8 +351,8 @@ func TestDropDatabaseStmt_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropDatabaseStmt {
-		t.Errorf("Tag() = %v, want T_DropDatabaseStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropDatabaseStmt); !ok {
+		t.Errorf("node type = %T, want *DropDatabaseStmt", file.Stmts[0])
 	}
 }
 
@@ -365,8 +361,8 @@ func TestAlterDatabaseStmt_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterDatabaseStmt {
-		t.Errorf("Tag() = %v, want T_AlterDatabaseStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterDatabaseStmt); !ok {
+		t.Errorf("node type = %T, want *AlterDatabaseStmt", file.Stmts[0])
 	}
 }
 

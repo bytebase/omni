@@ -28,11 +28,8 @@ type ShowStmt struct {
 	Args     string      // raw text for variant-specific args (ORDER BY, LIMIT, etc.)
 	Full     bool        // SHOW FULL TABLES / SHOW FULL COLUMNS
 	Extended bool        // SHOW EXTENDED ...
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowStmt) Tag() NodeTag { return T_ShowStmt }
 
 var _ Node = (*ShowStmt)(nil)
 
@@ -51,11 +48,8 @@ type DescribeStmt struct {
 	AllVerbose bool        // ALL VERBOSE suffix
 	Files      bool        // DESC FILES(...): the file list of a files() table function
 	Properties []*Property // DESC FILES' property list
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DescribeStmt) Tag() NodeTag { return T_DescribeStmt }
 
 var _ Node = (*DescribeStmt)(nil)
 
@@ -75,11 +69,8 @@ type ExplainStmt struct {
 	// runs the explained statement rather than only planning it.
 	Type  string
 	Query Node // the explained query (SelectStmt, InsertStmt, etc.)
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ExplainStmt) Tag() NodeTag { return T_ExplainStmt }
 
 var _ Node = (*ExplainStmt)(nil)
 
@@ -90,11 +81,8 @@ type OptimizerTraceStmt struct {
 	Mode       string // ALL, LOGS, TIMES, VALUES or REASON
 	Identifier string // optional trace identifier; empty if absent
 	Query      Node   // the traced query
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *OptimizerTraceStmt) Tag() NodeTag { return T_OptimizerTraceStmt }
 
 var _ Node = (*OptimizerTraceStmt)(nil)
 
@@ -110,11 +98,8 @@ var _ Node = (*OptimizerTraceStmt)(nil)
 type UseStmt struct {
 	Database string // database (right-hand of catalog, or sole name)
 	Catalog  string // catalog prefix before '.' (empty if absent)
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UseStmt) Tag() NodeTag { return T_UseStmt }
 
 var _ Node = (*UseStmt)(nil)
 
@@ -136,11 +121,8 @@ type SetStmt struct {
 	// "CHARSET", "TRANSACTION".
 	Type  string
 	Items []*SetItem
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SetStmt) Tag() NodeTag { return T_SetStmt }
 
 var _ Node = (*SetStmt)(nil)
 
@@ -154,11 +136,8 @@ type SetItem struct {
 	UserVariable bool
 	Value        Node   // parsed expression value; may be nil when Raw is set
 	Raw          string // raw text for complex RHS
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SetItem) Tag() NodeTag { return T_SetItem }
 
 var _ Node = (*SetItem)(nil)
 
@@ -169,10 +148,7 @@ var _ Node = (*SetItem)(nil)
 // HelpStmt represents HELP 'mask'.
 type HelpStmt struct {
 	Mask string // the help topic / mask string
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *HelpStmt) Tag() NodeTag { return T_HelpStmt }
 
 var _ Node = (*HelpStmt)(nil)

@@ -41,11 +41,10 @@ type SetOperation struct {
 	CorrespondingBy []*ast.Identifier
 	Left            QueryNode
 	Right           QueryNode
-	Loc             ast.Loc
+	ast.Loc
 }
 
-func (n *SetOperation) Span() ast.Loc { return n.Loc }
-func (*SetOperation) queryNode()      {}
+func (*SetOperation) queryNode() {}
 
 // parseQueryTerm parses a `queryTerm`: a left-associative UNION/EXCEPT chain
 // whose operands are INTERSECT chains (S1). This is the entry point for a query
@@ -79,7 +78,7 @@ func (p *Parser) finishQueryTerm(left QueryNode) (QueryNode, error) {
 			CorrespondingBy: corrBy,
 			Left:            left,
 			Right:           right,
-			Loc:             ast.Loc{Start: left.Span().Start, End: right.Span().End},
+			Loc:             ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 		}
 	}
 	return left, nil
@@ -117,7 +116,7 @@ func (p *Parser) finishIntersectTerm(left QueryNode) (QueryNode, error) {
 			CorrespondingBy: corrBy,
 			Left:            left,
 			Right:           right,
-			Loc:             ast.Loc{Start: left.Span().Start, End: right.Span().End},
+			Loc:             ast.Loc{Start: left.GetLoc().Start, End: right.GetLoc().End},
 		}
 	}
 	return left, nil
@@ -197,7 +196,7 @@ func (p *Parser) parseValuesQuery() (*ValuesQuery, error) {
 		return nil, err
 	}
 	rows := []Expr{first}
-	end := first.Span().End
+	end := first.GetLoc().End
 	for p.cur.Kind == int(',') {
 		p.advance() // consume ','
 		next, err := p.parseExpr()
@@ -205,7 +204,7 @@ func (p *Parser) parseValuesQuery() (*ValuesQuery, error) {
 			return nil, err
 		}
 		rows = append(rows, next)
-		end = next.Span().End
+		end = next.GetLoc().End
 	}
 	return &ValuesQuery{
 		Rows: rows,

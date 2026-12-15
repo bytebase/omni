@@ -12,10 +12,7 @@ type DataCacheSelectStmt struct {
 	From       *ObjectName
 	Where      Node
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DataCacheSelectStmt) Tag() NodeTag { return T_DataCacheSelectStmt }
 
 var _ Node = (*DataCacheSelectStmt)(nil)

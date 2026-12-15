@@ -494,7 +494,7 @@ func (p *Parser) parseDerivedProperty() (*ast.DerivedProperty, error) {
 	if err != nil {
 		return nil, err
 	}
-	dp := &ast.DerivedProperty{Expr: expr, Loc: ast.Loc{Start: nodeLoc(expr).Start, End: nodeLoc(expr).End}}
+	dp := &ast.DerivedProperty{Expr: expr, Loc: ast.Loc{Start: ast.NodeLoc(expr).Start, End: ast.NodeLoc(expr).End}}
 	if p.cur.Type == kwAS {
 		p.advance() // AS
 		tok, err := p.expectIdentifier()

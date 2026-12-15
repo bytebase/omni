@@ -58,6 +58,6 @@ func (p *Parser) parseSessionProperty() (SessionProperty, error) {
 	return SessionProperty{
 		Name:  name,
 		Value: value,
-		Loc:   ast.Loc{Start: name.Loc.Start, End: value.Span().End},
+		Loc:   ast.Loc{Start: name.Loc.Start, End: value.GetLoc().End},
 	}, nil
 }

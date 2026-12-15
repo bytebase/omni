@@ -29,9 +29,8 @@ func (engine) Split(script string) ([]analysis.Statement, error) {
 	if err != nil || query == nil {
 		return nil, err
 	}
-	start := query.StmtLocation
-	text := strings.TrimRight(script[start:start+query.StmtLen], " \t\n\r\f")
-	return []analysis.Statement{{Text: text, Start: start, End: start + len(text)}}, nil
+	text := strings.TrimRight(script[query.Loc.Start:query.Loc.End], " \t\n\r\f")
+	return []analysis.Statement{{Text: text, Start: query.Loc.Start, End: query.Loc.Start + len(text)}}, nil
 }
 
 // parseQuery parses the one query script holds, nil for a blank script.

@@ -41,11 +41,8 @@ type CreateCatalogStmt struct {
 	Comment       *string
 	Authorization *Principal
 	Properties    []*Property
-	Loc           ast.Loc
+	ast.Loc
 }
-
-func (n *CreateCatalogStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *CreateCatalogStmt) Span() ast.Loc    { return n.Loc }
 
 // parseCreateCatalogStmt parses CREATE CATALOG. On entry cur is CREATE (dispatch
 // peeked CATALOG).
@@ -114,11 +111,8 @@ type DropCatalogStmt struct {
 	IfExists bool
 	Name     *ast.Identifier
 	Behavior DropBehavior
-	Loc      ast.Loc
+	ast.Loc
 }
-
-func (n *DropCatalogStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *DropCatalogStmt) Span() ast.Loc    { return n.Loc }
 
 // parseDropCatalogStmt parses DROP CATALOG. On entry cur is DROP (dispatch
 // peeked CATALOG).

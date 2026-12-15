@@ -461,20 +461,6 @@ func TestDataType_Loc_Parameterized(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// NodeTag
-// ---------------------------------------------------------------------------
-
-func TestDataType_NodeTag(t *testing.T) {
-	tn, err := parseType("INT")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if tn.Tag().String() != "TypeName" {
-		t.Errorf("Tag().String() = %q, want %q", tn.Tag().String(), "TypeName")
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Error cases
 // ---------------------------------------------------------------------------
 

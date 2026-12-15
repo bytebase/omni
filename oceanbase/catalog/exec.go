@@ -39,7 +39,7 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 
 	results := make([]ExecResult, 0, len(list.Items))
 	for i, item := range list.Items {
-		locStart := stmtLocStart(item)
+		locStart := item.GetLoc().Start
 		result := ExecResult{
 			Index: i,
 			Line:  offsetToLine(lineIndex, locStart),
@@ -371,120 +371,4 @@ func offsetToLine(lineIndex []int, offset int) int {
 		}
 	}
 	return lo + 1
-}
-
-// stmtLocStart extracts Loc.Start from a statement node.
-// Uses a type switch over the statement types handled by processUtility,
-// plus common DML types. All have a Loc field set by the parser.
-func stmtLocStart(node nodes.Node) int {
-	switch s := node.(type) {
-	case *nodes.CreateDatabaseStmt:
-		return s.Loc.Start
-	case *nodes.CreateTableStmt:
-		return s.Loc.Start
-	case *nodes.MethodOptStmt:
-		return s.Loc.Start
-	case *nodes.CreateIndexStmt:
-		return s.Loc.Start
-	case *nodes.CreateViewStmt:
-		return s.Loc.Start
-	case *nodes.CreateMaterializedViewStmt:
-		return s.Loc.Start
-	case *nodes.CreateMaterializedViewLogStmt:
-		return s.Loc.Start
-	case *nodes.AlterViewStmt:
-		return s.Loc.Start
-	case *nodes.AlterMaterializedViewStmt:
-		return s.Loc.Start
-	case *nodes.AlterMaterializedViewLogStmt:
-		return s.Loc.Start
-	case *nodes.AlterTableStmt:
-		return s.Loc.Start
-	case *nodes.AlterDatabaseStmt:
-		return s.Loc.Start
-	case *nodes.DropTableStmt:
-		return s.Loc.Start
-	case *nodes.DropDatabaseStmt:
-		return s.Loc.Start
-	case *nodes.DropIndexStmt:
-		return s.Loc.Start
-	case *nodes.DropViewStmt:
-		return s.Loc.Start
-	case *nodes.DropMaterializedViewLogStmt:
-		return s.Loc.Start
-	case *nodes.RenameTableStmt:
-		return s.Loc.Start
-	case *nodes.TruncateStmt:
-		return s.Loc.Start
-	case *nodes.UseStmt:
-		return s.Loc.Start
-	case *nodes.PurgeStmt:
-		return s.Loc.Start
-	case *nodes.FlashbackStmt:
-		return s.Loc.Start
-	case *nodes.DumpMemoryStmt:
-		return s.Loc.Start
-	case *nodes.RestorePointStmt:
-		return s.Loc.Start
-	case *nodes.CatalogStmt:
-		return s.Loc.Start
-	case *nodes.DatabaseLinkStmt:
-		return s.Loc.Start
-	case *nodes.CreateFunctionStmt:
-		return s.Loc.Start
-	case *nodes.DropRoutineStmt:
-		return s.Loc.Start
-	case *nodes.AlterRoutineStmt:
-		return s.Loc.Start
-	case *nodes.CreateTriggerStmt:
-		return s.Loc.Start
-	case *nodes.DropTriggerStmt:
-		return s.Loc.Start
-	case *nodes.CreateEventStmt:
-		return s.Loc.Start
-	case *nodes.AlterEventStmt:
-		return s.Loc.Start
-	case *nodes.DropEventStmt:
-		return s.Loc.Start
-	case *nodes.SetStmt:
-		return s.Loc.Start
-	case *nodes.SelectStmt:
-		return s.Loc.Start
-	case *nodes.InsertStmt:
-		return s.Loc.Start
-	case *nodes.UpdateStmt:
-		return s.Loc.Start
-	case *nodes.DeleteStmt:
-		return s.Loc.Start
-	case *nodes.CreateUserStmt:
-		return s.Loc.Start
-	case *nodes.AlterUserStmt:
-		return s.Loc.Start
-	case *nodes.DropUserStmt:
-		return s.Loc.Start
-	case *nodes.RenameUserStmt:
-		return s.Loc.Start
-	case *nodes.CreateRoleStmt:
-		return s.Loc.Start
-	case *nodes.DropRoleStmt:
-		return s.Loc.Start
-	case *nodes.SetPasswordStmt:
-		return s.Loc.Start
-	case *nodes.GrantStmt:
-		return s.Loc.Start
-	case *nodes.RevokeStmt:
-		return s.Loc.Start
-	case *nodes.GrantRoleStmt:
-		return s.Loc.Start
-	case *nodes.RevokeRoleStmt:
-		return s.Loc.Start
-	case *nodes.SetRoleStmt:
-		return s.Loc.Start
-	case *nodes.SetDefaultRoleStmt:
-		return s.Loc.Start
-	case *nodes.ObjectDDLStmt:
-		return s.Loc.Start
-	default:
-		return 0
-	}
 }

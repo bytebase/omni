@@ -629,35 +629,8 @@ func TestExportQualifiedTable(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// NodeTag tests
+// Node type tests
 // ---------------------------------------------------------------------------
-
-func TestT6NodeTags(t *testing.T) {
-	truncate := &ast.TruncateTableStmt{}
-	if truncate.Tag() != ast.T_TruncateTableStmt {
-		t.Errorf("TruncateTableStmt tag = %v", truncate.Tag())
-	}
-
-	copyInto := &ast.CopyIntoStmt{}
-	if copyInto.Tag() != ast.T_CopyIntoStmt {
-		t.Errorf("CopyIntoStmt tag = %v", copyInto.Tag())
-	}
-
-	loadDesc := &ast.LoadDataDesc{}
-	if loadDesc.Tag() != ast.T_LoadDataDesc {
-		t.Errorf("LoadDataDesc tag = %v", loadDesc.Tag())
-	}
-
-	load := &ast.LoadDataStmt{}
-	if load.Tag() != ast.T_LoadDataStmt {
-		t.Errorf("LoadDataStmt tag = %v", load.Tag())
-	}
-
-	export := &ast.ExportStmt{}
-	if export.Tag() != ast.T_ExportStmt {
-		t.Errorf("ExportStmt tag = %v", export.Tag())
-	}
-}
 
 func TestTruncateCommonHint(t *testing.T) {
 	for _, sql := range []string{

@@ -1,1 +1,1 @@
-{List :Items ({RawStmt :Stmt {SelectStmt 0-49 :Targets ({TargetEntry 11-30 :Expr {BracketAccessExpr 11-30 :Expr {DotAccessExpr 11-24 :Expr {ColumnRef 11-19 :Name "category"} :Property "name"} :Index {StringLit 25-29 :Val "en"}}}) :From {ContainerRef 40-49 :Name "container"}} :StmtLen 49})}
+{List :Items ({RawStmt 0-49 :Stmt {SelectStmt 0-49 :Targets ({TargetEntry 11-30 :Expr {BracketAccessExpr 11-30 :Expr {DotAccessExpr 11-24 :Expr {ColumnRef 11-19 :Name "category"} :Property "name"} :Index {StringLit 25-29 :Val "en"}}}) :From {ContainerRef 40-49 :Name "container"}}})}

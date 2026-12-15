@@ -88,13 +88,11 @@ const (
 type MatchExpr struct {
 	Expr     ExprNode        // the graph-valued expression being matched
 	Patterns []*GraphPattern // one or more pattern alternatives
-	Loc      Loc
+	Loc
 }
 
-func (*MatchExpr) nodeTag()      {}
-func (n *MatchExpr) GetLoc() Loc { return n.Loc }
-func (*MatchExpr) exprNode()     {}
-func (*MatchExpr) tableExpr()    {} // FROM g MATCH ... — tableBaseReference#TableBaseRefMatch
+func (*MatchExpr) exprNode()  {}
+func (*MatchExpr) tableExpr() {} // FROM g MATCH ... — tableBaseReference#TableBaseRefMatch
 
 // GraphPattern is one complete pattern: optional selector + restrictor +
 // path variable + a sequence of node/edge pattern parts.
@@ -118,12 +116,10 @@ type GraphPattern struct {
 	Parts      []PatternNode
 	Where      ExprNode           // group-level whereClause (nested sub-pattern only)
 	Quantifier *PatternQuantifier // group-level quantifier (nested sub-pattern only)
-	Loc        Loc
+	Loc
 }
 
-func (*GraphPattern) nodeTag()      {}
-func (n *GraphPattern) GetLoc() Loc { return n.Loc }
-func (*GraphPattern) patternNode()  {}
+func (*GraphPattern) patternNode() {}
 
 // NodePattern represents `(var:Label WHERE …)`. Variable, Label, and
 // Where are all optional. Label is the label expression after the colon;
@@ -135,12 +131,10 @@ type NodePattern struct {
 	Labels   []string
 	Label    LabelExpr
 	Where    ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (*NodePattern) nodeTag()      {}
-func (n *NodePattern) GetLoc() Loc { return n.Loc }
-func (*NodePattern) patternNode()  {}
+func (*NodePattern) patternNode() {}
 
 // EdgePattern represents `-[var:Label]->`, `<-[]-`, `~[]~`, etc.
 // Direction is required; Variable, Labels, Where, and Quantifier are optional.
@@ -155,12 +149,10 @@ type EdgePattern struct {
 	Label      LabelExpr // the label expression after the colon
 	Where      ExprNode
 	Quantifier *PatternQuantifier
-	Loc        Loc
+	Loc
 }
 
-func (*EdgePattern) nodeTag()      {}
-func (n *EdgePattern) GetLoc() Loc { return n.Loc }
-func (*EdgePattern) patternNode()  {}
+func (*EdgePattern) patternNode() {}
 
 // PatternQuantifier represents the `+`, `*`, or `{m,n}` decorator on a
 // pattern part. Min and Max use -1 to indicate "unbounded".
@@ -169,11 +161,8 @@ func (*EdgePattern) patternNode()  {}
 type PatternQuantifier struct {
 	Min int
 	Max int // -1 = unbounded
-	Loc Loc
+	Loc
 }
-
-func (*PatternQuantifier) nodeTag()      {}
-func (n *PatternQuantifier) GetLoc() Loc { return n.Loc }
 
 // PatternSelector represents the optional selector keyword on a graph
 // pattern: `ANY`, `ALL SHORTEST`, or `SHORTEST k`. K is non-zero only for
@@ -183,11 +172,8 @@ func (n *PatternQuantifier) GetLoc() Loc { return n.Loc }
 type PatternSelector struct {
 	Kind SelectorKind
 	K    int
-	Loc  Loc
+	Loc
 }
-
-func (*PatternSelector) nodeTag()      {}
-func (n *PatternSelector) GetLoc() Loc { return n.Loc }
 
 // LabelExpr is a label expression of a node or edge pattern: a name, the
 // wildcard `%`, or their combination with `!`, `&` and `|`. Parentheses
@@ -205,35 +191,29 @@ type LabelExpr interface {
 type LabelName struct {
 	Name          string
 	CaseSensitive bool
-	Loc           Loc
+	Loc
 }
 
-func (*LabelName) nodeTag()      {}
-func (n *LabelName) GetLoc() Loc { return n.Loc }
-func (*LabelName) labelExpr()    {}
+func (*LabelName) labelExpr() {}
 
 // LabelWildcard is `%`, any label.
 //
 // Grammar: labelPrimary#LabelPrimaryWild
 type LabelWildcard struct {
-	Loc Loc
+	Loc
 }
 
-func (*LabelWildcard) nodeTag()      {}
-func (n *LabelWildcard) GetLoc() Loc { return n.Loc }
-func (*LabelWildcard) labelExpr()    {}
+func (*LabelWildcard) labelExpr() {}
 
 // LabelNot is `!label`.
 //
 // Grammar: labelFactor#LabelFactorNot
 type LabelNot struct {
 	Operand LabelExpr
-	Loc     Loc
+	Loc
 }
 
-func (*LabelNot) nodeTag()      {}
-func (n *LabelNot) GetLoc() Loc { return n.Loc }
-func (*LabelNot) labelExpr()    {}
+func (*LabelNot) labelExpr() {}
 
 // LabelAnd is `label & label`.
 //
@@ -241,12 +221,10 @@ func (*LabelNot) labelExpr()    {}
 type LabelAnd struct {
 	Left  LabelExpr
 	Right LabelExpr
-	Loc   Loc
+	Loc
 }
 
-func (*LabelAnd) nodeTag()      {}
-func (n *LabelAnd) GetLoc() Loc { return n.Loc }
-func (*LabelAnd) labelExpr()    {}
+func (*LabelAnd) labelExpr() {}
 
 // LabelOr is `label | label`.
 //
@@ -254,9 +232,7 @@ func (*LabelAnd) labelExpr()    {}
 type LabelOr struct {
 	Left  LabelExpr
 	Right LabelExpr
-	Loc   Loc
+	Loc
 }
 
-func (*LabelOr) nodeTag()      {}
-func (n *LabelOr) GetLoc() Loc { return n.Loc }
-func (*LabelOr) labelExpr()    {}
+func (*LabelOr) labelExpr() {}

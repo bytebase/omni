@@ -8,11 +8,8 @@ package ast
 //	SHOW CONSTRAINTS FROM table
 type ShowConstraintsStmt struct {
 	Table *ObjectName
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowConstraintsStmt) Tag() NodeTag { return T_ShowConstraintsStmt }
 
 var _ Node = (*ShowConstraintsStmt)(nil)
 
@@ -46,11 +43,8 @@ type AnalyzeStmt struct {
 	Buckets     int64   // UPDATE HISTOGRAM ... WITH n BUCKETS
 	ProfileID   string  // ANALYZE PROFILE FROM 'query_id'
 	PlanNodeIDs []int64 // ANALYZE PROFILE FROM 'query_id', id, ...
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AnalyzeStmt) Tag() NodeTag { return T_AnalyzeStmt }
 
 var _ Node = (*AnalyzeStmt)(nil)
 
@@ -70,11 +64,8 @@ type ShowAnalyzeStmt struct {
 	For    *ObjectName // FOR table
 	Like   string      // LIKE 'pat'
 	Where  Node        // WHERE expr
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowAnalyzeStmt) Tag() NodeTag { return T_ShowAnalyzeStmt }
 
 var _ Node = (*ShowAnalyzeStmt)(nil)
 
@@ -85,11 +76,8 @@ type ShowStatsStmt struct {
 	Type   string      // "COLUMN", "TABLE", "INDEX", "PARTITION", or ""
 	Target *ObjectName // optional table reference
 	Where  Node        // optional WHERE clause
-	Loc    Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ShowStatsStmt) Tag() NodeTag { return T_ShowStatsStmt }
 
 var _ Node = (*ShowStatsStmt)(nil)
 
@@ -107,11 +95,8 @@ type DropStatsStmt struct {
 	JobID   int64  // DROP ANALYZE job_id
 	Target  *ObjectName
 	Columns []string // optional column list for plain DROP STATS
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropStatsStmt) Tag() NodeTag { return T_DropStatsStmt }
 
 var _ Node = (*DropStatsStmt)(nil)
 
@@ -124,10 +109,7 @@ var _ Node = (*DropStatsStmt)(nil)
 //	KILL ANALYZE job_id
 type KillAnalyzeStmt struct {
 	JobID int64
-	Loc   Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *KillAnalyzeStmt) Tag() NodeTag { return T_KillAnalyzeStmt }
 
 var _ Node = (*KillAnalyzeStmt)(nil)

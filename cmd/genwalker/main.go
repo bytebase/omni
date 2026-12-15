@@ -4,7 +4,8 @@
 //	go generate ./<engine>/ast
 //
 // One rule covers every engine. A type is a node when it, or a pointer to it,
-// implements the package's Node interface. Each node type gets a case that
+// implements the package's Node interface, except Loc, which only lends its
+// GetLoc method to the nodes that embed it. Each node type gets a case that
 // visits, in declaration order, every node its fields hold, directly or through
 // pointers, slices and structs that are not nodes themselves. A field that
 // holds nodes any other way, such as in a map, fails generation, because a
@@ -172,6 +173,9 @@ func (g *generator) visit(ptr string, t types.Type) error {
 }
 
 func (g *generator) isNode(t types.Type) bool {
+	if named, ok := t.(*types.Named); ok && named.Obj().Name() == "Loc" {
+		return false
+	}
 	return types.Implements(t, g.node) || !types.IsInterface(t) && types.Implements(types.NewPointer(t), g.node)
 }
 

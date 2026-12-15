@@ -48,14 +48,8 @@ type UseStmt struct {
 	Catalog *ast.Identifier
 	// Schema is the schema identifier (always present).
 	Schema *ast.Identifier
-	Loc    ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *UseStmt) Tag() ast.NodeTag { return ast.T_UseStmt }
-
-// Span returns the source byte range.
-func (s *UseStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*UseStmt)(nil)
 
@@ -112,28 +106,16 @@ func (p *Parser) parseSetStmt() (ast.Node, error) {
 type SetSessionStmt struct {
 	Name  *ast.QualifiedName
 	Value Expr
-	Loc   ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *SetSessionStmt) Tag() ast.NodeTag { return ast.T_SetSessionStmt }
-
-// Span returns the source byte range.
-func (s *SetSessionStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*SetSessionStmt)(nil)
 
 // ResetSessionStmt is RESET SESSION name.
 type ResetSessionStmt struct {
 	Name *ast.QualifiedName
-	Loc  ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *ResetSessionStmt) Tag() ast.NodeTag { return ast.T_ResetSessionStmt }
-
-// Span returns the source byte range.
-func (s *ResetSessionStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*ResetSessionStmt)(nil)
 
@@ -147,29 +129,15 @@ type SetSessionAuthorizationStmt struct {
 	// decoded value; HasUserString marks its presence.
 	UserString    string
 	HasUserString bool
-	Loc           ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *SetSessionAuthorizationStmt) Tag() ast.NodeTag { return ast.T_SetSessionAuthorizationStmt }
-
-// Span returns the source byte range.
-func (s *SetSessionAuthorizationStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*SetSessionAuthorizationStmt)(nil)
 
 // ResetSessionAuthorizationStmt is RESET SESSION AUTHORIZATION.
 type ResetSessionAuthorizationStmt struct {
-	Loc ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *ResetSessionAuthorizationStmt) Tag() ast.NodeTag {
-	return ast.T_ResetSessionAuthorizationStmt
-}
-
-// Span returns the source byte range.
-func (s *ResetSessionAuthorizationStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*ResetSessionAuthorizationStmt)(nil)
 
@@ -203,7 +171,7 @@ func (p *Parser) parseSetSession(start int) (ast.Node, error) {
 	return &SetSessionStmt{
 		Name:  name,
 		Value: value,
-		Loc:   ast.Loc{Start: start, End: value.Span().End},
+		Loc:   ast.Loc{Start: start, End: value.GetLoc().End},
 	}, nil
 }
 
@@ -279,14 +247,8 @@ type SetRoleStmt struct {
 	Role *ast.Identifier
 	// Catalog is the `IN catalog` scope identifier; nil when absent.
 	Catalog *ast.Identifier
-	Loc     ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *SetRoleStmt) Tag() ast.NodeTag { return ast.T_SetRoleStmt }
-
-// Span returns the source byte range.
-func (s *SetRoleStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*SetRoleStmt)(nil)
 
@@ -339,14 +301,8 @@ type PathElement struct {
 // SetPathStmt is SET PATH pathElement (, pathElement)*.
 type SetPathStmt struct {
 	Elements []PathElement
-	Loc      ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *SetPathStmt) Tag() ast.NodeTag { return ast.T_SetPathStmt }
-
-// Span returns the source byte range.
-func (s *SetPathStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*SetPathStmt)(nil)
 
@@ -401,14 +357,8 @@ type SetTimeZoneStmt struct {
 	// Value is the time-zone expression (string / interval / function call);
 	// nil when Local is true.
 	Value Expr
-	Loc   ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (s *SetTimeZoneStmt) Tag() ast.NodeTag { return ast.T_SetTimeZoneStmt }
-
-// Span returns the source byte range.
-func (s *SetTimeZoneStmt) Span() ast.Loc { return s.Loc }
 
 var _ ast.Node = (*SetTimeZoneStmt)(nil)
 
@@ -431,6 +381,6 @@ func (p *Parser) parseSetTimeZone(start int) (ast.Node, error) {
 	}
 	return &SetTimeZoneStmt{
 		Value: value,
-		Loc:   ast.Loc{Start: start, End: value.Span().End},
+		Loc:   ast.Loc{Start: start, End: value.GetLoc().End},
 	}, nil
 }

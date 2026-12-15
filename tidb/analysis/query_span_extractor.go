@@ -833,7 +833,7 @@ func (q *querySpanExtractor) deriveFieldName(expr ast.ExprNode) string {
 		}
 		return lit.Value
 	}
-	if loc, ok := exprLoc(expr); ok && loc.Start >= 0 && loc.End > loc.Start && loc.End <= len(q.statement) {
+	if loc := expr.GetLoc(); loc.Start >= 0 && loc.End > loc.Start && loc.End <= len(q.statement) {
 		return strings.TrimSpace(q.statement[loc.Start:loc.End])
 	}
 	return ""

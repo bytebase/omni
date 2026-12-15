@@ -107,10 +107,7 @@ func singleStatement(text string) (ast.Node, string, error) {
 // explainedText returns the text within text of the statement explain plans,
 // and whether it could be located.
 func explainedText(explain *parser.ExplainStmt, text string) (string, bool) {
-	inner, ok := nodeSpan(explain.Statement)
-	if !ok {
-		return "", false
-	}
+	inner := ast.NodeLoc(explain.Statement)
 	// The plan ends where the EXPLAIN does, which is past clauses that the
 	// planned statement's own location can leave out.
 	if inner.Start < 0 || inner.Start >= explain.Loc.End || explain.Loc.End > len(text) {

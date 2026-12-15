@@ -52,9 +52,7 @@ type TypeRef struct {
 	Name         string
 	Args         []int
 	WithTimeZone bool
-	Loc          Loc
+	Loc
 }
 
-func (*TypeRef) nodeTag()      {}
-func (n *TypeRef) GetLoc() Loc { return n.Loc }
-func (*TypeRef) typeName()     {}
+func (*TypeRef) typeName() {}

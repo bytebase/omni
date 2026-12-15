@@ -99,8 +99,8 @@ func TestCreateStorageVault_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateStorageVaultStmt {
-		t.Errorf("Tag() = %v, want T_CreateStorageVaultStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateStorageVaultStmt); !ok {
+		t.Errorf("node type = %T, want *CreateStorageVaultStmt", file.Stmts[0])
 	}
 }
 
@@ -144,8 +144,8 @@ func TestAlterStorageVault_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterStorageVaultStmt {
-		t.Errorf("Tag() = %v, want T_AlterStorageVaultStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterStorageVaultStmt); !ok {
+		t.Errorf("node type = %T, want *AlterStorageVaultStmt", file.Stmts[0])
 	}
 }
 
@@ -189,8 +189,8 @@ func TestDropStorageVault_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropStorageVaultStmt {
-		t.Errorf("Tag() = %v, want T_DropStorageVaultStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropStorageVaultStmt); !ok {
+		t.Errorf("node type = %T, want *DropStorageVaultStmt", file.Stmts[0])
 	}
 }
 
@@ -225,8 +225,8 @@ func TestSetDefaultStorageVault_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_SetDefaultStorageVaultStmt {
-		t.Errorf("Tag() = %v, want T_SetDefaultStorageVaultStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.SetDefaultStorageVaultStmt); !ok {
+		t.Errorf("node type = %T, want *SetDefaultStorageVaultStmt", file.Stmts[0])
 	}
 }
 
@@ -249,8 +249,8 @@ func TestUnsetDefaultStorageVault_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_UnsetDefaultStorageVaultStmt {
-		t.Errorf("Tag() = %v, want T_UnsetDefaultStorageVaultStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.UnsetDefaultStorageVaultStmt); !ok {
+		t.Errorf("node type = %T, want *UnsetDefaultStorageVaultStmt", file.Stmts[0])
 	}
 }
 
@@ -326,8 +326,8 @@ func TestCreateStoragePolicy_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateStoragePolicyStmt {
-		t.Errorf("Tag() = %v, want T_CreateStoragePolicyStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateStoragePolicyStmt); !ok {
+		t.Errorf("node type = %T, want *CreateStoragePolicyStmt", file.Stmts[0])
 	}
 }
 
@@ -358,8 +358,8 @@ func TestAlterStoragePolicy_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterStoragePolicyStmt {
-		t.Errorf("Tag() = %v, want T_AlterStoragePolicyStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterStoragePolicyStmt); !ok {
+		t.Errorf("node type = %T, want *AlterStoragePolicyStmt", file.Stmts[0])
 	}
 }
 
@@ -400,8 +400,8 @@ func TestDropStoragePolicy_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropStoragePolicyStmt {
-		t.Errorf("Tag() = %v, want T_DropStoragePolicyStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropStoragePolicyStmt); !ok {
+		t.Errorf("node type = %T, want *DropStoragePolicyStmt", file.Stmts[0])
 	}
 }
 
@@ -509,8 +509,8 @@ func TestCreateRepository_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateRepositoryStmt {
-		t.Errorf("Tag() = %v, want T_CreateRepositoryStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateRepositoryStmt); !ok {
+		t.Errorf("node type = %T, want *CreateRepositoryStmt", file.Stmts[0])
 	}
 }
 
@@ -541,8 +541,8 @@ func TestAlterRepository_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_AlterRepositoryStmt {
-		t.Errorf("Tag() = %v, want T_AlterRepositoryStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.AlterRepositoryStmt); !ok {
+		t.Errorf("node type = %T, want *AlterRepositoryStmt", file.Stmts[0])
 	}
 }
 
@@ -569,8 +569,8 @@ func TestDropRepository_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropRepositoryStmt {
-		t.Errorf("Tag() = %v, want T_DropRepositoryStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropRepositoryStmt); !ok {
+		t.Errorf("node type = %T, want *DropRepositoryStmt", file.Stmts[0])
 	}
 }
 
@@ -623,8 +623,8 @@ func TestCreateStage_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateStageStmt {
-		t.Errorf("Tag() = %v, want T_CreateStageStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateStageStmt); !ok {
+		t.Errorf("node type = %T, want *CreateStageStmt", file.Stmts[0])
 	}
 }
 
@@ -668,8 +668,8 @@ func TestDropStage_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropStageStmt {
-		t.Errorf("Tag() = %v, want T_DropStageStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropStageStmt); !ok {
+		t.Errorf("node type = %T, want *DropStageStmt", file.Stmts[0])
 	}
 }
 
@@ -719,8 +719,8 @@ func TestCreateFile_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_CreateFileStmt {
-		t.Errorf("Tag() = %v, want T_CreateFileStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.CreateFileStmt); !ok {
+		t.Errorf("node type = %T, want *CreateFileStmt", file.Stmts[0])
 	}
 }
 
@@ -767,8 +767,8 @@ func TestDropFile_Tag(t *testing.T) {
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if file.Stmts[0].Tag() != ast.T_DropFileStmt {
-		t.Errorf("Tag() = %v, want T_DropFileStmt", file.Stmts[0].Tag())
+	if _, ok := file.Stmts[0].(*ast.DropFileStmt); !ok {
+		t.Errorf("node type = %T, want *DropFileStmt", file.Stmts[0])
 	}
 }
 

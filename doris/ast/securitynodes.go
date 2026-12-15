@@ -25,11 +25,8 @@ type CreateRowPolicyStmt struct {
 	To          string      // TO user_or_role
 	ToRole      bool        // the TO name is a role
 	Using       string      // USING (expr) — stored as raw text
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateRowPolicyStmt) Tag() NodeTag { return T_CreateRowPolicyStmt }
 
 var _ Node = (*CreateRowPolicyStmt)(nil)
 
@@ -43,11 +40,8 @@ type DropRowPolicyStmt struct {
 	For      string // optional FOR user or role name
 	ForHost  string // FOR user's host, if one was stated
 	ForRole  bool   // the FOR name is a role
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropRowPolicyStmt) Tag() NodeTag { return T_DropRowPolicyStmt }
 
 var _ Node = (*DropRowPolicyStmt)(nil)
 
@@ -62,11 +56,8 @@ type CreateEncryptKeyStmt struct {
 	Name        *ObjectName
 	IfNotExists bool
 	Key         string // AS 'key_value'
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateEncryptKeyStmt) Tag() NodeTag { return T_CreateEncryptKeyStmt }
 
 var _ Node = (*CreateEncryptKeyStmt)(nil)
 
@@ -76,11 +67,8 @@ var _ Node = (*CreateEncryptKeyStmt)(nil)
 type DropEncryptKeyStmt struct {
 	Name     *ObjectName
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropEncryptKeyStmt) Tag() NodeTag { return T_DropEncryptKeyStmt }
 
 var _ Node = (*DropEncryptKeyStmt)(nil)
 
@@ -94,11 +82,8 @@ var _ Node = (*DropEncryptKeyStmt)(nil)
 type DictionaryColumn struct {
 	Name string
 	Role string // "KEY" or "VALUE"
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DictionaryColumn) Tag() NodeTag { return T_DictionaryColumn }
 
 var _ Node = (*DictionaryColumn)(nil)
 
@@ -116,11 +101,8 @@ type CreateDictionaryStmt struct {
 	Columns     []*DictionaryColumn
 	Layout      string // HASH_MAP, IP_TRIE, etc.
 	Properties  []*Property
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateDictionaryStmt) Tag() NodeTag { return T_CreateDictionaryStmt }
 
 var _ Node = (*CreateDictionaryStmt)(nil)
 
@@ -130,11 +112,8 @@ var _ Node = (*CreateDictionaryStmt)(nil)
 type AlterDictionaryStmt struct {
 	Name       *ObjectName
 	Properties []*Property
-	Loc        Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterDictionaryStmt) Tag() NodeTag { return T_AlterDictionaryStmt }
 
 var _ Node = (*AlterDictionaryStmt)(nil)
 
@@ -144,11 +123,8 @@ var _ Node = (*AlterDictionaryStmt)(nil)
 type DropDictionaryStmt struct {
 	Name     *ObjectName
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropDictionaryStmt) Tag() NodeTag { return T_DropDictionaryStmt }
 
 var _ Node = (*DropDictionaryStmt)(nil)
 
@@ -157,11 +133,8 @@ var _ Node = (*DropDictionaryStmt)(nil)
 //	REFRESH DICTIONARY name
 type RefreshDictionaryStmt struct {
 	Name *ObjectName
-	Loc  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RefreshDictionaryStmt) Tag() NodeTag { return T_RefreshDictionaryStmt }
 
 var _ Node = (*RefreshDictionaryStmt)(nil)
 
@@ -176,11 +149,8 @@ type CreateRoleStmt struct {
 	Name        string
 	IfNotExists bool
 	Comment     string
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateRoleStmt) Tag() NodeTag { return T_CreateRoleStmt }
 
 var _ Node = (*CreateRoleStmt)(nil)
 
@@ -190,11 +160,8 @@ var _ Node = (*CreateRoleStmt)(nil)
 type AlterRoleStmt struct {
 	Name    string
 	Comment string
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterRoleStmt) Tag() NodeTag { return T_AlterRoleStmt }
 
 var _ Node = (*AlterRoleStmt)(nil)
 
@@ -204,11 +171,8 @@ var _ Node = (*AlterRoleStmt)(nil)
 type DropRoleStmt struct {
 	Name     string
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropRoleStmt) Tag() NodeTag { return T_DropRoleStmt }
 
 var _ Node = (*DropRoleStmt)(nil)
 
@@ -221,11 +185,8 @@ var _ Node = (*DropRoleStmt)(nil)
 type UserIdentity struct {
 	Username string
 	Host     string // '%' when not specified
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *UserIdentity) Tag() NodeTag { return T_UserIdentity }
 
 var _ Node = (*UserIdentity)(nil)
 
@@ -253,11 +214,8 @@ type CreateUserStmt struct {
 	PasswordLockTimeUnit string // DAY, HOUR or SECOND, or UNBOUNDED with no PasswordLockTime
 	AccountLock          bool   // ACCOUNT_LOCK
 	AccountUnlock        bool   // ACCOUNT_UNLOCK
-	Loc                  Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CreateUserStmt) Tag() NodeTag { return T_CreateUserStmt }
 
 var _ Node = (*CreateUserStmt)(nil)
 
@@ -288,11 +246,8 @@ type AlterUserStmt struct {
 	PasswordHistory string
 	PasswordExpire  string
 	PasswordReuse   string
-	Loc             Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *AlterUserStmt) Tag() NodeTag { return T_AlterUserStmt }
 
 var _ Node = (*AlterUserStmt)(nil)
 
@@ -302,11 +257,8 @@ var _ Node = (*AlterUserStmt)(nil)
 type DropUserStmt struct {
 	Name     *UserIdentity
 	IfExists bool
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *DropUserStmt) Tag() NodeTag { return T_DropUserStmt }
 
 var _ Node = (*DropUserStmt)(nil)
 
@@ -318,11 +270,8 @@ type SetPasswordStmt struct {
 	For      *UserIdentity // nil when no FOR clause
 	Password string        // final password value (cleartext or hash)
 	IsHash   bool          // true when the RHS was a bare string (hash), false when PASSWORD(...)
-	Loc      Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SetPasswordStmt) Tag() NodeTag { return T_SetPasswordStmt }
 
 var _ Node = (*SetPasswordStmt)(nil)
 
@@ -350,11 +299,8 @@ type GrantStmt struct {
 	// Role-grant form fields (GRANT ROLE role1,role2 TO user/role).
 	Roles []string // non-empty only for GRANT ROLE ... TO ... form
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *GrantStmt) Tag() NodeTag { return T_GrantStmt }
 
 var _ Node = (*GrantStmt)(nil)
 
@@ -374,10 +320,7 @@ type RevokeStmt struct {
 	// Role-revoke form fields.
 	Roles []string // non-empty only for REVOKE ROLE ... FROM ... form
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *RevokeStmt) Tag() NodeTag { return T_RevokeStmt }
 
 var _ Node = (*RevokeStmt)(nil)

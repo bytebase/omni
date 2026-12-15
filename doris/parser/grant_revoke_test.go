@@ -456,15 +456,15 @@ func TestRevokeUsageOnStorageVaultWildcard(t *testing.T) {
 // AST tag tests
 // ---------------------------------------------------------------------------
 
-func TestGrantRevokeNodeTags(t *testing.T) {
+func TestGrantRevokeNodeType(t *testing.T) {
 	grantNode := parseOne(t, "GRANT SELECT_PRIV ON *.* TO 'user'@'%'")
-	if grantNode.Tag() != ast.T_GrantStmt {
-		t.Errorf("grant tag = %v, want T_GrantStmt", grantNode.Tag())
+	if _, ok := grantNode.(*ast.GrantStmt); !ok {
+		t.Errorf("grant type = %T, want *GrantStmt", grantNode)
 	}
 
 	revokeNode := parseOne(t, "REVOKE SELECT_PRIV ON db.* FROM 'user'@'%'")
-	if revokeNode.Tag() != ast.T_RevokeStmt {
-		t.Errorf("revoke tag = %v, want T_RevokeStmt", revokeNode.Tag())
+	if _, ok := revokeNode.(*ast.RevokeStmt); !ok {
+		t.Errorf("revoke type = %T, want *RevokeStmt", revokeNode)
 	}
 }
 

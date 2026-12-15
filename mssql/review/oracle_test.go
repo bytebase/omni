@@ -269,13 +269,13 @@ func backupFailures(t *testing.T, conn *sql.Conn, change string) map[int]error {
 		var from string
 		if d.from != nil && len(d.from.Items) > 0 {
 			first, last := d.from.Items[0], d.from.Items[len(d.from.Items)-1]
-			from = change[nodeLoc(first).Start:nodeLoc(last).End]
+			from = change[ast.NodeLoc(first).Start:ast.NodeLoc(last).End]
 		} else {
 			from = textOf(change, ref.Loc)
 		}
 		query := "SELECT " + sel + " FROM " + from
 		if d.where != nil {
-			query += " WHERE " + change[nodeLoc(d.where).Start:s.loc.End]
+			query += " WHERE " + change[ast.NodeLoc(d.where).Start:s.loc.End]
 		}
 		backup := fmt.Sprintf("SELECT * INTO [bbdataarchive].[dbo].[bk_%d] FROM (%s) AS backup_table", n, query)
 		if d.with != nil {
@@ -443,6 +443,3 @@ func scanTruth(t *testing.T, conn *sql.Conn, change string) map[string]bool {
 	}
 	return want
 }
-
-// nodeLoc reads a node's location.
-func nodeLoc(n ast.Node) ast.Loc { return ast.NodeLoc(n) }

@@ -8,10 +8,7 @@ import (
 // it implements Trino's DELETE and UPDATE data-manipulation statements as
 // hand-written recursive-descent parsers over the token stream.
 //
-// The statement structs live here in package parser and satisfy ast.Node with
-// the placeholder tag ast.T_Invalid; see the insert.go file header for why DML
-// statement nodes use T_Invalid rather than a dedicated trino/ast/nodetags.go
-// tag.
+// The statement structs live here in package parser, as insert.go's do.
 //
 // Legacy ANTLR grammar (TrinoParser.g4) the implementation tracks:
 //
@@ -58,14 +55,8 @@ type DeleteStmt struct {
 	Target *ast.QualifiedName
 	Branch *ast.Identifier // optional `@ branch`, nil when absent
 	Where  Expr            // nil when there is no WHERE clause
-	Loc    ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *DeleteStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-
-// Span returns the source byte range.
-func (n *DeleteStmt) Span() ast.Loc { return n.Loc }
 
 // ---------------------------------------------------------------------------
 // UPDATE
@@ -89,14 +80,8 @@ type UpdateStmt struct {
 	Branch      *ast.Identifier // optional `@ branch`, nil when absent
 	Assignments []UpdateAssignment
 	Where       Expr // nil when there is no WHERE clause
-	Loc         ast.Loc
+	ast.Loc
 }
-
-// Tag implements ast.Node.
-func (n *UpdateStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-
-// Span returns the source byte range.
-func (n *UpdateStmt) Span() ast.Loc { return n.Loc }
 
 // Compile-time assertions that the statement types satisfy ast.Node.
 var (
@@ -139,7 +124,7 @@ func (p *Parser) parseDeleteStmt() (ast.Node, error) {
 			return nil, err
 		}
 		stmt.Where = where
-		stmt.Loc.End = where.Span().End
+		stmt.Loc.End = where.GetLoc().End
 	}
 
 	return stmt, nil
@@ -194,7 +179,7 @@ func (p *Parser) parseUpdateStmt() (ast.Node, error) {
 			return nil, err
 		}
 		stmt.Where = where
-		stmt.Loc.End = where.Span().End
+		stmt.Loc.End = where.GetLoc().End
 	}
 
 	return stmt, nil
@@ -219,6 +204,6 @@ func (p *Parser) parseUpdateAssignment() (UpdateAssignment, error) {
 	return UpdateAssignment{
 		Column: col,
 		Value:  value,
-		Loc:    ast.Loc{Start: col.Loc.Start, End: value.Span().End},
+		Loc:    ast.Loc{Start: col.Loc.Start, End: value.GetLoc().End},
 	}, nil
 }

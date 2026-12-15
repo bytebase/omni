@@ -64,10 +64,9 @@ type SelectStmt struct {
 	Larg *SelectStmt
 	Rarg *SelectStmt
 
-	Loc Loc
+	Loc
 }
 
-func (n *SelectStmt) nodeTag()  {}
 func (n *SelectStmt) stmtNode() {}
 
 // SetOperation enumerates set operations for SELECT.
@@ -85,18 +84,14 @@ type TopClause struct {
 	Count    ExprNode // expression for TOP count
 	Percent  bool     // TOP ... PERCENT
 	WithTies bool     // WITH TIES
-	Loc      Loc
+	Loc
 }
-
-func (n *TopClause) nodeTag() {}
 
 // FetchClause represents OFFSET...FETCH in T-SQL.
 type FetchClause struct {
 	Count ExprNode // FETCH NEXT n ROWS ONLY
-	Loc   Loc
+	Loc
 }
-
-func (n *FetchClause) nodeTag() {}
 
 // ForClause represents FOR XML or FOR JSON.
 type ForClause struct {
@@ -123,10 +118,8 @@ type ForClause struct {
 	IncludeNullValues   bool // INCLUDE_NULL_VALUES
 	WithoutArrayWrapper bool // WITHOUT_ARRAY_WRAPPER
 
-	Loc Loc
+	Loc
 }
-
-func (n *ForClause) nodeTag() {}
 
 // ForMode enumerates FOR clause modes.
 type ForMode int
@@ -142,7 +135,7 @@ type WithClause struct {
 	XmlNamespaces *List    // optional XMLNAMESPACES declarations
 	CTContext     ExprNode // CHANGE_TRACKING_CONTEXT ( binary_or_variable )
 	CTEs          *List    // list of CommonTableExpr
-	Loc           Loc
+	Loc
 }
 
 // XmlNamespaceDecl represents a single XMLNAMESPACES declaration.
@@ -152,22 +145,16 @@ type XmlNamespaceDecl struct {
 	URI       string // the namespace URI
 	Prefix    string // AS prefix (empty for DEFAULT)
 	IsDefault bool   // DEFAULT uri
-	Loc       Loc
+	Loc
 }
-
-func (n *XmlNamespaceDecl) nodeTag() {}
-
-func (n *WithClause) nodeTag() {}
 
 // CommonTableExpr represents a single CTE definition.
 type CommonTableExpr struct {
 	Name    string
 	Columns *List    // optional column name list
 	Query   StmtNode // the CTE query (SelectStmt)
-	Loc     Loc
+	Loc
 }
-
-func (n *CommonTableExpr) nodeTag() {}
 
 // InsertStmt represents an INSERT statement.
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/insert-transact-sql
@@ -180,10 +167,9 @@ type InsertStmt struct {
 	DefaultValues bool      // DEFAULT VALUES (mutually exclusive with Source)
 	OutputClause  *OutputClause
 	OptionClause  *List // OPTION ( <query_hint> [,...n] )
-	Loc           Loc
+	Loc
 }
 
-func (n *InsertStmt) nodeTag()  {}
 func (n *InsertStmt) stmtNode() {}
 
 // UpdateStmt represents an UPDATE statement.
@@ -197,10 +183,9 @@ type UpdateStmt struct {
 	FromClause   *List
 	WhereClause  ExprNode
 	OptionClause *List // OPTION ( <query_hint> [,...n] )
-	Loc          Loc
+	Loc
 }
 
-func (n *UpdateStmt) nodeTag()  {}
 func (n *UpdateStmt) stmtNode() {}
 
 // DeleteStmt represents a DELETE statement.
@@ -213,10 +198,9 @@ type DeleteStmt struct {
 	FromClause   *List
 	WhereClause  ExprNode
 	OptionClause *List // OPTION ( <query_hint> [,...n] )
-	Loc          Loc
+	Loc
 }
 
-func (n *DeleteStmt) nodeTag()  {}
 func (n *DeleteStmt) stmtNode() {}
 
 // MergeStmt represents a MERGE statement.
@@ -230,10 +214,9 @@ type MergeStmt struct {
 	WhenClauses  *List // list of MergeWhenClause
 	OutputClause *OutputClause
 	OptionClause *List // OPTION ( <query_hint> [,...n] )
-	Loc          Loc
+	Loc
 }
 
-func (n *MergeStmt) nodeTag()  {}
 func (n *MergeStmt) stmtNode() {}
 
 // MergeWhenClause represents a WHEN clause in MERGE.
@@ -242,44 +225,35 @@ type MergeWhenClause struct {
 	ByTarget  bool     // BY TARGET (default) vs BY SOURCE
 	Condition ExprNode // AND condition
 	Action    Node     // UpdateAction, DeleteAction, or InsertAction
-	Loc       Loc
+	Loc
 }
-
-func (n *MergeWhenClause) nodeTag() {}
 
 // MergeUpdateAction represents UPDATE SET in a MERGE WHEN clause.
 type MergeUpdateAction struct {
 	SetClause *List // list of SetExpr
-	Loc       Loc
+	Loc
 }
-
-func (n *MergeUpdateAction) nodeTag() {}
 
 // MergeDeleteAction represents DELETE in a MERGE WHEN clause.
 type MergeDeleteAction struct {
-	Loc Loc
+	Loc
 }
-
-func (n *MergeDeleteAction) nodeTag() {}
 
 // MergeInsertAction represents INSERT in a MERGE WHEN clause.
 type MergeInsertAction struct {
 	Cols          *List // column list
 	Values        *List // VALUES list
 	DefaultValues bool  // DEFAULT VALUES
-	Loc           Loc
+	Loc
 }
-
-func (n *MergeInsertAction) nodeTag() {}
 
 // CurrentOfExpr represents WHERE CURRENT OF cursor_name in UPDATE/DELETE.
 type CurrentOfExpr struct {
 	CursorName string // cursor name or @cursor_variable
 	Global     bool   // GLOBAL cursor
-	Loc        Loc
+	Loc
 }
 
-func (n *CurrentOfExpr) nodeTag()  {}
 func (n *CurrentOfExpr) exprNode() {}
 
 // OutputClause represents an OUTPUT clause.
@@ -287,10 +261,8 @@ type OutputClause struct {
 	Targets   *List // output expressions
 	IntoTable *TableRef
 	IntoCols  *List // column list for INTO
-	Loc       Loc
+	Loc
 }
-
-func (n *OutputClause) nodeTag() {}
 
 // CreateTableStmt represents a CREATE TABLE statement.
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-table-transact-sql
@@ -318,10 +290,9 @@ type CreateTableStmt struct {
 	// WITH table options
 	TableOptions *List // list of *TableOption
 
-	Loc Loc
+	Loc
 }
 
-func (n *CreateTableStmt) nodeTag()  {}
 func (n *CreateTableStmt) stmtNode() {}
 
 // InlineIndexDef represents an inline INDEX definition inside a CREATE TABLE body.
@@ -345,10 +316,8 @@ type InlineIndexDef struct {
 	Options      *List    // WITH options
 	OnFilegroup  string   // ON filegroup or partition scheme
 	FilestreamOn string   // FILESTREAM_ON filegroup
-	Loc          Loc
+	Loc
 }
-
-func (n *InlineIndexDef) nodeTag() {}
 
 // ColumnDef represents a column definition in CREATE TABLE.
 type ColumnDef struct {
@@ -381,56 +350,44 @@ type ColumnDef struct {
 	// NOT FOR REPLICATION
 	NotForReplication bool
 
-	Loc Loc
+	Loc
 }
-
-func (n *ColumnDef) nodeTag() {}
 
 // NullableSpec indicates NULL / NOT NULL for a column.
 type NullableSpec struct {
 	NotNull bool
-	Loc     Loc
+	Loc
 }
-
-func (n *NullableSpec) nodeTag() {}
 
 // IdentitySpec represents IDENTITY(seed, increment).
 type IdentitySpec struct {
 	Seed      int64
 	Increment int64
-	Loc       Loc
+	Loc
 }
-
-func (n *IdentitySpec) nodeTag() {}
 
 // ComputedColumnDef represents AS (expression) for computed columns.
 type ComputedColumnDef struct {
 	Expr      ExprNode
 	Persisted bool
 	NotNull   bool // NOT NULL after PERSISTED
-	Loc       Loc
+	Loc
 }
-
-func (n *ComputedColumnDef) nodeTag() {}
 
 // EncryptedWithSpec represents ENCRYPTED WITH options for Always Encrypted.
 type EncryptedWithSpec struct {
 	ColumnEncryptionKey string // COLUMN_ENCRYPTION_KEY = key_name
 	EncryptionType      string // DETERMINISTIC | RANDOMIZED
 	Algorithm           string // AEAD_AES_256_CBC_HMAC_SHA_256
-	Loc                 Loc
+	Loc
 }
-
-func (n *EncryptedWithSpec) nodeTag() {}
 
 // GeneratedAlwaysSpec represents GENERATED ALWAYS AS { ROW | TRANSACTION_ID | SEQUENCE_NUMBER } { START | END }.
 type GeneratedAlwaysSpec struct {
 	Kind     string // "ROW", "TRANSACTION_ID", "SEQUENCE_NUMBER"
 	StartEnd string // "START" or "END"
-	Loc      Loc
+	Loc
 }
-
-func (n *GeneratedAlwaysSpec) nodeTag() {}
 
 // TableOption represents a single option in WITH (...) for CREATE TABLE.
 type TableOption struct {
@@ -444,10 +401,8 @@ type TableOption struct {
 	DataConsistencyCheck   string // ON or OFF
 	HistoryRetentionPeriod string
 
-	Loc Loc
+	Loc
 }
-
-func (n *TableOption) nodeTag() {}
 
 // ConstraintDef represents a table or column constraint.
 type ConstraintDef struct {
@@ -465,10 +420,8 @@ type ConstraintDef struct {
 	Fillfactor        int    // WITH FILLFACTOR = N
 	OnFilegroup       string // ON filegroup or partition_scheme(col)
 	EdgeConnections   *List  // list of *EdgeConnectionDef for EDGE CONSTRAINT
-	Loc               Loc
+	Loc
 }
-
-func (n *ConstraintDef) nodeTag() {}
 
 // ConstraintType enumerates constraint types.
 type ConstraintType int
@@ -487,10 +440,8 @@ const (
 type EdgeConnectionDef struct {
 	FromTable *TableRef
 	ToTable   *TableRef
-	Loc       Loc
+	Loc
 }
-
-func (n *EdgeConnectionDef) nodeTag() {}
 
 // ReferentialAction enumerates FK actions.
 type ReferentialAction int
@@ -508,10 +459,9 @@ const (
 type AlterTableStmt struct {
 	Name    *TableRef
 	Actions *List // list of AlterTableAction
-	Loc     Loc
+	Loc
 }
 
-func (n *AlterTableStmt) nodeTag()  {}
 func (n *AlterTableStmt) stmtNode() {}
 
 // AlterTableAction represents a single ALTER TABLE action.
@@ -532,10 +482,8 @@ type AlterTableAction struct {
 	WithCheck  string    // "CHECK" or "NOCHECK" prefix for WITH { CHECK | NOCHECK }
 	IfExists   bool      // DROP COLUMN IF EXISTS / DROP CONSTRAINT IF EXISTS
 	All        bool      // the keyword ALL of CHECK/NOCHECK CONSTRAINT or ENABLE/DISABLE TRIGGER; Names holds it as "ALL", as it does a delimited [ALL]
-	Loc        Loc
+	Loc
 }
-
-func (n *AlterTableAction) nodeTag() {}
 
 // AlterTableActionType enumerates ALTER TABLE actions.
 type AlterTableActionType int
@@ -578,10 +526,8 @@ type AlterColumnOption struct {
 	Action       string // "ADD" or "DROP"
 	Option       string // e.g., "ROWGUIDCOL", "PERSISTED", "SPARSE", "HIDDEN", "MASKED", "NOT FOR REPLICATION"
 	MaskFunction string // only for MASKED WITH (FUNCTION = '...')
-	Loc          Loc
+	Loc
 }
-
-func (n *AlterColumnOption) nodeTag() {}
 
 // DropStmt represents a DROP statement.
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/drop-table-transact-sql
@@ -598,10 +544,9 @@ type DropStmt struct {
 	OnDatabase   bool  // ON DATABASE (DROP TRIGGER for DDL triggers)
 	OnAllServer  bool  // ON ALL SERVER (DROP TRIGGER for DDL/logon triggers)
 	NoDependents bool  // WITH NO DEPENDENTS (DROP ASSEMBLY)
-	Loc          Loc
+	Loc
 }
 
-func (n *DropStmt) nodeTag()  {}
 func (n *DropStmt) stmtNode() {}
 
 // DropObjectType enumerates droppable object types.
@@ -646,10 +591,9 @@ type CreateIndexStmt struct {
 	Options      *List    // WITH options
 	OnFileGroup  string
 	FilestreamOn string // FILESTREAM_ON filegroup
-	Loc          Loc
+	Loc
 }
 
-func (n *CreateIndexStmt) nodeTag()  {}
 func (n *CreateIndexStmt) stmtNode() {}
 
 // IndexColumn represents a column in an index definition.
@@ -657,10 +601,8 @@ type IndexColumn struct {
 	Name    string
 	Expr    ExprNode // expression for computed indexes
 	SortDir SortDirection
-	Loc     Loc
+	Loc
 }
-
-func (n *IndexColumn) nodeTag() {}
 
 // SortDirection enumerates sort directions.
 type SortDirection int
@@ -681,10 +623,9 @@ type CreateViewStmt struct {
 	WithCheck     bool     // WITH CHECK OPTION
 	SchemaBinding bool     // WITH SCHEMABINDING
 	Options       *List    // WITH options (SCHEMABINDING, VIEW_METADATA, ENCRYPTION)
-	Loc           Loc
+	Loc
 }
 
-func (n *CreateViewStmt) nodeTag()  {}
 func (n *CreateViewStmt) stmtNode() {}
 
 // CreateTriggerStmt represents a CREATE TRIGGER statement.
@@ -729,20 +670,17 @@ type CreateTriggerStmt struct {
 	NotForReplication bool      // NOT FOR REPLICATION
 	ExternalName      string    // EXTERNAL NAME assembly_name.class_name.method_name (CLR trigger)
 	Body              Node      // statement body (BeginEndStmt or single stmt)
-	Loc               Loc
+	Loc
 }
 
-func (n *CreateTriggerStmt) nodeTag()  {}
 func (n *CreateTriggerStmt) stmtNode() {}
 
 // TriggerEvent represents a typed event in a trigger event list.
 // Replaces nodes.String for INSERT, UPDATE, DELETE, LOGON, and DDL event types.
 type TriggerEvent struct {
 	Name string // event name: "INSERT", "UPDATE", "DELETE", "LOGON", or DDL event type
-	Loc  Loc
+	Loc
 }
-
-func (n *TriggerEvent) nodeTag() {}
 
 // TriggerOption represents a typed WITH option in a CREATE TRIGGER statement.
 // Replaces nodes.String for ENCRYPTION, EXECUTE AS, NATIVE_COMPILATION, SCHEMABINDING.
@@ -755,10 +693,8 @@ func (n *TriggerEvent) nodeTag() {}
 type TriggerOption struct {
 	Name  string // option name
 	Value string // option value (for EXECUTE AS)
-	Loc   Loc
+	Loc
 }
-
-func (n *TriggerOption) nodeTag() {}
 
 // EnableDisableTriggerStmt represents ENABLE TRIGGER or DISABLE TRIGGER.
 //
@@ -774,10 +710,9 @@ type EnableDisableTriggerStmt struct {
 	OnObject    *TableRef // ON table/view name (nil for DATABASE/ALL SERVER)
 	OnDatabase  bool      // ON DATABASE
 	OnAllServer bool      // ON ALL SERVER
-	Loc         Loc
+	Loc
 }
 
-func (n *EnableDisableTriggerStmt) nodeTag()  {}
 func (n *EnableDisableTriggerStmt) stmtNode() {}
 
 // BulkInsertStmt represents a BULK INSERT statement.
@@ -791,10 +726,9 @@ type BulkInsertStmt struct {
 	Table    *TableRef
 	DataFile string // 'file_path'
 	Options  *List  // WITH options as key=value or flag strings
-	Loc      Loc
+	Loc
 }
 
-func (n *BulkInsertStmt) nodeTag()  {}
 func (n *BulkInsertStmt) stmtNode() {}
 
 // CreateFunctionStmt represents a CREATE FUNCTION statement.
@@ -809,20 +743,17 @@ type CreateFunctionStmt struct {
 	Options      *List  // WITH options
 	ExternalName string // EXTERNAL NAME assembly.class.method (CLR)
 	OrderClause  *List  // ORDER (...) for CLR table-valued functions
-	Loc          Loc
+	Loc
 }
 
-func (n *CreateFunctionStmt) nodeTag()  {}
 func (n *CreateFunctionStmt) stmtNode() {}
 
 // ReturnsTableDef represents RETURNS TABLE (...) in a function definition.
 type ReturnsTableDef struct {
 	Columns  *List  // list of ColumnDef for inline table-valued function
 	Variable string // @variable for multi-statement TVF
-	Loc      Loc
+	Loc
 }
-
-func (n *ReturnsTableDef) nodeTag() {}
 
 // ParamDef represents a parameter definition.
 type ParamDef struct {
@@ -834,10 +765,8 @@ type ParamDef struct {
 	Default  ExprNode // = default_value
 	Output   bool     // OUTPUT keyword
 	ReadOnly bool     // READONLY keyword
-	Loc      Loc
+	Loc
 }
-
-func (n *ParamDef) nodeTag() {}
 
 // CreateProcedureStmt represents a CREATE PROCEDURE statement.
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-procedure-transact-sql
@@ -850,10 +779,9 @@ type CreateProcedureStmt struct {
 	Options        *List  // WITH options
 	ForReplication bool   // FOR REPLICATION
 	ExternalName   string // EXTERNAL NAME assembly.class.method (CLR)
-	Loc            Loc
+	Loc
 }
 
-func (n *CreateProcedureStmt) nodeTag()  {}
 func (n *CreateProcedureStmt) stmtNode() {}
 
 // CreateDatabaseStmt represents a CREATE DATABASE statement.
@@ -871,10 +799,9 @@ type CreateDatabaseStmt struct {
 	ForAttachRebuildLog bool   // FOR ATTACH_REBUILD_LOG
 	SnapshotOf          string // AS SNAPSHOT OF source_database
 	Options             *List  // legacy options field (kept for backward compat)
-	Loc                 Loc
+	Loc
 }
 
-func (n *CreateDatabaseStmt) nodeTag()  {}
 func (n *CreateDatabaseStmt) stmtNode() {}
 
 // DatabaseOption represents a structured option in CREATE DATABASE WITH or FOR ATTACH WITH.
@@ -903,10 +830,8 @@ type DatabaseOption struct {
 	// For PERSISTENT_LOG_BUFFER = ON (DIRECTORY_NAME = 'path')
 	PersistentLogDir string // DIRECTORY_NAME value
 
-	Loc Loc
+	Loc
 }
-
-func (n *DatabaseOption) nodeTag() {}
 
 // SizeValue represents a structured size value with numeric part and optional unit.
 //
@@ -914,10 +839,8 @@ func (n *DatabaseOption) nodeTag() {}
 type SizeValue struct {
 	Value string // numeric value (e.g. "10", "100", "5")
 	Unit  string // unit suffix: "KB", "MB", "GB", "TB", "%", or "" for bare number
-	Loc   Loc
+	Loc
 }
-
-func (n *SizeValue) nodeTag() {}
 
 // DatabaseFileSpec represents a file specification in CREATE DATABASE.
 //
@@ -934,10 +857,8 @@ type DatabaseFileSpec struct {
 	MaxSizeUnlimited bool       // MAXSIZE = UNLIMITED
 	FileGrowth       *SizeValue // e.g. 5 MB or 10 %
 	Offline          bool       // OFFLINE flag (for ALTER DATABASE MODIFY FILE)
-	Loc              Loc
+	Loc
 }
-
-func (n *DatabaseFileSpec) nodeTag() {}
 
 // DatabaseFilegroup represents a FILEGROUP clause in CREATE DATABASE.
 //
@@ -950,10 +871,8 @@ type DatabaseFilegroup struct {
 	ContainsMemoryOptimized bool
 	IsDefault               bool
 	Files                   *List // list of *DatabaseFileSpec
-	Loc                     Loc
+	Loc
 }
-
-func (n *DatabaseFilegroup) nodeTag() {}
 
 // AlterDatabaseStmt represents an ALTER DATABASE statement.
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-transact-sql
@@ -980,10 +899,9 @@ type AlterDatabaseStmt struct {
 	TargetName  string // file/filegroup/collation name (context-dependent)
 	NewName     string // for MODIFY NAME or MODIFY FILEGROUP NAME
 	Termination string // WITH termination clause (e.g. "ROLLBACK IMMEDIATE")
-	Loc         Loc
+	Loc
 }
 
-func (n *AlterDatabaseStmt) nodeTag()  {}
 func (n *AlterDatabaseStmt) stmtNode() {}
 
 // AlterIndexStmt represents an ALTER INDEX statement.
@@ -997,10 +915,9 @@ type AlterIndexStmt struct {
 	Action    string    // REBUILD, REORGANIZE, DISABLE, SET, RESUME, PAUSE, ABORT
 	Partition string    // partition number or "ALL" (empty if not specified)
 	Options   *List     // WITH options as String nodes (key=value or key)
-	Loc       Loc
+	Loc
 }
 
-func (n *AlterIndexStmt) nodeTag()  {}
 func (n *AlterIndexStmt) stmtNode() {}
 
 // TruncateStmt represents a TRUNCATE TABLE statement.
@@ -1008,10 +925,9 @@ func (n *AlterIndexStmt) stmtNode() {}
 type TruncateStmt struct {
 	Table      *TableRef
 	Partitions *List // WITH (PARTITIONS (range [,...n]))
-	Loc        Loc
+	Loc
 }
 
-func (n *TruncateStmt) nodeTag()  {}
 func (n *TruncateStmt) stmtNode() {}
 
 // ---------- Control flow statements ----------
@@ -1020,10 +936,9 @@ func (n *TruncateStmt) stmtNode() {}
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/declare-local-variable-transact-sql
 type DeclareStmt struct {
 	Variables *List // list of VariableDecl
-	Loc       Loc
+	Loc
 }
 
-func (n *DeclareStmt) nodeTag()  {}
 func (n *DeclareStmt) stmtNode() {}
 
 // VariableDecl represents a variable declaration in DECLARE.
@@ -1034,10 +949,8 @@ type VariableDecl struct {
 	IsTable  bool      // TABLE type
 	TableDef *List     // column defs for table variable
 	IsCursor bool      // CURSOR
-	Loc      Loc
+	Loc
 }
-
-func (n *VariableDecl) nodeTag() {}
 
 // SetStmt represents a SET statement.
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/set-local-variable-transact-sql
@@ -1047,10 +960,9 @@ type SetStmt struct {
 	Operator string             // "=" (default), "+=", "-=", "*=", "/=", "%=", "&=", "^=", "|="
 	Value    ExprNode           // expression; for a method call, a FuncCallExpr naming the method
 	Cursor   *DeclareCursorStmt // SET @variable = CURSOR ...: the cursor definition (no name)
-	Loc      Loc
+	Loc
 }
 
-func (n *SetStmt) nodeTag()  {}
 func (n *SetStmt) stmtNode() {}
 
 // IfStmt represents an IF...ELSE statement.
@@ -1059,10 +971,9 @@ type IfStmt struct {
 	Condition ExprNode
 	Then      StmtNode // single statement or BeginEndStmt
 	Else      StmtNode // optional ELSE branch
-	Loc       Loc
+	Loc
 }
 
-func (n *IfStmt) nodeTag()  {}
 func (n *IfStmt) stmtNode() {}
 
 // WhileStmt represents a WHILE loop.
@@ -1070,10 +981,9 @@ func (n *IfStmt) stmtNode() {}
 type WhileStmt struct {
 	Condition ExprNode
 	Body      StmtNode
-	Loc       Loc
+	Loc
 }
 
-func (n *WhileStmt) nodeTag()  {}
 func (n *WhileStmt) stmtNode() {}
 
 // BeginEndStmt represents a BEGIN...END block.
@@ -1083,10 +993,9 @@ type BeginEndStmt struct {
 	// a natively compiled module (list of *AtomicBlockOption); nil for a
 	// plain BEGIN ... END.
 	AtomicOptions *List
-	Loc           Loc
+	Loc
 }
 
-func (n *BeginEndStmt) nodeTag()  {}
 func (n *BeginEndStmt) stmtNode() {}
 
 // AtomicBlockOption is one option of BEGIN ATOMIC WITH (...): TRANSACTION
@@ -1095,63 +1004,55 @@ func (n *BeginEndStmt) stmtNode() {}
 type AtomicBlockOption struct {
 	Name  string // option name, e.g. "TRANSACTION ISOLATION LEVEL"
 	Value string // e.g. "SNAPSHOT", "us_english", "ON"
-	Loc   Loc
+	Loc
 }
-
-func (n *AtomicBlockOption) nodeTag() {}
 
 // TryCatchStmt represents BEGIN TRY...END TRY BEGIN CATCH...END CATCH.
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/try-catch-transact-sql
 type TryCatchStmt struct {
 	TryBlock   *List
 	CatchBlock *List
-	Loc        Loc
+	Loc
 }
 
-func (n *TryCatchStmt) nodeTag()  {}
 func (n *TryCatchStmt) stmtNode() {}
 
 // ReturnStmt represents a RETURN statement.
 type ReturnStmt struct {
 	Value ExprNode // optional return expression
-	Loc   Loc
+	Loc
 }
 
-func (n *ReturnStmt) nodeTag()  {}
 func (n *ReturnStmt) stmtNode() {}
 
 // BreakStmt represents a BREAK statement.
 type BreakStmt struct {
-	Loc Loc
+	Loc
 }
 
-func (n *BreakStmt) nodeTag()  {}
 func (n *BreakStmt) stmtNode() {}
 
 // ContinueStmt represents a CONTINUE statement.
 type ContinueStmt struct {
-	Loc Loc
+	Loc
 }
 
-func (n *ContinueStmt) nodeTag()  {}
 func (n *ContinueStmt) stmtNode() {}
 
 // GotoStmt represents a GOTO label statement.
 type GotoStmt struct {
 	Label string
-	Loc   Loc
+	Loc
 }
 
-func (n *GotoStmt) nodeTag()  {}
 func (n *GotoStmt) stmtNode() {}
 
 // LabelStmt represents a label: statement.
 type LabelStmt struct {
 	Label string
-	Loc   Loc
+	Loc
 }
 
-func (n *LabelStmt) nodeTag()  {}
 func (n *LabelStmt) stmtNode() {}
 
 // WaitForStmt represents a WAITFOR statement.
@@ -1170,10 +1071,9 @@ type WaitForStmt struct {
 	Value     ExprNode // time expression for DELAY/TIME
 	InnerStmt StmtNode // for WAITFOR ( receive_statement | get_conversation_group_statement )
 	Timeout   ExprNode // TIMEOUT value
-	Loc       Loc
+	Loc
 }
 
-func (n *WaitForStmt) nodeTag()  {}
 func (n *WaitForStmt) stmtNode() {}
 
 // ---------- Execution / utility statements ----------
@@ -1192,10 +1092,9 @@ type ExecStmt struct {
 	AtServer     string   // AT linked_server_name
 	AtDataSource string   // AT DATA_SOURCE data_source_name
 	WithOptions  *List    // WITH RECOMPILE, RESULT SETS ...
-	Loc          Loc
+	Loc
 }
 
-func (n *ExecStmt) nodeTag()  {}
 func (n *ExecStmt) stmtNode() {}
 
 // ExecArg represents an argument in EXEC.
@@ -1204,18 +1103,15 @@ type ExecArg struct {
 	Value     ExprNode
 	Output    bool // OUTPUT keyword
 	IsDefault bool // DEFAULT keyword
-	Loc       Loc
+	Loc
 }
-
-func (n *ExecArg) nodeTag() {}
 
 // PrintStmt represents a PRINT statement.
 type PrintStmt struct {
 	Expr ExprNode
-	Loc  Loc
+	Loc
 }
 
-func (n *PrintStmt) nodeTag()  {}
 func (n *PrintStmt) stmtNode() {}
 
 // RaiseErrorStmt represents a RAISERROR statement.
@@ -1226,10 +1122,9 @@ type RaiseErrorStmt struct {
 	State    ExprNode
 	Args     *List // optional formatting args
 	Options  *List // WITH options (LOG, NOWAIT, SETERROR)
-	Loc      Loc
+	Loc
 }
 
-func (n *RaiseErrorStmt) nodeTag()  {}
 func (n *RaiseErrorStmt) stmtNode() {}
 
 // ThrowStmt represents a THROW statement.
@@ -1238,28 +1133,25 @@ type ThrowStmt struct {
 	ErrorNumber ExprNode
 	Message     ExprNode
 	State       ExprNode
-	Loc         Loc
+	Loc
 }
 
-func (n *ThrowStmt) nodeTag()  {}
 func (n *ThrowStmt) stmtNode() {}
 
 // UseStmt represents a USE database statement.
 type UseStmt struct {
 	Database string
-	Loc      Loc
+	Loc
 }
 
-func (n *UseStmt) nodeTag()  {}
 func (n *UseStmt) stmtNode() {}
 
 // GoStmt represents a GO batch separator.
 type GoStmt struct {
 	Count int // optional repeat count
-	Loc   Loc
+	Loc
 }
 
-func (n *GoStmt) nodeTag()  {}
 func (n *GoStmt) stmtNode() {}
 
 // ---------- Transaction statements ----------
@@ -1269,39 +1161,35 @@ type BeginTransStmt struct {
 	Name            string
 	WithMark        bool   // WITH MARK
 	MarkDescription string // optional description after WITH MARK
-	Loc             Loc
+	Loc
 }
 
-func (n *BeginTransStmt) nodeTag()  {}
 func (n *BeginTransStmt) stmtNode() {}
 
 // CommitTransStmt represents COMMIT TRANSACTION.
 type CommitTransStmt struct {
 	Name              string
 	DelayedDurability string // OFF or ON, empty if not specified
-	Loc               Loc
+	Loc
 }
 
-func (n *CommitTransStmt) nodeTag()  {}
 func (n *CommitTransStmt) stmtNode() {}
 
 // RollbackTransStmt represents ROLLBACK TRANSACTION.
 type RollbackTransStmt struct {
 	Name      string
 	Savepoint string
-	Loc       Loc
+	Loc
 }
 
-func (n *RollbackTransStmt) nodeTag()  {}
 func (n *RollbackTransStmt) stmtNode() {}
 
 // SaveTransStmt represents SAVE TRANSACTION.
 type SaveTransStmt struct {
 	Name string
-	Loc  Loc
+	Loc
 }
 
-func (n *SaveTransStmt) nodeTag()  {}
 func (n *SaveTransStmt) stmtNode() {}
 
 // ---------- Security statements ----------
@@ -1320,10 +1208,9 @@ type SecurityStmt struct {
 	Name        string   // principal name
 	Options     *List    // list of *SecurityPrincipalOption nodes
 	WhereClause ExprNode // WHERE predicate (for SERVER AUDIT)
-	Loc         Loc
+	Loc
 }
 
-func (n *SecurityStmt) nodeTag()  {}
 func (n *SecurityStmt) stmtNode() {}
 
 // EndpointOption represents a typed key=value option in a CREATE/ALTER ENDPOINT statement.
@@ -1344,10 +1231,8 @@ func (n *SecurityStmt) stmtNode() {}
 type EndpointOption struct {
 	Name  string // option name (e.g., "AS", "FOR", "STATE", "AUTHENTICATION", "ENCRYPTION", "ROLE")
 	Value string // option value (may be empty for flag-like options)
-	Loc   Loc
+	Loc
 }
-
-func (n *EndpointOption) nodeTag() {}
 
 // AvailabilityGroupOption represents a typed option in a CREATE/ALTER AVAILABILITY GROUP statement.
 // Replaces nodes.String concatenations with structured Name + Value pairs.
@@ -1361,10 +1246,8 @@ func (n *EndpointOption) nodeTag() {}
 type AvailabilityGroupOption struct {
 	Name  string // option name (e.g., WITH, SET, REPLICA ON, ENDPOINT_URL)
 	Value string // option value (may be empty for flag-like options)
-	Loc   Loc
+	Loc
 }
-
-func (n *AvailabilityGroupOption) nodeTag() {}
 
 // AuditSpecAction represents a single ADD or DROP action in an AUDIT SPECIFICATION.
 //
@@ -1377,10 +1260,8 @@ type AuditSpecAction struct {
 	ClassName  string   // "OBJECT", "SCHEMA", "DATABASE" etc. (before ::)
 	Securable  string   // fully qualified securable name (after :: or after ON without class)
 	Principals []string // principal names (after BY)
-	Loc        Loc
+	Loc
 }
-
-func (n *AuditSpecAction) nodeTag() {}
 
 // SecurityPrincipalOption represents a single structured option for security principal statements.
 //
@@ -1404,10 +1285,8 @@ type SecurityPrincipalOption struct {
 	Unlock      bool   // UNLOCK (ALTER LOGIN)
 	OldPassword string // OLD_PASSWORD = 'old' (ALTER LOGIN)
 
-	Loc Loc
+	Loc
 }
-
-func (n *SecurityPrincipalOption) nodeTag() {}
 
 // EventNotificationOption represents a structured option for EVENT NOTIFICATION statements.
 //
@@ -1425,10 +1304,8 @@ type EventNotificationOption struct {
 	ServiceName    string   // TO SERVICE 'broker_service'
 	BrokerInstance string   // broker_instance_specifier
 	ExtraNames     []string // additional names (for DROP with multiple names)
-	Loc            Loc
+	Loc
 }
-
-func (n *EventNotificationOption) nodeTag() {}
 
 // ResourceGovernorOption represents a structured non-WITH option for Resource Governor statements.
 //
@@ -1440,10 +1317,8 @@ func (n *EventNotificationOption) nodeTag() {}
 type ResourceGovernorOption struct {
 	Name  string // option keyword (e.g., "USING", "EXTERNAL", "RECONFIGURE", "DISABLE", "RESET")
 	Value string // option value (e.g., pool name, "STATISTICS", qualified name)
-	Loc   Loc
+	Loc
 }
-
-func (n *ResourceGovernorOption) nodeTag() {}
 
 // ExternalOption represents a structured key=value option for external object statements.
 //
@@ -1451,10 +1326,8 @@ func (n *ResourceGovernorOption) nodeTag() {}
 type ExternalOption struct {
 	Key   string // option key (e.g., "LOCATION", "CREDENTIAL")
 	Value string // option value
-	Loc   Loc
+	Loc
 }
-
-func (n *ExternalOption) nodeTag() {}
 
 // CreateSchemaStmt represents CREATE SCHEMA.
 //
@@ -1463,10 +1336,9 @@ type CreateSchemaStmt struct {
 	Name          string // schema name (may be empty if AUTHORIZATION only)
 	Authorization string // AUTHORIZATION owner_name (may be empty)
 	Elements      *List  // optional schema elements (CREATE/GRANT/REVOKE/DENY)
-	Loc           Loc
+	Loc
 }
 
-func (n *CreateSchemaStmt) nodeTag()  {}
 func (n *CreateSchemaStmt) stmtNode() {}
 
 // AlterSchemaStmt represents ALTER SCHEMA.
@@ -1478,10 +1350,9 @@ type AlterSchemaStmt struct {
 	TransferEntity string // dot-qualified entity name
 	TransferSchema string // optional source schema name (preserves dots inside identifiers)
 	TransferObject string // target object name (preserves dots inside identifiers)
-	Loc            Loc
+	Loc
 }
 
-func (n *AlterSchemaStmt) nodeTag()  {}
 func (n *AlterSchemaStmt) stmtNode() {}
 
 // CreateTypeStmt represents CREATE TYPE.
@@ -1494,10 +1365,9 @@ type CreateTypeStmt struct {
 	ExternalName    string    // EXTERNAL NAME assembly.class
 	TableDef        *List     // AS TABLE (...) column/constraint definitions
 	MemoryOptimized bool      // WITH (MEMORY_OPTIMIZED = ON)
-	Loc             Loc
+	Loc
 }
 
-func (n *CreateTypeStmt) nodeTag()  {}
 func (n *CreateTypeStmt) stmtNode() {}
 
 // TableTypeIndex represents an INDEX clause within CREATE TYPE AS TABLE.
@@ -1516,10 +1386,8 @@ type TableTypeIndex struct {
 	BucketCount ExprNode // BUCKET_COUNT for hash index
 	Columns     *List    // IndexColumn list
 	IncludeCols *List    // INCLUDE columns (string names)
-	Loc         Loc
+	Loc
 }
-
-func (n *TableTypeIndex) nodeTag() {}
 
 // CreateSequenceStmt represents CREATE SEQUENCE.
 //
@@ -1539,10 +1407,9 @@ type CreateSequenceStmt struct {
 	Cache       ExprNode  // CACHE n
 	HasCache    bool      // true when CACHE was explicitly specified (with or without a size)
 	NoCache     bool      // NO CACHE
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateSequenceStmt) nodeTag()  {}
 func (n *CreateSequenceStmt) stmtNode() {}
 
 // AlterSequenceStmt represents ALTER SEQUENCE.
@@ -1561,10 +1428,9 @@ type AlterSequenceStmt struct {
 	Cache       ExprNode  // CACHE n
 	HasCache    bool      // true when CACHE was explicitly specified (with or without a size)
 	NoCache     bool      // NO CACHE
-	Loc         Loc
+	Loc
 }
 
-func (n *AlterSequenceStmt) nodeTag()  {}
 func (n *AlterSequenceStmt) stmtNode() {}
 
 // CreateSynonymStmt represents CREATE SYNONYM.
@@ -1573,10 +1439,9 @@ func (n *AlterSequenceStmt) stmtNode() {}
 type CreateSynonymStmt struct {
 	Name   *TableRef // [schema.]synonym_name
 	Target *TableRef // FOR [server.][database.][schema.]object
-	Loc    Loc
+	Loc
 }
 
-func (n *CreateSynonymStmt) nodeTag()  {}
 func (n *CreateSynonymStmt) stmtNode() {}
 
 // GrantStmt represents GRANT/REVOKE/DENY.
@@ -1590,10 +1455,9 @@ type GrantStmt struct {
 	WithGrant      bool   // WITH GRANT OPTION
 	AsPrincipal    string // AS principal
 	CascadeOpt     bool   // CASCADE
-	Loc            Loc
+	Loc
 }
 
-func (n *GrantStmt) nodeTag()  {}
 func (n *GrantStmt) stmtNode() {}
 
 // GrantType enumerates grant statement types.
@@ -1612,10 +1476,9 @@ type BinaryExpr struct {
 	Op    BinaryOp
 	Left  ExprNode
 	Right ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (n *BinaryExpr) nodeTag()  {}
 func (n *BinaryExpr) exprNode() {}
 
 // BinaryOp enumerates binary operators.
@@ -1648,10 +1511,9 @@ const (
 type UnaryExpr struct {
 	Op      UnaryOp
 	Operand ExprNode
-	Loc     Loc
+	Loc
 }
 
-func (n *UnaryExpr) nodeTag()  {}
 func (n *UnaryExpr) exprNode() {}
 
 // UnaryOp enumerates unary operators.
@@ -1677,10 +1539,9 @@ type FuncCallExpr struct {
 	WithArrayWrapper bool
 	Over             *OverClause
 	Within           *List // WITHIN GROUP (ORDER BY ...)
-	Loc              Loc
+	Loc
 }
 
-func (n *FuncCallExpr) nodeTag()   {}
 func (n *FuncCallExpr) exprNode()  {}
 func (n *FuncCallExpr) tableExpr() {} // table-valued functions can appear in FROM
 
@@ -1688,20 +1549,18 @@ func (n *FuncCallExpr) tableExpr() {} // table-valued functions can appear in FR
 // as DATEADD, DATEDIFF, DATEPART, DATENAME, DATETRUNC, and DATE_BUCKET.
 type DatePart struct {
 	Name string
-	Loc  Loc
+	Loc
 }
 
-func (n *DatePart) nodeTag()  {}
 func (n *DatePart) exprNode() {}
 
 // NextValueForExpr represents NEXT VALUE FOR sequence_name.
 type NextValueForExpr struct {
 	Sequence *TableRef
 	Over     *OverClause
-	Loc      Loc
+	Loc
 }
 
-func (n *NextValueForExpr) nodeTag()  {}
 func (n *NextValueForExpr) exprNode() {}
 
 // ParseExpr represents PARSE or TRY_PARSE.
@@ -1710,20 +1569,18 @@ type ParseExpr struct {
 	Expr     ExprNode
 	DataType *DataType
 	Culture  ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (n *ParseExpr) nodeTag()  {}
 func (n *ParseExpr) exprNode() {}
 
 // JsonKeyValueExpr represents JSON_OBJECT key:value entries.
 type JsonKeyValueExpr struct {
 	Key   ExprNode
 	Value ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (n *JsonKeyValueExpr) nodeTag()  {}
 func (n *JsonKeyValueExpr) exprNode() {}
 
 // CaseExpr represents a CASE expression.
@@ -1732,20 +1589,18 @@ type CaseExpr struct {
 	Arg      ExprNode // simple CASE argument, nil for searched CASE
 	WhenList *List    // list of CaseWhen
 	ElseExpr ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (n *CaseExpr) nodeTag()  {}
 func (n *CaseExpr) exprNode() {}
 
 // CaseWhen represents a WHEN clause in CASE.
 type CaseWhen struct {
 	Condition ExprNode
 	Result    ExprNode
-	Loc       Loc
+	Loc
 }
 
-func (n *CaseWhen) nodeTag()  {}
 func (n *CaseWhen) exprNode() {}
 
 // BetweenExpr represents expr BETWEEN low AND high.
@@ -1754,10 +1609,9 @@ type BetweenExpr struct {
 	Low  ExprNode
 	High ExprNode
 	Not  bool
-	Loc  Loc
+	Loc
 }
 
-func (n *BetweenExpr) nodeTag()  {}
 func (n *BetweenExpr) exprNode() {}
 
 // InExpr represents expr IN (values...) or expr IN (subquery).
@@ -1766,10 +1620,9 @@ type InExpr struct {
 	List     *List    // value list
 	Subquery ExprNode // subquery (SubqueryExpr)
 	Not      bool
-	Loc      Loc
+	Loc
 }
 
-func (n *InExpr) nodeTag()  {}
 func (n *InExpr) exprNode() {}
 
 // LikeExpr represents expr LIKE pattern.
@@ -1779,10 +1632,9 @@ type LikeExpr struct {
 	Escape       ExprNode
 	Not          bool
 	EscapeBraced bool // ESCAPE given as the ODBC escape { ESCAPE <expr> }
-	Loc          Loc
+	Loc
 }
 
-func (n *LikeExpr) nodeTag()  {}
 func (n *LikeExpr) exprNode() {}
 
 // IsExpr represents IS NULL, IS NOT NULL, IS [NOT] DISTINCT FROM ..., etc.
@@ -1790,10 +1642,9 @@ type IsExpr struct {
 	Expr     ExprNode
 	TestType IsTestType
 	Value    ExprNode // right operand of IS [NOT] DISTINCT FROM, nil otherwise
-	Loc      Loc
+	Loc
 }
 
-func (n *IsExpr) nodeTag()  {}
 func (n *IsExpr) exprNode() {}
 
 // IsTestType enumerates IS test types.
@@ -1835,10 +1686,9 @@ type OdbcFunctionCallExpr struct {
 	Args    *List  // arguments, if any
 	Convert string // CONVERT's target type (odbcConvertSpecification), "" otherwise
 	Extract string // EXTRACT's element, the identifier before FROM, "" otherwise
-	Loc     Loc
+	Loc
 }
 
-func (n *OdbcFunctionCallExpr) nodeTag()  {}
 func (n *OdbcFunctionCallExpr) exprNode() {}
 
 // OdbcLiteralExpr represents an ODBC literal escape.
@@ -1850,10 +1700,9 @@ func (n *OdbcFunctionCallExpr) exprNode() {}
 type OdbcLiteralExpr struct {
 	Kind  string   // the kind as written: d, t or ts
 	Value *Literal // the string literal the kind applies to
-	Loc   Loc
+	Loc
 }
 
-func (n *OdbcLiteralExpr) nodeTag()  {}
 func (n *OdbcLiteralExpr) exprNode() {}
 
 // GraphMatchPredicate is a MATCH ( <pattern> ) predicate of a search
@@ -1867,10 +1716,9 @@ func (n *OdbcLiteralExpr) exprNode() {}
 type GraphMatchPredicate struct {
 	Expression ExprNode // the pattern: *GraphMatchCompositeExpr, *GraphMatchLastNodePredicate,
 	// *GraphMatchRecursivePredicate, or an AND of them in a *BinaryExpr
-	Loc Loc
+	Loc
 }
 
-func (n *GraphMatchPredicate) nodeTag()  {}
 func (n *GraphMatchPredicate) exprNode() {}
 
 // GraphMatchNodeExpr is a node of a graph pattern: a node's alias, or
@@ -1880,10 +1728,9 @@ func (n *GraphMatchPredicate) exprNode() {}
 type GraphMatchNodeExpr struct {
 	Node         string // the node's alias
 	UsesLastNode bool   // written LAST_NODE ( <alias> )
-	Loc          Loc
+	Loc
 }
 
-func (n *GraphMatchNodeExpr) nodeTag()  {}
 func (n *GraphMatchNodeExpr) exprNode() {}
 
 // GraphMatchCompositeExpr is one step of a graph pattern: from a node, over
@@ -1898,10 +1745,9 @@ type GraphMatchCompositeExpr struct {
 	Edge         string // the edge's alias inside the parentheses
 	Right        *GraphMatchNodeExpr
 	ArrowOnRight bool
-	Loc          Loc
+	Loc
 }
 
-func (n *GraphMatchCompositeExpr) nodeTag()  {}
 func (n *GraphMatchCompositeExpr) exprNode() {}
 
 // GraphMatchLastNodePredicate is the graph pattern LAST_NODE (a) = LAST_NODE (b),
@@ -1911,10 +1757,9 @@ func (n *GraphMatchCompositeExpr) exprNode() {}
 type GraphMatchLastNodePredicate struct {
 	Left  *GraphMatchNodeExpr
 	Right *GraphMatchNodeExpr
-	Loc   Loc
+	Loc
 }
 
-func (n *GraphMatchLastNodePredicate) nodeTag()  {}
 func (n *GraphMatchLastNodePredicate) exprNode() {}
 
 // GraphMatchRecursivePredicate is SHORTEST_PATH ( ... ), which runs a graph
@@ -1931,19 +1776,17 @@ type GraphMatchRecursivePredicate struct {
 	IsPlusSign   bool     // the '+' quantifier, rather than { n , m }
 	Lower        *Literal // lower limit of { n , m }
 	Upper        *Literal // upper limit of { n , m }
-	Loc          Loc
+	Loc
 }
 
-func (n *GraphMatchRecursivePredicate) nodeTag()  {}
 func (n *GraphMatchRecursivePredicate) exprNode() {}
 
 // ExistsExpr represents EXISTS (subquery).
 type ExistsExpr struct {
 	Subquery StmtNode
-	Loc      Loc
+	Loc
 }
 
-func (n *ExistsExpr) nodeTag()  {}
 func (n *ExistsExpr) exprNode() {}
 
 // FullTextFunc enumerates the full-text function variants used by both
@@ -1972,20 +1815,18 @@ type FullTextPredicate struct {
 	PropertyName *Literal // set when PROPERTY(col, 'name') was used; else nil
 	Value        ExprNode // *Literal (string) or *VariableRef
 	LanguageTerm ExprNode // optional LANGUAGE <expr>
-	Loc          Loc
+	Loc
 }
 
-func (n *FullTextPredicate) nodeTag()  {}
 func (n *FullTextPredicate) exprNode() {}
 
 // CastExpr represents CAST(expr AS type).
 type CastExpr struct {
 	Expr     ExprNode
 	DataType *DataType
-	Loc      Loc
+	Loc
 }
 
-func (n *CastExpr) nodeTag()  {}
 func (n *CastExpr) exprNode() {}
 
 // ConvertExpr represents CONVERT(type, expr [, style]).
@@ -1993,20 +1834,18 @@ type ConvertExpr struct {
 	DataType *DataType
 	Expr     ExprNode
 	Style    ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (n *ConvertExpr) nodeTag()  {}
 func (n *ConvertExpr) exprNode() {}
 
 // TryCastExpr represents TRY_CAST(expr AS type).
 type TryCastExpr struct {
 	Expr     ExprNode
 	DataType *DataType
-	Loc      Loc
+	Loc
 }
 
-func (n *TryCastExpr) nodeTag()  {}
 func (n *TryCastExpr) exprNode() {}
 
 // TryConvertExpr represents TRY_CONVERT(type, expr [, style]).
@@ -2014,29 +1853,26 @@ type TryConvertExpr struct {
 	DataType *DataType
 	Expr     ExprNode
 	Style    ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (n *TryConvertExpr) nodeTag()  {}
 func (n *TryConvertExpr) exprNode() {}
 
 // CoalesceExpr represents COALESCE(expr, expr, ...).
 type CoalesceExpr struct {
 	Args *List
-	Loc  Loc
+	Loc
 }
 
-func (n *CoalesceExpr) nodeTag()  {}
 func (n *CoalesceExpr) exprNode() {}
 
 // NullifExpr represents NULLIF(expr1, expr2).
 type NullifExpr struct {
 	Left  ExprNode
 	Right ExprNode
-	Loc   Loc
+	Loc
 }
 
-func (n *NullifExpr) nodeTag()  {}
 func (n *NullifExpr) exprNode() {}
 
 // IifExpr represents IIF(condition, true_val, false_val).
@@ -2044,10 +1880,9 @@ type IifExpr struct {
 	Condition ExprNode
 	TrueVal   ExprNode
 	FalseVal  ExprNode
-	Loc       Loc
+	Loc
 }
 
-func (n *IifExpr) nodeTag()  {}
 func (n *IifExpr) exprNode() {}
 
 // ColumnRef represents a column reference (possibly qualified).
@@ -2057,28 +1892,25 @@ type ColumnRef struct {
 	Schema   string
 	Table    string
 	Column   string
-	Loc      Loc
+	Loc
 }
 
-func (n *ColumnRef) nodeTag()  {}
 func (n *ColumnRef) exprNode() {}
 
 // VariableRef represents @variable or @@systemvariable.
 type VariableRef struct {
 	Name string // includes @ or @@ prefix
-	Loc  Loc
+	Loc
 }
 
-func (n *VariableRef) nodeTag()  {}
 func (n *VariableRef) exprNode() {}
 
 // StarExpr represents * in SELECT.
 type StarExpr struct {
 	Qualifier string // optional table qualifier
-	Loc       Loc
+	Loc
 }
 
-func (n *StarExpr) nodeTag()  {}
 func (n *StarExpr) exprNode() {}
 
 // Literal represents a literal value.
@@ -2087,10 +1919,9 @@ type Literal struct {
 	Str     string
 	Ival    int64
 	IsNChar bool // N'...' string
-	Loc     Loc
+	Loc
 }
 
-func (n *Literal) nodeTag()  {}
 func (n *Literal) exprNode() {}
 
 // LiteralType enumerates literal types.
@@ -2108,10 +1939,9 @@ const (
 // SubqueryExpr represents a scalar subquery in an expression.
 type SubqueryExpr struct {
 	Query StmtNode // SelectStmt
-	Loc   Loc
+	Loc
 }
 
-func (n *SubqueryExpr) nodeTag()   {}
 func (n *SubqueryExpr) exprNode()  {}
 func (n *SubqueryExpr) tableExpr() {}
 
@@ -2128,10 +1958,9 @@ type SubqueryComparisonExpr struct {
 	Quantifier string       // "ALL", "SOME", or "ANY"
 	Distinct   DistinctKind // IS [NOT] DISTINCT FROM { ALL | SOME | ANY }, with Op unused
 	Subquery   StmtNode     // subquery (SelectStmt)
-	Loc        Loc
+	Loc
 }
 
-func (n *SubqueryComparisonExpr) nodeTag()  {}
 func (n *SubqueryComparisonExpr) exprNode() {}
 
 // CollateExpr represents a postfix COLLATE operator on an expression.
@@ -2142,10 +1971,9 @@ func (n *SubqueryComparisonExpr) exprNode() {}
 type CollateExpr struct {
 	Expr      ExprNode // the expression being collated
 	Collation string   // collation name or "database_default"
-	Loc       Loc
+	Loc
 }
 
-func (n *CollateExpr) nodeTag()  {}
 func (n *CollateExpr) exprNode() {}
 
 // AtTimeZoneExpr represents the AT TIME ZONE postfix expression.
@@ -2156,19 +1984,17 @@ func (n *CollateExpr) exprNode() {}
 type AtTimeZoneExpr struct {
 	Expr     ExprNode // the datetime expression
 	TimeZone ExprNode // the timezone expression (usually a string literal)
-	Loc      Loc
+	Loc
 }
 
-func (n *AtTimeZoneExpr) nodeTag()  {}
 func (n *AtTimeZoneExpr) exprNode() {}
 
 // ParenExpr represents a parenthesized expression.
 type ParenExpr struct {
 	Expr ExprNode
-	Loc  Loc
+	Loc
 }
 
-func (n *ParenExpr) nodeTag()  {}
 func (n *ParenExpr) exprNode() {}
 
 // ---------- Table/Name reference nodes ----------
@@ -2184,10 +2010,9 @@ type TableRef struct {
 	Hints    *List           // table hints: WITH (NOLOCK), WITH (INDEX(...)), etc.
 	Temporal *TemporalClause // FOR SYSTEM_TIME
 	ForPath  bool            // FOR PATH, which makes the table a graph path table
-	Loc      Loc
+	Loc
 }
 
-func (n *TableRef) nodeTag()   {}
 func (n *TableRef) tableExpr() {}
 
 // TableVarRef is a T-SQL table variable reference: @name [AS alias].
@@ -2196,10 +2021,9 @@ func (n *TableRef) tableExpr() {}
 type TableVarRef struct {
 	Name  string // includes leading '@'
 	Alias string
-	Loc   Loc
+	Loc
 }
 
-func (n *TableVarRef) nodeTag()   {}
 func (n *TableVarRef) tableExpr() {}
 
 // TableVarMethodCallRef is a T-SQL variable method-call table reference:
@@ -2212,10 +2036,9 @@ type TableVarMethodCallRef struct {
 	Args    []ExprNode
 	Alias   string
 	Columns []string
-	Loc     Loc
+	Loc
 }
 
-func (n *TableVarMethodCallRef) nodeTag()   {}
 func (n *TableVarMethodCallRef) tableExpr() {}
 
 // FullTextTableRef represents the T-SQL full-text rowset functions used as
@@ -2235,10 +2058,9 @@ type FullTextTableRef struct {
 	Language        ExprNode // optional LANGUAGE <expr>
 	TopN            ExprNode // optional integer literal or variable
 	Alias           string
-	Loc             Loc
+	Loc
 }
 
-func (n *FullTextTableRef) nodeTag()   {}
 func (n *FullTextTableRef) tableExpr() {}
 
 // SemanticFunc enumerates the T-SQL semantic table-valued functions.
@@ -2269,10 +2091,9 @@ type SemanticTableRef struct {
 	MatchedColumn *ColumnRef // only set for Details
 	MatchedKey    ExprNode   // only set for Details
 	Alias         string
-	Loc           Loc
+	Loc
 }
 
-func (n *SemanticTableRef) nodeTag()   {}
 func (n *SemanticTableRef) tableExpr() {}
 
 // PredictTableRef is PREDICT used as a table source: it scores the rows of
@@ -2293,10 +2114,9 @@ type PredictTableRef struct {
 	Runtime string    // "ONNX" for RUNTIME = ONNX; "" when absent
 	Columns *List     // WITH ( ... ): *RowsetColumnDef items
 	Alias   string
-	Loc     Loc
+	Loc
 }
 
-func (n *PredictTableRef) nodeTag()   {}
 func (n *PredictTableRef) tableExpr() {}
 
 // DataType represents a T-SQL data type reference.
@@ -2307,10 +2127,8 @@ type DataType struct {
 	Scale     ExprNode // e.g., DECIMAL(10, 2) -> 2
 	Length    ExprNode // e.g., VARCHAR(100) -> 100
 	MaxLength bool     // VARCHAR(MAX)
-	Loc       Loc
+	Loc
 }
-
-func (n *DataType) nodeTag() {}
 
 // ---------- FROM / JOIN nodes ----------
 
@@ -2324,10 +2142,9 @@ type JoinClause struct {
 	Right     TableExpr
 	Condition ExprNode // ON condition
 	Using     *List    // USING column list
-	Loc       Loc
+	Loc
 }
 
-func (n *JoinClause) nodeTag()   {}
 func (n *JoinClause) tableExpr() {}
 
 // JoinType enumerates join types.
@@ -2352,10 +2169,9 @@ type AliasedTableRef struct {
 	TableSample *TableSampleClause // optional TABLESAMPLE clause
 	Hints       *List              // table hints: WITH (NOLOCK), etc.
 	ForPath     bool               // FOR PATH after a derived table, which makes it a graph path table
-	Loc         Loc
+	Loc
 }
 
-func (n *AliasedTableRef) nodeTag()   {}
 func (n *AliasedTableRef) tableExpr() {}
 
 // AdHocTableRef is a table on an ad hoc data source, named in place of a
@@ -2366,10 +2182,9 @@ type AdHocTableRef struct {
 	DataSource *FuncCallExpr // OPENDATASOURCE ( provider_name , init_string )
 	Object     *TableRef     // database.schema.object; Database and Schema may be empty
 	Alias      string
-	Loc        Loc
+	Loc
 }
 
-func (n *AdHocTableRef) nodeTag()   {}
 func (n *AdHocTableRef) tableExpr() {}
 
 // RowsetColumnDef is a column of the WITH schema of OPENJSON, OPENXML, or
@@ -2390,10 +2205,8 @@ type RowsetColumnDef struct {
 	PathVar   *VariableRef
 	AsJSON    bool
 	Nullable  *NullableSpec
-	Loc       Loc
+	Loc
 }
-
-func (n *RowsetColumnDef) nodeTag() {}
 
 // ---------- Window / OVER clause ----------
 
@@ -2406,10 +2219,8 @@ type WindowDef struct {
 	OrderBy     *List  // ORDER BY items
 	Frame       *WindowFrame
 	RefName     string // reference to another named window
-	Loc         Loc
+	Loc
 }
-
-func (n *WindowDef) nodeTag() {}
 
 // OverClause represents an OVER clause for window functions.
 type OverClause struct {
@@ -2417,20 +2228,16 @@ type OverClause struct {
 	OrderBy     *List // ORDER BY items
 	WindowFrame *WindowFrame
 	WindowName  string // reference to named window
-	Loc         Loc
+	Loc
 }
-
-func (n *OverClause) nodeTag() {}
 
 // WindowFrame represents the frame specification of a window.
 type WindowFrame struct {
 	Type  WindowFrameType
 	Start *WindowBound
 	End   *WindowBound
-	Loc   Loc
+	Loc
 }
-
-func (n *WindowFrame) nodeTag() {}
 
 // WindowFrameType enumerates window frame types.
 type WindowFrameType int
@@ -2445,10 +2252,8 @@ const (
 type WindowBound struct {
 	Type   WindowBoundType
 	Offset ExprNode // expression for N PRECEDING / N FOLLOWING
-	Loc    Loc
+	Loc
 }
-
-func (n *WindowBound) nodeTag() {}
 
 // WindowBoundType enumerates window frame bound types.
 type WindowBoundType int
@@ -2466,10 +2271,8 @@ type OrderByItem struct {
 	Expr       ExprNode
 	SortDir    SortDirection
 	NullsOrder NullsOrder
-	Loc        Loc
+	Loc
 }
-
-func (n *OrderByItem) nodeTag() {}
 
 // NullsOrder enumerates NULLS FIRST / NULLS LAST.
 type NullsOrder int
@@ -2491,20 +2294,17 @@ type SetExpr struct {
 	WriteMethod bool       // column.WRITE(expression, @Offset, @Length) form
 	Mutator     bool       // column.method(args), a CLR type's mutator; Value holds the call
 	Value       ExprNode
-	Loc         Loc
+	Loc
 }
-
-func (n *SetExpr) nodeTag() {}
 
 // ---------- VALUES clause ----------
 
 // ValuesClause represents VALUES (...), (...).
 type ValuesClause struct {
 	Rows *List // list of List (each row is a list of expressions)
-	Loc  Loc
+	Loc
 }
 
-func (n *ValuesClause) nodeTag()   {}
 func (n *ValuesClause) tableExpr() {} // VALUES can appear in FROM as an inline derived table
 
 // ---------- Result target ----------
@@ -2513,10 +2313,9 @@ func (n *ValuesClause) tableExpr() {} // VALUES can appear in FROM as an inline 
 type ResTarget struct {
 	Name string   // alias (AS name)
 	Val  ExprNode // expression
-	Loc  Loc
+	Loc
 }
 
-func (n *ResTarget) nodeTag()  {}
 func (n *ResTarget) exprNode() {}
 
 // ---------- Assignment in SELECT ----------
@@ -2527,10 +2326,9 @@ type SelectAssign struct {
 	Variable string
 	Operator string // "+=", "-=", "*=", "/=", "%=", "&=", "^=", "|="; "" for =
 	Value    ExprNode
-	Loc      Loc
+	Loc
 }
 
-func (n *SelectAssign) nodeTag()  {}
 func (n *SelectAssign) exprNode() {}
 
 // ---------- Cursor statements ----------
@@ -2566,10 +2364,9 @@ type DeclareCursorStmt struct {
 	Query       StmtNode // SELECT statement
 	ForUpdate   bool     // FOR UPDATE
 	UpdateCols  *List    // OF column_name [,...n] (nil if no column list)
-	Loc         Loc
+	Loc
 }
 
-func (n *DeclareCursorStmt) nodeTag()  {}
 func (n *DeclareCursorStmt) stmtNode() {}
 
 // OpenCursorStmt represents an OPEN cursor statement.
@@ -2580,10 +2377,9 @@ func (n *DeclareCursorStmt) stmtNode() {}
 type OpenCursorStmt struct {
 	Name   string // cursor name or @cursor_variable
 	Global bool   // GLOBAL keyword specified
-	Loc    Loc
+	Loc
 }
 
-func (n *OpenCursorStmt) nodeTag()  {}
 func (n *OpenCursorStmt) stmtNode() {}
 
 // FetchCursorStmt represents a FETCH cursor statement.
@@ -2605,10 +2401,9 @@ type FetchCursorStmt struct {
 	Name        string   // cursor name or @cursor_variable
 	Global      bool     // GLOBAL keyword specified
 	IntoVars    *List    // INTO @var1, @var2, ... (list of String nodes)
-	Loc         Loc
+	Loc
 }
 
-func (n *FetchCursorStmt) nodeTag()  {}
 func (n *FetchCursorStmt) stmtNode() {}
 
 // CloseCursorStmt represents a CLOSE cursor statement.
@@ -2619,10 +2414,9 @@ func (n *FetchCursorStmt) stmtNode() {}
 type CloseCursorStmt struct {
 	Name   string // cursor name or @cursor_variable
 	Global bool   // GLOBAL keyword specified
-	Loc    Loc
+	Loc
 }
 
-func (n *CloseCursorStmt) nodeTag()  {}
 func (n *CloseCursorStmt) stmtNode() {}
 
 // DeallocateCursorStmt represents a DEALLOCATE cursor statement.
@@ -2633,10 +2427,9 @@ func (n *CloseCursorStmt) stmtNode() {}
 type DeallocateCursorStmt struct {
 	Name   string // cursor name or @cursor_variable
 	Global bool   // GLOBAL keyword specified
-	Loc    Loc
+	Loc
 }
 
-func (n *DeallocateCursorStmt) nodeTag()  {}
 func (n *DeallocateCursorStmt) stmtNode() {}
 
 // ---------- DBCC ----------
@@ -2650,10 +2443,9 @@ type DbccStmt struct {
 	Command string // e.g. CHECKDB, SHRINKDATABASE, FREEPROCCACHE, etc.
 	Args    *List  // optional arguments inside parentheses
 	Options *List  // optional WITH options (list of *DbccOption nodes)
-	Loc     Loc
+	Loc
 }
 
-func (n *DbccStmt) nodeTag()  {}
 func (n *DbccStmt) stmtNode() {}
 
 // DbccOption represents a single structured DBCC WITH option.
@@ -2665,10 +2457,8 @@ func (n *DbccStmt) stmtNode() {}
 type DbccOption struct {
 	Name  string   // option name (always uppercase)
 	Value ExprNode // MAXDOP's integer; nil for the other options
-	Loc   Loc
+	Loc
 }
-
-func (n *DbccOption) nodeTag() {}
 
 // ---------- Backup / Restore ----------
 
@@ -2690,10 +2480,9 @@ type BackupStmt struct {
 	MirrorTo     bool   // true if MIRROR TO clause present
 	MirrorDevice string // first MIRROR TO device path
 	Options      *List  // WITH options (as BackupRestoreOption nodes)
-	Loc          Loc
+	Loc
 }
 
-func (n *BackupStmt) nodeTag()  {}
 func (n *BackupStmt) stmtNode() {}
 
 // RestoreStmt represents a RESTORE DATABASE / LOG / HEADERONLY / FILELISTONLY statement.
@@ -2718,10 +2507,9 @@ type RestoreStmt struct {
 	Devices      *List  // all FROM devices (String nodes)
 	SnapshotName string // DATABASE_SNAPSHOT = name
 	Options      *List  // WITH options (as BackupRestoreOption nodes)
-	Loc          Loc
+	Loc
 }
 
-func (n *RestoreStmt) nodeTag()  {}
 func (n *RestoreStmt) stmtNode() {}
 
 // BackupRestoreOption represents a single structured option in a BACKUP/RESTORE WITH clause.
@@ -2758,10 +2546,8 @@ type BackupRestoreOption struct {
 	MoveFrom string // logical file name
 	MoveTo   string // OS file name
 
-	Loc Loc
+	Loc
 }
-
-func (n *BackupRestoreOption) nodeTag() {}
 
 // ---------- Security keys/certs ----------
 
@@ -2772,10 +2558,9 @@ type SecurityKeyStmt struct {
 	ObjectType string // MASTER KEY, SYMMETRIC KEY, ASYMMETRIC KEY, CERTIFICATE, CREDENTIAL
 	Name       string // object name (may be empty for MASTER KEY)
 	Options    *List  // generic list of String nodes for options/clauses
-	Loc        Loc
+	Loc
 }
 
-func (n *SecurityKeyStmt) nodeTag()  {}
 func (n *SecurityKeyStmt) stmtNode() {}
 
 // ---------- Batch 39: BEGIN DISTRIBUTED TRANSACTION ----------
@@ -2785,10 +2570,9 @@ func (n *SecurityKeyStmt) stmtNode() {}
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/begin-distributed-transaction-transact-sql
 type BeginDistributedTransStmt struct {
 	Name string // optional transaction name
-	Loc  Loc
+	Loc
 }
 
-func (n *BeginDistributedTransStmt) nodeTag()  {}
 func (n *BeginDistributedTransStmt) stmtNode() {}
 
 // ---------- Batch 40: CREATE/UPDATE/DROP STATISTICS ----------
@@ -2802,10 +2586,9 @@ type CreateStatisticsStmt struct {
 	Columns *List     // column name list
 	Where   ExprNode  // WHERE filter predicate (optional)
 	Options *List     // WITH options as String nodes
-	Loc     Loc
+	Loc
 }
 
-func (n *CreateStatisticsStmt) nodeTag()  {}
 func (n *CreateStatisticsStmt) stmtNode() {}
 
 // UpdateStatisticsStmt represents UPDATE STATISTICS statement.
@@ -2816,10 +2599,9 @@ type UpdateStatisticsStmt struct {
 	Name    string    // statistics name (optional, single name)
 	Names   *List     // statistics/index names list (optional, parenthesized list)
 	Options *List     // WITH options as String nodes
-	Loc     Loc
+	Loc
 }
 
-func (n *UpdateStatisticsStmt) nodeTag()  {}
 func (n *UpdateStatisticsStmt) stmtNode() {}
 
 // DropStatisticsStmt represents DROP STATISTICS statement.
@@ -2828,10 +2610,9 @@ func (n *UpdateStatisticsStmt) stmtNode() {}
 type DropStatisticsStmt struct {
 	// Each item is "table.stats_name" as a String node
 	Names *List
-	Loc   Loc
+	Loc
 }
 
-func (n *DropStatisticsStmt) nodeTag()  {}
 func (n *DropStatisticsStmt) stmtNode() {}
 
 // ---------- Batch 41: SET session options ----------
@@ -2848,10 +2629,9 @@ type SetOptionStmt struct {
 	Options []string // every option name the statement sets, in written order (e.g., ["ANSI_NULLS", "QUOTED_IDENTIFIER"], ["STATISTICS IO", "STATISTICS TIME"])
 	Value   ExprNode // ON/OFF or other value; may be a ColumnRef("ON"/"OFF") or literal; the first of Values
 	Values  *List    // one value per option for a command list (SET DATEFIRST 1, LANGUAGE French), whose options do not share one; nil otherwise
-	Loc     Loc
+	Loc
 }
 
-func (n *SetOptionStmt) nodeTag()  {}
 func (n *SetOptionStmt) stmtNode() {}
 
 // ---------- Batch 42: PARTITION FUNCTION/SCHEME ----------
@@ -2865,10 +2645,9 @@ type CreatePartitionFunctionStmt struct {
 	Collation string    // COLLATE collation_name of the input type
 	Range     string    // LEFT or RIGHT
 	Values    *List     // boundary values as expressions
-	Loc       Loc
+	Loc
 }
 
-func (n *CreatePartitionFunctionStmt) nodeTag()  {}
 func (n *CreatePartitionFunctionStmt) stmtNode() {}
 
 // AlterPartitionFunctionStmt represents ALTER PARTITION FUNCTION ... SPLIT/MERGE RANGE.
@@ -2878,10 +2657,9 @@ type AlterPartitionFunctionStmt struct {
 	Name          string   // partition function name
 	Action        string   // SPLIT or MERGE
 	BoundaryValue ExprNode // boundary value
-	Loc           Loc
+	Loc
 }
 
-func (n *AlterPartitionFunctionStmt) nodeTag()  {}
 func (n *AlterPartitionFunctionStmt) stmtNode() {}
 
 // CreatePartitionSchemeStmt represents CREATE PARTITION SCHEME.
@@ -2892,10 +2670,9 @@ type CreatePartitionSchemeStmt struct {
 	FunctionName   string // partition function name
 	FileGroups     *List  // file group names as String nodes; "ALL" if single [ALL TO]
 	AllToFileGroup string // if ALL TO filegroup, stores the filegroup name
-	Loc            Loc
+	Loc
 }
 
-func (n *CreatePartitionSchemeStmt) nodeTag()  {}
 func (n *CreatePartitionSchemeStmt) stmtNode() {}
 
 // AlterPartitionSchemeStmt represents ALTER PARTITION SCHEME ... NEXT USED filegroup.
@@ -2904,10 +2681,9 @@ func (n *CreatePartitionSchemeStmt) stmtNode() {}
 type AlterPartitionSchemeStmt struct {
 	Name      string // partition scheme name
 	FileGroup string // NEXT USED filegroup name
-	Loc       Loc
+	Loc
 }
 
-func (n *AlterPartitionSchemeStmt) nodeTag()  {}
 func (n *AlterPartitionSchemeStmt) stmtNode() {}
 
 // ---------- Batch 43: FULLTEXT ----------
@@ -2921,10 +2697,9 @@ type CreateFulltextIndexStmt struct {
 	KeyIndex    string // unique index name
 	CatalogName string // fulltext catalog (optional)
 	Options     *List  // WITH options as String nodes
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateFulltextIndexStmt) nodeTag()  {}
 func (n *CreateFulltextIndexStmt) stmtNode() {}
 
 // AlterFulltextIndexStmt represents ALTER FULLTEXT INDEX ON table action.
@@ -2940,10 +2715,9 @@ type AlterFulltextIndexStmt struct {
 	PopulationType   string // FULL, INCREMENTAL, UPDATE (for START ... POPULATION)
 	WithNoPopulation bool   // WITH NO POPULATION (for ADD/DROP/ALTER COLUMN)
 	Options          *List  // additional options as String nodes
-	Loc              Loc
+	Loc
 }
 
-func (n *AlterFulltextIndexStmt) nodeTag()  {}
 func (n *AlterFulltextIndexStmt) stmtNode() {}
 
 // CreateFulltextCatalogStmt represents CREATE FULLTEXT CATALOG.
@@ -2952,10 +2726,9 @@ func (n *AlterFulltextIndexStmt) stmtNode() {}
 type CreateFulltextCatalogStmt struct {
 	Name    string
 	Options *List // WITH options as String nodes
-	Loc     Loc
+	Loc
 }
 
-func (n *CreateFulltextCatalogStmt) nodeTag()  {}
 func (n *CreateFulltextCatalogStmt) stmtNode() {}
 
 // AlterFulltextCatalogStmt represents ALTER FULLTEXT CATALOG name action.
@@ -2965,10 +2738,9 @@ type AlterFulltextCatalogStmt struct {
 	Name    string
 	Action  string // REBUILD, REORGANIZE, AS DEFAULT
 	Options *List  // WITH options (e.g., ACCENT_SENSITIVITY=ON)
-	Loc     Loc
+	Loc
 }
 
-func (n *AlterFulltextCatalogStmt) nodeTag()  {}
 func (n *AlterFulltextCatalogStmt) stmtNode() {}
 
 // ---------- Batch 44: XML SCHEMA COLLECTION ----------
@@ -2979,10 +2751,9 @@ func (n *AlterFulltextCatalogStmt) stmtNode() {}
 type CreateXmlSchemaCollectionStmt struct {
 	Name                *TableRef // relational_schema.sql_identifier
 	XmlSchemaNamespaces ExprNode  // xml_Schema_namespace expression
-	Loc                 Loc
+	Loc
 }
 
-func (n *CreateXmlSchemaCollectionStmt) nodeTag()  {}
 func (n *CreateXmlSchemaCollectionStmt) stmtNode() {}
 
 // AlterXmlSchemaCollectionStmt represents ALTER XML SCHEMA COLLECTION.
@@ -2991,10 +2762,9 @@ func (n *CreateXmlSchemaCollectionStmt) stmtNode() {}
 type AlterXmlSchemaCollectionStmt struct {
 	Name                *TableRef
 	XmlSchemaNamespaces ExprNode
-	Loc                 Loc
+	Loc
 }
 
-func (n *AlterXmlSchemaCollectionStmt) nodeTag()  {}
 func (n *AlterXmlSchemaCollectionStmt) stmtNode() {}
 
 // ---------- Batch 45: ASSEMBLY ----------
@@ -3007,10 +2777,9 @@ type CreateAssemblyStmt struct {
 	Authorization string // AUTHORIZATION owner_name
 	FromFiles     *List  // file paths as String nodes
 	PermissionSet string // SAFE, EXTERNAL_ACCESS, UNSAFE
-	Loc           Loc
+	Loc
 }
 
-func (n *CreateAssemblyStmt) nodeTag()  {}
 func (n *CreateAssemblyStmt) stmtNode() {}
 
 // AlterAssemblyStmt represents ALTER ASSEMBLY.
@@ -3019,10 +2788,9 @@ func (n *CreateAssemblyStmt) stmtNode() {}
 type AlterAssemblyStmt struct {
 	Name    string
 	Actions *List // list of actions as String nodes
-	Loc     Loc
+	Loc
 }
 
-func (n *AlterAssemblyStmt) nodeTag()  {}
 func (n *AlterAssemblyStmt) stmtNode() {}
 
 // ---------- Batch 46: SERVICE BROKER ----------
@@ -3037,20 +2805,17 @@ type ServiceBrokerStmt struct {
 	ObjectType string // MESSAGE TYPE, CONTRACT, QUEUE, SERVICE, ROUTE, CONVERSATION, etc.
 	Name       string // object name (may be empty for some forms)
 	Options    *List  // options as String nodes
-	Loc        Loc
+	Loc
 }
 
-func (n *ServiceBrokerStmt) nodeTag()  {}
 func (n *ServiceBrokerStmt) stmtNode() {}
 
 // ServiceBrokerOption represents a typed key=value option in a Service Broker statement.
 type ServiceBrokerOption struct {
 	Name  string // option name (e.g., STATUS, RETENTION, FROM SERVICE, ENCRYPTION)
 	Value string // option value (may be empty for flag-like options such as CLEANUP, DROP)
-	Loc   Loc
+	Loc
 }
-
-func (n *ServiceBrokerOption) nodeTag() {}
 
 // ReceiveStmt represents a RECEIVE statement with structured fields.
 //
@@ -3068,10 +2833,9 @@ type ReceiveStmt struct {
 	Queue       *TableRef // FROM queue
 	IntoVar     string    // INTO @table_variable
 	WhereClause ExprNode  // WHERE condition
-	Loc         Loc
+	Loc
 }
 
-func (n *ReceiveStmt) nodeTag()  {}
 func (n *ReceiveStmt) stmtNode() {}
 
 // ReceiveColumn represents a column entry in a RECEIVE statement.
@@ -3080,10 +2844,8 @@ func (n *ReceiveStmt) stmtNode() {}
 type ReceiveColumn struct {
 	Expr  ExprNode // column expression
 	Alias string   // optional alias (with or without AS)
-	Loc   Loc
+	Loc
 }
-
-func (n *ReceiveColumn) nodeTag() {}
 
 // ---------- Batch 47: MISC UTILITY ----------
 
@@ -3092,10 +2854,9 @@ func (n *ReceiveColumn) nodeTag() {}
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/checkpoint-transact-sql
 type CheckpointStmt struct {
 	Duration ExprNode // optional checkpoint duration
-	Loc      Loc
+	Loc
 }
 
-func (n *CheckpointStmt) nodeTag()  {}
 func (n *CheckpointStmt) stmtNode() {}
 
 // ReconfigureStmt represents RECONFIGURE [WITH OVERRIDE].
@@ -3103,10 +2864,9 @@ func (n *CheckpointStmt) stmtNode() {}
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/reconfigure-transact-sql
 type ReconfigureStmt struct {
 	WithOverride bool
-	Loc          Loc
+	Loc
 }
 
-func (n *ReconfigureStmt) nodeTag()  {}
 func (n *ReconfigureStmt) stmtNode() {}
 
 // ShutdownStmt represents SHUTDOWN [WITH NOWAIT].
@@ -3114,10 +2874,9 @@ func (n *ReconfigureStmt) stmtNode() {}
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/shutdown-transact-sql
 type ShutdownStmt struct {
 	WithNoWait bool
-	Loc        Loc
+	Loc
 }
 
-func (n *ShutdownStmt) nodeTag()  {}
 func (n *ShutdownStmt) stmtNode() {}
 
 // KillStmt represents KILL { session_id | UOW } [WITH STATUSONLY | COMMIT | ROLLBACK].
@@ -3127,10 +2886,9 @@ type KillStmt struct {
 	SessionID  ExprNode // session ID or UOW
 	StatusOnly bool
 	WithAction string // "COMMIT" or "ROLLBACK" (for UOW)
-	Loc        Loc
+	Loc
 }
 
-func (n *KillStmt) nodeTag()  {}
 func (n *KillStmt) stmtNode() {}
 
 // KillStatsJobStmt represents KILL STATS JOB job_id.
@@ -3138,10 +2896,9 @@ func (n *KillStmt) stmtNode() {}
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/kill-stats-job-transact-sql
 type KillStatsJobStmt struct {
 	JobID ExprNode // job_id (integer)
-	Loc   Loc
+	Loc
 }
 
-func (n *KillStatsJobStmt) nodeTag()  {}
 func (n *KillStatsJobStmt) stmtNode() {}
 
 // KillQueryNotificationStmt represents KILL QUERY NOTIFICATION SUBSCRIPTION { ALL | subscription_id }.
@@ -3150,10 +2907,9 @@ func (n *KillStatsJobStmt) stmtNode() {}
 type KillQueryNotificationStmt struct {
 	All            bool     // true if ALL is specified
 	SubscriptionID ExprNode // subscription_id expression (when not ALL)
-	Loc            Loc
+	Loc
 }
 
-func (n *KillQueryNotificationStmt) nodeTag()  {}
 func (n *KillQueryNotificationStmt) stmtNode() {}
 
 // ReadtextStmt represents READTEXT table.column textpointer offset size [HOLDLOCK].
@@ -3165,10 +2921,9 @@ type ReadtextStmt struct {
 	Offset   ExprNode
 	Size     ExprNode
 	HoldLock bool
-	Loc      Loc
+	Loc
 }
 
-func (n *ReadtextStmt) nodeTag()  {}
 func (n *ReadtextStmt) stmtNode() {}
 
 // WritetextStmt represents WRITETEXT table.column textpointer [WITH LOG] data.
@@ -3181,10 +2936,9 @@ type WritetextStmt struct {
 	Bulk      bool     // WRITETEXT BULK
 	WithLog   bool
 	Data      ExprNode
-	Loc       Loc
+	Loc
 }
 
-func (n *WritetextStmt) nodeTag()  {}
 func (n *WritetextStmt) stmtNode() {}
 
 // UpdatetextStmt represents UPDATETEXT table.column textpointer deleteoffset deletelength [WITH LOG] inserteddata.
@@ -3202,10 +2956,9 @@ type UpdatetextStmt struct {
 	// InsertedTextPtr is the source text pointer after a source column
 	// (table_name.src_column_name src_text_ptr); nil for literal data.
 	InsertedTextPtr ExprNode
-	Loc             Loc
+	Loc
 }
 
-func (n *UpdatetextStmt) nodeTag()  {}
 func (n *UpdatetextStmt) stmtNode() {}
 
 // ---------- Batch 48: DROP extended ----------
@@ -3221,10 +2974,9 @@ type MethodCallExpr struct {
 	Expr   ExprNode // the value an instance method is called on; nil for a static call
 	Method string
 	Args   *List // nil for a property
-	Loc    Loc
+	Loc
 }
 
-func (n *MethodCallExpr) nodeTag()  {}
 func (n *MethodCallExpr) exprNode() {}
 
 // ---------- Batch 35: PIVOT/UNPIVOT ----------
@@ -3238,10 +2990,9 @@ type PivotExpr struct {
 	ForCol   *ColumnRef // FOR column
 	InValues *List      // IN list of output column names (*ColumnRef)
 	Alias    string
-	Loc      Loc
+	Loc
 }
 
-func (n *PivotExpr) nodeTag()   {}
 func (n *PivotExpr) tableExpr() {}
 
 // UnpivotExpr represents an UNPIVOT operation. ValueCol and ForCol name new
@@ -3253,10 +3004,9 @@ type UnpivotExpr struct {
 	ForCol   *ColumnRef // FOR column
 	InCols   *List      // IN list of source columns (*ColumnRef)
 	Alias    string
-	Loc      Loc
+	Loc
 }
 
-func (n *UnpivotExpr) nodeTag()   {}
 func (n *UnpivotExpr) tableExpr() {}
 
 // ---------- Batch 36: TABLESAMPLE ----------
@@ -3270,10 +3020,8 @@ type TemporalClause struct {
 	Kind  string   // "AS OF", "FROM", "BETWEEN", "CONTAINED IN", or "ALL"
 	Start ExprNode // a Literal or VariableRef; nil for ALL
 	End   ExprNode // for FROM, BETWEEN, and CONTAINED IN
-	Loc   Loc
+	Loc
 }
-
-func (n *TemporalClause) nodeTag() {}
 
 // TableSampleClause represents TABLESAMPLE on a table reference.
 type TableSampleClause struct {
@@ -3281,10 +3029,8 @@ type TableSampleClause struct {
 	Size       ExprNode // sample size expression
 	Unit       string   // "PERCENT" or "ROWS"
 	Repeatable ExprNode // REPEATABLE seed (optional)
-	Loc        Loc
+	Loc
 }
-
-func (n *TableSampleClause) nodeTag() {}
 
 // ---------- Batch 83: Table Hints ----------
 
@@ -3321,38 +3067,33 @@ type TableHint struct {
 	ForceSeekColumns *List    // FORCESEEK(idx(col, col, ...)) column names
 	IntValue         ExprNode // SPATIAL_WINDOW_MAX_CELLS = N
 	OldForceIndex    bool     // WITH (n), the deprecated index hint that holds one index
-	Loc              Loc
+	Loc
 }
-
-func (n *TableHint) nodeTag() {}
 
 // ---------- Batch 38: GROUPING SETS/CUBE/ROLLUP ----------
 
 // GroupingSetsExpr represents GROUPING SETS (...) in GROUP BY.
 type GroupingSetsExpr struct {
 	Sets *List // list of *List (each set is a list of expressions)
-	Loc  Loc
+	Loc
 }
 
-func (n *GroupingSetsExpr) nodeTag()  {}
 func (n *GroupingSetsExpr) exprNode() {}
 
 // RollupExpr represents ROLLUP (...) in GROUP BY.
 type RollupExpr struct {
 	Args *List
-	Loc  Loc
+	Loc
 }
 
-func (n *RollupExpr) nodeTag()  {}
 func (n *RollupExpr) exprNode() {}
 
 // CubeExpr represents CUBE (...) in GROUP BY.
 type CubeExpr struct {
 	Args *List
-	Loc  Loc
+	Loc
 }
 
-func (n *CubeExpr) nodeTag()  {}
 func (n *CubeExpr) exprNode() {}
 
 // ---------- Batch 60: Server-level objects ----------
@@ -3363,10 +3104,9 @@ func (n *CubeExpr) exprNode() {}
 type AlterServerConfigurationStmt struct {
 	OptionType string // e.g. "PROCESS AFFINITY", "DIAGNOSTICS LOG", "BUFFER POOL EXTENSION", etc.
 	Options    *List  // list of *ServerConfigOption nodes
-	Loc        Loc
+	Loc
 }
 
-func (n *AlterServerConfigurationStmt) nodeTag()  {}
 func (n *AlterServerConfigurationStmt) stmtNode() {}
 
 // ServerConfigOption represents a typed option in server-level statements.
@@ -3384,10 +3124,8 @@ func (n *AlterServerConfigurationStmt) stmtNode() {}
 type ServerConfigOption struct {
 	Name  string // option name (e.g., CPU, FILENAME, SIZE, ON, OFF, AUTHORIZATION)
 	Value string // option value (may be empty for flag-like options)
-	Loc   Loc
+	Loc
 }
-
-func (n *ServerConfigOption) nodeTag() {}
 
 // ---------- Batch 61: FULLTEXT STOPLIST / SEARCH PROPERTY LIST ----------
 
@@ -3400,10 +3138,9 @@ type CreateFulltextStoplistStmt struct {
 	SourceList     string // optional source stoplist name
 	SystemStoplist bool   // FROM SYSTEM STOPLIST
 	Authorization  string // AUTHORIZATION owner_name
-	Loc            Loc
+	Loc
 }
 
-func (n *CreateFulltextStoplistStmt) nodeTag()  {}
 func (n *CreateFulltextStoplistStmt) stmtNode() {}
 
 // AlterFulltextStoplistStmt represents ALTER FULLTEXT STOPLIST.
@@ -3416,10 +3153,9 @@ type AlterFulltextStoplistStmt struct {
 	IsNStr   bool   // N prefix on stopword string
 	Language string // LANGUAGE term
 	DropAll  bool   // DROP ALL (all stopwords) or DROP ALL LANGUAGE
-	Loc      Loc
+	Loc
 }
 
-func (n *AlterFulltextStoplistStmt) nodeTag()  {}
 func (n *AlterFulltextStoplistStmt) stmtNode() {}
 
 // DropFulltextStoplistStmt represents DROP FULLTEXT STOPLIST.
@@ -3427,10 +3163,9 @@ func (n *AlterFulltextStoplistStmt) stmtNode() {}
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/drop-fulltext-stoplist-transact-sql
 type DropFulltextStoplistStmt struct {
 	Name string
-	Loc  Loc
+	Loc
 }
 
-func (n *DropFulltextStoplistStmt) nodeTag()  {}
 func (n *DropFulltextStoplistStmt) stmtNode() {}
 
 // CreateSearchPropertyListStmt represents CREATE SEARCH PROPERTY LIST.
@@ -3441,10 +3176,9 @@ type CreateSearchPropertyListStmt struct {
 	SourceDB      string // optional source database name
 	SourceList    string // optional source property list name
 	Authorization string // AUTHORIZATION owner_name
-	Loc           Loc
+	Loc
 }
 
-func (n *CreateSearchPropertyListStmt) nodeTag()  {}
 func (n *CreateSearchPropertyListStmt) stmtNode() {}
 
 // AlterSearchPropertyListStmt represents ALTER SEARCH PROPERTY LIST.
@@ -3457,10 +3191,9 @@ type AlterSearchPropertyListStmt struct {
 	PropertySetGUID string // PROPERTY_SET_GUID (for ADD)
 	PropertyIntID   string // PROPERTY_INT_ID (for ADD)
 	PropertyDesc    string // PROPERTY_DESCRIPTION (for ADD, optional)
-	Loc             Loc
+	Loc
 }
 
-func (n *AlterSearchPropertyListStmt) nodeTag()  {}
 func (n *AlterSearchPropertyListStmt) stmtNode() {}
 
 // DropSearchPropertyListStmt represents DROP SEARCH PROPERTY LIST.
@@ -3468,10 +3201,9 @@ func (n *AlterSearchPropertyListStmt) stmtNode() {}
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/drop-search-property-list-transact-sql
 type DropSearchPropertyListStmt struct {
 	Name string
-	Loc  Loc
+	Loc
 }
 
-func (n *DropSearchPropertyListStmt) nodeTag()  {}
 func (n *DropSearchPropertyListStmt) stmtNode() {}
 
 // ---------- Batch 62: Security Policy / Classification / Signature ----------
@@ -3489,10 +3221,9 @@ type SecurityPolicyStmt struct {
 	StateOn           *bool     // WITH (STATE = ON|OFF); nil if unspecified
 	SchemaBinding     *bool     // WITH (SCHEMABINDING = ON|OFF); nil if unspecified
 	NotForReplication bool      // true for NOT FOR REPLICATION, false for an ALTER that drops it
-	Loc               Loc
+	Loc
 }
 
-func (n *SecurityPolicyStmt) nodeTag()  {}
 func (n *SecurityPolicyStmt) stmtNode() {}
 
 // SecurityPredicate represents a FILTER/BLOCK PREDICATE in a security policy.
@@ -3503,10 +3234,8 @@ type SecurityPredicate struct {
 	Args          *List     // function arguments (column names / expressions)
 	Table         *TableRef // ON schema.table
 	BlockDMLOp    string    // AFTER INSERT, AFTER UPDATE, BEFORE UPDATE, BEFORE DELETE, or ""
-	Loc           Loc
+	Loc
 }
-
-func (n *SecurityPredicate) nodeTag() {}
 
 // SensitivityClassificationStmt represents ADD/DROP SENSITIVITY CLASSIFICATION.
 //
@@ -3516,10 +3245,9 @@ type SensitivityClassificationStmt struct {
 	Action  string // ADD or DROP
 	Columns *List  // list of *TableRef (schema.table.column references)
 	Options *List  // list of *SensitivityOption (for ADD: LABEL, LABEL_ID, INFORMATION_TYPE, etc.)
-	Loc     Loc
+	Loc
 }
 
-func (n *SensitivityClassificationStmt) nodeTag()  {}
 func (n *SensitivityClassificationStmt) stmtNode() {}
 
 // SignatureStmt represents ADD/DROP [COUNTER] SIGNATURE.
@@ -3531,10 +3259,9 @@ type SignatureStmt struct {
 	ModuleClass string    // OBJECT, ASSEMBLY, etc. (default OBJECT)
 	ModuleName  *TableRef // module name
 	CryptoList  *List     // list of *CryptoItem with certificate/key references
-	Loc         Loc
+	Loc
 }
 
-func (n *SignatureStmt) nodeTag()  {}
 func (n *SignatureStmt) stmtNode() {}
 
 // ---------- Batch 63: Specialized Indexes / Aggregate ----------
@@ -3550,10 +3277,9 @@ type CreateXmlIndexStmt struct {
 	UsingIndex   string    // USING XML INDEX parent_index_name (secondary only)
 	SecondaryFor string    // FOR VALUE|PATH|PROPERTY (secondary only)
 	Options      *List     // WITH (options)
-	Loc          Loc
+	Loc
 }
 
-func (n *CreateXmlIndexStmt) nodeTag()  {}
 func (n *CreateXmlIndexStmt) stmtNode() {}
 
 // CreateSelectiveXmlIndexStmt represents CREATE SELECTIVE XML INDEX.
@@ -3566,10 +3292,9 @@ type CreateSelectiveXmlIndexStmt struct {
 	Namespaces *List     // WITH XMLNAMESPACES(...) promoted paths
 	Paths      *List     // FOR (path_list) as *String items
 	Options    *List     // WITH (options)
-	Loc        Loc
+	Loc
 }
 
-func (n *CreateSelectiveXmlIndexStmt) nodeTag()  {}
 func (n *CreateSelectiveXmlIndexStmt) stmtNode() {}
 
 // CreateSpatialIndexStmt represents CREATE SPATIAL INDEX.
@@ -3583,10 +3308,9 @@ type CreateSpatialIndexStmt struct {
 	Using            string     // USING tessellation type (GEOMETRY_GRID, etc.)
 	Options          *List      // WITH (options)
 	OnFileGroup      string     // ON filegroup
-	Loc              Loc
+	Loc
 }
 
-func (n *CreateSpatialIndexStmt) nodeTag()  {}
 func (n *CreateSpatialIndexStmt) stmtNode() {}
 
 // CreateAggregateStmt represents CREATE AGGREGATE.
@@ -3597,20 +3321,18 @@ type CreateAggregateStmt struct {
 	Params       *List     // parameters as *ParamDef
 	ReturnType   *DataType // RETURNS type
 	ExternalName string    // EXTERNAL NAME assembly[.class]
-	Loc          Loc
+	Loc
 }
 
-func (n *CreateAggregateStmt) nodeTag()  {}
 func (n *CreateAggregateStmt) stmtNode() {}
 
 // DropAggregateStmt represents DROP AGGREGATE.
 type DropAggregateStmt struct {
 	Name     *TableRef // [schema.]aggregate_name
 	IfExists bool
-	Loc      Loc
+	Loc
 }
 
-func (n *DropAggregateStmt) nodeTag()  {}
 func (n *DropAggregateStmt) stmtNode() {}
 
 // ---------- Batch 109: JSON Index / Vector Index ----------
@@ -3625,10 +3347,9 @@ type CreateJsonIndexStmt struct {
 	ForPaths    *List     // FOR ('$.path1', ...) as *String items
 	Options     *List     // WITH (options)
 	OnFileGroup string    // ON filegroup
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateJsonIndexStmt) nodeTag()  {}
 func (n *CreateJsonIndexStmt) stmtNode() {}
 
 // CreateVectorIndexStmt represents CREATE VECTOR INDEX.
@@ -3640,10 +3361,9 @@ type CreateVectorIndexStmt struct {
 	VectorCol   string    // (vector_column)
 	Options     *List     // WITH (options)
 	OnFileGroup string    // ON filegroup
-	Loc         Loc
+	Loc
 }
 
-func (n *CreateVectorIndexStmt) nodeTag()  {}
 func (n *CreateVectorIndexStmt) stmtNode() {}
 
 // CopyIntoStmt represents a COPY INTO statement (Azure Synapse / Fabric).
@@ -3676,10 +3396,9 @@ type CopyIntoStmt struct {
 	ColumnList *List     // optional column list with default/field_number
 	Sources    *List     // list of String (external location URLs)
 	Options    *List     // WITH options as key=value or flag strings
-	Loc        Loc
+	Loc
 }
 
-func (n *CopyIntoStmt) nodeTag()  {}
 func (n *CopyIntoStmt) stmtNode() {}
 
 // CopyIntoColumn represents a column entry in COPY INTO column list.
@@ -3689,10 +3408,8 @@ type CopyIntoColumn struct {
 	Name         string   // column name
 	DefaultValue ExprNode // optional DEFAULT value
 	FieldNumber  int      // optional field_number (0 means not specified)
-	Loc          Loc
+	Loc
 }
-
-func (n *CopyIntoColumn) nodeTag() {}
 
 // RenameStmt represents a RENAME statement (Azure Synapse / PDW).
 //
@@ -3707,10 +3424,9 @@ type RenameStmt struct {
 	NewName       string    // new name
 	ColumnName    string    // column being renamed (for RENAME OBJECT ... COLUMN)
 	NewColumnName string    // new column name
-	Loc           Loc
+	Loc
 }
 
-func (n *RenameStmt) nodeTag()  {}
 func (n *RenameStmt) stmtNode() {}
 
 // CreateTableCloneStmt represents a CREATE TABLE AS CLONE OF statement (Fabric).
@@ -3726,10 +3442,9 @@ type CreateTableCloneStmt struct {
 	Name       *TableRef // new table name
 	SourceName *TableRef // source table name
 	AtTime     string    // optional point-in-time (datetime string)
-	Loc        Loc
+	Loc
 }
 
-func (n *CreateTableCloneStmt) nodeTag()  {}
 func (n *CreateTableCloneStmt) stmtNode() {}
 
 // CreateTableAsSelectStmt represents a CREATE TABLE AS SELECT (CTAS) statement
@@ -3767,10 +3482,9 @@ type CreateTableAsSelectStmt struct {
 	Columns *List     // optional column list (String nodes)
 	Options *List     // WITH options (TableOption nodes for DISTRIBUTION, index type, PARTITION, etc.)
 	Query   Node      // the SELECT statement
-	Loc     Loc
+	Loc
 }
 
-func (n *CreateTableAsSelectStmt) nodeTag()  {}
 func (n *CreateTableAsSelectStmt) stmtNode() {}
 
 // CreateRemoteTableAsSelectStmt represents a CREATE REMOTE TABLE AS SELECT (CRTAS) statement
@@ -3787,10 +3501,9 @@ type CreateRemoteTableAsSelectStmt struct {
 	ConnectionString string    // AT connection string
 	Options          *List     // WITH options (e.g., BATCH_SIZE)
 	Query            Node      // the SELECT statement
-	Loc              Loc
+	Loc
 }
 
-func (n *CreateRemoteTableAsSelectStmt) nodeTag()  {}
 func (n *CreateRemoteTableAsSelectStmt) stmtNode() {}
 
 // ---------- Batch 127: Structured Query Hints ----------
@@ -3832,20 +3545,16 @@ type QueryHint struct {
 	Params     *List     // OPTIMIZE FOR params (*OptimizeForParam list), USE HINT string values
 	TableName  *TableRef // exposed_object_name for TABLE HINT
 	TableHints *List     // list of *TableHint for TABLE HINT
-	Loc        Loc
+	Loc
 }
-
-func (n *QueryHint) nodeTag() {}
 
 // OptimizeForParam represents a single parameter in OPTIMIZE FOR (@var = val | UNKNOWN).
 type OptimizeForParam struct {
 	Variable string   // @variable_name
 	Unknown  bool     // true if UNKNOWN
 	Value    ExprNode // literal value when not UNKNOWN
-	Loc      Loc
+	Loc
 }
-
-func (n *OptimizeForParam) nodeTag() {}
 
 // ---------- Batch 130: Security Misc Remaining Depth ----------
 
@@ -3858,19 +3567,15 @@ type CryptoItem struct {
 	Name      string // certificate or key name
 	WithType  string // "PASSWORD" or "SIGNATURE" (empty if none)
 	WithValue string // password or signature blob value
-	Loc       Loc
+	Loc
 }
-
-func (n *CryptoItem) nodeTag() {}
 
 // SensitivityOption represents a single key=value option in ADD SENSITIVITY CLASSIFICATION WITH clause.
 type SensitivityOption struct {
 	Key   string // LABEL, LABEL_ID, INFORMATION_TYPE, INFORMATION_TYPE_ID, RANK
 	Value string // option value
-	Loc   Loc
+	Loc
 }
-
-func (n *SensitivityOption) nodeTag() {}
 
 // ---------- Batch 174: Federation Statements ----------
 
@@ -3881,10 +3586,9 @@ type CreateFederationStmt struct {
 	Name             string    // federation name
 	DistributionName string    // distribution column name
 	DataType         *DataType // scalar data type
-	Loc              Loc
+	Loc
 }
 
-func (n *CreateFederationStmt) nodeTag()  {}
 func (n *CreateFederationStmt) stmtNode() {}
 
 // AlterFederationStmt represents an ALTER FEDERATION statement (retired Azure SQL DB v1).
@@ -3897,10 +3601,9 @@ type AlterFederationStmt struct {
 	Kind             string   // "SPLIT", "DROP LOW", "DROP HIGH"
 	DistributionName string   // distribution column name
 	Boundary         ExprNode // boundary value expression
-	Loc              Loc
+	Loc
 }
 
-func (n *AlterFederationStmt) nodeTag()  {}
 func (n *AlterFederationStmt) stmtNode() {}
 
 // DropFederationStmt represents a DROP FEDERATION statement (retired Azure SQL DB v1).
@@ -3908,10 +3611,9 @@ func (n *AlterFederationStmt) stmtNode() {}
 //	DROP FEDERATION federation_name
 type DropFederationStmt struct {
 	Name string
-	Loc  Loc
+	Loc
 }
 
-func (n *DropFederationStmt) nodeTag()  {}
 func (n *DropFederationStmt) stmtNode() {}
 
 // UseFederationStmt represents a USE FEDERATION statement (retired Azure SQL DB v1).
@@ -3924,10 +3626,9 @@ type UseFederationStmt struct {
 	DistributionName string   // distribution column name
 	Value            ExprNode // distribution value expression
 	Filtering        bool     // FILTERING = ON (true) or OFF (false)
-	Loc              Loc
+	Loc
 }
 
-func (n *UseFederationStmt) nodeTag()  {}
 func (n *UseFederationStmt) stmtNode() {}
 
 // ---------- Batch 175: INSERT BULK and LINENO ----------
@@ -3941,10 +3642,9 @@ type InsertBulkStmt struct {
 	Table   *TableRef // target table
 	Columns *List     // optional column definitions (InsertBulkColumnDef nodes)
 	Options *List     // WITH options (key=value or flag strings)
-	Loc     Loc
+	Loc
 }
 
-func (n *InsertBulkStmt) nodeTag()  {}
 func (n *InsertBulkStmt) stmtNode() {}
 
 // InsertBulkColumnDef represents a column definition in INSERT BULK.
@@ -3952,18 +3652,15 @@ type InsertBulkColumnDef struct {
 	Name     string    // column name
 	DataType *DataType // column type
 	Nullable *bool     // nil if not specified, true for NULL, false for NOT NULL
-	Loc      Loc
+	Loc
 }
-
-func (n *InsertBulkColumnDef) nodeTag() {}
 
 // LinenoStmt represents a LINENO statement (deprecated line number directive).
 //
 //	LINENO integer
 type LinenoStmt struct {
 	LineNo int
-	Loc    Loc
+	Loc
 }
 
-func (n *LinenoStmt) nodeTag()  {}
 func (n *LinenoStmt) stmtNode() {}

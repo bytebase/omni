@@ -65,15 +65,29 @@ func TestEveryNodeTypeIsBuilt(t *testing.T) {
 	}
 }
 
-// markNodes adds the types f gives a node method: Tag, GetLoc, or a marker
-// such as nodeTag or stmtNode.
+// markNodes adds f's node types: those that embed Loc, or that f gives a node
+// method, GetLoc or a marker such as stmtNode.
 func markNodes(f *ast.File, nodes map[string]bool) {
+	ast.Inspect(f, func(n ast.Node) bool {
+		spec, ok := n.(*ast.TypeSpec)
+		if !ok {
+			return true
+		}
+		if st, ok := spec.Type.(*ast.StructType); ok {
+			for _, field := range st.Fields.List {
+				if id, ok := field.Type.(*ast.Ident); ok && id.Name == "Loc" && len(field.Names) == 0 {
+					nodes[spec.Name.Name] = true
+				}
+			}
+		}
+		return true
+	})
 	for _, decl := range f.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Recv == nil {
 			continue
 		}
-		if name := fn.Name.Name; name != "Tag" && name != "GetLoc" && name != "nodeTag" && !strings.HasSuffix(name, "Node") {
+		if name := fn.Name.Name; name != "GetLoc" && !strings.HasSuffix(name, "Node") {
 			continue
 		}
 		recv := fn.Recv.List[0].Type

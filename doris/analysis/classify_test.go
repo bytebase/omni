@@ -316,7 +316,7 @@ func TestAstQueryTypeListsEveryStatementNode(t *testing.T) {
 }
 
 // statementNodes returns the node types the ast package in dir declares (a
-// Tag method) whose name ends in Stmt, plus the query wrappers named.
+// struct embedding Loc) whose name ends in Stmt, plus the query wrappers named.
 func statementNodes(t *testing.T, dir string, wrappers ...string) map[string]bool {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
@@ -336,19 +336,20 @@ func statementNodes(t *testing.T, dir string, wrappers ...string) map[string]boo
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, decl := range file.Decls {
-			fn, ok := decl.(*goast.FuncDecl)
-			if !ok || fn.Name.Name != "Tag" || fn.Recv == nil || len(fn.Recv.List) != 1 {
-				continue
-			}
-			star, ok := fn.Recv.List[0].Type.(*goast.StarExpr)
+		goast.Inspect(file, func(n goast.Node) bool {
+			spec, ok := n.(*goast.TypeSpec)
 			if !ok {
-				continue
+				return true
 			}
-			if ident, ok := star.X.(*goast.Ident); ok && strings.HasSuffix(ident.Name, "Stmt") {
-				nodes[ident.Name] = true
+			if st, ok := spec.Type.(*goast.StructType); ok && strings.HasSuffix(spec.Name.Name, "Stmt") {
+				for _, field := range st.Fields.List {
+					if id, ok := field.Type.(*goast.Ident); ok && id.Name == "Loc" && len(field.Names) == 0 {
+						nodes[spec.Name.Name] = true
+					}
+				}
 			}
-		}
+			return true
+		})
 	}
 	if len(nodes) == len(wrappers) {
 		t.Fatalf("no statement node found in %s", dir)

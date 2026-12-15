@@ -47,11 +47,7 @@ func Parse(sql string) (*ast.List, error) {
 		if treeTooHigh(stmt, stmtEnd-stmtStart) {
 			return nil, p.treeTooDeepError(first)
 		}
-		raw := &ast.RawStmt{
-			Stmt:         stmt,
-			StmtLocation: stmtStart,
-			StmtLen:      stmtEnd - stmtStart,
-		}
+		raw := &ast.RawStmt{Stmt: stmt, Loc: ast.Loc{Start: stmtStart, End: stmtEnd}}
 		items = append(items, raw)
 
 		// Consume optional trailing semicolons between statements.

@@ -30,11 +30,8 @@ type BranchStmt struct {
 	From        *ast.Identifier
 	Properties  []*Property
 	InKeyword   bool // SHOW BRANCHES IN TABLE (vs FROM)
-	Loc         ast.Loc
+	ast.Loc
 }
-
-func (n *BranchStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *BranchStmt) Span() ast.Loc    { return n.Loc }
 
 var _ ast.Node = (*BranchStmt)(nil)
 

@@ -12,12 +12,8 @@ import (
 //
 // The statement / clause structs live here in package parser (matching the
 // Trino convention for parser-built node types — Expr in expr.go, DataType in
-// datatypes.go, the DML nodes in insert.go). They satisfy ast.Node via a Tag()
-// returning the placeholder ast.T_Invalid because the ast node-tag set is
-// closed to the ast-core node (File / Identifier / QualifiedName) plus the
-// utility/dcl-tcl statement tags; downstream consumers (analysis, completion,
-// deparse) reach the concrete statement type by a Go type switch, exactly as
-// they do for QueryStmt / InsertStmt.
+// datatypes.go, the DML nodes in insert.go); downstream consumers (analysis,
+// completion, deparse) reach the concrete statement type by a Go type switch.
 //
 // Legacy ANTLR grammar (TrinoParser.g4) the implementation tracks:
 //
@@ -175,7 +171,7 @@ func (p *Parser) parseProperty() (*Property, error) {
 	return &Property{
 		Name:  name,
 		Value: value,
-		Loc:   ast.Loc{Start: name.Loc.Start, End: value.Span().End},
+		Loc:   ast.Loc{Start: name.Loc.Start, End: value.GetLoc().End},
 	}, nil
 }
 
@@ -292,7 +288,7 @@ func (p *Parser) parseColumnDefinition() (*ColumnDefinition, error) {
 			return nil, err
 		}
 		col.Default = def
-		col.Loc.End = def.Span().End
+		col.Loc.End = def.GetLoc().End
 	}
 	// 2. NOT NULL.
 	if p.cur.Kind == kwNOT {
@@ -340,11 +336,8 @@ type CreateTableStmt struct {
 	Elements    []*TableElement // at least one (D-CT3)
 	Comment     *string         // table COMMENT; nil when absent
 	Properties  []*Property
-	Loc         ast.Loc
+	ast.Loc
 }
-
-func (n *CreateTableStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *CreateTableStmt) Span() ast.Loc    { return n.Loc }
 
 // CreateTableAsStmt is a `CREATE [OR REPLACE] TABLE [IF NOT EXISTS] name
 // [(col_alias, …)] [COMMENT str] [WITH (props)] AS query [WITH [NO] DATA]`
@@ -360,11 +353,8 @@ type CreateTableAsStmt struct {
 	Query         *Query
 	HasDataClause bool // a trailing WITH [NO] DATA was given
 	NoData        bool // WITH NO DATA (only meaningful when HasDataClause)
-	Loc           ast.Loc
+	ast.Loc
 }
-
-func (n *CreateTableAsStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *CreateTableAsStmt) Span() ast.Loc    { return n.Loc }
 
 var (
 	_ ast.Node = (*CreateTableStmt)(nil)

@@ -13,11 +13,8 @@ package ast
 type WithClause struct {
 	Recursive bool   // RECURSIVE keyword present
 	CTEs      []*CTE // one or more CTE definitions
-	Loc       Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *WithClause) Tag() NodeTag { return T_WithClause }
 
 // Compile-time assertion that *WithClause satisfies Node.
 var _ Node = (*WithClause)(nil)
@@ -29,11 +26,8 @@ type CTE struct {
 	Name    string   // the CTE alias name
 	Columns []string // optional column aliases; nil/empty if not specified
 	Query   Node     // the inner SELECT statement (*SelectStmt)
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *CTE) Tag() NodeTag { return T_CTE }
 
 // Compile-time assertion that *CTE satisfies Node.
 var _ Node = (*CTE)(nil)
@@ -70,11 +64,8 @@ type SelectStmt struct {
 	// on SetOpStmt and GroupedQuery.
 	Into *IntoOutfileClause
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SelectStmt) Tag() NodeTag { return T_SelectStmt }
 
 // Compile-time assertion that *SelectStmt satisfies Node.
 var _ Node = (*SelectStmt)(nil)
@@ -108,11 +99,8 @@ type IntoOutfileClause struct {
 	PathConstant Node        // the path as written: a string or other constant
 	Format       string      // format type: CSV, PARQUET, ORC, etc. (empty if not specified)
 	Properties   []*Property // PROPERTIES key-value pairs
-	Loc          Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *IntoOutfileClause) Tag() NodeTag { return T_IntoOutfileClause }
 
 // Compile-time assertion that *IntoOutfileClause satisfies Node.
 var _ Node = (*IntoOutfileClause)(nil)
@@ -147,11 +135,8 @@ type ValuesStmt struct {
 	// Into holds the INTO OUTFILE clause, as on SelectStmt and SetOpStmt.
 	Into *IntoOutfileClause
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *ValuesStmt) Tag() NodeTag { return T_ValuesStmt }
 
 // Compile-time assertion that *ValuesStmt satisfies Node.
 var _ Node = (*ValuesStmt)(nil)
@@ -181,11 +166,8 @@ type SelectItem struct {
 	// (t.id), beside ExceptColumns; nil for an entry that is no column
 	// reference.
 	ExceptNames []*ObjectName
-	Loc         Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SelectItem) Tag() NodeTag { return T_SelectItem }
 
 // Compile-time assertion that *SelectItem satisfies Node.
 var _ Node = (*SelectItem)(nil)
@@ -249,7 +231,7 @@ type TableRef struct {
 	// list and has no OUTER variant (container-verified).
 	LateralViews []*LateralView
 
-	Loc Loc
+	Loc
 }
 
 // ScanParams is a table reference's @fn(...) (optScanParams).
@@ -273,9 +255,6 @@ type TableSample struct {
 	Unit  string // "ROWS" or "PERCENT"; empty when Value is nil
 	Seed  Node   // REPEATABLE seed; nil if absent
 }
-
-// Tag implements Node.
-func (n *TableRef) Tag() NodeTag { return T_TableRef }
 
 // Compile-time assertion that *TableRef satisfies Node.
 var _ Node = (*TableRef)(nil)
@@ -308,11 +287,8 @@ type JoinClause struct {
 	On      Node     // ON condition (nil if absent)
 	Using   []string // USING (col1, col2, ...) column names
 	Hints   []string // execution hints, e.g. [shuffle], [broadcast]
-	Loc     Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *JoinClause) Tag() NodeTag { return T_JoinClause }
 
 // Compile-time assertion that *JoinClause satisfies Node.
 var _ Node = (*JoinClause)(nil)
@@ -353,11 +329,8 @@ type SetOpStmt struct {
 	// rejects the clause inside an arm, so it only ever sits out here.
 	Into *IntoOutfileClause
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *SetOpStmt) Tag() NodeTag { return T_SetOpStmt }
 
 // Compile-time assertion that *SetOpStmt satisfies Node.
 var _ Node = (*SetOpStmt)(nil)
@@ -378,11 +351,8 @@ type GroupedQuery struct {
 	// (SELECT 1 ORDER BY 1) ORDER BY 1 INTO OUTFILE 'p'.
 	Into *IntoOutfileClause
 
-	Loc Loc
+	Loc
 }
-
-// Tag implements Node.
-func (n *GroupedQuery) Tag() NodeTag { return T_GroupedQuery }
 
 // Compile-time assertion that *GroupedQuery satisfies Node.
 var _ Node = (*GroupedQuery)(nil)

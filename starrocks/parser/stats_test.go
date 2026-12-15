@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/starrocks/ast"
@@ -347,15 +348,15 @@ func TestDropStats_LocIsValid(t *testing.T) {
 	}
 }
 
-func TestNodeTagsForStatsNodes(t *testing.T) {
+func TestNodeTypeForStatsNodes(t *testing.T) {
 	tests := []struct {
 		input string
-		tag   ast.NodeTag
+		typ   reflect.Type
 	}{
-		{"ANALYZE TABLE t", ast.T_AnalyzeStmt},
-		{"SHOW ANALYZE", ast.T_ShowAnalyzeStmt},
-		{"DROP STATS t", ast.T_DropStatsStmt},
-		{"KILL ANALYZE 1", ast.T_KillAnalyzeStmt},
+		{"ANALYZE TABLE t", reflect.TypeFor[*ast.AnalyzeStmt]()},
+		{"SHOW ANALYZE", reflect.TypeFor[*ast.ShowAnalyzeStmt]()},
+		{"DROP STATS t", reflect.TypeFor[*ast.DropStatsStmt]()},
+		{"KILL ANALYZE 1", reflect.TypeFor[*ast.KillAnalyzeStmt]()},
 	}
 
 	for _, tt := range tests {
@@ -368,8 +369,8 @@ func TestNodeTagsForStatsNodes(t *testing.T) {
 			t.Errorf("%q: expected 1 stmt, got %d", tt.input, len(file.Stmts))
 			continue
 		}
-		if got := file.Stmts[0].Tag(); got != tt.tag {
-			t.Errorf("%q: Tag() = %v, want %v", tt.input, got, tt.tag)
+		if got := reflect.TypeOf(file.Stmts[0]); got != tt.typ {
+			t.Errorf("%q: node type = %v, want %v", tt.input, got, tt.typ)
 		}
 	}
 }

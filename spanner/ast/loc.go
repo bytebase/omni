@@ -1,20 +1,11 @@
 package ast
 
-// NodeLoc returns the source location of n, or NoLoc() if n is nil or its
-// concrete type carries no Loc field. The function is a type-switch dispatcher
-// — every concrete node type added under spanner/ast must add a case here.
-//
-// The pattern matches pg/ast.NodeLoc and snowflake/ast.NodeLoc.
+// NodeLoc returns n's source range, NoLoc() for a nil n.
 func NodeLoc(n Node) Loc {
 	if n == nil {
 		return NoLoc()
 	}
-	switch v := n.(type) {
-	case *File:
-		return v.Loc
-	default:
-		return NoLoc()
-	}
+	return n.GetLoc()
 }
 
 // SpanNodes returns the smallest Loc that covers every node in nodes.

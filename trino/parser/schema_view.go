@@ -83,11 +83,8 @@ type CreateSchemaStmt struct {
 	Name          *ast.QualifiedName // ≤ 2 parts (catalog.schema)
 	Authorization *Principal         // nil when no AUTHORIZATION clause
 	Properties    []*Property
-	Loc           ast.Loc
+	ast.Loc
 }
-
-func (n *CreateSchemaStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *CreateSchemaStmt) Span() ast.Loc    { return n.Loc }
 
 // parseCreateSchemaStmt parses CREATE SCHEMA. On entry cur is CREATE.
 func (p *Parser) parseCreateSchemaStmt(startOffset int) (ast.Node, error) {
@@ -146,11 +143,8 @@ type AlterSchemaStmt struct {
 	Name          *ast.QualifiedName
 	NewName       *ast.Identifier // rename target (RENAME form)
 	Authorization *Principal      // SET AUTHORIZATION form
-	Loc           ast.Loc
+	ast.Loc
 }
-
-func (n *AlterSchemaStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *AlterSchemaStmt) Span() ast.Loc    { return n.Loc }
 
 // parseAlterSchemaStmt parses ALTER SCHEMA. On entry cur is ALTER (the dispatch
 // has peeked SCHEMA as the second keyword).
@@ -220,11 +214,8 @@ type CreateViewStmt struct {
 	// Properties is the WITH (props) clause; nil when absent.
 	Properties []*Property
 	Query      *Query
-	Loc        ast.Loc
+	ast.Loc
 }
-
-func (n *CreateViewStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *CreateViewStmt) Span() ast.Loc    { return n.Loc }
 
 // parseCreateViewStmt parses CREATE [OR REPLACE] VIEW. On entry cur is CREATE.
 func (p *Parser) parseCreateViewStmt(startOffset int) (ast.Node, error) {
@@ -302,11 +293,8 @@ type AlterViewStmt struct {
 	Name          *ast.QualifiedName
 	NewName       *ast.QualifiedName // RENAME target
 	Authorization *Principal         // SET AUTHORIZATION form
-	Loc           ast.Loc
+	ast.Loc
 }
-
-func (n *AlterViewStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *AlterViewStmt) Span() ast.Loc    { return n.Loc }
 
 // parseAlterViewStmt parses ALTER VIEW. On entry cur is ALTER (dispatch peeked
 // VIEW). The docs (alter-view.html) add `ALTER VIEW name REFRESH` over the
@@ -385,11 +373,8 @@ type CreateMaterializedViewStmt struct {
 	Comment     *string
 	Properties  []*Property
 	Query       *Query
-	Loc         ast.Loc
+	ast.Loc
 }
-
-func (n *CreateMaterializedViewStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *CreateMaterializedViewStmt) Span() ast.Loc    { return n.Loc }
 
 // parseCreateMaterializedViewStmt parses CREATE [OR REPLACE] MATERIALIZED VIEW.
 // On entry cur is CREATE. The optional clauses (GRACE PERIOD, WHEN STALE,
@@ -507,11 +492,8 @@ type AlterMaterializedViewStmt struct {
 	NewName       *ast.QualifiedName // RENAME target
 	Properties    []*Property        // SET PROPERTIES form
 	Authorization *Principal         // SET AUTHORIZATION form
-	Loc           ast.Loc
+	ast.Loc
 }
-
-func (n *AlterMaterializedViewStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *AlterMaterializedViewStmt) Span() ast.Loc    { return n.Loc }
 
 // parseAlterMaterializedViewStmt parses ALTER MATERIALIZED VIEW. On entry cur
 // is ALTER (dispatch peeked MATERIALIZED).
@@ -595,11 +577,8 @@ func (p *Parser) parseAlterMaterializedViewStmt(startOffset int) (ast.Node, erro
 // RefreshMaterializedViewStmt is `REFRESH MATERIALIZED VIEW name`.
 type RefreshMaterializedViewStmt struct {
 	Name *ast.QualifiedName
-	Loc  ast.Loc
+	ast.Loc
 }
-
-func (n *RefreshMaterializedViewStmt) Tag() ast.NodeTag { return ast.T_Invalid }
-func (n *RefreshMaterializedViewStmt) Span() ast.Loc    { return n.Loc }
 
 // parseRefreshMaterializedViewStmt parses REFRESH MATERIALIZED VIEW name. On
 // entry cur is REFRESH.

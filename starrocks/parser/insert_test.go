@@ -383,14 +383,3 @@ func TestInsertLocCoverage(t *testing.T) {
 		t.Errorf("Loc.End (%d) <= Loc.Start (%d)", stmt.Loc.End, stmt.Loc.Start)
 	}
 }
-
-// ---------------------------------------------------------------------------
-// NodeTag
-// ---------------------------------------------------------------------------
-
-func TestInsertNodeTag(t *testing.T) {
-	stmt := mustParseInsert(t, "INSERT INTO t VALUES (1)")
-	if stmt.Tag() != ast.T_InsertStmt {
-		t.Errorf("Tag() = %v, want T_InsertStmt", stmt.Tag())
-	}
-}

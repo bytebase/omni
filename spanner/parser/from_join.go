@@ -78,7 +78,7 @@ func (p *Parser) parseJoinTree() (ast.Node, error) {
 			for i := len(open) - 1; i >= 0; i-- {
 				j := open[i]
 				j.Right = cur
-				j.Loc = ast.Loc{Start: qLoc(j.Left).Start, End: qLoc(cur).End}
+				j.Loc = ast.Loc{Start: ast.NodeLoc(j.Left).Start, End: ast.NodeLoc(cur).End}
 				cur = j
 			}
 			return cur, nil
@@ -118,7 +118,7 @@ func (p *Parser) tryParseJoinSuffix(cur ast.Node, open *[]*ast.JoinExpr) (ast.No
 	// NATURAL and CROSS joins take no criteria and attach directly to cur.
 	if natural || joinType == ast.JoinCross {
 		je.Right = right
-		je.Loc = ast.Loc{Start: qLoc(cur).Start, End: qLoc(right).End}
+		je.Loc = ast.Loc{Start: ast.NodeLoc(cur).Start, End: ast.NodeLoc(right).End}
 		return je, true, nil
 	}
 
@@ -161,7 +161,7 @@ func (p *Parser) tryParseJoinSuffix(cur ast.Node, open *[]*ast.JoinExpr) (ast.No
 			target.Using = cols
 			target.On = nil
 		}
-		target.Loc = ast.Loc{Start: qLoc(target.Left).Start, End: p.prev.Loc.End}
+		target.Loc = ast.Loc{Start: ast.NodeLoc(target.Left).Start, End: p.prev.Loc.End}
 		cur = target
 	}
 	return cur, true, nil
@@ -360,7 +360,7 @@ func (p *Parser) parseLateralTableSource() (ast.Node, error) {
 	te := &ast.TableExpr{
 		Func:    fc.(*ast.FuncCall),
 		Lateral: true,
-		Loc:     ast.Loc{Start: latTok.Loc.Start, End: nodeLoc(fc).End},
+		Loc:     ast.Loc{Start: latTok.Loc.Start, End: ast.NodeLoc(fc).End},
 	}
 	if err := p.parseTableAliasOnly(te); err != nil {
 		return nil, err
@@ -522,7 +522,7 @@ func (p *Parser) parseParenTableSource() (ast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		inner = &ast.JoinExpr{Type: ast.JoinComma, Left: inner, Right: right, Loc: ast.Loc{Start: qLoc(inner).Start, End: qLoc(right).End}}
+		inner = &ast.JoinExpr{Type: ast.JoinComma, Left: inner, Right: right, Loc: ast.Loc{Start: ast.NodeLoc(inner).Start, End: ast.NodeLoc(right).End}}
 	}
 	if _, err := p.expect(int(')')); err != nil {
 		return nil, err
@@ -543,7 +543,7 @@ func (p *Parser) parseUnnestTableSource() (ast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	ue := &ast.UnnestExpr{Array: arr, Loc: ast.Loc{Start: start, End: nodeLoc(arr).End}}
+	ue := &ast.UnnestExpr{Array: arr, Loc: ast.Loc{Start: start, End: ast.NodeLoc(arr).End}}
 
 	// Optional `[AS] alias`, then a PIVOT/UNPIVOT operator (parser-query-clauses),
 	// then `WITH OFFSET [[AS] name]` (UNNEST supports the offset companion
@@ -595,7 +595,7 @@ func (p *Parser) parsePathTableSource() (ast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		te := &ast.TableExpr{Func: fc.(*ast.FuncCall), Loc: nodeLoc(fc)}
+		te := &ast.TableExpr{Func: fc.(*ast.FuncCall), Loc: ast.NodeLoc(fc)}
 		if err := p.parseTableAliasOnly(te); err != nil {
 			return nil, err
 		}
@@ -813,7 +813,7 @@ func (p *Parser) parseForSystemTime(te *ast.TableExpr) error {
 		return err
 	}
 	te.SystemTime = expr
-	te.Loc.End = nodeLoc(expr).End
+	te.Loc.End = ast.NodeLoc(expr).End
 	return nil
 }
 

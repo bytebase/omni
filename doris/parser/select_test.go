@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -491,17 +492,6 @@ func TestSelectMultipleStatements(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Node tag verification
-// ---------------------------------------------------------------------------
-
-func TestSelectStmtTag(t *testing.T) {
-	stmt := mustParseSelect(t, "SELECT 1")
-	if stmt.Tag() != ast.T_SelectStmt {
-		t.Errorf("Tag() = %v, want T_SelectStmt", stmt.Tag())
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Loc verification
 // ---------------------------------------------------------------------------
 
@@ -969,7 +959,7 @@ func TestGroupedQueryWrapOnConflict(t *testing.T) {
 	}
 	count := 0
 	ast.Inspect(file.Stmts[0], func(n ast.Node) bool {
-		if n != nil && n.Tag() == ast.T_ColumnRef {
+		if n != nil && reflect.TypeOf(n) == reflect.TypeFor[*ast.ColumnRef]() {
 			count++
 		}
 		return true
@@ -1037,7 +1027,7 @@ func TestLateralView(t *testing.T) {
 	// Generator args are reachable from Walk (lineage depends on it).
 	count := 0
 	ast.Inspect(file.Stmts[0], func(n ast.Node) bool {
-		if n != nil && n.Tag() == ast.T_FuncCallExpr {
+		if n != nil && reflect.TypeOf(n) == reflect.TypeFor[*ast.FuncCallExpr]() {
 			count++
 		}
 		return true
@@ -1141,13 +1131,13 @@ func TestIntoOutfileAttachesToOutermostQuery(t *testing.T) {
 	cases := []struct {
 		name string
 		sql  string
-		want ast.NodeTag
+		want reflect.Type
 	}{
-		{"select", "SELECT * FROM t ORDER BY a LIMIT 10 INTO OUTFILE '/tmp/x'", ast.T_SelectStmt},
-		{"with", "WITH c AS (SELECT 1 AS a) SELECT * FROM c INTO OUTFILE '/tmp/x'", ast.T_SelectStmt},
-		{"parenthesized", "(SELECT * FROM t) INTO OUTFILE '/tmp/x'", ast.T_SelectStmt},
-		{"set_op", "SELECT a FROM t UNION SELECT a FROM t INTO OUTFILE '/tmp/x'", ast.T_SetOpStmt},
-		{"grouped", "(SELECT 1 ORDER BY 1) ORDER BY 1 INTO OUTFILE '/tmp/x'", ast.T_GroupedQuery},
+		{"select", "SELECT * FROM t ORDER BY a LIMIT 10 INTO OUTFILE '/tmp/x'", reflect.TypeFor[*ast.SelectStmt]()},
+		{"with", "WITH c AS (SELECT 1 AS a) SELECT * FROM c INTO OUTFILE '/tmp/x'", reflect.TypeFor[*ast.SelectStmt]()},
+		{"parenthesized", "(SELECT * FROM t) INTO OUTFILE '/tmp/x'", reflect.TypeFor[*ast.SelectStmt]()},
+		{"set_op", "SELECT a FROM t UNION SELECT a FROM t INTO OUTFILE '/tmp/x'", reflect.TypeFor[*ast.SetOpStmt]()},
+		{"grouped", "(SELECT 1 ORDER BY 1) ORDER BY 1 INTO OUTFILE '/tmp/x'", reflect.TypeFor[*ast.GroupedQuery]()},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1155,8 +1145,8 @@ func TestIntoOutfileAttachesToOutermostQuery(t *testing.T) {
 			if len(errs) != 0 {
 				t.Fatalf("errors: %v", errs)
 			}
-			if got := file.Stmts[0].Tag(); got != tc.want {
-				t.Fatalf("stmt tag = %v, want %v", got, tc.want)
+			if got := reflect.TypeOf(file.Stmts[0]); got != tc.want {
+				t.Fatalf("stmt type = %v, want %v", got, tc.want)
 			}
 			if into := intoOf(t, file.Stmts[0]); into == nil {
 				t.Fatalf("Into = nil on the outermost %v", tc.want)
@@ -1239,10 +1229,10 @@ func TestIntoOutfileWalkReachesClause(t *testing.T) {
 		if n == nil {
 			return true
 		}
-		switch n.Tag() {
-		case ast.T_IntoOutfileClause:
+		switch reflect.TypeOf(n) {
+		case reflect.TypeFor[*ast.IntoOutfileClause]():
 			clauses++
-		case ast.T_Property:
+		case reflect.TypeFor[*ast.Property]():
 			props++
 		}
 		return true
