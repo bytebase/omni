@@ -1444,15 +1444,9 @@ func resolveExprResolvedType(c *viewMetaResolver, db *Database, q *Query, expr A
 		}
 		return nil
 	case *VarExprQ:
-		if e.Type != nil {
-			return e.Type
-		}
 		targetQ, targetOuter := queryAtLevel(q, outer, e.LevelsUp)
 		if targetQ != nil && e.RangeIdx >= 0 && e.RangeIdx < len(targetQ.RangeTable) {
 			rte := targetQ.RangeTable[e.RangeIdx]
-			if e.AttNum >= 1 && e.AttNum <= len(rte.ColTypes) && rte.ColTypes[e.AttNum-1] != nil {
-				return rte.ColTypes[e.AttNum-1]
-			}
 			if rte.Kind == RTERelation && c != nil && e.AttNum >= 1 && e.AttNum <= len(rte.ColNames) {
 				origDB := db
 				if rte.DBName != "" {
@@ -1542,17 +1536,17 @@ func resolveExprResolvedType(c *viewMetaResolver, db *Database, q *Query, expr A
 			}
 			return &ResolvedType{BaseType: BaseTypeBigInt, Unsigned: (lt != nil && lt.Unsigned) || (rt != nil && rt.Unsigned)}
 		}
-		return e.ResultType
+		return nil
 	case *CaseExprQ, *CoalesceExprQ:
 		if ct := resolveAnalyzedExprColumnType(c, db, q, expr, outer...); ct != "" {
 			return parseColumnResolvedType(ct)
 		}
-		return expr.exprType()
+		return nil
 	case *SubLinkExprQ:
 		if ct := resolveSubLinkColumnType(c, db, q, e, outer...); ct != "" {
 			return parseColumnResolvedType(ct)
 		}
-		return e.ResultType
+		return nil
 	case *FuncCallExprQ:
 		if e.Routine != "" {
 			if fn := lookupStoredFunction(c, db, e); fn != nil && fn.Returns != "" {

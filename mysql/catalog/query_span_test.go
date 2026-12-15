@@ -97,10 +97,6 @@ func collectVarExprs(q *Query, expr AnalyzedExpr, out *[]columnLineage) {
 		}
 	case *ConstExprQ:
 		// No column references in constants.
-	case *RowExprQ:
-		for _, arg := range e.Args {
-			collectVarExprs(q, arg, out)
-		}
 	case *IntervalExprQ:
 		collectVarExprs(q, e.Value, out)
 	}

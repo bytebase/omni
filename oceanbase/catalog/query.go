@@ -18,8 +18,7 @@ import "strings"
 //
 // pg: src/include/nodes/parsenodes.h — Query
 //
-// Field ordering parallels pg/catalog/query.go::Query for ease of review;
-// MySQL-specific fields (SQLMode, LockClause) are appended last.
+// Field ordering parallels pg/catalog/query.go::Query for ease of review.
 type Query struct {
 	// namesUncertain marks a query with a result column the analyzer cannot name as
 	// OceanBase does: an unaliased expression, which the engine names by its source
@@ -117,14 +116,6 @@ type Query struct {
 	// TargetList / HavingQual.
 	// (Computed via FuncCallExprQ.IsAggregate, not by string-matching names.)
 	HasAggs bool
-
-	// LockClause is for FOR UPDATE / FOR SHARE / LOCK IN SHARE MODE. The
-	// analyzer never sets it, so it is nil even when the SELECT locks.
-	LockClause *LockingClauseQ
-
-	// SQLMode is for the session sql_mode the SELECT was analyzed under. The
-	// analyzer never sets it, so it is always zero.
-	SQLMode SQLMode
 }
 
 // CmdType discriminates the kind of analyzed statement.
@@ -187,8 +178,7 @@ type TargetEntryQ struct {
 // pg: src/include/nodes/parsenodes.h — SortGroupClause
 //
 // MySQL note: PG's SortGroupClause carries equality- and sort-operator OIDs;
-// we don't (no operator OID space). Collation is captured on the underlying
-// VarExprQ / expression rather than here.
+// we don't (no operator OID space).
 type SortGroupClauseQ struct {
 	// TargetIdx is the 1-based index into Query.TargetList.
 	// Note: PG's TLESortGroupRef is 0-based; we standardize on 1-based here
@@ -273,8 +263,7 @@ const (
 //	ViewAlgorithm       ✓            -          -         -          -
 //
 // Fields not applicable to a kind are zero-valued. The analyzer must enforce
-// this; consumers may assume it. ColTypes, ColCollations and FuncExprs are
-// never set for any kind.
+// this; consumers may assume it.
 type RangeTableEntryQ struct {
 	Kind RTEKind
 
@@ -305,11 +294,7 @@ type RangeTableEntryQ struct {
 	//   - RTEJoin:     from the join's coalesced column list
 	//   - RTEFunction: the call's output columns when the analyzer can name
 	//     them, else empty
-	//
-	// The analyzer never sets ColTypes or ColCollations; both are nil.
-	ColNames      []string
-	ColTypes      []*ResolvedType
-	ColCollations []string
+	ColNames []string
 
 	// Subquery is populated for RTESubquery, and mirrors the CTE body for
 	// RTECTE (for convenience when walking).
@@ -346,9 +331,6 @@ type RangeTableEntryQ struct {
 	// zero value (ViewAlgNone) means "not a view", not "undefined view".
 	IsView        bool
 	ViewAlgorithm ViewAlgorithm
-
-	// FuncExprs is never set: an RTEFunction entry does not record its call.
-	FuncExprs []AnalyzedExpr
 }
 
 // ViewAlgorithm mirrors the MySQL `ALGORITHM` clause on CREATE VIEW.
@@ -497,64 +479,12 @@ const (
 )
 
 // =============================================================================
-// Section 7 — Locking clause
-// =============================================================================
-
-// LockingClauseQ is the analyzed FOR UPDATE / FOR SHARE / LOCK IN SHARE MODE.
-//
-// pg: src/include/nodes/parsenodes.h — LockingClause (PG's syntax differs)
-type LockingClauseQ struct {
-	Strength LockStrength
-
-	// Tables is the OF list, if specified. Empty means "all tables in FROM".
-	//
-	// Constraint: Tables MUST be empty when Strength == LockInShareMode
-	// (the legacy syntax does not support OF).
-	Tables []string
-
-	// WaitPolicy controls behavior on lock contention.
-	//
-	// Constraint: WaitPolicy MUST be LockWaitDefault when
-	// Strength == LockInShareMode (the legacy syntax does not support
-	// NOWAIT or SKIP LOCKED).
-	WaitPolicy LockWaitPolicy
-}
-
-// LockStrength enumerates lock modes.
-//
-// IMPORTANT: LockForShare and LockInShareMode are NOT synonyms despite
-// targeting the same lock semantics. They differ in their syntactic
-// envelope:
-//
-//   - FOR SHARE (8.0+): supports OF tbl_name, NOWAIT, SKIP LOCKED
-//   - LOCK IN SHARE MODE (legacy): does NOT support any of those modifiers
-//
-// The two are kept apart because only the first takes the modifiers.
-type LockStrength int
-
-const (
-	LockNone        LockStrength = iota
-	LockForUpdate                // FOR UPDATE
-	LockForShare                 // FOR SHARE (8.0+, supports OF/NOWAIT/SKIP LOCKED)
-	LockInShareMode              // LOCK IN SHARE MODE (legacy, no modifier support)
-)
-
-// LockWaitPolicy enumerates the wait behavior on lock contention.
-type LockWaitPolicy int
-
-const (
-	LockWaitDefault    LockWaitPolicy = iota // block until lock acquired (no NOWAIT/SKIP LOCKED)
-	LockWaitNowait                           // NOWAIT — error on contention
-	LockWaitSkipLocked                       // SKIP LOCKED — silently skip locked rows
-)
-
-// =============================================================================
-// Section 8 — AnalyzedExpr interface and implementations
+// Section 7 — AnalyzedExpr interface and implementations
 // =============================================================================
 
 // AnalyzedExpr is the interface implemented by all post-analysis expression
-// nodes. It exposes the resolved type and collation of the expression's
-// result, plus an unexported tag method to close the interface.
+// nodes. It exposes the resolved type of the expression's result, plus an
+// unexported tag method to close the interface.
 //
 // pg: src/include/nodes/primnodes.h — Expr (base node)
 //
@@ -568,11 +498,6 @@ const (
 type AnalyzedExpr interface {
 	// exprType returns the resolved result type, or nil when unknown.
 	exprType() *ResolvedType
-
-	// exprCollation returns the result collation name (e.g.
-	// "utf8mb4_0900_ai_ci"). Only CollateExprQ sets one; it is empty for
-	// every other node.
-	exprCollation() string
 
 	// analyzedExprTag closes the interface to this package's types.
 	analyzedExprTag()
@@ -624,16 +549,10 @@ type VarExprQ struct {
 	//   1 = column from immediate enclosing query
 	//   ...
 	LevelsUp int
-
-	// The analyzer leaves Type and Collation unset; database_metadata.go finds
-	// a column's type by following RangeIdx and AttNum.
-	Type      *ResolvedType
-	Collation string
 }
 
-func (*VarExprQ) analyzedExprTag()          {}
-func (v *VarExprQ) exprType() *ResolvedType { return v.Type }
-func (v *VarExprQ) exprCollation() string   { return v.Collation }
+func (*VarExprQ) analyzedExprTag()        {}
+func (*VarExprQ) exprType() *ResolvedType { return nil }
 
 // ----------------------------------------------------------------------------
 // ConstExprQ — typed constant.
@@ -643,9 +562,8 @@ func (v *VarExprQ) exprCollation() string   { return v.Collation }
 //
 // pg: src/include/nodes/primnodes.h — Const
 type ConstExprQ struct {
-	Type      *ResolvedType
-	Collation string
-	IsNull    bool
+	Type   *ResolvedType
+	IsNull bool
 	// Value is the textual form as the lexer produced it. Its
 	// numeric format is kept.
 	Value string
@@ -661,7 +579,6 @@ type ConstExprQ struct {
 
 func (*ConstExprQ) analyzedExprTag()          {}
 func (c *ConstExprQ) exprType() *ResolvedType { return c.Type }
-func (c *ConstExprQ) exprCollation() string   { return c.Collation }
 
 // ----------------------------------------------------------------------------
 // FuncCallExprQ — scalar / aggregate / window function call.
@@ -715,15 +632,12 @@ type FuncCallExprQ struct {
 	Over *WindowDefQ
 
 	// ResultType comes from the builtin return-type table, or the RETURNING
-	// clause of JSON_VALUE and JSON_QUERY; nil when neither gives a type. The
-	// analyzer never sets Collation.
+	// clause of JSON_VALUE and JSON_QUERY; nil when neither gives a type.
 	ResultType *ResolvedType
-	Collation  string
 }
 
 func (*FuncCallExprQ) analyzedExprTag()          {}
 func (f *FuncCallExprQ) exprType() *ResolvedType { return f.ResultType }
-func (f *FuncCallExprQ) exprCollation() string   { return f.Collation }
 
 // ----------------------------------------------------------------------------
 // OpExprQ — binary / unary operator expression.
@@ -745,14 +659,10 @@ type OpExprQ struct {
 	// `NOT x` uses BoolExprQ, not OpExprQ.
 	Left  AnalyzedExpr
 	Right AnalyzedExpr
-
-	ResultType *ResolvedType
-	Collation  string
 }
 
-func (*OpExprQ) analyzedExprTag()          {}
-func (o *OpExprQ) exprType() *ResolvedType { return o.ResultType }
-func (o *OpExprQ) exprCollation() string   { return o.Collation }
+func (*OpExprQ) analyzedExprTag()        {}
+func (*OpExprQ) exprType() *ResolvedType { return nil }
 
 // ----------------------------------------------------------------------------
 // BoolExprQ — AND / OR / NOT.
@@ -777,7 +687,6 @@ const (
 
 func (*BoolExprQ) analyzedExprTag()        {}
 func (*BoolExprQ) exprType() *ResolvedType { return BoolType }
-func (*BoolExprQ) exprCollation() string   { return "" }
 
 // ----------------------------------------------------------------------------
 // CaseExprQ — CASE WHEN.
@@ -792,11 +701,9 @@ func (*BoolExprQ) exprCollation() string   { return "" }
 //
 // pg: src/include/nodes/primnodes.h — CaseExpr
 type CaseExprQ struct {
-	TestExpr   AnalyzedExpr // nil for searched CASE
-	Args       []*CaseWhenQ
-	Default    AnalyzedExpr // ELSE branch; nil if absent
-	ResultType *ResolvedType
-	Collation  string
+	TestExpr AnalyzedExpr // nil for searched CASE
+	Args     []*CaseWhenQ
+	Default  AnalyzedExpr // ELSE branch; nil if absent
 }
 
 // CaseWhenQ is one WHEN/THEN arm of a CASE expression.
@@ -807,9 +714,8 @@ type CaseWhenQ struct {
 	Then AnalyzedExpr
 }
 
-func (*CaseExprQ) analyzedExprTag()          {}
-func (c *CaseExprQ) exprType() *ResolvedType { return c.ResultType }
-func (c *CaseExprQ) exprCollation() string   { return c.Collation }
+func (*CaseExprQ) analyzedExprTag()        {}
+func (*CaseExprQ) exprType() *ResolvedType { return nil }
 
 // ----------------------------------------------------------------------------
 // CoalesceExprQ — COALESCE / IFNULL.
@@ -820,15 +726,12 @@ func (c *CaseExprQ) exprCollation() string   { return c.Collation }
 //
 // pg: src/include/nodes/primnodes.h — CoalesceExpr
 type CoalesceExprQ struct {
-	Args       []AnalyzedExpr
-	IsIfNull   bool
-	ResultType *ResolvedType
-	Collation  string
+	Args     []AnalyzedExpr
+	IsIfNull bool
 }
 
-func (*CoalesceExprQ) analyzedExprTag()          {}
-func (c *CoalesceExprQ) exprType() *ResolvedType { return c.ResultType }
-func (c *CoalesceExprQ) exprCollation() string   { return c.Collation }
+func (*CoalesceExprQ) analyzedExprTag()        {}
+func (*CoalesceExprQ) exprType() *ResolvedType { return nil }
 
 // ----------------------------------------------------------------------------
 // NullTestExprQ — IS NULL / IS NOT NULL.
@@ -844,7 +747,6 @@ type NullTestExprQ struct {
 
 func (*NullTestExprQ) analyzedExprTag()        {}
 func (*NullTestExprQ) exprType() *ResolvedType { return BoolType }
-func (*NullTestExprQ) exprCollation() string   { return "" }
 
 // ----------------------------------------------------------------------------
 // SubLinkExprQ — subquery expression (EXISTS, IN, scalar, ALL/ANY).
@@ -872,11 +774,6 @@ type SubLinkExprQ struct {
 
 	// Subquery is the analyzed inner SELECT.
 	Subquery *Query
-
-	// The analyzer leaves ResultType and Collation unset, so exprType is nil;
-	// database_metadata.go types a subquery column from Subquery instead.
-	ResultType *ResolvedType
-	Collation  string
 }
 
 // SubLinkKind discriminates the subquery flavor.
@@ -890,9 +787,8 @@ const (
 	SubLinkAll                       // x op ALL (SELECT ...)
 )
 
-func (*SubLinkExprQ) analyzedExprTag()          {}
-func (s *SubLinkExprQ) exprType() *ResolvedType { return s.ResultType }
-func (s *SubLinkExprQ) exprCollation() string   { return s.Collation }
+func (*SubLinkExprQ) analyzedExprTag()        {}
+func (*SubLinkExprQ) exprType() *ResolvedType { return nil }
 
 // ----------------------------------------------------------------------------
 // InListExprQ — x IN (literal_list).
@@ -911,7 +807,6 @@ type InListExprQ struct {
 
 func (*InListExprQ) analyzedExprTag()        {}
 func (*InListExprQ) exprType() *ResolvedType { return BoolType }
-func (*InListExprQ) exprCollation() string   { return "" }
 
 // ----------------------------------------------------------------------------
 // BetweenExprQ — x BETWEEN a AND b.
@@ -931,7 +826,6 @@ type BetweenExprQ struct {
 
 func (*BetweenExprQ) analyzedExprTag()        {}
 func (*BetweenExprQ) exprType() *ResolvedType { return BoolType }
-func (*BetweenExprQ) exprCollation() string   { return "" }
 
 // ----------------------------------------------------------------------------
 // RowExprQ — ROW(...) constructor.
@@ -942,13 +836,11 @@ func (*BetweenExprQ) exprCollation() string   { return "" }
 //
 // pg: src/include/nodes/primnodes.h — RowExpr
 type RowExprQ struct {
-	Args       []AnalyzedExpr
-	ResultType *ResolvedType
+	Args []AnalyzedExpr
 }
 
-func (*RowExprQ) analyzedExprTag()          {}
-func (r *RowExprQ) exprType() *ResolvedType { return r.ResultType }
-func (*RowExprQ) exprCollation() string     { return "" }
+func (*RowExprQ) analyzedExprTag()        {}
+func (*RowExprQ) exprType() *ResolvedType { return nil }
 
 // IntervalExprQ represents an analyzed INTERVAL value unit expression.
 type IntervalExprQ struct {
@@ -958,7 +850,6 @@ type IntervalExprQ struct {
 
 func (*IntervalExprQ) analyzedExprTag()        {}
 func (*IntervalExprQ) exprType() *ResolvedType { return nil }
-func (*IntervalExprQ) exprCollation() string   { return "" }
 
 // ----------------------------------------------------------------------------
 // CastExprQ — explicit CAST / CONVERT.
@@ -977,9 +868,6 @@ type CastExprQ struct {
 	Arg        AnalyzedExpr
 	TargetType *ResolvedType
 
-	// Collation applies when the cast target is a string type with an
-	// explicit COLLATE clause: `CAST(x AS CHAR CHARACTER SET utf8mb4 COLLATE utf8mb4_bin)`.
-	Collation string
 	// Ignore is sys_view_cast_opt's IGNORE: a value that cannot be converted is
 	// the default rather than an error.
 	Ignore bool
@@ -987,7 +875,6 @@ type CastExprQ struct {
 
 func (*CastExprQ) analyzedExprTag()          {}
 func (c *CastExprQ) exprType() *ResolvedType { return c.TargetType }
-func (c *CastExprQ) exprCollation() string   { return c.Collation }
 
 // VectorIndexParamQ is one PARAMETERS entry of a vector search: a name and the
 // value as written.
@@ -1012,7 +899,6 @@ type GroupingSetExprQ struct {
 
 func (*GroupingSetExprQ) analyzedExprTag()          {}
 func (g *GroupingSetExprQ) exprType() *ResolvedType { return nil }
-func (*GroupingSetExprQ) exprCollation() string     { return "" }
 
 // QuantifiedExprQ is any_expr's parenthesized-expression arm: the right side
 // of `expr comp_op {ANY|SOME|ALL} (expr)`.
@@ -1023,7 +909,6 @@ type QuantifiedExprQ struct {
 
 func (*QuantifiedExprQ) analyzedExprTag()        {}
 func (*QuantifiedExprQ) exprType() *ResolvedType { return nil }
-func (*QuantifiedExprQ) exprCollation() string   { return "" }
 
 // OdbcEscapeExprQ is an ODBC escape (`{fn ABS(a)}`, `{d '2026-01-01'}`): the
 // word that says how its expression is read, and the analyzed expression.
@@ -1041,12 +926,6 @@ func (o *OdbcEscapeExprQ) exprType() *ResolvedType {
 		return nil
 	}
 	return o.Arg.exprType()
-}
-func (o *OdbcEscapeExprQ) exprCollation() string {
-	if odbcTemporalEscapeType(o.Name, o.Arg) != nil || o.Arg == nil {
-		return ""
-	}
-	return o.Arg.exprCollation()
 }
 
 func odbcTemporalEscapeKind(name string) (string, *ResolvedType) {
@@ -1195,7 +1074,6 @@ type LambdaExprQ struct {
 
 func (*LambdaExprQ) analyzedExprTag()        {}
 func (*LambdaExprQ) exprType() *ResolvedType { return nil }
-func (*LambdaExprQ) exprCollation() string   { return "" }
 
 // LambdaParamExprQ is an unqualified identifier bound to an enclosing LambdaExprQ parameter.
 type LambdaParamExprQ struct {
@@ -1204,7 +1082,6 @@ type LambdaParamExprQ struct {
 
 func (*LambdaParamExprQ) analyzedExprTag()        {}
 func (*LambdaParamExprQ) exprType() *ResolvedType { return nil }
-func (*LambdaParamExprQ) exprCollation() string   { return "" }
 
 // ResTargetExprQ preserves an alias on an expression inside an argument list (`STATISTICS(a AS b)`).
 type ResTargetExprQ struct {
@@ -1218,12 +1095,6 @@ func (r *ResTargetExprQ) exprType() *ResolvedType {
 		return nil
 	}
 	return r.Val.exprType()
-}
-func (r *ResTargetExprQ) exprCollation() string {
-	if r.Val == nil {
-		return ""
-	}
-	return r.Val.exprCollation()
 }
 
 // ----------------------------------------------------------------------------
@@ -1241,7 +1112,6 @@ type RawExprQ struct {
 
 func (*RawExprQ) analyzedExprTag()          {}
 func (r *RawExprQ) exprType() *ResolvedType { return r.ResultType }
-func (*RawExprQ) exprCollation() string     { return "" }
 
 // LikeExprQ is `x [NOT] LIKE pattern [ESCAPE escape]`.
 type LikeExprQ struct {
@@ -1253,7 +1123,6 @@ type LikeExprQ struct {
 
 func (*LikeExprQ) analyzedExprTag()        {}
 func (*LikeExprQ) exprType() *ResolvedType { return BoolType }
-func (*LikeExprQ) exprCollation() string   { return "" }
 
 // CollateExprQ is `x COLLATE collation`: x's value and type under the
 // collation named, which is lower-cased.
@@ -1264,7 +1133,6 @@ type CollateExprQ struct {
 
 func (*CollateExprQ) analyzedExprTag()          {}
 func (e *CollateExprQ) exprType() *ResolvedType { return e.Arg.exprType() }
-func (e *CollateExprQ) exprCollation() string   { return e.Collation }
 
 // ----------------------------------------------------------------------------
 // Unmodeled expressions
@@ -1274,7 +1142,7 @@ func (e *CollateExprQ) exprCollation() string   { return e.Collation }
 // "unsupported expression type in analyzer" error rather than being dropped.
 
 // =============================================================================
-// Section 9 — Window definition
+// Section 8 — Window definition
 // =============================================================================
 
 // WindowOrderItemQ is one analyzed ORDER BY item of a window.
@@ -1310,9 +1178,7 @@ type WindowDefQ struct {
 	RefName string
 
 	// PartitionBy and OrderExprs hold the analyzed PARTITION BY and ORDER BY.
-	// OrderBy is never set.
 	PartitionBy []AnalyzedExpr
-	OrderBy     []*SortGroupClauseQ
 	OrderExprs  []*WindowOrderItemQ
 
 	// FrameClause is the deparsed text of the ROWS / RANGE / GROUPS frame
@@ -1322,12 +1188,11 @@ type WindowDefQ struct {
 }
 
 // =============================================================================
-// Section 10 — ResolvedType + MySQLBaseType
+// Section 9 — ResolvedType + MySQLBaseType
 // =============================================================================
 
 // ResolvedType is the analyzed-time MySQL type representation used by
-// expression nodes (VarExprQ.Type, FuncCallExprQ.ResultType, etc.) and by
-// RTE column metadata (RangeTableEntryQ.ColTypes).
+// expression nodes (FuncCallExprQ.ResultType, CastExprQ.TargetType, etc.).
 //
 // # Naming
 //
@@ -1337,8 +1202,8 @@ type WindowDefQ struct {
 //
 // # Status
 //
-// The analyzer produces it for constants, function results and cast targets,
-// and leaves VarExprQ.Type and RangeTableEntryQ.ColTypes nil.
+// The analyzer produces it for constants, function results and cast targets;
+// a column reference's type is looked up from the catalog when it is needed.
 //
 // # Design principle
 //
@@ -1380,25 +1245,11 @@ type ResolvedType struct {
 	Precision int
 	Scale     int
 
-	// FSP is the fractional seconds precision for DATETIME(N), TIME(N),
-	// TIMESTAMP(N). Range 0–6. Affects both storage size and precision.
-	// 0 if unset (which means precision 0, not "absent" — DATETIME and
-	// DATETIME(0) are the same).
-	FSP int
-
 	// Charset and Collation apply to string-like types and ENUM/SET. Required
 	// for SDL diff fidelity (changing a column's collation triggers schema
 	// changes in MySQL).
 	Charset   string
 	Collation string
-
-	// EnumValues holds the value list for ENUM('a', 'b'). Nil for non-ENUM.
-	EnumValues []string
-
-	// SetValues holds the value list for SET('a', 'b'). Nil for non-SET.
-	// Kept separate from EnumValues for clarity at use sites despite the
-	// structural similarity.
-	SetValues []string
 }
 
 // MySQLBaseType is the typed enumeration of MySQL base type identities.
@@ -1480,63 +1331,4 @@ const (
 	BaseTypeMultiLineString
 	BaseTypeMultiPolygon
 	BaseTypeGeometryCollection
-)
-
-// =============================================================================
-// Section 11 — SQL mode bitmap
-// =============================================================================
-
-// SQLMode is a bitmap of MySQL `sql_mode` flags relevant to analyzer behavior.
-//
-// It is the type of Query.SQLMode, which the analyzer never sets. It includes
-// both flags that affect parsing/analysis directly and flags that affect
-// later evaluation.
-//
-// MySQL doc: https://dev.mysql.com/doc/refman/8.0/en/sql-mode.html
-type SQLMode uint64
-
-const (
-	// SQLModeAnsiQuotes — `"x"` is an identifier delimiter, not a string.
-	// Affects parsing.
-	SQLModeAnsiQuotes SQLMode = 1 << iota
-
-	// SQLModePipesAsConcat — `||` is string concatenation, not boolean OR.
-	// Affects expression analysis.
-	SQLModePipesAsConcat
-
-	// SQLModeIgnoreSpace — allows whitespace between a function name and the
-	// opening parenthesis. With this off, `count (*)` is a column ref + paren
-	// expr, not a function call. Directly affects how the parse tree maps to
-	// FuncCallExprQ vs other forms.
-	SQLModeIgnoreSpace
-
-	// SQLModeHighNotPrecedence — raises NOT precedence above comparison
-	// operators. Changes how `NOT a BETWEEN b AND c` is parsed.
-	SQLModeHighNotPrecedence
-
-	// SQLModeNoBackslashEscapes — disables backslash escape interpretation in
-	// string literals. Affects ConstExprQ.Value semantics.
-	SQLModeNoBackslashEscapes
-
-	// SQLModeOnlyFullGroupBy — every non-aggregated select-list column must
-	// be functionally dependent on GROUP BY. Affects validation but not
-	// parsing.
-	SQLModeOnlyFullGroupBy
-
-	// SQLModeNoUnsignedSubtraction — disables unsigned-subtract wraparound.
-	SQLModeNoUnsignedSubtraction
-
-	// SQLModeStrictAllTables, SQLModeStrictTransTables — error vs warning on
-	// invalid data. Affects DDL CHECK / GENERATED expression evaluation.
-	SQLModeStrictAllTables
-	SQLModeStrictTransTables
-
-	// SQLModeNoZeroDate / SQLModeNoZeroInDate — restrict zero-valued dates.
-	SQLModeNoZeroDate
-	SQLModeNoZeroInDate
-
-	// SQLModeRealAsFloat — `REAL` is `FLOAT` instead of `DOUBLE`.
-	SQLModeRealAsFloat
-
-	// Composite modes (ANSI, TRADITIONAL) are not flags here.
 )

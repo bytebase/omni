@@ -3466,11 +3466,6 @@ func stripImplicitCoercions(e AnalyzedExpr) AnalyzedExpr {
 				return e
 			}
 			e = v.Arg
-		case *ArrayCoerceExprQ:
-			if v.Format != 'i' {
-				return e
-			}
-			e = v.Arg
 		case *FuncCallExpr:
 			if v.CoerceFormat != 'i' || len(v.Args) == 0 {
 				return e
@@ -6663,7 +6658,7 @@ func exprEqual(a, b AnalyzedExpr) bool {
 		return ok && va.ResultType == rb.ResultType && va.TypeMod == rb.TypeMod && va.Collation == rb.Collation && exprEqual(va.Arg, rb.Arg)
 	case *CoerceViaIOExpr:
 		cb, ok := b.(*CoerceViaIOExpr)
-		return ok && va.ResultType == cb.ResultType && va.Collation == cb.Collation && exprEqual(va.Arg, cb.Arg)
+		return ok && va.ResultType == cb.ResultType && exprEqual(va.Arg, cb.Arg)
 	case *OpExpr:
 		ob, ok := b.(*OpExpr)
 		if !ok || va.OpOID != ob.OpOID {
