@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,14 +19,23 @@ import (
 	goora "github.com/sijms/go-ora/v2"
 )
 
+var _ omnidriver.StreamSession = (*session)(nil)
+
 // Query runs each non-empty statement of script in order on the session's
 // connection, skipping SQL*Plus commands. Errors wrapping server errors unwrap to the client's own error
 // type. Masking is not applied: an Oracle query result carries no masking
 // request of its own, and the caller masks.
 func (s *session) Query(ctx context.Context, script string, opts omnidriver.QueryOptions) ([]*omnidriver.Result, error) {
+	return omnidriver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs each non-empty statement of script in order on the session's
+// connection, skipping SQL*Plus commands, and streams rows into stream without
+// materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts omnidriver.QueryOptions, stream omnidriver.ResultStream) error {
 	parsed, err := parser.ParseScript(withoutSQLPlusCommands(script))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	type preparedStmt struct {
 		text        string
@@ -48,44 +58,40 @@ func (s *session) Query(ctx context.Context, script string, opts omnidriver.Quer
 		case *ast.SelectStmt, *ast.ExplainPlanStmt:
 			returnsData = true
 		}
-		prepared = append(prepared, preparedStmt{text: text, returnsData: returnsData})
+		prepared = append(prepared, preparedStmt{
+			text:        text,
+			returnsData: returnsData,
+		})
 	}
 	if len(prepared) == 0 {
-		return nil, nil
+		return nil
 	}
 
-	var results []*omnidriver.Result
-	for _, stmt := range prepared {
+	for stmtIdx, stmt := range prepared {
 		// The session is the caller's, so the schema is set on every statement
 		// rather than once: a script that switches it switches for the next.
 		if opts.Schema != "" {
 			if _, err := s.conn.ExecContext(ctx, fmt.Sprintf("ALTER SESSION SET CURRENT_SCHEMA = %s", quoteIdent(opts.Schema))); err != nil {
-				return nil, err
+				return err
 			}
 			s.schemaApplied = true
 		}
 		startTime := time.Now()
-		var res *omnidriver.Result
-		var err error
-		statement := stmt.text
+		var stop bool
+		var streamErr error
 		if opts.Explain {
-			res, statement, err = s.explain(ctx, stmt.text, opts)
+			stop, streamErr = s.streamExplain(ctx, stmtIdx, stmt.text, opts, stream, startTime)
 		} else {
-			res, err = s.runStatement(ctx, stmt.text, stmt.returnsData, false, opts.MaxResultBytes)
+			stop, streamErr = s.streamStatement(ctx, stmtIdx, stmt.text, stmt.returnsData, false, nil, opts.MaxResultBytes, stream, startTime)
 		}
-		stop := false
-		if err != nil {
-			res = &omnidriver.Result{Err: err}
-			stop = true
+		if streamErr != nil {
+			return streamErr
 		}
-		res.Statement = statement
-		res.Latency = time.Since(startTime)
-		results = append(results, res)
 		if stop {
 			break
 		}
 	}
-	return results, nil
+	return nil
 }
 
 // limitStatement bounds the rows statement returns. The rewrite reads the
@@ -103,90 +109,227 @@ func limitStatement(statement string, limit int, engineVersion string) string {
 	return prefix + oracleanalysis.RowNumResultLimit(body, limit)
 }
 
-// explain plans statement and returns the plan, in the requested format, with
-// the text that read it.
-func (s *session) explain(ctx context.Context, statement string, opts omnidriver.QueryOptions) (*omnidriver.Result, string, error) {
+// streamExplain plans statement and streams the plan, in the requested format.
+func (s *session) streamExplain(
+	ctx context.Context,
+	stmtIdx int,
+	statement string,
+	opts omnidriver.QueryOptions,
+	stream omnidriver.ResultStream,
+	startTime time.Time,
+) (stop bool, streamErr error) {
 	statementID := s.driver.nextStatementID()
 	if _, err := s.conn.ExecContext(ctx, fmt.Sprintf("EXPLAIN PLAN SET STATEMENT_ID = '%s' FOR %s", statementID, statement)); err != nil {
-		return nil, statement, err
+		if cbErr := stream.OnResultStart(omnidriver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+			Err:     err,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
 	}
 	asJSON := isJSONExplainFormat(opts.ExplainFormat)
 	planQuery := fmt.Sprintf(textPlanQuery, statementID, statementID)
-	if asJSON {
-		planQuery = fmt.Sprintf(planStepsQuery, statementID)
-	}
-	res, err := s.runStatement(ctx, planQuery, true, asJSON, opts.MaxResultBytes)
-	if err != nil {
-		return nil, planQuery, err
-	}
-	// Oracle plans a statement without running it.
 	format := "TEXT"
 	if asJSON {
+		planQuery = fmt.Sprintf(planStepsQuery, statementID)
 		format = "JSON"
 	}
-	res.Plan = &omnidriver.Plan{Format: format}
-	return res, planQuery, nil
+	// Oracle plans a statement without running it.
+	return s.streamStatement(ctx, stmtIdx, planQuery, true, asJSON, &omnidriver.Plan{Format: format}, opts.MaxResultBytes, stream, startTime)
 }
 
-// runStatement runs one statement and reads its rows, or its affected count.
-func (s *session) runStatement(ctx context.Context, statement string, returnsData, planDocument bool, maxResultBytes int64) (*omnidriver.Result, error) {
+// streamStatement runs one statement and streams its rows or affected count.
+func (s *session) streamStatement(
+	ctx context.Context,
+	stmtIdx int,
+	statement string,
+	returnsData, planDocument bool,
+	plan *omnidriver.Plan,
+	maxResultBytes int64,
+	stream omnidriver.ResultStream,
+	startTime time.Time,
+) (stop bool, streamErr error) {
 	if !returnsData {
 		sqlResult, err := s.conn.ExecContext(ctx, statement)
+		if cbErr := stream.OnResultStart(omnidriver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+		}); cbErr != nil {
+			return false, cbErr
+		}
 		if err != nil {
-			return nil, err
+			if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+				Err:     err,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
 		}
 		// A DDL statement reports no affected rows.
 		affected, err := sqlResult.RowsAffected()
 		if err != nil {
 			affected = 0
 		}
-		return &omnidriver.Result{AffectedRows: &affected}, nil
+		if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+			AffectedRows: &affected,
+			Latency:      time.Since(startTime),
+			Plan:         plan,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
 	}
-	rows, err := s.conn.QueryContext(ctx, statement)
+
+	stmtCtx, cancelStmt := context.WithCancel(ctx)
+	defer cancelStmt()
+	rows, err := s.conn.QueryContext(stmtCtx, statement)
 	if err != nil {
-		return nil, err
+		if cbErr := stream.OnResultStart(omnidriver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+			Err:     err,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
 	}
 	defer func() { _ = rows.Close() }()
+
 	if planDocument {
 		res, err := readPlanSteps(rows)
+		if err == nil {
+			err = rows.Err()
+		}
+		_ = rows.Close()
 		if err != nil {
-			return nil, err
+			if cbErr := stream.OnResultStart(omnidriver.ResultHeader{
+				StatementIndex: stmtIdx,
+				Statement:      statement,
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+				Err:     err,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
 		}
-		if err := rows.Err(); err != nil {
-			return nil, err
+		if cbErr := stream.OnResultStart(omnidriver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+			Columns:        res.Columns,
+		}); cbErr != nil {
+			return false, cbErr
 		}
-		return res, nil
+		if len(res.Rows) > 0 {
+			if cbErr := stream.OnRows(res.Rows); cbErr != nil {
+				return false, cbErr
+			}
+		}
+		if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+			Latency: time.Since(startTime),
+			Plan:    plan,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
 	}
-	res, localZones, err := readRows(rows, maxResultBytes)
+
+	columnNames, err := rows.Columns()
 	if err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	// A TIMESTAMP WITH LOCAL TIME ZONE comes back as the instant it names, and
-	// SQL*Plus prints that instant in the session's zone. Reading the zone needs
-	// the statement's rows closed, so the conversion happens here.
-	if len(localZones) > 0 {
-		// The connection holds one result set at a time.
-		if err := rows.Close(); err != nil {
-			return nil, err
+		_ = rows.Close()
+		if cbErr := stream.OnResultStart(omnidriver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+		}); cbErr != nil {
+			return false, cbErr
 		}
-		location, err := s.localTimeZone(ctx)
-		if err != nil {
-			return nil, err
+		if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+			Err:     err,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
 		}
-		for _, cell := range localZones {
-			value := &res.Rows[cell.row][cell.column]
-			inZone := value.Time.In(location)
-			*value = timestampValue(omnidriver.Timestamp, time.Date(
-				inZone.Year(), inZone.Month(), inZone.Day(),
-				inZone.Hour(), inZone.Minute(), inZone.Second(), inZone.Nanosecond(),
-				time.UTC,
-			), value.Precision)
+		return true, nil
+	}
+	columnTypes, err := rows.ColumnTypes()
+	if err != nil {
+		_ = rows.Close()
+		if cbErr := stream.OnResultStart(omnidriver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+			Err:     err,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
+	}
+	columns := make([]omnidriver.Column, len(columnNames))
+	for i, columnType := range columnTypes {
+		typeName := strings.ToUpper(columnType.DatabaseTypeName())
+		if name, ok := wireTypeNames[typeName]; ok {
+			typeName = name
+		}
+		columns[i] = omnidriver.Column{
+			Name:     columnNames[i],
+			TypeName: typeName,
 		}
 	}
-	return res, nil
+
+	if cbErr := stream.OnResultStart(omnidriver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+		Columns:        columns,
+	}); cbErr != nil {
+		cancelStmt()
+		_ = rows.Close()
+		return false, cbErr
+	}
+
+	truncated, stmtErr, cbErr := s.streamRows(ctx, rows, columns, columnTypes, maxResultBytes, stream)
+	if cbErr != nil {
+		cancelStmt()
+		_ = rows.Close()
+		return false, cbErr
+	}
+	_ = rows.Close()
+	if stmtErr != nil {
+		if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+			Err:     stmtErr,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
+	}
+	if cbErr := stream.OnResultEnd(omnidriver.ResultEnd{
+		Truncated: truncated,
+		Latency:   time.Since(startTime),
+		Plan:      plan,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
 }
 
 // localTimeZone returns the zone the session prints a TIMESTAMP WITH LOCAL TIME
@@ -295,66 +438,101 @@ func readPlanSteps(rows *sql.Rows) (*omnidriver.Result, error) {
 	}, nil
 }
 
-// localZoneCell names one value a TIMESTAMP WITH LOCAL TIME ZONE column
-// returned, which the session's zone renders.
-type localZoneCell struct {
-	row    int
-	column int
+// streamRows streams one result set into stream, stopping at maxResultBytes.
+// When the result contains TIMESTAMPLTZ_DTY columns, it resolves SESSIONTIMEZONE
+// once per statement on the first non-NULL cell.
+func (s *session) streamRows(
+	ctx context.Context,
+	rows *sql.Rows,
+	columns []omnidriver.Column,
+	columnTypes []*sql.ColumnType,
+	maxResultBytes int64,
+	stream omnidriver.ResultStream,
+) (truncated bool, stmtErr error, streamErr error) {
+	if len(columns) == 0 {
+		if err := rows.Err(); err != nil {
+			return false, err, nil
+		}
+		return false, nil, nil
+	}
+
+	hasLocalTZ := slices.ContainsFunc(columns, func(c omnidriver.Column) bool {
+		return c.TypeName == "TIMESTAMPLTZ_DTY"
+	})
+	var loc *time.Location
+
+	batcher := omnidriver.NewRowBatcher(columns, maxResultBytes, stream)
+	dest := make([]any, len(columns))
+	for i := range columns {
+		dest[i] = makeValueByTypeName(columns[i].TypeName)
+	}
+
+	for rows.Next() {
+		resetScanDest(dest)
+		if err := rows.Scan(dest...); err != nil {
+			return batcher.Truncated(), err, nil
+		}
+
+		if hasLocalTZ && loc == nil && hasNonNullLocalTZDest(columns, dest) {
+			resolved, err := s.localTimeZone(ctx)
+			if err != nil {
+				return batcher.Truncated(), err, nil
+			}
+			loc = resolved
+		}
+
+		row := batcher.NextRow()
+		for i := range columns {
+			row[i] = convertValue(columns[i].TypeName, columnTypes[i], dest[i], loc)
+		}
+		trunc, cbErr := batcher.Commit()
+		if cbErr != nil {
+			return batcher.Truncated(), nil, cbErr
+		}
+		if trunc {
+			break
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return batcher.Truncated(), err, nil
+	}
+	if cbErr := batcher.Flush(); cbErr != nil {
+		return batcher.Truncated(), nil, cbErr
+	}
+	return batcher.Truncated(), nil, nil
 }
 
-// readRows reads one result set, stopping at maxResultBytes, and reports the
-// values the session's time zone renders.
-func readRows(rows *sql.Rows, maxResultBytes int64) (*omnidriver.Result, []localZoneCell, error) {
-	columnNames, err := rows.Columns()
-	if err != nil {
-		return nil, nil, err
-	}
-	columnTypes, err := rows.ColumnTypes()
-	if err != nil {
-		return nil, nil, err
-	}
-	columns := make([]omnidriver.Column, len(columnNames))
-	for i, columnType := range columnTypes {
-		typeName := strings.ToUpper(columnType.DatabaseTypeName())
-		if name, ok := wireTypeNames[typeName]; ok {
-			typeName = name
+func hasNonNullLocalTZDest(columns []omnidriver.Column, dest []any) bool {
+	for i, col := range columns {
+		if col.TypeName != "TIMESTAMPLTZ_DTY" {
+			continue
 		}
-		columns[i] = omnidriver.Column{
-			Name:     columnNames[i],
-			TypeName: typeName,
+		if nt, ok := dest[i].(*sql.NullTime); ok && nt.Valid {
+			return true
 		}
 	}
-	res := &omnidriver.Result{Columns: columns}
-	if len(columns) == 0 {
-		return res, nil, nil
-	}
-	totalBytes := omnidriver.HeaderByteSize(columns)
-	var localZones []localZoneCell
-	for rows.Next() {
-		dest := make([]any, len(columns))
-		for i := range columns {
-			dest[i] = makeValueByTypeName(columns[i].TypeName)
-		}
-		if err := rows.Scan(dest...); err != nil {
-			return nil, nil, err
-		}
-		row := make([]omnidriver.Value, len(columns))
-		for i := range columns {
-			row[i] = convertValue(columns[i].TypeName, columnTypes[i], dest[i])
-			if columns[i].TypeName == "TIMESTAMPLTZ_DTY" && row[i].Kind == omnidriver.Timestamp {
-				localZones = append(localZones, localZoneCell{row: len(res.Rows), column: i})
-			}
-		}
-		res.Rows = append(res.Rows, row)
-		if maxResultBytes > 0 {
-			totalBytes += omnidriver.RowByteSize(row)
-			if totalBytes > maxResultBytes {
-				res.Truncated = true
-				break
-			}
+	return false
+}
+
+func resetScanDest(dest []any) {
+	for _, target := range dest {
+		switch raw := target.(type) {
+		case *[]byte:
+			*raw = nil
+		case *any:
+			*raw = nil
 		}
 	}
-	return res, localZones, nil
+}
+
+func convertLocalTimeZone(t time.Time, precision int32, location *time.Location) omnidriver.Value {
+	inZone := t.In(location)
+	return timestampValue(omnidriver.Timestamp, time.Date(
+		inZone.Year(), inZone.Month(), inZone.Day(),
+		inZone.Hour(), inZone.Minute(), inZone.Second(), inZone.Nanosecond(),
+		time.UTC,
+	), precision)
 }
 
 // wireTypeNames names the types the client names by their wire codes.
@@ -390,7 +568,7 @@ func makeValueByTypeName(typeName string) any {
 }
 
 // convertValue turns one scanned value into the contract's value.
-func convertValue(typeName string, columnType *sql.ColumnType, value any) omnidriver.Value {
+func convertValue(typeName string, columnType *sql.ColumnType, value any, localLocation *time.Location) omnidriver.Value {
 	switch raw := value.(type) {
 	case *sql.NullString:
 		if raw.Valid {
@@ -414,7 +592,7 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any) omnidr
 		}
 	case *sql.NullTime:
 		if raw.Valid {
-			return convertTimestamp(typeName, columnType, raw.Time)
+			return convertTimestamp(typeName, columnType, raw.Time, localLocation)
 		}
 	case *any:
 		switch v := (*raw).(type) {
@@ -482,16 +660,17 @@ func bfileText(directory, file string) string {
 // timestamp, so DATE and TIMESTAMP keep their wall clock and only TIMESTAMP WITH
 // TIME ZONE carries a zone.
 // https://github.com/sijms/go-ora/blob/2962e725e7a756a667a546fb360ef09afd4c8bd0/v2/parameter.go#L616
-func convertTimestamp(typeName string, columnType *sql.ColumnType, t time.Time) omnidriver.Value {
+func convertTimestamp(typeName string, columnType *sql.ColumnType, t time.Time, localLocation *time.Location) omnidriver.Value {
 	_, scale, _ := columnType.DecimalSize()
 	switch typeName {
 	case "DATE", "TIMESTAMPDTY":
 		stripped := time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
 		return timestampValue(omnidriver.Timestamp, stripped, int32(scale))
 	case "TIMESTAMPLTZ_DTY":
-		// The client states the value as the instant it names; the session's zone
-		// renders it, in the pass that runs once the statement's rows are closed.
-		return omnidriver.Value{Kind: omnidriver.Timestamp, Time: t.UTC(), Precision: int32(scale)}
+		if localLocation == nil {
+			localLocation = time.UTC
+		}
+		return convertLocalTimeZone(t.UTC(), int32(scale), localLocation)
 	default:
 		// The client returns the value in the database's zone, which is the
 		// zone the session renders it in.

@@ -100,9 +100,8 @@ func (c *tapeClient) Plan(ctx context.Context, req PageRequest) ([]byte, error) 
 	return a.Plan, nil
 }
 
-// Page reads one container query, page by page.
-func (c *tapeClient) Page(ctx context.Context, req PageRequest) (PageAnswer, error) {
-	a, err := c.do(ctx, request{
+func pageTapeRequest(req PageRequest) request {
+	return request{
 		Op:        opPage,
 		Database:  req.Database,
 		Container: req.Container,
@@ -110,7 +109,12 @@ func (c *tapeClient) Page(ctx context.Context, req PageRequest) (PageAnswer, err
 		PageSize:  req.PageSize,
 		Engine:    req.Engine,
 		Limit:     req.Limit,
-	})
+	}
+}
+
+// Page reads one container query, page by page.
+func (c *tapeClient) Page(ctx context.Context, req PageRequest) (PageAnswer, error) {
+	a, err := c.do(ctx, pageTapeRequest(req))
 	// The answer's pages come back with the error: a query that failed after a
 	// page must not be retried through the engine, in a replay as in a
 	// recording.
@@ -119,6 +123,43 @@ func (c *tapeClient) Page(ctx context.Context, req PageRequest) (PageAnswer, err
 		items[i] = item
 	}
 	return PageAnswer{Items: items, Pages: a.Pages}, err
+}
+
+// StreamPages replays a recorded opPage answer page by page through onPage,
+// preserving recorded page counts on error so engine fallback matches Page.
+func (c *tapeClient) StreamPages(ctx context.Context, req PageRequest, onPage func(items [][]byte) bool) (int, error) {
+	a, err := c.do(ctx, pageTapeRequest(req))
+
+	items := a.Items
+	if req.Limit > 0 && len(items) > req.Limit {
+		items = items[:req.Limit]
+	}
+
+	chunkSize := gatewayPageSize
+	switch {
+	case req.PageSize > 0:
+		chunkSize = int(req.PageSize)
+	case a.Pages > 1 && len(a.Items) > 0:
+		chunkSize = (len(a.Items) + a.Pages - 1) / a.Pages
+	}
+
+	pagesDelivered := 0
+	for start := 0; start < len(items); start += chunkSize {
+		end := min(start+chunkSize, len(items))
+		chunk := make([][]byte, end-start)
+		for i := start; i < end; i++ {
+			chunk[i-start] = items[i]
+		}
+		pagesDelivered++
+		if !onPage(chunk) {
+			return pagesDelivered, nil
+		}
+	}
+
+	if err != nil {
+		return a.Pages, err
+	}
+	return pagesDelivered, nil
 }
 
 // do sends one call and returns its answer.

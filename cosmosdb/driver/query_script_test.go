@@ -72,6 +72,7 @@ func TestQueryScriptStopsAtAFailingStatement(t *testing.T) {
 	require.Error(t, results[1].Err)
 	assert.Contains(t, results[1].Err.Error(), "support simple SELECT statement for Cosmos DB engine only")
 	assert.Equal(t, ` SELECT FROM WHERE`, results[1].Statement)
+	assert.Equal(t, []driver.Column{{Name: "result", TypeName: "TEXT"}}, results[1].Columns)
 	assert.Empty(t, results[1].Rows)
 }
 
