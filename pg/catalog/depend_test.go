@@ -1,6 +1,10 @@
 package catalog
 
-import "testing"
+import (
+	"testing"
+
+	nodes "github.com/bytebase/omni/pg/ast"
+)
 
 func TestRecordAndFindDependency(t *testing.T) {
 	c := New()
@@ -183,5 +187,59 @@ func TestDropColumnShiftsLaterAttnums(t *testing.T) {
 	execSQL(t, c, `ALTER TABLE t DROP COLUMN d`)
 	if idx := c.IndexesOf(rel.OID); len(idx) != 0 {
 		t.Errorf("indexes after dropping d: got %d, want 0", len(idx))
+	}
+}
+
+func TestPartitionDepTypes(t *testing.T) {
+	c := New()
+
+	// The partition dep type constants exist.
+	if DepPartitionPri != 'P' {
+		t.Errorf("DepPartitionPri: got %c, want 'P'", DepPartitionPri)
+	}
+	if DepPartitionSec != 'S' {
+		t.Errorf("DepPartitionSec: got %c, want 'S'", DepPartitionSec)
+	}
+
+	// Ensure partition creates DepAuto dependency (existing behavior).
+	parent := &nodes.CreateStmt{
+		Relation: &nodes.RangeVar{Relname: "dp"},
+		TableElts: &nodes.List{Items: []nodes.Node{
+			makeColumnDefNode(ColumnDef{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}}),
+		}},
+		Partspec: &nodes.PartitionSpec{
+			Strategy:   "l",
+			PartParams: &nodes.List{Items: []nodes.Node{&nodes.PartitionElem{Name: "id"}}},
+		},
+	}
+	c.DefineRelation(parent, 'r')
+
+	child := &nodes.CreateStmt{
+		Relation: &nodes.RangeVar{Relname: "dp_child"},
+		InhRelations: &nodes.List{Items: []nodes.Node{
+			&nodes.RangeVar{Relname: "dp"},
+		}},
+		TableElts: &nodes.List{Items: []nodes.Node{
+			makeColumnDefNode(ColumnDef{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}}),
+		}},
+		Partbound: &nodes.PartitionBoundSpec{
+			Strategy:   'l',
+			Listdatums: &nodes.List{Items: []nodes.Node{&nodes.A_Const{Val: &nodes.Integer{Ival: 1}}}},
+		},
+	}
+	c.DefineRelation(child, 'r')
+
+	parentRel := c.GetRelation("", "dp")
+	childRel := c.GetRelation("", "dp_child")
+
+	found := false
+	for _, d := range c.deps {
+		if d.ObjOID == childRel.OID && d.RefOID == parentRel.OID && d.DepType == DepAuto {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Error("expected DepAuto from partition to parent")
 	}
 }

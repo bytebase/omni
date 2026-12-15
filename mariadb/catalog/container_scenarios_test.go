@@ -1398,7 +1398,7 @@ func TestContainer_Section_2_2_AlterTableColumnOps(t *testing.T) {
 		// refuses it with 1072, "Key column 'a' doesn't exist in table",
 		// rather than rebuilding the key, so this table of
 		// accepted-and-compared ALTERs is the wrong place for it.
-		// TestWalkThrough_2_2 covers the refusal.
+		// TestTableErrors covers the refusal.
 	}
 
 	for _, tc := range ddlCases {

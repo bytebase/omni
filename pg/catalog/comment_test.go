@@ -359,3 +359,262 @@ func TestCommentOnTrigger(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCommentOnMatview(t *testing.T) {
+	c := New()
+
+	// Create a matview via DefineRelation with relkind='m'.
+	stmt := makeCreateTableStmt("", "mv_c", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	c.DefineRelation(stmt, 'm')
+
+	// Comment on MATERIALIZED VIEW.
+	err := c.CommentObject(&nodes.CommentStmt{
+		Objtype: nodes.OBJECT_MATVIEW,
+		Object:  &nodes.List{Items: []nodes.Node{&nodes.String{Str: "mv_c"}}},
+		Comment: "my matview",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "mv_c")
+	comment, ok := c.GetComment('r', rel.OID, 0)
+	if !ok || comment != "my matview" {
+		t.Errorf("comment: got %q, want %q", comment, "my matview")
+	}
+}
+
+func TestCommentOnForeignTable(t *testing.T) {
+	c := New()
+	if err := c.CreateFdwStmt(&nodes.CreateFdwStmt{Fdwname: "dummy"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.CreateForeignServerStmt(&nodes.CreateForeignServerStmt{Servername: "srv", Fdwname: "dummy"}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Create a foreign table.
+	if err := c.ProcessUtility(&nodes.CreateForeignTableStmt{
+		Base: nodes.CreateStmt{
+			Relation: &nodes.RangeVar{Relname: "ft_c"},
+			TableElts: &nodes.List{Items: []nodes.Node{
+				makeColumnDefNode(ColumnDef{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}}),
+			}},
+		},
+		Servername: "srv",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	err := c.CommentObject(&nodes.CommentStmt{
+		Objtype: nodes.OBJECT_FOREIGN_TABLE,
+		Object:  &nodes.List{Items: []nodes.Node{&nodes.String{Str: "ft_c"}}},
+		Comment: "my foreign table",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCommentOnConstraint(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "cc_t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, []ConstraintDef{
+		{Name: "cc_t_pk", Type: ConstraintPK, Columns: []string{"id"}},
+	}, false), 'r')
+
+	err := c.CommentObject(&nodes.CommentStmt{
+		Objtype: nodes.OBJECT_TABCONSTRAINT,
+		Object: &nodes.List{Items: []nodes.Node{
+			&nodes.String{Str: "cc_t"},
+			&nodes.String{Str: "cc_t_pk"},
+		}},
+		Comment: "pk constraint",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCommentOnPolicy(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "cp_t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	c.CreatePolicy(&nodes.CreatePolicyStmt{
+		PolicyName: "cp_pol",
+		Table:      &nodes.RangeVar{Relname: "cp_t"},
+		CmdName:    "all",
+		Permissive: true,
+	})
+
+	err := c.CommentObject(&nodes.CommentStmt{
+		Objtype: nodes.OBJECT_POLICY,
+		Object: &nodes.List{Items: []nodes.Node{
+			&nodes.String{Str: "cp_t"},
+			&nodes.String{Str: "cp_pol"},
+		}},
+		Comment: "my policy",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCommentOnColumnRelkindValidation(t *testing.T) {
+	c := New()
+
+	// Comment on a column of a regular table — should work.
+	c.DefineRelation(makeCreateTableStmt("", "cr_t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	err := c.CommentObject(&nodes.CommentStmt{
+		Objtype: nodes.OBJECT_COLUMN,
+		Object: &nodes.List{Items: []nodes.Node{
+			&nodes.String{Str: "cr_t"},
+			&nodes.String{Str: "id"},
+		}},
+		Comment: "col comment",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCommentOnMatviewWrongType(t *testing.T) {
+	c := New()
+
+	// Create a regular table, then try COMMENT ON MATERIALIZED VIEW — should fail.
+	c.DefineRelation(makeCreateTableStmt("", "not_mv", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	err := c.CommentObject(&nodes.CommentStmt{
+		Objtype: nodes.OBJECT_MATVIEW,
+		Object:  &nodes.List{Items: []nodes.Node{&nodes.String{Str: "not_mv"}}},
+		Comment: "not a matview",
+	})
+	assertErrorCode(t, err, CodeWrongObjectType)
+}
+
+func TestCommentOnDomainConstraint(t *testing.T) {
+	c := New()
+	// Create a domain with a CHECK constraint.
+	err := c.DefineDomain(&nodes.CreateDomainStmt{
+		Domainname: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "posint"}}},
+		Typname:    makeTypeNameNode(TypeName{Name: "int4", TypeMod: -1}),
+		Constraints: &nodes.List{Items: []nodes.Node{
+			&nodes.Constraint{
+				Contype: nodes.CONSTR_CHECK,
+				Conname: "posint_check",
+				RawExpr: &nodes.A_Const{Val: &nodes.String{Str: "VALUE > 0"}},
+			},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// COMMENT ON CONSTRAINT posint_check ON DOMAIN posint
+	err = c.CommentObject(&nodes.CommentStmt{
+		Objtype: nodes.OBJECT_DOMCONSTRAINT,
+		Object: &nodes.List{Items: []nodes.Node{
+			&nodes.String{Str: "posint"},
+			&nodes.String{Str: "posint_check"},
+		}},
+		Comment: "this is a domain constraint comment",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCommentOnDomainConstraintNotFound(t *testing.T) {
+	c := New()
+	c.DefineDomain(&nodes.CreateDomainStmt{
+		Domainname: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "posint"}}},
+		Typname:    makeTypeNameNode(TypeName{Name: "int4", TypeMod: -1}),
+	})
+
+	err := c.CommentObject(&nodes.CommentStmt{
+		Objtype: nodes.OBJECT_DOMCONSTRAINT,
+		Object: &nodes.List{Items: []nodes.Node{
+			&nodes.String{Str: "posint"},
+			&nodes.String{Str: "no_such_constraint"},
+		}},
+		Comment: "comment",
+	})
+	assertCode(t, err, CodeUndefinedObject)
+}
+
+func TestCommentOnDomainConstraintNotDomain(t *testing.T) {
+	c := New()
+	// Create an enum type (not a domain).
+	c.DefineEnum(&nodes.CreateEnumStmt{
+		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "color"}}},
+		Vals:     &nodes.List{Items: []nodes.Node{&nodes.String{Str: "red"}}},
+	})
+
+	err := c.CommentObject(&nodes.CommentStmt{
+		Objtype: nodes.OBJECT_DOMCONSTRAINT,
+		Object: &nodes.List{Items: []nodes.Node{
+			&nodes.String{Str: "color"},
+			&nodes.String{Str: "some_constraint"},
+		}},
+		Comment: "comment",
+	})
+	assertCode(t, err, CodeWrongObjectType)
+}
+
+// TestCommentOnProcedure tests COMMENT ON PROCEDURE.
+func TestCommentOnProcedure(t *testing.T) {
+	c := New()
+	// Create a procedure.
+	stmt := parseOne(t, "CREATE PROCEDURE test_proc() LANGUAGE plpgsql AS $$ BEGIN NULL; END $$")
+	if err := c.ProcessUtility(stmt); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+
+	// Comment on it.
+	stmt = parseOne(t, "COMMENT ON PROCEDURE test_proc() IS 'test comment'")
+	if err := c.ProcessUtility(stmt); err != nil {
+		t.Fatalf("COMMENT ON PROCEDURE failed: %v", err)
+	}
+}
+
+// TestCommentNoOpTypes tests COMMENT ON for no-op object types.
+func TestCommentNoOpTypes(t *testing.T) {
+	c := New()
+	noOpComments := []struct {
+		name string
+		sql  string
+	}{
+		{"Collation", "COMMENT ON COLLATION \"C\" IS 'test'"},
+		{"Conversion", "COMMENT ON CONVERSION test_conv IS 'test'"},
+		{"FDW", "COMMENT ON FOREIGN DATA WRAPPER test_fdw IS 'test'"},
+		{"Server", "COMMENT ON SERVER test_srv IS 'test'"},
+		{"Database", "COMMENT ON DATABASE test_db IS 'test'"},
+		{"Tablespace", "COMMENT ON TABLESPACE pg_default IS 'test'"},
+		{"Role", "COMMENT ON ROLE test_role IS 'test'"},
+		{"TextSearchConfig", "COMMENT ON TEXT SEARCH CONFIGURATION english IS 'test'"},
+		{"TextSearchDict", "COMMENT ON TEXT SEARCH DICTIONARY english_stem IS 'test'"},
+		{"TextSearchTemplate", "COMMENT ON TEXT SEARCH TEMPLATE simple IS 'test'"},
+	}
+
+	for _, tc := range noOpComments {
+		t.Run(tc.name, func(t *testing.T) {
+			stmt := parseOne(t, tc.sql)
+			err := c.ProcessUtility(stmt)
+			if err != nil {
+				t.Errorf("expected no error for %s, got: %v", tc.name, err)
+			}
+		})
+	}
+}

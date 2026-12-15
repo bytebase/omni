@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -370,5 +371,611 @@ func TestCreateTriggerUpdateOfColumns(t *testing.T) {
 	}
 	if trigs[0].Columns[0] != 2 {
 		t.Errorf("trigger column attnum: got %d, want 2", trigs[0].Columns[0])
+	}
+}
+
+func TestTriggerOldTransitionTable(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "tr_t", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	// Create trigger function.
+	c.CreateFunctionStmt(makeCreateFuncStmt("", "tr_fn",
+		nil, TypeName{Name: "trigger", TypeMod: -1}, "plpgsql", "BEGIN END;", false))
+
+	stmt := makeCreateTrigStmt("", "tr_t", "my_trig", TriggerAfter, TriggerEventDelete, true, "", "tr_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "old_rows", IsNew: false, IsTable: true},
+	}}
+	if err := c.CreateTriggerStmt(stmt); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "tr_t")
+	trigs := c.TriggersOf(rel.OID)
+	if len(trigs) != 1 {
+		t.Fatalf("expected 1 trigger, got %d", len(trigs))
+	}
+	if trigs[0].OldTransitionName != "old_rows" {
+		t.Errorf("OldTransitionName: got %q, want %q", trigs[0].OldTransitionName, "old_rows")
+	}
+	if trigs[0].NewTransitionName != "" {
+		t.Errorf("NewTransitionName should be empty, got %q", trigs[0].NewTransitionName)
+	}
+}
+
+func TestTriggerNewTransitionTable(t *testing.T) {
+	c := New()
+
+	c.DefineRelation(makeCreateTableStmt("", "tr_t2", []ColumnDef{
+		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false), 'r')
+
+	c.CreateFunctionStmt(makeCreateFuncStmt("", "tr_fn2",
+		nil, TypeName{Name: "trigger", TypeMod: -1}, "plpgsql", "BEGIN END;", false))
+
+	stmt := makeCreateTrigStmt("", "tr_t2", "my_trig2", TriggerAfter, TriggerEventInsert, true, "", "tr_fn2")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "new_rows", IsNew: true, IsTable: true},
+	}}
+	if err := c.CreateTriggerStmt(stmt); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "tr_t2")
+	trigs := c.TriggersOf(rel.OID)
+	if len(trigs) != 1 {
+		t.Fatalf("expected 1 trigger, got %d", len(trigs))
+	}
+	if trigs[0].NewTransitionName != "new_rows" {
+		t.Errorf("NewTransitionName: got %q, want %q", trigs[0].NewTransitionName, "new_rows")
+	}
+}
+
+func TestTriggerRowTruncateRejected(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	err := c.CreateTriggerStmt(makeCreateTrigStmt("", "t", "my_trig", TriggerBefore, TriggerEventTruncate, true, "", "trig_fn"))
+	assertCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestTriggerInsteadOfMustBeRow(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	c.DefineView(makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil))
+
+	// INSTEAD OF with forEachRow=false should fail.
+	err := c.CreateTriggerStmt(makeCreateTrigStmt("", "v", "my_trig", TriggerInsteadOf, TriggerEventInsert, false, "", "trig_fn"))
+	assertCode(t, err, CodeFeatureNotSupported)
+}
+
+func TestTriggerInsteadOfNoWhen(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	c.DefineView(makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil))
+
+	// Build INSTEAD OF with WHEN clause.
+	stmt := makeCreateTrigStmt("", "v", "my_trig", TriggerInsteadOf, TriggerEventInsert, true, "", "trig_fn")
+	stmt.WhenClause = &nodes.String{Str: "true"}
+	err := c.CreateTriggerStmt(stmt)
+	assertCode(t, err, CodeInvalidObjectDefinition)
+}
+
+func TestTriggerInsteadOfNoColumns(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	c.DefineView(makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil))
+
+	// Build INSTEAD OF with column list.
+	stmt := makeCreateTrigStmtWithColumns("", "v", "my_trig", TriggerInsteadOf,
+		TriggerEventUpdate, true, "", "trig_fn", []string{"x"})
+	err := c.CreateTriggerStmt(stmt)
+	assertCode(t, err, CodeInvalidObjectDefinition)
+}
+
+func TestTriggerTransitionTableAfterOnly(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "my_trig", TriggerBefore, TriggerEventInsert, false, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{IsNew: true, IsTable: true, Name: "new_t"},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	assertCode(t, err, CodeInvalidObjectDefinition)
+}
+
+func TestTriggerTransitionTableMultiEventError(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "my_trig", TriggerAfter, TriggerEventInsert|TriggerEventUpdate, false, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{IsNew: true, IsTable: true, Name: "new_t"},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	assertCode(t, err, CodeInvalidObjectDefinition)
+}
+
+func TestTriggerTransitionTableOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "my_trig", TriggerAfter, TriggerEventInsert, false, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{IsNew: true, IsTable: true, Name: "new_t"},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify transition table name stored.
+	trigs := c.TriggersOf(c.GetRelation("", "t").OID)
+	if len(trigs) == 0 {
+		t.Fatal("expected trigger")
+	}
+	if trigs[0].NewTransitionName != "new_t" {
+		t.Errorf("new transition name: got %q, want %q", trigs[0].NewTransitionName, "new_t")
+	}
+}
+
+func TestTriggerStatementBeforeOnViewOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	c.DefineView(makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil))
+
+	// STATEMENT-level BEFORE triggers are OK on views.
+	err := c.CreateTriggerStmt(makeCreateTrigStmt("", "v", "my_trig", TriggerBefore, TriggerEventInsert, false, "", "trig_fn"))
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTruncateTriggerOnView(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	c.DefineView(makeViewStmt("", "v",
+		&SelectStmt{
+			From:       []*FromItem{{Kind: FromTable, Table: "t"}},
+			TargetList: []*ResTarget{{Val: &Expr{Kind: ExprStar}}},
+		}, nil))
+
+	// TRUNCATE trigger on a view should be rejected.
+	err := c.CreateTriggerStmt(makeCreateTrigStmt("", "v", "trig", TriggerAfter, TriggerEventTruncate, false, "", "trig_fn"))
+	assertCode(t, err, CodeWrongObjectType)
+}
+
+func TestTruncateTriggerOnTableOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	// TRUNCATE trigger on table (STATEMENT level) should work.
+	err := c.CreateTriggerStmt(makeCreateTrigStmt("", "t", "trig", TriggerAfter, TriggerEventTruncate, false, "", "trig_fn"))
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTriggerOldTableOnInsertOnlyError(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "trig1", TriggerAfter, TriggerEventInsert, true, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "old_tbl", IsNew: false, IsTable: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	assertCode(t, err, CodeInvalidObjectDefinition)
+	if !strings.Contains(err.Error(), "OLD TABLE") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestTriggerNewTableOnDeleteOnlyError(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "trig1", TriggerAfter, TriggerEventDelete, true, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "new_tbl", IsNew: true, IsTable: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	assertCode(t, err, CodeInvalidObjectDefinition)
+	if !strings.Contains(err.Error(), "NEW TABLE") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestTriggerOldTableOnUpdateOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "trig1", TriggerAfter, TriggerEventUpdate, true, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "old_tbl", IsNew: false, IsTable: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTriggerNewTableOnInsertOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "trig2", TriggerAfter, TriggerEventInsert, true, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "new_tbl", IsNew: true, IsTable: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTriggerDuplicateTransitionNames(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "trig1", TriggerAfter, TriggerEventUpdate, true, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "tbl", IsNew: false, IsTable: true},
+		&nodes.TriggerTransition{Name: "tbl", IsNew: true, IsTable: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	assertCode(t, err, CodeInvalidObjectDefinition)
+	if !strings.Contains(err.Error(), "OLD TABLE name and NEW TABLE name cannot be the same") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestTriggerDifferentTransitionNamesOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "trig1", TriggerAfter, TriggerEventUpdate, true, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "old_tbl", IsNew: false, IsTable: true},
+		&nodes.TriggerTransition{Name: "new_tbl", IsNew: true, IsTable: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTriggerPartitionedRowTransitionError(t *testing.T) {
+	c := New()
+	createTriggerFunc(t, c)
+	// Create partitioned table.
+	pt := &nodes.CreateStmt{
+		Relation: &nodes.RangeVar{Relname: "pt"},
+		TableElts: &nodes.List{Items: []nodes.Node{
+			makeColumnDefNode(ColumnDef{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}}),
+		}},
+		Partspec: &nodes.PartitionSpec{
+			Strategy: "range",
+			PartParams: &nodes.List{Items: []nodes.Node{
+				&nodes.PartitionElem{Name: "x"},
+			}},
+		},
+	}
+	if err := c.DefineRelation(pt, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	stmt := makeCreateTrigStmt("", "pt", "trig1", TriggerAfter, TriggerEventInsert, true, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "new_tbl", IsNew: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+	if !strings.Contains(err.Error(), "partitioned table") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestConstraintTriggerCreation(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	// Create a second table as the constraint's referenced relation.
+	if err := c.DefineRelation(makeCreateTableStmt("", "ref_t",
+		[]ColumnDef{{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}}},
+		nil, false), 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	stmt := makeCreateTrigStmt("", "t", "constr_trig", TriggerAfter, TriggerEventInsert, true, "", "trig_fn")
+	stmt.IsConstraint = true
+	stmt.Constrrel = &nodes.RangeVar{Relname: "ref_t"}
+	stmt.Deferrable = true
+	stmt.Initdeferred = true
+
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify trigger was created with constraint fields.
+	rel := c.GetRelation("", "t")
+	trigs := c.TriggersOf(rel.OID)
+	if len(trigs) != 1 {
+		t.Fatalf("triggers: got %d, want 1", len(trigs))
+	}
+	if !trigs[0].IsConstraint {
+		t.Error("expected IsConstraint to be true")
+	}
+	if trigs[0].ConstraintRelOID == 0 {
+		t.Error("expected ConstraintRelOID to be set")
+	}
+}
+
+func TestConstraintTriggerNoConstrrel(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	// Constraint trigger without Constrrel — should succeed with ConstraintRelOID=0.
+	stmt := makeCreateTrigStmt("", "t", "constr_trig2", TriggerAfter, TriggerEventInsert, true, "", "trig_fn")
+	stmt.IsConstraint = true
+
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	trigs := c.TriggersOf(rel.OID)
+	if len(trigs) != 1 {
+		t.Fatalf("triggers: got %d, want 1", len(trigs))
+	}
+	if !trigs[0].IsConstraint {
+		t.Error("expected IsConstraint to be true")
+	}
+	if trigs[0].ConstraintRelOID != 0 {
+		t.Errorf("expected ConstraintRelOID=0, got %d", trigs[0].ConstraintRelOID)
+	}
+}
+
+func TestOrReplaceConstraintTriggerError(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	// Create a constraint trigger first.
+	stmt := makeCreateTrigStmt("", "t", "constr_trig", TriggerAfter, TriggerEventInsert, true, "", "trig_fn")
+	stmt.IsConstraint = true
+	if err := c.CreateTriggerStmt(stmt); err != nil {
+		t.Fatal(err)
+	}
+
+	// Try to OR REPLACE it — should fail.
+	replaceStmt := makeCreateTrigStmtReplace("", "t", "constr_trig", TriggerAfter, TriggerEventUpdate, true, "", "trig_fn")
+	err := c.CreateTriggerStmt(replaceStmt)
+	assertCode(t, err, CodeInvalidObjectDefinition)
+	if !strings.Contains(err.Error(), "cannot replace trigger") {
+		t.Errorf("unexpected message: %s", err)
+	}
+	if !strings.Contains(err.Error(), "constraint trigger") {
+		t.Errorf("expected 'constraint trigger' in message: %s", err)
+	}
+}
+
+func TestOrReplaceNonConstraintTriggerOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	// Create a regular (non-constraint) trigger.
+	stmt := makeCreateTrigStmt("", "t", "reg_trig", TriggerBefore, TriggerEventInsert, true, "", "trig_fn")
+	if err := c.CreateTriggerStmt(stmt); err != nil {
+		t.Fatal(err)
+	}
+
+	// OR REPLACE on non-constraint trigger — should succeed.
+	replaceStmt := makeCreateTrigStmtReplace("", "t", "reg_trig", TriggerAfter, TriggerEventUpdate, true, "", "trig_fn")
+	err := c.CreateTriggerStmt(replaceStmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTriggerWithArgs(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "arg_trig", TriggerBefore, TriggerEventInsert, true, "", "trig_fn")
+	stmt.Args = &nodes.List{Items: []nodes.Node{
+		&nodes.String{Str: "arg1"},
+		&nodes.String{Str: "arg2"},
+		&nodes.String{Str: "arg3"},
+	}}
+
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	trigs := c.TriggersOf(rel.OID)
+	if len(trigs) != 1 {
+		t.Fatalf("triggers: got %d, want 1", len(trigs))
+	}
+	if len(trigs[0].Args) != 3 {
+		t.Fatalf("trigger args: got %d, want 3", len(trigs[0].Args))
+	}
+	if trigs[0].Args[0] != "arg1" || trigs[0].Args[1] != "arg2" || trigs[0].Args[2] != "arg3" {
+		t.Errorf("trigger args: got %v, want [arg1 arg2 arg3]", trigs[0].Args)
+	}
+}
+
+func TestTriggerNoArgs(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	stmt := makeCreateTrigStmt("", "t", "noarg_trig", TriggerBefore, TriggerEventInsert, true, "", "trig_fn")
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rel := c.GetRelation("", "t")
+	trigs := c.TriggersOf(rel.OID)
+	if len(trigs[0].Args) != 0 {
+		t.Errorf("trigger args: got %d, want 0", len(trigs[0].Args))
+	}
+}
+
+func TestInheritanceChildRowTransitionTablesError(t *testing.T) {
+	c := New()
+	createTriggerFunc(t, c)
+
+	// Create parent table.
+	parent := makeCreateTableStmt("", "parent", []ColumnDef{
+		{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	if err := c.DefineRelation(parent, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// Create child table that inherits from parent (non-partition).
+	child := makeCreateTableStmt("", "child", []ColumnDef{
+		{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	child.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent"},
+	}}
+	if err := c.DefineRelation(child, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify child has InhCount > 0 and is not a partition.
+	childRel := c.GetRelation("", "child")
+	if childRel.InhCount == 0 {
+		t.Fatal("expected child InhCount > 0")
+	}
+	if childRel.PartitionOf != 0 {
+		t.Fatal("expected child to not be a partition")
+	}
+
+	// Create AFTER ROW trigger with transition tables on child — should fail.
+	stmt := makeCreateTrigStmt("", "child", "trig1", TriggerAfter, TriggerEventInsert, true, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "new_tbl", IsNew: true, IsTable: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	assertCode(t, err, CodeFeatureNotSupported)
+	if !strings.Contains(err.Error(), "inheritance children") {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+func TestNonInheritanceTableRowTransitionTablesOK(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+	createTriggerFunc(t, c)
+
+	// Regular table (no inheritance) with ROW trigger + transition tables — should succeed.
+	stmt := makeCreateTrigStmt("", "t", "trig1", TriggerAfter, TriggerEventInsert, true, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "new_tbl", IsNew: true, IsTable: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInheritanceChildStatementTransitionTablesOK(t *testing.T) {
+	c := New()
+	createTriggerFunc(t, c)
+
+	// Create parent and child.
+	parent := makeCreateTableStmt("", "parent2", []ColumnDef{
+		{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	if err := c.DefineRelation(parent, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	child := makeCreateTableStmt("", "child2", []ColumnDef{
+		{Name: "x", Type: TypeName{Name: "int4", TypeMod: -1}},
+	}, nil, false)
+	child.InhRelations = &nodes.List{Items: []nodes.Node{
+		&nodes.RangeVar{Relname: "parent2"},
+	}}
+	if err := c.DefineRelation(child, 'r'); err != nil {
+		t.Fatal(err)
+	}
+
+	// Statement-level AFTER trigger with transition tables on child — should succeed.
+	// (The inheritance child check only applies to FOR EACH ROW triggers.)
+	stmt := makeCreateTrigStmt("", "child2", "trig1", TriggerAfter, TriggerEventInsert, false, "", "trig_fn")
+	stmt.TransitionRels = &nodes.List{Items: []nodes.Node{
+		&nodes.TriggerTransition{Name: "new_tbl", IsNew: true, IsTable: true},
+	}}
+	err := c.CreateTriggerStmt(stmt)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTriggerFuncReturnTypeMessage(t *testing.T) {
+	c := New()
+	createTestTable(t, c)
+
+	// Create a function that returns int4 (not trigger).
+	c.CreateFunctionStmt(makeNonTriggerFuncStmt("", "bad_fn2", TypeName{Name: "int4", TypeMod: -1}, "sql", "SELECT 1"))
+
+	err := c.CreateTriggerStmt(makeCreateTrigStmt("", "t", "trig1", TriggerBefore, TriggerEventInsert, false, "", "bad_fn2"))
+	assertCode(t, err, CodeInvalidObjectDefinition)
+	if !strings.Contains(err.Error(), "must return type trigger") {
+		t.Errorf("expected 'must return type trigger' in message: %s", err)
 	}
 }

@@ -1090,7 +1090,7 @@ func (p *Parser) parseAlterColumn(cmd *nodes.AlterTableCmd) (*nodes.AlterTableCm
 	// 8.0.46 runs each. The action is kept here all the same: dropping it
 	// takes away forms this fork has read and pinned since it was built
 	// (compare_test.go's TestParseAlterCheckEnforced, the walk-through
-	// scenario in mariadb/catalog/wt_3_5_test.go and
+	// scenario in mariadb/catalog/alter_index_state_test.go and
 	// TestWalkThroughMariaDBMySQLForms), which is a narrowing of its own
 	// rather than part of making the enforcement required.
 	//

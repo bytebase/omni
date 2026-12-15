@@ -154,3 +154,196 @@ func TestSelectCommonTypeNumericPromotion(t *testing.T) {
 		t.Errorf("got %d, want INT8OID (%d)", oid, INT8OID)
 	}
 }
+
+// defaultSchemaOID returns the OID of the default schema (first in search path).
+func defaultSchemaOID(t *testing.T, c *Catalog) uint32 {
+	t.Helper()
+	s, err := c.resolveTargetSchema("")
+	if err != nil {
+		t.Fatalf("resolveTargetSchema: %v", err)
+	}
+	return s.OID
+}
+
+func TestArrayCoercion(t *testing.T) {
+	c := New()
+
+	// int4[] → int8[] should be possible via element implicit coercion.
+	int4ArrayOID := c.findArrayType(INT4OID)
+	int8ArrayOID := c.findArrayType(INT8OID)
+	if int4ArrayOID == 0 || int8ArrayOID == 0 {
+		t.Skip("missing array types for INT4/INT8")
+	}
+
+	if !c.CanCoerce(int4ArrayOID, int8ArrayOID, 'i') {
+		t.Errorf("expected int4[] → int8[] implicit coercion to be possible")
+	}
+}
+
+func TestArrayCoercionExplicit(t *testing.T) {
+	c := New()
+
+	// text[] → int4[] should NOT be possible implicitly.
+	textArrayOID := c.findArrayType(TEXTOID)
+	int4ArrayOID := c.findArrayType(INT4OID)
+	if textArrayOID == 0 || int4ArrayOID == 0 {
+		t.Skip("missing array types for TEXT/INT4")
+	}
+
+	if c.CanCoerce(textArrayOID, int4ArrayOID, 'i') {
+		t.Errorf("expected text[] → int4[] implicit coercion to NOT be possible")
+	}
+}
+
+func TestArrayCoercionSameType(t *testing.T) {
+	c := New()
+
+	// int4[] → int4[] should be relabel (same type).
+	int4ArrayOID := c.findArrayType(INT4OID)
+	if int4ArrayOID == 0 {
+		t.Skip("missing array type for INT4")
+	}
+
+	p, _ := c.FindCoercionPathway(int4ArrayOID, int4ArrayOID, 'i')
+	if p != CoercionRelabel {
+		t.Errorf("expected CoercionRelabel for same array type, got %d", p)
+	}
+}
+
+func TestArrayCoercionInView(t *testing.T) {
+	c := New()
+	stmts := parseStmts(t, `
+		CREATE TABLE arr_test (vals int[]);
+		CREATE VIEW v_arr_cast AS SELECT vals::bigint[] AS bvals FROM arr_test;
+	`)
+	for _, s := range stmts {
+		if err := c.ProcessUtility(s); err != nil {
+			t.Fatalf("setup: %v", err)
+		}
+	}
+
+	rel := c.GetRelation("", "v_arr_cast")
+	if rel == nil {
+		t.Fatal("view not found")
+	}
+	if len(rel.Columns) < 1 {
+		t.Fatal("expected at least 1 column")
+	}
+	int8ArrayOID := c.findArrayType(INT8OID)
+	if int8ArrayOID == 0 {
+		t.Skip("missing array type for INT8")
+	}
+	if rel.Columns[0].TypeOID != int8ArrayOID {
+		t.Errorf("expected column type %d (int8[]), got %d", int8ArrayOID, rel.Columns[0].TypeOID)
+	}
+}
+
+func TestDomainCoercion(t *testing.T) {
+	c := New()
+	stmts := parseStmts(t, `
+		CREATE DOMAIN myint AS int;
+		CREATE TABLE dt (val myint);
+	`)
+	for _, s := range stmts {
+		if err := c.ProcessUtility(s); err != nil {
+			t.Fatalf("setup: %v", err)
+		}
+	}
+
+	// myint (domain over int) should be coercible to bigint via unwrapping.
+	rel := c.GetRelation("", "dt")
+	if rel == nil {
+		t.Fatal("table not found")
+	}
+	myintOID := rel.Columns[0].TypeOID
+	if myintOID == 0 {
+		t.Fatal("myint OID not resolved")
+	}
+
+	if !c.CanCoerce(myintOID, INT8OID, 'i') {
+		t.Errorf("expected myint → bigint implicit coercion via domain unwrapping")
+	}
+}
+
+func TestDomainUnwrapChain(t *testing.T) {
+	c := New()
+	stmts := parseStmts(t, `
+		CREATE DOMAIN myint AS int;
+		CREATE DOMAIN myint2 AS myint;
+	`)
+	for _, s := range stmts {
+		if err := c.ProcessUtility(s); err != nil {
+			t.Fatalf("setup: %v", err)
+		}
+	}
+
+	// Find myint2 OID.
+	nsOID := defaultSchemaOID(t, c)
+	bt := c.typeByName[typeKey{ns: nsOID, name: "myint2"}]
+	if bt == nil {
+		t.Fatal("myint2 type not found")
+	}
+
+	// getBaseType should unwrap myint2 → myint → int4.
+	base := c.getBaseType(bt.OID)
+	if base != INT4OID {
+		t.Errorf("expected base type INT4OID (%d), got %d", INT4OID, base)
+	}
+}
+
+func TestDomainCoercionInView(t *testing.T) {
+	c := New()
+	stmts := parseStmts(t, `
+		CREATE DOMAIN myint AS int;
+		CREATE TABLE dt (val myint);
+		CREATE VIEW v_domain AS SELECT val + 1.5 AS result FROM dt;
+	`)
+	for _, s := range stmts {
+		if err := c.ProcessUtility(s); err != nil {
+			t.Fatalf("setup: %v", err)
+		}
+	}
+
+	rel := c.GetRelation("", "v_domain")
+	if rel == nil {
+		t.Fatal("view not found")
+	}
+	if len(rel.Columns) < 1 {
+		t.Fatal("expected at least 1 column")
+	}
+	// val (myint→int) + 1.5 (numeric) should produce a numeric type.
+	if rel.Columns[0].TypeOID != NUMERICOID && rel.Columns[0].TypeOID != FLOAT8OID {
+		t.Errorf("expected numeric or float8 result, got type OID %d", rel.Columns[0].TypeOID)
+	}
+}
+
+func TestGetBaseTypeNonDomain(t *testing.T) {
+	c := New()
+	// Non-domain type should return itself.
+	base := c.getBaseType(INT4OID)
+	if base != INT4OID {
+		t.Errorf("expected INT4OID, got %d", base)
+	}
+}
+
+func TestFindCoercionPathwayDomainToTarget(t *testing.T) {
+	c := New()
+	stmts := parseStmts(t, `CREATE DOMAIN mytext AS text;`)
+	for _, s := range stmts {
+		if err := c.ProcessUtility(s); err != nil {
+			t.Fatalf("setup: %v", err)
+		}
+	}
+
+	nsOID := defaultSchemaOID(t, c)
+	mytextType := c.typeByName[typeKey{ns: nsOID, name: "mytext"}]
+	if mytextType == nil {
+		t.Fatal("mytext type not found")
+	}
+
+	// mytext (domain over text) → varchar should work via domain unwrapping.
+	p, _ := c.FindCoercionPathway(mytextType.OID, VARCHAROID, 'i')
+	if p == CoercionNone {
+		t.Error("expected coercion from mytext to varchar")
+	}
+}

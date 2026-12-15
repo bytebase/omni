@@ -1,0 +1,526 @@
+package catalog
+
+import (
+	"strings"
+	"testing"
+)
+
+// --- PRIMARY KEY ---
+
+func TestKeyState_PrimaryKeyCreatesIndex(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT, name VARCHAR(50), PRIMARY KEY (id))")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+	found := false
+	for _, idx := range tbl.Indexes {
+		if idx.Primary {
+			found = true
+			if idx.Name != "PRIMARY" {
+				t.Errorf("expected PK index name 'PRIMARY', got %q", idx.Name)
+			}
+			if !idx.Unique {
+				t.Error("PK index should be Unique=true")
+			}
+			if len(idx.Columns) != 1 || idx.Columns[0].Name != "id" {
+				t.Errorf("PK index columns mismatch: %+v", idx.Columns)
+			}
+		}
+	}
+	if !found {
+		t.Error("no index with Primary=true found")
+	}
+}
+
+func TestKeyState_PrimaryKeyColumnsNotNull(t *testing.T) {
+	c := wtSetup(t)
+	// Do NOT specify NOT NULL — PK should auto-mark columns NOT NULL.
+	wtExec(t, c, "CREATE TABLE t (id INT, PRIMARY KEY (id))")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+	col := tbl.GetColumn("id")
+	if col == nil {
+		t.Fatal("column id not found")
+	}
+	if col.Nullable {
+		t.Error("PK column should be NOT NULL automatically")
+	}
+}
+
+// --- UNIQUE KEY ---
+
+func TestKeyState_UniqueKeyCreatesIndexAndConstraint(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, email VARCHAR(100), UNIQUE KEY uk_email (email))")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+
+	// Check index.
+	var uqIdx *Index
+	for _, idx := range tbl.Indexes {
+		if idx.Name == "uk_email" {
+			uqIdx = idx
+			break
+		}
+	}
+	if uqIdx == nil {
+		t.Fatal("unique index uk_email not found")
+	}
+	if !uqIdx.Unique {
+		t.Error("expected Unique=true")
+	}
+	if len(uqIdx.Columns) != 1 || uqIdx.Columns[0].Name != "email" {
+		t.Errorf("unique index columns mismatch: %+v", uqIdx.Columns)
+	}
+
+	// Check constraint.
+	var uqCon *Constraint
+	for _, con := range tbl.Constraints {
+		if con.Name == "uk_email" && con.Type == ConUniqueKey {
+			uqCon = con
+			break
+		}
+	}
+	if uqCon == nil {
+		t.Fatal("unique constraint uk_email not found")
+	}
+	if len(uqCon.Columns) != 1 || uqCon.Columns[0] != "email" {
+		t.Errorf("unique constraint columns mismatch: %v", uqCon.Columns)
+	}
+}
+
+// --- Regular INDEX ---
+
+func TestKeyState_RegularIndex(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(100), INDEX idx_name (name))")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+	var idx *Index
+	for _, i := range tbl.Indexes {
+		if i.Name == "idx_name" {
+			idx = i
+			break
+		}
+	}
+	if idx == nil {
+		t.Fatal("index idx_name not found")
+	}
+	if idx.Unique {
+		t.Error("regular index should not be unique")
+	}
+	if idx.Primary {
+		t.Error("regular index should not be primary")
+	}
+	if len(idx.Columns) != 1 || idx.Columns[0].Name != "name" {
+		t.Errorf("index columns mismatch: %+v", idx.Columns)
+	}
+}
+
+// --- Multi-column index ---
+
+func TestKeyState_MultiColumnIndexOrder(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (a INT, b INT, c INT, INDEX idx_abc (a, b, c))")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+	var idx *Index
+	for _, i := range tbl.Indexes {
+		if i.Name == "idx_abc" {
+			idx = i
+			break
+		}
+	}
+	if idx == nil {
+		t.Fatal("index idx_abc not found")
+	}
+	if len(idx.Columns) != 3 {
+		t.Fatalf("expected 3 columns, got %d", len(idx.Columns))
+	}
+	expected := []string{"a", "b", "c"}
+	for i, exp := range expected {
+		if idx.Columns[i].Name != exp {
+			t.Errorf("column %d: expected %q, got %q", i, exp, idx.Columns[i].Name)
+		}
+	}
+}
+
+// --- FULLTEXT index ---
+
+func TestKeyState_FulltextIndex(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, body TEXT, FULLTEXT INDEX ft_body (body))")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+	var idx *Index
+	for _, i := range tbl.Indexes {
+		if i.Name == "ft_body" {
+			idx = i
+			break
+		}
+	}
+	if idx == nil {
+		t.Fatal("fulltext index ft_body not found")
+	}
+	if !idx.Fulltext {
+		t.Error("expected Fulltext=true")
+	}
+}
+
+// --- SPATIAL index ---
+
+func TestKeyState_SpatialIndex(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, geo GEOMETRY NOT NULL SRID 0, SPATIAL INDEX sp_geo (geo))")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+	var idx *Index
+	for _, i := range tbl.Indexes {
+		if i.Name == "sp_geo" {
+			idx = i
+			break
+		}
+	}
+	if idx == nil {
+		t.Fatal("spatial index sp_geo not found")
+	}
+	if !idx.Spatial {
+		t.Error("expected Spatial=true")
+	}
+}
+
+// --- Index COMMENT ---
+
+func TestKeyState_IndexComment(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(100), INDEX idx_name (name) COMMENT 'name lookup')")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+	var idx *Index
+	for _, i := range tbl.Indexes {
+		if i.Name == "idx_name" {
+			idx = i
+			break
+		}
+	}
+	if idx == nil {
+		t.Fatal("index idx_name not found")
+	}
+	if idx.Comment != "name lookup" {
+		t.Errorf("expected comment 'name lookup', got %q", idx.Comment)
+	}
+}
+
+// --- Index INVISIBLE ---
+
+func TestKeyState_IndexInvisible(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(100), INDEX idx_name (name) INVISIBLE)")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+	var idx *Index
+	for _, i := range tbl.Indexes {
+		if i.Name == "idx_name" {
+			idx = i
+			break
+		}
+	}
+	if idx == nil {
+		t.Fatal("index idx_name not found")
+	}
+	if idx.Visible {
+		t.Error("expected Visible=false for INVISIBLE index")
+	}
+}
+
+// --- FOREIGN KEY ---
+
+func TestKeyState_ForeignKeyConstraint(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE parent (id INT PRIMARY KEY)")
+	wtExec(t, c, "CREATE TABLE child (id INT PRIMARY KEY, pid INT, CONSTRAINT fk_pid FOREIGN KEY (pid) REFERENCES parent(id) ON DELETE CASCADE ON UPDATE SET NULL)")
+	tbl := c.GetDatabase("testdb").GetTable("child")
+	if tbl == nil {
+		t.Fatal("table child not found")
+	}
+
+	var fk *Constraint
+	for _, con := range tbl.Constraints {
+		if con.Type == ConForeignKey && con.Name == "fk_pid" {
+			fk = con
+			break
+		}
+	}
+	if fk == nil {
+		t.Fatal("FK constraint fk_pid not found")
+	}
+	if fk.RefTable != "parent" {
+		t.Errorf("expected RefTable 'parent', got %q", fk.RefTable)
+	}
+	if len(fk.RefColumns) != 1 || fk.RefColumns[0] != "id" {
+		t.Errorf("expected RefColumns [id], got %v", fk.RefColumns)
+	}
+	if fk.OnDelete != "CASCADE" {
+		t.Errorf("expected OnDelete 'CASCADE', got %q", fk.OnDelete)
+	}
+	if fk.OnUpdate != "SET NULL" {
+		t.Errorf("expected OnUpdate 'SET NULL', got %q", fk.OnUpdate)
+	}
+	if len(fk.Columns) != 1 || fk.Columns[0] != "pid" {
+		t.Errorf("expected Columns [pid], got %v", fk.Columns)
+	}
+}
+
+// --- FOREIGN KEY makes no index ---
+
+func TestKeyState_ForeignKeyMakesNoIndex(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE parent (id INT PRIMARY KEY)")
+	wtExec(t, c, "CREATE TABLE child (id INT PRIMARY KEY, pid INT, CONSTRAINT fk_pid FOREIGN KEY (pid) REFERENCES parent(id))")
+	tbl := c.GetDatabase("testdb").GetTable("child")
+	if tbl == nil {
+		t.Fatal("table child not found")
+	}
+
+	// OceanBase makes no index for a foreign key, where MySQL adds one.
+	for _, idx := range tbl.Indexes {
+		if !idx.Primary {
+			t.Errorf("index %s on a table that declares none", idx.Name)
+		}
+	}
+}
+
+// --- CHECK constraint ---
+
+func TestKeyState_CheckConstraint(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, age INT, CONSTRAINT chk_age CHECK (age >= 0))")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+
+	var chk *Constraint
+	for _, con := range tbl.Constraints {
+		if con.Type == ConCheck && con.Name == "chk_age" {
+			chk = con
+			break
+		}
+	}
+	if chk == nil {
+		t.Fatal("CHECK constraint chk_age not found")
+	}
+	if chk.CheckExpr == "" {
+		t.Error("CHECK expression should not be empty")
+	}
+	if chk.NotEnforced {
+		t.Error("CHECK should be enforced by default")
+	}
+}
+
+func TestKeyState_CheckConstraintNotEnforced(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, age INT, CONSTRAINT chk_age CHECK (age >= 0) NOT ENFORCED)")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+
+	var chk *Constraint
+	for _, con := range tbl.Constraints {
+		if con.Type == ConCheck && con.Name == "chk_age" {
+			chk = con
+			break
+		}
+	}
+	if chk == nil {
+		t.Fatal("CHECK constraint chk_age not found")
+	}
+	if !chk.NotEnforced {
+		t.Error("CHECK should be NOT ENFORCED")
+	}
+}
+
+// --- Named constraints ---
+
+func TestKeyState_NamedConstraints(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (id INT, CONSTRAINT my_pk PRIMARY KEY (id))")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table not found")
+	}
+	// PK constraint name in MySQL is always "PRIMARY", regardless of user-specified name.
+	// But non-PK constraints should preserve names. Test with UNIQUE.
+	c2 := wtSetup(t)
+	wtExec(t, c2, "CREATE TABLE t (id INT PRIMARY KEY, email VARCHAR(100), CONSTRAINT my_unique UNIQUE KEY (email))")
+	tbl2 := c2.GetDatabase("testdb").GetTable("t")
+	if tbl2 == nil {
+		t.Fatal("table not found")
+	}
+	found := false
+	for _, con := range tbl2.Constraints {
+		if con.Type == ConUniqueKey && con.Name == "my_unique" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Error("named unique constraint 'my_unique' not found")
+	}
+}
+
+// --- Unnamed constraints auto-generated names ---
+
+func TestKeyState_UnnamedConstraintAutoName(t *testing.T) {
+	c := wtSetup(t)
+	// FK without explicit name should get auto-generated name like t_ibfk_1.
+	wtExec(t, c, "CREATE TABLE parent (id INT PRIMARY KEY)")
+	wtExec(t, c, "CREATE TABLE child (id INT PRIMARY KEY, pid INT, FOREIGN KEY (pid) REFERENCES parent(id))")
+	tbl := c.GetDatabase("testdb").GetTable("child")
+	if tbl == nil {
+		t.Fatal("table child not found")
+	}
+	var fk *Constraint
+	for _, con := range tbl.Constraints {
+		if con.Type == ConForeignKey {
+			fk = con
+			break
+		}
+	}
+	if fk == nil {
+		t.Fatal("FK constraint not found")
+	}
+	if fk.Name == "" {
+		t.Error("unnamed FK constraint should get auto-generated name")
+	}
+	// OceanBase names it after the table and the time (madeUpConstraintName).
+	expected := "child_OBFK_<n>"
+	if withoutCount(fk.Name) != expected {
+		t.Errorf("expected auto-generated FK name %q, got %q", expected, fk.Name)
+	}
+
+	// An unnamed CHECK likewise.
+	c2 := wtSetup(t)
+	wtExec(t, c2, "CREATE TABLE t (id INT PRIMARY KEY, age INT, CHECK (age >= 0))")
+	tbl2 := c2.GetDatabase("testdb").GetTable("t")
+	if tbl2 == nil {
+		t.Fatal("table not found")
+	}
+	var chk *Constraint
+	for _, con := range tbl2.Constraints {
+		if con.Type == ConCheck {
+			chk = con
+			break
+		}
+	}
+	if chk == nil {
+		t.Fatal("CHECK constraint not found")
+	}
+	if chk.Name == "" {
+		t.Error("unnamed CHECK constraint should get auto-generated name")
+	}
+	expectedChk := "t_OBCHECK_<n>"
+	if withoutCount(chk.Name) != expectedChk {
+		t.Errorf("expected auto-generated CHECK name %q, got %q", expectedChk, chk.Name)
+	}
+}
+
+// A foreign key written without a name takes no number from the names beside it,
+// in CREATE TABLE or in ALTER TABLE: OceanBase names it after the table and the
+// time (TestScenario_PS, PS.3 and PS.4), where MySQL counts.
+func TestBugFix_FKCounterCreateTable(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE parent (id INT PRIMARY KEY)")
+	wtExec(t, c, `CREATE TABLE child (
+		a INT,
+		CONSTRAINT child_ibfk_5 FOREIGN KEY (a) REFERENCES parent(id),
+		b INT,
+		FOREIGN KEY (b) REFERENCES parent(id)
+	)`)
+	if got, want := wtConstraintNames(c, "child", ConForeignKey), "child_ibfk_5,child_OBFK_<n>"; got != want {
+		t.Errorf("foreign keys %s, want %s", got, want)
+	}
+}
+
+func TestBugFix_FKCounterAlterTable(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE parent (id INT PRIMARY KEY)")
+	wtExec(t, c, `CREATE TABLE child (
+		a INT,
+		b INT,
+		CONSTRAINT child_ibfk_20 FOREIGN KEY (a) REFERENCES parent(id)
+	)`)
+	wtExec(t, c, "ALTER TABLE child ADD FOREIGN KEY (b) REFERENCES parent(id)")
+	if got, want := wtConstraintNames(c, "child", ConForeignKey), "child_ibfk_20,child_OBFK_<n>"; got != want {
+		t.Errorf("foreign keys %s, want %s", got, want)
+	}
+}
+
+// wtConstraintNames lists a table's constraints of one type in the order it
+// holds them, a made-up name without its count.
+func wtConstraintNames(c *Catalog, table string, typ ConstraintType) string {
+	var names []string
+	for _, con := range c.GetDatabase("testdb").GetTable(table).Constraints {
+		if con.Type == typ {
+			names = append(names, withoutCount(con.Name))
+		}
+	}
+	return strings.Join(names, ",")
+}
+
+// Bug B: TIMESTAMP first column must NOT be auto-promoted under MySQL 8.0
+// defaults. In 8.0, explicit_defaults_for_timestamp = ON by default, which
+// disables promote_first_timestamp_column() (sql/sql_table.cc:10148). omni
+// catalog matches this default — it never promotes. This test locks in the
+// absence of a stale TIMESTAMP-promotion bug.
+func TestBugFix_TimestampNoAutoPromotion(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, "CREATE TABLE t (ts TIMESTAMP NOT NULL)")
+	tbl := c.GetDatabase("testdb").GetTable("t")
+	if tbl == nil {
+		t.Fatal("table t not found")
+	}
+	col := tbl.GetColumn("ts")
+	if col == nil {
+		t.Fatal("column ts not found")
+	}
+	if col.Default != nil {
+		t.Errorf("expected no auto-promoted DEFAULT (8.0 default behavior), got Default=%q", *col.Default)
+	}
+	if col.OnUpdate != "" {
+		t.Errorf("expected no auto-promoted ON UPDATE (8.0 default behavior), got OnUpdate=%q", col.OnUpdate)
+	}
+}
+
+// A CHECK written without a name likewise (TestScenario_PS, PS.1).
+func TestBugFix_CheckCounterCreateTable(t *testing.T) {
+	c := wtSetup(t)
+	wtExec(t, c, `CREATE TABLE t (
+		a INT,
+		CONSTRAINT t_chk_5 CHECK (a > 0),
+		b INT,
+		CHECK (b < 100)
+	)`)
+	if got, want := wtConstraintNames(c, "t", ConCheck), "t_chk_5,t_OBCHECK_<n>"; got != want {
+		t.Errorf("CHECKs %s, want %s", got, want)
+	}
+}
